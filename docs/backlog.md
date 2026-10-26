@@ -11,12 +11,12 @@ Done:
 - [x] Repo started; commit and push checks
 - [x] First push to `origin` (TonyG-VT/Aetherwild)
 - [x] Gate: the commit check blocks a test file containing a fake key
-- [x] Helper sandbox (macOS sandbox-exec), its 48-check test, and the gate: headless Kimi can't read a planted fake secret
+- [x] Helper sandbox (macOS sandbox-exec), its 49-check test, and the gate: headless Kimi can't read a planted fake secret
 - [x] Each helper's own connectors checked (findings in `NEXT.md`)
 - [x] Free tools: gitleaks, mkcert, Git LFS (with its hooks), KTX-Software, the npm tools (gltf-transform, gltfpack, Playwright and its browsers, TypeScript), Godot 4.7.2 with web export templates
+- [x] The four director sections and five reviews saved in `docs/background/`
 
 To do:
-- [ ] Save the four director sections and five reviews in `docs/background/`
 - [ ] The clean IXL checklist, `docs/learning/ixl-checklist.md` (letters A–OO, all 41 groups)
 - [ ] The slice contract, written and reviewed by two other companies' models
 - [ ] Terminal tabs for the user's steps: OpenRouter key, Safari automation and the local certificate (password prompts), BrowserStack key

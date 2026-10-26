@@ -54,7 +54,7 @@ const SET_SHORT = { ccss: 'CC', tx: 'TX', fl: 'FL' };
 
 const TOP = ['contract', 'version', 'date', 'status', 'authority', 'change_rule', 'values_to_tune', 'evidence_kinds',
   'world_rules', 'finish', 'islands', 'skills', 'representations', 'mastery', 'tassel', 'muddlers', 'beads', 'player',
-  'cast', 'cast_rules', 'creatures', 'places', 'ambient', 'time_of_day', 'error_rules', 'errors', 'missions',
+  'cast', 'cast_rules', 'creatures', 'places', 'walk_in', 'walk_in_rule', 'ambient', 'time_of_day', 'error_rules', 'errors', 'missions',
   'wonder_moments', 'wonder_rule', 'saves', 'evidence_record', 'outside_play', 'slice_tests', 'checks', 'tune'];
 const KINDS = ['formal', 'sampled', 'device', 'human'];   // the plan's four kinds of evidence
 const MISSION_KEYS = ['id', 'name', 'order', 'island', 'place', 'requires', 'story', 'actions', 'done_when', 'saves',
@@ -326,7 +326,7 @@ function checkContract(c, g, bad) {
   if (c.contract !== 'aetherwild-slice') bad(CONTRACT, 'contract must be "aetherwild-slice"');
   if (!/^\d+\.\d+\.\d+$/.test(String(c.version))) bad(CONTRACT, 'version must look like 1.2.3');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.date))) bad(CONTRACT, 'date must look like 2026-10-26');
-  for (const k of ['status', 'authority', 'change_rule', 'values_to_tune', 'finish', 'cast_rules', 'time_of_day', 'wonder_rule']) {
+  for (const k of ['status', 'authority', 'change_rule', 'values_to_tune', 'finish', 'cast_rules', 'walk_in_rule', 'time_of_day', 'wonder_rule']) {
     if (present(k)) checkText(bad, CONTRACT, k, c[k]);
   }
   for (const k of ['saves', 'checks', 'error_rules']) if (present(k)) checkList(bad, CONTRACT, k, c[k], { need: true, texts: true });
@@ -462,6 +462,16 @@ function checkContract(c, g, bad) {
     if (x.home !== undefined) for (const k of ['home', 'want', 'day']) if (!text(x[k])) bad(`cast ${x.id}`, `a townsperson needs ${k} as text`);
   }
   for (const x of creatures.values()) for (const k of ['name', 'what']) if (!text(x[k])) bad(`creature ${x.id}`, `missing ${k}`);
+  if (Array.isArray(c.walk_in) && !c.walk_in.length) bad('walk_in', 'must be a non-empty list');
+  for (const x of byId(c.walk_in, 'id', 'walk_in').values()) {
+    const w = `walk-in place ${x.id}`;
+    for (const k of Object.keys(x)) if (!['id', 'at', 'creature', 'name', 'note'].includes(k)) bad(w, `unknown field "${k}"`);
+    checkText(bad, w, 'name', x.name);
+    if (x.note !== undefined) checkText(bad, w, 'note', x.note);
+    if ((x.at === undefined) === (x.creature === undefined)) bad(w, 'needs exactly one of at and creature');
+    else if (x.at !== undefined && !places.has(x.at)) bad(w, `unknown place "${x.at}"`);
+    else if (x.creature !== undefined && !creatures.has(x.creature)) bad(w, `unknown creature "${x.creature}"`);
+  }
   for (const x of wonders.values()) for (const k of ['directive', 'caused_by']) if (!text(x[k])) bad(`wonder moment ${x.id}`, `missing ${k}`);
   const amb = mapping(c.ambient) ? c.ambient : {};
   for (const k of ['creatures', 'people', 'world', 'audio']) checkList(bad, 'ambient', k, amb[k], { texts: true });
@@ -782,6 +792,8 @@ function assetsMd(c) {
     .filter(m => list(pick(m)).length)
     .map(m => `### ${m.name} (\`${m.id}\`)\n\n${bullets(pick(m))}`);
   const ambient = new Set(list(c.ambient?.creatures));
+  const places = new Map(list(c.places).map(p => [p.id, p]));
+  const creatures = new Map(list(c.creatures).map(x => [x.id, x]));
   return doc([
     '# Slice asset list',
     made(c),
@@ -794,6 +806,11 @@ function assetsMd(c) {
     ])),
     '## Interactive objects and buildings (hero)',
     ...byMission(m => m.assets?.hero_props),
+    '## Walk-in places (hero)',
+    `Each of these needs its inside built as well as its outside. ${end(c.walk_in_rule)}`,
+    table(['ID', 'Place', 'Where', 'Note'], list(c.walk_in).map(x => [
+      x.id, x.name, x.at !== undefined ? places.get(x.at)?.name : `on ${creatures.get(x.creature)?.name}`, x.note ?? '—',
+    ])),
     '## Counted objects (placed by code)',
     ...byMission(m => m.counted),
     '## Scenery',
@@ -1057,6 +1074,11 @@ const MUTATIONS = [
   ['camera help longer than the limit', /over the 8-second limit/, (c, g, m) => { m('stones').camera = 'a framing of the whole row, at most 9 seconds'; }],
   ['a cast member in no mission', /cast zed: appears in no mission/, c => { c.cast.push({ id: 'zed', name: 'Zed', role: 'nobody' }); }],
   ['a place no mission uses', /place haven\.loft: no mission uses it/, c => { c.places.push({ id: 'haven.loft', name: 'the loft', island: 'haven' }); }],
+  ['a walk-in place at an unknown place', /walk-in place in\.loft: unknown place "haven\.loft"/, c => { c.walk_in.push({ id: 'in.loft', at: 'haven.loft', name: 'the loft' }); }],
+  ['a walk-in place both at a place and on a creature', /walk-in place in\.giant: needs exactly one of at and creature/, c => { c.walk_in.find(x => x.id === 'in.giant').at = 'haven.bridge'; }],
+  ['a walk-in place on an unknown creature', /walk-in place in\.giant: unknown creature "dragon"/, c => { c.walk_in.find(x => x.id === 'in.giant').creature = 'dragon'; }],
+  ['walk-in places that aren\'t a list', /walk_in: must be a list/, c => { c.walk_in = 'bad'; }],
+  ['no walk-in places', /walk_in: must be a non-empty list/, c => { c.walk_in = []; }],
   ['a wonder moment no mission causes', /wonder moment crest-islands: no mission causes it/, c => { for (const x of c.missions) x.wonder = list(x.wonder).filter(w => w !== 'crest-islands'); }],
   ['an error no mission uses', /error EQ-ORDER: no mission uses it/, c => { for (const x of c.missions) if (x.errors) x.errors = x.errors.filter(e => e !== 'EQ-ORDER'); }],
   ['a test with an unknown kind', /kind must be one of/, (c, g, m) => { m('roost').tests[0].kind = 'vibes'; }],

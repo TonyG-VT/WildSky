@@ -1,6 +1,6 @@
 # Slice asset list
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.1.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.2.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Hero assets get top Tripo quality; scenery can be lighter, procedural or reused (the user's answer: "Yes, hero vs scenery"). Counted objects are placed by code in exact numbers, and their countable parts are made in code, never baked into an AI-made mesh. Mission names in lists are separated by semicolons.
 
@@ -156,6 +156,22 @@ Hero assets get top Tripo quality; scenery can be lighter, procedural or reused 
 - Rafi's chalk board
 - Bea's scale (equal arms), equal-mass goods and slate
 - Hesper's lantern dial (tens and ones wheels) and lamp threads
+
+## Walk-in places (hero)
+
+Each of these needs its inside built as well as its outside. Everything else, such as the other houses, the market and the docks, is outside only. Lit rooms show through their windows, so Hum can still light up street by street. The list adds places to explore and changes no mission: every mission's numbers, actions, help and completion stay as written. How each place is built (its doors, its inside, the camera indoors) is settled by the research on walk-in places.
+
+| ID | Place | Where | Note |
+|---|---|---|---|
+| in.bakery | Plum's bakery | Plum's bakery, with the oven and the lever on the windmill's bead thread | the oven's beads are part of the bridge mission |
+| in.clock-tower | Orin's clock tower and workshop | the town square, with Bea's market, Orin's clock tower and Lio's map room | climb up among the gears |
+| in.map-room | Lio's map room | the town square, with Bea's market, Orin's clock tower and Lio's map room | — |
+| in.windmill | the Crooked Windmill | the Crooked Windmill on the hill above town, with its scaffold, brace depot and hoist, and later Mara's knotting post and bead bin | up inside to the gears and the great hub |
+| in.mill | the Tumble Mill | the Tumble Mill, with its bucket lift, sluice gate and waterwheel | the bucket lift and the waterwheel |
+| in.windwell | the Windwell's chamber | the Windwell, with its knotting post and mending eye | — |
+| in.ferry | Captain Gale's sky-ferry | Captain Gale's sky-ferry | the deck and cabin, while it sails |
+| in.tent | Wren's tent | Wren's tent and tally board | — |
+| in.giant | the giant | on the stilt-legged giant | the child lands on it at the end |
 
 ## Counted objects (placed by code)
 

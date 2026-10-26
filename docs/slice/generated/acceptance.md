@@ -1,8 +1,8 @@
 # Slice acceptance tests
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.1.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.2.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
-Every mission is done only when all of its tests pass, and the slice only when every test here passes. 366 tests: 163 formal, 186 sampled, 12 device, 5 human. The kinds of evidence:
+Every mission is done only when all of its tests pass, and the slice only when every test here passes. 367 tests: 163 formal, 187 sampled, 12 device, 5 human. The kinds of evidence:
 
 - **formal**: a check over every case of a bounded model or data set (the quest state machine, every number set a generator can make, the line bank, this file); it proves only what its checker checks
 - **sampled**: automated runs of the real build through real input paths; it shows what was run, not every case
@@ -436,6 +436,7 @@ Every mission is done only when all of its tests pass, and the slice only when e
 | outside.live-tassel | sampled | The safe AI gateway and Live Tassel, for adult tests only and off for children until the user switches it on. The child holds a button to talk (it never listens on its own) or types; speech becomes text on the server, and the audio is deleted at once. Text transcripts never enter the evidence record; in adult tests they stay in the gateway's log on this Mac for the test review, then are deleted. |
 | slice.GATES | device | The build meets every gate in the plan's gate table on this Mac (frame rate, the busiest scene, stability, download, first play, math, network and feel), in current Chrome and Safari with WebGPU, after 30 minutes of play with other tabs open. |
 | slice.RUN-60 | device | A 60-minute run on this Mac, in Chrome and in Safari, with fast travel between areas while it rains and characters talk, has 0 reloads. |
+| slice.WALK-IN | sampled | Bots walk into each walk-in place through the real touch, mouse and controller paths and explore all of its inside, and indoors the camera meets the gate table's feel row: it never fully hides the character and shows at least 30% of it in 99.5% of frames. |
 | slice.GPU-LOSS | sampled | The graphics device is forced to fail mid-count, mid-save and mid-load in Chrome's and Safari's engines; each time the game recovers to the same attempt with nothing lost or repeated. |
 | slice.NETWORK | sampled | A network capture of full playthroughs shows the child build sends nothing out; any call to another site is blocked and fails the test. |
 | slice.NAMES | formal | No game file, line, caption, texture name or build contains the companion's retired name or IXL's name, wording or questions: the commit check scans every file, and a scan of each built game passes. |

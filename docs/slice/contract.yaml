@@ -6,7 +6,7 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 1.1.0
+version: 1.2.0
 date: 2026-10-26
 status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
@@ -529,6 +529,47 @@ places:
   - id: meadow.tent
     island: meadowwake
     name: Wren's tent and tally board
+
+walk_in:   # the places the child walks into and explores, each at a place above or on a creature; the user picked them on 2026-10-26 ("Use your recommended list of places I can walk into")
+  - id: in.bakery
+    at: haven.bakery
+    name: Plum's bakery
+    note: the oven's beads are part of the bridge mission
+  - id: in.clock-tower
+    at: haven.square
+    name: Orin's clock tower and workshop
+    note: climb up among the gears
+  - id: in.map-room
+    at: haven.square
+    name: Lio's map room
+  - id: in.windmill
+    at: haven.windmill
+    name: the Crooked Windmill
+    note: up inside to the gears and the great hub
+  - id: in.mill
+    at: meadow.mill
+    name: the Tumble Mill
+    note: the bucket lift and the waterwheel
+  - id: in.windwell
+    at: meadow.windwell
+    name: the Windwell's chamber
+  - id: in.ferry
+    at: haven.ferry
+    name: Captain Gale's sky-ferry
+    note: the deck and cabin, while it sails
+  - id: in.tent
+    at: meadow.tent
+    name: Wren's tent
+  - id: in.giant
+    creature: giant
+    name: the giant
+    note: the child lands on it at the end
+
+walk_in_rule: >-
+  Everything else, such as the other houses, the market and the docks, is outside only. Lit rooms show
+  through their windows, so Hum can still light up street by street. The list adds places to explore and
+  changes no mission: every mission's numbers, actions, help and completion stay as written. How each place
+  is built (its doors, its inside, the camera indoors) is settled by the research on walk-in places.
 
 ambient:
   creatures: [clockwork-bee, glow-moth]
@@ -1890,6 +1931,12 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
     check: >-
       A 60-minute run on this Mac, in Chrome and in Safari, with fast travel between areas while it rains and
       characters talk, has 0 reloads.
+  - id: slice.WALK-IN
+    kind: sampled
+    check: >-
+      Bots walk into each walk-in place through the real touch, mouse and controller paths and explore all
+      of its inside, and indoors the camera meets the gate table's feel row: it never fully hides the
+      character and shows at least 30% of it in 99.5% of frames.
   - id: slice.GPU-LOSS
     kind: sampled
     check: >-
@@ -1976,6 +2023,7 @@ checks:   # what npm run slice:check enforces
   - the file parses, with no duplicate keys, no unquoted y, n, yes, no, on or off, no text split by a comma inside a [list], and no alias without its anchor
   - every section is present, every ID is unique, and every reference points at something defined here (islands, places, missions, skills, cast, creatures, errors, wonder moments, IXL groups)
   - every cast member, creature, place and error is used somewhere
+  - there is at least one walk-in place, every walk-in place has a name and sits at a known place or on a known creature (exactly one of the two), and walk_in_rule says what stays outside only
   - every mission comes after the missions it requires, so there are no loops
   - every mission has the fields its kind needs and no unknown fields, and every list is a list (of text, where it holds text); missions with skills also need a station (or same_station_as), numbers, counted objects, numbers shown on the machine, world responses, help for levels 2 to 6, errors and how_did_you_know
   - each station's world responses all differ, with too_few and too_many, or a mismatch

@@ -26,5 +26,6 @@ A feature is listed here only after it was checked in the real build or by its t
 
 | Date | What | Evidence |
 |---|---|---|
-| 2026-10-26 | Slice contract 1.1.0 is binding: every Gearling different, measuring on this Mac instead of test devices, the phone report from simulators and emulation, the Muddler shout as the one deliberately wrong number; reviewed twice by Codex | `docs/test-results.md` |
+| 2026-10-26 | Slice contract 1.2.0 is binding: the nine walk-in places the user picked, each at a known place or on the giant, with their insides in the asset list and a bot test for walking into each; reviewed twice by Codex | `docs/test-results.md` |
+| 2026-10-26 | Slice contract 1.1.0 was binding: every Gearling different, measuring on this Mac instead of test devices, the phone report from simulators and emulation, the Muddler shout as the one deliberately wrong number; reviewed twice by Codex | `docs/test-results.md` |
 | 2026-10-26 | The counting chimes, the bell of ten and three wind loops: each tool remakes its files byte for byte, and the loops sit at -30 LUFS with no click at the loop point | `docs/test-results.md` |

@@ -51,11 +51,17 @@ Values under `tune` are starting values. Each one changes only through the contr
 - `how_did_you_know`: the three pictures the child picks from when Tassel asks "How did you know?" after a graded repair, or "per question family" on the town questions, where each family has its own.
 - `tests`: the mission's own tests. Every mission also gets the standard tests in `generated/acceptance.md`.
 
+## Walk-in places
+
+`walk_in` lists the places the child walks into and explores. Each sits at one place from `places` or on one creature (the giant), never both. `walk_in_rule` says what stays outside only. The list adds places to explore and changes no mission. How each place is built (its doors, its inside, the camera indoors) comes from the research on walk-in places.
+
 ## History
 
 Version 0.9.0 was written on 2026-10-26 from the approved plan, folding in the directors' sections and the five reviews in `docs/background/`.
 
-Version 1.1.0 (2026-10-26) follows the user's words that day (`../decisions.md`). Each Gearling has its own shape, colors, wind-up key and personality, at counting stations too, and each still counts as one. With no Chromebooks or iPads bought, the device tests measure on this Mac (`slice.IPAD-60` became `slice.RUN-60`, and `crest-school-device` became `crest-frame-rate`), the wonder moments are captured at the top and the lowest quality tiers, and nothing has to work on the older graphics path (WebGL2). The golden math cases (`slice.MATH-RANDOM`) also run in Firefox's engine, to match the plan's new math gate. It is the binding version now. Before it went to any team, a Codex review and the Gearling designs brought these changes:
+Version 1.2.0 (2026-10-26) adds the places the child walks into and explores, which the user picked that day ("Use your recommended list of places I can walk into", `../decisions.md`). `walk_in` lists the nine, and `walk_in_rule` says everything else is outside only, with lit rooms showing through the windows. The asset list gains a table of them, since each needs its inside built as well as its outside, and a new test, `slice.WALK-IN`, has bots walk into each place and checks the camera indoors. No mission changes. It is the binding version now; the self-test plants 91 mistakes.
+
+Version 1.1.0 (2026-10-26) follows the user's words that day (`../decisions.md`). Each Gearling has its own shape, colors, wind-up key and personality, at counting stations too, and each still counts as one. With no Chromebooks or iPads bought, the device tests measure on this Mac (`slice.IPAD-60` became `slice.RUN-60`, and `crest-school-device` became `crest-frame-rate`), the wonder moments are captured at the top and the lowest quality tiers, and nothing has to work on the older graphics path (WebGL2). The golden math cases (`slice.MATH-RANDOM`) also run in Firefox's engine, to match the plan's new math gate. Before it went to any team, a Codex review and the Gearling designs brought these changes:
 
 - Each empty perch shows a faint wind-up-key outline (the one thing all ten Gearlings share), not a Gearling outline.
 - The phone go/no-go report uses Xcode's iPhone simulator and browser emulation of an Android phone, layout and controls only (`slice.PHONES`), as the plan's changes say.

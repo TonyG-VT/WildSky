@@ -55,7 +55,14 @@ Values under `tune` are starting values. Each one changes only through the contr
 
 Version 0.9.0 was written on 2026-10-26 from the approved plan, folding in the directors' sections and the five reviews in `docs/background/`.
 
-Version 1.0.0 (2026-10-26) is binding. Codex (GPT-6 Astra) reviewed 0.9.0 and the check's code, Gemini 4 Argon High and Grok 4.7 reviewed the contract, and a fresh Claude critic checked it against the plan. Their findings are folded in:
+Version 1.1.0 (2026-10-26) follows the user's words that day (`../decisions.md`). Each Gearling has its own shape, colors, wind-up key and personality, at counting stations too, and each still counts as one. With no Chromebooks or iPads bought, the device tests measure on this Mac (`slice.IPAD-60` became `slice.RUN-60`, and `crest-school-device` became `crest-frame-rate`), the wonder moments are captured at the top and the lowest quality tiers, and nothing has to work on the older graphics path (WebGL2). The golden math cases (`slice.MATH-RANDOM`) also run in Firefox's engine, to match the plan's new math gate. It is the binding version now. Before it went to any team, a Codex review and the Gearling designs brought these changes:
+
+- Each empty perch shows a faint wind-up-key outline (the one thing all ten Gearlings share), not a Gearling outline.
+- The phone go/no-go report uses Xcode's iPhone simulator and browser emulation of an Android phone, layout and controls only (`slice.PHONES`), as the plan's changes say.
+- A Muddler's shout is the one line whose number is wrong on purpose: it comes from the math engine and must differ from the true count. Any number word can be shouted ("Twelve! No, forty!", the plan's example); the voice check tells "fourteen" from "forty" and "fifteen" from "fifty".
+- Moving a skill back to applied after two failed checks is a proposal for the user to decide, since the plan doesn't say a stage can move back. Until then, stages only move forward.
+
+Version 1.0.0 (2026-10-26) was the first binding version. Codex (GPT-6 Astra) reviewed 0.9.0 and the check's code, Gemini 4 Argon High and Grok 4.7 reviewed the contract, and a fresh Claude critic checked it against the plan. Their findings are folded in:
 
 - Every attempt is one saved transaction: its plan, the world's change and its record land together.
 - Muddlers take only spare loose beads, which always land in their nest.

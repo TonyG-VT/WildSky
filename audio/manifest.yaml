@@ -1,0 +1,85 @@
+# Aetherwild's sound list: every sound the game uses, with what made it, so any sound can be remade or
+# swapped without code changes. IDs are stable; the files behind them can change.
+# Game-ready files live in audio/game/; what they were made from lives in audio/source/ and tools/audio/.
+
+version: 1
+
+voices:
+  tassel:
+    voice_id: WPZLZufKs0qosus8kO9X
+    made_with: ElevenLabs voice design (model eleven_ttv_v3, seed 11), saved to the studio's ElevenLabs account on 2026-10-26
+    description: >-
+      Bright, warm, gentle and curious, with a soft musical lilt and crisp diction so six-year-olds catch
+      every number; youthful but not a child, neither clearly male nor female.
+    record: audio/source/elevenlabs/voice-design/tassel/
+    speech_model: eleven_v4
+  rafi:
+    voice_id: bA58y3FqVI6b6gTNh0oT
+    name: "Kavya - Cute & Engaging Character"
+    made_with: ElevenLabs voice library (a voice shared by its owner), picked 2026-10-26
+    record: audio/source/elevenlabs/voice-design/rafi/
+    speech_model: eleven_v4
+    risk: >-
+      A shared library voice stays its owner's. The owner's notice period is 730 days before it can be
+      withdrawn, and the studio's key lacks the permission to add it to the account, so lines use it by ID.
+      If it ever goes, Rafi's lines are remade with a replacement voice from this list.
+
+sounds:
+  # Counting chimes, made in code (the plan: "one rising scale from 1 to 10, with a bell added on 5 and 10"):
+  # a soft wooden-glassy bar, like a small marimba, with a sweet handbell under counts 5 and 10. The voices
+  # won listening tests on 2026-10-26 (Gemini ranked three chime voices, two count bells and three final
+  # bells, then compared the winner before and after its fixes; every claim was checked by measurement).
+  - {id: chime.count.01, file: audio/game/chimes/chime-01.wav, note: F4}
+  - {id: chime.count.02, file: audio/game/chimes/chime-02.wav, note: G4}
+  - {id: chime.count.03, file: audio/game/chimes/chime-03.wav, note: A4}
+  - {id: chime.count.04, file: audio/game/chimes/chime-04.wav, note: B-flat 4}
+  - {id: chime.count.05, file: audio/game/chimes/chime-05.wav, note: "C5, with the count bell"}
+  - {id: chime.count.06, file: audio/game/chimes/chime-06.wav, note: D5}
+  - {id: chime.count.07, file: audio/game/chimes/chime-07.wav, note: E5}
+  - {id: chime.count.08, file: audio/game/chimes/chime-08.wav, note: F5}
+  - {id: chime.count.09, file: audio/game/chimes/chime-09.wav, note: G5}
+  - {id: chime.count.10, file: audio/game/chimes/chime-10.wav, note: "A5, with the count bell"}
+  - id: bell.ten
+    file: audio/game/chimes/bell-ten.wav
+    note: F3, an octave below count 1; a warm church bell with a quick rolled chord over it (F4, A4, C5, F5)
+    use: >-
+      the low bell of ten (the roost's exact world response, docs/slice/contract.yaml); play it about 0.8 s
+      after chime.count.10, so the two don't blur together
+  # The chimes and bell all come from: python3 -I tools/audio/chimes.py audio/game/chimes
+  # (pure Python, the same files on every run; 48 kHz, 16-bit mono)
+
+  # Wind beds for Highwind Haven, made with ElevenLabs sound effects (the CLI's default model on 2026-10-26):
+  # 30 s, --loop true, --prompt-influence 0.5, wav_48000, several takes each, the best take kept.
+  # Each is made into a game loop with tools/audio/make_loop.py: a 100 Hz high-pass for the rumble wind
+  # recordings carry, a 1.5 s equal-power crossfade at the loop point, and -30 LUFS.
+  - id: amb.wind.meadow
+    file: audio/game/ambience/wind-meadow.wav
+    source: audio/source/elevenlabs/sfx/wind/wind-meadow-take2.wav
+    prompt: >-
+      Soft steady wind across a high grassy meadow on a floating island above the clouds: long grass
+      rustling and swishing in waves, a gentle airy whoosh, calm and bright daytime, natural field
+      recording, no birds, no insects, no voices, no music.
+    why_this_take: take 1 drops in level and brightness at its loop point (Gemini and the lead's measurement)
+  - id: amb.wind.gusts
+    file: audio/game/ambience/wind-gusts.wav
+    source: audio/source/elevenlabs/sfx/wind/wind-gusts-take4.wav
+    prompt: >-
+      Gentle breezy wind on a sunny grassy hilltop high above the clouds, with soft gusts that swell and
+      settle, light swishing of long grass and a faint flutter of cloth, airy, bright and calm, natural
+      field recording with a wind-protected microphone, no rumble, no microphone buffeting, no birds, no
+      voices, no music.
+    why_this_take: >-
+      takes 1 and 2 came from an earlier prompt; take 1 has muffled voices, and take 2 kept microphone
+      buffeting even after the high-pass (Gemini); take 4 ranked best of the new takes 3 to 5
+  - id: amb.wind.edge
+    file: audio/game/ambience/wind-edge.wav
+    source: audio/source/elevenlabs/sfx/wind/wind-edge-take4.wav
+    prompt: >-
+      Soft open-air wind at the edge of a grassy cliff high above a sea of clouds: a smooth airy hiss and a
+      gentle breathy whoosh, wide and spacious, calm bright daytime, natural field recording with a
+      wind-protected microphone, no howling, no whistling, no tonal hum, no rumble, no birds, no voices, no
+      music.
+    why_this_take: >-
+      takes 1 and 2 came from an earlier prompt and sound like a hum or a hollow howl (Gemini; take 2's
+      spectrum has a hollow notch and no high air); take 4 is a smooth, broad airy hiss and ranked best
+  # Every take and its prompt stay in audio/source/elevenlabs/sfx/wind/ (takes 3 to 5: the .prompt.txt files).

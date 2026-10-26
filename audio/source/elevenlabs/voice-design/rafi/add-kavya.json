@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": 401,
+    "details": {
+      "detail": {
+        "code": "unauthorized",
+        "request_id": "c76a0e69bb9af1187795fb0d5930077d",
+        "status": "missing_permissions",
+        "type": "authentication_error"
+      }
+    },
+    "help": "Credentials were supplied via: `xi-api-key` header (--api-key or env var ELEVENLABS_API_KEY).",
+    "message": "The API key you used is missing the permission voices_write to execute this operation.",
+    "reason": "unauthorized"
+  }
+}

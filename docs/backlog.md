@@ -1,6 +1,6 @@
 # Backlog
 
-Prioritized, top first within each milestone. A task is done only when it's verified (`docs/verified.md`). The milestone gates are in `docs/plan.md`.
+Prioritized, top first within each milestone. A task is done only when it's verified (`docs/verified.md`). The milestone gates are in `docs/plan.md` (its "Changes since your approval" list wins where they differ), and the gate table is in `docs/performance.md`.
 
 ## M0: studio setup (target Oct 27–29)
 
@@ -25,25 +25,40 @@ Done:
 - [x] The push check scans every pushed commit; helper work is squash-merged; a merge hook; helper clones get `node_modules` and a working git; the findings of Codex's four reviews of the check (15, 9, 9 and 5) fixed. Then the user said to keep the check as it is and stop working on it (2026-10-26)
 
 - [x] ffmpeg 9.0.2 through Homebrew, once the user accepted Xcode's license
+- [x] The user's steps on 2026-10-26: the OpenRouter key is saved and works, and mkcert's root certificate is installed. No test devices are bought, and Safari's remote automation and BrowserStack are dropped as not needed
 
 To do:
 - [ ] A `/loop` test: waits for the user to start a loop (`/loop Continue Aetherwild from the backlog`)
 
-## M1: engine comparison (about 3 weeks)
+## M1: engine comparison (about 1 week, on this Mac)
 
-- [ ] The shared kit: the frozen Skyloom Test Island spec, shared assets, maps and routes, the benchmark harness (frame times, memory, downloads) and its report format
-- [ ] The scoring sheet, fixed before the builds start: performance 25, feel 20, visuals 20, team speed 20, load 10, risk 5
+Every engine team builds the same real piece of the opening: Rafi's roost with its Gearlings, Tassel, grass and sky. The builds are judged on visuals, feel, team speed and load time. The winner's build becomes the start of the game, and work goes straight on into the slice. Plain three.js is out (the user wants a game engine), and Unreal stays out (no official web export). The spec, the scoring sheet and the shared assets need no engine, so they can start now; the engine teams' briefs wait for the side chat's engine research.
+
+- [ ] The shared kit: the spec for the shared opening piece, as files in `kit/` that the builds and the judging read (`kit/m1-roost.yaml`, 0.9.0 draft); shared assets (`kit/assets/`); the counting module every build uses (`kit/roost-core/`); the measuring tools (`kit/harness/`: frame times, memory, downloads) and the report format; the fixed camera routes (`kit/routes/`); the five speed tasks' files and checks (`kit/tasks/`). Every report also records the lowest quality tier's GPU time per frame. All of it is verified before any team gets a brief
+- [ ] The scoring sheet, fixed before the builds start: visuals, feel, team speed and load time, with their weights
+- [ ] Kit review: the drafter's `kit/m1-roost.yaml` and `kit/m1-scoring.yaml` (0.9.0) reviewed by Codex, then fixed as 1.0.0. Fold in: the empty-perch key outline, equal walk and lap times, the roof pair's way down, Boing's spot on the bakery's stone roof top, the perch size the Gearling lineup asks for, the Gearlings' part and extras spec, the hands and feet notes for engines, and Plum's bakery made walkable (doors, the camera indoors, changing light, hiding and loading rooms), built the way the side chat's research on walk-in places says
+- [ ] The slice contract marks the nine walk-in places (its next version), with their interiors in the asset lists
+- [ ] Shared characters: Rafi and the Skywright with natural hands (finger bones, resting curl, grips) and natural feet (segmented boots, planted feet, heel-to-toe walks), checked by close-up renders and the foot check
+- [ ] The ten Gearlings (`docs/concepts/2026-10-26/gearlings.md`): Tripo models split into parts, built into game files with pivots, personality values and chirps (`art/3d/gearlings/`)
+- [ ] Props as game files: real sizes, floor pivots, the kit's markers (perch spots, the trellis's climb face, the roof's walkable corners, collision); the barrel hollowed so Nugget fits inside
+- [ ] The web export: KTX2 textures and meshopt meshes, with a size check against the download gate
 - [ ] Each builder's command mode tested before its brief: Codex in workspace-write (package installs may need network), Devin, a Claude helper allowed build and test commands, Kimi in the sandbox
-- [ ] The 3-day entry test in every engine: three.js with WebGPU, Grassworks and Rapier (Claude agents), Babylon.js with Havok (Devin), PlayCanvas's engine in code (a second Devin session), Unity 6.6 Web (Codex), Godot 4.7 (Kimi)
-- [ ] Device lab when the devices arrive: local HTTPS, one-time certificates, `docs/runbooks/device-setup.md`
-- [ ] Full Skyloom Test Island builds for the engines that pass
+- [ ] The engine line-up, from the side chat's engine research
+- [ ] A brief for each engine team. No builder judges its own engine
+- [ ] The build-off: every team builds the piece in its own helper clone, measured on this Mac. It's an M5 Max, far stronger than most modern machines, so its numbers show trends, not what an average laptop gets
 - [ ] Blind visual ranking (Gemini, Grok, fresh Claude critics); five speed tasks by one fresh agent in every engine
-- [ ] Decision record with every report; re-estimate M2 and M3 from the measured pace
+- [ ] Decision record with every report; the lowest tier's GPU-time limit set from the builds; re-estimate M2 and M3 from the measured pace
 
 ## M2: core feel (about 3–4 weeks)
 
-The opening end to end (roost, windmill, beads, bridge); movement, camera and Tassel at their tests; one perfect minute at final quality; the animation check; the pipeline's hard cases; music within iPad memory; style locked; the privacy pack ready for the user to send.
+The opening end to end (roost, windmill, beads, bridge); movement, camera and Tassel at their tests; one perfect minute at final quality, and its lowest-tier version; the animation check; the pipeline's hard cases; the layered music fits its memory budget and stays in sync; style locked; the privacy pack ready for the user to send.
+
+- [ ] Before the style lock: islands A and C redone with the tall rocky undersides of their references, and island C's tree canopy (the M1 copies are fine as distant scenery)
+- [ ] Scenery split into modular pieces with Tripo's segmentation where it helps loading and drawing (the user's words on segmentation)
+- [ ] The insides of the walk-in places the opening uses, built the way the side chat's research says. The outside-shell models made so far stay as references and far-away versions
 
 ## M3: vertical slice (about 8–12 weeks)
 
-Highwind Haven and Meadowwake: all eight wonder moments in real play; adults new to the game finish without help; 200 randomized bot runs with 0 stuck states; zero math errors in a full audit; a 60-minute iPad run with no reloads; live Tassel passes adult tests; phone go/no-go report.
+Highwind Haven and Meadowwake: all eight wonder moments in real play on this Mac, at the top and lowest quality tiers; adults new to the game finish without help; 200 randomized bot runs with 0 stuck states; zero math errors in a full audit; a 60-minute run with no reloads; live Tassel passes adult tests; phone go/no-go report, made with Xcode's iPhone simulator and browser device emulation (layout and controls only, no speed numbers, since no phones are bought).
+
+- [ ] The insides of the other walk-in places (the plan's change list names all nine)

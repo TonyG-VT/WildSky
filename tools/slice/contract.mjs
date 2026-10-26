@@ -878,14 +878,14 @@ function acceptanceSections(c) {
   add('slice.MUDDLERS', 'formal', `Muddlers appear ${end(c.muddlers.when)} What they do: ${list(c.muddlers.what).map(x => end(cap(x))).join(' ')} Their shouts: ${end(c.muddlers.shouts)} A Muddler moment never changes a stage.`);
   add('slice.DIZZY', 'formal', `Dizzy checks happen ${end(c.tassel.dizzy_checks.when)} To answer, ${end(c.tassel.dizzy_checks.answer)} They never change a stage.`);
   for (const b of list(c.beads)) add(`slice.BEADS-${b.id}`, 'formal', b.rule);
-  add('slice.MASTERY', 'formal', 'Bot learners move through the six stages exactly as the mastery rules say (each task counted once, cues off from applied, demotion after two failed checks in a row); bots with known misconceptions get the matching error codes; the cue-watching and hint-abusing bots never reach independent.');
+  add('slice.MASTERY', 'formal', 'Bot learners move through the six stages exactly as the mastery rules say (each task counted once, cues off from applied, and a stage moves back only as the demotion entry of the mastery rules allows); bots with known misconceptions get the matching error codes; the cue-watching and hint-abusing bots never reach independent.');
   add('slice.EVIDENCE', 'formal', `The evidence record stays ${c.evidence_record.where}, holds exactly these fields (${list(c.evidence_record.per_attempt).join(', ')}), and never holds ${end(list(c.evidence_record.never).join(', '))}`);
   add('slice.SAVES', 'sampled', `1,000 random tab kills, including during the night rest, the giant ride and sessions on later days, give 0 corrupted saves and never double or lose a repair, and every save rule holds. ${list(c.saves).map(end).join(' ')}`);
   for (const x of list(c.outside_play)) add(`outside.${x.id}`, x.kind, end(x.what));
   for (const x of list(c.slice_tests)) add(x.id, x.kind, x.check);
   for (const wm of list(c.wonder_moments)) {
     const where = names(list(c.missions).filter(m => list(m.wonder).includes(wm.id)));
-    add(`wonder.${wm.id}`, 'device', `"${wm.directive}" Captured in real play on a strong machine and on a school device, with the controls live and any camera help skippable and at most ${t.camera_help_max_s} seconds. Caused by: ${wm.caused_by}. Where: ${end(where)}`);
+    add(`wonder.${wm.id}`, 'device', `"${wm.directive}" Captured in real play on this Mac, at the top and the lowest quality tiers, with the controls live and any camera help skippable and at most ${t.camera_help_max_s} seconds. Caused by: ${wm.caused_by}. Where: ${end(where)}`);
   }
   sections.push({ title: 'Across the slice', tests });
   return sections;

@@ -6,7 +6,7 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 1.0.0
+version: 1.1.0
 date: 2026-10-26
 status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
@@ -29,7 +29,7 @@ values_to_tune: >-
 evidence_kinds:
   formal: a check over every case of a bounded model or data set (the quest state machine, every number set a generator can make, the line bank, this file); it proves only what its checker checks
   sampled: automated runs of the real build through real input paths; it shows what was run, not every case
-  device: a measurement on a real lab device, tied to the exact build and assets it measured
+  device: a measurement on real hardware (this Mac), tied to the exact build and assets it measured
   human: an adult's judgment (critics, testers, the K-2 teacher), saying who judged and what they saw
 
 world_rules:
@@ -264,8 +264,10 @@ mastery:
     Once a skill is applied, its graded items are cues-off checks: the world's helpful cues (a chime per
     count, glowing empty slots and sockets, segment numerals, hoofprints) stay off until the child commits.
   demotion: >-
-    Invisible to the child. A check fails when its credit is under 10; 2 failed checks in a row move an
-    independent or secure skill back to applied and clear its streak.
+    Proposed, for the user to decide (the plan doesn't say a stage can move back): invisible to the child, a
+    check fails when its credit is under 10, and 2 failed checks in a row move an independent or secure skill
+    back to applied and clear its streak. Until the user decides, stages only move forward, as the plan
+    describes, and a failed check only breaks the streak.
   never_shown: [speed, percentages, comparisons with other children]
 
 tassel:
@@ -332,12 +334,12 @@ tassel:
     evidence: logged as spotting a wrong count; never changes a stage
 
 muddlers:
-  who: the Miscount's clockwork crows, who flap about shouting wrong numbers ("Twelve! No, nine!")
+  who: the Miscount's clockwork crows, who flap about shouting wrong numbers ("Twelve! No, forty!")
   when: only on skills the child has at independent or above, never during that skill's graded checks and never while a task is in progress at that place; at most one Muddler moment per visit
   what:
     - shout a wrong number about real things the child can count; the place's own display shows the true count as soon as the child counts them
     - carry off a spare loose bead (never one in a machine, in an attempt in progress or in a finished restoration), which always lands in the Muddler's nest nearby
-  shouts: never "fourteen" or "forty", "fifteen" or "fifty", which sound alike
+  shouts: each shouted number comes from the math engine as a wrong count of the real things there, and the line check makes sure it differs from the true count; any number word can be shouted, and the voice check tells "fourteen" from "forty" and "fifteen" from "fifty"
   resolution: >-
     The child counts the real things, the true count shows on that place's own display, and the Muddler
     squawks and flaps off. Funny, never scary; nobody gets hurt.
@@ -458,7 +460,7 @@ cast_rules: >-
 creatures:
   - id: gearling
     name: Gearlings
-    what: knee-high clockwork helpers whose wind-up keys turn as they walk; identical at counting stations, with personality only in how they move
+    what: knee-high clockwork helpers whose wind-up keys turn as they walk; each has its own shape, colors, wind-up key and personality, at counting stations too, and each still counts as one
   - id: bellwether
     name: Bellwethers
     what: copper-fleeced grazers that follow the herd bell and mow wherever they stop
@@ -709,7 +711,7 @@ missions:
     help:
       attention: Tassel flies to the nearest glowing empty perch
       strategy: '"How many are still out?"'
-      scaffold: each empty perch shows a faint Gearling outline
+      scaffold: each empty perch shows a faint wind-up-key outline (the one thing all ten Gearlings share, so it doesn't say which goes where)
       steps: one group at a time, with Tassel's tail pointing to the next group
       together: Tassel points to each runaway in turn while the child leads each one home
     errors: []
@@ -940,9 +942,9 @@ missions:
       - id: crest-only-via-bridge
         kind: formal
         check: the crest is reachable only across the bridge the child finished
-      - id: crest-school-device
+      - id: crest-frame-rate
         kind: device
-        check: the crest moment holds the frame-rate gate on the school devices
+        check: the crest moment holds the frame-rate gate on this Mac at the top quality tier
 
   - id: stones
     name: The Whistling Stones
@@ -1817,8 +1819,8 @@ wonder_moments:
 wonder_rule: >-
   Every moment happens in the playable game, caused by the child's own moves (with any help, the child still
   makes every math move), with the controls live and any camera help skippable (at most 8 seconds). Every
-  child gets the whole moment, whatever help they used. Each is captured on a strong machine and on a
-  school device.
+  child gets the whole moment, whatever help they used. Each is captured on this Mac, at the top and the
+  lowest quality tiers.
 
 saves:
   - Saves are atomic and written constantly, and survive game updates (a save version with tested migrations).
@@ -1880,20 +1882,19 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
   - id: slice.GATES
     kind: device
     check: >-
-      The build meets every gate in the plan's gate table on the real lab devices (school-device frame rate, the
-      busiest scene, iPad stability, download, first play, the older graphics path, math, network and feel),
-      measured the way children play: on battery, battery saver on, after 30 minutes of play, other tabs open.
-  - id: slice.IPAD-60
+      The build meets every gate in the plan's gate table on this Mac (frame rate, the busiest scene,
+      stability, download, first play, math, network and feel), in current Chrome and Safari with WebGPU,
+      after 30 minutes of play with other tabs open.
+  - id: slice.RUN-60
     kind: device
     check: >-
-      A 60-minute run on the iPad 9 and on the iPad 7, with fast travel between areas while it rains and
-      characters talk, has 0 reloads. If an iPad does crash, the game comes back one quality step lower at a
-      safe spot.
+      A 60-minute run on this Mac, in Chrome and in Safari, with fast travel between areas while it rains and
+      characters talk, has 0 reloads.
   - id: slice.GPU-LOSS
     kind: sampled
     check: >-
-      The graphics device is forced to fail mid-count, mid-save and mid-load in Chrome's and Safari's engines,
-      on both graphics paths; each time the game recovers to the same attempt with nothing lost or repeated.
+      The graphics device is forced to fail mid-count, mid-save and mid-load in Chrome's and Safari's engines;
+      each time the game recovers to the same attempt with nothing lost or repeated.
   - id: slice.NETWORK
     kind: sampled
     check: >-
@@ -1908,9 +1909,9 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
     kind: formal
     check: >-
       Every line in the line bank passes the line checks: each number it says comes from the math engine and
-      matches the world state it plays in (number words included); its reading level suits a first grader; it
-      passes the safety check; no line says an answer before the child commits; and no Muddler shout uses
-      "fourteen", "forty", "fifteen" or "fifty".
+      matches the world state it plays in (number words included), except a Muddler's shout, whose number
+      comes from the math engine and must differ from the true count; its reading level suits a first grader;
+      it passes the safety check; and no line says an answer before the child commits.
   - id: slice.MATH-AUDIT
     kind: formal
     check: >-
@@ -1922,7 +1923,7 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
     check: >-
       Property tests run 100,000 random cases per generator family through the real build, with at least 30
       hand-made cases per checker and mutation testing; the same golden cases give the same results in
-      Chrome's and Safari's engines.
+      Chrome's, Safari's and Firefox's engines.
   - id: slice.ADAPT
     kind: sampled
     check: >-
@@ -1966,8 +1967,10 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
     kind: human
     check: Adults speak and type to Live Tassel and judge it; it stays off for children until the user switches it on.
   - id: slice.PHONES
-    kind: device
-    check: The slice is played on the test iPhone and Android phone, and a go/no-go report says whether phones can be supported.
+    kind: sampled
+    check: >-
+      The slice is played in Xcode's iPhone simulator and in browser emulation of an Android phone (layout and
+      controls only, no speed numbers), and a go/no-go report says whether phones can be supported.
 
 checks:   # what npm run slice:check enforces
   - the file parses, with no duplicate keys, no unquoted y, n, yes, no, on or off, no text split by a comma inside a [list], and no alias without its anchor

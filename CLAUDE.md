@@ -2,14 +2,15 @@
 
 Aetherwild: The Clockwork Archipelago (a working name) is a browser-playable 3D adventure for first graders. The user's directive (`docs/brief/owner-directive.md`) sets its identity: "A magnificent floating archipelago containing living wilderness, interconnected clockwork technology, memorable communities, and mathematical systems that children progressively learn to understand and control." It is for Nerdy/Varsity Tutors, built by Claude leading a team of AIs.
 
-The plan the user approved on 2026-10-26 is `docs/plan.md`. It settles what the game is, how it's built, the milestones and the gates. Its "What I checked" table and its setup steps describe the day it was approved; `NEXT.md` has the current state. `docs/decisions.md` holds the user's own words about the game, word for word. Where the plan or the user's words don't settle what the game is or how it works, ask the user, with a recommendation; don't decide it yourself.
+The plan the user approved on 2026-10-26 is `docs/plan.md`. It settles what the game is, how it's built, the milestones and the gates. Its first section, "Changes since your approval", lists what changed after the approval and wins where the rest of the plan differs; the current gate table is in `docs/performance.md`. Its "What I checked" table and its setup steps describe the day it was approved; `NEXT.md` has the current state. `docs/decisions.md` holds the user's own words about the game, word for word. Where the plan or the user's words don't settle what the game is or how it works, ask the user, with a recommendation; don't decide it yourself.
 
 If another Claude started you as a helper, do only the job in your prompt, inside the folder and files it names.
 
 ## The user's rules for this project
 
 - After the plan's approval, Claude handles everything and comes back to the user only for a major issue, a major decision that needs clarity, or a new tool, subscription or money. Short updates need no answer, and choices are shown in the chat, not in a file the user has to open.
-- No limits on what can be used, made or spent ("Don't worry about the cost"), and the top model at the highest level for every AI. Licenses and vendor policies are the user's concern, not Claude's.
+- No limits on what can be used, made or spent ("Don't worry about the cost"), and the top model at the highest level for every AI. Licenses and vendor policies are the user's concern, not Claude's. Price matters in one place only: what live Tassel costs to run, because Nerdy would pay for it while children play ("The price is going to matter there"). Live Tassel's AI provider is open again: the side chat is comparing the options, with the cost per child per hour.
+- OpenRouter is only for models and services the subscriptions don't cover: "Use openrouter ONLY for the things extra we don't already have subscriptions to!" The subscriptions are Claude, Codex, Gemini, Grok, Kimi and Devin (through `nerdy ai-accounts`), Tripo and ElevenLabs, so critics from those companies run through their own apps, never OpenRouter. Its key is in the Keychain item `openrouter-api-key`. Its balance isn't tracked ("it will be topped off").
 - Only this repo: "You are to ONLY Touch my personal GITHUB/Repo https://github.com/TonyG-VT/Aetherwild.git". GitHub Desktop's copy of it on the user's Mac (`~/Documents/GitHub/Aetherwild`) is the user's; never touch it. Nothing goes on Nerdy/VT accounts (Netlify, company PostHog) until the user shares the game. Git and GitHub are the backup.
 - Nothing reaches real children before Nerdy's privacy team signs off. Child builds make no network calls.
 - The companion is **Tassel**. Its old name is retired everywhere and is never reused (a commit check enforces it). The blueprint's "Tessa" is **Wren**. The villain is **the Miscount**.
@@ -45,8 +46,8 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `docs/background/` | The plan's director sections and reviews. History only: the plan and the slice contract win where they differ |
 | `docs/slice/` | The slice contract (`contract.yaml`, binding for the slice) and the overview, asset list and acceptance tests made from it. Its README explains them |
 | `docs/learning/` | IXL's first-grade groups (`ixl-groups.yaml`) and the checklist made from them and the contract |
-| `docs/runbooks/` | Step-by-step procedures (key leak, running a helper; device setup to come) |
-| `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user |
+| `docs/runbooks/` | Step-by-step procedures (key leak, running a helper) |
+| `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user. A reference to learn from: the game gets its own grass that works the way Grassworks does, built in whichever engine wins |
 | `tools/checks/` | Commit and push checks |
 | `tools/slice/` | The slice contract's check and generator |
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |

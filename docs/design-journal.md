@@ -2,6 +2,22 @@
 
 Why the game is the way it is: each creative choice, when it was made, what it replaced and why. Newest first. The plan (`docs/plan.md`) and the slice contract are binding; this journal explains them. The user's directive lets Claude improve, replace or invent beyond the blueprint inside the game's identity; anything that changes what the game is beyond that goes to the user first.
 
+## 2026-10-26: places you walk into
+
+- **Nine places to walk into and explore,** from the list the user picked ("Use your recommended list of places I can walk into"): Plum's bakery, Orin's clock tower and workshop, Lio's map room, the Crooked Windmill, the Tumble Mill, the Windwell's chamber, Captain Gale's sky-ferry, Wren's tent and the giant. Why these: each has a character or a machine inside. Everything else is outside only, with lit rooms showing through the windows, so Hum still lights up street by street.
+- **Plum's bakery is walkable in M1's roost piece.** Why: the piece already uses the bakery (its roof, trellis and yard), and the game now needs insides, so every engine is judged on doors, the camera indoors, changing light, and hiding and loading rooms before one is picked.
+- **The building models made so far stay as outside shells,** kept as references and far-away versions. Tripo's models look like closed shells with nothing inside; the side chat's research (with tests on the bakery model) says how the insides are built.
+
+## 2026-10-26: the user's change to the Gearlings (contract 1.1.0)
+
+- **Every Gearling looks different, counting stations included.** Each has its own shape, colors, wind-up key and personality, and each still counts as one. It replaces the close call below that kept them identical where the child counts them. Why: the user, "give them variety, it help keep their minds engaged! And doing the same thing over is no fun!" Counting things that look different is good counting practice too, since how many doesn't depend on what is counted.
+- **The ten** (`docs/concepts/2026-10-26/gearlings.md`): Cubby, Yawn and Champ at home; Boing and Dandy on Plum's roof; Nugget in the barrel; Zoom, Wag, Hike and Tock in the long grass. Three Claude designers each drew up a set, two judges scored them, and a final designer built these from the best set and the best ideas of the others. All ten share one face (round, glossy black eyes under brass eyelids, a small smile) and a brass key collar: the "this is a Gearling" cue, unlike Tassel's eyes.
+- **Five ways of moving** (wheels, legs, rocking, a spring hop, and shuffle-and-float), each a family of rigid parts moved by code. It replaces the plan's shared crowd animation for Gearlings. Why: ten different bodies can't share one animation, and five families can share code.
+- **Counting stays safe:** every habit plays only between counts (on a perch or in a line-up each holds one still pose), nothing can hide inside a Gearling, no part reads as a second one, and no chirp is a bell, chime, whistle or toot, because those are what a child counts by ear.
+- **Empty perches show a faint wind-up-key outline** instead of "a faint Gearling outline" (the roost's scaffold). Why: the key is the one thing all ten share, and it doesn't say which Gearling goes where.
+- **Every Gearling takes the same time** to walk from the roost to the gate and to run its lap; only the style differs. Why: how a Gearling moves never changes how long a child waits.
+- **The roof pair:** Boing follows the child down the trellis, one bounce per rung, and Dandy floats down under its canopy. Boing stays red and waits on the roof's flat grey stone top (its walkable part), because Plum's roof has red clay tiles.
+
 ## 2026-10-26: the slice contract (1.0.0)
 
 The contract (`docs/slice/contract.yaml`) turns the plan into exact missions. Codex, Gemini and Grok reviewed version 0.9.0, and a fresh Claude critic checked it against the plan. These are the choices it makes beyond the plan's words, and where the reviewers were overruled.
@@ -17,12 +33,12 @@ Choices:
 - **Mastery has exact rules.** Credit out of 10: no help 10, fixed alone 8, then 6, 4, 3, 2 and 1 down the help ladder.
   - Independent: 3 full-credit checks in a row with the world's cues off, from different tasks in at least 2 missions.
   - Secure: a check at least 20 hours later, then another at least 6 days after that.
-  - Two failed checks in a row move a skill back to applied, unseen by the child.
+  - Proposed, for the user to decide: two failed checks in a row move a skill back to applied, unseen by the child. Until they decide, stages only move forward (Codex found the plan doesn't approve moving back).
 - **Every attempt is one saved transaction:** its plan, the world's change and its record land together. A dropped town question comes back fresh, with the world's numbers then.
 
 Close calls (inside the plan, but near a word in it or in the directive):
 - **Gliding starts after the bridge,** when Mara sews a glider from the windmill's torn canvas; after that it's unlimited. The plan says "Unlimited gliding". Why: before the bridge is mended, its gap mustn't be something a child can glide across.
-- **Gearlings look identical at counting stations,** with their personality only in how they move. The directive says not to fill the world with "interchangeable NPCs". Why: the things a child counts must be alike, so a count isn't pulled toward sorting them. The ten townsfolk all stay distinct.
+- **Gearlings look identical at counting stations,** with their personality only in how they move. The directive says not to fill the world with "interchangeable NPCs". Why: the things a child counts must be alike, so a count isn't pulled toward sorting them. The ten townsfolk all stay distinct. Replaced the same day by the user's words: see above.
 
 Where the reviewers were overruled:
 - Gemini wanted one gust to meet both needs, with a two-lever splitter. Kept the plan's split, with all to one side as a real choice. Taken from Gemini: grading only gusts whose needs make exactly 10.

@@ -36,3 +36,7 @@ Composition: Portrait framing, full body from the very top of the towering hat t
 
 Finish: Beautiful natural dusk illumination with gentle bead glow, tangible materials, restrained surface detail, clean readable shapes, polished 3D game concept art. No mushy faces, noisy fake detail, plastic sheen, goggles, frightening elements, lettering, or watermark.
 ```
+
+## Gearlings
+
+`gearlings.md` has the designs of the ten Gearlings, made after the user asked for variety, with the lead's decisions on the questions the designers left open; `gearlings.json` is the designers' own file. Their reference images and 3D models are being made as game-art sources, for `art/3d/source/tripo/gearlings/`; they aren't finished or committed yet.

@@ -17,7 +17,6 @@ Claude can't make or revoke keys on the user's accounts. Tell the user right awa
 | Tripo | https://developers.tripo3d.ai/en/keys → create a new key → delete the leaked one | Sign the Tripo CLI in again: Claude opens a Terminal tab with the `tripo login` command (the `tripo-blender` skill has it). For the Blender add-on: paste the new key in Blender's Tripo panel (API_KEY → Confirm) |
 | ElevenLabs | Claude runs ElevenLabs' setup again (`onboard init`, in the `elevenlabs` skill), which makes a new key through the user's browser; then elevenlabs.io → API Keys → delete the leaked one | The setup saves it in `~/.config/elevenlabs/nerdy-games.env` by itself |
 | OpenRouter | openrouter.ai → Keys → Create Key; then delete the leaked one there | Claude opens a Terminal tab with `/usr/bin/security add-generic-password -U -s openrouter-api-key -a "$USER" -w`; the user pastes the key twice (nothing shows while pasting) |
-| BrowserStack | browserstack.com → Account → Settings → regenerate the access key | Same Terminal-tab step, with the Keychain item `browserstack-access-key` |
 | GitHub (gh CLI token) | github.com → Settings → Applications → Authorized OAuth Apps → GitHub CLI → Revoke; then sign in again with `gh auth login` in a Terminal tab | The gh CLI keeps it in the Keychain |
 
 Never accept a new key pasted in chat.

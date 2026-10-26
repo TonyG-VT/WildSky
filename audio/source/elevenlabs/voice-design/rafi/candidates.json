@@ -1,0 +1,51 @@
+{
+ "valf": {
+  "voice_id": "loY1uopAz31XyhAEhNSa",
+  "public_owner_id": "edb29bf3ecacd3634096c4bc62c0537e04cbfb94cf27cd2babced5c1709800d6",
+  "name": "Valf - Young, Playful & Sarcastic",
+  "preview_url_host": "storage.googleapis.com",
+  "description": "A very Young voice with an energetic, playful. Perfect for cartoons, animation, anime dubbing, video games, children's content,  videos, narration, and character acting. Ideal for kid characters, young heroes, mischievous boys, and expressive character performances."
+ },
+ "teddy": {
+  "voice_id": "XjGYkUkzth8BPs29fmcV",
+  "public_owner_id": "119adcff6f9d8ee3d5194065d19fb9b473760336ad4a7227a6890226bc62167b",
+  "name": "Teddy Twinkle - Cute Cartoon",
+  "preview_url_host": "storage.googleapis.com",
+  "description": "A sweet, playful, and adorable little cartoon boy inspired by popular kids' characters. He is kind, cheerful, and lovable. Ideal for children's animations, kids' audiobooks, storybook apps, educational content, and social media."
+ },
+ "austin": {
+  "voice_id": "Xb3zeLrTi6F4ziIcXdwk",
+  "public_owner_id": "a1d65b1cbfdc8ef78aa2ede940019d4b8aa5d8f8a5e37e2e3b49b7071f03ad6f",
+  "name": "Austin - Timid and Casual",
+  "preview_url_host": "storage.googleapis.com",
+  "description": "A young American timid orphan boy. Tone is soft. Voice works well for characters & Animation."
+ },
+ "ryan": {
+  "voice_id": "tJHJUEHzOkMoPmJJ5jo2",
+  "public_owner_id": "b5373c4878a2f83618999d6b84063960545c52f4ac5743deca70f1b062bf7552",
+  "name": "Ryan Quin",
+  "preview_url_host": "storage.googleapis.com",
+  "description": "Kevin\u2019s voice is a gentle, calm American boy\u2019s voice, perfect for storytelling. His soft, soothing tone creates a peaceful and comforting atmosphere that easily draws listeners into a story. With his warm and steady delivery, Kevin\u2019s voice brings a sense of innocence and wonder, making every narrative feel intimate and engaging, perfect for captivating the audiences."
+ },
+ "tilly": {
+  "voice_id": "MkTSSXNgnBULS6ek4pon",
+  "public_owner_id": "7d401f6f2547f1e5046041d783323bbf1ef0f2f9954b36572f4d5b83bbee870c",
+  "name": "Tilly - Bright, Spirited, Naive, Scrappy",
+  "preview_url_host": "api.us.elevenlabs.io",
+  "description": "Young, high-pitched voice with sweet, naive charm and an underdog spirit. Perfect for video games, animated series, anime dubbing, children's characters, YA audiobooks, and fantasy storytelling \u2014 a little spunky and full of heart. Ideal for storybook apps, mobile games, Social media, and kids' educational content."
+ },
+ "munni": {
+  "voice_id": "VOGEEZj2Kly5dP9LrQy8",
+  "public_owner_id": "7398804d9eaf2f463899a907587c33a390591775784f87857b6d0e1e4e3e66f6",
+  "name": "Munni - Animated Kid Character",
+  "preview_url_host": "storage.googleapis.com",
+  "description": "Bright, lively, and childlike, capturing the real stumbles and run-on excitement of an actual kid talking, not a polished adult impression. Built for animated series, children's games, cartoon dubbing, kids' apps, audiobook character roles, and character-driven storytelling. A strong fit for animation studios, game developers, and kids' content platforms casting authentic child voices for Hindi productions."
+ },
+ "kavya": {
+  "voice_id": "bA58y3FqVI6b6gTNh0oT",
+  "public_owner_id": "7398804d9eaf2f463899a907587c33a390591775784f87857b6d0e1e4e3e66f6",
+  "name": "Kavya - Cute & Engaging Character",
+  "preview_url_host": "api.us.elevenlabs.io",
+  "description": "Innocent, wide-eyed, and quietly immersive \u2014 Kavya sounds like genuine childlike wonder, not an adult performing innocence. Her sincere, expressive narration draws listeners into stories while doubling naturally as an animated character voice for younger audiences. Built for children's storytelling, cartoons, animated character work, and narrated content. Ideal for animation studios, kids content platforms, and character-driven productions."
+ }
+}

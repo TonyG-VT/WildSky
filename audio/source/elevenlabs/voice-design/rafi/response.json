@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": 403,
+    "details": {
+      "detail": {
+        "code": "forbidden",
+        "request_id": "264f2b73af511e8690c6e910f763b7d3",
+        "status": "blocked_generation",
+        "type": "authorization_error"
+      }
+    },
+    "help": "Credentials were supplied via: `xi-api-key` header (--api-key or env var ELEVENLABS_API_KEY).",
+    "message": "Sorry, this prompt potentially doesn't follow our safety guidelines and therefore has been blocked.",
+    "reason": "forbidden"
+  }
+}

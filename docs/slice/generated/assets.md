@@ -1,6 +1,6 @@
 # Slice asset list
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.0.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.1.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Hero assets get top Tripo quality; scenery can be lighter, procedural or reused (the user's answer: "Yes, hero vs scenery"). Counted objects are placed by code in exact numbers, and their countable parts are made in code, never baked into an AI-made mesh. Mission names in lists are separated by semicolons.
 
@@ -25,7 +25,7 @@ Hero assets get top Tripo quality; scenery can be lighter, procedural or reused 
 
 | ID | Name | What | Where |
 |---|---|---|---|
-| gearling | Gearlings | knee-high clockwork helpers whose wind-up keys turn as they walk; identical at counting stations, with personality only in how they move | Dawn arrival; Gearlings home; Power returns, and the bridge; Questions about the real world |
+| gearling | Gearlings | knee-high clockwork helpers whose wind-up keys turn as they walk; each has its own shape, colors, wind-up key and personality, at counting stations too, and each still counts as one | Dawn arrival; Gearlings home; Power returns, and the bridge; Questions about the real world |
 | bellwether | Bellwethers | copper-fleeced grazers that follow the herd bell and mow wherever they stop | High Pasture; Questions about the real world |
 | sky-hare | sky-hares | shy hares that ride updrafts; they come back when the Whistling Stones sing | The Whistling Stones; Questions about the real world |
 | clockwork-bee | clockwork bees | flowers bloom where they pass | ambient |

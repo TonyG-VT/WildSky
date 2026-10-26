@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+
+# Blender backups
+*.blend1
+*.blend@
+
+# Local-only files
+.DS_Store
+.env
+.env.*
+*.pem
+local/
+.claude/settings.local.json
+.claude/guard-blocks.log
+__pycache__/

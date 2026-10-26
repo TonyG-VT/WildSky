@@ -1,0 +1,21 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ktx2 binary
+*.basis binary
+*.hdr binary
+*.exr binary
+*.glb binary
+*.fbx binary
+*.blend binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.m4a binary
+*.mp4 binary
+*.pdf binary
+*.docx binary
+*.zip binary

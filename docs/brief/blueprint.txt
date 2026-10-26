@@ -1,0 +1,192 @@
+AETHERWILD: THE CLOCKWORK ARCHIPELAGO
+Master Game Design & AI Development Blueprint
+
+Project: Nerdy — First-Grade Mathematics Adventure
+Genre: Premium third-person, open-world exploration, engineering, and environmental puzzle adventure
+Audience: First-grade learners, approximately ages 6–7
+Platforms: Desktop and tablet first; mobile where performance and usability permit
+Status: Creative foundation for autonomous AI-led development
+Design authority: The development AI is expected to independently research, improve, expand, prototype, and refine this vision.
+
+1. THE VISION
+Build a breathtaking, highly interactive, near-open-world adventure in which a child discovers that mathematics is the language of an extraordinary living world.
+The player becomes a young Skywright, exploring a magnificent archipelago of floating islands filled with lush wilderness, thriving towns, ancient clockwork machines, mechanical wildlife, mysterious ruins, and interconnected environmental systems.
+The islands are connected through an ancient network called the Skyloom. The Skyloom has gradually fallen out of synchronization, an event known as The Great Drift. Bridges no longer align. Windmills operate incorrectly. Transportation systems are unreliable. Mechanical creatures have wandered from their habitats. Communities have become increasingly disconnected.
+The player explores, investigates, experiments, constructs, and repairs the world by progressively developing mathematical understanding.
+CENTRAL DESIGN PRINCIPLE: Mathematics is not a barrier between the player and the adventure. Mathematics is the ability that allows the player to change the world.
+The objective is not to build IXL inside a three-dimensional environment. It is to build a genuinely extraordinary game in which mathematical reasoning is intrinsic to exploration, engineering, construction, discovery, and problem-solving.
+
+2. NON-NEGOTIABLE EXPERIENCE REQUIREMENTS
+The game must provide a visually spectacular cohesive floating-island world; genuine exploration and agency; third-person character control; three selectable camera distances (Close, Mid, Semi-Far); responsive movement, jumping, climbing, gliding, and environmental interaction; intuitive HUD map and navigation; meaningful towns, buildings, interiors, landmarks and points of interest; NPCs with routines, personalities, contextual reactions and conversational variety; a persistent AI companion named Pip; interconnected wind, water, mechanical, environmental and wildlife systems; math expressed through physical world interactions; cumulative first-grade progression; compelling main narrative and optional exploration; persistent world changes; forgiving failure and accessible controls; desktop/tablet-first design; and an extensible content architecture.
+The game must feel complete and satisfying as an adventure, not simply impressive in screenshots.
+
+3. CREATIVE DIRECTION
+3.1 World identity
+Aetherwild combines two inseparable elements: the Skybound Archipelago (vast floating islands, cloud seas, vertical landscapes, gliders, sky bridges, aerial transport, exploration) and the Clockwork Wilds (ancient machinery embedded in living ecosystems, mechanical creatures, moving architecture, gears, waterwheels, wind engines and understandable manipulable systems). These are not separate games or competing settings. They form one coherent world.
+3.2 Visual direction
+Target cinematic naturalism: rich terrain and rock, dense interactive grass, dynamic wind and weather, volumetric clouds, waterfalls descending into cloud layers, forests, meadows and wetlands, mechanical ruins, physically plausible materials and lighting, detailed villages/workshops/airship docks/interiors, and dynamic day/night lighting. Characters need expressive animation and readable silhouettes. Realism must never compromise readability or performance.
+
+4. WORLD AND STORY
+4.1 The Great Drift
+The Skyloom once harmonized island Heartworks, transportation, energy systems and mechanical habitats. Its components have slipped out of synchronization. The apprentice Skywright begins in Highwind Haven and repairs a malfunctioning windmill. The repair reveals a larger mystery. The player restores Heartworks, reconnects communities and uncovers the Skyloom’s history through environmental clues, relationships, discoveries and escalating engineering challenges. Keep the story engaging, age-appropriate and not frightening.
+4.2 Player identity
+The Skywright is an explorer, investigator, inventor and builder. Learning unlocks capabilities. The character has customizable identity, persistent equipment, discoveries and home workshop.
+4.3 Pip
+Pip is a small mechanical flying companion, emotional anchor, contextual guide, mathematical reasoning assistant, navigator, source of humor and interface to Skywright tools. Pip notices, questions, visually scaffolds, strategically hints, demonstrates when necessary and later offers independent transfer. Pip must not simply reveal answers or constantly interrupt.
+
+5. WORLD STRUCTURE
+Highwind Haven: central social hub with homes, markets, workshops, observatory, gardens, airship docks and headquarters. Restorations elsewhere visibly improve it.
+Meadowwake: windswept grasslands, settlements, wildlife, numbered paths, early counting, ordering and comparison.
+Geargrove: mechanical forest with waterwheels, platforms and physical addition/subtraction.
+Tenwind Foundry: industrial mechanisms, power cells, lifts, operations to 20, equations and strategies.
+Brass Harbor: skyport, cargo, markets, place value, tens and ones, logistics and money enrichment.
+Surveyor’s Reach: mountains, towers, construction, clocks, schedules and measurement.
+Pattern Peaks: mechanical wildlife, weather stations, patterns, graphs and classification.
+Prism Gardens: crystalline botanical landscape, geometry, shape composition and equal partitioning.
+These are creative starting points. Prioritize dense meaningful discoveries over acreage. Guide exploration through distant landmarks, architecture, sound, light, trails and motion. Most regions should be physically explorable before associated skills are mastered; prerequisites govern challenge depth and tool capability rather than arbitrary invisible walls.
+
+6. CORE GAMEPLAY LOOP
+EXPLORE → DISCOVER → INVESTIGATE → UNDERSTAND → PLAN → ACT → TEST → TRANSFORM → EXPAND.
+The player discovers a situation, investigates objects, characters, text and environmental evidence, identifies mathematical relationships, acts using tools, tests a solution and sees the world respond. Bridges unfold, machines activate, rivers change course, wildlife returns and communities gain capabilities. Free exploration, experimentation, collectibles, environmental discovery and creative play should also be rewarding.
+
+7. MATHEMATICS PROGRESSION
+Use the attached IXL first-grade mathematics curriculum as a broad inventory, not a rigid list of exercises. Construct a validated prerequisite graph informed by standards, educators and learner testing.
+Curriculum: counting to 100/120; number sequences and ordinal numbers; skip-counting by 2/5/10; comparison; addition/subtraction within 10; contextual word problems; addition/subtraction strategies to 20; equations and unknowns; tens and ones; place value and regrouping concepts; comparison to 100; operations involving tens/two-digit numbers; measurement; clocks, calendars and seasons; money and introductory financial literacy; data, tally charts, tables and graphs; repeating/growing patterns; 2D and 3D geometry; Venn diagrams/classification; halves, fourths and equal shares.
+Distinguish core grade-level learning from enrichment and optional exploration.
+Reusable interaction systems:
+Count & Place — count and position objects (number sense).
+Compare & Balance — compare loads (more/fewer/equality).
+Combine — join physical sets (addition).
+Separate — remove/redistribute (subtraction).
+Compose & Decompose — reorganize quantities (number bonds/strategies).
+Bundle & Unbundle — group units into tens (place value).
+Number-Line Movement — move along numbered structures (sequence/operations).
+Power Routing — configure energy quantities (arithmetic/equations).
+Measure — measure and select materials (length/comparison).
+Schedule — read and coordinate events (time).
+Exchange — in-world currency (money).
+Observe & Record — collect and graph observations (data).
+Pattern & Predict — extend sequences (patterns).
+Shape Forge — assemble geometric components (geometry).
+Partition — divide objects equally (fractions).
+These should be physical, reusable and extensible rather than isolated minigames.
+
+8. EXAMPLE MISSIONS
+The Crooked Windmill: four rotor braces installed, three more available; determine total, attach and restore machine.
+The Singing Bridge: complete a musical repeating pattern to open a permanent shortcut.
+The Ten-Bell Lift: bundle loose cargo into tens and ones to operate the lift.
+Cloudberry Orchard: observe mechanical pollinators, count, compare and graph findings.
+Prism Forge: combine triangles, rectangles and other shapes into functional parts.
+Quarter-Sail Regatta: repair a glider sail by making equal halves or fourths.
+These are prototypes, not an exhaustive quest list.
+
+9. PROGRESSION AND MASTERY
+Distinguish story progress from independent mastery. A child may complete a mission with assistance and continue exploring while later tasks check independent understanding.
+Evidence stages: Encountered → Supported → Applied → Independent → Secure → Transferred.
+Track concept, problem structure, representation, strategy, assistance, independence, context, recency, error patterns and unfamiliar transfer. Quest completion alone does not prove mastery. Revisit ideas across different contexts and representations.
+
+10. CAPABILITY UNLOCKS
+Counting/order → Windfinder navigation.
+Comparison → Balance Sight.
+Addition/subtraction → Power Link.
+Make-ten → Ten Cell.
+Place value → Bundle Tool.
+Measurement → Survey Beam.
+Time → Clock Dial.
+Patterns/data → Pattern Lens.
+Geometry → Shape Forge.
+Equal shares → Divider.
+Names and unlock sequence should be refined through prototyping. Knowledge must feel like increased agency.
+
+11. PLAYER MOVEMENT AND CAMERA
+Prioritize responsive walking, running, jumping, contextual climbing, auto-mantling, gliding and mechanical transportation. Traversal must be fun independently of educational tasks. Avoid precision challenges that prevent mathematical demonstration. Falling from islands triggers rapid safe recovery through wind currents or companion assistance.
+Close camera: conversations/details. Mid camera: default play. Semi-Far: wide vistas, gliding and large mechanisms. Smooth transitions, collision/obstruction handling, interior adaptation, moving-platform support, sensitivity options and reduced-motion support are essential.
+
+12. CONTROLS AND HUD
+Desktop: keyboard/mouse and controller, simple consistent vocabulary.
+Tablet: large movement control, camera drag, contextual action, jump/glide, map and camera cycling with forgiving touch targets.
+Phone: dedicated scaled control profile only if usable, not a shrunk tablet interface.
+Minimal HUD: compass/minimap, current objective, contextual interaction, companion assistance, camera, map and optional tool wheel. Environmental design should reduce map dependence.
+
+13. LIVING WORLD SYSTEMS
+Wind affects grass, trees, flags, machinery and gliding; water flows through channels, wheels and irrigation; mechanical power moves between devices; weight and balance influence mechanisms; time governs schedules; weather affects NPCs, wildlife and presentation; wildlife responds to habitats; NPCs travel, work, rest and use restored structures. Systems must be predictable, visible, reversible and composable. Complex outcomes should arise from understandable rules.
+
+14. NPCS AND AI
+Proposed cast: Mara (engineering mentor), Bea (market keeper), Orin (clockmaker), Tessa (wildlife researcher), Lio (cartographer), Pip (companion). Names and roles may be revised.
+NPCs need routines, expressive animation, contextual behavior and memory of meaningful world events. Combine deterministic schedules, quest state, authored critical dialogue and bounded generative variation. AI must not invent math facts, quest requirements or mastery judgments. Deterministic systems own mathematical correctness. Critical story and pedagogy require review.
+
+15. ACCESSIBILITY AND CHILD SAFETY
+Provide read-to-me narration, replayable dialogue, captions, adjustable text/HUD, color-independent cues, forgiving object placement, tap alternatives, camera motion controls, no mandatory timed math, contextual hints/manipulatives, adaptive difficulty and rapid recovery. Distinguish reading difficulty from mathematical assessment. Important instructions should be short, voiced and visual. Child privacy is architectural: avoid public chat, unrestricted NPC internet, unnecessary personal data, ads and manipulative purchases.
+
+16. ENGINE AND TECHNOLOGY
+Evaluate Three.js + WebGPU + Grassworks for browser-first delivery and exact grass integration; Unity URP for mature cross-platform tools; Unreal for visual ceiling/large-world tooling where practical. Investigate current versions, licensing, compatibility and maintainability. Do not assume Grassworks runs natively in Unity/Unreal. Prototype on target hardware before commitment.
+Architecture: rendering/streaming, player controller, camera/input, physics/interactions, environmental simulation, NPCs, quests, math tasks, deterministic validation, skill graph, mastery evidence, safe AI gateway, authoring tools, persistence, accessibility, privacy-preserving telemetry and device quality scaling. Separate educational content from renderer and quest code.
+
+17. PERFORMANCE AND PRESENTATION
+Prioritize consistent performance, responsive controls and visual quality. Initial engineering targets, not guarantees: high-end desktop 60 FPS with high-quality vegetation/lighting; mainstream laptop stable 30–60 FPS; modern tablet stable 30–60 FPS; supported phone stable 30 FPS subject to usability testing. Measure on representative hardware.
+Implement spatial streaming, asynchronous asset loading, LOD for terrain/buildings/vegetation/characters, GPU instancing where appropriate, occlusion/frustum culling, dynamic resolution, texture compression/memory budgets, simplified distant NPC/wildlife simulation, scalable shadows/effects, efficient animation/physics and platform-specific profiles. Do not require downloading the entire archipelago before play.
+If Three.js is selected, investigate actual Grassworks package version, rendering requirements, documentation, constraints and compatibility. Grass should respond meaningfully to wind, weather, player movement and wildlife where feasible.
+Premium audio: island-specific ambience, positional machinery/wildlife, wind/water/weather sound, expressive voice acting, companion dialogue, adaptive music, satisfying interaction feedback and musical changes after Heartwork restorations. Restored environments should sound different.
+
+18. DEVELOPMENT ARCHITECTURE
+Build a modular data-driven platform supporting continued expansion.
+Player systems: movement controller, traversal, camera, animation, input abstraction, interactions.
+World systems: terrain/streaming, weather, wind, water, mechanical power, physics, wildlife, NPC schedules, persistent world state.
+Gameplay systems: quests, inventory/resources, engineering tools, construction, rewards, discoveries and events.
+Learning systems: skill ontology, prerequisites, math generators, deterministic validation, visual representations, adaptive scaffolding, mastery evidence and transfer assessment.
+AI systems: companion/NPC dialogue, structured intents, approved knowledge, safety validation and authored fallback.
+Platform systems: save/resume, account integration, content delivery, accessibility, performance profiles, privacy-preserving telemetry and parent/educator reporting.
+Create reusable versioned schemas for quests, math tasks, NPCs, locations, interactions and events. New math lessons must not require changing rendering or movement; new islands must not require rewriting quest runtime.
+Automated tests must verify correct answers, valid number ranges, accurate physical representations, prerequisite logic, hints, no impossible/ambiguous quest states, persistence, mastery evidence and device behavior. Educational correctness is critical.
+
+19. PRODUCTION STRATEGY
+Do not construct the entire archipelago before proving the core. First establish responsive third-person movement; convincing visuals; meaningful physical interaction; intrinsic mathematics; coherent companion/NPC experience; persistent progression; and representative device performance. Test these together.
+Compare engine implementations through actual working prototypes covering visual quality, movement, camera, grass, streaming, interactions, desktop/tablet/phone viability, tooling, content-authoring efficiency and maintainability. The development AI may select the strongest evidence-based solution.
+
+20. VERTICAL SLICE: MEADOWWAKE
+First milestone: a production-quality playable section of Highwind Haven and Meadowwake, including spectacular explorable terrain, functioning settlement, third-person movement, all three cameras, climbing/gliding, map, interactive grass, day/night, weather, Pip, approximately 8–12 meaningful NPCs, wildlife/mechanical creatures, several POIs and interiors, major machinery, multiple math interactions, persistent world/quest states, desktop/tablet controls, phone feasibility build and polished audio. Counts are adjustable.
+Curriculum: counting/comparing, addition within 10, subtraction within 10, introductory number relationships, simple contextual problems and early place-value representations where appropriate. Demonstrate that the same objects can express progressively harder ideas.
+Opening sequence: arrival in Highwind Haven, meet Pip and learn movement; guide runaway Gearlings home by counting; repair the Crooked Windmill with physical addition and construction; see windmill, grass, bridge, music and NPCs react; then choose among several interesting destinations.
+First-session message: My understanding changes what I can accomplish in this world.
+
+21. PLAYTESTING AND VALIDATION
+Test repeatedly with actual first-grade children, not just adults. Observe movement, camera, navigation, interactable recognition, quest comprehension, tool use, recovery, hint use, feedback interpretation, save/resume and voluntary exploration.
+Separately evaluate mathematical understanding, application across contexts, concrete-to-symbolic progression, independent problem solving, retention and transfer. Do not equate engagement with learning effectiveness.
+Gate scaling on gameplay quality, independent educational evidence, technical stability on representative devices and an efficient content pipeline.
+
+22. EXPANSION STRATEGY
+Design Aetherwild as a persistent universe for additional islands, Skyloom systems, engineering tools, mechanical wildlife, settlements, stories, traversal, Grade 2/3 mathematics, advanced challenges and future science, engineering, reading or research expeditions. All content must remain consistent with Aetherwild’s world and identity; never import unrelated competing games. Preserve character, companion, accomplishments, discoveries and meaningful world changes where appropriate.
+
+23. MAJOR RISKS AND MITIGATIONS
+Quiz-like mathematics → intrinsic physical systems.
+Visually impressive but empty world → dense meaningful discoveries.
+Unresponsive controls → prototype and tune movement early.
+Open exploration disrupts skill sequence → geographic freedom plus skill readiness.
+Excessive difficulty → forgiving traversal and adaptive scaffolding.
+AI gives incorrect mathematics → deterministic validation.
+Incoherent NPC dialogue → structured state, authored critical content and bounded generation.
+Realism hides interactables → clear silhouettes, motion and sound cues.
+Phone compromises quality → device profiles and explicit ship criteria.
+Performance instability → continuous profiling and budgets.
+Story detached from play → motivated quests with world consequences.
+Repetitive educational progression → concepts across distinct contexts.
+World expansion too expensive → reusable systemic tools and modular content.
+Learning not demonstrated → independent transfer assessment.
+Child privacy added late → privacy by design.
+
+24. AUTONOMOUS DEVELOPMENT AI: OPERATING MANDATE
+The development AI is commissioned to build an exceptional game, not mechanically reproduce this document. It may research independently, challenge assumptions, identify weaknesses, propose stronger mechanics, expand narrative/world, improve characters, refine progression, investigate tools, prototype alternatives, reject weak ideas, improve accessibility/performance and document decisions.
+Creative freedom covers title, islands, supporting cast, quests, tools, traversal, mechanics, technical architecture and production approach. Preserve the essential identity: Aetherwild is a spectacular floating-island adventure whose living natural and mechanical systems become increasingly understandable and controllable through mathematics. Do not import unrelated worlds, plots or competing concepts.
+When requirements conflict, prioritize: (1) child safety and mathematical correctness; (2) playability/responsive controls; (3) genuine mathematical understanding; (4) coherent world/story; (5) agency/exploration; (6) performance/accessibility; (7) visual spectacle; (8) content volume. Visual ambition remains important, but cannot conceal fundamental gameplay failure.
+Development cycle: Research → Design → Prototype → Test → Evaluate → Improve → Implement → Validate. Do not treat the first implementation as final.
+
+25. FINAL DEVELOPMENT DIRECTIVE
+Build Aetherwild: The Clockwork Archipelago as a world-class third-person adventure for first-grade mathematics. Create a magnificent floating world of living wilderness, interconnected clockwork technology, fascinating characters and meaningful exploration. Give the player responsive movement, satisfying traversal, freedom of discovery and an environment that reacts convincingly to actions.
+Counting organizes the world. Addition combines resources and activates systems. Subtraction adjusts quantities. Place value manages larger systems. Measurement enables construction. Time coordinates activity. Data reveals patterns. Geometry enables building. Fractions enable fair and functional division.
+The child begins with limited knowledge and simple tools, then becomes increasingly capable of investigating, constructing, repairing, navigating and transforming the archipelago.
+Make the world alive. Make the story coherent. Make characters memorable. Make controls exceptional. Make mathematics meaningful. Make the technical foundation extensible. Make every major restoration visually and emotionally rewarding.
+Do not settle for something merely impressive for an educational game. Build an extraordinary game in which learning mathematics is essential to the adventure.
+The goal is not to reproduce this blueprint exactly. Use it as the foundation for something even better.
+
+END OF MASTER GAME DESIGN BLUEPRINT
+

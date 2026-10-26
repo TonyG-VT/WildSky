@@ -1,0 +1,5 @@
+#!/bin/sh
+# Checks every file in HEAD before a push, which also catches commits made with --no-verify.
+PY=/opt/homebrew/bin/python3
+[ -x "$PY" ] || PY=python3
+exec "$PY" -I tools/checks/precommit.py --all

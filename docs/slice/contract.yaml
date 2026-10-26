@@ -6,9 +6,9 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 0.9.0
+version: 1.0.0
 date: 2026-10-26
-status: draft for review   # becomes "binding" at 1.0.0, once Codex's and Gemini's reviews are folded in
+status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
 authority: >-
   The plan the user approved on 2026-10-26 (docs/plan.md) and the user's own words (docs/decisions.md)
@@ -27,7 +27,7 @@ values_to_tune: >-
   next to it.
 
 evidence_kinds:
-  formal: a check over every case of a bounded model or data set (the quest state machine, the line bank, this file)
+  formal: a check over every case of a bounded model or data set (the quest state machine, every number set a generator can make, the line bank, this file); it proves only what its checker checks
   sampled: automated runs of the real build through real input paths; it shows what was run, not every case
   device: a measurement on a real lab device, tied to the exact build and assets it measured
   human: an adult's judgment (critics, testers, the K-2 teacher), saying who judged and what they saw
@@ -36,26 +36,28 @@ world_rules:
   - id: honest
     rule: >-
       Every amount does exactly what that amount would do. Too few braces and the rotor still wobbles; one
-      bead short and the bridge stops one segment early; an extra brace slides back to the depot. No
-      right/wrong buzzers, quiz screens, scores or brass plates.
+      bead short and the bridge stops one segment early; too many, and the extras tangle, bunch or hang on
+      the rim, so the repair can't finish until the child takes them off. No right/wrong buzzers, quiz
+      screens, quiz dials, scores, or plates after a mission.
   - id: plan-then-test
     rule: >-
       A plan is committed when the child sets the whole amount (a notch, a line-up at a gate, a loaded
-      basket) and then makes one move that releases it, before the world shows any result. The world then
-      tests the plan, and a wrong plan shows a visible mismatch the child can fix. Graded items are scored on
-      the plan: a right plan earns full credit, less any help used before it, and a wrong plan the child then
-      fixes without Tassel earns self-corrected credit. Children who are new to a skill can always go one at
-      a time instead, with the world counting along. How fast the child moves never decides whether
-      something was a plan.
+      basket, a pair of dials, beads hung on a winch, a picked prediction) and then makes one move that
+      releases it, before the world shows any result. The world then tests the plan, and a wrong plan shows
+      a visible mismatch the child can fix. Graded items are scored on the plan (mastery.credit_rule).
+      Children who are new to a skill can always go one at a time instead, with the world counting along.
+      How fast the child moves never decides whether something was a plan.
   - id: story-finishes
     rule: >-
-      The story always finishes. Doing it together with Tassel always completes a mission. Mastery never
-      decides what happens in the story or where the child can go.
+      The story always finishes. Doing it together with Tassel always completes a mission, and the child
+      still makes every math move. Mastery never decides what happens in the story or where the child can
+      go.
   - id: numbers-on-machines
     rule: >-
       Numerals live on the machines, each in its own way (the windmill's brass gauge, Rafi's chalk tallies,
       the bucket lift's notches, Lio's map of the pasture stones), and light up as the child moves the real
-      objects. No worksheet screens.
+      objects. Later, the child sets numbers on machines to control them (the great hub's dials, Hesper's
+      lantern dial). No worksheet screens.
   - id: numbers-lock
     rule: >-
       A task's numbers are fixed when it starts. Weather and time of day change a situation only between
@@ -68,33 +70,55 @@ world_rules:
       objects, and is visible and distinct from the station's camera.
   - id: reversible
     rule: >-
-      Every station has undo and reset until it is solved, and restorations stay restored. No choice is
-      permanent and nothing is lost for good.
+      Every station has undo and reset until it is solved; after a plan is released, they stay inside that
+      attempt. Restorations stay restored: beads in a finished restoration stay put, and a knot unties only
+      before it is used. No choice is permanent and nothing is lost for good.
+  - id: revisits
+    rule: >-
+      After a station's first play, later visits can offer new tasks from its seeded generator, each with a
+      story reason (the mission's revisits). They are optional, never undo a restoration, and keep every
+      repeatable skill reachable after the story ends.
   - id: no-fail
     rule: >-
       No health, death, stamina, timers, points, streaks or reward currencies. A fall ends with Tassel
       returning the child to safe ground within 2 seconds, with nothing lost.
   - id: atomic
     rule: >-
-      Every math interaction is all-or-nothing. Its starting snapshot (seed, numbers, object IDs) is stored
-      when it starts, and the world's change and the learning record are committed together when it ends. A
-      reload before the end resumes the same attempt with the same numbers; a reload after never repeats it.
+      Every math interaction is an attempt with an ID. When it starts, it stores its snapshot: the seed, the
+      numbers, and the ID and place of every object it uses. Its record holds its phase (setting up,
+      released, result playing, done), the set-up so far, the first plan and its result, the highest help
+      level used and any error codes. Each release is one transaction: the plan, the world's change and the
+      attempt's record are committed together. A reload before a release returns to the same attempt with
+      the same numbers and the set-up as it was, since nothing has happened in the world yet; a reload while
+      a result plays plays it once from what was committed; a finished attempt is never repeated or lost.
+      Ungraded one-at-a-time steps (one scoop poured, one ring, one Gearling perched) each save as a small
+      transaction of their own.
   - id: sound-off
     rule: >-
       Every instruction is also shown through Tassel's gestures and little demonstrations, so play works on a
       muted device. When the sound is off, the game shows a picture prompt to turn it on.
   - id: voiced
-    rule: Every line is voiced and captioned. A child who can't read yet can play everything.
+    rule: >-
+      Every line is voiced and captioned. A child who can't read yet can play everything: every choice
+      offered as pictures or spoken options says itself when tapped once and is chosen by a second tap.
   - id: controls
     rule: >-
       Touch (targets at least 2 cm; no drags or pinches required, so tap-then-tap always works), keyboard and
       mouse, or controller. The camera works on its own, so a child can finish without touching it.
   - id: camera-help
-    rule: Any camera help (a framing, a vista, a memory) lasts at most 8 seconds, can be skipped, and leaves the controls live.
+    rule: Any camera help (a framing, a vista, a memory, a short cut scene) lasts at most 8 seconds, can be skipped, and leaves the controls live.
   - id: speed-never-counts
     rule: >-
       Speed never changes credit, difficulty or anything a child or parent sees. Only a rough "paused a long
-      time" flag is kept, to notice a stuck child.
+      time" flag is kept, to notice a stuck child and, after sign-off, to help check how the game is working
+      for them.
+
+finish: >-
+  The story finishes when the child lands on the giant: the arrival, the roost, the windmill and the bridge,
+  the crest, Meadowwake's three flows and the shared wind, the Windwell at dusk, then, the next day, Mara's
+  bigger repairs at the windmill (the tail vane, the great hub and the great sails), whose song brings the
+  giant. Town questions and later visits are never required. Bots and adult testers count the slice
+  finished at the giant, and they play the town questions and later visits too.
 
 islands:
   - id: haven
@@ -105,12 +129,12 @@ islands:
 skills:
   - id: S1
     name: count to 20
-    says: Count objects one by one up to 20, knowing the last number says how many, and make a set of a given size.
+    says: Count objects one by one up to 20, knowing the last number says how many, and count out a set of a given size.
     range: [1, 20]
     standards:
       ccss: [1.NBT.A.1]
       ccss_bridge: [K.CC.B.4, K.CC.B.5]
-      tx: [1.5(A), 1.2(A), 1.2(C)]
+      tx: [1.5(A), 1.2(C)]
       fl: [MA.1.NSO.1.1]
     ixl: ["A"]
   - id: S2
@@ -129,7 +153,7 @@ skills:
     standards:
       ccss: [1.OA.A.1]
       ccss_bridge: [K.CC.C.6, K.CC.C.7]
-      tx: [1.2(E), 1.2(F), 1.3(B)]
+      tx: [1.3(B)]
       fl: [MA.1.NSO.1.4]
     ixl: ["D", "N"]
   - id: S4
@@ -147,7 +171,7 @@ skills:
     range: [0, 10]
     standards:
       ccss: [1.OA.A.1, 1.OA.B.4, 1.OA.C.6, 1.OA.D.8]
-      tx: [1.3(B), 1.3(D), 1.5(D), 1.5(F)]
+      tx: [1.3(B), 1.3(D), 1.5(D), 1.5(F), 1.5(G)]
       fl: [MA.1.NSO.2.1, MA.1.AR.1.2, MA.1.AR.2.1, MA.1.AR.2.3]
     ixl: ["I", "J", "K", "L", "M", "O", "Z"]
   - id: S6
@@ -162,7 +186,7 @@ skills:
     ixl: ["F", "G", "O"]
   - id: S7
     name: the equal sign means "the same as"
-    says: Both sides of an equation are the same amount; decide whether a balance is true, and find what makes it true.
+    says: Both sides of an equation are the same amount; decide whether a balance hangs level or which way it tips, and find what makes it level.
     range: [0, 10]
     standards:
       ccss: [1.OA.D.7, 1.OA.D.8]
@@ -171,7 +195,7 @@ skills:
     ixl: ["Y", "Z"]
   - id: S8
     name: teen numbers as a ten and ones
-    says: 11 to 19 are one ten and some ones; build and read them with a knot of ten and loose beads.
+    says: 11 to 19 are one ten and some ones; build and read them with a knot of ten and loose beads, and set them on a tens-and-ones dial.
     range: [11, 19]
     standards:
       ccss: [1.NBT.B.2a, 1.NBT.B.2b]
@@ -187,7 +211,7 @@ skills:
       ccss: [1.OA.A.1]
       tx: [1.3(B), 1.5(D)]
       fl: [MA.1.AR.1.2]
-    ixl: ["H", "L", "N", "O"]
+    ixl: ["H", "L", "N", "O", "R", "U"]
 
 representations:
   - id: R0
@@ -206,32 +230,42 @@ representations:
 mastery:
   stages:
     - id: encountered
-      rule: the first evidence of any kind
+      rule: the first evidence of any kind on the skill
     - id: supported
-      rule: 2 completions at any help level
+      rule: completions of 2 different tasks at any help level
     - id: applied
-      rule: the last 4 or more graded items average at least 5 credit, with at least 2 of them at 6 or more
+      rule: the 4 most recent graded items, from different tasks, average at least 5 credit, with at least 2 of them at 6 or more
     - id: independent
-      rule: 3 graded items in a row at full credit (no help beyond the world itself), in at least 2 different places or templates, with cues off
+      rule: applied, then 3 cues-off checks in a row at full credit (10), from different tasks in at least 2 different missions
     - id: secure
-      rule: independent, then full-credit spaced checks with cues off in a later session at least 20 hours later, and again at least 6 days later
+      rule: independent, then a full-credit cues-off check in a later session at least 20 hours after reaching independent, and a second at least 6 days after the first
     - id: transferred
-      rule: full credit on 2 held-out items, one in a context the child never practiced and one in plain numerals on a machine, with no objects to count
-  # Credit out of 10, by the highest help level used before the plan was committed. Whole numbers, because
-  # the learning model replays exactly (the plan: whole-number math only).
+      rule: secure, then full credit on 2 held-out items, one in a context the child never practiced and one in plain numerals on a machine with no objects to count. The held-out items come after the slice, so in the slice only bot learners test this rule, on stand-in items.
+  # Credit out of 10, by the highest help level used before the plan was released. Whole numbers, because
+  # the learning model replays exactly (the plan: whole-number math only). Credit falls with every level.
   credit_out_of_10:
     world: 10
     self_corrected: 8   # the first plan was wrong, and the child fixed the visible mismatch without Tassel
     attention: 6
     strategy: 4
-    scaffold: 2
-    steps: 0
-    together: 0
-  credit_rule: an item's credit is the lowest of the credits that apply (the highest help level used, and self_corrected when the first plan was wrong)
+    scaffold: 3
+    steps: 2
+    together: 1
+  credit_rule: >-
+    An item's credit is the lowest of the credits that apply: the highest help level used before the plan
+    was released, and self_corrected when the first plan was wrong and the child fixed it without Tassel. A
+    wrong plan fixed with Tassel's help earns the credit of the highest help level used for the fix. After a
+    release, undo and reset stay inside that item, so a fresh start can't wipe out a wrong plan. A wrong
+    three-picture prediction earns 0, and the fix that follows is ungraded.
+  tasks: >-
+    A task is one generated item: its template, seed and numbers. Stage evidence counts each task once, so
+    repeating a task never counts twice.
   cues_off: >-
-    During checks that decide independent and above, the world's helpful cues (a chime per count, glowing
-    empty slots and sockets, segment numerals) stay off until the child commits.
-  demotion: invisible to the child; 2 failed spaced checks in a row move a skill back to applied
+    Once a skill is applied, its graded items are cues-off checks: the world's helpful cues (a chime per
+    count, glowing empty slots and sockets, segment numerals, hoofprints) stay off until the child commits.
+  demotion: >-
+    Invisible to the child. A check fails when its credit is under 10; 2 failed checks in a row move an
+    independent or secure skill back to applied and clear its streak.
   never_shown: [speed, percentages, comparisons with other children]
 
 tassel:
@@ -253,6 +287,7 @@ tassel:
     replay_max_s: 8
     weaver_memory_max_s: 8
     fall_return_max_s: 2
+  line_variants: 8   # at least this many variants per line type
   quiet_during: [jumping, gliding, climbing, carrying or placing a counted object, a count in progress, free exploration unless asked]
   ladder:
     - level: 1
@@ -266,7 +301,7 @@ tassel:
       does: a strategy question ("What could we count?"), never a number that gives the answer
     - level: 4
       id: scaffold
-      does: a visual scaffold on the real objects (outlines, a two-rows-of-five overlay, hoofprints, pairing threads)
+      does: a visual scaffold on the real objects (outlines, a two-rows-of-five overlay, lit numbers, pairing threads)
     - level: 5
       id: steps
       does: breaks the child's own problem into smaller steps, one at a time
@@ -274,33 +309,35 @@ tassel:
       id: together
       does: Tassel points and fetches tools while the child makes every math move
   help_rules:
-    - Help is offered (a tail flick and a soft chime) only when the child is stuck, and the child chooses whether to take it. Tapping Tassel always asks for the next level.
-    - After a success, the next attempt starts one level lower.
-    - Tassel never says the answer, never places or removes a counted object, never says "wrong", and never talks mid-jump or mid-glide except to rescue.
-    - Praise names the process ("Counting on worked!"), never the child's traits.
-    - Every line type has at least 3 variants, and the same line never plays twice in a row.
+    - Every attempt starts with no help. Help is offered (a tail flick and a soft chime) only when the child is stuck, and the child chooses whether to take it. Tapping Tassel always asks for the next level.
+    - An offer starts at attention, or one level below the highest level used on the child's last success on that skill, whichever is higher.
+    - Tassel never says the answer, never places or removes a counted object and never says "wrong". It never talks while the child jumps, glides or climbs; after a fall, it speaks only once the child is back on safe ground.
+    - Praise names what the child did in the world ("You lined them up, and the bridge reached!"), never a strategy the child didn't report and never the child's traits. Once the child taps a picture, Tassel can name that strategy.
+    - Every line type has at least line_variants variants, and the same line never plays twice in a row.
   pointing: >-
     When the child asks for the way, the tail points and a ripple runs through the grass toward the goal. No
     arrow or compass on screen. Between asks, the tail follows the real wind.
   fetches: tools only (a winding key, a ladder hook, a lantern), never a counted object
   how_did_you_know:
-    when: after each repair in a mission that grades a skill
-    replay: at most 8 seconds and skippable; it follows the beads or objects back to what the child did, without naming the strategy
-    question: Tassel asks "How did you know?" and the child taps one of three little pictures, or talks once live AI is on (adult tests only)
+    when: after each repair in a mission that grades a skill, unless that repair used steps or together
+    replay: after every repair, at most 8 seconds and skippable; it follows the beads or objects back to what the child did, without naming the strategy
+    question: Tassel asks "How did you know?" and shows three little pictures; each says its caption when tapped, and a second tap chooses it. Once live AI is on (adult tests only), the child can also say it.
     evidence: a strategy the child reports; never graded
     standards:
       tx: [1.3(E)]
   dizzy_checks:
-    when: only on skills the child has at independent or above, at most once per mission visit
+    when: only on skills the child has at independent or above, outside graded checks, at most once per mission visit
     signal: Tassel wobbles in a gust, eyes spinning, and asks "Wait, did I count that right?"
+    answer: the child taps a thumbs-up or a head-shake picture, or counts the real things again
     evidence: logged as spotting a wrong count; never changes a stage
 
 muddlers:
-  who: the Miscount's clockwork crows, who flap about shouting wrong numbers ("Twelve! No, forty!")
-  when: only on skills the child has at independent or above; never during that skill's graded checks; at most one Muddler moment per mission visit
+  who: the Miscount's clockwork crows, who flap about shouting wrong numbers ("Twelve! No, nine!")
+  when: only on skills the child has at independent or above, never during that skill's graded checks and never while a task is in progress at that place; at most one Muddler moment per visit
   what:
-    - shout a wrong number about real things the child can count
-    - carry off a bead, which can always be found in the Muddler's nest nearby
+    - shout a wrong number about real things the child can count; the place's own display shows the true count as soon as the child counts them
+    - carry off a spare loose bead (never one in a machine, in an attempt in progress or in a finished restoration), which always lands in the Muddler's nest nearby
+  shouts: never "fourteen" or "forty", "fifteen" or "fifty", which sound alike
   resolution: >-
     The child counts the real things, the true count shows on that place's own display, and the Muddler
     squawks and flaps off. Funny, never scary; nobody gets hurt.
@@ -311,24 +348,28 @@ beads:
     rule: >-
       Every bead has an ID for its whole life. A bead counted at the windmill is the same bead that later
       sits in the oven or the bridge, and its thread glows back to where it came from when the child asks
-      Tassel.
+      Tassel. Wind-beads keep their IDs too.
   - id: sources
     rule: >-
       Beads come only from sources, in known amounts: the windmill's spool (10 when the balanced rotor first
-      turns, in two rows of five), a Gearling wheel (1 per Gearling lap), a gust at the Windgate (10
-      wind-beads), and the beads spilled in the Great Drift, lying where they fell.
+      turns, in two rows of five), a Gearling wheel (1 per completed Gearling lap), and the beads spilled in
+      the Great Drift, lying where they fell (16 on the Windwell's floor, and the 20 Mara sweeps into a bin
+      at the windmill). Wind-beads are the sky's own: the Windgate catches 10 per gust, and they go back to
+      the sky after use.
   - id: conservation
     rule: >-
-      Math never makes or destroys a bead. Machines hold beads, a full machine sends extra beads back the way
-      they came or refuses them, and taking a bead out of a machine puts it in the child's hands.
+      Math never makes or destroys a bead. Machines hold beads; beads a full machine can't take tangle, bunch
+      or roll back where the child can take them off; taking a bead out of a machine puts it in the child's
+      hands; and beads in a finished restoration stay put.
   - id: knots
     rule: >-
-      Exactly ten beads tie into one knot, and only at a knotting post. A knot can be untied back into ten
-      beads. The knot is the slice's one object that stands for ten.
+      Exactly ten beads tie into one knot, and only at a knotting post (the Windwell's, and the one Mara
+      builds at the windmill after it). A knot can be untied back into ten beads until it is used. The knot
+      is the slice's one object that stands for ten.
   - id: shared
     rule: Machines on one source share it, and the child chooses the split (a splitter, which machine gets the beads back).
   - id: findable
-    rule: A missing bead can always be found where it went (a machine, a Muddler's nest). Nothing is lost for good.
+    rule: A missing bead can always be found where it went (a machine, the thread, a Muddler's nest). Nothing is lost for good.
 
 player:
   who: >-
@@ -343,65 +384,76 @@ cast:
   - id: miscount
     name: the Miscount
     role: >-
-      The villain. In the slice he is only glimpsed: his airship's shadow crosses the Windwell at dusk as he
-      grumbles that this child can count.
+      The villain. In the slice he is only glimpsed: his airship crosses the Windwell at dusk, his towering
+      hat and long coat show at the rail, his pockets clink with stolen beads, and he grumbles that this child
+      can count.
   - id: mara
     name: Mara
     role: engineering mentor
     home: Highwind Haven
-    want: the bridge open
+    want: the bridge open, then the windmill's great sails turning
+    day: mornings on the windmill's scaffold with a toolbelt; afternoons sketching repairs at the bridgehead
   - id: rafi
     name: Rafi
     role: a 7-year-old Gearling keeper who chalks tallies at the roost
     home: Highwind Haven
     want: the Gearlings home
+    day: chalks the roost's tally at dawn and walks the Gearlings round the square at noon
   - id: bea
     name: Bea
     role: market keeper with a balance scale
     home: Highwind Haven
     want: a scale that balances fairly
+    day: opens the market at dawn and weighs goods for the town all day
   - id: orin
     name: Orin
-    role: clockmaker; the clock tower bongs the wrong count until the windmill is fixed
+    role: clockmaker; the clock tower stutters and can't strike until the windmill is fixed
     home: Highwind Haven
-    want: true chimes
+    want: true chimes, and every bell hung
+    day: winds the clock tower each morning and tinkers in its workshop
   - id: plum
     name: Plum
     role: baker
     home: Highwind Haven
     want: a warm oven
     clash: the oven's beads are the bridge's missing beads, which Mara wants for the bridge
+    day: bakes at dawn and carries bun trays to the square at noon
   - id: gale
     name: Captain Gale
     role: sky-ferry captain
     home: the sky-ferry
     want: full sails
     clash: wants the gust for the ferry, where Bramble wants it for the pasture's vents
+    day: sails the ferry between the islands, docking at Meadowwake each morning
   - id: lio
     name: Lio
     role: cartographer; keeps the map that numbers the pasture stones
     home: Highwind Haven
     want: a finished map
+    day: maps a new corner of the islands each day, most often sketching at High Pasture
   - id: wren
     name: Wren
     role: naturalist with a tally board of creatures (the blueprint's naturalist, renamed so no name sounds like Tassel)
     home: Meadowwake
     want: proof the creatures are coming back
+    day: counts creatures at dawn and dusk from the tent by the ridge
   - id: bramble
     name: Bramble
     role: herder of the Bellwethers
     home: Meadowwake
     want: the vents cleared and breathing
     clash: wants the gust for the vents, where Gale wants it for the sails
+    day: leads the Bellwethers up the Meadow Steps at dawn and counts them home at evening
   - id: hesper
     name: Hesper
     role: Windwell keeper, the only one out at night
     home: Meadowwake
     want: Hum lit again
+    day: tends the Windwell from the afternoon through the night, and lights Hum's lamps at dusk
 cast_rules: >-
-  Each townsperson has a distinct silhouette, a daily routine, wants that sometimes clash, and a memory of
-  what the child did, which their later lines and routines name. Background visitors (traders, ferry
-  passengers) each look and act differently.
+  Each townsperson has a distinct silhouette, a daily routine (their day), wants that sometimes clash, and a
+  memory of what the child did, which their later lines and routines name. Background visitors (traders,
+  ferry passengers) each look and act differently.
 
 creatures:
   - id: gearling
@@ -444,7 +496,7 @@ places:
     name: Plum's bakery, with the oven and the lever on the windmill's bead thread
   - id: haven.windmill
     island: haven
-    name: the Crooked Windmill on the hill above town, with its scaffold, brace depot and hoist
+    name: the Crooked Windmill on the hill above town, with its scaffold, brace depot and hoist, and later Mara's knotting post and bead bin
   - id: haven.bridgehead
     island: haven
     name: the bridgehead, with the bead rack and the Gearling wheel
@@ -462,7 +514,7 @@ places:
     name: the Whistling Stones ridge
   - id: meadow.mill
     island: meadowwake
-    name: the Tumble Mill, with its bucket lift, sluice and waterwheel
+    name: the Tumble Mill, with its bucket lift, sluice gate and waterwheel
   - id: meadow.pasture
     island: meadowwake
     name: High Pasture, with the Meadow Steps (stones 1 to 20) and three vents
@@ -477,7 +529,7 @@ places:
     name: Wren's tent and tally board
 
 ambient:
-  creatures: [clockwork-bee, glow-moth, muddler]
+  creatures: [clockwork-bee, glow-moth]
   people:
     - "background visitors (traders, ferry passengers), each looking and acting differently"
     - townsfolk going about their daily routines
@@ -490,35 +542,50 @@ ambient:
     - each place's music, which gains a permanent instrument with each restoration
 
 time_of_day: >-
-  Time of day follows the story: dawn at the arrival, day in Highwind Haven, golden hour at the crest, the
-  sun sinking a little with each flow brought back to the Windwell, dusk when it wakes, then night. Weather
-  (rain) changes a situation only between attempts.
+  Until the giant, the story sets the time: dawn at the arrival, day in Highwind Haven, golden hour at the
+  crest, the sun sinking a little with each flow brought back to the Windwell, dusk when it wakes, then a
+  short night in Hum. The next dawn the child goes home to Highwind Haven; Mara's bigger repairs run through
+  the day, and the great sails unfurl at golden hour, when the giant is reached. After the giant, every
+  session starts at dawn where the child last saved, and time moves one step for each finished task (dawn,
+  day, golden hour, dusk, night, then dawn again). At night Tassel offers a rest at a lamp, which brings the
+  dawn. Townsfolk are out from dawn to dusk, and Hesper also at night. Rain changes a situation only between
+  attempts.
+
+error_rules:
+  - An error code names a pattern the game can see in what the child did (their taps, plan, prediction or answer), never a guess at what they think. A miss that matches no pattern is logged as unknown.
+  - The first miss on an item gets attention only. A code becomes a suspected misconception, and its own response plays, only after its pattern repeats in at least 2 of the child's last 5 graded items on that skill.
+  - When two codes match the same miss, the one listed first in the mission's errors wins.
+  - Codes feed the help ladder and the evidence record; they never change credit by themselves.
 
 errors:
   - code: CNT-SKIP
-    when: a count is one short and an object was never touched
+    when: the child tapped things to count them, the count came out one short, and one thing was never tapped
     level: 2
-    response: the untouched one wiggles; "Did everyone get a turn?"
+    response: the untapped one wiggles; "Did everyone get a turn?"
   - code: CNT-DOUBLE
-    when: the same object was counted twice
+    when: the child's taps gave one thing two numbers
     level: 3
     response: the count replays; "That one got two numbers."
   - code: CNT-OVER
-    when: more were placed than the need
+    when: more were loaded, hung or placed than the need
     level: 3
     response: '"How many does it need? Let''s look again."'
   - code: CNTON-START
-    when: a count-on answer is one short because the start was counted
+    when: a result-unknown count-on answer is one short (the start was counted as the first step)
     level: 4
-    response: hoofprints or marks start one step after the start; "Start counting after where we are."
+    response: marks start one step after the start; "Start counting after where we are."
+  - code: CNTON-GAP
+    when: a distance or missing-part answer is one too many (the start was counted as a step)
+    level: 4
+    response: marks begin one step past the start; "Count the new ones, not the one we start on."
   - code: SUB-BACK
     when: a count-back answer is off by one
     level: 3
     response: '"Each hop takes one away."'
   - code: CMP-LOOK
-    when: the bigger-looking group was picked as having more
+    when: on a layout where the stone with fewer holes looks busier, the busier-looking stone was placed as having more
     level: 4
-    response: pairing threads join the two groups; "Who has extras?"
+    response: pairing threads join the two stones' holes; "Who has extras?"
   - code: CMP-ORDER
     when: two neighbors are in the wrong order
     level: 3
@@ -528,7 +595,7 @@ errors:
     level: 3
     response: '"How many have no partner?"'
   - code: OP-CUE
-    when: the operation the words suggest was used instead of the one the situation needs
+    when: in an adding or taking-away question, the operation the words suggest was used instead of the one the situation needs
     level: 3
     response: '"Do we need more, or fewer?"'
   - code: OP-GIVEN
@@ -536,23 +603,23 @@ errors:
     level: 3
     response: '"That''s how many we had. Then what?"'
   - code: SEP-TARGET
-    when: the target was taken away instead of the difference
+    when: the spill notch was set to the target landing instead of the scoops to pour
     level: 2
     response: the platform shows where that leaves it; "Where did we want to be?"
   - code: EQ-OPER
-    when: one side was filled to the total of the other side's parts plus its own (equal read as "work it out")
+    when: the empty bucket was filled to the other side's total, or with a copy of one of the other side's parts (equal read as "the answer comes next")
     level: 2
     response: the gate tips; "Both sides need to match."
   - code: EQ-ORDER
-    when: a balance with the total on the left was judged false
+    when: a balance written with the total first was predicted not to hang level
     level: 3
-    response: '"Both sides make the same. Equal works both ways."'
+    response: '"Let''s count what each side holds."'
   - code: PART-OFF1
     when: a part of ten is off by one
     level: 4
     response: two rows of five appear on the slots
   - code: TEEN-REV
-    when: a teen was built as tens (fourteen as four knots)
+    when: a teen was set on a tens-and-ones dial with its wheels swapped (fourteen as four tens and one one)
     level: 3
     response: '"How many tens? How many ones?"'
   - code: TEN-UNIT
@@ -574,21 +641,24 @@ missions:
       Dawn on Captain Gale's sky-ferry, islands glimpsed through cloud. A gust lurches the deck and a tangle
       of glowing thread bonks the child and unknots into Tassel: the Skyloom is tangled. Docking at Highwind
       Haven, the child follows Tassel over a plank gap, up crates and down a grassy bank. Above town the
-      windmill leans and jerks; Orin's clock bongs the wrong count, Plum's chimney is cold and Bea's scale
-      tilts. Rafi runs up: "My Gearlings blew away!" This playable arrival is the intro, fully scored and
-      voiced.
-    actions: [tap to start (this also starts the sound), pick a look with one tap, pick a name from spoken options, move, jump, auto-mantle, slide, call Tassel]
+      windmill leans and jerks; Orin's clock tower stutters and can't strike, Plum's chimney is cold and
+      Bea's scale tilts. Rafi runs up: "My Gearlings blew away!" This playable arrival is the intro, fully
+      scored and voiced.
+    actions: [tap to start (this also starts the sound), pick a look with one tap, "pick a name from spoken options (each says itself when tapped; a second tap chooses)", move, jump, auto-mantle, slide, call Tassel]
     done_when: the child reaches the roost
     saves: the look and name are saved at once; once docked, the arrival never plays again
-    sound_off: Tassel mimes each move once (a hop over the gap, a scramble up the crates); the jump button pulses once
+    sound_off: Tassel mimes each move once (a hop over the gap, a scramble up the crates), and the jump button pulses whenever the child stands at the gap
     camera: automatic; the child never needs to touch it
+    heard:
+      - "Tassel: Oh! The whole loom's in a tangle!"
+      - "Rafi: My Gearlings blew away!"
     wonder: []
     assets:
       characters: [tassel, gale, rafi, orin, plum, bea, mara]
       creatures: [gearling]
       hero_props: [the sky-ferry]
       scenery: [Highwind Haven's docks, town and grassy banks, the cloud sea, far islands through cloud]
-      audio: [the intro score, wind, a wobbling drone, a bell ringing the wrong count, Tassel's first lines]
+      audio: [the intro score, wind, a wobbling drone, a stuttering clock, Tassel's first lines]
     tests:
       - id: arrival-first-play
         kind: device
@@ -647,12 +717,14 @@ missions:
     saves: each Gearling that perches is saved at once; Gearlings following the child when the game closes go back to where they were found
     sound_off: Tassel mimes a Gearling hopping onto a perch, and the empty perches glow
     camera: on reaching the roost, a framing of all ten perches for at most 3 seconds
+    heard:
+      - "Rafi: Some of my Gearlings made it home. Can you find the rest?"
     wonder: [mechanical-creatures, characters-respond]
     reactions: Rafi names where each group was found ("You found my Gearling in the barrel!")
     assets:
       characters: [rafi, tassel]
       creatures: [gearling]
-      hero_props: [the roost (10 perches in 2 rows of 5), Rafi's chalk board, the barrel, the brass-rung trellis]
+      hero_props: [the roost (10 perches in 2 rows of 5), Rafi's chalk board, the barrel, the brass-rung trellis, "Plum's bakery (roof, trellis and yard)"]
       scenery: [long grass]
       audio: [counting chimes 1 to 10 with bells on 5 and 10, Gearling chirps, Rafi's lines]
     tests:
@@ -682,7 +754,7 @@ missions:
       needs_world: the braces are real objects found around town, and the rotor's balance shows the total
     skills:
       - id: S4
-        graded: never on this first play (encountered); graded at windmill-return
+        graded: never on this first play (encountered); graded at the tail vane
       - id: S1
         graded: never
     numbers:
@@ -694,7 +766,7 @@ missions:
           - {where: Plum's yard, reach: push the flour sacks aside}
           - {where: the dock crane, reach: turn the crane's crank three times (one tap per turn) to lower it}
           - {where: the clock tower's hands, reach: "climb the brass rungs; Tassel fetches Orin's winding key so Orin can stop the hands"}
-      generator: none (harder ideas come at windmill-return)
+      generator: none (the harder ideas come with Mara's bigger repairs)
     counted:
       - "rotor braces: 7 (4 in place, 3 to find)"
       - "rotor sockets: 7"
@@ -719,13 +791,15 @@ missions:
     saves: each attached brace is saved at once; a brace being carried when the game closes goes back to where it was picked up
     sound_off: Tassel mimes snapping a brace onto the rotor, and the empty sockets glint
     camera: an easing framing of the whole rotor at the top of the scaffold, at most 3 seconds
+    heard:
+      - "Mara: The gust tore braces off the rotor. Can you find them?"
     wonder: [grass-rolls, characters-respond]
-    reactions: chimney smoke at the bakery, true chimes from Orin's clock, Captain Gale's hum in tune, the wobbling drone turns into the Haven theme
+    reactions: chimney smoke at the bakery; Orin's clock strikes again, one steady chime per brace on the rotor; Captain Gale hums in tune; the wobbling drone turns into the Haven theme
     assets:
       characters: [mara, orin, plum, tassel]
-      hero_props: ["the windmill (tower, rotor with 7 sockets, scaffold)", 7 rotor braces, the brass gauge, the dock crane and crank, the clock tower's hands, Orin's winding key, the flour sacks]
+      hero_props: ["the windmill (tower, rotor with 7 sockets, scaffold)", 7 rotor braces, the brass gauge, the dock crane and crank, "the clock tower (brass rungs, hands and bells)", Orin's winding key, the flour sacks]
       scenery: [the hill above town]
-      audio: [the rotor's groan and balance, the Haven theme, Mara's lines]
+      audio: [the rotor's groan and balance, the clock's first chimes, the Haven theme, Mara's lines]
     tests:
       - id: windmill-wobble-scales
         kind: sampled
@@ -733,6 +807,9 @@ missions:
       - id: windmill-tassel-tools-only
         kind: formal
         check: no Tassel action moves a brace
+      - id: windmill-clock-honest
+        kind: formal
+        check: until the rotor balances, Orin's clock stutters and never strikes a number; its first chimes match the braces on the rotor
 
   - id: bridge
     name: Power returns, and the bridge
@@ -748,8 +825,9 @@ missions:
       beads fill the oven's cups and the rest roll on to the bridgehead, where each bead in the rack unfolds
       one segment of the ancient folded bridge over the cloud sea. 7 of 10: the bridge stops 3 segments
       short. The child decides: line up Gearlings at the bridgehead wheel's gate (each Gearling's lap makes
-      one bead), or walk back to the oven and carry those exact beads to the bridge, which leaves Plum's oven
-      cold until Gearling beads refill it.
+      one bead), or walk back to the oven and carry those exact beads to the bridge. If the oven's beads go
+      to the bridge, Rafi's Gearlings run three laps on their own once the bridge is done, and those beads
+      roll back to refill Plum's cups before the child crosses.
     station:
       system: power
       verb: route and send
@@ -769,38 +847,42 @@ missions:
         at_bridge_after_oven: 7
         missing: 3
         gearlings_at_roost: 10
-      generator: none (first play only)
+      generator: none (the bridge unfolds once)
     counted:
-      - "beads: 10 from the spool, plus one per Gearling lap"
+      - "beads: 10 from the spool, plus one per completed Gearling lap"
       - "the oven's bead cups: 3"
       - "the rack's slots: 10, in two rows of five"
       - "bridge segments: 10"
       - "Gearlings lined up at the wheel's gate: up to 10, with a lamp each on the gate"
-    actions: [pull Plum's lever, toot Rafi's whistle (each toot brings one Gearling from the roost to the wheel's gate), wave a Gearling back home from the gate, open the gate, take beads out of the oven, carry beads]
+    actions: [pull Plum's lever, "toot Rafi's whistle (each toot brings one Gearling from the roost to the wheel's gate)", wave a Gearling back home from the gate, open the gate, lift extra beads off the thread, take beads out of the oven, carry beads]
     machine_numbers: each segment locks with a chime and shows its number (1 to 10); the rack's two rows of five show the beads; the gate lights a lamp per Gearling lined up
     world_response:
       too_few: the bridge stops one segment short per missing bead, and ghost segments shimmer where the rest would go
       exact: the tenth segment locks, the threads snap taut, and the low bell of ten rings
-      too_many: the full rack sends the extra beads rolling back along the thread to Plum's oven; once the oven is full too, the wheel locks and the extra Gearlings hop off, giggle and run home
-    done_when: the rack holds 10 beads and the bridge is fully unfolded
+      too_many: every Gearling in the line-up runs its lap and makes its bead; the beads beyond the full rack bunch and tangle on the thread behind it, so the bridge's threads can't snap taut until the child lifts the extras off (into their hands, to carry to Plum's oven or keep)
+    done_when: the rack holds 10 beads, no extra bead tangles the thread, and the bridge is fully unfolded
     help:
       attention: Tassel flies to the ghost segments
       strategy: '"How could we find out how many are missing?"'
       scaffold: each ghost segment shows an empty bead outline in the rack
       steps: '"How many segments are there now? Walk to the end. How many more to reach the far side?"'
       together: Tassel points to each ghost segment in turn while the child lines up a Gearling for each
-    errors: [OP-GIVEN, CNTON-START, PART-OFF1]
+    errors: [OP-GIVEN, CNTON-GAP, PART-OFF1]
     how_did_you_know: [counted the ghost segments, counted on from the segments already there, just knew the two parts make ten]
     saves: >-
-      Every bead's place (spool, oven, rack, thread or the child's hands), the Gearlings at the gate and every
-      unfolded segment are saved as they change. A Gearling still running when the game closes finishes its
-      lap on reload before its bead appears, so no bead is made twice.
+      The line-up at the gate is the set-up. Opening the gate is one transaction: the laps, their beads, the
+      rack and the segments are committed together, and a reload while the Gearlings run plays the laps once
+      from what was committed, so no bead is made twice. Every bead's place (spool, oven, rack, thread or
+      the child's hands) is saved with each transaction, and carrying a bead saves it at once.
     sound_off: Tassel mimes tooting the whistle and opening the gate, and the ghost segments shimmer
     camera: the camera eases out to the far view while the bridge unfolds, at most 8 seconds and skippable
+    heard:
+      - "Plum: My oven's stone cold! Could some of those beads warm it?"
+      - "Mara: The bridge stops short. What would it take to reach the far side?"
     wonder: [bridge-impossible-distance, own-reasoning, characters-respond]
     reactions: >-
-      Plum cheers a warm oven, or sighs if its beads went to the bridge and cheers again when Gearling beads
-      refill it. Mara gives the child a glider sewn from the windmill's torn canvas.
+      Plum cheers a warm oven, or sighs if its beads went to the bridge and cheers again when the Gearling
+      beads refill it. Mara gives the child a glider sewn from the windmill's torn canvas.
     unlocks: [the glider]
     assets:
       characters: [plum, mara, rafi, tassel]
@@ -814,10 +896,18 @@ missions:
         check: beads carried back from the oven are the same bead IDs that went in
       - id: bridge-gearlings
         kind: formal
-        check: for every line-up of 0 to 10 Gearlings and either state of the oven, the rack holds the smaller of 10 and its beads plus the line-up, the oven never holds more than 3, no bead is made or lost, and every Gearling that didn't run is back at the roost
+        check: >-
+          For every line-up of 0 to 10 Gearlings, every oven amount from 0 to 3, beads on the thread, in
+          transit or in the child's hands, laps still running, and a reload at every step: the bead IDs at the
+          end are the starting IDs plus exactly one new ID per completed lap; the rack never holds more than 10
+          and the oven never more than 3; extra beads stay on the thread until lifted off; and every Gearling
+          ends back at the roost.
       - id: bridge-speed-free
         kind: formal
         check: whether an attempt counts as a plan depends only on the line-up at the moment the gate opens, never on timing
+      - id: bridge-oven-refill
+        kind: sampled
+        check: when the oven's beads went to the bridge, three Gearling laps refill Plum's cups before the child can cross, and they never count as the child's plan
 
   - id: crest
     name: Crossing, and the crest
@@ -838,6 +928,8 @@ missions:
     saves: an autosave at the crest
     sound_off: the three threads glow and pulse toward their places
     camera: at the crest the camera pulls back on its own, at most 8 seconds, skippable, with the controls live
+    heard:
+      - "Tassel: Look at all those islands! Which thread first?"
     wonder: [crest-islands, mechanical-creatures]
     assets:
       creatures: [giant]
@@ -860,10 +952,10 @@ missions:
     also_at: [meadow.tent]
     requires: [crest]
     story: >-
-      Round whistle-stones lie tumbled along the ridge. The wind plays each stone once per hole, so a stone
-      with more holes plays more notes and sounds higher. Rolled into the ridge's sockets from fewest holes to
-      most, the stones play a rising home song, the wind runs on toward the Windwell, and the sky-hares come
-      back.
+      Round whistle-stones lie tumbled along the ridge, silent until the wind gate is pulled. The wind plays
+      each stone once per hole, so a stone with more holes plays more notes and sounds higher. Rolled into
+      the ridge's sockets from fewest holes to most, the stones play a rising home song, the wind runs on
+      toward the Windwell, and the sky-hares come back.
     station:
       system: sound
       verb: roll and arrange
@@ -885,15 +977,16 @@ missions:
         distinct: true
         layouts: [spread out, clustered]
         note: some layouts make the stone with fewer holes look busier, to tell counting from looking
+    revisits: Some mornings the wind tumbles a new set of stones off the cliff, and Wren asks for a new song to call other creatures home.
     counted:
       - "whistle-stones: 3 to 6"
       - "holes in each stone: 1 to 10, made in code"
       - "sockets on the ridge: one per stone"
-    actions: [roll a stone into a socket, swap two stones, tap holes to count them, pull the wind gate to test]
-    machine_numbers: the sockets are carved first to fifth; each hole lights as the wind plays it
+    actions: [roll a stone into a socket, swap two stones, "tap holes to count them (each tap lights a hole, silently)", pull the wind gate to test]
+    machine_numbers: the ridge's sockets step up like stairs, marked with one to six dots (as many sockets as stones); each hole lights as the child taps it, and once the wind has played a stone, its hole count glows as a numeral on its socket
     world_response:
       exact: the rising home song; the wind runs on toward the Windwell; sky-hares ride the updrafts home
-      mismatch: the wind plays the stones in order and leaks with a whistle at the first pair out of order, where the tune breaks off; the stones before it stay lit
+      mismatch: the wind plays the stones from the windward end and leaks with a puff and a whistle at the first stone with fewer holes than the one before it; the tune breaks off there, and no stone stays lit
     done_when: every stone is in order from fewest holes to most
     help:
       attention: Tassel flies to the first pair out of order
@@ -903,97 +996,161 @@ missions:
       together: Tassel points to each hole while the child counts, and the child rolls every stone
     errors: [CMP-LOOK, CMP-ORDER]
     how_did_you_know: [counted the holes, matched the holes in pairs, could see which had more]
-    saves: stone positions are saved after every move; the test, the song and the evidence are committed together
+    saves: the stones' places are the set-up, saved with the attempt; pulling the wind gate is one transaction (the test, the song and the evidence together)
     sound_off: the wind's leak shows as a visible puff, and Tassel mimes rolling a stone into a socket
     camera: a framing of the whole row when the wind gate is pulled, at most 8 seconds
     flow: restores the wind into the Windwell
+    heard:
+      - "Wren: The hares left when the stones went quiet. Can you make the ridge sing?"
     wonder: [mechanical-creatures, own-reasoning, characters-respond]
     reactions: Wren's tally board counts the returning hares, and Wren whispers thanks
     assets:
       characters: [wren, tassel]
       creatures: [sky-hare]
-      hero_props: [whistle-stones with 1 to 10 holes (made in code), the ridge's sockets, the wind gate, Wren's tally board]
+      hero_props: [whistle-stones with 1 to 10 holes (made in code), the ridge's stepped sockets, the wind gate, Wren's tally board]
       scenery: [the ridge, long grass]
       audio: [a note per hole, the rising home song, the wind's leak]
     tests:
       - id: stones-every-arrangement
         kind: formal
-        check: every arrangement plays the tune its order gives, and the wind stops at the first pair out of order
+        check: every arrangement plays the tune its order gives, and the wind leaks at the first stone with fewer holes than the one before it
+      - id: stones-silent
+        kind: formal
+        check: no stone makes a note before the wind gate is pulled, so ordering by ear can't stand in for counting
       - id: stones-look-vs-count
         kind: sampled
-        check: layouts where the stone with fewer holes looks busier are generated, and CMP-LOOK fires on them
+        check: layouts where the stone with fewer holes looks busier are generated, and on them the CMP-LOOK pattern is logged only when the busier-looking stone was placed as having more
 
-  - id: mill
-    name: The Tumble Mill
+  - id: mill-lift
+    name: The Tumble Mill's bucket lift
     order: 6
     island: meadowwake
     place: meadow.mill
-    also_at: [meadow.hum]
     requires: [crest]
     story: >-
       The mill's bucket lift balances the child's platform against a bucket of water from the brook: each
       scoop in the bucket lifts the platform one landing (the tower's notches, 0 to 10). The platform starts at
-      landing 9 and the sluice door is at landing 5, so the child pours scoops back into the brook to ride
-      down. At the sluice, the gate's two counterweight sides must hang level, "the same as", before it opens.
-      Then water turns the wheel, starts Hum's fountain and fills the Windwell's dry cistern.
+      landing 9, and the sluice door is at landing 5. The spill notch says how many scoops to pour back into
+      the brook, and one pull pours them all.
     station:
       system: water and weight
       verb: pour and ride
       math: take away, and both sides the same
-      needs_world: the platform's landing is the number of scoops in the bucket, and the gate shows whether both sides are the same
+      needs_world: the platform's landing is the number of scoops in the bucket, and the door is a real place to reach
     skills:
       - id: S5
-        graded: when the child sets the spill notch and pulls once (a plan); pouring one scoop at a time is supported
-      - id: S7
-        graded: when the child fills the empty counterweight bucket and releases the gate once (a plan)
+        graded: when the child sets the spill notch to the scoops to pour and pulls once (a plan); pouring one scoop at a time is supported
     numbers:
       first_play:
-        take_away: {start: 9, target: 5, pour: 4}
-        balance: {left: [5, 3], right: [6, "?"], answer: 2}
+        start: 9
+        target: 5
+        pour: 4
       generator:
-        take_away: {start: 3-10, target: 0-9, rule: the target is below the start}
-        balance:
-          forms: ["a + b = c + ?", "c = a + ?", "a + b = c + d (predict whether it balances, then release)"]
-          values: 0-10
-          sums: 0-10
+        start: 3-10
+        target: 0-9
+        rule: the target is below the start
+    revisits: Hum's people send flour sacks up and down to other landings, and rain between visits changes how full the bucket starts.
     counted:
       - "scoops in the bucket: 0 to 10"
       - "landing notches: 0 to 10"
-      - "scoops in each counterweight bucket: 0 to 10"
-    actions: [scoop water from the brook into the bucket, pour a scoop out (one per tap of the spill tap), set the spill notch and pull, ride the platform, fill a counterweight bucket scoop by scoop, release the gate]
-    machine_numbers: the tower's landing notches 0 to 10; each counterweight bucket's scoop marks
+      - "the spill notch's marks: 0 to 10 scoops to pour"
+    actions: [scoop water from the brook into the bucket, pour one scoop (a tap on the spill tap), set the spill notch and pull, ride the platform]
+    machine_numbers: the tower's landing notches 0 to 10, with the platform's landing lit; the spill notch shows the scoops to pour; the bucket shows its scoop marks
     world_response:
-      too_few: pouring too few stops the platform above the door; too little counterweight leaves the gate tipped toward the other side
-      exact: the platform stops level with the door; the gate hangs level and opens
-      too_many: pouring too many sinks the platform below the door, and the child can scoop some back from the brook; too much counterweight tips the gate the other way
-    done_when: the sluice opens
+      too_few: the platform stops above the door, at the landing the scoops left make
+      exact: the platform stops level with the door, and the door swings open onto the sluice
+      too_many: the platform sinks below the door, and the child can scoop some back from the brook
+    done_when: the platform stands level with the sluice door
     help:
-      attention: Tassel flies to the door's notch, or to the tipped gate
-      strategy: '"How many scoops does the platform need to be at the door?" or "Which side is heavier?"'
-      scaffold: the bucket's scoops light one by one beside the notches they match, and both sides show their scoop marks side by side
+      attention: Tassel flies to the door's notch
+      strategy: '"How many scoops would bring the platform down to the door?"'
+      scaffold: the bucket's scoops light one by one beside the notches they match
       steps: '"Pour one. Where are we now? How many more to the door?"'
-      together: Tassel points to each scoop while the child pours or fills
-    errors: [SEP-TARGET, SUB-BACK, EQ-OPER, EQ-ORDER, OP-GIVEN]
-    how_did_you_know: [counted down the notches, took away in my head, saw both sides match]
-    saves: the bucket's scoops, the platform's landing and the counterweights are saved per scoop; the sluice opening and the evidence are committed together
-    sound_off: Tassel mimes pouring a scoop, and the door's notch glows
+      together: Tassel points to each scoop while the child pours
+    errors: [SEP-TARGET, SUB-BACK, OP-GIVEN]
+    how_did_you_know: [counted down the notches, took away in my head, counted the scoops to pour]
+    saves: the spill notch is the set-up; a pull is one transaction (the pour, the platform's landing and the evidence together), and a reload while the platform moves plays the ride once; pouring one scoop at a time saves each scoop
+    sound_off: Tassel mimes setting the notch and pulling, and the door's notch glows
     camera: a side framing of the lift and the door, at most 8 seconds
     weather: rain between attempts can raise the brook and add scoops to the bucket, so the child re-plans; never during an attempt
-    flow: restores the water into the Windwell's cistern
-    wonder: [own-reasoning, characters-respond]
-    reactions: the wheel turns and Hum's fountain starts; Hum's people peek out of their doors
+    heard:
+      - "Tassel: That door is down there. Let's ride down to it!"
+    wonder: [own-reasoning]
     assets:
       characters: [tassel]
-      hero_props: ["the bucket lift (platform, rope, pulley, bucket with scoop marks, notches 0 to 10)", the spill tap and notch, the sluice gate with two counterweight sides and buckets, the waterwheel, Hum's fountain]
-      scenery: [the brook, the mill tower]
-      audio: [scooping and pouring, the pulley, the wheel, the fountain]
+      hero_props: [the mill tower, "the bucket lift (platform, rope, pulley, bucket with scoop marks, notches 0 to 10)", the spill tap and notch, the sluice door]
+      scenery: [the brook]
+      audio: [scooping and pouring, the pulley, the platform's ride]
     tests:
       - id: mill-any-pour
         kind: formal
         check: pouring any number from 0 to the start leaves the platform at the start minus that number
+
+  - id: mill-gate
+    name: The Tumble Mill's sluice gate
+    order: 7
+    island: meadowwake
+    place: meadow.mill
+    also_at: [meadow.hum]
+    requires: [mill-lift]
+    same_station_as: mill-lift
+    story: >-
+      At the sluice, the gate hangs two counterweight buckets on equal arms. Its crossbar shows the balance as
+      an equation with "=", each number over its own bucket, and the numbers change as scoops go in or out.
+      The gate opens only when both sides hang level, "the same as". Then water turns the wheel, starts
+      Hum's fountain and fills the Windwell's dry cistern.
+    skills:
+      - id: S7
+        graded: when the child fills the empty counterweight bucket and releases the gate once (a plan); on balances where every bucket is already filled, the child first taps one of three pictures (tips left, hangs level, tips right), and that prediction is the graded plan
+    numbers:
+      first_play:
+        left: [5, 3]
+        right: [6, "?"]
+        answer: 2
+      generator:
+        forms: ["a + b = c + ?", "c = a + ?", "a + ? = c", "a + b = c + d (predict which way it tips, then make it level)"]
+        values: 0-10
+        sums: 0-10
+    revisits: The miller's carts need heavier and lighter loads, so the gate's counterweights change between visits.
+    counted:
+      - "scoops in each counterweight bucket: 0 to 10"
+      - "the numbers on the gate's crossbar: one over each bucket"
+    actions: [fill a counterweight bucket scoop by scoop, scoop some out, "tap a prediction picture (tips left, hangs level, tips right)", release the gate]
+    machine_numbers: the gate's crossbar shows the balance as an equation with "=" (such as 5 + 3 = 6 + ?), each number over its bucket and changing as scoops go in or out; reversed forms with the total first (8 = 6 + ?) come up too
+    world_response:
+      too_few: too little counterweight leaves the gate tipped down on the heavier side
+      exact: both sides hang level, the crossbar's = glows, and the gate opens
+      too_many: too much counterweight tips the gate down on the side that was filled
+      mismatch: after a prediction, the gate swings the way the real scoops make it, whatever was predicted; if it isn't level, the child then fills or empties a bucket until it is
+    done_when: the gate hangs level and opens
+    help:
+      attention: Tassel flies to the tipped gate
+      strategy: '"Which side is heavier? How much does each side hold?"'
+      scaffold: both sides' scoops light one by one together, side by side, so the extras show
+      steps: '"How many on this side? Now on that side? How many more to make them match?"'
+      together: Tassel points to each scoop while the child fills
+    errors: [EQ-OPER, EQ-ORDER, OP-GIVEN]
+    how_did_you_know: [counted both sides, saw both sides match, worked out the missing part]
+    saves: what's in the buckets is the set-up; a release is one transaction (the scoops, the gate's swing and the evidence together)
+    sound_off: Tassel mimes filling a bucket and releasing the gate, and the crossbar's = glows
+    camera: a framing of the gate and its crossbar, at most 8 seconds
+    flow: restores the water into the Windwell's cistern
+    heard:
+      - "Tassel: The gate only opens when both sides are the same."
+    wonder: [own-reasoning, characters-respond]
+    reactions: the wheel turns and Hum's fountain starts; Hum's people peek out of their doors
+    assets:
+      characters: [tassel]
+      hero_props: [the sluice gate with two counterweight buckets on equal arms, the gate's crossbar with its equation, the waterwheel, Hum's fountain]
+      scenery: [the mill race]
+      audio: [scoops in the buckets, the gate swinging level, the wheel, the fountain]
+    tests:
       - id: mill-balance
         kind: formal
-        check: the gate hangs level exactly when both sides hold the same number of scoops
+        check: the gate hangs level exactly when both sides hold the same number of scoops, and the heavier side always goes down
+      - id: mill-predict
+        kind: formal
+        check: a prediction is recorded before the gate moves, and the gate always swings the way the scoops make it
 
   - id: pasture
     name: High Pasture
@@ -1005,7 +1162,7 @@ missions:
       Tall grass smothers three vents beside the Meadow Steps, stepping stones numbered 1 to 20 up the hill
       (Lio's map shows their numbers too). Bramble's Bellwethers mow wherever they stop. Each ring of the herd
       bell moves the herd one stone up; the back bell moves it one stone down. Stopped beside a vent, they mow
-      it open. Overshoot, and they mow a funny shape that shows from the hilltop.
+      it open. Overshoot, and they mow a funny shape that shows from the hilltop until the grass grows back.
     station:
       system: a grazing herd
       verb: ring bells
@@ -1015,7 +1172,7 @@ missions:
       - id: S2
         graded: when the child sets the bell's ring count and pulls once (a plan); ringing one at a time is supported
       - id: S1
-        graded: when the stones have no numbers (later attempts), so the child counts the stones to the vent
+        graded: on later visits when the stones show no numbers, so the child counts the stones to the vent
     numbers:
       first_play:
         stones: 20
@@ -1029,6 +1186,7 @@ missions:
         stay_within: 1-20
         labels: [every stone, every fifth stone, none]
         rule: a vent is never beside the start stone
+    revisits: Overnight the grass grows back over some vents, and Bramble moves the herd; some mornings Lio's map is out being redrawn, so the stones show no numbers.
     counted:
       - "the Meadow Steps: 20 stones, numbered as the generator says"
       - "rings of the bell: one stone each"
@@ -1038,35 +1196,37 @@ missions:
     world_response:
       too_few: the herd stops short and mows the wrong patch, and the vent stays smothered
       exact: the herd stops beside the vent and mows it open
-      too_many: the herd overshoots and mows a funny shape that shows from the hilltop; the back bell brings it back
+      too_many: the herd overshoots and mows a funny shape that shows from the hilltop and stays until the grass grows back; rings past stone 20 or below stone 1 count as too many, with the herd stopped at the end; the back bell moves the herd back
     done_when: all three vents are clear
     help:
       attention: Tassel flies to the smothered vent
       strategy: '"How many stones from the herd to the vent?"'
-      scaffold: hoofprints appear on the stones between the herd and the vent, one per ring
-      steps: '"Ring once. Where are they now? How many more?"'
+      scaffold: the herd's stone and the vent's stone light up with their numbers
+      steps: '"Ring once. Where are they now? How many more?" with a hoofprint on every stone the herd steps onto, the vent''s stone included'
       together: Tassel points to each stone while the child rings
-    errors: [CNTON-START, SUB-BACK]
+    errors: [CNTON-GAP, SUB-BACK]
     how_did_you_know: [counted the stones, counted on from the herd's stone, just knew how far]
-    saves: the herd's stone is saved per ring; each cleared vent is saved at once with its evidence
+    saves: the ring count is the set-up; a pull is one transaction (the herd's walk, the mowing and the evidence together), and a reload while the herd walks plays the walk once; ringing one at a time saves each ring
     sound_off: Tassel mimes ringing the bell, and hoofprints appear on the next stone
     camera: a hilltop framing of the herd and the vent, at most 8 seconds
     flow: uncovers the vents; the pasture's breath reaches the Windwell once a gust fills them (shared-wind)
+    heard:
+      - "Bramble: The vents are smothered! My herd mows wherever it stops."
     wonder: [mechanical-creatures, own-reasoning, characters-respond]
     reactions: Bramble laughs at the funny mowed shapes and counts the herd home at evening
     assets:
       characters: [bramble, lio, tassel]
-      creatures: [bellwether]
+      creatures: [bellwether, muddler]
       hero_props: ["the Meadow Steps (20 numbered stones, made in code)", the herd bell and back bell with the ring-count notch, three vents, Lio's map]
-      scenery: [High Pasture's tall grass and hill]
+      scenery: [High Pasture's tall grass and hill, a Muddler's nest in the hedge]
       audio: [herd bells, hooves, mowing, Bramble's lines]
     tests:
       - id: pasture-any-ring
         kind: formal
-        check: any ring count leaves the herd at the start plus or minus that count, stopping at stones 1 and 20
+        check: any ring count leaves the herd at the start plus or minus that count, or at stone 1 or 20 with the rest of the rings counted as too many
       - id: pasture-shapes
         kind: sampled
-        check: an overshoot mows a shape that shows from the hilltop, and the back bell undoes it
+        check: an overshoot mows a shape that shows from the hilltop and stays until the grass grows back overnight; the back bell moves the herd but never erases a shape
 
   - id: shared-wind
     name: One gust, two needs
@@ -1076,11 +1236,11 @@ missions:
     also_at: [meadow.pasture]
     requires: [pasture]
     story: >-
-      Captain Gale's ferry sits becalmed at Meadowwake's cloud dock. The Windgate catches one gust at a time:
-      10 wind-beads. The ferry needs its 4 sails full to carry Hum's baskets home to Highwind Haven; the
-      pasture's 3 cleared vents need 2 beads each, 6 in all, to breathe into the Windwell. Gale wants the whole
-      gust for the sails; Bramble wants it for the vents. The Windgate's splitter sends some beads down each
-      thread, and the child decides how to split the gust.
+      Captain Gale's ferry sits becalmed at Meadowwake's cloud dock with 6 sails rigged and empty, and the
+      pasture's 3 cleared vents each show 2 empty puff marks. The Windgate catches one gust at a time: 10
+      wind-beads, which its splitter sends partly down the ferry's thread and partly up the pasture's. One gust
+      can't fill both. Gale wants the whole gust for the sails, to carry Hum's baskets home to Highwind
+      Haven; Bramble wants it for the vents, to breathe into the Windwell. The child decides how to split it.
     station:
       system: weather
       verb: split
@@ -1088,56 +1248,65 @@ missions:
       needs_world: the gust, the sails and the vents are real and limited, and each side shows what it got
     skills:
       - id: S6
-        graded: when both needs fit in one gust and the child sets the splitter and releases the gust once (a plan); the plan is right when both needs are met, and giving the whole gust to one side is a choice that isn't graded
+        graded: on gusts whose two needs add to exactly 10 (later visits), when the child sets the splitter and releases the gust once (a plan); the plan is right when both needs are met. On first play the needs add to more than 10, so the split is a choice, and giving the whole gust to one side is always a choice, never graded
       - id: S9
         graded: the same attempts as S6
     numbers:
       first_play:
         gust: 10
-        ferry_sails: 4
+        ferry_sails: 6
         vents: 3
         beads_per_vent: 2
       generator:
         gust: 10
-        needs: two needs from 2 to 8; sometimes they add to less than 10 (one gust does both, with extras) or more than 10 (one gust can't, so a second gust is needed)
+        ferry: 1 to 9 sails rigged, 1 bead each, with the rest furled
+        vents: each of the 3 vents shows 0 to 3 empty puff marks, 1 to 9 in all
+        needs: some visits add to exactly 10 (graded), others to less or more (practice)
+    revisits: Each morning Captain Gale's ferry comes back with a different number of sails rigged, and the grass has half-smothered the vents again.
     counted:
       - "wind-beads in a gust: 10"
-      - "the ferry's sails: 4, and the beads in each"
-      - "the vents: 3, and their puffs (2 each)"
+      - "the ferry's rigged sails: one bead each"
+      - "the vents' empty puff marks: one bead each"
       - "the splitter's notches: 0 to 10"
-    actions: ["set the splitter's notch (0 to 10 to the ferry, the rest to the vents)", pull the chain to release the gust, call another gust]
-    machine_numbers: the splitter's notches 0 to 10; each sail and vent shows its beads
+    actions: ["set the splitter's notch (how many of the 10 go to the ferry; the rest go to the vents)", pull the chain to release the gust, call another gust]
+    machine_numbers: the splitter's notches 0 to 10, with the two parts shown as two bead cups that always hold 10 between them; each sail and vent lights its marks as beads arrive
     world_response:
-      too_few: a side short of its need shows it plainly (drooping sails, a vent that doesn't puff); the ferry sails only with all 4 sails full
-      exact: in one gust, the ferry sails off toward Highwind Haven and the vents breathe into the Windwell
-      too_many: extra beads swirl as a playful gust (the ferry spins once before sailing, or a ripple races across the grass), then return to the sky for the next gust
-    done_when: the ferry has sailed and the vents have breathed, in one gust or two
+      too_few: a side short of its need keeps what it got and shows the rest as empty marks (a drooping sail, a vent that doesn't puff)
+      exact: both needs met in one gust; the ferry sails off toward Highwind Haven and the vents breathe into the Windwell
+      too_many: once a side's need is met its spout closes, and beads sent to it swirl back to the sky as a playful gust (a ripple races across the grass)
+    done_when: the ferry has sailed and the vents have breathed, over as many gusts as it takes
     help:
       attention: Tassel flies between the sails and the vents
-      strategy: '"How many does each need? Can one gust do both?"'
-      scaffold: the splitter's notches light up the needs' marks (sail by sail, puff by puff)
+      strategy: '"How many does each side need? Can one gust do both?"'
+      scaffold: the empty marks on the sails and the vents glow one by one, side by side
       steps: '"Give the sails what they need first. How many are left for the vents?"'
       together: Tassel points to each sail and vent in turn while the child sets the notch
     errors: [PART-OFF1, OP-GIVEN]
     how_did_you_know: [counted what each needs, just knew the two needs make ten, tried a split and fixed it]
-    saves: each gust is one transaction (the split, the sails, the vents and the evidence together)
+    saves: the notch is the set-up; each gust is one transaction (the split, the beads each side keeps, the swirl and the evidence together)
     sound_off: the sails and vents show their needs as glowing empty marks, and Tassel mimes moving the splitter
     camera: a wide framing of the dock and the pasture together, at most 8 seconds
     flow: the breathing vents restore the pasture's breath into the Windwell
+    heard:
+      - "Gale: My sails are empty! Give the ferry the gust!"
+      - "Bramble: The vents can't breathe! Send it up the hill!"
     wonder: [grass-rolls, own-reasoning, characters-respond]
-    reactions: Gale and Bramble each remember who got the wind first; from the hilltop, both places change
+    reactions: Gale and Bramble each say what their side got; when one side had to wait for a second gust, they remember who went first
     assets:
       characters: [gale, bramble, tassel]
-      hero_props: [the Windgate and its splitter (notches 0 to 10), the ferry's 4 sails, the vents' puffs, the two wind threads, Hum's baskets]
+      hero_props: [the Windgate and its splitter (notches 0 to 10), the ferry's sails, the vents' puff marks, the two wind threads, Hum's baskets]
       scenery: [the cloud dock]
       audio: [the gust, sails filling, vents breathing, Gale's and Bramble's lines]
     tests:
       - id: wind-every-notch
         kind: formal
-        check: every notch from 0 to 10 gives the defined sails, puffs and extras
+        check: for every pair of needs the generator makes and every notch from 0 to 10, each side gets the defined beads, keeps them until its need is met, and the extras swirl back
       - id: wind-choice-not-error
         kind: formal
         check: all ten beads to either side is logged as a choice, never as an error
+      - id: wind-beads-return
+        kind: formal
+        check: wind-beads keep their IDs; beads beyond a need or sent to a closed spout go back to the sky at once, and beads in the sails or vents go back when the ferry lands or the vents have breathed
 
   - id: windwell
     name: The Windwell wakes
@@ -1145,17 +1314,18 @@ missions:
     island: meadowwake
     place: meadow.windwell
     also_at: [meadow.hum]
-    requires: [stones, mill, shared-wind]
+    requires: [stones, mill-gate, shared-wind]
     time_of_day: dusk
     story: >-
       With wind, water and breath flowing back, the sun sets and Hesper opens the Windwell. Its broken
-      thread, Hum's lifeline, needs 13 beads to mend, and 20 beads lie spilled across its floor. The knotting
-      post ties exactly 10 loose beads into one glowing knot, and the mending eye takes one knot and up to 9
-      loose beads. Mended with one knot and 3 beads, the ancient machine wakes: its rotor creaks, turns and
-      breathes a ring of wind over the grass, Hum lights up street by street, and across the sky Highwind
-      Haven's lamp answers. Tassel remembers the sleeping Weaver for a moment, and the Windfinder opens. The
-      Miscount's airship drifts past, its shadow crossing the Windwell as he grumbles that this child can
-      count.
+      thread, Hum's lifeline, needs 13 beads to mend, and 16 beads lie spilled across its floor. The knotting
+      post ties exactly 10 loose beads into one glowing knot. The mending eye's cradle takes one knot and up
+      to 9 loose beads, and one pull of its cord threads them all; the thread's marks stay dark until then.
+      Mended with one knot and 3 beads, the ancient machine wakes: its rotor creaks, turns and breathes a ring
+      of wind over the grass, Hum lights up street by street, and across the sky Highwind Haven's lamp
+      answers. Tassel remembers the sleeping Weaver for a moment, and the Windfinder opens. The Miscount's
+      airship drifts past at dusk, and he grumbles that this child can count. Night falls, and the child
+      rests in Hum by Hesper's lamps until dawn.
     station:
       system: the loom's threads
       verb: tie and thread
@@ -1163,170 +1333,296 @@ missions:
       needs_world: the eye won't take ten loose beads, so ten must become a knot, and the thread shows how many it holds
     skills:
       - id: S8
-        graded: when the child threads the knot and loose beads in one go (a plan)
+        graded: when the child sets a knot and loose beads in the eye's cradle and pulls the cord once (a plan); threading beads one at a time, with the marks lighting as each goes in, is supported
       - id: S1
         graded: never
     numbers:
       first_play:
         need: 13
-        floor_beads: 20
+        floor_beads: 16
         knot_size: 10
         eye: {knots: 1, loose_max: 9}
-      generator: none here (teens come back at windmill-return and in town-questions)
+      generator: none (the Windwell wakes once; teens come back at the great sails and in Hesper's questions)
     counted:
-      - "beads on the floor: 20"
+      - "beads on the floor: 16"
       - "the knotting post's cups: 10, in two rows of five"
       - "knots: ten beads each"
       - "the thread's marks: one per bead"
-    actions: [gather beads, fill the knotting post's 10 cups, tie a knot, untie a knot, thread beads and a knot through the eye]
-    machine_numbers: Hesper's lantern dial shows the thread's need; the thread lights a mark per bead, and a knot lights ten at once with the low bell
+    actions: [gather beads, fill the knotting post's 10 cups, tie a knot, "untie a knot (before it's threaded)", set beads and a knot in the eye's cradle, take them out again, pull the cord]
+    machine_numbers: Hesper's lantern dial shows the thread's need on a tens wheel and a ones wheel; after the pull, the thread lights a mark per bead, and a knot lights ten at once with the low bell
     world_response:
       too_few: the thread lights partway and stops one mark short per missing bead
       exact: the thread mends and the Windwell wakes
-      too_many: the extra beads bounce off the full thread back onto the floor
-    done_when: the thread holds 13
+      too_many: the thread lights past its need and the extra beads tangle at the eye, so it can't mend until the child slides the extras off
+      mismatch: more than nine loose beads won't fit the cradle; they roll back to the floor, and the knotting post's ten cups glow
+    done_when: the thread holds 13 and no extra bead tangles at the eye
     help:
       attention: Tassel flies to the knotting post
       strategy: '"How could we carry lots of beads at once?"'
       scaffold: the knotting post's cups glow in two rows of five, and the thread's marks show a ten and ones
-      steps: '"First fill the post. Now, how many more after the knot?"'
+      steps: '"First fill the post and tie a knot. Now, how many more after the knot?"'
       together: Tassel points to each cup and each mark while the child places every bead
-    errors: [TEEN-REV, TEN-UNIT, CNT-OVER]
+    errors: [TEN-UNIT, CNT-OVER]
     how_did_you_know: [counted all the beads, a knot and then counted on, just knew it's a ten and some ones]
     saves: >-
-      Tying a knot is one transaction (ten beads become one knot). The threading, the waking and the evidence
-      are committed together; if the game closes during the waking, it plays again on the next load.
-    sound_off: Tassel mimes filling the post and tying a knot, and the thread's empty marks glow
-    camera: the waking is framed for at most 8 seconds, skippable, with the controls live, and so is Tassel's memory of the Weaver
+      Tying a knot is one transaction (ten beads become one knot). What sits in the cradle is the set-up;
+      the pull, the threading, the waking and the evidence are committed together, and if the game closes
+      during the waking, it plays again on the next load.
+    sound_off: Tassel mimes filling the post, tying a knot and pulling the cord, and the thread's empty marks glow
+    camera: >-
+      The waking plays as beats, each at most 8 seconds, skippable, with the controls live: the rotor turns
+      and breathes its ring of wind; Hum lights street by street; Highwind Haven's lamp answers; Tassel
+      remembers the Weaver; the Miscount's airship crosses at dusk.
+    heard:
+      - "Hesper: Mend the thread, and Hum will shine again."
     wonder: [ancient-machine, settlement-glows, grass-rolls, own-reasoning, characters-respond]
     reactions: Hesper lights Hum's lamps, Hum's people come out, and Highwind Haven's lamp answers across the sky
     unlocks: [the Windfinder, which shows the loom's wind-currents to glide along between islands]
     assets:
       characters: [hesper, tassel, miscount]
       creatures: [glow-moth]
-      hero_props: ["the Windwell (rotor, broken thread, mending eye)", the knotting post (10 cups), 20 beads and their knots, Hesper's lantern dial, the Miscount's airship (seen as a shadow)]
+      hero_props: ["the Windwell (rotor, broken thread, mending eye and its cradle)", the knotting post (10 cups), 16 beads and their knots, "Hesper's lantern dial (tens and ones wheels)", "the Miscount's airship, with the Miscount at its rail"]
       scenery: [Hum's streets and lamps, Highwind Haven's lamp far across the sky]
-      audio: [the waking, Hum's music layer, the Miscount's grumble, Tassel's memory of the Weaver]
+      audio: [the waking, Hum's music layer, the Miscount's grumble and clinking pockets, Tassel's memory of the Weaver]
     tests:
       - id: windwell-eye
         kind: formal
-        check: thirteen loose beads can't pass the eye, and a knot with 3 beads can
+        check: thirteen loose beads won't fit the cradle, and a knot with 3 beads threads; every load of 0 or 1 knot and 0 to 9 loose beads lights exactly that many marks after the pull
       - id: windwell-wake-once
         kind: sampled
         check: closing the game during the waking never loses or repeats the repair
 
+  - id: tail-vane
+    name: The tail vane
+    order: 9
+    island: haven
+    place: haven.windmill
+    requires: [windwell]
+    same_station_as: windmill
+    story: >-
+      At dawn the child goes home to Highwind Haven. The Windwell's waking has sent a strong new wind across
+      the sky, and Mara wants the windmill to turn into it. Its tail vane needs 9 braces and has 6. Braces go
+      up to the vane in the hoist basket: the child loads the basket at the depot and sends it up once.
+    skills:
+      - id: S4
+        graded: when the child loads the hoist basket and sends it up once (a plan); climbing the tail boom with one brace at a time is supported
+    numbers:
+      first_play:
+        sockets: 9
+        in_place: 6
+      generator:
+        sockets: 5-10
+        in_place: 1 to one less than the sockets
+    revisits: Mara rigs other vanes with braces missing (the hilltop weathervanes and the ferry's mast vane).
+    counted:
+      - "braces in the hoist basket: up to 10"
+      - "tail-vane sockets: 5 to 10, with the braces in place"
+    actions: [load braces into the hoist basket at the depot, take one out, send the hoist up, climb the tail boom and attach one brace]
+    machine_numbers: the brass gauge shows the vane's braces as lamps, brass for those in place and copper for each new one, with the sum beside them (6 + 3 = 9)
+    world_response:
+      too_few: the vane still wobbles, with its empty sockets glinting
+      exact: the vane spins true and the windmill turns into the new wind
+      too_many: an extra brace hangs on the vane's rim and the vane wobbles the other way, until the child sends it back down the chute
+    done_when: every socket holds a brace, no extra hangs on the rim, and the vane spins true
+    help:
+      attention: Tassel flies to the vane's empty sockets
+      strategy: '"How many are on, and how many does it need?"'
+      scaffold: the sockets show two rows of five, with the empty ones outlined
+      steps: '"How many are there now? Count on to the top. How many more?"'
+      together: Tassel points to each empty socket while the child loads a brace for each
+    errors: [CNTON-GAP, OP-GIVEN, CNT-OVER]
+    how_did_you_know: [counted the empty sockets, counted on from the braces in place, just knew the parts]
+    saves: the basket is the set-up; a hoist trip is one transaction (the braces, the vane and the evidence together)
+    sound_off: Tassel mimes loading the hoist and sending it up, and the empty sockets glint
+    camera: a framing of the vane as the hoist rises, at most 8 seconds
+    heard:
+      - "Mara: The vane can't hold the wind with braces missing. How many should go up?"
+    wonder: [own-reasoning, characters-respond]
+    reactions: Mara whistles as the windmill swings round into the new wind
+    assets:
+      characters: [mara, tassel]
+      hero_props: [the tail vane (up to 10 sockets), the brace depot, the hoist basket and chute, the hilltop weathervanes, the ferry's mast vane]
+      audio: [the hoist, the vane spinning true]
+    tests:
+      - id: vane-any-load
+        kind: formal
+        check: loading 0 to 10 braces gives too few, exact or too many exactly as the sockets say, and every extra brace goes back down the chute with its own ID
+
+  - id: great-hub
+    name: The great hub
+    order: 10
+    island: haven
+    place: haven.windmill
+    requires: [tail-vane]
+    same_station_as: windmill
+    story: >-
+      The great sails turn on a great hub with 10 sockets for brass and copper braces. At the hub's control
+      post, the child sets the brass dial to how many brass braces to send, works out how many copper braces
+      fill the rest and sets the copper dial, and one pull sends both up the hoist in one trip. After the
+      first full way, the tuning lever sends the braces back down the chute to try another way, and every new
+      way to make 10 adds a chord to the windmill's song.
+    skills:
+      - id: S6
+        graded: when the child sets both dials for a way and pulls once (a plan)
+    numbers:
+      first_play:
+        sockets: 10
+      generator:
+        brass: the child's pick, 1 to 9 (0 and 10 too, once the child has made a mill-lift plan that lands on landing 0)
+        copper: the rest
+    revisits: The tuning lever is always there, and each new way still adds a chord until all eleven are found.
+    counted:
+      - "great-hub sockets: 10"
+      - "brass and copper braces in the hoist: up to 10 in all"
+    actions: [set the brass dial, set the copper dial, pull the hoist lever, pull the tuning lever to send the braces back down]
+    machine_numbers: the two dials (brass and copper, 0 to 10); the brass gauge lights each way found as a pair of brass and copper lamps
+    world_response:
+      too_few: the hub turns lopsided, with empty sockets glinting
+      exact: the hub spins true, and a new way adds its chord to the windmill's song (a way found before plays its chord again)
+      too_many: an extra brace hangs on the hub's rim and the hub wobbles the other way, until the child sends it back down the chute
+    done_when: the hub has held one full way; more ways keep adding chords, and none beyond the first is required
+    help:
+      attention: Tassel flies to the hub's empty sockets
+      strategy: '"If we send this many brass, how many copper fill the rest?"'
+      scaffold: the sockets show two rows of five, and the ways found show as pairs of lamps
+      steps: '"Set the brass first. Now count the sockets that are left."'
+      together: Tassel points to each empty socket while the child sets the copper dial one step at a time
+    errors: [PART-OFF1, OP-GIVEN, CNT-OVER]
+    how_did_you_know: [counted the sockets left, counted on to ten, just knew the two parts make ten]
+    saves: the dials are the set-up; each pull is one transaction with its evidence; the tuning lever is one transaction that returns the same brace IDs to the depot and keeps every chord earned
+    sound_off: Tassel mimes setting a dial and pulling the lever, and the empty sockets glint
+    camera: a framing of the hub as the hoist rises, at most 8 seconds
+    heard:
+      - "Mara: Brass and copper, ten in all. How will you fill the hub?"
+    wonder: [own-reasoning, characters-respond]
+    reactions: the windmill's song grows a chord with each new way, and Mara whistles each one
+    assets:
+      characters: [mara, tassel]
+      hero_props: [the great hub (10 sockets), the hub's control post with brass and copper dials, the brace depot with brass and copper piles, the tuning lever]
+      audio: [a chord for each way to make 10, the hub spinning true]
+    tests:
+      - id: hub-ways
+        kind: formal
+        check: each brass count from 0 to 10 is its own way and adds its chord once; making the turned-around pair right after is logged as noticing order doesn't matter; the tuning lever never repeats a chord or its evidence
+      - id: hub-dials
+        kind: formal
+        check: for every pair of dial settings, the hoist carries exactly those braces, and extras go back down the chute with their own IDs
+
+  - id: great-sails
+    name: The great sails
+    order: 11
+    island: haven
+    place: haven.windmill
+    requires: [great-hub]
+    same_station_as: windmill
+    story: >-
+      The great sails unfurl on a winch that takes beads by the knot. Mara has swept the beads the Great
+      Drift spilled around the windmill into a bin, and built a knotting post like the Windwell's. The winch's
+      big wheel holds a knot on its peg, and its small wheel holds up to 9 loose beads; the child hangs a knot
+      and beads and pulls the winch lever once. 14 is a knot and 4.
+    skills:
+      - id: S8
+        graded: when the child hangs a knot and loose beads on the winch and pulls the lever once (a plan); hanging beads one at a time and winding after each is supported
+    numbers:
+      first_play:
+        need: 14
+        knot_size: 10
+        bin: 20
+        wheels: {knots: 1, loose_max: 9}
+      generator:
+        need: 11-19
+    revisits: Other winches take knots and beads on later visits (the dock crane's winch and the ferry's mast winch).
+    counted:
+      - "beads in Mara's bin: 20"
+      - "the knotting post's cups: 10, in two rows of five"
+      - "the winch's pegs: one knot peg and nine bead pegs"
+      - "the sails' marks: one per bead"
+    actions: [gather beads from the bin, fill the knotting post's 10 cups, tie a knot, "untie a knot (before it's hung)", hang a knot on the big wheel, hang loose beads on the small wheel, take them off again, pull the winch lever]
+    machine_numbers: the winch's dial has a ten lamp and nine ones lamps, which light only when the lever is pulled
+    world_response:
+      too_few: the sails unfurl partway and stop one mark short per missing bead
+      exact: the great sails unfurl full and catch the new wind
+      too_many: the winch overwinds and the rope bunches, so the sails can't lock until the child slides the extra beads off
+      mismatch: loose beads beyond nine won't fit the small wheel; they roll back to the bin, and the knotting post's cups glow
+    done_when: the great sails are full and locked
+    help:
+      attention: Tassel flies to the knotting post
+      strategy: '"How could we hang lots of beads at once?"'
+      scaffold: the post's cups glow in two rows of five, and the sails' marks show a ten and ones
+      steps: '"First tie a knot. Now, how many more after the knot?"'
+      together: Tassel points to each cup and each peg while the child places every bead
+    errors: [TEN-UNIT, CNT-OVER]
+    how_did_you_know: [counted all the beads, a knot and then counted on, just knew it's a ten and some ones]
+    saves: tying a knot is one transaction; what hangs on the wheels is the set-up; a winch pull is one transaction (the beads, the sails and the evidence together)
+    sound_off: Tassel mimes tying a knot, hanging it and pulling the lever, and the sails' empty marks glow
+    camera: the sails unfurling are framed for at most 8 seconds, skippable, with the controls live
+    heard:
+      - "Mara: These sails take beads by the knot. How many knots, and how many loose?"
+    wonder: [own-reasoning, characters-respond]
+    reactions: Mara cheers as the windmill's song carries out over the cloud sea
+    assets:
+      characters: [mara, tassel]
+      creatures: [muddler]
+      hero_props: [the great sails, the winch with its big and small wheels and its dial, Mara's bead bin (20 beads), the windmill's knotting post (10 cups), the dock crane's winch, the ferry's mast winch]
+      scenery: [a Muddler's nest on the windmill's roof]
+      audio: [the winch, the great sails unfurling]
+    tests:
+      - id: sails-loads
+        kind: formal
+        check: for every hang of 0 or 1 knot and 0 to 9 loose beads, the sails stop at that many marks, too many bunches until slid off, and no bead is made or lost
+
   - id: giant
     name: Reaching the giant
-    order: 9
-    island: meadowwake
-    place: meadow.windwell
-    requires: [windwell]
-    time_of_day: dusk
+    order: 12
+    island: haven
+    place: haven.windmill
+    also_at: [meadow.dock]
+    requires: [great-sails]
+    time_of_day: golden hour
     story: >-
-      With the Windfinder, a wind-current glows from the Windwell's rim down to the cloud sea. The child glides
-      along it and reaches the stilt-legged giant for the first time, riding a few strides as it wades toward
-      the far islands. The slice ends here.
-    actions: [glide along the wind-current, land on the giant]
+      As the great sails turn, the windmill's song carries out over the cloud sea, and the stilt-legged giant
+      turns toward it. With the Windfinder, a wind-current glows from the windmill's hilltop down to the cloud
+      sea. The child glides along it and reaches the giant for the first time, riding a few strides as it
+      wades past the islands. The slice's story ends here, and the giant sets the child down at Meadowwake's
+      cloud dock.
+    actions: [glide along the wind-current, land on the giant, ride]
     done_when: the child lands on the giant
-    saves: saved on landing
+    saves: saved on landing; after the ride the child is at Meadowwake's cloud dock
     sound_off: the current glows, and Tassel mimes gliding along it
-    camera: the current frames the glide; any camera help lasts at most 8 seconds
+    camera: the current frames the glide; the giant's last strides are a closing cut scene of at most 8 seconds, skippable, with the controls live
+    heard:
+      - "Tassel: Look! It's coming to the song!"
     wonder: [mechanical-creatures]
     assets:
       creatures: [giant]
       hero_props: [the glowing wind-current]
-      scenery: [the cloud sea below Meadowwake, the far islands]
+      scenery: [the cloud sea below the islands, the far islands]
       audio: [the giant's strides, the closing music]
     tests:
       - id: giant-cant-miss
         kind: sampled
         check: the glide to the giant can't fail; a miss puts the child back on the current within 2 seconds
 
-  - id: windmill-return
-    name: The windmill's harder ideas
-    order: 10
-    island: haven
-    place: haven.windmill
-    requires: [crest]
-    same_station_as: windmill
-    story: >-
-      Back at the windmill, Mara's bigger repairs use the same braces and beads for harder ideas. The tail
-      vane needs 9 braces and has 6, so how many go up in the hoist? The great hub has 10 sockets for brass and
-      copper braces: the child picks how many brass to send, works out how many copper fill the rest, and
-      sends both up in one trip, and every new way to make 10 adds a chord to the windmill's song. The great
-      sails' winch takes beads as knots and loose beads: 14 is a knot and 4.
-    skills:
-      - id: S4
-        graded: "tail vane: when the child loads the hoist and sends it up once (a plan)"
-      - id: S6
-        graded: "great hub: when the child loads brass and copper braces for a way and sends the hoist up once (a plan)"
-      - id: S8
-        graded: "winch: when the child loads knots and beads and starts it once (a plan)"
-    numbers:
-      first_play:
-        tail_vane: {need: 9, in_place: 6}
-        hub: {sockets: 10}
-        winch: {need: 14}
-      generator:
-        tail_vane: {need: 5-10, in_place: 1 to one less than the need}
-        hub: {brass: "the child's pick, 1 to 9 (0 and 10 too, once the child has met zero)", copper: the rest}
-        winch: {need: 11-19, hopper: {knots: 1, loose_max: 9}}
-    counted:
-      - "braces in the hoist basket: up to 10"
-      - "tail-vane sockets: up to 10"
-      - "great-hub sockets: 10"
-      - "beads and knots in the winch's hopper: up to 19"
-    actions: [load braces into the hoist basket at the depot and send it up, attach brass and copper braces, load knots and beads into the winch's hopper, untie a knot]
-    machine_numbers: the brass gauge (braces, and the ways found as pairs of brass and copper lamps); the winch's dial (a ten lamp and ones lamps)
-    world_response:
-      too_few: the vane or hub still wobbles with empty sockets glinting; the winch stops short
-      exact: the vane spins true; each new way adds a chord; the great sails unfurl
-      too_many: extra braces slide back down the chute to the depot; extra beads bounce out of the hopper
-    done_when: the tail vane spins true, the hub holds one full way, and the winch unfurls the great sails; more ways keep adding chords, and none beyond the first is required
-    help:
-      attention: Tassel flies to the empty sockets, or to the winch's dial
-      strategy: '"How many are on, and how many does it need?" or "Is there a way we haven''t tried?" or "How many tens? How many ones?"'
-      scaffold: the sockets show two rows of five, and the ways found show as pairs of lamps
-      steps: one part of the repair at a time
-      together: Tassel points while the child loads and attaches everything
-    errors: [OP-GIVEN, CNT-OVER, CNTON-START, PART-OFF1, TEEN-REV, TEN-UNIT]
-    how_did_you_know: [counted the empty sockets, counted on, just knew]
-    saves: each hoist trip, each new way and each winch start is one transaction with its evidence
-    sound_off: Tassel mimes loading the hoist, and the empty sockets glint
-    camera: framings of the vane, the hub or the winch, at most 8 seconds
-    wonder: [own-reasoning, characters-respond]
-    reactions: the windmill's song grows, and Mara whistles each new chord
-    assets:
-      characters: [mara, tassel]
-      hero_props: [the tail vane (up to 10 sockets), the brace depot with brass and copper piles, the hoist basket and chute, the great hub (10 sockets), the great sails, the winch with its hopper and dial]
-      audio: [a chord per way to make 10, the great sails unfurling]
-    tests:
-      - id: hub-ways
-        kind: formal
-        check: each brass and copper pair counts once as a way; making the turned-around pair right after is logged as noticing order doesn't matter
-
   - id: town-questions
     name: Questions about the real world
-    order: 11
+    order: 13
     island: both
     place: haven.square
     also_at: [haven.bakery, haven.roost, meadow.pasture, meadow.stones, meadow.tent, meadow.hum]
     requires: [crest]
     story: >-
-      Townsfolk ask about the real state of the world, and the child can walk over and check. Bramble asks
-      how many Bellwethers are up the hill; Lio, sketching the Meadow Steps, asks where the herd will stop
-      after some rings of the bell; Wren asks how many more hares are on the ridge than at the burrows; Orin
-      asks how many bells the clock tower will have once the waiting ones are hung; Plum asks how many buns
-      are left after the Gearlings' visit; Rafi asks how many Gearlings are out helping; Bea asks whether her
-      scale will balance; Hesper asks how many beads are on a lamp's thread.
+      Townsfolk ask about what will happen in the real world, and the child can walk over and look before
+      answering. The child commits a number, or picks a picture, on the asker's own counter, and that is what
+      the world then does: Orin hangs that many bells, Plum lifts the cloth, Rafi's helpers come home. Each
+      asker starts asking once the child has played the mission that teaches the skill.
     station:
       system: townsfolk
       verb: walk over, count and answer
       math: questions about the real state of the world
-      needs_world: every number is the world's current state, and the child checks by walking over to the real things
+      needs_world: every number is the world's current state, and the world then does what the answer says
     skills:
       - id: S9
-        graded: every answer
+        graded: Lio's, Wren's, Orin's, Plum's and Rafi's questions
       - id: S1
         graded: Bramble's questions
       - id: S2
@@ -1344,59 +1640,154 @@ missions:
       - id: S8
         graded: Hesper's questions
     numbers:
-      rule: every number comes from the world's current state, never made up, and the things asked about are reachable and visible
+      rule: every number comes from the world's state when the question is asked, never made up; the things asked about are reachable, visible, still while they're counted, and clear of grass
+      per_visit: at most one question per asker per visit, from a finite, seeded set per asker, so a bot can finish them all
+      open_questions: >-
+        While a question is open, the things it asks about hold still, and Tassel carries the question as a
+        picture bubble (the things asked about, drawn, with no numbers). Leaving or reloading suspends it
+        with its numbers. Doing something that would change those things (ringing the herd bell during Lio's
+        question) first drops it, logged only as dropped; a dropped question comes back later as a fresh
+        one, with the world's numbers then.
       families:
-        - {skill: S1, asker: bramble, about: Bellwethers up the hill, range: [1, 20], answer_on: the notches of Bramble's crook}
-        - {skill: S2, asker: lio, about: where the herd will stop after some rings of the herd bell, range: [1, 20], answer_on: Lio's map of the steps}
-        - {skill: S3, asker: wren, about: hares on the ridge against hares at the burrows, range: [0, 10], answer_on: Wren's tally board}
-        - {skill: S4, asker: orin, about: bells hanging in the clock tower and bells waiting to be hung, range: [0, 10], answer_on: the clock tower's bell board}
-        - {skill: S5, asker: plum, about: buns left on the tray after the Gearlings took some, range: [0, 10], answer_on: Plum's order slate}
-        - {skill: S6, asker: rafi, about: "Gearlings out helping, when some are at the roost (10 in all)", range: [0, 10], answer_on: Rafi's chalk board}
-        - {skill: S7, asker: bea, about: whether the two sides of Bea's scale will balance, range: [0, 10], answer_on: "Bea's scale (the child predicts, then lets it swing)"}
-        - {skill: S8, asker: hesper, about: the beads on a lamp's thread (a knot and loose beads), range: [11, 19], answer_on: Hesper's lantern dial}
-      situations: [result unknown, change unknown, addend unknown, "compare (how many more or fewer)"]
+        - asker: bramble
+          skills: [S1]
+          after: pasture
+          situations: [count, count out]
+          asks:
+            - "How many Bellwethers are up the hill?"
+            - "Can you lead this many down to mow by the dock?"
+          about: Bellwethers up the hill, or a group of a given size led down (the crook's notches and numeral show how many)
+          range: [1, 20]
+          answer_on: the notches of Bramble's crook
+          world_does: Bramble fetches that many down the hill (any left up there keep grazing, and for too many Bramble hunts for one that isn't there), or the grass by the dock shows whether the group led down was enough (too few leave grass, too many crowd)
+          pictures: [counted them one by one, counted them in groups, just saw how many]
+        - asker: lio
+          skills: [S2, S9]
+          after: pasture
+          situations: [result unknown]
+          asks:
+            - "The herd's on stone {start}. If the bell rings {rings} times, where will they stop?"
+          about: where the herd will stop after some rings of the herd bell or the back bell (Lio asks while sketching at High Pasture)
+          range: [1, 20]
+          answer_on: Lio's map of the steps
+          world_does: Lio rings that many times and the herd walks it, so a wrong mark on the map shows when the herd stops somewhere else
+          pictures: [counted the stones, counted on from the herd's stone, just knew where]
+        - asker: wren
+          skills: [S3, S9]
+          after: stones
+          situations: [compare]
+          asks:
+            - "Are there more hares on the ridge or at the burrows? How many more?"
+          about: hares on the ridge against hares at the burrows
+          range: [0, 10]
+          answer_on: Wren's tally board
+          world_does: Wren pairs each ridge hare with a burrow hare by a thread of light, and the unpaired hares hop up, so the answer meets the hares left over
+          pictures: [paired them up, counted both groups, just saw which had extras]
+        - asker: orin
+          skills: [S4, S9]
+          after: windmill
+          situations: [change unknown]
+          asks:
+            - "The tower has hooks for its bells, and some are hanging. How many more should I bring up?"
+          about: bells hanging in the clock tower and its empty hooks
+          range: [0, 10]
+          answer_on: the clock tower's bell board
+          world_does: Orin brings up that many bells from the cart and hangs them; too few leave hooks empty, and too many leave a bell with no hook
+          pictures: [counted the empty hooks, counted on from the bells hanging, just knew the parts]
+        - asker: plum
+          skills: [S5, S9]
+          after: mill-lift
+          situations: [result unknown]
+          asks:
+            - "I baked a tray of buns, and each Gearling took one. How many are left under the cloth?"
+          about: buns left under the cloth after the Gearlings each took one (the child saw the full tray and the Gearlings come and go, and the tray stays covered until the answer)
+          range: [0, 10]
+          answer_on: Plum's order slate
+          world_does: Plum lifts the cloth and sets out a plate for each bun the child said; an empty plate or a bun with no plate shows a wrong count
+          pictures: [counted back, took away in my head, matched buns and Gearlings]
+        - asker: rafi
+          skills: [S6, S9]
+          after: bridge
+          situations: [addend unknown]
+          asks:
+            - "Ten Gearlings live at my roost, and some are out helping. How many are out?"
+          about: Gearlings out helping and out of sight, when the rest are at the roost (10 in all, on the roost board)
+          range: [0, 10]
+          answer_on: Rafi's chalk board
+          world_does: Rafi toots once for each helper the child said, and the helpers who come home fill the perches; an empty perch or a toot nobody answers shows a wrong count
+          pictures: [counted the empty perches, counted on to ten, just knew the partner of ten]
+        - asker: bea
+          skills: [S7]
+          after: mill-gate
+          situations: [balance]
+          asks:
+            - "Will my scale hang level, or tip?"
+          about: "goods on the two sides of Bea's scale: equal-mass goods on equal arms, with both sides' sums on Bea's slate, joined by ="
+          range: [0, 10]
+          answer_on: "Bea's scale: the child taps one of three pictures (tips left, hangs level, tips right) before Bea lets it swing"
+          world_does: Bea lets the scale swing the way the real goods make it
+          pictures: [counted both sides, saw both sides match, worked out each side's total]
+        - asker: hesper
+          skills: [S8]
+          after: windwell
+          situations: [a ten and ones]
+          asks:
+            - "How many beads are on this lamp's thread?"
+          about: the beads on a lamp's thread, a knot and loose beads
+          range: [11, 19]
+          answer_on: Hesper's lantern dial, with a tens wheel and a ones wheel
+          world_does: Hesper sets the lamp's flame from the dial; the right count lights the lamp full, and a wrong one makes it flicker low or flare high until the dial is fixed
+          pictures: [counted all the beads, a knot and then counted on, just knew it's a ten and some ones]
+      situations: [count, count out, result unknown, change unknown, addend unknown, compare, balance, a ten and ones]
       later: start-unknown situations come after the slice
     counted:
-      - "Bellwethers up the hill: up to 20"
+      - "Bellwethers up the hill, or led down: up to 20"
       - "the herd's stone and the steps to where it will stop: up to 20"
       - "hares on the ridge and at the burrows: up to 10 each"
-      - "bells hanging and bells waiting in the clock tower: up to 10 in all"
+      - "bells hanging and empty hooks in the clock tower: up to 10 in all"
       - "buns on Plum's tray: up to 10"
       - "Gearlings out helping and at the roost: 10 in all"
       - "goods on each side of Bea's scale: up to 10"
       - "beads on a lamp's thread: 11 to 19, as a knot and loose beads"
-    actions: [walk over and look, count, answer on the asker's own counter]
-    machine_numbers: each asker's own counter (crook notches, Lio's map, tally board, bell board, order slate, chalk board, scale, lantern dial)
+    actions: [walk over and look, count, answer on the asker's own counter, pick a prediction picture]
+    machine_numbers: each asker's own counter (Bramble's crook notches, Lio's map, Wren's tally board, Orin's bell board, Plum's order slate, Rafi's chalk board, Bea's slate, Hesper's lantern dial), whose number the world then acts on
     world_response:
-      too_few: the asker's counter comes up short of the real things, and the ones not yet counted wiggle
-      exact: the asker's counter matches the real things, and the asker acts on it
-      too_many: the asker's counter runs past the real things, and the extra marks blink with nothing to match
-      mismatch: Bea's scale swings the way the real goods make it, whatever the child predicted
-    done_when: never required; questions come up as the child moves around, at most one per asker per visit
+      too_few: the world does what the smaller number would (hooks left empty, an empty perch, Bellwethers left grazing)
+      exact: the world matches the answer, and the asker acts on it
+      too_many: the world does what the larger number would (a bell with no hook, a toot nobody answers, a plate with no bun)
+      mismatch: Bea's scale swings the way the real goods make it, whatever the child predicted, and Hesper's lamp flickers or flares until the dial matches
+    done_when: never required; questions come up as the child moves around
     help:
       attention: Tassel flies toward the things asked about
       strategy: '"Can we go and look?"'
-      scaffold: the things asked about glow faintly
+      scaffold: the things asked about glow faintly, one by one
       steps: one part of the question at a time
       together: Tassel points to each thing while the child counts
-    errors: [OP-CUE, OP-GIVEN, CMP-DIFF, CNT-SKIP, CNT-DOUBLE, CNTON-START, EQ-OPER, TEEN-REV]
-    how_did_you_know: [went and counted, counted on, just knew]
-    saves: each answer is one transaction with its evidence; a question left unanswered is asked again later with the world's numbers at that time
-    sound_off: the asker mimes the question at the real things, and Tassel points at them
+    errors: [OP-CUE, OP-GIVEN, CMP-DIFF, CNT-SKIP, CNT-DOUBLE, CNTON-START, EQ-ORDER, TEEN-REV, TEN-UNIT]
+    how_did_you_know: per question family
+    saves: each answer is one transaction with its evidence; a suspended question keeps its numbers, and a dropped one is logged only as dropped
+    sound_off: the asker mimes the question at the real things, and Tassel's picture bubble shows them
     camera: no camera help
     wonder: [own-reasoning, characters-respond]
-    reactions: the asker acts on the answer (Bramble fetches the stragglers, Wren adds tally marks, Orin hangs the bells, Plum bakes more)
+    reactions: the asker acts on the answer (Bramble fetches the stragglers, Wren adds tally marks, Orin hangs the bells, Plum sets out plates, Rafi's helpers come home); Bea's scale and Lio's map stay changed once answered
     assets:
       characters: [bramble, lio, wren, orin, plum, rafi, bea, hesper, tassel]
-      hero_props: [Bramble's notched crook, Lio's map, Wren's tally board, the clock tower's bells and bell board, Plum's bun tray and order slate, Rafi's chalk board, Bea's scale and goods, Hesper's lantern dial and lamp threads]
-      audio: [a voiced question family per asker, with number slots filled from the world]
+      creatures: [bellwether, sky-hare, gearling, muddler]
+      hero_props: [Bramble's notched crook, Lio's map, Wren's tally board, "the clock tower's bells, hooks and bell board", Orin's bell cart, "Plum's bun tray, cloth and order slate", Rafi's chalk board, "Bea's scale (equal arms), equal-mass goods and slate", "Hesper's lantern dial (tens and ones wheels) and lamp threads"]
+      audio: [each asker's questions, voiced whole for every number set the asker can use]
     tests:
       - id: questions-from-world
         kind: formal
-        check: every question's numbers equal the counted objects in the world at that moment
+        check: every question's numbers equal the counted things in the world when it's asked, and the world then does what the committed number says
       - id: questions-reachable
         kind: formal
         check: no question is asked about things the child can't reach or see
+      - id: questions-finite
+        kind: formal
+        check: each asker's question set is finite and seeded, and a bot can answer every one
+      - id: questions-open
+        kind: sampled
+        check: a suspended question keeps its numbers across leaving and reloading; an action that would change what an open question asks about drops it first; a dropped question comes back fresh
 
 wonder_moments:
   - id: crest-islands
@@ -1407,7 +1798,7 @@ wonder_moments:
     caused_by: the child's last brace balances the rotor and the gusts become waves; extra wind-beads ripple across the grass; the waking Windwell breathes a ring of wind
   - id: mechanical-creatures
     directive: Mechanical creatures move through the landscape.
-    caused_by: counting brings the Gearlings home; the ordered stones call the sky-hares back; the herd walks the count; the giant wades below and is reached at the end
+    caused_by: counting brings the Gearlings home; the ordered stones call the sky-hares back; the herd walks the count; the windmill's song brings the giant, which the child reaches at the end
   - id: ancient-machine
     directive: An ancient machine slowly awakens.
     caused_by: the child's knot of ten and three beads mend the Windwell's thread
@@ -1424,21 +1815,68 @@ wonder_moments:
     directive: The player realizes that their own reasoning made it happen.
     caused_by: every amount does exactly what it would do, the replay follows the beads back to the child's own moves, and Tassel asks "How did you know?" instead of saying it
 wonder_rule: >-
-  Every moment happens in the playable game, caused by the child's own reasoning, with the controls live and
-  any camera help skippable (at most 8 seconds). Each is captured on a strong machine and on a school device.
+  Every moment happens in the playable game, caused by the child's own moves (with any help, the child still
+  makes every math move), with the controls live and any camera help skippable (at most 8 seconds). Every
+  child gets the whole moment, whatever help they used. Each is captured on a strong machine and on a
+  school device.
 
 saves:
   - Saves are atomic and written constantly, and survive game updates (a save version with tested migrations).
-  - Each child on a shared device has a picture profile (no names) with their own learning record.
+  - Each child on a shared device has a picture profile (no names) with their own save and learning record.
   - A save code or QR card restores progress anywhere.
-  - A reload returns the child to the last safe spot with every restoration kept; an attempt in progress resumes with the same numbers.
+  - A reload returns the child to the last safe spot with every restoration kept; an attempt in progress resumes as the atomic rule says.
+  - During the story a session resumes at the story's time of day; after the giant, every session starts at dawn where the child last saved.
 
 evidence_record:
   where: on the device only, until Nerdy's privacy team signs off
-  per_attempt: [local picture profile, skill, mission, template, seed, numbers, representation, cues on or off, plan committed or not, outcome, credit, highest help level, error code, strategy seen, strategy the child tapped, a long-pause flag, day number, session number]
-  never: [names, voice recordings, typed text, photos, exact response times, device IDs]
+  per_attempt: [local picture profile, attempt ID, skill, mission, template, seed, numbers, representation, cues on or off, plan committed or not, first plan and its result, outcome, credit, highest help level, error codes, suspected misconception, strategy seen, strategy the child tapped, a long-pause flag, day number, session number]
+  never: [names, voice recordings, typed text, photos, exact response times, device IDs, emails, chat messages, Live Tassel transcripts]
 
-slice_tests:   # the plan's slice-wide gates (M3 and the gate table); the acceptance file lists them with the rest
+outside_play:   # what the plan promises beyond the missions; each becomes an acceptance test
+  - id: profiles
+    kind: sampled
+    what: Each child on a shared device picks a picture profile (no names) with their own save and learning record, and a teacher class mode lists the profiles on one device.
+  - id: parent-screen
+    kind: formal
+    what: >-
+      Behind an adult gate, parents and teachers see factual evidence, such as "built fourteen as one ten and
+      four ones without help on two different days". Never speed, percentages or comparisons with other
+      children, and no stage labels in the slice: they wait until the game's estimates are checked against an
+      independent test (a correlation of at least 0.6).
+  - id: standards-switch
+    kind: formal
+    what: Behind the adult gate, Common Core, Texas or Florida; it decides which IXL groups sit on each island's main path, and every setting plays the same slice.
+  - id: sketch-pad
+    kind: sampled
+    what: A sketch pad the child can open at any time to mark ten-frames and number-line hops; it never grades anything.
+  - id: booklet
+    kind: sampled
+    what: A printable Skywright booklet whose paper puzzles unlock a creature in the game; an adult enters the booklet's picture code behind the adult gate.
+  - id: favorite-number
+    kind: formal
+    what: Each morning Tassel picks a favorite number from its own seed and points it out in the world during the day; it never asks the child for it and never grades it.
+  - id: cut-scenes
+    kind: sampled
+    what: >-
+      The arrival is the playable intro. Short cut scenes inside the game, each at most 8 seconds, skippable,
+      with the controls live: Mara sewing the glider, the Windwell's waking beats, Tassel's memory of the
+      Weaver, the Miscount's airship at dusk and the giant's last strides. A separate movie intro can be added
+      at any time without changing the opening.
+  - id: lines
+    kind: formal
+    what: >-
+      Every line is stored by ID and voiced whole, numbers included: each number a line can say is voiced
+      ahead of time from the math engine's numbers, with no number words spliced into a sentence, so other
+      languages can be added later.
+  - id: live-tassel
+    kind: sampled
+    what: >-
+      The safe AI gateway and Live Tassel, for adult tests only and off for children until the user switches
+      it on. The child holds a button to talk (it never listens on its own) or types; speech becomes text on
+      the server, and the audio is deleted at once. Text transcripts never enter the evidence record; in adult
+      tests they stay in the gateway's log on this Mac for the test review, then are deleted.
+
+slice_tests:   # the plan's slice-wide gates. The acceptance file also makes slice.STORY (200 bot runs), slice.SAVES (1,000 tab kills), slice.MASTERY (bot learners, with the cue-watching and hint-abusing bots) and more from the rest of this file
   - id: slice.GATES
     kind: device
     check: >-
@@ -1451,28 +1889,61 @@ slice_tests:   # the plan's slice-wide gates (M3 and the gate table); the accept
       A 60-minute run on the iPad 9 and on the iPad 7, with fast travel between areas while it rains and
       characters talk, has 0 reloads. If an iPad does crash, the game comes back one quality step lower at a
       safe spot.
+  - id: slice.GPU-LOSS
+    kind: sampled
+    check: >-
+      The graphics device is forced to fail mid-count, mid-save and mid-load in Chrome's and Safari's engines,
+      on both graphics paths; each time the game recovers to the same attempt with nothing lost or repeated.
   - id: slice.NETWORK
     kind: sampled
     check: >-
       A network capture of full playthroughs shows the child build sends nothing out; any call to another site
       is blocked and fails the test.
+  - id: slice.NAMES
+    kind: formal
+    check: >-
+      No game file, line, caption, texture name or build contains the companion's retired name or IXL's name,
+      wording or questions: the commit check scans every file, and a scan of each built game passes.
+  - id: slice.LINES
+    kind: formal
+    check: >-
+      Every line in the line bank passes the line checks: each number it says comes from the math engine and
+      matches the world state it plays in (number words included); its reading level suits a first grader; it
+      passes the safety check; no line says an answer before the child commits; and no Muddler shout uses
+      "fourteen", "forty", "fifteen" or "fifty".
   - id: slice.MATH-AUDIT
     kind: formal
     check: >-
-      Every generator passes property tests on 100,000 random cases against a second checker written by a
-      different AI, plus at least 30 hand-made cases per checker and mutation testing, with the same golden
-      cases in Chrome's and Safari's engines. A full audit of the slice finds zero math errors.
+      Every number set each generator can make (the town questions' families included) is checked by two
+      checkers, the second written by a different AI, and they agree on every case. A full audit of the slice
+      finds zero math errors.
+  - id: slice.MATH-RANDOM
+    kind: sampled
+    check: >-
+      Property tests run 100,000 random cases per generator family through the real build, with at least 30
+      hand-made cases per checker and mutation testing; the same golden cases give the same results in
+      Chrome's and Safari's engines.
+  - id: slice.ADAPT
+    kind: sampled
+    check: >-
+      Difficulty adapts so each bot learner's success rate settles between 70% and 85%, and a switch plays the
+      fixed order instead, so the two can be compared.
   - id: slice.VOICE-CHECK
     kind: formal
     check: >-
-      Every voice line matches its script in a speech-to-text check; timing around "plus" and "equals" never
-      makes a sentence sound like the wrong math; "fourteen" and "forty", "fifteen" and "fifty" are told apart;
-      each character's voice is pinned and checked for drift.
+      Every voice line matches its script in a speech-to-text check; the timing around "plus" and "equals"
+      never makes a sentence sound like the wrong math; "fourteen" and "forty", "fifteen" and "fifty" are told
+      apart; each character's voice is pinned and checked for drift. It shows what speech-to-text hears, not
+      what a child hears.
+  - id: slice.VOICE-LISTEN
+    kind: human
+    check: The K-2 teacher listens to the number lines and judges how the numbers sound.
   - id: slice.ADULTS
     kind: human
     check: >-
-      Adults new to the game finish the slice without help, each playing 30 to 45 minutes while the game logs
-      what happens (no video of them).
+      Adults new to the game reach the crest within 30 minutes without help, and finish the slice without help
+      with no time limit, playing sessions of 30 to 45 minutes while the game logs what happens (no video of
+      them).
   - id: slice.TEACHER
     kind: human
     check: >-
@@ -1481,34 +1952,45 @@ slice_tests:   # the plan's slice-wide gates (M3 and the gate table); the accept
   - id: slice.ACCESS
     kind: human
     check: Menus and parent screens meet WCAG 2.2 AA, by automated scans plus a manual pass.
+  - id: slice.LIVE-TASSEL-SUITE
+    kind: sampled
+    check: >-
+      The tricky-request suite runs on every gateway change and passes: every amount in a reply comes from the
+      math engine and matches the world, in every way of stating one (numerals, number words, "third", "half",
+      "pair", "both", "none", and sound-alikes such as "for" and "four", "won" and "one"); no reply states an
+      answer; every reply passes the length, reading-level and safety checks before it's spoken; interruptions,
+      slow replies and outages fall back to a pre-made line; the kill switch turns it off at once; it never
+      listens without the held button; the audio is deleted as soon as it's text; and no key reaches the
+      browser build.
   - id: slice.LIVE-TASSEL
     kind: human
-    check: >-
-      Live Tassel (speak or type) passes adult tests: every amount in a reply comes from the math engine and
-      matches the world, the tricky-request suite passes, fallbacks to pre-made lines work, and it stays off
-      for children until the user switches it on.
+    check: Adults speak and type to Live Tassel and judge it; it stays off for children until the user switches it on.
   - id: slice.PHONES
     kind: device
     check: The slice is played on the test iPhone and Android phone, and a go/no-go report says whether phones can be supported.
 
 checks:   # what npm run slice:check enforces
-  - the file parses, with no duplicate keys, no unquoted y, n, yes, no, on or off, and no text split by a comma inside a [list]
-  - every ID is unique, and every reference points at something defined here (islands, places, missions, skills, cast, creatures, errors, wonder moments, IXL groups)
+  - the file parses, with no duplicate keys, no unquoted y, n, yes, no, on or off, no text split by a comma inside a [list], and no alias without its anchor
+  - every section is present, every ID is unique, and every reference points at something defined here (islands, places, missions, skills, cast, creatures, errors, wonder moments, IXL groups)
   - every cast member, creature, place and error is used somewhere
   - every mission comes after the missions it requires, so there are no loops
-  - every mission has the fields its kind needs and no unknown fields; missions with skills also need a station (or same_station_as), numbers, counted objects, numbers shown on the machine, world responses, help for levels 2 to 6, errors and how_did_you_know
+  - every mission has the fields its kind needs and no unknown fields, and every list is a list (of text, where it holds text); missions with skills also need a station (or same_station_as), numbers, counted objects, numbers shown on the machine, world responses, help for levels 2 to 6, errors and how_did_you_know
   - each station's world responses all differ, with too_few and too_many, or a mismatch
   - every pair of stations differs in system, verb and math, and no two share a word in system or verb
   - every station says why it needs the world
-  - every slice skill is graded in at least two missions, and how_did_you_know has three pictures wherever a skill is graded
-  - every mission's first-play numbers add up, and question families stay inside their skill's range
+  - every slice skill is graded in at least two missions, and how_did_you_know has three pictures wherever a skill is graded (per question family on the town questions)
+  - every mission's first-play numbers have the right shape (whole numbers where counts go, every part present, no unknown parts) and add up; the plan's own numbers stay as the plan says (3 of 10 Gearlings home, 4 braces and 3 to find, 7 of 10 segments, a gust of 10 that can't fill both needs on first play, 13 as a knot of 10 and 3, 6 + ? = 9, the great hub's 10)
+  - every mission with a generator says what its later visits offer
+  - question families have every field, stay inside their skills' ranges, unlock after a known mission, cover every listed situation, and have three pictures each; a skill graded on some askers' questions is graded on exactly the families that list it
+  - every heard line starts with its speaker, who is in the mission or is Tassel, and every townsperson has a home, a want and a day
+  - no help line, error response, heard line, question line or picture contains a digit
   - every wonder moment is caused in at least one mission
-  - no help line, error response or how_did_you_know picture contains a digit
-  - Tassel's timings match the plan (8 seconds to the first cue, 30 seconds between unprompted lines, camera help, replays and memories at most 8 seconds, falls at most 2 seconds), and no mission's camera help runs longer
-  - the mastery stages are the blueprint's six, and credit never rises as help goes up
-  - standards codes are real codes of their set and grade, and every IXL letter is one of the 41 groups (A to OO)
+  - Tassel's timings are all present, in whole seconds, and match the plan (8 seconds to the first cue, 30 seconds between unprompted lines, camera help, replays and memories at most 8 seconds, falls at most 2 seconds), and no mission's camera help runs longer
+  - the mastery stages are the blueprint's six, and credit falls with every level of help
+  - the evidence kinds are the plan's four, and every field the generated files use is present and of the right kind
+  - standards codes are real codes of their set and grade (kindergarten and grade 2 Common Core codes checked against their full lists), and every IXL letter is one of the 41 groups (A to OO)
   - the IXL groups file lists all 41 groups once, its item counts add up, every group the slice touches says what the slice covers, and every grade 1 code of each set is in a group or listed as uncovered
-  - every slice-wide test has a known kind, and no two tests in the acceptance file share an ID
+  - every test has a known kind, no two tests in the acceptance file share an ID, and the generated files show no sign of a missing value
   - the generated files match what this file generates
 
 tune:
@@ -1516,9 +1998,13 @@ tune:
     tested_by: M2 adult tests
   - value: mastery thresholds and credit values
     tested_by: M2 bot learners
-  - value: first-play numbers (stone holes, pasture vents, the mill's and the Windwell's numbers)
+  - value: first-play numbers the plan doesn't set (the stones' holes, the pasture's vents and route, the mill's numbers, the shared wind's needs, the Windwell's floor beads, the winch's need)
     tested_by: M2 adult tests
-  - value: how often Muddlers and dizzy checks appear (at most once per mission visit)
+  - value: how often Muddlers and dizzy checks appear (at most once per visit)
     tested_by: M3 adult tests
   - value: how many looks the child picks from
     tested_by: M2 adult tests
+  - value: line variants per line type (at least 8)
+    tested_by: M3 adult tests
+  - value: the size of each asker's question set
+    tested_by: M3 bot runs

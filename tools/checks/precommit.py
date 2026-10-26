@@ -54,6 +54,7 @@ RETIRED_NAME_OK = re.compile(r"^docs/(brief/|background/|decisions\.md$|plan\.md
 SLICE_DIRS = ("docs/slice/", "docs/learning/", "tools/slice/")
 SLICE_TOOL = "tools/slice/contract.mjs"
 SLICE_CONTRACT = "docs/slice/contract.yaml"
+SLICE_OUTPUT = "docs/slice/generated/assets.md"     # one of the generated files, for the self-test
 TEXT_SUFFIXES = {
     ".md", ".txt", ".json", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".html", ".css",
     ".yaml", ".yml", ".toml", ".py", ".sh", ".cs", ".gd", ".tscn", ".tres", ".glsl", ".wgsl",
@@ -81,7 +82,7 @@ def git(*args, data=None):
 def files_to_check(mode):
     """Return (path, object name) pairs: staged files, or every file in HEAD."""
     if mode == "staged":
-        names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split(b"\0")
+        names = git("diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM", "-z").split(b"\0")
         return [(n.decode(), ":" + n.decode()) for n in names if n]
     names = git("ls-tree", "-r", "--name-only", "-z", "HEAD").split(b"\0")
     return [(n.decode(), "HEAD:" + n.decode()) for n in names if n]
@@ -184,24 +185,29 @@ def slice_check(files):
 
 
 def run_slice_check(mode):
-    """When a commit touches the slice files, check them as it will hold them (as HEAD holds them for --all)."""
+    """When a commit touches the slice files, check them as it will hold them (as HEAD holds them for --all).
+    Renames count as a deletion plus an addition, so moving a file out of the slice folders is seen."""
     if mode == "staged":
-        touched = [n.decode() for n in git("diff", "--cached", "--name-only", "-z").split(b"\0") if n]
+        touched = [n.decode() for n in git("diff", "--cached", "--name-only", "--no-renames", "-z").split(b"\0") if n]
         if not any(n.startswith(SLICE_DIRS) for n in touched):
             return []
         listing, prefix = git("ls-files", "-z", "--", *SLICE_DIRS), ":"
     else:
         listing, prefix = git("ls-tree", "-r", "--name-only", "-z", "HEAD", "--", *SLICE_DIRS), "HEAD:"
     names = [n.decode() for n in listing.split(b"\0") if n]
-    if SLICE_TOOL not in names:
+    if not names:
         return []
+    if SLICE_TOOL not in names:
+        return [f"the slice files are still here but their check, {SLICE_TOOL}, is not; restore it, or remove "
+                "the slice files too"]
     return slice_check({path: content for path, _, content in read_blobs([(n, prefix + n) for n in names])})
 
 
 def slice_self_test():
-    """The working tree's slice files must pass, and a copy with a broken sum must not."""
-    if not os.path.exists(SLICE_TOOL):
-        return True
+    """Run the slice part on a scratch repo holding a copy of the slice files. Commits that keep them right
+    pass, and so does one that leaves a broken contract unstaged; a broken sum, a deleted check, a generated
+    file moved out of the slice folders and a hand-edited generated file are blocked, in the staged files
+    and in HEAD."""
     files = {}
     for folder in SLICE_DIRS:
         for root, _, names in os.walk(folder):
@@ -209,8 +215,65 @@ def slice_self_test():
                 path = os.path.join(root, name)
                 with open(path, "rb") as f:
                     files[path] = f.read()
-    broken = dict(files, **{SLICE_CONTRACT: files[SLICE_CONTRACT].replace(b"home: 3", b"home: 4", 1)})
-    return broken != files and not slice_check(files) and bool(slice_check(broken))
+    if not files:
+        return True
+    if SLICE_TOOL not in files or SLICE_CONTRACT not in files or SLICE_OUTPUT not in files:
+        return False
+    broken = files[SLICE_CONTRACT].replace(b"home: 3", b"home: 4", 1)
+    if broken == files[SLICE_CONTRACT]:
+        return False
+    here = os.getcwd()
+    quiet = ["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+             "-c", "user.name=self-test", "-c", "user.email=self-test@localhost"]
+
+    def write(path, content):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(content)
+
+    def reset():
+        git("reset", "-q", "--hard")
+        git("clean", "-qfd")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chdir(tmp)
+        try:
+            for path, content in files.items():
+                write(path, content)
+            write(".gitignore", b"node_modules\n")
+            write("README.md", b"scratch\n")
+            os.symlink(os.path.join(here, "node_modules"), "node_modules")
+            git("init", "-q")
+            git("add", "-A")
+            git(*quiet, "commit", "-qm", "base")
+            results = [not run_slice_check("all")]                      # HEAD as it is passes
+            write("README.md", b"changed\n")
+            git("add", "README.md")
+            write(SLICE_CONTRACT, broken)
+            results.append(not run_slice_check("staged"))               # no slice file staged: skipped
+            write("docs/slice/README.md", files.get("docs/slice/README.md", b"") + b"\n")
+            git("add", "docs/slice/README.md")
+            results.append(not run_slice_check("staged"))               # reads the index, not the broken working copy
+            git("add", SLICE_CONTRACT)
+            results.append(bool(run_slice_check("staged")))             # a broken sum, staged
+            reset()
+            git("rm", "-q", "--cached", SLICE_TOOL)
+            results.append(bool(run_slice_check("staged")))             # the check deleted
+            reset()
+            git("mv", "docs/slice/generated/overview.md", "overview-old.md")
+            results.append(bool(run_slice_check("staged")))             # a generated file moved away
+            reset()
+            write(SLICE_OUTPUT, files[SLICE_OUTPUT] + b"\nhand edit\n")
+            git("add", SLICE_OUTPUT)
+            results.append(bool(run_slice_check("staged")))             # a generated file edited by hand
+            reset()
+            write(SLICE_CONTRACT, broken)
+            git("add", SLICE_CONTRACT)
+            git(*quiet, "commit", "-qm", "broken")
+            results.append(bool(run_slice_check("all")))                # a broken sum in HEAD
+        finally:
+            os.chdir(here)
+    return all(results) and not slice_check(files)
 
 
 def self_test():
@@ -230,6 +293,7 @@ def self_test():
 
 
 def main():
+    os.chdir(git("rev-parse", "--show-toplevel").decode().strip())
     if "--test" in sys.argv:
         return self_test()
     mode = "all" if "--all" in sys.argv else "staged"

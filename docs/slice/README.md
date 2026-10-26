@@ -22,7 +22,7 @@ The plan the user approved (`docs/plan.md`) and the user's own words (`docs/deci
 
 - `npm run slice:check` lists every problem in the contract and the groups file, including generated files that are out of date. The commit check runs it on any commit that touches `docs/slice/`, `docs/learning/` or `tools/slice/`, on the files as the commit will hold them, and blocks the commit if it fails.
 - `npm run slice:generate` remakes the generated files, then checks.
-- `node tools/slice/contract.mjs selftest` plants known mistakes (sums that don't add up, a skill graded only once, a help line that gives a number away, and so on) and confirms the check catches every one. Run it after any change to the check.
+- `node tools/slice/contract.mjs selftest` plants known mistakes (sums that don't add up, a missing part, a skill graded only once, a help line that gives a number away, and so on) and confirms the check catches every one, then tests the out-of-date check and the scan for missing values in the generated files. Run it after any change to the check.
 
 The `checks` list at the end of `contract.yaml` says everything the check enforces.
 
@@ -38,15 +38,31 @@ Values under `tune` are starting values. Each one changes only through the contr
 ## Reading a mission
 
 - `station`: the system, the verb (what the child does) and the kind of math. No two stations share any of the three, or a word in the system or verb.
+- `same_station_as`: a mission back at an earlier station (the mill's gate, and Mara's bigger repairs at the windmill) names that station instead of having its own.
 - `skills`: the skills the mission uses, and for each the exact moment it's graded, or "never" when the mission is practice for it.
-- `numbers.first_play`: the quantities on first play. The check proves they add up.
+- `numbers.first_play`: the quantities on first play. The check proves they have the right shape (whole numbers where counts go, every part present), add up, and keep the plan's own numbers.
+- `numbers.generator` and `revisits`: what later visits can generate, and the story reason each visit gives.
+- `numbers.families` (the town questions): one family per asker, with the skills it grades, the mission after which the asker starts asking, its situations, its questions (no digits: every number comes from the world), its range, where the child answers, what the world then does, and its three pictures.
 - `counted` and `machine_numbers`: what the child counts (each object placed by code, in exact numbers), and how the machine shows its numbers.
 - `world_response`: what the world does with too few, exactly right and too many, or with a mismatch. The world is always honest, with no buzzers.
 - `help`: Tassel's help, levels 2 to 6, for this mission. Level 1 is the world itself.
 - `errors`: the likely mistakes the mission recognizes, by code (defined under `errors`).
-- `how_did_you_know`: the three pictures the child picks from when Tassel asks "How did you know?" after a graded repair.
+- `heard`: lines the child hears, each starting with its speaker. Lines hold no digits; a number a line says is voiced whole from the math engine's numbers.
+- `how_did_you_know`: the three pictures the child picks from when Tassel asks "How did you know?" after a graded repair, or "per question family" on the town questions, where each family has its own.
 - `tests`: the mission's own tests. Every mission also gets the standard tests in `generated/acceptance.md`.
 
 ## History
 
-Version 0.9.0 was written on 2026-10-26 from the approved plan, folding in the directors' sections and the five reviews in `docs/background/`. Codex and Gemini review it before it becomes binding at 1.0.0.
+Version 0.9.0 was written on 2026-10-26 from the approved plan, folding in the directors' sections and the five reviews in `docs/background/`.
+
+Version 1.0.0 (2026-10-26) is binding. Codex (GPT-6 Astra) reviewed 0.9.0 and the check's code, Gemini 4 Argon High and Grok 4.7 reviewed the contract, and a fresh Claude critic checked it against the plan. Their findings are folded in:
+
+- Every attempt is one saved transaction: its plan, the world's change and its record land together.
+- Muddlers take only spare loose beads, which always land in their nest.
+- An open town question holds still; a dropped one comes back fresh, with the world's numbers then.
+- The shared wind keeps what each side got, gusts are unlimited, and S6 is graded only on gusts whose two needs make exactly 10.
+- The mill is two missions, the bucket lift and the sluice gate, and the gate takes a three-picture prediction.
+- Mara's bigger repairs (the tail vane, the great hub, the great sails) come the day after the Windwell wakes, and their song brings the giant, where the story finishes.
+- Too many never finishes a repair: extras tangle, bunch or hang on the rim until the child takes them off.
+- S9 is graded only on adding, taking-away and comparing questions, and error codes name what the child did, counting only once their pattern repeats.
+- The check proves the shape of every mission's numbers, the plan's own numbers, every list, the question families and every value the generated files use; its self-test plants 86 mistakes.

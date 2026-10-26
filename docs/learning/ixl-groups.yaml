@@ -47,7 +47,7 @@ groups:
       tx: [1.5(B)]
       fl: [MA.1.NSO.1.1]
     core_in: [tx, fl]
-    notes: Common Core counts by tens in kindergarten and by 5s in grade 2
+    notes: Common Core counts by tens in kindergarten and by 5s in grade 2; Florida's grade 1 skip-counts by 2s to 20 and by 5s to 100, and Texas's by 2s, 5s and 10s up to 120
   - letter: "D"
     about: comparing amounts up to 10 (more or fewer, how many more or fewer) and comparing numbers in words and with the symbols >, < and =
     items: 6
@@ -185,6 +185,7 @@ groups:
       tx: [1.3(B), 1.5(D)]
       fl: [MA.1.AR.1.1, MA.1.AR.1.2]
     core_in: [ccss, tx, fl]
+    slice: addition stories within 20 about where the herd will stop on the Meadow Steps (Lio's questions); stories with three numbers come after the slice
   - letter: "S"
     about: strategies for subtracting within 20, such as related facts, number lines, counting back and on, subtracting to and from 10, ten-frames, using addition, and doubles
     items: 11
@@ -210,6 +211,7 @@ groups:
       tx: [1.3(B), 1.5(D)]
       fl: [MA.1.AR.1.2]
     core_in: [ccss, tx, fl]
+    slice: subtraction stories within 20 about where the herd will stop after the back bell (Lio's questions)
   - letter: "V"
     about: mixed addition and subtraction facts within 20, and ways to make a number
     items: 2
@@ -242,7 +244,7 @@ groups:
       tx: [1.5(E)]
       fl: [MA.1.AR.2.2]
     core_in: [ccss, tx, fl]
-    slice: true or false balances within 10 (the mill's gate, Bea's scale); choosing signs and sums to 20 come after the slice
+    slice: whether a balance hangs level or which way it tips, within 10 (the mill's gate, Bea's scale); choosing signs and sums to 20 come after the slice
   - letter: "Z"
     about: finding the missing number in an addition or subtraction equation, within 10 and within 20
     items: 6
@@ -261,7 +263,7 @@ groups:
       tx: [1.2(B), 1.2(C)]
       fl: [MA.1.NSO.1.3]
     core_in: [ccss, tx, fl]
-    slice: teen numbers as a knot of ten and loose beads, and untying a knot back into ten (the Windwell, the winch, Hesper's lamps)
+    slice: teen numbers as a knot of ten and loose beads, and untying a knot back into ten (the Windwell, the great sails' winch, Hesper's lantern dial)
     later: "the giant: ten Gearlings lock into a wheel, and ten wheels into a leg (the plan's later islands)"
   - letter: "BB"
     about: comparing and ordering numbers up to 100 with place value, words, symbols and number lines, story problems, and naming a number greater or less than a given one
@@ -332,7 +334,7 @@ groups:
       tx: [1.8(A), 1.8(B), 1.8(C)]
       fl: [MA.1.DP.1.1, MA.1.DP.1.2]
     core_in: [ccss, tx, fl]
-    notes: the slice's tallies (Rafi's chalk board, Wren's tally board) show counts but don't teach graphs
+    notes: the slice's tallies (Rafi's chalk board, Wren's tally board) show counts but don't teach graphs; Florida's grade 1 uses tally marks and pictographs, and its bar graphs come in grade 2, while Texas's grade 1 makes picture and bar-type graphs
   - letter: "JJ"
     about: repeating and growing patterns, by continuing them, making them, and finding what comes next
     items: 5

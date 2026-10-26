@@ -7,14 +7,16 @@ A commit is blocked when a file in it:
 - uses the companion's retired name (the user's words, 2026-10-26, are in docs/decisions.md).
   Only the files that record the user's own words and the original brief may contain it;
 - is over 50 MB and not stored with Git LFS (GitHub refuses files over 100 MB).
-When gitleaks is installed, it also scans the staged changes.
+When gitleaks is installed, it also scans the staged changes. When the commit touches the slice
+contract, the IXL groups or their tool (docs/slice/, docs/learning/, tools/slice/), it runs
+tools/slice/contract.mjs on those files as the commit will hold them (this part needs node).
 
 Problems are reported by file and line, never by printing the secret itself.
 
 Usage:
   precommit.py            check the staged files (what the next commit will hold)
-  precommit.py --all      check every file in HEAD
-  precommit.py --test     check that it catches a planted fake key
+  precommit.py --all      check every file in HEAD (and the slice files as HEAD holds them)
+  precommit.py --test     check that it catches planted mistakes (a fake key, the retired name, a broken contract)
 """
 
 import os
@@ -22,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from compression import zstd
 
 CLT = "/Library/Developer/CommandLineTools"
@@ -48,6 +51,9 @@ RETIRED = "P" + "ip"
 RETIRED_NAME = re.compile(rb"\b(?:" + RETIRED.encode() + rb"|" + RETIRED.upper().encode() + rb")\b")
 # The original brief and the records of the user's words keep it.
 RETIRED_NAME_OK = re.compile(r"^docs/(brief/|background/|decisions\.md$|plan\.md$)")
+SLICE_DIRS = ("docs/slice/", "docs/learning/", "tools/slice/")
+SLICE_TOOL = "tools/slice/contract.mjs"
+SLICE_CONTRACT = "docs/slice/contract.yaml"
 TEXT_SUFFIXES = {
     ".md", ".txt", ".json", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".html", ".css",
     ".yaml", ".yml", ".toml", ".py", ".sh", ".cs", ".gd", ".tscn", ".tres", ".glsl", ".wgsl",
@@ -150,6 +156,63 @@ def run_gitleaks(mode):
     return []
 
 
+def find_node():
+    for candidate in (shutil.which("node"), os.path.expanduser("~/.local/share/fnm/aliases/default/bin/node"),
+                      "/opt/homebrew/bin/node"):
+        if candidate and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def slice_check(files):
+    """Run the slice contract check on these files ({path: bytes}) in a scratch copy of their folders."""
+    node = find_node()
+    if not node:
+        return ["the slice contract check needs node, and it wasn't found (it's installed with fnm)"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for path, content in files.items():
+            dest = os.path.join(tmp, path)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(content)
+        os.symlink(os.path.abspath("node_modules"), os.path.join(tmp, "node_modules"))
+        out = subprocess.run([node, os.path.join(tmp, SLICE_TOOL), "check"], capture_output=True, text=True)
+    if out.returncode == 0:
+        return []
+    return ["the slice contract check failed (npm run slice:check runs it on the working tree):\n"
+            + (out.stdout + out.stderr).strip()]
+
+
+def run_slice_check(mode):
+    """When a commit touches the slice files, check them as it will hold them (as HEAD holds them for --all)."""
+    if mode == "staged":
+        touched = [n.decode() for n in git("diff", "--cached", "--name-only", "-z").split(b"\0") if n]
+        if not any(n.startswith(SLICE_DIRS) for n in touched):
+            return []
+        listing, prefix = git("ls-files", "-z", "--", *SLICE_DIRS), ":"
+    else:
+        listing, prefix = git("ls-tree", "-r", "--name-only", "-z", "HEAD", "--", *SLICE_DIRS), "HEAD:"
+    names = [n.decode() for n in listing.split(b"\0") if n]
+    if SLICE_TOOL not in names:
+        return []
+    return slice_check({path: content for path, _, content in read_blobs([(n, prefix + n) for n in names])})
+
+
+def slice_self_test():
+    """The working tree's slice files must pass, and a copy with a broken sum must not."""
+    if not os.path.exists(SLICE_TOOL):
+        return True
+    files = {}
+    for folder in SLICE_DIRS:
+        for root, _, names in os.walk(folder):
+            for name in names:
+                path = os.path.join(root, name)
+                with open(path, "rb") as f:
+                    files[path] = f.read()
+    broken = dict(files, **{SLICE_CONTRACT: files[SLICE_CONTRACT].replace(b"home: 3", b"home: 4", 1)})
+    return broken != files and not slice_check(files) and bool(slice_check(broken))
+
+
 def self_test():
     fake = b"key = " + b"tsk_" + b"FAKEKEYFORTESTING0123456789abcdef"
     found = check("planted.txt", len(fake), fake)
@@ -160,8 +223,10 @@ def self_test():
     allowed_name = check("docs/decisions.md", len(retired), retired)
     clean = check("ok.md", 12, b"Tassel waves")
     ok = found and found_blend and found_name and not allowed_name and not clean
-    print("precommit self-test:", "passed" if ok else "FAILED")
-    return 0 if ok else 1
+    slice_ok = slice_self_test()
+    print("precommit self-test:", "passed" if ok and slice_ok else
+          "FAILED" + ("" if ok else " (key or name checks)") + ("" if slice_ok else " (slice contract check)"))
+    return 0 if ok and slice_ok else 1
 
 
 def main():
@@ -172,6 +237,7 @@ def main():
     for path, size, content in read_blobs(files_to_check(mode)):
         problems += check(path, size, content)
     problems += run_gitleaks(mode)
+    problems += run_slice_check(mode)
     if problems:
         print("Blocked by tools/checks/precommit.py:", file=sys.stderr)
         for p in problems:

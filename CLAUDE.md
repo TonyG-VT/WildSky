@@ -43,9 +43,12 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `docs/brief/` | The user's directive, the starter prompt, the blueprint and IXL's first-grade list (originals plus text copies) |
 | `docs/architecture.md`, `backlog.md`, `verified.md`, `risks.md`, `design-journal.md`, `test-results.md`, `performance.md`, `builds.md` | The state documents the directive's section 7 asks for |
 | `docs/background/` | The plan's director sections and reviews. History only: the plan and the slice contract win where they differ |
+| `docs/slice/` | The slice contract (`contract.yaml`, binding for the slice) and the overview, asset list and acceptance tests made from it. Its README explains them |
+| `docs/learning/` | IXL's first-grade groups (`ixl-groups.yaml`) and the checklist made from them and the contract |
 | `docs/runbooks/` | Step-by-step procedures (key leak, device setup) |
 | `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user |
 | `tools/checks/` | Commit and push checks |
+| `tools/slice/` | The slice contract's check and generator |
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |
 | `.claude/` | The safety guard. A copy of `~/Code/nerdy-games/.claude/`; keep them identical |
 
@@ -54,4 +57,5 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 - Guard tests: `/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py`
 - Commit checks by hand: `/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all`, and `--test` for their self-test
 - Sandbox test: `tools/sandbox/test.sh` (about a minute)
+- Slice contract: `npm run slice:check`; after editing the contract or the IXL groups, `npm run slice:generate`; after changing the check, `node tools/slice/contract.mjs selftest`. Node and npm need `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"`
 - A sandboxed helper: `tools/sandbox/run.sh [--ports A-B] ~/Code/nerdy-games/.helpers/JOB STATE_DIR -- COMMAND` (the top of `run.sh` explains each part)

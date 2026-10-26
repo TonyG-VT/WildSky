@@ -1,0 +1,160 @@
+;; The studio's macOS sandbox for helper AIs that have none of their own: headless Kimi, and
+;; any helper that must run commands with nobody approving them. Don't run it directly:
+;; tools/sandbox/run.sh fills in the @...@ parts and starts the helper inside it.
+;;
+;; A helper inside can read only its own copy of the repo (@WORKDIR@), its own sign-in folder
+;; (@STATE@), its own home and temporary folder (@HTMP@) and the tools it runs, and can change
+;; only the first three. It can't read the rest of the user's home folder (key files, other AIs'
+;; sign-ins, Claude's transcripts, browser data, shell history), can't reach the Keychain, the
+;; clipboard, the screen, the microphone or the camera, can't open apps or change their
+;; settings, can't use the SSH agent or Docker, and can't connect to programs listening on this
+;; Mac (other AI apps, the Blender bridge) except on ports its job is given.
+;;
+;; In this language the last rule that matches wins, so each "allow" below a "deny" carves out
+;; an exception.
+
+(version 1)
+(allow default)
+
+;; ---- Reading: the home folder is closed except what a helper needs ----
+(deny file-read* (subpath "@HOME@"))
+;; Names and sizes stay visible (tools look up parent folders); contents don't.
+(allow file-read-metadata)
+(allow file-read*
+  (subpath "@WORKDIR@")
+  (subpath "@STATE@")
+  (subpath "@HTMP@")
+  (literal "@HOME@/.CFUserTextEncoding")
+  (subpath "@HOME@/.local/bin")
+  (subpath "@HOME@/.local/lib")
+  (subpath "@HOME@/.local/opt")
+  (subpath "@HOME@/.local/share/fnm")
+  (subpath "@HOME@/Library/Caches/ms-playwright")
+  (subpath "@HOME@/Library/Application Support/Godot/export_templates")
+@EXTRA_READ@
+  )
+
+;; ---- Writing: only the helper's own places ----
+(deny file-write* (subpath "/"))
+(allow file-write*
+  (subpath "@WORKDIR@")
+  (subpath "@STATE@")
+  (subpath "@HTMP@")
+  (subpath "/private/tmp")
+  (literal "/dev/null")
+  (literal "/dev/zero")
+  (literal "/dev/tty")
+  (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/")
+@EXTRA_WRITE@
+  )
+
+;; ---- Never read or write ----
+;; Other apps' temporary files and sockets, and Claude's own temporary files. (The shared cache
+;; folder, @USER_CACHE@, stays readable but not writable: programs outside the sandbox trust
+;; what's in it.)
+(deny file-read* file-write*
+  (subpath "@USER_TEMP@")
+  (regex #"^/private/tmp/claude-"))
+;; Secrets, listed even though the home-folder rule covers most of them, so no allowance above
+;; can ever open them.
+(deny file-read* file-write*
+  (subpath "/Library/Keychains")
+  (subpath "@HOME@/Library/Keychains")
+  (subpath "@HOME@/.tripo")
+  (subpath "@HOME@/.elevenlabs")
+  (subpath "@HOME@/.config/elevenlabs")
+  (subpath "@HOME@/.config/nerdyfarm")
+  (subpath "@HOME@/.config/gh")
+  (subpath "@HOME@/.config/devin")
+  (subpath "@HOME@/.ssh")
+  (subpath "@HOME@/.aws")
+  (subpath "@HOME@/.gnupg")
+  (subpath "@HOME@/.docker")
+  (subpath "@HOME@/.supabase")
+  (literal "@HOME@/.netrc")
+  (literal "@HOME@/.git-credentials")
+  (literal "@HOME@/.npmrc")
+  (literal "@HOME@/.zsh_history")
+  (subpath "@HOME@/.claude")
+  (literal "@HOME@/.claude.json")
+  (subpath "@HOME@/.codex")
+  (subpath "@HOME@/.gemini")
+  (subpath "@HOME@/.grok")
+  (subpath "@HOME@/.kimi-code")
+  (subpath "@HOME@/.kimi-webbridge")
+  (subpath "@HOME@/.devin")
+  (subpath "@HOME@/.devin-shared")
+  (subpath "@HOME@/Library/Application Support/Devin")
+  (subpath "@HOME@/Library/Application Support/Claude")
+  (subpath "@HOME@/Library/Application Support/GitHub Desktop")
+  (subpath "@HOME@/Library/Application Support/Google/Chrome")
+  (subpath "@HOME@/Library/Application Support/Firefox")
+  (subpath "@HOME@/Library/Safari")
+  (subpath "@HOME@/Library/Cookies")
+  (subpath "@HOME@/Library/Containers/com.apple.Safari")
+  (subpath "@HOME@/Library/Mail")
+  (subpath "@HOME@/Library/Messages")
+  (literal "@HOME@/Library/Application Support/Blender/5.2/scripts/addons/tripo-3d-for-blender/api_key.enc")
+  (subpath "@HOME@/Library/Application Support/NerdySandboxTest")
+@OTHER_ACCOUNTS@
+  )
+;; The helper's own sign-in and session folder is the one exception.
+(allow file-read* file-write* (subpath "@STATE@"))
+
+;; ---- Connections ----
+;; Sockets on this Mac: only name lookups (DNS), the system log and the helper's own folders.
+;; The SSH agent, Docker and other apps' sockets stay closed.
+(deny network-outbound (subpath "/"))
+(allow network-outbound
+  (literal "/private/var/run/mDNSResponder")
+  (literal "/private/var/run/syslog")
+  (subpath "@WORKDIR@")
+  (subpath "@STATE@")
+  (subpath "@HTMP@"))
+;; Programs listening on this Mac: none, except the ports this job is given.
+(deny network-outbound (remote ip "localhost:*"))
+@PORT_RULES@
+;; The Blender bridge (9876) and Tripo's DCC bridge (60600), even if a job is given them.
+(deny network-outbound
+  (remote ip "localhost:9876")
+  (remote ip "localhost:60600"))
+
+;; ---- System services ----
+(deny mach-lookup
+  ;; the Keychain
+  (global-name "com.apple.SecurityServer")
+  (global-name "com.apple.securityd.xpc")
+  (global-name "com.apple.secd")
+  (global-name "com.apple.security.agent")
+  (global-name "com.apple.security.authhost")
+  ;; opening apps, files and links (an app opened this way would run outside the sandbox)
+  (global-name "com.apple.coreservices.launchservicesd")
+  ;; the clipboard, which can hold a key the user just copied
+  (global-name "com.apple.pasteboard.1")
+  ;; the screen, keyboard and mouse
+  (global-name "com.apple.windowserver.active")
+  (global-name "com.apple.windowserver")
+  (global-name "com.apple.replayd")
+  ;; the microphone and camera
+  (global-name "com.apple.audio.coreaudiod")
+  (global-name "com.apple.audio.audiohald")
+  (global-name "com.apple.cmio.registerassistantservice"))
+;; Other apps' settings (a changed setting could make an app run something later).
+(deny user-preference-write)
+;; Background jobs: launchd would run them outside the sandbox.
+(deny job-creation)
+;; Other apps, and programs that act outside the sandbox or on the user's session.
+(deny appleevent-send)
+(deny process-exec
+  (literal "/usr/bin/osascript")
+  (literal "/usr/bin/open")
+  (literal "/usr/bin/shortcuts")
+  (literal "/usr/bin/automator")
+  (literal "/bin/launchctl")
+  (literal "/usr/sbin/screencapture")
+  (literal "/usr/bin/pbcopy")
+  (literal "/usr/bin/pbpaste")
+  (literal "/usr/bin/security")
+  (literal "/usr/bin/sudo")
+  (literal "/usr/bin/su"))

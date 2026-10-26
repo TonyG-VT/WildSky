@@ -27,12 +27,12 @@ Each risk: what could go wrong, how likely and how bad, what's being done, and w
 
 ### Studio setup
 
-13. **Xcode's license isn't accepted yet** (2026-10-26). Homebrew doesn't run, Apple's git runs only with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`, and the iPad and iPhone simulators aren't installed. Needs the user (plan step 2).
+13. **Xcode's license isn't accepted yet** (2026-10-26). Homebrew doesn't run, Apple's git runs only with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`, and the iPad and iPhone simulators aren't installed. ffmpeg waits on it; every other free tool was installed without Homebrew. Needs the user (plan step 2).
 14. **Git LFS budget.** Pushes of large files stop after GitHub's free 10 GB unless the user adds billing and unticks "Stop usage" (plan step 7). Large assets don't start before M2.
 15. **The test devices haven't arrived.** The M1 speed gates need them (plan step 6).
 16. **The OpenRouter key isn't saved yet** (plan step 3). Live Tassel tests and the extra AI critics wait for it.
 17. **The Tripo Blender add-on's old API shuts off on 2026-10-31 at 16:00 UTC.** Its own panel tools stop and Blender can pause up to a minute on opening files; the Blender connector and `tripo_make` keep working.
-18. **Helper AIs can be tricked by what they read.** Mitigation: the safety guard, a macOS sandbox for helpers without their own (writes only in their folder, no key files or Keychain), no publish or send tools for helpers, read-only research agents.
+18. **Helper AIs can be tricked by what they read.** Mitigation: the safety guard; the helper sandbox for helpers without their own (tested with 48 checks and a headless Kimi gate), which closes the home folder, the Keychain, the clipboard, the screen, other apps and local servers; no publish or send connectors in helper runs; read-only research agents. Still open: the sandbox leaves the internet reachable, so a tricked helper could send out its own clone or its own sign-in; helpers with sandboxes of their own (Codex, Gemini, Grok, Devin, Claude) rely on those.
 19. **Usage limits.** When any AI hits its limit, its work moves to another and the user is told, so they can buy more ("i'll buy more! So Use it!").
 
 ## Closed

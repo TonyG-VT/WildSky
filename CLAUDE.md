@@ -26,7 +26,9 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 ## How the work runs
 
 - Claude (the lead) plans, splits work, reviews every change and is the only one who merges into `main`. A helper's "done" counts only after the lead has read the diff, run the tests and, for anything visual, looked at the real build.
-- Helpers work in their own git worktree under `~/Code/nerdy-games/.worktrees/`, on their own branch, in the files their brief names. The `ai-team` skill has the helper commands.
+- Each helper works in its own local clone of this repo, `~/Code/nerdy-games/.helpers/<job>`, on its own branch, in the files its brief names. Helpers never push: the lead reads the diff in the clone and fetches the branch to merge it. The `ai-team` skill has the helper commands.
+- A helper that runs commands with nobody approving them and has no sandbox of its own (headless Kimi, for one) runs only through `tools/sandbox/run.sh`. Inside, it can read and change only its clone, its own sign-in folder and its own temporary folder; the rest of the home folder, the Keychain, the clipboard, the screen, other apps, the SSH agent, Docker and programs listening on this Mac are closed to it. After any change to `tools/sandbox/`, run `tools/sandbox/test.sh`: every check must pass.
+- Helper runs get no connector that can publish or send. Codex runs switch off its company connectors (Atlassian, Netlify, Rootly, PostHog) and its computer-use, Chrome and browser plugins; Claude helpers run with `--strict-mcp-config` and `ENABLE_CLAUDEAI_MCP_SERVERS=false`. Never change the helper apps' own settings for this: they're the user's.
 - Every change gets a review by another company's model. Critics give evidence and a severity: S1 blocks the merge, S2 must be fixed before the milestone ends, S3 can wait.
 - Commit at every verified merge; push to `origin` at least daily. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Until the user accepts Xcode's license, Apple's git runs only with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` set, and Homebrew doesn't run.
@@ -44,9 +46,12 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `docs/runbooks/` | Step-by-step procedures (key leak, device setup) |
 | `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user |
 | `tools/checks/` | Commit and push checks |
+| `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |
 | `.claude/` | The safety guard. A copy of `~/Code/nerdy-games/.claude/`; keep them identical |
 
 ## Commands
 
 - Guard tests: `/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py`
 - Commit checks by hand: `/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all`, and `--test` for their self-test
+- Sandbox test: `tools/sandbox/test.sh` (about a minute)
+- A sandboxed helper: `tools/sandbox/run.sh [--ports A-B] ~/Code/nerdy-games/.helpers/JOB STATE_DIR -- COMMAND` (the top of `run.sh` explains each part)

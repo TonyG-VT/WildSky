@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lets Git LFS keep its state current (part of Git LFS's standard setup).
+PATH="$HOME/.local/bin:$PATH"
+command -v git-lfs > /dev/null 2>&1 || exit 0
+exec git lfs post-commit "$@"

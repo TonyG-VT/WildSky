@@ -15,10 +15,11 @@ Done:
 - [x] Each helper's own connectors checked (findings in `NEXT.md`)
 - [x] Free tools: gitleaks, mkcert, Git LFS (with its hooks), KTX-Software, the npm tools (gltf-transform, gltfpack, Playwright and its browsers, TypeScript), Godot 4.7.2 with web export templates
 - [x] The four director sections and five reviews saved in `docs/background/`
+- [x] The clean IXL checklist, `docs/learning/ixl-checklist.md` (letters A–OO, all 41 groups), made from `docs/learning/ixl-groups.yaml` and the contract
+- [x] The slice contract: 0.9.0 reviewed by Codex (contract and check code), Gemini, Grok and a fresh Claude critic; 1.0.0 binding, with its check (86 planted mistakes) and the commit check's slice part
+- [x] First concept look at Tassel and the Miscount (`docs/concepts/2026-10-26/`), and the Tripo DCC bridge write-up (`docs/security/tripo-dcc-bridges.md`)
 
 To do:
-- [ ] The clean IXL checklist, `docs/learning/ixl-checklist.md` (letters A–OO, all 41 groups)
-- [ ] The slice contract, written and reviewed by two other companies' models
 - [ ] Terminal tabs for the user's steps: OpenRouter key, Safari automation and the local certificate (password prompts), BrowserStack key
 - [ ] Every helper finishes a trivial job in its own clone, with its per-run connector switches checked; a `/loop` test; a fresh thread picks up correctly from `NEXT.md`
 - [ ] After Xcode's license: ffmpeg through Homebrew

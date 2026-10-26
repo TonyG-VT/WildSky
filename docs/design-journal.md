@@ -2,6 +2,37 @@
 
 Why the game is the way it is: each creative choice, when it was made, what it replaced and why. Newest first. The plan (`docs/plan.md`) and the slice contract are binding; this journal explains them. The user's directive lets Claude improve, replace or invent beyond the blueprint inside the game's identity; anything that changes what the game is beyond that goes to the user first.
 
+## 2026-10-26: the slice contract (1.0.0)
+
+The contract (`docs/slice/contract.yaml`) turns the plan into exact missions. Codex, Gemini and Grok reviewed version 0.9.0, and a fresh Claude critic checked it against the plan. These are the choices it makes beyond the plan's words, and where the reviewers were overruled.
+
+Choices:
+- **The story finishes on the giant, the day after the Windwell wakes.** The child goes home to Highwind Haven at dawn. Mara's bigger repairs at the windmill (the tail vane, the great hub and the great sails) run through the day, and the great sails' song calls the giant at golden hour. The child glides a wind-current from the windmill's hill and lands on it. Why: the plan's harder windmill ideas ("6 + ? = 9, every way to make 10, knots of ten for the great sails") then sit on the main path, so every child meets them, and the giant ("the child reaches it once at the end") is the ending. Codex found the 0.9.0 ending left the child at night with nobody to talk to.
+- **The Tumble Mill is two missions:** the bucket lift (take away) and the sluice gate ("the same as"). On a balance whose buckets are already filled, the child predicts with one of three pictures (tips left, hangs level, tips right), and the gate then swings the way the real scoops make it. Why: Codex found a right "won't balance" prediction had no way to finish; Gemini found a two-way true/false lets a coin flip pass.
+- **The shared wind on first play:** 6 empty sails and 3 vents with 2 marks each, 12 beads of need against a 10-bead gust, so one gust really can't fill both (the plan: "One gust can't fill the ferry's sails and the pasture's vents at the same time"). Each side keeps what it got, gusts are unlimited, and the split is graded only on later visits, whose two needs make exactly 10.
+- **Too many never finishes a repair.** Extras tangle, bunch or hang on the rim until the child takes them off. Why: Gemini and Codex showed that sending the most every time finished the bridge, the Windwell and the return repairs with no math.
+- **Muddlers take only spare loose beads,** never one in a machine, in an attempt or in a finished repair, and it always lands in their nest. Why: Codex showed a stolen bead could undo a finished repair or change numbers mid-task.
+- **Town questions: eight askers, each asking about their own life,** opening after the mission that teaches that skill: Bramble's Bellwethers, Lio's herd stops, Wren's hares, Orin's clock-tower bells, Plum's buns under a cloth, Rafi's Gearlings out of sight, Bea's scale (her slate shows both sides joined by =), and Hesper's lamp threads. The answer is what the world does (Orin hangs that many bells; Hesper's lamp flickers or flares until the dial is right), not a dial that's marked right or wrong. Word problems (S9) are graded only on Lio's, Wren's, Orin's, Plum's and Rafi's questions. Why: Grok found the 0.9.0 counter was a quiz dial. Codex found Bramble's and Hesper's questions are counting and teen numbers, not word problems.
+- **Error codes name what the child did, never a guess at what they think.** A code counts only after its pattern repeats in 2 of the child's last 5 graded items on that skill. Why: Codex and Gemini showed one miss can have several causes (the plan: "Evidence builds over several tasks").
+- **Mastery has exact rules.** Credit out of 10: no help 10, fixed alone 8, then 6, 4, 3, 2 and 1 down the help ladder.
+  - Independent: 3 full-credit checks in a row with the world's cues off, from different tasks in at least 2 missions.
+  - Secure: a check at least 20 hours later, then another at least 6 days after that.
+  - Two failed checks in a row move a skill back to applied, unseen by the child.
+- **Every attempt is one saved transaction:** its plan, the world's change and its record land together. A dropped town question comes back fresh, with the world's numbers then.
+
+Close calls (inside the plan, but near a word in it or in the directive):
+- **Gliding starts after the bridge,** when Mara sews a glider from the windmill's torn canvas; after that it's unlimited. The plan says "Unlimited gliding". Why: before the bridge is mended, its gap mustn't be something a child can glide across.
+- **Gearlings look identical at counting stations,** with their personality only in how they move. The directive says not to fill the world with "interchangeable NPCs". Why: the things a child counts must be alike, so a count isn't pulled toward sorting them. The ten townsfolk all stay distinct.
+
+Where the reviewers were overruled:
+- Gemini wanted one gust to meet both needs, with a two-lever splitter. Kept the plan's split, with all to one side as a real choice. Taken from Gemini: grading only gusts whose needs make exactly 10.
+- Gemini wanted the great sails' winch replaced, because it repeated the Windwell. Kept the plan's "knots of ten for the great sails", but as a different move: a knot on the winch's big wheel and loose beads on its small one, then one pull of the lever.
+- Grok wanted the full wonder moments only after unassisted play. Kept the full wonder for every child: the plan says "The story always finishes".
+- Gemini wanted the stones' and the bridge's helpful cues hidden. Not taken: once a skill is applied, its graded checks already switch the cues off until the child commits.
+- Grok wanted the return repairs to have their own station. Kept them as the windmill station again (the plan: "the windmill comes back with harder ideas"), and the overview now says so.
+- Grok suggested a two-picture true/false for the gate. Chose three pictures.
+- Gemini wanted the Windwell's mending eye to take several knots so a teen built as tens could show. Kept one knot (the slice's teens are 11 to 19, so one ten). Instead, that mistake (TEEN-REV) shows on Hesper's lantern dial, which has a tens wheel and a ones wheel.
+
 ## 2026-10-26: the choices in the approved plan
 
 - **The Skyloom is a real loom woven through the sky.** Its threads hold the islands up and carry wind, water and power as countable beads of light. Ten beads tie into one knot, the slice's one object that stands for ten. In the Great Drift the loom "lost count", so doing math literally re-weaves the world. Why: the blueprint's Skyloom was a name; making it a loom gives every repair a visible, countable cause, and makes "ten" a thing a child can hold.

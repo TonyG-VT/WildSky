@@ -759,7 +759,8 @@ function overviewMd(c) {
     made(c),
     `${list(c.missions).length} missions in story order. Missions with the same order number can be played in any order; "requires" says what must come first. A station is the mission's system, verb and kind of math; a mission back at an earlier station names it.`,
     end(c.finish),
-    table(['Order', 'Mission', 'Where', 'Requires', 'Station', 'Graded', 'Met, not graded', 'Wonder moments'], list(c.missions).map(m => [
+    // story order: sorted by order number, keeping the contract's order among equals
+    table(['Order', 'Mission', 'Where', 'Requires', 'Station', 'Graded', 'Met, not graded', 'Wonder moments'], [...list(c.missions)].sort((a, b) => a.order - b.order).map(m => [
       m.order,
       `${m.name} (\`${m.id}\`)`,
       m.island === 'both' ? `both islands, from ${places.get(m.place)?.name}` : `${islands.get(m.island)?.name}: ${places.get(m.place)?.name}`,

@@ -16,6 +16,8 @@ A feature is listed here only after it was checked in the real build or by its t
 | 2026-10-26 | Slice contract 1.0.0 is binding: reviewed by Codex, Gemini, Grok and a fresh Claude critic, with their findings folded in or overruled with reasons (`docs/design-journal.md`) | `docs/test-results.md` |
 | 2026-10-26 | The slice check: every mission's numbers (shape, sums, the plan's own numbers), every list, the question families and every value the generated files use; the generated files can't go stale | `node tools/slice/contract.mjs selftest` (86 planted mistakes, 4 file checks) |
 | 2026-10-26 | The commit check runs the slice check on what the commit holds, and blocks a deleted check or a generated file moved away | `tools/checks/precommit.py --test` (8 slice cases) |
+| 2026-10-26 | Gate: every helper finishes a trivial job in its own clone, with no connectors loaded (Codex, Claude, Gemini, Grok, Devin; Kimi in its sandbox) | `docs/test-results.md` (helper smoke tests) |
+| 2026-10-26 | Codex's per-run switches turn off all its plugins and MCP servers, checked by Codex itself on every run | `tools/helpers/codex-off.py` (refuses to print switches while anything is on) |
 
 ## Game
 

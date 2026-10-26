@@ -18,10 +18,11 @@ Done:
 - [x] The clean IXL checklist, `docs/learning/ixl-checklist.md` (letters A–OO, all 41 groups), made from `docs/learning/ixl-groups.yaml` and the contract
 - [x] The slice contract: 0.9.0 reviewed by Codex (contract and check code), Gemini, Grok and a fresh Claude critic; 1.0.0 binding, with its check (86 planted mistakes) and the commit check's slice part
 - [x] First concept look at Tassel and the Miscount (`docs/concepts/2026-10-26/`), and the Tripo DCC bridge write-up (`docs/security/tripo-dcc-bridges.md`)
+- [x] Every helper (Codex, Claude, Gemini, Grok, Devin, and Kimi in its sandbox) finished a trivial job in its own clone, with its connector switches tested; `docs/runbooks/helpers.md`, `tools/helpers/`
 
 To do:
 - [ ] Terminal tabs for the user's steps: OpenRouter key, Safari automation and the local certificate (password prompts), BrowserStack key
-- [ ] Every helper finishes a trivial job in its own clone, with its per-run connector switches checked; a `/loop` test; a fresh thread picks up correctly from `NEXT.md`
+- [ ] A `/loop` test; a fresh thread picks up correctly from `NEXT.md`
 - [ ] After Xcode's license: ffmpeg through Homebrew
 
 ## M1: engine comparison (about 3 weeks)

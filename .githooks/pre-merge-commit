@@ -1,0 +1,9 @@
+#!/bin/sh
+# Git runs this hook just before it makes a merge commit by itself, and skips the pre-commit hook then. It
+# doesn't tell this hook which commits the merge brings in, so the hook can't check them; it stops the
+# merge instead. Git keeps the merge staged, and `git commit` finishes it: the pre-commit hook runs then,
+# and tools/checks/precommit.py checks the merged files and every commit the merge brings in (git lists
+# them in MERGE_HEAD by then). Helper work is squash-merged anyway (docs/runbooks/helpers.md). A
+# fast-forward makes no commit, so only the pre-push check sees it.
+echo "pre-merge-commit: stopped before the merge commit so its commits can be checked; run git commit to finish it, or git merge --abort to undo it" >&2
+exit 1

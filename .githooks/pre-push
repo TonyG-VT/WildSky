@@ -1,9 +1,12 @@
 #!/bin/sh
-# Checks every file in HEAD before a push, which also catches commits made with --no-verify, then
-# lets Git LFS upload the large files the push refers to.
+# Checks what the push sends (tools/checks/precommit.py --push): every file version and message in the
+# commits being pushed, which also catches commits made with --no-verify, rebased or made in a helper's
+# clone, and every Git LFS file git-lfs says it would upload. Then lets Git LFS upload them. Git gives this
+# hook the remote's name and address as arguments and one line per pushed ref on stdin; both steps need them.
 PATH="$HOME/.local/bin:$PATH"
 PY=/opt/homebrew/bin/python3
 [ -x "$PY" ] || PY=python3
-"$PY" -I tools/checks/precommit.py --all < /dev/null || exit 1
+refs=$(cat)
+printf '%s\n' "$refs" | "$PY" -I tools/checks/precommit.py --push "$@" || exit 1
 command -v git-lfs > /dev/null 2>&1 || { echo "pre-push: Git LFS isn't installed (~/.local/bin/git-lfs), so large files wouldn't upload" >&2; exit 1; }
-exec git lfs pre-push "$@"
+printf '%s\n' "$refs" | git lfs pre-push "$@"

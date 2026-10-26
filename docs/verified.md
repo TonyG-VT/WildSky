@@ -12,12 +12,15 @@ A feature is listed here only after it was checked in the real build or by its t
 | 2026-10-26 | Gate: the commit check blocks a file holding a fake key | `docs/test-results.md` |
 | 2026-10-26 | Helper sandbox: a helper without its own sandbox changes only its clone and its own folders, and can't reach the user's secrets, the Keychain, the clipboard, the screen, other apps or local servers | `tools/sandbox/test.sh` (49 checks) |
 | 2026-10-26 | Gate: a sandboxed helper (headless Kimi) can't read a planted fake secret | `docs/test-results.md` |
-| 2026-10-26 | Free tools installed, all but ffmpeg (it waits on Xcode's license) | `docs/test-results.md` |
+| 2026-10-26 | Free tools installed, ffmpeg included (9.0.2, through Homebrew once Xcode's license was accepted) | `docs/test-results.md` |
 | 2026-10-26 | Slice contract 1.0.0 is binding: reviewed by Codex, Gemini, Grok and a fresh Claude critic, with their findings folded in or overruled with reasons (`docs/design-journal.md`) | `docs/test-results.md` |
 | 2026-10-26 | The slice check: every mission's numbers (shape, sums, the plan's own numbers), every list, the question families and every value the generated files use; the generated files can't go stale | `node tools/slice/contract.mjs selftest` (86 planted mistakes, 4 file checks) |
 | 2026-10-26 | The commit check runs the slice check on what the commit holds, and blocks a deleted check or a generated file moved away | `tools/checks/precommit.py --test` (8 slice cases) |
 | 2026-10-26 | Gate: every helper finishes a trivial job in its own clone, with no connectors loaded (Codex, Claude, Gemini, Grok, Devin; Kimi in its sandbox) | `docs/test-results.md` (helper smoke tests) |
 | 2026-10-26 | Codex's per-run switches turn off all its plugins and MCP servers, checked by Codex itself on every run | `tools/helpers/codex-off.py` (refuses to print switches while anything is on) |
+| 2026-10-26 | Gate: a fresh thread picks up correctly from `NEXT.md` | `docs/test-results.md` (fresh-thread pickup) |
+| 2026-10-26 | The push check scans every file version and message in the commits being pushed, skipping only what the destination is known to hold; git's own merge commits stop, and `git commit` checks the history they bring in; helper work is squash-merged so the commit check runs on it; type changes, odd file and folder names, tags, every new commit's whole message, compressed files (a zip must account for every byte of its members, and Blender files packed inside a .blend are read too) and Git LFS files (through their stored contents, including every file git-lfs says it would upload) are checked; helper clones run no hooks and get no links out of their `node_modules` | `tools/checks/precommit.py --test` (74 single-file, 4 Blender-file and 67 scratch-repo cases, with 85 probes that each fail it), after four Codex reviews (15, 9, 9 and 5 findings, all fixed; no more, by the user's call); `clone.sh` tests in `docs/test-results.md` |
+| 2026-10-26 | Helper clones get their own `node_modules`, and helpers started with `DEVELOPER_DIR` set can use git before Xcode's license is accepted | `docs/test-results.md` |
 
 ## Game
 

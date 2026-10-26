@@ -4,6 +4,99 @@ Newest first. Each entry: date, what ran, on which commit, the result, and what 
 
 ## 2026-10-26
 
+- **After the user accepted Xcode's license**: `xcode-select -p` is `/Applications/Xcode.app/Contents/Developer`; git and `otool` run without `DEVELOPER_DIR`; Homebrew 7.0.11 runs, and installed ffmpeg 9.0.2 with ffprobe and ffplay; `xcrun simctl` lists the iOS 27.0 and 27.1 runtimes and 43 iPad models. Can't show: a game build in the simulator, which comes with the engine builds.
+- **Fresh-thread pickup, the last M0 gate** (a clone of 08d348d in `~/Code/nerdy-games/.helpers/m0-pickup`; the run is in `~/ai-runs/m0-pickup/`). A headless Claude (Opus 5.5, max) with none of this conversation ran read-only: its default permission mode, no connectors, no skills. It was asked where things stand, the very next action and why, what waits on the user, and anything unclear, out of date or contradictory.
+  - In 8 minutes and 55 tool calls it read NEXT.md, CLAUDE.md, the plan, the backlog, the state documents, the runbooks, the hooks and the checks. Its git and node commands needed approval and were refused, so it read the `.git` folder directly.
+  - Its answer was right: M0 is done except this check. The next action is the frozen Skyloom Test Island spec, then the scoring sheet, before any builder gets a brief. It listed the user's steps, with the devices as the first real blocker.
+  - It found these problems, all real, and all are fixed:
+    - helper commits could reach `main` without the commit check: no hooks run in a clone, there was no merge hook, and the push check's own key patterns looked only at HEAD's files;
+    - a fresh clone has no `node_modules`, so the slice check can't run there;
+    - a Claude helper's git fails until Xcode's license is accepted;
+    - NEXT.md and the backlog disagreed about what was left in M0;
+    - the plan gives the iPad run as 20 minutes in one place and 30 in another;
+    - the journal said the retired name appears nowhere else;
+    - no file said which permission mode is in use;
+    - `package.json` called plain `python3`;
+    - no push after c925845 was recorded.
+  - Two more were noted, with no change: the plan's "What I checked" table is a snapshot from the day it was approved; and the plan says "9 skills" over 8 bullets because adding and subtracting share one bullet, which the contract splits into two skills.
+  - It also pointed out that asking Nerdy to lend a school-managed Chromebook is due now that M1 starts. That went to the user in the M0 update.
+  - Can't show: a pickup through `/loop`, which waits for the user to start a loop.
+- **The push check, fourth round, the last** (`tools/checks/precommit.py`). Codex reviewed the third round (below): it found all 9 of those findings fixed, and 5 more (1 S1, 3 S2, 1 S3). All are fixed:
+  - Blender can pack a whole library file into a .blend (Pack Linked Libraries), stored exactly as it was saved. So a library saved compressed while the Tripo key was set hid its key inside the parent file, compressed or not. Now the check reads a .blend block by block, as Blender's own reader does (the older 12-byte headers and Blender 5's 17-byte one), and unpacks any zstd, zip or Blender file that starts a block. A .blend whose blocks don't run cleanly from its header to its last block is blocked. Real Blender 5.2 files, plain and compressed, with a keyed library packed in, are now part of the self-test.
+  - Git LFS text holding the retired name could go to GitHub under a name where it isn't allowed, when the same contents also sat under an allowed name in the same push. Now the upload check allows the retired name only if every name those contents have in the pushed history allows it.
+  - The retired name next to an underscore, as in a file named `name_idle.glb`, wasn't caught, because `\b` counts an underscore as part of a word. Now an underscore counts as a break between words; a digit still doesn't.
+  - gitleaks settings files were matched only in lower case, but this Mac's disk ignores case. Now any mix of capitals matches.
+  - A Git LFS pointer to empty contents was refused as missing, but git-lfs keeps no file for empty contents. Now it passes.
+- **The checks after the fourth round**:
+  - The self-test passes in about 35 seconds: 74 single-file cases, 4 cases with real Blender files (skipped where Blender isn't installed), 67 scratch-repo cases and 8 slice cases.
+  - 85 probes, the 68 from the third round and 17 for the new protections, all failed the self-test, each on the case named for it.
+  - `--all` passes. Guard tests: 165 of 165. `npm run slice:check` and the slice check's self-test pass.
+  - Known limit added: gzip data inside a .blend's blocks isn't unpacked, because gzip's two-byte mark turns up by chance in ordinary blocks.
+  - This was the last round. On 2026-10-26 the user said to keep the check as it is now, stop working on it, save it to GitHub and move on, so there's no fifth review.
+- **The push check, third round** (`tools/checks/precommit.py`, `.githooks/`). Codex re-reviewed the second round (below): 6 of those 9 findings were fixed and 3 partly, and it found 9 more (5 S1, 4 S2), the partly fixed ones among them. All are fixed:
+  - git-lfs doesn't count a branch the push deletes as held, so renaming a branch in one push could send Git LFS files from commits the check skipped. Now the check also asks git-lfs which files it would upload (`git lfs pre-push --dry-run`, with the hook's own arguments) and checks each one it didn't already read.
+  - The commit-msg hook stopped reading at a scissors line, but git keeps what follows one in a message given with -m. Now the whole message is checked, so a commit made with -v is refused if its diff shows a key or the retired name.
+  - A zip archive could hold a member its index leaves out, or one whose index gives the size and CRC of only its first part. Now the members must account for every byte from the file's start to its index, each local header must match the index, and each member is unpacked to the end of its span, which must match the index's size and CRC. Encrypted members, other packing methods and zip comments block.
+  - An empty folder's name never showed in the history check, since git lists files, not folders. Now folders are listed too (`diff-tree -t`), and their names checked.
+  - Git's `diff.ignoreSubmodules` setting could leave submodules, and so their names, out of the staged check. Now it's overridden.
+  - The retired name was allowed in the names of the files whose contents may hold it. Now no name may hold it.
+  - A commit that only changes a file's mode had the file's contents checked again, so a file the destination already holds could block it. Now such a change is checked by name only.
+  - A tag inside a tag the destination holds was checked again. Now held tags are followed through.
+  - An ordinary commit went ahead while replace refs or a grafts file existed. Now commits refuse too, as pushes and merges did.
+  - Also: the self-test no longer adds git remotes. Its pushes name an empty repo inside the scratch repo's .git folder, which git-lfs accepts as a destination; nothing is pushed.
+- **The checks after the third round**:
+  - The self-test passes in about 30 seconds: 55 single-file cases, 63 scratch-repo cases and 8 slice cases.
+  - 68 probes, the 50 from the second round and 18 for the new protections, all failed the self-test, each on the case named for it.
+  - git-lfs 3.8.1's dry run, on scratch repos: it prints one `push <oid> => <name>` line per file it would upload on stdout, and its lock warning on stderr. It ignores deletion lines, so a branch renamed in one push sends its whole history's LFS files when the destination's branches aren't known, and it doesn't treat a line whose local and remote objects match as held. A destination that is neither a remote nor an existing repo fails it (exit 2). `GIT_LFS_SKIP_PUSH` empties the list, as it skips the real upload. It cuts a file's name at a line break. With `lfs.locksverify=false` it made no network call, also against the real GitHub remote.
+  - The repo's blueprint .docx: its 9 members, all written with data descriptors, all unpacked by the new reader.
+  - Behind the findings: `diff-tree -r` hides an empty folder and `-r -t` shows it; `diff.ignoreSubmodules=all` hides a staged submodule from `git diff --cached`; `git commit -m` keeps a hand-written scissors line and what follows it.
+  - `--all` passes on HEAD. Guard tests: 165 of 165. `npm run slice:check` and the slice check's self-test pass.
+  - Codex's fourth review of this round is the fourth-round entry above.
+  - Known limits: PDF streams and other archive formats (xz, bz2, 7z, rar) aren't unpacked; packed data that starts partway into another file isn't found (in a zip, that includes its extra fields and per-entry comments, which are searched only as stored); and a commit made with -v is refused if its diff shows a key or the retired name.
+  - Can't show: a real push through the hook until the push of the commit that adds this entry.
+- **The push check, second round** (`tools/checks/precommit.py`, `.githooks/`). Codex re-reviewed the rebuilt check (below, first round): 13 of its 15 first findings were fixed and 2 partly, and it found 9 more (7 S1, 2 S2). All are fixed:
+  - A push skipped history that this repo's copy of the destination's branches held, but a remote's name doesn't prove where a push goes (fetch from one address, push to another). Now only what the destination holds by git's own account is skipped: the remote object names git gives the pre-push hook.
+  - git replace could show the check a clean file while the push sends the original. Now objects are read with replacements off, and the check refuses to run while replace refs or a grafts file exist (git-lfs, which finds the LFS files to upload, would still see the replacements).
+  - git-lfs takes some pointers the check's own parser skipped, such as one after a Unicode space, and would upload their contents unchecked. Now git-lfs itself decides (`git lfs pointer --check`), for blobs under 1024 bytes that hold one of its words, as its scanner does.
+  - zstd data that starts with a skippable frame, and packing inside packing (zstd inside gzip, say), went unread. Now zstd, gzip and zip data are unpacked layer by layer; past 8 layers, 16 GB unpacked or 100,000 packed files, the check blocks instead of guessing.
+  - Keys in file, folder and branch names went unchecked. Now they're caught, and the report shows `[key]` in their place.
+  - A new commit's own message wasn't checked until the push. Now the `commit-msg` hook checks it, up to the diff that `git commit -v` adds.
+  - A key-shaped text ending exactly where an unpacked piece ended was reported even when the next byte continued it. Now each search sees 64 bytes of the next piece.
+  - A tag the destination already holds, pushed under a new name, was checked again. Now it isn't.
+- **Also added**: the retired name is caught in commit and tag messages and in file and branch names (history holds none), and zip archives are unpacked (a .docx is one).
+- **The checks after the second round**:
+  - The self-test passes in about 18 seconds: 44 single-file cases, 51 scratch-repo cases and the 8 slice cases.
+  - 50 probes, each a copy of the check with one protection taken out, all failed the self-test, each on the case named for it. Two passed at first, because their tests passed for another reason: every test key was short enough for the new lookahead, so none needed the overlap between pieces; and the grafts test's push was blocked anyway, by the key its graft exposed and by git's own warning, which mentions grafts. Two new tests and a grafts file that hides the key fixed both.
+  - What git-lfs 3.8.1 takes for a pointer, tested against its scanner and `git lfs pointer --check`: only blobs under 1024 bytes that hold git-lfs, hawser or git-media. It takes a pointer after a no-break space, a next-line or a vertical tab, with an ideographic space after it, CRLF line ends, blank lines, no final line break, a size written `+N`, the old git-media and hawser versions, extension lines, and a size that doesn't match. It refuses one after a file-separator byte, an uppercase oid, anything after the oid, tabs or double spaces before a value, no size, a space after the version, and other version text. `git lfs pointer --check` agrees below 1024 bytes, but also takes padded pointers of 1024 bytes or more, which the scanner ignores; hence the cutoff.
+  - Python's zstd and gzip readers, which the check uses: data after a stream is an error, so the check blocks it as damaged (gzip ignores zero padding); streams of the same kind one after another are all read; a skippable frame at the start is read past.
+  - Live, in the self-test's scratch repo: `git commit` with a fake key in its message was refused by the `commit-msg` hook, and a message naming Tassel went through.
+  - `--all` passes on HEAD. Guard tests: 165 of 165. `npm run slice:check` passes.
+  - Known limits: PDF streams and other archive formats (xz, bz2, 7z, rar) aren't unpacked, and packed data that starts partway into another file isn't found. gitleaks doesn't unpack any of them either.
+- **The push check, rebuilt after Codex's review** (`tools/checks/precommit.py` and `.githooks/`). Codex (GPT-6 Astra, ultra, read-only) reviewed the first version and found 15 ways past it or ways it could fail (7 S1, 7 S2, 1 S3). All 15 are fixed:
+  - A new branch skipped any history that another remote's copy held. Now only what the destination holds is skipped: the commits git says it has, and that remote's own copies of its branches.
+  - Branch names with some Unicode spaces, and file names with a newline or bytes that aren't UTF-8, slipped past or crashed it. Now git's input and lists are read as bytes, in git's NUL-separated forms; a line not in git's form, or a file whose contents are missing, stops the check.
+  - One file's contents were checked under the first name they had, so the retired name could pass under an allowed name. Now each name is checked.
+  - Files in Git LFS were checked only through their pointers. Now their stored contents are checked, after their size and SHA-256 are matched against the pointer.
+  - A tag of a file, rather than of a commit, wasn't checked. Now tags are followed to their commits, a tag of anything else is refused, and tag and commit messages are scanned for keys.
+  - A plain merge let in history that added and then deleted a key. Git's own merge commits now stop at the `pre-merge-commit` hook, since git doesn't tell that hook what it merges; `git commit` finishes the merge, and the check then covers every commit the merge brings in.
+  - A push of one branch scanned the checked-out one; memory grew with the size of a push; and a big file that started like an LFS pointer passed the size limit. Now only what is pushed is scanned, files are read one at a time, compressed data is unpacked in 16 MB pieces, and size is checked from git's own record before anything is read.
+  - The retired name was checked only in some file types. Now it's checked in every text file outside the records of the user's words.
+  - The self-test's compressed-key case would have passed even without unpacking. Its data now holds no key as stored, and the case checks for the unpacked message.
+  - Helper clones could run hooks set globally, and their copied `node_modules` could hold links into this repo. Now a clone's `core.hooksPath` is `/dev/null`, and `clone.sh` refuses links that lead out of the copy or to nothing.
+- **Also hardened**: gitleaks settings files, `GITLEAKS_` settings and `gitleaks:allow` comments can't switch rules off, and an error in gitleaks' output fails the check, since gitleaks exits 0 when git fails. gzip data is unpacked like zstd.
+- **The checks after the rebuild**:
+  - The self-test passes in about 12 seconds: 20 single-file cases, 38 cases on a scratch repo (most through the script's own entry point, as the hooks run it) and the 8 slice cases.
+  - 29 probes, each a copy of the check with one protection taken out, all failed the self-test, each on the case named for it.
+  - `--all` passes on HEAD. Guard tests: 165 of 165. `npm run slice:check` passes.
+  - Live, on a throwaway clone with the new hooks: a plain merge of a branch whose history added and deleted a fake key stopped at the merge hook, and `git commit` then blocked it, naming the file. A clean branch merged with `git merge --continue`.
+  - The pre-push hook, run directly on that clone with the ref lines git would give it (nothing was pushed): the bad branch was blocked; the repo's whole history plus the merge passed once `node_modules` was there. Without `node_modules`, the check now says to run `npm ci` (it showed a Node error before).
+  - gitleaks, called as the check calls it: it found a random-looking fake token that a branch added and deleted, with nothing excluded and with `main` excluded; an empty range passed; a name git rejects failed the check.
+  - `clone.sh`: with a global `core.hooksPath` set, no hook ran in the clone; absolute links and links that lead out of the copy or to nothing were refused, and the copy removed; links inside the copy (such as `.bin/`) were kept; a real clone of this repo worked.
+  - Earlier, on the first version: gitleaks skipped an all-Z AWS-style fake key even across all of HEAD's history, so the built-in patterns matter; and a test push to a scratch remote was stopped by the safety guard, which blocks any push whose destination it can't check, as designed.
+  - Can't show: a real push through the hook until the push of the commit that adds this entry.
+- **A helper's git with `DEVELOPER_DIR` set**: a Claude helper in acceptEdits, started with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` in its environment, ran `git log --oneline -1` and `git status --short --branch` with nothing refused, and both answers were right. Without it, the pickup test's Claude saw git fail on Xcode's license. Can't show: the other helpers, which inherit the environment the same way.
+- **`clone.sh` with `node_modules`**: a test clone was made in under a second, with an APFS copy-on-write copy of `node_modules`. `npm run slice:check` passed inside it, and its git status was clean.
+- **Pushes**: f0a9004, a9c826d and 08d348d reached `origin/main` earlier on 2026-10-26, after c925845.
 - **Helper smoke tests** (clones of commit a9c826d in `~/Code/nerdy-games/.helpers/m0-smoke-*`; runs in `~/ai-runs/m0-smoke/`). Each helper, at its top model and level, read the slice contract and wrote `smoke/<name>.md` with its version and mission count. Codex, Claude, Gemini, Grok and Devin each wrote exactly the three right lines (version 1.0.0, 16 missions) and changed nothing else: each clone's `git status` showed only that file, on its own branch. Kimi's job was its sandbox gate (below). Each listed its own tools, and none had a connector or plugin.
   - Codex: 23 tools, no connectors. The "AuthRequired" error from mcp.getclera.com, seen on every earlier Codex run, didn't appear, so it came from a remote plugin.
   - Claude: its start record listed no MCP servers and no skills. Of its 27 tools, Artifact, PushNotification, RemoteTrigger, SendMessage, ListAgents and the scheduling tools reach outside the run, so helper runs now block them (`docs/runbooks/helpers.md`). It also found that `smoke/claude.md` is `CLAUDE.md` on this Mac's case-blind disk, and Claude loads it as instructions.

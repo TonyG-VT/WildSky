@@ -12,10 +12,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "python3 -I tools/checks/precommit.py --all",
+    "check": "/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all",
     "slice:check": "node tools/slice/contract.mjs check",
     "slice:generate": "node tools/slice/contract.mjs generate",
-    "test:guard": "python3 -I .claude/hooks/test_guard.py"
+    "test:guard": "/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py"
   },
   "devDependencies": {
     "@gltf-transform/cli": "4.5.1",

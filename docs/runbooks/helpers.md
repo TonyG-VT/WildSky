@@ -5,7 +5,7 @@ The helpers are Codex, Gemini, Grok, Kimi, Devin and headless Claude, started th
 ## Before every run
 
 1. **The Blender bridge must be off.** `/usr/sbin/lsof -nP -iTCP:9876 -sTCP:LISTEN` must print nothing. If it prints a line, stop the bridge first (the `tripo-blender` skill shows how). Don't start it while a helper runs.
-2. **Make the helper's own clone:** `tools/helpers/clone.sh JOB`. It makes `~/Code/nerdy-games/.helpers/JOB` on branch `helper/JOB` from this repo's HEAD. Commit first, because the clone holds only what's committed.
+2. **Make the helper's own clone:** `tools/helpers/clone.sh JOB`. It makes `~/Code/nerdy-games/.helpers/JOB` on branch `helper/JOB` from this repo's HEAD, with its own copy of `node_modules`. Commit first, because the clone holds only what's committed. No git hooks run in a clone (its `core.hooksPath` is `/dev/null`); the checks run when its work is merged and pushed (After a run, step 3). If `node_modules` holds a link that leads out of it, or to nothing (`npm link` makes such links), `clone.sh` stops: a helper could change files outside its clone through it.
 3. **Write the prompt** to `~/ai-runs/JOB/prompt.md`.
    - Start it with "You are a helper started by the lead Claude; nobody can answer questions."
    - Say the working folder, the files the helper owns (and that it touches no others), what "done" means and how to check it, and "Reply with a short summary and the list of files you changed."
@@ -58,7 +58,7 @@ Nobody is there to approve anything in these runs.
 
 | Helper | In the modes above |
 |---|---|
-| Claude | Refuses that one action and carries on. Its built-in read-only commands (such as `ls`) still run |
+| Claude | Refuses that one action and carries on. Its built-in read-only commands (such as `ls`, `git log` and `git status`) still run |
 | Codex | Runs commands inside its sandbox in the clone, so nothing needs approval |
 | Gemini | Edits; a command would need approval (not seen yet) |
 | Grok | The whole run stops ("cancelled"), even for writing a new file, unless an `--allow` rule covers it: hence the two rules for its folder |
@@ -86,5 +86,9 @@ Other tools that reach outside a run:
 
 1. `git -C $D status --short --untracked-files=all` and `git -C $D diff`: only the files the brief named have changed.
 2. Read the answer, check its claims yourself and run the tests. A helper's "done" counts only after that.
-3. To merge, fetch its branch into the main repo (`git fetch $D helper/JOB`), review it there and merge. Helpers never push.
+3. To merge (helpers never push):
+   - If the helper didn't commit, commit its work in the clone yourself: `git -C $D add -A && git -C $D commit -m "JOB: what it did"`. No hooks run in the clone.
+   - In the main repo: `git fetch $D helper/JOB && git merge --squash FETCH_HEAD`. Review `git diff --cached`, run the tests, then `git commit`. The commit check runs on that commit, and none of the helper's in-between commits enter `main`'s history.
+   - Never fast-forward or plain-merge a helper branch. A fast-forward makes no commit, so no commit check runs. A plain merge stops at the `pre-merge-commit` hook, because git doesn't tell that hook which commits it merges; `git commit` then finishes it, and the commit check covers every commit it brings in, but the helper's history still enters `main`. The push check scans every pushed commit either way, as the last net (`precommit.py --test` covers all three).
+   - Untested: files a helper adds that match Git LFS's patterns (`.gitattributes`; none yet) reach the main repo only as pointers, because their contents stay in the clone's own LFS store. The commit check then blocks the squash commit, since it can't check contents that aren't here. Copy such files across by hand, or try `git lfs fetch` from the clone, before merging.
 4. Once the work is merged or dropped, delete the clone: `rm -rf $D`.

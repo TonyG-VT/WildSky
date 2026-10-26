@@ -1,0 +1,7 @@
+#!/bin/sh
+# Checks the new commit's message for keys and the companion's retired name; git gives this hook the file
+# holding it. The pre-commit hook checks the files, and the pre-push check covers every message again.
+# See tools/checks/precommit.py.
+PY=/opt/homebrew/bin/python3
+[ -x "$PY" ] || PY=python3
+exec "$PY" -I tools/checks/precommit.py --message "$1"

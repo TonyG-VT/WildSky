@@ -1,6 +1,7 @@
 #!/bin/sh
-# Checks the staged files for keys, the companion's retired name and oversized files.
-# Git runs hooks from the top of the working tree. See tools/checks/precommit.py.
+# Checks the staged files for keys, the companion's retired name and oversized files and, when the commit
+# finishes a merge, every commit the merge brings in. Git runs hooks from the top of the working tree.
+# See tools/checks/precommit.py.
 PY=/opt/homebrew/bin/python3
 [ -x "$PY" ] || PY=python3
 exec "$PY" -I tools/checks/precommit.py

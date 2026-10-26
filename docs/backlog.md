@@ -19,16 +19,21 @@ Done:
 - [x] The slice contract: 0.9.0 reviewed by Codex (contract and check code), Gemini, Grok and a fresh Claude critic; 1.0.0 binding, with its check (86 planted mistakes) and the commit check's slice part
 - [x] First concept look at Tassel and the Miscount (`docs/concepts/2026-10-26/`), and the Tripo DCC bridge write-up (`docs/security/tripo-dcc-bridges.md`)
 - [x] Every helper (Codex, Claude, Gemini, Grok, Devin, and Kimi in its sandbox) finished a trivial job in its own clone, with its connector switches tested; `docs/runbooks/helpers.md`, `tools/helpers/`
+- [x] The user's steps handed over: a Terminal tab waits for the OpenRouter key. `safaridriver --enable` and `mkcert -install` change security settings, so they went to the user as commands to run themselves, and so did the BrowserStack Keychain commands (for after buying)
+
+- [x] Gate: a fresh thread picks up correctly from `NEXT.md` (a cold-start Claude named the right next action; the gaps it found are fixed)
+- [x] The push check scans every pushed commit; helper work is squash-merged; a merge hook; helper clones get `node_modules` and a working git; the findings of Codex's four reviews of the check (15, 9, 9 and 5) fixed. Then the user said to keep the check as it is and stop working on it (2026-10-26)
+
+- [x] ffmpeg 9.0.2 through Homebrew, once the user accepted Xcode's license
 
 To do:
-- [ ] Terminal tabs for the user's steps: OpenRouter key, Safari automation and the local certificate (password prompts), BrowserStack key
-- [ ] A `/loop` test; a fresh thread picks up correctly from `NEXT.md`
-- [ ] After Xcode's license: ffmpeg through Homebrew
+- [ ] A `/loop` test: waits for the user to start a loop (`/loop Continue Aetherwild from the backlog`)
 
 ## M1: engine comparison (about 3 weeks)
 
 - [ ] The shared kit: the frozen Skyloom Test Island spec, shared assets, maps and routes, the benchmark harness (frame times, memory, downloads) and its report format
 - [ ] The scoring sheet, fixed before the builds start: performance 25, feel 20, visuals 20, team speed 20, load 10, risk 5
+- [ ] Each builder's command mode tested before its brief: Codex in workspace-write (package installs may need network), Devin, a Claude helper allowed build and test commands, Kimi in the sandbox
 - [ ] The 3-day entry test in every engine: three.js with WebGPU, Grassworks and Rapier (Claude agents), Babylon.js with Havok (Devin), PlayCanvas's engine in code (a second Devin session), Unity 6.6 Web (Codex), Godot 4.7 (Kimi)
 - [ ] Device lab when the devices arrive: local HTTPS, one-time certificates, `docs/runbooks/device-setup.md`
 - [ ] Full Skyloom Test Island builds for the engines that pass

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-10-27
 
+- "Yes. Install Flax and accept its license so it can join the engine test."
+  - Claude's note: said in the side chat, which had asked "Install Flax and accept its license for the engine test?" (the other answer was "Leave Flax out"), and passed to the build thread at about 00:12. Flax 1.13 joins the M1 build-off, with a one-day go/no-go first; its license asks 4% of earnings above $250k a quarter. The side chat installs it (the editor with its web tools, and the Emscripten version Flax needs) and saves the license text it accepts in `~/ai-runs/flax-install/`.
 - "Yes: drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait, and faster loading can still earn some points in the engine score."
   - Claude's note: the user picked this at about 00:10 from two answers Claude offered to its question "Drop the other download limits too: 20 MB before play and the 20–30 second wait?"; the other was "Drop the 20 MB limit, but keep the 20- and 30-second limits for how long a child waits before playing." With the message below, the gate table has no download limit left: how much a build downloads and how long a child waits before playing are measured and reported, and in the M1 build-off a faster-loading build earns some of the load-time points.
 - "That limit is honestly meaningless to me. I never chose the 5 MB download limit. I mean, 5 MB is honestly tiny. I'm watching a YouTube trailer, and it's 480 MB."

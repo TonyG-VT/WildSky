@@ -52,6 +52,57 @@ cd $D && $N ai-accounts devin 1 -p "$(cat $J/prompt.md)" --model claude-opus-5-5
 
 Reviews that change nothing use the read-only forms in the roster (Codex `-s read-only`, Gemini `--mode plan`, Grok `--permission-mode plan`), with the same connector switches.
 
+## Build and test runs (tested 2026-10-26)
+
+For jobs where a helper installs packages, builds and tests in a browser, such as the M1 builders. Each command below was tested in its own clone with the same small job: install Vite, build a page that checks WebGPU, and pass a Playwright test of its title. Codex also tried a Unity 6.6 web build, and Kimi a Godot 4.7.2 web export (`docs/test-results.md`; the runs are in `~/ai-runs/cmdtest-*`). Give each helper its own port range and name it in the prompt. Playwright's `webServer` should use that port, with `strictPort` and `reuseExistingServer: false`.
+
+**Claude: works.** In auto mode its own checker approves each command, so nothing waits for a person:
+
+```zsh
+cd $D && PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" ENABLE_CLAUDEAI_MCP_SERVERS=false $N ai-accounts claude 1 -p "$(cat $J/prompt.md)" --model claude-opus-5-5 --effort max --permission-mode auto --strict-mcp-config --disable-slash-commands --disallowedTools "Artifact ArtifactComments ArtifactData PushNotification RemoteTrigger SendMessage ListAgents CronCreate CronDelete CronList ScheduleWakeup DesignSync Workflow" --output-format stream-json --verbose < /dev/null > $J/log 2>&1
+```
+
+- It runs code it writes (npm scripts, test configs, its own probe scripts) with the user's rights and nobody approving. Check the Blender bridge before every run.
+- Unless told otherwise, it keeps throwaway scripts in its Claude Code scratchpad (`/private/tmp/claude-502/...`). Tell it to keep them in its own folder in the clone.
+- Playwright's headless shell needs `--enable-gpu` or `--use-angle=metal` to get the real GPU (Apple `metal-3`). With `--enable-unsafe-webgpu` alone it gets only SwiftShader, which fails.
+
+**Devin: works, with care.**
+
+```zsh
+(cd $D && nohup $N ai-accounts devin 1 -p "$(cat $J/prompt.md)" --model claude-opus-5-5-max --permission-mode smart --respect-workspace-trust false --export $J/out.md < /dev/null > $J/log 2>&1 & echo $! > $J/pid)
+```
+
+- Smart mode won't install packages. Run `npm install` in the clone before the run, and say in the brief what is installed.
+- Its safety check is a fast remote model with a 5-second limit. When the check is slow, Devin falls back to asking, nobody can answer, and the run ends with "rejected a tool call that requires confirmation", even for a harmless command it allows at other times. Re-run such a run.
+- Its service can stall. Stop a run whose log hasn't grown in 12 minutes (`pkill -P PID; kill PID`) and re-run it.
+- Commands its check approves run with Devin's own sandbox off ("sandboxing disabled"), so check the Blender bridge before every run.
+- It spent 8 to 10 minutes reading `node_modules` before its first edit. Tell it not to.
+
+**Codex: edits and builds, but can't start a browser or Unity.** Codex's own sandbox, with network on:
+
+```zsh
+OFF=("${(@f)$(tools/helpers/codex-off.py)}") || exit 1
+$N ai-accounts codex 1 exec -m gpt-6-astra -c model_reasoning_effort=ultra "${OFF[@]}" -C $D -s workspace-write -c sandbox_workspace_write.network_access=true --skip-git-repo-check -o $J/out.md --json - < $J/prompt.md > $J/log 2>&1
+```
+
+- npm can't write its usual cache (`~/.npm`) there. Tell Codex to run npm with `--cache` pointing at a git-ignored folder in the clone.
+- Builds work. Browsers don't start: Chromium must register a macOS (Mach) service, which Codex's built-in sandbox never allows ("bootstrap_check_in ... Permission denied (1100)").
+- Unity 6.6 doesn't start at all: its asset database needs a 1 GB shared-memory block, which the sandbox refuses (exit 134, "Failed to initialise UDS client in the Editor"). Making Unity's cache and log folders writable didn't help, and no allowed switch adds either permission.
+- So a Codex team's browser tests and Unity builds have to run outside its sandbox, by the lead or a runner the lead controls. Codex's modes that switch every check off stay off.
+
+**Kimi: works for the web, on a software GPU only, and Godot web exports work since the sandbox fix.** Inside the studio sandbox, with its port range open:
+
+```zsh
+nohup ~/Code/nerdy-games/aetherwild/tools/sandbox/run.sh --ports 41200-41219 $D ~/.kimi-code -- ~/.kimi-code/bin/kimi -p "$(cat $J/prompt.md)" -m kimi-code/k3.1-pro --output-format stream-json < /dev/null > $J/log 2>&1 & echo $! > $J/pid
+```
+
+- Give `run.sh` by its full path, without `cd ... &&` in front: with it, the whole line goes to the background in a subshell, and `$!` is the subshell's PID. `pkill -P PID; kill PID` stops Kimi.
+- npm, builds and Playwright work, but the browser gets only the SwiftShader software adapter (`--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-unsafe-swiftshader`); full Chromium with the real GPU aborts inside the sandbox. That's fine for checking that things work, not for speed.
+- `vite preview` listens on `localhost` (IPv6), so tests use `http://localhost:PORT`, not `127.0.0.1`.
+- Godot 4.7.2's web export saves `project.binary` in macOS's per-user temp folder (`/var/folders/.../T/`, which ignores `TMPDIR`), through a temporary file named `tmpproject.binary-` plus six random characters. The sandbox closes that folder, so the export used to exit 0 with an empty `project.binary` in its pack, and the game didn't start. Since 2026-10-26 `tools/sandbox/helper.sb.in` lets plain files whose names start with `tmpproject.binary` be made there (no links, no folders), and `run.sh` removes any link left under such a name after a run. A sandboxed export of the test project now starts in Chromium. The rule can't tell whose file it is, so don't export with Godot outside the sandbox while a sandboxed helper runs. If a real game's export logs another file it couldn't save there, add the narrowest rule for it the same way, with checks in `test.sh`.
+- Export folders must be checked after every export: a Godot export can exit 0 even when part of it failed. Look for `ERROR:` lines in its output.
+- Godot doesn't make the export folder: `mkdir -p` it first.
+
 ## What a helper does when an action needs approval
 
 Nobody is there to approve anything in these runs.

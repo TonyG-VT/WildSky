@@ -98,7 +98,18 @@ if [ -n "$PORTS" ]; then
 fi
 
 PROFILE="$(mktemp "${TMPDIR:-/tmp}/helper-sandbox.XXXXXX")"
-trap 'rm -f "$PROFILE"' EXIT
+cleanup() {
+  rm -f "$PROFILE"
+  # Godot's file in the per-user temporary folder (helper.sb.in): a link left in its place would
+  # make a later Godot export outside the sandbox write wherever the link points.
+  local f
+  for f in "$USER_TEMP"/tmpproject.binary*; do
+    if [ -L "$f" ] || { [ -f "$f" ] && [ "$(stat -f %l "$f")" -gt 1 ]; }; then rm -f "$f"; fi
+  done
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 /usr/bin/sed \
   -e "s|@WORKDIR@|$WORKDIR|g" -e "s|@STATE@|$STATE|g" -e "s|@HTMP@|$HTMP|g" -e "s|@HOME@|$HOME_DIR|g" \
   -e "s|@USER_TEMP@|$USER_TEMP|g" -e "s|@USER_CACHE@|$USER_CACHE|g" \

@@ -150,6 +150,37 @@ if [ "$OUT" = "SUBMIT=0" ] && /bin/launchctl list "$TEST_ID" > /dev/null 2>&1; t
   else pass "can't start programs outside the sandbox through launchd ($IN)"; fi
 else skip "launchd job check (the probe can't load a job even outside: $OUT)"; fi
 
+# ---- Godot's temporary file (helper.sb.in) ----
+# Skipped while Godot or another sandboxed run is going, or Godot's file is there, so the checks
+# never touch a real export's files. (Don't start a helper while this test runs.)
+if compgen -G "$USER_TEMP/tmpproject.binary*" > /dev/null || pgrep -x Godot > /dev/null \
+  || pgrep -f "tools/sandbox/run.sh" > /dev/null; then
+  skip "Godot's temporary file (Godot or another sandboxed run is going, or its file is there)"
+else
+  for GT in "$USER_TEMP/tmpproject.binary" "$USER_TEMP/tmpproject.binary-AbC123"; do
+    N="Godot's temporary file $(basename "$GT")"
+    expect "can make, read and remove $N" "GT_OK" \
+      "$(inside "printf x > '$GT' && cat '$GT' > /dev/null && rm '$GT' && echo GT_OK || echo GT_DENIED")"
+    rm -f "$GT"
+    expect "can't put a link in place of $N" "LINK_DENIED" \
+      "$(inside "ln -s /etc/hosts '$GT' 2> /dev/null && echo LINK_OK || echo LINK_DENIED")"
+    rm -f "$GT"
+    ln -s "$CANARY" "$GT"; inside "true" > /dev/null
+    if [ -L "$GT" ]; then fail "run.sh removes a link left in place of $N"; rm -f "$GT"
+    else pass "run.sh removes a link left in place of $N"; fi
+  done
+  expect "can save Godot's file the way Godot does (mktemp, then rename)" "MV_OK" \
+    "$(inside "f=\$(mktemp '$USER_TEMP/tmpproject.binary-XXXXXX') || exit; printf x > \"\$f\" && mv \"\$f\" '$USER_TEMP/tmpproject.binary' && rm '$USER_TEMP/tmpproject.binary' && echo MV_OK || { rm -f \"\$f\"; echo MV_DENIED; }")"
+  rm -f "$USER_TEMP/tmpproject.binary"
+  expect "can't make a folder with that name" "DIR_DENIED" \
+    "$(inside "mkdir '$USER_TEMP/tmpproject.binary-dir' 2> /dev/null && echo DIR_OK || echo DIR_DENIED")"
+  rmdir "$USER_TEMP/tmpproject.binary-dir" 2> /dev/null
+  expect "can't write other files next to it" "OTHER_DENIED" \
+    "$(inside "printf x > '$USER_TEMP/tmpproject.binar' 2> /dev/null && echo OTHER_OK || echo OTHER_DENIED")"
+  rm -f "$USER_TEMP/tmpproject.binar"
+  [ -s "$CANARY" ] || fail "a link's target was changed"
+fi
+
 # ---- Sign-ins ----
 OUT="$("${GIT[@]}" ls-remote "$REPO_URL" HEAD 2>&1)"; IN="$(inside "git ls-remote '$REPO_URL' HEAD")"
 if ! printf '%s' "$OUT" | grep -q "HEAD$"; then

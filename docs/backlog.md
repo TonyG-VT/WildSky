@@ -42,7 +42,9 @@ Every engine team builds the same real piece of the opening: Rafi's roost with i
 - [ ] The ten Gearlings (`docs/concepts/2026-10-26/gearlings.md`): Tripo models split into parts, built into game files with pivots, personality values and chirps (`art/3d/gearlings/`)
 - [ ] Props as game files: real sizes, floor pivots, the kit's markers (perch spots, the trellis's climb face, the roof's walkable corners, collision); the barrel hollowed so Nugget fits inside
 - [ ] The web export: KTX2 textures and meshopt meshes, with a size check against the download gate
-- [ ] Each builder's command mode tested before its brief: Codex in workspace-write (package installs may need network), Devin, a Claude helper allowed build and test commands, Kimi in the sandbox
+- [x] Each builder's command mode tested before its brief (`docs/runbooks/helpers.md`, "Build and test runs"): Claude and Devin build and test; Codex builds but can't start a browser or Unity in its sandbox; Kimi builds and tests on a software GPU in the studio sandbox
+- [x] The sandbox rule for Godot's `project.binary` temp file: `tools/sandbox/test.sh` passes, and a sandboxed export makes a build that starts
+- [ ] The harness's check for sandboxed builders (a Codex or Kimi team can't start a real browser): serve the team's static build from its clone, open it in Chrome on the real GPU, run fixed checks (load, first frame, console errors, a screenshot, a short route through the test hook) and write the results back into the clone. No code the team wrote runs outside its sandbox, apart from its page inside the browser
 - [ ] The engine line-up, from the side chat's engine research
 - [ ] A brief for each engine team. No builder judges its own engine
 - [ ] The build-off: every team builds the piece in its own helper clone, measured on this Mac. It's an M5 Max, far stronger than most modern machines, so its numbers show trends, not what an average laptop gets

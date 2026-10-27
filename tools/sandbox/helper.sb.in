@@ -56,6 +56,16 @@
 (deny file-read* file-write*
   (subpath "@USER_TEMP@")
   (regex #"^/private/tmp/claude-"))
+;; One exception: Godot's web export saves the project's settings as tmpproject.binary in the
+;; per-user temporary folder (it ignores TMPDIR), through a temporary file of that name plus a
+;; random ending, then packs it into the game. Only plain files whose names start that way can
+;; be made there, never links or folders, and run.sh removes any link it finds there after a run.
+;; It also matches the file of a Godot export running outside the sandbox at the same moment, so
+;; don't export with Godot outside the sandbox while a sandboxed helper runs.
+(allow file-read* file-write*
+  (require-all
+    (vnode-type REGULAR-FILE)
+    (prefix "@USER_TEMP@/tmpproject.binary")))
 ;; Secrets, listed even though the home-folder rule covers most of them, so no allowance above
 ;; can ever open them.
 (deny file-read* file-write*

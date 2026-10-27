@@ -2,6 +2,26 @@
 
 Read this first when picking the work up (a new thread, or `/loop`). Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
 
+## Running now (resumed 2026-10-26, about 22:45)
+
+The user paused the work at about 19:25 and had the background jobs stopped at about 19:35, then said: "We can pick up where we left off with everything / I have plenty of credits to keep working". The seven workflows resumed in this thread at about 22:45, from where they stopped; a new thread would restart them instead. Their work is in `~/ai-runs/<job>/`, unchecked until the lead verifies it:
+
+- the kit draft's last revision (`kit/`);
+- the web export tool (`export-test`);
+- the hands (`hands`) and the feet (`feet`);
+- the Gearlings (`gearlings`) and Tassel (`tassel`).
+
+Started at about 22:55, against the kit's 0.10.0 draft: roost-core and the measuring harness (`kit/roost-core/`, `kit/harness/`, scratch in `~/ai-runs/harness/`), with a stand-in build to test the harness on, then a Codex review and fixes. The camera routes (`kit/routes/`) and the five speed tasks (`kit/tasks/`) wait for the kit's 1.0.0 and the ground asset.
+
+Found since the backlog was written, for the kit's 1.0.0 fix (next action 1):
+
+- Perches at least 0.45 m deep: a perched Gearling takes up to 0.40 m, and the draft says 0.3.
+- A roost frame about 4.2 m wide, to fit the perch span. Tripo's is 2.6 m.
+- The Gearling files exactly as `tools/art/gearling_kit.py` writes them: its part names, axes and root extras.
+- The PalmSocket and PinchSocket bones from `tools/art/hands.py`.
+- Tassel exactly as `tools/art/tassel_kit.py` builds it.
+- The walkable bakery as the side chat's Tripo tests point (`~/ai-runs/buildings-research/contact-sheet.png`): an outside made in parts with real door and window openings, the inside rooms as separate models, joined in Blender. This waits for the side chat's approach, which isn't in yet.
+
 ## Where things stand (2026-10-26, evening)
 
 - **M0 (studio setup) is done.** Every gate passed (`docs/verified.md`, `docs/test-results.md`): the safety guard, tested live in Bypass mode; the repo with its commit and push checks, pushed to `origin`; the helper sandbox (49 checks); the free tools; every helper finished a trivial job in its own clone with no connectors loaded (`docs/runbooks/helpers.md` has each helper's tested command and switches); and a fresh Claude picked the work up correctly from this file. The user said to keep the commit and push checks as they are and stop working on them. The M0 update went to the user on 2026-10-26.
@@ -24,11 +44,11 @@ Read this first when picking the work up (a new thread, or `/loop`). Then `CLAUD
 
 ## Next actions, in order
 
-1. **Fix the kit as 1.0.0.** Codex reviews `kit/m1-roost.yaml` and `kit/m1-scoring.yaml` read-only, then the lead fixes both with the fold-ins `docs/backlog.md` lists (M1, "Kit review"), the walkable bakery among them once the side chat's approach to walk-in places arrives. This comes before any builder gets a brief.
+1. **Fix the kit as 1.0.0.** Once the drafter's last revision is done, Codex (read-only) and Gemini (plan mode) each review `kit/m1-roost.yaml` and `kit/m1-scoring.yaml` with `~/ai-runs/kit-review-1/prompt.md`. The lead checks every finding, then fixes both with the fold-ins `docs/backlog.md` lists (M1, "Kit review") and the ones above, the walkable bakery among them once the side chat's approach to walk-in places arrives. This comes before any builder gets a brief.
 2. **Verify the shared characters, the Gearlings and Tassel:** close-up renders of the hands, the foot check on every walk and run, the Gearlings' parts and counting poses, and a review by another company's model.
 3. **Make the kit's shared code and files,** each verified: the counting module every build uses (`kit/roost-core/`), the measuring tools (`kit/harness/`), the fixed camera routes (`kit/routes/`), and the five speed tasks' files and checks (`kit/tasks/`).
 4. **Make the kit's assets:** the props as game files, the bakery's inside, the haven ground, the islet, the far islands, the small textures, and Rafi's and Tassel's lines, all exported into `kit/assets/` with its `manifest.json`, within the kit's download budget.
-5. **Finish testing each builder's command mode** and write the working commands into `docs/runbooks/helpers.md`. The runbook covers edit-only runs so far.
+5. **Each builder's command mode is tested** (`docs/runbooks/helpers.md`, "Build and test runs"). Claude can install, build and browser-test; Devin builds and browser-tests once its packages are installed for it (smart mode won't install them). Codex can't start a browser or Unity inside its sandbox, so a Codex team's browser tests and Unity builds need a runner outside it. Kimi works on a software GPU in the studio sandbox; Godot's export there needed one sandbox rule, now made and tested (a sandboxed export starts in Chromium), because the side chat's draft line-up gives Godot a day-1 go/no-go. A Codex or Kimi team's real-browser checks need the harness's check for sandboxed builders (`docs/backlog.md`), to be added once the harness job is verified. Weigh this when assigning teams.
 6. **When the side chat's engine research arrives:** settle the engine line-up, write each team's brief, then run the build-off on this Mac (M1 is about 1 week in all), each team in its own helper clone. No team starts before steps 1 to 5 are done. No builder judges its own engine. The winner's build becomes the start of the game, and work goes straight on into the slice.
 
 ## Waiting on the user
@@ -38,6 +58,6 @@ Read this first when picking the work up (a new thread, or `/loop`). Then `CLAUD
 - App and site permissions (step 9), as they come up.
 - The `/loop` test waits for the user to start a loop (`/loop Continue Aetherwild from the backlog`).
 
-The side chat is researching the engine line-up, the options for live Tassel's AI provider (with each option's cost per child per hour), and how to build the walk-in places. Live Tassel is M3 work, with nothing to build for it now.
+The side chat is researching the engine line-up, the options for live Tassel's AI provider (with each option's cost per child per hour), and how to build the walk-in places. Live Tassel is M3 work, with nothing to build for it now. Its three research workflows stopped part-way at about 19:30, when the account hit its usage limit; at about 23:00 the lead sent it the builder results and the user's words to pick everything back up, and asked it to resume them. Its Tripo building tests are done (`~/ai-runs/buildings-research/`).
 
 Remind the user only when a step becomes the blocker.

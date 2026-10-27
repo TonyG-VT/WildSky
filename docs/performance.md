@@ -2,18 +2,18 @@
 
 No measurements yet. They start with the M1 builds on this Mac, the only machine we have. It's an Apple M5 Max (40-core GPU, 128 GB), far stronger than most modern machines.
 
-## The gates (from the approved plan, changed on 2026-10-26)
+## The gates (from the approved plan, changed on 2026-10-26 and 2026-10-27)
 
 | Gate | Target |
 |---|---|
 | Frame rate | 60 fps steady on this Mac (95% of frames under 17 ms, 99% under 20 ms), in current Chrome and Safari with WebGPU, after 30 minutes of play with other tabs open |
 | Busiest scene | the same target with ten Gearlings, townsfolk, a herd, Tassel and the player on screen at once |
 | Stability | 0 tab reloads in a 30-minute run with fast travel between areas while it rains and characters talk (60 minutes for the finished slice). If the graphics device is lost mid-mission, the game recovers at a safe spot |
-| Download | at most 5 MB before the first interactive frame and 20 MB before first play. First play within 20 s on fast Wi-Fi (25 Mbps) and 30 s on slow (7.2 Mbps) |
-| What "first play" means | moving and doing one real thing, with collisions and the needed sounds ready (a loading screen doesn't count) |
 | Math | 100% of test cases and replays match in Chrome's, Safari's and Firefox's engines |
 | Network | no calls to any other site: every build blocks them, and tests fail if one is tried |
 | Feel | controls respond within 1 frame; the camera never fully hides the character and shows at least 30% of it in 99.5% of frames; every fall returns the child within 2 seconds; jump forgiveness tests pass |
+
+There's no download limit. The user said "That limit is honestly meaningless to me. I never chose the 5 MB download limit. I mean, 5 MB is honestly tiny. I'm watching a YouTube trailer, and it's 480 MB." and then "Yes: drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait, and faster loading can still earn some points in the engine score." (2026-10-27). Every report still records the bytes downloaded before the first interactive frame and before first play, and the time to first play on 25 Mbps and 7.2 Mbps. First play means moving and doing one real thing, with collisions and the needed sounds ready (a loading screen doesn't count). In M1, a faster-loading build earns some of the load-time points on the scoring sheet.
 
 ### Which gates apply when
 

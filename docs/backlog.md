@@ -41,7 +41,7 @@ Every engine team builds the same real piece of the opening: Rafi's roost with i
 - [ ] Shared characters: Rafi and the Skywright with natural hands (finger bones, resting curl, grips) and natural feet (segmented boots, planted feet, heel-to-toe walks), checked by close-up renders and the foot check
 - [ ] The ten Gearlings (`docs/concepts/2026-10-26/gearlings.md`): Tripo models split into parts, built into game files with pivots, personality values and chirps (`art/3d/gearlings/`)
 - [ ] Props as game files: real sizes, floor pivots, the kit's markers (perch spots, the trellis's climb face, the roof's walkable corners, collision); the barrel hollowed so Nugget fits inside
-- [ ] The web export: KTX2 textures and meshopt meshes, with a size check against the download gate
+- [ ] The web export: KTX2 textures and meshopt meshes, with each file's size reported (there's no download limit)
 - [x] Each builder's command mode tested before its brief (`docs/runbooks/helpers.md`, "Build and test runs"): Claude and Devin build and test; Codex builds but can't start a browser or Unity in its sandbox; Kimi builds and tests on a software GPU in the studio sandbox
 - [x] The sandbox rule for Godot's `project.binary` temp file: `tools/sandbox/test.sh` passes, and a sandboxed export makes a build that starts
 - [ ] The harness's check for sandboxed builders (a Codex or Kimi team can't start a real browser): serve the team's static build from its clone, open it in Chrome on the real GPU, run fixed checks (load, first frame, console errors, a screenshot, a short route through the test hook) and write the results back into the clone. No code the team wrote runs outside its sandbox, apart from its page inside the browser

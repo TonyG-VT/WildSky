@@ -1,6 +1,6 @@
 # Slice acceptance tests
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.3.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.4.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Every mission is done only when all of its tests pass, and the slice only when every test here passes. 367 tests: 163 formal, 187 sampled, 12 device, 5 human. The kinds of evidence:
 
@@ -18,7 +18,7 @@ Every mission is done only when all of its tests pass, and the slice only when e
 | arrival.CAMERA | sampled | A bot finishes the mission without touching the camera. Any camera help can be skipped, leaves the controls live and lasts at most 8 seconds. Camera help here: automatic; the child never needs to touch it. |
 | arrival.INPUT | sampled | Bots finish the mission by touch alone (targets at least 2 cm; tap-then-tap, no drags or pinches), by keyboard and mouse, and by controller. |
 | arrival.LINES | formal | Each of these lines is in the line bank, voiced whole and captioned, and plays at its moment in this mission: "Tassel: Oh! The whole loom's in a tangle!" "Rafi: My Gearlings blew away!" |
-| arrival-first-play | device | first play (moving on the deck, with collisions and the needed sounds ready) meets the plan's download gate, within 20 seconds on 25 Mbps and 30 seconds on 7.2 Mbps |
+| arrival-first-play | device | the time to first play (moving on the deck, with collisions and the needed sounds ready) is measured on 25 Mbps and 7.2 Mbps and reported, with no time limit (the user dropped the download limits on 2026-10-27) |
 
 ## Gearlings home (`roost`)
 
@@ -434,7 +434,7 @@ Every mission is done only when all of its tests pass, and the slice only when e
 | outside.cut-scenes | sampled | The arrival is the playable intro. Short cut scenes inside the game, each at most 8 seconds, skippable, with the controls live: Mara sewing the glider, the Windwell's waking beats, Tassel's memory of the Weaver, the Miscount's airship at dusk and the giant's last strides. A separate movie intro can be added at any time without changing the opening. |
 | outside.lines | formal | Every line is stored by ID and voiced whole, numbers included: each number a line can say is voiced ahead of time from the math engine's numbers, with no number words spliced into a sentence, so other languages can be added later. |
 | outside.live-tassel | sampled | The safe AI gateway and Live Tassel, for adult tests only and off for children until the user switches it on. The child holds a button to talk (it never listens on its own) or types; speech becomes text on the server, and the audio is deleted at once. Text transcripts never enter the evidence record; in adult tests they stay in the gateway's log on this Mac for the test review, then are deleted. |
-| slice.GATES | device | The build meets every gate in the plan's gate table on this Mac (frame rate, the busiest scene, stability, download, first play, math, network and feel), in current Chrome and Safari with WebGPU, after 30 minutes of play with other tabs open. |
+| slice.GATES | device | The build meets every gate in the plan's gate table on this Mac (frame rate, the busiest scene, stability, math, network and feel), in current Chrome and Safari with WebGPU, after 30 minutes of play with other tabs open. |
 | slice.RUN-60 | device | A 60-minute run on this Mac, in Chrome and in Safari, with fast travel between areas while it rains and characters talk, has 0 reloads. |
 | slice.WALK-IN | sampled | Bots walk into each walk-in place through the real touch, mouse and controller paths and explore all of its inside, and indoors the camera meets the gate table's feel row: it never fully hides the character and shows at least 30% of it in 99.5% of frames. |
 | slice.GPU-LOSS | sampled | The graphics device is forced to fail mid-count, mid-save and mid-load in Chrome's and Safari's engines; each time the game recovers to the same attempt with nothing lost or repeated. |

@@ -4,6 +4,13 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-10-27
+
+- "Yes: drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait, and faster loading can still earn some points in the engine score."
+  - Claude's note: the user picked this at about 00:10 from two answers Claude offered to its question "Drop the other download limits too: 20 MB before play and the 20–30 second wait?"; the other was "Drop the 20 MB limit, but keep the 20- and 30-second limits for how long a child waits before playing." With the message below, the gate table has no download limit left: how much a build downloads and how long a child waits before playing are measured and reported, and in the M1 build-off a faster-loading build earns some of the load-time points.
+- "That limit is honestly meaningless to me. I never chose the 5 MB download limit. I mean, 5 MB is honestly tiny. I'm watching a YouTube trailer, and it's 480 MB."
+  - Claude's note: said in the build thread at about 00:00, after Claude reported that empty Unity and Godot web builds (about 7.6 and 6.9 MB) are over the plan's limit of 5 MB before the first interactive frame. That limit came from Claude's gate table in the plan, not from the user, and it's gone. The table's other download limits (20 MB before first play; first play within 20 seconds at 25 Mbps and 30 seconds at 7.2 Mbps) are Claude's too, so Claude asked the user about them (the answer is above).
+
 ## 2026-10-26
 
 - "Yes: after two missed checks in a row, an independent or secure skill drops back to applied. The child never sees it."

@@ -29,9 +29,9 @@ Every math interaction is all-or-nothing: the world's change and the learning re
 - A governor watches graphics and processor load and lowers resolution, shadows, grass, clouds and distant animation to hold the frame rate.
 - Memory has two budgets: what stays loaded, and the short peaks while moving between areas. A load that would overflow waits.
 - If the graphics device is lost mid-mission, the game recovers at a safe spot.
-- Downloads: physics and pathfinding load after the first frame. Every download chunk has a byte budget, checked on each merge. Before a class session, each device pre-loads the game.
+- Downloads: physics and pathfinding load after the first frame. Every download chunk's size is measured and reported on each merge (there's no download limit: the user, 2026-10-27). Before a class session, each device pre-loads the game.
 - Busy scenes: simpler animation in the distance, shared crowd animation for Gearlings and herds, flat stand-ins far away.
-- The gate table (frame times, stability, download, math, network, feel) is in `docs/performance.md`. Speed is measured on this Mac (an Apple M5 Max), which is far stronger than most modern machines, so its numbers show trends, not what an average laptop gets.
+- The gate table (frame times, stability, math, network, feel) is in `docs/performance.md`. Speed is measured on this Mac (an Apple M5 Max), which is far stronger than most modern machines, so its numbers show trends, not what an average laptop gets.
 
 ## Assets
 

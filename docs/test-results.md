@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, what ran, on which commit, the result, and what it can't show.
 
+## 2026-10-27
+
+- **Slice contract 1.4.0 and the docs without download limits** (on the working copy committed with this entry): `npm run slice:check` passes (16 missions, 13 with math, 9 skills, 41 IXL groups), and the generated files changed only their version line. Codex reviewed the change read-only (`~/ai-runs/download-review/`): every quote of the user matches, and nothing the user asked to keep was lost. It found 1 S1, 1 S2 and 2 S3s. Fixed: a next action that still said the kit's assets fit a download budget (S1), the 1.3.0 row still called binding, and the plan's change-list entry sitting under the wrong date. Left for its own step: the web export tool's optional budget check, which can fail an export (S2); its workflow is still running, so it comes out when that work is verified (NEXT.md). Can't show: the kit and the harness, which are being revised and still have the download gate (NEXT.md lists the change).
+
 ## 2026-10-26
 
 - **Slice contract 1.3.0** (`docs/slice/contract.yaml`, on the working copy committed with this entry): `npm run slice:check` passes (16 missions, 13 with math, 9 skills, 41 IXL groups), and `npm run slice:generate` changed only the version line of each generated file. Codex reviewed the change read-only (`~/ai-runs/mastery-review/`): every quote of the user matches, and the contract keeps the proposal's definition of a missed check (credit under 10), its streak clearing and the stages it covers, and adds no rule. It found 2 S3s, both fixed: older contract versions still called binding in the present tense, and a design-journal clause that overstated what happens without the rule (the contract still gives mastered skills later checks). Can't show: the rule running in a learning engine, which doesn't exist yet; the bot-learner test `slice.MASTERY` covers it once it does.

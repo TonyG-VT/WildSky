@@ -6,7 +6,6 @@ Each risk: what could go wrong, how likely and how bad, what's being done, and w
 
 ### Devices and performance
 
-- **3. The download budget is tight on slow school Wi-Fi.** 20 MB before first play in 30 s at 7.2 Mbps leaves little margin, and this Mac's times show trends, not what weaker machines get (risk 20). Mitigation: physics and pathfinding after the first frame, byte budgets per chunk checked on every merge, pre-loading before class. Checked in M1.
 - **5. The graphics device can be lost mid-mission** (changed 2026-10-26: this was "WebGPU isn't on many school devices"; the game now targets WebGPU on modern machines, and nothing has to work on WebGL2). If it's lost, the game must recover at a safe spot. Checked in M1 and every milestone.
 - **7. Safari can clear saved data** after a week without a visit, on any machine that runs Safari (changed 2026-10-26: adding the game to an iPad's Home Screen is no longer a goal). Mitigation: save codes and QR cards.
 - **20. This Mac is far stronger than most modern machines** (added 2026-10-26). Speed is measured on it because it's the only machine we have: an Apple M5 Max with a 40-core GPU and 128 GB of memory. So its numbers show trends, not what an average laptop gets. Mitigation: quality tiers and the governor stay, because modern machines differ in power, and every benchmark report also records the lowest quality tier's GPU time per frame on this Mac, as the stand-in for weaker modern machines. The limit for that number is set from the M1 builds.
@@ -33,6 +32,7 @@ Each risk: what could go wrong, how likely and how bad, what's being done, and w
 
 ## Closed
 
+- **3. The download budget is tight on slow school Wi-Fi** (closed 2026-10-27). The user dropped every download limit (`docs/decisions.md`), so there's no budget to miss. The download size and the wait before play are still measured and reported.
 - **1. School Chromebooks may not hold 30 fps** (closed 2026-10-26). No Chromebooks are bought, and old devices such as school Chromebooks aren't goals any more (`docs/decisions.md`). If Nerdy later wants classroom play on Chromebooks, a lighter version can be added then.
 - **2. iPads reload the tab under memory pressure** (closed 2026-10-26). No iPads are bought, so the iPad 9 and iPad 7 memory budgets and iPad crash-and-reload recovery are no longer goals (`docs/decisions.md`). The no-reload runs stay in the gates.
 - **4. School-managed Chromebooks may switch graphics features off** (closed 2026-10-26). No Chromebooks are targets, and nothing has to work on WebGL2 (`docs/decisions.md`).

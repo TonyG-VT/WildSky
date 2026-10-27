@@ -1,6 +1,6 @@
 # Slice acceptance tests
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.2.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.3.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Every mission is done only when all of its tests pass, and the slice only when every test here passes. 367 tests: 163 formal, 187 sampled, 12 device, 5 human. The kinds of evidence:
 

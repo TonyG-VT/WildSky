@@ -6,7 +6,7 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 1.2.0
+version: 1.3.0
 date: 2026-10-26
 status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
@@ -264,10 +264,9 @@ mastery:
     Once a skill is applied, its graded items are cues-off checks: the world's helpful cues (a chime per
     count, glowing empty slots and sockets, segment numerals, hoofprints) stay off until the child commits.
   demotion: >-
-    Proposed, for the user to decide (the plan doesn't say a stage can move back): invisible to the child, a
-    check fails when its credit is under 10, and 2 failed checks in a row move an independent or secure skill
-    back to applied and clear its streak. Until the user decides, stages only move forward, as the plan
-    describes, and a failed check only breaks the streak.
+    The user's answer on 2026-10-26: after 2 missed checks in a row, an independent or secure skill moves
+    back to applied, and its streak clears. The child never sees it. A check is missed when its credit is
+    under 10, the same bar as the checks that reach independent.
   never_shown: [speed, percentages, comparisons with other children]
 
 tassel:

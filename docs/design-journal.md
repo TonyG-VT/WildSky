@@ -2,6 +2,10 @@
 
 Why the game is the way it is: each creative choice, when it was made, what it replaced and why. Newest first. The plan (`docs/plan.md`) and the slice contract are binding; this journal explains them. The user's directive lets Claude improve, replace or invent beyond the blueprint inside the game's identity; anything that changes what the game is beyond that goes to the user first.
 
+## 2026-10-26: skills can move back a stage (contract 1.3.0)
+
+- **After 2 missed checks in a row, an independent or secure skill moves back to applied,** and its streak clears. The child never sees it. The user picked this ("Yes: after two missed checks in a row, an independent or secure skill drops back to applied. The child never sees it."). Why it was proposed: without it, a skill a child has forgotten stays marked as mastered. A check is missed when its credit is under 10, the same bar as the checks that reach independent.
+
 ## 2026-10-26: places you walk into
 
 - **Nine places to walk into and explore,** from the list the user picked ("Use your recommended list of places I can walk into"): Plum's bakery, Orin's clock tower and workshop, Lio's map room, the Crooked Windmill, the Tumble Mill, the Windwell's chamber, Captain Gale's sky-ferry, Wren's tent and the giant. Why these: each has a character or a machine inside. Everything else is outside only, with lit rooms showing through the windows, so Hum still lights up street by street.
@@ -33,7 +37,7 @@ Choices:
 - **Mastery has exact rules.** Credit out of 10: no help 10, fixed alone 8, then 6, 4, 3, 2 and 1 down the help ladder.
   - Independent: 3 full-credit checks in a row with the world's cues off, from different tasks in at least 2 missions.
   - Secure: a check at least 20 hours later, then another at least 6 days after that.
-  - Proposed, for the user to decide: two failed checks in a row move a skill back to applied, unseen by the child. Until they decide, stages only move forward (Codex found the plan doesn't approve moving back).
+  - Proposed, for the user to decide: two failed checks in a row move a skill back to applied, unseen by the child. Until they decide, stages only move forward (Codex found the plan doesn't approve moving back). The user said yes: contract 1.3.0, above.
 - **Every attempt is one saved transaction:** its plan, the world's change and its record land together. A dropped town question comes back fresh, with the world's numbers then.
 
 Close calls (inside the plan, but near a word in it or in the directive):

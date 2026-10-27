@@ -1,6 +1,6 @@
 # Slice overview
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.2.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.3.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 16 missions in story order. Missions with the same order number can be played in any order; "requires" says what must come first. A station is the mission's system, verb and kind of math; a mission back at an earlier station names it.
 

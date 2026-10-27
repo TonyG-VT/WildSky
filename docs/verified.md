@@ -13,7 +13,7 @@ A feature is listed here only after it was checked in the real build or by its t
 | 2026-10-26 | Helper sandbox: a helper without its own sandbox changes only its clone and its own folders, and can't reach the user's secrets, the Keychain, the clipboard, the screen, other apps or local servers | `tools/sandbox/test.sh` (49 checks) |
 | 2026-10-26 | Gate: a sandboxed helper (headless Kimi) can't read a planted fake secret | `docs/test-results.md` |
 | 2026-10-26 | Free tools installed, ffmpeg included (9.0.2, through Homebrew once Xcode's license was accepted) | `docs/test-results.md` |
-| 2026-10-26 | Slice contract 1.0.0 is binding: reviewed by Codex, Gemini, Grok and a fresh Claude critic, with their findings folded in or overruled with reasons (`docs/design-journal.md`) | `docs/test-results.md` |
+| 2026-10-26 | Slice contract 1.0.0 was binding: reviewed by Codex, Gemini, Grok and a fresh Claude critic, with their findings folded in or overruled with reasons (`docs/design-journal.md`) | `docs/test-results.md` |
 | 2026-10-26 | The slice check: every mission's numbers (shape, sums, the plan's own numbers), every list, the question families and every value the generated files use; the generated files can't go stale | `node tools/slice/contract.mjs selftest` (86 planted mistakes, 4 file checks) |
 | 2026-10-26 | The commit check runs the slice check on what the commit holds, and blocks a deleted check or a generated file moved away | `tools/checks/precommit.py --test` (8 slice cases) |
 | 2026-10-26 | Gate: every helper finishes a trivial job in its own clone, with no connectors loaded (Codex, Claude, Gemini, Grok, Devin; Kimi in its sandbox) | `docs/test-results.md` (helper smoke tests) |
@@ -26,6 +26,7 @@ A feature is listed here only after it was checked in the real build or by its t
 
 | Date | What | Evidence |
 |---|---|---|
-| 2026-10-26 | Slice contract 1.2.0 is binding: the nine walk-in places the user picked, each at a known place or on the giant, with their insides in the asset list and a bot test for walking into each; reviewed twice by Codex | `docs/test-results.md` |
+| 2026-10-26 | Slice contract 1.3.0 is binding: the user's answer on skills moving back a stage (`mastery.demotion`: after 2 missed checks in a row, an independent or secure skill moves back to applied, unseen by the child); checked by Codex | `docs/test-results.md` |
+| 2026-10-26 | Slice contract 1.2.0 was binding: the nine walk-in places the user picked, each at a known place or on the giant, with their insides in the asset list and a bot test for walking into each; reviewed twice by Codex | `docs/test-results.md` |
 | 2026-10-26 | Slice contract 1.1.0 was binding: every Gearling different, measuring on this Mac instead of test devices, the phone report from simulators and emulation, the Muddler shout as the one deliberately wrong number; reviewed twice by Codex | `docs/test-results.md` |
 | 2026-10-26 | The counting chimes, the bell of ten and three wind loops: each tool remakes its files byte for byte, and the loops sit at -30 LUFS with no click at the loop point | `docs/test-results.md` |

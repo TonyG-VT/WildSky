@@ -102,6 +102,7 @@ nohup ~/Code/nerdy-games/aetherwild/tools/sandbox/run.sh --ports 41200-41219 $D 
 - Godot 4.7.2's web export saves `project.binary` in macOS's per-user temp folder (`/var/folders/.../T/`, which ignores `TMPDIR`), through a temporary file named `tmpproject.binary-` plus six random characters. The sandbox closes that folder, so the export used to exit 0 with an empty `project.binary` in its pack, and the game didn't start. Since 2026-10-26 `tools/sandbox/helper.sb.in` lets plain files whose names start with `tmpproject.binary` be made there (no links, no folders), and `run.sh` removes any link left under such a name after a run. A sandboxed export of the test project now starts in Chromium. The rule can't tell whose file it is, so don't export with Godot outside the sandbox while a sandboxed helper runs. If a real game's export logs another file it couldn't save there, add the narrowest rule for it the same way, with checks in `test.sh`.
 - Export folders must be checked after every export: a Godot export can exit 0 even when part of it failed. Look for `ERROR:` lines in its output.
 - Godot doesn't make the export folder: `mkdir -p` it first.
+- Blender 5.2 aborts at start inside the studio sandbox (Abort trap 6), even with `--factory-startup` and `BLENDER_USER_RESOURCES` set (found by the side chat on 2026-10-26). Until that's fixed, Blender work goes to a helper outside it, such as Devin or a Claude helper.
 
 ## What a helper does when an action needs approval
 

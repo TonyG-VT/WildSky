@@ -53,6 +53,7 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |
 | `tools/helpers/` | Helper runs: `clone.sh` makes a helper's clone, `codex-off.py` makes Codex's switches |
 | `.claude/` | The safety guard. A copy of `~/Code/nerdy-games/.claude/`; keep them identical |
+| `studio-skills/` | A backup copy of the studio's Claude skills (the live ones are in `~/.claude/skills/`); refresh it when a skill changes |
 
 ## Commands
 

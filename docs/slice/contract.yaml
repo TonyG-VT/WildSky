@@ -6,8 +6,8 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 1.4.0
-date: 2026-10-26
+version: 1.4.1
+date: 2026-10-30
 status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
 authority: >-
@@ -1923,7 +1923,8 @@ slice_tests:   # the plan's slice-wide gates. The acceptance file also makes sli
     kind: device
     check: >-
       The build meets every gate in the plan's gate table on this Mac (frame rate, the busiest scene,
-      stability, math, network and feel), in current Chrome and Safari with WebGPU,
+      stability, math, network and feel), in current Chrome and Safari, on whichever graphics path the
+      engine draws with (WebGPU, or WebGL2 for an engine that has only that),
       after 30 minutes of play with other tabs open.
   - id: slice.RUN-60
     kind: device

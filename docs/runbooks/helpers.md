@@ -112,7 +112,7 @@ Nobody is there to approve anything in these runs.
 |---|---|
 | Claude | Refuses that one action and carries on. Its built-in read-only commands (such as `ls`, `git log` and `git status`) still run |
 | Codex | Runs commands inside its sandbox in the clone, so nothing needs approval |
-| Gemini | Edits; a command would need approval (not seen yet) |
+| Gemini | Edits. A command is refused, and the run then ends with an empty answer (seen in `--mode plan` on 2026-10-27, when a review prompt invited it to run a YAML check), so its review prompts say to read files only |
 | Grok | The whole run stops ("cancelled"), even for writing a new file, unless an `--allow` rule covers it: hence the two rules for its folder |
 | Devin | The first refused action ends the run |
 | Kimi | Never asks: it runs everything, inside the sandbox |

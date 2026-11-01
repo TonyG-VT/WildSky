@@ -30,7 +30,7 @@ Done:
 To do:
 - [ ] A `/loop` test: waits for the user to start a loop (`/loop Continue Aetherwild from the backlog`)
 
-## M1: engine comparison (about 1 week, on this Mac)
+## M1: engine comparison (about 1 week of building on this Mac, then about five to seven days of judging)
 
 Every engine team builds the same real piece of the opening: Rafi's roost with its Gearlings, Tassel, grass and sky. The builds are judged on visuals, feel, team speed and load time. The winner's build becomes the start of the game, and work goes straight on into the slice. Plain three.js is out (the user wants a game engine), and Unreal stays out (no official web export). The spec, the scoring sheet and the shared assets need no engine, so they can start now; the engine teams' briefs wait for the side chat's engine research.
 
@@ -42,14 +42,19 @@ Every engine team builds the same real piece of the opening: Rafi's roost with i
 - [ ] The ten Gearlings (`docs/concepts/2026-10-26/gearlings.md`): Tripo models split into parts, built into game files with pivots, personality values and chirps (`art/3d/gearlings/`)
 - [ ] Props as game files: real sizes, floor pivots, the kit's markers (perch spots, the trellis's climb face, the roof's walkable corners, collision); the barrel hollowed so Nugget fits inside
 - [ ] The web export: KTX2 textures and meshopt meshes, with each file's size reported (there's no download limit)
+- [ ] Character checks (the characters gate, 2026-11-01): automated checks on every clip (joint placement and limits, hands meeting gripped and pushed surfaces, no mesh passing into mesh, rigid parts staying rigid, no pops between clips; the foot check for feet) plus Claude's close-up review; every kit character passes before the kit's 1.0.0
+- [ ] World checks (the world gate): a Blender tool run on every scene and prop before export (seams, overlaps, floating and sinking, door and window fit, real sizes) and the same checks inside each engine build
+- [ ] Movement checks in every build (the movement gate): a collision sweep, a bot that reaches every intended spot with each verb, stuck spots, pits and fall-throughs; part of the harness
+- [ ] Animation sources and using items: from the research on tools (`~/ai-runs/mech-world/`), with anything the user buys; picking up, carrying, placing, pushing, pulling, cranking and climbing done with hands that meet what they use
 - [x] Each builder's command mode tested before its brief (`docs/runbooks/helpers.md`, "Build and test runs"): Claude and Devin build and test; Codex builds but can't start a browser or Unity in its sandbox; Kimi builds and tests on a software GPU in the studio sandbox
 - [x] The sandbox rule for Godot's `project.binary` temp file: `tools/sandbox/test.sh` passes, and a sandboxed export makes a build that starts
 - [ ] The harness's check for sandboxed builders (a Codex or Kimi team can't start a real browser): serve the team's static build from its clone, open it in Chrome on the real GPU, run fixed checks (load, first frame, console errors, a screenshot, a short route through the test hook) and write the results back into the clone. No code the team wrote runs outside its sandbox, apart from its page inside the browser
 - [ ] The engine line-up, from the side chat's engine research
 - [ ] A brief for each engine team. No builder judges its own engine
+- [ ] No builder can read the secret speed tasks before the deadline. The sealed task file (`~/ai-runs/kit-sealed/`) and the kit's old drafts and reviews (`~/ai-runs/kit-review-1/`, `~/ai-runs/kit-fix-1/`) hold them, and a builder outside the studio sandbox can read most of this Mac's disk (Codex's own sandbox limits writing, not reading). Before any team starts, put them where no builder can read them, and test it the way the sandbox test checks a planted secret
 - [ ] The build-off: every team builds the piece in its own helper clone, measured on this Mac. It's an M5 Max, far stronger than most modern machines, so its numbers show trends, not what an average laptop gets
 - [ ] Blind visual ranking (Gemini, Grok, fresh Claude critics); five speed tasks by one fresh agent in every engine
-- [ ] Decision record with every report; the lowest tier's GPU-time limit set from the builds; re-estimate M2 and M3 from the measured pace
+- [ ] Decision record with every report; the lowest tier's GPU time measured with no limit (it breaks ties between builds, 2026-10-30); re-estimate M2 and M3 from the measured pace
 
 ## M2: core feel (about 3–4 weeks)
 
@@ -58,6 +63,7 @@ The opening end to end (roost, windmill, beads, bridge); movement, camera and Ta
 - [ ] Before the style lock: islands A and C redone with the tall rocky undersides of their references, and island C's tree canopy (the M1 copies are fine as distant scenery)
 - [ ] Scenery split into modular pieces with Tripo's segmentation where it helps loading and drawing (the user's words on segmentation)
 - [ ] The insides of the walk-in places the opening uses, built the way the side chat's research says. The outside-shell models made so far stay as references and far-away versions
+- [ ] Life in every character: idles, mannerisms and the townsfolk's routines with natural motion; secondary motion (Tassel's tail, cloth, bags, bells); lip-sync to the ElevenLabs lines
 
 ## M3: vertical slice (about 8–12 weeks)
 

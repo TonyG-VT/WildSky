@@ -4,6 +4,22 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-11-01
+
+- "Some very important aspects that can really make or break a game like this is how it all works and connects together / / Things like the mechanics of the characters, their hand placements, their movements, mannerisms, their ability to pick up and use items: it should all look natural and NOT jarring and stiff. Have all the necessary joints in the right places? Are the joints moving in the correct way? Is it overlapping with the 3D mesh in blending together? / Do they need need segments? / / We have the tools to do this correctly, so it needs to be paid special attention to. / If we don't have the tools, you just have to let me know, based on your research, which ones would be best and what you need. I'll get anything you need! / / Just like in other high quality game, the explorable world should make sense and allow the player to easily traverse it. Meaning that they are able to walk or run where needed, they don't walk through solid objects, they can, run, walk, jump, swim, fly or able to do whatever else is necessary for the game in that setting / / When building the 3D world the objects should make sense for their environment / Their placement and physics should be considered. / Structures. We don't want to just toss the pieces together and make it look like it has gaps or it doesn't properly and naturally work with the environment. It's not overlapping or going into other objects when it shouldn't. Walls and doors and other objects connect properly when needed. / / The attention to little details of how everything looks and works together makes or breaks the game!"
+  - Claude's note: said at about 00:50, unprompted, while the six runs were working. The hands and feet runs' critics were already checking contact, deformation, joints and foot planting, and had found S1s of exactly these kinds (fixes running). Claude answered with what is checked now, the checks it adds (character mechanics, movement and collision, how the world is put together) and research by the other AIs on the best tools, and comes back with any tool that needs buying, as the user asked. The slice's movement verbs are the contract's `player.verbs` (walk and run, jump, auto-mantle, climb, slide, glide, carry and place, push, pull and the rest); the slice has no water to swim in (the brook is scenery and the cloud sea is a fall).
+- "Yes, all three / / Also I have 3, Claude Max accounts I switch you between as we run out / And will get more as needed / / Quality of the game, story, visuals, 3D elements, mechanics, the world etc are the most important things to me!!! / / If we have to slow down to make sure that happens then thats ok."
+  - Claude's note: said at about 00:05. "Yes, all three" was one of the two answers Claude offered to "Should I make the three changes?" (the other was "Keep it as is"). The three: the other AIs share the work (Grok, Kimi, Gemini and Codex check it, Devin takes building jobs, and Claude keeps the visual work and every final check); Claude is paced at about six helpers at once, most important work first, so its room lasts the whole five hours and the week; and a check every 30 minutes in the build thread restarts any run a usage limit stopped. The Claude accounts the user switches between are the app's own; the helper slots `nerdy ai-accounts claude 2` and `3` were not signed in on 2026-10-31.
+
+## 2026-10-31
+
+- "What do you mean by Six runs using Claude? / What are they what are they doing? / / Is there a better way to get what we needed done and spread it out over 5 hours so it always working / / Asking before we make a change"
+  - Claude's note: said at about 23:50, after Claude reported that six Claude runs at once had used the account's 5-hour room in about three hours.
+- "I hit my usage limit while you were working, but it has reset now. Please continue from where you left off."
+  - Claude's note: said at about 23:20. Every run had stopped on the 5-hour limit at about 21:10.
+- "continue"
+  - Claude's note: said in the evening, after every run had stopped on the 5-hour limit on 2026-10-30 at about 14:45.
+
 ## 2026-10-27
 
 - "Yes. Install Flax and accept its license so it can join the engine test."

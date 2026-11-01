@@ -4,7 +4,7 @@ Status: planned (2026-10-26). The engine is chosen in M1 from working builds run
 
 ## Shape
 
-- **Language:** TypeScript for everything that isn't engine-specific. If Unity wins, the engine-free packages get a C# twin that must pass the same golden test cases.
+- **Language:** TypeScript for everything that isn't engine-specific. If the winning engine works in another language (C# in Unity, GDScript or C# in Godot, C++ in Flax), the engine-free packages may get a twin in that language, which must pass the same golden test cases in every browser engine. In M1, any build may ship its own port of the roost module on those terms (the kit's OQ-12, settled by the lead on 2026-10-27).
 - **Engine-free packages** (`packages/`, from M1), each behind a small interface the engine calls:
   - `math`: task generators (seeded), deterministic checkers that name the likely misconception, quantities.
   - `learning`: the six mastery stages, evidence, the help ladder, difficulty that adapts to each child.
@@ -24,7 +24,7 @@ Every math interaction is all-or-nothing: the world's change and the learning re
 
 ## Quality tiers and performance
 
-- The game targets current browsers with WebGPU (Chrome, Edge, Safari, Firefox) on modern machines. Old devices (school Chromebooks, older iPads) and the older graphics path (WebGL2) aren't goals.
+- The game targets current browsers (Chrome, Edge, Safari, Firefox) on modern machines. Old devices (school Chromebooks, older iPads) aren't goals, and neither is supporting the older graphics path (WebGL2), though an engine that draws only through it in current browsers can enter M1 and meets the same gates (2026-10-27).
 - Tier detection on the device: graphics features plus a 2–3 second test. No fingerprinting, nothing sent.
 - A governor watches graphics and processor load and lowers resolution, shadows, grass, clouds and distant animation to hold the frame rate.
 - Memory has two budgets: what stays loaded, and the short peaks while moving between areas. A load that would overflow waits.

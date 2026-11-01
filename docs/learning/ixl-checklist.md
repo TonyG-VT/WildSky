@@ -1,6 +1,6 @@
 # IXL first-grade checklist
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.4.0 and `docs/learning/ixl-groups.yaml`. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.4.1 and `docs/learning/ixl-groups.yaml`. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 IXL's first-grade math list (`docs/brief/ixl-grade1-math.pdf`) is an internal checklist only, coded by letter. IXL's wording, questions and brand never appear in the game; the descriptions here are our own words. Common Core grade 1 is the backbone, Texas and Florida codes are kept for every group, and the standards switch uses "Grade 1 core in" to decide which groups sit on each island's main path (the plan).
 

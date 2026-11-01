@@ -19,6 +19,7 @@ Every Claude workflow has stopped on the account's limits four times: on the wee
   - Devin built the first version and the lead fixed one scoring bug. Its test passes 13 of 13 cases: a clean fixture, its GLB round trip and 11 planted defects.
   - Grok and Kimi then reviewed it. Kimi reproduced 9 false passes, among them a floating crate and a destination reached through a wall. All 35 findings are in `~/ai-runs/world-fix/findings.md`.
   - Kimi is fixing them in four rounds in the sandbox (`~/ai-runs/world-fix/rN/`). Each round first plants every false pass as a new test case.
+  - Round 1 (F1-F12 and F35: the scene contract, mesh validity, overlap and contacts) is done, in commit `c470f39`: the manifest is now version 2, and the test grew to 31 cases, all as expected in Kimi's run and in the lead's rerun, which took 902 s with the Mac busy (761 s in Kimi's). Its door check samples fewer points on very large meshes (`door_large_surface_target`), which the re-review should look at. Round 2 (F13-F18, support and stability) started on 2026-11-01 at 14:48, with a target of under 10 minutes for the whole test.
   - Then Grok reviews again, Claude agents try to refute the fixes, and the lead checks and merges.
 - **The character checks** extend `tools/art/foot_check.py`'s approach to hands and bodies.
 

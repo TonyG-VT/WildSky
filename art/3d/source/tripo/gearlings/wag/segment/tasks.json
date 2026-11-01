@@ -1,0 +1,75 @@
+{
+ "gearling": "gearling.08 Wag",
+ "made": "2026-10-30 (Tripo tasks); checked and re-measured 2026-10-31",
+ "chain": {
+  "reference": "../reference.png",
+  "four_views": {
+   "task_id": "adadf5ee-7474-4a5d-8887-ce2a83ceded5",
+   "type": "image_to_multiview",
+   "credits": 10,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/wag/mv/tripo-out/gearling-wag-mv-adadf5ee/ (front, left, back, right views)"
+  },
+  "hi": {
+   "task_id": "762ac053-eef0-4fea-a911-076cd497a129",
+   "type": "multiview_to_model",
+   "credits": 70,
+   "params": "tripo-v3.1 (v3.1-20260211), geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image",
+   "file": "../tripo-out/gearling-wag-hi-762ac053/model.glb (1,869,490 triangles; 8192 px colour, 4096 px ORM and normal)"
+  },
+  "low": {
+   "task_id": "59e5ac09-432e-4a21-947c-c0c0cc8a7325",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "params": "decimate model=v3.0, face_limit=10000 -> 9337 triangles",
+   "file": "../low/tripo-out/gearling-wag-low-f10000-decimate-59e5ac09/model.glb"
+  }
+ },
+ "segmentations": {
+  "smartseg (use this)": {
+   "task_id": "841aebbe-19cf-4d65-879d-81b2021b5671",
+   "type": "smartsegment_model",
+   "credits": 55,
+   "seg_task_id": "6a599daa-3428-4f3b-bd7e-da4744065b48",
+   "model_task_id": "3a1b5def-3084-4e46-b91e-af4d0dc99d85",
+   "input": "the low model.glb, --seg-type model --granularity fine",
+   "hint": "the parts that move separately: the head (it nods and turns on the neck), the left floppy leather ear, the right floppy leather ear (each hinged on a brass pin), the front left leg, the front right leg, the back left leg, the back right leg (each swings from its brass hip or shoulder joint), the brass dog-bone wind-up key on its short stem (it turns in its collar), the brass key collar on the rump, the left eye, the right eye, the left brass eyelid, the right brass eyelid, and the body",
+   "labels": "head, body, left ear, right ear, front left leg, front right leg, back left leg, back right leg, wind-up key, key stem, key collar, left eye, right eye, left eyelid, right eyelid, nose, mouth, neck joint, front left shoulder joint, front right shoulder joint, back left hip joint, back right hip joint",
+   "created": "2026-10-30T18:27:23Z",
+   "files": "tripo-out/gearling-wag-seg-841aebbe/ (seg_model.glb, mask.png, preview.png, task.json)",
+   "result": "18 nodes. Every part that moves on its own is in a node of its own or is a separate piece inside a shared node (labels.json says which); no second segmentation was needed."
+  }
+ },
+ "alignment": "the smartsegment GLB is the low model scaled so its largest side is 1.0: scale 0.977534 back about the centre (offset [3.3e-05, -3.1e-05, -2e-05]) and it matches the low model exactly.",
+ "also_made": {
+  "image_to_model fallback": {
+   "task_id": "bb772cc8-cec0-436a-a6a6-78cca3c80048",
+   "type": "image_to_model",
+   "credits": 70,
+   "why": "a fallback made from the reference image alone in the first run (before the four-views task); not used: the four-view model is Wag's",
+   "file": "/Users/tony.guillaro/ai-runs/gearlings/wag/hedge/tripo-out/gearling-wag-hedge-i2m-bb772cc8/model.glb"
+  },
+  "fallback low copy": {
+   "task_id": "a7d2d738-1f7c-4e10-bf20-f37164d94d07",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "file": "/Users/tony.guillaro/ai-runs/gearlings/wag/hedge/low/tripo-out/gearling-wag-hedge-low10k-decima-a7d2d738/model.glb"
+  },
+  "fallback smartseg": {
+   "task_id": "981002c0-0773-4053-9b92-07f8be1dcabb",
+   "type": "smartsegment_model",
+   "credits": 55,
+   "file": "/Users/tony.guillaro/ai-runs/gearlings/wag/hedge/segment/tripo-out/gearling-wag-hedge-smartseg-981002c0/"
+  },
+  "low trials not used": {
+   "task_ids": {
+    "f6000 (5760 triangles)": "dfac3d6b-27c3-480b-9c37-5f3fec127bda",
+    "f8000 (7444 triangles)": "26f838ce-b5ef-4f9c-bf59-0151aecd0a87",
+    "f12000 (10934 triangles)": "9648ec95-f7e9-4c01-8e27-ea583e3b9202"
+   },
+   "credits": 105,
+   "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/wag/low-trials/"
+  }
+ },
+ "credits_total": 435,
+ "credits_note": "all spent on 2026-10-30; the 2026-10-31 re-check made no Tripo tasks"
+}

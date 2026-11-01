@@ -1,0 +1,26 @@
+{
+  "task_id": "2700988f-3cc2-483a-a30e-3324eaac32e3",
+  "type": "animate_retarget",
+  "status": "success",
+  "input": {
+    "animations": [
+      "preset:biped:greet_01",
+      "preset:biped:look_around",
+      "preset:biped:victory_celebration",
+      "preset:biped:standing_relax",
+      "preset:biped:wave_goodbye_01"
+    ],
+    "out_format": "glb",
+    "animate_in_place": true,
+    "original_model_id": "b05e52cc-14cd-4dbf-8d24-010f52386ac3"
+  },
+  "output_fields": [
+    "model_url"
+  ],
+  "credits_consumed": 50,
+  "created_at": "2026-10-26T20:52:53.057113Z",
+  "completed_at": "2026-10-26T20:53:14.318254Z",
+  "files": [
+    "model.glb"
+  ]
+}

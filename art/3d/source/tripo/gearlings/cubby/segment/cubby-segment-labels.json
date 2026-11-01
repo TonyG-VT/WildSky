@@ -1,0 +1,551 @@
+{
+ "what": "Cubby (gearling.01): which Tripo segment part is which part of Cubby, on the low model, with the Tripo task ids. Written 2026-10-31 by the Cubby 3D step. Measurements and keep/remake reasons: /Users/tony.guillaro/ai-runs/gearlings/cubby/parts.md",
+ "coordinates": "glTF coordinates of the low file (+Y up, file units). Tripo's export faces +X; the creature's left is -Z. The axle is square to +X (the two wheels are mirror images about z = 0); the body and face are turned 1.1 to 2.1 deg toward Cubby's left of that. Floor y -0.40516; floor centre (x, z) [0.09333, -0.00001] (middle of the box of everything but the key, which is the wheels' box). 40 design cm = 0.81028 file units (floor to wheel tops), so 1 file unit = 49.3654 design cm; game metres = design x 0.8.",
+ "low": {
+  "path": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f12000-decima-ed805f63/model.glb",
+  "task_id": "ed805f63-e4c8-4060-adc7-5d5b2919a703",
+  "made_from": "hi model 58c5fd72-ca72-4364-8115-8fec50829848 (re-texture of e0765e3d), decimate v3.0, face_limit 12000",
+  "triangles": 10931,
+  "vertices": 9616,
+  "png_1024_copy": "art/3d/source/tripo/gearlings/cubby/low/gearling-cubby-low-1024png.glb"
+ },
+ "chosen": "v2_detailed",
+ "segmentations": {
+  "v2_detailed": {
+   "task_id": "507d0e0b-41e9-41f1-b43c-23f340bd3190",
+   "credits": 40,
+   "tripo": "tripo mesh segment ed805f63 --model v2.0-20260430 -p segmentation_granularity=detailed (split_by_connectivity true, the default)",
+   "model": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-seg-v2-507d0e0b/model.glb",
+   "preview": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-seg-v2-507d0e0b/preview.png",
+   "parts": 30,
+   "part_names": "tripo_part_0 to tripo_part_29",
+   "lines_up_with_low": "yes: the same 10931 triangles in the same place (no move or scale needed; largest gap 4e-08 file units)",
+   "roles": {
+    "body": [
+     "tripo_part_0",
+     "tripo_part_14",
+     "tripo_part_15",
+     "tripo_part_16",
+     "tripo_part_17",
+     "tripo_part_19",
+     "tripo_part_24",
+     "tripo_part_25",
+     "tripo_part_26",
+     "tripo_part_27"
+    ],
+    "axle_bushing_L": [
+     "tripo_part_9"
+    ],
+    "axle_bushing_R": [
+     "tripo_part_12"
+    ],
+    "wheel_L": [
+     "tripo_part_2",
+     "tripo_part_7",
+     "tripo_part_3",
+     "tripo_part_29",
+     "tripo_part_22"
+    ],
+    "wheel_R": [
+     "tripo_part_1",
+     "tripo_part_5",
+     "tripo_part_4",
+     "tripo_part_18"
+    ],
+    "key_bow": [
+     "tripo_part_20"
+    ],
+    "key_shank": [
+     "tripo_part_6"
+    ],
+    "key_collar": [
+     "tripo_part_13",
+     "tripo_part_28"
+    ],
+    "eye_L": [
+     "tripo_part_21"
+    ],
+    "eye_R": [
+     "tripo_part_11"
+    ],
+    "eyelid_L": [
+     "tripo_part_10"
+    ],
+    "eyelid_R": [
+     "tripo_part_8"
+    ],
+    "stray_nub": [
+     "tripo_part_23"
+    ]
+   },
+   "pieces": {
+    "tripo_part_0": "body shell (verdigris block, front face with the painted smile line)",
+    "tripo_part_14": "copper corner cap, back top right",
+    "tripo_part_15": "copper corner cap, back bottom left",
+    "tripo_part_16": "copper corner cap, back bottom right",
+    "tripo_part_17": "copper corner cap, front bottom left",
+    "tripo_part_24": "copper corner cap, back top left",
+    "tripo_part_25": "copper corner cap, front top right",
+    "tripo_part_26": "copper corner cap, front bottom right",
+    "tripo_part_27": "copper corner cap, front top left",
+    "tripo_part_19": "smile groove",
+    "tripo_part_9": "brass axle bushing, left",
+    "tripo_part_12": "brass axle bushing, right",
+    "tripo_part_2": "left wheel, stone disc",
+    "tripo_part_7": "left wheel, inner face around the bushing",
+    "tripo_part_3": "left wheel, brass hub plate",
+    "tripo_part_29": "left wheel, sliver at the hub plate's top edge (11 faces)",
+    "tripo_part_22": "left wheel, brass hub dome",
+    "tripo_part_1": "right wheel, stone disc",
+    "tripo_part_5": "right wheel, inner face around the bushing",
+    "tripo_part_4": "right wheel, brass hub plate",
+    "tripo_part_18": "right wheel, brass hub dome",
+    "tripo_part_20": "key bow (pewter rounded-square loop)",
+    "tripo_part_6": "key shank",
+    "tripo_part_13": "key collar ring (brass)",
+    "tripo_part_28": "key collar inner lip",
+    "tripo_part_21": "left eye",
+    "tripo_part_11": "right eye",
+    "tripo_part_10": "left eyelid",
+    "tripo_part_8": "right eyelid",
+    "tripo_part_23": "stray copper lump on the edge of the back-top-left cap (separate piece, hidden behind the left wheel)"
+   },
+   "faces_per_role": {
+    "body": 3312,
+    "axle_bushing_L": 230,
+    "axle_bushing_R": 230,
+    "wheel_L": 2666,
+    "wheel_R": 2684,
+    "key_bow": 606,
+    "key_shank": 183,
+    "key_collar": 177,
+    "eye_L": 142,
+    "eye_R": 136,
+    "eyelid_L": 234,
+    "eyelid_R": 241,
+    "stray_nub": 90,
+    "unassigned": 0
+   },
+   "part_role": {
+    "tripo_part_0": "body",
+    "tripo_part_1": "wheel_R",
+    "tripo_part_2": "wheel_L",
+    "tripo_part_3": "wheel_L",
+    "tripo_part_4": "wheel_R",
+    "tripo_part_5": "wheel_R",
+    "tripo_part_6": "key_shank",
+    "tripo_part_7": "wheel_L",
+    "tripo_part_8": "eyelid_R",
+    "tripo_part_9": "axle_bushing_L",
+    "tripo_part_10": "eyelid_L",
+    "tripo_part_11": "eye_R",
+    "tripo_part_12": "axle_bushing_R",
+    "tripo_part_13": "key_collar",
+    "tripo_part_14": "body",
+    "tripo_part_15": "body",
+    "tripo_part_16": "body",
+    "tripo_part_17": "body",
+    "tripo_part_18": "wheel_R",
+    "tripo_part_19": "body",
+    "tripo_part_20": "key_bow",
+    "tripo_part_21": "eye_L",
+    "tripo_part_22": "wheel_L",
+    "tripo_part_23": "stray_nub",
+    "tripo_part_24": "body",
+    "tripo_part_25": "body",
+    "tripo_part_26": "body",
+    "tripo_part_27": "body",
+    "tripo_part_28": "key_collar",
+    "tripo_part_29": "wheel_L"
+   }
+  },
+  "smartsegment_fine": {
+   "task_id": "e79d596f-9383-4a0c-a621-0cb05827801e",
+   "credits": 55,
+   "tripo": "tripo mesh smartsegment LOW.glb --seg-type model --granularity fine --hint HINT",
+   "hint": "the parts that move separately: the squarish green copper body with its copper corner caps and the brass axle stubs on its sides, the left stone wheel with its brass hub, the right stone wheel with its brass hub, the pewter wind-up key with its brass collar on the middle of the back, the left black eye, the right black eye, the left brass eyelid, the right brass eyelid",
+   "model": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-smartseg-e79d596f/seg_model.glb",
+   "mask": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-smartseg-e79d596f/mask.png",
+   "mask_note": "an AI-drawn picture, not a map of this model (it shows a key with two loops on top)",
+   "parts": 20,
+   "lines_up_with_low": "yes after undoing Tripo's resize: the same 10931 triangles, rescaled to 1.0 and centred; scale 0.9788533 and move [0.000422, -0.000017, -0.000007] put it back (largest gap 7e-08)",
+   "roles": {
+    "body": [
+     "tripo_part_0",
+     "tripo_part_7",
+     "tripo_part_12",
+     "tripo_part_13",
+     "tripo_part_14",
+     "tripo_part_16",
+     "tripo_part_17",
+     "tripo_part_18"
+    ],
+    "axle_bushing_R": [
+     "tripo_part_15"
+    ],
+    "axle_bushing_L": [
+     "tripo_part_19"
+    ],
+    "wheel_R": [
+     "tripo_part_3",
+     "tripo_part_6"
+    ],
+    "wheel_L": [
+     "tripo_part_4"
+    ],
+    "hubs_both_wheels": [
+     "tripo_part_1"
+    ],
+    "key_bow_and_shank": [
+     "tripo_part_2"
+    ],
+    "collar_and_strays": [
+     "tripo_part_9"
+    ],
+    "eye_L": [
+     "tripo_part_10"
+    ],
+    "eye_R": [
+     "tripo_part_11"
+    ],
+    "eyelid_R_and_left_inner_hub": [
+     "tripo_part_5"
+    ],
+    "eyelid_L_and_cap": [
+     "tripo_part_8"
+    ]
+   },
+   "faces_per_role": {
+    "body": 3347,
+    "axle_bushing_R": 100,
+    "axle_bushing_L": 104,
+    "wheel_R": 1996,
+    "wheel_L": 1431,
+    "hubs_both_wheels": 1613,
+    "key_bow_and_shank": 784,
+    "collar_and_strays": 190,
+    "eye_L": 136,
+    "eye_R": 144,
+    "eyelid_R_and_left_inner_hub": 781,
+    "eyelid_L_and_cap": 305,
+    "unassigned": 0
+   },
+   "part_role": {
+    "tripo_part_0": "body",
+    "tripo_part_1": "hubs_both_wheels",
+    "tripo_part_2": "key_bow_and_shank",
+    "tripo_part_3": "wheel_R",
+    "tripo_part_4": "wheel_L",
+    "tripo_part_5": "eyelid_R_and_left_inner_hub",
+    "tripo_part_6": "wheel_R",
+    "tripo_part_7": "body",
+    "tripo_part_8": "eyelid_L_and_cap",
+    "tripo_part_9": "collar_and_strays",
+    "tripo_part_10": "eye_L",
+    "tripo_part_11": "eye_R",
+    "tripo_part_12": "body",
+    "tripo_part_13": "body",
+    "tripo_part_14": "body",
+    "tripo_part_15": "axle_bushing_R",
+    "tripo_part_16": "body",
+    "tripo_part_17": "body",
+    "tripo_part_18": "body",
+    "tripo_part_19": "axle_bushing_L"
+   },
+   "against_v2": {
+    "tripo_part_0": {
+     "body": 2587,
+     "axle_bushing_L": 18,
+     "axle_bushing_R": 10,
+     "eyelid_L": 10,
+     "eye_L": 6,
+     "key_collar": 2
+    },
+    "tripo_part_1": {
+     "wheel_R": 808,
+     "wheel_L": 805
+    },
+    "tripo_part_2": {
+     "key_bow": 606,
+     "key_shank": 175,
+     "key_collar": 3
+    },
+    "tripo_part_3": {
+     "wheel_R": 1420
+    },
+    "tripo_part_4": {
+     "wheel_L": 1431
+    },
+    "tripo_part_5": {
+     "wheel_L": 417,
+     "eyelid_R": 234,
+     "axle_bushing_L": 112,
+     "body": 8,
+     "key_shank": 7,
+     "key_collar": 3
+    },
+    "tripo_part_6": {
+     "wheel_R": 456,
+     "axle_bushing_R": 120
+    },
+    "tripo_part_7": {
+     "stray_nub": 90,
+     "body": 87
+    },
+    "tripo_part_8": {
+     "eyelid_L": 224,
+     "body": 81
+    },
+    "tripo_part_9": {
+     "key_collar": 169,
+     "body": 13,
+     "eyelid_R": 7,
+     "key_shank": 1
+    },
+    "tripo_part_10": {
+     "eye_L": 136
+    },
+    "tripo_part_11": {
+     "eye_R": 136,
+     "body": 8
+    },
+    "tripo_part_12": {
+     "body": 79,
+     "wheel_L": 13
+    },
+    "tripo_part_13": {
+     "body": 88
+    },
+    "tripo_part_14": {
+     "body": 86
+    },
+    "tripo_part_15": {
+     "axle_bushing_R": 100
+    },
+    "tripo_part_16": {
+     "body": 84
+    },
+    "tripo_part_17": {
+     "body": 106
+    },
+    "tripo_part_18": {
+     "body": 81
+    },
+    "tripo_part_19": {
+     "axle_bushing_L": 100,
+     "body": 4
+    }
+   }
+  }
+ },
+ "face_role_files": {
+  "v2_detailed": "art/3d/source/tripo/gearlings/cubby/segment/cubby-low-face-roles-v2d.json",
+  "smartsegment_fine": "art/3d/source/tripo/gearlings/cubby/segment/cubby-low-face-roles-smart.json",
+  "format": "{names: [...], labels: [one index into names per face of the low model], colours: [...]}; face order = Blender 5.2 glTF import of the low file (one mesh, 10931 faces)"
+ },
+ "kit_source_suggestion": {
+  "note": "for tools/art/gearling_kit.py: old-* labels are Tripo's copies of the parts this step suggests remaking (both wheels, the key with its collar, the eyes and lids) plus a stray lump; their boxes stay as anchors (e.g. @old-wheel.L.center, @old-eye.L.center). The brass axle bushings (tripo_part_9, 12), the corner caps and the smile groove stay with the body (unlisted). The removed old wheels still set the fit: 40 cm over their 0.81028 height, floor centre at their middle. Kit places in design cm are in parts.md (kit cm), for turn_deg 0.",
+  "source": {
+   "low": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f12000-decima-ed805f63/model.glb",
+   "segment": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-seg-v2-507d0e0b/model.glb",
+   "forward": "+x",
+   "labels": {
+    "tripo_part_1": "old-wheel.R",
+    "tripo_part_2": "old-wheel.L",
+    "tripo_part_3": "old-wheel.L",
+    "tripo_part_4": "old-wheel.R",
+    "tripo_part_5": "old-wheel.R",
+    "tripo_part_6": "old-key",
+    "tripo_part_7": "old-wheel.L",
+    "tripo_part_8": "old-eyelid.R",
+    "tripo_part_10": "old-eyelid.L",
+    "tripo_part_11": "old-eye.R",
+    "tripo_part_13": "old-key",
+    "tripo_part_18": "old-wheel.R",
+    "tripo_part_20": "old-key",
+    "tripo_part_21": "old-eye.L",
+    "tripo_part_22": "old-wheel.L",
+    "tripo_part_23": "old-stray",
+    "tripo_part_28": "old-key",
+    "tripo_part_29": "old-wheel.L"
+   },
+   "unlisted": "body",
+   "remove": [
+    "old-wheel.L",
+    "old-wheel.R",
+    "old-key",
+    "old-eye.L",
+    "old-eye.R",
+    "old-eyelid.L",
+    "old-eyelid.R",
+    "old-stray"
+   ]
+  },
+  "height_excludes": [],
+  "if_tripo_wheels_are_kept": "label tripo_part_2, 7, 3, 29, 22 wheel.L and tripo_part_1, 5, 4, 18 wheel.R instead; the kit's width check then fails (0.387 m against 0.36), and dropping the domes still leaves 0.361 m",
+  "if_tripo_smile_is_replaced": "label tripo_part_19 old-smile and add it to remove, then give face.smile"
+ },
+ "kit_values_cm": {
+  "frame": "kit axes (x = Cubby's left, y = up, z = forward) from the floor centre, design cm, turn_deg 0",
+  "wheel_L_centre": [
+   18.11,
+   20.0,
+   0.0
+  ],
+  "wheel_R_centre": [
+   -17.92,
+   20.0,
+   0.0
+  ],
+  "wheel_axis": [
+   1,
+   0,
+   0
+  ],
+  "tripo_wheel_outline_cm": {
+   "vertical_semi_axis": 19.94,
+   "horizontal_semi_axis": 18.93,
+   "mean_radius": 19.43,
+   "max_radius": 20.0
+  },
+  "body_pivot": [
+   0.09,
+   20.0,
+   0.0
+  ],
+  "key_at": [
+   -0.2,
+   20.34,
+   -12.39
+  ],
+  "key_dir_tripo": [
+   -0.1184,
+   -0.1414,
+   -0.9828
+  ],
+  "key_dir_design": [
+   0,
+   0,
+   -1
+  ],
+  "eyes": {
+   "L": [
+    7.14,
+    24.39,
+    13.06
+   ],
+   "R": [
+    -5.9,
+    24.39,
+    13.51
+   ],
+   "face_eyes_x": 6.52,
+   "face_eyes_y": 24.39
+  },
+  "lids_rest_deg": [
+   28.7,
+   28.0
+  ],
+  "smile_centre": [
+   0.99,
+   21.32,
+   13.52
+  ],
+  "holes": {
+   "eye_socket_radius": [
+    2.66,
+    2.65
+   ],
+   "collar_footprint_radius": 3.91,
+   "collar_footprint_radius_max": 4.28
+  }
+ },
+ "tripo_tasks_this_step": [
+  {
+   "task_id": "93c72db8-5611-4359-8ce4-b67b1ee491da",
+   "type": "image_to_multiview",
+   "credits": 10,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/cubby/mv/tripo-out/gearling-cubby-mv-93c72db8",
+   "use": "four views from reference.png (2026-10-30, earlier run; reused): key on the wheel faces, lock plate on the back, latch on the side"
+  },
+  {
+   "task_id": "4e4132bb-0d31-4f77-9065-1d1fd9a29449",
+   "type": "edit_multiview",
+   "credits": 20,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/cubby/mv/tripo-out/gearling-cubby-mv-edit1-4e4132bb",
+   "use": "edit 1 (earlier run; reused): its left and back views are used"
+  },
+  {
+   "task_id": "7924728b-721b-4798-9e04-55edd5c183d6",
+   "type": "edit_multiview",
+   "credits": 10,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/cubby/mv/tripo-out/gearling-cubby-mv-edit2-7924728b",
+   "use": "edit 2 (earlier run; reused): its front and right views are used"
+  },
+  {
+   "task_id": "e0765e3d-5d03-436b-8cca-d428496fac4a",
+   "type": "multiview_to_model",
+   "credits": 70,
+   "folder": "art/3d/source/tripo/gearlings/cubby/tripo-out/gearling-cubby-hi-e0765e3d",
+   "use": "hi model from the four fixed views (tripo-v3.1, detailed, extreme, PBR, original_image); its base colour came back plain grey"
+  },
+  {
+   "task_id": "ee05ffe6-8717-47a2-8590-bce8266fc582",
+   "type": "texture_model",
+   "credits": 30,
+   "folder": "art/3d/source/tripo/gearlings/cubby/tripo-out/gearling-cubby-hi-tex30-ee05ffe6",
+   "use": "re-texture of e0765e3d, v3.0, extreme, PBR, original_image: pastel, not used"
+  },
+  {
+   "task_id": "58c5fd72-ca72-4364-8115-8fec50829848",
+   "type": "texture_model",
+   "credits": 30,
+   "folder": "art/3d/source/tripo/gearlings/cubby/tripo-out/gearling-cubby-hi-tex35-58c5fd72",
+   "use": "re-texture of e0765e3d, v3.5, extreme, PBR, original_image: matches the reference; the hi model used"
+  },
+  {
+   "task_id": "5e8c6664-6073-45c2-af41-17ca67c2711f",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f5000-decimat-5e8c6664",
+   "use": "low, face limit 5000 (4654 tris): V dent at the smile, polygonal rims"
+  },
+  {
+   "task_id": "6a076340-0427-4304-a0f7-e96cb2add577",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f8000-decimat-6a076340",
+   "use": "low, face limit 8000 (7038 tris): notch at the smile, spiky hub creases"
+  },
+  {
+   "task_id": "fcb2140e-bffe-411c-b7ec-defb38c6cb7f",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f10000-decima-fcb2140e",
+   "use": "low, face limit 10000 (8844 tris): dent at the smile"
+  },
+  {
+   "task_id": "ed805f63-e4c8-4060-adc7-5d5b2919a703",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/cubby/low/tripo-out/gearling-cubby-low-f12000-decima-ed805f63",
+   "use": "low, face limit 12000 (10931 tris): chosen"
+  },
+  {
+   "task_id": "e79d596f-9383-4a0c-a621-0cb05827801e",
+   "type": "smartsegment_model",
+   "credits": 55,
+   "folder": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-smartseg-e79d596f",
+   "use": "parts, smartsegment fine with a hint (cross-check)"
+  },
+  {
+   "task_id": "507d0e0b-41e9-41f1-b43c-23f340bd3190",
+   "type": "mesh_segmentation",
+   "credits": 40,
+   "folder": "art/3d/source/tripo/gearlings/cubby/segment/tripo-out/gearling-cubby-seg-v2-507d0e0b",
+   "use": "parts, v2.0-20260430 detailed (chosen for the labels)"
+  }
+ ],
+ "credits_this_step": 365,
+ "credits_note": "365 API credits this run (2026-10-31); the three view tasks (40 credits) are from the earlier run (2026-10-30) and were reused"
+}

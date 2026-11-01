@@ -1,0 +1,22 @@
+{
+  "task_id": "754789ee-5878-4d66-9dd0-902ddc1aa1cc",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "the parts that move separately, each its own piece: the honey-varnished wooden boat hull with its closed deck, its brass rail and the brass ring at the mast foot (one rigid piece); the small front wheel under the bow; the brass swivel fork above the front wheel that holds it and turns to steer; the left rear wheel with its brass rim; the right rear wheel with its brass rim; the tall wooden mast with its brass cap; the white triangular sail with its ochre band and its bottom edge; the brass fish-tail wind-up key with its short shank, pointing straight back from the stern; the round brass key collar on the stern where the shank goes in",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-31T23:38:24.570288Z",
+  "completed_at": "2026-10-31T23:39:32.216289Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

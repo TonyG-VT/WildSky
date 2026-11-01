@@ -1,0 +1,67 @@
+{
+  "gearling": "gearling.09 Hike",
+  "made": "2026-10-31",
+  "use": "tripo-out/gearling-hike-smartseg2-ff0900ae/seg_model.glb (smartsegment task ff0900ae-a516-4a44-8215-cb42a7bbc8d5)",
+  "low_model": "../low/tripo-out/gearling-hike-low-f8000-decimate-7e9fb730/model.glb (7,231 triangles)",
+  "alignment": "seg_model.glb is the low model scaled to 1.0 tall. Scaled by 0.977497 about its box centre it matches the low model exactly: 0 distance both ways and the same 7,231 triangles.",
+  "tripo_label_list": "wind-up key, key collar, canister body, left leg, center leg, right leg, left eyelid, right eyelid, left eye, right eye",
+  "note": "Tripo's label list is not in part-number order. Each part below was identified by where it sits on the low model. Sides are the Gearling's own: left = kit +x. Points are low glTF (x, y, z) and kit cm [x left, y up, z forward] with forward +x, turn_deg -18, 44 cm fit height (54.2491 kit cm per low unit), floor centre = the middle of the fit box.",
+  "parts": {
+    "tripo_part_0": {"label": "key", "what": "brass clover-bow key and most of its shank", "low_faces": 1340},
+    "tripo_part_1": {"label": "body", "what": "pewter canister, with the painted smile", "low_faces": 2192},
+    "tripo_part_2": {"label": "leg.front-right", "what": "birch leg with its brass sleeve and round brass foot, pointing to the Gearling's front right", "low_faces": 836},
+    "tripo_part_3": {"label": "leg.front-left", "what": "birch leg with sleeve and foot, front left", "low_faces": 838},
+    "tripo_part_4": {"label": "leg.back", "what": "birch leg with sleeve and foot, at the back", "low_faces": 820},
+    "tripo_part_5": {"label": "eyelid.R", "what": "right brass eyelid", "low_faces": 301},
+    "tripo_part_6": {"label": "eye.R", "what": "right black eye (182 faces), plus two slivers of the key's shank just above the collar (34 + 17 faces), which the rule below moves to the key", "low_faces": 233},
+    "tripo_part_7": {"label": "eye.L", "what": "left black eye", "low_faces": 200},
+    "tripo_part_8": {"label": "eyelid.L", "what": "left brass eyelid", "low_faces": 262},
+    "tripo_part_9": {"label": "key-collar", "what": "brass key collar on the top", "low_faces": 209}
+  },
+  "fix_up_rule": {
+    "why": "smartsegment put 51 faces of the key's shank (two slivers between the collar and the bow; face centres at kit y 44.1 to 45.4) in the right eye's part.",
+    "low_gltf": {"label": "key", "of": ["eye.R"], "box": [[-1, 0.29, -1], [1, 1, 1]], "note": "face centres above low y 0.29 (kit y 42.2)"},
+    "kit_cm": {"label": "old-key", "of": ["old-eyes"], "box": [[-30, 41.5, -30], [30, 70, 30]]},
+    "faces_moved": 51
+  },
+  "final_low_faces": {"body": 2192, "key": 1391, "key-collar": 209, "leg.front-right": 836, "leg.front-left": 838,
+                      "leg.back": 820, "eye.L": 200, "eye.R": 182, "eyelid.L": 262, "eyelid.R": 301},
+  "final_centres": {
+    "body":            {"centre_low": [0.0644, 0.1325, 0.0268], "centre_kit": [-0.32, 33.7, 3.55], "kit_size_cm": [18.82, 20.55, 18.82]},
+    "key":             {"centre_low": [0.0623, 0.4044, 0.0858], "centre_kit": [-3.33, 48.45, 2.46], "kit_size_cm": [9.45, 8.92, 2.25]},
+    "key-collar":      {"centre_low": [0.0554, 0.3236, 0.0802], "centre_kit": [-2.92, 44.07, 2.2], "kit_size_cm": [4.14, 1.87, 3.97]},
+    "leg.front-right": {"centre_low": [0.1346, -0.297, 0.162], "centre_kit": [-8.47, 10.4, 4.91], "kit_size_cm": [9.74, 24.28, 5.1]},
+    "leg.front-left":  {"centre_low": [0.0932, -0.2883, -0.1545], "centre_kit": [8.55, 10.87, 8.08], "kit_size_cm": [9.24, 25.11, 6.65]},
+    "leg.back":        {"centre_low": [-0.1499, -0.2774, 0.0244], "centre_kit": [3.4, 11.47, -7.46], "kit_size_cm": [6.77, 25.74, 10.79]},
+    "eye.L":           {"centre_low": [0.1927, 0.1888, -0.0868], "centre_kit": [3.39, 36.76, 12.08], "kit_size_cm": [2.78, 3.22, 2.44]},
+    "eye.R":           {"centre_low": [0.2403, 0.1697, 0.0541], "centre_kit": [-4.68, 35.72, 12.17], "kit_size_cm": [2.9, 3.11, 2.22]},
+    "eyelid.L":        {"centre_low": [0.1766, 0.2203, -0.0946], "centre_kit": [4.06, 38.46, 11.38], "kit_size_cm": [4.34, 3.63, 3.47]},
+    "eyelid.R":        {"centre_low": [0.2374, 0.1964, 0.0778], "centre_kit": [-5.85, 37.17, 11.63], "kit_size_cm": [4.15, 3.53, 3.3]}
+  },
+  "kit_source_suggestion": {
+    "low": "art/3d/source/tripo/gearlings/hike/low/tripo-out/gearling-hike-low-f8000-decimate-7e9fb730/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/hike/segment/tripo-out/gearling-hike-smartseg2-ff0900ae/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": -18,
+    "labels": {"tripo_part_1": "body",
+               "tripo_part_0": "old-key", "tripo_part_9": "old-key",
+               "tripo_part_2": "old-leg.FR", "tripo_part_3": "old-leg.FL", "tripo_part_4": "old-leg.B",
+               "tripo_part_5": "old-eyes", "tripo_part_6": "old-eyes", "tripo_part_7": "old-eyes", "tripo_part_8": "old-eyes"},
+    "unlisted": "body",
+    "regions": [{"label": "old-key", "box": [[-30, 41.5, -30], [30, 70, 30]], "of": ["old-eyes"]}],
+    "remove": ["old-key", "old-eyes", "old-leg.FR", "old-leg.FL", "old-leg.B"]
+  },
+  "kit_source_reasons": [
+    "Keep only the canister. The design and the variety note remake Hike's legs, every key and the shared eyes and eyelids.",
+    "The three legs keep their own names so that their boxes stay as anchors for the remade legs.",
+    "The collar goes with the key because the kit's key brings its own collar. old-key is always left out of the height fit.",
+    "turn_deg -18: the face looks 18.4 degrees off Tripo's +x toward the Gearling's left (from the eye line; 18.7 from the canister axis).",
+    "The region's floor at kit y 41.5 sits between the highest face left in old-eyes (the left lid's top, y 39.85) and the lowest sliver face (y 44.10). In the kit's first fit pass, before the rule moves the slivers, the scale is 0.970 of the final one: the slivers then start at y 42.8 and the eyes end at y 38.7, so both stay on their own side of the floor."
+  ],
+  "kit_source_check": "Applied to the low model's faces, with each face taking its Tripo part from the nearest segmented face, these labels give body 2192, old-eyes 945, old-key 1600, old-leg.FR 836, old-leg.FL 838 and old-leg.B 820 faces. That is 0 faces different from the measured labels (/Users/tony.guillaro/ai-runs/gearlings/hike/work3d3/check_kit_labels.py). The kit transfers labels with its own nearest-surface vote, so compare these counts with its log.",
+  "measuring_labels": "/Users/tony.guillaro/ai-runs/gearlings/hike/work3d3/seg2/labels.json (hike_measure.py's names: leg.1 = front-right, leg.2 = front-left, leg.3 = back, eye.1 = R, eye.2 = L, eyelid.1 = R, eyelid.2 = L)",
+  "other_segmentations": {
+    "gearling-hike-smartseg-677502af": "Six parts. It merged each eye, eyelid and the collar into other parts: front-right leg + left lid + left eye; front-left leg + right eye; back leg + collar; right lid + a sliver.",
+    "gearling-hike-segv2d-d0be402b": "29 parts. Each leg is split into six to nine pieces (shaft, sleeve, foot and rings). The eyes, lids, key bow and collar are separate, and the smile is its own part."
+  }
+}

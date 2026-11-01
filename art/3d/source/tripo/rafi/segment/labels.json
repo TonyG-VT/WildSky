@@ -1,0 +1,33 @@
+{
+ "sources": {"detailed": "tripo/detailed-e9debf63/model.glb", "balanced": "tripo/balanced-bdfa3e45/model.glb", "v1": "tripo/v1-f0447a4d/model.glb"},
+ "default": {"name": "body", "kind": "keep"},
+ "rules": [
+  {"name": "L_hand", "kind": "hand", "side": "L", "where": {"balanced": [7]}},
+  {"name": "R_hand", "kind": "hand", "side": "R", "where": {"balanced": [8]}},
+  {"name": "L_boot_sole", "kind": "boot", "side": "L", "where": {"balanced": [3], "detailed": [11]}},
+  {"name": "R_boot_sole", "kind": "boot", "side": "R", "where": {"balanced": [4], "detailed": [8]}},
+  {"name": "L_boot", "kind": "boot", "side": "L", "split": "boot", "where": {"balanced": [3]}},
+  {"name": "R_boot", "kind": "boot", "side": "R", "split": "boot", "where": {"balanced": [4]}},
+  {"name": "bell", "kind": "hard", "where": {"v1": [7]}},
+  {"name": "bib_pocket_tool", "kind": "hard", "where": {"detailed": [21]}, "box": [[0.03, 0.0, 0.575], [0.095, 0.075, 0.665]]},
+  {"name": "strap_buckles", "kind": "hard", "merge_mm": 18, "where": {"detailed": [0]}, "box": [[0.025, 0.035, 0.642], [0.06, 0.075, 0.7]], "metal_min": 0.5},
+  {"name": "strap_buckles", "kind": "hard", "merge_mm": 18, "where": {"detailed": [0]}, "box": [[0.025, -0.075, 0.642], [0.06, -0.035, 0.7]], "metal_min": 0.5},
+  {"name": "R_pocket_tool", "kind": "hard", "where": {"detailed": [8]}, "box": [[-0.2, -0.3, 0.3], [0.2, 0.0, 0.6]]},
+  {"name": "R_pocket_tool", "kind": "hard", "where": {"detailed": [5]}, "box": [[-0.05, -0.15, 0.44], [0.03, -0.08, 0.52]]},
+  {"name": "L_pocket_oil_can", "kind": "hard", "where": {"detailed": [5]}, "box": [[-0.2, 0.0, 0.3], [0.2, 0.3, 0.6]], "metal_min": 0.5},
+  {"name": "L_sock", "kind": "keep", "side": "L", "where": {"detailed": [9]}, "box": [[-0.2, 0.0, 0.0], [0.2, 0.3, 0.2]]},
+  {"name": "R_sock", "kind": "keep", "side": "R", "where": {"detailed": [14]}, "box": [[-0.2, -0.3, 0.0], [0.2, 0.0, 0.2]]},
+  {"name": "necklace_cord", "kind": "keep", "where": {"detailed": [15]}, "box": [[-0.2, -0.2, 0.55], [0.2, 0.2, 0.85]]},
+  {"name": "L_pocket", "kind": "keep", "side": "L", "where": {"detailed": [5]}, "box": [[-0.2, 0.0, 0.3], [0.2, 0.3, 0.6]]},
+  {"name": "R_pocket", "kind": "keep", "side": "R", "where": {"detailed": [19]}, "box": [[-0.2, -0.3, 0.3], [0.2, 0.0, 0.6]]},
+  {"name": "L_knee_patch", "kind": "keep", "side": "L", "where": {"balanced": [12]}},
+  {"name": "R_knee_patch", "kind": "keep", "side": "R", "where": {"detailed": [17]}, "box": [[-0.2, -0.3, 0.15], [0.2, 0.0, 0.35]]},
+  {"name": "hair_beanie", "kind": "keep", "where": {"v1": [8]}},
+  {"name": "face", "kind": "keep", "where": {"v1": [10]}},
+  {"name": "sweater_bib", "kind": "keep", "where": {"v1": [6]}},
+  {"name": "L_sleeve", "kind": "keep", "side": "L", "where": {"v1": [15]}},
+  {"name": "R_sleeve", "kind": "keep", "side": "R", "where": {"v1": [1]}},
+  {"name": "overall_legs", "kind": "keep", "where": {"v1": [9]}},
+  {"name": "overall_seat", "kind": "keep", "where": {"v1": [11, 12]}}
+ ]
+}

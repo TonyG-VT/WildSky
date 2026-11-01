@@ -1,0 +1,179 @@
+{
+  "id": "gearling.02",
+  "name": "Yawn",
+  "slug": "yawn",
+  "motion_family": "legs",
+  "height_cm": 49.2,
+  "notes": {
+    "design": "A sleepy copper kettle in a cream wool nightcap: a round squat kettle body on two short stubby legs, a short curved spout for a nose, a fixed arched handle with a walnut grip over the top, the cap's floppy tip drooping forward over one eye (hinged), heavy half-closed brass lids, and a brass crescent-moon key in a brass collar in the middle of its back (designs.json, Yawn).",
+    "height": "49.2 cm to the top of the handle (0.394 m in the game), not the design's 44 cm. The lead's ruling: keep the design's carry spot, the bun on top of the nightcap under the arch of the handle, which keeps it from falling; remake the handle as a taller arch with room for the bun underneath; Yawn may come out taller than the design's 44 cm to make that room, as long as it stays inside the kit's Gearling limits (0.28 to 0.40 m tall and at most 0.36 m wide in the game), with this ruling as the reason. Everything below the handle keeps Tripo's size: the fit scales Tripo's old handle top to the design's 44 cm, as the 3D step did.",
+    "source": "Tripo low model (task e457d20f, 8,000 faces) with smart segmentation (task 48024156): 15 pieces grouped into body (kettle, spout and nightcap), cap-tip, the two legs, and the old handle, grip, key and eyes, as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/yawn/parts.md). Kept from Tripo: body, cap-tip, leg.L, leg.R. Remade: the handle (tools/art/gearlings/yawn.py), the key and collar (the kit's crescent moon), the eyes and lids (the shared face kit).",
+    "places": "Pivots from the 3D step's measurements and the capped holes the split leaves, in kit cm: the cap tip's hinge cap and its axes, each leg's top, the body between the hips. The key sits where the back is upright in the middle (normal within 4 degrees of straight back), below the cap's brim."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/yawn/low/tripo-out/gearling-yawn-low-f8000-decimate-e457d20f/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/yawn/segment/tripo-out/gearling-yawn-smartseg-48024156/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": 15,
+    "labels": {
+      "tripo_part_0": "body", "tripo_part_2": "body", "tripo_part_7": "body",
+      "tripo_part_3": "cap-tip",
+      "tripo_part_9": "leg.L", "tripo_part_11": "leg.L", "tripo_part_8": "leg.R", "tripo_part_12": "leg.R",
+      "tripo_part_1": "old-handle", "tripo_part_6": "old-handle", "tripo_part_10": "old-grip",
+      "tripo_part_4": "old-key", "tripo_part_5": "old-key",
+      "tripo_part_13": "old-eyes", "tripo_part_14": "old-eyes"
+    },
+    "unlisted": "body",
+    "regions": [{"label": "old-eyes", "box": [[-9.2, 18.8, 7.9], [-2.0, 25.0, 12.9]], "of": ["old-key"]}],
+    "fit": {"labels": ["body", "cap-tip", "leg.L", "leg.R", "old-eyes", "old-handle", "old-grip"], "height_cm": 44},
+    "floor_centre": [-1.84, -1.86],
+    "remove": ["old-handle", "old-grip", "old-key", "old-eyes"]
+  },
+  "yawn": {
+    "material_pass": {
+      "copper_roughness": 0.40,
+      "copper_roughness_range": [0.33, 0.48],
+      "copper_variation_kept": 0.5,
+      "bake_copper_roughness": 0.78,
+      "saturation_ramp": [0.26, 0.40],
+      "why": "the art director's satin copper (metal 1, roughness about 0.38-0.40) and matte wool (metal 0); the bake had copper at roughness 0.73-0.84 and wool at metal 0.72"
+    },
+    "patch_holes": [
+      {"name": "eye.L hole", "near": [5.48, 22.29, 9.56], "radius_cm": 4.2, "fit_annulus_cm": [4.5, 6.5],
+       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3},
+      {"name": "eye.R hole", "near": [-5.91, 22.98, 10.12], "radius_cm": 3.4, "fit_annulus_cm": [3.3, 5.0],
+       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3},
+      {"name": "old key collar hole", "near": [12.12, 18.38, -6.65], "radius_cm": 3.2, "fit_annulus_cm": [3.1, 5.0],
+       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3}
+    ],
+    "fill_texture": {
+      "band_cm": 1.0, "far_cm": 1.0, "clean_cm": 1.8, "lowpass_px": 8, "grain_lowpass_px": 16, "grain_scale": [0.5, 1.5], "grain_scale_normal": [0.3, 1.0], "wool_min_value": 0.40,
+      "why": "the fills take the copper's own grain (high-passed, scaled to the grain round each hole) on a smooth tone carried in from the copper just beyond the old socket's lip; within band_cm of the rim the surrounding texture fades from that tone to its own, which takes the lip's baked shading and normal-map curl off the copper round the fill"
+    },
+    "carry_check": {"radius_cm": 3.0}
+  },
+  "materials": {
+    "yawn-walnut": {"like": "walnut", "color": "#6A3B26", "roughness": 0.55}
+  },
+  "parts": {
+    "body": {
+      "pivot": [-1.0, 7.0, 1.0],
+      "parent": "root",
+      "kind": "body",
+      "motion": {"rock": "z", "nod": "x", "turn": "y"},
+      "extras": {"joint": "between the hips, level with the legs' hinges: it rocks side to side about local z for the waddle, nods about x, turns about y"}
+    },
+    "cap-tip": {
+      "pivot": [-15.10, 22.11, 7.57],
+      "axes": {"x": [-0.470, 0.237, -0.850], "y": [-0.487, -0.873, 0.026]},
+      "parent": "body",
+      "kind": "cap-tip",
+      "motion": {"rotate": "x"},
+      "extras": {"joint": "the middle of the seam where the floppy tip meets the rest of the cap; local y runs down the tip, local x along the hinge; positive lifts the tip up and out"}
+    },
+    "leg.L": {
+      "pivot": [5.63, 7.41, 1.06],
+      "parent": "body",
+      "kind": "leg",
+      "motion": {"rotate": "x"},
+      "extras": {"joint": "the middle of the leg's top, where it meets the kettle"}
+    },
+    "leg.R": {
+      "pivot": [-7.70, 7.41, 0.23],
+      "parent": "body",
+      "kind": "leg",
+      "motion": {"rotate": "x"},
+      "extras": {"joint": "the middle of the leg's top, where it meets the kettle"}
+    },
+    "handle": {
+      "build": "build_handle",
+      "pivot": [0.16, 26.0, 1.3],
+      "parent": "body",
+      "kind": "handle",
+      "extras": {"fixed": "to the body; it never moves (the design's rigid parts: body with spout, handle and nightcap)"},
+      "params": {
+        "plane_z": 1.3,
+        "top_cm": 49.2,
+        "grip_half_cm": 8.2,
+        "grip_bow_cm": 1.3,
+        "grip_radius_mid_cm": 2.3,
+        "grip_radius_end_cm": 1.95,
+        "grip_points": 23,
+        "grip_sides": 16,
+        "grip_material": "yawn-walnut",
+        "ferrule_cm": 1.6,
+        "ferrule_wall_cm": 0.3,
+        "ferrule_segments": 18,
+        "strap_width_cm": 1.5,
+        "strap_thick_cm": 0.6,
+        "strap_corner_cm": 0.2,
+        "strap_bend_radius_cm": 2.2,
+        "strap_flare_cm": 3.0,
+        "strap_tail_cm": 1.0,
+        "bend_points": 7,
+        "flare_points": 9,
+        "plate_thick_cm": 0.45,
+        "plate_half_cm": [2.6, 2.9],
+        "plate_corner_cm": 2.0,
+        "plate_corner_steps": 3,
+        "pin_radius_cm": 0.62,
+        "metal_material": "brass",
+        "mount_L": [11.28, 25.27, 1.40],
+        "mount_R": [-10.96, 26.75, 1.79]
+      }
+    }
+  },
+  "key": {
+    "bow": "crescent_moon",
+    "on": "body",
+    "at": [0.0, 14.0, -12.0],
+    "dir": [0, 0, -1],
+    "snap": true,
+    "size_cm": 8.0,
+    "thickness_cm": 1.1,
+    "shank_cm": 1.8,
+    "shank_radius_cm": 0.8,
+    "collar_radius_cm": 2.0,
+    "collar_cm": 1.3,
+    "roll_deg": 0,
+    "material": "brass",
+    "turn": {"seconds": 2.5, "turns": 1}
+  },
+  "face": {
+    "on": "body",
+    "eyes": {"x": 5.7, "y": 22.5, "look": 0.6, "tilt_deg": 8},
+    "lids": {"rest_deg": 64}
+  },
+  "carry_spot": {"at": [-4.5, 45.0, 3.5], "parent": "body", "snap": "down"},
+  "chirp": {"at": [0.0, 15.5, 15.0], "parent": "body"},
+  "sounds": {
+    "chirp": "chirp.gearling.02",
+    "chirp_audio_id": "sfx.gearling.yawn.chirp",
+    "chirp_file": "audio/game/gearlings/yawn-chirp.wav",
+    "snore": "sfx.gearling.yawn.snore",
+    "snore_file": "audio/game/gearlings/yawn-snore.wav"
+  },
+  "personality": {
+    "stride_m": 0.07,
+    "bounce_m": 0.008,
+    "hop_height_m": 0.0,
+    "idle_style": "placeholder"
+  },
+  "perch_pose": {
+    "body": {"move_cm": {"y": -1.2}},
+    "leg.L": {"move_cm": {"y": 1.2}},
+    "leg.R": {"move_cm": {"y": 1.2}},
+    "eyelid.L": {"rotate_deg": {"x": 12}},
+    "eyelid.R": {"rotate_deg": {"x": 12}}
+  },
+  "clips": {
+    "move": {"seconds": 1.0, "channels": [
+      {"node": "leg.L", "rotate": "x", "deg": 16},
+      {"node": "leg.R", "rotate": "x", "deg": 16, "phase": 0.5},
+      {"node": "body", "rotate": "z", "deg": 6, "phase": -0.25},
+      {"node": "body", "move": "y", "cm": 1.0, "wave": "bounce", "cycles": 2, "phase": -0.5},
+      {"node": "cap-tip", "rotate": "x", "deg": 10, "cycles": 2, "phase": -0.1},
+      {"node": "key", "rotate": "y", "turns": 0.4}
+    ]}
+  }
+}

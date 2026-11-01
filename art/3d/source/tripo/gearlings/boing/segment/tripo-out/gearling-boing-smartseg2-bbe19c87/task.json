@@ -1,0 +1,22 @@
+{
+  "task_id": "bbe19c87-9d18-44c1-9d67-13c1fdf361a6",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "separate parts, each its own piece: the wind-up key ring (the brass ring loop at the very top, above the head); the key collar with its short shank (the brass post where the ring meets the top of the head); the round brass foot pad (the flat disc at the very bottom, under the spring); the brass coil spring between the foot pad and the body; the red bean body with its brass band and smile; the left eyelid; the right eyelid; the left black eye; the right black eye. The key ring at the top and the foot pad at the bottom are different parts.",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-30T18:05:45.541270Z",
+  "completed_at": "2026-10-30T18:07:10.668037Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "gearling": "gearling.02",
+  "name": "Yawn",
+  "chosen_task_id": "e4bb25b2-03a3-4771-a50d-8858c3b1aba0",
+  "chosen_round": 4,
+  "chosen_take": 2,
+  "type": "image_to_image",
+  "model": "chat_image_2.5_sunburst",
+  "quality": "max",
+  "size": "1024x1024",
+  "style_image_1": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+  "credits_per_take": 30,
+  "tasks": [
+    {
+      "task_id": "e64e5905-a140-4f4e-a958-7e1e82f60cf2",
+      "round": 1,
+      "take": 1,
+      "prompt_file": "run3/prompt-a.txt",
+      "verdict": "reject: a lid seam runs under the cap; brass cups around the eyes; cap reads as a ribbed beanie with a folded brim"
+    },
+    {
+      "task_id": "ea14a3a1-b94b-45e4-94d9-1a260d836ac3",
+      "round": 1,
+      "take": 2,
+      "prompt_file": "run3/prompt-a.txt",
+      "verdict": "reject: cream whites around both eyes; cap reads as a beanie with a folded brim; spout points sideways"
+    },
+    {
+      "task_id": "93e0b47b-6583-49d4-82b1-9d3565ea0341",
+      "round": 1,
+      "take": 3,
+      "prompt_file": "run3/prompt-a.txt",
+      "verdict": "reject: a lid rim shows under the cap; tan cups around the eyes"
+    },
+    {
+      "task_id": "00449259-83e8-4b62-b086-59544bec7ef0",
+      "round": 2,
+      "take": 1,
+      "prompt_file": "run3/prompt-b.txt",
+      "verdict": "reject: a seam band runs round the belly (reads as two halves); green patina spots; eyes clean"
+    },
+    {
+      "task_id": "c300e90f-fb31-4043-83bb-60de282ecee2",
+      "round": 2,
+      "take": 2,
+      "prompt_file": "run3/prompt-b.txt",
+      "verdict": "reject: a lid line under the cap; eyelids float above the eyes like brows, not half closed; blotchy hammered copper; eyes clean"
+    },
+    {
+      "task_id": "7e073e24-d99c-400b-85b4-309172c53fc1",
+      "round": 2,
+      "take": 3,
+      "prompt_file": "run3/prompt-b.txt",
+      "verdict": "reject: a raised lid rim under the cap and a ring round the base; blotchy dents; eyes clean"
+    },
+    {
+      "task_id": "2967bfc5-e42a-4f8f-a5c5-f863e5063521",
+      "round": 3,
+      "take": 2,
+      "prompt_file": "run3/prompt-c.txt",
+      "verdict": "reject: tan whites around both eyes; body, cap and key otherwise clean"
+    },
+    {
+      "task_id": "56ba55e8-45fc-4be3-be3c-a39b57ef0921",
+      "round": 3,
+      "take": 3,
+      "prompt_file": "run3/prompt-c.txt",
+      "verdict": "reject: white eyeball showing beside each pupil (side glance); body, cap, spout and key otherwise clean"
+    },
+    {
+      "task_id": "5e18bb0b-0549-4c89-b433-d8677b3541e0",
+      "round": 4,
+      "take": 1,
+      "prompt_file": "run3/prompt-d.txt",
+      "verdict": "runner-up: everything right and the spout tip is truly rounded shut, but the cap tip hangs down the far side beside the eye, the cap reads more like a slouchy beanie, the legs are only dome feet and one foot top looks hollow"
+    },
+    {
+      "task_id": "e4bb25b2-03a3-4771-a50d-8858c3b1aba0",
+      "round": 4,
+      "take": 2,
+      "prompt_file": "run3/prompt-d.txt",
+      "verdict": "CHOSEN: seamless squat copper body with no lid line or seams; unmistakable cream knitted nightcap, no brim, pompom or tassel, its long floppy tip drooping forward at the left eye; solid glossy black eyes with no whites or rims under heavy brass eyelids; small closed smile below a short curved spout nose whose tip is closed (flat-capped rather than domed); walnut-grip handle arching over the cap; plain brass crescent-moon key on a short shank in a brass collar mid-back, with a gap; two short stubby copper legs with visible joint gaps; plain warm-grey background, whole body, soft even light"
+    },
+    {
+      "task_id": "ec8529b1-34a8-47bf-8da6-252e1daa713f",
+      "round": 4,
+      "take": 3,
+      "prompt_file": "run3/prompt-d.txt",
+      "verdict": "runner-up: best cap tip (right over the left eye) and sleepiest lids, but the spout ends in a darker recessed disc that can read as an open spout, and the legs are only dome feet"
+    }
+  ],
+  "credits_total": 330,
+  "prompts_folder": "/Users/tony.guillaro/ai-runs/gearlings/yawn/run3",
+  "note": "Made on 2026-10-30 in run 3, after the user said \"Try again\". It replaces the earlier reference (task 8442589f, rounds 1-5 of the earlier runs, listed under earlier_runs). Round 3 take 1 waited about 50 minutes on the busy shared queue and was stopped before Tripo accepted it, so it has no task and cost nothing.",
+  "earlier_runs": {
+    "chosen_task_id": "8442589f-74de-4543-815b-a0ae02afd273",
+    "tasks": [
+      {
+        "task_id": "a14504cf-1b98-4d20-90b8-cbb528e901be",
+        "round": 1,
+        "take": 1,
+        "verdict": "reject: eyes have whites and irises; lid seam shows under the cap"
+      },
+      {
+        "task_id": "3d021576-ccaa-4365-91eb-b3871e926c8c",
+        "round": 1,
+        "take": 2,
+        "verdict": "reject: eyes have whites; spout tip reads open; seam around the belly; cap reads as a ribbed beanie"
+      },
+      {
+        "task_id": "70fef09f-8dc7-4fb9-9afb-3d351599c11f",
+        "round": 2,
+        "take": 1,
+        "verdict": "runner-up: brass cups (rims) around the eyes; a raised lip under the cap reads as a lid rim"
+      },
+      {
+        "task_id": "8442589f-74de-4543-815b-a0ae02afd273",
+        "round": 2,
+        "take": 2,
+        "verdict": "best of rounds 1-3: all parts right; eyes sit in shallow copper sockets; cap tip hangs to the side rather than forward over the eye"
+      },
+      {
+        "task_id": "841c4311-5ccc-439c-9a9f-5f83a2bfdef7",
+        "round": 2,
+        "take": 3,
+        "verdict": "reject: spout on the side like a real kettle, not a nose; seam around the belly; key bow is a double crescent"
+      },
+      {
+        "task_id": "a48dc68d-ce06-462e-bd85-ed50978ef5a1",
+        "round": 3,
+        "take": 2,
+        "verdict": "reject: a lid with its seam shows under the cap"
+      },
+      {
+        "task_id": "4fcfec70-15f1-4f82-890a-150ab936dec8",
+        "round": 3,
+        "take": 3,
+        "verdict": "reject: a lid with its seam shows under the cap; spout tip reads open"
+      },
+      {
+        "task_id": "2061f3b0-cd03-4b69-a4ad-8d8ed20e5b4b",
+        "round": 4,
+        "take": 3,
+        "verdict": "reject: tan whites around the black eyes; thin seam line under the cap edge; otherwise good (centred closed spout nose)"
+      },
+      {
+        "task_id": "2ac7ca30-a290-47cc-9a81-8bd4f009c54a",
+        "round": 4,
+        "take": 2,
+        "verdict": "reject: a lid rim shows under the cap; best eyes so far (solid black in sockets); spout crowds the left eye"
+      },
+      {
+        "task_id": "6e6ee1b2-64a3-457e-96b4-430f36785ccf",
+        "round": 5,
+        "take": 3,
+        "verdict": "reject: seam band around the belly; tan rings around the black eyes; key bow has an extra hook; cap low with its tip over one eyelid (good)"
+      },
+      {
+        "task_id": "1224a0fd-f9d6-45f6-8dab-e163522e6678",
+        "round": 5,
+        "take": 1,
+        "verdict": "runner-up: brass cups (rims) around the black eyes; cap low and clean with no lid line; good key, legs and closed spout nose; cap reads more like a ribbed beanie"
+      }
+    ],
+    "credits_total": 330
+  }
+}

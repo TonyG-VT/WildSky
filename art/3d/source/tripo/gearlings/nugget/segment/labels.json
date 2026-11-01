@@ -1,0 +1,49 @@
+{
+ "gearling": "gearling.06 Nugget",
+ "use": "tripo-out/gearling-nugget-smartseg-3-9eef9945/seg_model.glb",
+ "low": "../low/tripo-out/gearling-nugget-low-f8000-decima-3-34f77e22/model.glb",
+ "seg_to_low": {
+  "scale": 0.978447,
+  "offset": [0.000215, 0.000159, 0.000125],
+  "note": "Tripo's smartsegment output is the low model scaled to 1.0 tall (x 1/0.978447 about its centre). Scaled back it matches the low model exactly (mean and max distance 0), with the same 8606 triangles. The kit's own alignment found the same (scale 0.9784, residual 0.00%). The v2 segment output (segv2d) is already in the low model's coordinates."
+ },
+ "tripo_labels": "none: the smartsegment GLB names its parts tripo_part_0 to tripo_part_5 and carries no label names; what each part holds was worked out from renders, part boxes and connected pieces",
+ "parts": {
+  "tripo_part_0": {"is": "body: the knitted egg, two pieces, below the band (4383 faces) and above it (3111 faces)", "faces": 7494},
+  "tripo_part_1": {"is": "brass face plate (with the painted cheeks and smile in its texture)", "faces": 362},
+  "tripo_part_2": {"is": "brass band round the middle", "faces": 271},
+  "tripo_part_3": {"is": "key bow, the heart (158 faces) plus both eyes as separate pieces: right eye 14 faces, left eye 10 faces", "faces": 182},
+  "tripo_part_4": {"is": "key shank", "faces": 70},
+  "tripo_part_5": {"is": "key collar (126 faces) plus both eyelids as separate pieces: right eyelid 53 faces, left eyelid 48 faces", "faces": 227}
+ },
+ "measure_labels": {
+  "about": "the labels the measurements in /Users/tony.guillaro/ai-runs/gearlings/nugget/parts.md use; regions in the low model's glTF coordinates. After the regions, eyes and eyelids are split into .L and .R (the Gearling's own left) by two-means along the kit's left axis, low (0.0872, 0, -0.9962).",
+  "parts": {"tripo_part_0": "body", "tripo_part_1": "face-plate", "tripo_part_2": "band",
+            "tripo_part_3": "key-bow", "tripo_part_4": "key-shank", "tripo_part_5": "key-collar"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "eyes", "of_part": ["tripo_part_3"], "box": [[0.1, 0.2, -0.15], [0.4, 0.45, 0.35]], "faces": 24},
+   {"label": "eyelids", "of_part": ["tripo_part_5"], "box": [[0.1, 0.2, -0.15], [0.4, 0.45, 0.35]], "faces": 101}
+  ],
+  "result": {"body": 7494, "face-plate": 362, "band": 271, "key-bow": 158, "key-shank": 70, "key-collar": 126,
+             "eye.L": 10, "eye.R": 14, "eyelid.L": 48, "eyelid.R": 53}
+ },
+ "kit_labels_suggestion": {
+  "about": "for tools/art/gearling_kit.py's spec source block, in its own terms (regions in kit centimetres after forward, turn_deg, scale and floor). The body, its band and its face plate stay as one Tripo-made body (designs.json: 'Rigid parts: body (rocks and slides), key, two eyelids'); every key part and the eyes and eyelids are remade (designs.json variety_note).",
+  "forward": "+x",
+  "turn_deg": 5,
+  "labels": {"tripo_part_0": "body", "tripo_part_1": "body", "tripo_part_2": "body",
+             "tripo_part_3": "old-key", "tripo_part_4": "old-key", "tripo_part_5": "old-key"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "old-eyes", "box": [[-10, 26, 0], [10, 40, 16]], "of": ["old-key"], "why": "the eyes and eyelids, which Tripo put in the key bow's and the key collar's parts; the box holds the face and nothing of the key (the key is at kit x 13 to 21.3, y 10.3 to 18.4)"}
+  ],
+  "remove": ["old-key", "old-eyes"],
+  "check": "Run through the kit itself (gearling_kit.py --inspect on a test spec with this block, 2026-10-31; output in /Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/kitcheck/inspect/): segment alignment scale 0.9784, residual 0.00%; regions[0] took 128 faces; labels body 8124, old-eyes 128, old-key 354; scaled x0.4088 to fit 40.0 cm over body and old-eyes (40.8811 cm per low unit, the same fit the measurements use). The measured labelling gives body 8127, eyes and lids 125, key 354: the kit's label clean-up hands 3 more faces round the eyes to old-key before the region rule makes them old-eyes. Every box in inspect.json matches the measurements."
+ },
+ "other_segmentations": {
+  "tripo-out/gearling-nugget-smartseg2-d7142324/seg_model.glb": "second smartsegment with a sharper hint (task d7142324): 7 parts, and worse. It put the key bow and shank in one part, put the collar together with the left eye and lid (tripo_part_5), split off only the right eye and lid on their own (tripo_part_6), widened the band into the knit and made a 15-face stray part on the right side near the band. Not used.",
+  "tripo-out/gearling-nugget-segv2d-a97ce6d6/model.glb": "segment v2.0-20260430, detailed, split by connectivity (task a97ce6d6): 102 parts, one connected piece each. It separates the eyes and lids, but breaks the knitted body into about 90 patches and the key into four pieces (the bow alone in two). No labels. Not used.",
+  "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/segA/tripo-out/gearling-nugget-sega-smart-9d3f5238/seg_model.glb": "a smartsegment of the first hi model's low copy (task 9d3f5238, made while the bottom was being fixed); that model was replaced, so this was never used. Kept outside the kit folder."
+ }
+}

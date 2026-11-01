@@ -1,0 +1,41 @@
+Cubby: ElevenLabs sound-effect takes
+
+The design's sound (designs.json): "A neat ratchet 'krrk-krrk', then a satisfied wooden 'clack', like a drawer shutting."
+
+Every take here came from ElevenLabs' text-to-sound-effects through its command-line tool
+(npx @elevenlabs/cli@latest, the tool's default sound-effects model on 2026-10-26), as:
+  el text-to-sound-effects convert --text PROMPT --duration-seconds LENGTH --prompt-influence INFLUENCE \
+     --output-format wav_48000 --output FILE.wav
+Each FILE.log next to a take is the tool's reply. The takes are 48 kHz 16-bit stereo, as delivered.
+"part" takes are single pieces (one clack, one squeak...) made for building a sound from parts.
+
+HOW EACH GAME FILE WAS MADE
+
+sfx.gearling.cubby.chirp -> audio/game/gearlings/cubby-chirp.wav
+  source: audio/source/elevenlabs/sfx/gearlings/cubby/cubby-chirp-take7.wav
+  built: process.py on the take with --lufs -20 (process.py: 0.700 s (from 0.000 to 0.635 s of the take), mix (L/R corr 0.99), I -20.0 LUFS, true peak -1.5 dBTP, limiter 2.1 dB, fade-in 5 ms, fade-out 40 ms, edge steps 12775/0 (median step 132))
+  why this take: Round 8's take 7 has two neat ratchet cranks and then one firm wooden clack in one recording. Gemini ranked it first of five (9/10: fits the design, warm); the earlier final, spliced from parts, came last with a join it could hear. No held pitch (measured). Session 4's ten-together tests (nine orders) heard it as warm and clear of every banned sound; the pair a child is likeliest to mix up is Cubby and Tock, named most alike in all nine orders for their shared 'two quick sounds, then one wooden knock' rhythm. The final set's two tests (six more orders) named Cubby and Tock most alike every time.
+  listening: round 11a: take 7 (9) > take 8 (8) > take 6 (7) > take 5 (5) > earlier final (4); session 4, ten-together tests 1 to 3 (nine orders; all ten distinct for a child: 'mostly' in eight, 'no' in one; counted by description, because Gemini often wrote a description under the wrong file's name): described in all nine as two ratchet krrks and one wooden clack; warm and even in loudness in all nine; no bell, chime, whistle or toot; file matched to Cubby in 3 of 9 (mostly swapped with Tock or Zoom); most alike: Tock in all nine (the same 'two quick sounds, then one wooden knock' rhythm), Hike in one; session 4, ten-together test 4 (the delivered chirps and boom, with the snB2w snore; three orders; all ten distinct for a child: 'mostly' in all three; counted by description): described in all three as two ratchet krrks and a wooden clack; warm in all three; no rule flag; most alike: Tock in all three; session 4, ten-together test 5 (the delivered set exactly, three orders; all ten distinct for a child: 'mostly' in all three; counted by description): described in all three as two ratchet krrks and a wooden clack (under Hike's or Tock's file name in two, matched to Cubby each time); warm and even in all three; no rule flag; most alike: Tock in all three (two quick clicks, then one heavier wooden hit)
+
+
+WHY EACH ROUND WAS RUN
+
+round test: One test take, made and checked before the rest (same prompt as round 1's take 1).
+round 1: First takes of every chirp and habit sound, from prompts written from each design's sound field. Prompt A (takes 1-2) has an explicit "no ..." list; prompt B (takes 3-4) uses positive wording only.
+round 3: parts for chirps the model wouldn't make in one piece. Tock: no take had a crisp tik-tok and then a lower, hollow tonk (measured: every knock in a take has the same pitch, or a single knock). Zoom: no take had a clean sail snap and then one short pulley squeak. Cubby: the best take's ratchet has no distinct closing clack.
+round 8 (third session): new takes of every sound, from prompts written fresh from each design's "sound" field, using what rounds 1-7 found. Champ: earlier takes were real horse neighs with squealing peaks, creak trains, raspy scrapes or human giggles, so these ask for low, rough, woody creaks in a whinny shape over rocker knocks. Zoom: squeaks were shrill or many, so these ask for one short, rough, woody pulley creak after one sail snap, in one take. Dandy: its sigh was too like Yawn's, so these ask for a light, airy, bright "aah" after the fwoomp. Nugget's barrel boom: rang like a low bell, so these ask for a woody, boxy boom with a short echo. Yawn's snore: was a harsh throat snore, so these ask for a light purr and a puff. Every sound in one take where possible (earlier finals were spliced from parts, with audible joins).
+
+EVERY TAKE (file | round | length asked, s | prompt influence | prompt)
+
+cubby-chirp-take1.wav | round test | 1.2 | 0.5 | Close-up foley of a tidy little clockwork machine: a neat ratchet winding two quick crisp clicks, krrk-krrk, then one firm, satisfying wooden clack, like a small wooden drawer sliding shut. Dry, warm and compact. No ringing metal, no bells, no chimes, no whistles, no music.
+cubby-chirp-take2.wav | round 1 | 1.2 | 0.5 | Close-up foley of a tidy little clockwork machine: a neat ratchet winding two quick crisp clicks, krrk-krrk, then one firm, satisfying wooden clack, like a small wooden drawer sliding shut. Dry, warm and compact. No ringing metal, no bells, no chimes, no whistles, no music.
+cubby-chirp-take3.wav | round 1 | 1.2 | 0.5 | A wind-up toy's little brass ratchet gives a fussy double crank, krrk krrk, followed by one solid, satisfied wooden clack of a small desk drawer closing. Tight, clean, dry studio foley recorded up close.
+cubby-chirp-take4.wav | round 1 | 1.2 | 0.5 | A wind-up toy's little brass ratchet gives a fussy double crank, krrk krrk, followed by one solid, satisfied wooden clack of a small desk drawer closing. Tight, clean, dry studio foley recorded up close.
+cubby-chirp-take5.wav | round 8 | 1.0 | 0.5 | Close-up foley of a small wooden clockwork toy: two quick, neat ratchet cranks, krrk-krrk, then one firm, satisfying wooden clack like a little drawer shutting. Dry, tidy and warm.
+cubby-chirp-take6.wav | round 8 | 1.0 | 0.5 | Close-up foley of a small wooden clockwork toy: two quick, neat ratchet cranks, krrk-krrk, then one firm, satisfying wooden clack like a little drawer shutting. Dry, tidy and warm.
+cubby-chirp-take7.wav | round 8 | 1.0 | 0.65 | A tidy little wind-up machine: a short ratchet clicks round twice, krrk krrk, and then a small wooden drawer slides shut with a solid, happy clack. Crisp, dry, close-up.
+cubby-chirp-take8.wav | round 8 | 1.0 | 0.65 | A tidy little wind-up machine: a short ratchet clicks round twice, krrk krrk, and then a small wooden drawer slides shut with a solid, happy clack. Crisp, dry, close-up.
+cubby-part-clack-take1.wav | round 3 | 0.6 | 0.5 | One solid, satisfying wooden clack of a small wooden drawer sliding shut: a single firm knock with a short woody thud. Dry, close-up foley.
+cubby-part-clack-take2.wav | round 3 | 0.6 | 0.5 | One solid, satisfying wooden clack of a small wooden drawer sliding shut: a single firm knock with a short woody thud. Dry, close-up foley.
+cubby-part-clack-take3.wav | round 3 | 0.6 | 0.6 | A small wooden drawer pushed shut with a neat, firm clack. Single sound, dry, woody, close-up.
+cubby-part-clack-take4.wav | round 3 | 0.6 | 0.6 | A small wooden drawer pushed shut with a neat, firm clack. Single sound, dry, woody, close-up.

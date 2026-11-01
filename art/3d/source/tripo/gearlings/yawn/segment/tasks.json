@@ -1,0 +1,93 @@
+{
+ "about": "Every Tripo task made for Yawn's (gearling.02) 3D model from the approved reference (image task e4bb25b2), 2026-10-31. Credits are Tripo API credits.",
+ "tasks": [
+  {
+   "step": "image-to-multiview, take 1 (used, with its right view edited)",
+   "task_id": "3b2ee5fe-97b9-4f5a-b20e-83c2b751d08b",
+   "credits": 10,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/mv/tripo-out/gearling-yawn-mv-2-3b2ee5fe/"
+  },
+  {
+   "step": "image-to-multiview, take 2 (not used: the key differs between views)",
+   "task_id": "97ae7dcd-6b42-44e2-929c-92d84f06be7a",
+   "credits": 10,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/mv/tripo-out/gearling-yawn-mv-take2-97ae7dcd/"
+  },
+  {
+   "step": "image-to-multiview, take 3 (not used: an extra disc)",
+   "task_id": "4034f4a5-bc36-4915-9394-d39225f1b113",
+   "credits": 10,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/mv/tripo-out/gearling-yawn-mv-take3-4034f4a5/"
+  },
+  {
+   "step": "edit-multiview, right view only: took out a dark seam line down the copper (used)",
+   "task_id": "389cd179-652f-4c5d-880e-844e6e95dd3b",
+   "credits": 5,
+   "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/scripts/mv-edit1-prompts.json",
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/mv/tripo-out/gearling-yawn-mv-edit1-389cd179/",
+   "views_used": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/mvfix/views/ (front, left, back from take 1; right from the edit)"
+  },
+  {
+   "step": "multiview-to-model from take 1's original views (not used: the seam is in its shape and texture)",
+   "task_id": "67ad6b4a-4b80-4473-a972-364f3332db6e",
+   "credits": 70,
+   "settings": "tripo-v3.1, geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image",
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/hi-trials/gearling-yawn-hi-2-67ad6b4a/"
+  },
+  {
+   "step": "multiview-to-model from the fixed views (the hi model, used)",
+   "task_id": "e20e324a-3bb4-4b70-b54c-5c7bb54f7e87",
+   "credits": 70,
+   "settings": "tripo-v3.1, geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image",
+   "files": "tripo-out/gearling-yawn-hi-fixedviews-e20e324a/",
+   "triangles": 1989186
+  },
+  {
+   "step": "decimate v3.0, face_limit 8000 (the low model, used)",
+   "task_id": "e457d20f-a2a3-460b-a112-9f23be176df7",
+   "credits": 35,
+   "files": "low/tripo-out/gearling-yawn-low-f8000-decimate-e457d20f/",
+   "triangles": 7533
+  },
+  {
+   "step": "decimate v3.0, face_limit 6000 (trial)",
+   "task_id": "65005afa-94f7-40a6-8e66-f364687019fc",
+   "credits": 35,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/low-trials/gearling-yawn-low-f6000-decimate-65005afa/"
+  },
+  {
+   "step": "decimate v3.0, face_limit 10000 (trial)",
+   "task_id": "1444a2b3-c48b-4b71-b457-abd664c434a1",
+   "credits": 35,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/low-trials/gearling-yawn-low-f10000-decimat-1444a2b3/"
+  },
+  {
+   "step": "decimate v3.0, face_limit 12000 (trial)",
+   "task_id": "51b2d774-dbdd-4ded-8ebb-49e156955565",
+   "credits": 35,
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/yawn/model3d/low-trials/gearling-yawn-low-f12000-decimat-51b2d774/"
+  },
+  {
+   "step": "smartsegment of the low model, seg-type model, granularity fine (used)",
+   "task_id": "48024156-505d-4e25-ac68-88a1b628435e",
+   "credits": 55,
+   "inner_segmentation_task": "22adb488-4e5b-4981-90d2-0d926b39a724",
+   "inner_import_task": "5a249742-0894-4d93-a7b0-a697a64a14a7",
+   "hint": "the parts that move separately, each its own piece: the round copper kettle body with its short spout nose and smile; the cream knitted nightcap pulled over the top of the body; the nightcap's floppy tip that droops down beside the right eye, hinged where it folds from the cap; the arched brass handle with its walnut grip, over the cap and fixed at both sides of the cap; the left stubby copper leg with its round foot; the right stubby copper leg with its round foot; the brass wind-up key's crescent-moon bow; the key's short shank; the key's round brass collar on the back of the body; the left glossy black eye; the right glossy black eye; the left brass eyelid; the right brass eyelid",
+   "tripo_labels": "kettle body, spout nose, smile, knitted nightcap, nightcap tip, brass handle, wooden handle grip, left leg, left foot, right leg, right foot, key bow, key shank, key collar, left eye, right eye, left eyelid, right eyelid",
+   "files": "segment/tripo-out/gearling-yawn-smartseg-48024156/ (seg_model.glb, mask.png, preview.png, task.json)"
+  },
+  {
+   "step": "smartsegment again, hint asking for the whole floppy tube (not used)",
+   "task_id": "b77c6db9-1451-4671-be22-0d4e2e4b054e",
+   "credits": 55,
+   "inner_segmentation_task": "ce4f9222-7e5b-409e-8b54-84e602283fab",
+   "inner_import_task": "a8075d1e-efba-40e1-bcc6-2450b230a8e0",
+   "hint": "the parts that move separately, each its own piece: the round copper kettle body with its short spout nose and smile; the cream knitted nightcap pulled over the top of the body, without its floppy tip; the whole floppy tip of the nightcap as one piece: the long knitted tube that folds over at the very top of the cap and lies along the right side of the cap, all the way down to its rounded end beside the right eye; the arched brass handle with its walnut grip and its two brass mounts on the sides of the cap; the left stubby copper leg with its round foot; the right stubby copper leg with its round foot; the brass wind-up key's crescent-moon bow; the key's short shank; the key's round brass collar on the back of the body; the left glossy black eye; the right glossy black eye; the left brass eyelid; the right brass eyelid",
+   "tripo_labels": "kettle body, spout nose, smile, nightcap, nightcap tip, brass handle, wooden grip, left handle mount, right handle mount, left leg, left foot, right leg, right foot, key bow, key shank, key collar, left eye, right eye, left eyelid, right eyelid",
+   "files": "segment/tripo-out/gearling-yawn-smartseg2-b77c6db9/ (seg_model.glb, mask.png, preview.png, task.json)"
+  }
+ ],
+ "credits_total": 425,
+ "wallet_after": "2,025 API credits (180 frozen) on 2026-10-31, shared with the other agents"
+}

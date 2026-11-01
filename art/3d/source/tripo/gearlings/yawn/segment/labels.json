@@ -1,0 +1,373 @@
+{
+ "about": "Yawn (gearling.02): which Tripo part is which, the labels used to measure the low model, and a suggested source block for tools/art/gearling_kit.py. Made 2026-10-31 from smartsegment 48024156 on the low model e457d20f. Kit cm are in the frame turn_deg 15, floor_centre [-1.84, -1.86] (the face's midline at x = 0, the kettle's centre at z = 0), 44 cm to the top of Tripo's handle (44.9835 kit cm per low unit). Measurements: /Users/tony.guillaro/ai-runs/gearlings/yawn/parts.md.",
+ "segment_used": "segment/tripo-out/gearling-yawn-smartseg-48024156/seg_model.glb",
+ "segment_alignment": {
+  "note": "the segmented GLB is the low model scaled to 1.0 tall; scaled back about its centre it matches the low model exactly (0 distance, the same 7,533 triangles)",
+  "scale_seg_to_low": 0.978137,
+  "offset": [
+   9.5e-05,
+   8e-06,
+   5e-05
+  ]
+ },
+ "tripo_parts": {
+  "tripo_part_0": {
+   "is": "the knitted nightcap, with the long floppy tube that lies along its right side",
+   "low_faces": 4478,
+   "measure_label": "cap",
+   "kit_label": "body"
+  },
+  "tripo_part_1": {
+   "is": "both brass handle arms, with the left mount",
+   "low_faces": 552,
+   "measure_label": "handle-arm",
+   "kit_label": "old-handle"
+  },
+  "tripo_part_2": {
+   "is": "the copper kettle body (the smile is part of it)",
+   "low_faces": 594,
+   "measure_label": "body",
+   "kit_label": "body"
+  },
+  "tripo_part_3": {
+   "is": "the free-hanging end of the nightcap's tip, beside the right eye",
+   "low_faces": 297,
+   "measure_label": "cap-tip",
+   "kit_label": "cap-tip"
+  },
+  "tripo_part_4": {
+   "is": "the key's crescent bow, plus the right eyeball (a separate 30-face piece at the right eye)",
+   "low_faces": 224,
+   "measure_label": "key-bow (the eye piece: eye.R by a box rule)",
+   "kit_label": "old-key (the eye piece: old-eyes by a box rule)"
+  },
+  "tripo_part_5": {
+   "is": "the key's collar and its shank",
+   "low_faces": 188,
+   "measure_label": "key-collar",
+   "kit_label": "old-key"
+  },
+  "tripo_part_6": {
+   "is": "the right handle mount on the cap's side",
+   "low_faces": 129,
+   "measure_label": "handle-arm",
+   "kit_label": "old-handle"
+  },
+  "tripo_part_7": {
+   "is": "the spout nose",
+   "low_faces": 166,
+   "measure_label": "spout",
+   "kit_label": "body"
+  },
+  "tripo_part_8": {
+   "is": "the right foot",
+   "low_faces": 150,
+   "measure_label": "leg.R",
+   "kit_label": "leg.R"
+  },
+  "tripo_part_9": {
+   "is": "the left foot",
+   "low_faces": 165,
+   "measure_label": "leg.L",
+   "kit_label": "leg.L"
+  },
+  "tripo_part_10": {
+   "is": "the walnut grip",
+   "low_faces": 290,
+   "measure_label": "handle-grip",
+   "kit_label": "old-handle"
+  },
+  "tripo_part_11": {
+   "is": "the left leg's stem",
+   "low_faces": 98,
+   "measure_label": "leg.L",
+   "kit_label": "leg.L"
+  },
+  "tripo_part_12": {
+   "is": "the right leg's stem",
+   "low_faces": 81,
+   "measure_label": "leg.R",
+   "kit_label": "leg.R"
+  },
+  "tripo_part_13": {
+   "is": "the left eyelid",
+   "low_faces": 55,
+   "measure_label": "eyelid.L",
+   "kit_label": "old-eyes"
+  },
+  "tripo_part_14": {
+   "is": "the right eyelid (40 faces) plus the left eyeball (26 faces)",
+   "low_faces": 66,
+   "measure_label": "eyelid.R (the left-eye piece: eye.L by a box rule)",
+   "kit_label": "old-eyes"
+  }
+ },
+ "measuring_labels_low_gltf": {
+  "parts": {
+   "tripo_part_0": "cap",
+   "tripo_part_1": "handle-arm",
+   "tripo_part_2": "body",
+   "tripo_part_3": "cap-tip",
+   "tripo_part_4": "key-bow",
+   "tripo_part_5": "key-collar",
+   "tripo_part_6": "handle-arm",
+   "tripo_part_7": "spout",
+   "tripo_part_8": "leg.R",
+   "tripo_part_9": "leg.L",
+   "tripo_part_10": "handle-grip",
+   "tripo_part_11": "leg.L",
+   "tripo_part_12": "leg.R",
+   "tripo_part_13": "eyelid.L",
+   "tripo_part_14": "eyelid.R"
+  },
+  "unlisted": "body",
+  "regions": [
+   {
+    "label": "eye.R",
+    "of_part": [
+     "tripo_part_4"
+    ],
+    "box": [
+     [
+      0.06,
+      -0.08,
+      0.12
+     ],
+     [
+      0.22,
+      0.07,
+      0.29
+     ]
+    ]
+   },
+   {
+    "label": "eye.L",
+    "of_part": [
+     "tripo_part_14"
+    ],
+    "box": [
+     [
+      0.14,
+      -0.08,
+      -0.13
+     ],
+     [
+      0.27,
+      0.05,
+      0.04
+     ]
+    ]
+   }
+  ],
+  "excluded_from_fit": []
+ },
+ "kit_source_suggestion": {
+  "why": "Rigid parts from designs.json: body with spout, handle and nightcap; the nightcap's tip (hinged); two legs; key; two eyelids. The handle, the key, the eyes and the eyelids are remade (variety_note), so Tripo's go into old-handle, old-key and old-eyes and are removed. The cap tip is Tripo's own free end (tripo_part_3). One box rule moves the right eyeball out of old-key so the old-key box stays on the key.",
+  "source": {
+   "low": "art/3d/source/tripo/gearlings/yawn/low/tripo-out/gearling-yawn-low-f8000-decimate-e457d20f/model.glb",
+   "segment": "art/3d/source/tripo/gearlings/yawn/segment/tripo-out/gearling-yawn-smartseg-48024156/seg_model.glb",
+   "forward": "+x",
+   "turn_deg": 15,
+   "labels": {
+    "tripo_part_0": "body",
+    "tripo_part_2": "body",
+    "tripo_part_7": "body",
+    "tripo_part_3": "cap-tip",
+    "tripo_part_9": "leg.L",
+    "tripo_part_11": "leg.L",
+    "tripo_part_8": "leg.R",
+    "tripo_part_12": "leg.R",
+    "tripo_part_1": "old-handle",
+    "tripo_part_6": "old-handle",
+    "tripo_part_10": "old-handle",
+    "tripo_part_4": "old-key",
+    "tripo_part_5": "old-key",
+    "tripo_part_13": "old-eyes",
+    "tripo_part_14": "old-eyes"
+   },
+   "unlisted": "body",
+   "regions": [
+    {
+     "label": "old-eyes",
+     "box": [
+      [
+       -9.2,
+       18.8,
+       7.9
+      ],
+      [
+       -2.0,
+       25.0,
+       12.9
+      ]
+     ],
+     "of": [
+      "old-key"
+     ]
+    }
+   ],
+   "floor_centre": [
+    -1.84,
+    -1.86
+   ],
+   "remove": [
+    "old-handle",
+    "old-key",
+    "old-eyes"
+   ]
+  },
+  "faces_on_the_low_model": {
+   "body": 5238,
+   "cap-tip": 297,
+   "leg.L": 263,
+   "leg.R": 231,
+   "old-handle": 971,
+   "old-key": 382,
+   "old-eyes": 151
+  },
+  "checked": "applied by face centre to the low model's 7,533 faces in this frame, these give the measured split exactly (0 faces differ). The kit moves labels with its own nearest-surface vote, so compare its log's counts.",
+  "fit": "the default fit (every label but the key) spans 44 cm, floor to the top of Tripo's handle, as the design gives it"
+ },
+ "alternative_cap_tip_whole_tube_not_recommended": {
+  "why_not": "Tripo fused the floppy tube to the cap along about 20 cm. Cut out with these spheres it hinges at the crown, but lifted 25 degrees it opens a ragged hole of about 20 x 5 cm in the cap (renders/tippose/tippose-sheet.jpg, top row), and lowered it sinks into the head. Tripo's free end (tripo_part_3) lifts with only a small joint showing (same sheet, bottom row).",
+  "labels_change": {
+   "tripo_part_0": "cap"
+  },
+  "regions": [
+   {
+    "label": "old-eyes",
+    "box": [
+     [
+      -9.2,
+      18.8,
+      7.9
+     ],
+     [
+      -2.0,
+      25.0,
+      12.9
+     ]
+    ],
+    "of": [
+     "old-key"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -6.5,
+     34.2,
+     5.1
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -9.0,
+     32.6,
+     6.1
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -11.2,
+     30.2,
+     6.7
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -12.5,
+     27.9,
+     6.9
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -13.3,
+     25.3,
+     7.0
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "cap-tip",
+    "sphere": [
+     -14.8,
+     22.9,
+     7.3
+    ],
+    "radius_cm": 3.8,
+    "of": [
+     "cap"
+    ]
+   },
+   {
+    "label": "body",
+    "box": [
+     [
+      -60,
+      -10,
+      -60
+     ],
+     [
+      60,
+      80,
+      60
+     ]
+    ],
+    "of": [
+     "cap"
+    ]
+   }
+  ],
+  "faces_on_the_low_model": {
+   "body": 4147,
+   "cap-tip": 1388
+  },
+  "hinge_kit_cm": {
+   "pivot": [
+    -4.73,
+    36.71,
+    4.5
+   ],
+   "x_axis": [
+    -0.5192,
+    0.1188,
+    -0.8463
+   ],
+   "y_axis_down_the_tube": [
+    -0.5795,
+    -0.7768,
+    0.2465
+   ]
+  },
+  "checked": "9 faces of 7,533 differ from the measured split (the rule values are rounded to 0.1 cm)"
+ },
+ "other_segmentation": {
+  "path": "segment/tripo-out/gearling-yawn-smartseg2-b77c6db9/",
+  "note": "a second smartsegment with a hint for the whole tube; it still cut only the tip's free end (415 faces) and fused the eyeballs with the handle mounts and the eyelids. Not used."
+ }
+}

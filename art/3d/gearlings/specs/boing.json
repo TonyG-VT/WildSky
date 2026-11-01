@@ -1,0 +1,591 @@
+{
+  "id": "gearling.04",
+  "name": "Boing",
+  "slug": "boing",
+  "motion_family": "spring",
+  "height_cm": 42,
+  "notes": {
+    "design": "A red jumping bean on one big spring: a smooth, gently curved madder-red bean (about 28 cm) with one polished brass band round its middle, on one chunky brass coil spring with a round brass foot pad; 42 cm standing, 36 squashed, 48 at full stretch. It only hops, leaning the way it wants to go. Its key is a big plain round brass ring on a short shank in a brass collar, sticking up from the top of its head and tilted back like a cowlick; it flips a quarter-turn with a little jiggle on every landing. Rigid parts: body, spring (remade, squashed by code), foot pad, key, two eyelids (designs.json, Boing).",
+    "source": "Tripo low model (task d149b3e3, 6,735 triangles) with Tripo's smart segmentation (task bbe19c87): tripo_part_0 and tripo_part_5 (the bean and its brass band) are the body, tripo_part_3 the foot pad, tripo_part_1 the old spring, tripo_part_2, _4 and _6 the old key (ring, collar and shank) and tripo_part_7 to _10 the old eyes and lids (/Users/tony.guillaro/ai-runs/gearlings/boing/parts.md). Kept from Tripo: body (with its carved smile) and pad. Remade: the spring (the kit's spring shape: Tripo's coils are fused and lean), the key and its collar (the kit's ring key, moved to the top of the head and tilted back, as the art director asked), the eyes and eyelids (the shared face kit).",
+    "places": "Kit cm in the frame the source block makes: turned -17 degrees so the face looks along +z, scaled x0.512 so body, pad and the old spring span 42 cm, and stood on the floor with the pad's bottom circle (radius 6.45 cm) centred on the origin (floor_centre). Measured through the kit's own import (/Users/tony.guillaro/ai-runs/gearlings/boing/build/an/analyse-pad.json): the pad's dish floor is flat at y 3.33 inside r 4; the old spring ran from y 3.33 to 13.81; the body's bottom dome is centred over the pad; the head's crown is flat at (0, 42.0, 1.5); Tripo's eyeballs sit at (2.02, 35.73) and (-3.44, 34.57), a 12-degree slant with the head's tilt.",
+    "regions": "regions[0] moves the faces of tripo_part_4 below y 25 (Tripo put the spring's top tab in the collar's part) to old-spring, so the old-key label is only the key. regions[1] takes 45 faces of the old spring's foot that stand up inside the pad's dish and removes them with the old spring; what is left of the foot, and the kit's cap over it, goes in the module's dish rebuild (boing.dish_rebuild)."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/boing/low/tripo-out/gearling-boing-low-f8000-decimat-d149b3e3/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/boing/segment/tripo-out/gearling-boing-smartseg2-bbe19c87/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": -17,
+    "labels": {
+      "tripo_part_0": "body",
+      "tripo_part_5": "body",
+      "tripo_part_3": "pad",
+      "tripo_part_1": "old-spring",
+      "tripo_part_2": "old-key",
+      "tripo_part_4": "old-key",
+      "tripo_part_6": "old-key",
+      "tripo_part_7": "old-eyes",
+      "tripo_part_8": "old-eyes",
+      "tripo_part_9": "old-eyes",
+      "tripo_part_10": "old-eyes"
+    },
+    "unlisted": "body",
+    "regions": [
+      {
+        "label": "old-spring",
+        "box": [
+          [
+            -15,
+            0,
+            -15
+          ],
+          [
+            15,
+            25,
+            15
+          ]
+        ],
+        "of": [
+          "old-key"
+        ]
+      },
+      {
+        "label": "old-spring",
+        "box": [
+          [
+            -3.34,
+            3.42,
+            -3.13
+          ],
+          [
+            -0.14,
+            5.0,
+            2.17
+          ]
+        ],
+        "of": [
+          "pad"
+        ]
+      }
+    ],
+    "remove": [
+      "old-key",
+      "old-spring",
+      "old-eyes"
+    ],
+    "floor_centre": [
+      2.01,
+      -0.07
+    ]
+  },
+  "boing": {
+    "material_pass": {
+      "brass_roughness": 0.35,
+      "brass_roughness_range": [
+        0.3,
+        0.42
+      ],
+      "paint_roughness": 0.55,
+      "paint_roughness_range": [
+        0.45,
+        0.65
+      ],
+      "variation": 0.5,
+      "brass_colour": "#C49A52",
+      "why": "The low model's bake gives the brass roughness 0.71 and metal 0.94 and the red paint roughness 0.76 and metal 0.14, so the band and pad read as dull bronze and the paint as chalky. The art director: the kept brass band and pad get metal 1 and roughness about 0.34-0.36, the red paint metal 0. Every texel of the metal-rough map is rewritten by the face it belongs to (each face of the body is brass or paint by the majority of its texels' colours, so the paint's pale wear streaks stay paint): brass metal 1 and roughness 0.35, paint metal 0 and satin roughness 0.55 (the design's satin paint; the kit library's paint is 0.52), each keeping half of the bake's variation (the soft wear). The kept brass's colour is lifted in linear light to the kit's brass (#C49A52; the bake's is #AB8245, 70% as bright and redder), keeping its variation, so the band and pad match the remade spring, key collar and eyelids beside them."
+    },
+    "bottom_shade": {
+      "below_y_cm": 16.5,
+      "feather_cm": 1.5,
+      "reference_y_cm": [
+        17.0,
+        22.0
+      ],
+      "why": "Tripo baked the old spring's shadow into the body's bottom as a dark smudge round the socket; with the socket filled, its edge showed as a dark crescent. Before any patch, the paint below 16.5 cm has its local mean moved to the clean paint's (measured on the paint from 17 to 22 cm), in proportion to how much darker than it each texel is and fading in over 1.5 cm, with its fine grain kept and brought up with it, so the bottom is the same clean red as the rest; the light makes its own shade there."
+    },
+    "dish": {
+      "centre": [
+        0.0,
+        0.0
+      ],
+      "radius_cm": 4.1,
+      "below_y": 4.1,
+      "feather_cm": 0.6,
+      "blur_px": 6,
+      "why": "Tripo baked the old spring's shadow into the pad's dish as dark smudges; with the old spring and its foot stubs gone, the dish floor's texels are brought back to the pad's clean brass (their local mean moved to it, their fine grain kept), so the new spring stands on clean brass."
+    },
+    "patches": [
+      {
+        "name": "eye sockets",
+        "near": [
+          [
+            2.3,
+            36.41,
+            6.91
+          ],
+          [
+            -3.8,
+            34.94,
+            7.01
+          ]
+        ],
+        "band_cm": 0.9,
+        "pivot": "head",
+        "why": "Tripo's eyes leave sockets up to 2.77 cm across their middle; the face kit's 2.0 cm eyes leave a ring of the kit's flat cap showing. The art director: caps over removed parts take the surrounding texture wherever they show, including any eye socket the 2.0 cm eyes don't cover. Each socket is filled with a curved patch that follows the head's surface (a quadric fitted round the hole) with its own block of texture, and the patch and a 0.9 cm ring of the surface round it (which carries the socket's baked rim line), fading out over 0.6 cm more, are painted with the clean paint just outside that ring (its smooth colour carried across the hole) plus the fine grain, roughness and normal-map detail of a clean piece of the head's paint, so the old rim line goes and nothing shows where the patch meets the head. The carved smile's texels are never painted over.",
+        "edge_cm": 1.4
+      },
+      {
+        "name": "old collar hole",
+        "near": [
+          [
+            -4.06,
+            40.37,
+            -0.46
+          ]
+        ],
+        "band_cm": 1.2,
+        "pivot": "head",
+        "why": "Tripo's key collar stood on the head's right shoulder, leaning 41 degrees; the key now stands on the top of the head (art director), so its hole is filled the same way: a curved patch, and the patch and a 1.2 cm ring round it (with the old collar's dark baked shadow) painted with the head's clean paint round it and a clean piece's detail.",
+        "edge_cm": 1.4
+      },
+      {
+        "name": "spring socket",
+        "near": [
+          [
+            -1.8,
+            13.25,
+            -1.77
+          ]
+        ],
+        "band_cm": 0.8,
+        "pivot": "hips",
+        "why": "Where Tripo's spring went into the body's bottom; the new spring's top coil presses against the dome instead, so the hole is filled to the dome's curve and painted like the rest: the colour round it carried across (after the bottom's baked shadow is lifted: boing.bottom_shade) and the grain of a clean piece of the lower body's paint.",
+        "turn_deg": [
+          20,
+          160
+        ],
+        "grow_cm": 1.5,
+        "lip_tol_cm": 0.08,
+        "keep_brass": false,
+        "edge_cm": 1.4
+      }
+    ],
+    "face": {
+      "eye_L": [
+        2.02,
+        35.73
+      ],
+      "eye_R": [
+        -3.44,
+        34.57
+      ],
+      "head_tilt_deg": 12,
+      "look": 0.5,
+      "why": "Tripo modelled Boing's whole face tilted with its head, as in the reference picture: the eyeballs' centres slant 12 degrees (left eye higher) and the carved smile, kept in the body, is tilted the same way. The kit places the eyes level and mirrored (its tilt_deg slants the lids in opposite directions), so after the kit's face the module moves each eye and its lid to Tripo's eyeball (snapped to the patched surface, the kit's 60% proud) and rolls both frames 12 degrees about the eye's forward axis, lids included, so the eyes, lids and smile tilt together. Every lid keeps the kit's hinge, blink and rest angle in its eye's frame."
+    },
+    "knuckle": {
+      "radius_cm": 0.85,
+      "why": "In the reference picture the ring hangs from a small brass knuckle at the top of the shank; a plain ball on the shank's axis, part of the key, so it turns with the key without wobbling."
+    },
+    "patch_feather_cm": 0.6,
+    "detail_px": 4.0,
+    "normal_detail_px": 5.0,
+    "gutter_px": 4,
+    "smile_box": [
+      [
+        -5.5,
+        29.5,
+        4.0
+      ],
+      [
+        4.5,
+        34.8,
+        11.0
+      ]
+    ],
+    "patch_method": "Every patch gets its own block of free texture space at the surface's own texel density (a planar projection across the hole). Each texel of the patch and of the ring round it is the clean colour just outside the ring, carried smoothly across the hole (inverse-distance weighted), plus the fine detail (texel minus a 4-texel blur over texels of the same kind) of a clean donor: the same spot turned about the head's (or hips') centre onto paint with no hole, brass, smile or baked shadow. The donor's metal comes with it. Its normal map gives only fine detail: the normal the texture shows there (the map over the normals the low model interpolates, which lean where the model is coarse) over that normal's own 5-texel mean within its UV island, laid over the patch surface's own normal and written against the normals the new or kept mesh interpolates at the texel, so the shading follows the new surface; the faces that stay keep their normals untouched. The ring fades back to the original texture; the gutters round every changed texel are filled so filtering doesn't bleed.",
+    "dish_rebuild": {
+      "centre": [
+        0.0,
+        0.0
+      ],
+      "angles_deg": [
+        -190,
+        -40
+      ],
+      "r_cm": [
+        0.0,
+        4.2
+      ],
+      "y_min_cm": 3.0,
+      "band_cm": 0.3,
+      "feather_cm": 0.4,
+      "edge_cm": 1.0,
+      "fade_cm": 0.4,
+      "turn_deg": [
+        100,
+        260
+      ],
+      "max_offset_cm": 0.6,
+      "why": "The old spring's foot was fused into the pad's dish: after the split, two short stubs and the kit's cap over them stood up in the dish as pale, faceted lumps, and the cap's rim climbs the dish's raised edge, so no flat cap can close it. The sector of the dish that holds them (from -190 to -40 degrees round the dish's centre, out to 4.2 cm, above 3 cm) is cut out and remade as the dish's own surface of revolution (its floor, raised edge and slope, read from the untouched part of the dish), textured from the clean dish turned about its axis, so the new spring stands in a whole, clean dish."
+    }
+  },
+  "parts": {
+    "body": {
+      "pivot": [
+        0.0,
+        13.81,
+        0.0
+      ],
+      "parent": "root",
+      "kind": "body",
+      "motion": {
+        "move": "y",
+        "lean": "z",
+        "tilt": "x",
+        "turn": "y"
+      },
+      "extras": {
+        "joint": "the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. It leans about local x (positive tips the face forward, the way it hops) and z."
+      }
+    },
+    "pad": {
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "root",
+      "kind": "pad",
+      "motion": {},
+      "extras": {
+        "joint": "the pad's bottom centre on the floor, under the spring's axis; it doesn't move against the root (code moves the root for hops)"
+      }
+    },
+    "spring": {
+      "shapes": [
+        {
+          "shape": "spring",
+          "from": [
+            0.0,
+            3.33,
+            0.0
+          ],
+          "to": [
+            0.0,
+            13.81,
+            0.0
+          ],
+          "radius": 3.2,
+          "wire": 0.78,
+          "turns": 4,
+          "segments_per_turn": 24,
+          "sides": 8,
+          "flat_ends": true,
+          "material": "brass",
+          "smooth_deg": 60
+        }
+      ],
+      "pivot": [
+        0.0,
+        3.33,
+        0.0
+      ],
+      "parent": "root",
+      "kind": "spring",
+      "motion": {
+        "scale": "y"
+      },
+      "extras": {
+        "joint": "the spring's bottom, standing on the pad's flat dish floor; local y runs up its axis to the body's joint. Code squashes and stretches it by scaling local y: 0.427 is the design's 36 cm squash, 1.573 its 48 cm full stretch.",
+        "length_m": 0.08384,
+        "squash_scale": 0.427,
+        "stretch_scale": 1.573
+      }
+    }
+  },
+  "key": {
+    "bow": "ring",
+    "on": "body",
+    "at": [
+      -0.3,
+      41.5,
+      -2.0
+    ],
+    "dir": [
+      0.0,
+      0.848,
+      -0.53
+    ],
+    "snap": true,
+    "size_cm": 7.4,
+    "params": {
+      "tube": 0.1
+    },
+    "shank_cm": 1.75,
+    "shank_radius_cm": 0.72,
+    "collar_radius_cm": 1.9,
+    "collar_cm": 2.0,
+    "roll_deg": 90,
+    "material": "brass",
+    "shank_material": "brass",
+    "collar_material": "brass",
+    "turn": {
+      "seconds": 2.0,
+      "turns": 1,
+      "steps": 4,
+      "hold": 0.7
+    }
+  },
+  "face": {
+    "on": "body",
+    "eyes": {
+      "x": 2.73,
+      "y": 35.15,
+      "look": 0.5
+    },
+    "lids": {
+      "rest_deg": 26
+    }
+  },
+  "carry_spot": {
+    "at": [
+      -0.1,
+      42.0,
+      1.5
+    ],
+    "parent": "body",
+    "snap": "down"
+  },
+  "chirp": {
+    "at": [
+      -0.6,
+      31.8,
+      7.4
+    ],
+    "parent": "body"
+  },
+  "collision": {
+    "shape": "cylinder"
+  },
+  "sounds": {
+    "chirp": "chirp.gearling.04",
+    "chirp_audio_id": "sfx.gearling.boing.chirp",
+    "chirp_file": "audio/game/gearlings/boing-chirp.wav"
+  },
+  "personality": {
+    "stride_m": 0.16,
+    "bounce_m": 0.04,
+    "hop_height_m": 0.2,
+    "idle_style": "out and about it can't keep still: small bounces on the spot while it waits (clip idle); on a perch or in a line-up it squashes down on its spring and holds perfectly still, holding its breath (perch_pose)",
+    "gait": "hops only, leaning the way it wants to go: squash on landing, stretch as it springs off, the key flipping a quarter-turn on every landing (clip move); a run of quick bounces for its lap",
+    "spring_rest_m": 0.08384,
+    "spring_squash_scale": 0.427,
+    "spring_stretch_scale": 1.573,
+    "body_travel_m": 0.048,
+    "wander_squash_scale": 0.75,
+    "lean_deg": 6,
+    "boing_lean_deg": 10,
+    "key_turns_per_landing": 0.25,
+    "key_jiggle_deg": 6,
+    "key_jiggle_s": 0.25,
+    "bun_hop_m": 0.02,
+    "copycat": "it copies the child: the child jumps and it does a huge boing (clip boing, hop_height_m), the child stops and it freezes mid-pose, the child turns and it turns",
+    "brave_up_nervous_down": "brave going up, nervous coming down: up the trellis and roof it springs straight off; going down it squashes and wobbles a moment before each bounce",
+    "trellis_down": "follows the child down the trellis, one bounce per rung, each bounce dropping it one rung",
+    "going_home_s": 1.5,
+    "perch": "squashed down on its spring (0.427, the design's 36 cm), perfectly still, as if holding its breath; the same in a line-up at the gate",
+    "why": {
+      "stride_m": "ground covered by one small wander bounce, about half its standing height (0.16 m of 0.336 m): the design's small bounces as it wanders. Every Gearling takes the same time to walk and to run its lap (the lead), so code sets the bounces per second from that time and this stride",
+      "bounce_m": "how high the pad leaves the floor on a small wander bounce (5 cm drawn): the design's 'small bounces as it wanders'",
+      "hop_height_m": "how high the pad leaves the floor on a big boing (25 cm drawn, about two thirds of its height): the design's 'big boings when it's excited' and the copycat's 'huge boing' when the child jumps",
+      "idle_style": "the design's habit: 'out and about it can't keep still and bounces on the spot while it waits, but on a perch or in a line-up it squashes down and holds its breath'",
+      "gait": "the design: 'It only hops: small bounces as it wanders, big boings when it's excited, leaning the way it wants to go'; its lap at the Gearling wheel is 'a run of quick bounces'",
+      "spring_rest_m": "the spring's length at rest, its bottom on the pad (y 3.33) to the body's joint (y 13.81), at game scale; the body's travel is (scale - 1) x this",
+      "spring_squash_scale": "the design's 36 cm squashed: the body drops 6 cm drawn, so the spring shrinks to (10.48 - 6) / 10.48",
+      "spring_stretch_scale": "the design's 48 cm at full stretch: the body rises 6 cm drawn, (10.48 + 6) / 10.48; only for a moment while moving (the variety note: on perches and in line-ups they're at normal height)",
+      "body_travel_m": "6 cm drawn either way, between squashed and full stretch",
+      "wander_squash_scale": "the gentler squash of a small wander bounce (clip move), a quarter of the spring",
+      "lean_deg": "the design's 'leaning the way it wants to go', a small forward lean about the body's local x while it hops",
+      "boing_lean_deg": "a bigger lean for an excited boing",
+      "key_turns_per_landing": "the design: its key 'flips a quarter-turn with a little jiggle on every landing', the only key that turns on landings instead of steps",
+      "key_jiggle_deg": "the little jiggle after each flip, a quick back-and-forth of about 6 degrees that settles within key_jiggle_s; the kit's clips can't time a settling wiggle, so the clips show the flips and code adds the jiggle",
+      "key_jiggle_s": "how long the jiggle takes to settle after a flip",
+      "bun_hop_m": "the design: in Plum's bun question 'the bun hops a little with each bounce and lands back' in the dip on its head (the carry-spot node)",
+      "copycat": "the design's habit (Set 2 Boing's copycat habit, grafted in): only for show, reacting to the child",
+      "brave_up_nervous_down": "the design: 'brave going up, nervous coming down'",
+      "trellis_down": "the lead's decision and the kit (follow.roof): Boing follows the child down the trellis, one bounce per rung",
+      "going_home_s": "the kit (going_home): every Gearling takes 1.5 seconds from setting off to landing on its perch, however it moves",
+      "perch": "the design's perch pose: 'squashed down on its spring and perfectly still, as if holding its breath; it does the same in a line-up at the gate'"
+    }
+  },
+  "perch_pose": {
+    "body": {
+      "move_cm": {
+        "y": -6.0
+      }
+    },
+    "spring": {
+      "scale": {
+        "y": 0.427
+      }
+    }
+  },
+  "clips": {
+    "move": {
+      "seconds": 1.0,
+      "note": "two small wander bounces; the rise off the floor is the root's in code (bounce_m), shown here by moving the pad, spring and body together; the spring squashes on each landing and stretches in the air, the body riding its top; the key flips a quarter-turn on each landing",
+      "channels": [
+        {
+          "node": "pad",
+          "move": "y",
+          "cm": 5.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "move": "y",
+          "cm": 5.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 5.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "scale": "y",
+          "amount": -0.25,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": -2.62,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 0,
+          "offset_deg": 6
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 0.5,
+          "steps": 2,
+          "hold": 0.7
+        }
+      ]
+    },
+    "boing": {
+      "seconds": 1.6,
+      "note": "two big excited boings (the copycat's answer to a jump): full squash (0.427) on each landing, full stretch (1.573) at the top, the pad 25 cm off the floor (hop_height_m; the root's rise in code), leaning 10 degrees; a quarter-turn flip of the key on each landing",
+      "channels": [
+        {
+          "node": "pad",
+          "move": "y",
+          "cm": 25.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "move": "y",
+          "cm": 25.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 25.0,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "scale": "y",
+          "amount": -0.573,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": -6.0,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 0,
+          "offset_deg": 10
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 0.5,
+          "steps": 2,
+          "hold": 0.7
+        }
+      ]
+    },
+    "idle": {
+      "seconds": 1.2,
+      "note": "bouncing on the spot while it waits: two little hops (2.5 cm) with a small squash, the key flipping on each landing",
+      "channels": [
+        {
+          "node": "pad",
+          "move": "y",
+          "cm": 2.5,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "move": "y",
+          "cm": 2.5,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 2.5,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "spring",
+          "scale": "y",
+          "amount": -0.15,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": -1.57,
+          "wave": "cos",
+          "cycles": 2
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 0.5,
+          "steps": 2,
+          "hold": 0.7
+        }
+      ]
+    }
+  }
+}

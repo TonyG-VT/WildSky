@@ -1,0 +1,374 @@
+{
+ "gearling": "gearling.03 Champ",
+ "use": "tripo-out/gearling-champ-segv2d-2-68bb229a/model.glb",
+ "low": "../low/tripo-out/gearling-champ-low-f10000-decima-da8438d9/model.glb",
+ "low_1024png": {
+  "file": "../low/gearling-champ-low-1024png.glb",
+  "note": "the same low model with its textures resized to 1024 px PNG (gltf-transform resize + png); mesh identical (POSITION and index hashes match). Made because the 25.7 MB low file's upload to smartsegment timed out; smartsegment ran on this copy."
+ },
+ "seg_to_low": {
+  "scale": 1.0,
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "note": "segv2d (use) is in the low model's own coordinates: the same 9594 triangles, 0 distance both ways. The smartsegment output is the low model scaled to 1.0 tall: x 0.977896 about the centre plus [-0.000088, -0.000004, -0.000013] (glTF) gives back the low model exactly (0 distance both ways, same 9594 triangles)."
+ },
+ "tripo_labels": "segv2d gives no labels. smartsegment's (task dfbfa5c6): head, neck, left ear, right ear, forelock, mane, muzzle, body, front left leg, front right leg, back left leg, back right leg, left rocker, right rocker, tail, tail joint, wind-up bow, wind-up shank, wind-up collar, left eyelid, right eyelid, left eye, right eye, left floral decal, right floral decal",
+ "parts": {
+  "tripo_part_0": {
+   "is": "body: the barrel from the withers to the rump, with the back the key stands on",
+   "faces": 851
+  },
+  "tripo_part_1": {
+   "is": "body: front right leg",
+   "faces": 419
+  },
+  "tripo_part_2": {
+   "is": "body: the chest, below the neck seam",
+   "faces": 610
+  },
+  "tripo_part_3": {
+   "is": "body: the left rocker, whole",
+   "faces": 637
+  },
+  "tripo_part_4": {
+   "is": "body: back right leg",
+   "faces": 452
+  },
+  "tripo_part_5": {
+   "is": "body: back left leg",
+   "faces": 480
+  },
+  "tripo_part_6": {
+   "is": "body: front left leg",
+   "faces": 406
+  },
+  "tripo_part_7": {
+   "is": "head: skull and cheeks",
+   "faces": 630
+  },
+  "tripo_part_8": {
+   "is": "head: muzzle",
+   "faces": 334
+  },
+  "tripo_part_9": {
+   "is": "body: the right rocker, back part",
+   "faces": 350
+  },
+  "tripo_part_10": {
+   "is": "head: the neck, down to the painted seam where it meets the chest (the nod joint)",
+   "faces": 347
+  },
+  "tripo_part_11": {
+   "is": "tail: upper curl, from the knob up and back",
+   "faces": 257
+  },
+  "tripo_part_12": {
+   "is": "body: the right rocker, front part",
+   "faces": 305
+  },
+  "tripo_part_13": {
+   "is": "head: lowest mane curl on the right; rests on the withers (shares edges with the body)",
+   "faces": 209
+  },
+  "tripo_part_14": {
+   "is": "head: left ear",
+   "faces": 199
+  },
+  "tripo_part_15": {
+   "is": "head: right ear",
+   "faces": 187
+  },
+  "tripo_part_16": {
+   "is": "tail: lower curl",
+   "faces": 194
+  },
+  "tripo_part_17": {
+   "is": "body: cream leaf on the left shoulder (raised a little, painted)",
+   "faces": 111
+  },
+  "tripo_part_18": {
+   "is": "head: mane curl, upper left",
+   "faces": 168
+  },
+  "tripo_part_19": {
+   "is": "key-collar: the brass collar",
+   "faces": 154
+  },
+  "tripo_part_20": {
+   "is": "eye.L: the left black eye bead and its brass lid, one piece",
+   "faces": 97
+  },
+  "tripo_part_21": {
+   "is": "eye.R: the right black eye bead and its brass lid, one piece",
+   "faces": 104
+  },
+  "tripo_part_22": {
+   "is": "head: mane curl, lower left",
+   "faces": 139
+  },
+  "tripo_part_23": {
+   "is": "body: cream leaf on the right haunch",
+   "faces": 128
+  },
+  "tripo_part_24": {
+   "is": "key-bow: the tulip's front petal",
+   "faces": 112
+  },
+  "tripo_part_25": {
+   "is": "key-bow: the tulip's back petal",
+   "faces": 102
+  },
+  "tripo_part_26": {
+   "is": "tail: the round joint knob at the rump (the tail's pivot)",
+   "faces": 78
+  },
+  "tripo_part_27": {
+   "is": "head: forelock, small left strand",
+   "faces": 70
+  },
+  "tripo_part_28": {
+   "is": "head: forelock curl over the brow",
+   "faces": 204
+  },
+  "tripo_part_29": {
+   "is": "head: mane curl, upper right",
+   "faces": 185
+  },
+  "tripo_part_30": {
+   "is": "head: lowest mane curl on the left; rests on the withers (shares edges with the body)",
+   "faces": 190
+  },
+  "tripo_part_31": {
+   "is": "key-bow: the tulip's middle petal with the shank",
+   "faces": 148
+  },
+  "tripo_part_32": {
+   "is": "head: mane curl, lower right",
+   "faces": 165
+  },
+  "tripo_part_33": {
+   "is": "tail: end of the lower curl, right side",
+   "faces": 131
+  },
+  "tripo_part_34": {
+   "is": "body: cream leaf on the left haunch",
+   "faces": 116
+  },
+  "tripo_part_35": {
+   "is": "head: forelock, top between the ears",
+   "faces": 76
+  },
+  "tripo_part_36": {
+   "is": "tail: strand on the left side of the curl",
+   "faces": 55
+  },
+  "tripo_part_37": {
+   "is": "body: part of the cream leaf on the right shoulder",
+   "faces": 47
+  },
+  "tripo_part_38": {
+   "is": "head: top of the mane behind the ears",
+   "faces": 48
+  },
+  "tripo_part_39": {
+   "is": "tail: strand on the left side of the curl",
+   "faces": 40
+  },
+  "tripo_part_40": {
+   "is": "tail: small strand on the right side of the upper curl",
+   "faces": 19
+  },
+  "tripo_part_41": {
+   "is": "tail: small strand on the right side of the lower curl",
+   "faces": 14
+  },
+  "tripo_part_42": {
+   "is": "head: small curl at the crown between the ears",
+   "faces": 13
+  },
+  "tripo_part_43": {
+   "is": "body: tip of the cream leaf on the right shoulder",
+   "faces": 13
+  }
+ },
+ "measure_labels": {
+  "about": "the labels the measurements in /Users/tony.guillaro/ai-runs/gearlings/champ/parts.md use (low model glTF coordinates; no regions needed). seam_only: the head's neck seam is measured on the neck piece alone, because the two lowest mane curls also share edges with the body.",
+  "parts": {
+   "tripo_part_0": "body",
+   "tripo_part_1": "body",
+   "tripo_part_2": "body",
+   "tripo_part_3": "body",
+   "tripo_part_4": "body",
+   "tripo_part_5": "body",
+   "tripo_part_6": "body",
+   "tripo_part_7": "head",
+   "tripo_part_8": "head",
+   "tripo_part_9": "body",
+   "tripo_part_10": "head",
+   "tripo_part_11": "tail",
+   "tripo_part_12": "body",
+   "tripo_part_13": "head",
+   "tripo_part_14": "head",
+   "tripo_part_15": "head",
+   "tripo_part_16": "tail",
+   "tripo_part_17": "body",
+   "tripo_part_18": "head",
+   "tripo_part_19": "key-collar",
+   "tripo_part_20": "eye.L",
+   "tripo_part_21": "eye.R",
+   "tripo_part_22": "head",
+   "tripo_part_23": "body",
+   "tripo_part_24": "key-bow",
+   "tripo_part_25": "key-bow",
+   "tripo_part_26": "tail",
+   "tripo_part_27": "head",
+   "tripo_part_28": "head",
+   "tripo_part_29": "head",
+   "tripo_part_30": "head",
+   "tripo_part_31": "key-bow",
+   "tripo_part_32": "head",
+   "tripo_part_33": "tail",
+   "tripo_part_34": "body",
+   "tripo_part_35": "head",
+   "tripo_part_36": "tail",
+   "tripo_part_37": "body",
+   "tripo_part_38": "head",
+   "tripo_part_39": "tail",
+   "tripo_part_40": "tail",
+   "tripo_part_41": "tail",
+   "tripo_part_42": "head",
+   "tripo_part_43": "body"
+  },
+  "unlisted": "body",
+  "seam_only": {
+   "head": [
+    "tripo_part_10"
+   ]
+  },
+  "faces": {
+   "body": 4925,
+   "eye.L": 97,
+   "eye.R": 104,
+   "head": 3164,
+   "key-bow": 362,
+   "key-collar": 154,
+   "tail": 788
+  }
+ },
+ "kit_labels_suggestion": {
+  "about": "for tools/art/gearling_kit.py's spec source block, in its own terms. Body (barrel, legs, rockers, leaves), head (with neck, ears, mane and forelock) and tail (with its knob) stay as Tripo made them; the key and the eyes with their lids are remade (the kit's key and face kit), matching the design's rigid parts: body with legs and rockers, head, tail, key, two eyelids.",
+  "low": "art/3d/source/tripo/gearlings/champ/low/tripo-out/gearling-champ-low-f10000-decima-da8438d9/model.glb",
+  "segment": "art/3d/source/tripo/gearlings/champ/segment/tripo-out/gearling-champ-segv2d-2-68bb229a/model.glb",
+  "forward": "+z",
+  "turn_deg": -13.6,
+  "labels": {
+   "tripo_part_0": "body",
+   "tripo_part_1": "body",
+   "tripo_part_2": "body",
+   "tripo_part_3": "body",
+   "tripo_part_4": "body",
+   "tripo_part_5": "body",
+   "tripo_part_6": "body",
+   "tripo_part_7": "head",
+   "tripo_part_8": "head",
+   "tripo_part_9": "body",
+   "tripo_part_10": "head",
+   "tripo_part_11": "tail",
+   "tripo_part_12": "body",
+   "tripo_part_13": "head",
+   "tripo_part_14": "head",
+   "tripo_part_15": "head",
+   "tripo_part_16": "tail",
+   "tripo_part_17": "body",
+   "tripo_part_18": "head",
+   "tripo_part_19": "old-key",
+   "tripo_part_20": "old-eyes",
+   "tripo_part_21": "old-eyes",
+   "tripo_part_22": "head",
+   "tripo_part_23": "body",
+   "tripo_part_24": "old-key",
+   "tripo_part_25": "old-key",
+   "tripo_part_26": "tail",
+   "tripo_part_27": "head",
+   "tripo_part_28": "head",
+   "tripo_part_29": "head",
+   "tripo_part_30": "head",
+   "tripo_part_31": "old-key",
+   "tripo_part_32": "head",
+   "tripo_part_33": "tail",
+   "tripo_part_34": "body",
+   "tripo_part_35": "head",
+   "tripo_part_36": "tail",
+   "tripo_part_37": "body",
+   "tripo_part_38": "head",
+   "tripo_part_39": "tail",
+   "tripo_part_40": "tail",
+   "tripo_part_41": "tail",
+   "tripo_part_42": "head",
+   "tripo_part_43": "body"
+  },
+  "unlisted": "body",
+  "remove": [
+   "old-key",
+   "old-eyes"
+  ],
+  "height_cm": 42,
+  "check": "the segmented model is the low mesh itself, so these give body 4925, head 3164, tail 788, old-key 516 and old-eyes 201 faces (9594 in all). The kit moves labels by its own nearest-surface vote; check its log's face counts.",
+  "head_turn": "Tripo's head (from the reference, where the pony looks a little toward the viewer) faces 12.8 deg toward Champ's left of the body and is rolled 3.2 deg (its left eye lower). The face kit mirrors the eyes about the body's centre line, so the eyes will land lopsided on this head. Either straighten the head in Champ's module (after_tripo: turn the head part -12.8 deg about the up axis through the neck pivot, then +3.2 deg about kit z; the neck's seam ring then moves 0.5-1.1 cm against the body's opening, a small step in the painted neck line; the eyes then sit at kit [3.86, 32.56, 14.35] and [-3.93, 32.56, 14.35], so face.eyes x 3.9, y 32.6), or keep the turn and place the eyes in the module. The lead's call.",
+  "places_kit_cm": {
+   "body_pivot (rocker arc centre)": [
+    0.17,
+    38.36,
+    -0.17
+   ],
+   "head_pivot (neck seam centre)": [
+    0.46,
+    23.51,
+    8.85
+   ],
+   "tail_pivot (knob seam centre)": [
+    0.06,
+    22.1,
+    -11.16
+   ],
+   "key_at (collar base centre), dir": [
+    [
+     0.57,
+     24.28,
+     -3.13
+    ],
+    [
+     0.02,
+     1.0,
+     -0.05
+    ]
+   ],
+   "eyes (Tripo's, before any straightening)": {
+    "L": [
+     5.48,
+     32.36,
+     13.35
+    ],
+    "R": [
+     -2.1,
+     32.79,
+     15.08
+    ],
+    "spacing": 7.79,
+    "height": 32.58
+   },
+   "carry_spot (rump behind the key, snap down)": [
+    0.0,
+    24.7,
+    -7.0
+   ],
+   "note": "kit cm with the fit above (42.9493 cm per low unit, floor at glTF y = -0.48895, floor centre glTF [-0.00642, -0.48895, 0.00883]); confirm with the kit's --inspect"
+  }
+ },
+ "other_segmentations": {
+  "tripo-out/gearling-champ-smartseg-dfbfa5c6/seg_model.glb": "smartsegment, --seg-type model --granularity fine, with a hint naming the rigid parts (task dfbfa5c6; inner tasks seg 30fb14aa, model b191ecb2), on the 1024 px copy: 22 parts with good names for most pieces, but five parts each fuse two unrelated places: tripo_part_2 = the tail curl + the left eyelid; tripo_part_7 = the front right leg + the left eye bead; tripo_part_11 = the left rocker's front half + the muzzle; tripo_part_4 = the back left leg + the tail's joint knob; tripo_part_9 = the two haunch leaves + the ring at the key collar's base. The rockers come in four halves, and the right eye is one piece with its lid (tripo_part_21). Kept as the named reference; segv2d is used because its connected pieces group cleanly into the design's rigid parts."
+ }
+}

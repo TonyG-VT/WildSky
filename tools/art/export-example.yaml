@@ -1,0 +1,364 @@
+# Example config for tools/art/export_web.mjs, laid out for the M1 kit (kit/m1-roost.yaml, assets).
+#
+# Run it from the repo root (Node needs PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"):
+#   node tools/art/export_web.mjs tools/art/export-example.yaml --cache ~/ai-runs/kit-assets/cache
+# To try it without touching kit/assets/, point the output somewhere else:
+#   node tools/art/export_web.mjs tools/art/export-example.yaml --out ~/ai-runs/kit-assets/try --cache ~/ai-runs/kit-assets/cache
+# Add --browser-check to decode every sound in Chrome, Firefox and WebKit as well.
+#
+# For each entry it writes into out_dir:
+#   models    <id>.glb   KTX2 textures (KHR_texture_basisu) and meshopt geometry (EXT_meshopt_compression,
+#                        KHR_mesh_quantization); plain copy plain/<id>.glb: the same glTF with PNG textures at
+#                        the same sizes and plain float geometry; and, because ktx2_float_dir is set,
+#                        ktx2-float/<id>.glb: the web copy's KTX2 textures byte for byte with the plain copy's
+#                        float geometry, for an engine that reads KTX2 but not meshopt
+#   textures  <id>.ktx2  plain copy plain/<id>.png
+#   sounds    <id>.m4a   AAC-LC (Apple's encoder, afconvert), gapless; plain copy plain/<id>.wav (the source)
+#   files     copied as they are (lines.json, wind.json)
+#   manifest.json        every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory, plain copy, clips,
+#                        duration, extras, before-first-play flag and provenance, each model's texel densities and
+#                        render scores, and the totals: before first play and in all, raw and Brotli, the manifest
+#                        itself included
+# There is no size limit: the user dropped every download limit (docs/decisions.md), so sizes are measured and
+# reported, never judged. Nothing goes into out_dir unless every asset passed (exit 1 otherwise) and no quality
+# check flagged one (exit 4; --allow-quality-flags writes anyway, for trying settings). With --only, the run
+# merges its ids into out_dir's manifest.json after checking that the other entries' files still match it. It
+# never deletes anything in out_dir; files it did not write are listed as strays. The evidence (renders, crops,
+# structure comparisons, validator reports, report.json) goes to evidence_dir, kept out of the repo.
+#
+# Paths are relative to this file; ~ is the home folder.
+# A model's settings: the tool's built-in defaults, then model_defaults, then its preset, then its own entry.
+#
+# Texture slots: baseColor, normal, metallicRoughness, occlusion, emissive, other (any extension slot).
+# A slot's settings:
+#   codec: etc1s      quality 1-255 (ktx --qlevel), effort 0-6 (--clevel)
+#   codec: uastc      level 0-4 (--uastc-quality), rdo: false or a lambda 0.001-10 (--uastc-rdo-l), zstd: 0 or 1-22
+#   max_size          longest side in pixels (never upscales; rounded down to a multiple of 4), or auto: the
+#                     smallest halving of the source, not below 64 px, whose average texel density over the
+#                     surfaces it covers reaches texel_ratio texels per screen pixel at seen_from_m (the source's
+#                     own size when no halving does)
+#   texel_ratio       for auto (defaults: base color and emissive 0.85, normal 0.4, metal-rough and occlusion 0.2;
+#                     the tool's DEFAULT_TEXEL_RATIO says how they were calibrated)
+#   mipmaps (true), mipmap_filter (lanczos4)
+#   drop: true        remove the slot; the texture's average moves into the material's factors
+#   drop: if_flat     remove it only when the texture is one flat value (the factors then carry it exactly);
+#                     otherwise encode it with the other settings
+#   drop: false       keep it, clearing a drop an earlier layer (a preset, say) set
+# A texture shared by several slots uses the settings of its most demanding slot (normal, then baseColor,
+# metallicRoughness, emissive, occlusion, other).
+# Geometry: meshopt (true), position_bits (14: positions snapped to a 2^-n grid of the file's largest
+#   coordinate, kept as floats so no node transform changes), position_grid (file | mesh), texcoord_bits (16),
+#   color_bits (12), weight_bits (8); 0 turns one off.
+# Sounds: mode cbr | abr | cvbr | vbr, bitrate (bits per second), vbr_quality (vbr only), loop (true: the
+#   encoder is fed the loop's end before its start and its start after its end, and the seam is checked),
+#   loop_context (samples on each side, a multiple of 1024; 2048).
+# Models: expect_nodes (names that must exist; "perch-spot.{01..10}" and "{a,b}" expand), manifest_extras
+#   (all | root | none: which nodes' glTF extras the manifest repeats).
+#
+# How close the game's camera comes (models). The tool works in screen pixels per real metre at the closest
+#   distance: capture_height_px / (2 x seen_from_m x tan(fov_deg / 2)), 724 px/m at 3 m for the render block
+#   below. max_size auto and the render check both use it.
+#   render            the screen it is worked out for: capture_height_px (the kit captures at 3200 x 1800) and
+#                     fov_deg, the vertical field of view (each team picks its own; 45, the narrowest engine
+#                     default, magnifies the most)
+#   seen_from_m       the closest the camera comes to the model, in metres (a preset's or an entry's; default 3)
+#   size_m            the model's real largest dimension, for a stand-in not built at real size (otherwise one
+#                     file unit is one metre)
+# The render check (models): Blender renders the source, the plain copy and the web copy (KTX2 decoded) with the
+#   same camera and light at that magnification: the whole model (enlarged to it when the model is small), a close
+#   view of the model's upper half when the whole view is smaller than that, and each detail_views node (a bone or
+#   node name: a character's head and hands) at that magnification. The web copy must keep luma SSIM >= 0.97 and
+#   PSNR >= 35 dB against the source over the model's own pixels. render_check: close (the default) judges every
+#   view, full only the whole view, none nothing (the renders are still made, for looking).
+# Mip levels: levels 1-3 of every KTX2 are decoded and checked twice, against an uncompressed KTX2 made with the
+#   same chain (the codec alone) and that against an independent downscale (the chain itself).
+# Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
+#   standalone color textures unless their entry says alpha_bleed: false), fully transparent texels take the
+#   nearest visible color before encoding, so the mip chain and bilinear filtering can't darken visible edges.
+# Quality thresholds: built into the tool (QUALITY, explained in every report.json); quality_thresholds changes
+#   them for the run, a preset or an entry, for example quality_thresholds: { render: { ssimY: 0.96 } }.
+#
+# How the presets were chosen (2026-10-31, the user's rule: no loss a child or a critic would notice against
+# the source at the distances the asset is seen, hero props and characters close up at the roost; among
+# settings that look the same, the smaller). Each class's candidates were exported and rendered by this tool at
+# the class's magnification, scored against the source's renders, and looked at side by side at actual size and
+# enlarged; the evidence is in ~/ai-runs/export-test/fix-1/. Scores below are the worst view's luma SSIM / PSNR.
+# The distances marked "estimate" are the lead's to settle: the kit leaves the camera to each team.
+#   - Characters, 2 m (estimate: a close third-person view of a 1.1-1.25 m character). UASTC with max_size auto
+#     gave base color 4096 px, normal 2048 and metal-rough 1024 for Rafi (0.9925 / 40.5, 19.9 MB) and the
+#     Skywright (0.9758 / 36.8 at its left hand, 18.8 MB). An ETC1S base color halved the bytes and passed on
+#     Rafi (0.976 / 36.3) but failed on the Skywright (0.940 / 32.2; its knit sleeve's colors shift). The full
+#     source (8192 / 4096 / 4096) measured 0.998 / 47 at 72-74 MB.
+#   - Gearlings, 1.5 m (estimate: carried and perched right in front of the camera). UASTC without RDO: with RDO
+#     the test Gearling's eye failed (34.8 dB, all of it codec loss); without, auto gave 1024 / 1024 / 512 px
+#     (its 1024 px sources) at 0.9838 / 35.5 and 2.9 MB, and the three flat-colored stand-ins 0.9989 / 52.7 or
+#     better at 0.45-0.46 MB.
+#   - Tassel, 1.5 m (the kit has it fly 1 to 3 m from the child, BOC-20): its own entry, below.
+#   - Hero props, 3 m (estimate: walked up to; the station camera frames the 3.4 m roost). UASTC with auto: the
+#     roost frame 4096 / 2048 / 1024 px (19.1 MB), the chalk board and barrel 2048 / 1024 / 512 (5.4 MB each),
+#     the trellis the source's full 8192 / 4096 / 2048 (60.8 MB) and the dock its full 8192 / 4096 / 4096 (71.7 MB,
+#     the source too coarse for 3 m); worst views 0.985-0.992 / 37.6-42.8. An ETC1S base color also passed
+#     (0.974-0.991 / 35.4-39.5, 40-60% fewer bytes) but enlarged it shows color blotches on the dock's planks
+#     and softer grain on the chalk board, so UASTC.
+#   - Buildings, 20 m (kit: the bakery stands 20 to 25 m from the roost; this outside shell stays as a reference
+#     and far-away version, NEXT.md). UASTC with auto: 4096 / 2048 / 1024 px, 0.9815 / 39.3 at 19.4 MB. The full
+#     8192 / 4096 / 2048 measured 0.9975 / 47.8 at 69.3 MB and an ETC1S 8192 base color 0.990 / 40.1 at 30.4 MB;
+#     both look the same at actual size. An ETC1S 4096 base color failed (0.956 / 34.7), and a 1024 normal map
+#     with 512 metal-rough passed (0.976 / 37.3) but looked softer.
+#   - Far scenery, 400 m (kit: 3 to 5 far islands between 400 m and 3 km away). UASTC with auto, normal and
+#     metal-rough kept: island A 4096 / 2048 / 1024 px (18.0 MB), B 2048 / 1024 / 512 (5.5), C as A (17.9), worst
+#     views 0.989-0.994 / 40.4-42.3. Half those sizes failed (0.883-0.945 / 31.3-34.1, visibly blurred), ETC1S
+#     failed on B and C (0.953-0.969), and dropping the normal and metal-rough maps failed badly (0.88-0.93 / 26-28).
+#   - Base color RDO and zstd (characters, hero props, buildings, far scenery; 2026-11-01). RDO lambda 1, 2, 3 and
+#     4 on the Skywright, and 2 and 4 on Rafi, the roost frame, the dock, the trellis, the bakery and island A.
+#     Lambda 4 failed on the Skywright's left hand (0.965) and the dock's close view (0.967, all of it codec loss:
+#     the dock's texture is enlarged on screen, so each block is too), and enlarged it smooths the Skywright's
+#     knit, the bakery's stones and the dock's grain. Lambda 3 passed but sat at the floor on the Skywright's hand
+#     (0.972 / 36.3) and softens the knit when enlarged. Lambda 2 looked the same as lambda 1 on all twelve models,
+#     at actual size and enlarged three to five times, and made their base color 3.7-8.2% smaller (whole models
+#     2.6-5.6%, Tassel 0.5%), so 2.
+#     Normal, metal-rough, occlusion and emissive maps stay at lambda 1. zstd is lossless: 20 is 0.3-0.6% smaller
+#     than 18, and 22 only 0.02% smaller again, with ktx's own help asking for caution above 20, so 20.
+#   - Metal-rough is UASTC everywhere: ETC1S put 13-28% of texels more than 0.1 off in roughness (UASTC 0-0.2%).
+#   - Normal maps are UASTC: ETC1S put a mean 6-12 degree error into every Tripo normal map.
+#   - Sounds: Apple AAC CBR. The chimes and the bell at 96 kbps mono measured less spectral error (log-spectral
+#     distance 0.01-0.28 dB mean) than at 64, 80 or 128 kbps. The stereo wind beds lose everything above 16 kHz
+#     at 96 kbps (62-86 dB down; the edge bed has 14% of its energy there), above 17-18 kHz at 128 and above
+#     18-19 kHz at 160; at 192 kbps no band loses more than 5.5 dB. Speech (two ElevenLabs voices) measured
+#     0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80 and 0.22-0.26 at 96. The twelve Gearling chirp drafts
+#     (audio/game/gearlings/, mono, with energy up to 20 kHz): at 96 kbps three of them lost 7.5-40.5 dB at
+#     18-20 kHz; at 128 kbps all twelve keep it (at most 0.7 dB lost, 0.09-0.24 dB mean), 13-29 KB each.
+
+schema: aetherwild-web-export/1
+note: M1 kit assets (kit/m1-roost.yaml, assets). Sources marked "until" are stand-ins until the kit's versions exist.
+
+out_dir: ../../kit/assets
+plain_dir: plain
+ktx2_float_dir: ktx2-float
+manifest: manifest.json
+evidence_dir: ~/ai-runs/kit-assets/evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 14, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  character:
+    note: Skywright and Rafi (Tassel has its own entry). Close-ups of the head and both hands.
+    seen_from_m: 2
+    detail_views: [Head, L_Hand, R_Hand]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  gearling:
+    note: The ten Gearlings, 0.28 to 0.40 m tall, carried and perched in front of the camera. Flat maps are dropped.
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+  hero-prop:
+    note: The roost frame, chalk board, barrel, trellis, dock and perch, walked up to at the roost.
+    seen_from_m: 3
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  building:
+    note: Plum's bakery as an outside shell, a reference and far-away version (the walkable bakery is built from
+      modular pieces), seen from the roost 20 to 25 m away.
+    seen_from_m: 20
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  far-scenery:
+    note: The far islands, 400 m to 3 km away, partly hidden by cloud (kit far-islands). Their normal and
+      metal-rough maps stay, since dropping them changes the look.
+    seen_from_m: 400
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  small-texture:
+    note: The kit's small standalone textures (brass, wood, chalk, digits, grass blade, key outline). No render
+      judges a standalone texture, so its own checks do, and they flag ETC1S's color blotches; kept at the source's
+      size up to 4096 px. Their alpha is transparency, so transparent texels are filled (alpha_bleed).
+    texture: { max_size: 4096, codec: uastc, level: 2, rdo: 1, zstd: 20, color_space: srgb, wrap: repeat }
+  chime:
+    note: Short tonal sounds with nothing above 12 kHz (the counting chimes, the bell of ten).
+    sound: { mode: cbr, bitrate: 96000 }
+  chirp:
+    note: The Gearlings' chirps, mono with energy up to 20 kHz, which 96 kbps loses in some of them.
+    sound: { mode: cbr, bitrate: 128000 }
+  speech:
+    note: Rafi's and Tassel's lines (mono).
+    sound: { mode: cbr, bitrate: 96000 }
+  wind:
+    note: The wind beds, seamless stereo loops with energy up to 20 kHz.
+    sound: { mode: cbr, bitrate: 192000, loop: true }
+
+models:
+  # Characters (built at real size, the Skywright 1.25 m and Rafi 1.1 m, so no size_m)
+  - id: skywright
+    source: ../../art/3d/characters/skywright.glb
+    preset: character
+    before_first_play: true
+    expect_nodes: [L_Hand, R_Hand, L_Index1, R_Index1, L_Thumb1, R_Thumb1]
+    # Once the kit's version has them (kit assets.details and assets.hands_and_feet):
+    # expect_nodes: [L_PalmSocket, R_PalmSocket, L_PinchSocket, R_PinchSocket, "vis.{00..31}"]
+  - id: rafi
+    source: ../../art/3d/characters/rafi.glb
+    preset: character
+    before_first_play: true
+    expect_nodes: [L_Hand, R_Hand]
+    # expect_nodes: [L_PalmSocket, R_PalmSocket, L_PinchSocket, R_PinchSocket]
+  - id: tassel
+    source: ../../art/3d/tassel/tassel.glb                 # as tools/art/tassel_kit.py writes it
+    preset: character
+    before_first_play: true
+    note: 2048 px sources; base color with alpha (the glass lenses). Seen from 1.5 m, its eye and body close up.
+      Its shiny brass needs a denser normal map than auto gives, about 3 texels per screen pixel (with 1.75, on
+      the earlier Tassel, its highlights moved), while base color and metal-rough look the same at 512 px.
+      Measured 2026-11-01 on this file at 512 / 2048 / 512 px, the glow map at auto (1024), the eye scored
+      0.9916 / 38.2 dB and the body 0.9901 / 38.8 at 3.7 MB.
+    seen_from_m: 1.5
+    detail_views: [eye.L, body]
+    expect_nodes: [eye.L, eye.R, eyelid.L, eyelid.R, tail.root, "tail.{01..20}"]   # what code moves (kit assets.characters)
+    textures:
+      baseColor: { max_size: 512 }
+      normal: { max_size: 2048 }
+      metallicRoughness: { max_size: 512 }
+
+  # Gearlings: gearling.01 to gearling.10, as tools/art/gearling_kit.py writes them
+  # - id: gearling.01
+  #   source: ../../art/3d/gearlings/gearling-01.glb
+  #   preset: gearling
+  #   before_first_play: true
+  #   expect_nodes: [body, carry-spot, chirp, key, key-collar, eye.L, eye.R, eyelid.L, eyelid.R]
+  #   manifest_extras: all                               # the kit's manifest repeats every Gearling's extras
+
+  # Props (until: the Tripo low versions; the kit's versions have real sizes, floor pivots and markers). The
+  # Tripo files aren't at real size, so size_m gives each one's largest dimension: the kit's where it has one,
+  # otherwise an estimate for the lead to correct.
+  - id: roost-frame
+    source: ../../art/3d/source/tripo/props/roost-frame/low/tripo-out/roost-frame-low-decimate-60e13e0d/model.glb
+    preset: hero-prop
+    before_first_play: true
+    size_m: 3.4                                          # kit: about 3.4 m wide to hold the perch span
+    # expect_nodes: [roost.perches, "perch-spot.{01..10}", roost-frame.collision]
+  - id: chalk-board
+    source: ../../art/3d/source/tripo/props/chalk-board/low/tripo-out/chalk-board-low-decimate-1147a7f1/model.glb
+    preset: hero-prop
+    before_first_play: true
+    size_m: 1.5                                          # estimate
+    # expect_nodes: [tally-area, number-area, chalk-board.collision]
+  - id: bakery
+    source: ../../art/3d/source/tripo/props/bakery/low/tripo-out/bakery-low-decimate-ac80ea32/model.glb
+    preset: building
+    before_first_play: true
+    size_m: 12                                           # estimate (its yard wall is about 3.5 m high, kit)
+    # expect_nodes: ["roof.corner.{1..4}", bakery.collision]
+  - id: trellis
+    source: ../../art/3d/source/tripo/props/trellis/low/tripo-out/trellis-low-decimate-d83a2d16/model.glb
+    preset: hero-prop
+    before_first_play: true
+    size_m: 3.5                                          # kit: it climbs about 3.5 m to the roof's edge
+    note: Climbed, so the camera stays close to it; auto gives it the source's full resolution.
+    # expect_nodes: [climb.trellis, trellis.collision]
+  - id: barrel
+    source: ../../art/3d/source/tripo/props/barrel/low/tripo-out/barrel-low-decimate-58a488db/model.glb
+    preset: hero-prop
+    before_first_play: true
+    size_m: 1.0                                          # estimate (a Gearling hides inside it)
+    # expect_nodes: [barrel.collision]
+  - id: dock
+    source: ../../art/3d/source/tripo/props/dock/low/tripo-out/dock-low-decimate-533868c8/model.glb
+    preset: hero-prop
+    before_first_play: true
+    size_m: 10                                           # estimate
+    # expect_nodes: [dock.collision]
+  # - id: perch
+  #   source: ../../art/3d/props/perch.glb
+  #   preset: hero-prop
+  #   before_first_play: true
+  # - id: collision-post
+  #   source: ../../art/3d/props/collision-post.glb
+  #   preset: hero-prop
+  #   before_first_play: true
+  #   expect_nodes: [collision-post.collision]
+
+  # Scenery (until: Tripo's islands A, B and C stand in for the far islands)
+  # - id: haven-ground
+  #   source: ../../art/3d/scenery/haven-ground.glb
+  #   preset: hero-prop                                   # walked on and seen close everywhere at the roost
+  #   before_first_play: true
+  #   expect_nodes: [haven-ground.collision]
+  # - id: islet
+  #   source: ../../art/3d/scenery/islet.glb
+  #   preset: far-scenery                                 # or hero-prop, if the camera gets close to it
+  #   before_first_play: true
+  - id: far-islands.a
+    source: ../../art/3d/source/tripo/props/island-a/low/tripo-out/island-a-low-decimate-88982918/model.glb
+    preset: far-scenery
+    before_first_play: true
+    size_m: 150                                          # estimate
+  - id: far-islands.b
+    source: ../../art/3d/source/tripo/props/island-b/low/tripo-out/island-b-low-decimate-570fd9b2/model.glb
+    preset: far-scenery
+    before_first_play: true
+    size_m: 150                                          # estimate
+  - id: far-islands.c
+    source: ../../art/3d/source/tripo/props/island-c/low/tripo-out/island-c-low-decimate-c6f44ac2/model.glb
+    preset: far-scenery
+    before_first_play: true
+    size_m: 150                                          # estimate
+
+# Standalone textures: <id>.ktx2 and plain/<id>.png
+# textures:
+#   - { id: tex.brass, source: ../../art/textures/brass.png, preset: small-texture, before_first_play: true }
+#   - { id: tex.wood, source: ../../art/textures/wood.png, preset: small-texture, before_first_play: true }
+#   - { id: tex.chalk, source: ../../art/textures/chalk-stroke.png, preset: small-texture, wrap: clamp, before_first_play: true }
+#   - { id: tex.chalk-digits, source: ../../art/textures/chalk-digits.png, preset: small-texture, wrap: clamp, before_first_play: true }
+#   - { id: tex.grass-blade, source: ../../art/textures/grass-blade.png, preset: small-texture, wrap: clamp, before_first_play: true }
+#   - { id: tex.key-outline, source: ../../art/textures/key-outline.png, preset: small-texture, wrap: clamp, before_first_play: true }
+
+sounds:
+  - { id: chime.count.01, source: ../../audio/game/chimes/chime-01.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.02, source: ../../audio/game/chimes/chime-02.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.03, source: ../../audio/game/chimes/chime-03.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.04, source: ../../audio/game/chimes/chime-04.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.05, source: ../../audio/game/chimes/chime-05.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.06, source: ../../audio/game/chimes/chime-06.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.07, source: ../../audio/game/chimes/chime-07.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.08, source: ../../audio/game/chimes/chime-08.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.09, source: ../../audio/game/chimes/chime-09.wav, preset: chime, before_first_play: true }
+  - { id: chime.count.10, source: ../../audio/game/chimes/chime-10.wav, preset: chime, before_first_play: true }
+  - { id: bell.ten, source: ../../audio/game/chimes/bell-ten.wav, preset: chime, before_first_play: true }
+  # - { id: chime.tassel.offer, source: ../../audio/game/chimes/tassel-offer.wav, preset: chime, before_first_play: true }
+  # chirp.gearling.01 to .10, one per design (the drafts are audio/game/gearlings/<design>-chirp.wav):
+  # - { id: chirp.gearling.04, source: ../../audio/game/gearlings/boing-chirp.wav, preset: chirp, before_first_play: true }
+  - { id: amb.wind.meadow, source: ../../audio/game/ambience/wind-meadow.wav, preset: wind, before_first_play: true }
+  - { id: amb.wind.gusts, source: ../../audio/game/ambience/wind-gusts.wav, preset: wind, before_first_play: true }
+  - { id: amb.wind.edge, source: ../../audio/game/ambience/wind-edge.wav, preset: wind, before_first_play: true }
+  # Lines: one file per line (and per variant), ids as kit/assets/lines.json names them
+  # - { id: line.rafi.roost.intro, source: ../../audio/game/lines/rafi-roost-intro.wav, preset: speech, before_first_play: true }
+  # - { id: line.tassel.roost.strategy, source: ../../audio/game/lines/tassel-roost-strategy.wav, preset: speech, before_first_play: true }
+
+# Data files, copied byte for byte and listed in the manifest
+# files:
+#   - { id: lines, source: ../../kit/data/lines.json, path: lines.json, before_first_play: true }
+#   - { id: wind, source: ../../kit/data/wind.json, path: wind.json, before_first_play: true }

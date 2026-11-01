@@ -1,0 +1,356 @@
+{
+ "gearling": "gearling.08 Wag",
+ "use": "tripo-out/gearling-wag-seg-841aebbe/seg_model.glb",
+ "mask": "tripo-out/gearling-wag-seg-841aebbe/mask.png",
+ "low": "../low/tripo-out/gearling-wag-low-f10000-decimate-59e5ac09/model.glb",
+ "seg_to_low": {
+  "scale": 0.977534,
+  "offset": [
+   3.3e-05,
+   -3.1e-05,
+   -2e-05
+  ],
+  "note": "Tripo's smartsegment output is the low model scaled to 1.0 across its largest side (x 1/0.977534 about its centre). p_low = 0.977534 * p_seg + offset (glTF axes) puts every one of its 9337 triangles on the low model's (nearest-vertex distance 0). The kit's own alignment finds the same: scale 0.9775, quarter turns 0, residual 0.00%."
+ },
+ "tripo_labels": "head, body, left ear, right ear, front left leg, front right leg, back left leg, back right leg, wind-up key, key stem, key collar, left eye, right eye, left eyelid, right eyelid, nose, mouth, neck joint, front left shoulder joint, front right shoulder joint, back left hip joint, back right hip joint",
+ "tripo_labels_note": "the list Tripo returned for the task (output.prompt); its 18 nodes are not named, so each node below was identified by where its pieces sit. Left and right are Wag's own.",
+ "parts": {
+  "tripo_part_0": {
+   "is": "right ear (1379 faces) plus the mouth line (13 faces, a separate piece on the muzzle)",
+   "faces": 1392
+  },
+  "tripo_part_1": {
+   "is": "left ear",
+   "faces": 1284
+  },
+  "tripo_part_2": {
+   "is": "head, with the muzzle and the open eye sockets",
+   "faces": 1219
+  },
+  "tripo_part_3": {
+   "is": "body, with the neck socket, the four leg sockets and the key socket",
+   "faces": 1218
+  },
+  "tripo_part_4": {
+   "is": "key collar (the brass collar on the rump)",
+   "faces": 646
+  },
+  "tripo_part_5": {
+   "is": "front right leg",
+   "faces": 502
+  },
+  "tripo_part_6": {
+   "is": "front left leg",
+   "faces": 502
+  },
+  "tripo_part_7": {
+   "is": "back right leg",
+   "faces": 474
+  },
+  "tripo_part_8": {
+   "is": "back left leg",
+   "faces": 461
+  },
+  "tripo_part_9": {
+   "is": "key bow, the brass dog-bone (336 faces) plus the brass rim of the body's back-left hip socket (110)",
+   "faces": 446
+  },
+  "tripo_part_10": {
+   "is": "brass cap of the front-left shoulder (121), brass cap of the back-right hip (99) and the right eyelid (59)",
+   "faces": 279
+  },
+  "tripo_part_11": {
+   "is": "key stem",
+   "faces": 191
+  },
+  "tripo_part_12": {
+   "is": "brass cap of the front-right shoulder",
+   "faces": 128
+  },
+  "tripo_part_13": {
+   "is": "brass cap of the back-left hip (108) plus the left eye (47)",
+   "faces": 155
+  },
+  "tripo_part_14": {
+   "is": "brass rim of the body's back-right hip socket",
+   "faces": 127
+  },
+  "tripo_part_15": {
+   "is": "brass rim of the body's front-left shoulder socket (75) plus the right eye (56)",
+   "faces": 131
+  },
+  "tripo_part_16": {
+   "is": "brass rim of the body's front-right shoulder socket",
+   "faces": 72
+  },
+  "tripo_part_17": {
+   "is": "left eyelid (57) plus the brass nose (53)",
+   "faces": 110
+  }
+ },
+ "measure_labels": {
+  "about": "the labels the measurements in /Users/tony.guillaro/ai-runs/gearlings/wag/parts.md use. A part listed under split holds several separate pieces; each piece takes the label of the nearest 'near' point (low model glTF coordinates). Caps are the brass buttons on the outside of each leg (they go with the legs); rims are the brass rings round the body's leg sockets (they stay with the body).",
+  "parts": {
+   "tripo_part_1": "ear.L",
+   "tripo_part_2": "head",
+   "tripo_part_3": "body",
+   "tripo_part_4": "key-collar",
+   "tripo_part_5": "leg.FR",
+   "tripo_part_6": "leg.FL",
+   "tripo_part_7": "leg.BR",
+   "tripo_part_8": "leg.BL",
+   "tripo_part_11": "key-stem",
+   "tripo_part_12": "joint-disc.FR",
+   "tripo_part_14": "joint-ring.BR",
+   "tripo_part_16": "joint-ring.FR"
+  },
+  "split": {
+   "tripo_part_0": [
+    {
+     "label": "ear.R",
+     "near": [
+      0.1298,
+      0.1468,
+      0.3839
+     ]
+    },
+    {
+     "label": "mouth",
+     "near": [
+      0.3393,
+      0.1132,
+      0.0877
+     ]
+    }
+   ],
+   "tripo_part_9": [
+    {
+     "label": "key-bow",
+     "near": [
+      -0.2105,
+      0.053,
+      -0.3908
+     ]
+    },
+    {
+     "label": "joint-ring.BL",
+     "near": [
+      -0.0061,
+      -0.1751,
+      -0.236
+     ]
+    }
+   ],
+   "tripo_part_10": [
+    {
+     "label": "joint-disc.FL",
+     "near": [
+      0.262,
+      -0.1529,
+      -0.031
+     ]
+    },
+    {
+     "label": "joint-disc.BR",
+     "near": [
+      -0.2959,
+      -0.1628,
+      -0.0239
+     ]
+    },
+    {
+     "label": "eyelid.R",
+     "near": [
+      0.264,
+      0.2181,
+      0.2279
+     ]
+    }
+   ],
+   "tripo_part_13": [
+    {
+     "label": "joint-disc.BL",
+     "near": [
+      0.0415,
+      -0.1617,
+      -0.2966
+     ]
+    },
+    {
+     "label": "eye.L",
+     "near": [
+      0.2389,
+      0.2525,
+      0.0394
+     ]
+    }
+   ],
+   "tripo_part_15": [
+    {
+     "label": "joint-ring.FL",
+     "near": [
+      0.198,
+      -0.1664,
+      0.011
+     ]
+    },
+    {
+     "label": "eye.R",
+     "near": [
+      0.2718,
+      0.1796,
+      0.2174
+     ]
+    }
+   ],
+   "tripo_part_17": [
+    {
+     "label": "eyelid.L",
+     "near": [
+      0.2336,
+      0.29,
+      0.0588
+     ]
+    },
+    {
+     "label": "nose",
+     "near": [
+      0.3442,
+      0.1852,
+      0.0958
+     ]
+    }
+   ]
+  },
+  "unlisted": "body"
+ },
+ "kit_labels_suggestion": {
+  "about": "for tools/art/gearling_kit.py's spec source block, in its own terms (regions in kit centimetres after forward, turn_deg, scale and floor). Kept as Tripo made them: body (with the four socket rims), head (with the nose and mouth), ear.L and ear.R. Remade: the four legs with their caps, every key part, and the eyes and eyelids (designs.json variety_note). Each leg gets its own removed label so its box can anchor the remade leg. The regions are only right with these settings: turn_deg 48.9, height_cm 40 and the ears in height_excludes (the fit is the head's top, as the design's 40 cm to the top of its head says), default floor centre; with other settings they move.",
+  "forward": "+x",
+  "turn_deg": 48.9,
+  "height_cm": 40,
+  "height_excludes": [
+   "ear.L",
+   "ear.R"
+  ],
+  "labels": {
+   "tripo_part_0": "ear.R",
+   "tripo_part_1": "ear.L",
+   "tripo_part_2": "head",
+   "tripo_part_3": "body",
+   "tripo_part_4": "old-key",
+   "tripo_part_5": "old-leg.FR",
+   "tripo_part_6": "old-leg.FL",
+   "tripo_part_7": "old-leg.BR",
+   "tripo_part_8": "old-leg.BL",
+   "tripo_part_9": "old-key",
+   "tripo_part_10": "old-leg.FL",
+   "tripo_part_11": "old-key",
+   "tripo_part_12": "old-leg.FR",
+   "tripo_part_13": "old-leg.BL",
+   "tripo_part_14": "body",
+   "tripo_part_15": "old-eyes",
+   "tripo_part_16": "body",
+   "tripo_part_17": "old-eyes"
+  },
+  "unlisted": "body",
+  "regions": [
+   {
+    "label": "head",
+    "sphere": [
+     8.99,
+     29.95,
+     13.75
+    ],
+    "radius_cm": 3.0,
+    "of": [
+     "old-eyes"
+    ],
+    "why": "the brass nose, which Tripo put in the left eyelid's part (tripo_part_17)"
+   },
+   {
+    "label": "body",
+    "box": [
+     [
+      -30,
+      0,
+      -30
+     ],
+     [
+      30,
+      20,
+      40
+     ]
+    ],
+    "of": [
+     "old-eyes"
+    ],
+    "why": "the front-left shoulder socket's brass rim, which Tripo put in the right eye's part (tripo_part_15)"
+   },
+   {
+    "label": "body",
+    "sphere": [
+     7.19,
+     12.34,
+     -9.82
+    ],
+    "radius_cm": 4.0,
+    "of": [
+     "old-key"
+    ],
+    "why": "the back-left hip socket's brass rim, which Tripo put in the key bow's part (tripo_part_9)"
+   },
+   {
+    "label": "old-leg.BR",
+    "box": [
+     [
+      -30,
+      0,
+      -30
+     ],
+     [
+      0,
+      60,
+      40
+     ]
+    ],
+    "of": [
+     "old-leg.FL"
+    ],
+    "why": "the back-right hip cap, which Tripo put in tripo_part_10 with the front-left shoulder cap"
+   },
+   {
+    "label": "old-eyes",
+    "box": [
+     [
+      -30,
+      22,
+      -30
+     ],
+     [
+      30,
+      60,
+      40
+     ]
+    ],
+    "of": [
+     "old-leg.FL",
+     "old-leg.BL"
+    ],
+    "why": "the right eyelid (tripo_part_10) and the left eye (tripo_part_13), which Tripo put with leg caps"
+   }
+  ],
+  "remove": [
+   "old-leg.FL",
+   "old-leg.FR",
+   "old-leg.BL",
+   "old-leg.BR",
+   "old-key",
+   "old-eyes"
+  ],
+  "check": "Run through the kit itself on 2026-10-31 (tools/art/gearling_kit.py --inspect, spec /Users/tony.guillaro/ai-runs/gearlings/wag/work4/kitspec/spec2.json, sheet /Users/tony.guillaro/ai-runs/gearlings/wag/work4/kitspec/inspect2/inspect-labels.png): every region took faces (53, 75, 110, 99, 106) and the labels came out body 1613, ear.L 1284, ear.R 1379, head 1285, old-eyes 219, old-key 1162, old-leg.BL 569, old-leg.BR 573, old-leg.FL 623, old-leg.FR 630, scaled x0.4885 (48.8546 cm per low unit). That is the measured split face for face, except 11 faces at the foot of the key collar that the kit's own clean-up gives to the body. The kit's clean-up also gives the 13-face mouth (in tripo_part_0) to the head by itself, so it needs no rule. A first try that kept tripo_part_15 as body lost the right eye to the head in that clean-up, which is why tripo_part_15 is old-eyes here and its rim goes back to body by region. The kit logs each region's face count: check them against these if the settings change."
+ },
+ "other_segmentations": {
+  "/Users/tony.guillaro/ai-runs/gearlings/wag/hedge/segment/tripo-out/gearling-wag-hedge-smartseg-981002c0/": "smartsegment (task 981002c0) of the unused image-to-model fallback (task bb772cc8) and its low copy (task a7d2d738): not Wag's model, not used."
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "gearling": "gearling.03 Champ",
+ "made": "2026-10-30 (four views, hi) and 2026-10-31 (low, segmentations)",
+ "chain": {
+  "reference": "../reference.png",
+  "four_views": {
+   "task_id": "27afd0d7-2abc-46c4-acbb-40ad99ad5b4e",
+   "type": "image_to_multiview",
+   "credits": 10,
+   "made": "2026-10-30",
+   "files": "/Users/tony.guillaro/ai-runs/gearlings/champ/mv/tripo-out/gearling-champ-mv-2-27afd0d7/",
+   "note": "reused on 2026-10-31 after looking at all four views again"
+  },
+  "hi": {
+   "task_id": "33ee2c97-d8c3-4fd9-ba62-6be97636ff83",
+   "type": "multiview_to_model",
+   "credits": 70,
+   "made": "2026-10-30",
+   "params": "tripo-v3.1 (v3.1-20260211), geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image",
+   "file": "../tripo-out/gearling-champ-hi-33ee2c97/model.glb",
+   "note": "the 2026-10-30 run stopped while it waited; Tripo finished the task, and it was downloaded on 2026-10-31 (tripo task get --download) and reused after renders. 1,894,058 triangles; base colour 8192 px, metallic-roughness and normal 4096 px."
+  },
+  "low": {
+   "task_id": "da8438d9-6fee-4f63-a5d4-fc5393159e18",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "made": "2026-10-31",
+   "params": "decimate model=v3.0, face_limit=10000 -> 9594 triangles, 11496 vertices, one piece",
+   "file": "../low/tripo-out/gearling-champ-low-f10000-decima-da8438d9/model.glb",
+   "copy": "../low/gearling-champ-low-1024png.glb (same mesh, 1024 px PNG textures, 6.4 MB)"
+  }
+ },
+ "segmentations": {
+  "segv2d (use this)": {
+   "task_id": "68bb229a-0689-4367-901a-811efbb584f8",
+   "type": "mesh_segmentation",
+   "credits": 40,
+   "params": "model v2.0-20260430, segmentation_granularity=detailed, split_by_connectivity=true, on task da8438d9",
+   "result": "44 connected pieces; they group exactly into body, head, tail, key bow, key collar and the two eyes (labels.json)",
+   "files": "tripo-out/gearling-champ-segv2d-2-68bb229a/ (model.glb, preview.png, rendered_image.webp, task.json)"
+  },
+  "smartseg": {
+   "task_id": "dfbfa5c6-747e-48d5-9757-65227fca668b",
+   "type": "smartsegment_model",
+   "credits": 55,
+   "seg_task_id": "30fb14aa-31be-4818-abc9-73db91517843",
+   "model_task_id": "b191ecb2-f1d6-4308-8d1f-8503eb55fb70",
+   "input": "../low/gearling-champ-low-1024png.glb, --seg-type model --granularity fine",
+   "hint": "the parts that move separately: the head and neck with its two ears, forelock and cream mane (one piece that nods at the seam at the base of the neck); the brown body with its four legs and both long curved wooden rockers (one rigid piece); the curled cream tail with its small round joint at the rump; the wind-up key on the middle of the back: the red tulip bow, its short shank and its brass collar; the left brass eyelid; the right brass eyelid; the left glossy black eye; the right glossy black eye",
+   "labels": "head, neck, left ear, right ear, forelock, mane, muzzle, body, front left leg, front right leg, back left leg, back right leg, left rocker, right rocker, tail, tail joint, wind-up bow, wind-up shank, wind-up collar, left eyelid, right eyelid, left eye, right eye, left floral decal, right floral decal",
+   "result": "22 parts; five fuse two unrelated places each (labels.json other_segmentations)",
+   "files": "tripo-out/gearling-champ-smartseg-dfbfa5c6/ (seg_model.glb, mask.png, preview.png, task.json)",
+   "first_try": "the same command on the 25.7 MB low file failed before any task was made (upload timed out after 60 s); nothing charged"
+  }
+ },
+ "alignment": "segv2d is in the low model's own coordinates (same 9594 triangles, 0 distance). The smartsegment GLB is the low model scaled to 1.0 tall: x 0.977896 about the centre, offset [-0.000088, -0.000004, -0.000013], and it then matches exactly.",
+ "also_made": {
+  "low trials not used": {
+   "task_ids": {
+    "f6000": "05c3ce79-3dbc-4349-8cfa-01df528011cb",
+    "f8000": "ae80ca8d-e4be-4c2c-be62-913193e9f27c"
+   },
+   "credits": 70,
+   "why": "made to compare against 10000 (renders/cmp-*.jpg and cmpclay-*.jpg in run6-3d): at 6000 and 8000 the forelock curl, the muzzle and the tail curl's outline turn faceted and lumpy; 10000 is the fewest that keeps them smooth",
+   "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/champ/run6-3d/low-trials/"
+  }
+ },
+ "credits": {
+  "2026-10-30": 80,
+  "2026-10-31": 200,
+  "total": 280
+ }
+}

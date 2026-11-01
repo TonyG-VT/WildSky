@@ -1,0 +1,84 @@
+{
+ "gearling": "gearling.07 Zoom",
+ "use": "tripo-out/gearling-zoom-smartseg1-754789ee/seg_model.glb",
+ "low": "../low/tripo-out/gearling-zoom-low-f10000-decimat-2-394e50c3/model.glb",
+ "seg_to_low": {
+  "scale": 0.978328,
+  "offset": [0.000013, -0.000017, 0.000088],
+  "note": "low = seg x scale + offset, in glTF coordinates. Tripo's smartsegment output is the low model rescaled to 1.0 tall and re-centred. Mapped back with this transform it matches the low model exactly (largest gap 7e-06 file units), with the same 8961 triangles. Moving the labels across by nearest face centre gives the low the same split except for one face: tripo_part_0 has 2951 faces in the segment file and 2952 on the low, and tripo_part_6 has 359 and 358. The kit aligns the segment file to the low by itself."
+ },
+ "tripo_labels": "boat hull and deck, brass rail, mast foot ring, front wheel, front swivel fork, left rear wheel, right rear wheel, mast, mast cap, sail, sail ochre band, sail bottom edge, wind-up key, key shank, key collar",
+ "parts": {
+  "tripo_part_0": {"is": "boat hull and deck: two connected pieces, the planked hull shell (1873 faces) and the deck (1078 faces)", "faces": 2951},
+  "tripo_part_1": {"is": "port rear wheel (the Gearling's left) with its brass rim and hub (890 faces), plus the starboard axle stub under the hull (115 faces, a separate piece that belongs to the hull)", "faces": 1005},
+  "tripo_part_2": {"is": "starboard rear wheel (the Gearling's right) with its brass rim and hub (868 faces), plus 22 faces of the key shank (a separate piece at the stern)", "faces": 890},
+  "tripo_part_3": {"is": "brass rail round the deck edge", "faces": 735},
+  "tripo_part_4": {"is": "front wheel (the caster wheel under the bow)", "faces": 453},
+  "tripo_part_5": {"is": "sail: the white part above the band", "faces": 611},
+  "tripo_part_6": {"is": "front swivel fork (brass), above the front wheel", "faces": 359},
+  "tripo_part_7": {"is": "mast cap (the brass knob on top of the mast)", "faces": 255},
+  "tripo_part_8": {"is": "fish-tail wind-up key: the two-fluke tail and most of the shank", "faces": 257},
+  "tripo_part_9": {"is": "mast (the wooden pole, from the foot ring to the cap)", "faces": 411},
+  "tripo_part_10": {"is": "sail bottom edge (the edging along the sail's foot), with the short post at the clew that stands on the deck near the stern", "faces": 285},
+  "tripo_part_11": {"is": "key collar (the brass ring on the stern)", "faces": 281},
+  "tripo_part_12": {"is": "sail ochre band (the lower band of the sail)", "faces": 309},
+  "tripo_part_13": {"is": "mast foot ring (the brass ring on the deck round the mast foot)", "faces": 159}
+ },
+ "measure_labels": {
+  "about": "the labels the measurements in /Users/tony.guillaro/ai-runs/gearlings/zoom/parts.md use; regions in the low model's glTF coordinates (file units)",
+  "parts": {"tripo_part_0": "body", "tripo_part_3": "body", "tripo_part_13": "body",
+            "tripo_part_4": "wheel.front", "tripo_part_6": "fork.front",
+            "tripo_part_1": "wheel.rear.L", "tripo_part_2": "wheel.rear.R",
+            "tripo_part_9": "mast", "tripo_part_7": "mast",
+            "tripo_part_5": "sail", "tripo_part_12": "sail", "tripo_part_10": "sail",
+            "tripo_part_8": "key", "tripo_part_11": "key-collar"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "key", "of_part": ["tripo_part_2"], "box": [[-0.17, -0.24, -0.315], [-0.085, -0.195, -0.2]], "faces": 22, "why": "the key shank piece inside the starboard rear wheel's part"},
+   {"label": "body", "of_part": ["tripo_part_1"], "box": [[-0.18, -0.41, -0.135], [-0.11, -0.35, -0.04]], "faces": 115, "why": "the starboard axle stub inside the port rear wheel's part"},
+   {"label": "key", "of_label": ["body"], "sphere": [-0.1269, -0.2135, -0.2433], "radius": 0.022, "faces": 1, "why": "one long thin hull face that runs out along the shank (left in the hull it makes the hull 34.2 cm long instead of 30.1)"}
+  ],
+  "faces_on_low": {"body": 3960, "fork.front": 358, "key": 280, "key-collar": 281, "mast": 666, "sail": 1205,
+                   "wheel.front": 453, "wheel.rear.L": 890, "wheel.rear.R": 868},
+  "split_model": "/Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/measure/low-by-label.glb (the low model as one object per label; rendered in /Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/renders/parts/)"
+ },
+ "kit_labels_suggestion": {
+  "about": "for tools/art/gearling_kit.py's spec source block, in its own terms (regions in kit centimetres after forward, turn_deg, scale and floor). Kept as Tripo made them: body (hull, deck, rail and mast foot ring), wheel.front, fork.front and both rear wheels (the rear pair is misplaced: see parts.md, and the alternative below). Removed and remade: old-mast and old-sail (the mast and sail become one stiff panel made in Blender) and old-key (the key and key collar, which the kit builds), as designs.json's variety_note says.",
+  "forward": "+x",
+  "turn_deg": 66.45,
+  "labels": {"tripo_part_0": "body", "tripo_part_3": "body", "tripo_part_13": "body",
+             "tripo_part_4": "wheel.front", "tripo_part_6": "fork.front",
+             "tripo_part_1": "wheel.rear.L", "tripo_part_2": "wheel.rear.R",
+             "tripo_part_9": "old-mast", "tripo_part_7": "old-mast",
+             "tripo_part_5": "old-sail", "tripo_part_12": "old-sail", "tripo_part_10": "old-sail",
+             "tripo_part_8": "old-key", "tripo_part_11": "old-key"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "old-key", "box": [[-3, 9, -20], [3, 17, -11]], "of": ["wheel.rear.R"], "why": "the 22 key shank faces Tripo put in the starboard rear wheel's part (tripo_part_2)"},
+   {"label": "body", "box": [[-7, 2, -13], [-0.5, 8.5, -6]], "of": ["wheel.rear.L"], "why": "the starboard axle stub under the hull (115 faces) that Tripo put in the port rear wheel's part (tripo_part_1)"},
+   {"label": "old-key", "sphere": [0.14, 12.98, -15.03], "radius_cm": 1.2, "of": ["body"], "why": "the long thin hull face that runs out along the shank (left in the body it stretches the hull's box 4 cm and moves the floor centre 1.8 cm), plus 17 hull faces right under the collar, which the kit's new collar covers"}
+  ],
+  "remove": ["old-mast", "old-sail", "old-key"],
+  "check": "Applied to the low model's faces by face centre, with the fit these labels give (every label but old-key spans 46 cm: 47.019 cm per low unit, floor at y = -0.48918 and floor centre [0.00516, -0.48918, 0.06905] in the low file), they give body 3943, wheel.rear.L 890, wheel.rear.R 868, wheel.front 453, fork.front 358, old-mast 666, old-sail 1205 and old-key 578 faces, and the fit settles on the second pass. Against the measured labelling 17 faces differ: the hull faces under the collar. The kit transfers labels by its own nearest-surface vote, so check its log's face counts."
+ },
+ "kit_labels_alternative_remade_rear_wheels": {
+  "about": "the same, for remaking both rear wheels as a mirrored pair (the kit's own simple wheels, or Tripo's port wheel re-placed twice) instead of keeping Tripo's misplaced pair. Both rear wheel parts become old-wheels and are removed together with the starboard axle stub; cap_holes closes the hull where the stub was.",
+  "forward": "+x",
+  "turn_deg": 66.45,
+  "labels": {"tripo_part_0": "body", "tripo_part_3": "body", "tripo_part_13": "body",
+             "tripo_part_4": "wheel.front", "tripo_part_6": "fork.front",
+             "tripo_part_1": "old-wheels", "tripo_part_2": "old-wheels",
+             "tripo_part_9": "old-mast", "tripo_part_7": "old-mast",
+             "tripo_part_5": "old-sail", "tripo_part_12": "old-sail", "tripo_part_10": "old-sail",
+             "tripo_part_8": "old-key", "tripo_part_11": "old-key"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "old-key", "box": [[-3, 9, -20], [3, 17, -11]], "of": ["old-wheels"], "why": "the key shank faces in tripo_part_2"},
+   {"label": "old-key", "sphere": [0.14, 12.98, -15.03], "radius_cm": 1.2, "of": ["body"], "why": "as in the suggestion above"}
+  ],
+  "remove": ["old-mast", "old-sail", "old-key", "old-wheels"],
+  "check": "Same fit (47.019 cm per low unit, same floor and floor centre), settled on the second pass: body 3828, wheel.front 453, fork.front 358, old-wheels 1873, old-mast 666, old-sail 1205, old-key 578. Against the measured labelling 132 faces differ: the starboard stub's 115 (removed with the old wheels, as meant) and the same 17 under the collar.",
+  "wheels_measured_for_a_remake": "a mirrored pair with tyre centres about [6.6, 3.44, -9.2] and [-6.6, 3.44, -9.2] kit cm, axle along kit X, radius 3.4 cm, tyre about 2.1 cm wide (Tripo's port wheel: radius 3.44 cm, tyre 2.06 cm wide, tyre centre x 6.64, z -9.19)"
+ },
+ "other_segmentations": "none: this first smartsegment split every moving part, and its three strays are fixed by the region rules above, so no second segmentation was run"
+}

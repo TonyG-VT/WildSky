@@ -1,0 +1,766 @@
+{
+  "id": "gearling.09",
+  "name": "Hike",
+  "slug": "hike",
+  "motion_family": "legs",
+  "height_cm": 44,
+  "notes": {
+    "design": "A curious little explorer: a rounded pewter canister with a flat top, softly rounded edges and plain straight sides on three long, straight, splayed pale birch legs with round brass feet, like a little stool, about 44 cm tall. It walks by pivoting on one leg and swinging the other two round, swaying left and right and always turning back to face forward; at a bump it draws its legs in under itself to stretch up tall and peer. A brass clover key stands up from the back of its flat top and turns one full turn per step (designs.json, Hike).",
+    "source": "Tripo low model (task 7e9fb730) with segment v2 (task ff0900ae), grouped as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/hike/parts.md). Kept from Tripo: the canister, stood upright (hike.py). Remade: the three legs as the design asks (clean birch cylinders hinged at the top, with brass feet on ball swivels, hike.py), the key (the kit's key frame with Hike's own wide clover bow, hike.py), and the eyes and eyelids (the shared face kit).",
+    "places": "In kit cm after hike.py stands the canister upright: the body's origin is the canister's bottom centre, straight above the root; the three hips are evenly spaced round it 5.9 cm out (Tripo's leg tops are 5.5 to 5.9 cm out); the key's collar sits on Tripo's own key hole on the flat top.",
+    "stretch": "The lead's ruling: the design's 52 cm stretch doesn't fit rigid legs inside the kit's 0.36 m width and the design's 40 cm perch footprint, so it stretches as tall as fits inside those limits: legs splayed 30 degrees at rest and 35 perched (perch feet 39.5 cm across), stretching to 47.3 cm when they draw in straight under the body (personality.stretch_height_cm)."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/hike/low/tripo-out/gearling-hike-low-f8000-decimate-7e9fb730/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/hike/segment/tripo-out/gearling-hike-smartseg2-ff0900ae/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": -18,
+    "labels": {
+      "tripo_part_1": "body",
+      "tripo_part_0": "old-key",
+      "tripo_part_9": "old-key",
+      "tripo_part_2": "old-leg.FR",
+      "tripo_part_3": "old-leg.FL",
+      "tripo_part_4": "old-leg.B",
+      "tripo_part_5": "old-eyes",
+      "tripo_part_6": "old-eyes",
+      "tripo_part_7": "old-eyes",
+      "tripo_part_8": "old-eyes"
+    },
+    "unlisted": "body",
+    "regions": [
+      {
+        "label": "old-key",
+        "box": [
+          [
+            -30,
+            41.5,
+            -30
+          ],
+          [
+            30,
+            70,
+            30
+          ]
+        ],
+        "of": [
+          "old-eyes"
+        ]
+      }
+    ],
+    "remove": [
+      "old-key",
+      "old-eyes",
+      "old-leg.FR",
+      "old-leg.FL",
+      "old-leg.B"
+    ],
+    "floor_centre": [
+      -1.06,
+      1.63
+    ]
+  },
+  "hike": {
+    "face_clear": {
+      "eye_margin_cm": 0.6,
+      "lid_margin_cm": 0.5,
+      "protect_gap_cm": 0.3,
+      "why": "Tripo sank the canister round its old eyes into shallow sockets and its old lids leave thin shards on the rims of their holes; the design's canister has plain straight sides with the face kit on them. The surface within these margins of each old eye and lid hole (never the smile), and round each extra spot, is cut away and rebuilt smooth (caps, islands).",
+      "max_y_cm": 42.6,
+      "extra": [
+        {
+          "what": "a small dark speck with a bright rim Tripo baked beside the old right lid",
+          "around": [
+            -6.3,
+            37.2,
+            5.83
+          ],
+          "radius_cm": 0.45
+        }
+      ]
+    },
+    "caps": {
+      "margin_cm": 0.9,
+      "why": "The flat caps over the removed parts are rebuilt to follow the canister and take its texture; a turned copy of the canister's own surface never comes closer than margin_cm to another hole or the smile."
+    },
+    "islands": {
+      "margin_cm": 0.5,
+      "block_px": 24,
+      "overlap_px": 8,
+      "seed": 5,
+      "exemplar_arc_cm": 20.0,
+      "why": "The two face holes are bigger than any clean stretch of the canister's texture, so each gets a texture island of its own: margin_cm of the real surface round the hole (what the fill carries on from), filled in block_px blocks overlapping by overlap_px from an exemplar_arc_cm stretch of the clean back of the canister. The art director: flat caps over removed parts must take the surrounding texture where they show."
+    },
+    "cleanup": {
+      "rules": [
+        {
+          "what": "the dark streak Tripo's key baked across the flat top",
+          "around": [
+            0,
+            43.6,
+            0
+          ],
+          "radius_cm": 8.3,
+          "feather_cm": 0.6,
+          "min_y": 42.8,
+          "keep": [
+            {
+              "around": [
+                -0.97,
+                43.73,
+                -2.74
+              ],
+              "radius_cm": 2.45,
+              "feather_cm": 0.35
+            }
+          ],
+          "blur_px": 6,
+          "target_blur_px": 24,
+          "clean_pct": 40
+        }
+      ],
+      "cap_ring_cm": {
+        "side": 0.8,
+        "bottom": 1.6,
+        "top": 0,
+        "blur_px": 4,
+        "target_blur_px": 14,
+        "clean_pct": 30
+      },
+      "why": "Tripo baked the removed parts' shadows into the pewter. Inside these regions the broad darkening is brought back to the clean pewter round it and the fine hammered crackle stays. The dark ring round the key's collar is kept: it is the small visible gap where the key meets the body."
+    },
+    "refill": {
+      "block_px": 24,
+      "overlap_px": 8,
+      "seed": 7,
+      "regions": [
+        {
+          "what": "the flat band Tripo's old key left across the top (no hammered relief)",
+          "face": "top",
+          "segment": [
+            [
+              -6.6,
+              43.7,
+              -2.2
+            ],
+            [
+              3.46,
+              43.7,
+              -2.57
+            ]
+          ],
+          "half_width_cm": 1.15,
+          "keep_out": [
+            {
+              "around": [
+                -0.97,
+                43.73,
+                -2.74
+              ],
+              "radius_cm": 2.45
+            }
+          ]
+        },
+        {
+          "what": "the gold and dark rims round the old leg sockets on the bottom",
+          "face": "bottom",
+          "round_caps_cm": 0.6
+        }
+      ],
+      "why": "The clean-up evens the baked shadow's tone but cannot bring back relief Tripo never baked: the old key's band across the top stays a smooth, flat stripe, and the old leg sockets keep gold and dark rims beside the new legs. Both are refilled in place from clean pewter of the same flat face. The dark ring round the key's collar stays (keep_out)."
+    },
+    "protect": [
+      {
+        "what": "the painted smile",
+        "around": [
+          0.24,
+          35.27,
+          8.63
+        ],
+        "radius_cm": 2.3,
+        "feather_cm": 0.3
+      }
+    ],
+    "material_pass": {
+      "paint_lum_below": 0.2,
+      "pewter_lum_above": 0.32,
+      "pewter_roughness": 0.44,
+      "keep_variation": 0.5,
+      "bake_pewter_roughness": 0.773,
+      "pewter_roughness_range": [
+        0.38,
+        0.5
+      ],
+      "paint_roughness": 0.55,
+      "why": "The art director: the baked roughness 0.77 reads as grey felt; the canister is metal 1 with roughness about 0.44, satin pewter. The dark paint (smile, collar gap) is metal 0."
+    },
+    "clover": {
+      "width_cm": 7.0,
+      "hub_y": 0.216,
+      "side_drop_deg": 15,
+      "top_dist": 0.235,
+      "side_dist": 0.325,
+      "loop_r": 0.24,
+      "hole_r": 0.105,
+      "hub_r": 0.14,
+      "neck_r": 0.1,
+      "why": "The reference's and Tripo's chunky clover: wider than tall, a top loop and two side loops hanging a little lower, each a thick ring round a big round hole, on a short round neck. 7.4 cm across keeps the key's top near the kit's 0.40 m overall height (the art director: keep the key short; Tripo's key gives 0.424 m).",
+      "outline_tol_cm": 0.045
+    }
+  },
+  "parts": {
+    "body": {
+      "pivot": [
+        0,
+        25.02,
+        0
+      ],
+      "parent": "root",
+      "kind": "body",
+      "motion": {
+        "turn": "y",
+        "sway": "z",
+        "lean": "x",
+        "rise": "move along the root's y",
+        "pivot_walk": "turn about y and sway about z together with moves along x and y, so the planted foot stays put (clips move and lap)"
+      },
+      "extras": {
+        "joint": "the canister's bottom centre, straight above the root; its legs hang from it"
+      }
+    },
+    "legs": {
+      "build": "build_legs",
+      "layout": {
+        "hip_radius_cm": 5.9,
+        "azimuth_deg": {
+          "leg.FL": 60,
+          "leg.FR": -60,
+          "leg.B": 180
+        },
+        "hinge_below_body_cm": 0.7,
+        "ankle_height_cm": 3.0,
+        "rest_splay_deg": 30.0,
+        "perch_extra_splay_deg": 5.0,
+        "why": "Three legs evenly spaced, two in front and one behind, as Tripo's and the reference's. The hinge sits 0.7 cm under the canister, so a small brass neck pin shows between leg and body (the reference's small visible gap). Rest splay 30 degrees by the lead's ruling (the stretch as tall as fits inside the kit's 0.36 m width and the design's 40 cm perch footprint)."
+      },
+      "shapes_cm": {
+        "material": "brass",
+        "neck": {
+          "r": 0.75,
+          "top": 1.4,
+          "bottom": 0.4,
+          "segments": 16
+        },
+        "sleeve": {
+          "r": 1.4,
+          "length": 1.8,
+          "top": 0.35,
+          "bevel": 0.2,
+          "segments": 20
+        },
+        "shaft": {
+          "r_top": 1.2,
+          "r_bottom": 1.0,
+          "into_sleeve": 0.3,
+          "into_ring": 0.3,
+          "segments": 20
+        },
+        "ring": {
+          "r": 1.15,
+          "length": 0.45,
+          "bevel": 0.12,
+          "above_ankle": 1.0,
+          "segments": 16
+        },
+        "foot": {
+          "r_bottom": 2.2,
+          "r_max": 2.4,
+          "bevel": 0.35,
+          "height": 2.7,
+          "r_neck": 0.85,
+          "ball_r": 0.85,
+          "segments": 24,
+          "arc_steps": 6,
+          "ball_segments": 12,
+          "ball_rings": 8
+        }
+      },
+      "birch": {
+        "color": "#D9C2A0",
+        "fleck_color": "#B08A60",
+        "flecks": 12,
+        "grain": 0.035,
+        "broad": 0.03,
+        "roughness": 0.6,
+        "seed": 9,
+        "along_px": 384,
+        "round_px": 112
+      }
+    }
+  },
+  "key": {
+    "bow": "clover",
+    "on": "body",
+    "at": [
+      -0.97,
+      50,
+      -2.74
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ],
+    "snap": true,
+    "roll_deg": 90,
+    "collar_radius_cm": 2.0,
+    "collar_cm": 1.4,
+    "shank_cm": 1.5,
+    "shank_radius_cm": 0.55,
+    "thickness_cm": 0.7,
+    "turn": {
+      "seconds": 0.6,
+      "turns": 1,
+      "steps": 1,
+      "hold": 0.2
+    },
+    "why": "Standing straight up from Tripo's own key hole at the back of the flat top, where the reference has it; roll 90 shows the clover's face to the front. The collar covers the hole (radius 1.96 cm). The bow is Hike's own (hike.clover). One full turn per step, as the design says."
+  },
+  "face": {
+    "on": "body",
+    "eyes": {
+      "x": 3.73,
+      "y": 37.98,
+      "look": 0.5
+    },
+    "lids": {
+      "rest_deg": 25
+    },
+    "why": "x and y are the middle of Tripo's two eye sockets after the canister stands upright. rest_deg 25: the design's eyes are wide open and curious under raised brass eyelids."
+  },
+  "carry_spot": {
+    "at": [
+      0,
+      50,
+      3.5
+    ],
+    "parent": "body",
+    "snap": "down",
+    "why": "The design: it carries its bun on its flat top, in front of the key."
+  },
+  "chirp": {
+    "at": [
+      0,
+      36,
+      8.5
+    ],
+    "parent": "body"
+  },
+  "sounds": {
+    "chirp": "chirp.gearling.09",
+    "chirp_audio_id": "sfx.gearling.hike.chirp",
+    "chirp_file": "audio/game/gearlings/hike-chirp.wav"
+  },
+  "personality": {
+    "stride_m": 0.0653,
+    "bounce_m": 0.011,
+    "hop_height_m": 0.0,
+    "idle_style": "stands still and steady on its three splayed legs, eyes wide open and curious; at a bump or a rock on the way it stops and stretches up to peer (clip stretch_peer)",
+    "gait": "pivot walk: it rocks onto one front foot and swings round on it, the other front foot and the back foot lifting and swinging forward, then rocks onto the other front foot and swings back the other way; it sways left and right and always turns back to face forward",
+    "pivot_turn_deg": 15,
+    "sway_deg": 5,
+    "swing_leg_lift_deg": 4,
+    "key_turns_per_step": 1,
+    "stretch_height_cm": 47.3,
+    "stretch_height_m": 0.378,
+    "stretch_leg_deg": 30.0,
+    "stretch_rise_m": 0.0264,
+    "look_deg": 25,
+    "perch": "legs splayed 5 degrees wider, body 1.15 cm lower, perfectly still; the same in a line-up at the gate",
+    "lap": "the same pivot walk, quicker and with smaller swings (clip lap)",
+    "why": {
+      "stride_m": "forward travel per step: each step swings the body 15 degrees either side round the planted front foot (15.8 cm out to the side), which carries it 2 x 15.8 cm x sin 15 degrees = 8.2 cm forward (design), 0.065 m in game. Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
+      "bounce_m": "the body's rise at the middle of each step: swaying 5 degrees onto the planted front foot (15.8 cm out to the side) lifts the canister 1.4 cm (design)",
+      "hop_height_m": "0: it walks; its feet never all leave the ground",
+      "idle_style": "the design's habit: at every bump or rock it stops, stretches up tall, looks left and right with its eyelids wide open, then sets off a slightly different way (code picks the new way); standing still between is the plainest rest",
+      "gait": "the design: it walks by pivoting on one leg and swinging the other two round, swaying left and right as it goes and always turning back to face forward: a wobbly, determined walk",
+      "pivot_turn_deg": "how far each step swings it round its planted foot, either side of straight ahead; it always comes back to face forward",
+      "sway_deg": "the sway left and right onto the planted foot, enough to lift the swinging feet 1.4 to 2.8 cm clear of the ground",
+      "swing_leg_lift_deg": "the two swinging legs splay out a little while they swing, lifting their feet another 0.9 cm",
+      "key_turns_per_step": "the design: the only key that makes one full turn per step",
+      "stretch_height_cm": "the lead's ruling: the design's 52 cm stretch doesn't fit rigid legs inside the kit's 0.36 m width and the design's 40 cm perch footprint, so it stretches as tall as fits inside those limits; with the legs splayed 30 degrees at rest (35 perched, feet 39.5 cm across), drawing them in straight under the body lifts its 44 cm to 47.3 cm (design cm)",
+      "stretch_height_m": "the same stretch at game scale",
+      "stretch_leg_deg": "the legs turn in by their whole rest splay to stand straight under the body; each foot turns back by the same angle to stay flat (foot nodes)",
+      "stretch_rise_m": "how far the body rises at the full stretch, in game metres",
+      "look_deg": "the habit's look left and right at the top of the stretch",
+      "perch": "the design: legs splayed wide, body low and still; 5 degrees more splay drops the body 1.15 cm and keeps the perched feet inside the designs' 40 cm (0.32 m) footprint",
+      "lap": "the design: lap at the Gearling wheel, a quick three-legged walk"
+    }
+  },
+  "perch_pose": {
+    "leg.FL": {
+      "rotate_deg": {
+        "x": -5
+      }
+    },
+    "leg.FR": {
+      "rotate_deg": {
+        "x": -5
+      }
+    },
+    "leg.B": {
+      "rotate_deg": {
+        "x": -5
+      }
+    },
+    "foot.FL": {
+      "rotate_deg": {
+        "x": 5
+      }
+    },
+    "foot.FR": {
+      "rotate_deg": {
+        "x": 5
+      }
+    },
+    "foot.B": {
+      "rotate_deg": {
+        "x": 5
+      }
+    },
+    "body": {
+      "move_cm": {
+        "y": -1.15
+      }
+    }
+  },
+  "clips": {
+    "move": {
+      "seconds": 1.2,
+      "note": "two steps in place: code adds stride_m of forward travel per step; the planted foot stays put",
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "y",
+          "deg": -15,
+          "wave": "cos"
+        },
+        {
+          "node": "body",
+          "rotate": "z",
+          "deg": -5
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 1.38,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "x",
+          "cm": 2.38,
+          "wave": "cos"
+        },
+        {
+          "node": "body",
+          "move": "x",
+          "cm": 2.18
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "ease",
+          "cycles": 8
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": 4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -3
+        },
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -4
+        },
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": 4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -7
+        },
+        {
+          "node": "leg.B",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 2,
+          "steps": 2,
+          "hold": 0.2
+        }
+      ]
+    },
+    "lap": {
+      "seconds": 0.8,
+      "note": "the lap's quick three-legged walk: the same pivot walk, quicker, with smaller swings",
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "y",
+          "deg": -10,
+          "wave": "cos"
+        },
+        {
+          "node": "body",
+          "rotate": "z",
+          "deg": -4
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 1.1,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "x",
+          "cm": 1.59,
+          "wave": "cos"
+        },
+        {
+          "node": "body",
+          "move": "x",
+          "cm": 1.75
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "ease",
+          "cycles": 8
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": 4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -3
+        },
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -4
+        },
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": 4,
+          "wave": "ease",
+          "cycles": 8,
+          "phase": -7
+        },
+        {
+          "node": "leg.B",
+          "rotate": "x",
+          "deg": -4,
+          "wave": "bounce",
+          "cycles": 2
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 2,
+          "steps": 2,
+          "hold": 0.2
+        }
+      ]
+    },
+    "stretch_peer": {
+      "seconds": 3.0,
+      "note": "the habit at a bump: legs draw in straight under the body (feet staying flat) to stretch up tall, a look left and right with the eyelids wide open, and back down",
+      "channels": [
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "leg.FL",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "leg.FR",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "leg.B",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "leg.B",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "foot.FL",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "foot.FL",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "foot.FR",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "foot.FR",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "foot.B",
+          "rotate": "x",
+          "deg": -30.0,
+          "wave": "ease",
+          "cycles": 6
+        },
+        {
+          "node": "foot.B",
+          "rotate": "x",
+          "deg": 30.0,
+          "wave": "ease",
+          "cycles": 6,
+          "phase": -5
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": 3.3,
+          "wave": "ease",
+          "cycles": 8.1
+        },
+        {
+          "node": "body",
+          "move": "y",
+          "cm": -3.3,
+          "wave": "ease",
+          "cycles": 8.1,
+          "phase": -7.1
+        },
+        {
+          "node": "body",
+          "rotate": "y",
+          "deg": 25,
+          "wave": "ease",
+          "cycles": 10,
+          "phase": -2.2
+        },
+        {
+          "node": "body",
+          "rotate": "y",
+          "deg": -50,
+          "wave": "ease",
+          "cycles": 6.25,
+          "phase": -2.625
+        },
+        {
+          "node": "body",
+          "rotate": "y",
+          "deg": 25,
+          "wave": "ease",
+          "cycles": 10,
+          "phase": -6.8
+        },
+        {
+          "node": "eyelid.L",
+          "rotate": "x",
+          "deg": -25,
+          "wave": "ease",
+          "cycles": 12.5,
+          "phase": -1.5
+        },
+        {
+          "node": "eyelid.L",
+          "rotate": "x",
+          "deg": 25,
+          "wave": "ease",
+          "cycles": 12.5,
+          "phase": -10.0
+        },
+        {
+          "node": "eyelid.R",
+          "rotate": "x",
+          "deg": -25,
+          "wave": "ease",
+          "cycles": 12.5,
+          "phase": -1.5
+        },
+        {
+          "node": "eyelid.R",
+          "rotate": "x",
+          "deg": 25,
+          "wave": "ease",
+          "cycles": 12.5,
+          "phase": -10.0
+        }
+      ]
+    }
+  }
+}

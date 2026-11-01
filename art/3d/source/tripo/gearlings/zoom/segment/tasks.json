@@ -1,0 +1,56 @@
+{
+ "gearling": "gearling.07 Zoom",
+ "made": "2026-10-31",
+ "chain": {
+  "reference": "../reference.png",
+  "four_views": {
+   "take3 (used)": {"task_id": "c1a701d4-3465-4182-b2e6-ae8dfdaeb8e5", "type": "image_to_multiview", "credits": 10,
+                    "files": "/Users/tony.guillaro/ai-runs/gearlings/zoom/mv/take3-c1a701d4/"},
+   "take1": {"task_id": "8ec52987-0350-4fc4-920f-62be7792dc30", "type": "image_to_multiview", "credits": 10,
+             "files": "/Users/tony.guillaro/ai-runs/gearlings/zoom/mv/take1-8ec52987/"},
+   "take2": {"task_id": "dd58f194-c14d-405f-b047-a9052c08cc41", "type": "image_to_multiview", "credits": 10,
+             "files": "/Users/tony.guillaro/ai-runs/gearlings/zoom/mv/take2-dd58f194/"},
+   "why": "the right view disagreed with the other three in every take, and the models made from take1 and take3 (below) put the face on the port bow, about 40 degrees off the hull's axis"
+  },
+  "edit": {"task_id": "7a4c9fbe-75b2-4dd3-91b1-84f5ca52c3e1", "type": "edit_multiview", "credits": 15,
+           "on": "take3 (c1a701d4)",
+           "prompts": "front and right: remove the whole face and continue the hull's planks (the kit's face kit adds Zoom's eyes, lids and smile on the bow); left: make the small wheel under the key a plain rear wheel with no fork, and remove a stray eyelid at the end of the rail (this left-view change did not take)",
+           "files": "/Users/tony.guillaro/ai-runs/gearlings/zoom/mv/take3-edit1/ (the edited front, left and right views); prompts word for word: /Users/tony.guillaro/ai-runs/gearlings/zoom/mv/edit1-prompts.json",
+           "set_used": "/Users/tony.guillaro/ai-runs/gearlings/zoom/mv/edit1-set/ (the edited front, left and right views with take3's back view; compare.jpg shows them beside take3)"},
+  "hi": {"task_id": "33371d2a-3834-4d9e-a150-19b2a294a632", "type": "multiview_to_model", "credits": 70,
+         "params": "tripo-v3.1, geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image; the four views in edit1-set",
+         "file": "../tripo-out/gearling-zoom-hi-edit1-33371d2a/model.glb",
+         "size": "1,936,509 triangles; base colour 8192 px, metallic-roughness and normal 4096 px"},
+  "low": {"task_id": "394e50c3-982d-4426-818f-9389b3578055", "type": "highpoly_to_lowpoly", "credits": 35,
+          "params": "decimate model=v3.0, face_limit=10000 -> 8961 triangles, 10441 vertices; base colour 8192 px, metallic-roughness and normal 4096 px (the kit caps them at 1024 px)",
+          "file": "../low/tripo-out/gearling-zoom-low-f10000-decimat-2-394e50c3/model.glb"}
+ },
+ "segmentations": {
+  "smartseg1 (use this)": {"task_id": "754789ee-5878-4d66-9dd0-902ddc1aa1cc", "type": "smartsegment_model", "credits": 55,
+                           "seg_task_id": "c8bcfe9a-9aff-4d13-869d-c475d6db0913", "model_task_id": "95580845-4d2f-4f3a-9bbc-53223cc9dab2",
+                           "input": "the low model.glb, --seg-type model --granularity fine",
+                           "hint": "the parts that move separately, each its own piece: the honey-varnished wooden boat hull with its closed deck, its brass rail and the brass ring at the mast foot (one rigid piece); the small front wheel under the bow; the brass swivel fork above the front wheel that holds it and turns to steer; the left rear wheel with its brass rim; the right rear wheel with its brass rim; the tall wooden mast with its brass cap; the white triangular sail with its ochre band and its bottom edge; the brass fish-tail wind-up key with its short shank, pointing straight back from the stern; the round brass key collar on the stern where the shank goes in",
+                           "labels": "boat hull and deck, brass rail, mast foot ring, front wheel, front swivel fork, left rear wheel, right rear wheel, mast, mast cap, sail, sail ochre band, sail bottom edge, wind-up key, key shank, key collar",
+                           "files": "tripo-out/gearling-zoom-smartseg1-754789ee/ (seg_model.glb, mask.png, preview.png, task.json)"}
+ },
+ "alignment": "the smartsegment GLB is the low model scaled to 1.0 tall: low = seg x 0.978328 + [0.000013, -0.000017, 0.000088], and then it matches the low model exactly (labels.json, seg_to_low)",
+ "also_made": {
+  "hi models not used": {
+   "flb1": {"task_id": "0c40cf80-8ef3-4680-94a0-39c51820e2a9", "credits": 70, "from": "take1's front, left and back views",
+            "why": "the face sits on the port bow, about 40 degrees off the hull's axis, and the deck planks are crazed",
+            "file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/hi-trials/tripo-out/gearling-zoom-hi-flb1-0c40cf80/model.glb"},
+   "mv3": {"task_id": "ae7f44c3-b01a-467d-8b02-808bc352e4e2", "credits": 70, "from": "take3, all four views",
+           "why": "the face sits on the port bow, about 40 degrees off the hull's axis",
+           "file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/hi-trials/tripo-out/gearling-zoom-hi-mv3-ae7f44c3/model.glb"}
+  },
+  "low trials not used": {
+   "task_ids": {"f10000 of the mv3 model (a first test)": "72c2f25a-9747-4e7c-be92-b0820245c17c",
+                "f5000": "2cd363b9-443e-4fa8-9d8c-78f311451738", "f7500": "2d96d1be-d832-4e04-b5f4-218c71c30091"},
+   "credits": 105,
+   "why": "f5000 and f7500 of the chosen hi model left dents and facets on the bow, where the face goes, and on the rounded hull (f7500 the worst, in clay renders); f10000 is the smoothest",
+   "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/low-trials-e1/ and /Users/tony.guillaro/ai-runs/gearlings/zoom/model3d/low-trials-mv3/"
+  }
+ },
+ "credits_total": 450,
+ "api_balance_after": "1520 (the API wallet is shared with other runs)"
+}

@@ -1,0 +1,335 @@
+{
+  "id": "gearling.07",
+  "name": "Zoom",
+  "slug": "zoom",
+  "made_on": "2026-10-31",
+  "how_made": "Re-run of the reference step. Earlier runs (2026-10-26/27 and 2026-10-30) were cut off by account limits after making 19 images. This run looked at all 19 against the design, judged the last round (which the 2026-10-30 run never got to), chose take e t3 and made no new images.",
+  "chosen_task_id": "991922a2-38a7-41cf-be20-56e321f8df47",
+  "chosen_round_take": "e t3",
+  "reference_png_source": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-18-991922a2/generated_image.png",
+  "reference_prompt_file": "reference-prompt.txt (byte-for-byte copy of /Users/tony.guillaro/ai-runs/gearlings/zoom/run3/prompt-e.txt, the prompt sent for the chosen task)",
+  "command": {
+    "tool": "tripo generate image-to-image (Tripo CLI)",
+    "image_1_style_only": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+    "model": "chat_image_2.5_sunburst",
+    "params": {
+      "quality": "max",
+      "size": "1024x1024",
+      "output_format": "png"
+    },
+    "output_dir": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images",
+    "name": "gearling-zoom-img"
+  },
+  "why_chosen": "The one take that passes every check in the brief. Shape: a chubby, rounded honey-varnished plank hull with a closed deck and a smooth brass rail (no posts, rivets, hatches or portholes), on three brass-rimmed wooden wheels: a caster on a brass fork under the bow (the wheel that steers) and two at the back (the far one shows as a sliver under the hull). A short wooden mast in a brass step holds one big, stiff, gently curved triangle sail of dry matte canvas with an ochre-yellow band along its bottom edge, rising well above the hull without covering the face. Proportions match the design: scaled to 46 cm at the sail top, the hull is about 16 cm deep. Face, on the bow: two round, glossy, solid-black teddy-bear eyes (no whites, irises or rims), each capped by a brass eyelid, and a small closed smile. Key: a solid brass fish tail with two broad flukes on a short shank, in a brass collar at the stern, pointing straight back like a rudder and clearly separate. Small gaps where the wheels, mast and key meet the hull. One closed shape: nothing can hide inside, nothing hangs loose, nothing reads as a second Gearling. Satin wood, worn brass and matte canvas, nothing plastic, nothing banned. A true three-quarter front view from slightly above, the whole body visible on a plain light grey background, in even soft light with no cast shadow. It also has the clearest face and fish tail of the 19 takes.",
+  "known_nits": [
+    "S3: the sail reads off-white to cream (mean RGB about 234,221,207), not pure white. All 19 takes did this, including the prompts that asked for 'pure white' and 'snow-white' canvas. The design remakes the mast and sail in Blender, so give the remade panel a whiter canvas there to keep Zoom's colour word, white.",
+    "S3: the background is a neutral light grey (about 203,203,205), not warm grey. It is removed before image-to-3D.",
+    "S3: tight top margin. The mast cap is 27 px from the top edge, and the body sits a little right of centre (margins left 229, right 82, top 27, bottom 69 px of 1024). The whole body is visible.",
+    "S3: a small brass bracket on the stern rail holds the sail's back corner. The mast and sail are remade in Blender anyway.",
+    "S3: the far rear wheel shows only as a sliver under the middle of the hull. In the Tripo model, check there are exactly three wheels: the front caster and two at the back.",
+    "S3: the prompt (written by the 2026-10-30 run and reused unchanged, because it made this image) doesn't spell out 'sail rising well above the hull, swung a little to one side' or 'satin'. The image shows the sail well above the hull and a satin finish. The sail runs fore and aft instead of being swung, and the face and hull stay fully visible, which was why the swing was asked for."
+  ],
+  "image_task_ids": [
+    "7a21798f-f23c-4e36-9028-c31f3123520b",
+    "ee7e1411-a8e3-4878-8fe0-7f9fe96b6e45",
+    "ab197b05-4081-4de5-808d-6f19a29e9c1b",
+    "cf692ec4-0242-4ddb-9603-8be13dbcff54",
+    "18c2746d-ecc1-410e-ac14-675124d26a50",
+    "d1491c7e-5196-4c9e-a5a4-01bf52ac222b",
+    "1d718057-ca40-42d9-af80-99e149b1def9",
+    "f6670b2a-8d6d-4423-ad9d-7f9ed9c84d17",
+    "d283f42c-154f-4317-ab55-c6846b1caf56",
+    "e324e959-0137-4177-afda-7d2e99b373ce",
+    "dd88d79a-d6dc-452d-858f-d31379bdbd08",
+    "1ff51e3d-559f-45b6-88ac-75999f5e9adb",
+    "3ff4ddec-2fc4-4b8b-8a22-17b2fe14e902",
+    "6bf0d497-ae6e-4256-8c76-bca15e1fe116",
+    "f8cb1005-a3ca-4ac1-8374-b318eb4fb8a1",
+    "1ea5f133-a700-4a21-acad-cfd2b2eb981f",
+    "e1f688b3-1712-4dae-9ea2-5738d185d358",
+    "ff15b876-7b24-484a-8dc2-67a08f7cc700",
+    "991922a2-38a7-41cf-be20-56e321f8df47"
+  ],
+  "rounds": [
+    {
+      "round": "1",
+      "run": "first run (2026-10-26)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/prompt-r1.txt",
+      "prompt_chars": 1023,
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "7a21798f-f23c-4e36-9028-c31f3123520b",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-26T22:35:29.309299Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-2-7a21798f/generated_image.png",
+          "verdict": "Not chosen: eyes with whites and brown irises, and a nose; a railing of many brass posts with rivets (a row of dots)."
+        },
+        {
+          "take": "t2",
+          "task_id": "ee7e1411-a8e3-4878-8fe0-7f9fe96b6e45",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-26T22:46:57.043764Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-3-ee7e1411/generated_image.png",
+          "verdict": "Not chosen: eyes with whites and irises; a raised hatch on the deck (a lid); posted railing and rivets; an extra post behind the sail."
+        },
+        {
+          "take": "t3",
+          "task_id": "ab197b05-4081-4de5-808d-6f19a29e9c1b",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-26T22:30:39.468426Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-ab197b05/generated_image.png",
+          "verdict": "Not chosen: eyes with whites and brown irises, and a nose; posted railing with rivets."
+        }
+      ]
+    },
+    {
+      "round": "2",
+      "run": "first run (2026-10-26)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/prompt-r2.txt",
+      "prompt_chars": 1019,
+      "note": "Take t1 never got a task: it was still waiting on Tripo's busy queue (20 busy answers) when the run stopped.",
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": null,
+          "status": "no task created",
+          "credits": 0,
+          "verdict": "No image (no task was created)."
+        },
+        {
+          "take": "t2",
+          "task_id": "cf692ec4-0242-4ddb-9603-8be13dbcff54",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-26T23:30:08.833102Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-5-cf692ec4/generated_image.png",
+          "verdict": "Not chosen: cream whites show in the eyes; the eyelids float like brows; the key's bow reads as two leaves on a stalk, not a fish tail."
+        },
+        {
+          "take": "t3",
+          "task_id": "18c2746d-ecc1-410e-ac14-675124d26a50",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-26T23:20:40.268751Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-4-18c2746d/generated_image.png",
+          "verdict": "Not chosen: cream rims round the eyes; the key's bow is a round two-lobed butterfly bow, not a fish tail."
+        }
+      ]
+    },
+    {
+      "round": "3",
+      "run": "first run (2026-10-26)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/prompt-r3.txt",
+      "prompt_chars": 1023,
+      "note": "Take t3 never got a task (18 busy answers). Take t1's image was downloaded later by the second run.",
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "d1491c7e-5196-4c9e-a5a4-01bf52ac222b",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T03:28:21.532514Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-7-d1491c7e/generated_image.png",
+          "verdict": "Not chosen: black rubber tyres instead of brass-rimmed wooden wheels; a cream crescent beside the right eye."
+        },
+        {
+          "take": "t2",
+          "task_id": "1d718057-ca40-42d9-af80-99e149b1def9",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T03:16:16.041112Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-6-1d718057/generated_image.png",
+          "verdict": "Not chosen: black rubber tyres; a cream crescent in the right eye; the key sits on a wooden tail boom that stretches the hull."
+        },
+        {
+          "take": "t3",
+          "task_id": null,
+          "status": "no task created",
+          "credits": 0,
+          "verdict": "No image (no task was created)."
+        }
+      ]
+    },
+    {
+      "round": "a",
+      "run": "second run (2026-10-26/27)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/run2/prompt-a.txt",
+      "prompt_chars": 1023,
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "f6670b2a-8d6d-4423-ad9d-7f9ed9c84d17",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T04:35:24.798208Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-10-f6670b2a/generated_image.png",
+          "verdict": "Not chosen: the right eye sits in a brass socket crescent; a dark wheel-well hole under the face; cool grey background."
+        },
+        {
+          "take": "t2",
+          "task_id": "d283f42c-154f-4317-ab55-c6846b1caf56",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T04:31:37.380224Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-9-d283f42c/generated_image.png",
+          "verdict": "Not chosen: rubber tyres; cream rims round the eyes."
+        },
+        {
+          "take": "t3",
+          "task_id": "e324e959-0137-4177-afda-7d2e99b373ce",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T04:17:32.420608Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-8-e324e959/generated_image.png",
+          "verdict": "Not chosen: the brass eyelids float above the eyes like brows (good caster front wheel and fish-tail key)."
+        }
+      ]
+    },
+    {
+      "round": "b",
+      "run": "second run (2026-10-26/27)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/run2/prompt-b.txt",
+      "prompt_chars": 1021,
+      "note": "The second run then wrote a round c prompt (/Users/tony.guillaro/ai-runs/gearlings/zoom/run2/prompt-c.txt) but stopped before sending it: no round c task exists.",
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "dd88d79a-d6dc-452d-858f-d31379bdbd08",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T05:14:43.351265Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-12-dd88d79a/generated_image.png",
+          "verdict": "Not chosen: best of the first two runs (solid black eyes capped by brass eyelids, small closed smile, fish-tail key in its collar, brass-rimmed wooden wheels), but the front wheel hangs in a slot with no visible fork or mount, so it doesn't read as the wheel that steers; tight, off-centre framing (mast cap 10 px from the top, key 32 px from the right edge); cream sail."
+        },
+        {
+          "take": "t2",
+          "task_id": "1ff51e3d-559f-45b6-88ac-75999f5e9adb",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T05:42:56.148669Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-13-1ff51e3d/generated_image.png",
+          "verdict": "Not chosen: four wheels (a front caster plus two on the near side)."
+        },
+        {
+          "take": "t3",
+          "task_id": "3ff4ddec-2fc4-4b8b-8a22-17b2fe14e902",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-27T04:54:28.149901Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-11-3ff4ddec/generated_image.png",
+          "verdict": "Not chosen: a second pole at the bow holds the sail's front corner (two masts); a cream crescent in the right eye."
+        }
+      ]
+    },
+    {
+      "round": "d",
+      "run": "third run (2026-10-30)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/run3/prompt-d.txt",
+      "prompt_chars": 1024,
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "6bf0d497-ae6e-4256-8c76-bca15e1fe116",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:22:53.747180Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-15-6bf0d497/generated_image.png",
+          "verdict": "Not chosen: a railing of brass posts with ball tops round the deck (a row of dots a child could count); rivets on the hull; the right eye sits in a brass socket crescent."
+        },
+        {
+          "take": "t2",
+          "task_id": "f8cb1005-a3ca-4ac1-8374-b318eb4fb8a1",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:05:57.716724Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-14-f8cb1005/generated_image.png",
+          "verdict": "Not chosen: four wheels (a front caster plus two on the near side); posted railing with ball tops; a row of rivets on the rim band; both eyes sit in brass sockets; the fish-tail bow has two holes punched through it."
+        },
+        {
+          "take": "t3",
+          "task_id": "1ea5f133-a700-4a21-acad-cfd2b2eb981f",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:24:47.109701Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-16-1ea5f133/generated_image.png",
+          "verdict": "Not chosen: clean face, but a railing of brass posts with ball tops round the deck (a row of dots); tight framing (mast cap 16 px from the top, key 27 px from the right edge)."
+        }
+      ]
+    },
+    {
+      "round": "e",
+      "run": "third run (2026-10-30)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/zoom/run3/prompt-e.txt",
+      "prompt_chars": 1022,
+      "note": "The third run stopped before judging this round. This run (2026-10-31) judged all three takes by looking at them and their close-ups, chose take t3 and made no new images.",
+      "takes": [
+        {
+          "take": "t1",
+          "task_id": "e1f688b3-1712-4dae-9ea2-5738d185d358",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:44:36.170889Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-19-e1f688b3/generated_image.png",
+          "verdict": "Runner-up: clean face (solid glossy black eyes capped by brass eyelids, small closed smile), smooth rail, front caster and brass-rimmed wooden wheels, fish-tail key in its collar, warm-grey background. But the mast cap is 17 px from the top edge, the view is nearly side-on with the near eye on the hull's outline, only two of the three wheels show, and the fish tail is a stiff, angular swallowtail on a heavy collar."
+        },
+        {
+          "take": "t2",
+          "task_id": "ff15b876-7b24-484a-8dc2-67a08f7cc700",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:30:23.123953Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-17-ff15b876/generated_image.png",
+          "verdict": "Not chosen: each eye sits in a brass socket crescent (the design says no rims), and the key's tail is 29 px from the right edge. Otherwise strong: a long, low, chubby hull, smooth rail, front caster on a brass fork, clean fish-tail key."
+        },
+        {
+          "take": "t3",
+          "task_id": "991922a2-38a7-41cf-be20-56e321f8df47",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:38:25.362833Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/zoom/images/tripo-out/gearling-zoom-img-18-991922a2/generated_image.png",
+          "verdict": "Chosen (see why_chosen and known_nits)."
+        }
+      ]
+    }
+  ],
+  "credits_earlier_runs": 570,
+  "credits_this_run": 0,
+  "checks_this_run": {
+    "contact_sheets": [
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/chosen-closeups.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/round-d-closeups.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/round-d.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/round-e.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/run1.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/run2.jpg",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/sheets/run3.jpg"
+    ],
+    "close_ups": [
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/d1-15-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/d2-14-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/d2-14-key.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/d3-16-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e1-19-clew.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e1-19-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e1-19-key.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e1-19-under.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e2-17-clew.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e2-17-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e2-17-key.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e2-17-mastfoot.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e2-17-under.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-clew.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-deck.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-face.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-key.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-sailmid.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-top.png",
+      "/Users/tony.guillaro/ai-runs/gearlings/zoom/run4/checks/e3-18-under.png"
+    ]
+  }
+}

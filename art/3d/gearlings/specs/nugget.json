@@ -1,0 +1,148 @@
+{
+  "id": "gearling.06",
+  "name": "Nugget",
+  "slug": "nugget",
+  "motion_family": "rocking",
+  "height_cm": 40,
+  "notes": {
+    "design": "A shy, giggly, rose-pink knitted egg that rocks instead of walking: an upright egg, wide end down, about 40 cm tall and 28 cm wide, with a heavy rounded bottom so it always rocks back upright. It rocks from side to side and scoots forward a little with each rock, faster when it's happy, and never falls over. Its key, a brass heart-shaped loop on a short shank in a brass collar low on its back, turns a little on each rock and pauses between rocks. Perch pose: settled, not rocking. Carries Plum's bun in a soft dip on top of its head; the bun wobbles with each rock but never falls. Rigid parts: body (rocks and slides), key, two eyelids (designs.json, Nugget).",
+    "source": "Tripo low model (task 34f77e22, 8,606 triangles) with Tripo's smart segmentation (task 9eef9945): tripo_part_0 to _2 (the knitted egg, the face plate and the band) are the body; tripo_part_3 to _5 are the old key (bow, shank, collar), and the eyes and eyelids Tripo put in those parts are relabelled old-eyes by one box (/Users/tony.guillaro/ai-runs/gearlings/nugget/parts.md). Kept from Tripo: the body with its knit, band, face plate, cheeks and painted smile. Remade: the heart key and its collar (moved from the left side to low on the back, as the art director asked) and the eyes and eyelids (the shared face kit).",
+    "places": "Kit cm after the module stands the egg on its new round bottom (tools/art/gearlings/nugget.py, steps 2-4): the bottom sphere's centre, the rock centre, is at (0, 13.952, 0) and its radius, the roll radius, is 13.952 cm (0.1116 m at game size); the head's top is at y 40. The key, the face, the carry spot and the chirp are placed in this frame. The bun dip's centre is at x 0.84, z -0.12, and the knit's surface there is at y 39.8: the carry spot sits there, level (snap false), because the top of the head is knit-bumpy and a snapped spot takes the tilt of whichever stitch the ray lands on (42 degrees at the dip's centre).",
+    "module": "tools/art/gearlings/nugget.py does what the kit's fields can't: the material pass (knit metal 0; brass band and plate metal 1, roughness about 0.38), the round bottom (Tripo cut it flat), the bun dip, the stand and fit, the knit patch over the old collar hole on the left side, the knit-coloured bottom, the filled eye holes, texture padding, and the chunky heart key.",
+    "lead": "The lead's decisions this follows: empty perches show a key outline (the heart bow's outline is the kit's heart, key.size_cm 7); every Gearling takes the same time to the gate and round its lap (code sets the rocks per second, stride_m only sets the look); show-only habits stay (clip peek, the boom and the giggle); going home takes 1.5 s (personality.going_home_s)."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/nugget/low/tripo-out/gearling-nugget-low-f8000-decima-3-34f77e22/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/nugget/segment/tripo-out/gearling-nugget-smartseg-3-9eef9945/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": 5,
+    "labels": {
+      "tripo_part_0": "body", "tripo_part_1": "body", "tripo_part_2": "body",
+      "tripo_part_3": "old-key", "tripo_part_4": "old-key", "tripo_part_5": "old-key"
+    },
+    "unlisted": "body",
+    "regions": [{"label": "old-eyes", "box": [[-10, 26, 0], [10, 40, 16]], "of": ["old-key"]}],
+    "remove": ["old-key", "old-eyes"]
+  },
+  "nugget": {
+    "bottom": {"spacing_cm": 3.5},
+    "bun_dip": {"depth_cm": 0.6, "radius_cm": 3.2},
+    "side_patch": {"hint": [13.7, 14.39, -1.12], "margin_cm": 1.4, "band_bottom_cm": 18.0, "spacing_cm": 1.3},
+    "heart": {"outline_tolerance_cm": 0.12, "shank_segments": 8, "collar_segments": 12}
+  },
+  "parts": {
+    "body": {
+      "pivot": "@rock-centre.center",
+      "parent": "root",
+      "kind": "body",
+      "motion": {"rock": "z", "roll": "move along the root's x by -roll_radius_m x the rock angle in radians, so the round bottom rolls instead of sliding", "tip": "x"}
+    }
+  },
+  "key": {
+    "bow": "heart",
+    "on": "body",
+    "at": [0, 15.7, -20],
+    "dir": [0, 0, -1],
+    "snap": true,
+    "roll_deg": 0,
+    "size_cm": 7.0,
+    "thickness_cm": 1.0,
+    "shank_cm": 2.0,
+    "shank_radius_cm": 0.65,
+    "collar_radius_cm": 1.6,
+    "collar_cm": 1.0,
+    "params": {"band": 0.21},
+    "turn": {"seconds": 1.6, "turns": 0.5, "steps": 4, "hold": 0.5}
+  },
+  "face": {
+    "on": "body",
+    "eyes": {"x": 3.36, "y": 33.3, "look": 0.5},
+    "lids": {"rest_deg": 34}
+  },
+  "carry_spot": {"at": [0.84, 39.8, -0.12], "parent": "body", "snap": false},
+  "chirp": {"at": [0, 30, 9], "parent": "body"},
+  "sounds": {
+    "chirp": "chirp.gearling.06",
+    "chirp_audio_id": "sfx.gearling.nugget.chirp",
+    "chirp_file": "audio/game/gearlings/nugget-chirp.wav",
+    "boom_audio_id": "sfx.gearling.nugget.boom",
+    "boom_file": "audio/game/gearlings/nugget-boom.wav"
+  },
+  "personality": {
+    "stride_m": 0.03,
+    "bounce_m": 0.0,
+    "hop_height_m": 0.0,
+    "idle_style": "settles upright and still on its round bottom; now and then a small slow rock on the spot, the key ticking round with it (clip idle); on a perch or in a line-up it sits settled, not rocking (perch_pose)",
+    "gait": "rocks from side to side on its round bottom, rolling, not sliding, and scoots forward a little with each rock; the key turns a little on each rock and pauses between rocks (clip move); rocks harder and faster when happy (clip happy); its lap at the Gearling wheel is a happy rock-and-scoot",
+    "rock_deg": 10,
+    "rock_deg_happy": 16,
+    "rock_deg_idle": 4,
+    "rock_deg_max": 20,
+    "rock_cycle_s": 0.8,
+    "rock_cycle_s_happy": 0.55,
+    "rock_cycle_s_idle": 2.4,
+    "rocks_per_cycle": 2,
+    "roll_radius_m": 0.1116,
+    "rock_centre": "the body node's origin: the centre of the round bottom, 0.1116 m above the floor at game size. Rock = turn the body about its local z there; roll = move the body along the root's x by -roll_radius_m x that angle in radians",
+    "key_turn_per_rock_deg": 45,
+    "peek_lean_deg": 15,
+    "bun_wobble_deg": 6,
+    "going_home_s": 1.5,
+    "boom": "booms 'bwoomp' into anything hollow to hear the echo (sounds.boom_audio_id), with one slow rock toward it",
+    "giggle": "giggles when it's happy (the chirp's giggle) while it rocks harder (clip happy)",
+    "shy_peek": "when it feels shy it rocks round behind the child's legs and peeks out: a slow lean out to one side and back (clip peek)",
+    "first_play": "starts inside the barrel by the dock, now and then rocking it so the barrel wobbles on its own; when the child pushes the barrel over, it rolls out on its round bottom, rocks upright and giggles",
+    "perch": "settled into its perch, upright and still, not rocking; the same in a line-up at the gate",
+    "why": {
+      "stride_m": "the design's 'scooting forward a little with each rock': 3 cm per rock, about a tenth of its 0.32 m height, so it reads as a scoot, not a walk. Every Gearling takes the same time to the gate and round its lap (the lead), so code sets the rocks per second from that time and this stride",
+      "bounce_m": "0: it never leaves the floor; its round bottom rolls along it ('no legs, no wheels')",
+      "hop_height_m": "0: it never hops; it only rocks and scoots",
+      "idle_style": "the design's 'it always rocks back upright' and 'perch pose: settled, not rocking'; the small slow idle rock keeps it alive while it waits without wandering",
+      "gait": "the design: 'It moves by rocking from side to side and scooting forward a little with each rock, faster when it's happy, and it never falls over'",
+      "rock_deg": "10 degrees each way reads clearly from the game cameras (1.5-3 m) while the egg still looks steady",
+      "rock_deg_happy": "the design's 'rocks harder ... when it's happy'",
+      "rock_deg_idle": "a small slow rock on the spot, under half the walking rock",
+      "rock_deg_max": "a ceiling so it 'never falls over': at 20 degrees it is still rolling on its round bottom (the sphere reaches about 55 degrees up its sides), far from the band, the key or the plate touching the floor",
+      "rock_cycle_s": "one full rock left and right (two rocks, two key clicks) at an easy pace",
+      "rock_cycle_s_happy": "the design's 'faster when it's happy'",
+      "rock_cycle_s_idle": "slow and calm while it waits",
+      "rocks_per_cycle": "each side swing is one rock: the stride and the key's click go with each",
+      "roll_radius_m": "measured: the radius of the round bottom fitted to the knit (13.95 cm drawn) at game size. Moving the body -roll_radius_m x the angle in radians along x as it turns keeps the contact point still, so it rolls instead of sliding (the module checks every clip against it)",
+      "rock_centre": "the round bottom's centre is the only point the egg can turn about while it stays on the floor",
+      "key_turn_per_rock_deg": "the design's 'turns a little on each rock and pauses between rocks: turn, pause, turn, pause': an eighth of a turn per rock, the key_turn clip's four clicks of 45 degrees",
+      "peek_lean_deg": "the design's 'rocks behind the child's legs and peeks out': one slow lean, a little more than a walking rock, so its face comes out from behind the legs",
+      "bun_wobble_deg": "the design's 'the bun wobbles with each rock but never falls': the bun's own tilt at the carry spot, lagging the body's rock a little; it sits in the dip, so code never lets it slide off",
+      "going_home_s": "the lead's decision: going home takes 1.5 s for each Gearling",
+      "boom": "the design's habit and sound: a deep, hollow 'bwoomp', like a cork popping out of a big empty jug",
+      "giggle": "the design: 'rocks harder and giggles when it's happy', and its sound ends in 'a bubbly giggle'",
+      "shy_peek": "the design's shy habit (show-only habits stay: the lead)",
+      "first_play": "the design's first play place and the slice kit (kit/m1-roost.yaml): 'pushing the barrel tips it over, and Nugget rolls out and rocks upright, ready to follow'",
+      "perch": "the design's perch pose"
+    }
+  },
+  "perch_pose": {
+    "body": {"rotate_deg": {"z": 0, "x": 0}}
+  },
+  "clips": {
+    "move": {"seconds": 0.8, "note": "one rock left and one right, rolling on the round bottom; the key clicks an eighth of a turn on each rock and pauses; code moves the root forward stride_m per rock", "channels": [
+      {"node": "body", "rotate": "z", "deg": 10},
+      {"node": "body", "move": "x", "cm": -2.435},
+      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    ]},
+    "happy": {"seconds": 0.55, "note": "rocks harder and faster when it's happy (and giggles: the chirp)", "channels": [
+      {"node": "body", "rotate": "z", "deg": 16},
+      {"node": "body", "move": "x", "cm": -3.896},
+      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    ]},
+    "idle": {"seconds": 2.4, "note": "a small slow rock on the spot while it waits", "channels": [
+      {"node": "body", "rotate": "z", "deg": 4},
+      {"node": "body", "move": "x", "cm": -0.974},
+      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    ]},
+    "peek": {"seconds": 1.6, "note": "shy: leans out to one side to peek from behind the child's legs, and back", "channels": [
+      {"node": "body", "rotate": "z", "deg": 15, "wave": "bounce"},
+      {"node": "body", "move": "x", "cm": -3.652, "wave": "bounce"},
+      {"node": "key", "rotate": "y", "turns": 0.125, "steps": 1, "hold": 0.5}
+    ]}
+  }
+}

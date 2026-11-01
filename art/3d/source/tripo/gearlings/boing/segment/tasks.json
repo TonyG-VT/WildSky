@@ -1,0 +1,42 @@
+{
+ "gearling": "gearling.04 Boing",
+ "made": "2026-10-30",
+ "chain": {
+  "reference": "../reference.png",
+  "four_views": {"task_id": "c53c5caf-c504-4bc4-9246-0ff2431ab7d8", "type": "image_to_multiview", "credits": 10,
+                 "files": "/Users/tony.guillaro/ai-runs/gearlings/boing/mv/tripo-out/gearling-boing-mv-c53c5caf/"},
+  "hi": {"task_id": "e741863f-d8ff-4263-abcb-ee4644ab58bd", "type": "multiview_to_model", "credits": 70,
+         "params": "tripo-v3.1, geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image",
+         "file": "../tripo-out/gearling-boing-hi-e741863f/model.glb"},
+  "low": {"task_id": "d149b3e3-80f9-4906-b13f-3e8e361273a6", "type": "highpoly_to_lowpoly", "credits": 35,
+          "params": "decimate model=v3.0, face_limit=8000 -> 6735 triangles",
+          "file": "../low/tripo-out/gearling-boing-low-f8000-decimat-d149b3e3/model.glb"}
+ },
+ "segmentations": {
+  "smartseg2 (use this)": {"task_id": "bbe19c87-9d18-44c1-9d67-13c1fdf361a6", "type": "smartsegment_model", "credits": 55,
+                           "seg_task_id": "7c296bec-c541-448d-9288-779108ec080a", "model_task_id": "85710ea7-8a8f-4a92-9371-8f525d7a4185",
+                           "input": "the low model.glb, --seg-type model --granularity fine",
+                           "hint": "separate parts, each its own piece: the wind-up key ring (the brass ring loop at the very top, above the head); the key collar with its short shank (the brass post where the ring meets the top of the head); the round brass foot pad (the flat disc at the very bottom, under the spring); the brass coil spring between the foot pad and the body; the red bean body with its brass band and smile; the left eyelid; the right eyelid; the left black eye; the right black eye. The key ring at the top and the foot pad at the bottom are different parts.",
+                           "labels": "key ring, key collar, key shank, bean body, brass band, smile, left eyelid, right eyelid, left eye, right eye, coil spring, foot pad",
+                           "files": "tripo-out/gearling-boing-smartseg2-bbe19c87/ (seg_model.glb, mask.png, preview.png, task.json)"},
+  "smartseg (first)": {"task_id": "cf31ece3-dc09-40c7-b509-7fd533f7c30a", "type": "smartsegment_model", "credits": 55,
+                       "seg_task_id": "0e2b1682-f584-4dd7-8b68-5442430aad39", "model_task_id": "59e77e8a-8e2b-4a3f-a902-71e03ccf9705",
+                       "input": "the low model.glb, --seg-type model --granularity fine",
+                       "hint": "the parts that move separately: the red bean body with its brass band and smile (one rigid piece), the brass coil spring under the body, the round brass foot pad at the bottom, the brass wind-up key (a plain round ring on a short shank, which turns in its collar), the round brass key collar on top of the head, the left brass eyelid, the right brass eyelid, the left glossy black eye, the right glossy black eye",
+                       "labels": "body, brass band, smile, coil spring, foot pad, wind-up key ring, key shank, key collar, left eyelid, right eyelid, left eye, right eye",
+                       "files": "tripo-out/gearling-boing-smartseg-cf31ece3/"},
+  "segv2d": {"task_id": "b06a0feb-07f6-4e59-a0b3-a79c8a90ce75", "type": "mesh_segmentation", "credits": 40,
+             "params": "model v2.0-20260430, segmentation_granularity=detailed, split_by_connectivity=true, on task d149b3e3",
+             "files": "tripo-out/gearling-boing-segv2d-b06a0feb/"}
+ },
+ "alignment": "smartsegment GLBs are the low model scaled to 1.0 tall: scale 0.977061 back about the centre (offset [0.000119, 0.000301, 0.000057]) and they match it exactly. segv2d is in the low model's own coordinates.",
+ "also_made": {
+  "image_to_model fallback": {"task_id": "ecd2e797-3714-4234-9911-30436fed488d", "credits": 70,
+                              "why": "made while the four-views task waited for Tripo's single image slot; not used",
+                              "file": "/Users/tony.guillaro/ai-runs/gearlings/boing/model3d/hedge-i2m/tripo-out/gearling-boing-hedge-i2m-ecd2e797/model.glb"},
+  "low trials not used": {"task_ids": {"f6000": "9df9d1ba-0d08-4c4a-a6ed-398db1523386", "f10000": "5447f586-09dd-4c5c-9137-88557678d749",
+                                       "f12000": "2ff63205-989f-4914-b3c3-ff77cad349a3"}, "credits": 105,
+                          "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/boing/model3d/low-trials/"}
+ },
+ "credits_total": 440
+}

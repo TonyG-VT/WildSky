@@ -1,0 +1,22 @@
+{
+  "task_id": "b77c6db9-1451-4671-be22-0d4e2e4b054e",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "the parts that move separately, each its own piece: the round copper kettle body with its short spout nose and smile; the cream knitted nightcap pulled over the top of the body, without its floppy tip; the whole floppy tip of the nightcap as one piece: the long knitted tube that folds over at the very top of the cap and lies along the right side of the cap, all the way down to its rounded end beside the right eye; the arched brass handle with its walnut grip and its two brass mounts on the sides of the cap; the left stubby copper leg with its round foot; the right stubby copper leg with its round foot; the brass wind-up key's crescent-moon bow; the key's short shank; the key's round brass collar on the back of the body; the left glossy black eye; the right glossy black eye; the left brass eyelid; the right brass eyelid",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-31T23:11:48.956362Z",
+  "completed_at": "2026-10-31T23:13:06.508791Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

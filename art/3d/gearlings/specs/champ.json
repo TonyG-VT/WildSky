@@ -1,0 +1,412 @@
+{
+  "id": "gearling.03",
+  "name": "Champ",
+  "slug": "champ",
+  "motion_family": "rocking",
+  "height_cm": 42,
+  "notes": {
+    "design": "An eager painted rocking pony: chestnut-painted beechwood body on four short legs fixed to two honey rockers (one rigid piece), a nodding head with a carved cream mane, a carved cream curl of a tail, a soft red tulip key standing straight up from the middle of its back in a brass collar, turning half a turn on each forward rock (designs.json, Champ).",
+    "source": "Tripo low model (task da8438d9, 9,594 triangles) with segment v2 detailed (task 68bb229a): 44 pieces grouped into body, head, tail, the old key with its collar and the old eyes, as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/champ/parts.md). Kept from Tripo: body, head, tail. Remade: the key and its collar (the kit's key frame, with Champ's own tulip bloom, stem and flanged collar from tools/art/gearlings/champ.py), the eyes and eyelids (the shared face kit, fitted to Tripo's sockets by the same module).",
+    "places": "Pivots from the 3D step's measurements in kit cm, checked against --inspect: the rockers' arc centre (radius 38.3 cm; left 39.2, right 37.7), the neck seam ring's centre and axis, the tail knob's seam and axis, the old collar's base centre."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/champ/low/tripo-out/gearling-champ-low-f10000-decima-da8438d9/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/champ/segment/tripo-out/gearling-champ-segv2d-2-68bb229a/model.glb",
+    "forward": "+z",
+    "turn_deg": -13.6,
+    "labels": {
+      "tripo_part_0": "body",
+      "tripo_part_1": "body",
+      "tripo_part_2": "body",
+      "tripo_part_3": "body",
+      "tripo_part_4": "body",
+      "tripo_part_5": "body",
+      "tripo_part_6": "body",
+      "tripo_part_9": "body",
+      "tripo_part_12": "body",
+      "tripo_part_17": "body",
+      "tripo_part_23": "body",
+      "tripo_part_34": "body",
+      "tripo_part_37": "body",
+      "tripo_part_43": "body",
+      "tripo_part_7": "head",
+      "tripo_part_8": "head",
+      "tripo_part_10": "head",
+      "tripo_part_13": "head",
+      "tripo_part_14": "head",
+      "tripo_part_15": "head",
+      "tripo_part_18": "head",
+      "tripo_part_22": "head",
+      "tripo_part_27": "head",
+      "tripo_part_28": "head",
+      "tripo_part_29": "head",
+      "tripo_part_30": "head",
+      "tripo_part_32": "head",
+      "tripo_part_35": "head",
+      "tripo_part_38": "head",
+      "tripo_part_42": "head",
+      "tripo_part_11": "tail",
+      "tripo_part_16": "tail",
+      "tripo_part_26": "tail",
+      "tripo_part_33": "tail",
+      "tripo_part_36": "tail",
+      "tripo_part_39": "tail",
+      "tripo_part_40": "tail",
+      "tripo_part_41": "tail",
+      "tripo_part_24": "old-key",
+      "tripo_part_25": "old-key",
+      "tripo_part_31": "old-key",
+      "tripo_part_19": "old-key",
+      "tripo_part_20": "old-eyes",
+      "tripo_part_21": "old-eyes"
+    },
+    "unlisted": "body",
+    "remove": [
+      "old-key",
+      "old-eyes"
+    ]
+  },
+  "champ": {
+    "straighten_head": {
+      "pivot": [
+        0.5,
+        23.53,
+        8.8
+      ],
+      "neck_axis": [
+        0.065,
+        0.874,
+        0.481
+      ],
+      "yaw_deg": -12.8,
+      "roll_deg": 3.2,
+      "blend_cm": [
+        0.4,
+        5.0
+      ],
+      "why": "Tripo's head is turned 12.8 degrees to Champ's left and rolled 3.2 degrees (measured on the eye line; the head's own mirror symmetry gives 11.5 and 3.0), as in the reference picture; the face kit and the design's straight-ahead rest pose need it straight. After it, the two sockets sit level to 0.05 cm. The turn is blended in over the bottom 5 cm of the neck, so the seam ring still meets the body's opening."
+    },
+    "face_fit": {
+      "radius_cm": 1.78,
+      "proud": 0.5,
+      "cover_margin_cm": 0.1,
+      "why": "Tripo's sockets are 1.5 to 1.6 cm in radius. The kit's 2.0 cm eyes, 60 percent proud, look bulging on Champ's small head next to the reference, where the eyes are smaller and sit half in the head under a brass hood. 1.78 cm is the smallest eye that still covers each socket's rim with 0.1 cm to spare; each eye is centred on its own socket. Remove this block to get the kit's own eyes."
+    },
+    "tulip": {
+      "middle_proud_cm": 0.3,
+      "stem_cm": 0.6,
+      "why": "The reference's carved tulip: a taller middle petal in front of two side petals that lean out (the outline in champ.py is fitted to the reference picture), 8.5 cm across (Tripo's bloom), the middle petal 0.3 cm proud on each face (2.4 cm thick there, Tripo's thickness), on a short round stem 0.6 cm above the collar."
+    },
+    "collar": {
+      "flange_radius_cm": 2.3,
+      "flange_top_cm": 0.35,
+      "top_cm": 2.1,
+      "sink_cm": 0.9,
+      "why": "The reference's brass collar: a short cylinder (radius 1.75 cm, Tripo's 1.74) on a slightly wider base ring, standing 2.1 cm out of the back. The base ring, 2.3 cm in radius, covers the hole Tripo's collar leaves (its rim reaches 2.2 cm from the shank)."
+    }
+  },
+  "materials": {
+    "champ-red": {
+      "like": "paint",
+      "color": "#9C3628",
+      "roughness": 0.62
+    }
+  },
+  "parts": {
+    "body": {
+      "pivot": [
+        0.0,
+        38.3,
+        -0.2
+      ],
+      "parent": "root",
+      "kind": "body",
+      "motion": {
+        "rotate": "x",
+        "roll": "move along the root's z by rocker_radius_m x the rock angle in radians, so the rockers roll instead of sliding"
+      },
+      "extras": {
+        "joint": "the centre of the rockers' arc (radius 0.306 m); the rockers rest level straight below it"
+      }
+    },
+    "head": {
+      "pivot": [
+        0.5,
+        23.53,
+        8.8
+      ],
+      "axes": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0.0,
+          0.874,
+          0.481
+        ]
+      },
+      "parent": "body",
+      "kind": "head",
+      "motion": {
+        "rotate": "x",
+        "turn": "y",
+        "tilt": "z"
+      },
+      "extras": {
+        "joint": "the centre of the neck seam ring; local y runs up the neck (29 degrees forward of vertical), so turning about it keeps the seam in its plane",
+        "never_above_rest_deg": 0
+      }
+    },
+    "tail": {
+      "pivot": [
+        0.06,
+        22.1,
+        -11.16
+      ],
+      "axes": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0.0,
+          0.429,
+          -0.903
+        ]
+      },
+      "parent": "body",
+      "kind": "tail",
+      "motion": {
+        "rotate": "y",
+        "lift": "x"
+      },
+      "extras": {
+        "joint": "the knob's seam on the rump; local y runs out of the body along the knob (straight back, 25 degrees up), so it swings on its pin about y"
+      }
+    }
+  },
+  "key": {
+    "bow": "tulip",
+    "on": "body",
+    "at": [
+      0.6,
+      24.6,
+      -3.1
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ],
+    "snap": true,
+    "size_cm": 8.5,
+    "thickness_cm": 1.8,
+    "shank_cm": 1.7,
+    "shank_radius_cm": 0.85,
+    "collar_radius_cm": 1.75,
+    "collar_cm": 3.2,
+    "roll_deg": 0,
+    "material": "champ-red",
+    "shank_material": "champ-red",
+    "collar_material": "brass",
+    "turn": {
+      "seconds": 1.0,
+      "turns": 0.5,
+      "steps": 1,
+      "hold": 0.5
+    },
+    "why": "size_cm, thickness_cm, shank_radius_cm (the stem), collar_radius_cm and the materials shape Champ's key in champ.py; shank_cm and collar_cm only shape the kit's own key, which the module replaces, and give it the same layout (collar top 2.1 cm, bloom from 2.7 cm). The red is the reference picture's tulip red (its median is #952E23 under that picture's light), soft and satin."
+  },
+  "face": {
+    "on": "head",
+    "eyes": {
+      "x": 4.15,
+      "y": 32.65,
+      "look": 0.5,
+      "tilt_deg": 5
+    },
+    "lids": {
+      "rest_deg": 26
+    },
+    "why": "x and y are the middle of the two sockets after the head is straightened; champ.face_fit centres each eye on its own socket. rest_deg 26 lets the brass lid hood the top of each eye as in the reference while the eyes stay bright and wide open (32 looked sleepy), and tilt_deg 5 lowers the lids' outer corners a touch for a kind face."
+  },
+  "carry_spot": {
+    "at": [
+      0.3,
+      30.0,
+      -7.2
+    ],
+    "parent": "body",
+    "snap": "down",
+    "why": "The design: it carries its bun on its rump, behind the key. The spot drops onto the flat of the back behind the collar (level from z -4.9 to -7.4 cm), 4.1 cm behind the shank (3.3 cm at game scale). In game centimetres: the collar's base ring is 1.45 cm away, and the turning bloom's petal tips pass 4.3 cm above the spot (3.1 cm above anything within 1 cm of it, 2.2 cm within 2 cm), so a bun up to about 3 cm tall and 2 cm across stays clear of the key as it turns."
+  },
+  "chirp": {
+    "at": [
+      0.0,
+      28.0,
+      18.8
+    ],
+    "parent": "head"
+  },
+  "sounds": {
+    "chirp": "chirp.gearling.03",
+    "chirp_audio_id": "sfx.gearling.champ.chirp",
+    "chirp_file": "audio/game/gearlings/champ-chirp.wav"
+  },
+  "personality": {
+    "stride_m": 0.107,
+    "bounce_m": 0.0,
+    "hop_height_m": 0.0,
+    "idle_style": "stands level and still, head up and proud; between counts, now and then a burst of excited rocking on the spot (clip excited), then a head toss (clip toss) and a proud look around (clip look_around)",
+    "gait": "rocking gallop: rock forward and back about the rockers' arc centre; the rockers roll on the forward rock and scoot on the back rock",
+    "rock_deg": 10,
+    "rock_excited_deg": 18,
+    "rocker_limit_deg": 21,
+    "rocker_radius_m": 0.306,
+    "head_nod_deg": 7,
+    "head_up_max_deg": 0,
+    "head_turn_max_deg": 25,
+    "greet_nod_deg": 12,
+    "toss_deg": 14,
+    "tail_swing_deg": 15,
+    "key_turns_per_rock": 0.5,
+    "key_turns_while": "the forward rock (still on the back rock)",
+    "perch": "rockers level, head up at rest, perfectly still",
+    "why": {
+      "stride_m": "forward travel per rock cycle: the 10-degree forward rock rolled out on the 0.306 m rockers (2 x 0.306 x 0.1745 rad); the design: each forward rock scoots it a little way, like a slow gallop. Every Gearling takes the same time to the gate and round its lap, so code sets the rocks per second from that time and this stride",
+      "bounce_m": "0: the rockers never leave the floor; it rocks, it doesn't bounce",
+      "hop_height_m": "0: a rocking pony never hops",
+      "idle_style": "the design's habit: when it's excited it rocks wildly on the spot without going anywhere, then stops, tosses its head and looks around proudly; only between counts",
+      "gait": "the design: it travels by rocking, each forward rock scoots it a little way, with its head nodding on every rock",
+      "rock_deg": "a steady gallop rock each way that keeps well inside the rockers' 21-degree ends",
+      "rock_excited_deg": "the wild rock on the spot, as far as it can go with 3 degrees to spare before the rocker ends meet the floor",
+      "rocker_limit_deg": "measured: the rocker ends touch the floor at 21.0 degrees back and 21.1 forward",
+      "rocker_radius_m": "measured arc radius (38.3 cm drawn) at game scale; the body's origin is the arc centre, so a roll is a turn about local x plus a move of rocker_radius_m x angle along z",
+      "head_nod_deg": "the design's head nodding on every rock: a dip of the face on each forward rock, back to rest on the back rock",
+      "head_up_max_deg": "the two lowest mane curls rest on the withers: lifting the face above rest sinks them into the back (0.4 cm at 3 degrees), so every nod and toss dips the face and comes back to rest",
+      "head_turn_max_deg": "the proud look around, about the neck's own axis so the neck seam stays closed",
+      "greet_nod_deg": "the design: it gives the child a little nod every time they pass (clip greet_nod)",
+      "toss_deg": "the design's head toss after the excited rocking: a quick dip and flick back with a swing of the tail (clip toss)",
+      "tail_swing_deg": "the tail swings on its pin with the toss; 20 degrees either way stays clear of the body",
+      "key_turns_per_rock": "the design: the only key that turns in half-turns, one for each forward rock",
+      "key_turns_while": "a half-turn per forward rock: it turns while Champ tips forward and holds on the back rock (key_turn and move clips)",
+      "perch": "the design's perch pose: rockers level, head up, perfectly still; the same in a line-up at the gate"
+    }
+  },
+  "perch_pose": {
+    "body": {
+      "rotate_deg": {
+        "x": 0
+      }
+    },
+    "head": {
+      "rotate_deg": {
+        "x": 0
+      }
+    }
+  },
+  "clips": {
+    "move": {
+      "seconds": 1.0,
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 10
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "cm": 6.68
+        },
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 7,
+          "wave": "bounce",
+          "phase": 0.25
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 0.5,
+          "steps": 1,
+          "hold": 0.5
+        }
+      ]
+    },
+    "excited": {
+      "seconds": 1.8,
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 18,
+          "cycles": 3
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "cm": 12.03,
+          "cycles": 3
+        },
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 6,
+          "wave": "bounce",
+          "cycles": 3,
+          "phase": 0.25
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 1.5,
+          "steps": 3,
+          "hold": 0.5
+        }
+      ]
+    },
+    "toss": {
+      "seconds": 0.6,
+      "channels": [
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 14,
+          "wave": "bounce"
+        },
+        {
+          "node": "tail",
+          "rotate": "y",
+          "deg": 15,
+          "wave": "bounce"
+        }
+      ]
+    },
+    "look_around": {
+      "seconds": 2.4,
+      "channels": [
+        {
+          "node": "head",
+          "rotate": "y",
+          "deg": 22
+        }
+      ]
+    },
+    "greet_nod": {
+      "seconds": 0.8,
+      "channels": [
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 12,
+          "wave": "bounce"
+        }
+      ]
+    }
+  }
+}

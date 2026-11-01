@@ -1,0 +1,31 @@
+{
+ "sources": {"detailed": "tripo/detailed-5740d920/model.glb", "balanced": "tripo/balanced-44c947f1/model.glb", "v1": "tripo/v1-67a7e3ea/model.glb"},
+ "default": {"name": "body", "kind": "keep"},
+ "rules": [
+  {"name": "L_hand", "kind": "hand", "side": "L", "where": {"v1": [19]}},
+  {"name": "R_hand", "kind": "hand", "side": "R", "where": {"v1": [0]}},
+  {"name": "L_boot_sole", "kind": "boot", "side": "L", "where": {"v1": [17], "detailed": [0]}},
+  {"name": "R_boot_sole", "kind": "boot", "side": "R", "where": {"v1": [3, 4], "detailed": [7]}},
+  {"name": "L_boot", "kind": "boot", "side": "L", "split": "boot", "where": {"v1": [17]}},
+  {"name": "R_boot", "kind": "boot", "side": "R", "split": "boot", "where": {"v1": [3, 4]}},
+  {"name": "bag", "kind": "hard", "where": {"v1": [2]}},
+  {"name": "strap_ring", "kind": "hard", "where": {"v1": [14]}},
+  {"name": "toggles", "kind": "hard", "where": {"detailed": [25]}, "box": [[0.05, -0.03, 0.535], [0.095, 0.045, 0.575]]},
+  {"name": "toggles", "kind": "hard", "where": {"detailed": [8]}, "box": [[0.05, 0.0, 0.585], [0.09, 0.05, 0.625]]},
+  {"name": "belt_buckle", "kind": "hard", "where": {"detailed": [34]}, "box": [[0.04, -0.045, 0.475], [0.1, 0.05, 0.53]], "metal_min": 0.5},
+  {"name": "key_ring", "kind": "hard", "where": {"detailed": [31, 23]}, "box": [[0.035, 0.03, 0.42], [0.09, 0.075, 0.495]], "metal_min": 0.5},
+  {"name": "L_sock", "kind": "keep", "side": "L", "where": {"v1": [16]}},
+  {"name": "R_sock", "kind": "keep", "side": "R", "where": {"v1": [5]}},
+  {"name": "bag_strap", "kind": "keep", "where": {"v1": [7]}},
+  {"name": "bag_strap", "kind": "keep", "where": {"detailed": [32, 11, 13]}, "box": [[-0.12, -0.12, 0.54], [0.12, 0.08, 0.72]]},
+  {"name": "hair", "kind": "keep", "where": {"v1": [10, 11, 13]}},
+  {"name": "face", "kind": "keep", "where": {"v1": [12]}},
+  {"name": "hood_scarf", "kind": "keep", "where": {"v1": [9]}},
+  {"name": "jacket", "kind": "keep", "where": {"v1": [8]}},
+  {"name": "L_sleeve", "kind": "keep", "side": "L", "where": {"v1": [18]}},
+  {"name": "R_sleeve", "kind": "keep", "side": "R", "where": {"v1": [1]}},
+  {"name": "L_pant_leg", "kind": "keep", "side": "L", "where": {"balanced": [4]}},
+  {"name": "R_pant_leg", "kind": "keep", "side": "R", "where": {"balanced": [5]}},
+  {"name": "pants_seat_belt", "kind": "keep", "where": {"v1": [15, 6]}}
+ ]
+}

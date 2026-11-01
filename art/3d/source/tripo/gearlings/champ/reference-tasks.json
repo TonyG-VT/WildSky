@@ -1,0 +1,276 @@
+{
+  "id": "gearling.03",
+  "name": "Champ",
+  "slug": "champ",
+  "made_on": "2026-10-30",
+  "why_remade": "This step was run again after the user's 'Try again'. The new reference replaces the 2026-10-27 one (task 02c54f57-4efd-4ea9-86c4-0f6ffd1a17bc, still at /Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-7-02c54f57/generated_image.png). The low/, segment/ and tripo-out/ folders beside this file were built from that older reference.",
+  "chosen_task_id": "bea8a89b-78b4-4a3b-a1d0-4198c148bd42",
+  "chosen_round_take": "3a",
+  "reference_png_source": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-17-bea8a89b/generated_image.png",
+  "reference_prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/prompt-r3.txt",
+  "command": {
+    "tool": "tripo generate image-to-image (Tripo CLI)",
+    "image_1_style_only": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+    "model": "chat_image_2.5_sunburst",
+    "params": {
+      "quality": "max",
+      "size": "1024x1024",
+      "output_format": "png"
+    },
+    "output_dir": "/Users/tony.guillaro/ai-runs/gearlings/champ/images",
+    "name": "gearling-champ-img"
+  },
+  "image_task_ids": [
+    "985c108b-d579-4391-9cf9-0f4cb0e0386d",
+    "cdc30a8d-ffff-4597-a084-936ab46e88f4",
+    "4b56d6e9-a096-4400-b245-5cce2932fdc6",
+    "1ca17146-6a55-4441-a6cb-96c32e3f0c1a",
+    "bea8a89b-78b4-4a3b-a1d0-4198c148bd42",
+    "95a30c20-6f13-4033-b40f-afbf23dddda1",
+    "4a6ed9b2-6c5e-4e4a-b509-195cded5a319"
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/prompt-r1.txt",
+      "prompt_chars": 1023,
+      "note": "First condensation of the image_description, built on what the 2026-10-27 run learned (no eye whites, rims or brows; brown, not red; a solid tulip bow). Takes b and c were stopped by hand between attempts after 21 busy answers each from Tripo (no task was created), because take a already showed eye whites and a brow, so the scarce queue slots went to the round 2 prompt.",
+      "takes": [
+        {
+          "take": "a",
+          "task_id": "985c108b-d579-4391-9cf9-0f4cb0e0386d",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T16:50:13.724944Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-11-985c108b/generated_image.png",
+          "verdict": "Not chosen: a white crescent shows in the near eye and a painted brow sits above it; the body is a bright orange rust; longer legs with cream hoof bands; crackle wear over the paint; the tulip bow has only two lobes."
+        }
+      ],
+      "stopped_takes": [
+        {
+          "take": "b",
+          "task_id": null,
+          "log": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/logs/gen-r1-b.log",
+          "note": "21 busy answers, stopped by hand, no task created"
+        },
+        {
+          "take": "c",
+          "task_id": null,
+          "log": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/logs/gen-r1-c.log",
+          "note": "21 busy answers, stopped by hand, no task created"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/prompt-r2.txt",
+      "prompt_chars": 1023,
+      "note": "Fixes over round 1: eyes described as glass beads with no eyeball or white around them, under brass eyelids (lids, not brows); a deeper warm chestnut brown, not orange or red; a solid three-petal tulip bow.",
+      "takes": [
+        {
+          "take": "a",
+          "task_id": "cdc30a8d-ffff-4597-a084-936ab46e88f4",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T17:55:25.273537Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-13-cdc30a8d/generated_image.png",
+          "verdict": "Runner-up: plump with short legs, clean all-black eyes under brass eyelids, a clear solid three-petal tulip in a brass collar and clean leaves; but the body reads rust red-brown, the leg ends are worn bare and pale like socks, seams where the legs meet the body make them look jointed, and crackle wear covers the paint."
+        },
+        {
+          "take": "b",
+          "task_id": "4b56d6e9-a096-4400-b245-5cce2932fdc6",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:09:55.019796Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-14-4b56d6e9/generated_image.png",
+          "verdict": "Not chosen: a pale blaze stripe runs down the face (a marking) and a painted brow sits over the near eye; heavy pale flecks over the paint read as noisy detail."
+        },
+        {
+          "take": "c",
+          "task_id": "1ca17146-6a55-4441-a6cb-96c32e3f0c1a",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T17:49:39.589906Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-12-1ca17146/generated_image.png",
+          "verdict": "Not chosen: the key's bow is two rounded lobes like a heart or a sprout, not a tulip (a heart is Nugget's key); orange-rust body; dark hoof bands; two brass bolts on the near rocker."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/prompt-r3.txt",
+      "prompt_chars": 1024,
+      "note": "Fixes over round 2: the brown steered to a milk-chocolate chestnut brown (not rust or red), stubby seamless legs, edges only softly worn. \"rider\" was dropped from the no-list to fit 1024 characters (\"alone\" covers it).",
+      "takes": [
+        {
+          "take": "a",
+          "task_id": "bea8a89b-78b4-4a3b-a1d0-4198c148bd42",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:28:40.596480Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-17-bea8a89b/generated_image.png",
+          "verdict": "CHOSEN: reads as a brown pony on golden rockers. Plump rounded carved pony, head up, a true warm chestnut brown (not rust or red), painted all over including the muzzle, edges softly worn; carved cream mane and tail curl; simple cream leaf sprigs on both flanks with no dots or stripes; four seamless legs standing straight on two long curved honey-gold bare-wood rockers, level, with no crossbar. Face exactly as specified: round, smooth, all-black glossy bead eyes with no whites, rims or brows under polished brass eyelids, a touch of rosy cheek and a small closed smile. Key: a solid soft-red three-petal tulip bow standing straight up mid-back where a saddle would be, on a short shank in a brass collar, clearly separate; room on the rump behind it for the bun. Small visible gaps at the neck (head joint), the tail collar and the key collar. Plain light warm-grey background (#d6d0cb), whole body in view, three-quarter front view from slightly above. Nothing banned. S3 notes: fine pale flecks of wear on the paint; the leg bottoms worn pale where they meet the rockers; a very faint soft shade under the rockers; the muzzle is a lighter tan with two small nostrils (neither is in the design or banned); the legs are short but not stubby."
+        },
+        {
+          "take": "b",
+          "task_id": "95a30c20-6f13-4033-b40f-afbf23dddda1",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:20:39.443603Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-16-95a30c20/generated_image.png",
+          "verdict": "Not chosen: a small separate oval dot sits beside each painted leaf sprig (the design says no dots); pale bare-wood muzzle. Otherwise good: true brown, clean eyes, a clear tulip, legs brown down to the rockers."
+        },
+        {
+          "take": "c",
+          "task_id": "4a6ed9b2-6c5e-4e4a-b509-195cded5a319",
+          "status": "success",
+          "credits": 30,
+          "created_at": "2026-10-30T18:15:11.085005Z",
+          "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-15-4a6ed9b2/generated_image.png",
+          "verdict": "Not chosen: a pale wooden rim rings both eyes; the key's bow is a two-lobed sprout, not a tulip; two rivets on the key collar; a crossbar joins the rockers."
+        }
+      ]
+    }
+  ],
+  "credits_this_run": 210,
+  "contact_sheet": "/Users/tony.guillaro/ai-runs/gearlings/champ/run4/contact-all-takes.jpg",
+  "earlier_run_2026_10_27": {
+    "id": "gearling.03",
+    "name": "Champ",
+    "slug": "champ",
+    "chosen_task_id": "02c54f57-4efd-4ea9-86c4-0f6ffd1a17bc",
+    "chosen_round_take": "3a",
+    "reference_png_source": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-7-02c54f57/generated_image.png",
+    "command": {
+      "tool": "tripo generate image-to-image (Tripo CLI)",
+      "image_1_style_only": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+      "model": "chat_image_2.5_sunburst",
+      "params": {
+        "quality": "max",
+        "size": "1024x1024",
+        "output_format": "png"
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run3/prompt-r1.txt",
+        "prompt_chars": 1024,
+        "note": "Take b was stopped by hand after 16 busy answers from Tripo (no task was ever created), because takes a and c both showed eye whites and painted brows, so its prompt was already superseded.",
+        "takes": [
+          {
+            "take": "a",
+            "task_id": "70040504-c1da-4977-9ab1-98609681bcc6",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T03:57:13.670944Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-4-70040504/generated_image.png",
+            "verdict": "Not chosen: eyes show a white crescent and a painted brow; a brass bolt at the shoulder makes the legs look jointed; body reads red-brown."
+          },
+          {
+            "take": "c",
+            "task_id": "a80564e5-cb8a-490c-a6c8-8f61096caafc",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T03:49:09.504173Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-3-a80564e5/generated_image.png",
+            "verdict": "Not chosen: eyes have whites and brown irises plus a painted brow; long legs; body reads red-brown."
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run3/prompt-r2.txt",
+        "prompt_chars": 1021,
+        "note": "Fixes over round 1: bead-eye wording (all black, no whites or brows), stubby unjointed legs, a plump body, a clearer brown.",
+        "takes": [
+          {
+            "take": "a",
+            "task_id": "6ce41101-1916-4f31-bd69-0e4fa0b68a54",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T04:21:08.194525Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-6-6ce41101/generated_image.png",
+            "verdict": "Not chosen: white crescent in the eyes and a painted brow; a brass rivet on the tulip bow; body reads red-brown."
+          },
+          {
+            "take": "b",
+            "task_id": "9e5a5045-3162-4c2b-892d-7a7d7e606a7c",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T04:56:22.627490Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-9-9e5a5045/generated_image.png",
+            "verdict": "Not chosen: the tulip bow has two holes and reads as a face; painted brow; body reads red-brown."
+          },
+          {
+            "take": "c",
+            "task_id": "42ea06ac-2116-4bed-9797-4e27549b6087",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T04:08:20.447794Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-5-42ea06ac/generated_image.png",
+            "verdict": "Not chosen: good plump shape and nearly all-black eyes, but a thin white sliver and a faint brow; the bow has a hole (reads like a ring bow); body reads red-brown."
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/run3/prompt-r3.txt",
+        "prompt_chars": 1023,
+        "note": "Fixes over round 2: chestnut brown steered to a chocolate brown (not red), a solid tulip bow with no hole, wear only at the edges.",
+        "takes": [
+          {
+            "take": "a",
+            "task_id": "02c54f57-4efd-4ea9-86c4-0f6ffd1a17bc",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T04:40:31.593398Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-7-02c54f57/generated_image.png",
+            "verdict": "CHOSEN: reads as a brown pony on golden rockers; plump storybook pony with short legs and rockers level; solid glossy black eyes under brass eyelids with no whites or brows, a touch of rosy cheek and a small closed smile; solid three-petal soft-red tulip bow standing straight up mid-back on a short shank in a brass collar; visible gaps at the head, tail and key; simple cream leaves; plain light warm-grey background. S3 notes: a faint soft contact shadow under the rockers, dark-painted hooves, fine wear scratches over the paint, a pale bare-wood muzzle and a crossbar joining the rockers (none of these is in the design or banned)."
+          },
+          {
+            "take": "b",
+            "task_id": "f094859c-800b-4835-94c8-c5105ec22d79",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T05:00:12.175571Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-10-f094859c/generated_image.png",
+            "verdict": "Not chosen: a white ring shows round the eye and a painted brow; speckled wear spots over the body."
+          },
+          {
+            "take": "c",
+            "task_id": "7c5067b1-6c34-432e-bed6-c85f68976aa8",
+            "status": "success",
+            "credits": 30,
+            "created_at": "2026-10-27T04:45:40.260972Z",
+            "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-8-7c5067b1/generated_image.png",
+            "verdict": "Not chosen: white crescent in the eye; pale worn bands across the legs read as stripes; two-lobed bow looks like a heart or fish tail (other Gearlings' key shapes); a dot beside a leaf; legs stand on crossbars instead of the rockers."
+          }
+        ]
+      }
+    ],
+    "earlier_run_takes": [
+      {
+        "task_id": "e7d3a1dc-86f1-4584-a774-a796b571de8d",
+        "status": "success",
+        "credits": 30,
+        "created_at": "2026-10-26T22:19:17.912117Z",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/work/prompt-r1.txt",
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-e7d3a1dc/generated_image.png",
+        "note": "Made by an earlier, unfinished run of this same step; looked at and compared, not chosen.",
+        "verdict": "Not chosen: eyes with whites and irises and a painted brow; the bow has two holes and reads as a face; dots beside the leaves."
+      },
+      {
+        "task_id": "2d187710-5f0f-412e-9a80-9bb1e54e5765",
+        "status": "success",
+        "credits": 30,
+        "created_at": "2026-10-27T03:08:54.550935Z",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/champ/work/prompt-r2.txt",
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/champ/images/tripo-out/gearling-champ-img-2-2d187710/generated_image.png",
+        "note": "Made by an earlier, unfinished run of this same step; looked at and compared, not chosen.",
+        "verdict": "Not chosen: solid black eyes but a painted brow; body reads red-brown; legs look jointed; heavy distressing."
+      }
+    ],
+    "credits_this_run": 240
+  }
+}

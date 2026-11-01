@@ -1,0 +1,201 @@
+{
+  "gearling": "gearling.08",
+  "name": "Wag",
+  "status": "final: chosen on 2026-10-30 after round 2's missing third take (r2b) was made and compared",
+  "chosen_take": "r2a",
+  "chosen_task_id": "ab740a8c-b4f4-4b23-9baf-d5cba75c1890",
+  "chosen_image_source": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-13-ab740a8c/generated_image.png",
+  "chosen_why": "The only take with no S1 or S2 fault: one clean rounded sky-blue tin puppy with a blue muzzle and plain rounded feet; the shared face exactly (round, solid glossy black eyes under polished brass eyelids, a small closed smile) with a little brass nose; floppy walnut-brown leather ears on brass hinge pins; a brass dog-bone bow on a short stem rising behind from a separate brass collar on its rump; dark gaps where the head, legs, ears and key meet the body; nothing at the neck; plain light warm-grey background, even light, whole body with space around it. S3 only: the paint is on the glossy side of satin, and its small silvery scuffs are a few more than 'a few'.",
+  "reference_png_md5": "9ca8ce4e2073316ea7609ce09026e557",
+  "reference_png_matches_chosen_source": true,
+  "prompt": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/source/tripo/gearlings/wag/reference-prompt.txt",
+  "command": "tripo generate image-to-image <style image> --prompt <reference-prompt.txt> --model chat_image_2.5_sunburst -p quality=max -p size=1024x1024 -p output_format=png",
+  "style_image_1": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+  "task_ids": [
+    "564a681b-000a-4bd4-a9fa-816efeb8a478",
+    "e68b5383-4640-4b61-8023-9dd78a7c6d55",
+    "edfd5838-f669-4712-90b1-da00d3b9da77",
+    "ab740a8c-b4f4-4b23-9baf-d5cba75c1890",
+    "6b54bd87-9080-4572-88ea-41451cdbf96c",
+    "5140ef44-1ad3-4858-9558-4c5f51efed2f"
+  ],
+  "takes": [
+    {
+      "label": "r1a",
+      "task_id": "564a681b-000a-4bd4-a9fa-816efeb8a478",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-9-564a681b/generated_image.png",
+      "round": 1,
+      "run": "2026-10-26/27 run (cut off)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work2/prompt-r1.txt",
+      "verdict": "Face right (solid glossy black eyes under brass eyelids, small closed smile), but the key's bow is a plain two-lobed wing, not a dog-bone (S1); heavy paint chips and panel seams on body and legs."
+    },
+    {
+      "label": "r1b",
+      "task_id": "e68b5383-4640-4b61-8023-9dd78a7c6d55",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-10-e68b5383/generated_image.png",
+      "round": 1,
+      "run": "2026-10-26/27 run (cut off)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work2/prompt-r1.txt",
+      "verdict": "Best of round 1: face right, dog-bone key on a stem sticking straight out behind from its rump collar, clear part gaps; but a brass ring shows at the neck and reads like a dog collar (S2), and the paint is chipped all over rather than a few soft scuffs (S2)."
+    },
+    {
+      "label": "r1c",
+      "task_id": "edfd5838-f669-4712-90b1-da00d3b9da77",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-11-edfd5838/generated_image.png",
+      "round": 1,
+      "run": "2026-10-26/27 run (cut off)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work2/prompt-r1.txt",
+      "verdict": "Seam line down the middle of the head (S2), heavy chipping, stitched ear edges, a brass ring at the neck, and a lopsided bone bow."
+    },
+    {
+      "label": "r2a",
+      "task_id": "ab740a8c-b4f4-4b23-9baf-d5cba75c1890",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-13-ab740a8c/generated_image.png",
+      "round": 2,
+      "run": "2026-10-26/27 run (cut off)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work2/prompt-r2.txt",
+      "verdict": "Chosen. All checks pass: one clean rounded puppy shape, all sky blue with a blue muzzle, a few small silvery scuffs, face exactly as specified, dog-bone bow on a short stem in a brass collar on its rump, dark gaps at neck, legs, ears and key, nothing at the neck, plain rounded feet. Paint is on the glossy side of satin and the scuffs are slightly more than a few (S3)."
+    },
+    {
+      "label": "r2b",
+      "task_id": "6b54bd87-9080-4572-88ea-41451cdbf96c",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-14-6b54bd87/generated_image.png",
+      "round": 2,
+      "run": "2026-10-30 re-run",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work3/prompt-r2.txt",
+      "verdict": "Made in the 2026-10-30 re-run with round 2's prompt. Face, ears, neck and a clean, symmetric dog-bone key are right and the scuffs are few, but the paint is glossier than r2a's, close to a glazed or plastic sheen (S2), with carved toe lines on every paw and a panel seam across the rump (S3). Second to r2a."
+    },
+    {
+      "label": "r2c",
+      "task_id": "5140ef44-1ad3-4858-9558-4c5f51efed2f",
+      "credits": 30,
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-12-5140ef44/generated_image.png",
+      "round": 2,
+      "run": "2026-10-26/27 run (cut off)",
+      "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work2/prompt-r2.txt",
+      "verdict": "Cream muzzle patch that the design does not have (S2), carved toe lines on every paw; key, face and neck right, scuffs now few."
+    }
+  ],
+  "credits_this_job": 180,
+  "credits_by_run": {
+    "2026-10-26/27 run (cut off)": 150,
+    "2026-10-30 re-run": 30
+  },
+  "earlier_interrupted_run": {
+    "note": "An earlier run of this same job made these takes on 2026-10-26 before it stopped without saving a reference; they were looked at for what went wrong, not chosen from.",
+    "task_ids": [
+      "52599355-5c47-4bb4-99ed-e5ba71487650",
+      "cb77e4cc-ed75-46dd-ad47-a58565c0b864",
+      "4644e2ee-43ca-471d-bd61-06fe94e575ca",
+      "12962749-260b-418b-99d8-fa72d900fe31",
+      "c587bb2b-fcf0-42a4-acce-427c69f8d1e5",
+      "78c8fb11-3b30-48c7-8fa7-084375974cff",
+      "54bdaafa-fa7a-4d89-be15-d2f36004b8bb",
+      "9649f02d-5ed8-4566-a282-bce6b48d6608"
+    ],
+    "credits": 240,
+    "takes": [
+      {
+        "label": "r1a",
+        "task_id": "52599355-5c47-4bb4-99ed-e5ba71487650",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-3-52599355/generated_image.png",
+        "round": 1,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r1.txt",
+        "verdict": "Cartoon eyes with white sclera and brown irises instead of solid glossy black (S1); a two-loop wing key, not a dog-bone (S1); a brass ring at the neck; rust-red chipping."
+      },
+      {
+        "label": "r1b",
+        "task_id": "cb77e4cc-ed75-46dd-ad47-a58565c0b864",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-2-cb77e4cc/generated_image.png",
+        "round": 1,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r1.txt",
+        "verdict": "Cartoon eyes with white sclera (S1) and painted brows; a brass ring at the neck like a dog collar (S2); carved toes. Dog-bone key right."
+      },
+      {
+        "label": "r1c",
+        "task_id": "4644e2ee-43ca-471d-bd61-06fe94e575ca",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-4644e2ee/generated_image.png",
+        "round": 1,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r1.txt",
+        "verdict": "Cartoon eyes with white sclera (S1); a two-loop wing key, not a dog-bone (S1); a brass ring at the neck (S2)."
+      },
+      {
+        "label": "r2a",
+        "task_id": "12962749-260b-418b-99d8-fa72d900fe31",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-6-12962749/generated_image.png",
+        "round": 2,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r2.txt",
+        "verdict": "Cream muzzle patch (S2); brass rings all round the eyes instead of eyelids above them (S2); heavy chipping."
+      },
+      {
+        "label": "r2b",
+        "task_id": "c587bb2b-fcf0-42a4-acce-427c69f8d1e5",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-5-c587bb2b/generated_image.png",
+        "round": 2,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r2.txt",
+        "verdict": "Cream muzzle patch (S2); heavy chipping."
+      },
+      {
+        "label": "r2c",
+        "task_id": "78c8fb11-3b30-48c7-8fa7-084375974cff",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-4-78c8fb11/generated_image.png",
+        "round": 2,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r2.txt",
+        "verdict": "Face and dog-bone bow close, but the key stands straight up from the back instead of sticking out behind as a tail (S2), rust-coloured chips (S2), a seam round the muzzle."
+      },
+      {
+        "label": "r3b",
+        "task_id": "54bdaafa-fa7a-4d89-be15-d2f36004b8bb",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-8-54bdaafa/generated_image.png",
+        "round": 3,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r3.txt",
+        "verdict": "Seams down the head and across the body (S2), a brass ring at the neck (S2), heavy chipping."
+      },
+      {
+        "label": "r3c",
+        "task_id": "9649f02d-5ed8-4566-a282-bce6b48d6608",
+        "credits": 30,
+        "image": "/Users/tony.guillaro/ai-runs/gearlings/wag/images/tripo-out/gearling-wag-img-7-9649f02d/generated_image.png",
+        "round": 3,
+        "run": "2026-10-26 interrupted run",
+        "prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/wag/work/prompt-r3.txt",
+        "verdict": "A seam down the head and panel seams on the body (S2), heavy brass brows, chipping."
+      }
+    ]
+  },
+  "all_wag_image_task_ids": [
+    "52599355-5c47-4bb4-99ed-e5ba71487650",
+    "cb77e4cc-ed75-46dd-ad47-a58565c0b864",
+    "4644e2ee-43ca-471d-bd61-06fe94e575ca",
+    "12962749-260b-418b-99d8-fa72d900fe31",
+    "c587bb2b-fcf0-42a4-acce-427c69f8d1e5",
+    "78c8fb11-3b30-48c7-8fa7-084375974cff",
+    "54bdaafa-fa7a-4d89-be15-d2f36004b8bb",
+    "9649f02d-5ed8-4566-a282-bce6b48d6608",
+    "564a681b-000a-4bd4-a9fa-816efeb8a478",
+    "e68b5383-4640-4b61-8023-9dd78a7c6d55",
+    "edfd5838-f669-4712-90b1-da00d3b9da77",
+    "ab740a8c-b4f4-4b23-9baf-d5cba75c1890",
+    "6b54bd87-9080-4572-88ea-41451cdbf96c",
+    "5140ef44-1ad3-4858-9558-4c5f51efed2f"
+  ]
+}

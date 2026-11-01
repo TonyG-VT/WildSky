@@ -1,0 +1,53 @@
+{
+ "gearling": "gearling.04 Boing",
+ "use": "tripo-out/gearling-boing-smartseg2-bbe19c87/seg_model.glb",
+ "low": "../low/tripo-out/gearling-boing-low-f8000-decimat-d149b3e3/model.glb",
+ "seg_to_low": {
+  "scale": 0.977061,
+  "offset": [0.000119, 0.000301, 0.000057],
+  "note": "Tripo's smartsegment output is the low model scaled to 1.0 tall (x 1/0.977061 about its centre). Scaled back it matches the low model exactly (mean and max distance 0), with the same 6735 triangles. The v2 segment output (segv2d) is already in the low model's coordinates."
+ },
+ "tripo_labels": "key ring, key collar, key shank, bean body, brass band, smile, left eyelid, right eyelid, left eye, right eye, coil spring, foot pad",
+ "parts": {
+  "tripo_part_0": {"is": "body: the bean's upper and lower halves (two pieces, one each side of the band)", "faces": 2637},
+  "tripo_part_1": {"is": "coil spring (three coil rings)", "faces": 1610},
+  "tripo_part_2": {"is": "key ring (621 faces) plus the smile (16 faces, a separate piece on the face)", "faces": 637},
+  "tripo_part_3": {"is": "foot pad", "faces": 578},
+  "tripo_part_4": {"is": "key collar (203 faces) plus the spring's top end tab (150 faces, a separate piece under the body)", "faces": 353},
+  "tripo_part_5": {"is": "brass band", "faces": 364},
+  "tripo_part_6": {"is": "key shank", "faces": 197},
+  "tripo_part_7": {"is": "left eyelid (the Gearling's own left)", "faces": 88},
+  "tripo_part_8": {"is": "right eyelid", "faces": 95},
+  "tripo_part_9": {"is": "left eye", "faces": 97},
+  "tripo_part_10": {"is": "right eye", "faces": 79}
+ },
+ "measure_labels": {
+  "about": "the labels the measurements in /Users/tony.guillaro/ai-runs/gearlings/boing/parts.md use; regions in the low model's glTF coordinates",
+  "parts": {"tripo_part_0": "body", "tripo_part_5": "band", "tripo_part_1": "spring", "tripo_part_3": "pad",
+            "tripo_part_2": "key-ring", "tripo_part_6": "key-shank", "tripo_part_4": "key-collar",
+            "tripo_part_7": "eyelid.L", "tripo_part_8": "eyelid.R", "tripo_part_9": "eye.L", "tripo_part_10": "eye.R"},
+  "regions": [
+   {"label": "smile", "of_part": ["tripo_part_2"], "box": [[0.05, 0.05, -0.2], [0.2, 0.25, 0.05]], "faces": 16},
+   {"label": "spring", "of_part": ["tripo_part_4"], "box": [[-0.2, -0.5, -0.2], [0.2, 0.0, 0.2]], "faces": 150}
+  ]
+ },
+ "kit_labels_suggestion": {
+  "about": "for tools/art/gearling_kit.py's spec source block, in its own terms (regions in kit centimetres after forward, turn_deg, scale and floor). Body, band and smile stay as one Tripo-made body; the pad stays; the spring, every key part, and the eyes and eyelids are remade (designs.json variety_note).",
+  "forward": "+x",
+  "turn_deg": -17,
+  "labels": {"tripo_part_0": "body", "tripo_part_5": "body", "tripo_part_3": "pad", "tripo_part_1": "old-spring",
+             "tripo_part_2": "old-key", "tripo_part_6": "old-key", "tripo_part_4": "old-key",
+             "tripo_part_7": "old-eyes", "tripo_part_8": "old-eyes", "tripo_part_9": "old-eyes", "tripo_part_10": "old-eyes"},
+  "unlisted": "body",
+  "regions": [
+   {"label": "body", "box": [[-6, 28, 4], [4, 36, 12]], "of": ["old-key"], "why": "the smile, which Tripo put in the key ring's part"},
+   {"label": "old-spring", "box": [[-15, 0, -15], [15, 25, 15]], "of": ["old-key"], "why": "the spring's top tab, which Tripo put in the key collar's part"}
+  ],
+  "remove": ["old-key", "old-spring", "old-eyes"],
+  "check": "applied to the low model's faces (by face centre, with the fit these labels give: 51.2025 cm per low unit, floor at y = -0.48823) these give body 3017, pad 578, old-spring 1760, old-key 1021 and old-eyes 359 faces, the same split as the measured labelling (0 faces differ). The kit transfers labels by its own nearest-surface vote, so check its log's face counts."
+ },
+ "other_segmentations": {
+  "tripo-out/gearling-boing-smartseg-cf31ece3/seg_model.glb": "first smartsegment (task cf31ece3): 9 parts. It fused the key ring with the foot pad and the spring's top tab (tripo_part_2), the collar and shank with the smile (tripo_part_3), and gave the left eyelid an 8-face stray bit at the top of the spring (tripo_part_5). Tripo's labels: body, brass band, smile, coil spring, foot pad, wind-up key ring, key shank, key collar, left eyelid, right eyelid, left eye, right eye.",
+  "tripo-out/gearling-boing-segv2d-b06a0feb/model.glb": "segment v2.0-20260430, detailed, split by connectivity (task b06a0feb): 14 parts, one connected piece each. It separates the key ring, the collar with shank, the pad, the three coil rings, two spring end stubs, the band, the smile and the body's upper and lower halves, but fused the left eyelid into the upper body and the right eyelid with the right eye. No labels."
+ }
+}

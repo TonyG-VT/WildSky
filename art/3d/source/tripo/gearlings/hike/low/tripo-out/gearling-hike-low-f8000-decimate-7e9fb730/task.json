@@ -1,0 +1,22 @@
+{
+  "task_id": "7e9fb730-7436-4751-98ca-f167791cc6dc",
+  "type": "highpoly_to_lowpoly",
+  "status": "success",
+  "input": {
+    "quad": false,
+    "face_limit": 8000,
+    "original_model_id": "c8cf3bce-bea3-4e01-abf9-f3df9688f9ba"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url"
+  ],
+  "credits_consumed": 35,
+  "created_at": "2026-10-31T22:35:56.154151Z",
+  "completed_at": "2026-10-31T22:37:49.136400Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "preview.png"
+  ]
+}

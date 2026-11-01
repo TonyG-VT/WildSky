@@ -1,0 +1,184 @@
+{
+  "id": "gearling.05",
+  "name": "Dandy",
+  "slug": "dandy",
+  "motion_family": "float",
+  "height_cm": 40,
+  "notes": {
+    "design": "A dreamy yellow umbrella-cap: a stout cream-painted wooden stem-body on two small round brass feet under a wide, gently domed canopy about 38 cm across with a broad, almost flat top, 40 cm to the canopy's top and 46 cm to the key's top; sunflower-yellow waxed canvas on fine brass ribs with a scalloped cream edge; six stiff canopy panels on hinged ribs; a turned wooden acorn key with a brass cap on a short brass shank in a collar at the very top (designs.json, Dandy).",
+    "source": "Tripo low model (task 1e209242, 7,823 triangles) with the second smartsegment (task 5e37d1c0), labelled as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/dandy/parts.md, labels.json). Kept from Tripo: body (with its carved smile), foot.L, foot.R. Remade: the whole canopy (hub and six panels with ribs, tools/art/gearlings/dandy.py), the key (the kit's key and collar, its acorn turned cap-up as in the reference picture by dandy.py), the eyes and eyelids (the shared face kit).",
+    "places": "Kit cm after turn_deg -10 (the face square to +z) and floor_centre [0.52, -0.01] (the face's midline on x 0, so the kit's symmetric eyes land on the sockets). Foot hinges are the centres of the foot stems' tops, measured on the split model (/Users/tony.guillaro/ai-runs/gearlings/dandy/build/measure.json); the body's pivot is midway between them. The canopy's axis stands over the head's top opening (centre x -0.97, z 1.24), moved 0.47 cm toward the face's midline; its neck and brass collar close over the flat cap the kit leaves there.",
+    "canopy": "Six panels hinged on the flats of a hexagonal hub (8.3 cm to each flat), top 40 cm, scallop tips 38 cm across at 31.7 cm open and about 28.8 cm at the lowest in the 18-degree perch. Each panel's over-edge (its counter-clockwise edge seen from above) reaches past the seam, 6 degrees from the canvas's edge out, and rides 0.15 cm above the next panel, with a hem that closes the gap to 0.04 cm, so no light shows between panels; each clockwise edge is cut back from the seam by what it slides toward its neighbour at a 20-degree tip, so the panels tipped together never touch (checked clean from 0 to 22 degrees; at 25 they cross). Tip all six together: an over-edge clears its neighbour by only 0.25 to 1.25 degrees of extra tip. The ribs sit on the over-edges and, with the rib roots on the hub, follow one gentle spiral; brass ferrules at the hexagon's corners cover where neighbouring panels meet. The canvas and trim share one 512 px tiling weave (colour and normal map, 8 cm a tile) through their colour factors."
+  },
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/dandy/low/tripo-out/gearling-dandy-low-f8000-decimat-1e209242/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/dandy/segment/tripo-out/gearling-dandy-smartseg2-5e37d1c0/seg_model.glb",
+    "forward": "+x",
+    "turn_deg": -10,
+    "labels": {
+      "tripo_part_2": "body", "tripo_part_4": "foot.L", "tripo_part_5": "foot.R",
+      "tripo_part_0": "old-canopy", "tripo_part_1": "old-canopy", "tripo_part_6": "old-canopy",
+      "tripo_part_3": "old-key",
+      "tripo_part_7": "old-eyes", "tripo_part_8": "old-eyes", "tripo_part_9": "old-eyes"
+    },
+    "unlisted": "body",
+    "regions": [
+      {"label": "old-key", "of": ["old-canopy"], "sphere": [-1.03, 40.14, -0.08], "radius_cm": 2.85},
+      {"label": "old-canopy", "of": ["body"], "box": [[-11.5, 30.1, -3.2], [-8.35, 30.6, 1.4]]}
+    ],
+    "remove": ["old-key", "old-canopy", "old-eyes"],
+    "floor_centre": [0.52, -0.01]
+  },
+  "materials": {
+    "sunflower-canvas": {"like": "canvas", "color": "#E8B43C", "roughness": 0.85},
+    "cream-trim": {"like": "canvas", "color": "#DCC096", "roughness": 0.9},
+    "cream-paint": {"like": "paint", "color": "#CDAF8C", "metallic": 0.0, "roughness": 0.6},
+    "acorn-wood": {"like": "walnut", "color": "#8A5330", "roughness": 0.55}
+  },
+  "parts": {
+    "body": {
+      "pivot": [-0.645, 4.1, 0.665],
+      "parent": "root",
+      "kind": "body",
+      "motion": {"tilt": "x", "lean": "z", "turn": "y"},
+      "extras": {"joint": "midway between the two foot hinges, on the hip line: it bobs and sways over its feet as it shuffles and turns about y as it floats down"}
+    },
+    "foot.L": {
+      "pivot": [4.49, 4.1, 1.57],
+      "parent": "body",
+      "kind": "foot",
+      "motion": {"rotate": "x"},
+      "extras": {"joint": "the top of the foot's brass stem, where it meets the body; positive swings the foot back"}
+    },
+    "foot.R": {
+      "pivot": [-5.78, 4.1, -0.24],
+      "parent": "body",
+      "kind": "foot",
+      "motion": {"rotate": "x"},
+      "extras": {"joint": "the top of the foot's brass stem, where it meets the body; positive swings the foot back"}
+    },
+    "canopy": {
+      "build": "build_canopy",
+      "parent": "body"
+    }
+  },
+  "key": {
+    "bow": "acorn",
+    "on": "canopy",
+    "at": [-0.5, 41.0, 1.24],
+    "dir": [0, 1, 0],
+    "snap": true,
+    "roll_deg": 0,
+    "size_cm": 4.1,
+    "shank_cm": 1.3,
+    "shank_radius_cm": 0.35,
+    "collar_radius_cm": 1.9,
+    "collar_cm": 1.0,
+    "material": "acorn-wood",
+    "cap_material": "brass",
+    "shank_material": "brass",
+    "collar_material": "brass",
+    "turn": {"seconds": 2.4, "turns": 1}
+  },
+  "face": {
+    "on": "body",
+    "eyes": {"x": 4.62, "y": 22.95, "look": 0.6},
+    "lids": {"rest_deg": 64}
+  },
+  "carry_spot": {"at": [4.52, 41.0, 4.14], "parent": "canopy", "snap": "down"},
+  "chirp": {"at": [0.0, 21.8, 11.0], "parent": "body"},
+  "collision": {"shape": "cylinder", "radius_cm": 19.2, "height_cm": 40.0, "center": [-0.5, 1.24], "bottom_cm": 0.0},
+  "sounds": {
+    "chirp": "chirp.gearling.05",
+    "chirp_audio_id": "sfx.gearling.dandy.chirp",
+    "chirp_file": "audio/game/gearlings/dandy-chirp.wav"
+  },
+  "personality": {
+    "stride_m": 0.064,
+    "bounce_m": 0.004,
+    "hop_height_m": 0.0,
+    "idle_style": "stands still and dreamy under its open canopy, gazing up at the clouds; between counts, now and then a breeze (clip breeze): it tilts its canopy into the wind and closes its eyes",
+    "gait": "shuffle: quick little steps with the feet low, each foot swinging about its hinge while the body bobs and sways a little over it and the canopy bobs",
+    "step_swing_deg": 18,
+    "canopy_bob_deg": 4,
+    "canopy_open_deg": 0,
+    "canopy_perch_deg": 18,
+    "canopy_close_max_deg": 22,
+    "key_turns_per_s_walking": 0.42,
+    "key_turns_per_s_floating": 3.0,
+    "float_fall_m_per_s": 0.45,
+    "float_turns_per_s": 0.25,
+    "float_sway_deg": 3,
+    "breeze_tilt_deg": 8,
+    "perch": "canopy panels tipped 18 degrees, like a half-closed umbrella; body upright, eyes at rest, perfectly still",
+    "why": {
+      "stride_m": "forward travel per stepping cycle (two steps, one each foot; the move clip shows four cycles): each foot swings 18 degrees each way about its hinge, about 2.6 cm of foot travel at the floor (drawn), and the shuffle scuffs it on a little, about 4 cm drawn a step. The shortest steps of the walkers, so with the shared walk and lap times Dandy takes the quickest little steps (code sets the steps per second from that time and this stride)",
+      "bounce_m": "the canopy bobbing on every step: the body rises 0.5 cm (drawn) each step and settles",
+      "hop_height_m": "0: it shuffles and floats; it never hops",
+      "idle_style": "the design: a dreamy cloud-watcher whose habit is to tilt its canopy into every breeze and close its eyes; habits play only between counts",
+      "gait": "the design: quick little shuffling steps, canopy bobbing; the same for its lap at the Gearling wheel",
+      "step_swing_deg": "small swings keep the feet low (a shuffle) and keep the ball feet above the floor through the whole swing",
+      "canopy_bob_deg": "each step the six panels droop together up to 4 degrees and spring back, so the canopy bobs; they never open past 0",
+      "canopy_open_deg": "0 is the rest pose, fully open; opening further would part the overlapping seams",
+      "canopy_perch_deg": "the design's perch pose: the panels tip partway down like a half-closed umbrella; 18 degrees keeps the scallop tips at about 28.8 cm drawn or higher (the art director: at least 27), above the eyelids, and the footprint inside the perch, well inside the panels' 22-degree limit",
+      "canopy_close_max_deg": "the panels are cut to tip together to 20 degrees with a margin, and checked clear of each other from 0 to 22 (at 25 they cross); tip all six by the same angle",
+      "key_turns_per_s_walking": "the design: the key turns lazily as it walks (one turn per 2.4 s, as in key_turn and move)",
+      "key_turns_per_s_floating": "the design: a fast whirl as it floats (clip float_down)",
+      "float_fall_m_per_s": "the design: it floats slowly down, like a dandelion seed, when it steps off anything high (the roof, once the child has climbed up)",
+      "float_turns_per_s": "the design: it turns like a seed as it floats down; one slow turn every 4 s",
+      "float_sway_deg": "a gentle sway of the canopy as it drifts down",
+      "breeze_tilt_deg": "the design's habit: the canopy tilts into the breeze (the hub turns its top toward the wind about its local x and z); 8 degrees keeps the neck's brass collar seated in the head",
+      "perch": "the design: on a perch or in a gate line-up it holds still in its perch pose, canopy half closed, so it fits one perch and never covers a neighbour"
+    }
+  },
+  "perch_pose": {
+    "canopy.panel.1": {"rotate_deg": {"x": 18}},
+    "canopy.panel.2": {"rotate_deg": {"x": 18}},
+    "canopy.panel.3": {"rotate_deg": {"x": 18}},
+    "canopy.panel.4": {"rotate_deg": {"x": 18}},
+    "canopy.panel.5": {"rotate_deg": {"x": 18}},
+    "canopy.panel.6": {"rotate_deg": {"x": 18}}
+  },
+  "clips": {
+    "move": {"seconds": 2.4, "note": "four stepping cycles of the quick shuffle (eight steps), the canopy bobbing, the key turning once, lazily", "channels": [
+      {"node": "foot.L", "rotate": "x", "deg": 18, "cycles": 4},
+      {"node": "foot.R", "rotate": "x", "deg": 18, "cycles": 4, "phase": 0.5},
+      {"node": "body", "move": "y", "cm": 0.5, "wave": "bounce", "cycles": 8},
+      {"node": "body", "rotate": "z", "deg": 2, "cycles": 4},
+      {"node": "canopy", "rotate": "x", "deg": 1.5, "cycles": 8, "phase": 0.25},
+      {"node": "canopy.panel.1", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "canopy.panel.2", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "canopy.panel.3", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "canopy.panel.4", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "canopy.panel.5", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "canopy.panel.6", "rotate": "x", "deg": 2, "offset_deg": 2, "cycles": 8, "phase": 0.3},
+      {"node": "key", "rotate": "y", "turns": 1}
+    ]},
+    "float_down": {"seconds": 4.0, "note": "drifting down after stepping off something high: the canopy spread, its six panels fluttering together, the body turning slowly like a seed, the feet dangling, the key whirling (code moves the root down and turns it)", "channels": [
+      {"node": "body", "rotate": "y", "turns": 1},
+      {"node": "key", "rotate": "y", "turns": 12},
+      {"node": "canopy", "rotate": "z", "deg": 3, "cycles": 2},
+      {"node": "canopy", "rotate": "x", "deg": 2, "cycles": 2, "phase": 0.25},
+      {"node": "canopy.panel.1", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "canopy.panel.2", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "canopy.panel.3", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "canopy.panel.4", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "canopy.panel.5", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "canopy.panel.6", "rotate": "x", "deg": 1.5, "offset_deg": 1.5, "cycles": 4, "phase": 0.0},
+      {"node": "foot.L", "rotate": "x", "deg": 10, "cycles": 2},
+      {"node": "foot.R", "rotate": "x", "deg": 10, "cycles": 2, "phase": 0.5}
+    ]},
+    "breeze": {"seconds": 3.0, "note": "the habit, between counts only: a breeze from Dandy's left; the canopy tilts into it and the eyes close, then both come back", "channels": [
+      {"node": "canopy", "rotate": "z", "deg": -8, "wave": "ease", "cycles": 4},
+      {"node": "canopy", "rotate": "z", "deg": 8, "wave": "ease", "cycles": 4, "phase": -2.8},
+      {"node": "canopy", "rotate": "x", "deg": 3, "wave": "ease", "cycles": 4},
+      {"node": "canopy", "rotate": "x", "deg": -3, "wave": "ease", "cycles": 4, "phase": -2.8},
+      {"node": "body", "rotate": "z", "deg": -2, "wave": "ease", "cycles": 4},
+      {"node": "body", "rotate": "z", "deg": 2, "wave": "ease", "cycles": 4, "phase": -2.8},
+      {"node": "eyelid.L", "rotate": "x", "deg": 98, "wave": "ease", "cycles": 4, "phase": -0.4},
+      {"node": "eyelid.L", "rotate": "x", "deg": -98, "wave": "ease", "cycles": 4, "phase": -2.4},
+      {"node": "eyelid.R", "rotate": "x", "deg": 98, "wave": "ease", "cycles": 4, "phase": -0.4},
+      {"node": "eyelid.R", "rotate": "x", "deg": -98, "wave": "ease", "cycles": 4, "phase": -2.4}
+    ]}
+  }
+}

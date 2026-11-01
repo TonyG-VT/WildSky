@@ -1,0 +1,263 @@
+{
+  "id": "gearling.10",
+  "name": "Tock",
+  "slug": "tock",
+  "motion_family": "wheels",
+  "height_cm": 42,
+  "notes": {
+    "design": "A cheerful, musical drum major: a lavender-painted pyramid like a metronome (about 34 cm, 24 cm base, worn pale at the edges, slim brass trim on the corners, flat top) riding on one dark walnut wheel with a brass rim (about 16 cm across, half in a slot under the body), 42 cm in all; a brass pendulum from the back, a little higher than the top, that ticks side to side and folds down behind as a kickstand when parked; a dark walnut violin-scroll key in a brass collar on its right side that turns in time with the pendulum, fastest mid-swing; brass lids (designs.json, Tock).",
+    "source": "Tripo low model (task ccc19d4f, 4,669 triangles) with segment v2 detailed (task 30a794a1). Labels as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/tock/parts.md), with 19 single-face rules that match the 3D step's face roles (tock-low-face-roles-v2d.json): the strip of side panel under the old collar, two faces at the back of the wheel slot, four faces round the left eye go back to the body; one face on the slot's ceiling goes to the old wheel. Kept from Tripo: the body. Remade: the wheel (a closed walnut disc with brass hoops; Tripo's is an open partial disc), the pendulum and its mount (moved down to the art director's kickstand height), the key and collar (the kit's violin-scroll key), the eyes and lids (the shared face kit).",
+    "places": "Measured in the final frame: floor_centre puts the root on the floor under the wheel's centre, with x 0 halfway between Tripo's two eyes (the wheel's centre is within 0.01 cm of it), so the face kit's mirrored eyes sit on the old eye sockets. Wheel centre and radius from a circle fit of Tripo's tread (8.12 cm, centre 7.95 cm up); slot walls 3.6 cm either side of the centre at the slot's top (12.2 cm) widening to 4.2-4.5 cm at the body's bottom; key collar on the old collar's hole (its middle at y 25.5, z -0.7); eyes on the old eye sockets (2.92 cm either side, 31.77 cm up); the pendulum's mount on the back face at x 0 (back face at z -8.1, leaning 13.6 degrees); the carry spot on the middle of the flat top."
+  },
+  "height_excludes": ["old-pendulum", "old-mount", "pendulum", "pendulum-mount"],
+  "source": {
+    "low": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f5000-decimate-ccc19d4f/model.glb",
+    "segment": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-segv2-detailed-30a794a1/model.glb",
+    "forward": "+x",
+    "turn_deg": -14.68,
+    "labels": {
+      "tripo_part_0": "old-wheel", "tripo_part_8": "old-wheel", "tripo_part_19": "old-wheel",
+      "tripo_part_23": "old-wheel", "tripo_part_35": "old-wheel", "tripo_part_39": "old-wheel",
+      "tripo_part_1": "old-key", "tripo_part_9": "old-key", "tripo_part_10": "old-key", "tripo_part_15": "old-key",
+      "tripo_part_20": "old-key", "tripo_part_28": "old-key", "tripo_part_32": "old-key", "tripo_part_34": "old-key",
+      "tripo_part_42": "old-key",
+      "tripo_part_6": "old-eyes", "tripo_part_7": "old-eyes", "tripo_part_17": "old-eyes", "tripo_part_18": "old-eyes",
+      "tripo_part_25": "old-eyes",
+      "tripo_part_16": "old-pendulum",
+      "tripo_part_11": "old-mount", "tripo_part_13": "old-mount", "tripo_part_21": "old-mount"
+    },
+    "unlisted": "body",
+    "regions": [
+      {"label": "body", "sphere": [-2.3018, 8.5279, -6.9369], "radius_cm": 0.1, "of": ["old-wheel"]},
+      {"label": "body", "sphere": [-2.5187, 8.4213, -6.81], "radius_cm": 0.1, "of": ["old-wheel"]},
+      {"label": "body", "sphere": [-8.4518, 21.1421, -1.1281], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.4854, 21.0711, -0.439], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.5157, 21.1066, -0.0429], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-7.9648, 23.1675, -2.2861], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-7.9017, 23.4162, -2.5267], "radius_cm": 0.0449, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.1178, 22.8122, -1.7018], "radius_cm": 0.0142, "of": ["old-key"]},
+      {"label": "old-wheel", "sphere": [3.2618, 12.0457, 6.4586], "radius_cm": 0.1, "of": ["body"]},
+      {"label": "body", "sphere": [-8.0958, 22.6701, -1.3654], "radius_cm": 0.0943, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.1727, 22.599, -0.6509], "radius_cm": 0.0426, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.1687, 22.6345, -0.2458], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.2333, 22.7056, 0.1413], "radius_cm": 0.1, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.1522, 22.8122, -1.7108], "radius_cm": 0.0142, "of": ["old-key"]},
+      {"label": "body", "sphere": [-8.2595, 22.6345, -0.6002], "radius_cm": 0.0426, "of": ["old-key"]},
+      {"label": "body", "sphere": [4.0057, 33.0102, 6.984], "radius_cm": 0.0532, "of": ["old-eyes"]},
+      {"label": "body", "sphere": [3.7962, 33.1878, 7.223], "radius_cm": 0.0586, "of": ["old-eyes"]},
+      {"label": "body", "sphere": [1.8049, 33.0102, 7.2523], "radius_cm": 0.0532, "of": ["old-eyes"]},
+      {"label": "body", "sphere": [1.4792, 32.5838, 7.0936], "radius_cm": 0.0201, "of": ["old-eyes"]},
+      {"label": "old-wheel", "sphere": [0.025, 8.01, -8.41], "radius_cm": 0.5, "of": ["body"], "whole": true},
+      {"label": "old-wheel", "sphere": [2.51, 8.49, -6.435], "radius_cm": 0.5, "of": ["body"], "whole": true},
+      {"label": "old-wheel", "sphere": [-2.78, 11.64, -3.35], "radius_cm": 0.5, "of": ["body"], "whole": true},
+      {"label": "old-wheel", "sphere": [3.38, 11.99, 3.72], "radius_cm": 0.5, "of": ["body"], "whole": true},
+      {"label": "old-wheel", "sphere": [0.005, 11.73, 6.67], "radius_cm": 0.5, "of": ["body"], "whole": true}
+    ],
+    "fit": {"labels": ["body", "old-wheel"], "height_cm": 42},
+    "floor_centre": [2.7073, 1.9711],
+    "remove": ["old-wheel", "old-key", "old-eyes", "old-pendulum", "old-mount"]
+  },
+  "tock": {
+    "material_pass": {
+      "brass_test": {"hue_deg": [25, 55], "sat_min": 0.30, "val_min": 0.35},
+      "brass_share": 0.5,
+      "brass_metal": 1.0,
+      "brass_roughness": 0.38,
+      "paint_metal": 0.0,
+      "dilate_px": 4,
+      "why": "the art director's material pass for Tock: paint metal 0, trim metal 1 with roughness about 0.38; the brass test is the one the matfix preview used, judged per face so worn peach paint edges stay paint"
+    },
+    "walnut": {
+      "of_px": 1024,
+      "source_px": [110, 156, 170, 246],
+      "grain_along": "y",
+      "blur_px": 6,
+      "contrast": [0.82, 1.18],
+      "tread_px": [316, 10, 612, 90],
+      "side_px": [905, 8, 1015, 118],
+      "margin_px": 3,
+      "roughness": 0.55,
+      "why": "Tripo's walnut grain for the remade wheel (from the old wheel's tread, whose texels nothing uses now), resampled without tiling into empty texture space of the one texture set (pixel rects, top row first, on the 1024 px texture)"
+    },
+    "well": {
+      "radius": 8.4,
+      "half_width": 5.4,
+      "front_y": 12.15,
+      "front_z": 8.28,
+      "back_y": 8.92,
+      "back_z": -9.3,
+      "bottom_lift": 0.1,
+      "fan_y": 9.4,
+      "segments": 24,
+      "material": "tock-well",
+      "cap_box": [[-5.5, -1.0, -9.6], [5.5, 12.6, 8.7]],
+      "why": "Tripo's body is a hollow shell whose wheel slot opens into it (its own wheel filled the slot); a dark lining round the top of the new wheel (an arch 0.4 cm outside the 8.0 cm hoops, side plates at 5.4 cm behind the slot walls, a plate just above the front notch's top at 12.0 cm and one just above the bottom face at the back, 8.85 cm) closes it, and the kit's crumpled caps in the slot go"
+    },
+    "recap": {
+      "reach_cm": 1.0,
+      "reach": [
+        {"near": [-0.26, 31.31, -5.59], "radius_cm": 1.5, "reach_cm": 1.2, "boxes": [[[-3.0, 27.0, -9.5], [3.0, 39.0, -2.0]]], "why": "the old pendulum bracket's baked shading runs as a narrowing column about 5 cm up the back face from its hole, nearly to the top; the box takes the back face's paint from 3 cm either side of the middle"}
+      ],
+      "protect": [
+        {"box": [[-2.4, 28.3, 6.5], [2.4, 29.6, 8.5]], "why": "Tripo's painted smile (dark texels from x -2.0 to 2.0, y 28.8 to 29.3 on the front panel), which the eye sockets' reach would otherwise touch"}
+      ],
+      "plane_cm": 0.4,
+      "face_deg": 30,
+      "pad_px": 4,
+      "grain_blur_px": 1.5,
+      "source_inset_px": 2,
+      "wear_sat": 0.18,
+      "rim_tolerance_px": 2.0,
+      "normal_reach_cm": 0.6,
+      "normal_plane_cm": 0.3,
+      "normal_face_deg": 30,
+      "why": "the kit's one-texel caps on the old sockets, lid arcs, mount hole and key hole showed as flat patches, and Tripo's base colour and normal map round each hole still carried the removed parts (a dark seam, baked shadow, the old lids' brow arcs, the old eye sockets' rings, the pendulum bracket's column on the back); a band repaint left its own edge, so each cap takes its rim's texture mapping and every paint texel in its plane within reach_cm of it (and up the back face's middle, where the bracket's column runs) is solved as a seamless fill that meets the clean paint round it exactly, with the fine grain of unworn paint; caps whose footprint lands on other faces' texels get a patch of their own; the normals there are set to the surface's own"
+    },
+    "wheel": {
+      "center": [0.0, 8.0, 0.0],
+      "hoop_radius": 8.0,
+      "tread_radius": 7.8,
+      "half_width": 3.22,
+      "hoop_inner_radius": 7.15,
+      "hoop_inset": 0.62,
+      "hoop_proud": 0.1,
+      "hoop_round": 0.15,
+      "hub_radius": 1.5,
+      "hub_proud": 0.2,
+      "segments": 48,
+      "material": "tock-brass",
+      "why": "Tripo's tread circle (radius 8.12 cm, centre 7.95 cm up, bottom on the floor) as a closed disc: brass hoops 8.0 cm on the floor, the walnut tread 0.2 cm inside them; 6.64 cm wide, which clears the slot walls by 0.28 cm at the slot's top"
+    },
+    "pendulum": {
+      "hinge_y": 21.5,
+      "hinge_x": 0.0,
+      "length_cm": 25.0,
+      "rod_radius": 0.38,
+      "paddle": [3.8, 5.6, 0.75],
+      "paddle_bevel": 0.25,
+      "knuckle_radius": 0.75,
+      "boss_radius": 0.85,
+      "boss_cm": 1.0,
+      "plate_radius": 1.7,
+      "plate_cm": 0.35,
+      "material": "tock-brass",
+      "why": "the art director: the kickstand hinge at about 21-22 cm and the rod 24-26 cm long, so the paddle's top stands a little higher than the 42 cm top (46.5 cm) and the folded pendulum reaches the floor behind"
+    }
+  },
+  "materials": {
+    "tock-brass": {"like": "brass", "color": "#B68A3F", "roughness": 0.38},
+    "tock-walnut": {"like": "walnut", "color": "#4C2F1F", "roughness": 0.55},
+    "tock-well": {"like": "paint", "color": "#3A3340", "roughness": 0.9}
+  },
+  "parts": {
+    "body": {
+      "pivot": [0.0, 8.0, 0.0],
+      "parent": "root",
+      "kind": "body",
+      "motion": {"rotate": "x", "sway": "z"},
+      "extras": {"joint": "the wheel's axle: the body leans forward and back about local x and sways side to side about local z on it, while the wheel stays upright"}
+    },
+    "wheel": {
+      "build": "build_wheel",
+      "pivot": [0.0, 8.0, 0.0],
+      "parent": "root",
+      "kind": "wheel",
+      "motion": {"spin": "x"},
+      "extras": {"joint": "the axle centre; local x along the axle; positive spin rolls forward"}
+    },
+    "pendulum": {
+      "build": "build_pendulum",
+      "parent": "body",
+      "kind": "pendulum",
+      "motion": {"swing": "z", "fold": "x"},
+      "extras": {"joint": "the ball knuckle at the hinge, on the boss behind the back face; it swings side to side about local z and folds down behind about local x"}
+    },
+    "pendulum-mount": {
+      "parent": "body",
+      "kind": "mount",
+      "motion": {},
+      "extras": {"joint": "static: the brass plate and boss the pendulum hangs from"}
+    }
+  },
+  "key": {
+    "bow": "violin_scroll",
+    "on": "body",
+    "at": [-7.6, 25.5, -0.65],
+    "dir": [-0.986, 0.16, -0.045],
+    "snap": true,
+    "size_cm": 7.5,
+    "shank_cm": 3.6,
+    "shank_radius_cm": 0.55,
+    "collar_radius_cm": 3.1,
+    "collar_cm": 1.2,
+    "roll_deg": 0,
+    "material": "tock-walnut",
+    "shank_material": "tock-brass",
+    "collar_material": "tock-brass",
+    "turn": {"seconds": 1.0, "turns": 1, "wave": "pulse", "cycles": 2}
+  },
+  "face": {
+    "on": "body",
+    "eyes": {"x": 2.92, "y": 31.77, "look": 0.5},
+    "lids": {"rest_deg": 25}
+  },
+  "carry_spot": {"at": [-0.25, 50.0, 2.0], "parent": "body", "snap": "down"},
+  "chirp": {"at": [0.0, 27.0, 7.6], "parent": "body"},
+  "sounds": {
+    "chirp": "chirp.gearling.10",
+    "chirp_audio_id": "sfx.gearling.tock.chirp",
+    "chirp_file": "audio/game/gearlings/tock-chirp.wav"
+  },
+  "personality": {
+    "stride_m": 0.402,
+    "bounce_m": 0.0,
+    "hop_height_m": 0.0,
+    "idle_style": "stands balanced on its wheel, upright and still, pendulum at rest while the child stands still; when the child steps near it, it ticks on the spot (clip tick); when counting chimes ring it stops still and listens (clip listen)",
+    "gait": "a smooth swaying roll on its one wheel: the body sways side to side in time with the pendulum, which ticks once for each of the child's footsteps, and the key turns half a turn on each swing",
+    "wheel_radius_m": 0.064,
+    "pendulum_swing_deg": 22,
+    "pendulum_ticks_per_child_step": 1,
+    "pendulum_fold_deg": -148.9,
+    "key_turns_per_swing": 0.5,
+    "sway_deg": 2.5,
+    "sway_limit_deg": 3.5,
+    "listen_lean_deg": 3,
+    "perch": "pendulum folded down behind as a kickstand resting on the floor, body upright and still",
+    "why": {
+      "stride_m": "distance rolled in one move cycle: one turn of the 0.064 m wheel (2 pi x 0.064 m). Every Gearling takes the same time to the gate and round its lap, so code sets the wheel's turns per second from that time and this stride",
+      "bounce_m": "0: it rolls smoothly on one wheel; nothing in the design bounces",
+      "hop_height_m": "0: a one-wheeled metronome never hops",
+      "idle_style": "the design's habits: the pendulum ticks with the child's footsteps, faster when they run, and is still when they stop; it stops still and listens when counting chimes ring",
+      "gait": "the design's lap: a smooth swaying roll; the key turns in time with the pendulum, speeding up mid-swing",
+      "wheel_radius_m": "the remade wheel's 8.0 cm hoops at game scale (x 0.8); code turns the wheel by distance / radius",
+      "pendulum_swing_deg": "a metronome tick that reads at play distance; the paddle swings out past the narrow top on both sides and stays clear of the body",
+      "pendulum_ticks_per_child_step": "one swing (tick or tock) per footstep, so it speeds up when the child runs and stops when they stop",
+      "pendulum_fold_deg": "the perch pose: folding the pendulum this far back about its hinge puts its paddle on the floor behind as a kickstand (checked in the build: the lowest point within 0.3 cm of the floor)",
+      "key_turns_per_swing": "the design: the key turns in time with the pendulum, fastest mid-swing; half a turn per swing, with the turn's speed rising and falling over each swing (wave pulse)",
+      "sway_deg": "the design's smooth swaying roll, side to side about the axle in time with the pendulum",
+      "sway_limit_deg": "the slot walls clear the wheel by 0.28 cm at the slot's top, 4.2 cm above the axle, so the body can sway 3.8 degrees before a wall touches the wheel; 3.5 keeps a margin",
+      "listen_lean_deg": "the design: it stops still and listens when counting chimes ring; a small lean of the whole body, inside the sway limit",
+      "perch": "the design's perch pose: pendulum down as a kickstand, upright and still"
+    }
+  },
+  "perch_pose": {
+    "pendulum": {"rotate_deg": {"x": -148.9}},
+    "body": {"rotate_deg": {"x": 0}}
+  },
+  "clips": {
+    "move": {"seconds": 1.0, "channels": [
+      {"node": "wheel", "rotate": "x", "turns": 1},
+      {"node": "body", "rotate": "z", "deg": 2.5, "phase": 0.25},
+      {"node": "pendulum", "rotate": "z", "deg": 22, "phase": 0.25},
+      {"node": "key", "rotate": "y", "turns": 1, "wave": "pulse", "cycles": 2}
+    ]},
+    "tick": {"seconds": 1.0, "channels": [
+      {"node": "pendulum", "rotate": "z", "deg": 22, "phase": 0.25},
+      {"node": "key", "rotate": "y", "turns": 1, "wave": "pulse", "cycles": 2}
+    ]},
+    "listen": {"seconds": 1.2, "channels": [
+      {"node": "body", "rotate": "z", "deg": -3, "wave": "ease", "cycles": 2}
+    ]}
+  },
+  "module": "tools/art/gearlings/tock.py"
+}

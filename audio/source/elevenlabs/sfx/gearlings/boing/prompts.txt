@@ -1,0 +1,35 @@
+Boing: ElevenLabs sound-effect takes
+
+The design's sound (designs.json): "A springy jaw-harp 'boyoyoyoing' that wobbles up and down."
+
+Every take here came from ElevenLabs' text-to-sound-effects through its command-line tool
+(npx @elevenlabs/cli@latest, the tool's default sound-effects model on 2026-10-26), as:
+  el text-to-sound-effects convert --text PROMPT --duration-seconds LENGTH --prompt-influence INFLUENCE \
+     --output-format wav_48000 --output FILE.wav
+Each FILE.log next to a take is the tool's reply. The takes are 48 kHz 16-bit stereo, as delivered.
+"part" takes are single pieces (one clack, one squeak...) made for building a sound from parts.
+
+HOW EACH GAME FILE WAS MADE
+
+sfx.gearling.boing.chirp -> audio/game/gearlings/boing-chirp.wav
+  source: audio/source/elevenlabs/sfx/gearlings/boing/boing-chirp-take8.wav
+  built: process.py on the take with --lufs -20 (process.py: 1.000 s (from 0.000 to 0.940 s of the take), mix (L/R corr 0.96), I -20.0 LUFS, true peak -3.1 dBTP, limiter 0.0 dB, fade-in 5 ms, fade-out 40 ms, edge steps 2921/0 (median step 48))
+  why this take: Round 8's take 8: one plucked jaw-harp boyoyoyoing that wobbles up and down and settles. Gemini ranked it first of five (9/10: a clean, acoustic jaw harp, warm and bouncy); the earlier final (round 1's take 3) came last, heard as a voice saying the word. A jaw harp is pitched, but no pitch holds longer than 40 ms (measured), so it doesn't ring on like a chime. In session 4's ten-together tests three of nine orders noted its pitched metallic twang but called it distinct from a bell or chime. Its risk is a neighbour: Champ's creaky giggle was heard as jaw-harp-like and named most alike to Boing in four orders (see Champ). The final set's two tests (six orders) never confused it with Champ; five of the six noted its sustained, pitched twang, each calling it a jaw harp or spring rather than a bell or chime (one said it 'rings on with pitch wobbles').
+  listening: round 11a: take 8 (9) > take 7 (5) > take 6 (4) > take 5 (3) > earlier final (2); session 4, ten-together tests 1 to 3 (nine orders; all ten distinct for a child: 'mostly' in eight, 'no' in one; counted by description, because Gemini often wrote a description under the wrong file's name): described in all nine as a springy, buzzing jaw-harp 'boyoyoyoing'; warm in seven, partly in two; louder than the rest in two orders; three orders noted its pitched metallic twang but called it 'distinct from a bell or chime'; file matched in 7 of 9; most alike: Champ in four orders (one heard Champ as a second Boing); session 4, ten-together test 4 (the delivered chirps and boom, with the snB2w snore; three orders; all ten distinct for a child: 'mostly' in all three; counted by description): described in all three as a springy metallic jaw-harp twang; warm and even in all three; two orders noted its pitched twang but called it distinct from a bell or chime ('a jaw-harp/spring rather than a stationary bell or chime'); not named most alike to Champ in any; session 4, ten-together test 5 (the delivered set exactly, three orders; all ten distinct for a child: 'mostly' in all three; counted by description): described in all three as a springy metallic jaw-harp twang; warm in all three; louder in one; all three noted its sustained, pitched, wobbling twang and called it a jaw harp or spring rather than a bell or chime ('distinctly a buzz/twang rather than a bell or chime'; 'buzzy like a jaw-harp rather than a clear bell or chime'; 'rings on with pitch wobbles, though clearly a spring/jaw-harp rather than a bell or counting chime'); not named most alike to Champ in any
+
+
+WHY EACH ROUND WAS RUN
+
+round 1: First takes of every chirp and habit sound, from prompts written from each design's sound field. Prompt A (takes 1-2) has an explicit "no ..." list; prompt B (takes 3-4) uses positive wording only.
+round 8 (third session): new takes of every sound, from prompts written fresh from each design's "sound" field, using what rounds 1-7 found. Champ: earlier takes were real horse neighs with squealing peaks, creak trains, raspy scrapes or human giggles, so these ask for low, rough, woody creaks in a whinny shape over rocker knocks. Zoom: squeaks were shrill or many, so these ask for one short, rough, woody pulley creak after one sail snap, in one take. Dandy: its sigh was too like Yawn's, so these ask for a light, airy, bright "aah" after the fwoomp. Nugget's barrel boom: rang like a low bell, so these ask for a woody, boxy boom with a short echo. Yawn's snore: was a harsh throat snore, so these ask for a light purr and a puff. Every sound in one take where possible (earlier finals were spliced from parts, with audible joins).
+
+EVERY TAKE (file | round | length asked, s | prompt influence | prompt)
+
+boing-chirp-take1.wav | round 1 | 1.2 | 0.5 | A springy jaw harp twang, boyoyoyoing: one plucked mouth harp note with a quick bouncy wobble going up and down, like a spring bouncing. Playful, twangy, warm, close-up, short. No slide whistle, no bells, no music.
+boing-chirp-take2.wav | round 1 | 1.2 | 0.5 | A springy jaw harp twang, boyoyoyoing: one plucked mouth harp note with a quick bouncy wobble going up and down, like a spring bouncing. Playful, twangy, warm, close-up, short. No slide whistle, no bells, no music.
+boing-chirp-take3.wav | round 1 | 1.2 | 0.5 | Bouncy mouth harp boing, boyoyoyoing, a single twangy pluck with a wobbling wah-wah that wobbles and fades, like a coiled spring bouncing. Dry close-up recording, solo, nothing else.
+boing-chirp-take4.wav | round 1 | 1.2 | 0.5 | Bouncy mouth harp boing, boyoyoyoing, a single twangy pluck with a wobbling wah-wah that wobbles and fades, like a coiled spring bouncing. Dry close-up recording, solo, nothing else.
+boing-chirp-take5.wav | round 8 | 1.2 | 0.5 | One plucked jaw harp, boyoyoyoing: a springy, twangy mouth-harp note whose wah-wah wobbles up and down as it bounces and fades, like a coiled spring. Warm, playful, close-up, solo.
+boing-chirp-take6.wav | round 8 | 1.2 | 0.5 | One plucked jaw harp, boyoyoyoing: a springy, twangy mouth-harp note whose wah-wah wobbles up and down as it bounces and fades, like a coiled spring. Warm, playful, close-up, solo.
+boing-chirp-take7.wav | round 8 | 1.2 | 0.65 | Cartoon spring boing played on a jaw harp: a bouncy, twangy boyoyoyoing that wobbles up and down, then settles. Dry, close-up, solo.
+boing-chirp-take8.wav | round 8 | 1.2 | 0.65 | Cartoon spring boing played on a jaw harp: a bouncy, twangy boyoyoyoing that wobbles up and down, then settles. Dry, close-up, solo.

@@ -1,0 +1,22 @@
+{
+  "task_id": "9eef9945-9b5e-434c-9ff7-c236969fc7c2",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "the parts that move separately, each its own piece: the left glossy black eye; the right glossy black eye; the left brass eyelid over the left eye; the right brass eyelid over the right eye; the flat heart-shaped brass key bow; the key's short brass shank; the round brass key collar where the shank enters the knitted body low on the side; the round brass face plate on the upper front; the thin brass band round the middle; the rose-pink knitted egg body",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-31T23:26:28.558929Z",
+  "completed_at": "2026-10-31T23:27:35.029640Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

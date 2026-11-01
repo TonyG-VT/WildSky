@@ -1,0 +1,22 @@
+{
+  "task_id": "841aebbe-19cf-4d65-879d-81b2021b5671",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "the parts that move separately: the head (it nods and turns on the neck), the left floppy leather ear, the right floppy leather ear (each hinged on a brass pin), the front left leg, the front right leg, the back left leg, the back right leg (each swings from its brass hip or shoulder joint), the brass dog-bone wind-up key on its short stem (it turns in its collar), the brass key collar on the rump, the left eye, the right eye, the left brass eyelid, the right brass eyelid, and the body",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-30T18:27:23.161324Z",
+  "completed_at": "2026-10-30T18:28:57.614576Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

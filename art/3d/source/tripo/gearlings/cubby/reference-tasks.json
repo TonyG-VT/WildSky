@@ -1,0 +1,327 @@
+{
+  "gearling": "gearling.01",
+  "name": "Cubby",
+  "slug": "cubby",
+  "chosen_task_id": "c9889e3e-554d-4ff1-883e-73541d403a4c",
+  "chosen_image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-24-c9889e3e/generated_image.png",
+  "chosen_prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/cubby/run3/prompts/b3.txt",
+  "endpoint": "tripo generate image-to-image",
+  "model": "chat_image_2.5_sunburst",
+  "params": {
+    "quality": "max",
+    "size": "1024x1024",
+    "output_format": "png"
+  },
+  "style_image_1": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+  "credits": {
+    "this_run": 240,
+    "earlier_runs_of_this_job": 570,
+    "per_take": 30
+  },
+  "tasks": [
+    {
+      "task_id": "4e7e8a4e-29a1-4b1c-bc16-4662f8621d60",
+      "run": "earlier (2026-10-26)",
+      "round": 1,
+      "prompt": "prompt-r1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-4e7e8a4e/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T22:27:26.145268Z",
+      "verdict": "eyes have cream whites; riveted brass corner caps instead of copper; wheels no taller than the body"
+    },
+    {
+      "task_id": "f6c0c68b-7173-4885-b914-ce65ed8e3b6f",
+      "run": "earlier (2026-10-26)",
+      "round": 1,
+      "prompt": "prompt-r1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-3-f6c0c68b/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T22:40:30.318206Z",
+      "verdict": "key stands up on top instead of out of the back; eyes have whites; riveted caps"
+    },
+    {
+      "task_id": "2d7a9c67-ff62-4a10-ba35-df2571f112ec",
+      "run": "earlier (2026-10-26)",
+      "round": 1,
+      "prompt": "prompt-r1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-2-2d7a9c67/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T22:37:15.431718Z",
+      "verdict": "key stands up on top; eyes have whites; riveted brass caps"
+    },
+    {
+      "task_id": "05fe745e-f7e5-4fc1-ad66-ad85c0eb47a8",
+      "run": "earlier (2026-10-26)",
+      "round": 2,
+      "prompt": "prompt-r2.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-4-05fe745e/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T22:42:09.185745Z",
+      "verdict": "wheels no taller than the body; brass rims round the eyes; riveted brass caps"
+    },
+    {
+      "task_id": "a5811cdb-8fb2-4373-b663-01e8206ace6e",
+      "run": "earlier (2026-10-26)",
+      "round": 3,
+      "prompt": "prompt-r3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-5-a5811cdb/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T22:58:11.314626Z",
+      "verdict": "key stands up on top; brass rims round the eyes"
+    },
+    {
+      "task_id": "81e235d0-9463-4881-ad94-3ab590ee6ec1",
+      "run": "earlier (2026-10-26)",
+      "round": 3,
+      "prompt": "prompt-r3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-6-81e235d0/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T23:11:08.849608Z",
+      "verdict": "key stands up on top; eyes have whites"
+    },
+    {
+      "task_id": "3fab86f2-7594-4a8a-b61b-21bef13cb1be",
+      "run": "earlier (2026-10-26)",
+      "round": 4,
+      "prompt": "prompt-r4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-7-3fab86f2/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-26T23:17:26.419946Z",
+      "verdict": "key stands up on top; brass rims round the eyes"
+    },
+    {
+      "task_id": "629c2e69-5518-4f91-8cfb-e377ecd209bb",
+      "run": "earlier (2026-10-26)",
+      "round": 5,
+      "prompt": "prompt-r5.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-8-629c2e69/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T02:53:23.274646Z",
+      "verdict": "eyes have whites; wheels smaller than the body"
+    },
+    {
+      "task_id": "ed2cece2-cc57-455a-b3d4-9bec6c70c2f7",
+      "run": "earlier (2026-10-26)",
+      "round": 5,
+      "prompt": "prompt-r5.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-9-ed2cece2/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T03:24:11.040410Z",
+      "verdict": "wheels smaller than the body; brass rims round the eyes"
+    },
+    {
+      "task_id": "c52d124e-d36c-458d-88cb-4f469dad6fd6",
+      "run": "earlier (2026-10-27)",
+      "round": 1,
+      "prompt": "run2/prompt-a1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-13-c52d124e/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T04:19:11.218937Z",
+      "verdict": "wheels smaller than the body; brass rims round the eyes; key high at the top edge of the back"
+    },
+    {
+      "task_id": "5e0e7960-e2bb-4ce9-93a5-82532ebbe659",
+      "run": "earlier (2026-10-27)",
+      "round": 1,
+      "prompt": "run2/prompt-a1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-10-5e0e7960/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T03:53:06.626200Z",
+      "verdict": "wheels smaller than the body; brass corner caps instead of copper; brass rims round the eyes"
+    },
+    {
+      "task_id": "bfc74476-e8a9-46ce-8e8a-f3a814ffba95",
+      "run": "earlier (2026-10-27)",
+      "round": 1,
+      "prompt": "run2/prompt-a1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-11-bfc74476/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T03:58:59.014978Z",
+      "verdict": "wheels smaller than the body; brass rims round the eyes"
+    },
+    {
+      "task_id": "f988ebef-9091-49e8-999c-1d49deaf9185",
+      "run": "earlier (2026-10-27)",
+      "round": 2,
+      "prompt": "run2/prompt-a2.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-12-f988ebef/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T04:12:01.594299Z",
+      "verdict": "key stands up on top; brass rims round the eyes"
+    },
+    {
+      "task_id": "abf32fa3-ac0d-4a2b-acfe-e0e82a84b693",
+      "run": "earlier (2026-10-27)",
+      "round": 3,
+      "prompt": "run2/prompt-a3-v1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-14-abf32fa3/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T04:29:57.292389Z",
+      "verdict": "key's collar sits on top with a bent shank; wheels no taller than the body"
+    },
+    {
+      "task_id": "665b2a81-b4fd-4ff5-9752-353da2bf0f68",
+      "run": "earlier (2026-10-27)",
+      "round": 3,
+      "prompt": "run2/prompt-a3-v3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-16-665b2a81/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T05:17:20.499809Z",
+      "verdict": "key stands up at the back of the top; wheels no taller than the body; brass rims round the eyes"
+    },
+    {
+      "task_id": "7efa9e5d-0eff-45ab-9954-a4ebcc288dcd",
+      "run": "earlier (2026-10-27)",
+      "round": 3,
+      "prompt": "run2/prompt-a3-v1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-15-7efa9e5d/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T05:06:03.725629Z",
+      "verdict": "wheels smaller than the body; key high at the back corner"
+    },
+    {
+      "task_id": "dccad2f2-737b-470d-bcf2-ab6bb92324f5",
+      "run": "earlier (2026-10-27)",
+      "round": 4,
+      "prompt": "run2/prompt-a4-v5.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-19-dccad2f2/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T05:45:06.052981Z",
+      "verdict": "the earlier runs' best: big wheels and the key past the near wheel, but thin brass rims round the eyes, no collar in sight and a rust-speckled patina"
+    },
+    {
+      "task_id": "993ae8a2-699c-4f5a-8a6a-fce0b75faccd",
+      "run": "earlier (2026-10-27)",
+      "round": 4,
+      "prompt": "run2/prompt-a4-v6.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-17-993ae8a2/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T05:22:46.666121Z",
+      "verdict": "only the key's bow peeks over the wheel and looks detached; seam line along the top front edge"
+    },
+    {
+      "task_id": "0fd4ea73-f2e7-43ae-ad80-38a30d5c2b9a",
+      "run": "earlier (2026-10-27)",
+      "round": 4,
+      "prompt": "run2/prompt-a4-v5.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-18-0fd4ea73/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-27T05:24:24.162315Z",
+      "verdict": "brass bezels round the eyes; key's collar hidden"
+    },
+    {
+      "task_id": "2094edfa-5966-47e8-963a-776c91573db6",
+      "run": "this",
+      "round": 1,
+      "prompt": "run3/prompts/b1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-20-2094edfa/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T16:56:50.415656Z",
+      "verdict": "wide copper rings round the eyes; riveted corner caps"
+    },
+    {
+      "task_id": "a606b6a7-3284-42a7-a64b-bace3bc4b4a0",
+      "run": "this",
+      "round": 1,
+      "prompt": "run3/prompts/b1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-21-a606b6a7/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:00:34.677939Z",
+      "verdict": "wide copper rings round the eyes; riveted corner caps"
+    },
+    {
+      "task_id": "66670d40-a82b-44aa-9ea3-10fa8a5b4eaa",
+      "run": "this",
+      "round": 2,
+      "prompt": "run3/prompts/b2.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-22-66670d40/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:06:07.905531Z",
+      "verdict": "runner-up: good: big wheels, key and collar past the near wheel, rivetless copper caps, clean bead eyes; but a small face set high, recessed wheel faces and rough stone"
+    },
+    {
+      "task_id": "410a52f7-54be-4008-94f0-eda6074d1cb9",
+      "run": "this",
+      "round": 2,
+      "prompt": "run3/prompts/b2.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-23-410a52f7/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:12:08.072528Z",
+      "verdict": "pale whites round the eyes; key sticks out of the wheel hub"
+    },
+    {
+      "task_id": "c9889e3e-554d-4ff1-883e-73541d403a4c",
+      "run": "this",
+      "round": 3,
+      "prompt": "run3/prompts/b3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-24-c9889e3e/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:31:22.128110Z",
+      "verdict": "chosen: good: big wheels, key and collar past the near wheel, rivetless copper caps, clean bead eyes under brass lids, a clear friendly face; wheels a fibrous rough stone and patina flecked with brown"
+    },
+    {
+      "task_id": "bba06ede-9162-4442-b722-069e2dffd3df",
+      "run": "this",
+      "round": 3,
+      "prompt": "run3/prompts/b3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-25-bba06ede/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:35:44.540646Z",
+      "verdict": "cream whites in the eyes; coarse emery-like wheels"
+    },
+    {
+      "task_id": "09a00b37-dbe6-433f-8c13-44e2faf6fa30",
+      "run": "this",
+      "round": 4,
+      "prompt": "run3/prompts/b4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-26-09a00b37/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T17:53:19.103854Z",
+      "verdict": "smoother water-worn wheels and a cleaner patina, but brass rims round the eyes"
+    },
+    {
+      "task_id": "9316636e-14e9-40b0-bcac-0b97e698a176",
+      "run": "this",
+      "round": 4,
+      "prompt": "run3/prompts/b4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/cubby/images/tripo-out/gearling-cubby-img-27-9316636e/generated_image.png",
+      "status": "success",
+      "credits": 30,
+      "created_at": "2026-10-30T18:07:26.744030Z",
+      "verdict": "eyes have cream whites; body taller than wide; crackled wheel texture"
+    }
+  ],
+  "notes": [
+    "Prompt paths are relative to /Users/tony.guillaro/ai-runs/gearlings/cubby/.",
+    "Two earlier runs of this job (2026-10-26 and 2026-10-27; 19 takes) were cut off before choosing; all their takes were reviewed alongside this run's.",
+    "In a three-quarter front view the key's collar, in the middle of the back, is geometrically hidden behind the body and the near wheel; the takes that show it place it just past the near wheel's back edge, where the key comes out from behind.",
+    "This run made 8 takes in 4 rounds (run3/prompts/b1.txt to b4.txt). Four more take loops (b1 take 3, b2 take 2, b3 take 2, b4 take 2) were stopped while still waiting in the busy Tripo queue, before any task was created, once their round had shown its result.",
+    "Chosen take: round 3 (run3/prompts/b3.txt). Remaining differences from the design, none blocking: the stone wheels have a fine fibrous texture rather than a smooth slate finish, the verdigris carries small brown flecks, the wheels look a little thicker than the 38 cm overall width implies, and a hairline edge shows under each eye. The keys, eyes and eyelids are remade as simple parts in Blender anyway."
+  ]
+}

@@ -1,0 +1,814 @@
+{
+ "character": "skywright",
+ "made": "2026-10-26",
+ "input": {
+  "how": "segment.py prepare --character skywright (the build mesh in its rest pose, no skin or animation, base colour full size, normal map 2048 px, metallic map 1024 px)",
+  "checked_against_rig": {
+   "verts": 30534,
+   "polys": 20039,
+   "bounds_min": [
+    -0.11384589970111847,
+    -0.37597891688346863,
+    2.1333107724785805e-07
+   ],
+   "bounds_max": [
+    0.11384592205286026,
+    0.3759784996509552,
+    0.977735161781311
+   ],
+   "rig_verts": 30510,
+   "build_to_rig_max": 5.323796017364657e-07,
+   "rig_to_build_max": 5.323796017364657e-07,
+   "size_bytes": 11569736
+  },
+  "note": "the same file went to every job; uploads are not kept here (segment.py prepare remakes it)"
+ },
+ "jobs": [
+  {
+   "name": "sky-smart-fine-1",
+   "task_id": "22ad84ab-9634-496c-a451-bcbde124cf1e",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:14:21.749Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "the full hint, the rest-pose input with its textures"
+  },
+  {
+   "name": "sky-smart-fine-2",
+   "task_id": "e8a38615-d697-4c88-aed3-623e3d4efab9",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:16:23.610Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, scarf, jacket, sleeves, gloves, hands, satchel bag, bag strap, belt, metal buckles, toggle buttons, key ring, pants, socks, boot shaft, boot body, boot toe cap, boot sole",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "a shorter hint"
+  },
+  {
+   "name": "sky-smart-fine-nohint",
+   "task_id": "b421669d-0a58-4ad9-bcd8-ffea886ddf12",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:17:22.054Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "no hint"
+  },
+  {
+   "name": "sky-smart-medium-nohint",
+   "task_id": "8306e94f-7b1f-4094-8d67-a9d0377a1e70",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:18:34.223Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "medium granularity, no hint"
+  },
+  {
+   "name": "sky-smart-fine-plain2k",
+   "task_id": "e3f891d7-746b-427a-b4e2-09712e2cac09",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:18:51.651Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, scarf, jacket, sleeves, gloves, hands, satchel bag, bag strap, belt, metal buckles, toggle buttons, key ring, pants, socks, boot shaft, boot body, boot toe cap, boot sole",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "input with only a 2048 px base colour map (no normal or metallic map)"
+  },
+  {
+   "name": "sky-test-c0",
+   "task_id": "bd85bb61-5be5-4c97-8b83-30ba4a820896",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:19:52.611Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "the plain input centred on the origin"
+  },
+  {
+   "name": "sky-test-c2",
+   "task_id": "74c09e57-0e58-4ff4-a3b0-a62557523baa",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:20:00.666Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "the plain input centred and scaled to 2 units tall"
+  },
+  {
+   "name": "sky-test-hi",
+   "task_id": "bcbb264d-a17c-4531-b17e-23c615c4d322",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:23:10.936Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "another input variant (not recorded)"
+  },
+  {
+   "name": "sky-seg-v2-detailed",
+   "task_id": "5740d920-a4d1-46de-bad2-baccf2d917f2",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:25:17.480Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v2.0-20260430",
+    "segmentation_granularity": "detailed",
+    "split_by_connectivity": false
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "detailed",
+   "files": "tripo/detailed-5740d920/",
+   "parts_returned": 38,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "0": [
+     "L_boot_sole"
+    ],
+    "7": [
+     "R_boot_sole"
+    ],
+    "8": [
+     "toggles (with a box)"
+    ],
+    "11": [
+     "bag_strap (with a box)"
+    ],
+    "13": [
+     "bag_strap (with a box)"
+    ],
+    "23": [
+     "key_ring (with a box) (metal only)"
+    ],
+    "25": [
+     "toggles (with a box)"
+    ],
+    "31": [
+     "key_ring (with a box) (metal only)"
+    ],
+    "32": [
+     "bag_strap (with a box)"
+    ],
+    "34": [
+     "belt_buckle (with a box) (metal only)"
+    ]
+   }
+  },
+  {
+   "name": "sky-test-rot",
+   "task_id": "b83042dd-4f44-489b-961b-0fa1028adc3b",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:28:46.093Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     -1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "transform rotating the model 90 degrees"
+  },
+  {
+   "name": "sky-test-scale2",
+   "task_id": "a91388ef-2c8e-44ab-adc6-4430daeaf4a3",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:28:52.790Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "medium",
+    "transform": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "transform scaling the model by 2"
+  },
+  {
+   "name": "sky-test-image",
+   "task_id": "66898d8a-d434-497f-9ade-95cdf129c3e0",
+   "type": "smartsegment_image",
+   "created_utc": "2026-10-26T22:29:46.709Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "image",
+    "granularity": "fine",
+    "hint": "hair, face, scarf, jacket, sleeves, gloves, hands, satchel bag, bag strap, belt, metal buckles, toggle buttons, key ring, pants, socks, boot shaft, boot body, boot toe cap, boot sole"
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "seg_type image (a picture of the character), to see whether the pipeline worked at all"
+  },
+  {
+   "name": "sky-smart-loop-try1",
+   "task_id": "446da0d5-83e4-4dc1-a49a-6e81f9ec8f60",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:30:41.693Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-seg-v2-balanced",
+   "task_id": "44c947f1-5089-4f2a-ba28-96e10cc5cbb9",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:31:07.035Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v2.0-20260430",
+    "segmentation_granularity": "balanced",
+    "split_by_connectivity": false
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "balanced",
+   "files": "tripo/balanced-44c947f1/",
+   "parts_returned": 12,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "4": [
+     "L_pant_leg"
+    ],
+    "5": [
+     "R_pant_leg"
+    ]
+   }
+  },
+  {
+   "name": "sky-seg-v1",
+   "task_id": "67a7e3ea-5912-4f2e-8f50-070235d78230",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:31:44.889Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v1.0-20250506"
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "v1",
+   "files": "tripo/v1-67a7e3ea/",
+   "parts_returned": 20,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "0": [
+     "R_hand"
+    ],
+    "1": [
+     "R_sleeve"
+    ],
+    "2": [
+     "bag"
+    ],
+    "3": [
+     "R_boot_sole",
+     "R_boot"
+    ],
+    "4": [
+     "R_boot_sole",
+     "R_boot"
+    ],
+    "5": [
+     "R_sock"
+    ],
+    "6": [
+     "pants_seat_belt"
+    ],
+    "7": [
+     "bag_strap"
+    ],
+    "8": [
+     "jacket"
+    ],
+    "9": [
+     "hood_scarf"
+    ],
+    "10": [
+     "hair"
+    ],
+    "11": [
+     "hair"
+    ],
+    "12": [
+     "face"
+    ],
+    "13": [
+     "hair"
+    ],
+    "14": [
+     "strap_ring"
+    ],
+    "15": [
+     "pants_seat_belt"
+    ],
+    "16": [
+     "L_sock"
+    ],
+    "17": [
+     "L_boot_sole",
+     "L_boot"
+    ],
+    "18": [
+     "L_sleeve"
+    ],
+    "19": [
+     "L_hand"
+    ]
+   }
+  },
+  {
+   "name": "sky-smart-loop-try2",
+   "task_id": "736f5a5b-426d-4d06-b9d2-fd9338b5f258",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:41:48.178Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-smart-loop-try3",
+   "task_id": "aaea85e8-5ccd-4897-9160-05a002f1cefc",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:52:30.479Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-smart-loop-try4",
+   "task_id": "6db0e5f4-3b7c-41a7-8cf0-399e8b590234",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:03:11.235Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-smart-loop-try5",
+   "task_id": "78def74c-83a1-4254-8d02-169b47d9e276",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:13:55.918Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-smart-loop-try6",
+   "task_id": "10c4b2b0-b3fe-4068-bd07-fd22fd449044",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:24:43.277Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "sky-smart-retry-2250",
+   "task_id": "e251d409-f3e9-4d39-8e53-c9153b130f92",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-27T02:48:01.359Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "the full hint again, 3 h 20 min after the last failure"
+  },
+  {
+   "name": "sky-smart-retry-2345",
+   "task_id": "4026619b-d387-404e-8052-29d438daa1f2",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-27T03:45:04.203Z",
+   "completed_utc": "2026-10-27T03:45:15.307Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "hair, face, ears, neck, scarf, hood, jacket body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, jacket toggle buttons, bag strap, strap buckle, satchel bag, bag buckle, belt, belt buckle, brass key ring, left fingerless glove, right fingerless glove, left fingers, right fingers, pants seat, left thigh, right thigh, left shin, right shin, cargo pockets, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot collar, right boot collar, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "failed_at": {
+    "pipeline_step": "1 of 5",
+    "name": "gpt_labeling",
+    "progress": 10
+   },
+   "note": "the full hint again, 1 h after the last failure"
+  }
+ ],
+ "credits_spent": 120,
+ "smartsegment": "every smartsegment attempt failed on Tripo's side with 'Segmentation pipeline failed' (code 1001) and was refunded, whatever the input, hint, granularity or transform, including an image-mode attempt; the studio's other smartsegment jobs that day (Tassel, a building) failed the same way, so no mask or Tripo part names exist. The parts come from the three mesh segmentation jobs, named in labels.json. The last attempts (2026-10-27 03:45 UTC) show where it stops: pipeline step 1 of 5, 'gpt_labeling' (labelling renders of the model), about 10 s after the start."
+}

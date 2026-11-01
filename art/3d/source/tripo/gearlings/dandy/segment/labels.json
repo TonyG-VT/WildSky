@@ -1,0 +1,168 @@
+{
+ "about": "Labels for Dandy's chosen segmentation (segment/tripo-out/gearling-dandy-smartseg2-5e37d1c0/seg_model.glb) on the low model (low/tripo-out/gearling-dandy-low-f8000-decimat-1e209242/model.glb). 'parts', 'unlisted' and 'regions' are what model3d/scripts/measure.py used: regions in the low model's glTF coordinates (+Y up, the face looks 10 degrees from +X toward -Z, the Gearling's own left is -Z), tested on face centres, applied in order. 'kit_source_suggestion' is the same split written for tools/art/gearling_kit.py (kit cm, turn_deg -10); applied to the low model's faces it gives exactly the measured split (0 faces differ).",
+ "parts": {
+  "tripo_part_0": "canopy",
+  "tripo_part_1": "canopy",
+  "tripo_part_2": "body",
+  "tripo_part_3": "key",
+  "tripo_part_4": "foot.L",
+  "tripo_part_5": "foot.R",
+  "tripo_part_6": "canopy",
+  "tripo_part_7": "eyelid.L",
+  "tripo_part_8": "eyelid.R",
+  "tripo_part_9": "eye"
+ },
+ "unlisted": "body",
+ "regions": [
+  {
+   "label": "eye.L",
+   "of": [
+    "eye"
+   ],
+   "box": [
+    [
+     -1,
+     -1,
+     -1
+    ],
+    [
+     1,
+     1,
+     -0.05
+    ]
+   ],
+   "why": "Tripo put both eyes in tripo_part_9; the Gearling's left eye is the one at -Z"
+  },
+  {
+   "label": "eye.R",
+   "of": [
+    "eye"
+   ],
+   "box": [
+    [
+     -1,
+     -1,
+     -0.05
+    ],
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "label": "key-collar",
+   "of": [
+    "canopy"
+   ],
+   "sphere": [
+    0.0,
+    0.3,
+    0.01
+   ],
+   "radius": 0.056,
+   "why": "Tripo left the brass collar in the canopy part (tripo_part_1); its walls sit 0.045 to 0.053 from the key's axis between y 0.290 and 0.320, inside the hub plate's 0.060 to 0.068 ring"
+  },
+  {
+   "label": "key",
+   "of": [
+    "key-collar"
+   ],
+   "box": [
+    [
+     -1,
+     0.3225,
+     -1
+    ],
+    [
+     1,
+     1,
+     1
+    ]
+   ],
+   "why": "Tripo left the bottom of the brass shank in the canopy part too; above the collar's top (y 0.3225) it is the key's"
+  },
+  {
+   "label": "canopy",
+   "of": [
+    "body"
+   ],
+   "box": [
+    [
+     -0.06,
+     0.1,
+     0.15
+    ],
+    [
+     0.08,
+     0.125,
+     0.22
+    ]
+   ],
+   "why": "five downward-facing faces of the canopy's underside, on the Gearling's right of the head, that Tripo gave to the body; left in the body they would hang off the head as a flap once the canopy is remade"
+  }
+ ],
+ "kit_source_suggestion": {
+  "low": "art/3d/source/tripo/gearlings/dandy/low/tripo-out/gearling-dandy-low-f8000-decimat-1e209242/model.glb",
+  "segment": "art/3d/source/tripo/gearlings/dandy/segment/tripo-out/gearling-dandy-smartseg2-5e37d1c0/seg_model.glb",
+  "forward": "+x",
+  "turn_deg": -10,
+  "labels": {
+   "tripo_part_2": "body",
+   "tripo_part_4": "foot.L",
+   "tripo_part_5": "foot.R",
+   "tripo_part_0": "old-canopy",
+   "tripo_part_1": "old-canopy",
+   "tripo_part_6": "old-canopy",
+   "tripo_part_3": "old-key",
+   "tripo_part_7": "old-eyes",
+   "tripo_part_8": "old-eyes",
+   "tripo_part_9": "old-eyes"
+  },
+  "unlisted": "body",
+  "regions": [
+   {
+    "label": "old-key",
+    "of": [
+     "old-canopy"
+    ],
+    "sphere": [
+     -0.53,
+     40.14,
+     -0.08
+    ],
+    "radius_cm": 2.85
+   },
+   {
+    "label": "old-canopy",
+    "of": [
+     "body"
+    ],
+    "box": [
+     [
+      -11,
+      30.1,
+      -3.2
+     ],
+     [
+      -7.85,
+      30.6,
+      1.4
+     ]
+    ]
+   }
+  ],
+  "remove": [
+   "old-key",
+   "old-canopy",
+   "old-eyes"
+  ],
+  "why": {
+   "old-key sphere": "the brass collar is inside Tripo's canopy part; this takes the collar (and the bottom of the shank) out of the canopy so the fit, which leaves old-key out, measures the canopy top at 40 cm",
+   "old-canopy box": "five canopy-underside faces on the Gearling's right of the head that Tripo gave to the body; kept in the body they would hang off the head once the canopy is removed",
+   "remove": "designs.json variety_note remakes Dandy's ribs and canopy panels, every key and the shared eyes and eyelids; the design lists the canopy hub, six panels on hinged ribs, the key and two eyelids as rigid parts. Tripo's canopy is one closed shell with the body, so removing it leaves the body open at the top (about 15 cm across at y 30-31.5 cm), and removing the eyes leaves two sockets: cap_holes (default true) closes them",
+   "counts on the low model": "body 1107, foot.L 180, foot.R 180, old-canopy 5435, old-key 645, old-eyes 276 faces"
+  }
+ }
+}

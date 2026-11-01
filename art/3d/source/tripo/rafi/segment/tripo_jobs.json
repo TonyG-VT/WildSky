@@ -1,0 +1,444 @@
+{
+ "character": "rafi",
+ "made": "2026-10-26",
+ "input": {
+  "how": "segment.py prepare --character rafi (the build mesh in its rest pose, no skin or animation, base colour full size, normal map 2048 px, metallic map 1024 px)",
+  "checked_against_rig": {
+   "verts": 28089,
+   "polys": 19569,
+   "bounds_min": [
+    -0.12313580140471458,
+    -0.39231662452220917,
+    -4.618777893483639e-08
+   ],
+   "bounds_max": [
+    0.12313585355877876,
+    0.39231668412685394,
+    0.9755409359931946
+   ],
+   "rig_verts": 28056,
+   "build_to_rig_max": 4.741310135614185e-07,
+   "rig_to_build_max": 4.741310135614185e-07,
+   "size_bytes": 12454940
+  },
+  "note": "the same file went to every job; uploads are not kept here (segment.py prepare remakes it)"
+ },
+ "jobs": [
+  {
+   "name": "rafi-seg-v2-detailed",
+   "task_id": "e9debf63-f7b4-4f9c-a91f-3b367a02dd5c",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:25:54.984Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v2.0-20260430",
+    "segmentation_granularity": "detailed",
+    "split_by_connectivity": false
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "detailed",
+   "files": "tripo/detailed-e9debf63/",
+   "parts_returned": 24,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "0": [
+     "strap_buckles (with a box) (metal only)",
+     "strap_buckles (with a box) (metal only)"
+    ],
+    "5": [
+     "R_pocket_tool (with a box)",
+     "L_pocket_oil_can (with a box) (metal only)",
+     "L_pocket (with a box)"
+    ],
+    "8": [
+     "R_boot_sole",
+     "R_pocket_tool (with a box)"
+    ],
+    "9": [
+     "L_sock (with a box)"
+    ],
+    "11": [
+     "L_boot_sole"
+    ],
+    "14": [
+     "R_sock (with a box)"
+    ],
+    "15": [
+     "necklace_cord (with a box)"
+    ],
+    "17": [
+     "R_knee_patch (with a box)"
+    ],
+    "19": [
+     "R_pocket (with a box)"
+    ],
+    "21": [
+     "bib_pocket_tool (with a box)"
+    ]
+   }
+  },
+  {
+   "name": "rafi-smart-loop-try1",
+   "task_id": "7f0f8938-2fff-47f5-8477-33c3eb989a66",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:31:37.739Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-seg-v2-balanced",
+   "task_id": "bdfa3e45-c0a5-4989-8994-764fae14845a",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:32:27.202Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v2.0-20260430",
+    "segmentation_granularity": "balanced",
+    "split_by_connectivity": false
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "balanced",
+   "files": "tripo/balanced-bdfa3e45/",
+   "parts_returned": 13,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "3": [
+     "L_boot_sole",
+     "L_boot"
+    ],
+    "4": [
+     "R_boot_sole",
+     "R_boot"
+    ],
+    "7": [
+     "L_hand"
+    ],
+    "8": [
+     "R_hand"
+    ],
+    "12": [
+     "L_knee_patch"
+    ]
+   }
+  },
+  {
+   "name": "rafi-seg-v1",
+   "task_id": "f0447a4d-1d1b-4557-9f05-9dfb1ac8d2d1",
+   "type": "mesh_segmentation",
+   "created_utc": "2026-10-26T22:33:08.800Z",
+   "endpoint": "/v3/mesh/segment",
+   "settings": {
+    "model": "v1.0-20250506"
+   },
+   "status": "success",
+   "credits": 40,
+   "source_key": "v1",
+   "files": "tripo/v1-f0447a4d/",
+   "parts_returned": 17,
+   "part_names_from_tripo": "none: every part is an unnamed mesh tripo_part_N",
+   "labels_json_names": {
+    "1": [
+     "R_sleeve"
+    ],
+    "6": [
+     "sweater_bib"
+    ],
+    "7": [
+     "bell"
+    ],
+    "8": [
+     "hair_beanie"
+    ],
+    "9": [
+     "overall_legs"
+    ],
+    "10": [
+     "face"
+    ],
+    "11": [
+     "overall_seat"
+    ],
+    "12": [
+     "overall_seat"
+    ],
+    "15": [
+     "L_sleeve"
+    ]
+   }
+  },
+  {
+   "name": "rafi-smart-loop-try2",
+   "task_id": "eae9427b-73c0-4b2c-8ab0-476eb67228ab",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:42:37.829Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-smart-loop-try3",
+   "task_id": "c1dd86ca-0f55-4fc2-add3-ca1e00a701f1",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T22:53:21.198Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-smart-loop-try4",
+   "task_id": "272b18a0-7775-4c2a-b984-a99b460988a3",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:04:08.118Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-smart-loop-try5",
+   "task_id": "8ad4ed38-7194-4075-a353-8673fa8ca670",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:15:13.895Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-smart-loop-try6",
+   "task_id": "ef6fbaa5-d18b-4560-b986-7acf4f8ed286",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-26T23:26:15.146Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "retried every 10 minutes with the full hint"
+  },
+  {
+   "name": "rafi-smart-retry-2250",
+   "task_id": "48a9acfc-1fcb-413f-be76-26fad0d6960a",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-27T02:48:08.211Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "note": "the full hint again, 3 h 20 min after the last failure"
+  },
+  {
+   "name": "rafi-smart-retry-2345",
+   "task_id": "18be4892-bff8-41ff-8045-57138a4d79c0",
+   "type": "smartsegment_model",
+   "created_utc": "2026-10-27T03:45:46.524Z",
+   "completed_utc": "2026-10-27T03:45:57.307Z",
+   "endpoint": "/v3/mesh/smartsegment",
+   "settings": {
+    "seg_type": "model",
+    "granularity": "fine",
+    "hint": "knit beanie, curly hair, face, ears, neck, sweater body, left upper sleeve, right upper sleeve, left lower sleeve, right lower sleeve, left fleece cuff, right fleece cuff, left hand, right hand, overall bib, overall straps, strap buckles, overall buttons, necklace cord, brass bell pendant, tools in bib pocket, overall seat, left thigh, right thigh, left shin, right shin, side pockets, brush in pocket, oil can in pocket, knee patches, left rolled pant cuff, right rolled pant cuff, left sock, right sock, left boot shaft with laces, right boot shaft with laces, left boot body, right boot body, left boot toe cap, right boot toe cap, left boot sole, right boot sole, left boot heel, right boot heel",
+    "transform": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "status": "failed",
+   "credits": 0,
+   "error": "Segmentation pipeline failed (code 1001) (frozen credits have been refunded automatically)",
+   "failed_at": {
+    "pipeline_step": "1 of 5",
+    "name": "gpt_labeling",
+    "progress": 10
+   },
+   "note": "the full hint again, 1 h after the last failure"
+  }
+ ],
+ "credits_spent": 120,
+ "smartsegment": "every smartsegment attempt failed on Tripo's side with 'Segmentation pipeline failed' (code 1001) and was refunded, whatever the input, hint, granularity or transform, including an image-mode attempt; the studio's other smartsegment jobs that day (Tassel, a building) failed the same way, so no mask or Tripo part names exist. The parts come from the three mesh segmentation jobs, named in labels.json. The last attempts (2026-10-27 03:45 UTC) show where it stops: pipeline step 1 of 5, 'gpt_labeling' (labelling renders of the model), about 10 s after the start."
+}

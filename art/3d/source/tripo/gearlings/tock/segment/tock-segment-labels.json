@@ -1,0 +1,363 @@
+{
+ "what": "Tock (gearling.10): which Tripo segment part is which part of Tock, on the low model, with the Tripo task ids. Written 2026-10-30 by the Tock 3D step. Measurements and keep/remake reasons: /Users/tony.guillaro/ai-runs/gearlings/tock/parts.md",
+ "coordinates": "glTF coordinates of the low file (+Y up, file units). Tripo's export faces +X, and Tock's face looks 14.68 deg further toward its own left: forward [0.96737, 0, -0.25336], its left [-0.25336, 0, -0.96737]. Floor y -0.48908; floor centre [-0.00277, -0.48908, -0.05429] (middle of the body + wheel footprint). 42 design cm = 0.7542 file units (floor to body top, pendulum and key not counted), so 1 file unit = 55.6881 design cm.",
+ "low": {
+  "path": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f5000-decimate-ccc19d4f/model.glb",
+  "task_id": "ccc19d4f-f86e-47a8-8a9b-ce88c561cb7e",
+  "made_from": "hi model 4ad79cef-45b2-4126-86b6-3463bfbf1056 (decimate v3.0, face_limit 5000)",
+  "triangles": 4669,
+  "vertices": 5502,
+  "png_1024_copy": "art/3d/source/tripo/gearlings/tock/low/gearling-tock-low-1024png.glb"
+ },
+ "chosen": "v2_detailed",
+ "segmentations": {
+  "v2_detailed": {
+   "task_id": "30a794a1-eab5-481e-aaf5-fd56c9f133aa",
+   "credits": 40,
+   "tripo": "tripo mesh segment ccc19d4f --model v2.0-20260430 -p segmentation_granularity=detailed (split_by_connectivity true, the default)",
+   "model": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-segv2-detailed-30a794a1/model.glb",
+   "preview": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-segv2-detailed-30a794a1/preview.png",
+   "parts": 40,
+   "part_names": "tripo_part_0 to tripo_part_42 (38, 40 and 41 are not used)",
+   "lines_up_with_low": "yes: the same 4669 triangles in the same place (no move or scale needed; largest gap 6e-08 file units)",
+   "roles": {
+    "body": [
+     "tripo_part_2",
+     "tripo_part_3",
+     "tripo_part_4",
+     "tripo_part_5",
+     "tripo_part_12",
+     "tripo_part_14",
+     "tripo_part_22",
+     "tripo_part_24",
+     "tripo_part_26",
+     "tripo_part_27",
+     "tripo_part_29",
+     "tripo_part_30",
+     "tripo_part_31",
+     "tripo_part_33",
+     "tripo_part_36",
+     "tripo_part_37"
+    ],
+    "wheel": [
+     "tripo_part_0",
+     "tripo_part_8",
+     "tripo_part_19",
+     "tripo_part_23",
+     "tripo_part_35",
+     "tripo_part_39"
+    ],
+    "key_bow": [
+     "tripo_part_1",
+     "tripo_part_10",
+     "tripo_part_20",
+     "tripo_part_28",
+     "tripo_part_32",
+     "tripo_part_34",
+     "tripo_part_42"
+    ],
+    "key_shank": [
+     "tripo_part_15"
+    ],
+    "key_collar": [
+     "tripo_part_9"
+    ],
+    "eye_L": [
+     "tripo_part_17"
+    ],
+    "eye_R": [
+     "tripo_part_6"
+    ],
+    "eyelid_L": [
+     "tripo_part_7",
+     "tripo_part_25"
+    ],
+    "eyelid_R": [
+     "tripo_part_18"
+    ],
+    "pendulum": [
+     "tripo_part_16"
+    ],
+    "pendulum_bracket": [
+     "tripo_part_11",
+     "tripo_part_21"
+    ],
+    "pendulum_pin": [
+     "tripo_part_13"
+    ]
+   },
+   "faces_per_role": {
+    "body": 1856,
+    "wheel": 790,
+    "key_bow": 754,
+    "key_shank": 326,
+    "key_collar": 149,
+    "eye_L": 114,
+    "eye_R": 132,
+    "eyelid_L": 134,
+    "eyelid_R": 116,
+    "pendulum": 144,
+    "pendulum_bracket": 112,
+    "pendulum_pin": 42
+   },
+   "part_role": {
+    "tripo_part_0": "wheel",
+    "tripo_part_1": "key_bow",
+    "tripo_part_2": "body",
+    "tripo_part_3": "body",
+    "tripo_part_4": "body",
+    "tripo_part_5": "body",
+    "tripo_part_6": "eye_R",
+    "tripo_part_7": "eyelid_L",
+    "tripo_part_8": "wheel",
+    "tripo_part_9": "key_collar",
+    "tripo_part_10": "key_bow",
+    "tripo_part_11": "pendulum_bracket",
+    "tripo_part_12": "body",
+    "tripo_part_13": "pendulum_pin",
+    "tripo_part_14": "body",
+    "tripo_part_15": "key_shank",
+    "tripo_part_16": "pendulum",
+    "tripo_part_17": "eye_L",
+    "tripo_part_18": "eyelid_R",
+    "tripo_part_19": "wheel",
+    "tripo_part_20": "key_bow",
+    "tripo_part_21": "pendulum_bracket",
+    "tripo_part_22": "body",
+    "tripo_part_23": "wheel",
+    "tripo_part_24": "body",
+    "tripo_part_25": "eyelid_L",
+    "tripo_part_26": "body",
+    "tripo_part_27": "body",
+    "tripo_part_28": "key_bow",
+    "tripo_part_29": "body",
+    "tripo_part_30": "body",
+    "tripo_part_31": "body",
+    "tripo_part_32": "key_bow",
+    "tripo_part_33": "body",
+    "tripo_part_34": "key_bow",
+    "tripo_part_35": "wheel",
+    "tripo_part_36": "body",
+    "tripo_part_37": "body",
+    "tripo_part_39": "wheel",
+    "tripo_part_42": "key_bow"
+   },
+   "clean_up": "12 thin right-side-panel faces just below the key collar come with tripo_part_9 (collar); they lie 2.8 to 4.3 design cm from the shank axis (collar ring faces 2.78 cm or less) and are given back to the body in tock-low-face-roles-v2d.json"
+  },
+  "smartsegment_fine": {
+   "task_id": "ba196d40-12df-4f1d-b828-f2cb8fb5f575",
+   "credits": 55,
+   "tripo": "tripo mesh smartsegment LOW.glb --seg-type model --granularity fine --hint HINT",
+   "hint": "the parts that move separately: the lavender pyramid body with its brass edge trim and brass key collar (one part); the walnut wheel with brass rim set into the bottom of the body; the slim brass pendulum rod with its small flat weight on the back; the walnut violin-scroll wind-up key with its brass shank on the right side; the left brass eyelid; the right brass eyelid; the left black glass eye; the right black glass eye",
+   "model": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-smartseg-ba196d40/seg_model.glb",
+   "mask": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-smartseg-ba196d40/mask.png",
+   "preview": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-smartseg-ba196d40/preview.png",
+   "parts": 10,
+   "lines_up_with_low": "yes after undoing Tripo's resize: the same 4669 triangles, rescaled to 1.0 tall and centred; scale 0.97817 and move [0.00027, 0, -0.00008] put it back (largest gap 3e-08)",
+   "roles": {
+    "body": [
+     "tripo_part_0"
+    ],
+    "wheel": [
+     "tripo_part_2"
+    ],
+    "key_all": [
+     "tripo_part_1"
+    ],
+    "eye_L": [
+     "tripo_part_5"
+    ],
+    "eye_R": [
+     "tripo_part_7"
+    ],
+    "eyelid_L": [
+     "tripo_part_4"
+    ],
+    "eyelid_R": [
+     "tripo_part_6"
+    ],
+    "pendulum": [
+     "tripo_part_3"
+    ],
+    "pendulum_bracket": [
+     "tripo_part_9"
+    ],
+    "bracket_plate_and_bottom_studs": [
+     "tripo_part_8"
+    ]
+   },
+   "faces_per_role": {
+    "body": 1718,
+    "wheel": 837,
+    "key_all": 1250,
+    "eye_L": 146,
+    "eye_R": 136,
+    "eyelid_L": 130,
+    "eyelid_R": 123,
+    "pendulum": 144,
+    "pendulum_bracket": 78,
+    "bracket_plate_and_bottom_studs": 107
+   },
+   "part_role": {
+    "tripo_part_0": "body",
+    "tripo_part_1": "key_all",
+    "tripo_part_2": "wheel",
+    "tripo_part_3": "pendulum",
+    "tripo_part_4": "eyelid_L",
+    "tripo_part_5": "eye_L",
+    "tripo_part_6": "eyelid_R",
+    "tripo_part_7": "eye_R",
+    "tripo_part_8": "bracket_plate_and_bottom_studs",
+    "tripo_part_9": "pendulum_bracket"
+   },
+   "differences_from_v2": [
+    "the key is one part (bow, shank and collar) and also takes a flap of the right side panel",
+    "the wheel part has 4 stray faces",
+    "tripo_part_8 is the pendulum bracket's back plate plus the small studs on the body's bottom",
+    "otherwise the same split as v2 (body, wheel, pendulum rod with weight, bracket, two eyes, two lids)"
+   ]
+  }
+ },
+ "face_role_files": {
+  "v2_detailed": "tock-low-face-roles-v2d.json",
+  "smartsegment_fine": "tock-low-face-roles-smart.json",
+  "format": "{names: [...], labels: [one index into names per face of the low model], colours: [...]}; face order = Blender 5.2 glTF import of the low file (one mesh, 4669 faces)"
+ },
+ "kit_source_suggestion": {
+  "note": "for tools/art/gearling_kit.py: old-* labels are Tripo's copies of the parts this step suggests remaking (wheel, key with collar, eyes and lids, pendulum); their boxes stay as anchors. The pendulum bracket (tripo_part_11, 21) and pin (13) are left to the body as the mount; label them old-pendulum instead if the remade hinge moves. Kit places in design cm are in parts.md (kit cm).",
+  "source": {
+   "low": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f5000-decimate-ccc19d4f/model.glb",
+   "segment": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-segv2-detailed-30a794a1/model.glb",
+   "forward": "+x",
+   "turn_deg": -14.68,
+   "labels": {
+    "tripo_part_0": "old-wheel",
+    "tripo_part_1": "old-key",
+    "tripo_part_6": "old-eyes",
+    "tripo_part_7": "old-eyes",
+    "tripo_part_8": "old-wheel",
+    "tripo_part_9": "old-key",
+    "tripo_part_10": "old-key",
+    "tripo_part_15": "old-key",
+    "tripo_part_16": "old-pendulum",
+    "tripo_part_17": "old-eyes",
+    "tripo_part_18": "old-eyes",
+    "tripo_part_19": "old-wheel",
+    "tripo_part_20": "old-key",
+    "tripo_part_23": "old-wheel",
+    "tripo_part_25": "old-eyes",
+    "tripo_part_28": "old-key",
+    "tripo_part_32": "old-key",
+    "tripo_part_34": "old-key",
+    "tripo_part_35": "old-wheel",
+    "tripo_part_39": "old-wheel",
+    "tripo_part_42": "old-key"
+   },
+   "unlisted": "body",
+   "regions": [
+    {
+     "label": "body",
+     "box": [
+      [
+       -9.3,
+       17.9,
+       -1.5
+      ],
+      [
+       -8.0,
+       22.7,
+       1.6
+      ]
+     ],
+     "of": [
+      "old-key"
+     ]
+    }
+   ],
+   "remove": [
+    "old-wheel",
+    "old-key",
+    "old-eyes",
+    "old-pendulum"
+   ]
+  },
+  "height_excludes": [
+   "old-pendulum",
+   "pendulum"
+  ],
+  "regions_note": "the box gives back 7 of the 12 stray side-panel faces under the collar and no collar-ring faces; the other 5 sit at the ring's lower edge (y 22.7 to 23.4) inside the box of the ring, so no single box separates them"
+ },
+ "tripo_tasks_this_step": [
+  {
+   "task_id": "02ffbf21-f49b-4814-badf-8987e3cec881",
+   "type": "image_to_multiview",
+   "credits": 10,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/tock/mv/tripo-out/gearling-tock-mv-02ffbf21",
+   "use": "four views from reference.png (two views had a second key and a second wheel)"
+  },
+  {
+   "task_id": "3cc6f310-3528-4651-a38c-c0fa4e206dfa",
+   "type": "edit_multiview",
+   "credits": 15,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/tock/mv/tripo-out/gearling-tock-mv-edit1-3cc6f310",
+   "use": "the four views with the extra key and wheel taken out (used for the hi model)"
+  },
+  {
+   "task_id": "39d6d9ef-dde6-4712-930f-9f572a024e18",
+   "type": "image_to_model",
+   "credits": 70,
+   "folder": "/Users/tony.guillaro/ai-runs/gearlings/tock/hedge/tripo-out/gearling-tock-hedge-i2m-39d6d9ef",
+   "use": "hedge model from reference.png alone, made while the views were checked; not used"
+  },
+  {
+   "task_id": "4ad79cef-45b2-4126-86b6-3463bfbf1056",
+   "type": "multiview_to_model",
+   "credits": 70,
+   "folder": "art/3d/source/tripo/gearlings/tock/tripo-out/gearling-tock-hi-4ad79cef",
+   "use": "hi model (tripo-v3.1, detailed, extreme, PBR, original_image)"
+  },
+  {
+   "task_id": "ccc19d4f-f86e-47a8-8a9b-ce88c561cb7e",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f5000-decimate-ccc19d4f",
+   "use": "low model, face limit 5000 (chosen)"
+  },
+  {
+   "task_id": "b1572600-3615-4d5e-affb-84f5abed0f59",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f6500-decimate-b1572600",
+   "use": "low model, face limit 6500"
+  },
+  {
+   "task_id": "51788f76-3976-453d-9b8c-91c6e8332988",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f8000-decimate-51788f76",
+   "use": "low model, face limit 8000"
+  },
+  {
+   "task_id": "2f86eccd-5bc6-4f5e-ab77-714fbf153d10",
+   "type": "highpoly_to_lowpoly",
+   "credits": 35,
+   "folder": "art/3d/source/tripo/gearlings/tock/low/tripo-out/gearling-tock-low-f10000-decimat-2f86eccd",
+   "use": "low model, face limit 10000"
+  },
+  {
+   "task_id": "30a794a1-eab5-481e-aaf5-fd56c9f133aa",
+   "type": "mesh_segmentation",
+   "credits": 40,
+   "folder": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-segv2-detailed-30a794a1",
+   "use": "parts, v2.0-20260430 detailed (chosen for the labels)"
+  },
+  {
+   "task_id": "ba196d40-12df-4f1d-b828-f2cb8fb5f575",
+   "type": "smartsegment_model",
+   "credits": 55,
+   "folder": "art/3d/source/tripo/gearlings/tock/segment/tripo-out/gearling-tock-smartseg-ba196d40",
+   "use": "parts, smartsegment fine with a hint (cross-check)"
+  }
+ ],
+ "credits_this_step": 400
+}

@@ -1,0 +1,130 @@
+{
+  "gearling": "gearling.09",
+  "name": "Hike",
+  "chosen_task_id": "62987f9c-2c74-4183-af22-f44af0a5e96d",
+  "chosen_image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-19-62987f9c/generated_image.png",
+  "chosen_prompt_file": "/Users/tony.guillaro/ai-runs/gearlings/hike/work4/prompt-a4.txt",
+  "endpoint": "tripo generate image-to-image",
+  "model": "chat_image_2.5_sunburst",
+  "params": {
+    "quality": "max",
+    "size": "1024x1024",
+    "output_format": "png"
+  },
+  "style_image_1": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png",
+  "credits": {
+    "this_run": 240,
+    "per_take": 30
+  },
+  "task_ids": [
+    "62987f9c-2c74-4183-af22-f44af0a5e96d",
+    "5b5d1c28-76eb-4403-8e64-23092c722185",
+    "94894f2b-7e1e-4912-bde3-2e933c260e98",
+    "23c7574d-d9ef-48bb-a659-6208c65f2dc3",
+    "02f7aa72-f767-4cfa-a45f-2234c30e97f3",
+    "2be579b0-1af0-48ea-9f07-7df93ac99a5b",
+    "c900888f-141a-4351-aad7-2831c33882c6",
+    "c7a9148c-55ef-44ef-85af-79a8dffee187"
+  ],
+  "tasks": [
+    {
+      "task_id": "62987f9c-2c74-4183-af22-f44af0a5e96d",
+      "run": "2026-10-30 retry",
+      "round": 4,
+      "label": "a4-t1",
+      "prompt": "work4/prompt-a4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-19-62987f9c/generated_image.png",
+      "verdict": "chosen: a three-quarter front view from slightly above (turned about 20 degrees); solid black glossy bead eyes set in the pewter, no whites or rims, under raised brass eyelids (the left one tilted up, a curious look), small closed smile; three-loop clover key standing up from the back of the flat top on a short shank in a brass collar, with a visible gap; seamless hammered pewter canister a little taller than wide (about 1.12); clean pale birch legs a little over half its height (about 0.52) in brass sockets with small gaps; round brass feet; plain warm-grey background"
+    },
+    {
+      "task_id": "5b5d1c28-76eb-4403-8e64-23092c722185",
+      "run": "2026-10-30 retry",
+      "round": 4,
+      "label": "a4-t3",
+      "prompt": "work4/prompt-a4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-17-5b5d1c28/generated_image.png",
+      "verdict": "runner-up: face exact and centred, longest legs (about 0.55 of the height), canister about 1.12, key right; but nearly a front view (turned only about 10 degrees) and busier bark-like dark dashes on the legs"
+    },
+    {
+      "task_id": "94894f2b-7e1e-4912-bde3-2e933c260e98",
+      "run": "2026-10-30 retry",
+      "round": 4,
+      "label": "a4-t2",
+      "prompt": "work4/prompt-a4.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-20-94894f2b/generated_image.png",
+      "verdict": "rejected: pale eyeballs with whites, pupils glancing sideways"
+    },
+    {
+      "task_id": "23c7574d-d9ef-48bb-a659-6208c65f2dc3",
+      "run": "2026-10-30 retry",
+      "round": 3,
+      "label": "a3-t1",
+      "prompt": "work4/prompt-a3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-18-23c7574d/generated_image.png",
+      "verdict": "face and key right; canister as wide as tall (about 0.99, the design says a little taller than wide); heavy brown bark blotches on the legs"
+    },
+    {
+      "task_id": "02f7aa72-f767-4cfa-a45f-2234c30e97f3",
+      "run": "2026-10-30 retry",
+      "round": 3,
+      "label": "a3-t3",
+      "prompt": "work4/prompt-a3.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-16-02f7aa72/generated_image.png",
+      "verdict": "face and key right; legs short (about 0.47 of the height, the design says a little more than half) and canister narrow (about 1.24)"
+    },
+    {
+      "task_id": "2be579b0-1af0-48ea-9f07-7df93ac99a5b",
+      "run": "2026-10-30 retry",
+      "round": 2,
+      "label": "a2-t2",
+      "prompt": "work4/prompt-a2.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-15-2be579b0/generated_image.png",
+      "verdict": "rejected: eyeballs with whites, glancing sideways (traced to the words 'wide open' in the prompt); legs taper like drumsticks"
+    },
+    {
+      "task_id": "c900888f-141a-4351-aad7-2831c33882c6",
+      "run": "2026-10-30 retry",
+      "round": 1,
+      "label": "a1-t1",
+      "prompt": "work4/prompt-a1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-14-c900888f/generated_image.png",
+      "verdict": "rejected: cream eyeballs round the black pupils; key, view and materials otherwise right; legs a little short"
+    },
+    {
+      "task_id": "c7a9148c-55ef-44ef-85af-79a8dffee187",
+      "run": "2026-10-30 retry",
+      "round": 1,
+      "label": "a1-t2",
+      "prompt": "work4/prompt-a1.txt",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-13-c7a9148c/generated_image.png",
+      "verdict": "rejected: cream eyeballs, pupils glancing sideways; key bow has a centre boss"
+    }
+  ],
+  "earlier_runs": {
+    "note": "The reference made on 2026-10-27, replaced by this run. Its image stays at its chosen_image path.",
+    "chosen_task_id": "75008792-f8df-4354-a780-ea85108f4ceb",
+    "chosen_image": "/Users/tony.guillaro/ai-runs/gearlings/hike/images/tripo-out/gearling-hike-img-12-75008792/generated_image.png",
+    "task_ids": [
+      "75008792-f8df-4354-a780-ea85108f4ceb",
+      "0f4c77fc-6e77-4e4f-a8d6-d21f1dfa190d",
+      "129617a6-ede8-473b-9c3e-ddd4a26f25af",
+      "fc97e690-3c99-4d2c-ab14-ffdbf9fd202e",
+      "78de63b1-7047-4a96-8f48-ebbc1b430004",
+      "d9d82f9e-561a-4e17-9a7d-64d7afc6076c",
+      "2f4f6597-0a68-486e-b01c-4f2dffb06818",
+      "f69c392e-9012-405b-952f-a124d8e144b3",
+      "61b7c4b6-a53c-4b87-9370-f05bdbdd007f",
+      "2020db68-313f-4c96-99b8-8f7691ec6efe",
+      "112fe792-c965-4487-b992-f53c81aa0d1f",
+      "85f439cc-21e7-450d-ab26-bd245a7a7dae"
+    ]
+  },
+  "notes": [
+    "Retry run of 2026-10-30, after the user's 'Try again'. It replaces the reference chosen on 2026-10-27 (task 75008792), whose legs were shorter than the design (about 0.47 of the height).",
+    "Rounds 1 and 2: the words 'wide open' (from the design's 'wide open and curious') made the model paint eyeballs with whites. Rounds 3 and 4 say 'solid black teddy-bear bead eyes set in the pewter, no whites or rims, under raised brass eyelids' instead; the raised eyelids still show the eyes fully open.",
+    "Round 4 added 'stands high ... like a tall stool; legs longer than the canister is tall', which brought the legs to a little over half the height, as the design says.",
+    "Retry loops stopped by the agent before Tripo accepted a task (no task created, nothing spent): round 1 take 3, round 2 takes 1 and 3, round 3 take 2.",
+    "Proportions are rough pixel measurements of each image (legs = mean lowest foot row minus canister bottom, over floor to canister top; canister height over width), made with work4/measure.py.",
+    "Prompt paths are relative to /Users/tony.guillaro/ai-runs/gearlings/hike/."
+  ]
+}

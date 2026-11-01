@@ -1,0 +1,919 @@
+{
+ "id": "gearling.08",
+ "name": "Wag",
+ "slug": "wag",
+ "motion_family": "legs",
+ "height_cm": 40,
+ "height_excludes": [
+  "ear.L",
+  "ear.R"
+ ],
+ "notes": {
+  "design": "A sky-blue tin puppy whose wind-up key is its tail: a small rounded four-legged body, a round head with floppy walnut leather ears on brass pins, a brass nose, four short one-piece legs with brass joints, and a brass dog-bone key on a short stem in a brass collar sticking out behind (designs.json, Wag).",
+  "source": "Tripo low model (task 59e5ac09, face_limit 10000, 9,337 triangles) with its smartsegment (841aebbe, 18 parts), labelled as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/wag/parts.md), except that Tripo's brass collar ring and the brass ball inside it (tripo_part_4) stay with the body: they are the reference's key collar, so only Tripo's stem and bone go. Kept from Tripo: body (with the collar ring and ball), head (with nose and smile), both ears. Remade: the four legs (wag.py build_leg), the key's stem and bone (the kit's key with the bone rebuilt round in wag.py), the eyes and eyelids (the shared face kit).",
+  "places": "Kit cm after the turn, scale and floor. floor_centre pins the 3D step's frame (it was measured with the collar labelled old-key; labelling it body moves the fit box's middle by 1 cm). Pivots: the neck socket's fitted circle (the head), the ear pins where each ear meets the head, each leg socket's centre (the legs' hinges), the middle of the four hinges (the body)."
+ },
+ "source": {
+  "low": "art/3d/source/tripo/gearlings/wag/low/tripo-out/gearling-wag-low-f10000-decimate-59e5ac09/model.glb",
+  "segment": "art/3d/source/tripo/gearlings/wag/segment/tripo-out/gearling-wag-seg-841aebbe/seg_model.glb",
+  "forward": "+x",
+  "turn_deg": 48.9,
+  "labels": {
+   "tripo_part_0": "ear.R",
+   "tripo_part_1": "ear.L",
+   "tripo_part_2": "head",
+   "tripo_part_3": "body",
+   "tripo_part_4": "body",
+   "tripo_part_5": "old-leg.FR",
+   "tripo_part_6": "old-leg.FL",
+   "tripo_part_7": "old-leg.BR",
+   "tripo_part_8": "old-leg.BL",
+   "tripo_part_9": "old-key",
+   "tripo_part_10": "old-leg.FL",
+   "tripo_part_11": "old-key",
+   "tripo_part_12": "old-leg.FR",
+   "tripo_part_13": "old-leg.BL",
+   "tripo_part_14": "body",
+   "tripo_part_15": "old-eyes",
+   "tripo_part_16": "body",
+   "tripo_part_17": "old-eyes"
+  },
+  "unlisted": "body",
+  "regions": [
+   {
+    "label": "head",
+    "sphere": [
+     8.99,
+     29.95,
+     13.75
+    ],
+    "radius_cm": 3.0,
+    "of": [
+     "old-eyes"
+    ]
+   },
+   {
+    "label": "body",
+    "box": [
+     [
+      -30,
+      0,
+      -30
+     ],
+     [
+      30,
+      20,
+      40
+     ]
+    ],
+    "of": [
+     "old-eyes"
+    ]
+   },
+   {
+    "label": "body",
+    "sphere": [
+     7.19,
+     12.34,
+     -9.82
+    ],
+    "radius_cm": 4.0,
+    "of": [
+     "old-key"
+    ]
+   },
+   {
+    "label": "old-leg.BR",
+    "box": [
+     [
+      -30,
+      0,
+      -30
+     ],
+     [
+      0,
+      60,
+      40
+     ]
+    ],
+    "of": [
+     "old-leg.FL"
+    ]
+   },
+   {
+    "label": "old-eyes",
+    "box": [
+     [
+      -30,
+      22,
+      -30
+     ],
+     [
+      30,
+      60,
+      40
+     ]
+    ],
+    "of": [
+     "old-leg.FL",
+     "old-leg.BL"
+    ]
+   }
+  ],
+  "remove": [
+   "old-key",
+   "old-eyes"
+  ],
+  "floor_centre": [
+   0.3097,
+   0.724
+  ]
+ },
+ "wag": {
+  "straighten_head": {
+   "pivot": [
+    -0.04,
+    20.8,
+    5.93
+   ],
+   "quaternion_xyzw": [
+    -0.2113,
+    -0.5051,
+    -0.1035,
+    0.8304
+   ],
+   "slide_cm": [
+    -1.36,
+    0.0,
+    0.0
+   ],
+   "why": "The 3D step's measurements: Tripo's head is turned yaw 65.6, pitch 14.3, roll 23.4 degrees (the reference's pose, looking at the viewer over a three-quarter body). The inverse turn about the neck socket's centre, then the slide that puts the face's centre line on the body's. The face kit's mirrored eyes and the design's straight-ahead rest pose need it straight (the art director's first point)."
+  },
+  "neck": {
+   "centre": [
+    -0.04,
+    20.8,
+    5.93
+   ],
+   "axis": [
+    -0.051,
+    0.891,
+    0.452
+   ],
+   "stub_top_cm": 1.6,
+   "stub_radius_cm": 5.0,
+   "radius_cm": 4.4,
+   "bottom_cm": -3.0,
+   "rings": 4,
+   "why": "Tripo made the head's short neck stub to sit in the body's socket with the head turned; straightened, it tips 31.7 degrees out of the socket's front and showed as a pale wedge under the chin (the art director's point three: no collar). The stub (the head's vertices within 5 cm of the socket's axis and below 1.6 cm above its rim, measured as Tripo made them) and the faces joining it to the head go. A new neck, in the body's blue, is lofted from a 4.4 cm ring 3 cm down the socket (on the socket's axis; its rim is 4.8 cm, so a thin gap shows) up to the head's opening, leaving the socket along its axis and meeting the head along the opening's own; a dark floor closes it inside the socket. centre and axis: the socket rim's fitted circle and its normal."
+  },
+  "ears": {
+   "pins": {
+    "ear.L": [
+     6.1,
+     35.58,
+     2.42
+    ],
+    "ear.R": [
+     -6.27,
+     35.22,
+     1.95
+    ]
+   },
+   "in_deg": 6,
+   "swing_deg": -6,
+   "clearance_cm": 0.0,
+   "skip_near_pin_cm": 4.0,
+   "why": "The art director: turn each ear on its pin so it hangs (straightened, they flare 26 and 37 degrees, each ear's long axis seen from the front). Pins: where each ear's brass knuckle meets the head (the small caps the split leaves there). Each ear's principal frame turns onto the mean of the two (the right one mirrored), so they hang in mirror image, then both turn in 6 degrees and swing 6 forward: about 27 out and 25 forward. That is as far in as the head allows: the pins sit 6.1 cm out on a head 10 cm wide at the cheeks, so turning in further puts the right ear into the cheek (measured: 3 more degrees in leaves it 0.17 cm inside). Beyond 4 cm from the pin they stay clear of the head; nearer, the brass knuckle sits in the head's ear socket."
+  },
+  "domes": {
+   "rings": 2,
+   "holes": [
+    {
+     "name": "eye.L",
+     "part": "head",
+     "centre": [
+      4.41,
+      33.98,
+      9.46
+     ],
+     "uv_swatch": "ring",
+     "ring_cm": 1.0
+    },
+    {
+     "name": "eye.R",
+     "part": "head",
+     "centre": [
+      -4.37,
+      33.89,
+      9.44
+     ],
+     "uv_swatch": "ring",
+     "ring_cm": 1.0
+    },
+    {
+     "name": "key-ball",
+     "part": "body",
+     "centre": [
+      1.29,
+      19.1,
+      -18.02
+     ],
+     "uv_swatch": "brass",
+     "ring_cm": 0.9
+    }
+   ],
+   "why": "Tripo's eyes were 2.33-2.37 cm in radius in 2.45 cm holes; the kit's are 2.0, so its flat caps would show round each eye as a flat ring (the art director's fourth point). Each hole is closed with a dome that carries the head's own surface over it (a quadric fitted to the surface in a ring_cm ring round the hole, so the muzzle's bulge nearby doesn't bend it) and takes the colour of the paint just round it (uv_swatch ring); the eyes sit on them. Tripo's stem left a hole in the brass ball inside the collar; the key's stem now leaves the ball in the mid-plane, so the hole is closed the same way in brass."
+  },
+  "texture": {
+   "eye_band_cm": [
+    0.35,
+    0.7
+   ],
+   "eye_sample_cm": [
+    0.5,
+    1.3
+   ],
+   "dark_caps": {
+    "centre": [
+     -0.04,
+     20.8,
+     5.93
+    ],
+    "axis": [
+     -0.051,
+     0.891,
+     0.452
+    ],
+    "radius_cm": 5.2,
+    "from_cm": -20,
+    "to_cm": 3.5,
+    "parts": [
+     "body",
+     "head"
+    ]
+   },
+   "neck": {
+    "centre": [
+     -0.04,
+     20.8,
+     5.93
+    ],
+    "normal": [
+     -0.051,
+     0.891,
+     0.452
+    ],
+    "radius_cm": 4.8,
+    "above_cm": 0.6,
+    "depth_cm": 6.0,
+    "dark_too": 0.0
+   },
+   "patch_px": [
+    160,
+    160
+   ],
+   "patch_pad_px": 12,
+   "margin_px": 4,
+   "seed": 8,
+   "scuffs": 9,
+   "patch_broad": 0.035,
+   "patch_grain": 0.012,
+   "brass_roughness": 0.34,
+   "brass_target": "#C49A52",
+   "brass_shift": 1.0,
+   "scuff_roughness": 0.45,
+   "scuff_metal": 0.0,
+   "dark_roughness": 0.85,
+   "why": "The art director's material pass (metal 0 on paint and leather, brass metal 1 at about 0.34) and points three and four (the neck's brass patch painted the body's blue; caps take the paint round them; the caps inside the neck socket, its floor and the end of the head's neck stub, take the dark of the gaps, since they sit in its shadow). The design: 'a few soft scuffs showing the metal'; as bare metal (metal 1) under the game's plain sky they rendered as dark flecks, against the reference's pale ones, so the scuffs keep Tripo's pale tin colour at metal 0 and roughness 0.45. Round each eye hole a soft band (eye_band_cm) covers the dark ring and brass flecks Tripo painted at the edge, in the colour of the paint just outside it (eye_sample_cm). Tripo's brass (median #AD8957) moves to the kit's brass #C49A52 so the nose, collar and socket rims match the eyelids, key and leg caps. Large remade surfaces carry texture: the legs wear a seamless patch of the body's own blue and scuffs. Under each ear (under_ears): Tripo painted the shadow of its own ear on the head, and a dark plate under the left one; the ears now hang differently and flap up in the bound, which shows them, so head texels within near_ear_cm of an ear (but not the ear's socket, skip_pin_cm round its pin, nor the eyes) that are darker than the unshaded paint there (darker: fully below 0.8 of its brightness, not at all above 0.97) take that paint's colour.",
+   "under_ears": {
+    "near_ear_cm": 2.5,
+    "skip_pin_cm": 1.8,
+    "reach_cm": 14.0,
+    "darker": [
+     0.8,
+     0.97
+    ],
+    "eye_keep_cm": 0.8
+   }
+  },
+  "legs": {
+   "grid_cm": 0.22,
+   "triangles": 300,
+   "uv_turn": {
+    "FL": 0.0,
+    "FR": 0.37,
+    "BL": 0.61,
+    "BR": 0.18
+   },
+   "front": {
+    "hinge": [
+     7.26,
+     12.74,
+     6.19
+    ],
+    "drum": {
+     "x_in": 6.7,
+     "x_out": 10.5,
+     "radius": 2.45,
+     "round": 0.75
+    },
+    "shank": {
+     "top": [
+      8.55,
+      9.4,
+      6.19
+     ],
+     "bottom": [
+      8.7,
+      3.4,
+      6.45
+     ],
+     "r_top": 2.4,
+     "r_bottom": 2.3,
+     "z_scale": 1.12
+    },
+    "foot": {
+     "centre": [
+      8.75,
+      1.1,
+      8.1
+     ],
+     "radii": [
+      3.35,
+      2.8,
+      4.3
+     ]
+    },
+    "blend_drum_cm": 1.0,
+    "blend_foot_cm": 1.5,
+    "sole_round_cm": 0.5,
+    "cap": {
+     "profile": [
+      [
+       1.98,
+       0
+      ],
+      [
+       2.0,
+       0.22
+      ],
+      [
+       1.6,
+       0.66
+      ],
+      [
+       0.85,
+       0.87
+      ],
+      [
+       0,
+       0.9
+      ]
+     ],
+     "sink_cm": 0.2,
+     "segments": 12,
+     "material": "brass"
+    }
+   },
+   "back": {
+    "hinge": [
+     7.75,
+     12.07,
+     -10.35
+    ],
+    "drum": {
+     "x_in": 7.2,
+     "x_out": 11.0,
+     "radius": 2.45,
+     "round": 0.75
+    },
+    "shank": {
+     "top": [
+      9.0,
+      8.8,
+      -10.35
+     ],
+     "bottom": [
+      9.1,
+      3.4,
+      -10.15
+     ],
+     "r_top": 2.4,
+     "r_bottom": 2.3,
+     "z_scale": 1.12
+    },
+    "foot": {
+     "centre": [
+      9.15,
+      1.1,
+      -8.4
+     ],
+     "radii": [
+      3.35,
+      2.8,
+      4.3
+     ]
+    },
+    "blend_drum_cm": 1.0,
+    "blend_foot_cm": 1.5,
+    "sole_round_cm": 0.5,
+    "cap": {
+     "profile": [
+      [
+       1.98,
+       0
+      ],
+      [
+       2.0,
+       0.22
+      ],
+      [
+       1.6,
+       0.66
+      ],
+      [
+       0.85,
+       0.87
+      ],
+      [
+       0,
+       0.9
+      ]
+     ],
+     "sink_cm": 0.2,
+     "segments": 12,
+     "material": "brass"
+    }
+   },
+   "why": "designs.json: four short one-piece legs that swing from the hips and shoulders, remade as simple parts. Sizes from Tripo's old legs (shank about 5 x 5.7 cm, paw about 7 x 8.5 cm, front paw reaching 6 cm ahead of the hinge) and the reference (rounded tops, brass caps on the outside, round paws pointing forward); the hinges are the body's socket centres; the shoulder drum is round about the hinge, so it turns in its socket at any swing. All four point forward and stand upright at rest. Triangle counts: 300 a leg and 12-segment brass caps, the bone 360, so the whole Gearling stays within the 10,000-triangle aim (the kept Tripo body, head and ears are 6,500 and the shared face kit 1,250)."
+  },
+  "bone": {
+   "bar_half_cm": 3.2,
+   "bar_radius_cm": 0.95,
+   "knob_radius_cm": 1.45,
+   "knob_offset_cm": 1.0,
+   "blend_cm": 0.7,
+   "shank_into_bar_cm": 0.4,
+   "grid_cm": 0.15,
+   "triangles": 360,
+   "why": "The reference's bone is rounded: a round bar with two round knobs at each end, about 9.5 cm long, standing across the end of the stem. The bow lies in the kit's bow plane (roll 0: seen whole from the side) with the bar across the stem."
+  }
+ },
+ "materials": {},
+ "parts": {
+  "body": {
+   "pivot": [
+    0.02,
+    12.98,
+    -2.02
+   ],
+   "parent": "root",
+   "kind": "body",
+   "motion": {
+    "tilt": "x",
+    "lean": "z",
+    "turn": "y",
+    "bounce": "move y"
+   },
+   "extras": {
+    "joint": "the middle of the four leg hinges; the haunch line for sitting is the back hinges' line"
+   }
+  },
+  "head": {
+   "pivot": [
+    -0.04,
+    20.8,
+    5.93
+   ],
+   "parent": "body",
+   "kind": "head",
+   "motion": {
+    "nod": "x",
+    "tilt": "z",
+    "turn": "y"
+   },
+   "extras": {
+    "joint": "the centre of the neck where it sits in the body's socket (the socket rim's fitted circle; the head's neck stub stays centred on it)"
+   }
+  },
+  "ear.L": {
+   "pivot": [
+    6.1,
+    35.58,
+    2.42
+   ],
+   "parent": "head",
+   "kind": "ear",
+   "motion": {
+    "flap": "z",
+    "swing": "x"
+   },
+   "extras": {
+    "joint": "the ear's brass pin where it meets the head",
+    "flap_out_sign": 1
+   }
+  },
+  "ear.R": {
+   "pivot": [
+    -6.27,
+    35.22,
+    1.95
+   ],
+   "parent": "head",
+   "kind": "ear",
+   "motion": {
+    "flap": "z",
+    "swing": "x"
+   },
+   "extras": {
+    "joint": "the ear's brass pin where it meets the head",
+    "flap_out_sign": -1
+   }
+  },
+  "leg.FL": {
+   "build": "build_leg",
+   "pivot": [
+    8.6,
+    12.74,
+    6.19
+   ],
+   "parent": "body",
+   "kind": "leg",
+   "motion": {
+    "rotate": "x"
+   }
+  },
+  "leg.FR": {
+   "build": "build_leg",
+   "pivot": [
+    -8.6,
+    12.74,
+    6.19
+   ],
+   "parent": "body",
+   "kind": "leg",
+   "motion": {
+    "rotate": "x"
+   }
+  },
+  "leg.BL": {
+   "build": "build_leg",
+   "pivot": [
+    9.1,
+    12.07,
+    -10.35
+   ],
+   "parent": "body",
+   "kind": "leg",
+   "motion": {
+    "rotate": "x"
+   }
+  },
+  "leg.BR": {
+   "build": "build_leg",
+   "pivot": [
+    -9.1,
+    12.07,
+    -10.35
+   ],
+   "parent": "body",
+   "kind": "leg",
+   "motion": {
+    "rotate": "x"
+   }
+  }
+ },
+ "key": {
+  "bow": "dog_bone",
+  "on": "body",
+  "at": [
+   0.06,
+   21.49,
+   -20.85
+  ],
+  "dir": [
+   0,
+   0.7431,
+   -0.6691
+  ],
+  "snap": true,
+  "size_cm": 9.5,
+  "thickness_cm": 2.9,
+  "shank_cm": 3.6,
+  "shank_radius_cm": 0.75,
+  "collar_radius_cm": 1.35,
+  "collar_cm": 0.9,
+  "roll_deg": 0,
+  "material": "brass",
+  "turn": {
+   "seconds": 1.0,
+   "turns": 2
+  },
+  "why": "The design: a brass dog-bone on a short stem in a brass collar, sticking out behind as its tail. Tripo's brass collar ring and ball stay (the body); the stem leaves the ball's surface in the mid-plane, rising 48 degrees (Tripo's rose 51 and leaned 23.6 to the left; straight back reads as a tail from behind). at is 6 cm out along dir from the ball's centre and snaps back onto the ball; the kit collar is a small washer there. The kit's flat bow is replaced by the round bone (wag.bone); size_cm and thickness_cm only size the kit's own outline. turn: a steady 2 turns a second, the happy pace of the reference clips (personality.tail_spin_turns_per_s has the moods)."
+ },
+ "face": {
+  "on": "head",
+  "eyes": {
+   "x": 4.39,
+   "y": 33.94,
+   "look": 0.5
+  },
+  "lids": {
+   "rest_deg": 12
+  },
+  "why": "x and y are the middle of Tripo's two eye holes after the head is straightened (4.41 and -4.37 across, 33.98 and 33.89 high); the eyes snap onto the domes that close them. look 0.5: the eyes look half along the face's curve and half straight ahead. rest_deg 12: the brass lids sit over the top of each eye like the reference's brows. Tripo's lids measured about 30 (the reference's camera is level with the face), but from the game's cameras, above the face at 2-4 m, 30 hid the top half of each eye and read as sleepy; 12 keeps the eyes round and eager from there (checked at 30, 18 and 12)."
+ },
+ "carry_spot": {
+  "at": [
+   0,
+   22.6,
+   -7
+  ],
+  "parent": "body",
+  "snap": "down"
+ },
+ "chirp": {
+  "at": [
+   0,
+   29.8,
+   15.2
+  ],
+  "parent": "head"
+ },
+ "sounds": {
+  "chirp": "chirp.gearling.08",
+  "chirp_audio_id": "sfx.gearling.wag.chirp",
+  "chirp_file": "audio/game/gearlings/wag-chirp.wav"
+ },
+ "personality": {
+  "stride_m": 0.16,
+  "bounce_m": 0.0122,
+  "hop_height_m": 0.08,
+  "idle_style": "stands square and eager, ears hanging, tail key turning slowly; tilts its head when the child stops (clip tilt), sniffs at the child's shoes when close (clip sniff), and trots after anyone who comes near",
+  "gait": "a busy wind-up trot: diagonal pairs of legs swing together (front-left with back-right), the body bobs at every step, the head nods and the ears flap; in long grass it bounds (clip bound) and its ears pop up",
+  "trot_cycles_per_s": 2.0,
+  "leg_swing_deg": 24,
+  "head_nod_deg": 4,
+  "ear_flap_deg": 14,
+  "ear_pop_deg": 40,
+  "ear_pop_forward_deg": 40,
+  "head_tilt_deg": 18,
+  "tail_spin_turns_per_s": {
+   "unsure": 0.5,
+   "content": 2.0,
+   "happy": 4.0,
+   "overjoyed": 8.0
+  },
+  "perch": "sits on its haunches, tail key still, blinking only",
+  "why": {
+   "stride_m": "ground covered by one full trot cycle at game scale: each diagonal pair swings 24 degrees either way on 0.10 m legs, so a foot travels about 2 x 0.10 x sin 24 = 0.08 m a step, two steps a cycle. Every Gearling takes the same time to the gate and round its lap, so code sets the cycles per second from that time and this stride",
+   "bounce_m": "the trot's bob at every step, set by the paws: the legs are rigid and the paws long, so at each end of the swing the body rides up on toes and heels and at mid-step it drops back onto flat paws. The move clip's bob is two channels fitted to that (2.27 cm bounce + 0.375 cm cos at design scale), so no paw sinks into the ground or floats more than 0.05 cm; its top is 1.22 cm at game scale",
+   "hop_height_m": "the bound in long grass: 0.08 m up lifts the ear pins to about 0.36 m with the ears flapped out, above the 0.19-0.24 m long grass, as the design and the lineup ask (its ears pop up above the grass)",
+   "idle_style": "the design's habits that react to the child (the lead kept them): it sniffs the child's shoes, tilts its head when the child stops and follows anyone who comes near",
+   "gait": "the design: it trots on four short one-piece legs that swing from its hips and shoulders, like an old wind-up toy dog, ears flapping and head nodding; in long grass it bounds",
+   "trot_cycles_per_s": "the reference move clip's pace (0.5 s a cycle); code scales it to the shared travel time with stride_m",
+   "leg_swing_deg": "short legs need a big swing to read as a busy trot from the game camera; 24 degrees keeps each shoulder drum turning inside its socket and the paws clear of each other",
+   "head_nod_deg": "the design's head nodding: a small dip at every step, so the face stays readable",
+   "ear_flap_deg": "the design's ears flapping: they swing out (never in, the head is there) at the top of each bob, when the paws rock onto toes and heels; 14 degrees keeps the top of each ear out of the head",
+   "ear_pop_deg": "the design's bound ('its ears pop up above the grass'): at the top of each bound the ears flip 40 degrees out and swing 40 forward (ear_pop_forward_deg), which lifts their tips 8 to 10 cm, above the long grass with the pins at 0.36 m. A rigid ear turning on its pin sends its top, above the pin, into the head: flipped 70 degrees straight out it went 1.4 cm in; 40 out and 40 forward keeps it within 0.6 cm, at the knuckle",
+   "ear_pop_forward_deg": "with ear_pop_deg: the forward swing of the bound's pop (glTF x, negative), so the ears rise out and forward rather than into the head",
+   "head_tilt_deg": "the design's habit: it tilts its head when the child stops; 18 degrees reads clearly as a curious tilt without the ear touching the shoulder",
+   "tail_spin_turns_per_s": "the design: the key is its tail and spins fast when it's happy, slow when it isn't sure, and a blur when it's overjoyed; 8 turns a second is about 48 degrees a frame at 60 fps, which reads as a blur",
+   "perch": "the design's perch pose: sitting on its haunches, tail key still; the same in a line-up at the gate (the lead: a perched Gearling holds its pose with the key still and blinks only). perch_pose was solved on the built file: the body tips back 25.5 degrees and drops 3.56 cm (moving 0.7 cm forward) so its rump touches the floor while the front legs, turned 25.5 degrees back to straight down, keep their paws on the floor where they stood; the hind legs fold 50.6 degrees forward (76 from upright) so their paws lie on the floor under the belly; the head turns 15.5 degrees down, leaving the face tipped 10 degrees up toward the game's raised cameras. Every part stays at or above the floor in the pose; footprint 0.27 x 0.31 m with the key"
+  }
+ },
+ "perch_pose": {
+  "body": {
+   "rotate_deg": {
+    "x": -25.49
+   },
+   "move_cm": {
+    "y": -3.56,
+    "z": 0.7
+   }
+  },
+  "head": {
+   "rotate_deg": {
+    "x": 15.49
+   }
+  },
+  "leg.FL": {
+   "rotate_deg": {
+    "x": 25.49
+   }
+  },
+  "leg.FR": {
+   "rotate_deg": {
+    "x": 25.49
+   }
+  },
+  "leg.BL": {
+   "rotate_deg": {
+    "x": -50.6
+   }
+  },
+  "leg.BR": {
+   "rotate_deg": {
+    "x": -50.6
+   }
+  }
+ },
+ "clips": {
+  "move": {
+   "seconds": 0.5,
+   "channels": [
+    {
+     "node": "leg.FL",
+     "rotate": "x",
+     "deg": 24
+    },
+    {
+     "node": "leg.BR",
+     "rotate": "x",
+     "deg": 24
+    },
+    {
+     "node": "leg.FR",
+     "rotate": "x",
+     "deg": 24,
+     "phase": 0.5
+    },
+    {
+     "node": "leg.BL",
+     "rotate": "x",
+     "deg": 24,
+     "phase": 0.5
+    },
+    {
+     "node": "body",
+     "move": "y",
+     "cm": 2.27,
+     "wave": "bounce",
+     "cycles": 2
+    },
+    {
+     "node": "body",
+     "move": "y",
+     "cm": 0.375,
+     "wave": "cos",
+     "cycles": 2,
+     "offset_cm": -0.375
+    },
+    {
+     "node": "body",
+     "rotate": "z",
+     "deg": 2
+    },
+    {
+     "node": "head",
+     "rotate": "x",
+     "deg": 4,
+     "cycles": 2,
+     "phase": 0.25
+    },
+    {
+     "node": "ear.L",
+     "rotate": "z",
+     "deg": 14,
+     "wave": "bounce",
+     "cycles": 2
+    },
+    {
+     "node": "ear.R",
+     "rotate": "z",
+     "deg": -14,
+     "wave": "bounce",
+     "cycles": 2
+    },
+    {
+     "node": "key",
+     "rotate": "y",
+     "turns": 1
+    }
+   ]
+  },
+  "bound": {
+   "seconds": 0.6,
+   "channels": [
+    {
+     "node": "body",
+     "move": "y",
+     "cm": 10,
+     "wave": "bounce"
+    },
+    {
+     "node": "body",
+     "rotate": "x",
+     "deg": -8
+    },
+    {
+     "node": "leg.FL",
+     "rotate": "x",
+     "deg": -28,
+     "wave": "bounce"
+    },
+    {
+     "node": "leg.FR",
+     "rotate": "x",
+     "deg": -28,
+     "wave": "bounce"
+    },
+    {
+     "node": "leg.BL",
+     "rotate": "x",
+     "deg": 30,
+     "wave": "bounce"
+    },
+    {
+     "node": "leg.BR",
+     "rotate": "x",
+     "deg": 30,
+     "wave": "bounce"
+    },
+    {
+     "node": "head",
+     "rotate": "x",
+     "deg": -6,
+     "wave": "bounce"
+    },
+    {
+     "node": "ear.L",
+     "rotate": "z",
+     "deg": 40,
+     "wave": "bounce"
+    },
+    {
+     "node": "ear.L",
+     "rotate": "x",
+     "deg": -40,
+     "wave": "bounce"
+    },
+    {
+     "node": "ear.R",
+     "rotate": "z",
+     "deg": -40,
+     "wave": "bounce"
+    },
+    {
+     "node": "ear.R",
+     "rotate": "x",
+     "deg": -40,
+     "wave": "bounce"
+    },
+    {
+     "node": "key",
+     "rotate": "y",
+     "turns": 2
+    }
+   ]
+  },
+  "tilt": {
+   "seconds": 1.2,
+   "channels": [
+    {
+     "node": "head",
+     "rotate": "z",
+     "deg": 18,
+     "wave": "ease",
+     "cycles": 3
+    },
+    {
+     "node": "ear.L",
+     "rotate": "z",
+     "deg": 8,
+     "wave": "ease",
+     "cycles": 3
+    },
+    {
+     "node": "key",
+     "rotate": "y",
+     "turns": 0.6
+    }
+   ]
+  },
+  "sniff": {
+   "seconds": 1.0,
+   "channels": [
+    {
+     "node": "head",
+     "rotate": "x",
+     "deg": 3,
+     "cycles": 5,
+     "offset_deg": 14
+    },
+    {
+     "node": "body",
+     "rotate": "x",
+     "deg": 0,
+     "offset_deg": 4
+    },
+    {
+     "node": "key",
+     "rotate": "y",
+     "turns": 0.5
+    }
+   ]
+  }
+ }
+}

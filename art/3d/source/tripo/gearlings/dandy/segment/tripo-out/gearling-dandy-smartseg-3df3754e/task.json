@@ -1,0 +1,22 @@
+{
+  "task_id": "3df3754e-100e-48e8-9118-8a3ab7153745",
+  "type": "smartsegment_model",
+  "status": "success",
+  "input": {
+    "hint": "the parts that move separately: the cream wooden stem body with its smile; the left brass ball foot on its short stem; the right brass ball foot on its short stem; the yellow canvas canopy with its scalloped cream edge and brass ribs; the brass collar at the top centre of the canopy where the ribs meet; the acorn wind-up key with its brass cap and short brass shank; the left black glass eye; the right black glass eye; the left brass eyelid; the right brass eyelid",
+    "model_ext": "glb",
+    "granularity": "fine"
+  },
+  "output_fields": [
+    "mask_url",
+    "seg_model_url"
+  ],
+  "credits_consumed": 55,
+  "created_at": "2026-10-31T23:37:21.449017Z",
+  "completed_at": "2026-10-31T23:38:48.363667Z",
+  "files": [
+    "mask.png",
+    "seg_model.glb",
+    "preview.png"
+  ]
+}

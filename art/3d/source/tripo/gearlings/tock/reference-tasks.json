@@ -1,0 +1,170 @@
+{
+  "gearling": "gearling.10",
+  "name": "Tock",
+  "chosen": {
+    "task_id": "b747f627-1f65-4356-bdeb-9698ebc43f29",
+    "file": "reference.png",
+    "prompt_file": "reference-prompt.txt",
+    "endpoint": "image-to-image",
+    "model": "chat_image_2.5_sunburst",
+    "params": {
+      "quality": "max",
+      "size": "1024x1024",
+      "output_format": "png"
+    },
+    "image_1_style_only": "/Users/tony.guillaro/ai-runs/m1-people/tripo-rafi/tripo-out/rafi-concept-t25-c00f6c03/generated_image.png"
+  },
+  "takes": [
+    {
+      "task_id": "be138fa5-b385-4ec1-9402-153fb1ce11bd",
+      "round": "r1",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r1.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-be138fa5/generated_image.png",
+      "verdict": "eyes have whites and brown irises; rivets on the trim; pendulum far too tall"
+    },
+    {
+      "task_id": "da178c2c-8c22-4534-a7e8-c752d7d32997",
+      "round": "r1",
+      "take": 2,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r1.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-2-da178c2c/generated_image.png",
+      "verdict": "eyes have whites; rivets on the trim; pendulum far too tall"
+    },
+    {
+      "task_id": "60a758d6-126e-4904-9578-08d2c05bf9ce",
+      "round": "r2",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r2.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-3-60a758d6/generated_image.png",
+      "verdict": "brass rims round the eyes; big paddle pendulum"
+    },
+    {
+      "task_id": "591b04b2-b045-43b8-8d92-34006e4a9ac4",
+      "round": "r2",
+      "take": 3,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r2.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-4-591b04b2/generated_image.png",
+      "verdict": "brass rims round the eyes; wheel faces forward (would roll sideways)"
+    },
+    {
+      "task_id": "3002d06c-ce0b-4975-a1d5-ef88dcaed030",
+      "round": "r3",
+      "take": 2,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r3.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-5-3002d06c/generated_image.png",
+      "verdict": "key on its left side; eyes have whites"
+    },
+    {
+      "task_id": "9f5dda48-4c96-493b-b870-b52392bfe23d",
+      "round": "r4",
+      "take": 3,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r4.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-6-9f5dda48/generated_image.png",
+      "verdict": "key on its left side; eyes have whites"
+    },
+    {
+      "task_id": "0bea053b-e2c7-42b2-8f7d-aaf631753412",
+      "round": "r4",
+      "take": 2,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r4.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-7-0bea053b/generated_image.png",
+      "verdict": "key on its left side; eyes have whites"
+    },
+    {
+      "task_id": "41b443f9-a986-4724-a137-fae385848089",
+      "round": "r5",
+      "take": 2,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r5.txt",
+      "made_by": "earlier run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-8-41b443f9/generated_image.png",
+      "verdict": "wheel faces forward and sits off-centre at a corner"
+    },
+    {
+      "task_id": "a05fbf78-802d-46fc-b348-76a35d826843",
+      "round": "r5",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r5.txt",
+      "made_by": "earlier run (downloaded in this run)",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-9-a05fbf78/generated_image.png",
+      "verdict": "close, but body about twice as tall as wide, faint cheek blush, tall pendulum"
+    },
+    {
+      "task_id": "1a44d8e9-4d30-4848-9cb1-a2d7b6e0bd93",
+      "round": "r6",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r6.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-10-1a44d8e9/generated_image.png",
+      "verdict": "spoked cart wheel; body too narrow"
+    },
+    {
+      "task_id": "470c0fb9-c1bb-4e47-a41f-4f0d6d184025",
+      "round": "r6",
+      "take": 3,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r6.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-11-470c0fb9/generated_image.png",
+      "verdict": "spoked cart wheel; bluish; body too narrow"
+    },
+    {
+      "task_id": "4a368ab4-5085-4673-903b-12529d9623b9",
+      "round": "r7",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r7.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-12-4a368ab4/generated_image.png",
+      "verdict": "every detail right but the body is about twice as tall as wide (design 34 x 24 cm)"
+    },
+    {
+      "task_id": "fdce6705-dac6-4ae2-a2c0-25006b7502c8",
+      "round": "r8",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r8.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-13-fdce6705/generated_image.png",
+      "verdict": "proportions as close as the chosen take's, but brass corner caps instead of slim trim along the corners; lids read as eyebrows"
+    },
+    {
+      "task_id": "b747f627-1f65-4356-bdeb-9698ebc43f29",
+      "round": "r9",
+      "take": 3,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r9.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-14-b747f627/generated_image.png",
+      "verdict": "CHOSEN: closest to the designed proportions of all the takes (re-measured 2026-10-30: the body is still about 1.75 times as tall as its base is wide, against the design's 34 x 24 cm, so about a fifth too narrow; a width scale in Blender fixes it), slim corner trim, family face, scroll key in its collar on the right side, solid wheel set in the base; the pendulum rises about a third of the body's height above its top, where the design says 'a little higher than its top' (the pendulum is remade in Blender)"
+    },
+    {
+      "task_id": "076c3556-2cfd-4fcd-a390-12fde3e136fe",
+      "round": "r9",
+      "take": 2,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r9.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-15-076c3556/generated_image.png",
+      "verdict": "sleepy half-lidded look; wide brass band round the base"
+    },
+    {
+      "task_id": "c154d987-0d25-4ecb-915d-383237570ee4",
+      "round": "r9",
+      "take": 1,
+      "prompt": "/Users/tony.guillaro/ai-runs/gearlings/tock/prompt-r9.txt",
+      "made_by": "this run",
+      "image": "/Users/tony.guillaro/ai-runs/gearlings/tock/images/tripo-out/gearling-tock-img-16-c154d987/generated_image.png",
+      "verdict": "eyes sit in brass rims (design says no rims); sleepy lids; wide brass band round the base"
+    }
+  ],
+  "pending": [],
+  "credits_per_take": 30,
+  "made_by_note": "'earlier run' and 'this run' are as the run cut off on 2026-10-27 wrote them",
+  "rechecked": {
+    "date": "2026-10-30",
+    "result": "Re-run after the 2026-10-27 cut-off: all 16 takes re-checked by looking; Tripo's task history holds no other Tock image task, so none was left undownloaded; b747f627 kept as the reference; no new takes made, 0 credits spent."
+  }
+}

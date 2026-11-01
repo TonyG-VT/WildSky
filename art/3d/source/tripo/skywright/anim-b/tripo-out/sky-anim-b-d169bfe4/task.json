@@ -1,0 +1,23 @@
+{
+  "task_id": "d169bfe4-3730-479e-9c4e-a93ab05d0fda",
+  "type": "animate_retarget",
+  "status": "success",
+  "input": {
+    "animations": [
+      "preset:fall",
+      "preset:turn"
+    ],
+    "out_format": "glb",
+    "animate_in_place": true,
+    "original_model_id": "1c557e92-aea4-4238-8c7a-11fdee975ff7"
+  },
+  "output_fields": [
+    "model_url"
+  ],
+  "credits_consumed": 20,
+  "created_at": "2026-10-26T20:52:53.050911Z",
+  "completed_at": "2026-10-26T20:53:02.478923Z",
+  "files": [
+    "model.glb"
+  ]
+}

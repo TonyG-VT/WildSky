@@ -1,0 +1,53 @@
+Hike: ElevenLabs sound-effect takes
+
+The design's sound (designs.json): "A creaky, curious 'creeeak... huh?' like a stiff wooden hinge, and a soft 'tump' as each foot lands."
+
+Every take here came from ElevenLabs' text-to-sound-effects through its command-line tool
+(npx @elevenlabs/cli@latest, the tool's default sound-effects model on 2026-10-26), as:
+  el text-to-sound-effects convert --text PROMPT --duration-seconds LENGTH --prompt-influence INFLUENCE \
+     --output-format wav_48000 --output FILE.wav
+Each FILE.log next to a take is the tool's reply. The takes are 48 kHz 16-bit stereo, as delivered.
+"part" takes are single pieces (one clack, one squeak...) made for building a sound from parts.
+
+HOW EACH GAME FILE WAS MADE
+
+sfx.gearling.hike.chirp -> audio/game/gearlings/hike-chirp.wav
+  source: audio/source/elevenlabs/sfx/gearlings/hike/hike-chirp-take10.wav
+  built: process.py on the take with --lufs -20 (process.py: 1.400 s (from 0.000 to 1.395 s of the take), mix (L/R corr 1.00), I -20.0 LUFS, true peak -1.5 dBTP, limiter 2.2 dB, fade-in 5 ms, fade-out 40 ms, edge steps 2163/0 (median step 61))
+  why this take: Round 8's take 10: a slow, stiff wooden hinge creak, a short creak that lifts like a curious 'huh?', and soft tumps of its feet, all in one recording. Gemini ranked it first of five (9/10); the earlier final, built from parts, was heard as dry click trains (4/10). No held pitch (measured). In session 4's ten-together tests six of nine orders noted the rising 'huh?'; five called it a single inflection 'rather than a rising run of notes or whistle', one 'a brief rising whistle/toot-like inflection'. It was quieter than the rest in five orders at the same measured loudness. In the final set's two tests (six orders) two missed the 'huh?' (one in each test), and three named Champ most alike (creaky wood with low knocks).
+  listening: round 11a: take 10 (9) > take 12 (5) > earlier final (4) > take 9 (2) > take 11 (1); session 4, ten-together tests 1 to 3 (nine orders; all ten distinct for a child: 'mostly' in eight, 'no' in one; counted by description, because Gemini often wrote a description under the wrong file's name): described in all nine as a slow wooden creak, a short questioning 'huh?' and soft footstep tumps; warm in eight, partly in one; quieter than the rest in five orders; file matched in 6 of 9; six orders noted the rising 'huh?': five called it a single inflection or creak 'rather than a rising run of notes or whistle', one (f2c) 'a brief rising whistle/toot-like inflection'; most alike: Cubby in one order; session 4, ten-together test 4 (the delivered chirps and boom, with the snB2w snore; three orders; all ten distinct for a child: 'mostly' in all three; counted by description): warm in two, partly in one; quieter in one; two orders heard the 'huh?' as a single glide, 'not a stepped run of notes or whistle'; one order did not hear the 'huh?' at all; most alike: Champ in two orders (creaky wood with low thumps); session 4, ten-together test 5 (the delivered set exactly, three orders; all ten distinct for a child: 'mostly' in all three; counted by description): described in two orders (f5b under Wag's file name, and f5c) as a stiff wooden hinge creak, a rising 'huh?' and two soft tumps, and in f5a (under Cubby's file name) as a thump, a stick-slip creak and two taps with no 'huh?' (matched to Hike with medium confidence; that order said 'Hike is missing its curious huh?'); warm in two, partly in one; quieter in one; both orders that heard the 'huh?' called its rise a single inflection ('not a rising run of notes or whistle/chime'; 'a wooden friction squeak rather than a whistle or rising run of notes'); most alike: Champ in one order (creaky wood with hollow thumps)
+
+
+WHY EACH ROUND WAS RUN
+
+round 1: First takes of every chirp and habit sound, from prompts written from each design's sound field. Prompt A (takes 1-2) has an explicit "no ..." list; prompt B (takes 3-4) uses positive wording only.
+round 4: more parts for Zoom. Round-1 take 1's opening is a run of bright squeaky flaps rather than one sail snap (measured: seven similar bright attacks, a tonal line near 900 Hz), and round-3 squeak parts are long creak trains or a steady tonal squeal (take 2). These ask for one clean sail snap, and for one short two-part creak.
+round 5: parts for Champ and Hike, made while Gemini ranks round 2, in case no whole take has every part the design names. Champ: round-1 takes were real horse neighs; round-2 takes are creak trains or voice-like bursts (spectrograms). Hike: every take so far is a dry click train except take 5's smooth groan.
+round 8 (third session): new takes of every sound, from prompts written fresh from each design's "sound" field, using what rounds 1-7 found. Champ: earlier takes were real horse neighs with squealing peaks, creak trains, raspy scrapes or human giggles, so these ask for low, rough, woody creaks in a whinny shape over rocker knocks. Zoom: squeaks were shrill or many, so these ask for one short, rough, woody pulley creak after one sail snap, in one take. Dandy: its sigh was too like Yawn's, so these ask for a light, airy, bright "aah" after the fwoomp. Nugget's barrel boom: rang like a low bell, so these ask for a woody, boxy boom with a short echo. Yawn's snore: was a harsh throat snore, so these ask for a light purr and a puff. Every sound in one take where possible (earlier finals were spliced from parts, with audible joins).
+
+EVERY TAKE (file | round | length asked, s | prompt influence | prompt)
+
+hike-chirp-take1.wav | round 1 | 1.6 | 0.5 | A stiff wooden hinge creaks slowly and curiously, creeeak, then a short questioning creak like huh?, then one soft wooden tump of a small foot landing on grass. Curious and gentle, close-up foley. No door slam, no whistles, no music.
+hike-chirp-take2.wav | round 1 | 1.6 | 0.5 | A stiff wooden hinge creaks slowly and curiously, creeeak, then a short questioning creak like huh?, then one soft wooden tump of a small foot landing on grass. Curious and gentle, close-up foley. No door slam, no whistles, no music.
+hike-chirp-take3.wav | round 1 | 1.6 | 0.5 | A slow creaky old wooden hinge, creeeak, then a little inquisitive creak, huh?, and a soft muffled tump of a light wooden foot stepping down on grass. Dry, friendly close-up foley.
+hike-chirp-take4.wav | round 1 | 1.6 | 0.5 | A slow creaky old wooden hinge, creeeak, then a little inquisitive creak, huh?, and a soft muffled tump of a light wooden foot stepping down on grass. Dry, friendly close-up foley.
+hike-chirp-take5.wav | round 4 | 1.6 | 0.5 | A stiff old wooden hinge creaks open slowly, a long, warm, groaning creeeak, then pauses and gives one short creak that lifts at the end like a curious huh?, then one soft, muffled tump of a small wooden foot landing on soft earth. Close-up foley, gentle and friendly.
+hike-chirp-take6.wav | round 4 | 1.6 | 0.5 | A stiff old wooden hinge creaks open slowly, a long, warm, groaning creeeak, then pauses and gives one short creak that lifts at the end like a curious huh?, then one soft, muffled tump of a small wooden foot landing on soft earth. Close-up foley, gentle and friendly.
+hike-chirp-take7.wav | round 4 | 1.6 | 0.6 | Curious little wooden creature foley: a slow, low, smooth creak of a stiff wooden hinge, creeeak... then a short questioning creak, huh?, and a soft padded tump as one foot lands. Warm and woody, close-up.
+hike-chirp-take8.wav | round 4 | 1.6 | 0.6 | Curious little wooden creature foley: a slow, low, smooth creak of a stiff wooden hinge, creeeak... then a short questioning creak, huh?, and a soft padded tump as one foot lands. Warm and woody, close-up.
+hike-chirp-take9.wav | round 8 | 1.6 | 0.5 | A stiff wooden hinge creaks slowly, creeeak, then gives a short creak that bends up at the end like a curious huh?, followed by two soft, padded wooden footsteps, tump, tump, on grass. Warm and woody, close-up foley.
+hike-chirp-take10.wav | round 8 | 1.6 | 0.5 | A stiff wooden hinge creaks slowly, creeeak, then gives a short creak that bends up at the end like a curious huh?, followed by two soft, padded wooden footsteps, tump, tump, on grass. Warm and woody, close-up foley.
+hike-chirp-take11.wav | round 8 | 1.6 | 0.65 | Curious little wooden creature: a long, smooth, groaning hinge creak, then a quick questioning creak, huh?, and soft muffled tumps of small feet landing. Gentle, close-up foley.
+hike-chirp-take12.wav | round 8 | 1.6 | 0.65 | Curious little wooden creature: a long, smooth, groaning hinge creak, then a quick questioning creak, huh?, and soft muffled tumps of small feet landing. Gentle, close-up foley.
+hike-part-creak-take1.wav | round 5 | 0.8 | 0.5 | A stiff old wooden hinge creaking slowly open: one long, smooth, low creeeak. Warm, woody, close-up foley.
+hike-part-creak-take2.wav | round 5 | 0.8 | 0.5 | A stiff old wooden hinge creaking slowly open: one long, smooth, low creeeak. Warm, woody, close-up foley.
+hike-part-creak-take3.wav | round 5 | 0.8 | 0.6 | One slow, low groan of a stiff wooden door hinge, creeeak, smooth and warm rather than clicky. Close-up foley.
+hike-part-creak-take4.wav | round 5 | 0.8 | 0.6 | One slow, low groan of a stiff wooden door hinge, creeeak, smooth and warm rather than clicky. Close-up foley.
+hike-part-huh-take1.wav | round 5 | 0.5 | 0.5 | One short wooden hinge creak that lifts at the end like a curious question, huh? Small, warm and woody, close-up foley.
+hike-part-huh-take2.wav | round 5 | 0.5 | 0.5 | One short wooden hinge creak that lifts at the end like a curious question, huh? Small, warm and woody, close-up foley.
+hike-part-huh-take3.wav | round 5 | 0.5 | 0.6 | A tiny, quick creak of a small wooden hinge, eh?, bending up a little at the end, curious and friendly. Close-up foley.
+hike-part-huh-take4.wav | round 5 | 0.5 | 0.6 | A tiny, quick creak of a small wooden hinge, eh?, bending up a little at the end, curious and friendly. Close-up foley.
+hike-part-tump-take1.wav | round 5 | 0.5 | 0.5 | One soft, muffled tump of a small wooden foot landing on soft earth. Gentle, low and padded, close-up foley.
+hike-part-tump-take2.wav | round 5 | 0.5 | 0.5 | One soft, muffled tump of a small wooden foot landing on soft earth. Gentle, low and padded, close-up foley.
+hike-part-tump-take3.wav | round 5 | 0.5 | 0.6 | A single soft footstep thud, tump, of a light wooden leg setting down on grass. Low, round and gentle. Close-up foley.
+hike-part-tump-take4.wav | round 5 | 0.5 | 0.6 | A single soft footstep thud, tump, of a light wooden leg setting down on grass. Low, round and gentle. Close-up foley.

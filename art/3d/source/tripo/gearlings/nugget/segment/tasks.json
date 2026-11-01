@@ -1,0 +1,60 @@
+{
+ "gearling": "gearling.06 Nugget",
+ "made": "2026-10-31",
+ "chain": {
+  "reference": "../reference.png",
+  "four_views": {"task_id": "9bc635fb-f5bf-4dd4-aac9-486fc8492052", "type": "generate_multiview_image", "credits": 10,
+                 "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/tripo-out/gearling-nugget-mv-3-9bc635fb/"},
+  "view_edits": {
+   "why": "the first model (54df831a) stood on a flat disc about 17 cm across, from the views' flat-looking bottoms; the views were edited (edit-multiview always from 9bc635fb) until every view showed a round bottom",
+   "round": {"task_id": "0639b1c7-f2d3-447e-8da5-43180d375282", "type": "edit_multiview_image", "credits": 20, "views": "all four",
+             "used": "front and left (its back and right came out pointed at the bottom)", "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/tripo-out/gearling-nugget-mv-round-0639b1c7/"},
+   "round2": {"task_id": "5c057999-33fe-438c-99fe-3791c2a93448", "type": "edit_multiview_image", "credits": 10, "views": "back and right",
+              "used": "right (its back came out with a smooth pink cap instead of knit at the bottom)", "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/tripo-out/gearling-nugget-mv-round2-5c057999/"},
+   "round3": {"task_id": "a42eb1f7-b41b-4acc-ae13-8310be1792a3", "type": "edit_multiview_image", "credits": 5, "views": "back",
+              "used": "no (a bell-shaped bottom)", "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/tripo-out/gearling-nugget-mv-round3-a42eb1f7/"},
+   "round4": {"task_id": "c4f3cfeb-e9d9-46dd-aec0-b31234752599", "type": "edit_multiview_image", "credits": 5, "views": "back",
+              "used": "back", "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/tripo-out/gearling-nugget-mv-round4-c4f3cfeb/"},
+   "failed_request": "one edit-multiview call on an edit task (not a generate_multiview_image task) was refused with error 1004; no task, no credits",
+   "fixed_set": "/Users/tony.guillaro/ai-runs/gearlings/nugget/mv/fixed/ (nugget_front, nugget_left, nugget_back, nugget_right .jpeg)"
+  },
+  "hi": {"task_id": "e377ec1d-4c9d-4435-824d-a902352bf545", "type": "multiview_to_model", "credits": 70,
+         "input": "the fixed set of four views",
+         "params": "tripo-v3.1 (v3.1-20260211), geometry_quality=detailed, texture_quality=extreme, pbr=true, texture_alignment=original_image -> 1,996,818 triangles",
+         "file": "../tripo-out/gearling-nugget-hi-round-e377ec1d/model.glb"},
+  "low": {"task_id": "34f77e22-2497-4e93-89ad-6234c9160871", "type": "highpoly_to_lowpoly", "credits": 35,
+          "params": "decimate model=v3.0, face_limit=8000 -> 8606 triangles",
+          "file": "../low/tripo-out/gearling-nugget-low-f8000-decima-3-34f77e22/model.glb"}
+ },
+ "segmentations": {
+  "smartseg (use this)": {"task_id": "9eef9945-9b5e-434c-9ff7-c236969fc7c2", "type": "smartsegment_model", "credits": 55,
+                          "input": "the low model.glb, --seg-type model --granularity fine",
+                          "hint": "the parts that move separately, each its own piece: the left glossy black eye; the right glossy black eye; the left brass eyelid over the left eye; the right brass eyelid over the right eye; the flat heart-shaped brass key bow; the key's short brass shank; the round brass key collar where the shank enters the knitted body low on the side; the round brass face plate on the upper front; the thin brass band round the middle; the rose-pink knitted egg body",
+                          "labels": "none (parts tripo_part_0 to tripo_part_5; see labels.json)",
+                          "files": "tripo-out/gearling-nugget-smartseg-3-9eef9945/ (seg_model.glb, mask.png, preview.png, task.json)"},
+  "smartseg2": {"task_id": "d7142324-c66f-4db3-94da-7fc0ec72bf0f", "type": "smartsegment_model", "credits": 55,
+                "input": "the low model.glb, --seg-type model --granularity fine",
+                "hint": "ten separate parts: the left eyelid, a small brass shell over the left eye on the face plate; the right eyelid, a small brass shell over the right eye; the left eye, a small glossy black ball on the face plate; the right eye, a small glossy black ball on the face plate; the round brass face plate; the thin brass band round the middle; the key collar, a small brass ring low on the side of the body; the key shank, a short brass rod sticking out of the collar; the key bow, a flat brass heart at the end of the shank; the rose-pink knitted egg body. The eyes and eyelids are on the face, far from the key: no part may hold both a face piece and a key piece.",
+                "files": "tripo-out/gearling-nugget-smartseg2-d7142324/"},
+  "segv2d": {"task_id": "a97ce6d6-b936-40b9-901a-a53d9d89c068", "type": "mesh_segmentation", "credits": 40,
+             "params": "model v2.0-20260430, segmentation_granularity=detailed, split_by_connectivity=true, on task 34f77e22",
+             "files": "tripo-out/gearling-nugget-segv2d-a97ce6d6/"}
+ },
+ "alignment": "smartsegment GLBs are the low model scaled to 1.0 tall: scale 0.978447 back about the centre (offset [0.000215, 0.000159, 0.000125]) and they match it exactly. segv2d is in the low model's own coordinates.",
+ "also_made": {
+  "first hi model (flat bottom)": {"task_id": "54df831a-afba-44eb-834e-46f00433fd24", "credits": 70,
+                                   "why": "made from 9bc635fb as delivered; it stands on a flat disc about 17 cm across (radius 8.5 cm at the 40 cm scale), so the views were edited",
+                                   "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/hi-unused/gearling-nugget-hi-2-54df831a/"},
+  "seed 7 retry": {"task_id": "cc48b077-8a3a-47a7-8f89-0df5632e60eb", "credits": 70,
+                   "why": "the same views with model_seed=7, made alongside the edits; also flat (about 16.5 cm across)",
+                   "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/hi-unused/gearling-nugget-hi-seed7-cc48b077/"},
+  "low trials of the first hi model": {"task_ids": {"f5000": "79539e08-b2fc-46ef-9da8-da4fddcb1ee7", "f6500": "494aeb1b-cbec-40fe-9e35-b43be3b49aab",
+                                                    "f8000": "b40b8359-b6d0-4124-8212-e6de8c95ef4f", "f10000": "fc508098-4170-4e9f-9755-afbb6e553b95"},
+                                       "credits": 140, "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/low-trials-54df831a/"},
+  "smartsegment of the first hi model's low copy": {"task_id": "9d3f5238-e414-40e0-a032-43ba82b91783", "credits": 55,
+                                                    "files": "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/segA/tripo-out/gearling-nugget-sega-smart-9d3f5238/"},
+  "low trials not used": {"task_ids": {"f6000": "79a01869-9e20-4843-a8f5-73a665195670", "f10000": "0727d621-f6de-47f7-95a5-56ae4b6ec468"},
+                          "credits": 70, "moved_to": "/Users/tony.guillaro/ai-runs/gearlings/nugget/model3d/low-trials/"}
+ },
+ "credits_total": 710
+}

@@ -54,6 +54,8 @@ Don't use it for:
    - the files it owns, and that it must not touch any others;
    - what "done" means and how to check it;
    - "Reply with a short summary and the list of files you changed."
+
+   Before a brief quotes a fact from an input the helper reads (a table, a pose, a measurement), check that the helper's copy is the current one, by checksum or diff against the source it was copied from. Refresh stale copies and say so in the brief. On 2026-11-02 a climb brief quoted a characters README that the hands team had changed after the helper's copy was made: the helper's measurements contradicted the brief because the brief was wrong, and a whole round went to the old files.
 3. In Nerdy Games, commit first, then give each editing helper its own git worktree made from that commit. `~/Code/nerdy-games` was not a git repo on 2026-10-25: if git says "not a git repository", run `git init` first (in the game's folder or in `~/Code/nerdy-games`, your choice). Elsewhere, commit only when the user asks: give helpers a throwaway copy instead. Run reviews read-only (roster.md shows how).
 4. If the game's own `CLAUDE.md` says how to build and test, follow it.
 5. Use as many helpers as the work splits into cleanly, on every signed-in account `status` shows. Parallel runs on one account share its limit, so check `status` before each wave.

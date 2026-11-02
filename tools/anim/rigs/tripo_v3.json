@@ -37,7 +37,8 @@
    "pinky": ["{s}_Pinky1", "{s}_Pinky2", "{s}_Pinky3"]
   }
  },
- "hand_poses": {"grip": "hand_grip", "press": "hand_flat_press", "open": "hand_open", "relaxed": "hand_relaxed"},
+ "hand_poses": {"grip": "hand_grip", "press": "hand_flat_press", "open": "hand_open", "relaxed": "hand_relaxed",
+                "soft_fist": "hand_soft_fist"},
  "grip_bar_diameter_m": 0.03,
  "notes": "hand_grip closes on a bar 3 cm thick and hand_flat_press lays the palm on a flat surface (characters README). The forearm twist bones are children of the forearm; the hand's turn about the forearm is shared half and half by them."
 }

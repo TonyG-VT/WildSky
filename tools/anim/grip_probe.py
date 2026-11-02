@@ -1,16 +1,29 @@
-"""Where does the character's grip pose really close? Poses its hands in its grip clip (rig map: hand_poses.grip),
-finds the bar line (the rig map's grip bar diameter) in each PalmSocket's axes that the posed fingers wrap best (no
-skin inside, every finger's last segments touching), then closes any finger that stops short of that bar the last
-few degrees. Writes <out>/grip_fit.json, which fit_climb.py and climb_check.py read for this character only.
+"""Where does the character's hand close round a rung? Writes <out>/grip_fit.json, which fit_climb.py and
+climb_check.py read for this character only.
+
+1. The grip pose as the file has it (rig map: hand_poses.grip): in each PalmSocket's axes, the bar line (the rig
+   map's grip bar diameter) that the posed hand surrounds most, measured by enclosure (climb_lib.enclosure: in
+   slices across the bar between the index and little-finger knuckles, the share of directions round the bar's
+   axis in which the hand's skin lies within 5 mm of the bar's surface), with no skin more than 0.4 mm inside it;
+   checked against the character kit's README (the table under "Sockets"): the two lines' distance apart, and the
+   README line's own enclosure and how far skin goes into it.
+2. Where that pose surrounds no bar (enclosure under 0.75: the files of 2026-11-01 hold their grip pose as an
+   open hook, the thumb across the palm, and the README's line lies inside the ball of the thumb), a closed grip
+   made from the file's own hand poses: each digit starts from the soft fist (hand_poses.soft_fist, the hands
+   team's loosely closed hand) and opens along the way to the open pose by the least that keeps its skin out of
+   the bar; the bar's place in the palm (its slant from the README) is searched for the closed hand that surrounds
+   it most. The fit holds rungs with these fingers in full ("fingers") and seats each rung on this bar.
+3. The plane the press pose (hand_poses.press) lies on.
 Run: Blender -b --python-exit-code 1 --python tools/anim/grip_probe.py -- --character CHAR.glb
 """
 import math
 import os
 import sys
+import time
 
 import bpy
 import numpy as np
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
@@ -26,142 +39,312 @@ arm = next(o for o in objs if o.type == "ARMATURE")
 mesh = next(o for o in objs if o.type == "MESH" and len(o.vertex_groups))
 rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
 RAD = rg.grip_bar_d / 2
-acts = {a.name.split(".")[0]: a for a in bpy.data.actions}
+MAX_IN = 0.0004          # m: no skin further inside the bar than this (the README's own figure for hand_grip)
+AGREE = 0.003            # m: the probe's line and the README's must be this close
+HELD = 0.75              # the enclosure a held grip needs (climb_check.py's verdict)
+README = os.path.join(os.path.dirname(C.CHAR), "README.md")
 ad = arm.animation_data
 if ad:
     for t in ad.nla_tracks:
         t.mute = True
-act = acts[rg.hand_poses["grip"]]
-L.assign(arm, act)
-bpy.context.scene.frame_set(int(act.frame_range[0]))
-bpy.context.view_layer.update()
-held = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
-L.assign(arm, None)            # keep the pose, without the action re-setting it on every update
+    ad.action = None
 for pb in arm.pose.bones:
     pb.rotation_mode = "QUATERNION"
-    pb.matrix_basis = held[pb.name]
+    pb.matrix_basis = Matrix()
 bpy.context.view_layer.update()
-P = L.mesh_points(mesh)
-mainb = L.main_bones(mesh)
+sk = L.Skel(arm)
+skin = L.Skin(mesh, arm, sk)
+POS = L.pose_clip_bases(C.CHAR, rg)
+for need in ("grip", "open", "soft_fist", "press"):
+    if need not in POS:
+        raise SystemExit("the character has no %s hand pose (rig map hand_poses)" % need)
+TRIS = {x: L.hand_triangles(mesh, L.weight_mask(mesh, [rg.b(x, "hand")] + rg.fingers(x), 0.5)) for x in RIG.SIDES}
+MASKS = {x: dict({f: skin.mask_of(rg.finger(x, f), 0.5) for f in RIG.FINGERS},
+                 hand=skin.mask_of([rg.b(x, "hand")] + rg.fingers(x), 0.5), palm=skin.mask_of([rg.b(x, "hand")], 0.5))
+         for x in RIG.SIDES}
+bars = L.readme_grip_bars(README, CH["name"])
+log("README grip bars for", CH["name"], bars)
+
+
+def basis_with(pose):
+    b = {n: Matrix() for n in sk.names}
+    for bn, m in POS[pose].items():
+        b[bn] = m.copy()
+    return b
+
+
+def socket_frame(M, x):
+    Ms = M[rg.b(x, "palm_socket")]
+    return np.array(Ms.translation), np.array(L.rot_of(Ms).to_matrix())
+
+
+def bar_dist(Q, cn, dn):
+    """Distance of points to the bar's surface (negative inside) and which lie near the bar along its length."""
+    Q = Q - cn
+    al = Q @ dn
+    return np.linalg.norm(Q - np.outer(al, dn), axis=1) - RAD, np.abs(al) < 0.06
+
+
+_POSED = {}
+
+
+def posed(x, b):
+    """The skin in the PalmSocket's axes and the index and little-finger knuckles, for the hand posed by b (cached
+    while the same pose is measured against many bars)."""
+    key = (x, id(b))
+    if key not in _POSED:
+        M = sk.world(b)
+        t, Rn = socket_frame(M, x)
+        _POSED.clear()
+        _POSED[key] = ((skin.points(M) - t) @ Rn, (np.array(M[rg.finger(x, "index")[0]].translation) - t) @ Rn,
+                       (np.array(M[rg.finger(x, "pinky")[0]].translation) - t) @ Rn)
+    return _POSED[key]
+
+
+def measure(x, b, c_s, d_s, slices=9, dirs=72):
+    """Enclosure, skin inside and each digit's gap for a bar (c_s, d_s: socket axes) in the hand posed by b."""
+    d_s = np.asarray(d_s, dtype=float) / np.linalg.norm(d_s)
+    c_s = np.asarray(c_s, dtype=float)
+    S, Ki, Kp = posed(x, b)
+    s_i, s_p = float((Ki - c_s) @ d_s), float((Kp - c_s) @ d_s)
+    enc = L.enclosure(S, TRIS[x], c_s, d_s, RAD, min(s_i, s_p), max(s_i, s_p), slices, dirs)
+    d, near = bar_dist(S[MASKS[x]["hand"]], c_s, d_s)
+    gaps = {}
+    for f in RIG.FINGERS:
+        df, nf = bar_dist(S[MASKS[x][f]], c_s, d_s)
+        gaps[f] = round(1000 * float(df[nf].min()), 2) if nf.any() else None
+    return dict(enclosure=round(enc[0], 3), enclosure_min_slice=round(enc[1], 3), enclosure_any=round(enc[2], 3),
+                slices=[round(v, 2) for v in enc[3]],
+                inside_mm=round(max(0.0, -1000 * float(d[near].min())) if near.any() else 0.0, 2), finger_gap_mm=gaps)
+
+
+# ------------------------------------------------------------------------------------------------ 1. the grip pose
 out = {}
-FING = ("thumb", "index", "middle", "ring", "pinky")
+b_grip = basis_with("grip")
 for x in RIG.SIDES:
-    Ms = arm.matrix_world @ arm.pose.bones[rg.b(x, "palm_socket")].matrix
-    Rn = np.array(Ms.to_quaternion().normalized().to_matrix())
-    t = np.array(Ms.translation)
-    hand = np.isin(mainb, rg.fingers(x) + [rg.b(x, "hand")])
-    S = (P[hand] - t) @ Rn          # in the socket's axes, metres
-    names = mainb[hand]
-    tips = {f: np.isin(names, rg.finger(x, f)[1:]) for f in FING}
-
-    def score(c, d, verbose=False, S_=None):
-        S_ = S if S_ is None else S_
-        d = d / np.linalg.norm(d)
-        v = S_ - c
-        dist = np.linalg.norm(v - np.outer(v @ d, d), axis=1) - RAD
-        near = np.abs(v @ d) < 0.05
-        pen = max(0.0, -dist[near].min()) if near.any() else 0.0
-        gaps = {f: float(dist[m & near].min()) if (m & near).any() else 0.1 for f, m in tips.items()}
-        if verbose:
-            return pen, gaps
-        return 400 * pen + sum(max(0.0, g) for g in gaps.values()) + 0.2 * sum(max(0.0, -g) for g in gaps.values())
-
-    # a coarse search over the bar's place and slant in the socket's axes (it runs across the palm, along X), then
-    # finer ones round the best
+    sgn = 1.0 if x == "R" else -1.0
     best = None
-    for cy in np.linspace(0.0, 0.06, 13):
-        for cz in np.linspace(0.005, 0.045, 9):
-            for a1 in np.radians(np.linspace(-30, 30, 7)):
-                for a2 in np.radians(np.linspace(-30, 30, 7)):
+    for cy in np.arange(-0.010, 0.0501, 0.005):
+        for cz in np.arange(0.005, 0.0401, 0.005):
+            for a1 in np.radians(np.arange(-10, 41, 10)):
+                for a2 in np.radians(np.arange(-20, 21, 10)):
                     c = np.array([0.0, cy, cz])
-                    d = np.array([1.0 if x == "R" else -1.0, math.tan(a1), math.tan(a2)])
-                    s_ = score(c, d)
-                    if best is None or s_ < best[0]:
+                    d = np.array([sgn, math.tan(a1), math.tan(a2)])
+                    m = measure(x, b_grip, c, d, 5, 36)
+                    s_ = m["enclosure"] if m["inside_mm"] <= 1000 * MAX_IN else -1.0 - m["inside_mm"]
+                    if best is None or s_ > best[0]:
                         best = (s_, c, d / np.linalg.norm(d))
-    for it in range(3):
-        step = (0.002, 0.0008, 0.0003)[it]
-        ang = (0.06, 0.02, 0.008)[it]
-        cb_, db_ = best[1], best[2]
-        for dy in np.linspace(-5, 5, 11) * step:
-            for dz in np.linspace(-5, 5, 11) * step:
-                for a1 in np.linspace(-2, 2, 5) * ang:
-                    for a2 in np.linspace(-2, 2, 5) * ang:
-                        c = cb_ + np.array([0.0, dy, dz])
-                        d = db_ + np.array([0.0, a1, a2])
-                        s_ = score(c, d)
-                        if s_ < best[0]:
-                            best = (s_, c, d / np.linalg.norm(d))
-    pen, gaps = score(best[1], best[2], True)
-    log(x, "fitted bar: centre", np.round(best[1], 4), "dir", np.round(best[2], 3), "skin inside %.2f mm" % (1000 * pen),
-        "finger gaps mm", {k: round(1000 * v, 2) for k, v in gaps.items()})
-    out[x] = dict(centre=[float(v) for v in best[1]], dir=[float(v) for v in best[2]], radius=RAD, inside_mm=1000 * pen,
-                  gaps_mm={k: 1000 * v for k, v in gaps.items()})
-    # close the fingers that stop short of that bar: each joint turned a little more about its own bend axis (the
-    # bone's direction crossed with the palm's normal), knuckle 1 : middle 1 : end 0.8, until the finger's skin is
-    # within 0.6 mm of the bar, never into it
-    c_b, d_b = best[1], best[2]
-    n_palm = (arm.matrix_world.to_3x3().inverted() @ (Ms.to_3x3().normalized() @ Vector((0, 0, 1)))).normalized()
-    for f in FING:
-        if gaps[f] <= 0.0008 or f == "thumb":
-            continue
-        bones = rg.finger(x, f)
-        base = {b: arm.pose.bones[b].rotation_quaternion.copy() for b in bones}
-        axes = {}
-        for b in bones:
-            bb = arm.data.bones[b]
-            dvec = (bb.tail_local - bb.head_local).normalized()
-            axes[b] = (bb.matrix_local.to_3x3().inverted() @ dvec.cross(n_palm).normalized()).normalized()
-        done = None
-        for stp in range(1, 61):
-            dg = math.radians(0.5 * stp)
-            for b, k in zip(bones, (1.0, 1.0, 0.8)):
-                arm.pose.bones[b].rotation_quaternion = base[b] @ Quaternion(axes[b], dg * k)
-            bpy.context.view_layer.update()
-            S2 = (L.mesh_points(mesh)[hand] - t) @ Rn
-            v = S2 - c_b
-            dist = np.linalg.norm(v - np.outer(v @ d_b, d_b), axis=1) - RAD
-            near = np.abs(v @ d_b) < 0.05
-            g = float(dist[tips[f] & near].min())
-            if float(max(0.0, -dist[near].min())) > 0.0004:
-                dg = math.radians(0.5 * (stp - 1))
-                for b, k in zip(bones, (1.0, 1.0, 0.8)):
-                    arm.pose.bones[b].rotation_quaternion = base[b] @ Quaternion(axes[b], dg * k)
-                bpy.context.view_layer.update()
-                done = (math.degrees(dg), g, "stopped before going in")
-                break
-            if g <= 0.0006:
-                done = (math.degrees(dg), g, "touching")
-                break
-        log(x, f, "closed by", done)
-    bpy.context.view_layer.update()
-    S2 = (L.mesh_points(mesh)[hand] - t) @ Rn
-    pen2, gaps2 = score(c_b, d_b, True, S2)
-    out[x]["closed_gaps_mm"] = {k: 1000 * v for k, v in gaps2.items()}
-    out[x]["closed_inside_mm"] = 1000 * pen2
-    out[x]["fingers"] = {b: list(arm.pose.bones[b].matrix_basis.to_quaternion()) for b in rg.fingers(x)}
-    log(x, "after closing: skin inside %.2f mm, gaps mm" % (1000 * pen2), {k: round(1000 * v, 2) for k, v in gaps2.items()})
+    m_p = measure(x, b_grip, best[1], best[2])
+    rec = dict(radius=RAD, probe=dict(centre=[float(v) for v in best[1]], dir=[float(v) for v in best[2]], **m_p))
+    log(x, "the file's grip pose, its best bar:", rec["probe"])
+    if bars is not None:
+        c_r, d_r = np.array(bars[x][0], dtype=float), np.array(bars[x][1], dtype=float)
+        d_r = d_r / np.linalg.norm(d_r)
+        m_r = measure(x, b_grip, c_r, d_r)
+        v = c_r - best[1]
+        apart = max(float(np.linalg.norm(v - (v @ best[2]) * best[2])), float(np.linalg.norm(-v - (-v @ d_r) * d_r)))
+        b_open = basis_with("grip")
+        for bn in rg.finger(x, "thumb"):
+            b_open[bn] = POS["open"][bn].copy()
+        rec["readme"] = dict(centre=[float(a) for a in c_r], dir=[float(a) for a in d_r], **m_r,
+                             inside_with_open_thumb_mm=measure(x, b_open, c_r, d_r, 3, 12)["inside_mm"])
+        rec["agreement"] = dict(apart_mm=round(1000 * apart, 2),
+                                angle_deg=round(math.degrees(math.acos(min(1.0, abs(float(best[2] @ d_r))))), 1),
+                                within_mm=1000 * AGREE, agree=apart <= AGREE)
+        log(x, "the README's bar in the file's grip pose:", rec["readme"], rec["agreement"])
+    out[x] = rec
 
+# ------------------------------------------------------------------------------------------------ 2. the closed grip
+WS = np.arange(0.0, 1.0001, 0.05)
+
+
+def digit_bases(x, f, w):
+    """A digit's joints on the way from the soft fist (w = 0) to the open pose (w = 1)."""
+    return {bn: L.blend_basis(POS["soft_fist"][bn], POS["open"][bn], w) for bn in rg.finger(x, f)}
+
+
+class DigitSkin:
+    """One digit's skin while only its own joints move (the rest of the body held): fast numpy skinning."""
+
+    def __init__(self, x, f, base):
+        self.bones = rg.finger(x, f)
+        M0 = sk.world(base)
+        self.S0 = skin.mats(M0)
+        self.top = M0[sk.parent[self.bones[0]]]
+        m = MASKS[x][f]
+        self.idx, self.w, self.P = skin.idx[m], skin.w[m], skin.rest[m]
+        self.bi = [skin.bidx[bn] for bn in self.bones]
+
+    def points(self, bases):
+        S = self.S0.copy()
+        M = self.top
+        for bn, j in zip(self.bones, self.bi):
+            M = M @ sk.rel[bn] @ bases[bn]
+            S[j] = np.array(M) @ skin.rest_inv[j]
+        out_ = np.zeros_like(self.P)
+        for k in range(self.idx.shape[1]):
+            Sk = S[self.idx[:, k]]
+            out_ += self.w[:, k, None] * (np.einsum("nij,nj->ni", Sk[:, :3, :3], self.P) + Sk[:, :3, 3])
+        return out_
+
+
+DSK = {x: {f: DigitSkin(x, f, basis_with("soft_fist")) for f in RIG.FINGERS} for x in RIG.SIDES}
+PALM = {}
+for x in RIG.SIDES:
+    M0 = sk.world(basis_with("soft_fist"))
+    PALM[x] = (skin.points(M0, MASKS[x]["palm"]), socket_frame(M0, x))
+
+
+def flex_axis(bn):
+    """A finger joint's bend axis in its rest frame: the turn from the open pose to the soft fist."""
+    d = POS["soft_fist"][bn].to_quaternion() @ POS["open"][bn].to_quaternion().inverted()
+    return d.axis.normalized() if d.angle > math.radians(3) else Vector((1.0, 0.0, 0.0))
+
+
+FLEX = {bn: flex_axis(bn) for x in RIG.SIDES for bn in rg.fingers(x)}
+
+
+def turned(base, bn, deg):
+    l0, q0, s0 = base.decompose()
+    from mathutils import Quaternion
+    return Matrix.LocRotScale(l0, (Quaternion(FLEX[bn], math.radians(deg)) @ q0).normalized(), s0)
+
+
+WRAP_IN = 0.001          # m: while a finger is wrapped, its skin may go this far in (the pinch of skin inside a bent
+#                          joint); the grip as a whole is still measured against MAX_IN and the referee's 2 mm
+
+
+def coverage(Q, cn, dn, bins=36):
+    """The share of directions round the bar in which these skin points lie within 5 mm of its surface (none of
+    them more than WRAP_IN inside: else -1)."""
+    d, near = bar_dist(Q, cn, dn)
+    if near.any() and -float(d[near].min()) > WRAP_IN:
+        return -1.0
+    m = near & (d <= 0.005)
+    if not m.any():
+        return 0.0
+    v = Q[m] - cn
+    v = v - np.outer(v @ dn, dn)
+    e1 = np.cross(dn, [0.0, 0.0, 1.0] if abs(dn[2]) < 0.9 else [1.0, 0.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(dn, e1)
+    ang = np.arctan2(v @ e2, v @ e1)
+    return len(np.unique(((ang + math.pi) / (2 * math.pi) * bins).astype(int) % bins)) / float(bins)
+
+
+def wrap_digit(x, f, cn, dn):
+    """A finger's three joints (turned about their own bend axes from the soft fist) that cover the most of the bar's
+    round with the finger's skin within 5 mm of it and nowhere inside it: a coarse grid, then finer."""
+    bones = rg.finger(x, f)
+    base = {bn: POS["soft_fist"][bn] for bn in bones}
+
+    def val(a):
+        bs = {bn: turned(base[bn], bn, ang) for bn, ang in zip(bones, a)}
+        return coverage(DSK[x][f].points(bs), cn, dn) - 0.0004 * abs(a[2] - 0.7 * a[1]) / 10.0, bs
+    best = None
+    for a0 in np.arange(-30.0, 51.0, 10.0):
+        for a1 in np.arange(-50.0, 61.0, 10.0):
+            for a2 in np.arange(-30.0, 61.0, 10.0):
+                v, bs = val((a0, a1, a2))
+                if best is None or v > best[0]:
+                    best = (v, (a0, a1, a2), bs)
+    for step in (5.0, 2.5):
+        _, a, _ = best
+        for d0 in (-step, 0.0, step):
+            for d1 in (-step, 0.0, step):
+                for d2 in (-step, 0.0, step):
+                    v, bs = val((a[0] + d0, a[1] + d1, a[2] + d2))
+                    if v > best[0]:
+                        best = (v, (a[0] + d0, a[1] + d1, a[2] + d2), bs)
+    return best
+
+
+def close_on(x, c_s, d_s, fine=False):
+    """The closed grip on a bar (socket axes): the thumb opened from the soft fist by the least that keeps it out of
+    the bar, each finger wrapped round it (wrap_digit). None when the palm itself is in the bar."""
+    t, Rn = PALM[x][1]
+    d_s = np.asarray(d_s, dtype=float) / np.linalg.norm(d_s)
+    cn, dn = t + Rn @ np.asarray(c_s, dtype=float), Rn @ d_s
+    dp, near = bar_dist(PALM[x][0], cn, dn)
+    if near.any() and -float(dp[near].min()) > MAX_IN:
+        return None
+    b = basis_with("soft_fist")
+    shape = {}
+    for w in WS:
+        bs = digit_bases(x, "thumb", w)
+        d, nr = bar_dist(DSK[x]["thumb"].points(bs), cn, dn)
+        if not nr.any() or -float(d[nr].min()) <= MAX_IN:
+            break
+    b.update(bs)
+    shape["thumb_opened"] = round(float(w), 2)
+    for f in ("index", "middle", "ring", "pinky"):
+        v, a, bs = wrap_digit(x, f, cn, dn)
+        if v < 0:
+            return None
+        b.update(bs)
+        shape[f] = dict(turn_deg=list(a), cover=round(v, 2))
+    m = measure(x, b, c_s, d_s, *((9, 72) if fine else (5, 36)))
+    m["shape"] = shape
+    return b, m
+
+
+for x in RIG.SIDES:
+    rec = out[x]
+    if rec["probe"]["enclosure"] >= HELD:
+        rec.update(centre=rec["probe"]["centre"], dir=rec["probe"]["dir"], used="the file's grip pose (enclosure %.2f)"
+                   % rec["probe"]["enclosure"],
+                   fingers={bn: list(m.to_quaternion()) for bn, m in POS["grip"].items() if bn in rg.fingers(x)})
+        continue
+    d_use = np.array(rec["readme"]["dir"] if "readme" in rec else rec["probe"]["dir"], dtype=float)
+    d_use = d_use / np.linalg.norm(d_use)
+    c_ref = np.array(rec["readme"]["centre"] if "readme" in rec else rec["probe"]["centre"], dtype=float)
+    t0 = time.time()
+    cands = []
+    for cy in np.arange(-0.006, 0.0461, 0.008):
+        for cz in np.arange(0.008, 0.0401, 0.008):
+            r = close_on(x, (0.0, cy, cz), d_use)
+            if r is not None and r[1]["inside_mm"] <= 1000 * WRAP_IN:
+                cands.append((r[1]["enclosure"], -math.hypot(cy - c_ref[1], cz - c_ref[2]), cy, cz))
+    if not cands:
+        raise SystemExit("%s hand: no closed grip keeps its skin out of a %d mm bar" % (x, 1000 * rg.grip_bar_d))
+    cands.sort(reverse=True)
+    log(x, "closed-grip candidates (enclosure, -mm from README point, cy, cz):", [tuple(round(v, 3) for v in c) for c in cands[:6]])
+    best = None
+    for _, _, cy, cz in cands[:2]:
+        for dy in (-0.003, 0.0, 0.003):
+            for dz in (-0.003, 0.0, 0.003):
+                r = close_on(x, (0.0, cy + dy, cz + dz), d_use, fine=True)
+                if r is None or r[1]["inside_mm"] > 1000 * WRAP_IN:
+                    continue
+                key = (r[1]["enclosure"], -math.hypot(cy + dy - c_ref[1], cz + dz - c_ref[2]))
+                if best is None or key > best[0]:
+                    best = (key, (0.0, cy + dy, cz + dz), r)
+    _, c_f, (b_f, m_f) = best
+    rec["closed"] = dict(how="the file's soft fist, each digit opened toward the open pose by the least that keeps it "
+                             "out of the bar; the bar's place searched over the palm (its slant from the README)",
+                         centre=[float(v) for v in c_f], dir=[float(v) for v in d_use],
+                         from_readme_point_mm=round(1000 * math.hypot(c_f[1] - c_ref[1], c_f[2] - c_ref[2]), 2),
+                         candidates=len(cands), search_s=round(time.time() - t0, 1), **m_f)
+    rec.update(centre=rec["closed"]["centre"], dir=rec["closed"]["dir"],
+               used="the closed grip (enclosure %.2f; the file's grip pose reaches %.2f at best, and the README's line "
+                    "is %.1f mm inside its hand)" % (m_f["enclosure"], rec["probe"]["enclosure"],
+                                                     rec.get("readme", {}).get("inside_mm", float("nan"))),
+               fingers={bn: list(b_f[bn].to_quaternion()) for bn in rg.fingers(x)})
+    log(x, "closed grip:", rec["closed"])
+
+# ------------------------------------------------------------------------------------------------ 3. the press
 # the flat press: the plane the press pose's palm and fingertips lie on (rig map: hand_poses.press), in the socket's
 # axes: the direction straight into the surface and how far the socket is from it, with no skin past the plane
-act = acts[rg.hand_poses["press"]]
-L.assign(arm, act)
-bpy.context.scene.frame_set(int(act.frame_range[0]))
-bpy.context.view_layer.update()
-held = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
-L.assign(arm, None)
-for pb in arm.pose.bones:
-    pb.matrix_basis = held[pb.name]
-bpy.context.view_layer.update()
-P = L.mesh_points(mesh)
+M = sk.world(basis_with("press"))
+P = skin.points(M)
+mainb = skin.main
 for x in RIG.SIDES:
-    Ms = arm.matrix_world @ arm.pose.bones[rg.b(x, "palm_socket")].matrix
-    Rn = np.array(Ms.to_quaternion().normalized().to_matrix())
-    t = np.array(Ms.translation)
+    t, Rn = socket_frame(M, x)
     hand = np.isin(mainb, rg.fingers(x) + [rg.b(x, "hand")])
     S = (P[hand] - t) @ Rn
     names = mainb[hand]
     palm = names == rg.b(x, "hand")
-    tipm = {f: np.isin(names, rg.finger(x, f)[-1:]) for f in FING}
+    tipm = {f: np.isin(names, rg.finger(x, f)[-1:]) for f in RIG.FINGERS}
     best = None
     for a1 in np.radians(np.arange(-10, 41, 1.0)):          # tipped toward the fingers (about socket X)
         for a2 in np.radians(np.arange(-20, 21, 1.0)):      # tipped sideways (about socket Y)

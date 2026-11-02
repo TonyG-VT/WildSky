@@ -164,14 +164,19 @@ class Solids:
 
     @staticmethod
     def depth(P, kind, p):
+        """How deep each point is inside the solid (positive), or minus its true distance to the solid (negative).
+        Inside a rung, rail or bracket the depth is radial, as the lead's referee measures it; outside, the
+        distance runs to the nearest point of the finite cylinder (its round side or its end) or of the box."""
         if kind == "cyl":
             a, b, c, mb, mc, r, lo, hi = p
-            d = r - np.hypot(P[:, b] - mb, P[:, c] - mc)
-            return np.where((P[:, a] >= lo) & (P[:, a] <= hi), d, np.minimum(d, -1e-3))
+            radial = np.hypot(P[:, b] - mb, P[:, c] - mc) - r
+            axial = np.maximum(lo - P[:, a], P[:, a] - hi)
+            out = np.hypot(np.maximum(radial, 0.0), np.maximum(axial, 0.0))
+            return np.where(axial <= 0.0, -radial, -out)
         lo, hi = p
-        ins = np.all((P > lo) & (P < hi), axis=1)
-        dd = np.minimum((P - lo).min(1), (hi - P).min(1))
-        return np.where(ins, dd, -np.abs(dd) - 1e-3)
+        q = np.maximum(lo - P, P - hi)
+        out = np.linalg.norm(np.maximum(q, 0.0), axis=1)
+        return np.where(q.max(1) < 0.0, -q.max(1), -out)
 
     def worst(self, P, dz=0.0, names=None):
         """(depth, solid name, vertex index) of the deepest point inside any solid (depth < 0: all outside), with the
@@ -286,7 +291,11 @@ def two_bone(S, E0, T, L1, L2, soft=0.9985):
     pole = E0 - S
     pole = pole - ax * pole.dot(ax)
     if pole.length < 1e-7:
-        pole = Vector((0.0, 0.0, -1.0)) - ax * (-ax.z)
+        # the pole lies on the shoulder-to-target line: bend toward whichever world axis is least along that line
+        # (never a zero vector, which would put the middle joint on the line)
+        ref = min((Vector((0.0, 0.0, -1.0)), Vector((1.0, 0.0, 0.0)), Vector((0.0, 1.0, 0.0))),
+                  key=lambda v: abs(v.dot(ax)))
+        pole = ref - ax * ref.dot(ax)
     pole.normalize()
     a = (L1 * L1 - L2 * L2 + reach * reach) / (2.0 * reach)
     h = math.sqrt(max(L1 * L1 - a * a, 0.0))
@@ -312,41 +321,109 @@ def solve_limb(sk, M, basis, upper, lower, end, pos, rot, pole_hint=None):
     return ratio, (M[end].translation - pos).length
 
 
-def wrist_angles(sk, M, rig, x):
-    """The wrist's three angles from its rest pose, in degrees: twist (the hand's turn about the forearm's long
-    axis, which the forearm twist bones share), extension (+) / flexion (-) toward the back / front of the hand,
-    and side bend (+ toward the thumb). Swing-twist split of the hand's turn relative to the forearm, in the
-    forearm's rest axes: bone Y runs along the forearm; the palm's normal and the thumb side come from the hand's
-    PalmSocket axes (+Z out of the palm; +X toward the thumb on the right hand, toward the little finger on the
-    left)."""
-    fa, h = rig.b(x, "forearm"), rig.b(x, "hand")
-    q = rot_of(M[fa]).inverted() @ rot_of(M[h])
-    q0 = (sk.rest[fa].inverted() @ sk.rest[h]).to_quaternion()
-    d = q @ q0.inverted()                   # the hand's turn away from rest, in the forearm's axes
-    tw = 2.0 * math.atan2(d.y, d.w)
+def unwrap(ang, prev):
+    """ang (radians) moved by whole turns to lie within half a turn of prev (None: as it is)."""
+    if prev is None:
+        return ang
+    while ang - prev > math.pi:
+        ang -= 2.0 * math.pi
+    while ang - prev < -math.pi:
+        ang += 2.0 * math.pi
+    return ang
+
+
+def _frame(a, b):
+    """The rotation whose X column is a and whose Y column is b made square to a (both unit vectors)."""
+    a = a.normalized()
+    b = (b - a * b.dot(a)).normalized()
+    return Matrix((a, b, a.cross(b))).transposed()
+
+
+def rest_world_rot(sk, n):
+    return (sk.W @ sk.rest[n]).to_quaternion().normalized()
+
+
+def arm_rest(sk, rig, x):
+    """The arm's rest directions (world): upper arm, forearm (shoulder to elbow, elbow to wrist)."""
+    Mr = {n: sk.W @ sk.rest[n] for n in (rig.b(x, "upperarm"), rig.b(x, "forearm"), rig.b(x, "hand"))}
+    u0 = (Mr[rig.b(x, "forearm")].translation - Mr[rig.b(x, "upperarm")].translation).normalized()
+    f0 = (Mr[rig.b(x, "hand")].translation - Mr[rig.b(x, "forearm")].translation).normalized()
+    return u0, f0
+
+
+def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None):
+    """The wrist's three angles in degrees, and the forearm's turn unwrapped against prev_turn (degrees):
+    turn: the forearm's pronation (+) or supination (-) from anatomical neutral, measured against the elbow's hinge
+      as the upper arm carries it (hinge0: the hinge axis at rest, world; the rest pose, arms out with the palms down
+      and the thumbs forward, is the neutral mid-position), so a forearm bone rolled about its own axis still counts;
+    extension (+) / flexion (-): the hand bent toward its back / its palm, from the rest pose;
+    side bend: + toward the thumb (radial), - toward the little finger (ulnar), from the rest pose.
+    The hand's turn away from the neutral the elbow carries is split into a twist about the forearm (the turn) and
+    a swing (the wrist's bend), and the swing is read in the twisted hand's own axes (PalmSocket: +Z out of the
+    palm, +Y toward the fingers, +X toward the thumb on the right hand and the little finger on the left)."""
+    ua, fa, h, ps = rig.b(x, "upperarm"), rig.b(x, "forearm"), rig.b(x, "hand"), rig.b(x, "palm_socket")
+    Ru0, Rh0, Rs0 = rest_world_rot(sk, ua), rest_world_rot(sk, h), rest_world_rot(sk, ps)
+    u0, f0 = arm_rest(sk, rig, x)
+    A = rot_of(M[ua]) @ Ru0.inverted()                   # the upper arm's turn from rest
+    f = (M[h].translation - M[fa].translation).normalized()
+    fr = A.inverted() @ f                                # the forearm's direction in the carried rest frame
+    N = A @ f0.rotation_difference(fr)                   # neutral: the rest forearm bent at the elbow, unrolled
+    D = N.inverted() @ rot_of(M[h]) @ Rh0.inverted()     # the hand's turn from that neutral (rest world axes)
+    tw = 2.0 * math.atan2(Vector((D.x, D.y, D.z)).dot(f0), D.w)
     tw = (tw + math.pi) % (2 * math.pi) - math.pi
-    swing = d @ Quaternion((0, 1, 0), tw).inverted()
-    # the palm normal and the thumb side at rest, in the forearm's axes
-    ps = rig.b(x, "palm_socket")
-    Rs = (sk.rest[fa].inverted() @ sk.rest[ps]).to_quaternion()
-    n = (Rs @ Vector((0, 0, 1))).normalized()          # out of the palm
-    th = (Rs @ Vector((1, 0, 0))).normalized() * (1 if x == "R" else -1)   # toward the thumb
-    fwd = (Rs @ Vector((0, 1, 0))).normalized()        # toward the fingers
-    v = swing @ fwd
-    ext = math.degrees(math.atan2(-v.dot(n), v.dot(fwd)))     # back of the hand up = extension
-    side = math.degrees(math.atan2(v.dot(th), v.dot(fwd)))
-    return math.degrees(tw), ext, side
+    sgn = 1.0 if x == "L" else -1.0                      # (+ about the forearm's own direction is pronation on the
+    if prev_turn is not None:                            #  left arm and supination on the right)
+        tw = unwrap(tw, math.radians(prev_turn) * sgn)
+    Tw = Quaternion(f0, tw)
+    swing = D @ Tw.inverted()
+    n_t = Tw @ (Rs0 @ Vector((0, 0, 1)))
+    th_t = Tw @ (Rs0 @ Vector((1, 0, 0))) * (1 if x == "R" else -1)
+    fw_t = Tw @ (Rs0 @ Vector((0, 1, 0)))
+    v = swing @ fw_t
+    ext = math.degrees(math.atan2(-v.dot(n_t), v.dot(fw_t)))
+    side = math.degrees(math.atan2(v.dot(th_t), v.dot(fw_t)))
+    return math.degrees(tw) * sgn, ext, side
 
 
-def share_twist(sk, M, basis, rig, x, share=(0.5, 0.5)):
+def solve_arm(sk, M, basis, rig, x, pos, rot, pole, hinge0, soft=0.9985):
+    """Two-bone IK for an arm with an anatomical elbow: the hand's head to pos (then its world rotation to rot), the
+    elbow bent toward the world point pole, the forearm turned from the upper arm about the elbow's hinge only (no
+    roll at the elbow: the forearm's turn goes to the twist bones, share_twist). The upper arm's roll about its own
+    line follows from where the elbow points (the humerus turns at the shoulder). Returns (reach ratio, miss)."""
+    ua, fa, h = rig.b(x, "upperarm"), rig.b(x, "forearm"), rig.b(x, "hand")
+    S = M[ua].translation.copy()
+    L1 = (M[fa].translation - S).length
+    L2 = (M[h].translation - M[fa].translation).length
+    E, Wp, ratio = two_bone(S, pole, pos, L1, L2, soft)
+    u, f = (E - S).normalized(), (Wp - E).normalized()
+    n = u.cross(f)
+    if n.length < 1e-4:                                  # (nearly straight: the hinge from the bend's plane)
+        pd = pole - S
+        n = u.cross(pd - u * pd.dot(u))
+    n.normalize()
+    u0, f0 = arm_rest(sk, rig, x)
+    A = _frame(u, n) @ _frame(u0, hinge0).inverted()
+    Bf = _frame(f, n) @ _frame(f0, hinge0).inverted()
+    sk.set_world(M, basis, ua, sk.compose(S, (A.to_quaternion() @ rest_world_rot(sk, ua)).normalized()))
+    sk.set_world(M, basis, fa, sk.compose(M[fa].translation.copy(),
+                                          (Bf.to_quaternion() @ rest_world_rot(sk, fa)).normalized()))
+    if rot is not None:
+        sk.set_world(M, basis, h, sk.compose(M[h].translation.copy(), rot))
+    return ratio, (M[h].translation - pos).length
+
+
+def share_twist(sk, M, basis, rig, x, share=(0.5, 0.5), prev=None):
     """The hand's turn about the forearm shared with the forearm twist bones (half each, the second on top of the
-    first), as the kit's clips do (characters README, hand IK step 4). The hand itself does not move."""
+    first), as the kit's clips do (characters README, hand IK step 4). The hand itself does not move. prev: the
+    angle this side had on the previous frame (radians), so the turn stays continuous instead of flipping by a
+    whole turn where it passes half a turn (as the studio's own bake does, tools-art/hands.py). Returns the angle
+    (radians)."""
     fa, h = rig.b(x, "forearm"), rig.b(x, "hand")
     q = rot_of(M[fa]).inverted() @ rot_of(M[h])
     q0 = (sk.rest[fa].inverted() @ sk.rest[h]).to_quaternion()
     d = q @ q0.inverted()
     ang = 2.0 * math.atan2(d.y, d.w)
-    ang = (ang + math.pi) % (2 * math.pi) - math.pi
+    ang = unwrap((ang + math.pi) % (2 * math.pi) - math.pi, prev)
     tw = rig.b(x, "forearm_twist")
     for t, f in zip(tw, share):
         axis_arm = sk.rest[fa].to_3x3() @ Vector((0, 1, 0))
@@ -354,7 +431,7 @@ def share_twist(sk, M, basis, rig, x, share=(0.5, 0.5)):
         b = basis[t]
         basis[t] = Matrix.Translation(b.translation) @ Quaternion(axis_local, ang * f).to_matrix().to_4x4()
     sk.subtree(M, basis, fa)
-    return math.degrees(ang)
+    return ang
 
 
 # ------------------------------------------------------------------------------------------------ skinning
@@ -411,6 +488,167 @@ class Skin:
                 want[self.bidx[b]] = True
         s = (self.w * want[self.idx]).sum(1)
         return s >= min_w
+
+
+class Mass:
+    """The body's centre of mass from its skin, at uniform density: the skin is one closed surface, so the volume
+    it encloses and that volume's centroid come from the signed tetrahedra its triangles make with one point (the
+    divergence theorem). closure_mm says how closed the skin really is: the centre found from two points a metre
+    apart (identical for a closed surface)."""
+
+    def __init__(self, mesh):
+        me = mesh.data
+        me.calc_loop_triangles()
+        self.tris = np.array([t.vertices[:] for t in me.loop_triangles], dtype=np.int64)
+        # glTF splits vertices where the texture or the shading changes, so the edges are counted on the vertices
+        # welded by position (to 0.01 mm): what matters for the volume is whether the surface is closed in space
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        _, weld = np.unique(np.round(co.reshape(-1, 3) * 1e5).astype(np.int64), axis=0, return_inverse=True)
+        weld = weld.ravel()
+        T = weld[self.tris]
+        directed = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+        directed = directed[directed[:, 0] != directed[:, 1]]
+        e = np.sort(directed, axis=1)
+        u, inv, cnt = np.unique(e, axis=0, return_inverse=True, return_counts=True)
+        self.edges = len(cnt)
+        self.open_edges = int((cnt == 1).sum())
+        self.nonmanifold_edges = int((cnt > 2).sum())
+        # the few holes are capped: each loop of open edges closed by a fan to the loop's own centre (frame by
+        # frame), so the surface is closed and the volume and its centre don't depend on the reference point
+        rep = np.zeros(weld.max() + 1, dtype=np.int64)
+        rep[weld] = np.arange(len(weld))                 # one original vertex per welded point
+        open_d = directed[(cnt == 1)[inv.ravel()]]       # open edges, in their triangle's winding
+        par = {}
+
+        def find(a):
+            while par.setdefault(a, a) != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+        for a, b in open_d:
+            ra, rb = find(int(a)), find(int(b))
+            if ra != rb:
+                par[ra] = rb
+        loops = {}
+        for a, b in open_d:
+            loops.setdefault(find(int(a)), []).append((rep[b], rep[a]))     # reversed: the cap faces outward
+        self.caps = [(np.array(sorted({v for ed in eds for v in ed})), np.array(eds)) for eds in loops.values()]
+
+    def volume_centre(self, P, origin=None):
+        o = P.mean(0) if origin is None else np.asarray(origin, dtype=float)
+        a, b, c = P[self.tris[:, 0]] - o, P[self.tris[:, 1]] - o, P[self.tris[:, 2]] - o
+        v = np.einsum("ij,ij->i", a, np.cross(b, c)) / 6.0
+        cen = (a + b + c) / 4.0
+        for verts, eds in self.caps:
+            m = P[verts].mean(0) - o
+            ca, cb = P[eds[:, 0]] - o, P[eds[:, 1]] - o
+            cm = np.broadcast_to(m, ca.shape)
+            vc = np.einsum("ij,ij->i", ca, np.cross(cb, cm)) / 6.0
+            v = np.concatenate([v, vc])
+            cen = np.concatenate([cen, (ca + cb + cm) / 4.0])
+        V = float(v.sum())
+        return V, (v[:, None] * cen).sum(0) / V + o
+
+    def com(self, P):
+        return self.volume_centre(P)[1]
+
+    def closure_mm(self, P, reach=0.25):
+        """How far the centre moves when the reference point moves `reach` along each axis from the body's own
+        centre (zero for a closed, consistently wound surface; the error the centre carries at the body's scale)."""
+        _, c1 = self.volume_centre(P)
+        worst = 0.0
+        for k in range(3):
+            for s in (-1.0, 1.0):
+                d = np.zeros(3)
+                d[k] = s * reach
+                _, c2 = self.volume_centre(P, P.mean(0) + d)
+                worst = max(worst, float(np.linalg.norm(c1 - c2)))
+        return 1000.0 * worst
+
+    def part_volumes(self, P, part_of_vertex):
+        """Each body part's share of the volume: its triangles (by their first vertex's part) closed by a fan to
+        the centre of the part's own open edge (an estimate: a part cut from the skin is not closed by itself)."""
+        out = {}
+        labels = part_of_vertex[self.tris[:, 0]]
+        for part in np.unique(labels):
+            T = self.tris[labels == part]
+            e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+            u, cnt = np.unique(e, axis=0, return_counts=True)
+            rim = np.unique(u[cnt == 1].ravel())
+            o = P[rim].mean(0) if len(rim) else P[np.unique(T)].mean(0)
+            a, b, c = P[T[:, 0]] - o, P[T[:, 1]] - o, P[T[:, 2]] - o
+            out[str(part)] = abs(float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6.0))
+        return out
+
+
+def hand_triangles(mesh, mask):
+    """The skin's triangles whose three corners are all in mask (the hand and its fingers)."""
+    me = mesh.data
+    me.calc_loop_triangles()
+    T = np.array([t.vertices[:] for t in me.loop_triangles], dtype=np.int64)
+    return T[mask[T].all(1)]
+
+
+def enclosure(P, tris, a0, ax, r, s_lo, s_hi, slices=9, dirs=72, within=0.005):
+    """How much of a rung (axis through a0 along ax, radius r) a hand's skin wraps: in `slices` cross-sections of
+    the rung between s_lo and s_hi (distances along ax from a0, the hand's index and little-finger knuckles), the
+    share of `dirs` directions round the axis in which a ray from the axis meets the hand's skin within `within` of
+    the rung's surface. Returns (mean share over the slices, the smallest slice's share, the share of directions
+    covered in any slice, per-slice shares)."""
+    from mathutils.bvhtree import BVHTree
+    used = np.unique(tris)
+    remap = -np.ones(len(P), dtype=np.int64)
+    remap[used] = np.arange(len(used))
+    tree = BVHTree.FromPolygons([Vector(p) for p in P[used]], [tuple(t) for t in remap[tris]], all_triangles=True)
+    ax = Vector(ax).normalized()
+    e1 = ax.orthogonal().normalized()
+    e2 = ax.cross(e1).normalized()
+    a0 = Vector(a0)
+    shares, hit_any = [], np.zeros(dirs, dtype=bool)
+    for i in range(slices):
+        s = s_lo + (s_hi - s_lo) * (i + 0.5) / slices
+        o = a0 + ax * s
+        hits = np.zeros(dirs, dtype=bool)
+        for j in range(dirs):
+            th = 2.0 * math.pi * j / dirs
+            d = e1 * math.cos(th) + e2 * math.sin(th)
+            loc, _, _, dist = tree.ray_cast(o, d, r + within)
+            hits[j] = loc is not None
+        shares.append(float(hits.mean()))
+        hit_any |= hits
+    return float(np.mean(shares)), float(min(shares)), float(hit_any.mean()), shares
+
+
+def readme_grip_bars(readme, char_name):
+    """The grip bar of hand_grip for each hand of a character, from the character kit's README (the table under
+    "Sockets": the bar's centre line point and direction in each PalmSocket's axes), or None when the README has no
+    column for this character. {"L": (centre, direction), "R": ...}."""
+    if not os.path.exists(readme):
+        return None
+    head, pts, dirs = None, None, None
+    for line in open(readme):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        low = [c.lower() for c in cells]
+        if head is None and any(c.endswith(" left") for c in low[1:]) and any(c.endswith(" right") for c in low[1:]):
+            head = low
+        elif head is not None and "hand_grip" in low[0] and "bar" in low[0] and "centre line" in low[0]:
+            pts = cells
+        elif head is not None and pts is not None and dirs is None and low[0].startswith("the bar's direction"):
+            dirs = cells
+    if head is None or pts is None or dirs is None:
+        return None
+
+    def vec(s):
+        return [float(v) for v in s.strip("() ").split(",")]
+    out = {}
+    for i, h in enumerate(head):
+        for side, word in (("L", " left"), ("R", " right")):
+            if h == char_name.lower() + word:
+                out[side] = (vec(pts[i]), vec(dirs[i]))
+    return out if len(out) == 2 else None
 
 
 def mesh_points(obj, deps=None):

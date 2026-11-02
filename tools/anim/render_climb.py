@@ -29,7 +29,7 @@ import rig as RIG  # noqa: E402
 
 C.setup()
 A = [a for a in C.args() if not a.startswith("--") and not a.endswith(".glb")]
-WHAT = next((a for a in A if a in ("closeups", "sheets", "videos", "all")), "all")
+WHAT = next((a for a in A if a in ("closeups", "strips", "sheets", "videos", "all")), "all")
 log = C.Log("render_climb_" + WHAT)
 CH = C.read_json(C.out("character.json"), "character measurements")
 RD = C.out("render")
@@ -195,12 +195,16 @@ def tint(active):
 
 def closeup(name, frame, key, c, path, dz=0.0, size=480):
     """A side close-up (looking along the rung) of one contact, distance-coloured."""
-    x, limb = key.split("_")
+    x, limb = key.split("_") if "_" in key else ("R", key)
     put(name, frame, dz)
     deep = colour_by_distance()
     shading("distance")
     if limb == "hand":
         p = wpos(rg.b(x, "palm_socket"))
+    elif limb == "knee":
+        p = wpos(rg.b(x, "calf"))
+    elif limb == "torso":
+        p = wpos(rg.spine[-1])
     else:
         p = (wpos(rg.b(x, "foot")) + wpos(rg.b(x, "toe"))) / 2
     if c["kind"] == "rung":
@@ -222,10 +226,14 @@ def closeup(name, frame, key, c, path, dz=0.0, size=480):
 
 
 # ------------------------------------------------------------------------------------------------ close-ups
-def first_held(c, n):
+def held_window(c, n):
+    """The frames the contact bears weight (the clip's own held window; files from before round 4: the closing and
+    opening time left out of a hand's)."""
+    if "held" in c:
+        return tuple(c["held"])
     a, b = c["frames"]
-    held = C.frames(0.15, FPS)          # past the fingers' closing (climb_check.py's held window)
-    return a if a == 0 else min(a + held, b)
+    k = C.frames(0.15, FPS)
+    return (a if a == 0 else min(a + k, b), b)
 
 
 if WHAT in ("closeups", "all"):
@@ -236,7 +244,10 @@ if WHAT in ("closeups", "all"):
         items = []
         for key, lst in con.items():
             for c in lst:
-                items.append((first_held(c, n), key, c))
+                a, b = held_window(c, n)
+                items.append((a, key, c))                     # the first held frame and the middle of the hold
+                if b - a >= 4:
+                    items.append(((a + b) // 2, key, c))
         items.sort(key=lambda it: (it[0], it[1]))
         tiles, rows = [], []
         for i, (f, key, c) in enumerate(items):
@@ -258,6 +269,35 @@ if WHAT in ("closeups", "all"):
         log("close-ups", name, len(items))
     C.write_json(os.path.join(RD, "closeups.json"), summary)
 
+# ------------------------------------------------------------------------------------------------ strips
+# the top clips (their kind in the clips' extras) every 0.1 s, side and three-quarter, the child big in the frame
+if WHAT in ("strips", "all"):
+    EXS = C.glb_extras(CLIPS)
+    for name in ORDER:
+        if EXS.get(name, {}).get("climb_kind") not in ("end_top", "start_top"):
+            continue
+        n = int(round(acts[name].frame_range[1] - acts[name].frame_range[0])) + 1
+        step = max(1, int(round(0.1 * FPS)))
+        for view, off in (("side", Vector((0.0, -3.0, 0.15))), ("threequarter", Vector((-2.0, -2.2, 0.9)))):
+            tiles, rows = [], []
+            for f in range(0, n, step):
+                put(name, f)
+                shading("texture")
+                tgt = wpos(rg.hips) + Vector((0.08, 0.0, 0.08))
+                aim(tgt + off, tgt, None, "%s f%d  %.1f s" % (name, f, f / FPS), ortho=1.35)
+                p = os.path.join(RD, "strip_tile.png")
+                render(p, 256, 256)
+                tiles.append(load_px(p))
+                if len(tiles) == 10:
+                    rows.append(np.concatenate(tiles, axis=1))
+                    tiles = []
+            if tiles:
+                while rows and len(tiles) < 10:
+                    tiles.append(np.ones_like(tiles[0]))
+                rows.append(np.concatenate(tiles, axis=1))
+            save_px(np.concatenate(rows, axis=0), os.path.join(RD, "strip_%s_%s.png" % (name, view)))
+            log("strip", name, view, "frames", n, "every", step)
+
 # ------------------------------------------------------------------------------------------------ sheets
 if WHAT in ("sheets", "all"):
     W1, H1 = 560, 400
@@ -265,12 +305,16 @@ if WHAT in ("sheets", "all"):
         con = contacts(name)
         events = []
         for key, lst in con.items():
-            x, limb = key.split("_")
+            x, limb = key.split("_") if "_" in key else ("", key)
             for c in lst:
-                f = first_held(c, 0)
-                what = ("%s hand on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else "%s palm on the roof" % x) \
-                    if limb == "hand" else ("%s foot on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else
-                                            "%s foot on the %s" % (x, c["kind"]))
+                f = held_window(c, 0)[0]
+                if limb == "hand":
+                    what = "%s hand on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else "%s palm on the roof" % x
+                elif limb in ("knee", "torso"):
+                    what = ("%s knee on the roof" % x) if limb == "knee" else "torso on the roof"
+                else:
+                    what = ("%s foot on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else
+                            "%s foot on the %s" % (x, c["kind"]))
                 events.append((f, what, key))
         events.sort()
         if len(events) > 8:

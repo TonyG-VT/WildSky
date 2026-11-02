@@ -6,6 +6,7 @@ thick each leg is along its length (the fit keeps the knees and shins clear of t
 the numpy skinning (climb_lib.Skin) against Blender's own deformed mesh on one of the character's clips.
 Run: Blender -b --python-exit-code 1 --python tools/anim/measure_character.py -- --character CHAR.glb [--out DIR]
 """
+import math
 import os
 import sys
 
@@ -126,24 +127,106 @@ res["chest_front"] = C.r(T[:, 0].max())
 res["back"] = C.r(T[:, 0].min())
 res["joints_rest"] = {n: C.r(Mr[n].translation) for n in sk.names}
 
-# the skinning model against Blender's armature modifier, on a clip frame
+# ------------------------------------------------------------------------------------------------ mass
+# the centre of mass at uniform density from the closed skin (climb_lib.Mass); how closed the skin is decides
+# whether that works: the centre found from two reference points a metre apart must agree
+mass = L.Mass(mesh)
+V, com = mass.volume_centre(P)
+part_v = np.array([rg.part_of(b) for b in skin.main])
+pv = mass.part_volumes(P, part_v)
+tot = sum(pv.values())
+res["mass"] = dict(method="uniform density inside the closed skin (signed tetrahedra, divergence theorem; the skin's "
+                          "few holes capped by fans to each hole's centre)",
+                   edges=mass.edges, open_edges=mass.open_edges, nonmanifold_edges=mass.nonmanifold_edges,
+                   holes=len(mass.caps),
+                   closure_mm=round(mass.closure_mm(P), 4), volume_l=round(1000 * V, 3), rest_com=C.r(com),
+                   rest_com_over_ankles=C.r(com - (head(rg.b("L", "foot")) + head(rg.b("R", "foot"))) / 2),
+                   rest_com_height_share=round(float(com[2] - P[:, 2].min()) / float(P[:, 2].max() - P[:, 2].min()), 3),
+                   part_volume_share={k: round(v / tot, 3) for k, v in sorted(pv.items())})
+log("mass", res["mass"])
+if res["mass"]["closure_mm"] > 2.0:
+    raise SystemExit("the skin is not closed enough (the centre of mass moves %.1f mm when the reference point moves "
+                     "25 cm): the uniform-density centre of mass can't be used; add a segment-mass table"
+                     % res["mass"]["closure_mm"])
+
+# ------------------------------------------------------------------------------------------------ wrists, elbows
+# is the rest pose the forearm's neutral mid-position (palms down, thumbs forward)? and the elbow's hinge axis at
+# rest: anatomically square to the forearm and the palm (the elbow bends the forearm forward); measured here from
+# the character's own clips (the bend axis as each upper arm carries it, mapped back to the rest pose)
+wr = {}
+for x in RIG.SIDES:
+    Ms = Mr[rg.b(x, "palm_socket")]
+    R = Ms.to_quaternion().normalized()
+    n = R @ Vector((0, 0, 1))
+    th = R @ Vector((1, 0, 0)) * (1 if x == "R" else -1)
+    u0, f0 = L.arm_rest(sk, rg, x)
+    wr[x] = dict(palm_normal=C.r(n), thumb=C.r(th), forearm=C.r(f0),
+                 palm_from_down_deg=round(math.degrees(n.angle(Vector((0, 0, -1)))), 1),
+                 thumb_from_forward_deg=round(math.degrees(th.angle(Vector((1, 0, 0)))), 1))
+res["wrist_rest"] = wr
+log("rest wrists (neutral = palm down, thumb forward)", wr)
+
 acts = [a for a in bpy.data.actions]
+hinge = {x: [] for x in RIG.SIDES}
+for a in acts:
+    if a.name.split(".")[0] in rg.hand_poses.values() or a.frame_range[1] - a.frame_range[0] < 10:
+        continue
+    L.assign(arm, a)
+    f0_, f1_ = int(a.frame_range[0]), int(a.frame_range[1])
+    for f in range(f0_, f1_ + 1, 3):
+        sc.frame_set(f)
+        Mk = sk.world({pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones})
+        for x in RIG.SIDES:
+            ua, fa, hd = rg.b(x, "upperarm"), rg.b(x, "forearm"), rg.b(x, "hand")
+            u = Mk[fa].translation - Mk[ua].translation
+            v = Mk[hd].translation - Mk[fa].translation
+            if u.angle(v) < math.radians(25):
+                continue
+            nrm = u.cross(v).normalized()
+            Aq = L.rot_of(Mk[ua]) @ L.rest_world_rot(sk, ua).inverted()
+            hinge[x].append(Aq.inverted() @ nrm)
+hinge_out = {}
+for x in RIG.SIDES:
+    u0, f0 = L.arm_rest(sk, rg, x)
+    anat = u0.cross(Vector((1.0, 0.0, 0.0))).normalized()     # bending forward: forearm toward +X
+    if hinge[x]:
+        m = sum(hinge[x], Vector()).normalized()
+        spread = sorted(math.degrees(h.angle(m)) for h in hinge[x])
+        hinge_out[x] = dict(measured=C.r(m), samples=len(hinge[x]), spread_median_deg=round(spread[len(spread) // 2], 1),
+                            anatomical=C.r(anat), measured_from_anatomical_deg=round(math.degrees(m.angle(anat)), 1))
+    else:
+        hinge_out[x] = dict(measured=None, samples=0, anatomical=C.r(anat))
+    # used: the anatomical axis (square to the rest arm, the forearm bending forward), unless the clips clearly
+    # disagree (then their axis, reported)
+    use = anat
+    if hinge[x] and hinge_out[x]["measured_from_anatomical_deg"] > 25 and hinge_out[x]["spread_median_deg"] < 15:
+        use = Vector(hinge_out[x]["measured"])
+    use = (use - u0 * use.dot(u0)).normalized()
+    hinge_out[x]["used"] = C.r(use, 5)
+res["elbow_hinge"] = hinge_out
+log("elbow hinge at rest", hinge_out)
+
+# the skinning model against Blender's armature modifier, on a clip frame
 test = None
 for a in acts:
     if a.name.split(".")[0] not in rg.hand_poses.values() and a.frame_range[1] - a.frame_range[0] > 10:
         test = a
         break
-if test is not None:
-    L.assign(arm, test)
-    f = int(test.frame_range[0] + (test.frame_range[1] - test.frame_range[0]) * 0.4)
-    sc.frame_set(f)
-    bpy.context.view_layer.update()
-    basis = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
-    M = sk.world(basis)
-    Pb = L.mesh_points(mesh)
-    res["skin_check"] = dict(action=test.name, frame=f, max_error_mm=round(1000 * float(np.abs(skin.points(M) - Pb).max()), 4),
-                             rest_error_mm=round(1000 * err_rest, 4))
-    log("skinning check", res["skin_check"])
+if test is None:
+    raise SystemExit("no body clip in the character's file to test the skinning model on")
+L.assign(arm, test)
+f = int(test.frame_range[0] + (test.frame_range[1] - test.frame_range[0]) * 0.4)
+sc.frame_set(f)
+bpy.context.view_layer.update()
+basis = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
+M = sk.world(basis)
+Pb = L.mesh_points(mesh)
+res["skin_check"] = dict(action=test.name, frame=f, max_error_mm=round(1000 * float(np.abs(skin.points(M) - Pb).max()), 4),
+                         rest_error_mm=round(1000 * err_rest, 4))
+log("skinning check", res["skin_check"])
+if max(res["skin_check"]["max_error_mm"], res["skin_check"]["rest_error_mm"]) > 0.1:
+    raise SystemExit("the numpy skinning model is %.3f mm off Blender's own deformation: the fit's tests would be "
+                     "wrong" % max(res["skin_check"]["max_error_mm"], res["skin_check"]["rest_error_mm"]))
 C.write_json(C.out("character.json"), res)
 log("height", res["height"], "hip", res["hip_height"], "leg", res["leg_length"], "arm", res["arm_length"],
     "shoulder", res["shoulder_height"], "eyes", res["eye_height"], "torso", res["torso"])

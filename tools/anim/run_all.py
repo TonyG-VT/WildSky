@@ -99,19 +99,23 @@ cl = C.out_root("clearance-%s.json" % ref_tag)
 if os.path.exists(cl):
     res = C.read_json(cl)
     summary["clearance_check"] = dict(result=res.get("result"), runs=len(res.get("runs", [])),
-                                      deepest_mm=max([r.get("max_mm", 0) for r in res.get("runs", [])] or [0]),
+                                      deepest_mm=max([r.get("deepest_mm", 0) for r in res.get("runs", [])] or [0]),
                                       seams_mm=res.get("seams_mm"), joins_mm=res.get("joins_mm"))
     if res.get("result") != "pass" and "clearance_check" not in failed_checks:
         failed_checks.append("clearance_check")
 summary["failed_checks"] = failed_checks
 
 if FINAL and failed_build is None:
-    # the files already at the usual names (an earlier round's) are kept once in local/out/earlier/ first
-    keep = C.out_root("earlier", "x")[:-1]
-    if not os.listdir(keep):
-        for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
-                   "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json"):
-            if os.path.exists(C.out_root(fn)):
+    # the files already at the usual names are kept first, every time, in local/out/earlier/<their date and time>/
+    # (round 3 kept them only the first time, so a second --final overwrote what the first had put there)
+    names = ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
+             "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json")
+    there = [fn for fn in names if os.path.exists(C.out_root(fn))]
+    if there:
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(C.out_root(there[0]))))
+        keep = C.out_root("earlier", stamp, "x")[:-1]
+        for fn in there:
+            if not os.path.exists(os.path.join(keep, fn)):
                 shutil.copy2(C.out_root(fn), os.path.join(keep, fn))
     for fn in ("%s-climb.glb" % STEM, "test-trellis.glb"):
         shutil.copy2(os.path.join(OUT, fn), C.out_root(fn))

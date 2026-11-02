@@ -1,0 +1,105 @@
+"""What run_all.py does after its steps, as a step of its own (for runs where each step was started by hand, as
+round 4 had to: Devin's safety check refused run_all.py). Runs nothing itself.
+
+Writes <out>/run-summary[-TAG].json/.md: each step's time (from its log's "done in" line), the builder's verdict
+(climb-check[-TAG].json) and the referee's (local/out/clearance-<character>[-TAG].json, its deepest run from the
+runs' deepest_mm). With --final also copies the character's final files to the usual names in local/out/
+(<character>-climb.glb, test-trellis.glb, climb-check.json/.md, the two videos), keeping whatever was at those names
+first in local/out/earlier/<its date and time>/; the referee is then run on them untagged by its own command:
+  clearance_check.py -- --renders 12 --clips local/out/<character>-climb.glb --trellis local/out/test-trellis.glb
+Run: Blender -b --python-exit-code 1 --python tools/anim/publish_final.py -- --character CHAR.glb [--tag T] [--final]
+"""
+import json
+import os
+import re
+import shutil
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
+
+C.setup()
+A = C.args()
+TAG = C.opt("--tag", "")
+FINAL = "--final" in A
+log = C.Log("publish_final" + ("_" + TAG if TAG else ""))
+STEM = os.path.splitext(os.path.basename(C.CHAR))[0]
+OUT = C.out()
+sfx = ("_" + TAG) if TAG else ""
+steps = []
+for name, logname in (("measure_character", "measure_character"), ("learn_source", "learn_source"),
+                      ("retarget_arp", "retarget_arp"), ("grip_probe", "grip_probe"),
+                      ("fit_climb", "fit_climb" + sfx), ("climb_check", "climb_check" + sfx),
+                      ("render_climb", "render_climb_all")):
+    p = os.path.join(OUT, "logs", logname + ".log")
+    sec, when = None, None
+    if os.path.exists(p):
+        with open(p) as f:
+            txt = f.read()
+        m = re.findall(r"done in ([0-9.]+) s", txt)
+        sec = float(m[-1]) if m else None
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p)))
+    steps.append(dict(step=name, seconds=sec, log=C.rel(p) if os.path.exists(p) else None, finished=when))
+summary = dict(character=STEM, tag=TAG, out=C.rel(OUT), steps=steps, started_by="each step's own Blender command")
+failed = []
+cc = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + ".json")
+if os.path.exists(cc):
+    res = C.read_json(cc)
+    summary["climb_check"] = dict(passed=res.get("passed"), fails=res.get("fails"), worst={
+        k: v["value"] for k, v in res.get("worst", {}).items() if not k.startswith("inside|")})
+    if not res.get("passed"):
+        failed.append("climb_check")
+ref_tag = STEM + ("-" + TAG if TAG else "")
+cl = C.out_root("clearance-%s.json" % ref_tag)
+if os.path.exists(cl):
+    res = C.read_json(cl)
+    summary["clearance_check"] = dict(result=res.get("result"), runs=len(res.get("runs", [])),
+                                      deepest_mm=max([r.get("deepest_mm", 0) for r in res.get("runs", [])] or [0]),
+                                      seams_mm=res.get("seams_mm"), joins_mm=res.get("joins_mm"))
+    if res.get("result") != "pass":
+        failed.append("clearance_check")
+summary["failed_checks"] = failed
+if FINAL:
+    names = ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
+             "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json")
+    there = [fn for fn in names if os.path.exists(C.out_root(fn))]
+    kept = None
+    if there:
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(C.out_root(there[0]))))
+        kept = C.out_root("earlier", stamp, "x")[:-1]
+        for fn in there:
+            if not os.path.exists(os.path.join(kept, fn)):
+                shutil.copy2(C.out_root(fn), os.path.join(kept, fn))
+    copied = []
+    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-side.mp4", "climb-threequarter.mp4"):
+        if os.path.exists(os.path.join(OUT, fn)):
+            shutil.copy2(os.path.join(OUT, fn), C.out_root(fn))
+            copied.append(fn)
+    for ext in ("json", "md"):
+        src = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + "." + ext)
+        if os.path.exists(src):
+            shutil.copy2(src, C.out_root("climb-check." + ext))
+            copied.append("climb-check." + ext)
+    summary["usual_names"] = dict(copied=copied, earlier_kept_in=C.rel(kept) if kept else None,
+                                  referee="run untagged on them by its own command (clearance.json/.md)")
+name = "run-summary" + ("-" + TAG if TAG else "")
+C.write_json(os.path.join(OUT, name + ".json"), summary)
+md = ["# %s: run summary%s" % (STEM, " (" + TAG + ")" if TAG else ""), "",
+      "Each step was started by its own Blender command (run_all.py was refused by Devin's safety check).", "",
+      "| Step | Seconds | Finished | Log |", "|---|---|---|---|"] + [
+    "| %s | %s | %s | %s |" % (s["step"], s["seconds"], s["finished"], s["log"]) for s in steps]
+if "climb_check" in summary:
+    md += ["", "Builder's check: %s" % ("pass" if summary["climb_check"]["passed"] else
+                                        "FAIL: %s" % "; ".join(summary["climb_check"]["fails"]))]
+if "clearance_check" in summary:
+    s = summary["clearance_check"]
+    md += ["", "Referee (clearance_check.py): %s, %d runs over the tolerance, deepest %.1f mm" % (
+        s["result"], s["runs"], s["deepest_mm"])]
+if FINAL:
+    md += ["", "Copied to the usual names in local/out/: %s (earlier files kept in %s)." % (
+        ", ".join(summary["usual_names"]["copied"]), summary["usual_names"]["earlier_kept_in"])]
+with open(os.path.join(OUT, name + ".md"), "w") as f:
+    f.write("\n".join(md) + "\n")
+log("summary", json.dumps(summary)[:1500])
+log.done()

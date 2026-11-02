@@ -47,8 +47,11 @@ def pose(name):
     bpy.context.view_layer.update()
 
 
-# the enclosure measure on known shapes: a tube round the bar (1.0), half a tube (0.5), a tube 8 mm out (0.0)
-for name, rr, arc in (("tube 2 mm out", 0.017, 2 * math.pi), ("half tube", 0.017, math.pi), ("tube 8 mm out", 0.023, 2 * math.pi)):
+# the enclosure measure on known shapes: a tube round the bar (1.0), half a tube (0.5), a tube 8 mm out (0.0), and
+# (round 5, the ray counted only when its first hit lies from 2 mm inside the surface to 5 mm outside it) a surface
+# 10 mm inside the rung (0.0) and a tube 1 mm inside its surface (1.0)
+for name, rr, arc in (("tube 2 mm out", 0.017, 2 * math.pi), ("half tube", 0.017, math.pi), ("tube 8 mm out", 0.023, 2 * math.pi),
+                      ("surface 10 mm inside", 0.005, 2 * math.pi), ("tube 1 mm inside", 0.014, 2 * math.pi)):
     n_a, n_l = 48, 12
     pts, tri = [], []
     for i in range(n_l + 1):

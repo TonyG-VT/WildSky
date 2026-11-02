@@ -29,13 +29,12 @@ import rig as RIG  # noqa: E402
 
 C.setup()
 A = [a for a in C.args() if not a.startswith("--") and not a.endswith(".glb")]
-WHAT = next((a for a in A if a in ("closeups", "strips", "sheets", "videos", "all")), "all")
+WHAT = next((a for a in A if a in ("closeups", "strips", "sheets", "keys", "videos", "all")), "all")
 log = C.Log("render_climb_" + WHAT)
 CH = C.read_json(C.out("character.json"), "character measurements")
 RD = C.out("render")
 os.makedirs(RD, exist_ok=True)
 CLIPS = C.out("%s-climb.glb" % CH["name"])
-ORDER = ["climb_on_bottom", "climb_up", "climb_off_top", "climb_on_top", "climb_down", "climb_off_bottom"]
 FPS = float(CH["fps"])
 
 sc = C.empty_scene(FPS)
@@ -50,11 +49,19 @@ for o in new:
     if o.type == "MESH" and o is not mesh:
         o.hide_render = True
 acts = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in acts_before}
-ORDER = [n for n in ORDER if n in acts]
 if arm.animation_data:
     for tr in arm.animation_data.nla_tracks:
         tr.mute = True
 EX = C.glb_extras(CLIPS)
+# round 5: the chain of clips from the clips' own extras (their kind and family), as climb_check.py reads it
+KIND = {}
+for nm_ in acts:
+    k_ = EX.get(nm_, {}).get("climb_kind")
+    if k_ == "loop":
+        k_ = "loop_" + EX.get(nm_, {}).get("family", "")
+    if k_:
+        KIND[k_] = nm_
+ORDER = [KIND[k_] for k_ in ("start_bottom", "loop_up", "end_top", "start_top", "loop_down", "end_bottom") if k_ in KIND]
 rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
 s_ = sp["spacing"]
 
@@ -193,11 +200,36 @@ def tint(active):
             o.data.materials.append(hi_grip if kk.endswith("hand") else hi_foot)
 
 
+MASKS = {}
+
+
+def limb_mask(x, limb):
+    if (x, limb) not in MASKS:
+        names = {"hand": [rg.b(x, "hand")] + rg.fingers(x), "foot": [rg.b(x, "foot"), rg.b(x, "toe")],
+                 "knee": [rg.b(x, "calf")], "shin": [rg.b(x, "calf")], "torso": list(rg.spine) + [rg.hips]}[limb]
+        MASKS[(x, limb)] = L.weight_mask(mesh, names, 0.5)
+    return MASKS[(x, limb)]
+
+
+def contact_depth(x, limb, c):
+    """Round 5: the contact's own limb in the contact's own solid (round 4's label gave the deepest skin of the whole
+    body in any solid: climb_on_bottom f32 said 3.72 mm for the right foot on rung 1 while the foot was 0.5 mm clear;
+    the 3.7 mm was the left arm in rung 4), with the same depth measure as the check and the referee."""
+    P = (L.mesh_points(mesh) + np.array(arm.location))[limb_mask(x, limb)]
+    want = "rung.%02d" % c["rung"] if c["kind"] == "rung" else c["kind"]
+    for nm, kind, prm in solids.items:
+        if nm == want or (want == "roof" and nm.startswith("roof")):
+            return float(L.Solids.depth(P, kind, prm).max())
+    return None
+
+
 def closeup(name, frame, key, c, path, dz=0.0, size=480):
-    """A side close-up (looking along the rung) of one contact, distance-coloured."""
+    """A side close-up (looking along the rung) of one contact, distance-coloured; labelled with the contact's own
+    limb's depth in its own solid, and the frame's deepest skin anywhere."""
     x, limb = key.split("_") if "_" in key else ("R", key)
     put(name, frame, dz)
     deep = colour_by_distance()
+    own = contact_depth(x, limb, c)
     shading("distance")
     if limb == "hand":
         p = wpos(rg.b(x, "palm_socket"))
@@ -216,13 +248,15 @@ def closeup(name, frame, key, c, path, dz=0.0, size=480):
     sg = 1.0 if x == "L" else -1.0
     side = x
     hide_near(side, True)
-    what = {"rung": "rung %s" % c.get("rung"), "roof": "the roof", "ground": "the ground"}[c["kind"]]
-    aim(tgt + Vector((0.0, sg * 0.9, 0.0)), tgt, None, "%s f%d  %s %s on %s  (deepest skin %.1f mm %s)" % (
-        name, frame, x, limb, what, abs(1000 * deep), "in" if deep > 0 else "out"), ortho=0.36)
+    what = {"rung": "rung %s" % c.get("rung"), "roof": "the roof", "ground": "the ground"}.get(c["kind"], c["kind"])
+    aim(tgt + Vector((0.0, sg * 0.9, 0.0)), tgt, None,
+        "%s f%d  %s %s on %s: %s  (frame's deepest skin %.1f mm %s)" % (
+            name, frame, x, limb, what, ("its skin %.1f mm %s" % (abs(1000 * own), "in" if own > 0 else "clear"))
+            if own is not None else "-", abs(1000 * deep), "in" if deep > 0 else "out"), ortho=0.36)
     render(path, size, size)
     hide_near(side, False)
     shading("texture")
-    return deep
+    return own if own is not None else deep
 
 
 # ------------------------------------------------------------------------------------------------ close-ups
@@ -348,6 +382,39 @@ if WHAT in ("sheets", "all"):
         log("sheet", name, [(f, w) for f, w, _ in events])
     tint({})
 
+# ------------------------------------------------------------------------------------------------ key poses
+# round 5: one sheet per top clip, a row per key pose (its frame and name from the clip's extras): from the side and
+# from three-quarters, distance-coloured (red more than 2 mm in, orange up to 2 mm, green touching, grey clear)
+if WHAT in ("keys", "all"):
+    W1, H1 = 520, 400
+    ONE = C.opt("--key")                  # (a diagnostic: one key pose of --clip, bigger)
+    for name in ORDER:
+        kp = json.loads(EX.get(name, {}).get("key_poses_json", "[]"))
+        if ONE is not None:
+            if name != C.opt("--clip", name):
+                continue
+            kp = [kp[int(ONE)]] if kp else []
+            W1, H1 = 900, 700
+        if not kp:
+            continue
+        rows = []
+        for k in kp:
+            put(name, k["frame"])
+            deep = colour_by_distance()
+            shading("distance")
+            tgt = wpos(rg.hips) + Vector((0.10, 0.0, 0.05))
+            tiles = []
+            for vn, off in (("side", Vector((0.0, -2.6, 0.1))), ("three-quarter", Vector((-1.8, -1.9, 0.8)))):
+                aim(tgt + off, tgt, 40, "%s f%d  %s  [%s]  deepest %.1f mm %s" % (
+                    name, k["frame"], k["name"], vn, abs(1000 * deep), "in" if deep > 0 else "out"))
+                render(os.path.join(RD, "tile.png"), W1, H1)
+                tiles.append(load_px(os.path.join(RD, "tile.png")))
+            rows.append(np.concatenate(tiles, axis=1))
+            shading("texture")
+        save_px(np.concatenate(rows, axis=0), os.path.join(RD, ("keyposes_%s.png" % name) if ONE is None else
+                                                                 os.path.join("..", "work", "key_%s_%s.png" % (name, ONE))))
+        log("key poses", name, [(k["frame"], k["name"]) for k in kp])
+
 # ------------------------------------------------------------------------------------------------ videos
 if WHAT in ("videos", "all"):
     seq = []
@@ -361,17 +428,17 @@ if WHAT in ("videos", "all"):
         ex = EX.get(name, {})
         return [i * abs(float(ex.get("rise_per_cycle_m", 0.0))) for i in range(int(ex.get("repeats_on_test_trellis", 1)))]
     hold = C.frames(1.0 / 3.0, FPS)
-    add("climb_on_bottom", 0.0, True)
-    for dz in places("climb_up"):
-        add("climb_up", dz, True)
-    add("climb_off_top", 0.0)
+    add(KIND["start_bottom"], 0.0, True)
+    for dz in places(KIND["loop_up"]):
+        add(KIND["loop_up"], dz, True)
+    add(KIND["end_top"], 0.0)
     seq += [seq[-1]] * hold
     first_on_top = len(seq)
-    add("climb_on_top", 0.0, True)
-    seq[first_on_top:first_on_top] = [("climb_on_top", 0, 0.0, "climb_on_top")] * hold
-    for dz in reversed(places("climb_down")):
-        add("climb_down", dz, True)
-    add("climb_off_bottom", 0.0)
+    add(KIND["start_top"], 0.0, True)
+    seq[first_on_top:first_on_top] = [(KIND["start_top"], 0, 0.0, KIND["start_top"])] * hold
+    for dz in reversed(places(KIND["loop_down"])):
+        add(KIND["loop_down"], dz, True)
+    add(KIND["end_bottom"], 0.0)
     zs = []
     for name, f, dz, _ in seq:
         put(name, f, dz)

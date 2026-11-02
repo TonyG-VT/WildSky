@@ -126,6 +126,44 @@ T = P[tm]
 res["chest_front"] = C.r(T[:, 0].max())
 res["back"] = C.r(T[:, 0].min())
 res["joints_rest"] = {n: C.r(Mr[n].translation) for n in sk.names}
+# round 5: the torso's front and back along its height (the belly on the coping is placed from these), the knuckle
+# span (a palm's patch on the roof), and whether the sole set the supports use covers the boot skin that touches
+# the floor at rest (the soles are on the floor there)
+hz = head(rg.hips).z
+sz = (head(rg.b("L", "upperarm")).z + head(rg.b("R", "upperarm")).z) / 2
+tm2 = mask([rg.hips] + ([rg.pelvis] if rg.pelvis else []) + rg.spine, 0.5)
+T2 = P[tm2]
+prof = []
+for i in range(10):
+    z0 = hz - 0.08 + (sz - hz + 0.08) * i / 10.0
+    z1 = hz - 0.08 + (sz - hz + 0.08) * (i + 1) / 10.0
+    sel = (T2[:, 2] >= z0) & (T2[:, 2] < z1)
+    if sel.any():
+        prof.append([round(float((z0 + z1) / 2 - hz), 4), round(float(T2[sel, 0].max() - head(rg.hips).x), 4),
+                     round(float(T2[sel, 0].min() - head(rg.hips).x), 4)])
+res["torso_profile"] = dict(about="[height over the hip joint, front x, back x] of the torso's skin, metres from the "
+                                  "hips joint, at rest", rows=prof)
+res["knuckle_span"] = {x: C.r((head(rg.finger(x, "index")[0]) - head(rg.finger(x, "pinky")[0])).length) for x in RIG.SIDES}
+me = mesh.data
+me.calc_loop_triangles()
+tris = np.array([t.vertices[:] for t in me.loop_triangles], dtype=np.int64)
+fn = np.cross(P[tris[:, 1]] - P[tris[:, 0]], P[tris[:, 2]] - P[tris[:, 0]])
+_, weld = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_inverse=True)
+weld = weld.ravel()
+vn = np.zeros((weld.max() + 1, 3))
+for k in range(3):
+    np.add.at(vn, weld[tris[:, k]], fn)
+vn = vn[weld]                                          # (shared across the glTF seams' welded copies)
+vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None]
+cov = {}
+for x in RIG.SIDES:
+    boot = mask([rg.b(x, "foot"), rg.b(x, "toe")], 0.5)
+    sole = boot & (P[:, 2] <= P[:, 2].min() + 0.008) & (vn[:, 2] < -0.5)
+    touch = boot & (P[:, 2] <= P[:, 2].min() + 0.003)
+    cov[x] = dict(touching=int(touch.sum()), sole=int(sole.sum()), touching_in_sole=int((touch & sole).sum()),
+                  share=round(float((touch & sole).sum()) / max(1, int(touch.sum())), 3))
+res["sole_cover"] = cov
+log("torso profile", prof, "knuckle span", res["knuckle_span"], "sole cover", cov)
 
 # ------------------------------------------------------------------------------------------------ mass
 # the centre of mass at uniform density from the closed skin (climb_lib.Mass); how closed the skin is decides

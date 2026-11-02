@@ -351,15 +351,18 @@ def arm_rest(sk, rig, x):
     return u0, f0
 
 
-def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None):
+def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None, info=None):
     """The wrist's three angles in degrees, and the forearm's turn unwrapped against prev_turn (degrees):
     turn: the forearm's pronation (+) or supination (-) from anatomical neutral, measured against the elbow's hinge
       as the upper arm carries it (hinge0: the hinge axis at rest, world; the rest pose, arms out with the palms down
       and the thumbs forward, is the neutral mid-position), so a forearm bone rolled about its own axis still counts;
     extension (+) / flexion (-): the hand bent toward its back / its palm, from the rest pose;
     side bend: + toward the thumb (radial), - toward the little finger (ulnar), from the rest pose.
-    The hand's turn away from the neutral the elbow carries is split into a twist about the forearm (the turn) and
-    a swing (the wrist's bend), and the swing is read in the twisted hand's own axes (PalmSocket: +Z out of the
+    The neutral (round 5) is the rest forearm bent about the elbow's hinge (hinge0, carried by the upper arm) by the
+    elbow's own bend, and any small rest of the forearm's direction out of the hinge's plane taken by the shortest
+    turn; info (a dict), when given, gets off_hinge_deg: how far the forearm lies out of the hinge's plane (beyond
+    its rest offset). The hand's turn away from that neutral is split into a twist about the forearm (the turn)
+    and a swing (the wrist's bend), and the swing is read in the twisted hand's own axes (PalmSocket: +Z out of the
     palm, +Y toward the fingers, +X toward the thumb on the right hand and the little finger on the left)."""
     ua, fa, h, ps = rig.b(x, "upperarm"), rig.b(x, "forearm"), rig.b(x, "hand"), rig.b(x, "palm_socket")
     Ru0, Rh0, Rs0 = rest_world_rot(sk, ua), rest_world_rot(sk, h), rest_world_rot(sk, ps)
@@ -367,7 +370,20 @@ def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None):
     A = rot_of(M[ua]) @ Ru0.inverted()                   # the upper arm's turn from rest
     f = (M[h].translation - M[fa].translation).normalized()
     fr = A.inverted() @ f                                # the forearm's direction in the carried rest frame
-    N = A @ f0.rotation_difference(fr)                   # neutral: the rest forearm bent at the elbow, unrolled
+    h0 = Vector(hinge0).normalized()
+    f0p, frp = f0 - h0 * f0.dot(h0), fr - h0 * fr.dot(h0)
+    if f0p.length > 1e-6 and frp.length > 1e-6:
+        f0p.normalize()
+        frp.normalize()
+        th = math.atan2(f0p.cross(frp).dot(h0), max(-1.0, min(1.0, f0p.dot(frp))))
+        bend = Quaternion(h0, th)                        # the elbow's bend about its hinge
+    else:
+        bend = Quaternion()
+    f1 = bend @ f0
+    N = A @ f1.rotation_difference(fr) @ bend            # neutral: the rest forearm bent about the hinge, unrolled
+    if info is not None:
+        info["off_hinge_deg"] = round(math.degrees(abs(math.asin(max(-1.0, min(1.0, fr.dot(h0)))) -
+                                                       math.asin(max(-1.0, min(1.0, f0.dot(h0)))))), 2)
     D = N.inverted() @ rot_of(M[h]) @ Rh0.inverted()     # the hand's turn from that neutral (rest world axes)
     tw = 2.0 * math.atan2(Vector((D.x, D.y, D.z)).dot(f0), D.w)
     tw = (tw + math.pi) % (2 * math.pi) - math.pi
@@ -590,17 +606,20 @@ def hand_triangles(mesh, mask):
     return T[mask[T].all(1)]
 
 
-def enclosure(P, tris, a0, ax, r, s_lo, s_hi, slices=9, dirs=72, within=0.005):
+def enclosure(P, tris, a0, ax, r, s_lo, s_hi, slices=9, dirs=72, band_in=0.002, band_out=0.005, tree=None):
     """How much of a rung (axis through a0 along ax, radius r) a hand's skin wraps: in `slices` cross-sections of
     the rung between s_lo and s_hi (distances along ax from a0, the hand's index and little-finger knuckles), the
-    share of `dirs` directions round the axis in which a ray from the axis meets the hand's skin within `within` of
-    the rung's surface. Returns (mean share over the slices, the smallest slice's share, the share of directions
-    covered in any slice, per-slice shares)."""
-    from mathutils.bvhtree import BVHTree
-    used = np.unique(tris)
-    remap = -np.ones(len(P), dtype=np.int64)
-    remap[used] = np.arange(len(used))
-    tree = BVHTree.FromPolygons([Vector(p) for p in P[used]], [tuple(t) for t in remap[tris]], all_triangles=True)
+    share of `dirs` directions round the axis in which a ray from the axis first meets the hand's skin between
+    band_in inside the rung's surface and band_out outside it (round 5: a first hit deeper inside the rung, or no
+    hit within the band, does not count). Returns (mean share over the slices, the smallest slice's share, the share
+    of directions covered in any slice, per-slice shares). tree: a BVH tree of the same skin already built (P and
+    tris are then not read)."""
+    if tree is None:
+        from mathutils.bvhtree import BVHTree
+        used = np.unique(tris)
+        remap = -np.ones(len(P), dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        tree = BVHTree.FromPolygons(P[used].tolist(), remap[tris].tolist(), all_triangles=True)
     ax = Vector(ax).normalized()
     e1 = ax.orthogonal().normalized()
     e2 = ax.cross(e1).normalized()
@@ -613,8 +632,8 @@ def enclosure(P, tris, a0, ax, r, s_lo, s_hi, slices=9, dirs=72, within=0.005):
         for j in range(dirs):
             th = 2.0 * math.pi * j / dirs
             d = e1 * math.cos(th) + e2 * math.sin(th)
-            loc, _, _, dist = tree.ray_cast(o, d, r + within)
-            hits[j] = loc is not None
+            loc, _, _, dist = tree.ray_cast(o, d, r + band_out)
+            hits[j] = loc is not None and dist >= r - band_in
         shares.append(float(hits.mean()))
         hit_any |= hits
     return float(np.mean(shares)), float(min(shares)), float(hit_any.mean()), shares
@@ -648,6 +667,41 @@ def readme_grip_bars(readme, char_name):
         for side, word in (("L", " left"), ("R", " right")):
             if h == char_name.lower() + word:
                 out[side] = (vec(pts[i]), vec(dirs[i]))
+    return out if len(out) == 2 else None
+
+
+def readme_press(readme, char_name):
+    """hand_flat_press's surface for each hand of a character, from the same README table: the direction straight
+    into the surface (PalmSocket axes) and how far the socket is short of the surface (metres; negative: into it).
+    {"L": (direction, short_m), "R": ...} or None."""
+    if not os.path.exists(readme):
+        return None
+    head, dirs, dist = None, None, None
+    for line in open(readme):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        low = [c.lower() for c in cells]
+        if head is None and any(c.endswith(" left") for c in low[1:]) and any(c.endswith(" right") for c in low[1:]):
+            head = low
+        elif head is not None and "hand_flat_press" in low[0] and "into the surface" in low[0]:
+            dirs = cells
+        elif head is not None and dirs is not None and dist is None and "distance from that surface" in low[0]:
+            dist = cells
+    if head is None or dirs is None or dist is None:
+        return None
+
+    def vec(s):
+        return [float(v) for v in s.strip("() ").split(",")]
+
+    def short(s):
+        v = float(s.split()[0]) / 1000.0
+        return -v if "into" in s else v
+    out = {}
+    for i, h in enumerate(head):
+        for side, word in (("L", " left"), ("R", " right")):
+            if h == char_name.lower() + word:
+                out[side] = (vec(dirs[i]), short(dist[i]))
     return out if len(out) == 2 else None
 
 

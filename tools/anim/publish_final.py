@@ -59,7 +59,10 @@ if os.path.exists(cl):
                                       seams_mm=res.get("seams_mm"), joins_mm=res.get("joins_mm"))
     if res.get("result") != "pass":
         failed.append("clearance_check")
+# round 5 (Grok S2): a check whose file is missing counts as failed, and the step exits 1 (it wrote FAIL and exited 0)
+missing = [nm for nm, p in (("climb_check", cc), ("clearance_check", cl)) if not os.path.exists(p)]
 summary["failed_checks"] = failed
+summary["missing_checks"] = missing
 if FINAL:
     names = ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
              "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json")
@@ -99,7 +102,11 @@ if "clearance_check" in summary:
 if FINAL:
     md += ["", "Copied to the usual names in local/out/: %s (earlier files kept in %s)." % (
         ", ".join(summary["usual_names"]["copied"]), summary["usual_names"]["earlier_kept_in"])]
+if missing:
+    md += ["", "Missing check files (counted as failed): %s" % ", ".join(missing)]
 with open(os.path.join(OUT, name + ".md"), "w") as f:
     f.write("\n".join(md) + "\n")
 log("summary", json.dumps(summary)[:1500])
 log.done()
+if failed or missing:
+    sys.exit(1)

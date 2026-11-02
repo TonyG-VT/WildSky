@@ -7,15 +7,22 @@ and, whenever a run ends on a refusal or makes no progress for --stall seconds, 
 Devin session with a short note: the refused command, word for word, then the command rules
 from JOB_DIR/resume-note.md. Devin keeps its conversation, so finished work isn't redone.
 
-Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS]
+Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS] [--resume SESSION]
   JOB_DIR  ~/ai-runs/JOB, holding prompt.md (the brief) and resume-note.md (the rules to repeat
-           after a refusal). Run N logs to log-N and exports to out-N.json. loop.log gets one
-           line per event, and its last line starts DONE, GAVE-UP or FAILED. The running
-           Devin's PID is in JOB_DIR/pid.
+           after a refusal). Run N logs to log-N and exports to out-N.json, numbered on after the
+           highest log-N or out-N.json already there. loop.log gets one line per event, and its
+           last line starts DONE, GAVE-UP or FAILED. The running Devin's PID is in JOB_DIR/pid.
+           Run one loop per JOB_DIR at a time.
   CLONE    the helper's own clone (tools/helpers/clone.sh), where Devin runs.
+  --resume carries on an earlier run's session by its id (`devin list` in the clone) instead
+           of starting the brief afresh.
 
 Progress means any of: the run's log or export grew, a file in the clone changed (git's own
-folder aside), or a Blender started by the run is still working.
+folder aside), or a Blender started by the run is still working. Devin writes its export only
+when a run ends, so a run stopped for a stall has none: its session is then the one that
+`devin list --format json` shows in the clone and didn't show before the run. The stall limit
+is generous because Devin can think, or write one long edit, for many minutes without touching
+a file (on 2026-11-02 a 12-minute limit stopped a working run).
 
 Run it with /opt/homebrew/bin/python3 -I, under nohup for a long job, after checking that the
 Blender bridge is off (the runbook's "Before every run").
@@ -23,6 +30,7 @@ Blender bridge is off (the runbook's "Before every run").
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import time
@@ -31,6 +39,10 @@ NERDY = '/Users/tony.guillaro/.local/bin/nerdy'
 FLAGS = ['--model', 'claude-opus-5-5-max', '--permission-mode', 'smart',
          '--respect-workspace-trust', 'false']
 REFUSED = 'rejected a tool call that requires confirmation'
+STALLED = ('The lead here. Your run made no progress for a long while, so it was stopped and '
+           'resumed. Carry on with the job from where you left off. Check what your last step '
+           'left behind before you repeat it. Write a long change as a few smaller edits, so '
+           'each reaches the disk sooner.\n\n')
 
 
 def note(job, line):
@@ -106,6 +118,19 @@ def run(job, clone, n, text, session, stall):
     return p.returncode, log, out, stalled
 
 
+def sessions(clone):
+    """The ids of Devin's sessions in the clone, or None when the list can't be read."""
+    try:
+        r = subprocess.run([NERDY, 'ai-accounts', 'devin', '1', 'list', '--format', 'json'],
+                           cwd=clone, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+        d = json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0 or not isinstance(d, list):
+        return None
+    return [s['id'] for s in d if isinstance(s, dict) and s.get('id')]
+
+
 def refused_call(out):
     """The tool call the safety check refused, as text, from the run's export."""
     try:
@@ -128,28 +153,40 @@ def main():
     ap.add_argument('job')
     ap.add_argument('clone')
     ap.add_argument('--max-resumes', type=int, default=40)
-    ap.add_argument('--stall', type=int, default=720)
+    ap.add_argument('--stall', type=int, default=1800)
+    ap.add_argument('--resume', metavar='SESSION')
     a = ap.parse_args()
     job, clone = os.path.realpath(a.job), os.path.realpath(a.clone)
     rules = open(os.path.join(job, 'resume-note.md')).read().strip()
     text, session, last_refused, repeats, errors = \
         open(os.path.join(job, 'prompt.md')).read(), None, None, 0, 0
-    for n in range(a.max_resumes + 1):
+    if a.resume:
+        text, session = STALLED + rules, a.resume
+    used = [int(re.search(r'\d+', f).group()) for f in os.listdir(job)
+            if re.fullmatch(r'log-\d+|out-\d+\.json', f)]
+    first = max(used) + 1 if used else 0
+    for n in range(first, first + a.max_resumes + 1):
+        known = None if session else sessions(clone)
         note(job, f'run {n} starts' + (f' (resuming session {session})' if session else ''))
         code, log, out, stalled = run(job, clone, n, text, session, a.stall)
         try:
             session = json.load(open(out)).get('session_id') or session
         except (OSError, ValueError):
             pass
+        if not session and known is not None:
+            # only when the list before the run was read: then the one new id is this run's
+            now = sessions(clone) or []
+            new = [s for s in now if s not in known]
+            if len(new) == 1:
+                session = new[0]
+                note(job, f'run {n} gave no session id; Devin lists one new session, {session}')
         tail = open(log, errors='replace').read()[-3000:]
         if not session:
             note(job, f'FAILED: run {n} ended (exit {code}) with no session id to resume')
             return 1
         if stalled:
             note(job, f'run {n} made no progress for {a.stall} s and was stopped')
-            text = ('The lead here. Your run made no progress for a long while, so it was '
-                    'stopped and resumed. Carry on with the job from where you left off. Check '
-                    'what your last step left behind before you repeat it.\n\n' + rules)
+            text = STALLED + rules
             last_refused, repeats = None, 0
         elif REFUSED in tail:
             cmd = refused_call(out)

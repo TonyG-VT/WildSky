@@ -26,7 +26,8 @@ A feature is listed here only after it was checked in the real build or by its t
 
 | Date | What | Evidence |
 |---|---|---|
-| 2026-10-27 | Slice contract 1.4.0 is binding: no download limits (the user's words that day): the `arrival-first-play` test measures and reports the wait, and `slice.GATES` no longer lists download and first play; checked by Codex | `docs/test-results.md` |
+| 2026-10-30 | Slice contract 1.4.1 is binding: the slice gate test measures on whichever graphics path the engine draws with (WebGPU, or WebGL2 for an engine that has only that); `npm run slice:check` passes (rerun 2026-11-01) | `npm run slice:check` |
+| 2026-10-27 | Slice contract 1.4.0 was binding: no download limits (the user's words that day): the `arrival-first-play` test measures and reports the wait, and `slice.GATES` no longer lists download and first play; checked by Codex | `docs/test-results.md` |
 | 2026-10-26 | Slice contract 1.3.0 was binding: the user's answer on skills moving back a stage (`mastery.demotion`: after 2 missed checks in a row, an independent or secure skill moves back to applied, unseen by the child); checked by Codex | `docs/test-results.md` |
 | 2026-10-26 | Slice contract 1.2.0 was binding: the nine walk-in places the user picked, each at a known place or on the giant, with their insides in the asset list and a bot test for walking into each; reviewed twice by Codex | `docs/test-results.md` |
 | 2026-10-26 | Slice contract 1.1.0 was binding: every Gearling different, measuring on this Mac instead of test devices, the phone report from simulators and emulation, the Muddler shout as the one deliberately wrong number; reviewed twice by Codex | `docs/test-results.md` |

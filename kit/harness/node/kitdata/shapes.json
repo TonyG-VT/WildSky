@@ -1,0 +1,6 @@
+{
+  "about": "The fixed capsules the harness puts at Tassel, Rafi and the player for its own visibility checks. kit/m1-roost.yaml test_hook.state_fields (bodies) says kit/harness/ gives these sizes; the numbers are kit/harness/DESIGN.md §4's table.",
+  "tassel": { "r": 0.07, "h": 0.14, "base": "centre" },
+  "rafi": { "r": 0.25, "h": 1.25, "base": "feet" },
+  "player": { "r": 0.25, "h": 1.25, "base": "feet" }
+}

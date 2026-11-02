@@ -5473,7 +5473,11 @@ def _ledge_contact(arm, rig, act, times, beh):
 
 
 GROUND_TOUCH_M = 0.03     # metres: a falling hand's palm this near the ground has touched down
-GROUND_ARM_ROOM_M = 0.002  # metres the arm's skin keeps above the ground while a hand is planted on it
+GROUND_ARM_ROOM_M = 0.008  # metres the arm's skin keeps above the ground while a hand is planted on it, as the
+                           # plan models that skin (carried by the arm's two bones): the real skin, which the
+                           # twist and elbow bones also move, came out up to 0.8 cm lower than the model at the
+                           # fall's landing, so with this room it stays at or above the ground on every frame
+                           # (with 2 mm the forearm went 1.3 cm under at the landing)
 GROUND_REACH_CAP = 0.97    # share of its length a planted arm may stretch to (its elbow stays a little bent)
 GROUND_SWIVEL = 80.0       # degrees a planted arm's elbow may swing about the shoulder-to-wrist line, up out of
                            # the ground and the head

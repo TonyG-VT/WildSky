@@ -42,7 +42,9 @@
 #   --size PX          image size (default 400)
 #   --no-sheets        skip the contact sheets
 #   --no-props         don't show the held objects (by default hand_grip shows the 3 cm bar and hand_pinch
-#                      and the chalk_* actions a 1 cm chalk stick, placed by tools/art/hands.py)
+#                      and the chalk_* actions a 1 cm chalk stick, placed by tools/art/hands.py; in a chalk_*
+#                      action the stick shows only from its chalk_show_s to its chalk_hide_s, the times in the
+#                      animation's extras that the game shows it over, and a shot without it says "chalk hidden")
 #   --fps N            scene frame rate for the import, so frame numbers match the file's rate (character_kit.py's
 #                      --fps 30 builds); default Blender's 24
 #
@@ -117,6 +119,31 @@ ad = arm.animation_data
 for tr in list(ad.nla_tracks):
     ad.nla_tracks.remove(tr)
 SIDES = [s for s in args.hands.split(",") if s in ("L", "R")]
+
+
+def chalk_windows(path):
+    """{action name: (chalk_show_s, chalk_hide_s)} from a .glb's animation extras (the importer doesn't keep
+    them), for showing the chalk only while the game does."""
+    try:
+        import struct
+        with open(path, "rb") as fh:
+            head = fh.read(20)
+            if head[:4] != b"glTF":
+                return {}
+            n = struct.unpack_from("<I", head, 12)[0]
+            js = json.loads(fh.read(n))
+    except Exception as e:  # without the times the stick shows on every frame, as before
+        print("CHALK_TIMES unavailable:", e)
+        return {}
+    out = {}
+    for a in js.get("animations", []):
+        ex = a.get("extras") or {}
+        if "chalk_show_s" in ex and "chalk_hide_s" in ex:
+            out[a.get("name")] = (float(ex["chalk_show_s"]), float(ex["chalk_hide_s"]))
+    return out
+
+
+CHALK_SHOWN = chalk_windows(os.path.abspath(args.model))
 
 
 # ---------------------------------------------------------------- hand vertices, isolation copies, frames
@@ -454,6 +481,7 @@ def shot(path, label):
 # ---------------------------------------------------------------- held objects (bar, chalk) from hands.py
 PROPS = []  # (object, side, rest-space start, rest-space end)
 _RIG = []
+PROP_WINDOW = [None]  # (show s, hide s) of the action whose chalk is in the hand, else None (always shown)
 
 
 def hands_rig():
@@ -492,8 +520,13 @@ def add_prop(side, kind, colour):
 
 
 def update_props():
-    """Carry each held object with its hand bone (props are made in the hand's rest space)."""
+    """Carry each held object with its hand bone (props are made in the hand's rest space); a chalk stick shows
+    only inside its action's show window (PROP_WINDOW; a millisecond either way for the times' rounding)."""
+    win = PROP_WINDOW[0]
+    t = (scene.frame_current + scene.frame_subframe) / FPS
+    shown = win is None or win[0] - 0.001 <= t <= win[1] + 0.001
     for o, side, p0, p1 in PROPS:
+        o.hide_render = not shown
         pb = arm.pose.bones[f"{side}_Hand"]
         M = arm.matrix_world @ pb.matrix @ arm.data.bones[f"{side}_Hand"].matrix_local.inverted()
         a, b = M @ p0, M @ p1
@@ -506,6 +539,7 @@ def update_props():
 
 def props_for(act_name):
     clear_props()
+    PROP_WINDOW[0] = CHALK_SHOWN.get(act_name) if act_name else None
     if args.no_props or act_name is None:
         return
     try:
@@ -525,6 +559,8 @@ def props_for(act_name):
 def render_hand(side, view, path, label, data, fixed_radius=None, meta=None):
     if PROPS:
         update_props()
+        if PROP_WINDOW[0] is not None and all(o.hide_render for o, *_ in PROPS):
+            label += " chalk hidden"
     tint_cuts(side)
     pts, vd = frame_on(side, view, data, fixed_radius)
     frac = None
@@ -543,6 +579,8 @@ def render_hand(side, view, path, label, data, fixed_radius=None, meta=None):
     entry = {"file": os.path.basename(path), "label": label, "side": side, "view": view, "isolated": bool(iso),
              "hidden": None if frac is None else round(frac, 3)}
     entry.update(meta or {})
+    if PROPS and PROP_WINDOW[0] is not None:
+        entry["chalk_shown"] = not all(o.hide_render for o, *_ in PROPS)
     if entry.get("frame") is not None:
         entry["seconds"] = round(entry["frame"] / FPS, 4)
     MANIFEST["shots"].append(entry)

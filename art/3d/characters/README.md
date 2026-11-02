@@ -16,13 +16,13 @@ in full; this page is what an engine needs.
 | | `skywright.glb` | `rafi.glb` |
 |---|---|---|
 | Standing height (rest pose) | 1.25 m | 1.10 m |
-| Bytes | 37,637,120 | 40,096,396 |
+| Bytes | 41,631,164 | 40,094,340 |
 | Triangles | 20,039 | 19,569 |
 | Vertices | 30,539 | 28,093 |
 | Meshes, materials | 1 skinned mesh, 1 material (double-sided) | the same |
 | Joints | 82: Tripo's 78 and 4 sockets | the same 82 |
 | Animations | 16: 8 body actions and 8 hand poses | 23: 15 body actions and 8 hand poses |
-| Textures, inside the file | colour 8192 x 8192 JPEG, normal 4096 x 4096 JPEG, metal and roughness 4096 x 4096 PNG (34.2 MB together) | the same sizes (34.5 MB) |
+| Textures, inside the file | colour 8192 x 8192 JPEG, normal 4096 x 4096 JPEG, metal and roughness 4096 x 4096 PNG (38.2 MB together; the colour texture is stored again, at JPEG quality 92, after the strap repaint under Rebuild, 11.9 MB of it) | the same sizes (34.5 MB; the colour texture as Tripo made it, 9.0 MB) |
 | `gltf-transform validate` | 0 errors; 2 warnings, both explained below | the same |
 
 The textures are most of each file. No smaller web copies (KTX2 textures and so on) are made here.
@@ -113,8 +113,8 @@ but rises, below.)
 
 | Action | Frames | Seconds | Loop | What it shows |
 |---|---|---|---|---|
-| `climb` | 0-103 | 3.433 | loops (closed by the kit), but rises (below) | a run-up with soft fists, a jump, then a mantle onto a ledge whose top is 1.335 m up: both palms come down flat on the ledge top and stay planted through the pull-up (left palm still from f41 to f52, right from f40 to f59), then the character stands; the game's ledge must be at that height (below) |
-| `fall` | 0-90 | 3.000 | one-shot | falls back onto the ground; the hands brace, then both palms come down flat on the ground and stay planted to the end (the left from f50, the right from about f62) |
+| `climb` | 0-103 | 3.433 | loops (closed by the kit), but rises and moves forward (below) | a run-up with soft fists, a jump, then a mantle onto a ledge whose top is 1.335 m up and whose front edge (the lip) is 0.45 m in front of the origin: the hands come up past the lip and both palms come down flat on the top, 3.5 cm past the lip, and stay planted through the pull-up (the right palm still from f43 to f59, the left from f48 to f55); the body climbs up the ledge's face without going into it and over the lip, and the character ends on the ledge top in mid-stride, as the clip began; the game's ledge must be at that place (below) |
+| `fall` | 0-90 | 3.000 | one-shot | falls back onto the ground; the hands brace, then come down onto the ground and stay planted to the end without sliding: the left hand on its little-finger edge, the fingers curled (it touches at f51 and is still from f52), the right palm down and flat, the fingers keeping a slight bend (it touches at f53 and is still from f54); the arms' skin stays above the ground on every frame |
 | `idle` | 0-460 | 15.333 | loops | standing idle, with the clip's own finger motion kept and cleaned; the right hand rests on the satchel |
 | `jump` | 0-66 | 2.200 | one-shot | jump on the spot; the hands open while they are raised and moving fast |
 | `push` | 0-94 | 3.133 | loops | made by the kit from the walk: short, heavy steps further back, the spine leaning 36 degrees into the push and the head up; both palms stay planted flat on an upright surface in front of the character (the plane 0.309 m in front of the origin, the palm sockets 0.78 m up) while the arms take up the body's bob |
@@ -131,8 +131,8 @@ but rises, below.)
 | `chalk_cross` | 0-70 | 2.333 | one-shot | draws the diagonal stroke across four marks that makes five |
 | `chalk_write` | 0-105 | 3.500 | one-shot | writes a small 3 under the tally, slowing almost to a stop where its two curves meet |
 | `cheer` | 0-362 | 12.067 | loops (closed by the kit) | carried over from rig v1.0: cheering, hands opening when raised |
-| `clap` | 0-410 | 13.667 | loops (closed by the kit) | carried over: clapping; the palms meet flat, palm to palm, at each of the 56 claps |
-| `greet_01` | 0-105 | 3.500 | one-shot | carried over: steps on the spot and waves with his right hand, the arm in front of his face, not through it |
+| `clap` | 0-410 | 13.667 | loops (closed by the kit) | carried over: clapping; at each of the 56 claps the palms meet palm to palm (the closest skin 1 to 1.5 mm apart, the palm centres 0.9 cm, the palms within 1.5 degrees of square to each other), the fingers keeping a slight bend and the thumbs along the index fingers; between claps the hands open a little more, each finger a little after the one before |
+| `greet_01` | 0-105 | 3.500 | one-shot | carried over: steps on the spot and waves with his right hand raised beside his hat, palm forward (from about f44 to f61), the arm kept clear of his face and hat |
 | `idle` | 0-460 | 15.333 | loops | standing idle, with the clip's own finger motion kept and cleaned |
 | `jump` | 0-66 | 2.200 | one-shot | jump on the spot |
 | `look_around` | 0-467 | 15.567 | loops (closed by the kit) | carried over: stands and looks around, hands relaxed |
@@ -156,18 +156,22 @@ about f240), so a cross-fade from most idle frames would slide his feet. Start a
 within a few frames of its start, or blend with the feet held in place by IK.
 
 The hands touch what is around them: in `push` the palms stay flat on the wall, in `climb` on the ledge top and in
-`fall` on the ground, without sliding (the arms bend to keep them still), and the clap's palms meet. The game's
+`fall` on the ground (the right palm flat, the left hand on its little-finger edge), without sliding (the arms
+bend to keep them still), and the clap's palms meet. The game's
 surfaces have to be where the clips expect them: the push's wall is the upright plane 0.309 m in front of the
-origin (x = 0.309 in glTF), the climb's ledge top is 1.335 m above the ground, and the fall's ground is the floor
-at height 0.
+origin (x = 0.309 in glTF), the climb's ledge is a block whose top is 1.335 m above the ground and whose front
+face, with the lip on top of it, is the upright plane 0.45 m in front of the origin (x = 0.450 in glTF; the
+ledge reaches forward from there), and the fall's ground is the floor at height 0.
 
 ### Movement inside the clips (root motion)
 
 `BoneRoot` never moves, it only turns; `Hip` carries the travel. Walk, run and push stay in place: the game moves
 the character.
 
-- `climb`: the hips rise 1.36 m over the clip; `BoneRoot` turns up to 67 degrees in the middle and back. To
-  repeat it, the game moves the character up by 1.36 m each time, or takes the rise out of the clip.
+- `climb`: the hips rise 1.36 m and move 0.82 m forward over the clip (the kit's mantle: the forward travel
+  starts at f34 as the body goes up the ledge's face, 0.55 m by f80, and the rest is the walk-on over the
+  top); `BoneRoot` turns up to 67 degrees in the middle and back. To repeat it, the game moves the character
+  up by 1.36 m and forward by 0.82 m each time, or takes that travel out of the clip.
 - `turn`: `BoneRoot` turns 177 degrees, and the hips move 67 cm (Skywright) or 57 cm (Rafi) toward the right
   the character faced at the start.
 - `fall`: ends on the ground, the hips 38 cm lower, 9 cm back and 5 cm to the right; `BoneRoot` turned 57 degrees.
@@ -183,11 +187,11 @@ fingers only, when a hand has to hold or touch something:
 | `hand_relaxed` | the natural resting curl: each finger bent at all three joints, a little more toward the little finger (about 20/30/12 degrees at the index, 35/45/20 at the little finger), the thumb gently bent beside the index and a little forward of the palm |
 | `hand_open` | open, fingers nearly straight but never locked (about 7-16 / 12-18 / 5-9 degrees) |
 | `hand_soft_fist` | loosely closed, the thumb resting on the curled index finger |
-| `hand_grip` | closed around a bar 3 cm thick: the fingertip and thumb pads touch it (within about 2 mm), and no skin goes more than 0.4 mm into it |
-| `hand_flat_press` | palm and fingers laid on one flat surface: on Skywright the fingertip and thumb pads are on it, the middle of each finger 4 to 10 mm off it, the palm 1 to 5 mm off it and the ball of the thumb 3 to 4 mm into it; on Rafi the soft middle of the palm is on it (flattened 3 mm) and the heel, knuckles and fingertips 0 to 5 mm off it, his thumb 4 to 7 mm. The middle and end joints keep a slight curve (about 6-8 and 5-6 degrees). That surface is not square to the palm socket (the table under Sockets) |
+| `hand_grip` | a power grip round a bar 3 cm thick lying across the bases of the fingers: the fingers wrap it, each segment's skin on it or within about 3 mm of it (the most: Skywright's ring fingers' first segments, 6 mm, and Rafi's right little finger's middle segment, 5 mm), the palm 0.6 to 3.3 mm from it, and the thumb closes over it from the other side, its end segment on it; no skin goes more than 0.4 mm into it. Measured with each piece of skin given to the finger bone it lies along; counted by skin weight alone, some of Skywright's middle segments read up to 14 mm, because Tripo's weights give most of their palm-side skin to the neighbouring bones |
+| `hand_flat_press` | palm and fingers laid on one flat surface (measured with rays from the surface in the Sockets table): on Skywright the fingertip pads are on it (from 3 mm off it to 3 mm pressed into it), the middle of each finger 2 to 8 mm off it, the palm 0 to 8 mm off it and the ball of the thumb 3 to 3.5 mm pressed into it, the thumb's pad on it; on Rafi the palm is on it (0 to 5 mm off it, its soft middle pressed in up to 1.4 mm), the fingers 0 to 3.5 mm off it along their length with the very tips curving up 3 to 5.5 mm, and the thumb 0 to 2 mm off it up to its pad, its tip curving up 6 mm. The middle and end joints keep a slight curve (about 6-8 and 5-6 degrees). That surface is not square to the palm socket (the table under Sockets) |
 | `hand_pinch` | thumb, index and middle fingertip pads on a stick 1 cm thick (chalk, a bead), 0.2 to 0.3 mm off it; the ring and little fingers curled |
 | `hand_point` | the index finger out with a slight bend, the others curled, the thumb's tip resting on the curled middle finger |
-| `hand_cup` | fingers together and curved, the palm hollowed (the fingers are 2 to 7.5 mm apart: Known issues) |
+| `hand_cup` | fingers together and curved, the palm hollowed (the fingers are 2 to 9 mm apart: Known issues) |
 
 **These clips hold every other joint at the rest pose** (the arms out, palms down). Never play one on its own or
 across the whole body: play it through a **finger mask**, a filter that lets the clip move only these bones.
@@ -258,8 +262,8 @@ with the hand and give it fixed points for props and for IK.
 
 | Socket | Where (rest pose) | Its axes |
 |---|---|---|
-| `L_PalmSocket`, `R_PalmSocket` | the centre of the palm, on its skin; 4.4 to 5.2 cm from the wrist | **+Y** along the hand toward the middle fingertip; **+Z** straight out of the palm; **+X** = Y x Z |
-| `L_PinchSocket`, `R_PinchSocket` | where the thumb, index and middle fingertips meet in `hand_pinch`, the middle of the held stick; 7.6 to 8.4 cm from the wrist | **+Y** along the held stick, out past the fingertips; **+Z** square to the stick, on the palm's side; **+X** = Y x Z |
+| `L_PalmSocket`, `R_PalmSocket` | the centre of the palm, on its skin; 4.1 to 5.2 cm from the wrist | **+Y** along the hand toward the middle fingertip; **+Z** straight out of the palm; **+X** = Y x Z |
+| `L_PinchSocket`, `R_PinchSocket` | where the thumb, index and middle fingertips meet in `hand_pinch`, the middle of the held stick; 7.6 to 8.3 cm from the wrist | **+Y** along the held stick, out past the fingertips; **+Z** square to the stick, on the palm's side; **+X** = Y x Z |
 
 +X points toward the thumb on the right hand and toward the little finger on the left: the two hands are
 mirror images, but both sockets are ordinary right-handed frames, so a prop is never turned inside out. A
@@ -276,21 +280,21 @@ Where the kit's own held objects sit (metres, in each socket's axes):
 
 | | Skywright left | Skywright right | Rafi left | Rafi right |
 |---|---|---|---|---|
-| `hand_grip`'s bar (3 cm thick) against PalmSocket: its centre line passes through | (0.000, 0.013, 0.014) | (0.000, 0.015, 0.016) | (0.000, 0.014, 0.017) | (0.000, 0.013, 0.017) |
-| the bar's direction (X, Y, Z) | (-0.99, 0.17, 0) | (0.99, 0.16, 0) | (-0.91, 0.42, 0) | (0.91, 0.42, 0) |
+| `hand_grip`'s bar (3 cm thick) against PalmSocket: its centre line passes through | (0.000, 0.028, 0.004) | (0.000, 0.031, 0.003) | (0.000, 0.037, 0.013) | (0.000, 0.036, 0.013) |
+| the bar's direction (X, Y, Z) | (-0.99, 0.17, 0) | (0.99, 0.16, 0) | (-0.93, 0.38, 0) | (0.92, 0.38, 0) |
 | `hand_pinch`'s stick (1 cm thick, 6 cm long) against PinchSocket | centred on the socket, along +Y, its tip 3 cm out along +Y | the same | the same | the same |
-| `hand_flat_press`'s surface against PalmSocket: the direction straight into the surface | (0, 0.28, 0.96) | (0, 0.24, 0.97) | (0, 0.07, 1.00) | (0, 0.10, 0.99) |
-| the socket's distance from that surface | 0.7 mm short of it | 0.6 mm short | 0.5 mm into it (the soft palm) | 0.4 mm into it |
+| `hand_flat_press`'s surface against PalmSocket: the direction straight into the surface | (0, 0.28, 0.96) | (0, 0.28, 0.96) | (0, 0.10, 0.99) | (0, 0.10, 0.99) |
+| the socket's distance from that surface | 0.7 mm short of it | 0.2 mm into it | 1.2 mm short of it | 1.1 mm short of it |
 
-So the bar runs across the palm, along the socket's X, tipped 9 to 25 degrees toward the fingers (the slant of a
-real power grip), its centre line 1.9 to 2.2 cm out from the palm socket (the bar's surface 0.4 to 0.7 cm
-from it: the middle of the palm stays hollow, as in a real grip).
+So the bar runs across the hand, along the socket's X, tipped 9 to 22 degrees toward the fingers (the slant of
+a real power grip), and lies in the curl of the fingers at their bases: its centre line passes 2.8 to 3.7 cm
+from the palm socket toward the fingers (along +Y) and 0.3 to 1.3 cm out from the palm (along +Z).
 
 **Hand IK, for example a hand on a ladder rung:**
 
 1. Decide where the palm socket must be: turned so its X runs along the rung (tipped toward +Y as in the table)
-   and its +Z points at the rung, and placed so the rung's centre line passes through the table's point (about
-   1.4 to 1.7 cm out along +Z and 1.3 to 1.5 cm along +Y).
+   with the palm (+Z) facing the rung, and placed so the rung's centre line passes through the table's point
+   (2.8 to 3.7 cm along +Y, toward the fingers, and 0.3 to 1.3 cm out along +Z).
 2. Work out where that puts the hand joint. The socket's transform inside the hand joint is fixed (it's in the
    file), so: hand target = socket target x inverse(socket's local transform). Build the socket target with
    the socket's world scale in it, so the units match.
@@ -304,9 +308,9 @@ from it: the middle of the palm stays hollow, as in a real grip).
 The same works with `hand_flat_press` for a palm flat on a surface, and with `hand_pinch` and PinchSocket for
 something small held in the fingertips. For `hand_flat_press`, put the palm socket on the surface and turn the
 hand so the table's "straight into the surface" direction (in the socket's axes) points into it, not the
-socket's +Z: the fingers then tip down onto the surface, 14 to 16 degrees from square on Skywright and 4 to 6
-on Rafi. With +Z square to the surface, Skywright's fingertips stay 2 to 3 cm off it. The kit's own `push` does
-this with a real wall: the palm heels and fingertips both touch it.
+socket's +Z: the fingers then tip down onto the surface, 16 degrees from square on Skywright and 6 on Rafi.
+With +Z square to the surface, Skywright's fingertips stay 2 to 3 cm off it. The kit's own `push` does this
+with a real wall: the palm heels and fingertips both touch it.
 
 In three.js, the fixed part of step 2:
 
@@ -348,7 +352,7 @@ expect it, or the chalk misses the slate:
   `extras`, for example `chalk_mark`:
 
   ```json
-  {"chalk_touch_s": [0.6667], "chalk_lift_s": [1.0333], "chalk_show_s": 0.6, "chalk_hide_s": 1.5167,
+  {"chalk_touch_s": [0.6667], "chalk_lift_s": [1.0333], "chalk_show_s": 0.4667, "chalk_hide_s": 1.5667,
    "chalk_pinch_s": [0.1, 0.6, 1.5167, 2.1], "chalk_seconds": 2.1667,
    "chalk_board_anchor_m": [0.2909, 0.0625, 0.8]}
   ```
@@ -358,16 +362,18 @@ expect it, or the chalk misses the slate:
   the stroke between those times. **`chalk_board_anchor_m` is in Blender's axes** (forward, his left, up), so in
   glTF it is (x, z, -y) = (0.2909, 0.8, -0.0625).
 - The chalk in his hand: show a stick 1 cm thick and 6 cm long on `R_PinchSocket`, along its +Y, centred on it,
-  from `chalk_show_s` to `chalk_hide_s` (0.6 to 1.517 s in `chalk_mark`, 0.6 to 1.683 s in `chalk_cross`,
-  0.6 to 2.85 s in `chalk_write`). His right hand starts open and relaxed as in the idle and closes on the
+  from `chalk_show_s` to `chalk_hide_s` (0.467 to 1.567 s in `chalk_mark`, 0.467 to 1.733 s in `chalk_cross`,
+  0.467 to 2.9 s in `chalk_write`). His right hand starts open and relaxed as in the idle and closes on the
   chalk while he reaches, then opens again on the way back: `chalk_pinch_s` is [closing starts, closed,
-  opening starts, open], and the hand is closed on the chalk for the whole time it shows. Where the chalk comes
-  from and goes (a pocket, the board's ledge) is not decided.
-- Checked on this file: during every touch the chalk's tip stays 0.2 mm in front of the writing surface, and
-  while the chalk shows, the thumb, index and middle finger pads stay 0.1 to 0.5 mm off it, never in it (outside
-  that time the hand is opening or open, and a stick shown there would cut through it). His right hand stays
-  in front of the slate: at least 1.4 mm in `chalk_mark` and 1.5 mm in `chalk_cross`, and in `chalk_write` it
-  comes up to the slate (0.0 mm) without going through it.
+  opening starts, open]. The stick shows from the frame the closing finger pads reach it (f14) until the frame
+  the hand visibly starts to open (f47, f52 and f87), so it never appears or vanishes in a hand already closed
+  on nothing. Where the chalk comes from and goes (a pocket, the board's ledge) is not decided, so for now it
+  simply appears and disappears at those two moments.
+- Checked on this file: during every touch the chalk's tip stays 0.15 mm in front of the writing surface, and
+  while the chalk shows, the thumb, index and middle finger pads stay between touching it and 0.6 mm off it (on
+  the first frame it shows the thumb pad is 0.2 mm into it; on the last, as the hand starts to open, the index
+  pad is 1 mm off). His right hand stays in front of the slate: at least 3.7 mm in `chalk_mark` and
+  `chalk_cross` and 1.6 mm in `chalk_write`.
 - To draw a mark somewhere else on the board (the second, third and fourth tallies), the game moves the hand by
   the same offset with IK; the clips draw only at the anchor.
 - That Rafi chalks right-handed and where the board stands are working choices made in `gestures.py`, not yet
@@ -385,8 +391,8 @@ From the `aetherwild` folder:
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/art/character_kit.py -- --height 1.1 --fps 30 --start-at-zero --hands --knuckles 0.30,12 --chalk --retarget art/3d/source/tripo/rafi/anim-a/tripo-out/rafi-anim-a-ab6b888d/model.glb --retarget art/3d/source/tripo/rafi/anim-b/tripo-out/rafi-anim-b-2700988f/model.glb --retarget-actions cheer,clap,greet_01,look_around,standing_relax,victory_celebration,wave_goodbye_01 --out art/3d/characters/rafi.glb art/3d/source/tripo/rafi/anim3/tripo-out/rafi-anim3-45a9e079/model.glb
 ```
 
-These two commands made the files described here. On this Mac, Skywright takes about four minutes and Rafi about
-seven (measured with both building at once). Both need Blender 5.2. Then check each file:
+These two commands made the files described here. On this Mac, Skywright takes about five and a half minutes and
+Rafi about ten (measured while other Blender jobs ran). Both need Blender 5.2. Then check each file:
 
 ```
 PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" npx gltf-transform validate art/3d/characters/rafi.glb
@@ -416,7 +422,9 @@ The kit's order: import, carry over (retarget), the strap repaint, push; then th
 moved to where the skin bends (the two hands' joints made mirror images where their skins are, and a knuckle that
 sits out in the finger moved back into the palm, further with `--knuckles`), the hand skin-weight fix (with a bend
 zone over each knuckle moved more than 2 mm), and the hands on every clip; the head check (a
-carried-over clip with arm skin inside the head stops the build, any other clip is reported); the chalk gestures
+carried-over clip with arm skin inside the head stops the build, any other clip is reported); the ledge check
+(for a climb given a ledge: how far the skin below the ledge's top reaches past its lip, how deep any skin goes
+inside the ledge, and where each foot ends; it reports, it never stops the build); the chalk gestures
 (made from the idle as the hand system left it, then given the chalk hold); the hand pose clips and sockets; the
 twin-weight check (the build stops if two skin vertices on the same spot would carry different weights, which
 would tear the skin open between them); scale, export.
@@ -427,42 +435,61 @@ strips, poses and stress tests); run it with `--fps 30` for these files.
 ## Known issues
 
 - The clips stand the character in different places (the table under Axes); `run` is 55 to 66 cm forward.
-- `climb` rises 1.36 m and `turn` travels sideways: the game has to follow the root motion (above).
+- `climb` rises 1.36 m and moves 0.82 m forward, and `turn` travels sideways: the game has to follow the root
+  motion (above).
 - The hands touch surfaces where the clips expect them: the push's wall 0.309 m in front of the origin, the
-  climb's ledge top 1.335 m up, the fall's ground at 0 (above). Anywhere else the palms land on nothing or go
-  into the surface. In `push` the balls of the thumbs go up to 3.7 mm into the wall, and the fingers bow a
-  little: their tips touch it, the middle of each finger is 4 to 10 mm off it.
+  climb's ledge (its top 1.335 m up, its lip 0.45 m in front of the origin), the fall's ground at 0 (above).
+  Anywhere else the palms land on nothing or go into the surface. In `push` the balls of the thumbs go up to
+  3.7 mm into the wall, and the fingers bow a little: their tips are 0 to 3 mm off it, the middle of each finger
+  2 to 9 mm. Where a palm lands it presses in a little, as a soft palm does: up to 4 mm into the ledge's top in
+  `climb` (f42) and up to 3.7 mm into the ground in `fall` (f53).
 - `wave_goodbye_01` is seated and needs a seat about 0.21 m high under him.
 - `greet_01` steps on the spot while he waves.
 - Where Tripo's clips push a hand into the body, the hand system turns the upper arm out by the least that
-  clears it. What is left: on Skywright up to 0.59 cm (`fall`'s left hand; every other clip 0.33 cm or less);
-  on Rafi up to 0.52 cm (`greet_01`'s right hand; 0.2 cm or less outside `greet_01` and the chalk gestures).
+  clears it. What is left: on Skywright up to 0.4 cm (`fall`'s right hand; every other clip 0.2 cm or less);
+  on Rafi 0.2 cm or less (outside the chalk gestures).
 - The chalk gestures have that keep-out turned off, so it never pulls the chalk off its strokes; in them his
   right hand's skin goes 3 to 5 mm into the rest of him at times (his idle has 2 mm).
-- Near the end of `fall` the right arm grazes the hair: at most 5 vertices (at f69), up to 0.7 cm in, on 27
-  frames.
-- In `fall`, while the left palm stays planted on the ground (about f80), the wrist bends 8 to 10 degrees past
-  its natural sideways limit toward the little finger; in `climb` at f40 the planted wrists measure 3 to 5
-  degrees past their bending limit, which doesn't show in the renders. Wrists that aren't planted bend at most
-  19 degrees sideways toward the thumb and 30 toward the little finger.
+- Skywright's arms touch his head in two places (the build's head check): in `fall` the left arm grazes the
+  hair, at most 3 vertices up to 0.8 cm in, on 9 frames (about f64), and in `climb` the chin comes down onto the
+  left sleeve's cuff as that hand reaches over the lip, 43 vertices up to 0.6 cm in, on 3 frames (about f45).
+  The check finds none in Rafi's clips (the chalk gestures, made after it, are not checked).
+- Wrists (measured from the posed bones on these files; a real wrist bends about 70 degrees back on its own, more
+  under the body's weight, about 20 toward the thumb and 30 to 35 toward the little finger): in `fall` the right
+  wrist, its palm planted flat with the forearm nearly upright, is bent back 81 to 92 degrees from f56 to the end,
+  as in a push-up, and while that hand lands (f50 to f54) it bends 35 to 45 degrees toward the little finger;
+  in `climb` the right wrist bends back 70 to 71 degrees at f62-f64 as the body goes up over the planted palm.
+  Elsewhere Skywright's wrists bend at most 68 degrees back (`jump`), 23 toward the thumb (`fall`'s left as it
+  lands) and 34 toward the little finger (`climb`'s left, f44); Rafi's at most 65 back and 30 toward the little
+  finger (`jump`) and 18 toward the thumb (`clap`).
 - Neighbouring fingers press up to 4 to 5 mm into each other in a few places, measured on closed finger tubes:
   Rafi's left `hand_grip` and right `hand_point` (ring into little finger), Skywright's `climb` at f40 (index
   into thumb) and `run` (ring into little finger). The critics' skin audit, which tests the fingers' open skin
   patches, reads up to 10 to 12 mm in Skywright's `run`, `climb` (f17) and `hand_point` and in Rafi's `run`
   (f8). Close-ups at those frames show the fingers pressed together, none sunk out of sight.
-- In the relaxed hand the thumb is turned 20 to 25 degrees toward the palm, and its tip stays 2.4 to 2.7 cm
-  from the index finger rather than resting by its middle segment.
-- Rafi's knuckle joints sit at about the finger webs, a little farther out than a real hand's.
-- `hand_cup`'s fingers are 2 to 7.5 mm apart (widest between Skywright's ring and little fingers), so a cup of
-  water would leak.
-- In Skywright's right `hand_point` the thumb rests on the middle finger's first segment, not its middle one as
-  on the left hand and on Rafi. In `hand_point` the ring and little fingers bend less at the knuckle than the
+- In the relaxed hand the thumb is turned 20 to 25 degrees toward the palm, and its tip stays 1.7 to 2.8 cm
+  from the index finger's middle segment rather than resting by it.
+- Rafi's knuckle joints were moved 0.8 to 1.2 cm into the palm (`--knuckles 0.30,12`), with a bend zone in the
+  skin over them, so his fingers bend at the knuckles rather than at the webs. The two numbers were chosen by
+  eye from close-ups, not from a measured child's hand.
+- `hand_cup`'s fingers are 2 to 9 mm apart (widest, 8.8 mm, between Skywright's left ring and little fingers),
+  so a cup of water would leak.
+- In Skywright's right `hand_point` the thumb's tip rests on the middle finger's end segment, not by its middle
+  joint as on the left hand and on Rafi. In `hand_point` the ring and little fingers bend less at the knuckle than the
   middle finger, and Skywright's two hands split the little finger's bend differently (knuckle 42 degrees and
   middle joint 76 on the left, 60 and 61 on the right).
 - The hand pose clips are held poses (above, "Keeping a held hand alive").
 - Tripo's own body weights: the inner elbows crease at deep bends (mostly hidden by the cuffs), Skywright's
   crossbody strap pokes through the jacket at the folded right armpit (`fall` about f50), and the side of Rafi's
   sweater under a raised right arm stretches thin (`cheer`, `greet_01`, the chalk gestures). Nothing tears.
+- Skywright's crossbody strap across his back (`--fix-straps`): the jacket-blue patches Tripo baked into it are
+  repainted leather, but small notches of jacket colour are left along its edges, so from behind the strap's
+  edges look jagged in places (the third-person view shows it).
+- `clap` keeps more arm motion than the clip it was carried over from: each forearm turns about 2.5 degrees a
+  frame between claps (about 0.5 in the source), the left elbow pumps about 18 degrees at each clap, and the
+  hands meet a little lower than in the source.
+- Skywright's `hand_grip`: the ring fingers' first segments stay about 6 mm off the bar; every other segment is
+  within about 3 mm of it.
 - Rafi's fingertips are narrow, pointed low-poly tips (the mesh as Tripo made it).
 - In a full fist (a stress test, not one of the poses) the skin folds at the knuckles.
 - The eye bones have no skin, so where `chalk_*` turns his eyes toward the chalk, only his head's turn shows.

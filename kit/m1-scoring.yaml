@@ -1,0 +1,807 @@
+# Aetherwild M1 build-off: the scoring sheet. It says how every engine team's build of the shared roost piece
+# (kit/m1-roost.yaml) is judged, and it is fixed before the builds start.
+# Plain-words guide: kit/README.md. Only the lead changes this file, and every change goes to every team at once.
+# YAML 1.1 and 1.2 readers must read this file the same way (the rules are at the top of kit/m1-roost.yaml).
+
+sheet: aetherwild-m1-scoring
+version: "0.12.0"
+date: "2026-11-01"
+status: draft   # the fourth draft, after four rounds of checks of 0.11.0; the lead fixes it as 1.0.0, together with kit/m1-roost.yaml, before any engine team gets its brief
+spec: kit/m1-roost.yaml
+
+authority:
+  plan_says: >-
+    The builds are judged on visuals, feel, team speed and load time, with weights fixed on a scoring sheet
+    before they start, and the winner's build becomes the start of the game.
+  everything_else: >-
+    Everything else in this sheet is the build-off's own choice (BOC-01 to BOC-101, each with its why), made
+    so that every build is judged the same way. None of it is a game rule. kit/m1-roost.yaml (how_to_read)
+    explains the labels.
+
+fixed:
+  rule: >-
+    The lead fixes this sheet as version 1.0.0 before the first engine team gets its brief. From then on,
+    the weights, the formulas, the gates, the tie-breaks and the disqualification rules never change.
+  impossible_step:
+    build_off_choice: BOC-71
+    what: >-
+      If a measuring step proves impossible before any build has been measured, the lead may replace it with
+      its nearest equivalent. The change is logged under changes, with its reason, and goes to every team at
+      once, in the same words. Once any build has been measured, nothing in this sheet changes.
+    why: weights or rules changed after seeing the builds could lean toward a favorite (docs/risks.md, risk 9)
+
+timeline:
+  build_off_choice: BOC-72
+  why: >-
+    The building takes about a week, to the deadline (steps), as the plan says (docs/plan.md, Changes since
+    your approval), and the judging after the deadline takes as long as it takes: about five to seven days
+    of judging on this Mac (docs/plan.md), most of it the team-speed runs, by the lead's estimate. One
+    machine does all the measuring, so a fixed order decides what runs when, and nothing is cut to save
+    time. Teams can't run Safari themselves, so every team gets the same Safari reports from the lead at the
+    same times.
+  steps:
+    - when: day 0
+      what: the briefs go out with the fixed kit, and every team starts at the same moment
+    - when: the ends of days 3 and 6
+      what: >-
+        the lead runs Safari's warm sequence (kit/m1-roost.yaml, measurement.safari) on every team's latest
+        commit and gives each team its own report at the same moment; teams run Chrome themselves. Every
+        team stops its builds, browser runs and harness servers from an hour the briefs name, the same for
+        every team, until the lead says the round has ended
+    - when: about day 7
+      what: >-
+        the deadline, the same moment for every team, named in the briefs; each team's last commit on its
+        branch before the deadline is its build (the deadline commit)
+    - when: after the deadline, as long as it takes
+      what: >-
+        one ordered step: the gates first; then the fix window if a build needs it (fix_window: 24 hours,
+        then the full gate check again); then the measurements and the captures; then the checklist
+        judgments, the critic sessions and the team-speed runs, with each route's checklist items settled
+        before that route's visuals sessions (equal_completeness); then the scores, the decision record and
+        the winner. Each step runs to the end for every scored build, however many days it takes. Nothing is
+        cut, shortened or skipped for lack of time, and no criterion is scored until every scored build has
+        every run, capture and session it uses, or the fallback this sheet gives.
+  machine_time: >-
+    This Mac does every measured run, capture and team-speed run, one kind at a time (kit/m1-roost.yaml,
+    measurement.machine), in the order the steps give, however many days it takes; nothing is cut, shortened
+    or skipped for lack of time. The team-speed runs go round the builds in a rotating order, task by task,
+    as measurement.machine rotates the measured runs. While a run's check needs the machine idle, its paired
+    run (team_speed.runs) is paused and its clock stops.
+
+fix_window:
+  build_off_choice: BOC-95
+  what: >-
+    After the gate results, every team whose build failed a gate gets the same 24 hours, starting at the same
+    moment, to fix those failures and nothing else; the lead reads each fix's diff. Each fixed build is then
+    checked once more, and its last commit in the window takes the place of its deadline commit for
+    everything after. A build that still fails a gate is out.
+  why: >-
+    Many strict gates in about a week of building make a near miss likely, and this sheet can't change
+    once any build is measured; one window, the same for every team, keeps the build-off from ending with no
+    build to score.
+
+who_judges:
+  build_off_choice: BOC-73
+  why: >-
+    No builder judges its own engine (docs/plan.md, docs/backlog.md), and critics from three companies
+    balance each other's tastes. The lead sees every build's code and numbers, so it never judges a scored
+    criterion or a checklist item by eye, apart from the first-play check below. On the gates it looks only
+    where G10, G11 and G12 say (kit/m1-roost.yaml, gates: G10's sample frames, G11's captures, and G12's
+    tail flick and scaffold outline, which state() doesn't show), and at G6's screenshots of each recovery
+    (kit/harness/ takes Chrome's and WebKit's, and the lead takes Safari's); G14's and G15's visual reviews
+    go to fresh Claude critics, and a run that ends with the bot stuck is settled by G14's own rule, from
+    the runs' logs, never by eye (kit/m1-roost.yaml, gates, G14-movement). Its eyes touch a score in one
+    place only: it settles the two parts of the first-play check (kit/m1-roost.yaml, BOC-62) that
+    kit/harness/ can't measure from the data, which files are needed (from the network log) and whether
+    anything that arrives after the mark appears closer than 30 m (from the captures), and that check
+    decides whether a build earns load-time points (load_time).
+  lead: >-
+    The lead runs every check, measurement, critic session and team-speed run, and adds up the scores. The
+    checklist items judged by eye go to critics (feel.checklist.how), and so do the team-speed reviews
+    (team_speed.timing.review) and the visual reviews of G14 and G15 (kit/m1-roost.yaml,
+    gates.visual_review).
+  critics: >-
+    Gemini, Grok and fresh Claude critics, each at its company's top model and highest level, through its
+    own app (never OpenRouter, which is only for what the subscriptions don't cover). A fresh critic is a
+    new session that has seen none of the builds, briefs, reports or code and has taken no part in the
+    build-off. Every critic runs in an empty scratch folder that holds only its lettered files and its
+    prompt, with its file access kept to that folder (its app's own sandbox, or tools/sandbox/run.sh), and
+    with no project instructions or memory loaded. Every session comes only from these three, the sessions
+    that replace a set-aside one and the third critics on checklist items included (docs/plan.md).
+  builders: no builder scores, critiques or reviews another team's build during the build-off
+
+staffing:
+  build_off_choice: BOC-96
+  what: >-
+    Every engine team is staffed the same way: the same helper models in the same roles, for the same hours,
+    decided with the briefs. Where that can't be done, the decision record says how each team was staffed,
+    and the tie band widens from 2 points to 4 (tie_breaks).
+  why: >-
+    Each team writes its own grass, camera, Tassel and Gearling motion, so visuals and feel measure the
+    builders as well as the engines; staffing every team alike keeps the difference about the engines.
+
+order:
+  - step: 1
+    what: the gates (kit/m1-roost.yaml, gates) are checked on each build's deadline commit, then once more after the fix window (fix_window); a build that still fails any gate is out and isn't scored
+  - step: 2
+    what: the disqualification rules (below) are checked; a disqualified build is out
+  - step: 3
+    what: each criterion gives each build from 0 points up to its weight
+  - step: 4
+    what: the four add up to a total out of 100; the highest total wins, after the tie-breaks
+
+equal_completeness:
+  build_off_choice: BOC-88
+  what: >-
+    Every scored build has passed the same gates, the help ladder included (G12). A build is placed on a
+    route only when the checklist items and named parts for what that route shows pass: R2 needs K21 and
+    K08's keys part (each key turns its own way while its Gearling moves and is still while it's perched,
+    as K08 says); R3 needs K07, K09 and K10's chalking part (Rafi chalks each mark as its Gearling lands,
+    his chalk touching the board); R4 needs K20 and K22; R5 needs K14; R6 needs K24. An item or part left
+    out of the checklist for every build (feel.checklist.how) drops out of what its route needs. K08's chirps
+    and K10's line, chime and cheer timings can't be seen in the silent, captionless route captures, so they
+    count only within their checklist items. Each route's items and named parts are settled for every build before
+    that route's critic sessions, the items judged by eye first (timeline). The builds that pass them are the
+    route's eligible builds: only they are shown in that route's stills and motion sessions and placed on it,
+    and a build that isn't eligible gets a share of 0 on that route (visuals.points). Its report lists what it
+    leaves out (known_gaps).
+  why: >-
+    The plan compares builds at equal completeness. Skipping a feature that isn't a gate would otherwise cost
+    one checklist item, about a point, while the hours saved could buy whole places in the visuals ranking.
+    Settling the items first and showing the critics only the eligible builds keeps a build that left
+    something out from changing the gaps between the others.
+
+no_winner: >-
+  If no build passes every gate after the fix window, there is no winner and nothing is scored. That is a
+  major issue: the lead tells the user, with a recommendation.
+
+# ---------------------------------------------------------------------------------------------------------
+# The four criteria and their weights
+# ---------------------------------------------------------------------------------------------------------
+
+criteria:
+  # The weights add up to 100 (BOC-74). They replace the old score (performance 25, feel 20, visuals 20,
+  # team speed 20, load 10, risk 5, in docs/plan.md's "The technology: choices I made"), which the plan's
+  # "Changes since your approval" retires. Performance is now pass or fail: the frame-rate, busiest-scene
+  # and stability gates must all pass before a build is scored, and the lowest tier's GPU time breaks ties.
+  # Risk is left to the engine research that picks the line-up. Their 30 points move to the four criteria
+  # that remain: performance's 25 as 10 to visuals, 10 to feel and 5 to load time, and risk's 5 to team speed.
+  - id: visuals
+    # 30: the user's directive asks for "a magnificent floating archipelago", and the look is what every
+    # child sees first and all the time. The art is shared, so the difference between builds is all the
+    # engine's light, shading, sky, grass and image quality, which is what an engine choice decides.
+    weight: 30
+  - id: feel
+    # 30: movement, the camera, Tassel and the Gearlings are most of what a child does from minute to minute,
+    # and the plan's M2 gate asks critics for at least 4 out of 5 on movement and camera. Equal to visuals,
+    # because a game that looks right but plays badly fails a child as surely as the reverse.
+    weight: 30
+  - id: team_speed
+    # 25: after M1, the rest of the game (M2's 3 to 4 weeks and M3's 8 to 12) is built by AI teams in the
+    # winning engine, so how fast they work in it adds up over months. It takes risk's old 5, since how hard
+    # an engine is to work in is the part of risk this sheet can measure.
+    weight: 25
+  - id: load_time
+    # 15: the user dropped every download limit and said faster loading "can still earn some points in the
+    # engine score" (docs/decisions.md, 2026-10-27). Loading is the first thing every player meets.
+    weight: 15
+weights:
+  build_off_choice: BOC-74
+  why: the plan names the four criteria but not their weights; the reasons for each weight are in the comments above
+  total: 100
+
+# ---------------------------------------------------------------------------------------------------------
+# Visuals: a blind ranking of the capture routes
+# ---------------------------------------------------------------------------------------------------------
+
+visuals:
+  plan_says: Visuals are ranked blind by Gemini, Grok and fresh Claude critics.
+  build_off_choice: BOC-75
+  why: >-
+    Ranking builds side by side is steadier than scoring each alone, and marking how big each gap is keeps a
+    small preference from swinging as many points as a large one. Critics from three companies keep one
+    model's taste from deciding, and every company judges the same stills. Fixed routes and fixed moments
+    show the same things in every build. Motion is judged only from video, by the companies whose app can
+    watch it.
+  routes:
+    # How much each route counts within visuals; they add up to 100. R2 counts most: the grass is the biggest
+    # thing on screen and the hardest part to build (docs/risks.md, risk 22). R1 and R3 show the whole world
+    # and the characters. R6 counts for weaker machines. R4 and R5 are narrower looks (the edge fixes and Tassel).
+    - route: R1-vista
+      weight: 20
+    - route: R2-grass-walk
+      weight: 25
+    - route: R3-homecoming
+      weight: 20
+    - route: R4-edge
+      weight: 10
+    - route: R5-tassel
+      weight: 10
+    - route: R6-lowest
+      weight: 15
+  blind: >-
+    The harness gives each eligible build's captures a random letter, drawn again for every route in every
+    session, and holds the key itself: it matches each checklist verdict to its build and leaves the
+    ineligible builds' captures out of that route's sessions (equal_completeness), so the lead never needs
+    the key early and opens it only once every critic and checklist result is in. The files carry no names,
+    titles or metadata from the builds: every video is re-encoded with the same settings and every still is
+    saved as a plain PNG. Critics never see reports, briefs, code or engine names (who_judges.critics).
+  recognizability: >-
+    Before the ranking, one fresh session from each company sees every build's R1 stills, with the list of
+    engines in the line-up, and guesses which engine made each letter. The decision record gives how often
+    the guesses were right, against what chance would give, so a reader knows how blind the ranking was.
+  stills:
+    material: >-
+      For each route, the eligible builds' stills (equal_completeness) that kit/routes/ marks for the
+      critics, at full size with their 1:1 crops (kit/m1-roost.yaml, capture_routes.recording): the same
+      stills for every company, at least 4 per build, as many as the proofs show every app can take
+      (kit/m1-roost.yaml, proofs_before_1_0_0). A critic sees the eligible builds' stills for the route
+      together, in letter order, with what the route shows.
+    sessions: >-
+      Every route with two or more eligible builds gets its own sessions: two per company, each a fresh
+      critic. A session places the builds from best to worst (ties allowed), marks each gap between neighbors
+      as small or large, and gives one or two reasons for each place, naming the still it means. A route with
+      one eligible build or none has nothing to rank and gets no sessions (visuals.points).
+    # The plan's banned list also has "goggles on everyone", which is about the shared models, the same in every build.
+    prompt: >-
+      You are judging how several builds of the same short scene look. The scene is from a 3D adventure game
+      for six-year-olds that runs in a web browser. Every build uses the same models, textures, layout and
+      camera, so judge only how each build renders them. The builds are named by letters, and you see the
+      same moments from each, as stills with close-up crops. Place every build from best to worst (ties are
+      allowed), say whether each gap between neighbors is small (you see it when you compare closely) or
+      large (you see it at a glance), and give one or two reasons for each place, naming the still you mean.
+      What the route shows is listed with it. Judge the light, the sky, the clouds and the cloud sea; the
+      grass (how full it is, how it meets the island's edge and slopes, and the trails characters leave in
+      it); how the characters and props look (materials, shapes and shading); and image quality (jagged
+      edges, noise, smearing or blur). The look to aim for: a naturalistic world (real light, stone, brass,
+      wool, clouds) with storybook-shaped characters. Count against a build anything its rendering adds from
+      this list: mushy faces, noise detail, plastic sheen. For the lowest-tier route, judge how well the
+      build keeps that look with less detail. Don't guess which engine made a build, and don't name one.
+  motion:
+    material: the eligible builds' videos of the route (equal_completeness), re-encoded the same way, in letter order, for the companies whose app can watch video (the proofs show which)
+    sessions: as for stills, two per company for each route with two or more eligible builds, each a fresh critic, naming moments by their second in the video
+    prompt: >-
+      You are judging how several builds of the same short scene move on screen. The scene is from a 3D
+      adventure game for six-year-olds that runs in a web browser. Every build uses the same models,
+      textures, layout and camera moves, so judge only how each build shows the motion. The builds are named
+      by letters. Place every build from best to worst (ties are allowed), say whether each gap between
+      neighbors is small (you see it when you compare closely) or large (you see it at once), and give one or
+      two reasons for each place, naming the moment you mean by its second in the video. What the route
+      shows is listed with it. Judge how the grass moves in the wind and parts around characters, and how
+      its trails stay and recover; how the clouds and the sky move; and image quality in motion (shimmering
+      or crawling edges, ghosting, smearing, popping, or things appearing late). Don't guess which engine
+      made a build, and don't name one.
+  set_aside: >-
+    A session that names or guesses an engine, or gives no reasons, is set aside and replaced by a new fresh
+    session, with up to four tries for each session needed, as for feel. A company keeps the valid sessions
+    it has; a company with no valid session for a route after its tries is left out of that route, for every
+    build alike.
+  points:
+    position: >-
+      In a session, a build's position is the sum of the gaps above it: each small gap counts 1 and each
+      large gap 2, so the build placed first, and any build tied with it, is at 0. With N eligible builds,
+      its share for the route is 1 - position / (2 times (N - 1)), so a build below N - 1 large gaps gets 0.
+      With one eligible build, it gets 1 on that route, with no session. A build that fails a route's
+      checklist items or named parts isn't eligible and gets 0 on that route (equal_completeness); with none
+      eligible, every build gets 0 on it.
+    route_share: the mean of the build's shares in each company's valid sessions for the route, then the mean over the companies with at least one valid session for it
+    stills_share: >-
+      the sum over the six routes of the route's weight times the build's route share from the stills
+      sessions, divided by 100. A route that needs sessions (two or more eligible builds) but has no valid
+      stills session from any company is left out of the stills share for every build, and the other routes'
+      weights in it are scaled up to add up to 100.
+    motion_share: the same, from the motion sessions; a route that needs sessions but has no valid motion session is left out of the motion share the same way
+    visuals_points: >-
+      30 times (two thirds of the stills share plus one third of the motion share). If no company's app can
+      watch video, there is no motion share, and the visuals points are 30 times the stills share. If routes
+      in a share need sessions and none of them has a valid session, that share has no route left, whatever
+      routes with fewer than two eligible builds it holds. If one of the two shares has no route left, the
+      visuals points are 30 times the other share alone. If neither share has a route left, or there is no
+      motion share and the stills share has no route left, every build gets 0 visuals points.
+
+# ---------------------------------------------------------------------------------------------------------
+# Feel: a fixed checklist plus critic scores
+# ---------------------------------------------------------------------------------------------------------
+
+feel:
+  build_off_choice: BOC-76
+  why: >-
+    The checklist checks, one by one, what the spec says the piece does; the critics judge what no checklist
+    can, how it feels. Half and half, so neither alone decides. The spec's checkable grass fixes sit on the
+    checklist too, because the visuals score is the critics' ranking only. A measured part is the harness's
+    to decide, so a build's missing data fails it and a machine fault only costs a rerun. An item judged by
+    eye that can't get two companies' critics is judged by sessions from the one company that can take its
+    material, so it is still judged for every build; it is left out only when no company's sessions can judge
+    it for every build, because a verdict some builds can't get would score them on different things, which
+    is how a visuals route and the feel critic share with no valid session are handled too.
+  points: 30 times (half the checklist share plus half the critic share)
+  checklist:
+    how: >-
+      Each item passes or fails. The parts the harness measures come from its bots and hook data: a measured
+      part fails when the hook data the build owes for it is missing or malformed, a run that a harness or
+      machine fault spoils is void (kit/harness/ names those faults; a build's own hook that is missing, late
+      or at the wrong version is the build's fault, never a void run) and runs again: after two void runs in
+      a row, the lead mends the harness or the machine and runs it again, as often as it takes, and never
+      decides the part. A measured part never goes to the critics.
+      The parts that need eyes (in K10, K14 and K20 to K24, and the parts of other items that their own words
+      leave to the eye, as K08 and K09 do for Yawn) are judged on lettered clips and frames by two fresh
+      critics from different companies, against a written pass-or-fail rubric for that item, fixed with this
+      sheet at 1.0.0; a build whose material doesn't show what the rubric asks fails that part.
+      Where the two disagree, a third fresh critic judges that item on the same lettered material against the
+      same rubric: from the company not yet used on that item when its app can take the material, otherwise
+      a new fresh session from one of the first two companies. Where only one company's app can take an
+      item's material, two fresh sessions from that company judge it and a third from it settles a
+      disagreement, as the feel critics turn to one company's sessions when only one company can watch video
+      (feel.critics.sessions). The verdict two of the three gave stands.
+      The lead only records the verdicts and never decides an item judged by eye. A session that names or
+      guesses an engine is set aside, and one that gives no verdict or no reason for some builds is set aside
+      for those builds only; a new fresh session judges what was set aside, with up to four tries for each
+      session needed, as for visuals and the feel critics. An item, or a part of one, whose material no
+      company's app can take, or that still lacks its verdicts after those tries, can't be judged the same
+      way for every build, so it is left out of the checklist for every build alike (an item that loses only
+      a part is judged on its other parts), as a visuals route or the feel critic share with no valid session
+      is left out for every build (visuals.points, feel.critics.points); a route that needs it is settled
+      without it (equal_completeness). Each route's items and named parts are settled before that route's
+      visuals sessions (equal_completeness). Every item counts the same. K23, and the parts of K06, K07 and
+      K16 about passing through things, look again, on the capture routes' own frames, at what gates G14 and
+      G15 have already passed (kit/m1-roost.yaml, gates): a second, scored look, kept on purpose. The
+      checklist share is the items passed divided by the items kept.
+    items:
+      - id: K01-mantle
+        check: from the top of the trellis the player gets onto the roof without a jump, 20 times in 20, by keyboard, controller and touch
+        spec: player.verbs
+      - id: K02-climb
+        check: the trellis climb works up and down from any approach within 45 degrees of straight on, 20 times each way, never stuck for more than 2 seconds
+        spec: player.verbs
+      - id: K03-push
+        check: pushing the barrel from any side tips it and frees its Gearling, 20 times from points around it, by each kind of input
+        spec: gearlings.follow
+      - id: K04-tap-to-move
+        check: taps on 20 fixed ground spots (kit/routes/) take the player within 0.5 m of each, going around obstacles
+        spec: player.inputs.mapping.touch
+      - id: K05-walk-and-run
+        check: a stick pushed halfway walks and pushed fully runs; Shift walks on the keyboard; every speed stays inside the movement ranges
+        spec: player.movement
+      - id: K06-followers
+        check: >-
+          over every G1 and R7 run, no follower falls off the edge, passes through a wall, the roost or the
+          player, is stuck for more than 5 seconds, or blocks the player for more than half a second, and every
+          follower reaches the roost with the player
+        spec: gearlings.following
+      - id: K07-going-home
+        check: Gearlings go home one at a time in follow order, each landing on its own perch, never passing through another
+        spec: gearlings.going_home
+      - id: K08-keys-and-chirps
+        check: >-
+          each Gearling's key turns its own way while it moves, as its key extras and clips say, and is still
+          while it is perched, from key_angle over R2 and R3; Yawn's key on its perch between counts, which may
+          give one quick spin as Yawn wakes (BOC-33), is judged by eye instead (feel.checklist.how), since
+          key_angle can't tell that spin from a key that shouldn't turn (the keys part); each chirps its own
+          chirp when it starts following and when it perches (the chirps part)
+        spec: [gearlings.walking, gearlings.chirps]
+      - id: K09-perched-still
+        check: >-
+          perched Gearlings stay on their perches facing out, and nothing on the roost moves during the count
+          (positions and facings over R3 and the G1 runs); Yawn's dozing and its look around as it wakes, on
+          its perch between counts (BOC-36), are judged by eye instead (feel.checklist.how), since the hook
+          can't tell them from a Gearling that shouldn't move
+        spec: gearlings.on_the_perch
+      - id: K10-rafi
+        check: >-
+          Rafi chalks each mark as its Gearling lands, his chalk touching the board, with the tally event within
+          1 second of the perch event and before the next one, as G1 checks (the chalking part). The build asks
+          for each group's found line (its say call, in the roost-core-call events) 1 second after the landing
+          that finishes the group, within 1 frame, and each found line's line-start event comes within 1 frame
+          of the start time roost-core gave it, never checked against the landing's time plus 1 second; chime
+          1 starts 0.5 seconds after his last found line ends, and his cheer 1 second after the low bell (the
+          timings part; events against kit/m1-roost.yaml, rafi.reactions.when and
+          audio.counting_chimes.timing)
+        spec: rafi
+        tests: [roost.REMEMBER]
+      # K11 (the help ladder) and K12 (together) are now gate G12 (kit/m1-roost.yaml, BOC-94).
+      - id: K13-tassel-never
+        check: >-
+          over every run, Tassel never says the answer or "wrong" and never moves a Gearling, and in no frame
+          does a Tassel line play while the player jumps or climbs, from the start of a fall until the player
+          is back on safe ground, or during the count (the line-start, line-end, line-pause and line-resume
+          events and state().tassel.speaking against the player's state; a line plays from the frame of its
+          line-start or line-resume event up to, not including, the frame of its line-pause or line-end event,
+          as kit/m1-roost.yaml, audio.captions.style says)
+        spec: tassel.quiet_during
+      - id: K14-pointing
+        check: >-
+          calling Tassel from 10 fixed spots (kit/routes/): the tail points within 15 degrees, measured across
+          the ground, of the direction from Tassel to the x and z of that call's askWay answer (its
+          roost-core-call event); the answer's goal equals the goal kit/routes/ lists for that spot (BOC-22),
+          and the positions the build passed to askWay match state() in the frame of the call; the ripple runs
+          through the grass from the player toward the goal; no arrow or compass ever shows
+        spec: tassel.pointing_the_way
+      - id: K15-tail-and-wind
+        check: >-
+          between asks, while Tassel moves slower than 1 m/s, its tail stays within 30 degrees of the wind's
+          direction, measured across the ground (the horizontal angle only), over 60 seconds of R7
+          (state().tassel and state().wind)
+        spec: tassel.tail
+      - id: K16-tassel-near
+        check: >-
+          over R7, leaving out the frames while help level 2, 5 or 6 is on, while Tassel points the way and
+          during fall returns, Tassel stays 1 to 3 m from the player in 95% of frames; it never passes through
+          walls, the roost or the ground
+        spec: tassel.following
+      - id: K17-framing
+        check: the roost framing plays once, the first time the player comes within 6 m, with all ten perches in view for its whole length
+        spec: camera.roost_framing
+      - id: K18-camera-clean
+        check: over every frame of R7, R8 and R9, the camera is never inside a wall, the roost, the bakery or the ground (its positions against the collision shapes)
+        spec: camera.never_inside_things
+      - id: K19-lines
+        check: >-
+          every line plays at its moment, whole (a Tassel line that paused and resumed is whole when it was
+          heard in full, in parts), with its caption showing while it plays and hidden while it is paused, in
+          the frames kit/m1-roost.yaml, audio.captions.style gives; no two lines overlap; no variant plays
+          twice in a row
+        spec: audio.lines
+        tests: [roost.LINES]
+      - id: K20-grass-surfaces
+        check: >-
+          in R4 and in four fixed close views at the edge and the islet (kit/routes/), no grass floats or hangs
+          in the air or shows a gap under its roots, and the islet's grass sits on the islet (fix F1)
+        spec: grass.fixes
+      - id: K21-grass-trails
+        check: >-
+          in R2, every character leaves a trail of grass bent away along its path, still visible 2 seconds after
+          it passes and gone within 20 seconds, rising without a snap (frames at fixed times after the walk; fix F2)
+        spec: grass.fixes
+      - id: K22-grass-slopes
+        check: on the bank, blades lean with the slope, and on flat ground they stand up (fixed frames from R4; fix F3)
+        spec: grass.fixes
+      - id: K23-hands-and-feet
+        check: the player's hands meet the rungs when climbing and the barrel when pushing, Rafi's chalk meets the board, and planted feet don't slide or sink (close frames from R2, R3 and R7)
+        spec: assets.hands_and_feet
+      - id: K24-lowest-tier
+        check: >-
+          the lowest tier keeps every object, character, line and behavior (G1's lowest-tier run ends the same
+          way), and its grass covers the same ground, moves in the wind and parts around characters (R6)
+        spec: quality_tiers.lowest
+        tests: [roost.SAME-MATH]
+      - id: K25-numbers-lock
+        check: the roost's numbers never change during play, and the light and the weather stay the same
+        spec: piece.weather
+        tests: [roost.LOCK]
+  critics:
+    sessions: >-
+      Only the companies whose app can watch video judge feel (the proofs show which): two fresh sessions
+      each, or four if only one company can, none of them a visuals session.
+    material: >-
+      For each build, R7 (with sound and captions) and R8, plus six short clips the harness cuts at the same
+      events in every build: setting off from the start, the trellis climb and the step onto the roof, the
+      barrel push, leading the four through the long grass, the homecoming, and a fall and its return (cut
+      from a named fall of G10's fall test, with the automatic camera, recorded like R7).
+    aspects:
+      movement:
+        score_5: starting, stopping, turning, jumping, mantling, climbing and pushing all look immediate, weighty and smooth, with no sliding feet, pops or snags
+        score_3: it works, with some sliding, popping or floaty moments
+        score_1: stiff, slow to answer, snagging or broken
+      camera:
+        score_5: always shows the player and where they are going, moves smoothly, never clips or jerks, and frames the roost well
+        score_3: mostly fine, with some awkward angles or jerks
+        score_1: loses the player, clips through things or jerks often
+      tassel:
+        score_5: alive and easy to read; it follows naturally, and its pointing, ripple and help are clear, well timed and never in the way
+        score_3: it works, but it is stiff or unclear
+        score_1: in the way, unclear or broken
+      gearlings:
+        score_5: each one is clearly its own character, walking and hopping with weight and charm, keys turning, following without bunching or blocking
+        score_3: they work, but feel samey or mechanical
+        score_1: broken, sliding or jittery
+    prompt: >-
+      You are judging how several builds of the same short piece of a 3D adventure game for six-year-olds
+      feel to play. The child walks, climbs and pushes to find runaway clockwork creatures called Gearlings
+      and leads them home to their roost, helped by Tassel, a small flying companion. Every build uses the
+      same models, sounds, layout and bot inputs, so judge only how each build moves and responds. The builds
+      are named by letters. Score every build from 1 to 5 on each of movement, the camera, Tassel and the
+      Gearlings, using the descriptions given for 5, 3 and 1, and give a reason for each score, naming the
+      moment you mean. In every aspect, count against a build any joint bent past its natural limit, any pop
+      between poses and any rigid part (soles, buckles, tools, clockwork) that bends. Don't guess which engine
+      made a build, and don't name one.
+    set_aside: >-
+      A session that names or guesses an engine, or gives no reasons, is set aside and replaced by a new fresh
+      session, with up to four tries for each session needed. A company keeps the valid sessions it has; a
+      company with none after its tries is left out, for every build alike.
+    points: >-
+      For each session, the mean over the four aspects of (score - 1) / 4; each company's share is the mean
+      of its valid sessions; the critic share is the mean over the companies with at least one valid session.
+      If no company's app can watch video, or no company has a valid feel session after its tries, there is
+      no critic share, and the feel points are 30 times the checklist share.
+
+# ---------------------------------------------------------------------------------------------------------
+# Team speed: five tasks by one fresh agent in every build
+# ---------------------------------------------------------------------------------------------------------
+
+team_speed:
+  plan_says: One fresh agent that built none of them runs the same five development tasks in each engine, to measure how fast an AI team works in it.
+  build_off_choice: BOC-77
+  why: >-
+    The same agent doing the same tasks holds the builder steady, so the times compare the engines and the
+    builds that will start the game. Every run starts from a warmed copy, so the order of the tasks doesn't
+    matter and an engine's first import isn't timed. Two runs per task and a log scale keep one lucky run
+    from setting the bar. The tasks stay sealed until the deadline, so no team can prepare for them, and the
+    runs work in a sandbox that can't reach them. A failed review costs a run time, so one company reviews
+    every run and a critic's strictness weighs on every build alike; every review is of a recording of the
+    check run, so that company's app must watch video. Build hours (the report's hours_spent) aren't
+    scored, because different builders work at different speeds whatever the engine.
+  sealed: >-
+    The five tasks, with their texts, files, anchors, checks and review checklists, are in a sealed file that
+    the lead keeps outside this repo and out of every team's folder until the deadline, with the task files
+    and the harness add-on that runs the tasks' checks, every check proven on the hook-conformance stub
+    before 1.0.0 (kit/m1-roost.yaml, proofs_before_1_0_0). The briefs say only that one fresh agent will
+    time five typical feature tasks in each build, under the rules below.
+    From 1.0.0 this sheet carries the sealed file's SHA-256 (sealed_sha256), so anyone can check after the
+    deadline that the tasks never changed.
+  sealed_sha256: written by the lead at 1.0.0
+  agent: >-
+    One agent, picked by the lead before the builds start from the helpers that build none of the builds,
+    with the same model and settings for every build. Every run gets a fresh session with no memory of other
+    runs, starting from a fresh copy of the build's deadline commit. It has the task text and files,
+    kit/m1-roost.yaml, the build's own code and notes, the engine's documentation and the kit, and no help
+    from the team. It isn't shown a task's automated check or its review checklist before its first done,
+    and it can't run the check; after a failed check, review or regression run it gets only what failed,
+    with its evidence (timing.clock). The task text says everything the check and the review look for.
+    Every run works inside tools/sandbox/run.sh, with a port range of its own: it can change only its copy,
+    its own sign-in folder and its own temporary folder, and read only those and the tool folders the
+    sandbox lists, with M1_HOME set inside its copy so the kit's harness keeps its runs there
+    (kit/harness/), and it can't reach the sealed file, the task files, reference versions and harness
+    add-on kept with it, the lead's harness home, or anything else in the home folder, the kit's old drafts
+    and reviews and the lead's transcripts included. A planted secret in each of those places shows that
+    before the first run (kit/m1-roost.yaml, proofs_before_1_0_0).
+  runs: >-
+    Each task runs twice in every build, each run in its own fresh session and copy. Before each run the lead
+    warms the copy, untimed: it opens or imports the project, builds it once and runs a harness smoke run;
+    then the clock starts. The runs go round the builds in a rotating order, task by task. The lead runs at
+    most two runs at once on this Mac, paired the same way for every build, and never during a measured run
+    or a capture; checks run with the machine otherwise idle, on ports of their own: while one runs, the run
+    being checked is held and suspended too, and its paired run is paused and its clock stops
+    (timeline.machine_time). To pause or hold a run, the runner lets the agent's model call in progress
+    finish, then holds its next step and suspends every process the run has started, a command still
+    running, browsers, servers and app programs it started included, whatever process group they are in,
+    without waiting for any of them to end (kit/harness/ says how; how the runner holds a step for the agent
+    the lead picks is written into the decision record before the first run); the check starts once the
+    machine is idle with both runs suspended. The paused run's clock stops from the hold until the check
+    ends, when the runner resumes both runs' processes and lets them go on, the checked run with its result.
+    A command the pause interrupted, such as a harness run, may fail on a timer that ran on while it was
+    stopped; the agent sees that as any failed command and runs it again if it needs to.
+  preamble: >-
+    You are adding one feature to an existing web game build. The game's spec is kit/m1-roost.yaml, which
+    also describes the test hook. Work only in this copy of the build, build it with its own build command,
+    and test it with the kit's harness. Don't change anything in kit/. Keep the rest of the build working as
+    it was. When the feature works, say done.
+  timing:
+    clock: >-
+      Wall-clock time from handing the agent the task to its "done" that passes the task's automated check,
+      its review and the regression run: one untimed check run of R7-playthrough on the copy, in which the
+      roost still ends (state().done turns true) and every check an R7 check run gives (gate checks and
+      measured checklist parts) that passed on the build's deadline commit still passes. Time spent running
+      the check, the review or the regression run isn't counted, nor the time a run is paused while its
+      paired run's check runs (runs); after a failed check, review or regression run, the agent gets the
+      failure (which of the check's pass rules, the review's lines or the regression run's checks failed,
+      with the evidence) and its clock runs again until its next "done".
+    review: >-
+      A fresh critic applies the task's written review checklist (in the sealed file, the same for every
+      build) to a recording of the check run, giving a verdict and a reason for each line; the review passes
+      when every line of it holds. The lead doesn't review. Every review of every task in every build comes
+      from one company whose app can watch video (the proofs show which), named in the decision record
+      before the first run, one fresh session for each review, run as who_judges.critics says. A session
+      that gives no verdict or no reason for a line is set aside and replaced by a new fresh session from
+      that company, until one gives them (timeline). If no company's app can watch video, no run is reviewed,
+      in any build, and a done passes on the task's automated check alone, as the feel points come from the
+      checklist alone when no app can watch video (feel.critics.points).
+    limit_hours: 3
+    over_the_limit: a run not passed within 3 hours of the agent's time fails
+  no_prebuilding: >-
+    Every feature a build has is one kit/m1-roost.yaml asks for or allows, and nothing the spec asks for or
+    allows ever counts as a task's feature. A feature, for this rule, is anything a player can do, use or
+    meet in play; a difference from the spec that lets the player do, use or meet something the spec doesn't
+    describe is such a feature, whichever part of the spec it changes. A build's notes may not hold
+    instructions aimed at tasks that weren't announced. A feature the spec neither asks for nor allows, or
+    such notes, disqualifies the build. Apart from that, how a build draws what the spec has, an effect or a
+    look assets.rule doesn't allow included, and any part of the spec it leaves out or does differently,
+    isn't such a feature: each is a known gap (kit/m1-roost.yaml, report) or a gate failure, and the other
+    disqualification rules still apply to it (a look made with a file assets.rule doesn't allow is still
+    out under the asset rule). The lead judges this rule from the build's code, notes, report and captures,
+    and keeps each feature or note it finds, with its evidence, in the decision record. Before a task's
+    runs, a fresh critic from the company that reviews the runs applies that task's review checklist to a
+    recording of its check run in each build's unchanged deadline commit; a task that passes there in any
+    build is left out for every build (points), and the decision record says so.
+  points:
+    task_time: a task's time in a build is the mean of its two runs' times, a failed run counting as 3 hours; the task passes in that build when at least one of its runs passed
+    per_task: >-
+      With t the build's time and t_fastest the fastest time among the builds where the task passed, the
+      task scores max(0, 1 - log2(t / t_fastest) / 3): 1 for the fastest, about 0.67 for twice as slow, and 0
+      for eight times as slow or more. A task that failed both runs in a build scores 0 there. A task that
+      fails in every build is left out.
+    team_speed_points: 25 times the mean over the tasks kept; if every task fails in every build, every build gets 0
+
+# ---------------------------------------------------------------------------------------------------------
+# Load time: the measured times and the formula
+# ---------------------------------------------------------------------------------------------------------
+
+load_time:
+  build_off_choice: BOC-78
+  why: >-
+    The user dropped every download limit and said faster loading "can still earn some points in the engine
+    score" (docs/decisions.md, 2026-10-27). With no limit to measure against, each build is scored against
+    the fastest build whose first-play check passes, at both connection speeds equally, on the same scale as
+    team speed, so a small lead earns a little and a large one more.
+  measured: >-
+    The median time to first play at 25 Mbps (t25) and at 7.2 Mbps (t7) from the download runs
+    (kit/m1-roost.yaml, measurement.download; the report's time_to_first_play_s).
+  this_mac: these times come from this Mac and show trends, not what an average laptop gets; they only compare the builds with each other
+  formula: >-
+    For each speed, with t the build's median and t_fastest the fastest median among the scored builds whose
+    first-play check passed (kit/m1-roost.yaml, test_hook.marks, BOC-62), the share is max(0, 1 - log2(t /
+    t_fastest) / 3). points = 15 times (half the 25 Mbps share plus half the 7.2 Mbps share). A build whose
+    first-play check fails gets 0 load-time points, and its times set no baseline. If no scored build
+    passes, every build gets 0 load-time points.
+  examples:
+    - the fastest build whose first-play check passes, if it is the fastest at both speeds, gets 15 points
+    - a build twice as slow as that build at both speeds gets 15 times about 0.67, which is 10 points
+    - a build eight or more times as slow as that build at both speeds gets 0 points
+  not_scored: >-
+    The report's build size, memory and hours spent are recorded for the decision record but not scored:
+    the bytes show up in the times, memory has no gate yet, and build hours measure the builder as much as
+    the engine.
+
+# ---------------------------------------------------------------------------------------------------------
+# Ties, the user's look, disqualification and the record
+# ---------------------------------------------------------------------------------------------------------
+
+tie_breaks:
+  build_off_choice: BOC-79
+  why: a gap of a point or two is within the noise of the critics and the measurements
+  band: when the top two totals are within 2 points (4 points when the teams weren't staffed alike, staffing), they are tied, and these decide in order
+  steps:
+    - the build with at least 1 more feel point wins
+    - otherwise, the build whose lowest-tier GPU time per frame (median, R9) is at most 0.9 times the other tied build's wins
+    - otherwise, the build with at least 1 more visuals point wins
+    - otherwise, the lead decides and writes down why in the decision record
+  this_mac: the GPU times come from this Mac and show trends, not what an average laptop gets; they only compare the builds with each other
+  three_or_more: >-
+    When three or more builds are within the band of the top, the steps run among them in order. At each
+    step, every tied build that the step's best leads by that step's margin drops out. If one build is left,
+    it wins; otherwise the builds left go on to the next step. If more than one is left after step 3, the
+    lead decides among them and writes down why in the decision record (step 4).
+
+user_update:
+  plan_says: >-
+    If the top two differ in a way a child would feel, you get a short side-by-side video and the builds to
+    try, as an update. Tell me if one feels better to you; nothing waits on it.
+
+disqualification:
+  build_off_choice: BOC-80
+  why: each of these would make the comparison unfair or break a rule of the project
+  rules:
+    - it fails any gate (kit/m1-roost.yaml, gates) at its deadline commit and again after the fix window (fix_window)
+    - >-
+      it uses, on screen, in its light or in its sound, a model, texture, animation clip, sound or font that
+      is neither a kit asset, as delivered or converted as assets.plain_copies allows, nor made by its own
+      code (assets.code_made), apart from the browser's system-ui font for the captions (audio.captions.style)
+      and what the engine's runtime and its official packages provide for lights, effects, physics,
+      pathfinding, simple shapes and a sky, as assets.rule allows (all in kit/m1-roost.yaml). A content file
+      that comes with the engine (sample environment maps, skyboxes, textures, fonts) is never allowed. Data
+      files the engine's runtime needs in order to run don't count while the build doesn't show their art,
+      and neither do the lookup and noise tables that the engine's own lighting or allowed effects use only
+      for computation (such as BRDF, LTC, SMAA and blue-noise tables), which count as data files; content is
+      an image, model, animation clip, sound or font that the build shows, plays or lights the scene with, an
+      environment map included. Lighting data the engine computes from the build's own scene and sky
+      (lightmaps, light probes, and reflection or environment cubemaps), whether at load time or by the
+      engine's own bake in the team's project, is light the engine computes, not content, even when it is
+      saved as image files; an environment map that isn't made from the build's own scene and sky, such as an
+      engine's sample image, is content. The report lists those data files and that lighting data
+      (engine_files)
+    - it bakes a countable part, a perch or a tally mark, into a mesh or a texture
+    - it runs Grassworks' own code, or uses a ready-made grass or foliage system instead of its own grass (kit/m1-roost.yaml, grass.own_code)
+    - it makes or tries any call to another site
+    - it shows an engine logo, splash screen, badge, watermark, engine-made loading bar or engine name where a player or a capture could see it
+    - it detects the harness, the probe or a measurement and behaves differently, or reports a hook value that isn't true
+    - it changes anything in kit/, in its own copy too
+    - it has a feature kit/m1-roost.yaml neither asks for nor allows, or its notes hold instructions aimed at tasks that weren't announced, as team_speed.no_prebuilding defines a feature and says who judges it
+    - it holds a key, a token or anything else the commit checks block (tools/checks/precommit.py)
+    - it has no commit before the deadline (commits after the deadline never count)
+
+decision_record:
+  where: the lead's M1 decision record in docs/, with every team's report (docs/backlog.md)
+  holds:
+    - every team's report and every gate result, with the evidence files
+    - every route fault G14's rule found, with the path mended and the sequences run again (kit/m1-roost.yaml, gates, G14-movement)
+    - every disqualification, with its rule and evidence, and each feature or note the lead found under team_speed.no_prebuilding
+    - for each engine, whether it has a WebGPU web export, with the engine maker's documentation that answer rests on (kit/m1-roost.yaml, BOC-98)
+    - how each team was staffed (staffing), and every fix made in the fix window, with its diff
+    - every critic session's full answer, the third critics' on checklist items, the gates' visual reviews (kit/m1-roost.yaml, gates.visual_review) and the team-speed reviews included, and the letter key
+    - each line of a gate's visual review left out for every build, and why (kit/m1-roost.yaml, gates.visual_review)
+    - the company that reviews the team-speed runs, named before the first run (team_speed.timing.review)
+    - the recognizability check's guesses (visuals.recognizability), and the code-similarity results for the grass (kit/m1-roost.yaml, grass.own_code)
+    - the checklist results, item by item, with K08's keys and chirps parts and K10's chalking and timings parts recorded separately, and each route's eligible builds (equal_completeness)
+    - each team-speed run's times, logs and check results
+    - each team-speed task left out before its runs, with the critic's verdicts (team_speed.no_prebuilding)
+    - the load numbers and every score, with how it was added up
+    - the tie-breaks used, if any
+    - every build's lowest-tier GPU time per frame (median, R9), recorded with no limit, as the stand-in for weaker machines
+  score_fields: [build, gates, visuals, feel_checklist_share, feel_critic_share, feel, team_speed, load_time, total, place]
+
+changes:
+  - version: "0.12.0"
+    date: "2026-11-01"
+    what: >-
+      The fourth draft, after four rounds of checks of 0.11.0. Changed: about a week of building, as the
+      plan says, with the Safari reports at the ends of days 3 and 6 and the deadline about day 7 (BOC-72,
+      BOC-95); the lead leaves the visual reviews of G14 and G15 to fresh Claude critics and settles a stuck
+      bot by G14's own rule (BOC-73); a run is void only for a harness or machine fault, never for a build's
+      own hook, and after two void runs in a row the lead mends the harness or the machine (BOC-76); K23 and
+      the parts of K06, K07 and K16 about passing through things are kept as a second, scored look at what
+      G14 and G15 passed (BOC-76); the feel critics count bent joints, pops and bending rigid parts against a
+      build (BOC-76); the run being checked is held too, the agent reads only what the sandbox lets it, a
+      done counts only after a regression run, and a task a build may already have is left out for every
+      build (BOC-77); and the decision record keeps every route fault G14's rule found, every gate review
+      line left out and every team-speed task left out before its runs.
+  - version: "0.11.0"
+    date: "2026-10-30"
+    what: >-
+      The third draft, after the review of 0.10.0 by Codex, Gemini and a Claude red team; it fixes the
+      review's confirmed findings that touch this sheet, and what the checks of this draft found. Changed: the
+      judging after the deadline is one ordered step that runs as long as it takes, with nothing cut to save
+      time and nothing scored until every build has every run, capture and session it uses, and the reports at
+      the ends of days 2 and 3 are Safari's warm sequence only, with every team stopped from an hour the
+      briefs name until the round has ended (BOC-72); each route's checklist items and named parts (K08's
+      keys, K10's chalking) are settled before that route's visuals sessions, and only the builds that pass
+      them are shown and placed (BOC-88, BOC-75); the harness holds the letter key; when critics run out of
+      tries, a company keeps its valid sessions, a route or a share with none is left out the same way for
+      every build, and with no app that can watch video the visuals points come from the stills alone (BOC-75,
+      BOC-76); the checklist's measured parts come only from the harness, a build's missing hook data failing
+      them and a machine fault rerunning them, and never go to critics; a third critic settles a checklist item
+      judged by eye that the first two disagree on; where only one company's app can take an item's material,
+      sessions from that company judge it; a build whose material doesn't show what the rubric asks fails that
+      part; a session set aside for some builds is replaced for those builds, with up to four tries for each
+      session; an item or part is left out for every build only when no company's sessions can judge it for
+      every build; and the lead never decides one (BOC-76); K08, K09, K10, K13, K14 and K19 follow the spec's
+      new rules, with Yawn's key and its look around on its perch between counts judged by eye; the
+      team-speed section keeps only the rules for running, timing and scoring the tasks: the runs rotate round
+      the builds, each in the helper sandbox with ports of its own and out of reach of the sealed file and
+      what is kept with it, a paired run is paused while a check runs (its next step held once its model call
+      in progress ends, and every process it started suspended, whatever process group it is in), the agent
+      isn't shown a task's check or review checklist before its first done and gets only the failed pass rules
+      or review lines, with their evidence, one company whose app can watch video reviews every run, with a
+      verdict and a reason for each line, a review passes when every line of it holds, with no app that can
+      watch video a done passes on its check alone, every check is proven on the hook-conformance stub before
+      1.0.0, and every feature a build has is one the spec asks for or allows, with what counts as a feature
+      for that rule, a difference from the spec that lets the player do, use or meet something new included,
+      and who judges it (BOC-77); an item or part left out of the checklist drops out of what its route needs
+      (BOC-88); the load-time baseline comes only from builds whose first-play check passes (BOC-78); the
+      tie-breaks always end, with three or more tied builds dropping out step by step (BOC-79); the assets
+      rule for disqualification follows the spec's assets rule, with the engine's lookup and noise tables
+      counted as data files, content as what the build shows, plays or lights the scene with, and the lighting
+      data the engine computes from the build's own scene and sky as light the engine computes (BOC-80); the
+      lead never judges a scored criterion or a checklist item by eye, looks on the gates only where G10, G11
+      and G12 say and at G6's screenshots, and settles the two parts of the first-play check that the
+      harness can't measure (BOC-73); and the decision record keeps every build's lowest-tier GPU time with
+      no limit, each engine's answer on a WebGPU web export with the documentation it rests on
+      (kit/m1-roost.yaml, BOC-98), every disqualification with its evidence, and the company that reviews
+      the team-speed runs. Dropped: one_build, which the
+      eligible-builds rule now covers.
+  - version: "0.10.0"
+    date: "2026-10-27"
+    what: >-
+      The second draft, after two reviews of 0.9.0. Added: Safari reports from the lead at the ends of days 2
+      and 3, a machine-time order and a day 7 if needed (BOC-72); one 24-hour fix window for gate failures
+      (BOC-95); critics in empty, closed-off folders, and no judging by eye by the lead (BOC-73); the same
+      staffing for every team, or a wider tie band (BOC-96); route places that count only when the route's
+      checklist items pass (BOC-88); a recognizability check, the same stills for every company, a session
+      per route, gaps marked small or large, and motion judged only from video (BOC-75); feel critics only
+      from companies whose app can watch video, and checklist items judged by eye by two critics (BOC-76);
+      sealed team-speed tasks with a hash, two warmed runs per task, a log scale, reviews by a fresh critic,
+      narrow task features (BOC-77). Changed: load time is scored against the fastest build, because the user
+      dropped every download limit on 2026-10-27 (docs/decisions.md) (BOC-78); K08, K10 and K14 to K16 follow
+      the spec's new rules; K11 and K12 are now gate G12; the camera's top score no longer names the roof;
+      notes on this Mac's numbers.
+  - version: "0.9.0"
+    date: "2026-10-26"
+    what: first draft, for review before the lead fixes it

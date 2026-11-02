@@ -170,9 +170,16 @@
 #     failed on B and C (0.953-0.969), and dropping the normal and metal-rough maps failed badly (0.88-0.93 / 26-28).
 #     Between the halvings, as for the hero props: island A at three quarters, 3072 / 1536 / 768 (0.9859 / 39.2,
 #     10.9 MB), and island C at seven eighths, 3584 / 1792 / 896 (0.981 / 38.3, 14.3 MB; at three quarters it
-#     failed, 0.966). Island B's auto pick already sits near the target. Four sides: A 0.980 / 37.8, B 0.988 /
-#     40.2, C 0.981 / 38.3; their near views at 200 m fail (A 0.897 / 30.7, B 0.922 / 33.2, C 0.899 / 31.2, the
-#     resize alone 0.908-0.931), and the kit puts the far islands 400 m to 3 km away.
+#     failed, 0.966). Island B's auto pick already sits near the target. Those sizes pass from the four sides (A
+#     0.980 / 37.8, B 0.988 / 40.2, C 0.981 / 38.3) but fail the near view at 200 m (A 0.897 / 30.7, B 0.922 /
+#     33.2, C 0.899 / 31.2; the resize alone 0.908-0.931: enlarged twice, island A's stitched seams and plank grain
+#     blur), though the kit puts the far islands 400 m to 3 km away. Measured with larger maps (fix-3/c3/): the
+#     base color at the size auto picks for 200 m (A and C 8192 px, the source's own, and B 4096), the other maps
+#     as before, gave near views of 0.987 / 39.5 (A), 0.983 / 38.7 (B) and 0.991 / 41.5 (C) and 0.992 / 42.2 or
+#     better from the four sides, at 109.9 MB for the three (30.7 before); enlarged twice their most changed spots
+#     looked like the source's, the finest stitching and leaves a little softer. So A is 8192 / 1536 / 768, B 4096
+#     / 1024 / 512 and C 8192 / 1792 / 896. With the normal maps at auto's 200 m sizes as well (4096, 2048, 4096):
+#     133.3 MB, near 0.989-0.994; all three maps at those sizes: 139.4 MB, near 0.989-0.995.
 #   - Base color RDO and zstd (characters, hero props, the bakery, far scenery; 2026-11-01). RDO lambda 1, 2, 3 and
 #     4 on the Skywright, and 2 and 4 on Rafi, the roost frame, the dock, the trellis, the bakery and island A.
 #     Lambda 4 failed on the Skywright's left hand (0.965) and the dock's close view (0.967, all of it codec loss:
@@ -473,18 +480,22 @@ models:
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
-    textures: { baseColor: { max_size: 3072 }, normal: { max_size: 1536 }, metallicRoughness: { max_size: 768 } }
+    note: Its near view (200 m) needs the source's 8192 px base color (3072 px fails; the notes at the top).
+    textures: { baseColor: { max_size: 8192 }, normal: { max_size: 1536 }, metallicRoughness: { max_size: 768 } }
   - id: far-islands.b
     source: ../../art/3d/source/tripo/props/island-b/low/tripo-out/island-b-low-decimate-570fd9b2/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
+    note: Its near view (200 m) needs a 4096 px base color (auto's 2048 fails; the notes at the top).
+    textures: { baseColor: { max_size: 4096 } }
   - id: far-islands.c
     source: ../../art/3d/source/tripo/props/island-c/low/tripo-out/island-c-low-decimate-c6f44ac2/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
-    textures: { baseColor: { max_size: 3584 }, normal: { max_size: 1792 }, metallicRoughness: { max_size: 896 } }
+    note: Its near view (200 m) needs the source's 8192 px base color (3584 px fails; the notes at the top).
+    textures: { baseColor: { max_size: 8192 }, normal: { max_size: 1792 }, metallicRoughness: { max_size: 896 } }
 
 # Standalone textures: <id>.ktx2 and plain/<id>.png
 # textures:

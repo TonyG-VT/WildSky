@@ -35,8 +35,10 @@
 #        stands far in front of or behind the ankle's axis (the instep and tongue), faster near it, so bending
 #        the foot squeezes the shaft evenly and the ankle creases smoothly (ankle_rim_mm; ankle_rim_mm=None:
 #        the old fixed band ankle_mm, measured up the shin from the ankle joint, at final size); a column
-#        shorter than ankle_min_band_mm (52 mm: a boot cut low at the back) stops short of a full Calf
-#        weight at its rim, so its blend is no steeper than that;
+#        shorter than ankle_min_band_mm (80 mm: a boot cut low at the back, and the short front of the
+#        shaft over the instep, which a planted push or climb bends 40-48 degrees) stops short of a full Calf
+#        weight at its rim, so its blend is no steeper than that (52 mm crushed the collar onto the laces:
+#        shortest shaft edge 0.27-0.31x at 43-48 degrees in Skywright's push, 0.38-0.42x at 80 mm);
 #      * hard parts (buckles, fittings, a bag, a pendant, tools): rigid on the one bone they ride on, the
 #        dominant bone of their current weights, per object: a connected piece, with pieces of the same
 #        part closer than merge_mm (5 mm) joined, such as a buckle's frame and hook (hard_bones, or a
@@ -116,7 +118,11 @@ REPO = Path(__file__).resolve().parents[2]
 FORMAT = "aetherwild-part-map/1"
 CODES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"  # one character per vertex
 KIND_PRIORITY = {"hand": 3, "hard": 2, "boot": 1, "keep": 0}  # a vertex on a border takes the higher kind
-PART_SETTINGS = ("bone", "merge_mm")  # optional per-part keys a labels.json rule can carry into parts.json
+PART_SETTINGS = ("bone", "merge_mm", "seam")  # optional per-part keys a labels.json rule can carry into parts.json
+# bone (hard parts): the bone it rides rigidly, or "mean": the mean of its own weights on all its vertices.
+# seam (hard parts): the cloth parts, by name, the part's change may spread into (its seam field and the cloth
+# that follows its surface): [] for none, so cloth the part only rests on (a bag on a trouser leg) keeps its
+# own weights and slides under it; absent: any cloth, as before
 HAND_BONE = re.compile(r"^[LR]_(Hand|Thumb\d|Index\d|Mid\d|Ring\d|Pinky\d)$")
 
 CHARACTERS = {
@@ -492,7 +498,7 @@ def _boot_sub_part(p, leg):
 
 # ------------------------------------------------------------------------------------------ the seams
 def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm, conflict=0.2, tol=1e-6,
-                max_iter=5000, follow_by_owner=None):
+                max_iter=5000, follow_by_owner=None, reach=None):
     """Spread the rules' change into the cloth around the ruled vertices; changes W in place.
 
     owner: per weld, the ruled object it belongs to (a boot, a hard object), -1 for the rest. Cloth (not
@@ -505,6 +511,8 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     ruled objects whose followers copy the object's new weights at the nearest point instead of taking its
     change, within those radii (the boots: a sock or cuff touching a boot's shaft must move with it exactly, and
     the source weights often differ between the two, which made them slide over each other by 10-25 mm).
+    reach: {owner: per-weld bool mask} for ruled objects whose change may reach only that cloth (a part's
+    "seam" setting): elsewhere their change neither spreads (no seam band, no edge into the field) nor pulls.
     Returns (free welds that changed, report)."""
     ruled = owner >= 0
     D0 = np.zeros_like(W)
@@ -517,15 +525,35 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     band, r_in, r_out = seam_mm * mm, follow_mm[0] * mm, follow_mm[1] * mm
     radii = {o: (a * mm, b * mm) for o, (a, b) in (follow_by_owner or {}).items()}
     r_max = max([r_out] + [b for _, b in radii.values()])
+    reach = {int(o): m for o, m in (reach or {}).items()}
     rw = np.where(ruled)[0]
-    kd = KDTree(len(rw))
-    for w in rw.tolist():
+    restricted = np.isin(owner, list(reach)) if reach else np.zeros(len(owner), bool)
+    rw_open = np.where(ruled & ~restricted)[0]
+    kd = KDTree(max(1, len(rw_open)))
+    for w in rw_open.tolist():
         kd.insert(wco[w], w)
     kd.balance()
+    kdr = {}
+    for o in reach:
+        ws = np.where(owner == o)[0]
+        kdr[o] = KDTree(max(1, len(ws)))
+        for w in ws.tolist():
+            kdr[o].insert(wco[w], w)
+        kdr[o].balance()
     cand = np.where(~ruled & ~protected)[0]
     lo, hi = wco[rw].min(0) - band, wco[rw].max(0) + band
     cand = cand[np.all((wco[cand] >= lo) & (wco[cand] <= hi), axis=1)]
-    free = np.array([c for c in cand.tolist() if kd.find(wco[c])[2] <= band], dtype=np.int64)
+
+    def near(c):
+        if len(rw_open) and kd.find(wco[c])[2] <= band:
+            return True
+        for o, m in reach.items():
+            if m[c]:
+                d = kdr[o].find(wco[c])[2]
+                if d is not None and d <= band:
+                    return True
+        return False
+    free = np.array([c for c in cand.tolist() if near(c)], dtype=np.int64)
     if not len(free):
         return free, report
 
@@ -563,6 +591,8 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
             bwc = np.clip(bw, 0, 1) / max(np.clip(bw, 0, 1).sum(), 1e-12)
             t = bwc @ D0[rt[ti]]
             mine = owner[rt[ti][int(np.argmax(bw))]]
+            if int(mine) in reach and not reach[int(mine)][c]:
+                continue  # cloth the part only rests on: it keeps its own weights
             for o, kd_o in kds.items():  # cloth between two objects that moved differently follows neither
                 if o == mine:
                     continue
@@ -591,6 +621,9 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     isfree[free] = True
     dst = np.concatenate([e[isfree[e[:, 0]], 0], e[isfree[e[:, 1]], 1]])
     src = np.concatenate([e[isfree[e[:, 0]], 1], e[isfree[e[:, 1]], 0]])
+    for o, m in reach.items():  # a restricted part's change enters only the cloth it may reach
+        keep = ~((owner[src] == o) & ~m[dst])
+        dst, src = dst[keep], src[keep]
     ew = 1.0 / np.maximum(np.linalg.norm(wco[dst] - wco[src], axis=1), 1e-6)
     order = np.argsort(dst, kind="stable")
     dst, src, ew = dst[order], src[order], ew[order]
@@ -623,7 +656,7 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
 # ------------------------------------------------------------------------------------------ apply_parts
 def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crease_depth_gain=(0.5, 0.5),
                 crease_shaft_mm=15.0,
-                ankle_mm=(0.0, 24.0), ankle_rim_mm=8.0, ankle_min_band_mm=52.0, shaft_smooth=0, seam_mm=40.0,
+                ankle_mm=(0.0, 24.0), ankle_rim_mm=8.0, ankle_min_band_mm=80.0, shaft_smooth=0, seam_mm=40.0,
                 follow_mm=(3.0, 12.0), boot_follow_mm=(6.5, 14.0),
                 merge_mm=5.0, hard_bones=None, add_groups=True, add_attribute=True, verbose=True):
     """Give the build mesh its part groups and rule-based weights (see the top of this file).
@@ -732,6 +765,7 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
                               "toe_only": int((wt > 0.999).sum()), "calf_only": int((wc > 0.999).sum())}
 
     hard_bones = hard_bones or {}  # hard parts: each object rigid on one bone
+    reach = {}  # owner: the welds its change may reach (the part's "seam" setting)
     for pi, part in enumerate(parts):
         if part["kind"] != "hard":
             continue
@@ -739,14 +773,29 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
         for group in _hard_objects(np.where((wlab == pi) & ~protected)[0], nb, wco, md):
             comp = np.concatenate(group)
             forced = hard_bones.get(part["name"]) or part.get("bone")
-            j = col[forced] if forced else int(np.argmax(W0[comp].sum(0)))  # the dominant bone of its weights
-            W[comp] = 0.0
-            W[comp, j] = 1.0
+            if forced == "mean":
+                # one set of weights for the whole object, the mean of its own (at most 4 bones): it cannot
+                # bend, and it moves with the cloth it is fixed to (a buckle on a belt that blends Pelvis and
+                # the thighs), where one bone would pull it off that cloth
+                mw = W0[comp].mean(0)
+                mw[np.argsort(-mw)[4:]] = 0.0
+                mw[mw < 1e-4] = 0.0
+                mw /= max(float(mw.sum()), 1e-12)
+                j = int(np.argmax(mw))
+                W[comp] = mw
+            else:
+                j = col[forced] if forced else int(np.argmax(W0[comp].sum(0)))  # the dominant bone of its weights
+                W[comp] = 0.0
+                W[comp, j] = 1.0
             ruled[comp] = True
             owner[comp] = owner.max() + 1
+            if part.get("seam") is not None:
+                ok = [i for i, q in enumerate(parts) if q["name"] in set(part["seam"])]
+                reach[int(owner[comp[0]])] = np.isin(wlab, ok)
             spread = float(np.abs(W0[comp] - W0[comp].mean(0)).sum(1).max())  # how unevenly Tripo weighted it
             report["hard"].append({"part": part["name"], "welds": int(len(comp)), "pieces": len(group),
-                                   "bone": bones[j], "forced": bool(forced),
+                                   "bone": "mean" if forced == "mean" else bones[j], "forced": bool(forced),
+                                   "seam": part.get("seam"),
                                    "bone_share_before": round(float(W0[comp, j].mean()), 3),
                                    "spread_before": round(spread, 3),
                                    "center": np.round(wco[comp].mean(0), 3).tolist()})
@@ -760,7 +809,8 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     # key ring on one belt) the cloth between them blends from one change to the other instead of
     # neighbouring vertices jumping between bones, which tore the cloth in a run.
     free, seam = _seam_field(W0, W, owner, protected, wco, weld, obj, legs["L"]["mm"], seam_mm, follow_mm,
-                             follow_by_owner={o: boot_follow_mm for o in boot_owner} if boot_follow_mm else None)
+                             follow_by_owner={o: boot_follow_mm for o in boot_owner} if boot_follow_mm else None,
+                             reach=reach)
     report.update(seam)
 
     touched = np.where(ruled)[0].tolist() + free.tolist()  # at most 4 influences, normalized

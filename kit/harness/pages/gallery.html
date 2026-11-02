@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-DM2Ix0mwu9c0S2PqUtXmDsf21ZD2Q3d7kQ1eALp1yCQ='; script-src 'sha256-OUpzOT/ZrJEd2/+dMe0hLWJOnWys1tEgMD8VgubRVIs='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 harness tab: an image gallery</title>
+<style>body{margin:0;background:#1d1f24;color:#ddd;font:15px/1.4 system-ui,sans-serif}h1{font-weight:500;margin:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px;padding:0 1.5rem 2rem}figure{margin:0;background:#2a2d33;border-radius:6px;overflow:hidden}canvas{display:block;width:100%;height:auto}figcaption{padding:.5rem .75rem}</style>
+</head>
+<body>
+<!-- Made by kit/harness/node/server/gen-tabs.mjs: one of the three other tabs a warm run keeps open. It makes no requests. -->
+<h1>Image Gallery</h1>
+<div class="grid">
+<figure><canvas width="400" height="260" data-seed="1107349019"></canvas><figcaption>Picture 1</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2128299558"></canvas><figcaption>Picture 2</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1326549503"></canvas><figcaption>Picture 3</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="588244842"></canvas><figcaption>Picture 4</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="997468279"></canvas><figcaption>Picture 5</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2035861174"></canvas><figcaption>Picture 6</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2104378271"></canvas><figcaption>Picture 7</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="979463269"></canvas><figcaption>Picture 8</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1279903654"></canvas><figcaption>Picture 9</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="823284261"></canvas><figcaption>Picture 10</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2099641815"></canvas><figcaption>Picture 11</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="26768277"></canvas><figcaption>Picture 12</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="454384038"></canvas><figcaption>Picture 13</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="629065937"></canvas><figcaption>Picture 14</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1637326927"></canvas><figcaption>Picture 15</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1846405703"></canvas><figcaption>Picture 16</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="694164618"></canvas><figcaption>Picture 17</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2130023278"></canvas><figcaption>Picture 18</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1791935832"></canvas><figcaption>Picture 19</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1822734711"></canvas><figcaption>Picture 20</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="618354214"></canvas><figcaption>Picture 21</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="31286150"></canvas><figcaption>Picture 22</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1124147287"></canvas><figcaption>Picture 23</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1111776911"></canvas><figcaption>Picture 24</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="2129691011"></canvas><figcaption>Picture 25</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1050151409"></canvas><figcaption>Picture 26</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="392277034"></canvas><figcaption>Picture 27</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="775074924"></canvas><figcaption>Picture 28</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="248787141"></canvas><figcaption>Picture 29</figcaption></figure>
+<figure><canvas width="400" height="260" data-seed="1352149526"></canvas><figcaption>Picture 30</figcaption></figure>
+</div>
+<script>(function(){
+function rng(a){a=a>>>0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function draw(c){var r=rng(Number(c.dataset.seed)),d=window.devicePixelRatio||1,w=400,h=260;c.width=w*d;c.height=h*d;var g=c.getContext('2d');g.scale(d,d);
+var hue=Math.floor(r()*360),sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'hsl('+hue+',55%,'+(55+r()*20)+'%)');sky.addColorStop(1,'hsl('+((hue+40)%360)+',60%,85%)');g.fillStyle=sky;g.fillRect(0,0,w,h);
+g.fillStyle='rgba(255,240,200,0.9)';g.beginPath();g.arc(40+r()*320,30+r()*60,12+r()*22,0,Math.PI*2);g.fill();
+for(var k=0;k<5;k++){g.fillStyle='rgba(255,255,255,'+(0.4+r()*0.4)+')';var cx=r()*w,cy=20+r()*90;for(var j=0;j<4;j++){g.beginPath();g.ellipse(cx+j*14,cy+(j%2)*4,18+r()*16,9+r()*8,0,0,Math.PI*2);g.fill();}}
+for(var l=0;l<3;l++){g.fillStyle='hsl('+((hue+120+l*15)%360)+','+(30+l*10)+'%,'+(45-l*10)+'%)';g.beginPath();g.moveTo(0,h);var y=h*(0.55+l*0.12);for(var x=0;x<=w;x+=20){y+=(r()-0.5)*18;g.lineTo(x,Math.max(h*0.35,Math.min(h-10,y)));}g.lineTo(w,h);g.closePath();g.fill();}}
+var cs=document.querySelectorAll('canvas[data-seed]');for(var i=0;i<cs.length;i++)draw(cs[i]);})();</script>
+</body>
+</html>

@@ -995,13 +995,14 @@ Pivots and motion, in the file's own words (its node extras):
 
 ## On the roost: perch size
 
-The kit's layout (`roost.perches.layout`): perches 0.44 m wide and 0.36 m deep, in columns at x = -1.28, -0.64,
+The kit's layout (`roost.perches.layout`): perches 0.44 m wide and 0.44 m deep, in columns at x = -1.28, -0.64,
 0, 0.64 and 1.28 m, the top row at 1.2 m and the bottom row at 0.4 m, all facing +Z; each perch spot is the
 middle of the perch's standing surface, and the perches fill top row left to right, then the bottom row.
+The perches were 0.36 m deep until the lead deepened them on 2026-11-01, so the table gives both depths.
 I stood each Gearling in its perch pose with its root on its spot, in fill order, and measured every part
 against its perch (glTF terms: x to the Gearling's left, z forward; a negative margin hangs over the edge).
 
-| Perch | Gearling | Reaches, x | Reaches, z | Touches the perch, z | 0.44 x 0.36 (kit): closest edge | 0.44 x 0.44: closest edge |
+| Perch | Gearling | Reaches, x | Reaches, z | Touches the perch, z | 0.44 x 0.36 (the old size): closest edge | 0.44 x 0.44 (the kit's size): closest edge |
 |---|---|---|---|---|---|---|
 | perch.01 | Cubby | -0.159 to 0.159 | -0.177 to 0.160 | -0.033 to 0.033 | back 0.27 cm (key); touching parts left 7.4 cm | back 4.3 cm (key); touching parts left 7.4 cm |
 | perch.02 | Yawn | -0.150 to 0.126 | -0.180 to 0.152 | -0.023 to 0.057 | back 0.05 cm (key); touching parts right 11.3 cm | back 4.0 cm (key); touching parts right 11.3 cm |
@@ -1014,18 +1015,18 @@ against its perch (glTF terms: x to the Gearling's left, z forward; a negative m
 | perch.09 | Hike | -0.158 to 0.158 | -0.179 to 0.099 | -0.179 to 0.099 | back 0.06 cm (foot.B); touching parts back 0.06 cm | back 4.1 cm (foot.B); touching parts back 4.1 cm |
 | perch.10 | Tock | -0.148 to 0.094 | -0.184 to 0.071 | -0.184 to 0.024 | back -0.44 cm (pendulum); touching parts back -0.44 cm | back 3.6 cm (pendulum); touching parts back 3.6 cm |
 
-What this shows (the sheet `roost-perch-fit.png` shows each perch from above and from the side, with the
-kit's perch in wood and the 0.44 x 0.44 m size in orange):
+What this shows (the sheet `roost-perch-fit.png` shows each perch from above and from the side, with the old
+0.44 x 0.36 m perch in wood and the kit's 0.44 x 0.44 m size in orange):
 
 - **Width:** 0.44 m is right. The widest Gearlings, Cubby (its wheels) and Hike (its feet), leave 6.1 cm and
   6.2 cm each side.
-- **Depth:** 0.36 m is too shallow. Seven of the ten reach further back than forward (keys, tails and Tock's
-  kickstand point back). On a 0.36 m perch Tock's folded pendulum, its kickstand, rests 0.44 cm past the back
-  edge, on air; Hike's back foot is 0.06 cm inside the back edge; Wag's tail key hangs 3.3 cm over and Zoom's
+- **Depth:** 0.36 m was too shallow. Seven of the ten reach further back than forward (keys, tails and Tock's
+  kickstand point back). On a 0.36 m perch Tock's folded pendulum, its kickstand, rested 0.44 cm past the back
+  edge, on air; Hike's back foot was 0.06 cm inside the back edge; Wag's tail key hung 3.3 cm over and Zoom's
   key 1.6 cm.
-- **Recommendation: `perch_width_m: 0.44`, `perch_depth_m: 0.44`.** That leaves at least 3.6 cm round every
-  part that touches the perch (Tock's kickstand 3.6 cm from the back edge, Hike's back foot 4.1 cm) and keeps every
-  part over the perch (the nearest, Wag's `key`, 0.75 cm inside the back edge). The perch spots stay where they are.
+- **The kit's 0.44 x 0.44 m perch** (`perch_width_m: 0.44`, `perch_depth_m: 0.44`) leaves at least 3.6 cm round
+  every part that touches the perch (Tock's kickstand 3.6 cm from the back edge, Hike's back foot 4.1 cm) and keeps
+  every part over the perch (the nearest, Wag's `key`, 0.75 cm inside the back edge).
 - With 0.44 m perches 0.64 m apart, the gaps between perches are 0.20 m and the gaps between perched
   Gearlings at least 33.1 cm (Cubby and Yawn). The bottom row's tops reach at most 0.790 m (Hike's key), 0.370 m
   below the underside of a top-row perch at 1.2 m (the placeholder perches are 0.04 m thick).
@@ -1161,10 +1162,10 @@ critics' finding ids are in brackets. The lead's calls come first, then what the
 
 - **S2, the roost frame:** at 3.4 m wide its posts overlap the outer perches and its rails don't sit under the
   rows (see [On the roost](#on-the-roost-perch-size)).
-- **S3, the perches [AQ-11]:** at the kit's 0.36 m depth, Tock's kickstand rests 0.44 cm past the back edge,
-  Hike's back foot is 0.06 cm inside it, and Wag's and Zoom's keys hang 3.3 cm and 1.6 cm over. Changing
-  `roost.perches.layout.perch_depth_m` to 0.44 (width stays 0.44) fits all ten. Champ's perched depth is
-  0.331 m (its rockers), over the designs' 0.32 m footprint; it fits a 0.44 m deep perch with 5.4 cm to spare.
+- **S3, Champ's perched depth [AQ-11]:** 0.331 m (its rockers), over the designs' 0.32 m footprint, so its
+  build warns; on the kit's 0.44 m deep perch its nearest part is 5.4 cm inside the edge. Accepting it is the
+  lead's call. (The perches themselves are settled: the kit's are now 0.44 m deep and all ten fit; see
+  [On the roost](#on-the-roost-perch-size).)
 - **S3, the bun's size [MOT-16]:** the kit doesn't set the real bun's size yet. Every build checks each carry
   spot with the motion critic's two buns, 4 x 2.5 cm and 5.6 x 3.5 cm in the game, through the key's whole
   turn; once the mission sets the bun, put its size in the specs' `carry_check.buns_cm` (or the kit's
@@ -1236,7 +1237,8 @@ Blender's Khronos PBR Neutral view transform):
 - `silhouettes-3m.png`, `silhouettes-6m.png` (and `silhouettes-6m-x2.png`, doubled): flat black silhouettes at
   screen size from 1 m high at 3 m and 6 m.
 - `roost-front-child.png` (from 3 m at a child's eye height), `roost-front-high.png` and `roost-34.png`: the ten
-  perched in fill order on placeholder perches of the kit's size in front of the Tripo roost frame.
-- `roost-perch-fit.png`: each perch from above (front at the bottom) and from the side (facing left): the kit's
-  perch in wood and the 0.44 x 0.44 m perch in orange.
+  perched in fill order on placeholder perches of the kit's size, 0.44 x 0.44 m, in front of the Tripo roost
+  frame (`old-perch-0.36/` has the same views on the old 0.36 m deep perches).
+- `roost-perch-fit.png`: each perch from above (front at the bottom) and from the side (facing left): the old
+  0.44 x 0.36 m perch in wood and the kit's 0.44 x 0.44 m perch in orange.
 - `measure.json` and `roost-check.json`: the measurements behind the tables here.

@@ -1,0 +1,21 @@
+{
+  "format": "m1-gap-numbers/1",
+  "about": "The harness's own working answers where kit/m1-roost.yaml gives no number (kit/harness/DESIGN.md §16, by gap number). The spec's own numbers never live here: they come from kit data. When the lead puts one of these into the spec at 1.0.0, it moves to kit data and leaves this file.",
+  "numbers": {
+    "g1_still_mm": { "value": 1, "gap": 38, "what": "G1: a perched body may move at most this many millimetres from chime 1 until the bell has rung out" },
+    "g1_still_deg": { "value": 0.1, "gap": 38, "what": "G1: and turn at most this many degrees" },
+    "vis_slack_m": { "value": 0.02, "gap": 44, "what": "visibility: a hit closer than this to the sampled point doesn't hide it (DESIGN.md §9.2)" },
+    "vis_shrink": { "value": 0.8, "gap": 44, "what": "visibility: a perch's or Gearling's sample grid spans its collision bounds shrunk to this share" },
+    "vis_grid": { "value": 3, "gap": 44, "what": "visibility: the sample grid is this many points along each axis (its surface points are sampled)" },
+    "tally_grid": { "value": [5, 3], "gap": 37, "what": "visibility: the tally is sampled on this grid over the chalk board's tally-area" },
+    "g10_view_samples": { "value": 20, "gap": 44, "what": "G10: how many frames the harness lists for the lead to check by eye" },
+    "g12_event_frames": { "value": 1, "gap": 48, "what": "G12: a help-offer, help-level, offer-declined or line event may be this many frames from the roost-core call that gave it" },
+    "g12_attention_m": { "value": 1, "gap": 48, "what": "G12: at attention, Tassel comes within this many metres of the answer's perch" },
+    "g12_attention_ms": { "value": 3000, "gap": 48, "what": "G12: within this many ms of the attention level" },
+    "g12_tail_deg": { "value": 30, "gap": 48, "what": "G12: at steps and together, the tail points within this many degrees of the target's direction, across the ground" },
+    "g12_tail_settle_ms": { "value": 1000, "gap": 48, "what": "G12: the tail is judged this many ms after each new target (or at the last frame before the next one, if sooner)" },
+    "g11_colour_tol": { "value": 2, "gap": 47, "what": "G11: every screencast pixel before the first interactive frame is the start background within this much per channel (0 to 255)" },
+    "trace_frames_share": { "value": 0.01, "gap": 29, "what": "G4 and G5: the browser's frame trace and the probe agree on the frame count within this share" },
+    "trace_p95_ms": { "value": 1, "gap": 29, "what": "G4 and G5: and on p95 within this many ms" }
+  }
+}

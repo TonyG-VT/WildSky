@@ -1,0 +1,17 @@
+{
+  "format": "m1-engine-names/1",
+  "about": "Names G11 looks for in the page's title and text (kit/harness/DESIGN.md §9.3, gap 47). Matched without regard to case, as whole words. Names that are also everyday English words are listed only in a form that isn't (Bevy Engine, Needle Engine, Construct 3). The M1 line-up (docs/plan.md, 2026-10-27) is Babylon.js, PlayCanvas, Unity, Godot and Flax.",
+  "names": [
+    "Babylon.js", "BabylonJS", "Babylon",
+    "PlayCanvas",
+    "Unity", "Unity3D", "Unity Technologies",
+    "Godot", "Godot Engine",
+    "Flax", "Flax Engine", "FlaxEngine",
+    "three.js", "threejs",
+    "Unreal", "Unreal Engine", "Epic Games",
+    "Cocos", "Cocos Creator", "Cocos2d",
+    "Needle Engine", "Wonderland Engine",
+    "Defold", "Bevy Engine", "Phaser", "GameMaker", "Construct 3", "Stride3D", "Stride Engine",
+    "O3DE", "Open 3D Engine", "Lumberyard", "CRYENGINE", "Panda3D", "Filament", "Verge3D", "A-Frame", "PixiJS"
+  ]
+}

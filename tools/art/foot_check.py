@@ -126,6 +126,12 @@
 #   rides (its main bone), against the rest offset. Boots: the cloth against where the boot's own skinning at
 #   that point carries it (a shaft blends Calf and Foot, so no one bone frame fits). p95 and max per piece;
 #   over 5 mm is flagged (cloth_drift).
+# * Hard sink: per hard part, the cloth within 25 mm of it at rest (all of it, whatever the part's "seam" list
+#   says) is the surface it must stay out of. Per frame, each of the part's vertices is signed against the
+#   nearest of those cloth vertices along that vertex's normal; the share more than 2 mm behind it, beyond the
+#   share at rest, is read in the build and in the source clip (the --source files, then the part map's mesh source),
+#   and more than 0.10 past the source clip's own worst is flagged (hard_sink): a part sinking into the cloth it
+#   hangs on, or a leg coming through it. Clips with no source clip are read, not judged.
 # * Loop seam (cyclic clips): a glTF engine loops by wrapping the clip's time, so the jump between the last and
 #   the first frame (boot vertices, leg-bone heads and rotations, the hips and root included, in world space)
 #   is the seam error, as the spec words it ("first and last frames match"). Also given: the part of that jump
@@ -175,11 +181,19 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.2"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+TOOL_VERSION = "1.4"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
 # --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
 # the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
 # folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
-# height by default, boot rigidity labelled a self-check
+# height by default, boot rigidity labelled a self-check. 1.3 (2026-11-01): the shaft's squeeze read at every
+# ankle angle (past 45 deg as its own reading), folds counted in fall and climb, the ankle's roll and the toes' yaw
+# and roll (full rotations), the toe band's shortest edge, cloth stretch around each hard part against the source
+# clip (the part map's mesh source), and the cloth a hard part only rests on (its "seam" list) left out of its drift;
+# the motion JSON's sliding contacts judged by their own rules (no slide while the hips still stand; pops at a
+# slide's start and end), and a stance cut where one starts or ends. 1.4 (2026-11-01): hard parts sinking into
+# the cloth around them, or a leg coming through them (hard_sink), read against all the cloth near each part and
+# judged against the source clip; the source clips are now found when Blender renames them on import (1.3 never
+# found them, so cloth_stretch was never judged), and --source names more source clip files
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -208,6 +222,7 @@ SPEC = {
     "run_land_ahead_pct": ((-2.0, 15.0), "tool"),  # spec: "the foot landing under or slightly ahead of the body"
     "run_pushoff_toe_deg": ((25.0, 45.0), "spec"),
     "push_stance_pct_min": (60.0, "tool"),    # spec: "longer stance" (than the walk's ~60%)
+    "push_strike_pitch_deg": ((10.0, 20.0), "tool"),  # the walk's (the spec gives the push no strike pitch)
     "push_pushoff_toe_deg": ((25.0, 45.0), "tool"),  # spec: "strong toe push-off" (the run's strong push-off)
     "jump_takeoff_heel_mm": (5.0, "tool"),    # spec: "heels up" at takeoff
     "jump_takeoff_toe_deg": (5.0, "tool"),    # spec: "ToeBase bent" at takeoff
@@ -228,16 +243,23 @@ SPEC = {
     "toe_fold_count": (5, "tool"),
     "shaft_edge_ratio_min": (0.4, "tool"),           # spec: boots: "no bending in the middle of the boot, no stretching"
     "cloth_drift_mm": (5.0, "tool"),          # spec: hard parts "move rigidly with the bone they ride on"
+    "toe_edge_ratio_min": (0.25, "tool"),     # spec: the toe cap "bends only at the ball crease" (no crushed band)
+    "ankle_roll_deg": (25.0, "tool"),         # spec: knees "never bending sideways"; the ankle's roll read alike
+    "toe_twist_deg": (5.0, "tool"),           # spec: the toe cap bends only at the ball crease (no yaw or roll)
+    "cloth_stretch_over_src": (0.5, "tool"),  # spec: "Cloth keeps smooth weights" (no new stretch by a hard part)
     "travel_speed_mps": (0.05, "tool"),       # the motion JSON's travel speed against the planted feet's
     "wrap_step_ratio": (1.3, "tool"),         # spec: "cyclic clips loop seamlessly"
     "half_frame_penetration_mm": (-3.0, "tool"),  # the spec's -3 mm, read between keys as an engine interpolates
     "half_frame_drift_mm": (5.0, "tool"),     # the spec's drift limit, read between keys
+    "slide_upright_mm": (5.0, "spec"),        # a sliding contact's travel while the hips still stand ("no skating")
+    "hard_sink_share": (0.10, "tool"),        # spec: hard parts "move rigidly"; cloth "keeps smooth weights"
 }
 SPEC_NOTES = {
     "walk_stance_pct": "about 60% of the cycle", "run_stance_pct": "about 35-40% of the cycle",
     "flat_reach_frac": "the foot rolls flat quickly", "swing_ankle_deg": "the ankle near neutral, never "
     "pointing down like a dancer's", "push_stance_pct_min": "longer stance", "push_pushoff_toe_deg":
-    "strong toe push-off", "jump_takeoff_heel_mm": "heels up", "jump_takeoff_toe_deg": "ToeBase bent",
+    "strong toe push-off", "push_strike_pitch_deg": "a slowed walk (read as: the walk's heel strike, 10-20 deg "
+    "toe-up; the spec gives the push no strike pitch of its own)", "jump_takeoff_heel_mm": "heels up", "jump_takeoff_toe_deg": "ToeBase bent",
     "fall_upright_deg": "planted upright on the floor (read as: the shin within this of vertical and the boot "
     "within this of level, so it stands on its sole)", "swing_boot_clear_mm": "in swing the foot clears the floor", "knee_straight_deg": "never past straight",
     "run_land_ahead_pct": "the foot landing under or slightly ahead of the body (read as: at the first planted frame "
@@ -255,12 +277,27 @@ SPEC_NOTES = {
     "cloth_drift_mm": "Hard parts (buckles, metal fittings, a bag) move rigidly with the bone they ride on. Cloth "
     "keeps smooth weights. (read as: cloth within 6 mm of a hard part or boot stays within this of its rest place "
     "there)",
+    "toe_edge_ratio_min": "the toe cap bends only at the ball crease, in a narrow band (read as: no toe cap edge "
+    "squeezed below this ratio of its rest length)",
+    "ankle_roll_deg": "never bending sideways (read as: the foot rolls against the calf by at most this; S2 past 40)",
+    "toe_twist_deg": "the toe cap bends only at the ball crease (read as: the ToeBase turns against the Foot about "
+    "the boot's side axis only: its yaw and roll stay within this)",
+    "cloth_stretch_over_src": "Hard parts (buckles, metal fittings, a bag) move rigidly ... Cloth keeps smooth "
+    "weights (read as: cloth within 60 mm of a hard part stretches at most this much more than in the source clip)",
     "travel_speed_mps": "it moves backward relative to the character's root at a steady speed, the cycle's travel "
     "speed ... Record that speed. (read as: the recorded speed matches the planted feet's within this)",
     "wrap_step_ratio": "cyclic clips loop seamlessly (read as: no step around the wrap is more than this times the "
     "same step one cycle earlier)",
     "half_frame_penetration_mm": "nothing deeper than 3 mm into the floor, read between keys",
     "half_frame_drift_mm": "no skating, read between keys",
+    "slide_upright_mm": "fall: correct only frames where a foot is planted upright on the floor; no skating (read "
+    "as: a contact the motion JSON marks sliding moves at most this while the hips stand above 97% of their "
+    "standing height, the highest so far: the body has not begun to fall)",
+    "hard_sink_share": "Hard parts (buckles, metal fittings, a bag) move rigidly with the bone they ride on. Cloth "
+    "keeps smooth weights. (read as: the share of a hard part's vertices lying more than 2 mm behind the surface of "
+    "the cloth around it, beyond its share at rest, stays within the source clip's own worst plus this margin: the "
+    "part does not sink into the cloth it hangs on, and a moving leg does not come through it; a clip with no "
+    "source clip is read, not judged)",
 }
 # Suggested S1 when a value is past its limit by more than this (same unit as the rule)
 S1_MARGIN = {
@@ -269,7 +306,7 @@ S1_MARGIN = {
     "land_pitch": 15.0, "pushoff_toe": 15.0, "boot_rigidity": 3.0, "knee_straight": 4.0, "knee_foot": 15.0,
     "knee_side": 10.0, "swing_ankle": 20.0, "never_flat": 0.0, "floating": 0.0, "seam": 10.0,
     "floor_scrape": 15.0, "swing_boot_clearance": 5.0, "planted_spin": 15.0, "hover": 7.0, "land_position": 10.0,
-    "knee_pop": 6000.0, "boot_fold": 15.0, "travel_speed": 0.2,
+    "knee_pop": 6000.0, "boot_fold": 15.0, "travel_speed": 0.2, "slide_upright": 15.0,
 }
 
 # Geometry of the fallback boot model (shares of height or of boot length L)
@@ -289,6 +326,7 @@ FLOAT_H = 0.015
 SPEED_LIMIT = 0.35
 SLIDE_H = 0.002  # a boot at or below this height while sliding faster than a planted foot is scraping the floor
 TOUCH_H = 0.005  # touching the floor: lowest boot point at or below the spec's +5 mm
+SLIDE_HIP_FRAC = 0.97  # a sliding contact moving while the hips stand above this share of their highest so far skates
 MOVE_SPEED = 0.05  # m/s off the steady motion: a planted foot moving faster than this is "moving" (slide episodes)
 HOVER_H = 0.030  # standing clips: an unplanted foot hanging between +5 mm and this, ...
 HOVER_RANGE = 0.010  # ... at a steady height (range within this) ...
@@ -313,8 +351,12 @@ SURFACE_STILL = 0.003  # climb without a motion JSON: a boot whose lowest point 
 SURFACE_MIN = 3  # ... for this many frames or more, above SURFACE_UP of the height, sole near level, stands on
 SURFACE_UP = 0.10  # ... a raised surface
 FOLD_CLASSES = {"walk", "run", "push", "jump", "turn"}
+FOLD_CLASSES_OWN = {"fall", "climb"}  # counted too, one severity lower (a fall or a climb bends the ankle further on purpose)
+STRETCH_NEAR = 0.06  # cloth within this of a hard part is checked for stretch against the source
 EDGE_SQUEEZE, EDGE_STRETCH = 0.5, 2.0
 CLOTH_NEAR = 0.006  # cloth within this of a hard part's or a boot's surface is tracked against it
+SINK_NEAR = 0.025  # cloth within this of a hard part at rest is the surface the part must stay out of (hard_sink)
+SINK_DEPTH = 0.002  # a hard part's vertex this far behind that surface counts as sunk into it
 WRAP_MIN_DEG, WRAP_MIN_MM = 3.0, 10.0  # a wrap step must also exceed the earlier one by this much (and by the clip's own
 #                                        stride-to-stride variation) to fail; the gait review's seam lurches were 5-11
 #                                        deg/frame and 22-27 mm/frame over the step one stride earlier
@@ -401,6 +443,29 @@ def frame_runs(frames, idx):
         else:
             out.append([i, i])
     return [[int(frames[a]), int(frames[b])] for a, b in out]
+
+
+def sink_limits(ar, src, frames):
+    """hard_sink against the source clip: a part may sink up to the source clip's own worst (its share beyond
+    rest) plus the spec's margin. A clip with no source clip is read but not judged (limit None). Fills each
+    part's limit, the source's worst and the frames over."""
+    lim = SPEC["hard_sink_share"][0]
+    for nm, hs in (ar.get("hard_sink") or {}).items():
+        gain = np.asarray((ar.get("_sink_gain") or {}).get(nm, []), float)
+        ss = src.get(nm)
+        hs["limit"], hs["frames_over"], hs["over_runs"] = None, 0, []
+        if ss is None or not len(ss["share"]):
+            continue
+        g = np.asarray(ss["share"], float) - float(ss["share0"])
+        i = int(np.argmax(g))
+        base = max(0.0, float(g[i]))
+        hs["source_share_max"] = r1(float(g[i]), 3)
+        hs["source_frame"] = int(frames[min(i, len(frames) - 1)])
+        hs["source_share_rest"] = r1(float(ss["share0"]), 3)
+        hs["limit"] = r1(base + lim, 3)
+        over = np.where(gain > base + lim)[0] if len(gain) else np.zeros(0, int)
+        hs["frames_over"] = int(len(over))
+        hs["over_runs"] = frame_runs(frames, over)
 
 
 def fmt_ranges(rr, limit=6):
@@ -684,6 +749,51 @@ def make_tracker(member_idx, cloth_mask, P0, TR):
         return None
     cs, ts, bcs = np.array(cs), np.array(ts), np.array(bcs)
     return {"c": cs, "t": ts, "bc": bcs, "off0": P0[cs] - (P0[ts] * bcs[:, :, None]).sum(1), "P0c": P0[cs]}
+
+
+def make_sink(part_idx, cloth_mask, P0, TR):
+    """The cloth around a hard part (within SINK_NEAR of it at rest) and the triangles that give that cloth's
+    normals, with the part's sunk share and depth at rest (its back rests against the cloth there)."""
+    from mathutils.kdtree import KDTree
+    part_idx = np.asarray(part_idx)
+    kd = KDTree(len(part_idx))
+    for i, v in enumerate(part_idx.tolist()):
+        kd.insert(Vector(P0[v]), i)
+    kd.balance()
+    lo, hi = P0[part_idx].min(0) - SINK_NEAR, P0[part_idx].max(0) + SINK_NEAR
+    cand = np.where(cloth_mask & np.all((P0 >= lo) & (P0 <= hi), axis=1))[0]
+    near = np.array([c for c in cand.tolist() if kd.find(Vector(P0[c]))[2] <= SINK_NEAR], np.int64)
+    if len(near) < 8:
+        return None
+    tris = TR[np.isin(TR, near).any(1)]
+    if not len(tris):
+        return None
+    sk = {"p": part_idx, "c": near, "tris": tris}
+    sk["share0"], sk["p10_0"] = sink_frame(sk, P0)
+    return sk
+
+
+def sink_frame(sk, P):
+    """One frame of hard_sink: each of the part's vertices against the nearest cloth vertex around it, signed along
+    that cloth vertex's normal (area-weighted from its faces; negative = behind the cloth's surface). Returns the
+    share more than SINK_DEPTH behind, and the 10th percentile of the signed distance (m)."""
+    from mathutils.kdtree import KDTree
+    t = sk["tris"]
+    fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+    vn = np.zeros((len(P), 3))
+    for j in range(3):
+        np.add.at(vn, t[:, j], fn)
+    n = vn[sk["c"]]
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    Pc = P[sk["c"]]
+    kd = KDTree(len(Pc))
+    for i, p in enumerate(Pc.tolist()):
+        kd.insert(p, i)
+    kd.balance()
+    Pp = P[sk["p"]]
+    j = np.array([kd.find(q)[1] for q in Pp.tolist()], np.int64)
+    d = ((Pp - Pc[j]) * n[j]).sum(1)
+    return float((d < -SINK_DEPTH).mean()), float(np.percentile(d, 10))
 
 
 def tracker_frame(tr, P, A):
@@ -980,11 +1090,19 @@ def parse_part_json(js):
     return parts, roles, sides, vc, pos
 
 
+SEAMS = {}  # part name: the cloth parts its weights may reach (segment.py's "seam"); cloth it only rests on is left
+# out of its drift
+MESH_SOURCE = [None]  # the part map's source mesh file (repo-relative): its clips are the stretch reference
+SOURCES = []  # more source clip files (--source): clips the mesh source lacks are looked up in these, in order
+SRC_USED = {}  # action name: the source clip file it was compared with (filled by source_stretch)
+
+
 def parse_studio_map(js):
     """The studio's part map (segment.py): per-vertex part codes, parts with name / kind / side."""
     look = {c: i for i, c in enumerate(STUDIO_CODES)}
     labels = np.array([look[c] for c in js["vertex_parts"]], np.int64)
     parts, roles, sides = {}, {}, {}
+    SEAMS.clear()
     for i, p in enumerate(js["parts"]):
         idx = np.where(labels == i)[0]
         if not len(idx):
@@ -994,6 +1112,9 @@ def parse_studio_map(js):
         roles[nm] = studio_role(nm, p.get("kind", ""))
         if p.get("side") in ("L", "R"):
             sides[nm] = p["side"]
+        if p.get("seam") is not None:
+            SEAMS[nm] = [str(x) for x in p["seam"]]
+    MESH_SOURCE[0] = (js.get("mesh") or {}).get("source")
     return parts, roles, sides, labels
 
 
@@ -1564,6 +1685,162 @@ class KneeRest:
         self.yaw0 = math.degrees(math.atan2(kf[1], kf[0]))
 
 
+def stretch_sets(hard_parts, pmap_roles, P0, E):
+    """Per hard part (pieces merged): the cloth edges (both ends cloth, not boot, hand or hard) within STRETCH_NEAR
+    of it at rest, with their rest lengths."""
+    from mathutils.kdtree import KDTree
+    cloth = np.zeros(len(P0), bool)
+    for nm, p in pmap_roles.items():
+        if p["role"] not in CLOTH_EXCLUDE:
+            cloth[p["idx"]] = True
+    ce = E[cloth[E[:, 0]] & cloth[E[:, 1]]]
+    out = {}
+    by = {}
+    for nm, hp in hard_parts.items():
+        by.setdefault(nm.split("#")[0], []).append(hp["idx"])
+    for nm, ids in by.items():
+        idx = np.concatenate(ids)
+        kd = KDTree(len(idx))
+        for j, i in enumerate(idx.tolist()):
+            kd.insert(P0[i], j)
+        kd.balance()
+        vs = np.unique(ce)
+        near = np.zeros(len(P0), bool)
+        for v in vs.tolist():
+            if kd.find(P0[v])[2] <= STRETCH_NEAR:
+                near[v] = True
+        e = ce[near[ce[:, 0]] & near[ce[:, 1]]]
+        l0 = np.linalg.norm(P0[e[:, 0]] - P0[e[:, 1]], axis=1)
+        e, l0 = e[l0 > 1e-6], l0[l0 > 1e-6]
+        if len(e):
+            out[nm] = {"e": e, "l0": l0}
+    return out
+
+
+def base_action_name(nm):
+    """An action's name without the .001 Blender adds when an imported name is already taken."""
+    return re.sub(r"\.\d{3}$", "", nm)
+
+
+def source_stretch(stretch, P0, root, names, arm, sinks=None):
+    """The same stretch (and hard_sink) in the source clips: each --source file (the files the build's clips came
+    from, in the order given), then the part map's mesh source for the clips still missing, is imported, its
+    vertices matched to the build's by rest position (heights scaled to match), and every clip both files have is
+    sampled at the build's frames. Returns ({action: {hard part: per-frame largest stretch}}, {action: {hard part:
+    {"share": per-frame sunk share, "share0": its rest share}}}); empty when no source is found. SRC_USED says which
+    file each clip came from."""
+    SRC_USED.clear()
+    paths = []
+    for q in SOURCES:
+        q = os.path.abspath(q)
+        if os.path.exists(q) and q not in paths:
+            paths.append(q)
+    src = MESH_SOURCE[0]
+    if src and root and os.path.exists(os.path.join(root, src)):
+        q = os.path.abspath(os.path.join(root, src))
+        if q not in paths:
+            paths.append(q)
+    out, out_sink = {}, {}
+    todo = list(names)
+    for path in paths:
+        if not todo:
+            break
+        o_, s_ = source_clips(stretch, P0, path, todo, sinks or {})
+        out.update(o_)
+        out_sink.update(s_)
+        for n in o_:
+            SRC_USED[n] = path
+        todo = [n for n in todo if n not in o_]
+    return out, out_sink
+
+
+def source_clips(stretch, P0, path, names, sinks):
+    """source_stretch for one source file: the named clips it has (matched by name, Blender's .001 ignored)."""
+    from mathutils.kdtree import KDTree
+    before_o, before_a = set(bpy.data.objects), set(bpy.data.actions)
+    try:
+        bpy.ops.import_scene.gltf(filepath=path)
+    except Exception:
+        return {}, {}
+    new = [o for o in bpy.data.objects if o not in before_o]
+    out, out_sink = {}, {}
+    try:
+        sarm = next((o for o in new if o.type == "ARMATURE"), None)
+        sms = [o for o in new if o.type == "MESH" and not o.name.startswith("Icosphere")]
+        if sarm is None or not sms:
+            return {}, {}
+        sm = max(sms, key=lambda o: len(o.data.vertices))
+        co = np.empty(len(sm.data.vertices) * 3)
+        sm.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        mw = np.array(sm.matrix_world)
+        S0 = co @ mw[:3, :3].T + mw[:3, 3]
+        k = (P0[:, 2].max() - P0[:, 2].min()) / max(S0[:, 2].max() - S0[:, 2].min(), 1e-9)
+        kd = KDTree(len(S0))
+        for j, q in enumerate(S0):
+            kd.insert(q * k, j)
+        kd.balance()
+        need_l = [st["e"].ravel() for st in stretch.values()]
+        for sk in sinks.values():
+            need_l += [sk["p"], sk["c"], sk["tris"].ravel()]
+        need = np.unique(np.concatenate(need_l)) if need_l else np.zeros(0, np.int64)
+        m = {int(v): kd.find(P0[v])[1] for v in need.tolist()}
+        sk_ix, sink0 = {}, {}
+        Pf = np.zeros((len(P0), 3))  # build-indexed positions taken from the source, for the sink reading
+        for nm, sk in sinks.items():
+            ix = np.unique(np.concatenate([sk["p"], sk["c"], sk["tris"].ravel()]))
+            sk_ix[nm] = (ix, np.array([m[int(v)] for v in ix.tolist()], np.int64))
+            Pf[ix] = S0[sk_ix[nm][1]] * k
+            sink0[nm] = sink_frame(sk, Pf)[0]
+        sacts = {}
+        for a in sorted((a for a in bpy.data.actions if a not in before_a), key=lambda a: a.name):
+            sacts.setdefault(base_action_name(a.name), a)
+        ad = sarm.animation_data or sarm.animation_data_create()
+        for tr in ad.nla_tracks:
+            tr.mute = True
+        scene = bpy.context.scene
+        for name in names:
+            sa = sacts.get(name)
+            if sa is None:
+                continue
+            ad.action = sa
+            if getattr(sa, "slots", None) and len(sa.slots):
+                ad.action_slot = sa.slots[0]
+            act = bpy.data.actions.get(name)
+            frames = action_frames(act) if act is not None else action_frames(sa)
+            series = {nm: np.ones(len(frames)) for nm in stretch}
+            sser = {nm: np.zeros(len(frames)) for nm in sinks}
+            for t_, f in enumerate(frames):
+                scene.frame_set(f)
+                dg = bpy.context.evaluated_depsgraph_get()
+                ev = sm.evaluated_get(dg)
+                me = ev.to_mesh()
+                c2 = np.empty(len(me.vertices) * 3)
+                me.vertices.foreach_get("co", c2)
+                ev.to_mesh_clear()
+                c2 = c2.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+                for nm, st in stretch.items():
+                    a_ = np.array([m[int(i)] for i in st["e"][:, 0]])
+                    b_ = np.array([m[int(i)] for i in st["e"][:, 1]])
+                    l0 = np.linalg.norm(S0[a_] - S0[b_], axis=1)
+                    ok = l0 > 1e-7
+                    r = np.linalg.norm(c2[a_] - c2[b_], axis=1)[ok] / l0[ok]
+                    series[nm][t_] = float(r.max()) if len(r) else 1.0
+                for nm, sk in sinks.items():
+                    ix, jx = sk_ix[nm]
+                    Pf[ix] = c2[jx] * k
+                    sser[nm][t_] = sink_frame(sk, Pf)[0]
+            out[name] = series
+            if sinks:
+                out_sink[name] = {nm: {"share": sser[nm], "share0": sink0[nm]} for nm in sinks}
+    finally:
+        for o in new:
+            bpy.data.objects.remove(o, do_unlink=True)
+        for a in [a for a in bpy.data.actions if a not in before_a]:
+            bpy.data.actions.remove(a)
+    return out, out_sink
+
+
 def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=1):
     """Evaluate every frame; per foot keep the boot's vertex positions and the leg bone matrices. With `extra`
     (from measure): per boot the fold counts, per tracker the cloth drift, and every bone's local rotation and
@@ -1577,6 +1854,8 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=
     hard_dev = {nm: np.zeros(T) for nm in (hard_parts or {})}
     ex = extra or {}
     folds, trackers = ex.get("folds") or {}, ex.get("trackers") or {}
+    stretch = ex.get("stretch") or {}
+    sinks = ex.get("sinks") or {}
     xb = sorted(set(ex.get("bones_needed") or []))
     rinv = ex.get("rest_inv_all") or {}
     pbs = list(arm.pose.bones)
@@ -1585,6 +1864,9 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=
     xres = {"fold": {s: {"counts": np.zeros((T, 4, 3), np.int32), "emin": np.ones(T), "emax": np.ones(T),
                          "pmin": np.full((T, 4), np.inf)} for s in folds},
             "cloth": {nm: {"p95": np.zeros(T), "max": np.zeros(T), "arg": np.zeros(T, np.int64)} for nm in trackers},
+            "stretch": {nm: np.ones(T) for nm in stretch},
+            "sink": {nm: {"share": np.zeros(T), "p10": np.zeros(T), "share0": sk["share0"], "p10_0": sk["p10_0"]}
+                     for nm, sk in sinks.items()},
             "bone_names": [pb.name for pb in pbs], "lrot": np.zeros((T, len(pbs), 3, 3)),
             "heads": np.zeros((T, len(pbs), 3)), "sub": max(1, int(sub or 1))}
     nsub = xres["sub"]
@@ -1611,10 +1893,16 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=
                     C, emin, emax, pmin = fold_frame(fs, P, A)
                     fx = xres["fold"][s]
                     fx["counts"][t], fx["emin"][t], fx["emax"][t], fx["pmin"][t] = C, emin, emax, pmin
+                for nm, st_ in stretch.items():
+                    e_ = st_["e"]
+                    xres["stretch"][nm][t] = float((np.linalg.norm(P[e_[:, 0]] - P[e_[:, 1]], axis=1) / st_["l0"]).max())
                 for nm, tr in trackers.items():
                     d = tracker_frame(tr, P, A)
                     cx = xres["cloth"][nm]
                     cx["p95"][t], cx["max"][t], cx["arg"][t] = np.percentile(d, 95), d.max(), int(np.argmax(d))
+            for nm, sk in sinks.items():
+                sx = xres["sink"][nm]
+                sx["share"][t], sx["p10"][t] = sink_frame(sk, P)
             M = np.array([np.array(pb.matrix) for pb in pbs])
             Rm = M[:, :3, :3] / np.linalg.norm(M[:, :3, :3], axis=1, keepdims=True)
             for j, pj in enumerate(parent):
@@ -1637,7 +1925,8 @@ def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
     S = {k: np.zeros(T) for k in ("low", "heel", "ball", "toe", "tip", "pitch", "roll", "yaw", "pitch_toe",
                                   "toe_mesh", "toe_bone", "ankle", "knee_flex", "knee_side", "knee_yaw",
                                   "knee_foot", "knee_tilt", "knee_geo_yaw", "knee_geo_foot", "body_dev", "body_dev95",
-                                  "body_nonrigid", "cap_dev", "body_strain", "shin_tilt", "support_x")}
+                                  "body_nonrigid", "cap_dev", "body_strain", "shin_tilt", "support_x",
+                                  "ankle_roll", "toe_yaw", "toe_roll")}
     S["low_region"] = [""] * T
     support = np.zeros((T, len(foot.idx)), bool)
     P0 = foot.P0
@@ -1675,6 +1964,16 @@ def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
         S["toe_bone"][t] = math.degrees(math.atan2(v[2], v @ foot.d0))
         v = (Rca.T @ Rf) @ foot.d0
         S["ankle"][t] = math.degrees(math.atan2(v[2], v @ foot.d0))
+        # full rotations in the boot's rest axes (forward, side, up): the foot's roll against the calf, the toes'
+        # yaw and roll against the foot (Z-Y-X angles; pitch is the ankle and toe_bone above)
+        fw = foot.d0 - zf * float(foot.d0 @ zf)
+        fw = fw / max(np.linalg.norm(fw), 1e-9)
+        Bx = np.stack([fw, np.cross(zf, fw), zf], axis=1)
+        Qa = Bx.T @ (Rca.T @ Rf) @ Bx
+        S["ankle_roll"][t] = math.degrees(math.atan2(Qa[2, 1], Qa[2, 2]))
+        Qt = Bx.T @ (Rf.T @ Rt_) @ Bx
+        S["toe_yaw"][t] = math.degrees(math.atan2(Qt[1, 0], Qt[0, 0]))
+        S["toe_roll"][t] = math.degrees(math.atan2(Qt[2, 1], Qt[2, 2]))
         body = foot.m_body
         dev = np.linalg.norm(P[body] - (P0[body] @ Af[:3, :3].T + Af[:3, 3]), axis=1)
         S["body_dev"][t] = dev.max()
@@ -1941,10 +2240,17 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
                                    "the last frame is one step before the first") + ")")
     rep["feet"] = {}
     sub = (xres or {}).get("sub", 1)
+    sl_json = (rep.get("motion_json") or {}).get("sliding") or {}
+    hip_z = mats[rig.hip][:, 2, 3] if rig.hip else None
     for s in "LR":
         psub = (xres or {}).get("pos_sub", {}).get(s) if sub > 1 else None
+        fnum = np.asarray(frames, int)
+        smask = np.zeros(T, bool)
+        for r0_, r1_ in sl_json.get(s) or []:
+            smask |= (fnum >= r0_) & (fnum <= r1_)
         rep["feet"][s] = analyze_foot(s, feet[s], series[s], contact[s], ground[s], floating[s], vs, cls, frames, fps,
-                                      T, contact, wrap, hts[s], pos[s], psub, sub)
+                                      T, contact, wrap, hts[s], pos[s], psub, sub, slide=smask if smask.any() else None)
+        rep["feet"][s]["slide_contacts"] = slide_readings(series[s], sl_json.get(s) or [], frames, hip_z, fps)
     # hard parts
     if hard:
         rep["hard_parts"] = {nm: {"bone": hard_parts[nm]["bone"], "max_nonrigid_mm": r1(mm * hard[nm].max()),
@@ -1963,6 +2269,24 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
                       "max_mm": r1(mm * float(cx["max"][i]), 2), "frame": int(frames[i]),
                       "cloth_part": (str(vn[int(cx["arg"][i])]) if vn is not None else None)}
         rep["cloth_drift"] = cl
+        hs, gains = {}, {}
+        for nm, sx in (xres.get("sink") or {}).items():
+            gain = sx["share"] - sx["share0"]
+            i = int(np.argmax(gain))
+            gains[nm] = gain
+            hs[nm] = {"share_max": r1(float(gain[i]), 3), "frame": int(frames[i]),
+                      "p10_mm": r1(mm * float(sx["p10"][i]), 1), "share_rest": r1(float(sx["share0"]), 3),
+                      "p10_rest_mm": r1(mm * float(sx["p10_0"]), 1)}
+        if hs:
+            rep["hard_sink"] = hs
+            rep["_sink_gain"] = gains
+        st_out = {}
+        for nm, ser in (xres.get("stretch") or {}).items():
+            i = int(np.argmax(ser))
+            st_out[nm] = {"max": r1(float(ser[i]), 2), "frame": int(frames[i])}
+        if st_out:
+            rep["cloth_stretch"] = st_out
+            rep["_stretch_series"] = dict(xres.get("stretch") or {})
         rep["body_seam"] = body_seam(xres, rig, frames)
         if cyclic and wrap and cls in ("walk", "run", "push"):
             per = [rep["feet"][s].get("period_frames") for s in "LR" if rep["feet"][s].get("period_frames")]
@@ -1995,6 +2319,7 @@ def fold_summary(fx, frames):
     out["_faces_hard"] = C[:, hard, 0].sum(1)
     out["_faces_toe"] = C[:, j_toe, 0]
     out["_shaft_emin"] = fx["pmin"][:, FOLD_PARTS.index("shaft")]
+    out["_toe_emin"] = fx["pmin"][:, FOLD_PARTS.index("toe")]
     out["faces_turned_max_shaft_sole_body"] = int(out["_faces_hard"].max())
     out["faces_turned_max_toe"] = int(out["_faces_toe"].max())
     return out
@@ -2077,12 +2402,33 @@ def wrap_steps(xres, rig, wrap, P, frames):
             "frame_numbers": {"first": int(frames[0]), "last": int(frames[-1])}}
 
 
+def cut_spans(spans, mask):
+    """Phase spans cut where `mask` (per frame: inside one of the motion JSON's sliding contacts) changes: each
+    piece lies wholly inside or wholly outside a slide ("in_slide"); a cut span no longer wraps."""
+    if mask is None or not np.any(mask):
+        return spans
+    out = []
+    for sp in spans:
+        ix, steps = sp["ix"], sp["steps"]
+        m = np.asarray(mask, bool)[ix]
+        if m.all() or not m.any():
+            out.append(dict(sp, in_slide=bool(m.all())))
+            continue
+        k0 = 0
+        for k in range(1, len(ix) + 1):
+            if k == len(ix) or m[k] != m[k - 1]:
+                out.append({"ix": ix[k0:k], "steps": steps[k0:k - 1], "wraps": False, "in_slide": bool(m[k0])})
+                k0 = k
+    return out
+
+
 def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T, contact_all, wrap=None, hgt=None,
-                 pos=None, psub=None, sub=1):
+                 pos=None, psub=None, sub=1, slide=None):
     """One foot's phases and numbers. vs: the steady motion, (T-1, 2) m per frame (the character's travel);
     hgt: each frame's height of the lowest boot point over the surface it stands on (the floor, a raised surface
     in a climb, or the foot's own lowest level when floating); pos/psub: the boot's vertices at the frames and
-    between them (--sub), for the half-frame readings."""
+    between them (--sub), for the half-frame readings. slide: per frame, inside one of the motion JSON's sliding
+    contacts (a stance is cut where one starts or ends)."""
     mm = 1000.0
     vs = np.asarray(vs, float).reshape(-1, 2) if T > 1 else np.zeros((0, 2))
     if hgt is None:
@@ -2174,7 +2520,7 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
         out["half_frames"] = half
     stances = []
     flat_all = []  # every must-be-flat frame of every stance, for the pooled (frame-weighted) medians
-    for sp in phase_spans(contact, e, wrap_e, wrap):
+    for sp in cut_spans(phase_spans(contact, e, wrap_e, wrap), slide):
         # ix: the stance's frame indices in time order (across the loop's wrap for a cyclic clip, see wrap_mode);
         # steps: the contact patch's slip from each frame to the next. Positions k below index ix.
         ix, steps, wraps = sp["ix"], sp["steps"], sp["wraps"]
@@ -2184,6 +2530,8 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
               "partial": bool(not wraps and (a == 0 or b == T - 1))}
         if wraps:
             st["wraps"] = True
+        if sp.get("in_slide"):
+            st["in_slide"] = True  # wholly inside a sliding contact (judged by the slide rules)
         st["frame_runs"] = ordered_runs(frames, ix)
         p = np.zeros((n, 2))
         if n > 1:
@@ -2391,6 +2739,36 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
     return out
 
 
+def slide_readings(S, runs, frames, hip_z, fps):
+    """The motion JSON's sliding contacts of one foot: the contact patch's travel from the frame before each
+    to its last frame, and the part of it made while the hips still stand (above SLIDE_HIP_FRAC of their highest
+    so far, from the clip's first frame)."""
+    out = []
+    if not runs or "slip" not in S:
+        return out
+    e = np.asarray(S["slip"], float)
+    fnum = np.asarray(frames, int)
+    hmax = np.maximum.accumulate(hip_z) if hip_z is not None else None
+    for r0_, r1_ in runs:
+        ii = np.where((fnum >= r0_) & (fnum <= r1_))[0]
+        if not len(ii):
+            continue
+        a, b = max(0, int(ii[0]) - 1), int(ii[-1])
+        tot, up, up_f = 0.0, 0.0, []
+        for i in range(a, min(b, len(e))):
+            d = float(np.linalg.norm(e[i]))
+            tot += d
+            if hmax is not None and hip_z[i + 1] >= SLIDE_HIP_FRAC * hmax[i + 1]:
+                up += d
+                up_f.append(int(i + 1))
+        out.append({"frames": [int(r0_), int(r1_)], "travel_mm": r1(1000.0 * tot),
+                    "upright_travel_mm": r1(1000.0 * up),
+                    "upright_frames": frame_runs(frames, np.array(up_f, int)) if up_f else [],
+                    "speed_max_mps": r1(max((float(np.linalg.norm(e[i])) * fps for i in range(a, min(b, len(e)))),
+                                            default=0.0), 2)})
+    return out
+
+
 def pops(S, contact, fps):
     """Jolts: second differences far above the clip's own norm (foot path, foot pitch, knee)."""
     T = len(S["low"])
@@ -2573,7 +2951,7 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
             fs = fold_set(feet[s], pmap_roles, P0, W, E, TR, s)
             if fs is not None and len(fs["tris"]):
                 folds[s] = fs
-        trackers, cloth_info = {}, {}
+        trackers, cloth_info, sinks = {}, {}, {}
         if pmap_roles:
             vname = np.array([""] * len(P0), dtype=object)
             cloth = np.zeros(len(P0), bool)
@@ -2582,7 +2960,8 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                 if p["role"] not in CLOTH_EXCLUDE:
                     cloth[p["idx"]] = True
             for nm, hp in hard_parts.items():
-                tr = make_tracker(hp["idx"], cloth, P0, TR)
+                sl = SEAMS.get(nm.split("#")[0])
+                tr = make_tracker(hp["idx"], cloth & np.isin(vname, sl) if sl is not None else cloth, P0, TR)
                 if tr:
                     tr.update(kind="hard", bone=hp["bone"])
                     trackers[nm] = tr
@@ -2605,13 +2984,18 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                 tr.update(kind="boot", bones=bl, Wa=Wa)
                 trackers[f"{s}_boot"] = tr
                 cloth_info[f"{s}_boot"] = {"kind": "boot", "bone": None, "n": int(len(tr["c"])), "names": vname[tr["c"]]}
+            for nm, hp in hard_parts.items():  # hard_sink: all the cloth around it, whatever its "seam" list says
+                sk = make_sink(hp["idx"], cloth, P0, TR)
+                if sk:
+                    sinks[nm] = sk
         need = set()
         for fs in folds.values():
             need |= set(fs["bones"])
         for tr in trackers.values():
             need |= set(tr.get("bones") or [tr.get("bone")])
         need.discard(None)
-        extra = {"folds": folds, "trackers": trackers, "bones_needed": sorted(need),
+        stretch = stretch_sets(hard_parts, pmap_roles, P0, E) if pmap_roles else {}
+        extra = {"stretch": stretch, "folds": folds, "trackers": trackers, "sinks": sinks, "bones_needed": sorted(need),
                  "rest_inv_all": {b: np.linalg.inv(bone_rest_world(arm, b)) for b in need}}
         acts = armature_actions(arm)
         if actions:
@@ -2620,6 +3004,9 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
             if missing:
                 log(f"foot_check: no action named {missing}; the file has {sorted(byname)}")
             acts = [byname[n] for n in actions if n in byname]
+        pm_path = (pmap or {}).get("path") or (pmap or {}).get("source") if pmap_roles else None
+        src_stretch, src_sink = (source_stretch(stretch, P0, repo_root(pm_path) if pm_path else None,
+                                                [a.name for a in acts], arm, sinks) if (stretch or sinks) else ({}, {}))
         rep = {"tool": "foot_check", "version": TOOL_VERSION, "height_m": r1(H, 4), "scale_applied": r1(k, 5),
                "armature_scale": r1(arm.scale[0], 5), "fps": fps, "rig": {"version": rig.version, "bones": rig.n_bones,
                "root": rig.root, "hip": rig.hip},
@@ -2640,6 +3027,7 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                "hard_scope": hard_scope, "sub": int(sub or 1),
                "spec_limits": {k_: {"limit": v[0], "source": v[1], "spec_words": SPEC_NOTES.get(k_)} for k_, v in SPEC.items()},
                "actions": {}}
+        rep["source_clips"] = {n: os.path.relpath(q, repo_root(q)) if repo_root(q) else q for n, q in SRC_USED.items()}
         for act in acts:
             t0 = time.time()
             mrec = mrecs.get(act.name) if motion else None
@@ -2652,6 +3040,8 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
             frames, pos, mats, hard, hard_dev, xres = sample_action(arm, meshes, rig, feet, act, hard_parts, extra, sub)
             ar = analyze_action(act.name, cls, cyc, why, frames, fps, feet, pos, mats, rest_inv, knees, rig, hard,
                                 hard_dev, hard_parts, edges, mrec, xres, H, cloth_info)
+            ar["_src_stretch"] = (src_stretch or {}).get(act.name)
+            sink_limits(ar, (src_sink or {}).get(act.name) or {}, frames)
             if motion and mrec is None:
                 ar["motion_json"] = None
                 ar["motion_json_missing"] = True
@@ -2676,6 +3066,7 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
 def series_json(S, contact, frames):
     keys = ("pitch", "roll", "yaw", "pitch_toe", "toe_mesh", "toe_bone", "ankle", "knee_flex", "knee_side",
             "knee_yaw", "knee_foot", "knee_tilt", "knee_geo_yaw", "knee_geo_foot", "shin_tilt")
+    keys += tuple(k for k in ("ankle_roll", "toe_yaw", "toe_roll") if k in S)
     mmkeys = ("low", "heel", "ball", "toe", "tip", "body_dev", "body_dev95", "body_nonrigid", "cap_dev")
     out = {"frame": [int(f) for f in frames], "contact": [int(c) for c in contact], "low_region": S["low_region"]}
     for k in keys:
@@ -2769,6 +3160,8 @@ def spec_check(rep):
             if cls not in ("climb", "seated"):
                 win = []
                 for st in fr["stances"]:
+                    if st.get("in_slide"):
+                        continue  # a sliding contact follows the source's own tilt (not planted)
                     ww = runs_idx(st.get("flat_window_runs") or [st["flat_window"]], fidx)
                     if cls == "fall":
                         ww = ww[fall_upright(pitch[ww], roll[ww], shin[ww])]
@@ -2812,6 +3205,14 @@ def spec_check(rep):
                     add(name, s, "planted_spin", st_runs, st["flat_spin_mm"], f"<= {drift:.0f}", "mm", "drift_mm",
                         st["flat_spin_mm"] - drift, f"the flat boot turns {st['flat_spin_deg']} deg on the floor "
                         f"(shown as the slide at its heel and toe)")
+            for sc in fr.get("slide_contacts", []):
+                lim = SPEC["slide_upright_mm"][0]
+                if sc["upright_travel_mm"] > lim:
+                    add(name, s, "slide_upright", sc["upright_frames"] or [sc["frames"]], sc["upright_travel_mm"],
+                        f"<= {lim:.0f}", "mm", "slide_upright_mm", sc["upright_travel_mm"] - lim,
+                        f"the motion JSON's sliding contact {sc['frames'][0]}-{sc['frames'][1]} moves while the hips "
+                        f"still stand (above {SLIDE_HIP_FRAC:g} of their height): {sc['travel_mm']} mm in all, up to "
+                        f"{sc['speed_max_mps']} m/s")
             for hv in fr.get("hovers", []):
                 lim = SPEC["touch_mm"][0][1]
                 add(name, s, "hover", [hv["frames"]], hv["median_mm"], f"<= {lim:+.0f} (standing on the floor)", "mm",
@@ -2913,7 +3314,9 @@ def spec_check(rep):
                     f"{frames[int(np.argmax(bd))]}")
             # boot folds (turned-over faces, squeezed and stretched edges), per frame
             fo = fr.get("folds")
-            if fo and cls in FOLD_CLASSES and fo.get("_faces_hard") is not None:
+            own = cls in FOLD_CLASSES_OWN
+            down = {"S1": "S2", "S2": "S3", "S3": "S3"} if own else {"S1": "S1", "S2": "S2", "S3": "S3"}
+            if fo and (cls in FOLD_CLASSES or own) and fo.get("_faces_hard") is not None:
                 # shaft, sole and boot body: faces turned over against their own bone (S1 past 20 on a frame,
                 # as the deformation review counted them; S2 past the limit)
                 fh = np.asarray(fo["_faces_hard"])
@@ -2925,7 +3328,8 @@ def spec_check(rep):
                     add(name, s, "boot_fold", frame_runs(frames, bad), int(fh[j]), f"<= {lim}", "faces",
                         "boot_fold_count", int(fh[j]) - lim, f"shaft, sole and boot body faces turned over against "
                         f"their own bone, worst at frame {frames[j]} (all parts at the clip's worst frame "
-                        f"{fo['frame']}: {aw})", sev="S1" if fh[j] > 20 else "S2")
+                        f"{fo['frame']}: {aw})" + (" (a fall or climb: one severity lower)" if own else ""),
+                        sev=down["S1" if fh[j] > 20 else "S2"])
                 # the toe cap at push-off (a crease at the ball): S2 past 20 faces, S3 past the limit
                 ft = np.asarray(fo["_faces_toe"])
                 lim = SPEC["toe_fold_count"][0]
@@ -2935,7 +3339,7 @@ def spec_check(rep):
                     tb = get("toe_bone")
                     add(name, s, "toe_fold", frame_runs(frames, bad), int(ft[j]), f"<= {lim}", "faces",
                         "toe_fold_count", int(ft[j]) - lim, f"toe cap faces turned over at the ball crease, worst at "
-                        f"frame {frames[j]} with the toes bent {tb[j]:.0f} deg", sev="S2" if ft[j] > 20 else "S3")
+                        f"frame {frames[j]} with the toes bent {tb[j]:.0f} deg", sev=down["S2" if ft[j] > 20 else "S3"])
                 # the shaft's edges where the ankle bends 45 deg or less (the deformation review's acceptance)
                 se = np.asarray(fo["_shaft_emin"], float)
                 an = get("ankle")
@@ -2946,7 +3350,46 @@ def spec_check(rep):
                     add(name, s, "shaft_squeeze", frame_runs(frames, bad), r1(float(se[j]), 3), f">= {lim}",
                         "edge ratio", "shaft_edge_ratio_min", lim - float(se[j]), f"the shaft's shortest edge against "
                         f"rest where the ankle bends 45 deg or less, worst at frame {frames[j]} (ankle {an[j]:.0f} deg)",
-                        sev="S3")
+                        sev="S3" if se[j] >= 0.3 else "S2")
+                # past 45 deg (a cap the feet step may allow a planted ankle): its own reading
+                bad = np.where(np.isfinite(se) & (np.abs(an) > 45.0) & (se < lim))[0]
+                if len(bad):
+                    j = int(bad[np.argmin(se[bad])])
+                    add(name, s, "shaft_squeeze_over_45", frame_runs(frames, bad), r1(float(se[j]), 3), f">= {lim}",
+                        "edge ratio", "shaft_edge_ratio_min", lim - float(se[j]), f"the shaft's shortest edge where the "
+                        f"ankle bends past 45 deg ({int(len(bad))} frames, largest {np.abs(an[bad]).max():.0f} deg), "
+                        f"worst at frame {frames[j]} (ankle {an[j]:.0f} deg)", sev="S3")
+                # the toe band (the toe cap at the ball crease): its shortest edge
+                te = np.asarray(fo.get("_toe_emin", []), float)
+                lim = SPEC["toe_edge_ratio_min"][0]
+                bad = np.where(np.isfinite(te) & (te < lim))[0] if len(te) else []
+                if len(bad):
+                    j = int(bad[np.argmin(te[bad])])
+                    add(name, s, "toe_squeeze", frame_runs(frames, bad), r1(float(te[j]), 3), f">= {lim}",
+                        "edge ratio", "toe_edge_ratio_min", lim - float(te[j]), f"the toe cap's shortest edge against "
+                        f"rest, worst at frame {frames[j]} (toes bent {get('toe_bone')[j]:.0f} deg)", sev="S3")
+            # the ankle's roll against the calf, and the toes' yaw and roll against the foot
+            try:
+                ar_, ty, tr_ = get("ankle_roll"), get("toe_yaw"), get("toe_roll")
+            except KeyError:  # a report from foot_check 1.2 or older
+                ar_ = ty = tr_ = None
+            if ar_ is not None and len(ar_):
+                lim = SPEC["ankle_roll_deg"][0]
+                bad = np.where(np.abs(ar_) > lim)[0]
+                if len(bad):
+                    j = int(bad[np.argmax(np.abs(ar_[bad]))])
+                    add(name, s, "ankle_roll", frame_runs(frames, bad), r1(float(ar_[j])), f"<= {lim:.0f}", "deg",
+                        "ankle_roll_deg", abs(float(ar_[j])) - lim, f"the foot rolled against the calf (inversion or "
+                        f"eversion), worst at frame {frames[j]}", sev="S2" if abs(ar_[j]) > 40.0 else "S3")
+            if ty is not None and len(ty):
+                lim = SPEC["toe_twist_deg"][0]
+                tw = np.maximum(np.abs(ty), np.abs(tr_))
+                bad = np.where(tw > lim)[0]
+                if len(bad):
+                    j = int(bad[np.argmax(tw[bad])])
+                    add(name, s, "toe_twist", frame_runs(frames, bad), r1(float(tw[j])), f"<= {lim:.0f}", "deg",
+                        "toe_twist_deg", float(tw[j]) - lim, f"the toes turned against the foot off the boot's side "
+                        f"axis (yaw {ty[j]:.0f}, roll {tr_[j]:.0f} deg), worst at frame {frames[j]}", sev="S3")
             hf = fr.get("half_frames")
             if hf:
                 lim = SPEC["half_frame_penetration_mm"][0]
@@ -2958,7 +3401,7 @@ def spec_check(rep):
                 lim = SPEC["half_frame_drift_mm"][0]
                 for st in fr["stances"]:
                     dh = st.get("drift_half_mm")
-                    if dh is not None and dh > lim and not (cls == "seated"):
+                    if dh is not None and dh > lim and not (cls == "seated") and not st.get("in_slide"):
                         add(name, s, "half_frame_drift", st.get("frame_runs") or [st["frames"]], dh, f"<= {lim:.0f}",
                             "mm", "half_frame_drift_mm", dh - lim, f"read between keys; {st['drift_mm']} mm at the keys")
             # pops at plants and lifts
@@ -2966,6 +3409,16 @@ def spec_check(rep):
             if pp and cls not in ("climb", "seated"):
                 c = np.asarray(fr["series"]["contact"]) if "series" in fr else ar["_contact"][s].astype(int)
                 edges_i = [i for i in range(1, len(c)) if c[i] != c[i - 1]]
+                # a sliding contact's start and end (the motion JSON's): the slide must ease in and out
+                slide_edge = {}
+                f00 = int(frames[0])
+                for r0_, r1_ in ((ar.get("motion_json") or {}).get("sliding") or {}).get(s) or []:
+                    for i_, nm_ in ((r0_ - f00, "slide's start"), (r1_ + 1 - f00, "slide's end")):
+                        if 1 <= i_ < len(c):
+                            slide_edge[i_] = nm_
+                            if i_ not in edges_i:
+                                edges_i.append(i_)
+                edges_i.sort()
                 for key in ("foot_path_mps2", "pitch_dps2"):
                     a = pp[key]["a"]
                     med = max(pp[key]["median"], 1e-9)
@@ -2983,7 +3436,7 @@ def spec_check(rep):
                                 f"<= {max(SPEC['pop_ratio'][0] * med, floor_):.0f} ({SPEC['pop_ratio'][0]:.0f}x the "
                                 f"clip's median, at least {floor_:.0f})", u_, "pop_ratio", 0,
                                 f"{'foot path' if key.startswith('foot') else 'foot pitch'} jolt at a "
-                                f"{'plant' if c[i] else 'lift'}: "
+                                f"{slide_edge[i] if i in slide_edge else ('plant' if c[i] else 'lift')}: "
                                 + (f"the clip's median is {med:.1f} {u_} (its feet are mostly still), so the limit is "
                                    f"the floor of {floor_:.0f}" if still else
                                    f"{ratio:.1f}x the clip's median of {med:.1f} {u_}"))
@@ -3028,6 +3481,34 @@ def spec_check(rep):
                 add(name, "-", "cloth_drift", [[cd["frame"], cd["frame"]]], cd["max_mm"], f"<= {lim:.0f}", "mm",
                     "cloth_drift_mm", 0, f"cloth ({cd['cloth_part']}) slides {cd['max_mm']} mm (p95 {cd['p95_mm']}) "
                     f"against {nm}, which rides {cd['rides']}; worst at frame {cd['frame']}", sev="S3")
+        for nm, hs in (ar.get("hard_sink") or {}).items():
+            lim = SPEC["hard_sink_share"][0]
+            if hs.get("frames_over"):
+                srcw = (f" (the source clip's worst {hs['source_share_max']} + {lim})"
+                        if hs.get("source_share_max") is not None else "")
+                add(name, "-", "hard_sink", hs["over_runs"], hs["share_max"], f"<= {hs['limit']}{srcw}", "share",
+                    "hard_sink_share", hs["share_max"] - hs["limit"],
+                    f"{100 * hs['share_max']:.0f}% more of {nm} than at rest lies over {1000 * SINK_DEPTH:.0f} mm "
+                    f"behind the surface of the cloth around it (10th percentile {hs['p10_mm']} mm, at rest "
+                    f"{hs['p10_rest_mm']} mm), worst at frame {hs['frame']}; {hs['frames_over']} frames over",
+                    sev="S3")
+        for nm, cs in (ar.get("cloth_stretch") or {}).items():
+            src = (ar.get("_src_stretch") or {}).get(nm)
+            if src is None:
+                continue
+            ser = np.asarray((ar.get("_stretch_series") or {}).get(nm, []), float)
+            if not len(ser):
+                continue
+            src = np.asarray(src, float)[:len(ser)]
+            lim = SPEC["cloth_stretch_over_src"][0]
+            over = ser[:len(src)] - src - lim
+            bad = np.where(over > 0)[0]
+            if len(bad):
+                j = int(bad[np.argmax(over[bad])])
+                add(name, "-", "cloth_stretch", frame_runs(frames, bad), r1(float(ser[j]), 2),
+                    f"<= {src[j] + lim:.2f} (the source's {src[j]:.2f} + {lim})", "x", "cloth_stretch_over_src",
+                    float(over[j]), f"cloth within {1000 * STRETCH_NEAR:.0f} mm of {nm} stretches more than in the "
+                    f"source clip, worst at frame {frames[j]}", sev="S2" if over[j] > 1.0 else "S3")
         for nm, hp in (ar.get("hard_parts") or {}).items():
             if hp["max_nonrigid_mm"] > SPEC["hard_dev_mm"][0]:
                 add(name, "-", "hard_part_rigidity", [], hp["max_nonrigid_mm"], f"<= {SPEC['hard_dev_mm'][0]:.0f}",
@@ -3092,8 +3573,9 @@ def _cycle_rules(add, name, s, cls, ar, fr, frames, fidx, H=None):
                 lo, hi = SPEC["run_land_pitch_deg"][0]
                 key, rule = "run_land_pitch_deg", "land_pitch"
             else:
-                lo, hi = SPEC["walk_strike_pitch_deg"][0]
-                key, rule = "walk_strike_pitch_deg", "strike_pitch"
+                key = "push_strike_pitch_deg" if cls == "push" else "walk_strike_pitch_deg"
+                lo, hi = SPEC[key][0]
+                rule = "strike_pitch"
             p = st["strike_pitch"]
             if not (lo <= p <= hi):
                 add(name, s, rule, [[st["frames"][0], st["frames"][0]]], p, f"{lo:+.0f} to {hi:+.0f}", "deg", key,
@@ -3257,7 +3739,9 @@ def summary_md(rep):
     L.append("Boot folds per boot (all its parts, shaft included): the worst frame's turned-over faces and edges "
              "squeezed below 0.5x or stretched above 2x, by part; smallest edge ratio by part over the clip. Cloth "
              "drift: cloth within 6 mm of each hard piece (in the frame of the bone it rides) and of each boot "
-             "(against the boot's own skinning), max (p95) mm over the clip."
+             "(against the boot's own skinning), max (p95) mm over the clip. Sink: per hard part, the largest share of "
+             "its vertices over 2 mm behind the cloth around it, beyond the share at rest, with that frame's 10th "
+             "percentile signed distance (negative = behind)."
              + (" Between keys (--sub): the deepest boot point and the largest drift read between keys." if rep.get("sub", 1) > 1 else ""))
     L.append("")
     for name, ar in rep["actions"].items():
@@ -3278,6 +3762,12 @@ def summary_md(rep):
         if cd:
             bits.append("cloth: " + ", ".join(f"{nm} {v['max_mm']} ({v['p95_mm']}) on {v['rides']}"
                                              for nm, v in sorted(cd.items(), key=lambda kv: -kv[1]["max_mm"])))
+        hk = ar.get("hard_sink") or {}
+        if hk:
+            bits.append("sink: " + ", ".join(f"{nm} +{v['share_max']} at {v['frame']} (p10 {v['p10_mm']} mm"
+                                            + (f"; source +{v['source_share_max']}" if v.get("source_share_max")
+                                               is not None else "") + ")"
+                                            for nm, v in sorted(hk.items(), key=lambda kv: -kv[1]["share_max"])))
         bs = ar.get("body_seam")
         if bs and ar.get("cyclic"):
             bits.append(f"whole-body seam {bs['deg']} deg ({bs['bone']}), {bs['mm']} mm ({bs['mm_bone']})")
@@ -3866,6 +4356,10 @@ def main(argv):
     p.add_argument("--hard-parts", default="all", choices=("legs", "all"),
                    help="which hard parts of the part map get the rigidity and cloth checks: all (default) or below the knees")
     p.add_argument("--motion", help="feet.py's motion JSON for this GLB (loops, classes, travel, surfaces)")
+    p.add_argument("--source", action="append", default=[],
+                   help="a source clip file the build's clips came from (repeatable; looked in first, in the order "
+                        "given, then the part map's mesh source): the clips cloth_stretch and hard_sink are judged "
+                        "against")
     p.add_argument("--sub", type=int, default=1, help="also sample N-1 points between keys (2: half frames)")
     p.add_argument("--class", dest="classes", help="name=class,... (walk, push, run, turn, jump, climb, fall, seated, standing, other)")
     p.add_argument("--cyclic", default="", help="comma-separated actions to treat as loops")
@@ -3887,6 +4381,7 @@ def main(argv):
     tag = a.tag or safe(os.path.splitext(os.path.basename(a.model))[0])
     print(f"foot_check {TOOL_VERSION}: {a.model} at {fps} fps")
     measure.keep_scale = True  # the CLI keeps the final size for the renders
+    SOURCES[:] = [os.path.abspath(x) for x in a.source]
     rep = measure(arm, height=a.height, actions=[x for x in (a.actions or "").split(",") if x] or None,
                   parts=a.parts, classes=_kv_list(a.classes), cyclic=[x for x in a.cyclic.split(",") if x],
                   not_cyclic=[x for x in a.not_cyclic.split(",") if x], part_roles=_kv_list(a.part_roles),

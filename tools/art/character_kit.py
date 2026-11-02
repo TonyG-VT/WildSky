@@ -28,10 +28,13 @@
 #                       (Skywright's crossbody strap across the back): the patches inside the strap's faces
 #                       repainted leather in the base-colour texture (fix_straps; the mesh is not changed).
 #   --only a,b,c        test builds only: keep just these animations (and the idle with --chalk); the hand pose
-#                       clips and chalk gestures still come, and HEAD_CHECK reports instead of stopping.
+#                       clips and chalk gestures still come, and HEAD_CHECK, HELD_WRIST_CHECK and GROUND_CHECK
+#                       report instead of stopping.
 # Order: import, retarget, straps, push, hands (fix_pivots: the finger joints where the skin bends; analyze; the hand
 # weight fix; hands on every clip), HEAD_CHECK (a carried-over clip with arm skin inside the head stops the
-# build), LEDGE_CHECK (a climb given a ledge: skin past its lip and inside it, where the feet end), chalk (made from the idle as the hands step leaves it, so each chalk action starts and ends on the
+# build), LEDGE_CHECK (a climb given a ledge: skin past its lip and inside it, where the feet end), HAND_HAIR_CHECK
+# (hand and finger skin in the head and hair, reported), HELD_WRIST_CHECK and GROUND_CHECK (a held wrist bent back
+# past hands.HELD_EXT_MAX, or a fall's settled body off the ground, stops the build), chalk (made from the idle as the hands step leaves it, so each chalk action starts and ends on the
 # idle's first frame) with its chalk hold, the hand pose clips and sockets, NLA tracks, the twin-weight check
 # (stops the build if coincident skin vertices carry different weights), scale, export.
 #
@@ -520,6 +523,36 @@ if args.hands:
             print(f"LEDGE_CHECK {act.name}: skin below the top reaches {b:+.1f} cm past the lip at most (f{fb:g},"
                   f" hands apart), the hands {hd:+.1f} cm (f{fh:g}); inside the ledge: body {db:.1f} cm (f{fdb:g}),"
                   f" hands {dh:.1f} cm (f{fdh:g}); at the end: {feet}")
+    # Hands and fingers out of the head, face and hair counted solid, as the critics' contact check takes it
+    # (inside by the side of the nearest head triangle, deeper than at rest): reported for every clip
+    for act in actions:
+        res = hands.hand_hair_check(arm, act, rig)
+        if res:
+            print("HAND_HAIR_CHECK", act.name, {s: f"{c} vertices over {hands.HAND_HAIR_MAX_MM:g} mm at f{f:g},"
+                                                f" {d:.1f} mm deep, {n} frames" for s, (c, f, d, n) in sorted(res.items())})
+    # Held hands (planted on the ground, a ledge or a wall): no wrist bent back past hands.HELD_EXT_MAX on a held
+    # frame (the critics' wrist check: past it the right glove's cuff folds over the forearm); and a fall's
+    # settled body lies on the ground (its torso's and hips' lowest skin over the last frames within 1 cm of it).
+    # Either stops a full build
+    bad = []
+    for act in actions:
+        res = hands.held_wrist_check(arm, act, rig)
+        if res:
+            print("HELD_WRIST_CHECK", act.name, {s: f"bent back up to {a:.1f} deg at f{f:g}"
+                                                 for s, (a, f) in sorted(res.items())})
+            if any(a > hands.HELD_EXT_MAX for a, _f in res.values()):
+                bad.append(f"{act.name} (a held wrist bent back past {hands.HELD_EXT_MAX:g} deg)")
+        res = hands.ground_check(arm, act, rig)
+        if res:
+            (b0, b1), (t0, t1) = res["body"], res["torso"]
+            print(f"GROUND_CHECK {act.name}: over the last 20 frames the lowest skin of the torso and hips lies"
+                  f" {b0:+.1f} to {b1:+.1f} cm above the ground (the torso's own {t0:+.1f} to {t1:+.1f})")
+            if b1 > 1.0 or b0 < -1.0:
+                bad.append(f"{act.name} (the settled body is not on the ground)")
+    if bad and args.only:
+        print(f"HELD_WRIST_CHECK/GROUND_CHECK: {bad}; a full build would stop here")
+    elif bad:
+        raise SystemExit(f"stopped: {bad} (HELD_WRIST_CHECK and GROUND_CHECK lines above)")
 
 # Chalk gestures, made from the idle as the hands step left it, then given the chalk hold. The hand system's
 # keep-out turn stays off for them: it could pull the chalk off its strokes.

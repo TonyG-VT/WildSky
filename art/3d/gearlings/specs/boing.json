@@ -440,165 +440,17 @@
     }
   },
   "clips": {
-    "move": {
-      "seconds": 1.0,
-      "note": "two small wander bounces; the rise off the floor is the root's in code (bounce_m), shown here by moving the pad, spring and body together; the spring squashes on each landing and stretches in the air, the body riding its top; the body leans forward 6 degrees (lean_deg), rocking 1.5 degrees further as it lands and back as it rises (a lean that never changes would be dropped from the file by Blender's glTF exporter); the key flips a quarter-turn on each landing",
-      "channels": [
-        {
-          "node": "pad",
-          "move": "y",
-          "cm": 5.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "move": "y",
-          "cm": 5.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": 5.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "scale": "y",
-          "amount": -0.25,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": -2.62,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "rotate": "x",
-          "deg": 1.5,
-          "wave": "cos",
-          "cycles": 2,
-          "offset_deg": 6
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 0.5,
-          "steps": 2,
-          "hold": 0.7
-        }
-      ]
-    },
-    "boing": {
-      "seconds": 1.6,
-      "note": "two big excited boings (the copycat's answer to a jump): full squash (0.427) on each landing, full stretch (1.573) at the top, the pad 25 cm off the floor (hop_height_m; the root's rise in code), leaning 10 degrees (boing_lean_deg), rocking 2.5 degrees further on each landing; a quarter-turn flip of the key on each landing",
-      "channels": [
-        {
-          "node": "pad",
-          "move": "y",
-          "cm": 25.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "move": "y",
-          "cm": 25.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": 25.0,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "scale": "y",
-          "amount": -0.573,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": -6.0,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "rotate": "x",
-          "deg": 2.5,
-          "wave": "cos",
-          "cycles": 2,
-          "offset_deg": 10
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 0.5,
-          "steps": 2,
-          "hold": 0.7
-        }
-      ]
-    },
-    "idle": {
-      "seconds": 1.2,
-      "note": "bouncing on the spot while it waits: two little hops (2.5 cm) with a small squash, the key flipping on each landing",
-      "channels": [
-        {
-          "node": "pad",
-          "move": "y",
-          "cm": 2.5,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "move": "y",
-          "cm": 2.5,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": 2.5,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "spring",
-          "scale": "y",
-          "amount": -0.15,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": -1.57,
-          "wave": "cos",
-          "cycles": 2
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 0.5,
-          "steps": 2,
-          "hold": 0.7
-        }
-      ]
-    }
+    "move": {"recipe": "pogo", "speed_m_per_s": 0.32, "rate_cycles_per_s": 2, "cycles": 2, "rise_m": 0.04, "squash": 0.75, "stretch": 1.25, "follow": 0.95, "lean_deg": 6, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "body_jiggle": {"deg": 2, "settle_s": 0.25, "wiggles": 1.5}, "note": "two small wander bounces at its walking pace (0.32 m/s, stride_m 0.16 each, bounce_m 0.04 high): the pad stays planted where it lands while the spring tilts under the body and squashes to 0.75 (wander_squash_scale), the rise is the root's (root_motion), the spring stretches to 1.25 in the air (wander_stretch_scale) and comes back to its rest length to land; the body leans 6 degrees forward (lean_deg) and nods 2 degrees as it lands; the key flips a quarter-turn on each landing and jiggles 6 degrees about its own axis, settling over 0.25 s (key_jiggle_deg, key_jiggle_s)"},
+    "boing": {"recipe": "pogo", "speed_m_per_s": 0.0, "rate_cycles_per_s": 1.25, "cycles": 2, "rise_m": 0.2, "squash": 0.427, "stretch": 1.573, "follow": 0.5, "lean_deg": 10, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "body_jiggle": {"deg": 3, "settle_s": 0.25, "wiggles": 1.5}, "note": "two big excited boings on the spot (the copycat's answer to a jump): the pad planted through each landing while the spring squashes to 0.427 (spring_squash_scale) and holds a moment, the root rising 0.2 m (hop_height_m), the spring at full stretch (1.573) near the top; leaning 10 degrees (boing_lean_deg), nodding 3 degrees on each landing; the key's quarter-turn flip and jiggle on each landing"},
+    "idle": {"recipe": "pogo", "speed_m_per_s": 0.0, "rate_cycles_per_s": 1.666667, "cycles": 2, "rise_m": 0.025, "squash": 0.85, "stretch": 1.1, "follow": 0.5, "lean_deg": 0, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "body_jiggle": {"deg": 1.5, "settle_s": 0.25, "wiggles": 1.5}, "note": "bouncing on the spot while it waits: two little hops (2.5 cm, the root's) with a small squash (0.85) and stretch (1.1), the pad planted while it is down, the key's flip and jiggle on each landing"},
+    "run": {"recipe": "pogo", "speed_m_per_s": 4.0, "rate_cycles_per_s": 4, "cycles": 2, "stance_s": 0.04, "squash": 0.72, "stretch": 1.25, "follow": 0.95, "lean_deg": 12, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "body_jiggle": {"deg": 2, "settle_s": 0.2, "wiggles": 1.5}, "note": "the run at 4.0 m/s, looping: a run of quick low bounces, four a second (run_top_rate_cycles_per_s), 1.0 m each and about 5 cm high: the pad lands 8 cm ahead of the body and stays planted for 0.04 s while the spring swings under the body like a leg and squashes to 0.72, then the pad swings forward in the air for the next landing; leaning 12 degrees into the speed, the key's quarter-turn flip and jiggle on every landing (a turn a second)"},
+    "trellis": {"recipe": "pogo", "speed_m_per_s": 0.0, "rate_cycles_per_s": 1.0, "cycles": 2, "stance_s": 0.72, "drop_per_hop_m": 0.21, "squash": 0.6, "stretch": 1.1, "follow": 0.5, "lean_deg": 0, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "hold_wobble": {"deg": 5, "wobbles": 2}, "body_jiggle": {"deg": 2, "settle_s": 0.25, "wiggles": 1.5}, "note": "two rungs of its trip down the trellis, looping: it lands on the rung, squashes to 0.6 and wobbles side to side twice (5 degrees), nervous, then springs off, rising 2 cm and dropping one rung; made for rungs 0.21 m apart (trellis_rung_m); code puts the root on each rung and scales the drop to the trellis's own spacing (root_motion)"},
+    "drop": {"recipe": "pogo", "loop": false, "drop_m": 1.0, "edge_forward_m": 0.07, "made_for_m": [0.1, 4.0], "squash": 0.6, "stretch": 1.15, "follow": 0.5, "lean_deg": 0, "key": {"turns_per_landing": 0.25, "flip_s": 0.1, "jiggle_deg": 6, "settle_s": 0.25, "wiggles": 2}, "body_jiggle": {"deg": 3, "settle_s": 0.25, "wiggles": 1.5}, "phases": [
+      {"stance": "ledge", "seconds": 0.9, "squash": 0.6, "hold_wobble": {"deg": 6, "wobbles": 2}, "ease_s": 0.3},
+      {"flight": "hop", "launch_m_per_s": [0.6, 1.2], "to_m": -1.0, "fit": true},
+      {"stance": "landing", "seconds": 0.32, "squash": 0.427},
+      {"flight": "rebound", "launch_m_per_s": [0.0, 1.0], "to_m": -1.0},
+      {"stance": "settle", "seconds": 0.5, "squash": 0.85, "ease_s": 0.25}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [0.6, 1.2], "rule": "for a drop of H m (0.1 to 4.0), code plays up to the hop event as made; from hop to landing it maps the clip's flight onto the air time (1.2 + sqrt(1.44 + 19.62 H)) / 9.81 s, the root rising 1.2 tau - 4.905 tau^2 m from the ledge and going 0.6 tau m forward; from landing on it plays the rest as made, from where it landed"}, "note": "its own way down a drop where the player dropped, nervous coming down: at the edge it squashes down and wobbles side to side twice, then springs off (rising 7 cm), lands with a big squash (0.427) and a little rebound bounce on the spot, and settles; the key flips and jiggles on each landing. Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

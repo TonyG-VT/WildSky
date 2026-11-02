@@ -889,6 +889,28 @@
           "offset_deg": -35
         }
       ]
-    }
+    },
+    "run": {"recipe": "roll", "seconds": 0.866451, "loop": true, "speed_m_per_s": 4.0, "root_motion": {"forward_m_per_s": 4.0, "note": "code moves the root forward at forward_m_per_s along its heading, on the floor; the clip never moves the root node"}, "channels": [
+      {"node": "wheel.rear.L", "rotate": "x", "turns": 20},
+      {"node": "wheel.rear.R", "rotate": "x", "turns": 20},
+      {"node": "wheel.front", "rotate": "x", "turns": 32},
+      {"node": "key", "rotate": "y", "turns": 20},
+      {"node": "body", "rotate": "z", "deg": 0.5, "cycles": 2, "offset_deg": -4.0},
+      {"node": "sail", "rotate": "y", "deg": 2, "cycles": 2, "phase": 0.25, "offset_deg": -30.0},
+      {"node": "fork.front", "rotate": "y", "deg": 1.5, "cycles": 1}
+    ], "note": "the run at 4.0 m/s, looping: its sail swung out 30 degrees and full (sail_swing_deg.gust), fluttering 2 degrees, the hull heeled 4 degrees toward it (gust_heel_deg) as if every stride were a gust, the front wheel wandering 1.5 degrees; twenty turns of the rear wheels (23.1 a second) and 32 of the front one, rolling without sliding, and the key spins with the rear wheels (one turn each). Sampled 120 times a second so no wheel turns half a turn between samples"},
+    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.42, "made_for_m": [0.1, 4.0], "phases": [
+      {"stance": "ready", "seconds": 1.0, "roll_m": 0.3, "stands_on": ["wheel.rear.L", "wheel.rear.R", "wheel.front"]},
+      {"flight": "hop", "launch_m_per_s": [1.3, 1.1], "to_m": -1.0, "fit": true, "from": ["wheel.rear.L", "wheel.rear.R", "wheel.front"]},
+      {"stance": "landing", "seconds": 1.4, "roll_m": 0.36, "stands_on": ["wheel.rear.L", "wheel.rear.R", "wheel.front"]}
+    ], "channels": [
+      {"node": "wheel.rear.L", "rotate": "x", "roll_radius_m": 0.02758},
+      {"node": "wheel.rear.R", "rotate": "x", "roll_radius_m": 0.02758},
+      {"node": "wheel.front", "rotate": "x", "roll_radius_m": 0.01723},
+      {"node": "key", "rotate": "y", "roll_radius_m": 0.02758},
+      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [1.0, 0.0], [1.27, 0.0], [1.45, -5.0], [1.577369, -5.0], [1.687369, 0.0], [1.777369, -1.2], [1.867369, 0.0]], "ease": true},
+      {"node": "body", "rotate": "z", "keys_deg": [[0.0, 0.0], [0.5, 0.0], [0.8, -3.0], [1.0, -3.0], [1.577369, 0.0]], "ease": true},
+      {"node": "sail", "rotate": "y", "keys_deg": [[0.0, 0.0], [0.4, 0.0], [0.8, -20.0], [2.177369, -20.0], [2.677369, 0.0]], "ease": true}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [1.3, 1.1], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.1 + sqrt(1.21 + 19.62 H)) / 9.81 s, the root rising 1.1 tau - 4.905 tau^2 m from the ledge and going 1.3 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, bold and quick: its sail swings out 20 degrees and fills, the hull heeling 3 degrees toward it, and it rolls up to the edge (0.3 m, speeding up to 1.3 m/s) and jumps it like a little boat off a wave (rising 6 cm), its nose lifting 5 degrees in the air; it lands on its back wheels first, the nose drops onto the front wheel and bounces once (1.2 degrees), and it rolls on 0.36 m to a stop, the sail swinging back in; the wheels roll at the root's speed (spinning on in the air) and the key spins with the back wheels, one turn for each of theirs. Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

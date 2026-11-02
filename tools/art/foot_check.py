@@ -122,8 +122,8 @@
 #   and the edges squeezed below 0.5x or stretched above 2x their rest length, per part (shaft, toe cap, sole,
 #   body). More than 5 in a frame fails in walk, run, push, jump and turn (boot_fold); other clips report them.
 # * Cloth drift: cloth within 6 mm of a hard part (each connected piece, at any height) or of a boot is tied to
-#   its nearest point there. Hard parts: the cloth's offset from that point, in the frame of the bone the piece
-#   rides (its main bone), against the rest offset. Boots: the cloth against where the boot's own skinning at
+#   its nearest point there. Hard parts: the cloth's offset from that point, in the piece's own frame (its best
+#   rigid turn that frame: the turn of the bone it rides, when it rides one), against the rest offset. Boots: the cloth against where the boot's own skinning at
 #   that point carries it (a shaft blends Calf and Foot, so no one bone frame fits). p95 and max per piece;
 #   over 5 mm is flagged (cloth_drift).
 # * Hard sink: per hard part, the cloth within 25 mm of it at rest (all of it, whatever the part's "seam" list
@@ -181,7 +181,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.4.1"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+TOOL_VERSION = "1.5"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
 # --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
 # the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
 # folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
@@ -195,7 +195,18 @@ TOOL_VERSION = "1.4.1"  # 1.1 (2026-10-31): with a part map, the crease can be t
 # judged against the source clip; the source clips are now found when Blender renames them on import (1.3 never
 # found them, so cloth_stretch was never judged), and --source names more source clip files. 1.4.1 (2026-11-01):
 # hard_sink takes the cloth vertices on one spot (a UV seam's split copies) as one point, so which copy is nearest no
-# longer flips the reading (two builds with the same mesh and the same weights there read 0.03 and 0.63 at rest)
+# longer flips the reading (two builds with the same mesh and the same weights there read 0.03 and 0.63 at rest).
+# 1.5 (2026-11-02): fast_near_floor, a boot off its contact within 30 mm of the floor moving faster than 1.5 times
+# the same boot in the source clip and 0.15 m/s more (review-3 ground-20: a fall's boots closed a gap at twice the
+# source's speed just above the floor and nothing flagged it); the source clips are sampled for their boot centres
+# whenever a source file is known (before, only for the part map's stretch and sink sets), and read at the source's
+# own frame for each build frame (1.4.1 read a source keyed from 1 one frame behind a build keyed from 0, so its
+# cloth_stretch and hard_sink limits came from the frame before); each sliding contact's
+# speed against the source's boot is read (speed_x_source_max); slide_upright judges falls only (a turn's sliding
+# contacts follow the source's own skid: read, not judged), and a sliding contact's frames are not a swing (a turn's
+# skid read as a swing with no toe clearance); the class "seated" comes from the motion JSON's kind; a hard
+# part's cloth drift is read in the piece's own best rigid frame (the same as its bone's for a piece on one bone;
+# a piece on a blend of bones, such as a buckle that follows the hips and thighs, has no one bone frame)
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -254,6 +265,7 @@ SPEC = {
     "half_frame_penetration_mm": (-3.0, "tool"),  # the spec's -3 mm, read between keys as an engine interpolates
     "half_frame_drift_mm": (5.0, "tool"),     # the spec's drift limit, read between keys
     "slide_upright_mm": (5.0, "spec"),        # a sliding contact's travel while the hips still stand ("no skating")
+    "fast_near_floor_x": (1.5, "spec"),       # 1.5: a boot off its contact near the floor, against the source clip
     "hard_sink_share": (0.10, "tool"),        # spec: hard parts "move rigidly"; cloth "keeps smooth weights"
 }
 SPEC_NOTES = {
@@ -295,6 +307,11 @@ SPEC_NOTES = {
     "slide_upright_mm": "fall: correct only frames where a foot is planted upright on the floor; no skating (read "
     "as: a contact the motion JSON marks sliding moves at most this while the hips stand above 97% of their "
     "standing height, the highest so far: the body has not begun to fall)",
+    "fast_near_floor_x": "Fall ...: correct only frames where a foot is planted upright on the floor; leave the "
+    "rest. No skating. (read as: a boot that is not planted and not in a sliding contact of the motion JSON, its "
+    "lowest point within 30 mm of its floor, moves at most this many times as fast as the same boot in the source "
+    "clip, or at most 0.15 m/s faster: boot-centre speed from the frame before; a clip with no source clip, and the "
+    "climb, whose travel is root motion, are not read)",
     "hard_sink_share": "Hard parts (buckles, metal fittings, a bag) move rigidly with the bone they ride on. Cloth "
     "keeps smooth weights. (read as: the share of a hard part's vertices lying more than 2 mm behind the surface of "
     "the cloth around it, beyond its share at rest, stays within the source clip's own worst plus this margin: the "
@@ -329,6 +346,8 @@ SPEED_LIMIT = 0.35
 SLIDE_H = 0.002  # a boot at or below this height while sliding faster than a planted foot is scraping the floor
 TOUCH_H = 0.005  # touching the floor: lowest boot point at or below the spec's +5 mm
 SLIDE_HIP_FRAC = 0.97  # a sliding contact moving while the hips stand above this share of their highest so far skates
+FAST_FLOOR_H = 0.030  # 1.5: fast_near_floor reads a boot off its contact whose lowest point is within this of its floor
+FAST_MIN_EXCESS = 0.15  # m/s: ... and flags it only when it is also this much faster than the source's boot
 MOVE_SPEED = 0.05  # m/s off the steady motion: a planted foot moving faster than this is "moving" (slide episodes)
 HOVER_H = 0.030  # standing clips: an unplanted foot hanging between +5 mm and this, ...
 HOVER_RANGE = 0.010  # ... at a steady height (range within this) ...
@@ -362,7 +381,8 @@ SINK_DEPTH = 0.002  # a hard part's vertex this far behind that surface counts a
 WRAP_MIN_DEG, WRAP_MIN_MM = 3.0, 10.0  # a wrap step must also exceed the earlier one by this much (and by the clip's own
 #                                        stride-to-stride variation) to fail; the gait review's seam lurches were 5-11
 #                                        deg/frame and 22-27 mm/frame over the step one stride earlier
-KIND_CLASS = {"standing": "standing", "turn": "turn", "jump": "jump", "fall": "fall", "climb": "climb"}
+KIND_CLASS = {"standing": "standing", "seated": "seated", "turn": "turn", "jump": "jump", "fall": "fall",
+              "climb": "climb"}  # 1.5: feet 1.4 publishes a sitting clip as kind "seated" (review-3 ground-21)
 
 
 # ----------------------------------------------------------------------------------------------- helpers
@@ -807,13 +827,14 @@ def sink_frame(sk, P):
     return float((d < -SINK_DEPTH).mean()), float(np.percentile(d, 10))
 
 
-def tracker_frame(tr, P, A):
+def tracker_frame(tr, P, A, R=None):
     """One frame's cloth drift (m, per tracked cloth vertex). Hard part: the offset from the tied point in the
-    frame of the bone the piece rides, against the rest offset. Boot: the cloth against where the boot's own
-    skinning at the tied point carries it."""
+    piece's own frame (R: its best rigid turn this frame, which is the turn of the bone it rides when it rides one;
+    without R, that bone's), against the rest offset. Boot: the cloth against where the boot's own skinning at the
+    tied point carries it."""
     s1 = (P[tr["t"]] * tr["bc"][:, :, None]).sum(1)
     if tr["kind"] == "hard":
-        R = ortho(A[tr["bone"]][:3, :3])
+        R = ortho(A[tr["bone"]][:3, :3]) if R is None else R
         return np.linalg.norm((P[tr["c"]] - s1) @ R - tr["off0"], axis=1)
     exp = np.zeros((len(tr["c"]), 3))
     for j, b in enumerate(tr["bones"]):
@@ -1106,6 +1127,7 @@ SEAMS = {}  # part name: the cloth parts its weights may reach (segment.py's "se
 MESH_SOURCE = [None]  # the part map's source mesh file (repo-relative): its clips are the stretch reference
 SOURCES = []  # more source clip files (--source): clips the mesh source lacks are looked up in these, in order
 SRC_USED = {}  # action name: the source clip file it was compared with (filled by source_stretch)
+SRC_BOOT = {}  # 1.5: action name: {side: the source clip's boot centre per frame (m, the build's size and frames)}
 
 
 def parse_studio_map(js):
@@ -1733,14 +1755,16 @@ def base_action_name(nm):
     return re.sub(r"\.\d{3}$", "", nm)
 
 
-def source_stretch(stretch, P0, root, names, arm, sinks=None):
+def source_stretch(stretch, P0, root, names, arm, sinks=None, boot=None):
     """The same stretch (and hard_sink) in the source clips: each --source file (the files the build's clips came
     from, in the order given), then the part map's mesh source for the clips still missing, is imported, its
     vertices matched to the build's by rest position (heights scaled to match), and every clip both files have is
     sampled at the build's frames. Returns ({action: {hard part: per-frame largest stretch}}, {action: {hard part:
     {"share": per-frame sunk share, "share0": its rest share}}}); empty when no source is found. SRC_USED says which
-    file each clip came from."""
+    file each clip came from. With boot ({side: the build's boot vertex indices}), SRC_BOOT gets each source clip's
+    boot centres per frame (1.5)."""
     SRC_USED.clear()
+    SRC_BOOT.clear()
     paths = []
     for q in SOURCES:
         q = os.path.abspath(q)
@@ -1756,7 +1780,7 @@ def source_stretch(stretch, P0, root, names, arm, sinks=None):
     for path in paths:
         if not todo:
             break
-        o_, s_ = source_clips(stretch, P0, path, todo, sinks or {})
+        o_, s_ = source_clips(stretch, P0, path, todo, sinks or {}, boot or {})
         out.update(o_)
         out_sink.update(s_)
         for n in o_:
@@ -1765,7 +1789,7 @@ def source_stretch(stretch, P0, root, names, arm, sinks=None):
     return out, out_sink
 
 
-def source_clips(stretch, P0, path, names, sinks):
+def source_clips(stretch, P0, path, names, sinks, boot=None):
     """source_stretch for one source file: the named clips it has (matched by name, Blender's .001 ignored)."""
     from mathutils.kdtree import KDTree
     before_o, before_a = set(bpy.data.objects), set(bpy.data.actions)
@@ -1794,9 +1818,12 @@ def source_clips(stretch, P0, path, names, sinks):
         need_l = [st["e"].ravel() for st in stretch.values()]
         for sk in sinks.values():
             need_l += [sk["p"], sk["c"], sk["tris"].ravel()]
+        boot = boot or {}
+        need_l += [np.asarray(ix, np.int64) for ix in boot.values()]
         need = np.unique(np.concatenate(need_l)) if need_l else np.zeros(0, np.int64)
         m = {int(v): kd.find(P0[v])[1] for v in need.tolist()}
         sk_ix, sink0 = {}, {}
+        bj = {sd: np.array([m[int(v)] for v in np.asarray(ix).tolist()], np.int64) for sd, ix in boot.items()}
         Pf = np.zeros((len(P0), 3))  # build-indexed positions taken from the source, for the sink reading
         for nm, sk in sinks.items():
             ix = np.unique(np.concatenate([sk["p"], sk["c"], sk["tris"].ravel()]))
@@ -1819,10 +1846,15 @@ def source_clips(stretch, P0, path, names, sinks):
                 ad.action_slot = sa.slots[0]
             act = bpy.data.actions.get(name)
             frames = action_frames(act) if act is not None else action_frames(sa)
+            # 1.5: the build's frame f is the source's frame f + off (a build exported with --start-at-zero keys
+            # from 0, its Tripo source from 1); before, the source was read one frame behind the build
+            sf = action_frames(sa)
+            off = (sf[0] - frames[0]) if (act is not None and sf and frames) else 0
             series = {nm: np.ones(len(frames)) for nm in stretch}
             sser = {nm: np.zeros(len(frames)) for nm in sinks}
+            bser = {sd: np.zeros((len(frames), 3)) for sd in bj}
             for t_, f in enumerate(frames):
-                scene.frame_set(f)
+                scene.frame_set(f + off)
                 dg = bpy.context.evaluated_depsgraph_get()
                 ev = sm.evaluated_get(dg)
                 me = ev.to_mesh()
@@ -1841,7 +1873,11 @@ def source_clips(stretch, P0, path, names, sinks):
                     ix, jx = sk_ix[nm]
                     Pf[ix] = c2[jx] * k
                     sser[nm][t_] = sink_frame(sk, Pf)[0]
+                for sd, jx in bj.items():
+                    bser[sd][t_] = c2[jx].mean(axis=0) * k
             out[name] = series
+            if bj:
+                SRC_BOOT[name] = bser
             if sinks:
                 out_sink[name] = {nm: {"share": sser[nm], "share0": sink0[nm]} for nm in sinks}
     finally:
@@ -1892,9 +1928,11 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=
                 pos[s][t] = P[feet[s].idx]
             for b in rig.bones:
                 mats[b][t] = bone_pose_world(arm, b)
+            Rk = {}
             for nm, hp in (hard_parts or {}).items():
                 Q = P[hp["idx"]]
                 R, ca, cb = kabsch(hp["P0"], Q)
+                Rk[nm] = R
                 hard[nm][t] = np.linalg.norm((hp["P0"] - ca) @ R.T + cb - Q, axis=1).max()
                 A = bone_pose_world(arm, hp["bone"]) @ hp["rest_inv"]
                 hard_dev[nm][t] = np.linalg.norm(Q - (hp["P0"] @ A[:3, :3].T + A[:3, 3]), axis=1).max()
@@ -1908,7 +1946,7 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=
                     e_ = st_["e"]
                     xres["stretch"][nm][t] = float((np.linalg.norm(P[e_[:, 0]] - P[e_[:, 1]], axis=1) / st_["l0"]).max())
                 for nm, tr in trackers.items():
-                    d = tracker_frame(tr, P, A)
+                    d = tracker_frame(tr, P, A, Rk.get(nm))
                     cx = xres["cloth"][nm]
                     cx["p95"][t], cx["max"][t], cx["arg"][t] = np.percentile(d, 95), d.max(), int(np.argmax(d))
             for nm, sk in sinks.items():
@@ -2262,6 +2300,11 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
         rep["feet"][s] = analyze_foot(s, feet[s], series[s], contact[s], ground[s], floating[s], vs, cls, frames, fps,
                                       T, contact, wrap, hts[s], pos[s], psub, sub, slide=smask if smask.any() else None)
         rep["feet"][s]["slide_contacts"] = slide_readings(series[s], sl_json.get(s) or [], frames, hip_z, fps)
+        src_c = (SRC_BOOT.get(name) or {}).get(s)
+        fast = fast_near_floor(pos[s], src_c, contact[s], hts[s], smask, frames, fps, cls)
+        if fast is not None:
+            rep["feet"][s]["fast_near_floor"] = fast
+            slide_vs_source(rep["feet"][s]["slide_contacts"], pos[s], src_c, frames, fps)
     # hard parts
     if hard:
         rep["hard_parts"] = {nm: {"bone": hard_parts[nm]["bone"], "max_nonrigid_mm": r1(mm * hard[nm].max()),
@@ -2657,7 +2700,9 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
     # swings
     swings = []
     touching = hgt <= SLIDE_H
-    for sp in phase_spans(~contact, e, wrap_e, wrap):
+    for sp in cut_spans(phase_spans(~contact, e, wrap_e, wrap), slide):
+        if sp.get("in_slide"):
+            continue  # 1.5: inside one of the motion JSON's sliding contacts (a turn's skid): not a swing
         ix, wraps = sp["ix"], sp["wraps"]
         n = len(ix)
         a, b = int(ix[0]), int(ix[-1])
@@ -2778,6 +2823,76 @@ def slide_readings(S, runs, frames, hip_z, fps):
                     "speed_max_mps": r1(max((float(np.linalg.norm(e[i])) * fps for i in range(a, min(b, len(e)))),
                                             default=0.0), 2)})
     return out
+
+
+def _speeds(P, src_c, fps):
+    """Boot-centre speed into each frame (m/s, index t = the move from t - 1; t = 0 is 0), of the build and of the
+    source clip's same boot."""
+    c = np.asarray(P, float).mean(axis=1)
+    vb = np.r_[0.0, np.linalg.norm(np.diff(c, axis=0), axis=1) * fps]
+    vs = np.r_[0.0, np.linalg.norm(np.diff(np.asarray(src_c, float), axis=0), axis=1) * fps]
+    return vb, vs
+
+
+def fast_near_floor(P, src_c, planted, hts, slide, frames, fps, cls):
+    """1.5: a boot off its contact near the floor moving faster than the same boot in the source clip (review-3
+    ground-20: a fall's boots closed a 175-192 mm gap to the source's at twice its speed 4-30 mm above the floor,
+    and no rule saw it). Read per frame, on the move from the frame before, where the boot is not planted, not in a
+    sliding contact of the motion JSON (those follow the source and are read by slide_vs_source) and its lowest
+    point is within FAST_FLOOR_H of its floor; flagged where the boot centre is over the limit's times the
+    source's speed and FAST_MIN_EXCESS faster. None without a source clip, and in a climb (its travel is root
+    motion, so its boots are not where the source's are)."""
+    T = len(frames)
+    if src_c is None or cls == "climb" or T < 2 or len(src_c) != T:
+        return None
+    vb, vs = _speeds(P, src_c, fps)
+    h = np.asarray(hts, float)
+    lim = SPEC["fast_near_floor_x"][0]
+    read = (~np.asarray(planted, bool)) & (h < FAST_FLOOR_H)
+    if slide is not None:
+        read &= ~np.asarray(slide, bool)
+    read[0] = False
+    bad = read & (vb > lim * vs) & (vb - vs > FAST_MIN_EXCESS)
+    runs = []
+    ii = np.where(bad)[0].tolist()
+    groups = []
+    for i in ii:
+        if groups and i == groups[-1][-1] + 1:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    for g in groups:
+        x = vb[g] / np.maximum(vs[g], 1e-9)
+        j = g[int(np.argmax(x))]
+        runs.append({"frames": [int(frames[g[0]]), int(frames[g[-1]])], "n": len(g),
+                     "speed_x_max": r1(float(vb[j] / max(vs[j], 1e-9)), 2), "frame": int(frames[j]),
+                     "speed_mps": r1(float(vb[j]), 3), "source_mps": r1(float(vs[j]), 3),
+                     "low_mm": r1(1000.0 * float(h[j]), 1),
+                     "per_frame": [[int(frames[i]), r1(1000.0 * float(vb[i]) / fps, 1), r1(1000.0 * float(vs[i]) / fps, 1),
+                                    r1(1000.0 * float(h[i]), 1)] for i in g]})
+    return {"limit_x": lim, "min_excess_mps": FAST_MIN_EXCESS, "floor_band_mm": r1(1000.0 * FAST_FLOOR_H, 1),
+            "frames_read": int(read.sum()), "runs": runs,
+            "per_frame_note": "per_frame rows: frame, boot-centre move into it (mm), the source's (mm), lowest point (mm)"}
+
+
+def slide_vs_source(slides, P, src_c, frames, fps):
+    """1.5: each sliding contact's boot-centre speed against the source clip's same boot (read, not judged): the
+    largest ratio where the boot moves faster than 0.1 m/s, its frame and both speeds."""
+    if not slides or src_c is None or len(src_c) != len(frames):
+        return
+    vb, vs = _speeds(P, src_c, fps)
+    fnum = np.asarray(frames, int)
+    for sc in slides:
+        ii = np.where((fnum >= sc["frames"][0]) & (fnum <= sc["frames"][1]))[0]
+        ii = [i for i in ii.tolist() if i > 0 and vb[i] > 0.1]
+        if not ii:
+            sc["speed_x_source_max"] = None
+            continue
+        x = [vb[i] / max(vs[i], 1e-9) for i in ii]
+        j = ii[int(np.argmax(x))]
+        sc["speed_x_source_max"] = r1(float(max(x)), 2)
+        sc["speed_x_source_frame"] = int(frames[j])
+        sc["speed_x_source_mps"] = [r1(float(vb[j]), 3), r1(float(vs[j]), 3)]
 
 
 def pops(S, contact, fps):
@@ -3016,8 +3131,8 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                 log(f"foot_check: no action named {missing}; the file has {sorted(byname)}")
             acts = [byname[n] for n in actions if n in byname]
         pm_path = (pmap or {}).get("path") or (pmap or {}).get("source") if pmap_roles else None
-        src_stretch, src_sink = (source_stretch(stretch, P0, repo_root(pm_path) if pm_path else None,
-                                                [a.name for a in acts], arm, sinks) if (stretch or sinks) else ({}, {}))
+        src_stretch, src_sink = source_stretch(stretch, P0, repo_root(pm_path) if pm_path else None,
+                                               [a.name for a in acts], arm, sinks, {s: feet[s].idx for s in "LR"})
         rep = {"tool": "foot_check", "version": TOOL_VERSION, "height_m": r1(H, 4), "scale_applied": r1(k, 5),
                "armature_scale": r1(arm.scale[0], 5), "fps": fps, "rig": {"version": rig.version, "bones": rig.n_bones,
                "root": rig.root, "hip": rig.hip},
@@ -3218,12 +3333,21 @@ def spec_check(rep):
                         f"(shown as the slide at its heel and toe)")
             for sc in fr.get("slide_contacts", []):
                 lim = SPEC["slide_upright_mm"][0]
+                if cls != "fall":
+                    continue  # 1.5: a turn's sliding contacts follow the source's own skid (read, not judged)
                 if sc["upright_travel_mm"] > lim:
                     add(name, s, "slide_upright", sc["upright_frames"] or [sc["frames"]], sc["upright_travel_mm"],
                         f"<= {lim:.0f}", "mm", "slide_upright_mm", sc["upright_travel_mm"] - lim,
                         f"the motion JSON's sliding contact {sc['frames'][0]}-{sc['frames'][1]} moves while the hips "
                         f"still stand (above {SLIDE_HIP_FRAC:g} of their height): {sc['travel_mm']} mm in all, up to "
                         f"{sc['speed_max_mps']} m/s")
+            fnf = fr.get("fast_near_floor") or {}
+            for rn in fnf.get("runs", []):
+                lim = SPEC["fast_near_floor_x"][0]
+                add(name, s, "fast_near_floor", [rn["frames"]], rn["speed_x_max"], f"<= {lim:g}x the source", "x",
+                    "fast_near_floor_x", rn["speed_x_max"] - lim,
+                    f"off its contact {rn['low_mm']} mm above the floor at frame {rn['frame']}, the boot moves "
+                    f"{rn['speed_mps']} m/s against the source clip's {rn['source_mps']} m/s ({rn['n']} frames)")
             for hv in fr.get("hovers", []):
                 lim = SPEC["touch_mm"][0][1]
                 add(name, s, "hover", [hv["frames"]], hv["median_mm"], f"<= {lim:+.0f} (standing on the floor)", "mm",

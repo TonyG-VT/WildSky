@@ -327,6 +327,36 @@
       {"node": "eyelid.R", "rotate": "x", "deg": -98, "wave": "ease", "cycles": 2.5, "phase": -1.5},
       {"node": "cap-tip", "rotate": "x", "deg": 20, "wave": "ease", "cycles": 2.5},
       {"node": "cap-tip", "rotate": "x", "deg": -20, "wave": "ease", "cycles": 2.5, "phase": -1.5}
-    ]}
+    ]},
+    "run": {"recipe": "bound", "speed_m_per_s": 4.0, "rate_cycles_per_s": 2.5, "cycles": 2, "note": "the run at 4.0 m/s, looping: a hurried hop-waddle, one quick hop from each foot (five a second), rocking side to side onto the foot that's down, the cap's tip flopping behind each hop, the lids still heavy and the key turning faster than at a walk", "dofs": {"legL": {"node": "leg.L", "rotate": "x"}, "legR": {"node": "leg.R", "rotate": "x"}, "bx": {"node": "body", "move": "x"}, "by": {"node": "body", "move": "y"}}, "contacts": [
+      {"at": 0.0, "parts": ["leg.L"], "advance": ["legL", -14, 14], "lateral": ["bx", 0.6], "height": "by"},
+      {"at": 0.5, "parts": ["leg.R"], "advance": ["legR", -14, 14], "lateral": ["bx", -0.6], "height": "by"}
+    ], "pulses": [
+      {"node": "leg.L", "move": "y", "cm": 1.0, "from_s": -0.01, "to_s": 0.08, "contacts": [0]},
+      {"node": "leg.R", "move": "y", "cm": 1.0, "from_s": -0.01, "to_s": 0.08, "contacts": [1]}
+    ], "channels": [
+      {"node": "body", "rotate": "z", "deg": 7, "cycles": 2, "phase": 0.8},
+      {"node": "body", "rotate": "x", "deg": 1.5, "cycles": 4, "phase": 0.1, "offset_deg": 5},
+      {"node": "cap-tip", "rotate": "x", "deg": 10, "cycles": 4, "phase": -0.3},
+      {"node": "eyelid.L", "rotate": "x", "deg": 3, "wave": "bounce", "cycles": 4, "offset_deg": 8},
+      {"node": "eyelid.R", "rotate": "x", "deg": 3, "wave": "bounce", "cycles": 4, "offset_deg": 8},
+      {"node": "key", "rotate": "y", "turns": 1}
+    ]},
+    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.07, "made_for_m": [0.1, 4.0], "phases": [
+      {"stance": "ready", "seconds": 0.8, "parts": ["leg.L", "leg.R"], "track": "leg.L", "solve": {"advance": "bz", "height": "by"}},
+      {"flight": "hop", "launch_m_per_s": [0.9, 1.3], "to_m": -1.0, "fit": true, "from": ["leg.L", "leg.R"]},
+      {"stance": "landing", "seconds": 1.3, "parts": ["leg.L", "leg.R"], "track": "leg.L", "solve": {"advance": "bz", "lateral": "bx", "height": "by"}, "start": {"bz": 0.0, "bx": 0.0}}
+    ], "dofs": {"bx": {"node": "body", "move": "x"}, "by": {"node": "body", "move": "y"}, "bz": {"node": "body", "move": "z"}}, "channels": [
+      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 0.0], [0.4, 8.0], [0.6, 8.0], [0.8, 4.0], [1.403086, -3.0], [1.563086, 4.0], [1.763086, -1.0], [1.963086, 0.0]], "ease": true},
+      {"node": "body", "rotate": "z", "keys_deg": [[1.403086, 0.0], [1.613086, 5.0], [1.863086, -3.5], [2.113086, 2.0], [2.363086, -1.0], [2.563086, 0.0]], "ease": true},
+      {"node": "leg.L", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 0.0], [0.4, -8.0], [0.6, -8.0], [0.8, -4.0], [1.1, -12.0], [1.403086, 3.0], [1.563086, -4.0], [1.763086, 1.0], [1.963086, 0.0]], "ease": true},
+      {"node": "leg.R", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 0.0], [0.4, -8.0], [0.6, -8.0], [0.8, -4.0], [1.1, -12.0], [1.403086, 3.0], [1.563086, -4.0], [1.763086, 1.0], [1.963086, 0.0]], "ease": true},
+      {"node": "leg.L", "move": "y", "keys_cm": [[0.0, 0.0], [0.5, 0.0], [0.7, 1.8], [0.85, 0.0], [1.403086, 0.0], [1.483086, 1.8], [1.803086, 0.0]], "ease": true},
+      {"node": "leg.R", "move": "y", "keys_cm": [[0.0, 0.0], [0.5, 0.0], [0.7, 1.8], [0.85, 0.0], [1.403086, 0.0], [1.483086, 1.8], [1.803086, 0.0]], "ease": true},
+      {"node": "cap-tip", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.8, 0.0], [1.1, 18.0], [1.403086, 14.0], [1.493086, -10.0], [1.663086, 8.0], [1.863086, -4.0], [2.063086, 0.0]], "ease": true},
+      {"node": "eyelid.L", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.8, 0.0], [1.0, -25.0], [1.603086, -25.0], [2.003086, 0.0]], "ease": true},
+      {"node": "eyelid.R", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.8, 0.0], [1.0, -25.0], [1.603086, -25.0], [2.003086, 0.0]], "ease": true},
+      {"node": "key", "rotate": "y", "keys_deg": [[0.0, 0.0], [2.703086, 360.0]]}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [0.9, 1.3], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.3 + sqrt(1.69 + 19.62 H)) / 9.81 s, the root rising 1.3 tau - 4.905 tau^2 m from the ledge and going 0.9 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, a sleepy plop: at the edge it leans over to peek down (8 degrees, its legs keeping the feet flat), squats on its legs (they slide 1.44 cm up into it) and hops off with both feet (rising 9 cm), its eyes popping open and the cap's tip blown up 18 degrees; it lands on both feet leaning back, squashes down on its legs again, the cap's tip flopping down and up, and wobbles side to side (5, 3.5, 2 and 1 degrees) as its waddle settles; the feet stay planted while they're down, and the key turns slowly through it all (one turn). Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

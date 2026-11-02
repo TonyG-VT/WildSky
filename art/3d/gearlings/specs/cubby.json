@@ -87,22 +87,38 @@
       {"node": "wheel.R", "rotate": "x", "turns": 1},
       {"node": "body", "rotate": "x", "deg": 0.6, "cycles": 2, "offset_deg": 4.0},
       {"node": "key", "rotate": "y", "turns": 0.5, "steps": 2, "hold": 0.7}]},
-    "turn_on_spot": {"seconds": 2.0, "channels": [
+    "turn_on_spot": {"seconds": 2.0, "root_motion": {"yaw_keys_deg": [[0.0, 0.0], [2.0, -225.0]], "note": "code turns the root 225 degrees toward Cubby's right over the clip (112.5 degrees a second, steady) while the wheels roll opposite ways: each wheel's half turn rolls 0.503 m, which is 225 degrees round a circle of 0.128 m (the wheels' distance from the middle), so neither wheel slides"}, "channels": [
       {"node": "wheel.L", "rotate": "x", "turns": 0.5},
       {"node": "wheel.R", "rotate": "x", "turns": -0.5},
-      {"node": "key", "rotate": "y", "turns": 0.5, "steps": 2, "hold": 0.7}],
-      "note": "wheels rolling opposite ways; code turns the root (here toward Cubby's right)"},
-    "park": {"seconds": 1.6, "channels": [
-      {"node": "wheel.L", "rotate": "x", "deg": 40, "wave": "ease", "cycles": 3.3},
-      {"node": "wheel.R", "rotate": "x", "deg": 40, "wave": "ease", "cycles": 3.3},
-      {"node": "body", "rotate": "x", "deg": -4.0, "wave": "ease", "cycles": 3.3, "offset_deg": 4.0},
-      {"node": "body", "rotate": "x", "deg": -3.0, "wave": "sin", "cycles": 1},
-      {"node": "key", "rotate": "y", "turns": 0.5, "steps": 2, "hold": 0.5}],
-      "note": "rolls in tipped forward, tips back to stop, settles with one small nod; the key gives its last two clicks and stops square, back as in the perch pose (the loop looks the same after a half turn)"},
-    "repark": {"seconds": 1.2, "channels": [
+      {"node": "key", "rotate": "y", "turns": 0.5, "steps": 2, "hold": 0.7}
+    ], "note": "wheels rolling opposite ways; code turns the root (here toward Cubby's right, root_motion)"},
+    "park": {"seconds": 1.6, "root_motion": {"forward_keys_m": [[0.0, 0.0], [0.1, 0.044597], [0.2, 0.077884], [0.3, 0.099861], [0.444, 0.111701]], "note": "code moves the root forward_keys_m along its heading as the wheels turn (distance = the wheels' turn x 0.16 m): 0.112 m, braking to a stop at 0.44 s"}, "channels": [
+      {"node": "wheel.L", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 15.97], [0.2, 27.89], [0.3, 35.76], [0.444, 40.0]]},
+      {"node": "wheel.R", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 15.97], [0.2, 27.89], [0.3, 35.76], [0.444, 40.0]]},
+      {"node": "body", "rotate": "x", "ease": true, "keys_deg": [[0.0, 4.0], [0.15, 4.0], [0.45, -3.0], [0.6, -3.0], [0.85, 3.0], [1.1, 0.0]]},
+      {"node": "key", "rotate": "y", "turns": 0.5, "steps": 2, "hold": 0.5}
+    ], "note": "rolls in at its walking pace tipped forward 4 degrees (roll_tip_deg) and brakes, its wheels stopping at 0.44 s; step 1, it tips back to stop: 4 to -3 degrees (stop_tip_back_deg) from 0.15 to 0.45 s and holds to 0.6 s; step 2, it settles with one small nod: forward to 3 degrees (settle_nod_deg) by 0.85 s and back upright by 1.1 s. The body keys ease in and out between each pair (\"ease\": true: smoothstep). The key gives its last two clicks and stops square, back as in the perch pose"},
+    "repark": {"seconds": 1.2, "root_motion": {"forward_keys_m": [[0.0, -0.0], [0.016667, -0.000791], [0.033333, -0.002979], [0.05, -0.006283], [0.066667, -0.010426], [0.083333, -0.015126], [0.1, -0.020106], [0.116667, -0.025086], [0.133333, -0.029787], [0.15, -0.033929], [0.166667, -0.037234], [0.183333, -0.039421], [0.2, -0.040212], [0.216667, -0.040212], [0.233333, -0.040212], [0.25, -0.040212], [0.266667, -0.040212], [0.283333, -0.040212], [0.3, -0.040212], [0.316667, -0.040212], [0.333333, -0.040212], [0.35, -0.040212], [0.366667, -0.040212], [0.383333, -0.040212], [0.4, -0.040212], [0.416667, -0.041004], [0.433333, -0.043191], [0.45, -0.046496], [0.466667, -0.050638], [0.483333, -0.055338], [0.5, -0.060319], [0.516667, -0.065299], [0.533333, -0.069999], [0.55, -0.074142], [0.566667, -0.077446], [0.583333, -0.079634], [0.6, -0.080425], [0.616667, -0.080425], [0.633333, -0.080425], [0.65, -0.080425], [0.666667, -0.080425], [0.683333, -0.080425], [0.7, -0.080425], [0.716667, -0.080425], [0.733333, -0.080425], [0.75, -0.080425], [0.766667, -0.080425], [0.783333, -0.080425], [0.8, -0.080425], [0.816667, -0.081216], [0.833333, -0.083403], [0.85, -0.086708], [0.866667, -0.09085], [0.883333, -0.095551], [0.9, -0.100531], [0.916667, -0.105511], [0.933333, -0.110212], [0.95, -0.114354], [0.966667, -0.117659], [0.983333, -0.119846], [1.0, -0.120637], [1.016667, -0.120637], [1.033333, -0.120637], [1.05, -0.120637], [1.066667, -0.120637], [1.083333, -0.120637], [1.1, -0.120637], [1.116667, -0.120637], [1.133333, -0.120637], [1.15, -0.120637], [1.166667, -0.120637], [1.183333, -0.120637], [1.2, -0.120637]], "note": "code moves the root back with the wheels' three ratchet steps (distance = the wheels' turn x 0.16 m): 0.121 m back in all"}, "channels": [
       {"node": "wheel.L", "rotate": "x", "turns": -0.12, "steps": 3, "hold": 0.5},
       {"node": "wheel.R", "rotate": "x", "turns": -0.12, "steps": 3, "hold": 0.5},
-      {"node": "body", "rotate": "x", "deg": -1.5, "wave": "bounce", "cycles": 3}],
-      "note": "the fussy ratchet back-up before it parks again"}
+      {"node": "body", "rotate": "x", "deg": -1.5, "wave": "bounce", "cycles": 3},
+      {"node": "key", "rotate": "y", "ease": true, "keys_deg": [[0.0, 0.0], [0.45, 0.0], [0.55, 90.0]]}
+    ], "note": "the fussy ratchet back-up before it parks again: three jerky steps back (0.12 of a wheel turn in all), tipping back 1.5 degrees on each; the key gives one crisp click, a quarter turn at 0.45 to 0.55 s, so it stays square"},
+    "run": {"recipe": "roll", "seconds": 1.00531, "loop": true, "speed_m_per_s": 4.0, "root_motion": {"forward_m_per_s": 4.0, "note": "code moves the root forward at forward_m_per_s along its heading, on the floor; the clip never moves the root node"}, "channels": [
+      {"node": "wheel.L", "rotate": "x", "roll_radius_m": 0.16},
+      {"node": "wheel.R", "rotate": "x", "roll_radius_m": 0.16},
+      {"node": "body", "rotate": "x", "deg": 0.6, "cycles": 4, "offset_deg": 8.0},
+      {"node": "key", "rotate": "y", "turns": 1, "steps": 4, "hold": 0.7}
+    ], "note": "the run at 4.0 m/s, looping: four turns of its stone wheels (3.98 turns a second, rolling without sliding), tipped forward 8 degrees into the speed with a small 0.6 degree rock on every turn; the key clicks a crisp quarter turn four times a second (its top click rate), always stopping square"},
+    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.25, "made_for_m": [0.1, 4.0], "phases": [
+      {"stance": "ready", "seconds": 1.0, "roll_m": 0.24, "stands_on": ["wheel.L", "wheel.R"]},
+      {"flight": "hop", "launch_m_per_s": [1.0, 1.0], "to_m": -1.0, "fit": true, "from": ["wheel.L", "wheel.R"]},
+      {"stance": "landing", "seconds": 1.3, "roll_m": 0.25, "stands_on": ["wheel.L", "wheel.R"]}
+    ], "channels": [
+      {"node": "wheel.L", "rotate": "x", "roll_radius_m": 0.16},
+      {"node": "wheel.R", "rotate": "x", "roll_radius_m": 0.16},
+      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.52, 0.0], [0.64, 4.0], [1.0, 4.0], [1.564824, -2.0], [1.699824, -6.0], [2.064824, -6.0], [2.334824, 3.0], [2.604824, 0.0]], "ease": true},
+      {"node": "key", "rotate": "y", "keys_deg": [[0.52, 0.0], [0.64, 90.0], [1.0, 90.0], [1.12, 180.0], [1.564824, 180.0], [1.684824, 270.0], [2.214824, 270.0], [2.334824, 360.0]], "ease": true}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [1.0, 1.0], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1 + sqrt(1 + 19.62 H)) / 9.81 s, the root rising 1 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, tidy and careful: it rolls up to the edge (0.24 m, speeding up to 1.0 m/s, tipped forward 4 degrees to roll), hops off it with both wheels at once (rising 5 cm, its wheels spinning on at the speed they rolled), levels in the air and lands on both wheels tipped back, tips back to 6 degrees to stop (stop_tip_back), rolling 0.25 m to a stop, then settles with one small nod (3 degrees), as it parks; the key clicks a quarter turn as it sets off, as it hops, as it lands and with the nod (a whole turn), and stops square. Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

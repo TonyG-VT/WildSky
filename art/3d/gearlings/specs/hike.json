@@ -437,166 +437,42 @@
     }
   },
   "clips": {
-    "move": {
-      "seconds": 1.2,
-      "note": "two steps in place: code adds stride_m of forward travel per step; the planted foot stays put",
-      "channels": [
-        {
-          "node": "body",
-          "rotate": "y",
-          "deg": -15,
-          "wave": "cos"
-        },
-        {
-          "node": "body",
-          "rotate": "z",
-          "deg": -5
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": 1.38,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "x",
-          "cm": 2.38,
-          "wave": "cos"
-        },
-        {
-          "node": "body",
-          "move": "x",
-          "cm": 2.18
-        },
-        {
-          "node": "leg.FR",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "ease",
-          "cycles": 8
-        },
-        {
-          "node": "leg.FR",
-          "rotate": "x",
-          "deg": 4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -3
-        },
-        {
-          "node": "leg.FL",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -4
-        },
-        {
-          "node": "leg.FL",
-          "rotate": "x",
-          "deg": 4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -7
-        },
-        {
-          "node": "leg.B",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 2,
-          "steps": 2,
-          "hold": 0.2
-        }
-      ]
-    },
-    "lap": {
-      "seconds": 0.8,
-      "note": "the lap's quick three-legged walk: the same pivot walk, quicker, with smaller swings",
-      "channels": [
-        {
-          "node": "body",
-          "rotate": "y",
-          "deg": -10,
-          "wave": "cos"
-        },
-        {
-          "node": "body",
-          "rotate": "z",
-          "deg": -4
-        },
-        {
-          "node": "body",
-          "move": "y",
-          "cm": 1.1,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "body",
-          "move": "x",
-          "cm": 1.59,
-          "wave": "cos"
-        },
-        {
-          "node": "body",
-          "move": "x",
-          "cm": 1.75
-        },
-        {
-          "node": "leg.FR",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "ease",
-          "cycles": 8
-        },
-        {
-          "node": "leg.FR",
-          "rotate": "x",
-          "deg": 4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -3
-        },
-        {
-          "node": "leg.FL",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -4
-        },
-        {
-          "node": "leg.FL",
-          "rotate": "x",
-          "deg": 4,
-          "wave": "ease",
-          "cycles": 8,
-          "phase": -7
-        },
-        {
-          "node": "leg.B",
-          "rotate": "x",
-          "deg": -4,
-          "wave": "bounce",
-          "cycles": 2
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 2,
-          "steps": 2,
-          "hold": 0.2
-        }
-      ]
-    },
+    "move": {"seconds": 1.2, "note": "two steps in place: code adds stride_m of forward travel per step; the planted foot stays put; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose", "channels": [
+      {"node": "body", "rotate": "y", "deg": -15, "wave": "cos"},
+      {"node": "body", "rotate": "z", "deg": -5},
+      {"node": "body", "move": "y", "cm": 1.38, "wave": "bounce", "cycles": 2},
+      {"node": "body", "move": "x", "cm": 2.38, "wave": "cos"},
+      {"node": "body", "move": "x", "cm": 2.18},
+      {"node": "leg.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8},
+      {"node": "leg.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -3},
+      {"node": "leg.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -4},
+      {"node": "leg.FL", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -7},
+      {"node": "leg.B", "rotate": "x", "deg": -4, "wave": "bounce", "cycles": 2},
+      {"node": "foot.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8},
+      {"node": "foot.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -3},
+      {"node": "foot.FL", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -4},
+      {"node": "foot.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -7},
+      {"node": "foot.B", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2},
+      {"node": "key", "rotate": "y", "turns": 2, "steps": 2, "hold": 0.2}
+    ]},
+    "lap": {"seconds": 0.8, "note": "the lap's quick three-legged walk: the same pivot walk, quicker, with smaller swings; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose", "channels": [
+      {"node": "body", "rotate": "y", "deg": -10, "wave": "cos"},
+      {"node": "body", "rotate": "z", "deg": -4},
+      {"node": "body", "move": "y", "cm": 1.1, "wave": "bounce", "cycles": 2},
+      {"node": "body", "move": "x", "cm": 1.59, "wave": "cos"},
+      {"node": "body", "move": "x", "cm": 1.75},
+      {"node": "leg.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8},
+      {"node": "leg.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -3},
+      {"node": "leg.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -4},
+      {"node": "leg.FL", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -7},
+      {"node": "leg.B", "rotate": "x", "deg": -4, "wave": "bounce", "cycles": 2},
+      {"node": "foot.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8},
+      {"node": "foot.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -3},
+      {"node": "foot.FL", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -4},
+      {"node": "foot.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -7},
+      {"node": "foot.B", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2},
+      {"node": "key", "rotate": "y", "turns": 2, "steps": 2, "hold": 0.2}
+    ]},
     "stretch_peer": {
       "seconds": 3.0,
       "note": "the habit at a bump: legs draw in straight under the body (feet staying flat) to stretch up tall, a look left and right with the eyelids wide open, and back down",
@@ -763,6 +639,32 @@
           "phase": -10.0
         }
       ]
-    }
+    },
+    "run": {"recipe": "bound", "speed_m_per_s": 4.0, "rate_cycles_per_s": 2.5, "cycles": 2, "dofs": {"pitch": {"node": "body", "rotate": "x"}, "bx": {"node": "body", "move": "x"}, "by": {"node": "body", "move": "y"}}, "contacts": [
+      {"at": 0.0, "parts": ["foot.B"], "track": "foot.B", "advance": ["pitch", -16, -8], "lateral": ["bx", 0.0], "height": "by", "swing": "match", "swing_over": [1.0, 0.3]},
+      {"at": 0.5, "parts": ["foot.FL", "foot.FR"], "track": "foot.FL", "advance": ["pitch", 6, 14], "lateral": ["bx", 0.0], "height": "by", "swing": "match", "swing_over": [1.0, 0.3]}
+    ], "pulses": [
+      {"node": "body", "rotate": "y", "deg": 6, "from_s": 0.012, "to_s": 0.188, "contacts": [0]},
+      {"node": "body", "rotate": "y", "deg": -6, "from_s": 0.012, "to_s": 0.188, "contacts": [1]}
+    ], "channels": [
+      {"node": "key", "rotate": "y", "turns": 4, "steps": 4, "hold": 0.2}
+    ], "note": "the run at 4.0 m/s, looping: its pivot walk becomes a tripod bound, five landings a second, 0.8 m each: it lands on its back foot, nose up, vaults over it, flies onto its two front feet, nose down, vaults over them and flies on, the legs held stiff and the ball feet rolling under it, not sliding; in each flight it swings its body 6 degrees to one side, left then right, and faces straight ahead again for every landing; the key makes one full turn per landing"},
+    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.1, "made_for_m": [0.1, 4.0], "phases": [
+      {"stance": "ready", "seconds": 1.0, "parts": ["foot.FL", "foot.FR"], "track": "foot.FL", "solve": {"advance": "bz", "height": "by"}},
+      {"flight": "hop", "launch_m_per_s": [1.2, 1.4], "to_m": -1.0, "fit": true, "from": ["foot.FL", "foot.FR", "foot.B"]},
+      {"stance": "landing", "seconds": 0.5, "parts": ["foot.FL", "foot.FR"], "track": "foot.FL", "solve": {"advance": "bz", "height": "by"}, "start": {"bz": 0.0}},
+      {"stance": "settle", "seconds": 0.8, "parts": ["foot.B"], "track": "foot.B", "solve": {"advance": "bz", "height": "by"}}
+    ], "dofs": {"by": {"node": "body", "move": "y"}, "bz": {"node": "body", "move": "z"}}, "channels": [
+      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.1, 0.0], [0.4, 10.0], [0.6, 10.0], [0.85, 0.0], [1.0, 0.0], [1.3, -4.0], [1.616252, 0.0], [1.816252, 7.0], [2.116252, 0.0], [2.366252, -4.0], [2.616252, -0.0], [2.736252, -1.2], [2.856252, 0.0]], "ease": true},
+      {"node": "leg.FL", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, 12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "leg.FR", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, 12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "leg.B", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, 12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "foot.FL", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, -12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "foot.FR", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, -12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "foot.B", "rotate": "x", "keys_deg": [[1.0, 0.0], [1.3, -12.0], [1.616252, 0.0]], "ease": true},
+      {"node": "eyelid.L", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.2, 0.0], [0.4, -25.0], [0.85, -25.0], [1.0, 0.0]], "ease": true},
+      {"node": "eyelid.R", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.2, 0.0], [0.4, -25.0], [0.85, -25.0], [1.0, 0.0]], "ease": true},
+      {"node": "key", "rotate": "y", "keys_deg": [[1.0, 0.0], [1.616252, 360.0]], "ease": true}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [1.2, 1.4], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1.2 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, a brave leap: at the edge it tips forward onto its two front feet to peer over (10 degrees, the back foot lifting, eyelids wide open), rocks back onto all three and leaps (rising 10 cm), drawing its legs in 12 degrees in the air (the ball feet kept level); it lands on all three, rocks forward onto its front feet (7 degrees) and back onto its back foot (4 degrees, then 1.2) and settles, each foot planted while it is down; the key makes one full turn for the leap. Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

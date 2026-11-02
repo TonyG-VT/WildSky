@@ -235,7 +235,7 @@
  },
  "labels": "art/3d/source/tripo/skywright/segment/labels.json",
  "notes": [
-  "kind boot: weights from the boot rules; hard: rigid on one bone; keep: weights kept; hand: never changed",
+  "kind boot: weights from the boot rules; hard: one set of weights per object (its 'bone': one bone, 'mean' of its own weights, or a fixed blend); keep: weights kept; hand: never changed",
   "source tripo: the part's triangles are the Tripo parts named in 'from' (labels.json); derived: split from the bones (toe = ahead of the vertical plane through ToeBase's head; shaft = above the ankle joint, along the shin; body = the rest of the boot's upper)",
   "vertex_parts: one character per vertex of the build mesh, in its import order, indexing 'parts' (ABCDEFGHIJ... = 0, 1, 2, ...); vertex_derived: 1 where the split was derived"
  ],
@@ -408,7 +408,12 @@
      25
     ]
    },
-   "verts": 276
+   "verts": 276,
+   "bone": "mean",
+   "follow_mm": [
+    10,
+    20
+   ]
   },
   {
    "name": "belt_buckle",
@@ -420,11 +425,17 @@
      34
     ]
    },
-   "bone": "Pelvis",
+   "bone": "mean",
    "seam": [
-    "pants_seat_belt"
+    "pants_seat_belt",
+    "jacket"
    ],
-   "verts": 272
+   "verts": 272,
+   "follow_mm": [
+    30,
+    60
+   ],
+   "seam_mm": 100
   },
   {
    "name": "key_ring",

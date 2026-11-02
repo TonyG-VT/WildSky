@@ -15,9 +15,12 @@
 //     the margin itself could go either way from one run to the next (in the example config the roost frame's
 //     back-near view, 0.97505, rounds onto it, so the frame keeps its start sizes with no step-up, and the
 //     Skywright's metal-rough map was halved back with its back-near view at 0.97506, 0.0001 above it once
-//     rounded; the report gives each decision's distance from its threshold)). Apple's encoder has given two
-//     different encodes of the same input, so an .m4a is byte-identical from run to run only with --cache, which
-//     keeps each encode (keyed by the encoder's input, its arguments and the macOS build) for later runs;
+//     rounded; the report gives each decision's distance from its threshold), and so could the side a copy's
+//     near view comes from, with any decision that view settles, where the copy's two lowest sides' luma SSIM
+//     are 0.0001 apart or less (in the example config, gearling.04's start copy: 0.9980 and 0.9981)). Apple's
+//     encoder has given two different encodes of the same input, so an .m4a is byte-identical from run to run
+//     only with --cache, which keeps each encode (keyed by the encoder's input, its arguments and the macOS
+//     build) for later runs;
 //   - the plain copy, in <plain_dir>/: <id>.glb with PNG textures at the same sizes and untouched float
 //     geometry (binary glTF: one self-contained file per model that every importer reads), <id>.png, or the
 //     source WAV byte for byte with <id>.mp3 (LAME, constant bitrate, gapless through its LAME tag) and <id>.ogg
@@ -28,10 +31,13 @@
 //   - manifest.json: every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory of its textures, plain
 //     copy (path, bytes, sha256), clips, duration, extras (of the asset and every top-level glTF object that has
 //     them, for engines whose importers drop them: nodes under their names, the others under keys in parentheses
-//     that no node name takes, such as "(clip chalk_cross)"; manifestExtrasOf), before-first-play flag and
-//     provenance (source path and sha256, settings, tool versions), plus totals: bytes before first play and in
-//     all, raw and Brotli. There is no size limit (the user dropped every download limit on 2026-10-27): sizes are
-//     reported, never judged.
+//     that no node name takes, such as "(clip chalk_cross)"; manifestExtrasOf), each model's render scores
+//     (render_check), before-first-play flag and provenance (source path and sha256, settings, tool versions, the
+//     run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
+//     second run's manifest.json can differ in a render score, which Blender's few pixels can move by one in its
+//     last digit (two runs of the example config on 2026-11-02 differed in one of their 446: 43.58 against 43.59
+//     dB), in the side of a near view, and with them in its own size and the totals that count it. There is no
+//     size limit (the user dropped every download limit on 2026-10-27): sizes are reported, never judged.
 // It proves every model's structure survived, from the files' own JSON and through gltf-transform (node names,
 // parents, children, exact transforms, empty marker nodes, extras, meshes, materials and the image each of their
 // texture slots shows, texture and sampler names and extras, skins, animations, morph targets, cameras, lights,
@@ -4643,6 +4649,19 @@ async function selftest() {
     const sN = standIn(texsA, scoreA), mN = await sN.make(assetA);
     const N = await sizeByRenders(mN, assetA, { jobs: 1, evidenceDir: null }, { make: sN.make, render: sN.render });
     ok(N.stepUp.result.startsWith('no renders') && !N.stepUp.needed && N.belowTarget?.[0].result === 'kept' && sN.asked.length === 1 && N.textures.every((t) => t.sizeDecision.by !== 'step-up'), `step-up: --no-renders keeps the start sizes (${N.stepUp.result})`);
+    // a half that keeps the margin in every view but fails another check is not kept: here the normal map's
+    // halving-back copy (the only copy asked for the base color at 2048 and the normal map at its start) has a
+    // texture flag, so the normal map stays at 1024 and the model has no flag
+    const sQ = standIn(texsA, scoreA), mQ = await sQ.first(assetA);
+    const makeQ = async (a) => { const r = await sQ.make(a); if (a.sizes?.[0] === 2048 && a.sizes[1] == null) r.flags.push('texture 1 (normal): mean normal error 6 deg > 5'); return r; };
+    const Q = await sizeByRenders(mQ, assetA, { jobs: 1, evidenceDir: null }, { make: makeQ, render: sQ.render });
+    ok(Q.stepUp.halvingBack[1]?.texture === 1 && Q.stepUp.halvingBack[1].result === 'kept' && Q.stepUp.halvingBack[1].why.startsWith('the halved copy has quality flags') && sizesOf(Q)[1] === 1024 && Q.flags.length === 0, `halving back: a half another check flags is not kept (${JSON.stringify(Q.stepUp.halvingBack.map((h) => [h.texture, h.result, h.why]))}; sizes ${JSON.stringify(sizesOf(Q))}; flags ${Q.flags.join('; ')})`);
+    // the same in the below-target trial: here the occlusion map's half (the only copy asked for it at 512 px) keeps
+    // the margin in every view but has a mip-level flag, so the occlusion map stays at 1024 and the model has no flag
+    const sR = standIn(texsA, scoreA), mR = await sR.first(assetA);
+    const makeR = async (a) => { const r = await sR.make(a); if (a.sizes?.[3] === 512) r.flags.push('texture 3 (occlusion): mip level 3 (64x64): PSNR 17.2 dB < 18 in the lowest used channel (the codec)'); return r; };
+    const R = await sizeByRenders(mR, assetA, { jobs: 1, evidenceDir: null }, { make: makeR, render: sR.render }), r3 = R.belowTarget?.find((b) => b.texture === 3);
+    ok(r3?.result === 'kept' && r3.why?.startsWith('the halved copy has quality flags') && sizesOf(R)[3] === 1024 && R.flags.length === 0, `below target: a half another check flags is not kept (${JSON.stringify(R.belowTarget?.map((b) => [b.texture, b.result, b.why]))}; sizes ${JSON.stringify(sizesOf(R))}; flags ${R.flags.join('; ')})`);
   }
   // the same through processModel and renderModel, with a stand-in for Blender that shows the base color flat on
   // screen (the four sides: the whole texture at the render size; the near view: its middle half at that size), on

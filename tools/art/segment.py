@@ -43,7 +43,9 @@
 #        dominant bone of their current weights, per object: a connected piece, with pieces of the same
 #        part closer than merge_mm (5 mm) joined, such as a buckle's frame and hook (hard_bones, or a
 #        part's own "bone" in the part map, overrides the bone by part); every vertex of an object gets
-#        weight 1 on that bone, so it never bends;
+#        weight 1 on that bone, so it never bends; a part's "bone" may instead be "mean" (the mean of the
+#        object's own weights) or a fixed blend, one set of weights for the whole object, for a part fixed to
+#        cloth that blends several bones (see PART_SETTINGS below);
 #      * cloth and skin keep their weights; only the seams these rules make are smoothed: the change a
 #        rule made (new minus old weights) spreads into the cloth around it as a smooth (harmonic) field
 #        that fades to nothing seam_mm (40 mm) away, so the cloth gains only the bones the rules gave and
@@ -58,10 +60,13 @@
 #        every part of kind "hand").
 #    Co-located vertices (the mesh is split along UV seams) always get identical weights, so it can't
 #    tear. At most 4 bone influences per vertex, normalized. Weights change only on the boots (Calf, Foot,
-#    ToeBase), on hard objects (their one bone) and in the seams around them. It also adds a vertex group
-#    per part ("part:<name>", weight 1, matching no bone, so it never deforms and the glTF exporter skips
-#    it) and an integer point attribute "_part" with the names in the mesh's "part_names" property
-#    (exported only with export_attributes / export_extras), for selective editing. It returns a report
+#    ToeBase), on hard objects (one set of weights each) and in the seams around them. It also adds an integer point
+#    attribute "_part" with the names in the mesh's "part_names" property (exported only with
+#    export_attributes / export_extras), for selective editing, and on request (add_groups=True) a vertex
+#    group per part ("part:<name>", weight 1, matching no bone, so it never deforms and the glTF exporter
+#    skips it). Those groups are off by default: a step that picks each vertex's strongest vertex group
+#    (the kit's fix_straps, after this step) would take a part group for it, at weight 1, and treat the
+#    whole body as a strap (review-3 int-straps-parts: Skywright's cuffs repainted). It returns a report
 #    dict.
 #
 # 2. From the command line (inside Blender), to redo or extend the part map:
@@ -118,8 +123,16 @@ REPO = Path(__file__).resolve().parents[2]
 FORMAT = "aetherwild-part-map/1"
 CODES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"  # one character per vertex
 KIND_PRIORITY = {"hand": 3, "hard": 2, "boot": 1, "keep": 0}  # a vertex on a border takes the higher kind
-PART_SETTINGS = ("bone", "merge_mm", "seam")  # optional per-part keys a labels.json rule can carry into parts.json
-# bone (hard parts): the bone it rides rigidly, or "mean": the mean of its own weights on all its vertices.
+# optional per-part keys a labels.json rule can carry into parts.json
+PART_SETTINGS = ("bone", "merge_mm", "seam", "follow_mm", "seam_mm")
+# bone (hard parts): the bone it rides rigidly, or "mean": the mean of its own weights on all its vertices, or a
+# fixed blend {bone: weight, ...} (normalized, at most 4 bones) for every vertex of the part: it cannot bend
+# under one bone, and it moves with cloth that blends those bones (a belt buckle on a belt that follows the hips
+# and both thighs). A blend of bones that turn apart still shears a little (linear blend skinning).
+# follow_mm (hard parts): [in, out] mm: the cloth it may reach (its "seam") within `in` of its surface takes the
+# part's new weights there, as cloth next to a boot does, fading out by `out` (instead of the part's change
+# within follow_mm), so a buckle and the belt and waistband around it move as one piece.
+# seam_mm (hard parts): how far its change spreads into that cloth (instead of seam_mm).
 # seam (hard parts): the cloth parts, by name, the part's change may spread into (its seam field and the cloth
 # that follows its surface): [] for none, so cloth the part only rests on (a bag on a trouser leg) keeps its
 # own weights and slides under it; absent: any cloth, as before
@@ -498,7 +511,7 @@ def _boot_sub_part(p, leg):
 
 # ------------------------------------------------------------------------------------------ the seams
 def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm, conflict=0.2, tol=1e-6,
-                max_iter=5000, follow_by_owner=None, reach=None):
+                max_iter=5000, follow_by_owner=None, reach=None, band_by_owner=None):
     """Spread the rules' change into the cloth around the ruled vertices; changes W in place.
 
     owner: per weld, the ruled object it belongs to (a boot, a hard object), -1 for the rest. Cloth (not
@@ -513,7 +526,8 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     the source weights often differ between the two, which made them slide over each other by 10-25 mm).
     reach: {owner: per-weld bool mask} for ruled objects whose change may reach only that cloth (a part's
     "seam" setting): elsewhere their change neither spreads (no seam band, no edge into the field) nor pulls.
-    Returns (free welds that changed, report)."""
+    band_by_owner: {owner: seam_mm} for objects whose change spreads farther or nearer than seam_mm. A follower is
+    released only by objects whose change may reach it. Returns (free welds that changed, report)."""
     ruled = owner >= 0
     D0 = np.zeros_like(W)
     D0[ruled] = W[ruled] - W0[ruled]
@@ -526,32 +540,36 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     radii = {o: (a * mm, b * mm) for o, (a, b) in (follow_by_owner or {}).items()}
     r_max = max([r_out] + [b for _, b in radii.values()])
     reach = {int(o): m for o, m in (reach or {}).items()}
+    bands = {int(o): b * mm for o, b in (band_by_owner or {}).items()}
     rw = np.where(ruled)[0]
-    restricted = np.isin(owner, list(reach)) if reach else np.zeros(len(owner), bool)
+    special = set(reach) | set(bands)  # objects with their own reach or band: one tree each
+    restricted = np.isin(owner, list(special)) if special else np.zeros(len(owner), bool)
     rw_open = np.where(ruled & ~restricted)[0]
     kd = KDTree(max(1, len(rw_open)))
     for w in rw_open.tolist():
         kd.insert(wco[w], w)
     kd.balance()
     kdr = {}
-    for o in reach:
+    for o in special:
         ws = np.where(owner == o)[0]
         kdr[o] = KDTree(max(1, len(ws)))
         for w in ws.tolist():
             kdr[o].insert(wco[w], w)
         kdr[o].balance()
     cand = np.where(~ruled & ~protected)[0]
-    lo, hi = wco[rw].min(0) - band, wco[rw].max(0) + band
+    bmax = max([band] + list(bands.values()))
+    lo, hi = wco[rw].min(0) - bmax, wco[rw].max(0) + bmax
     cand = cand[np.all((wco[cand] >= lo) & (wco[cand] <= hi), axis=1)]
 
     def near(c):
         if len(rw_open) and kd.find(wco[c])[2] <= band:
             return True
-        for o, m in reach.items():
-            if m[c]:
-                d = kdr[o].find(wco[c])[2]
-                if d is not None and d <= band:
-                    return True
+        for o in special:
+            if o in reach and not reach[o][c]:
+                continue
+            d = kdr[o].find(wco[c])[2]
+            if d is not None and d <= bands.get(o, band):
+                return True
         return False
     free = np.array([c for c in cand.tolist() if near(c)], dtype=np.int64)
     if not len(free):
@@ -594,7 +612,7 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
             if int(mine) in reach and not reach[int(mine)][c]:
                 continue  # cloth the part only rests on: it keeps its own weights
             for o, kd_o in kds.items():  # cloth between two objects that moved differently follows neither
-                if o == mine:
+                if o == mine or (o in reach and not reach[o][c]):  # (an object that can't reach it doesn't count)
                     continue
                 _, wb, db = kd_o.find(wco[c])
                 if db < 2 * r_out and np.abs(D0[wb] - t).max() > conflict:
@@ -658,7 +676,7 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
                 crease_shaft_mm=15.0,
                 ankle_mm=(0.0, 24.0), ankle_rim_mm=8.0, ankle_min_band_mm=80.0, shaft_smooth=0, seam_mm=40.0,
                 follow_mm=(3.0, 12.0), boot_follow_mm=(6.5, 14.0),
-                merge_mm=5.0, hard_bones=None, add_groups=True, add_attribute=True, verbose=True):
+                merge_mm=5.0, hard_bones=None, add_groups=False, add_attribute=True, verbose=True):
     """Give the build mesh its part groups and rule-based weights (see the top of this file).
 
     arm: the armature object (raw size, rest bones as imported). meshes: its mesh objects; the one that
@@ -684,7 +702,9 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     follow_mm[1] ((0, 0): off). boot_follow_mm: the same for cloth next to a boot (the sock or cuff close to the
     shaft, which blends Calf and Foot, has to move with it exactly; None: follow_mm). merge_mm: pieces of one
     hard part closer than this are one object on one bone (a part's own "merge_mm" in the part map wins). hard_bones: {part name: bone} to put a hard part on
-    another bone than its dominant one (as does a part's own "bone" in the part map). Returns a report dict.
+    another bone than its dominant one (as does a part's own "bone" in the part map). add_groups: also add a
+    "part:<name>" vertex group per part (off by default: see the top of this file); add_attribute: the "_part"
+    point attribute and "part_names". Returns a report dict.
     """
     pm = load_part_map(part_map_path)
     obj, reasons = None, []
@@ -766,6 +786,7 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
 
     hard_bones = hard_bones or {}  # hard parts: each object rigid on one bone
     reach = {}  # owner: the welds its change may reach (the part's "seam" setting)
+    part_follow, part_band = {}, {}  # owner: the part's own follow_mm (copied weights) and seam_mm
     for pi, part in enumerate(parts):
         if part["kind"] != "hard":
             continue
@@ -773,7 +794,17 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
         for group in _hard_objects(np.where((wlab == pi) & ~protected)[0], nb, wco, md):
             comp = np.concatenate(group)
             forced = hard_bones.get(part["name"]) or part.get("bone")
-            if forced == "mean":
+            if isinstance(forced, dict):
+                # one fixed blend for the whole object (normalized, at most 4 bones): it cannot bend under one
+                # bone, and it moves with cloth that blends those bones
+                mw = np.zeros(len(bones))
+                for bn, x in forced.items():
+                    mw[col[bn]] = float(x)
+                mw[np.argsort(-mw)[4:]] = 0.0
+                mw /= max(float(mw.sum()), 1e-12)
+                j = int(np.argmax(mw))
+                W[comp] = mw
+            elif forced == "mean":
                 # one set of weights for the whole object, the mean of its own (at most 4 bones): it cannot
                 # bend, and it moves with the cloth it is fixed to (a buckle on a belt that blends Pelvis and
                 # the thighs), where one bone would pull it off that cloth
@@ -792,9 +823,14 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
             if part.get("seam") is not None:
                 ok = [i for i, q in enumerate(parts) if q["name"] in set(part["seam"])]
                 reach[int(owner[comp[0]])] = np.isin(wlab, ok)
+            if part.get("follow_mm"):
+                part_follow[int(owner[comp[0]])] = tuple(float(x) for x in part["follow_mm"])
+            if part.get("seam_mm") is not None:
+                part_band[int(owner[comp[0]])] = float(part["seam_mm"])
             spread = float(np.abs(W0[comp] - W0[comp].mean(0)).sum(1).max())  # how unevenly Tripo weighted it
             report["hard"].append({"part": part["name"], "welds": int(len(comp)), "pieces": len(group),
-                                   "bone": "mean" if forced == "mean" else bones[j], "forced": bool(forced),
+                                   "bone": ("mean" if forced == "mean" else "blend" if isinstance(forced, dict)
+                                            else bones[j]), "forced": bool(forced),
                                    "seam": part.get("seam"),
                                    "bone_share_before": round(float(W0[comp, j].mean()), 3),
                                    "spread_before": round(spread, 3),
@@ -808,9 +844,10 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     # cloth's own smooth weights; where two parts on different bones sit close (a buckle and the hook of a
     # key ring on one belt) the cloth between them blends from one change to the other instead of
     # neighbouring vertices jumping between bones, which tore the cloth in a run.
+    fbo = {o: boot_follow_mm for o in boot_owner} if boot_follow_mm else {}
+    fbo.update(part_follow)
     free, seam = _seam_field(W0, W, owner, protected, wco, weld, obj, legs["L"]["mm"], seam_mm, follow_mm,
-                             follow_by_owner={o: boot_follow_mm for o in boot_owner} if boot_follow_mm else None,
-                             reach=reach)
+                             follow_by_owner=fbo or None, reach=reach, band_by_owner=part_band)
     report.update(seam)
 
     touched = np.where(ruled)[0].tolist() + free.tolist()  # at most 4 influences, normalized
@@ -1243,8 +1280,8 @@ def transfer(character, build=None, labels_path=None, out=None, verbose=True):
         "mesh": _mesh_record(obj, _rel(path), raw_h),
         "sources": {k: {"file": v, "fit": fits[k]} for k, v in rules["sources"].items()},
         "labels": _rel(labels_path),
-        "notes": ["kind boot: weights from the boot rules; hard: rigid on one bone; keep: weights kept; "
-                  "hand: never changed",
+        "notes": ["kind boot: weights from the boot rules; hard: one set of weights per object (its 'bone': one "
+                  "bone, 'mean' of its own weights, or a fixed blend); keep: weights kept; hand: never changed",
                   "source tripo: the part's triangles are the Tripo parts named in 'from' (labels.json); "
                   "derived: split from the bones (toe = ahead of the vertical plane through ToeBase's head; "
                   "shaft = above the ankle joint, along the shin; body = the rest of the boot's upper)",

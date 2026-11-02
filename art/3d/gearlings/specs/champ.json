@@ -513,6 +513,27 @@
           "wave": "bounce"
         }
       ]
-    }
+    },
+    "run": {"recipe": "bound", "speed_m_per_s": 4.0, "rate_cycles_per_s": 3, "cycles": 2, "dofs": {"rock": {"node": "body", "rotate": "x"}, "by": {"node": "body", "move": "y"}}, "contacts": [
+      {"at": 0.0, "parts": ["body"], "advance": ["rock", -14, 14], "height": "by"}
+    ], "channels": [
+      {"node": "head", "rotate": "x", "deg": 9, "wave": "bounce", "cycles": 2, "phase": 0.12},
+      {"node": "tail", "rotate": "x", "deg": 9, "cycles": 2, "phase": 0.6},
+      {"node": "key", "rotate": "y", "turns": 1, "steps": 2, "hold": 0.5}
+    ], "note": "the run at 4.0 m/s, looping: a proud leaping gallop, three leaps a second, 1.33 m each: it lands on the back of its rockers, nose up, rolls forward over them (rolling, not sliding) and leaps off the front, nose down, rocking back in the air to land again; the head nods on every leap, the tail flicks, and the key turns half a turn on each forward rock"},
+    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.08, "made_for_m": [0.1, 4.0], "phases": [
+      {"stance": "ready", "seconds": 0.75, "stands_on": ["body"]},
+      {"flight": "hop", "launch_m_per_s": [1.0, 1.4], "to_m": -1.0, "fit": true, "from": ["body"]},
+      {"stance": "landing", "seconds": 1.7, "stands_on": ["body"]}
+    ], "channels": [
+      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.3, -10.0], [0.75, 12.0], [1.366252, 12.0], [1.726252, 33.0], [2.056252, 19.0], [2.356252, 26.5], [2.626252, 24.0]], "ease": true},
+      {"node": "body", "rotate": "x", "keys_deg": [[0.75, 0.0], [1.366252, -24.0]]},
+      {"node": "body", "move": "z", "keys_cm": [[0.0, 0.0], [0.3, -6.675884], [0.75, 8.011061], [1.366252, 8.011061], [1.726252, 22.030418], [2.056252, 12.68418], [2.356252, 17.691094], [2.626252, 16.022123]], "ease": true},
+      {"node": "body", "move": "z", "keys_cm": [[0.75, 0.0], [1.366252, -16.022123]]},
+      {"node": "head", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.3, -6.0], [0.75, 6.0], [1.05, -8.0], [1.366252, -4.0], [1.726252, 8.0], [2.056252, -3.0], [2.356252, 3.0], [2.626252, 0.0], [2.816252, 14.0], [3.016252, 0.0]], "ease": true},
+      {"node": "tail", "rotate": "x", "keys_deg": [[0.75, 0.0], [1.0, -12.0], [1.366252, 0.0], [1.566252, 8.0], [1.816252, 0.0]], "ease": true},
+      {"node": "tail", "rotate": "y", "keys_deg": [[2.626252, 0.0], [2.816252, 15.0], [3.016252, 0.0]], "ease": true},
+      {"node": "key", "rotate": "y", "keys_deg": [[0.3, 0.0], [0.75, 180.0], [1.366252, 360.0], [1.726252, 540.0], [2.056252, 540.0], [2.356252, 720.0]], "ease": true}
+    ], "fit": {"flight": "hop", "launch_m_per_s": [1.0, 1.4], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, a proud show jump: it rocks back on its rockers (10 degrees) and forward (12), and leaps off the front of them (rising 10 cm), rocking back in the air to land on the back of its rockers, nose up (12 degrees); it rolls forward over them and rocks to a stop (9, 5, 2.5 degrees), rolling, never sliding (the body moves 0.668 cm drawn per degree of rock on the ground, rocker_radius_m), then tosses its head proudly and flicks its tail; the head nods with each forward rock and the key turns half a turn on each, and one through the leap (two turns in all). Made for a 1.0 m drop; fit says how code fits it to another height"}
   }
 }

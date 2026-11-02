@@ -17,10 +17,18 @@ WHAT IT DOES
      root node at the floor centre; adds the collision shape, the carry spot and the chirp node; keeps
      Tripo's baked textures (one set, at most 1024 px) and gives remade parts plain PBR materials.
   6. Adds reference test clips (key_turn, blink, move, and perch when the spec has a perch pose) as node
-     animations, writes the glTF extras, exports, runs gltf-transform validate, and prints the file's size
-     and triangle count, with every limit the kit sets checked.
+     animations, writes the glTF extras, exports, and sets each part's sides: its materials are single-sided
+     when the part is closed (every edge shared by two faces wound the same way, so back-face culling never
+     shows a hole), and a part with open edges gets two-sided twins of its materials (NAME-two-sided, whose
+     extras double_sided_for name the parts), unless the spec's parts.NAME.double_sided says otherwise. Runs
+     gltf-transform validate and prints the file's size and triangle count, with every limit the kit sets
+     checked, and for each part its triangles, its sides and how sharply its smooth surface bends between
+     neighbouring faces (bend p50, p95 and max in degrees, and the share of its edge length over 15 degrees:
+     where its outline shows corners).
   7. With --renders DIR, renders the exported file: a turnaround, an exploded view with part names, every
      pivot as small axes, a motion strip per clip, and flat black silhouettes.
+  8. With --cull-check DIR, looks for every place where back-face culling shows a hole or a see-through gap,
+     at rest and through every clip (cull_check).
 
 RUN (Blender 5.2; always --factory-startup)
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup \
@@ -36,6 +44,14 @@ RUN (Blender 5.2; always --factory-startup)
   --blend FILE     also save the built scene as a .blend
   --no-validate    skip gltf-transform validate
   --size PX        render size (default 512)
+  --cull-check DIR after the build, check the file for places where back-face culling shows a hole: from 84
+                   views (every 30 degrees around, at elevations -35 to 85) at rest and at 12 moments of every
+                   clip. Writes DIR/cull.json (each place: its part, where it is, its size, the pose and view
+                   where it shows most, what shows through it; and for each part its closure and how many of
+                   its triangles any pose and view shows, "seen_triangles") and DIR/cull_N.png (a row per
+                   place: the whole view, as shipped, every material single-sided, the hole in red). A place
+                   on a part that is single-sided in the file is an error. Takes 2 to 4 minutes.
+  --glb FILE       with --cull-check: check FILE, already built, instead of building (SPEC still names it)
   The exit code is 0 when the file was written with no errors, 1 when a check failed (the file is still
   written so it can be looked at), 2 when the spec or a source file can't be used.
 
@@ -79,8 +95,11 @@ CONVENTIONS (glTF terms, which is what engines read)
   list when there are several), and {} means the node never moves by itself. The root's extras hold id,
   name, slug, motion_family, personality, chirp_sound, sounds, perch_pose (with each node's ease_s),
   perch_leave, parts, key, eyelids, clips (each clip's channels, so code can rebuild it), sizes, conventions
-  and where the file came from. Each animation's extras say reference_only: engines move the parts by code,
-  and the clips only show the intended motion.
+  and where the file came from ("kit": the tool, its version, the spec's path and "version" when it has one,
+  the design scale). Nothing in the file depends on the day or the time it was built: the same sources give
+  the same bytes on any day. Each animation's extras say reference_only: engines move the parts by code, and
+  the clips only show the intended motion.
+  Materials are single-sided (glTF doubleSided false) unless their part needs two sides (step 6).
 
 SPEC FILE (art/3d/gearlings/specs/<slug>.json)
   Lengths are centimetres in the design's scale, in kit axes: x = the Gearling's left, y = up, z = forward,
@@ -136,6 +155,9 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
     kind               a word for engines (wheel, leg, spring...; default from the name)
     motion             free-form, copied to the node's extras, e.g. {"spin": "x"} or {"rotate": "z"}
     extras             free-form, copied to the node's extras
+    double_sided       true, false or a reason (meaning true): overrides the kit's choice of sides for this part
+                       (two exactly when it has open edges). false on a part with open edges is safe only where
+                       --cull-check finds no hole in it in any pose
     and, for a remade part, one of:
     shapes             a list of SHAPEs joined into this part
     build              the name of a function in the Gearling's module: build(kit, ctx, name, part) returns
@@ -201,6 +223,10 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
                        axes apply in the order listed (each about the local axis the one before left), and the
                        extras repeat that order as the list rotate_order
   perch_leave_note     optional: how the Gearling leaves its perch (default: the eases run backwards)
+  rebake               optional [{"parts": [names], and any of "px_per_cm": d, "match": part, "source": "current"
+                       or "tripo", "name": n, "size": px, "angle_deg": a, "margin_px": m, "supersample": s}, ...]:
+                       gives those parts a fresh, even UV layout of their own and bakes their look into it (see
+                       rebake; runs after the module's before_export)
   clips                optional overrides of the reference clips: {"move": CLIP, "key_turn": CLIP}. A CLIP is
                        {"seconds": s, "channels": [CHANNEL, ...]}; a CHANNEL is {"node": part, and one of
                        "rotate": axis (about the node's own axis) with "turns": n (steady, or "steps": k with
@@ -212,8 +238,11 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
                        exists). Hooks, all optional: after_tripo(kit, ctx), after_parts(kit, ctx),
                        before_export(kit, ctx), and the build functions parts name. kit is this tool (use its
                        helpers: kit.B(point) -> Blender coordinates, kit.mesh_object(name, pieces),
-                       kit.shape(spec), kit.material(name), kit.bow_loops(...)); ctx has spec, slug, parts,
-                       anchors, point(), snap(), problems. Don't import gearling_kit in a module.
+                       kit.shape(spec), kit.material(name), kit.bow_loops(...); for the look and the triangles,
+                       kit.rebake(ctx, parts, ...), kit.texel_density(ctx, objs), kit.paint_faces(...),
+                       kit.refine(ctx, part, ...), kit.seen_faces(ctx, part, ...) and kit.decimate(ctx, part,
+                       ...), whose own descriptions say how to call them); ctx has spec, slug, parts, anchors,
+                       point(), snap(), problems. Don't import gearling_kit in a module.
 
   One complete example (Cubby):
   {
@@ -270,7 +299,8 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
 
-KIT_VERSION = 1
+KIT_VERSION = 2      # 2 (2026-11-02): no build date in the files; each material single-sided unless a part needs two
+                     # sides; the rebake, refine, seen_faces and decimate helpers; --cull-check
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 CM = 0.01            # one design centimetre in Blender metres
@@ -3393,6 +3423,682 @@ def part_images(obj):
     return out
 
 
+# ================================================================================ fresh unwraps and bakes
+REBAKE_ROLES = ("basecolor", "metallic-roughness", "normal")
+
+
+def _game_cm(ctx):
+    """Game centimetres per Blender unit right now: the parts are in design metres until the build scales them
+    to the game (after the after_parts hook), and in game metres after."""
+    return 100.0 * (1.0 if getattr(ctx, "scaled", False) else GAME_SCALE)
+
+
+def _uv_and_area(obj, game_cm, layer=None):
+    """A part's UV area (in UV units, over its faces' triangles) and its surface in game cm2, from one UV
+    layer (default the active one)."""
+    me = obj.data
+    uvl = (me.uv_layers.get(layer) if layer else me.uv_layers.active)
+    if uvl is None:
+        return 0.0, 0.0
+    me.calc_loop_triangles()
+    nt = len(me.loop_triangles)
+    lt = np.empty(nt * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("loops", lt)
+    vt = np.empty(nt * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("vertices", vt)
+    uv = np.empty(len(me.loops) * 2)
+    uvl.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)[lt].reshape(-1, 3, 2)
+    co = mesh_np(obj)[vt].reshape(-1, 3, 3) * game_cm
+    d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+    a_uv = 0.5 * np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0])     # numpy's cross of 2-D vectors is deprecated
+    a_3d = 0.5 * np.linalg.norm(np.cross(co[:, 1] - co[:, 0], co[:, 2] - co[:, 0]), axis=1)
+    return float(a_uv.sum()), float(a_3d.sum())
+
+
+def texel_density(ctx, objs, px=None):
+    """Texture pixels per game centimetre over these parts (each part's UV area against its surface, at its
+    base-colour texture's size, or px), as one number for the lot."""
+    uv_px2 = cm2 = 0.0
+    for o in objs:
+        size = px or (part_images(o).get("basecolor").size[0] if part_images(o).get("basecolor") else None)
+        if not size:
+            continue
+        a_uv, a_3d = _uv_and_area(o, _game_cm(ctx))
+        uv_px2 += a_uv * size * size
+        cm2 += a_3d
+    return math.sqrt(uv_px2 / cm2) if cm2 > 0 else 0.0
+
+
+def _tripo_full_images(ctx):
+    """Tripo's own maps at full size (the build keeps them at max_texture px), loaded from the low model's file
+    without writing anything to disk: {role: image}."""
+    js, binc = read_glb(resolve_path(ctx.spec["source"]["low"]))
+    out = {}
+    for m in js.get("materials", []):
+        pbr = m.get("pbrMetallicRoughness", {})
+        for role, ref in (("basecolor", pbr.get("baseColorTexture")), ("metallic-roughness",
+                          pbr.get("metallicRoughnessTexture")), ("normal", m.get("normalTexture"))):
+            if ref is None or role in out:
+                continue
+            im = js["images"][js["textures"][ref["index"]]["source"]]
+            bv = js["bufferViews"][im["bufferView"]]
+            data = bytes(binc[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]])
+            img = bpy.data.images.new(f"kit-full-{role}", 8, 8)
+            img.pack(data=data, data_len=len(data))
+            img.source = "FILE"
+            img.colorspace_settings.name = "sRGB" if role == "basecolor" else "Non-Color"
+            out[role] = img
+    return out
+
+
+def _input_source(nt, socket):
+    """What feeds a node input: (from_socket, None) when linked, else (None, its value)."""
+    if socket.is_linked:
+        return socket.links[0].from_socket, None
+    v = socket.default_value
+    return None, (tuple(v) if hasattr(v, "__len__") else v)
+
+
+def _bake_copy(mat, old_uv, full):
+    """A copy of a material for baking: every texture read through the old UV layer (and, with full, Tripo's
+    full-size maps in place of the build's), and a spare image node to bake into."""
+    m = mat.copy()
+    m.name = "kit-bake-" + mat.name
+    nt = m.node_tree
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    uvn.uv_map = old_uv
+    for n in list(nt.nodes):
+        if n.type == "TEX_IMAGE":
+            if full and n.image is not None:
+                role = _tex_role(n.image, [mat])
+                if role in full:
+                    n.image = full[role]
+            vec = n.inputs["Vector"]
+            if not vec.is_linked:
+                nt.links.new(uvn.outputs["UV"], vec)
+            else:
+                src = vec.links[0].from_node
+                if src.type == "UVMAP" and not src.uv_map:
+                    src.uv_map = old_uv
+                elif src.type == "MAPPING" and not src.inputs["Vector"].is_linked:
+                    nt.links.new(uvn.outputs["UV"], src.inputs["Vector"])
+        elif n.type == "NORMAL_MAP":
+            n.uv_map = old_uv
+    target = nt.nodes.new("ShaderNodeTexImage")
+    target.name = "kit-bake-target"
+    nt.nodes.active = target
+    return m
+
+
+def _bake_surface(m, role):
+    """Point a bake copy's output at what one map holds: base colour or metal-roughness as emission (EMIT
+    bakes exactly what feeds the BSDF), or the BSDF itself for the normal."""
+    nt = m.node_tree
+    outs = [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"]
+    out = next((n for n in outs if n.is_active_output), outs[0])
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if m.get("kit_bsdf_link") is None and out.inputs["Surface"].is_linked:
+        m["kit_bsdf_link"] = out.inputs["Surface"].links[0].from_node.name
+    for lk in list(out.inputs["Surface"].links):
+        nt.links.remove(lk)
+    if role == "normal":
+        src = nt.nodes.get(m.get("kit_bsdf_link", "")) or bsdf
+        if src is not None:
+            nt.links.new(src.outputs[0], out.inputs["Surface"])
+        return
+    em = nt.nodes.get("kit-bake-emit") or nt.nodes.new("ShaderNodeEmission")
+    em.name = "kit-bake-emit"
+    em.inputs["Strength"].default_value = 1.0
+    for lk in list(em.inputs["Color"].links):
+        nt.links.remove(lk)
+    if role == "basecolor":
+        s, v = _input_source(nt, bsdf.inputs["Base Color"]) if bsdf else (None, (0.8, 0.8, 0.8, 1.0))
+        if s is not None:
+            nt.links.new(s, em.inputs["Color"])
+        else:
+            em.inputs["Color"].default_value = v
+    else:
+        comb = nt.nodes.get("kit-bake-mr") or nt.nodes.new("ShaderNodeCombineColor")
+        comb.name = "kit-bake-mr"
+        comb.mode = "RGB"
+        sep = None
+        if bsdf is not None and bsdf.inputs["Roughness"].is_linked:
+            fr = bsdf.inputs["Roughness"].links[0].from_node
+            sep = fr if fr.type == "SEPARATE_COLOR" else None
+        if sep is not None:      # keep the map's red channel (unused by glTF's metal-roughness) as it was
+            nt.links.new(sep.outputs["Red"], comb.inputs["Red"])
+        else:
+            comb.inputs["Red"].default_value = 1.0
+        for ch, name in (("Green", "Roughness"), ("Blue", "Metallic")):
+            s, v = _input_source(nt, bsdf.inputs[name]) if bsdf else (None, 0.5 if name == "Roughness" else 0.0)
+            if s is not None:
+                nt.links.new(s, comb.inputs[ch])
+            else:
+                comb.inputs[ch].default_value = float(v)
+        nt.links.new(comb.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+
+
+def _linear_to_srgb(a):
+    a = np.clip(a, 0.0, 1.0)
+    return np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1.0 / 2.4) - 0.055)
+
+
+def rebake(ctx, parts, px_per_cm=None, match=None, source="current", name=None, angle_deg=66.0, margin_px=4,
+           supersample=2, size=None):
+    """Give parts a fresh, even UV layout of their own and bake their look into it, so a thin or stretched spot
+    gets as many texture pixels per centimetre as the rest.
+
+    parts        part names (or objects) that share the new texture set
+    px_per_cm    the density to reach, in pixels per game centimetre; or
+    match        a part whose density to reach (its base colour texture's pixels per game cm), e.g. "body";
+                 with neither, the parts' own present density
+    source       "current": bake what the parts look like now, from the build's textures (module paint
+                 included); "tripo": read Tripo's full-size maps (the build keeps them at max_texture px)
+                 through the same UVs, for parts still painted as Tripo made them (paint a module put on
+                 them is not in those maps)
+    name         the new texture set's name (default the first part's name before any dot): material
+                 <slug>-<name>, images <slug>-<name>-basecolor / -metallic-roughness / -normal
+    angle_deg    Smart UV Project's angle limit: faces bending more than this from their neighbours start a
+                 new island
+    margin_px    the space left between islands, in pixels of the final texture; the bake also spreads each
+                 island's colour this far past its edge, so filtering and the first mipmaps don't pick up the
+                 empty space
+    supersample  bake at this many times the size, then shrink (smooth edges, no shimmer)
+    size         the texture's side in px; default the smallest power of two from 64 to max_texture that
+                 reaches the density to within 2% (capped at max_texture, with a warning)
+
+    The maps are the ones the parts' materials use (base colour; metal-roughness and normal where present),
+    baked with Cycles: base colour and metal-roughness exactly as they feed the BSDF, the normal in the new
+    layout's own tangent space. Each part then has one material (a copy of its old one with the new maps) and
+    one UV layer. A module can call it from any hook (kit.rebake(ctx, [...])), and paint the new maps
+    afterwards with paint_faces; a spec can list it under "rebake", which runs after before_export. Returns
+    {"parts", "side", "px_per_cm", "target_px_per_cm", "material", "images"}."""
+    objs = [ctx.parts[p] if isinstance(p, str) else p for p in parts]
+    if not objs or any(o is None or o.type != "MESH" for o in objs):
+        raise SpecError(f"rebake: {parts} must all be mesh parts")
+    if source not in ("current", "tripo"):
+        raise SpecError("rebake: source is 'current' or 'tripo'")
+    limit = int(ctx.spec["source"].get("max_texture", TEXTURE_PX))
+    gcm = _game_cm(ctx)
+    name = name or objs[0].name.split(".")[0]
+    if match is not None:
+        ref = ctx.parts.get(match) if isinstance(match, str) else match
+        if ref is None:
+            raise SpecError(f"rebake: no part '{match}' to match")
+        target = texel_density(ctx, [ref])
+    elif px_per_cm is not None:
+        target = float(px_per_cm)
+    else:
+        target = texel_density(ctx, objs)
+    if not target > 0:
+        raise SpecError(f"rebake {name}: no density to reach (give px_per_cm)")
+    before = texel_density(ctx, objs)
+    old_uv = {}
+    mats = {}
+    for o in objs:
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        me = o.data
+        if me.uv_layers.active is None:
+            me.uv_layers.new(name="UVMap")
+        old_uv[o] = me.uv_layers.active.name
+        mats[o] = [m for m in me.materials]
+        new = me.uv_layers.new(name="kit-rebake")
+        me.uv_layers.active = new
+    # a fresh layout: islands where the surface bends, every island at the same scale, packed
+    prev_active = bpy.context.view_layer.objects.active
+    if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in objs:
+        o.hide_set(False)
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+
+    def unwrap(margin):
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(angle_deg), island_margin=0.0, area_weight=0.0,
+                                 correct_aspect=True, scale_to_bounds=False)
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=margin)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        a_uv = a_3d = 0.0
+        for o in objs:
+            u, s = _uv_and_area(o, gcm, "kit-rebake")
+            a_uv += u
+            a_3d += s
+        return math.sqrt(a_uv / a_3d) if a_3d > 0 else 0.0     # density per pixel of side
+    # the smallest side that reaches the density (within 2%) with margin_px between islands (the margins take a
+    # bigger share of a small texture, so each size is packed and measured)
+    for side in ([int(size)] if size else [s for s in (64, 128, 256, 512, 1024, 2048, 4096) if s <= limit]):
+        per_px = unwrap(float(margin_px) / side)
+        if side * per_px >= target * 0.98:
+            break
+    got = side * per_px
+    if got < target * 0.98:
+        ctx.problems.warn(f"rebake {name}: {got:.1f} px per game cm at {side} px, short of {target:.1f} "
+                          f"(max_texture {limit})")
+    # bake each map through copies of the old materials
+    full = _tripo_full_images(ctx) if source == "tripo" else {}
+    roles = [r for r in REBAKE_ROLES if any(r in part_images(o) for o in objs)] or ["basecolor"]
+    copies = {}
+    for o in objs:
+        copies[o] = []
+        for i, m in enumerate(mats[o]):
+            c = _bake_copy(m, old_uv[o], full) if m is not None else None
+            copies[o].append(c)
+            o.data.materials[i] = c
+    sc = bpy.context.scene
+    engine = sc.render.engine
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 1
+    sc.cycles.use_denoising = False
+    sc.cycles.seed = 0
+    sc.cycles.use_animated_seed = False
+    bk = sc.render.bake
+    bk.margin = int(margin_px * supersample)
+    bk.margin_type = "ADJACENT_FACES"
+    bk.use_clear = True
+    bk.target = "IMAGE_TEXTURES"
+    bk.use_selected_to_active = False
+    ss = int(supersample)
+    final = {}
+    for role in roles:
+        work = bpy.data.images.new(f"kit-bake-{role}", side * ss, side * ss, alpha=False, float_buffer=True)
+        work.colorspace_settings.name = "Linear Rec.709" if role == "basecolor" else "Non-Color"
+        for o in objs:
+            for c in copies[o]:
+                if c is None:
+                    continue
+                c.node_tree.nodes["kit-bake-target"].image = work
+                c.node_tree.nodes.active = c.node_tree.nodes["kit-bake-target"]
+                _bake_surface(c, role)
+        if role == "normal":
+            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", normal_r="POS_X", normal_g="POS_Y",
+                                normal_b="POS_Z")
+        else:
+            bpy.ops.object.bake(type="EMIT")
+        a = image_array(work)[..., :3].astype(np.float64)
+        a = a.reshape(side, ss, side, ss, 3).mean(axis=(1, 3))
+        if role == "basecolor":
+            a = _linear_to_srgb(a)
+        img = bpy.data.images.new(f"{ctx.slug}-{name}-{role}", side, side, alpha=False)
+        img.colorspace_settings.name = "sRGB" if role == "basecolor" else "Non-Color"
+        px = np.ones((side, side, 4), dtype=np.float32)
+        px[..., :3] = np.clip(a, 0.0, 1.0)
+        img.pixels.foreach_set(px.ravel())
+        img.update()
+        _repack_png(img)
+        final[role] = img
+        bpy.data.images.remove(work)
+    sc.render.engine = engine
+    # the new material: the first old one's settings, the new maps, read through the only UV layer left
+    base = next((m for o in objs for m in mats[o] if m is not None), None)
+    nm = (base.copy() if base is not None else bpy.data.materials.new("kit-rebake"))
+    nm.name = f"{ctx.slug}-{name}"
+    nt = nm.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    for n in list(nt.nodes):
+        if n.type in ("TEX_IMAGE", "SEPARATE_COLOR", "NORMAL_MAP", "UVMAP", "MAPPING"):
+            nt.nodes.remove(n)
+    if bsdf is not None:
+        if "basecolor" in final:
+            t = nt.nodes.new("ShaderNodeTexImage")
+            t.image = final["basecolor"]
+            nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
+        if "metallic-roughness" in final:
+            t = nt.nodes.new("ShaderNodeTexImage")
+            t.image = final["metallic-roughness"]
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(t.outputs["Color"], sep.inputs["Color"])
+            nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+            nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        if "normal" in final:
+            t = nt.nodes.new("ShaderNodeTexImage")
+            t.image = final["normal"]
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.space = "TANGENT"
+            nt.links.new(t.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    for o in objs:
+        me = o.data
+        for c in copies[o]:
+            if c is not None:
+                bpy.data.materials.remove(c)
+        me.materials.clear()
+        me.materials.append(nm)
+        me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), dtype=np.int32))
+        me.uv_layers.remove(me.uv_layers[old_uv[o]])
+        me.uv_layers["kit-rebake"].name = old_uv[o]
+        me.uv_layers.active = me.uv_layers[old_uv[o]]
+        me.uv_layers[old_uv[o]].active_render = True
+        me.update()
+    for img in full.values():
+        bpy.data.images.remove(img)
+    for o in objs:
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = prev_active
+    info = {"parts": [o.name for o in objs], "side": side, "px_per_cm": round(got, 2),
+            "before_px_per_cm": round(before, 2), "target_px_per_cm": round(target, 2), "material": nm.name,
+            "images": [i.name for i in final.values()], "source": source}
+    ctx.meta.setdefault("rebaked", []).append(info)
+    log(f"rebake {name}: {info['parts']} from {before:.1f} to {got:.1f} px per game cm (target {target:.1f}), "
+        f"{side} px {', '.join(final)} ({source}), material {nm.name}")
+    return info
+
+
+# ============================================================================== triangles where they show
+# A smooth surface shows its triangles where neighbouring faces bend sharply: on the outline, as corners. The
+# build log gives each part's triangles and its bend (the angle between neighbouring faces across its smooth
+# edges: p50, p95, max and the share over 15 degrees), and --cull-check gives the share of each part's
+# triangles that any pose and view shows. refine() adds triangles where the bend is high; seen_faces() finds
+# the faces no camera can see; decimate() takes triangles away, from a whole part or from the faces given.
+# refine() and decimate() keep UVs, hard edges and the shading (decimate's keep_seams=False lets seams go,
+# for faces no camera sees).
+def seen_faces(ctx, part, objs=None, views=None, points=4):
+    """Which faces of a part a camera could see as the parts stand now: True where, from one of the views (the
+    culling check's by default: every 30 degrees around, at elevations -35 to 85, as (azimuth, elevation) in
+    degrees about the root, which the build keeps unturned), a line from the face to the camera gets past
+    every mesh in objs. objs is the part alone by default: a part moves as one piece in every
+    clip, so what its own shape hides (the inside of its own sockets and wells) stays hidden in every pose. Add
+    other parts only if no clip moves them away from this one. points: places tried on each face (its centre,
+    then points towards its corners). Use it as decimate(ctx, part, faces=~seen, keep_seams=False,
+    keep_bend_deg=180), or refine(ctx, part, faces=seen)."""
+    o = ctx.parts[part] if isinstance(part, str) else part
+    blockers = list(objs) if objs is not None else [o]
+    if o not in blockers:
+        blockers.append(o)
+    tree, _ = bvh_of(blockers)
+    me = o.data
+    mw = o.matrix_world
+    nm = mw.inverted().transposed().to_3x3()
+    dirs = [view_dir(az, el) for az, el in (views or [(az, el) for el in CULL_EL for az in CULL_AZ])]
+    eps = 1e-5
+    out = np.zeros(len(me.polygons), dtype=bool)
+    for p in me.polygons:
+        n = (nm @ p.normal).normalized()
+        c = mw @ p.center
+        corners = [mw @ me.vertices[i].co for i in p.vertices]
+        tries = [c] + [c + (corners[k * len(corners) // max(points - 1, 1)] - c) * 0.6
+                       for k in range(min(points - 1, len(corners)))]
+        for d in dirs:
+            side = 1.0 if n.dot(d) >= 0 else -1.0
+            if any(tree.ray_cast(q + n * (eps * side), d)[0] is None for q in tries):
+                out[p.index] = True
+                break
+    return out
+
+
+def _corner_normals(me):
+    n = np.empty(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", n)
+    return n.reshape(-1, 3)
+
+
+def _loop_faces(me):
+    start = np.empty(len(me.polygons), dtype=np.int64)
+    me.polygons.foreach_get("loop_start", start)
+    total = np.empty(len(me.polygons), dtype=np.int64)
+    me.polygons.foreach_get("loop_total", total)
+    lf = np.zeros(len(me.loops), dtype=np.int64)
+    for i, (s, t) in enumerate(zip(start.tolist(), total.tolist())):
+        lf[s:s + t] = i
+    return lf
+
+
+def refine(ctx, part, bend_deg=12.0, rounds=2, faces=None, min_edge_cm=0.3, shape=0.75):
+    """Add triangles where a part's smooth surface bends sharply, so its outline reads round: every smooth edge
+    (the same normals on both sides; hard edges stay as they are) whose faces bend more than bend_deg is split
+    at a point lifted onto the curve its two ends' normals describe (Phong tessellation, shape 0..1: 0 the
+    straight midpoint, 1 fully on the curve), splitting the faces beside it; repeated up to rounds times while
+    edges still bend that much. faces: a bool per face (or a list of face indices) to work in; min_edge_cm: no
+    new edge shorter than this (game cm). UVs follow; the new points take the mean of their ends' normals and
+    every old corner keeps its own. A point whose lift would fold a triangle over (so culling would drop it)
+    stays on the straight midpoint. Returns {"part", "triangles": [before, after], "split": edges split,
+    "straight": points left on the midpoint}."""
+    o = ctx.parts[part] if isinstance(part, str) else part
+    me = o.data
+    gcm = _game_cm(ctx)
+    tri0 = sum(len(p.vertices) - 2 for p in me.polygons)
+    allow = None
+    if faces is not None:
+        allow = np.zeros(len(me.polygons), dtype=bool)
+        f = np.asarray(faces)
+        allow[f if f.dtype != bool else np.nonzero(f)[0]] = True
+    split = flat = 0
+    for _ in range(int(rounds)):
+        cn = _corner_normals(me)
+        lf = _loop_faces(me)
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        corner = {(int(f), int(v)): cn[i] for i, (f, v) in enumerate(zip(lf.tolist(), lv.tolist()))}
+        # how well each face's winding already agrees with its corner normals (Tripo meshes have a few folds)
+        pn = np.empty(len(me.polygons) * 3)
+        me.polygons.foreach_get("normal", pn)
+        sh = np.zeros((len(me.polygons), 3))
+        np.add.at(sh, lf, cn)
+        sh /= np.maximum(np.linalg.norm(sh, axis=1, keepdims=True), 1e-12)
+        agree0 = (pn.reshape(-1, 3) * sh).sum(1)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        orig = bm.faces.layers.int.new("kit_of")
+        for f in bm.faces:
+            f[orig] = f.index
+        mats = o.matrix_world.to_3x3()
+
+        def smooth_edge(e):
+            if len(e.link_faces) != 2:
+                return False
+            f0, f1 = e.link_faces
+            if allow is not None and not (allow[f0.index] and allow[f1.index]):
+                return False
+            a, b = e.verts
+            return (corner[(f0.index, a.index)] @ corner[(f1.index, a.index)] >= 0.9998 and
+                    corner[(f0.index, b.index)] @ corner[(f1.index, b.index)] >= 0.9998)   # else a hard edge
+        # the faces beside every smooth edge that bends too much get all their smooth edges split (each of
+        # them becomes four), so the bend spreads evenly instead of moving to the new edges
+        hot = set()
+        for e in bm.edges:
+            if smooth_edge(e) and math.degrees(e.calc_face_angle(0.0)) > bend_deg:
+                hot.update(f.index for f in e.link_faces)
+        cands, new_at = [], {}
+        for e in bm.edges:
+            if not any(f.index in hot for f in e.link_faces) or not smooth_edge(e):
+                continue
+            a, b = e.verts
+            if (mats @ (b.co - a.co)).length * gcm < 2.0 * min_edge_cm:
+                continue
+            f0 = e.link_faces[0]
+            na0, nb0 = corner[(f0.index, a.index)], corner[(f0.index, b.index)]
+            pa, pb = np.array(a.co), np.array(b.co)
+            m = (pa + pb) / 2
+            qa = m - ((m - pa) @ na0) * na0
+            qb = m - ((m - pb) @ nb0) * nb0
+            pos = (1 - shape) * m + shape * (qa + qb) / 2
+            nrm = na0 + nb0
+            nrm = nrm / max(np.linalg.norm(nrm), 1e-12)
+            cands.append(e)
+            new_at[frozenset((a.index, b.index))] = (pos, nrm, m)
+        if not cands:
+            bm.free()
+            break
+        # a point is lifted only where both faces beside it have every edge split: a face split on some edges
+        # only would kink inside (its pieces no longer in one plane), which reads as a crease
+        cset = set(cands)
+        whole = {f for e in cands for f in e.link_faces if all(x in cset for x in f.edges)}
+        n_old = len(bm.verts)
+        vnorm, mid = {}, {}
+        touched = set()
+        for e in cands:
+            key = frozenset((e.verts[0].index, e.verts[1].index))
+            lift = all(f in whole for f in e.link_faces)
+            touched.update(e.link_faces)
+            _, v = bmesh.utils.edge_split(e, e.verts[0], 0.5)      # UVs and the like follow in both faces
+            v.co = Vector(new_at[key][0] if lift else new_at[key][2])
+            v.index = n_old + len(vnorm)
+            vnorm[v.index] = new_at[key][1]
+            if lift:
+                mid[v.index] = (v, Vector(new_at[key][2]))
+        # back to triangles: never cut a lone new point off its old edge (that leaves a sliver along it);
+        # prefer cuts between new points, then the shortest
+        stack = [f for f in bm.faces if f in touched and len(f.verts) > 3]
+        while stack:
+            f = stack.pop()
+            vs = [lp.vert for lp in f.loops]
+            n = len(vs)
+            if n <= 3:
+                continue
+            new = [v.index >= n_old for v in vs]
+            best = None
+            for i in range(n):
+                for j in range(i + 2, n):
+                    if i == 0 and j == n - 1:
+                        continue
+                    if (j - i == 2 and new[i + 1]) or (n - (j - i) == 2 and new[(j + 1) % n]):
+                        continue
+                    score = (new[i] + new[j], -(vs[i].co - vs[j].co).length)
+                    if best is None or score > best[0]:
+                        best = (score, vs[i], vs[j])
+            if best is None:
+                bmesh.ops.triangulate(bm, faces=[f], quad_method="FIXED", ngon_method="EAR_CLIP")
+                continue
+            g, _ = bmesh.utils.face_split(f, best[1], best[2])
+            stack += [f, g]
+        # a lifted point must not fold a triangle over (its winding against its normals, so culling would drop
+        # it): such points go back to the straight midpoint, which keeps their faces in the old face's plane
+        for _ in range(8):
+            back = set()
+            for f in bm.faces:
+                if not any(v.index >= n_old for v in f.verts):
+                    continue
+                s = Vector((0.0, 0.0, 0.0))
+                for v in f.verts:
+                    n = vnorm.get(v.index) if v.index >= n_old else corner.get((f[orig], v.index))
+                    if n is not None:
+                        s += Vector(n)
+                f.normal_update()
+                d = f.normal.dot(s.normalized()) if s.length > 1e-12 else 1.0
+                if d < 0.2 and d < agree0[f[orig]] - 0.05:
+                    back.update(v.index for v in f.verts if v.index in mid)
+            if not back:
+                break
+            for i in back:
+                v, m = mid.pop(i)
+                v.co = m
+                flat += 1
+        bm.to_mesh(me)
+        bm.free()
+        of = np.empty(len(me.polygons), dtype=np.int64)
+        me.attributes["kit_of"].data.foreach_get("value", of)
+        lf = _loop_faces(me)
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        normals = []
+        for f, v in zip(lf.tolist(), lv.tolist()):
+            n = vnorm.get(v) if v >= n_old else corner.get((int(of[f]), v))
+            normals.append(tuple(n) if n is not None else (0.0, 0.0, 0.0))
+        me.attributes.remove(me.attributes["kit_of"])
+        me.normals_split_custom_set(normals)
+        me.update()
+        split += len(cands)
+    tri1 = sum(len(p.vertices) - 2 for p in me.polygons)
+    log(f"refine {o.name}: split {split} edges bending over {bend_deg} deg ({flat} left straight so no triangle "
+        f"folds), {tri0} -> {tri1} triangles")
+    return {"part": o.name, "triangles": [tri0, tri1], "split": split, "straight": flat}
+
+
+def decimate(ctx, part, ratio=0.5, keep_bend_deg=35.0, faces=None, keep_seams=True):
+    """Take triangles away from a part, or from some of its faces, where little shows (its underside, a part
+    seen small or hidden behind another; --cull-check gives each part's seen share): Blender's collapse
+    decimation down to about ratio of the triangles, with UV seams, open edges, hard edges and edges bending
+    more than keep_bend_deg (its outline) kept in place, and the shading copied back from the part as it was.
+    faces: a bool per face (or face indices); the other faces are kept as they are, and so is the edge between
+    the two. keep_seams=False lets UV seams and hard edges inside the faces given move too: for faces nothing
+    sees (seen_faces), whose UVs and shading don't show; with keep_bend_deg=180 their outline can go as well.
+    A vertex held in place holds every edge it is on, so a part cut into many small UV islands (most Tripo
+    parts) gives up few triangles while its seams are kept. Returns {"part", "triangles": [before, after]}."""
+    o = ctx.parts[part] if isinstance(part, str) else part
+    me = o.data
+    tri0 = sum(len(p.vertices) - 2 for p in me.polygons)
+    ref = o.copy()
+    ref.data = me.copy()
+    link(ref)
+    ref.hide_render = True
+    # weight 0 holds a vertex (Blender's decimator never collapses an edge with a weight-0 end), 1 lets it go
+    keep = np.zeros(len(me.vertices), dtype=bool)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    cn = _corner_normals(me)
+    lf = _loop_faces(me)
+    lv = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    corner = {(int(f), int(v)): cn[i] for i, (f, v) in enumerate(zip(lf.tolist(), lv.tolist()))}
+    uvl = bm.loops.layers.uv.active
+    allow = None
+    if faces is not None:
+        allow = np.zeros(len(me.polygons), dtype=bool)
+        f = np.asarray(faces)
+        allow[f if f.dtype != bool else np.nonzero(f)[0]] = True
+    for e in bm.edges:
+        lfaces = e.link_faces
+        hold = len(lfaces) != 2
+        if not hold:
+            f0, f1 = lfaces
+            a, b = e.verts
+            hold = math.degrees(e.calc_face_angle(0.0)) > keep_bend_deg
+            if not hold and keep_seams:
+                hold = (corner[(f0.index, a.index)] @ corner[(f1.index, a.index)] < 0.9998 or
+                        corner[(f0.index, b.index)] @ corner[(f1.index, b.index)] < 0.9998)
+            if not hold and keep_seams and uvl is not None:      # a UV seam: the faces' UVs differ along the edge
+                for v in (a, b):
+                    u0 = next(l[uvl].uv for l in f0.loops if l.vert == v)
+                    u1 = next(l[uvl].uv for l in f1.loops if l.vert == v)
+                    if (u0 - u1).length > 1e-6:
+                        hold = True
+            if not hold and allow is not None and not (allow[f0.index] and allow[f1.index]):
+                hold = True
+        if hold:
+            keep[e.verts[0].index] = keep[e.verts[1].index] = True
+    bm.free()
+    vg = o.vertex_groups.new(name="kit-decimate")
+    vg.add([int(i) for i in np.nonzero(~keep)[0]], 1.0, "REPLACE")
+    vg.add([int(i) for i in np.nonzero(keep)[0]], 0.0, "REPLACE")
+    mod = o.modifiers.new("kit-decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = float(ratio)
+    mod.use_collapse_triangulate = True
+    mod.vertex_group = vg.name
+    mod.vertex_group_factor = 1000.0
+    dt = o.modifiers.new("kit-normals", "DATA_TRANSFER")
+    dt.object = ref
+    dt.use_loop_data = True
+    dt.data_types_loops = {"CUSTOM_NORMAL"}
+    dt.loop_mapping = "NEAREST_POLYNOR"      # the nearest corner on the face that turns the same way: hard edges stay
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    o.modifiers.clear()
+    old = o.data
+    name = old.name
+    o.data = new
+    o.vertex_groups.clear()
+    bpy.data.meshes.remove(old)
+    new.name = name
+    remove_object(ref)
+    tri1 = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    log(f"decimate {o.name}: {tri0} -> {tri1} triangles (ratio {ratio}, " + ("all faces" if faces is None else
+        f"{int(allow.sum())} faces") + f", outline over {keep_bend_deg} deg kept, seams and hard edges "
+        + ("kept)" if keep_seams else "free inside those faces)"))
+    return {"part": o.name, "triangles": [tri0, tri1]}
+
+
 # ============================================================================================ context
 class Ctx:
     def __init__(self, spec, problems):
@@ -3407,6 +4113,7 @@ class Ctx:
         self.meta = {}
         self.module = None
         self._bvh = {}
+        self.scaled = False        # true once the parts are in game metres (after the after_parts hook)
 
     def box(self, name):
         if name in self.parts and self.parts[name].type == "MESH":
@@ -3897,9 +4604,17 @@ def build_collision(ctx):
 # ================================================================================================ clips
 def channel_value(ch, u, seconds):
     """A channel's offset at clip fraction u (0..1): (kind, axis, value)."""
+    for keys, kind in (("keys_deg", "rotate"), ("keys_cm", "move"), ("keys_factor", "scale")):
+        if keys in ch:      # keyed: straight lines between [seconds, value] keys (with "ease": true, an ease in
+            #                 and out between each pair, value = v0 + (v1 - v0) x s^2 (3 - 2s)), the end values held
+            if kind not in ch:
+                raise SpecError(f"keys go with their kind (rotate keys_deg, move keys_cm, scale keys_factor): {ch}")
+            return kind, ch[kind], _keys_at(ch[keys], u * seconds, bool(ch.get("ease")))
     cyc = float(ch.get("cycles", 1))
     ph = float(ch.get("phase", 0.0))
     wave = ch.get("wave", "sin")
+    if wave == "jiggle":
+        return _jiggle(ch, u, seconds, cyc, ph)
     if "rotate" in ch:
         if "turns" in ch:
             turns = float(ch["turns"])
@@ -3927,6 +4642,40 @@ def channel_value(ch, u, seconds):
     if "scale" in ch:
         return "scale", ch["scale"], 1.0 + _wave(wave, u * cyc + ph) * float(ch.get("amount", 0.0))
     raise SpecError(f"a clip channel needs rotate, move or scale: {ch}")
+
+
+def _keys_at(keys, t, ease=False):
+    if t <= keys[0][0]:
+        return float(keys[0][1])
+    if t >= keys[-1][0]:
+        return float(keys[-1][1])
+    lo, hi = 0, len(keys) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if keys[mid][0] <= t:
+            lo = mid
+        else:
+            hi = mid
+    (t0, v0), (t1, v1) = keys[lo], keys[hi]
+    if t1 <= t0:
+        return float(v1)
+    s = (t - t0) / (t1 - t0)
+    if ease:
+        s = s * s * (3 - 2 * s)
+    return float(v0) + (float(v1) - float(v0)) * s
+
+
+def _jiggle(ch, u, seconds, cyc, ph):
+    """A flip's settling wiggle, once per cycle from the cycle's start (shifted by phase): size x (1 - s)^2 x
+    sin(2 pi wiggles s), s = the time since the cycle's start / settle_s, and still from settle_s on."""
+    x = u * cyc + ph
+    s = (x - math.floor(x)) * (seconds / cyc) / float(ch["settle_s"])
+    w = (1.0 - s) ** 2 * math.sin(2 * math.pi * float(ch.get("wiggles", 2)) * s) if s < 1.0 else 0.0
+    if "rotate" in ch:
+        return "rotate", ch["rotate"], w * float(ch.get("deg", 0.0)) + float(ch.get("offset_deg", 0.0))
+    if "move" in ch:
+        return "move", ch["move"], w * float(ch.get("cm", 0.0)) + float(ch.get("offset_cm", 0.0))
+    return "scale", ch["scale"], 1.0 + w * float(ch.get("amount", 0.0))
 
 
 def _wave(wave, x):
@@ -4033,9 +4782,14 @@ def make_clips(ctx, objs):
     clips = clip_defs(ctx)
     tracks = {}
     out_meta = {}
+    poser = None
+    for cname, c in list(clips.items()):
+        if c.get("recipe"):
+            poser = poser or Poser(objs)
+            c = clips[cname] = run_recipe(ctx, poser, cname, c)
     for cname, c in clips.items():
         seconds = float(c.get("seconds", 1.0))
-        nf = max(2, int(round(seconds * FPS)))
+        nf = max(2, int(round(seconds * clip_fps(c))))
         act = bpy.data.actions.new(cname)
         if c.get("blink"):
             chans = []
@@ -4098,6 +4852,11 @@ def make_clips(ctx, objs):
                            "channels": [_chan_meta(ch) for ch in chans] if not c.get("blink") else "eyelids.blink"}
         if c.get("note"):
             out_meta[cname]["note"] = c["note"]
+        for k in CLIP_EXTRAS:      # what a recipe (or the spec) says about the clip besides its channels
+            if k in c:
+                out_meta[cname][k] = c[k]
+        if clip_fps(c) != FPS:
+            out_meta[cname]["sample_fps"] = clip_fps(c)
     for n, lst in tracks.items():
         o = objs[n]
         ad = o.animation_data
@@ -4134,7 +4893,1065 @@ def _chan_meta(ch):
         m["m"] = m.pop("cm") * CM * GAME_SCALE
     if "offset_cm" in m:
         m["offset_m"] = m.pop("offset_cm") * CM * GAME_SCALE
+    if "keys_cm" in m:
+        m["keys_m"] = [[t, round(v * CM * GAME_SCALE, 7)] for t, v in m.pop("keys_cm")]
     return m
+
+
+def clip_fps(c):
+    """How often a clip is sampled into the file: the kit's FPS, or the clip's own sample_fps (recipe clips
+    with quick contacts are sampled more often, so the file's straight lines between samples stay planted)."""
+    return int(c.get("sample_fps", FPS))
+
+
+# ============================================================================================ recipe clips
+# A spec clip with "recipe" is made here, for motion the waves can't say: a part that touches the floor and has
+# to stay put while the root travels (feet, rockers, a spring's pad, a round bottom), hops and falls. The recipe
+# poses the built parts the way make_clips does and finds the turns and moves that keep every contact planted
+# (the point that touches stays where it touched, and the part's lowest point stays on the floor) while the
+# root moves as the clip's root_motion says. It writes them as keyed channels: {"node", "rotate": axis,
+# "keys_deg": [[s, deg], ...]} ("move": axis with "keys_cm" in a spec and "keys_m" in the file; "scale": axis
+# with "keys_factor"), straight lines between keys and the end values held outside them; the spec's own
+# channels follow them unchanged. A clip never moves the root node: the root's travel, rise and fall are the
+# clip's root_motion, which code applies to the root (forward = the root's +Z, up = +Y).
+CLIP_EXTRAS = ("loop", "speed_m_per_s", "rate_cycles_per_s", "root_motion", "contacts", "hops", "events",
+               "made_for_m", "fit")
+G_ACC = 9.81                  # m/s^2, for every hop and fall
+GAIT_DT = 1.0 / 960           # the recipes' working step, s
+RECIPE_FPS = 120              # how often a recipe clip is sampled into the file
+THIN = {"rotate": 0.01, "move": 0.0025, "scale": 0.0001, "root": 0.0001}   # a key line's largest error: degrees,
+#                               design cm (0.02 mm), scale factor, root metres
+MIN_SPAN = {"rotate": 6.0, "move": 0.5, "scale": 0.05}    # see _fill
+
+
+class Poser:
+    """The built parts' forward kinematics, posed the way make_clips poses them (each node's channels in list
+    order), with points in glTF axes (x left, y up, z forward), metres."""
+
+    def __init__(self, objs):
+        self.objs = objs
+        self.rest, self.mpi, self.parent = {}, {}, {}
+        for n, o in objs.items():
+            self.rest[n] = (o.location.copy(), o.rotation_quaternion.copy(), o.scale.copy())
+            self.mpi[n] = o.matrix_parent_inverse.copy()
+            p = o.parent
+            self.parent[n] = p.name if p is not None and p.name in objs else None
+        tops = [o for n, o in objs.items() if self.parent[n] is None and o.parent is not None]
+        self.top = tops[0].parent.matrix_world.copy() if tops else Matrix.Identity(4)
+        self.order = []
+        seen = set()
+
+        def visit(n):
+            if n in seen:
+                return
+            if self.parent[n]:
+                visit(self.parent[n])
+            seen.add(n)
+            self.order.append(n)
+        for n in sorted(objs):
+            visit(n)
+        self.verts = {}
+        for n, o in objs.items():
+            if o.type == "MESH" and len(o.data.vertices) and not n.endswith(".collision"):
+                co = np.empty(len(o.data.vertices) * 3, dtype=np.float64)
+                o.data.vertices.foreach_get("co", co)
+                self.verts[n] = co.reshape(-1, 3)
+
+    def world(self, chans):
+        W = {}
+        for n in self.order:
+            loc, rot, sc = (v.copy() for v in self.rest[n])
+            for kind, axis, val in chans.get(n, ()):
+                if kind == "rotate":
+                    rot = rot @ Quaternion(ROT_AXIS[axis], math.radians(val))
+                elif kind == "move":
+                    loc = loc + ROT_AXIS[axis] * (val * CM * GAME_SCALE)
+                else:
+                    sc[SCALE_INDEX[axis]] *= val
+            p = self.parent[n]
+            W[n] = (W[p] if p else self.top) @ self.mpi[n] @ Matrix.LocRotScale(loc, rot, sc)
+        return W
+
+    def points(self, W, n, lift=(0.0, 0.0), v=None):
+        """node n's vertices (or the local points v) in glTF axes, the root raised lift[0] and moved lift[1]
+        forward."""
+        M = W[n]
+        v = self.verts[n] if v is None else v
+        x = M[0][0] * v[:, 0] + M[0][1] * v[:, 1] + M[0][2] * v[:, 2] + M[0][3]
+        y = M[1][0] * v[:, 0] + M[1][1] * v[:, 1] + M[1][2] * v[:, 2] + M[1][3]
+        z = M[2][0] * v[:, 0] + M[2][1] * v[:, 1] + M[2][2] * v[:, 2] + M[2][3]
+        return np.stack([x, z + lift[0], -y + lift[1]], axis=1)
+
+    def lowest(self, W, names, lift=(0.0, 0.0)):
+        return min((float(self.points(W, n, lift)[:, 1].min()), n) for n in names if n in self.verts)
+
+
+def _solve_small(J, r):
+    """J d = -r for up to three unknowns, by Gaussian elimination with pivoting (the same steps every run)."""
+    n = len(r)
+    A = [[float(J[i][j]) for j in range(n)] + [-float(r[i])] for i in range(n)]
+    for c in range(n):
+        p = max(range(c, n), key=lambda i: abs(A[i][c]))
+        if abs(A[p][c]) < 1e-15:
+            raise SpecError("a recipe's contact can't be solved: a solved channel doesn't move the contact")
+        A[c], A[p] = A[p], A[c]
+        for i in range(c + 1, n):
+            f = A[i][c] / A[c][c]
+            for j in range(c, n + 1):
+                A[i][j] -= f * A[c][j]
+    d = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        d[i] = (A[i][n] - sum(A[i][j] * d[j] for j in range(i + 1, n))) / A[i][i]
+    return d
+
+
+def _thin(samples, tol):
+    """The fewest [t, v] keys whose straight lines stay within tol of the samples (both ends kept)."""
+    n = len(samples)
+    if n <= 2:
+        return [list(s) for s in samples]
+    keep = [0]
+    i = 0
+    while i < n - 1:
+        best = i + 1
+        k = i + 2
+        while k < n:
+            t0, v0 = samples[i]
+            t1, v1 = samples[k]
+            if any(abs(v0 + (v1 - v0) * (samples[m][0] - t0) / (t1 - t0) - samples[m][1]) > tol
+                   for m in range(i + 1, k)):
+                break
+            best = k
+            k += 1
+        keep.append(best)
+        i = best
+    return [[samples[k][0], samples[k][1]] for k in keep]
+
+
+def _hermite(t, t0, p0, m0, t1, p1, m1):
+    h = t1 - t0
+    s = (t - t0) / h
+    s2, s3 = s * s, s * s * s
+    return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * h * m1
+
+
+class Dof:
+    """A channel a recipe solves or fills: one or more nodes (a pair of legs) moved alike. With "follow": dof and
+    "factor": f it is never solved or filled itself: it is f x that dof (a ball foot turned back by its leg's
+    angle stays level)."""
+
+    def __init__(self, name, d):
+        self.name = name
+        self.nodes = list(d.get("nodes") or [d["node"]])
+        self.kind = next(k for k in ("rotate", "move", "scale") if k in d)
+        self.axis = d[self.kind]
+        self.eps = {"rotate": 0.01, "move": 0.002, "scale": 0.0005}[self.kind]
+        self.rest = 1.0 if self.kind == "scale" else 0.0
+        self.follow = d.get("follow")
+        self.factor = float(d.get("factor", 1.0))
+
+
+class Track:
+    """A dof's values: the stretches a contact solved or a recipe set, and smooth fills between them."""
+
+    def __init__(self, dof):
+        self.dof = dof
+        self.segs = []          # [[(t, v), ...], ...]
+        self.swing = False      # an advance dof: a limb that swings between its contacts (_swing); "lift": it
+        #                         leaves each contact at its contact's speed but comes into the next one at rest
+        self.over = SWING_OVERSHOOT
+        self.match = SWING_MATCH_S
+
+    def add(self, samples):
+        if len(samples) >= 2:
+            self.segs.append(list(samples))
+        elif samples:
+            t, v = samples[0]
+            self.segs.append([(t, v), (t + 1e-6, v)])
+
+
+def _slope(seg, end):
+    (ta, va), (tb, vb) = (seg[-2], seg[-1]) if end else (seg[0], seg[1])
+    return (vb - va) / (tb - ta) if tb > ta else 0.0
+
+
+def _fill(track, t, T, cyclic, clamp=1.0):
+    """A dof at time t: inside a stretch, straight lines between its samples; between stretches, a cubic that
+    leaves and meets them at their own speed, each speed held to at most clamp x (the change, or MIN_SPAN if
+    larger) / the gap, so a quick kick slows into the swing instead of flying past."""
+    segs = sorted(track.segs, key=lambda s: s[0][0])
+    if not segs:
+        return track.dof.rest
+    for s in segs:
+        if s[0][0] - 1e-12 <= t <= s[-1][0] + 1e-12:
+            return _keys_at(s, t)
+    prev = nxt = None
+    shift_p = shift_n = 0.0
+    for s in segs:
+        if s[-1][0] < t:
+            prev = s
+        if s[0][0] > t and nxt is None:
+            nxt = s
+    if cyclic:
+        if prev is None:
+            prev, shift_p = segs[-1], -T
+        if nxt is None:
+            nxt, shift_n = segs[0], T
+    if prev is None:
+        return nxt[0][1]
+    if nxt is None:
+        return prev[-1][1]
+    t0, p0 = prev[-1][0] + shift_p, prev[-1][1]
+    t1, p1 = nxt[0][0] + shift_n, nxt[0][1]
+    if t1 - t0 < 1e-9:
+        return p1
+    if track.swing:
+        r0 = 0.0 if track.swing == "lift" else _slope(nxt, False)
+        return _swing(t, t0, p0, _slope(prev, True), t1, p1, r0, over=track.over, match=track.match)
+    cap = clamp * max(abs(p1 - p0), MIN_SPAN[track.dof.kind]) / (t1 - t0)
+    m0 = max(-cap, min(cap, _slope(prev, True)))
+    m1 = max(-cap, min(cap, _slope(nxt, False)))
+    return _hermite(t, t0, p0, m0, t1, p1, m1)
+
+
+SWING_OVERSHOOT = (8.0, 8.0)     # degrees a limb carries on past its lift-off angle, and swings back from into its
+#                                  touch-down angle, after and before SWING_MATCH_S
+SWING_MATCH_S = 0.004            # s a limb keeps its contact's speed after lift-off and before touch-down
+
+
+def _swing(t, t0, a1, r1, t1, a0, r0, over=SWING_OVERSHOOT, match=SWING_MATCH_S):
+    """A limb between two contacts. It leaves the floor still turning at its contact's speed for SWING_MATCH_S
+    (so the foot rises straight up before it moves forward), slows to a stop SWING_OVERSHOOT[0] further on,
+    swings smoothly through, and comes back into its next touch-down: from SWING_OVERSHOOT[1] beyond its
+    approach it speeds up to the contact's speed and holds it for the last SWING_MATCH_S, so the foot comes
+    straight down and meets the ground standing still."""
+    gap = t1 - t0
+    tm = min(match, 0.1 * gap)
+    td = min(2 * over[0] / abs(r1), 0.25 * gap) if abs(r1) > 1e-9 else 0.0
+    ta = min(2 * over[1] / abs(r0), 0.25 * gap) if abs(r0) > 1e-9 else 0.0
+    m1 = a1 + r1 * tm               # end of the matched stretch after lift-off
+    b1 = m1 + r1 * td / 2           # where it stops
+    m0 = a0 - r0 * tm               # start of the matched stretch before touch-down
+    b0 = m0 - r0 * ta / 2           # where it starts back
+    if t <= t0 + tm:
+        return a1 + r1 * (t - t0)
+    if t >= t1 - tm:
+        return a0 - r0 * (t1 - t)
+    if t <= t0 + tm + td:
+        x = t - t0 - tm
+        return m1 + r1 * x - r1 * x * x / (2 * td)
+    if t >= t1 - tm - ta:
+        x = t1 - tm - t
+        return m0 - r0 * x + r0 * x * x / (2 * ta)
+    s = (t - t0 - tm - td) / max(1e-9, gap - 2 * tm - td - ta)
+    return b1 + (b0 - b1) * s * s * (3 - 2 * s)
+
+
+def _bump(s):
+    return math.sin(math.pi * s) ** 2 if 0.0 < s < 1.0 else 0.0
+
+
+class Gait:
+    """One recipe clip being made: its dofs, pulses (a change around each contact or event), style channels
+    (the spec's own) and the root's motion; poses it and plants its contacts."""
+
+    def __init__(self, ctx, poser, cname, c, T, cyclic):
+        self.ctx, self.P, self.cname, self.c, self.T, self.cyclic = ctx, poser, cname, c, T, cyclic
+        self.dofs = {k: Dof(k, d) for k, d in (c.get("dofs") or {}).items()}
+        for d in self.dofs.values():
+            for n in d.nodes:
+                if n not in poser.objs:
+                    raise SpecError(f"clip '{cname}': dof '{d.name}' moves '{n}', which is not a node")
+        self.tracks = {k: Track(d) for k, d in self.dofs.items()}
+        self.style = [dict(ch) for ch in c.get("channels", [])]
+        self.pulses = []        # (node, kind, axis, amount, t_start, t_end)
+        self.events = {}
+        self.fwd = lambda t: 0.0
+        self.up = lambda t: 0.0
+        self.fixed = {}         # dof -> value when no track covers it
+
+    def event_time(self, at):
+        if isinstance(at, (int, float)):
+            return float(at)
+        if at not in self.events:
+            raise SpecError(f"clip '{self.cname}': no event '{at}' (events: {', '.join(self.events)})")
+        return self.events[at]
+
+    def shift_style(self):
+        """Keyed style channels given "from": an event have their key times moved to that event."""
+        for ch in self.style:
+            ev = ch.pop("from", None)
+            if ev is None:
+                continue
+            t0 = self.event_time(ev)
+            for k in ("keys_deg", "keys_cm", "keys_factor"):
+                if k in ch:
+                    ch[k] = [[round(t + t0, 6), v] for t, v in ch[k]]
+
+    def add_pulse(self, p, t_ref):
+        kind = next(k for k in ("rotate", "move", "scale") if k in p)
+        amount = float(p.get({"rotate": "deg", "move": "cm", "scale": "amount"}[kind], 0.0))
+        self.pulses.append((p["node"], kind, p[kind], amount, t_ref + float(p.get("from_s", 0.0)),
+                            t_ref + float(p.get("to_s", 0.1))))
+
+    def pulse_values(self, t):
+        out = []
+        for node, kind, axis, amount, a, b in self.pulses:
+            v = 0.0
+            for sh in ((-self.T, 0.0, self.T) if self.cyclic else (0.0,)):
+                v += _bump((t + sh - a) / (b - a))
+            out.append((node, kind, axis, (1.0 + amount * v) if kind == "scale" else amount * v))
+        return out
+
+    def value(self, name, t):
+        d = self.dofs[name]
+        if d.follow:
+            return d.factor * self.value(d.follow, t)
+        tr = self.tracks[name]
+        if not tr.segs and name in self.fixed:
+            return self.fixed[name]
+        return _fill(tr, t, self.T, self.cyclic)
+
+    def chans(self, t, vals=None):
+        """Every node's channels at time t, in the order the clip will list them: dofs, pulses, style."""
+        ch = {}
+        for name, d in self.dofs.items():
+            if d.follow:
+                lead = vals[d.follow] if vals is not None and d.follow in vals else self.value(d.follow, t)
+                v = d.factor * lead
+            else:
+                v = vals[name] if vals is not None and name in vals else self.value(name, t)
+            for n in d.nodes:
+                ch.setdefault(n, []).append((d.kind, d.axis, v))
+        for node, kind, axis, v in self.pulse_values(t):
+            ch.setdefault(node, []).append((kind, axis, v))
+        u = (t / self.T) if self.T > 0 else 0.0
+        for s in self.style:
+            kind, axis, v = channel_value(s, u, self.T)
+            ch.setdefault(s["node"], []).append((kind, axis, v))
+        return ch
+
+    def lift(self, t):
+        return (self.up(t), self.fwd(t))
+
+    # ---------------------------------------------------------------------------------------- contacts
+    def _resid(self, t, vals, parts, track, p_loc, target, solve, floor):
+        W = self.P.world(self.chans(t, vals))
+        lift = self.lift(t)
+        r = []
+        if p_loc is not None:
+            q = self.P.points(W, track, lift, p_loc.reshape(1, 3))[0]
+            if solve.get("lateral"):
+                r.append(q[0] - target[0])
+            if solve.get("advance"):
+                r.append(q[2] - target[2])
+        r.append(self.P.lowest(W, parts, lift)[0] - floor)
+        return r
+
+    def _newton(self, t, vals, parts, track, p_loc, target, solve, floor):
+        names = ([solve[k] for k in ("lateral", "advance") if solve.get(k)] if p_loc is not None else [])
+        names.append(solve["height"])
+        for _ in range(16):
+            r = self._resid(t, vals, parts, track, p_loc, target, solve, floor)
+            if max(abs(x) for x in r) < 2e-7:
+                return
+            J = [[0.0] * len(names) for _ in r]
+            for j, n in enumerate(names):
+                e = self.dofs[n].eps
+                vals[n] += e
+                r2 = self._resid(t, vals, parts, track, p_loc, target, solve, floor)
+                vals[n] -= e
+                for i in range(len(r)):
+                    J[i][j] = (r2[i] - r[i]) / e
+            d = _solve_small(J, r)
+            for j, n in enumerate(names):
+                vals[n] += d[j]
+        r = self._resid(t, vals, parts, track, p_loc, target, solve, floor)
+        if max(abs(x) for x in r) > 2e-5:
+            self.ctx.problems.error(f"clip '{self.cname}': the contact at {t:.3f} s is off by "
+                                    f"{max(abs(x) for x in r) * 1000:.2f} mm")
+
+    def contact(self, t0, parts, solve, start, end, floor=0.0, track=None, max_s=1.5):
+        """Plants a contact from t0: the solved dofs (solve: advance, lateral, height) keep the point of `track`
+        that touches where it touched (rolling as the part turns) and the parts' lowest point on the floor,
+        while every other channel plays. start: the dofs' values at t0 (the height is found); end: ("advance",
+        value) to lift off when the advance dof reaches it, or ("time", t1). Records the solved stretch on
+        each dof's track and returns (t0, t_end)."""
+        track = track or parts[0]
+        solved = [solve[k] for k in ("advance", "lateral", "height") if solve.get(k)]
+        vals = {n: float(start.get(n, self.value(n, t0))) for n in self.dofs}
+        self._newton(t0, vals, parts, track, None, None, solve, floor)
+        out = [(t0, dict(vals))]
+        adv = solve.get("advance")
+        t = t0
+        dt = GAIT_DT
+        while True:
+            W = self.P.world(self.chans(t, vals))
+            pts = self.P.points(W, track, self.lift(t))
+            k = int(np.argmin(pts[:, 1]))
+            p_loc, target = self.P.verts[track][k].copy(), pts[k].copy()
+            t_new = t + dt
+            if end[0] == "time" and t_new > end[1] - 1e-9:
+                t_new = end[1]
+            if len(out) >= 2:
+                (ta, va), (tb, vb) = out[-2], out[-1]
+                for n in solved:
+                    vals[n] = vb[n] + (vb[n] - va[n]) * (t_new - tb) / (tb - ta)
+            for n in self.dofs:
+                if n not in solved:      # held at its start value through this contact, or filled
+                    vals[n] = float(start[n]) if n in start else self.value(n, t_new)
+            self._newton(t_new, vals, parts, track, p_loc, target, solve, floor)
+            if end[0] == "advance":
+                a0, a1, goal = out[-1][1][adv], vals[adv], float(end[1])
+                if a1 != a0 and (a0 - goal) * (a1 - goal) <= 0:
+                    f = (goal - a0) / (a1 - a0)
+                    te = out[-1][0] + f * (t_new - out[-1][0])
+                    out.append((te, {n: out[-1][1][n] + f * (vals[n] - out[-1][1][n]) for n in vals}))
+                    break
+            out.append((t_new, dict(vals)))
+            if end[0] == "time" and t_new >= end[1]:
+                break
+            if t_new - t0 > max_s:
+                raise SpecError(f"clip '{self.cname}': the contact from {t0:.3f} s never lifts off (its advance dof "
+                                f"'{adv}' went from {out[0][1].get(adv)} to {vals.get(adv)}, not toward {end[1]})")
+            t = t_new
+        for n in solved:
+            self.tracks[n].add([(tt, vv[n]) for tt, vv in out])
+        if solve.get("swing") in ("lift", "match"):
+            # a body that vaults over its feet: every solved dof leaves at its contact's speed (so the foot
+            # rises straight off the floor) and slows within swing_over (degrees, or design cm for a move);
+            # "match": it also comes into its next contact at that contact's speed, so the foot comes straight
+            # down and meets the floor standing still; "lift": it comes into it at rest
+            ov = solve.get("swing_over", [1.0, 0.3])
+            for n in solved:
+                self.tracks[n].swing = "lift" if solve["swing"] == "lift" else True
+                o = float(ov[0] if self.dofs[n].kind == "rotate" else ov[1])
+                self.tracks[n].over = (o, o)
+        elif adv and self.dofs[adv].kind == "rotate" and solve.get("swing", True):
+            self.tracks[adv].swing = True
+            if "swing_over" in solve:
+                o = float(solve["swing_over"][0])
+                self.tracks[adv].over = (o, o)
+        for n in solved:
+            if "swing_match_s" in solve:
+                self.tracks[n].match = float(solve["swing_match_s"])
+        return t0, out[-1][0]
+
+    # ------------------------------------------------------------------------------------------- output
+    def times(self, extra=()):
+        n = max(2, int(round(self.T * 480)))
+        ts = {round(i * self.T / n, 7) for i in range(n + 1)}
+        for tr in self.tracks.values():
+            for s in tr.segs:
+                for t, _ in s:
+                    ts.add(round(t, 7))
+        ts.update(round(t, 7) for t in extra)
+        return sorted(t for t in ts if -1e-9 <= t <= self.T + 1e-6)
+
+    def channels_out(self):
+        """The finished clip's channels: each dof keyed (thinned), each pulse keyed, then the style channels."""
+        ts = self.times()
+        out = []
+        unit = {"rotate": "keys_deg", "move": "keys_cm", "scale": "keys_factor"}
+        for name, d in self.dofs.items():
+            keys = _thin([(t, round(self.value(name, t), 6)) for t in ts], THIN[d.kind])
+            for n in d.nodes:
+                out.append({"node": n, d.kind: d.axis, unit[d.kind]: [[round(t, 6), v] for t, v in keys]})
+        for i, (node, kind, axis, amount, a, b) in enumerate(self.pulses):
+            pts = sorted(set(ts) | {round(a + (b - a) * j / 48, 7) for j in range(49) if 0 <= a + (b - a) * j / 48 <= self.T})
+            vals = [(t, round(self.pulse_values(t)[i][3], 6)) for t in pts]
+            if all(abs(v - (1.0 if kind == "scale" else 0.0)) < 1e-9 for _, v in vals):
+                continue
+            keys = _thin(vals, THIN[kind])
+            out.append({"node": node, kind: axis, unit[kind]: [[round(t, 6), v] for t, v in keys]})
+        return out + self.style
+
+    def root_keys(self, fn):
+        ts = self.times(extra=self.events.values())
+        return [[round(t, 6), round(v, 6)] for t, v in _thin([(t, fn(t)) for t in ts], THIN["root"])]
+
+    def check_floor(self, floor_fn=lambda t, z: 0.0, contacts=()):
+        """The whole Gearling's lowest point every 1/240 s: never under the floor by more than 1 mm."""
+        names = list(self.P.verts)
+        worst = (9.0, None, None)
+        n = max(2, int(round(self.T * 240)))
+        for i in range(n + 1):
+            t = i * self.T / n
+            W = self.P.world(self.chans(t))
+            lift = self.lift(t)
+            for nm in names:
+                pts = self.P.points(W, nm, lift)
+                k = int(np.argmin(pts[:, 1]))
+                d = float(pts[k, 1]) - floor_fn(t, float(pts[k, 2]))
+                if d < worst[0]:
+                    worst = (d, nm, round(t, 4))
+        if worst[0] < -0.001:
+            self.ctx.problems.error(f"clip '{self.cname}': {worst[1]} goes {-worst[0] * 1000:.1f} mm under the floor at "
+                                    f"{worst[2]} s")
+        return worst
+
+
+def run_recipe(ctx, poser, cname, c):
+    kind = c["recipe"]
+    fn = {"bound": recipe_bound, "pogo": recipe_pogo, "drop": recipe_drop, "roll": recipe_roll}.get(kind)
+    if fn is None:
+        raise SpecError(f"clip '{cname}': no recipe '{kind}' (bound, pogo, drop or roll)")
+    out = fn(ctx, poser, cname, c)
+    log(f"recipe clip {cname} ({kind}): {out['seconds']:.4f} s, {len(out['channels'])} channels")
+    return out
+
+
+def _ballistic(t, ta, ya, tb, yb, g):
+    """Height at t on the arc that leaves ya at ta and lands on yb at tb under gravity g."""
+    tf = tb - ta
+    vy = (yb - ya) / tf + g * tf / 2
+    tau = t - ta
+    return ya + vy * tau - g * tau * tau / 2
+
+
+def recipe_bound(ctx, poser, cname, c):
+    """A looping gait of contacts and flights at a steady speed (a run, a bound): each contact plants (its
+    advance dof is solved from its "from" angle until it reaches its "to" angle, with the lateral and height dofs
+    keeping it put and on the floor), and between contacts the root flies a ballistic arc while the dofs swing
+    smoothly to the next contact's start."""
+    v = float(c["speed_m_per_s"])
+    rate = float(c["rate_cycles_per_s"])
+    cycles = int(c.get("cycles", 1))
+    g = float(c.get("g_m_per_s2", G_ACC))
+    Tc = 1.0 / rate
+    T = cycles * Tc
+    G = Gait(ctx, poser, cname, c, T, True)
+    G.fwd = lambda t: v * t
+    plan = []
+    for k in range(cycles):
+        for ct in c["contacts"]:
+            plan.append(dict(ct, t0=(k + float(ct["at"])) * Tc))
+    for ct in plan:
+        for p in ct.get("pulses", []):
+            G.add_pulse(p, ct["t0"])
+    for p in c.get("pulses", []):
+        for ct in plan:
+            if p.get("contacts") is None or plan.index(ct) % len(c["contacts"]) in p["contacts"]:
+                G.add_pulse(p, ct["t0"])
+    # touch-down values: the advance dof's "from", the lateral's start; other dofs fill in
+    windows = []
+    for ct in plan:
+        adv, a_from, a_to = ct["advance"]
+        solve = {"advance": adv, "height": ct["height"]}
+        start = {adv: float(a_from)}
+        if ct.get("lateral"):
+            solve["lateral"] = ct["lateral"][0]
+            start[ct["lateral"][0]] = float(ct["lateral"][1])
+        for k in ("swing", "swing_over", "swing_match_s"):     # see Gait.contact
+            if k in ct:
+                solve[k] = ct[k]
+        windows.append((ct, solve, start, float(a_to)))
+    # every contact touches down on a root that is on the floor; solve each in turn
+    spans = []
+    for ct, solve, start, a_to in windows:
+        G.up = lambda t: 0.0
+        spans.append(G.contact(ct["t0"], ct["parts"], solve, start, ("advance", a_to), track=ct.get("track")))
+    flights = []
+    for i, (t0, t1) in enumerate(spans):
+        nt0 = spans[(i + 1) % len(spans)][0] + (T if i == len(spans) - 1 else 0.0)
+        flights.append((t1, nt0))
+
+    def up(t):
+        t = t % T if t != T else T
+        for a, b in flights:
+            for tt in (t, t + T):
+                if a <= tt <= b:
+                    return _ballistic(tt, a, 0.0, b, 0.0, g)
+        return 0.0
+    G.up = up
+    worst = G.check_floor()
+    hops = []
+    for i, (a, b) in enumerate(flights):
+        ct = plan[i]
+        hops.append({"from": ct["parts"], "contact_s": round(spans[i][1] - spans[i][0], 4),
+                     "air_s": round(b - a, 4), "rise_m": round(g * (b - a) ** 2 / 8, 4),
+                     "length_m": round(v * (b - spans[i][0]), 4)})
+    out = {"seconds": round(T, 6), "sample_fps": RECIPE_FPS, "loop": True, "speed_m_per_s": v,
+           "rate_cycles_per_s": rate, "channels": G.channels_out(),
+           "root_motion": {"forward_m_per_s": v, "up_keys_m": G.root_keys(up),
+                           "note": "code moves the root forward at forward_m_per_s and lifts it by up_keys_m (its "
+                                   "ballistic rise between contacts, 0 while a contact is down); the clip never "
+                                   "moves the root node"},
+           "contacts": [{"parts": ct["parts"], "down_s": round(a, 4), "up_s": round(b, 4)}
+                        for ct, (a, b) in zip(plan, spans)],
+           "hops": hops[:len(c["contacts"])]}
+    if c.get("note"):
+        out["note"] = c["note"]
+    log(f"  {cname}: lowest point {worst[0] * 1000:+.2f} mm ({worst[1]} at {worst[2]} s); "
+        + "; ".join(f"{'+'.join(h['from'])}: down {h['contact_s'] * 1000:.0f} ms, air {h['air_s']:.3f} s, rise "
+                    f"{h['rise_m'] * 100:.1f} cm, {h['length_m']:.2f} m" for h in out["hops"]))
+    return out
+
+
+def _phase_times(phases, g):
+    """A recipe's phases laid end to end. A stance lasts its seconds (rolling roll_m if it has one). A flight
+    leaves the height it is at at launch_m_per_s [forward, up] and flies a ballistic arc until it lands on to_m
+    (the root's height, metres; 0 is the floor the clip starts on) or, with until_down_m_per_s, until it is
+    falling that fast. A float sinks at down_m_per_s (drifting forward_m_per_s) to to_m. Returns
+    [(phase, t0, t1, y0, y1, fwd0, fwd1)]: the root's height (y) and travel (fwd) at each end."""
+    out = []
+    t, y, f = 0.0, 0.0, 0.0
+    for ph in phases:
+        if "flight" in ph:
+            vx, vy = (float(x) for x in ph["launch_m_per_s"])
+            if "until_down_m_per_s" in ph:
+                ta = (vy + float(ph["until_down_m_per_s"])) / g
+                y1 = y + vy * ta - g * ta * ta / 2
+            else:
+                y1 = float(ph.get("to_m", y))
+                disc = vy * vy + 2 * g * (y - y1)
+                if disc < 0:
+                    raise SpecError(f"flight '{ph['flight']}' can't reach {y1} m from {y} m at {vy} m/s up")
+                ta = (vy + math.sqrt(disc)) / g
+            out.append((ph, t, t + ta, y, y1, f, f + vx * ta))
+            t, y, f = t + ta, y1, f + vx * ta
+        elif "float" in ph:
+            y1 = float(ph["to_m"])
+            ta = (y - y1) / float(ph["down_m_per_s"])
+            d = float(ph.get("forward_m_per_s", 0.0)) * ta
+            out.append((ph, t, t + ta, y, y1, f, f + d))
+            t, y, f = t + ta, y1, f + d
+        else:
+            ts = float(ph["seconds"])
+            d = float(ph.get("roll_m", 0.0))
+            out.append((ph, t, t + ts, y, y, f, f + d))
+            t, f = t + ts, f + d
+    return out
+
+
+def _root_paths(laid, g):
+    """The root's (height, travel) at t through laid-out phases: ballistic in flights, steady in floats; in a
+    stance still, or rolling its roll_m: speeding up from a stop into the next flight's forward speed when a
+    flight follows, or slowing to a stop from the last flight's when one came before."""
+    def at(t):
+        if t <= 0:
+            return laid[0][3], laid[0][5]
+        for i, (ph, t0, t1, y0, y1, f0, f1) in enumerate(laid):
+            if not (t0 - 1e-12 <= t <= t1 + 1e-12):
+                continue
+            tau = min(max(t - t0, 0.0), t1 - t0)
+            if "flight" in ph:
+                vx, vy = (float(x) for x in ph["launch_m_per_s"])
+                return y0 + vy * tau - g * tau * tau / 2, f0 + vx * tau
+            if "float" in ph:
+                s = tau / (t1 - t0)
+                return y0 + (y1 - y0) * s, f0 + (f1 - f0) * s
+            if f1 == f0:
+                return y0, f0
+            d = f1 - f0
+            if i > 0 and "flight" in laid[i - 1][0]:
+                v0 = float(laid[i - 1][0]["launch_m_per_s"][0])
+                ts = min(t1 - t0, 2 * d / v0)
+                tt = min(tau, ts)
+                return y0, f0 + v0 * tt - v0 / (2 * ts) * tt * tt
+            if i + 1 < len(laid) and "flight" in laid[i + 1][0]:
+                v1 = float(laid[i + 1][0]["launch_m_per_s"][0])
+                ts = min(t1 - t0, 2 * d / v1)
+                tt = max(0.0, tau - ((t1 - t0) - ts))
+                return y0, f0 + v1 / (2 * ts) * tt * tt
+            s = tau / (t1 - t0)
+            return y0, f0 + d * s * s * (3 - 2 * s)
+        return laid[-1][4], laid[-1][6]
+    return at
+
+
+def recipe_roll(ctx, poser, cname, c):
+    """Plain channels on a root that travels (root_motion forward_m_per_s or forward_keys_m): each channel with
+    roll_radius_m is a wheel turned by the root's travel (degrees = travel / radius), so it rolls at its true rate
+    as the root speeds up and slows down; the other channels play as they are."""
+    T = float(c["seconds"])
+    rm = c.get("root_motion") or {}
+    if "forward_keys_m" in rm:
+        fwd = lambda t: _keys_at(rm["forward_keys_m"], t)
+    else:
+        v = float(rm.get("forward_m_per_s", 0.0))
+        fwd = lambda t: v * t
+    n = max(2, int(round(T * 480)))
+    ts = sorted({round(i * T / n, 7) for i in range(n + 1)} | {round(k[0], 7) for k in rm.get("forward_keys_m", [])})
+    chans = []
+    for ch in c["channels"]:
+        if "roll_radius_m" not in ch:
+            chans.append(ch)
+            continue
+        r = float(ch["roll_radius_m"])
+        keys = _thin([(t, round(math.degrees(fwd(t) / r), 6)) for t in ts], THIN["rotate"])
+        chans.append({"node": ch["node"], "rotate": ch.get("rotate", "x"), "roll_radius_m": r,
+                      "keys_deg": [[round(t, 6), v] for t, v in keys]})
+    out = {k: v for k, v in c.items() if k != "recipe"}
+    out["channels"] = chans
+    out.setdefault("sample_fps", RECIPE_FPS)
+    return out
+
+
+def _flight_stretch(s):
+    """How far through its stretch a spring is, s of the way through a flight: 0 at lift-off and touch-down,
+    1 at the peak, a little before the top of the arc."""
+    return math.sin(math.pi * s ** 0.7) ** 2 if 0.0 < s < 1.0 else 0.0
+
+
+def recipe_pogo(ctx, poser, cname, c):
+    """Hops on a spring and a round pad (Boing). Through each contact the pad stays planted where it landed
+    while the spring tilts under the body (the body keeps on at `follow` of the root's speed) and squashes to
+    `squash` x its rest length at the deepest; the body comes down into the contact at the speed it fell and
+    leaves at the speed of the next flight, held at the bottom in between. In the air the root flies a ballistic
+    arc (the rise is the root's, never the pad's), the pad swings forward for the next landing and the spring
+    stretches to `stretch` and comes back to its rest length to land. The key flips turns_per_landing on every
+    landing and jiggles as it stops; the body gives a little nod-jiggle on landing.
+    Loop form: speed_m_per_s, rate_cycles_per_s (hops a second), cycles, and stance_s or rise_m, optional
+    drop_per_hop_m (each hop lands that much lower: a ladder's rungs). Sequence form (loop false): phases, a
+    list of {"stance": name, "seconds", "squash", "hold_wobble"} and {"flight": name, "launch_m_per_s": [fwd, up],
+    "to_m"} (the root's height to land on), each one's name an event at its start."""
+    nd = c.get("nodes") or {}
+    pad, spring, body, key = nd.get("pad", "pad"), nd.get("spring", "spring"), nd.get("body", "body"), nd.get("key", "key")
+    for n in (pad, spring, body, key):
+        if n not in poser.objs:
+            raise SpecError(f"clip '{cname}': the pogo recipe needs a '{n}' node")
+    g = float(c.get("g_m_per_s2", G_ACC))
+    L0 = poser.objs[body].matrix_world.translation.z - poser.objs[spring].matrix_world.translation.z
+    k = float(c.get("follow", 0.5))
+    stretch = float(c.get("stretch", 1.25))
+    lean = float(c.get("lean_deg", 0.0))
+    loop = bool(c.get("loop", True))
+    kc = c.get("key") or {}
+    bj = c.get("body_jiggle") or {}
+    # ---- the phases
+    if loop:
+        v = float(c.get("speed_m_per_s", 0.0))
+        rate = float(c["rate_cycles_per_s"])
+        n = int(c.get("cycles", 1))
+        Tc = 1.0 / rate
+        drop = float(c.get("drop_per_hop_m", 0.0))
+        if "stance_s" in c:
+            Ts = float(c["stance_s"])
+        else:
+            Tf = math.sqrt(8 * float(c["rise_m"]) / g)
+            Ts = Tc - Tf
+        Tf = Tc - Ts
+        if not (0 < Ts < Tc):
+            raise SpecError(f"clip '{cname}': a stance of {Ts:.3f} s doesn't fit a {Tc:.3f} s hop")
+        vy = (g * Tf * Tf / 2 - drop) / Tf     # leaves at vy and lands drop lower after Tf
+        phases = []
+        for i in range(n):
+            phases.append({"stance": f"contact{i}", "seconds": Ts, "squash": float(c.get("squash", 0.75)),
+                           "hold_wobble": c.get("hold_wobble"), "speed": v})
+            phases.append({"flight": f"hop{i}", "launch_m_per_s": [v, vy], "to_m": -drop * (i + 1)})
+    else:
+        phases = [dict(p) for p in c["phases"]]
+        v = 0.0
+    laid = _phase_times(phases, g)
+    T = laid[-1][2]
+    rootat = _root_paths(laid, g)
+    # ---- each stance's numbers: pad sweep, touch-down height, squash depth and timing
+    st = []
+    for i, (ph, t0, t1, y0, y1, f0, f1) in enumerate(laid):
+        if "flight" in ph:
+            continue
+        vs = float(ph.get("speed", 0.0))
+        Ts = t1 - t0
+        a = vs * Ts / 2
+        h_td = math.sqrt(max(L0 * L0 - ((1 - k) * a) ** 2, 1e-12))
+        b_td = h_td - L0
+        prev = laid[(i - 1) % len(laid)] if (loop or i > 0) else None
+        nxt = laid[(i + 1) % len(laid)] if (loop or i + 1 < len(laid)) else None
+        v_td = 0.0
+        if prev is not None and "flight" in prev[0]:
+            pvx, pvy = (float(x) for x in prev[0]["launch_m_per_s"])
+            v_td = abs(pvy - g * (prev[2] - prev[1]))
+        v_to = float(nxt[0]["launch_m_per_s"][1]) if nxt is not None and "flight" in nxt[0] else 0.0
+        sq = float(ph.get("squash", 1.0))
+        A = max(0.0, L0 + b_td - sq * L0)
+        ease_s = float(ph.get("ease_s", 0.25))
+        tc = min(Ts / 2, math.pi * A / (2 * v_td)) if v_td > 1e-6 else min(Ts / 2, ease_s)
+        te = min(Ts / 2, math.pi * A / (2 * v_to)) if v_to > 1e-6 else min(Ts / 2, ease_s)
+        st.append(dict(ph=ph, t0=t0, t1=t1, a=a, vs=vs, b_td=b_td, A=A, tc=tc, te=te, v_td=v_td, v_to=v_to,
+                       landed=v_td > 1e-6, wob=ph.get("hold_wobble")))
+
+    def stance_at(t):
+        for s in st:
+            if s["t0"] - 1e-12 <= t <= s["t1"] + 1e-12:
+                return s
+        return None
+
+    def squash_f(s, tau):
+        Ts = s["t1"] - s["t0"]
+        if tau <= 0 or tau >= Ts:
+            return 0.0
+        if tau < s["tc"]:
+            x = tau / s["tc"]
+            return math.sin(math.pi / 2 * x) if s["v_td"] > 1e-6 else x * x * (3 - 2 * x)
+        if tau > Ts - s["te"]:
+            x = (Ts - tau) / s["te"]
+            return math.sin(math.pi / 2 * x) if s["v_to"] > 1e-6 else x * x * (3 - 2 * x)
+        return 1.0
+
+    def neighbours(t):
+        """the flight around t: (t0, t1, stance before, stance after)"""
+        for i, (ph, t0, t1, *_r) in enumerate(laid):
+            if "flight" in ph and t0 - 1e-12 <= t <= t1 + 1e-12:
+                sb = next((s for s in st if abs(s["t1"] - t0) < 1e-9), None)
+                sa = next((s for s in st if abs(s["t0"] - t1) < 1e-9), None)
+                if sa is None and loop:
+                    sa = st[0]
+                return t0, t1, sb, sa
+        return None
+
+    stretch_k = {}
+
+    def pose(t, stretch_scale=None):
+        """(p, q, b, theta_deg, scale) at t: pad's forward offset and lift, body's drop, spring's tilt and
+        length factor (all metres but the angle)"""
+        s = stance_at(t)
+        if s is not None:
+            tau = t - s["t0"]
+            p = s["a"] - s["vs"] * tau
+            q = 0.0
+            b = s["b_td"] - s["A"] * squash_f(s, tau)
+        else:
+            t0, t1, sb, sa = neighbours(t)
+            a_out = -sb["a"] if sb else 0.0
+            r_out = -sb["vs"] if sb else 0.0
+            a_in = sa["a"] if sa else 0.0
+            r_in = -sa["vs"] if sa else 0.0
+            if abs(a_out) < 1e-12 and abs(a_in) < 1e-12:
+                p = 0.0
+            else:
+                p = _swing(t, t0, a_out, r_out, t1, a_in, r_in, over=(0.01, 0.01))
+            b0 = sb["b_td"] if sb else 0.0
+            b1 = sa["b_td"] if sa else 0.0
+            x = (t - t0) / (t1 - t0)
+            b = b0 + (b1 - b0) * x * x * (3 - 2 * x)
+            sc_k = stretch_k.get(round(t0, 9), 1.0) if stretch_scale is None else stretch_scale
+            Lf = L0 * (1 + (stretch - 1) * sc_k * _flight_stretch(x))
+            H = math.sqrt(max(Lf * Lf - ((1 - k) * p) ** 2, 1e-12))
+            q = L0 + b - H
+        H = L0 + b - q
+        theta = math.degrees(math.atan2(-(1 - k) * p, H))
+        L = math.hypot((1 - k) * p, H)
+        return p, q, b, theta, L / L0
+
+    # ---- keep each flight's pad off the floor: scale its stretch down where the pad would dip under
+    pad_bottom = 0.0     # the pad's origin is its bottom
+    for ph, t0, t1, y0, y1, f0, f1 in laid:
+        if "flight" not in ph:
+            continue
+        kk = 1.0
+        for _ in range(12):
+            worst = min(rootat(t0 + (t1 - t0) * j / 200)[0] - min(y0, y1) +
+                        pose(t0 + (t1 - t0) * j / 200, kk)[1] for j in range(1, 200))
+            if worst >= 0.004:
+                break
+            kk *= 0.8
+        stretch_k[round(t0, 9)] = kk
+    # ---- times to key
+    n_s = max(2, int(round(T * 480)))
+    ts = {round(i * T / n_s, 7) for i in range(n_s + 1)}
+    for ph, t0, t1, *_r in laid:
+        for j in range(41):
+            ts.add(round(t0 + (t1 - t0) * j / 40, 7))
+    for s in st:
+        for x in (s["t0"] + s["tc"], s["t1"] - s["te"]):
+            ts.add(round(x, 7))
+    ts.add(round(T, 7))
+    ts = sorted(t for t in ts if -1e-9 <= t <= T + 1e-6)
+    P = [(t,) + pose(min(t, T)) for t in ts]
+    cm = lambda m: round(m / (CM * GAME_SCALE), 6)
+
+    def keyed(node, kind, axis, vals, unit):
+        return {"node": node, kind: axis, unit: [[round(t, 6), v] for t, v in _thin(vals, THIN[kind])]}
+    chans = [
+        keyed(pad, "move", "z", [(t, cm(p)) for t, p, q, b, th, sc in P], "keys_cm"),
+        keyed(pad, "move", "y", [(t, cm(q)) for t, p, q, b, th, sc in P], "keys_cm"),
+        keyed(spring, "move", "z", [(t, cm(p)) for t, p, q, b, th, sc in P], "keys_cm"),
+        keyed(spring, "move", "y", [(t, cm(q)) for t, p, q, b, th, sc in P], "keys_cm"),
+        keyed(spring, "rotate", "x", [(t, round(th, 6)) for t, p, q, b, th, sc in P], "keys_deg"),
+        keyed(spring, "scale", "y", [(t, round(sc, 6)) for t, p, q, b, th, sc in P], "keys_factor"),
+        keyed(body, "move", "z", [(t, cm(k * p)) for t, p, q, b, th, sc in P], "keys_cm"),
+        keyed(body, "move", "y", [(t, cm(b)) for t, p, q, b, th, sc in P], "keys_cm")]
+    chans = [ch for ch in chans if any(abs(v - (1.0 if "keys_factor" in ch else 0.0)) > 1e-9
+                                       for _, v in ch.get("keys_cm") or ch.get("keys_deg") or ch["keys_factor"])]
+    landings = [s["t0"] for s in st if s["landed"]]
+    # body: lean, a nod-jiggle on each landing, a side wobble while held
+    bdeg = float(bj.get("deg", 0.0))
+    bset = float(bj.get("settle_s", 0.25))
+    bwig = float(bj.get("wiggles", 1.5))
+
+    def jig(t, starts, deg, settle, wig):
+        val = 0.0
+        for t0 in starts:
+            for sh in ((0.0, T) if loop else (0.0,)):
+                x = (t + sh - t0) / settle
+                if 0.0 <= x < 1.0:
+                    val += deg * (1 - x) ** 2 * math.sin(2 * math.pi * wig * x)
+        return val
+    if lean or bdeg:
+        chans.append(keyed(body, "rotate", "x", [(t, round(lean + jig(t, landings, bdeg, bset, bwig), 6))
+                                                 for t in ts], "keys_deg"))
+    wob = [s for s in st if s["wob"]]
+    if wob:
+        def wv(t):
+            for s in wob:
+                h0, h1 = s["t0"] + s["tc"], s["t1"] - s["te"]
+                if h0 < t < h1:
+                    x = (t - h0) / (h1 - h0)
+                    return float(s["wob"]["deg"]) * math.sin(math.pi * x) * math.sin(2 * math.pi * float(s["wob"].get("wobbles", 2)) * x)
+            return 0.0
+        chans.append(keyed(body, "rotate", "z", [(t, round(wv(t), 6)) for t in ts], "keys_deg"))
+    # key: a flip on each landing, then its jiggle
+    if kc:
+        turns = float(kc.get("turns_per_landing", 0.25))
+        flip = float(kc.get("flip_s", 0.1))
+        kdeg = float(kc.get("jiggle_deg", 0.0))
+        kset = float(kc.get("settle_s", 0.25))
+        kwig = float(kc.get("wiggles", 2))
+
+        def kv(t):
+            val = 0.0
+            for t0 in landings:
+                x = (t - t0) / flip
+                val += turns * 360.0 * (0.0 if x <= 0 else 1.0 if x >= 1 else x * x * (3 - 2 * x))
+            return val + jig(t, [x + flip for x in landings], kdeg, kset, kwig)
+        if loop:
+            # the loop's flips as plain channels: steps of the turn at each landing, and the jiggle wave after
+            nl = len(landings)
+            chans.append({"node": key, "rotate": "y", "turns": round(turns * nl, 6), "steps": nl,
+                          "hold": round(1 - flip / (T / nl), 6)})
+            if kdeg:
+                chans.append({"node": key, "rotate": "y", "deg": kdeg, "wave": "jiggle", "settle_s": kset,
+                              "wiggles": kwig, "cycles": nl, "phase": round(-flip / (T / nl), 6)})
+        else:
+            chans.append(keyed(key, "rotate", "y", [(t, round(kv(t), 6)) for t in sorted(set(ts) | {
+                round(x + flip * j / 20, 7) for x in landings for j in range(21)} | {
+                round(x + flip + kset * j / 40, 7) for x in landings for j in range(41)}) if t <= T], "keys_deg"))
+    chans += [dict(ch) for ch in c.get("channels", [])]
+    # ---- root motion, contacts, events, checks
+    up_keys = [[round(t, 6), round(v, 6)] for t, v in _thin([(t, rootat(t)[0]) for t in ts], THIN["root"])]
+    rm = {"up_keys_m": up_keys}
+    if loop:
+        rm["forward_m_per_s"] = v
+        if c.get("drop_per_hop_m"):
+            rm["down_per_cycle_m"] = round(float(c["drop_per_hop_m"]) * len(landings), 6)
+    else:
+        rm["forward_keys_m"] = [[round(t, 6), round(f, 6)] for t, f in
+                                _thin([(t, rootat(t)[1]) for t in ts], THIN["root"])]
+        rm["edge_forward_m"] = float(c.get("edge_forward_m", 0.0))
+        rm["drop_m"] = float(c.get("drop_m", 0.0))
+    rm["note"] = ("code moves the root forward (forward_m_per_s, or forward_keys_m along its heading) and lifts it "
+                  "by up_keys_m: each hop's rise and fall are the root's, the pad stays on the root's floor while "
+                  "it is down" + ("; each cycle lands down_per_cycle_m lower, on the next rung" if
+                                  c.get("drop_per_hop_m") else "") + ". The clip never moves the root node")
+    out = {k2: v2 for k2, v2 in c.items() if k2 not in ("recipe", "phases", "nodes", "key", "body_jiggle",
+                                                       "squash", "stretch", "follow", "lean_deg", "stance_s",
+                                                       "rise_m", "hold_wobble", "cycles", "g_m_per_s2",
+                                                       "drop_per_hop_m", "channels")}
+    out.update({"seconds": round(T, 6), "sample_fps": RECIPE_FPS, "loop": loop, "channels": chans,
+                "root_motion": rm,
+                "contacts": [{"parts": [pad], "down_s": round(s["t0"], 4), "up_s": round(s["t1"], 4)} for s in st],
+                "events": {(ph.get("stance") or ph.get("flight")): round(t0, 4) for ph, t0, *_r in laid}})
+    if loop:
+        out["speed_m_per_s"] = v
+        out["rate_cycles_per_s"] = float(c["rate_cycles_per_s"])
+        s0 = st[0]
+        fl = laid[1]
+        out["hops"] = [{"from": [pad], "contact_s": round(s0["t1"] - s0["t0"], 4), "air_s": round(fl[2] - fl[1], 4),
+                        "rise_m": round(max(rootat(fl[1] + (fl[2] - fl[1]) * j / 100)[0] for j in range(101)), 4),
+                        "length_m": round(v / float(c["rate_cycles_per_s"]), 4),
+                        "spring_tilt_deg": round(max(abs(x[4]) for x in P), 2),
+                        "spring_scale": [round(min(x[5] for x in P), 3), round(max(x[5] for x in P), 3)]}]
+    G = Gait(ctx, poser, cname, {"channels": chans}, T, loop)
+    G.up = lambda t: rootat(t)[0]
+    G.fwd = lambda t: rootat(t)[1]
+    if loop:
+        G.fwd = lambda t: v * t
+    floor_at = lambda t, z: 0.0
+    if loop and c.get("drop_per_hop_m"):
+        def floor_at(t, z):      # the rung it stands on, and in the air the next one down
+            s = stance_at(t)
+            if s is not None:
+                return rootat(s["t0"])[0]
+            return rootat(neighbours(t)[1])[0]
+    elif not loop:
+        H = float(c.get("drop_m", 0.0))
+        edge = float(c.get("edge_forward_m", 0.0))
+        floor_at = (lambda t, z: 0.0 if z < edge else -H)
+    worst = G.check_floor(floor_at)
+    log(f"  {cname}: pogo, {T:.3f} s, lowest point {worst[0] * 1000:+.2f} mm ({worst[1]} at {worst[2]} s); stances "
+        + ", ".join(f"{s['t1'] - s['t0']:.3f} s (sweep {2 * s['a'] * 100:.1f} cm, squash depth {s['A'] * 100:.1f} cm)"
+                    for s in st[:3]))
+    return out
+
+
+def recipe_drop(ctx, poser, cname, c):
+    """A hop down a drop, or any run of stances and flights (phases, as in recipe_pogo's sequence form, plus
+    floats). Each stance with a "solve" is planted by the contact solver (Gait.contact: its parts' lowest point
+    on that stance's floor, the touching point of "track" kept where it touched); a stance with none stands on
+    parts the root holds (wheels). Each flight is the root's ballistic arc, each float a steady sink. The dofs
+    fill smoothly between stances; style channels with "from": an event have their keys timed from that event,
+    pulses with "at": an event are timed from it, and channels with roll_radius_m are wheels turned by the
+    root's travel. The ledge's edge is edge_forward_m ahead of the root's start; beyond it the floor is drop_m
+    lower."""
+    g = float(c.get("g_m_per_s2", G_ACC))
+    laid = _phase_times(c["phases"], g)
+    T = laid[-1][2]
+    rootat = _root_paths(laid, g)
+    body = {k: v for k, v in c.items() if k != "channels"}
+    body["channels"] = [ch for ch in c.get("channels", []) if "roll_radius_m" not in ch]
+    G = Gait(ctx, poser, cname, body, T, False)
+    G.events = {(ph.get("stance") or ph.get("flight") or ph.get("float")): t0 for ph, t0, *_r in laid}
+    G.events["end"] = T
+    G.shift_style()
+    G.up = lambda t: rootat(t)[0]
+    G.fwd = lambda t: rootat(t)[1]
+    for p in c.get("pulses", []):
+        G.add_pulse(p, G.event_time(p.get("at", 0.0)))
+    H = float(c.get("drop_m", 0.0))
+    edge = float(c.get("edge_forward_m", 0.0))
+    for ph, t0, t1, y0, y1, f0, f1 in laid:
+        if "stance" in ph and ph.get("solve"):
+            G.contact(t0, ph["parts"], ph["solve"], ph.get("start", {}), ("time", t1), floor=y0,
+                      track=ph.get("track"), max_s=T + 1)
+    worst = G.check_floor(lambda t, z: 0.0 if z < edge else -H)
+    chans = G.channels_out()
+    ts = G.times(extra=G.events.values())
+    for ch in c.get("channels", []):
+        if "roll_radius_m" in ch:
+            r = float(ch["roll_radius_m"])
+            keys = _thin([(t, round(math.degrees(rootat(t)[1] / r), 6)) for t in ts], THIN["rotate"])
+            chans.append({"node": ch["node"], "rotate": ch.get("rotate", "x"), "roll_radius_m": r,
+                          "keys_deg": [[round(t, 6), v] for t, v in keys]})
+    rm = {"forward_keys_m": G.root_keys(lambda t: rootat(t)[1]), "up_keys_m": G.root_keys(lambda t: rootat(t)[0]),
+          "edge_forward_m": edge, "drop_m": H}
+    turning = [(ph, t0, t1) for ph, t0, t1, *_r in laid if ph.get("turns_per_s")]
+    if turning:
+        def yaw(t):
+            a = 0.0
+            for ph, t0, t1 in turning:
+                a += 360.0 * float(ph["turns_per_s"]) * (min(max(t, t0), t1) - t0)
+            return a
+        rm["yaw_keys_deg"] = [[round(t, 6), round(v, 4)] for t, v in _thin([(t, yaw(t)) for t in ts], 0.01)]
+    rm["note"] = ("code puts the root at forward_keys_m along its heading and up_keys_m above the ledge it set "
+                  "off from (yaw_keys_deg, where given, turns it); the ledge's edge is edge_forward_m ahead of the "
+                  "root's start and the clip is made for a drop of drop_m; fit says how code fits it to another "
+                  "height. The clip never moves the root node")
+    out = {k: v for k, v in c.items() if k in ("note", "made_for_m", "fit")}
+    out.update({"seconds": round(T, 6), "sample_fps": RECIPE_FPS, "loop": False, "channels": chans, "root_motion": rm,
+                "events": {k: round(v, 4) for k, v in G.events.items()},
+                "contacts": [{"parts": ph.get("parts") or ph.get("stands_on"), "down_s": round(t0, 4),
+                              "up_s": round(t1, 4)} for ph, t0, t1, *_r in laid if "stance" in ph]})
+    fl = next(((ph, t0, t1, y0, y1) for ph, t0, t1, y0, y1, *_r in laid if ph.get("fit")), None)
+    if fl:
+        ph, t0, t1, y0, y1 = fl
+        vx, vy = (float(x) for x in ph["launch_m_per_s"])
+        out["hops"] = [{"from": ph.get("from"), "air_s": round(t1 - t0, 4),
+                        "rise_m": round(vy * vy / (2 * g), 4), "length_m": round(vx * (t1 - t0), 4),
+                        "landing_m_per_s": round(abs(vy - g * (t1 - t0)), 3)}]
+    log(f"  {cname}: drop, {T:.3f} s, lowest point {worst[0] * 1000:+.2f} mm ({worst[1]} at {worst[2]} s); "
+        + ", ".join(f"{k} {v:.3f}" for k, v in G.events.items()))
+    return out
 
 
 # ========================================================================================== textures
@@ -4457,7 +6274,7 @@ def fix_clip_times(js, binc, clips_meta):
         seconds = meta.get("seconds")
         if not seconds:
             continue
-        n = max(2, int(round(float(seconds) * FPS)))
+        n = max(2, int(round(float(seconds) * clip_fps(meta))))
         f = float(seconds) / (n / FPS)
         if abs(f - 1.0) < 1e-6:
             continue
@@ -4598,6 +6415,346 @@ def hide_collision(js):
         for p in js["meshes"][n["mesh"]]["primitives"]:
             p["material"] = idx
     return idx is not None
+
+
+# ================================================================================ sides (back-face culling)
+# Every material is single-sided (glTF doubleSided false: engines cull back faces) unless a part needs two sides.
+# A part is drawn the same either way when every shell of it is closed and wound outward: from outside, a line of
+# sight always meets a front face first, so culling never shows a hole. Such a part is single-sided. A part with
+# open edges (holes, slits, open tube ends) or faces wound against their neighbours (inside-out faces) would show
+# holes with culling, so it keeps two sides until its module closes or rewinds it (the build warns), unless the
+# spec says otherwise: parts.NAME.double_sided true or a reason (a part that is truly open, such as one thin
+# sheet that must be seen from both sides) or false (the part's openings never show: checked with --cull-check).
+SIDES_WELD_M = 1e-6      # vertices this close are one (glTF splits vertices along UV seams; their copies coincide)
+
+
+def _index_accessor(js, binc, ai):
+    a = js["accessors"][ai]
+    bv = js["bufferViews"][a["bufferView"]]
+    dt = {5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]
+    return np.frombuffer(binc, dtype=dt, count=a["count"],
+                         offset=bv.get("byteOffset", 0) + a.get("byteOffset", 0)).astype(np.int64)
+
+
+def node_triangles(js, binc, mesh_index):
+    """A mesh's triangles over all its primitives: (positions (n, 3) in the node's frame, triangles (m, 3),
+    each triangle's primitive (m,))."""
+    P, T, prim = [], [], []
+    base = 0
+    for pi, p in enumerate(js["meshes"][mesh_index]["primitives"]):
+        if p.get("mode", 4) != 4:
+            continue
+        pos = np.array(_float_accessor(js, binc, p["attributes"]["POSITION"]), dtype=np.float64)
+        idx = _index_accessor(js, binc, p["indices"]) if "indices" in p else np.arange(len(pos))
+        t = idx.reshape(-1, 3) + base
+        P.append(pos)
+        T.append(t)
+        prim.append(np.full(len(t), pi))
+        base += len(pos)
+    if not P:
+        return np.zeros((0, 3)), np.zeros((0, 3), dtype=np.int64), np.zeros(0, dtype=np.int64)
+    return np.vstack(P), np.vstack(T), np.concatenate(prim)
+
+
+def mesh_closure(P, T, eps=SIDES_WELD_M):
+    """Whether a triangle mesh (positions P (n, 3) in metres, triangles T (m, 3)) is closed and wound outward,
+    so back-face culling can never show a hole in it from outside. Vertices within eps are one; triangles that
+    weld to a line are skipped. Returns {"closed", "open_edges" (edges with one face: holes and slits),
+    "same_way_edges" (two faces run the edge the same way: one of them is wound inside out), "unpaired_edges"
+    (other edges whose faces don't pair up), "inside_out_faces" (faces on such edges), "inside_out_cm2",
+    "inside_out_shells" (closed shells wound inward), "holes": [{"edges", "around_cm", "at_m", "size_cm"}]
+    (the open edges in connected runs, largest first), "flips": [{"faces", "cm2", "at_m"}]}."""
+    out = {"closed": True, "open_edges": 0, "same_way_edges": 0, "unpaired_edges": 0, "inside_out_faces": 0,
+           "inside_out_cm2": 0.0, "inside_out_shells": 0, "holes": [], "flips": []}
+    if not len(T):
+        return out
+    key = np.round(P / eps).astype(np.int64)
+    _, wi = np.unique(key, axis=0, return_inverse=True)
+    wi = wi.reshape(-1)
+    W = wi[T]
+    W = W[(W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])]
+    nv = int(wi.max()) + 1
+    wpos = np.zeros((nv, 3))
+    wpos[wi] = P
+    a = np.concatenate([W[:, 0], W[:, 1], W[:, 2]])
+    b = np.concatenate([W[:, 1], W[:, 2], W[:, 0]])
+    tri_of = np.concatenate([np.arange(len(W))] * 3)
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    ukey = lo * nv + hi
+    fwd = (a < b).astype(np.int64)                    # this face runs the edge from its lower vertex up
+    uk, inv, cnt = np.unique(ukey, return_inverse=True, return_counts=True)
+    up = np.bincount(inv, weights=fwd, minlength=len(uk)).astype(np.int64)
+    down = cnt - up
+    bad = up != down
+    open_e = cnt == 1
+    same = (cnt == 2) & bad
+    other = bad & ~open_e & ~same
+    out["open_edges"] = int(open_e.sum())
+    out["same_way_edges"] = int(same.sum())
+    out["unpaired_edges"] = int(other.sum())
+    flip_tri = np.unique(tri_of[(same | other)[inv]])
+    if len(flip_tri):
+        A, B_, C = wpos[W[flip_tri, 0]], wpos[W[flip_tri, 1]], wpos[W[flip_tri, 2]]
+        ar = 0.5 * np.linalg.norm(np.cross(B_ - A, C - A), axis=1)
+        out["inside_out_faces"] = int(len(flip_tri))
+        out["inside_out_cm2"] = round(float(ar.sum() * 1e4), 3)
+        out["flips"] = _clusters(wpos, W[flip_tri], ar * 1e4)
+    # shells (faces joined through their vertices) and their signed volume: a closed shell wound inward has
+    # negative volume, so culling would hide all of it from outside
+    parent = np.arange(nv)
+
+    def find(x):
+        r = x
+        while parent[r] != r:
+            r = parent[r]
+        while parent[x] != r:
+            parent[x], x = r, parent[x]
+        return r
+    for t in W.tolist():
+        ra, rb, rc = find(t[0]), find(t[1]), find(t[2])
+        parent[rb] = ra
+        parent[find(rc)] = ra
+    roots = np.array([find(x) for x in W[:, 0].tolist()])
+    vol6 = np.einsum("ij,ij->i", wpos[W[:, 0]], np.cross(wpos[W[:, 1]], wpos[W[:, 2]]))
+    for r in np.unique(roots).tolist():
+        sel = roots == r
+        if not (bad[inv] & sel[tri_of]).any() and vol6[sel].sum() < -1e-12:
+            out["inside_out_shells"] += 1
+    if open_e.any():
+        e_lo, e_hi = uk[open_e] // nv, uk[open_e] % nv
+        out["holes"] = _edge_runs(wpos, e_lo, e_hi)
+    out["closed"] = not bad.any() and out["inside_out_shells"] == 0
+    return out
+
+
+def _edge_runs(wpos, ea, eb):
+    """Open edges grouped into connected runs: [{"edges", "around_cm" (their length), "at_m", "size_cm"}]."""
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for u, v in zip(ea.tolist(), eb.tolist()):
+        parent[find(u)] = find(v)
+    groups = {}
+    for u, v in zip(ea.tolist(), eb.tolist()):
+        groups.setdefault(find(u), []).append((u, v))
+    runs = []
+    for es in groups.values():
+        vs = sorted({x for e in es for x in e})
+        pts = wpos[vs]
+        length = sum(float(np.linalg.norm(wpos[u] - wpos[v])) for u, v in es)
+        runs.append({"edges": len(es), "around_cm": round(length * 100, 2),
+                     "at_m": [round(float(x), 4) for x in (pts.max(0) + pts.min(0)) / 2],
+                     "size_cm": [round(float(x) * 100, 2) for x in pts.max(0) - pts.min(0)]})
+    runs.sort(key=lambda r: (-r["around_cm"], r["at_m"]))
+    return runs
+
+
+def _clusters(wpos, W, area_cm2, reach_m=0.01):
+    """Faces grouped by place (within reach_m of each other): [{"faces", "cm2", "at_m"}], largest first."""
+    c = wpos[W].mean(1)
+    left = list(range(len(c)))
+    out = []
+    while left:
+        seed = left[0]
+        group = [seed]
+        rest = []
+        for i in left[1:]:
+            (group if np.linalg.norm(c[i] - c[seed]) < reach_m else rest).append(i)
+        left = rest
+        g = np.array(group)
+        out.append({"faces": len(g), "cm2": round(float(area_cm2[g].sum()), 3),
+                    "at_m": [round(float(x), 4) for x in c[g].mean(0)]})
+    out.sort(key=lambda r: (-r["cm2"], r["at_m"]))
+    return out
+
+
+def _node_world(js):
+    """Each node's world matrix (4x4) from the glTF node tree, in glTF axes."""
+    def local(n):
+        M = np.eye(4)
+        if "matrix" in n:
+            return np.array(n["matrix"], dtype=np.float64).reshape(4, 4).T
+        x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        M[:3, :3] = R * np.array(n.get("scale", [1, 1, 1]))
+        M[:3, 3] = n.get("translation", [0, 0, 0])
+        return M
+    parent = {}
+    for i, n in enumerate(js["nodes"]):
+        for c in n.get("children", []):
+            parent[c] = i
+    out = {}
+
+    def world(i):
+        if i not in out:
+            out[i] = (world(parent[i]) if i in parent else np.eye(4)) @ local(js["nodes"][i])
+        return out[i]
+    for i in range(len(js["nodes"])):
+        world(i)
+    return out
+
+
+def part_sides(ctx, js, binc):
+    """Check every drawn part's closure (mesh_closure, on the triangles the file holds) and decide its sides:
+    the spec's parts.NAME.double_sided when given, else two sides exactly when the part is not closed. Returns
+    {part: {"double_sided": bool, "why": text, "closure": {...}}}."""
+    W = _node_world(js)
+    out = {}
+    for i, n in enumerate(js["nodes"]):
+        name = n.get("name", "")
+        if "mesh" not in n or name.endswith(".collision"):
+            continue
+        P, T, _ = node_triangles(js, binc, n["mesh"])
+        c = mesh_closure(P, T)
+        M = W[i]
+        for d in c["holes"] + c["flips"]:      # places in the root's frame (game metres), as the README gives them
+            d["at_m"] = [round(float(x), 4) for x in (M[:3, :3] @ np.array(d["at_m"]) + M[:3, 3])]
+        given = (ctx.spec["parts"].get(name) or {}).get("double_sided")
+        if given is None:
+            two = not c["closed"]
+            why = ("closed and wound outward: culling never shows a hole" if not two else
+                   "would show holes with back-face culling: " + closure_words(c))
+        else:
+            two = bool(given)
+            why = (given if isinstance(given, str) else
+                   "the spec's double_sided" + (" (" + closure_words(c) + ")" if not c["closed"] else ""))
+        out[name] = {"double_sided": two, "why": why, "closure": c}
+    return out
+
+
+def closure_words(c):
+    """What keeps a part from being closed, in words (places in the root's frame, game metres)."""
+    bits = []
+    if c["open_edges"]:
+        h = c["holes"]
+        big = h[0]
+        bits.append(f"{c['open_edges']} open edges in {len(h)} run{'s' if len(h) > 1 else ''} (the longest "
+                    f"{big['around_cm']} cm, at {big['at_m']} m)")
+    if c["inside_out_faces"]:
+        f = c["flips"][0]
+        bits.append(f"{c['inside_out_faces']} faces that don't pair up with a neighbour: wound inside out, or on "
+                    f"edges shared by three or more faces ({c['inside_out_cm2']} cm2; the most at {f['at_m']} m)")
+    if c["inside_out_shells"]:
+        bits.append(f"{c['inside_out_shells']} closed shells wound inward")
+    return "; ".join(bits) or "closed"
+
+
+def facet_angles(js, binc, mesh_index, eps=SIDES_WELD_M):
+    """How faceted a part's smooth surface is, which shows most on its outline: the bend between neighbouring
+    faces across every edge that is meant to look smooth (the same normal on both sides at both ends: not a hard
+    edge, though it may be a UV seam). Returns {"edges", "p50_deg", "p95_deg", "max_deg", "over_15_pct" (share
+    of those edges' length bending more than 15 degrees), "at_m" (the middle of the worst edge, in the node's
+    frame)} or None."""
+    P, N, T = [], [], []
+    base = 0
+    for p in js["meshes"][mesh_index]["primitives"]:
+        if p.get("mode", 4) != 4 or "NORMAL" not in p["attributes"]:
+            continue
+        pos = np.array(_float_accessor(js, binc, p["attributes"]["POSITION"]), dtype=np.float64)
+        nrm = np.array(_float_accessor(js, binc, p["attributes"]["NORMAL"]), dtype=np.float64)
+        idx = _index_accessor(js, binc, p["indices"]) if "indices" in p else np.arange(len(pos))
+        P.append(pos)
+        N.append(nrm)
+        T.append(idx.reshape(-1, 3) + base)
+        base += len(pos)
+    if not P:
+        return None
+    P, N, T = np.vstack(P), np.vstack(N), np.vstack(T)
+    _, wi = np.unique(np.round(P / eps).astype(np.int64), axis=0, return_inverse=True)
+    wi = wi.reshape(-1)
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    area = np.linalg.norm(fn, axis=1)
+    good = area > 1e-14
+    fn[good] /= area[good, None]
+    edges = {}
+    for t in np.nonzero(good)[0].tolist():
+        tri = T[t]
+        for k in range(3):
+            a, b = int(tri[k]), int(tri[(k + 1) % 3])
+            wa, wb = int(wi[a]), int(wi[b])
+            if wa == wb:
+                continue
+            key = (wa, wb) if wa < wb else (wb, wa)
+            ends = (a, b) if wa < wb else (b, a)
+            edges.setdefault(key, []).append((t, ends))
+    ang, length, mids = [], [], []
+    for (wa, wb), uses in edges.items():
+        if len(uses) != 2:
+            continue
+        (t1, (a1, b1)), (t2, (a2, b2)) = uses
+        if N[a1] @ N[a2] < 0.9998 or N[b1] @ N[b2] < 0.9998:     # a hard edge: its sides are meant to differ
+            continue
+        ang.append(math.degrees(math.acos(max(-1.0, min(1.0, float(fn[t1] @ fn[t2]))))))
+        length.append(float(np.linalg.norm(P[a1] - P[b1])))
+        mids.append((P[a1] + P[b1]) / 2)
+    if not ang:
+        return None
+    ang, length = np.array(ang), np.array(length)
+    order = np.argsort(ang)
+    cum = np.cumsum(length[order]) / length.sum()
+    pct = lambda q: float(ang[order][min(np.searchsorted(cum, q), len(ang) - 1)])
+    worst = int(np.argmax(ang))
+    return {"edges": int(len(ang)), "p50_deg": round(pct(0.5), 1), "p95_deg": round(pct(0.95), 1),
+            "max_deg": round(float(ang.max()), 1),
+            "over_15_pct": round(float(length[ang > 15].sum() / length.sum() * 100), 1),
+            "at_m": [round(float(x), 4) for x in mids[worst]]}
+
+
+def apply_sides(js, sides):
+    """Set each material's doubleSided from the parts that use it. A material used by single- and double-sided
+    parts alike is split: the single-sided parts keep it, the others get a double-sided copy named
+    NAME-two-sided (the same textures, so no bytes are added). Each double-sided material's extras say for
+    which parts and why. Returns the names of the double-sided materials."""
+    mats = js.get("materials", [])
+    users = {}
+    for n in js["nodes"]:
+        name = n.get("name", "")
+        if "mesh" not in n or name not in sides:
+            continue
+        for p in js["meshes"][n["mesh"]]["primitives"]:
+            if "material" in p:
+                users.setdefault(p["material"], {}).setdefault(sides[name]["double_sided"], []).append(name)
+    twin = {}
+    for mi in sorted(users):
+        by = users[mi]
+        m = mats[mi]
+        if True in by and False in by:
+            t = json.loads(json.dumps(m))
+            t["name"] = m.get("name", f"material-{mi}") + "-two-sided"
+            twin[mi] = len(mats)
+            mats.append(t)
+        m["doubleSided"] = bool(by.get(True)) and not by.get(False)
+        if not m["doubleSided"]:
+            m.pop("doubleSided")             # false is glTF's default
+    for mi in twin.values():
+        mats[mi]["doubleSided"] = True
+    now = {}
+    for n in js["nodes"]:
+        name = n.get("name", "")
+        if "mesh" not in n or name not in sides:
+            continue
+        for p in js["meshes"][n["mesh"]]["primitives"]:
+            if "material" not in p:
+                continue
+            if sides[name]["double_sided"] and p["material"] in twin:
+                p["material"] = twin[p["material"]]
+            now.setdefault(p["material"], set()).add(name)
+    two = []
+    for mi, m in enumerate(mats):
+        if not m.get("doubleSided"):
+            continue
+        parts = sorted(nm for nm in now.get(mi, ()) if sides[nm]["double_sided"])
+        if parts:
+            m.setdefault("extras", {})["double_sided_for"] = {nm: sides[nm]["why"] for nm in parts}
+        two.append(m.get("name"))
+    return two
 
 
 def glb_stats(js, binc):
@@ -4756,6 +6913,9 @@ def export_glb(ctx, root, objs, out, sizes, perch_fp, validate_it=True):
         binc = compact_glb(js, binc)
     if gone:
         log(f"dropped {gone} texture-coordinate and tangent attributes from untextured primitives")
+    sides = part_sides(ctx, js, binc)
+    two_sided = apply_sides(js, sides)
+    ctx.meta["sides"] = sides
     spec = ctx.spec
     by_name = {n.get("name"): i for i, n in enumerate(js["nodes"])}
     parts_meta = {}
@@ -4821,9 +6981,12 @@ def export_glb(ctx, root, objs, out, sizes, perch_fp, validate_it=True):
                         "rotation": "node rotation = rest rotation x rotation about the named local axis",
                         "moves": "translations are along the parent's axes",
                         "doc": "tools/art/gearling_kit.py"},
-        "kit": {"tool": "tools/art/gearling_kit.py", "version": KIT_VERSION,
-                "spec": os.path.relpath(spec["_path"], REPO) if spec["_path"].startswith(REPO) else spec["_path"],
-                "design_scale": GAME_SCALE, "built": time.strftime("%Y-%m-%d")},
+        # where the file came from, with no date or time in it, so a rebuild on any day writes the same bytes
+        # (the lead's ruling L12): the tool's own version, and the spec's if it gives one
+        "kit": dict({"tool": "tools/art/gearling_kit.py", "version": KIT_VERSION,
+                     "spec": os.path.relpath(spec["_path"], REPO) if spec["_path"].startswith(REPO) else spec["_path"],
+                     "design_scale": GAME_SCALE},
+                    **({"spec_version": spec["version"]} if "version" in spec else {})),
     }
     ri = by_name.get(root.name)
     js["nodes"][ri]["extras"] = root_extras
@@ -4858,10 +7021,29 @@ def export_glb(ctx, root, objs, out, sizes, perch_fp, validate_it=True):
             p.error(f"the file has no '{need}' animation")
     log(f"WROTE {out}: {size / 1024:.0f} KB, {total} triangles (+{sum(tris.values()) - total} collision), "
         f"{len(images)} textures, animations {names}")
+    # each part's triangles, how faceted its smooth surface is (the bend between neighbouring faces: what shows on
+    # its outline; see refine and decimate) and its sides
+    mesh_of = {n.get("name"): n["mesh"] for n in js["nodes"] if "mesh" in n}
+    facets = {}
     for n in sorted(visible, key=lambda k: -visible[k]):
-        log(f"  {n:<16} {visible[n]:>6} tris")
+        fa = facet_angles(js, binc, mesh_of[n]) if n in mesh_of else None
+        facets[n] = fa
+        bend = (f"bend p50 {fa['p50_deg']:>4.1f} p95 {fa['p95_deg']:>4.1f} max {fa['max_deg']:>5.1f} deg, "
+                f"{fa['over_15_pct']:>4.1f}% over 15" if fa else "")
+        side = ("two-sided" if sides[n]["double_sided"] else "one side ") if n in sides else ""
+        log(f"  {n:<16} {visible[n]:>6} tris  {side}  {bend}")
+    auto = sorted(n for n, s in sides.items() if s["double_sided"] and
+                  (spec["parts"].get(n) or {}).get("double_sided") is None)
+    for n in sorted(n for n, s in sides.items() if s["double_sided"]):
+        log(f"sides: {n} is two-sided: {sides[n]['why']}")
+    log(f"sides: double-sided materials {two_sided or 'none'}")
+    if auto:
+        p.warn(f"{len(auto)} part{'s keep' if len(auto) > 1 else ' keeps'} two sides because back-face culling could "
+               f"show holes in {'them' if len(auto) > 1 else 'it'}: {', '.join(auto)} (the log's 'sides:' lines say "
+               f"where; --cull-check says whether any pose and view shows one). Close or rewind them in the module "
+               f"(MeshEdit), or set parts.NAME.double_sided in the spec")
     return {"bytes": size, "triangles": total, "triangles_by_node": tris, "images": images, "animations": names,
-            "validator": counts}
+            "validator": counts, "sides": {n: s["double_sided"] for n, s in sides.items()}, "facets": facets}
 
 
 # ============================================================================================== main build
@@ -4924,6 +7106,7 @@ def build(spec, problems, out, validate_it=True, blend=None):
             M = o.matrix_world.copy()
             M.translation = M.translation * GAME_SCALE
             o.matrix_world = M
+    ctx.scaled = True        # Blender units are game metres from here on
     root = link(bpy.data.objects.new(spec["id"], None))
     root.empty_display_size = 0.1
     _hierarchy(ctx, root, extra)
@@ -4937,6 +7120,15 @@ def build(spec, problems, out, validate_it=True, blend=None):
     fp = perch_footprint(ctx, objs)
     make_clips(ctx, objs)
     hook(ctx, "before_export")
+    for rb in spec.get("rebake") or []:
+        unknown = set(rb) - {"parts", "px_per_cm", "match", "source", "name", "angle_deg", "margin_px",
+                             "supersample", "size"}
+        if unknown or not rb.get("parts"):
+            raise SpecError(f"rebake entry {rb}: needs parts; unknown keys {sorted(unknown)}")
+        missing = [p for p in rb["parts"] if p not in ctx.parts]
+        if missing:
+            raise SpecError(f"rebake: no parts {missing}")
+        rebake(ctx, rb["parts"], **{k: v for k, v in rb.items() if k != "parts"})
     stats = export_glb(ctx, root, objs, out, sizes, fp, validate_it)
     if blend:
         bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
@@ -5106,16 +7298,24 @@ def axes_mesh(length):
     return me
 
 
-# The tone mapping the renders are judged under. Khronos PBR Neutral keeps the designs' light, bright colour
-# words (Dandy's sunflower, Wag's sky blue, Tock's lavender) close to their reference images, where AgX washed
-# them out (critic finding DC-03, 2026-11-01). The engine builds should show the Gearlings under the same
-# curve (three.js calls it NeutralToneMapping); kit/m1-roost.yaml doesn't name one yet (the lead's file).
+# The light the renders are judged in is the game's own (the lead's ruling L3, 2026-11-02): the shared day-sky
+# map every team lights the game with (kit/assets/env/day-sky.hdr, made by tools/art/make_sky.py) as the world,
+# the one sun that goes with it (kit/assets/env/day-sky.json: 50 degrees up, from the roost's front left) and
+# Khronos PBR Neutral tone mapping at exposure 1, the curve three.js calls NeutralToneMapping. Khronos PBR Neutral
+# keeps the designs' light, bright colour words (Dandy's sunflower, Wag's sky blue, Tock's lavender) close to
+# their reference images, where AgX washed them out (critic finding DC-03, 2026-11-01).
 VIEW_TRANSFORM = "Khronos PBR Neutral"
+ENV_MAP = os.path.join(REPO, "kit", "assets", "env", "day-sky.hdr")
+ENV_META = os.path.join(REPO, "kit", "assets", "env", "day-sky.json")
+# The map's centre column faces glTF +Z (Blender -Y); Blender's equirectangular lookup puts a map's centre at +X,
+# so the world turns its lookup 90 degrees about Z (checked by rendering the map back through the world).
+ENV_TURN_DEG = 90.0
 
 
 class Rig:
-    """Camera, lights, floor and text for the renders. A view turns the model's root rather than the camera,
-    like a turntable, so every view is lit the same way."""
+    """Camera, the game's light (the shared day-sky map and its sun), floor and text for the renders. A view
+    turns the model's root rather than the camera, like a turntable, so every view is lit the same way: the sun
+    from the camera's front left, as the roost camera sees the roost."""
 
     def __init__(self, root, size):
         sc = bpy.context.scene
@@ -5141,15 +7341,17 @@ class Rig:
         self.cam = link(bpy.data.objects.new("kit-cam", cd))
         self.cam.rotation_mode = "QUATERNION"
         sc.camera = self.cam
-        for name, rot, energy, col in (("kit-key", (55, 0, -32), 3.4, (1.0, 0.95, 0.87)),
-                                        ("kit-fill", (66, 0, 44), 1.0, (0.85, 0.9, 1.0)),
-                                        ("kit-rim", (-55, 0, 18), 2.4, (1.0, 0.97, 0.93))):
-            ld = bpy.data.lights.new(name, "SUN")
-            ld.energy = energy
-            ld.color = col
-            ld.angle = math.radians(5)
-            o = link(bpy.data.objects.new(name, ld))
-            o.rotation_euler = [math.radians(a) for a in rot]
+        with open(ENV_META) as f:
+            env = json.load(f)
+        sun = env["sun"]
+        ld = bpy.data.lights.new("kit-sun", "SUN")
+        ld.energy = sun["intensity_irradiance"]          # irradiance on a surface facing it, the map's units
+        ld.color = sun["colour_linear"]
+        ld.angle = math.radians(env["sky_model"]["sun_size"])
+        o = link(bpy.data.objects.new("kit-sun", ld))
+        o.rotation_mode = "QUATERNION"
+        x, y, z = sun["direction_to_sun"]                 # glTF axes; a sun lamp shines down its own -Z
+        o.rotation_quaternion = Vector((x, -z, y)).to_track_quat("Z", "Y")
         me = bpy.data.meshes.new("kit-floor")
         bm = bmesh.new()
         bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=15.0)
@@ -5157,10 +7359,29 @@ class Rig:
         bm.free()
         me.materials.append(plain_material("kit-floor", hex_rgb("#E6E0D5"), 0.95))
         self.floor = link(bpy.data.objects.new("kit-floor", me))
-        w = bpy.data.worlds.new("kit-world")
-        sc.world = w
-        w.use_nodes = True
-        self.bg = w.node_tree.nodes.get("Background")
+        self.world = bpy.data.worlds.new("kit-world")
+        self.world.use_nodes = True
+        nt = self.world.node_tree
+        tex = nt.nodes.new("ShaderNodeTexEnvironment")
+        tex.image = bpy.data.images.load(ENV_MAP, check_existing=True)
+        try:
+            tex.image.colorspace_settings.name = "Linear Rec.709"
+        except TypeError:
+            pass
+        turn = nt.nodes.new("ShaderNodeMapping")
+        turn.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(ENV_TURN_DEG))
+        nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], turn.inputs["Vector"])
+        nt.links.new(turn.outputs["Vector"], tex.inputs["Vector"])
+        nt.links.new(tex.outputs["Color"], nt.nodes["Background"].inputs["Color"])
+        nt.nodes["Background"].inputs["Strength"].default_value = 1.0
+        try:
+            self.world.sun_threshold = 0.0     # EEVEE: the whole map stays environment light, as in the engines
+        except AttributeError:
+            pass
+        self.white = bpy.data.worlds.new("kit-white")
+        self.white.use_nodes = True
+        self.white.node_tree.nodes["Background"].inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        self.white.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
         self.ink = emit_material("kit-ink", "#2B2724")
         self.halo = emit_material("kit-halo", "#F6F3EC")
         self.labels = []
@@ -5176,17 +7397,19 @@ class Rig:
         self.sc.render.resolution_percentage = 100
 
     def normal_mode(self):
-        self.sc.view_settings.view_transform = VIEW_TRANSFORM
-        self.bg.inputs["Color"].default_value = (*hex_rgb("#DCD6CB"), 1.0)
-        self.bg.inputs["Strength"].default_value = 0.6
+        vs = self.sc.view_settings
+        vs.view_transform = VIEW_TRANSFORM
+        vs.look = "None"
+        vs.exposure = 0.0
+        vs.gamma = 1.0
+        self.sc.world = self.world
         self.floor.hide_render = False
         bpy.context.view_layer.material_override = None
         self.silhouette = False
 
     def silhouette_mode(self):
         self.sc.view_settings.view_transform = "Standard"
-        self.bg.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-        self.bg.inputs["Strength"].default_value = 1.0
+        self.sc.world = self.white
         self.floor.hide_render = True
         bpy.context.view_layer.material_override = emit_material("kit-black", "#000000", 1.0)
         self.silhouette = True
@@ -5846,6 +8069,497 @@ def inspect(spec, problems, outdir, size=512):
     log("wrote " + ", ".join(made + [os.path.join(outdir, "inspect.json")]))
 
 
+# ========================================================================================= culling check
+# --cull-check DIR: where back-face culling would show a hole or a see-through gap, in every pose: at rest and
+# through every clip (the perch clip ends in the perch pose), seen from all round, from above and from below.
+# For each pose and view, Workbench draws every face in its own colour with culling off, so each pixel names the
+# face a line of sight meets first. Where that face looks away from the camera, culling drops it and shows what
+# is behind: a few rays per patch of such pixels find how far behind the next face that looks toward the camera
+# is, or that nothing is (see-through). Patches under CULL_SPECK_PX pixels, or that uncover something nearer than
+# CULL_GAP_M, change nothing a player could see (two faces meeting edge-on on an outline) and are only counted.
+# The rest become places on their parts, each with its worst pose and view. cull.json lists them; cull_N.png
+# shows each one: the whole view (a box round the place), as shipped, with every material single-sided, and
+# where (red). It checks the exported file, so a module's fix can be checked straight after a build; --glb
+# checks a file without building. Every clip is sampled on its own: check again after clips change.
+CULL_AZ = tuple(range(0, 360, 30))
+CULL_EL = (-35, -15, 0, 15, 35, 60, 85)
+CULL_SAMPLES = 12          # poses per clip, its first frame to its last
+CULL_PX = 384              # the face-id renders: about a millimetre a pixel on a Gearling
+CULL_SPECK_PX = 4          # patches smaller than this are specks
+CULL_GAP_M = 0.0015        # culling must uncover something at least this far behind (game metres) to show
+CULL_PLACE_M = 0.015       # hole faces closer than this (game metres) are one place
+CULL_RAYS = 24             # rays per patch to find what culling uncovers
+CULL_ROWS = 6              # places per sheet
+CULL_SHEETS = 3            # sheets at most; cull.json lists every place
+
+
+def _cull_table(objs):
+    """Each mesh's faces with an id colour each (a face-corner colour attribute: ids from 1, 0 is the
+    background), and the faces' normals, centres and areas, the vertices and the triangles, in the mesh's
+    own frame."""
+    def get(coll, attr, n, dt=np.float64):
+        a = np.empty(n, dtype=dt)
+        coll.foreach_get(attr, a)
+        return a
+    table = []
+    base = 1
+    for o in objs:
+        me = o.data
+        nf = len(me.polygons)
+        if not nf:
+            continue
+        start = get(me.polygons, "loop_start", nf, np.int64)
+        total = get(me.polygons, "loop_total", nf, np.int64)
+        face_of_loop = np.zeros(len(me.loops), dtype=np.int64)
+        for i, (s, t) in enumerate(zip(start.tolist(), total.tolist())):
+            face_of_loop[s:s + t] = i
+        g = face_of_loop + base
+        col = np.ones((len(g), 4), dtype=np.float32)
+        for k in range(3):
+            col[:, k] = ((g >> (8 * k)) & 255) / 255.0
+        a = me.color_attributes.get("kit-face-id") or me.color_attributes.new("kit-face-id", "BYTE_COLOR", "CORNER")
+        a.data.foreach_set("color_srgb", col.ravel())
+        me.color_attributes.active_color = a
+        me.calc_loop_triangles()
+        nt = len(me.loop_triangles)
+        table.append({"obj": o, "name": o.name, "base": base, "n": nf,
+                      "nrm": get(me.polygons, "normal", nf * 3).reshape(-1, 3),
+                      "ctr": get(me.polygons, "center", nf * 3).reshape(-1, 3),
+                      "area": get(me.polygons, "area", nf),
+                      "co": get(me.vertices, "co", len(me.vertices) * 3).reshape(-1, 3),
+                      "tris": get(me.loop_triangles, "vertices", nt * 3, np.int64).reshape(-1, 3),
+                      "tri_face": get(me.loop_triangles, "polygon_index", nt, np.int64)})
+        base += nf
+    return table, base
+
+
+def _cull_ids(rig, on):
+    """on: Workbench drawing each face's id colour exactly (flat, no anti-aliasing or dither, both sides, no
+    floor or text); off: back to the Rig's EEVEE in the game's light."""
+    sc = rig.sc
+    if on:
+        sc.render.engine = "BLENDER_WORKBENCH"
+        sh = sc.display.shading
+        sh.light = "FLAT"
+        sh.color_type = "VERTEX"
+        for k in ("show_backface_culling", "show_cavity", "show_object_outline", "show_specular_highlight",
+                  "show_xray", "show_shadows", "use_dof"):
+            if hasattr(sh, k):
+                setattr(sh, k, False)
+        sc.display.render_aa = "OFF"
+        sc.render.dither_intensity = 0.0
+        sc.render.film_transparent = True
+        sc.render.image_settings.color_mode = "RGBA"
+        vs = sc.view_settings
+        vs.view_transform, vs.look, vs.exposure, vs.gamma = "Standard", "None", 0.0, 1.0
+        rig.floor.hide_render = True
+        rig.stamp(None)
+        return
+    for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            sc.render.engine = eng
+            break
+        except TypeError:
+            continue
+    sc.render.dither_intensity = 1.0
+    sc.render.film_transparent = False
+    sc.render.image_settings.color_mode = "RGB"
+    rig.normal_mode()
+
+
+def _cull_id_render(rig, path):
+    """The face ids the camera sees, an (h, w) array, top row first (0 where nothing is)."""
+    rig.sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    b = np.round(load_png(path) * 255.0).astype(np.int64)
+    gid = b[..., 0] | (b[..., 1] << 8) | (b[..., 2] << 16)
+    gid[b[..., 3] < 128] = 0
+    return gid
+
+
+def _cull_back(table, nid, d):
+    """Which faces look away from the camera (d points from the model to it), as the meshes stand now: the
+    glTF front face, from the winding (a mirroring transform flips it, as glTF says)."""
+    back = np.zeros(nid, dtype=bool)
+    dd = np.array(d, dtype=np.float64)
+    for e in table:
+        M = np.array(e["obj"].matrix_world, dtype=np.float64)[:3, :3]
+        back[e["base"]:e["base"] + e["n"]] = e["nrm"] @ np.linalg.solve(M, dd) < 0.0
+    return back
+
+
+def _cull_bvh(table):
+    """The meshes as they stand now: a BVH tree of their triangles, each triangle's face id and front normal."""
+    V, T, F, N = [], [], [], []
+    off = 0
+    for e in table:
+        M = np.array(e["obj"].matrix_world, dtype=np.float64)
+        V.append(e["co"] @ M[:3, :3].T + M[:3, 3])
+        T.append(e["tris"] + off)
+        F.append(e["tri_face"] + e["base"])
+        N.append(e["nrm"][e["tri_face"]] @ np.linalg.inv(M[:3, :3]))
+        off += len(e["co"])
+    bvh = BVHTree.FromPolygons(np.vstack(V).tolist(), np.vstack(T).tolist(), all_triangles=True)
+    return bvh, np.concatenate(F), np.vstack(N)
+
+
+def _cull_behind(bvh, F, N, o, u):
+    """Along a line of sight (origin o, unit direction u): when the first face it meets looks away, (how far
+    behind it the next face that looks toward the camera is, inf when there is none; that face's id or 0),
+    else None."""
+    hit = bvh.ray_cast(o, u)
+    U = np.array(u)
+    if hit[0] is None or N[hit[2]] @ U <= 0.0:
+        return None
+    first = loc = hit[0]
+    for _ in range(32):
+        hit = bvh.ray_cast(loc + u * 1e-5, u)
+        if hit[0] is None:
+            return math.inf, 0
+        loc = hit[0]
+        if N[hit[2]] @ U < 0.0:
+            return (loc - first).length, int(F[hit[2]])
+    return math.inf, 0
+
+
+def _patches(mask):
+    """8-connected patches of a boolean image: [(rows, cols)], largest first."""
+    rr, cc = np.nonzero(mask)
+    n = len(rr)
+    if not n:
+        return []
+    h, w = mask.shape
+    at = np.full(mask.shape, -1, dtype=np.int64)
+    at[rr, cc] = np.arange(n)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for dr, dc in ((0, 1), (1, -1), (1, 0), (1, 1)):
+        r2, c2 = rr + dr, cc + dc
+        ok = (r2 < h) & (c2 >= 0) & (c2 < w)
+        i = np.nonzero(ok)[0]
+        j = at[r2[ok], c2[ok]]
+        for a, b in zip(i[j >= 0].tolist(), j[j >= 0].tolist()):
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra
+    roots = np.array([find(x) for x in range(n)])
+    _, inv = np.unique(roots, return_inverse=True)
+    order = np.argsort(inv, kind="stable")
+    groups = np.split(order, np.cumsum(np.bincount(inv))[:-1])
+    out = [(rr[g], cc[g]) for g in groups]
+    out.sort(key=lambda p: -len(p[0]))
+    return out
+
+
+def _near_groups(P, reach):
+    """Points joined when within reach of each other (in chains): a group number per point."""
+    n = len(P)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    cells = {}
+    for i, c in enumerate(map(tuple, np.floor(P / reach).astype(np.int64).tolist())):
+        cells.setdefault(c, []).append(i)
+    for (x, y, z), members in cells.items():
+        near = np.array([j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                         for j in cells.get((x + dx, y + dy, z + dz), ())])
+        for i in members:
+            for j in near[np.linalg.norm(P[near] - P[i], axis=1) < reach].tolist():
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[rj] = ri
+    _, lab = np.unique([find(i) for i in range(n)], return_inverse=True)
+    return lab.reshape(-1)
+
+
+def _resample(img, r0, r1, c0, c1, n):
+    """The window rows r0..r1, cols c0..c1 of an image, as n x n pixels (nearest)."""
+    rows = np.clip((r0 + (np.arange(n) + 0.5) * (r1 - r0) / n).astype(int), 0, img.shape[0] - 1)
+    cols = np.clip((c0 + (np.arange(n) + 0.5) * (c1 - c0) / n).astype(int), 0, img.shape[1] - 1)
+    return img[rows][:, cols].copy()
+
+
+def _box(img, r0, r1, c0, c1, rgb=(0.9, 0.1, 0.1), t=2):
+    out = img.copy()
+    r0, r1, c0, c1 = (max(0, min(v, lim - 1)) for v, lim in ((r0, img.shape[0]), (r1, img.shape[0]),
+                                                                 (c0, img.shape[1]), (c1, img.shape[1])))
+    for rs, cs in ((slice(r0, r0 + t), slice(c0, c1 + 1)), (slice(r1 - t + 1, r1 + 1), slice(c0, c1 + 1)),
+                   (slice(r0, r1 + 1), slice(c0, c0 + t)), (slice(r0, r1 + 1), slice(c1 - t + 1, c1 + 1))):
+        out[rs, cs, :3] = rgb
+    return out
+
+
+def cull_check(glb, outdir, spec, problems, size=CULL_PX):
+    """Find where back-face culling would show holes in an exported Gearling (see the section's note). Writes
+    cull.json and cull_N.png in outdir; an error for each place on a part that is single-sided in the file
+    (the file shows that hole), a note for each on a two-sided part (what to close before it can be
+    single-sided). Returns the places."""
+    os.makedirs(outdir, exist_ok=True)
+    frames = os.path.join(outdir, ".frames")
+    os.makedirs(frames, exist_ok=True)
+    for f in os.listdir(outdir):
+        if re.match(r"^cull_\d+\.png$", f):
+            os.remove(os.path.join(outdir, f))
+    t0 = time.time()
+    st = Stage(glb, size)
+    rig = st.rig
+    js, binc = read_glb(glb)
+    objs = [o for o in st.meshes if len(o.data.polygons)]
+    table, nid = _cull_table(objs)
+    part_of = np.zeros(nid, dtype=np.int64)
+    for k, e in enumerate(table):
+        part_of[e["base"]:e["base"] + e["n"]] = k
+    mats = js.get("materials", [])
+    two_sided, closure = {}, {}
+    Wn = _node_world(js)
+    for i, n in enumerate(js["nodes"]):
+        if "mesh" not in n:
+            continue
+        prims = js["meshes"][n["mesh"]]["primitives"]
+        two_sided[n.get("name")] = any(mats[p["material"]].get("doubleSided", False) for p in prims if "material" in p)
+        c = mesh_closure(*node_triangles(js, binc, n["mesh"])[:2])
+        for d in c["holes"]:
+            d["at_m"] = [round(float(x), 4) for x in (Wn[i][:3, :3] @ np.array(d["at_m"]) + Wn[i][:3, 3])]
+        closure[n.get("name")] = c
+    clips_meta = st.extras.get("clips") or {}
+    poses = [("rest", 0.0)]
+    for anim in js.get("animations", []):
+        clip = anim.get("name")
+        sec = float((clips_meta.get(clip) or {}).get("seconds") or (anim.get("extras") or {}).get("seconds") or 1.0)
+        poses += [(clip, round(sec * i / (CULL_SAMPLES - 1), 4)) for i in range(CULL_SAMPLES)]
+    views = [(az, el) for el in CULL_EL for az in CULL_AZ]
+
+    def set_pose(pi):
+        clip, t = poses[pi]
+        if clip == "rest":
+            st.to_rest()
+        else:
+            st.pose(clip, t)
+    pts = rig.points(objs)
+    path = os.path.join(frames, "ids.png")
+    _cull_ids(rig, True)
+    rig.resolution(size)
+    kept, specks, near = [], {}, {}
+    seen_any = np.zeros(nid, dtype=bool)        # faces some view of some pose shows (their front side)
+    for pi in range(len(poses)):
+        set_pose(pi)
+        rig.view(0, 0, pts)                 # the root unturned: the frame the rays are traced in
+        W0 = st.root.matrix_world.copy() if st.root is not None else Matrix.Identity(4)
+        bvh, F, N = _cull_bvh(table)
+        for az, el in views:
+            rig.view(az, el, pts, 1.05)
+            gid = _cull_id_render(rig, path)
+            back = _cull_back(table, nid, rig.d)
+            seen_any[gid[(gid > 0) & ~back[gid]]] = True
+            H = back[gid] & (gid > 0)
+            if not H.any():
+                continue
+            Wv = st.root.matrix_world if st.root is not None else Matrix.Identity(4)
+            Tinv = W0 @ Wv.inverted()
+            u0 = (Tinv.to_3x3() @ -rig.d).normalized()
+            px_m = rig.S / size
+            for rr, cc in _patches(H):
+                ids = gid[rr, cc]
+                ks, kc = np.unique(part_of[ids], return_counts=True)
+                k = int(ks[np.argmax(kc)])
+                name = table[k]["name"]
+                if len(rr) < CULL_SPECK_PX:
+                    specks[name] = specks.get(name, 0) + 1
+                    continue
+                gaps, behind = [], []
+                for j in np.linspace(0, len(rr) - 1, min(CULL_RAYS, len(rr))).astype(int).tolist():
+                    x = ((cc[j] + 0.5) / size - 0.5) * rig.S
+                    y = (0.5 - (rr[j] + 0.5) / size) * rig.S
+                    o = Tinv @ (rig.cam.location + rig.right * float(x) + rig.up * float(y))
+                    got = _cull_behind(bvh, F, N, o, u0)
+                    if got is not None:
+                        gaps.append(got[0])
+                        behind.append(got[1])
+                if not gaps or float(np.median(gaps)) < CULL_GAP_M:
+                    near[name] = near.get(name, 0) + 1
+                    continue
+                far = [b for g, b in zip(gaps, behind) if g >= CULL_GAP_M]
+                shows = max(set(far), key=far.count)
+                fid, fcount = np.unique(ids, return_counts=True)
+                kept.append({"pose": pi, "az": az, "el": el, "px": int(len(rr)), "px_m": px_m, "part": k,
+                             "ids": fid, "counts": fcount,
+                             "gap_mm": round(float(np.median(gaps)) * 1000, 1) if np.isfinite(np.median(gaps))
+                             else None,
+                             "shows": "see-through" if shows == 0 else table[int(part_of[shows])]["name"]})
+    log(f"cull check: {len(poses)} poses x {len(views)} views in {time.time() - t0:.0f} s, {len(kept)} patches")
+    # places: the hole faces of each part, grouped by where they are (at rest, in the root's frame)
+    st.to_rest()
+    rig.view(0, 0, pts)
+    Wr = (st.root.matrix_world if st.root is not None else Matrix.Identity(4)).inverted()
+    places = []
+    for k, e in enumerate(table):
+        mine = [p for p in kept if p["part"] == k]
+        if not mine:
+            continue
+        faces = np.unique(np.concatenate([p["ids"] for p in mine]))
+        faces = faces[part_of[faces] == k]
+        if not len(faces):
+            continue
+        M = np.array(Wr @ e["obj"].matrix_world, dtype=np.float64)
+        Pw = e["ctr"][faces - e["base"]] @ M[:3, :3].T + M[:3, 3]
+        Pg = np.stack([Pw[:, 0], Pw[:, 2], -Pw[:, 1]], 1)      # glTF axes: y up, z forward
+        lab = _near_groups(Pg, CULL_PLACE_M)
+        place_of = dict(zip(faces.tolist(), lab.tolist()))
+        per = [dict() for _ in range(int(lab.max()) + 1)]
+        shows = [dict() for _ in per]
+        for p in mine:
+            for f, c in zip(p["ids"].tolist(), p["counts"].tolist()):
+                q = place_of.get(f)
+                if q is None:
+                    continue
+                key = (p["pose"], p["az"], p["el"])
+                per[q][key] = per[q].get(key, (0, p["px_m"]))
+                per[q][key] = (per[q][key][0] + c, p["px_m"])
+                shows[q][p["shows"]] = shows[q].get(p["shows"], 0) + c
+        for q in range(len(per)):
+            seen = {v: (px, pm) for v, (px, pm) in per[q].items() if px >= CULL_SPECK_PX}
+            if not seen:
+                continue
+            sel = lab == q
+            wa = e["area"][faces[sel] - e["base"]]
+            centre = (Pg[sel] * wa[:, None]).sum(0) / max(float(wa.sum()), 1e-12)
+            (wp, waz, wel), (wpx, wpm) = max(seen.items(), key=lambda kv: (kv[1][0] * kv[1][1] ** 2, kv[0]))
+            clip, t = poses[wp]
+            runs = [h for h in closure.get(e["name"], {}).get("holes", [])
+                    if np.linalg.norm(np.array(h["at_m"]) - centre) < 0.06]
+            runs.sort(key=lambda h: float(np.linalg.norm(np.array(h["at_m"]) - centre)))
+            places.append({
+                "part": e["name"], "single_sided_in_file": not two_sided.get(e["name"], False),
+                "at_m": [round(float(v), 4) for v in centre],
+                "size_cm": [round(float(v) * 100, 1) for v in Pg[sel].max(0) - Pg[sel].min(0)],
+                "faces": int(sel.sum()),
+                "shows": max(shows[q], key=shows[q].get),
+                "worst": {"pose": clip, "t": t, "az": waz, "el": wel, "view": view_name(waz), "px": int(wpx),
+                          "cm2": round(wpx * wpm * wpm * 1e4, 2)},
+                "views_showing": len(seen), "of": len(poses) * len(views),
+                "at_rest": any(poses[v[0]][0] == "rest" for v in seen),
+                "clips": sorted({poses[v[0]][0] for v in seen} - {"rest"}),
+                "elevations": sorted({v[2] for v in seen}),
+                "open_edges_near": runs[0] if runs else None,
+                "_ids": faces[sel], "_k": k})
+    places.sort(key=lambda q: (not q["single_sided_in_file"], -q["worst"]["cm2"], q["part"], q["at_m"]))
+    # pictures: each place in its worst pose and view
+    rows = []
+    big = size * 2
+    cell = 300
+    for n, q in enumerate(places[:CULL_ROWS * CULL_SHEETS], 1):
+        w = q["worst"]
+        set_pose(poses.index((w["pose"], w["t"])))
+        _cull_ids(rig, True)
+        rig.resolution(big)
+        rig.view(w["az"], w["el"], pts, 1.05)
+        gid = _cull_id_render(rig, path)
+        mask = _cull_back(table, nid, rig.d)[gid] & np.isin(gid, q["_ids"])
+        _cull_ids(rig, False)
+        rig.resolution(big)
+        rig.floor.hide_render = w["el"] < 0
+        rig.view(w["az"], w["el"], pts, 1.05)
+        rig.stamp(f"{n}. {q['part']}  {w['pose']} {w['t']:.2f} s  {w['view']}, el {w['el']}")
+        A = rig.shoot(os.path.join(frames, "a.png"))
+        rig.stamp(None)
+        used = {m for o in objs for m in o.data.materials if m is not None}
+        was = {m: m.use_backface_culling for m in used}
+        for m in used:
+            m.use_backface_culling = True
+        B = rig.shoot(os.path.join(frames, "b.png"))
+        for m, v in was.items():
+            m.use_backface_culling = v
+        where = B.copy()
+        if mask.any():
+            r, c = np.nonzero(mask)
+            rc, ccen = (r.min() + r.max()) / 2, (c.min() + c.max()) / 2
+            half = max(64.0, 0.8 * max(r.max() - r.min(), c.max() - c.min()))
+            where[mask, :3] = where[mask, :3] * 0.35 + np.array([0.95, 0.05, 0.05]) * 0.65
+        else:       # too thin to cover a pixel at this size: ring the place's middle instead
+            e = table[q["_k"]]
+            M = np.array(e["obj"].matrix_world, dtype=np.float64)
+            P = Vector((e["ctr"][q["_ids"] - e["base"]] @ M[:3, :3].T + M[:3, 3]).mean(0))
+            rel = P - rig.cam.location
+            ccen = (rel.dot(rig.right) / rig.S + 0.5) * big - 0.5
+            rc = (0.5 - rel.dot(rig.up) / rig.S) * big - 0.5
+            half = 64.0
+            yy, xx = np.mgrid[0:big, 0:big]
+            ring = np.abs(np.hypot(yy - rc, xx - ccen) - 9.0) < 1.6
+            where[ring, :3] = (0.95, 0.05, 0.05)
+        half = min(half, big / 2)
+        r0, c0 = int(min(max(rc - half, 0), big - 2 * half)), int(min(max(ccen - half, 0), big - 2 * half))
+        r1, c1 = int(r0 + 2 * half), int(c0 + 2 * half)
+        ctx_img = _resample(_box(A, r0, r1, c0, c1, t=4), 0, big, 0, big, cell)
+        rows += [ctx_img, _resample(A, r0, r1, c0, c1, cell), _resample(B, r0, r1, c0, c1, cell),
+                 _resample(where, r0, r1, c0, c1, cell)]
+        q["picture"] = n
+    made = []
+    for s in range(0, len(rows), 4 * CULL_ROWS):
+        made.append(save_png(sheet(rows[s:s + 4 * CULL_ROWS], 4),
+                             os.path.join(outdir, f"cull_{s // (4 * CULL_ROWS) + 1}.png")))
+    _cull_ids(rig, False)
+    shutil.rmtree(frames, ignore_errors=True)
+    for o in objs:
+        a = o.data.color_attributes.get("kit-face-id")
+        if a is not None:
+            o.data.color_attributes.remove(a)
+    # report
+    parts = {}
+    for e in table:
+        nm = e["name"]
+        mine = [q for q in places if q["part"] == nm]
+        c = closure.get(nm, {})
+        s = seen_any[e["base"]:e["base"] + e["n"]]
+        parts[nm] = {"two_sided_in_file": two_sided.get(nm, False), "closed": c.get("closed"),
+                     "closure": closure_words(c) if c else None, "places": len(mine),
+                     "specks": specks.get(nm, 0), "uncovering_nothing": near.get(nm, 0),
+                     "triangles": int(e["n"]), "seen_triangles": int(s.sum()),
+                     "seen_area_share": round(float(e["area"][s].sum() / max(float(e["area"].sum()), 1e-12)), 3)}
+    for q in places:
+        q.pop("_ids")
+        q.pop("_k")
+    out = {"glb": glb, "poses": [f"{c} {t:.2f} s" if c != "rest" else "rest" for c, t in poses],
+           "views": {"azimuths": list(CULL_AZ), "elevations": list(CULL_EL)},
+           "settings": {"px": size, "speck_px": CULL_SPECK_PX, "gap_m": CULL_GAP_M, "place_m": CULL_PLACE_M},
+           "sheets": [os.path.basename(m) for m in made],
+           "sheet_columns": ["the whole view (box: the crop)", "as shipped", "every material single-sided",
+                             "where culling shows a hole (red)"],
+           "parts": parts, "places": places}
+    with open(os.path.join(outdir, "cull.json"), "w") as f:
+        json.dump(out, f, indent=1)
+    for q in places:
+        w = q["worst"]
+        line = (f"{q['part']} at {q['at_m']} m ({q['size_cm']} cm, {q['faces']} faces) shows "
+                f"{'the world behind' if q['shows'] == 'see-through' else q['shows']}: up to {w['cm2']} cm2 in "
+                f"{w['pose']} {w['t']:.2f} s from {w['view']}, el {w['el']}; {q['views_showing']} of {q['of']} "
+                f"pose-views" + (" (from below only)" if max(q["elevations"]) < 0 else "")
+                + (f", picture {q['picture']}" if q.get("picture") else ""))
+        if q["single_sided_in_file"]:
+            problems.error("culling shows a hole: " + line)
+        else:
+            log("cull: (two-sided now) " + line)
+    for nm, d in parts.items():
+        if d["two_sided_in_file"] and not d["places"]:
+            log(f"cull: {nm} is two-sided, but culling shows no hole in it in any pose or view checked: "
+                f"parts.{nm}.double_sided false would be safe for these clips")
+    log("cull: seen (share of each part's triangles any pose and view shows, and of its area): " + ", ".join(
+        f"{nm} {d['seen_triangles']}/{d['triangles']} ({d['seen_area_share']:.0%} of area)"
+        for nm, d in sorted(parts.items(), key=lambda kv: -kv[1]["triangles"])))
+    log(f"cull check done in {time.time() - t0:.0f} s: {len(places)} places, "
+        f"{sum(q['single_sided_in_file'] for q in places)} on single-sided parts; {os.path.join(outdir, 'cull.json')}"
+        + (", " + ", ".join(made) if made else ""))
+    return places
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="gearling_kit.py")
@@ -5856,6 +8570,8 @@ def main():
     ap.add_argument("--blend")
     ap.add_argument("--no-validate", action="store_true")
     ap.add_argument("--size", type=int, default=512)
+    ap.add_argument("--cull-check", metavar="DIR")
+    ap.add_argument("--glb", metavar="FILE")
     args = ap.parse_args(argv)
     problems = Problems()
     try:
@@ -5863,11 +8579,19 @@ def main():
         if args.inspect:
             inspect(spec, problems, args.inspect, args.size)
             sys.exit(0)
-        out = args.out or os.path.join(REPO, "art", "3d", "gearlings", spec["slug"] + ".glb")
-        out = resolve_path(out, os.getcwd())
-        ctx, stats, sizes = build(spec, problems, out, not args.no_validate, args.blend)
-        if args.renders:
-            render_all(out, resolve_path(args.renders, os.getcwd()), spec, problems, args.size)
+        if args.glb:      # check a file that is already built
+            if not args.cull_check:
+                raise SpecError("--glb goes with --cull-check")
+            cull_check(resolve_path(args.glb, os.getcwd()), resolve_path(args.cull_check, os.getcwd()), spec,
+                       problems)
+        else:
+            out = args.out or os.path.join(REPO, "art", "3d", "gearlings", spec["slug"] + ".glb")
+            out = resolve_path(out, os.getcwd())
+            ctx, stats, sizes = build(spec, problems, out, not args.no_validate, args.blend)
+            if args.renders:
+                render_all(out, resolve_path(args.renders, os.getcwd()), spec, problems, args.size)
+            if args.cull_check:
+                cull_check(out, resolve_path(args.cull_check, os.getcwd()), spec, problems)
     except SpecError as e:
         log("SPEC ERROR", e)
         sys.exit(2)

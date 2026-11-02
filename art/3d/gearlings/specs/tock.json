@@ -6,7 +6,7 @@
   "height_cm": 42,
   "notes": {
     "design": "A cheerful, musical drum major: a lavender-painted pyramid like a metronome (about 34 cm, 24 cm base, worn pale at the edges, slim brass trim on the corners, flat top) riding on one dark walnut wheel with a brass rim (about 16 cm across, half in a slot under the body), 42 cm in all; a brass pendulum from the back, a little higher than the top, that ticks side to side and folds down behind as a kickstand when parked; a dark walnut violin-scroll key in a brass collar on its right side that turns in time with the pendulum, fastest mid-swing; brass lids (designs.json, Tock).",
-    "source": "Tripo low model (task ccc19d4f, 4,669 triangles) with segment v2 detailed (task 30a794a1). Labels as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/tock/parts.md), with 19 single-face rules that match the 3D step's face roles (tock-low-face-roles-v2d.json): the strip of side panel under the old collar, two faces at the back of the wheel slot, four faces round the left eye go back to the body; one face on the slot's ceiling goes to the old wheel. Kept from Tripo: the body. Remade: the wheel (a closed walnut disc with brass hoops; Tripo's is an open partial disc), the pendulum and its mount (moved down to the art director's kickstand height), the key and collar (the kit's violin-scroll key), the eyes and lids (the shared face kit).",
+    "source": "Tripo low model (task ccc19d4f, 4,669 triangles) with segment v2 detailed (task 30a794a1). Labels as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/tock/parts.md), with 19 single-face rules that match the 3D step's face roles (tock-low-face-roles-v2d.json): the strip of side panel under the old collar, two faces at the back of the wheel slot, four faces round the left eye go back to the body; one face on the slot's ceiling goes to the old wheel. Kept from Tripo: the body, with its metal and roughness set by the art director's material pass, a dark lining added round the wheel's top inside its hollow shell, the loose flaps under the slot's back opening dropped, and the old holes' caps and the removed parts' baked shading round them repainted seamlessly from its own paint (tock.material_pass, tock.well, tock.recap). Remade: the wheel (a closed walnut disc with brass hoops; Tripo's is an open partial disc), the pendulum and its mount (moved down to the art director's kickstand height), the key and collar (the kit's violin-scroll key), the eyes and lids (the shared face kit).",
     "places": "Measured in the final frame: floor_centre puts the root on the floor under the wheel's centre, with x 0 halfway between Tripo's two eyes (the wheel's centre is within 0.01 cm of it), so the face kit's mirrored eyes sit on the old eye sockets. Wheel centre and radius from a circle fit of Tripo's tread (8.12 cm, centre 7.95 cm up); slot walls 3.6 cm either side of the centre at the slot's top (12.2 cm) widening to 4.2-4.5 cm at the body's bottom; key collar on the old collar's hole (its middle at y 25.5, z -0.7); eyes on the old eye sockets (2.92 cm either side, 31.77 cm up); the pendulum's mount on the back face at x 0 (back face at z -8.1, leaning 13.6 degrees); the carry spot on the middle of the flat top."
   },
   "height_excludes": ["old-pendulum", "old-mount", "pendulum", "pendulum-mount"],
@@ -91,11 +91,17 @@
       "segments": 24,
       "material": "tock-well",
       "cap_box": [[-5.5, -1.0, -9.6], [5.5, 12.6, 8.7]],
-      "why": "Tripo's body is a hollow shell whose wheel slot opens into it (its own wheel filled the slot); a dark lining round the top of the new wheel (an arch 0.4 cm outside the 8.0 cm hoops, side plates at 5.4 cm behind the slot walls, a plate just above the front notch's top at 12.0 cm and one just above the bottom face at the back, 8.85 cm) closes it, and the kit's crumpled caps in the slot go"
+      "drop": [
+        {"box": [[-3.6, -1.0, -9.6], [3.6, 8.2, 9.6]], "why": "inside the slot nothing of the body belongs below its bottom face (8.3-8.85 cm): the only Tripo faces there are six loose thin triangles hanging from the slot's back opening down to 7.1 cm, two each side of the wheel's tread, which read as fangs behind the wheel"}
+      ],
+      "hidden": {"inset_cm": 0.02, "why": "nothing hides inside: Tripo's slot was shaped round its own narrower partial wheel, so bits of the slot's top ledges and its old back end (16 faces) now lie wholly inside the new wheel's walnut core, out of sight; they go"},
+      "clear": {"sway_deg": 3.5, "margin_cm": 0.05, "why": "the body sways and tilts about the axle (personality sway_limit_deg 3.5, listen_lean_deg 3) while the wheel stays upright; Tripo's slot walls come within 0.09-0.25 cm of the wheel's sides along the slot's top edge, 4 cm above the axle, where a 3.5-degree sway moves them about 0.26 cm, so those corners move out until that sway still leaves 0.05 cm"},
+      "why": "Tripo's body is a hollow shell whose wheel slot opens into it (its own wheel filled the slot); a dark lining round the top of the new wheel (an arch 0.4 cm outside the 8.0 cm hoops, side plates at 5.4 cm behind the slot walls, a plate just above the front notch's top at 12.0 cm and one just above the bottom face at the back, 8.85 cm) closes it, the kit's crumpled caps in the slot go, and so do Tripo's loose flaps hanging into the wheel's way (drop)"
     },
     "recap": {
       "reach_cm": 1.0,
       "reach": [
+        {"near": [-7.92, 24.57, -0.76], "radius_cm": 1.5, "reach_cm": 2.0, "why": "the old key collar's baked shading runs about 2 cm down and back from its hole"},
         {"near": [-0.26, 31.31, -5.59], "radius_cm": 1.5, "reach_cm": 1.2, "boxes": [[[-3.0, 27.0, -9.5], [3.0, 39.0, -2.0]]], "why": "the old pendulum bracket's baked shading runs as a narrowing column about 5 cm up the back face from its hole, nearly to the top; the box takes the back face's paint from 3 cm either side of the middle"}
       ],
       "protect": [
@@ -126,7 +132,7 @@
       "hub_proud": 0.2,
       "segments": 48,
       "material": "tock-brass",
-      "why": "Tripo's tread circle (radius 8.12 cm, centre 7.95 cm up, bottom on the floor) as a closed disc: brass hoops 8.0 cm on the floor, the walnut tread 0.2 cm inside them; 6.64 cm wide, which clears the slot walls by 0.28 cm at the slot's top"
+      "why": "Tripo's tread circle (radius 8.12 cm, centre 7.95 cm up, bottom on the floor) as a closed disc: brass hoops 8.0 cm on the floor, the walnut tread 0.2 cm inside them; 6.64 cm wide; the slot walls' corners clear its sides by 0.30 cm or more (tock.well.clear moves the few along the slot's top edge that came closer)"
     },
     "pendulum": {
       "hinge_y": 21.5,
@@ -199,9 +205,10 @@
   "face": {
     "on": "body",
     "eyes": {"x": 2.92, "y": 31.77, "look": 0.5},
-    "lids": {"rest_deg": 25}
+    "lids": {"rest_deg": 25, "material": "tock-brass"},
+    "why": "lids.material: Tock's own brass, the same as its pendulum, key shank and collar (AQ-18: the lids were the kit's brass, a slightly different metal)"
   },
-  "carry_spot": {"at": [-0.25, 50.0, 2.0], "parent": "body", "snap": "down"},
+  "carry_spot": {"at": [-0.25, 41.81, 2.0], "parent": "body", "snap": false, "why": "on the middle of the flat top, 0.02 cm above it: snapped onto it, the kit's big bun (5.6 x 3.5 cm in the game) dipped about 0.01 cm into the top between its vertices, as the top rises 0.11 cm within 2 cm of the spot. Checked through every clip and the perch pose with the key turning: both buns stay clear of every other part (the pendulum is the closest, far off)"},
   "chirp": {"at": [0.0, 27.0, 7.6], "parent": "body"},
   "sounds": {
     "chirp": "chirp.gearling.10",
@@ -235,7 +242,7 @@
       "pendulum_fold_deg": "the perch pose: folding the pendulum this far back about its hinge puts its paddle on the floor behind as a kickstand (checked in the build: the lowest point within 0.3 cm of the floor)",
       "key_turns_per_swing": "the design: the key turns in time with the pendulum, fastest mid-swing; half a turn per swing, with the turn's speed rising and falling over each swing (wave pulse)",
       "sway_deg": "the design's smooth swaying roll, side to side about the axle in time with the pendulum",
-      "sway_limit_deg": "the slot walls clear the wheel by 0.28 cm at the slot's top, 4.2 cm above the axle, so the body can sway 3.8 degrees before a wall touches the wheel; 3.5 keeps a margin",
+      "sway_limit_deg": "the most the body may sway or tilt on its axle: the slot walls' nearest corners are 0.30 cm from the wheel's sides along the slot's top edge, 4 cm above the axle, so the body can sway 3.65 degrees (top to its left; 4.15 to its right) before one reaches a side (tock.well.clear sets that), and 3.5 keeps a margin",
       "listen_lean_deg": "the design: it stops still and listens when counting chimes ring; a small lean of the whole body, inside the sway limit",
       "perch": "the design's perch pose: pendulum down as a kickstand, upright and still"
     }

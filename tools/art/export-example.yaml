@@ -4,7 +4,7 @@
 #   node tools/art/export_web.mjs tools/art/export-example.yaml --cache ~/ai-runs/kit-assets/cache
 # To try it without touching kit/assets/, point the output somewhere else:
 #   node tools/art/export_web.mjs tools/art/export-example.yaml --out ~/ai-runs/kit-assets/try --cache ~/ai-runs/kit-assets/cache
-# Add --browser-check to decode every sound in Chrome, Firefox and WebKit as well.
+# Add --browser-check to decode every sound's .m4a, MP3 and Ogg copies in Chrome, Firefox and WebKit as well.
 #
 # For each entry it writes into out_dir:
 #   models    <id>.glb   KTX2 textures (KHR_texture_basisu) and meshopt geometry (EXT_meshopt_compression,
@@ -13,9 +13,11 @@
 #                        ktx2-float/<id>.glb: the web copy's KTX2 textures byte for byte with the plain copy's
 #                        float geometry, for an engine that reads KTX2 but not meshopt
 #   textures  <id>.ktx2  plain copy plain/<id>.png
-#   sounds    <id>.m4a   AAC-LC (Apple's encoder, afconvert), gapless; plain copy plain/<id>.wav (the source)
+#   sounds    <id>.m4a   AAC-LC (Apple's encoder, afconvert), gapless; plain copies plain/<id>.wav (the source),
+#                        plain/<id>.mp3 (LAME, constant bitrate, gapless through its LAME tag) and plain/<id>.ogg
+#                        (Ogg Vorbis, libvorbis through Blender's bundled FFmpeg), as the kit asks (BOC-53)
 #   files     copied as they are (lines.json, wind.json)
-#   manifest.json        every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory, plain copy, clips,
+#   manifest.json        every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory, plain copies, clips,
 #                        duration, extras, before-first-play flag and provenance, each model's texel densities and
 #                        render scores, and the totals: before first play and in all, raw and Brotli, the manifest
 #                        itself included
@@ -51,9 +53,19 @@
 #   color_bits (12), weight_bits (8); 0 turns one off.
 # Sounds: mode cbr | abr | cvbr | vbr, bitrate (bits per second), vbr_quality (vbr only), loop (true: the
 #   encoder is fed the loop's end before its start and its start after its end, and the seam is checked),
-#   loop_context (samples on each side, a multiple of 1024; 2048).
-# Models: expect_nodes (names that must exist; "perch-spot.{01..10}" and "{a,b}" expand), manifest_extras
-#   (all | root | none: which nodes' glTF extras the manifest repeats).
+#   loop_context (samples on each side, a multiple of 1024; 2048). mp3_bitrate and ogg_bitrate: the MP3 and Ogg
+#   Vorbis copies' bitrates in bits per second (left out: the AAC's, for MP3 the next MP3 bitrate up, or 128 kbps
+#   when the AAC is vbr; false: no such copy). Ogg Vorbis holds at most 224 kbps for one channel and 500 kbps for
+#   two at 48 kHz, so ogg_bitrate goes up to 500000 (above those libvorbis falls back to less). mp3_lowpass_hz:
+#   the MP3 encoder's low-pass in Hz (left out: LAME's own for the bitrate, which cuts 19-20 kHz at 192 kbps).
+# Models: expect_nodes (names that must exist; "perch-spot.{01..10}" and "{a,b}" expand), expect_markers (names
+#   that must be empty nodes, with no mesh, camera or light, each used once, in the source and in every copy; they
+#   expand the same way), manifest_extras (all | root | none: which nodes' glTF extras the manifest repeats,
+#   under their names). The manifest also repeats the extras of every other glTF object that has them, under keys
+#   in parentheses that no node's key can be: (asset) and (scene NAME), then the clips, (clip NAME), then
+#   (mesh NAME), (material NAME), (skin NAME), (camera NAME) and (light NAME), then textures, samplers, images,
+#   accessors, buffer views and buffers. A missing, repeated or "#"-holding name gets "#<index>" ((clip #2),
+#   (clip walk#3)), and so does a node name that starts with "(".
 #
 # How close the game's camera comes (models). The tool works in screen pixels per real metre at the closest
 #   distance: capture_height_px / (2 x seen_from_m x tan(fov_deg / 2)), 724 px/m at 3 m for the render block
@@ -65,11 +77,18 @@
 #   size_m            the model's real largest dimension, for a stand-in not built at real size (otherwise one
 #                     file unit is one metre)
 # The render check (models): Blender renders the source, the plain copy and the web copy (KTX2 decoded) with the
-#   same camera and light at that magnification: the whole model (enlarged to it when the model is small), a close
-#   view of the model's upper half when the whole view is smaller than that, and each detail_views node (a bone or
-#   node name: a character's head and hands) at that magnification. The web copy must keep luma SSIM >= 0.97 and
-#   PSNR >= 35 dB against the source over the model's own pixels. render_check: close (the default) judges every
-#   view, full only the whole view, none nothing (the renders are still made, for looking).
+#   same cameras and light at that magnification, from four sides (front, back, left and right): the whole model
+#   (enlarged to it when the model is small), a close view of the model's upper half when the whole view is
+#   smaller than that, and each detail_views node (a bone or node name: a character's head and hands) at that
+#   magnification; then one near view at twice it (the camera at half seen_from_m) from the side whose views
+#   scored lowest. The web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source over the model's
+#   own pixels in every view. render_check: close (the default) judges every view, full only the whole views from
+#   the four sides, none nothing (the renders are still made, for looking).
+# Below the texel target: max_size auto halves a texture only while it still reaches the target. Where the
+#   source itself has fewer texels per metre than the target, one halving is tried: the model is made again with
+#   that texture at half size and judged from every view against a margin above the floor (luma SSIM 0.975 and
+#   36 dB), and the half is kept only if every view keeps it. Every such texture is listed in the report
+#   (belowTarget, per model), kept or halved, with the halved copy's scores.
 # Mip levels: levels 1-3 of every KTX2 are decoded and checked twice, against an uncompressed KTX2 made with the
 #   same chain (the codec alone) and that against an independent downscale (the chain itself).
 # Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
@@ -78,38 +97,83 @@
 # Quality thresholds: built into the tool (QUALITY, explained in every report.json); quality_thresholds changes
 #   them for the run, a preset or an entry, for example quality_thresholds: { render: { ssimY: 0.96 } }.
 #
-# How the presets were chosen (2026-10-31, the user's rule: no loss a child or a critic would notice against
-# the source at the distances the asset is seen, hero props and characters close up at the roost; among
-# settings that look the same, the smaller). Each class's candidates were exported and rendered by this tool at
-# the class's magnification, scored against the source's renders, and looked at side by side at actual size and
-# enlarged; the evidence is in ~/ai-runs/export-test/fix-1/. Scores below are the worst view's luma SSIM / PSNR.
-# The distances marked "estimate" are the lead's to settle: the kit leaves the camera to each team.
+# How the presets were chosen (2026-10-31 and 2026-11-01, the user's rule: no loss a child or a critic would
+# notice against the source at the distances the asset is seen, hero props and characters close up at the roost;
+# among settings that look the same, the smaller). Each class's candidates were exported and rendered by this tool
+# at the class's magnification, scored against the source's renders, and looked at side by side at actual size
+# and enlarged; the evidence is in ~/ai-runs/export-test/fix-1/, fix-2/, fix-3/ and, for the critics' own
+# measurements, critic-budget/r2/ and critic-quality/. Scores below are the worst view's luma SSIM / PSNR: up to
+# fix-2 from one camera (the front three-quarter view at seen_from_m); since 2026-11-01 (fix-3) every model is
+# judged from four sides at seen_from_m and from a near view at half of it, and those scores say "four sides" and
+# "near". The distances marked "estimate" are the lead's to settle: the kit leaves the camera to each team. A size
+# set on an entry was measured on that entry's source: measure again when the source changes.
 #   - Characters, 2 m (estimate: a close third-person view of a 1.1-1.25 m character). UASTC with max_size auto
 #     gave base color 4096 px, normal 2048 and metal-rough 1024 for Rafi (0.9925 / 40.5, 19.9 MB) and the
 #     Skywright (0.9758 / 36.8 at its left hand, 18.8 MB). An ETC1S base color halved the bytes and passed on
-#     Rafi (0.976 / 36.3) but failed on the Skywright (0.940 / 32.2; its knit sleeve's colors shift). The full
-#     source (8192 / 4096 / 4096) measured 0.998 / 47 at 72-74 MB.
+#     Rafi (0.976 / 36.3) but failed on the Skywright (0.940 / 32.2; its knit sleeve's colors shift). Three
+#     quarters of those sizes (3072 / 1536 / 768) failed on the Skywright's left hand (0.9465 / 33.8: a blurrier
+#     sleeve) and on Rafi passed but softened the knit hat when enlarged, so auto's picks stay. The full source
+#     (8192 / 4096 / 4096) measured 0.998 / 47 at 72-74 MB. Four sides: Rafi 0.9871 / 40.1 (the right hand from
+#     behind), near (1 m) 0.9726 / 38.7; the Skywright 0.9747 / 36.8 (the right hand from behind, and 36.8 dB at
+#     the left hand from the front), near 0.9713 / 40.2. Both pass; enlarged twice, the near views show the knit
+#     a little softer than the source's.
 #   - Gearlings, 1.5 m (estimate: carried and perched right in front of the camera). UASTC without RDO: with RDO
-#     the test Gearling's eye failed (34.8 dB, all of it codec loss); without, auto gave 1024 / 1024 / 512 px
-#     (its 1024 px sources) at 0.9838 / 35.5 and 2.9 MB, and the three flat-colored stand-ins 0.9989 / 52.7 or
-#     better at 0.45-0.46 MB.
+#     the test Gearling's eye failed (34.8 dB, all of it codec loss). On the ten real Gearlings (art/3d/gearlings,
+#     1024 px sources) auto cut Zoom's metal-rough map to 256 px and Tock's normal map to 512, and both failed
+#     (32.5-32.7 dB, the resize alone 33.0-33.9; Zoom's brass rim goes dull). With their normal and metal-rough
+#     maps kept at the sources' 1024 px all ten pass with margin (worst 0.9939 / 39.7), 2.8-3.4 MB each and
+#     30.3 MB for the ten. Keeping only the two failing maps at 1024 (20.4 MB) leaves Yawn's eye at the floor
+#     (0.9704), so every Gearling keeps both. Four sides, with 1024 px base colors: worst 0.9902 / 37.8 (Nugget's
+#     eye from the right); near (0.75 m) 0.9894 or better. Three base colors' 1024 px sources are below their texel
+#     target, so the tool tries half: Cubby's (gearling.01) kept the margin in every view at 512 px (worst 0.979 /
+#     40.5; it looked the same at actual size) and is halved, 2.15 MB, so the ten come to 29.5 MB; Nugget's half
+#     failed every view (0.918-0.971) and Wag's passed the renders but lost its mip level 3 (27.7 dB), so both
+#     keep 1024.
 #   - Tassel, 1.5 m (the kit has it fly 1 to 3 m from the child, BOC-20): its own entry, below.
 #   - Hero props, 3 m (estimate: walked up to; the station camera frames the 3.4 m roost). UASTC with auto: the
-#     roost frame 4096 / 2048 / 1024 px (19.1 MB), the chalk board and barrel 2048 / 1024 / 512 (5.4 MB each),
-#     the trellis the source's full 8192 / 4096 / 2048 (60.8 MB) and the dock its full 8192 / 4096 / 4096 (71.7 MB,
-#     the source too coarse for 3 m); worst views 0.985-0.992 / 37.6-42.8. An ETC1S base color also passed
-#     (0.974-0.991 / 35.4-39.5, 40-60% fewer bytes) but enlarged it shows color blotches on the dock's planks
-#     and softer grain on the chalk board, so UASTC.
-#   - Buildings, 20 m (kit: the bakery stands 20 to 25 m from the roost; this outside shell stays as a reference
-#     and far-away version, NEXT.md). UASTC with auto: 4096 / 2048 / 1024 px, 0.9815 / 39.3 at 19.4 MB. The full
-#     8192 / 4096 / 2048 measured 0.9975 / 47.8 at 69.3 MB and an ETC1S 8192 base color 0.990 / 40.1 at 30.4 MB;
-#     both look the same at actual size. An ETC1S 4096 base color failed (0.956 / 34.7), and a 1024 normal map
-#     with 512 metal-rough passed (0.976 / 37.3) but looked softer.
-#   - Far scenery, 400 m (kit: 3 to 5 far islands between 400 m and 3 km away). UASTC with auto, normal and
-#     metal-rough kept: island A 4096 / 2048 / 1024 px (18.0 MB), B 2048 / 1024 / 512 (5.5), C as A (17.9), worst
+#     roost frame 4096 / 2048 / 1024 px (19.1 MB), the chalk board and barrel 2048 / 1024 / 512 (5.4 MB each) and
+#     the trellis the source's full 8192 / 4096 / 2048 (60.8 MB); worst views from one camera 0.985-0.992 /
+#     37.6-42.8. An ETC1S base color also passed (0.974-0.991 / 35.4-39.5, 40-60% fewer bytes) but enlarged it
+#     shows color blotches on the dock's planks and softer grain on the chalk board, so UASTC. The roost frame
+#     takes auto's sizes (until 2026-11-01 it had sizes between auto's halvings, picked from one camera). Four
+#     sides: the roost frame 0.988 / 41.8, near (1.5 m) 0.975 / 40.9; the trellis 0.984 / 38.7, near 0.976 /
+#     37.6. The trellis keeps its full source: it is climbed, so the camera may come closer than 3 m (at 6144 px
+#     it meets the texel target only from about 2.9 m).
+#   - The chalk board and the barrel pass from the four sides with auto's 2048 / 1024 / 512 px (0.985 / 37.6 and
+#     0.985 / 40.3) but fail the near view: the chalk board 0.948 / 34.4 (the resize alone 0.962 / 35.9: at twice
+#     the magnification its brass hooks and rope lose detail), the barrel 0.906 / 32.6. Measured with larger maps
+#     (fix-3/c3/): a 4096 px base color alone gave the barrel 0.9842 / 40.8 near and 0.9913 or better from the
+#     four sides (15.8 MB), and enlarged twice its staves and iron band looked the same as the source's, so the
+#     barrel is 4096 / 1024 / 512. On the chalk board it gave 0.9724 / 36.2 near, under the 0.975 / 36 margin, and
+#     enlarged twice the brass hook lost its dark wear streaks as it did with auto's sizes: that detail is in the
+#     normal map. With the normal map at 2048 too, 0.9914 / 40.9 near and 0.9955 or better from the four sides
+#     (18.3 MB); enlarged twice the hook looked the same as the source's, and the near view's most changed spot,
+#     the chalk on the ledge, a little softer. So the chalk board is 4096 / 2048 / 512. All three maps doubled
+#     (4096 / 2048 / 1024) measured 18.9 MB for the chalk board and 19.3 for the barrel.
+#   - The dock and the bakery keep their full base color, 8192 px: their sources are below the texel target at
+#     3 m (about 0.45 and 0.27 base color texels per screen pixel, against 0.85), and the half the tool tries
+#     failed (the dock 0.895 / 33.8, the bakery 0.832 / 30.3 at their worst close views). Their metal-rough maps
+#     are 2048 px, half their sources' 4096 (critic-budget/r3, BUD3-01: at 2048 both passed with margin from one
+#     camera and looked the same at actual size), and so is the bakery's normal map. Four sides: the bakery 0.987
+#     / 39.8, near 0.989 / 39.8, at 55.1 MB (73.5 MB with the 4096 px maps). The dock with a 2048 px normal map
+#     measured 0.972 / 38.7 (its close view from the right) and near 0.9697 / 36.9, which misses the floor by
+#     0.0003 (53.7 MB), and the tool's own halving trial keeps that map at 4096 (half of it: 0.9722 / 38.7 from
+#     the right, 0.9697 near), so the dock's normal map takes auto's 4096: 0.982 / 41.0 from the four sides and
+#     0.984 / 40.3 near, at 63.8 MB (71.7 MB with metal-rough at 4096 as well).
+#   - The bakery is judged as a hero prop: the kit's bakery is for now its outside, its roof, the trellis and its
+#     yard (piece.waiting), and players climb onto its roof, where two runaways wait. Its earlier 20 m sizes
+#     judged at 3 m failed (0.861 / 31.7: the stone coping and the brick lose their grain). Even its full base
+#     color is coarse up close: the walked roof needs denser art or tiling materials.
+#   - Far scenery, 400 m (kit: 3 to 5 far islands between 400 m and 3 km away). UASTC, normal and metal-rough
+#     kept. Auto gave island A 4096 / 2048 / 1024 px (18.0 MB), B 2048 / 1024 / 512 (5.5), C as A (17.9), worst
 #     views 0.989-0.994 / 40.4-42.3. Half those sizes failed (0.883-0.945 / 31.3-34.1, visibly blurred), ETC1S
 #     failed on B and C (0.953-0.969), and dropping the normal and metal-rough maps failed badly (0.88-0.93 / 26-28).
-#   - Base color RDO and zstd (characters, hero props, buildings, far scenery; 2026-11-01). RDO lambda 1, 2, 3 and
+#     Between the halvings, as for the hero props: island A at three quarters, 3072 / 1536 / 768 (0.9859 / 39.2,
+#     10.9 MB), and island C at seven eighths, 3584 / 1792 / 896 (0.981 / 38.3, 14.3 MB; at three quarters it
+#     failed, 0.966). Island B's auto pick already sits near the target. Four sides: A 0.980 / 37.8, B 0.988 /
+#     40.2, C 0.981 / 38.3; their near views at 200 m fail (A 0.897 / 30.7, B 0.922 / 33.2, C 0.899 / 31.2, the
+#     resize alone 0.908-0.931), and the kit puts the far islands 400 m to 3 km away.
+#   - Base color RDO and zstd (characters, hero props, the bakery, far scenery; 2026-11-01). RDO lambda 1, 2, 3 and
 #     4 on the Skywright, and 2 and 4 on Rafi, the roost frame, the dock, the trellis, the bakery and island A.
 #     Lambda 4 failed on the Skywright's left hand (0.965) and the dock's close view (0.967, all of it codec loss:
 #     the dock's texture is enlarged on screen, so each block is too), and enlarged it smooths the Skywright's
@@ -117,8 +181,9 @@
 #     (0.972 / 36.3) and softens the knit when enlarged. Lambda 2 looked the same as lambda 1 on all twelve models,
 #     at actual size and enlarged three to five times, and made their base color 3.7-8.2% smaller (whole models
 #     2.6-5.6%, Tassel 0.5%), so 2.
-#     Normal, metal-rough, occlusion and emissive maps stay at lambda 1. zstd is lossless: 20 is 0.3-0.6% smaller
-#     than 18, and 22 only 0.02% smaller again, with ktx's own help asking for caution above 20, so 20.
+#     Normal, metal-rough, occlusion and emissive maps stay at lambda 1 (higher lambdas on them are not measured
+#     yet). zstd is lossless: 20 is 0.3-0.6% smaller than 18, and 22 only 0.02% smaller again, with ktx's own help
+#     asking for caution above 20, so 20.
 #   - Metal-rough is UASTC everywhere: ETC1S put 13-28% of texels more than 0.1 off in roughness (UASTC 0-0.2%).
 #   - Normal maps are UASTC: ETC1S put a mean 6-12 degree error into every Tripo normal map.
 #   - Sounds: Apple AAC CBR. The chimes and the bell at 96 kbps mono measured less spectral error (log-spectral
@@ -128,6 +193,23 @@
 #     0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80 and 0.22-0.26 at 96. The twelve Gearling chirp drafts
 #     (audio/game/gearlings/, mono, with energy up to 20 kHz): at 96 kbps three of them lost 7.5-40.5 dB at
 #     18-20 kHz; at 128 kbps all twelve keep it (at most 0.7 dB lost, 0.09-0.24 dB mean), 13-29 KB each.
+#     Speech stays at 96 kbps: 64 and 80 passed every check, but nobody has compared them by ear yet.
+#     The MP3 and Ogg Vorbis copies get the same checks against the WAV (2026-11-01, on the same sounds), and
+#     every copy's level must stay within 0.1 dB of the WAV's. MP3 (LAME -q 0, CBR): LAME's own gain, -0.16 to
+#     -0.74 dB below 256 kbps, is measured on a first encode and undone with --scale on a second (the MP3 numbers
+#     from before that included it). 96 kbps for the chimes and the bell (0.02-0.21 dB mean) and speech
+#     (0.40-0.52); 192 kbps for the chirps (0.01-0.15 dB mean; picked while the gain was still in, when Zoom's
+#     chirp lost 58 dB above 16 kHz at 128 and 11 dB at 160; with the gain undone all twelve drafts pass at 128
+#     too, losing at most 4.0 dB); 192 kbps with the low-pass moved to 22 kHz for the wind beds (LAME's own
+#     low-pass at 192 loses 35-45 dB at 19-20 kHz; at 22 kHz nothing). Ogg Vorbis: 96 kbps for the chimes, the
+#     bell and speech (at 64 the bell and one chime fail with 3.1-4.9 dB at the 95th percentile); 128 kbps for the
+#     chirps (at 96 up to 2.7 dB lost at 18-20 kHz, at 64-80 three of them lose 44-60 dB above 16 kHz); 192 kbps
+#     for the meadow bed (at 128 the wind beds lose 8-12 dB at 19-20 kHz). At 192 kbps the gusts and edge beds'
+#     Ogg copies lose 0.12 and 0.27 dB of level from 1 kHz up (by rms), which the level check flags, so each has
+#     its own: gusts 256 kbps (-0.085 dB by rms; 224 measured -0.114, and 240 -0.096, 0.004 dB inside the limit),
+#     edge 416 kbps (-0.076 dB by the least-squares gain the check uses there; 320 measured -0.27 by rms, and 400
+#     -0.11 by the least-squares gain, so still flagged). libvorbis keeps at most 500 kbps for two channels at
+#     48 kHz (from 502 kbps up it falls back to a much smaller file), so ogg_bitrate goes up to 500000.
 
 schema: aetherwild-web-export/1
 note: M1 kit assets (kit/m1-roost.yaml, assets). Sources marked "until" are stand-ins until the kit's versions exist.
@@ -155,28 +237,21 @@ presets:
       occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
       emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
   gearling:
-    note: The ten Gearlings, 0.28 to 0.40 m tall, carried and perched in front of the camera. Flat maps are dropped.
+    note: The ten Gearlings, 0.28 to 0.40 m tall, carried and perched in front of the camera. Their normal and
+      metal-rough maps keep the sources' 1024 px (auto's smaller picks failed on Zoom and Tock). Flat maps are
+      dropped.
     seen_from_m: 1.5
     detail_views: [eye.L]
     textures:
       baseColor: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      normal: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
   hero-prop:
-    note: The roost frame, chalk board, barrel, trellis, dock and perch, walked up to at the roost.
+    note: The roost frame, chalk board, barrel, trellis, dock and perch, walked up to at the roost, and the bakery,
+      whose roof players climb onto.
     seen_from_m: 3
-    textures:
-      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
-      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
-      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
-      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
-      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
-  building:
-    note: Plum's bakery as an outside shell, a reference and far-away version (the walkable bakery is built from
-      modular pieces), seen from the roost 20 to 25 m away.
-    seen_from_m: 20
     textures:
       baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
       normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
@@ -200,16 +275,18 @@ presets:
     texture: { max_size: 4096, codec: uastc, level: 2, rdo: 1, zstd: 20, color_space: srgb, wrap: repeat }
   chime:
     note: Short tonal sounds with nothing above 12 kHz (the counting chimes, the bell of ten).
-    sound: { mode: cbr, bitrate: 96000 }
+    sound: { mode: cbr, bitrate: 96000, mp3_bitrate: 96000, ogg_bitrate: 96000 }
   chirp:
-    note: The Gearlings' chirps, mono with energy up to 20 kHz, which 96 kbps loses in some of them.
-    sound: { mode: cbr, bitrate: 128000 }
+    note: The Gearlings' chirps, mono with energy up to 20 kHz, which 96 kbps loses in some of them (the MP3 at 192
+      was picked while LAME's gain was still in the copy; see the notes above).
+    sound: { mode: cbr, bitrate: 128000, mp3_bitrate: 192000, ogg_bitrate: 128000 }
   speech:
     note: Rafi's and Tassel's lines (mono).
-    sound: { mode: cbr, bitrate: 96000 }
+    sound: { mode: cbr, bitrate: 96000, mp3_bitrate: 96000, ogg_bitrate: 96000 }
   wind:
-    note: The wind beds, seamless stereo loops with energy up to 20 kHz.
-    sound: { mode: cbr, bitrate: 192000, loop: true }
+    note: The wind beds, seamless stereo loops with energy up to 20 kHz (the MP3 encoder's own low-pass cuts it,
+      so it moves to 22 kHz). Gusts and edge set their own ogg_bitrate (at 192 kbps their Ogg copies lose level).
+    sound: { mode: cbr, bitrate: 192000, loop: true, mp3_bitrate: 192000, mp3_lowpass_hz: 22000, ogg_bitrate: 192000 }
 
 models:
   # Characters (built at real size, the Skywright 1.25 m and Rafi 1.1 m, so no size_m)
@@ -219,7 +296,8 @@ models:
     before_first_play: true
     expect_nodes: [L_Hand, R_Hand, L_Index1, R_Index1, L_Thumb1, R_Thumb1]
     # Once the kit's version has them (kit assets.details and assets.hands_and_feet):
-    # expect_nodes: [L_PalmSocket, R_PalmSocket, L_PinchSocket, R_PinchSocket, "vis.{00..31}"]
+    # expect_nodes: [L_PalmSocket, R_PalmSocket, L_PinchSocket, R_PinchSocket]
+    # expect_markers: ["vis.{00..31}"]                   # kit: 32 empty nodes over its body, for the camera test
   - id: rafi
     source: ../../art/3d/characters/rafi.glb
     preset: character
@@ -243,34 +321,106 @@ models:
       normal: { max_size: 2048 }
       metallicRoughness: { max_size: 512 }
 
-  # Gearlings: gearling.01 to gearling.10, as tools/art/gearling_kit.py writes them
-  # - id: gearling.01
-  #   source: ../../art/3d/gearlings/gearling-01.glb
-  #   preset: gearling
-  #   before_first_play: true
-  #   expect_nodes: [body, carry-spot, chirp, key, key-collar, eye.L, eye.R, eyelid.L, eyelid.R]
-  #   manifest_extras: all                               # the kit's manifest repeats every Gearling's extras
+  # Gearlings, as tools/art/gearling_kit.py writes them: the root node is named after the id, every part code
+  # moves is its own node (kit assets.details, gearling_parts), and carry-spot and chirp are empty nodes.
+  - id: gearling.01
+    source: ../../art/3d/gearlings/cubby.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all                                   # the kit's manifest repeats every Gearling's extras
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.01, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", "wheel.{L,R}", cubby.collision]
+  - id: gearling.02
+    source: ../../art/3d/gearlings/yawn.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.02, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", cap-tip, handle, "leg.{L,R}", yawn.collision]
+  - id: gearling.03
+    source: ../../art/3d/gearlings/champ.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.03, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", head, tail, champ.collision]
+  - id: gearling.04
+    source: ../../art/3d/gearlings/boing.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.04, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", spring, pad, boing.collision]
+  - id: gearling.05
+    source: ../../art/3d/gearlings/dandy.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.05, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", canopy, "canopy.panel.{1..6}", "foot.{L,R}", dandy.collision]
+  - id: gearling.06
+    source: ../../art/3d/gearlings/nugget.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.06, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", nugget.collision]
+  - id: gearling.07
+    source: ../../art/3d/gearlings/zoom.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.07, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", mast, mast-step, sail, smile, fork-mount, fork.front, wheel.front, axle.rear, "wheel.rear.{L,R}", zoom.collision]
+  - id: gearling.08
+    source: ../../art/3d/gearlings/wag.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.08, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", head, "ear.{L,R}", "leg.{FL,FR,BL,BR}", wag.collision]
+  - id: gearling.09
+    source: ../../art/3d/gearlings/hike.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.09, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", "leg.{FL,FR,B}", "foot.{FL,FR,B}", hike.collision]
+  - id: gearling.10
+    source: ../../art/3d/gearlings/tock.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.10, body, key, key-collar, "eye.{L,R}", "eyelid.{L,R}", wheel, pendulum, pendulum-mount, tock.collision]
 
   # Props (until: the Tripo low versions; the kit's versions have real sizes, floor pivots and markers). The
   # Tripo files aren't at real size, so size_m gives each one's largest dimension: the kit's where it has one,
-  # otherwise an estimate for the lead to correct.
+  # otherwise an estimate for the lead to correct. Sizes set here were measured on these Tripo files.
   - id: roost-frame
     source: ../../art/3d/source/tripo/props/roost-frame/low/tripo-out/roost-frame-low-decimate-60e13e0d/model.glb
     preset: hero-prop
     before_first_play: true
     size_m: 3.4                                          # kit: about 3.4 m wide to hold the perch span
-    # expect_nodes: [roost.perches, "perch-spot.{01..10}", roost-frame.collision]
+    # expect_nodes: [roost.perches, roost-frame.collision]
+    # expect_markers: ["perch-spot.{01..10}"]            # kit: empty nodes, one at the middle of each perch's top
   - id: chalk-board
     source: ../../art/3d/source/tripo/props/chalk-board/low/tripo-out/chalk-board-low-decimate-1147a7f1/model.glb
     preset: hero-prop
     before_first_play: true
     size_m: 1.5                                          # estimate
+    note: Its near view needs a 4096 px base color and a 2048 px normal map (auto's 2048 / 1024 lose the brass
+      hooks' detail at 1.5 m; the notes at the top).
+    textures: { baseColor: { max_size: 4096 }, normal: { max_size: 2048 } }
     # expect_nodes: [tally-area, number-area, chalk-board.collision]
   - id: bakery
     source: ../../art/3d/source/tripo/props/bakery/low/tripo-out/bakery-low-decimate-ac80ea32/model.glb
-    preset: building
+    preset: hero-prop
     before_first_play: true
     size_m: 12                                           # estimate (its yard wall is about 3.5 m high, kit)
+    note: For now the kit's bakery is its outside, its roof, the trellis and its yard (kit piece.waiting), and
+      players climb onto its roof, so it is judged at 3 m like the other hero props.
+    textures: { normal: { max_size: 2048 }, metallicRoughness: { max_size: 2048 } }
     # expect_nodes: ["roof.corner.{1..4}", bakery.collision]
   - id: trellis
     source: ../../art/3d/source/tripo/props/trellis/low/tripo-out/trellis-low-decimate-d83a2d16/model.glb
@@ -284,12 +434,15 @@ models:
     preset: hero-prop
     before_first_play: true
     size_m: 1.0                                          # estimate (a Gearling hides inside it)
+    note: Its near view needs a 4096 px base color (auto's 2048 fails at 1.5 m; the notes at the top).
+    textures: { baseColor: { max_size: 4096 } }
     # expect_nodes: [barrel.collision]
   - id: dock
     source: ../../art/3d/source/tripo/props/dock/low/tripo-out/dock-low-decimate-533868c8/model.glb
     preset: hero-prop
     before_first_play: true
     size_m: 10                                           # estimate
+    textures: { metallicRoughness: { max_size: 2048 } }  # its normal map takes auto's 4096 (2048 missed the near view)
     # expect_nodes: [dock.collision]
   # - id: perch
   #   source: ../../art/3d/props/perch.glb
@@ -309,13 +462,18 @@ models:
   #   expect_nodes: [haven-ground.collision]
   # - id: islet
   #   source: ../../art/3d/scenery/islet.glb
-  #   preset: far-scenery                                 # or hero-prop, if the camera gets close to it
+  #   preset: far-scenery                                 # its texture settings only: the distance below is its own
+  #   seen_from_m: 8.5                                    # kit (layout): about 8 m across, 6 to 12 m lower than the
+  #                                                       # edge and 10 to 15 m out from it; 10 m read to its middle
+  #                                                       # puts its near side 6 m out and at least 6 m lower, about
+  #                                                       # 8.5 m from the edge
   #   before_first_play: true
   - id: far-islands.a
     source: ../../art/3d/source/tripo/props/island-a/low/tripo-out/island-a-low-decimate-88982918/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
+    textures: { baseColor: { max_size: 3072 }, normal: { max_size: 1536 }, metallicRoughness: { max_size: 768 } }
   - id: far-islands.b
     source: ../../art/3d/source/tripo/props/island-b/low/tripo-out/island-b-low-decimate-570fd9b2/model.glb
     preset: far-scenery
@@ -326,6 +484,7 @@ models:
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
+    textures: { baseColor: { max_size: 3584 }, normal: { max_size: 1792 }, metallicRoughness: { max_size: 896 } }
 
 # Standalone textures: <id>.ktx2 and plain/<id>.png
 # textures:
@@ -352,8 +511,8 @@ sounds:
   # chirp.gearling.01 to .10, one per design (the drafts are audio/game/gearlings/<design>-chirp.wav):
   # - { id: chirp.gearling.04, source: ../../audio/game/gearlings/boing-chirp.wav, preset: chirp, before_first_play: true }
   - { id: amb.wind.meadow, source: ../../audio/game/ambience/wind-meadow.wav, preset: wind, before_first_play: true }
-  - { id: amb.wind.gusts, source: ../../audio/game/ambience/wind-gusts.wav, preset: wind, before_first_play: true }
-  - { id: amb.wind.edge, source: ../../audio/game/ambience/wind-edge.wav, preset: wind, before_first_play: true }
+  - { id: amb.wind.gusts, source: ../../audio/game/ambience/wind-gusts.wav, preset: wind, ogg_bitrate: 256000, before_first_play: true }
+  - { id: amb.wind.edge, source: ../../audio/game/ambience/wind-edge.wav, preset: wind, ogg_bitrate: 416000, before_first_play: true }
   # Lines: one file per line (and per variant), ids as kit/assets/lines.json names them
   # - { id: line.rafi.roost.intro, source: ../../audio/game/lines/rafi-roost-intro.wav, preset: speech, before_first_play: true }
   # - { id: line.tassel.roost.strategy, source: ../../audio/game/lines/tassel-roost-strategy.wav, preset: speech, before_first_play: true }

@@ -68,7 +68,9 @@ in metres at that final size; the armature may be scaled already or not. Each ac
 custom properties (chalk_touch_s, chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_seconds,
 chalk_board_anchor_m); the glTF export writes them as the animation's "extras" only when export_extras=True is
 passed to it. The hand holds the chalk from chalk_show_s to chalk_hide_s (seconds from the clip's start): the
-game shows the stick in R_PinchSocket over that time. chalk_pinch_s = [close starts, closed, opening starts,
+game shows the stick in R_PinchSocket over that time, which starts as the pads close on it, a little before the
+pinch is fully closed, and ends just after the hand starts to open (TIMING show_early, hide_late).
+chalk_pinch_s = [close starts, closed, opening starts,
 open]: hands.apply closes the right hand from the idle's first-frame shape into the pinch over the first two
 (during the reach, index first, little finger last, the thumb closing over) and opens it again over the last
 two (on the way back), so the fingers, like the body, start and end exactly on the idle's first frame. Where
@@ -236,6 +238,11 @@ TIMING = {  # seconds; each phase is a whole number of frames at 30 fps
     "pinch_from": 3 / 30,  # the right hand starts closing on the chalk this long after the clip starts...
     "pinch_lead": 2 / 30,  # ...and holds it this long before the chalk first touches the board
     "open_by": 2 / 30,  # on the way back it opens from the start of the return to this long before the end
+    # the stick shows this long before the pinch is closed (the thumb, index and middle pads are then within a
+    # millimetre of it; they close on it in ripple order, the thumb last) and hides this long after the hand
+    # starts to open (before the pads leave it), so it is in the hand while the hand is closed round it
+    "show_early": 4 / 30,
+    "hide_late": 1.5 / 30,
 }
 
 # If the arm would turn faster than the first number (degrees per second) on the way up or down (a board far
@@ -410,11 +417,19 @@ def _catmull(points, per_span=14):
     return out
 
 
+CORNER_ZONE_M = 0.012   # metres of a stroke either side of a corner or cusp over which the chalk slows down
+CORNER_SLOW = 0.06      # share of its speed the chalk keeps at the corner itself
+CORNER_DWELL_S = 0.05   # seconds the chalk stops at a corner before setting off the new way (1-2 frames)
+STROKE_UNEVEN = 0.10    # share by which a child's stroke speed wavers along the path
+
+
 class _Stroke:
     """A chalk path on the slate (2D, metres from the anchor) with its own timing.
 
     Straight strokes move with a minimum-jerk profile. Curved ones follow the two-thirds power law of
-    handwriting (slower on tight curves and at corners), easing in and out at the ends.
+    handwriting (slower on tight curves), slow almost to a stop at a corner or cusp and pause there a frame
+    or two before setting off the new way, waver a little in speed like a child's hand, and ease in and out
+    at the ends.
     """
 
     def __init__(self, segments, duration=None, speed=None):
@@ -441,7 +456,9 @@ class _Stroke:
         if straight:
             self.times = None
             return
-        # speed at each sample: power law on curvature, slowed at corners and eased at both ends
+        # speed at each sample: the two-thirds power law on curvature (handwriting slows on tight curves), slowing
+        # almost to a stop within CORNER_ZONE_M of a corner or cusp, easing in and out at both ends, with a
+        # child's slight unevenness (STROKE_UNEVEN); and a short stop at each corner (CORNER_DWELL_S)
         v = []
         for i in range(n):
             if 0 < i < n - 1 and ds[i - 1] > 1e-9 and ds[i] > 1e-9:
@@ -452,15 +469,27 @@ class _Stroke:
             else:
                 kappa = 0.0
             vi = min(1.0, (max(kappa, 1e-6) / 15.0) ** (-1.0 / 3.0))
-            if i in corners:
-                vi = min(vi, 0.12)
+            dc = min((abs(cum[i] - cum[c]) for c in corners), default=1.0)
+            vi *= CORNER_SLOW + (1.0 - CORNER_SLOW) * math.sin(0.5 * math.pi * min(1.0, dc / CORNER_ZONE_M))
             edge = min(cum[i], self.length - cum[i])
             vi *= 0.12 + 0.88 * math.sin(0.5 * math.pi * min(1.0, edge / 0.012))
-            v.append(max(vi, 0.05))
-        t = [0.0]
+            vi *= 1.0 + STROKE_UNEVEN * (0.6 * math.sin(cum[i] / 0.0033 + 1.3) + 0.4 * math.sin(cum[i] / 0.0013 + 0.4))
+            v.append(max(vi, 0.03))
+        # seconds at the base speed (speed, or the mean speed a given duration means); a stroke made at a speed
+        # takes the whole frames its slow-downs and stops need
+        base = speed if speed else self.length / max(duration, 1e-6)
+        tpts, t = [pts[0]], [0.0]
         for i in range(n - 1):
-            t.append(t[-1] + ds[i] / (0.5 * (v[i] + v[i + 1])))
+            t.append(t[-1] + ds[i] / (base * 0.5 * (v[i] + v[i + 1])))
+            tpts.append(pts[i + 1])
+            if i + 1 in corners:
+                t.append(t[-1] + CORNER_DWELL_S)
+                tpts.append(pts[i + 1])
+        if speed:
+            duration = math.ceil(t[-1] * 30.0 - 1e-6) / 30.0
+            self.duration = duration
         scale = duration / t[-1]
+        self.tpts = tpts
         self.times = [x * scale for x in t]
 
     def at(self, tau):
@@ -479,7 +508,7 @@ class _Stroke:
                 hi = mid
         span = t[hi] - t[lo]
         f = 0.0 if span <= 0 else (tau - t[lo]) / span
-        return self.pts[lo].lerp(self.pts[hi], f)
+        return self.tpts[lo].lerp(self.tpts[hi], f)
 
     def _at_length(self, s):
         c = self.cum
@@ -1742,8 +1771,8 @@ def _write_action(rig, name, frames, samples, plan):
     act["chalk_lift_s"] = [round(x, 4) for x in plan.lift]
     shown = plan.t_touch0 - TIMING["pinch_lead"]
     hidden = plan.t_return
-    act["chalk_show_s"] = round(shown, 4)
-    act["chalk_hide_s"] = round(hidden, 4)
+    act["chalk_show_s"] = round(shown - TIMING["show_early"], 4)
+    act["chalk_hide_s"] = round(hidden + TIMING["hide_late"], 4)
     act["chalk_pinch_s"] = [round(TIMING["pinch_from"], 4), round(shown, 4), round(hidden, 4),
                             round(plan.t_end - TIMING["open_by"], 4)]
     act["chalk_seconds"] = round(frames[-1] / fps, 4)

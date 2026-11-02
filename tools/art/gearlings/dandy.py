@@ -5,17 +5,17 @@ centimetres at the design's scale (x = Dandy's left, y = up, z = forward, origin
 scales everything to the game size (GAME_SCALE) afterwards.
 
 The canopy follows designs.json ("canopy hub, six stiff canopy panels on hinged ribs (remade in Blender)") and the
-art director's notes (38 cm across; six panels; sunflower canvas with a woven texture and cream scallops; scallop
-tips no lower than 31 cm open and 27 cm perched; the hub closes over the flat cap where Tripo's canopy joined the
-stem):
+art director's notes (38 cm across; six panels; sunflower canvas with a woven texture and cream scallops; the hub
+closes over the flat cap where Tripo's canopy joined the stem), with the design critic's (DC-02: a deep mushroom cap,
+its scallop tips about 3 cm above the eyelid tops open, and at or above them perched; DC-10: plain ribs, no beads):
 
-  canopy          the hub: a flat hexagonal top of canvas, six brass rib roots meeting under the key's collar, six
-                  brass hinge knuckles at the hexagon's corners, and a cream neck seated in the head's top in a
+  canopy          the hub: a flat hexagonal top of canvas, six brass rib roots meeting under the key's collar and
+                  ending at the hexagon's corners, and a cream neck seated in the head's top in a
                   brass collar (it hides the flat cap the kit leaves where Tripo's canopy was cut away). Its pivot is
                   at the head's top opening; it tilts about its local x and z (the breeze habit).
   canopy.panel.N  six identical stiff panels: N = 1 at the front, then counter-clockwise seen from above (2 front
                   left, 3 back left, 4 back, 5 back right, 6 front right). Each is canvas with a cream trim of three
-                  scallops and carries one brass rib along its counter-clockwise edge, from a hinge knuckle to the
+                  scallops and carries one brass rib along its counter-clockwise edge, from the hexagon's corner to the
                   canvas's edge. It hinges on its flat of the hub's hexagon and tips about its local x: positive
                   closes (outer edge down), 0 is fully open, and it never opens past 0. All six tip together.
 
@@ -24,9 +24,9 @@ over-edge) reaches past the seam, over the next panel, and rides a little above 
 hexagon's flats slide toward each other at the seams as they tip, so each panel's clockwise edge (under the panel
 before's over-edge) is cut back from the seam by as much as it slides at THETA_MAX, and it never reaches the panel
 before; the over-edge only lifts off as they tip together. The over-edges and the ribs on them follow one gentle
-spiral that the rib roots on the hub start, from the hexagon's corners (where the hinge knuckles cover the meeting
-point) to OVERLAP_DEG past the seam at the canvas's edge. The scallops' cusps fall every 20 degrees all round, one
-at each over-edge, where its rib ends. The canvas wears a woven texture made here: one tiling weave and its normal
+spiral that the rib roots on the hub start, from the hexagon's corners (where the panels meet at their hinges) to
+OVERLAP_DEG past the seam at the canvas's edge. The scallops' cusps fall every 20 degrees all round, one at each
+over-edge, where its rib ends. The canvas wears a woven texture made here: one tiling weave and its normal
 map, shared by the yellow canvas and the cream trim through their colour factors.
 
 The key: the kit builds Dandy's acorn key with the acorn's cap at the shank. The reference picture has it the
@@ -43,7 +43,6 @@ import math
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
 
 # ------------------------------------------------------------------------------------------- the canopy
 AXIS = (-0.5, 1.24)      # the canopy's axis (x, z): over the head's top opening (centred x -0.97, z 1.24), moved
@@ -52,7 +51,8 @@ TOP_Y = 40.0             # the canopy's top: the design's 40 cm
 R_HINGE = 8.3            # the hub's hexagon: its flats (the panels' hinge lines) are this far from the axis
 Y_HINGE = 39.6           # the top surface's height there
 PROFILE_P = 5.0          # top surface Y(r) = TOP_Y - A r^2 - B r^P, through (R_HINGE, Y_HINGE) and (R_KNEE, Y_KNEE):
-R_KNEE, Y_KNEE = 18.3, 33.0  # a broad, almost flat top that rolls down at the edge
+R_KNEE, Y_KNEE = 18.3, 30.3  # a broad, almost flat top that rolls well down at the edge, so the scallops hang
+                             # just over the eyelids (DC-02: the hem about 2-3 cm above the lid tops at 25.4 cm)
 R_TIP = 19.0             # the scallop tips' radius: 38 cm across (0.304 m in the game)
 PANELS = 6
 LOBES = 3                # scallops per panel: 18 round the canopy
@@ -62,19 +62,20 @@ THICK_CM = 0.25          # panel thickness
 SHINGLE_CM = 0.4         # a panel's over-edge sits this much higher than the next panel's edge (the panel's
                          # thickness and a 0.15 cm gap), across the panel in proportion to the angle from its middle
 RAMP_CM = 1.0            # ... reached this far out from the hinge, where the panels are flush with the hub
-OVERLAP_DEG = 6.0        # each panel's over-edge reaches this far past the seam from the canvas's edge out; nearer
+OVERLAP_DEG = 7.0        # each panel's over-edge reaches this far past the seam from the canvas's edge out; nearer
                          # the hub it follows the spiral 30 + K (r - corner radius) back to the hexagon's corner
-THETA_MAX = 20.0         # the tip the panels are cut for (all six together): each clockwise edge is cut back from
+THETA_MAX = 22.0         # the tip the panels are cut for (all six together): each clockwise edge is cut back from
                          # the seam by its slide at this tip plus SETBACK_CM
 SETBACK_CM = 0.1
 LIP_CM = 0.11            # the over-edge's hem hangs this much lower than the panel's underside, nearly closing the
                          # gap to the next panel (it only lifts off as the panels tip together), so no light shows
                          # through between them even seen edge-on
+LIP_FROM_CM, LIP_RAMP_CM = 0.4, 0.4   # ... from this far out along the over-edge from the hexagon's corner, reached
+                         # over this much more: from where the shingle opens a step between the panels (about 0.57 cm
+                         # out), so the corners need no knuckle to hide light under the over-edge's rib (DC-10)
 RIB_CM = 0.22            # rib radius
-RIB_TIP_CM = 0.3         # the ball on a rib's end
-KNUCKLE_CM = (0.45, 0.95)  # the rib's hinge knuckle: a brass ferrule, radius and half-length along the rib, ...
-KNUCKLE_OUT = 0.45       # ... its middle this far out along the rib from the hexagon's corner; it covers the corner
-                         # where neighbouring panels meet, out to where the over-edge starts to overlap
+RIB_TIP_CM = 0.24        # the rounded end of a rib at the hem: barely wider than the rib, so it reads as the
+                         # rib's end, not a bead (DC-10)
 STUB_CM = 0.2            # rib roots on the hub
 STUB_FROM = 1.6          # ... starting under the key's collar (radius 1.9 in the spec)
 NECK_R = 7.0             # the hub's neck
@@ -430,7 +431,7 @@ def build_panel(kit, prof, idx, mats, rng):
             verts.append(surf(prof, a0 + phi, s, off))
             uvs.append(uv)
             bot[k, r_] = len(verts)
-            lip = LIP_CM * min(1.0, max(0.0, (s - prof.s_c - 1.2) / 0.8)) if k == ncol else 0.0
+            lip = LIP_CM * min(1.0, max(0.0, (s - prof.s_c - LIP_FROM_CM) / LIP_RAMP_CM)) if k == ncol else 0.0
             verts.append(surf(prof, a0 + phi, s, off - THICK_CM - lip))
             uvs.append((uv[0] + d_uv, uv[1] - d_uv))    # offset, so the edge walls get texture space
     faces, fm = [], []
@@ -454,19 +455,29 @@ def build_panel(kit, prof, idx, mats, rng):
             fm.append(m)
     name = f"canopy.panel.{idx + 1}"
     panel = _mesh(kit, name, verts, faces, fm, uvs, mats)
-    # the rib along the over-edge, from its hinge knuckle at the hexagon's corner to the canvas's edge at the cusp
+    # the rib along the over-edge, from the hexagon's corner to the canvas's edge at the cusp. It follows the panel's
+    # own over-edge, the straight chords between its rows (not the smooth surface, which bulges above them by up to
+    # 0.07 cm near the hub), so it lies on the canvas all the way and no light shows under it
     s_c = prof.s_c
     s_end = prof.s_canvas - 0.1
+    ecol = columns[ncol][2]
     pts = []
     n = 10
     for q in range(n + 1):
         s = s_c + (s_end - s_c) * q / n
-        ph = phi_edge(prof, s)
-        pts.append(surf(prof, a0 + ph, s, shingle(s, ph, s_c) + RIB_CM * 0.55))
+        j = max(0, min(len(ecol) - 2, int(np.searchsorted(ecol, s, side="right")) - 1))
+        f = (s - ecol[j]) / (ecol[j + 1] - ecol[j])
+        p0, p1 = verts[top[ncol, j]], verts[top[ncol, j + 1]]
+        _, _, dr, dy = prof.at(s)
+        ang = math.radians(a0 + phi_edge(prof, s))
+        nrm = (-dy * math.sin(ang), dr, -dy * math.cos(ang))
+        pts.append(tuple(p0[i] + (p1[i] - p0[i]) * f + nrm[i] * RIB_CM * 0.55 for i in range(3)))
     rv, rf = kit.tube_pieces(pts, RIB_CM, resolution=1)
     tip = kit.shape({"shape": "sphere", "center": list(pts[-1]), "radius": RIB_TIP_CM, "segments": 8, "rings": 5,
                      "material": "brass"})
-    rib = kit.mesh_object(name + "-rib", [(rv, rf, "brass"), tip], smooth_deg=70)
+    root = kit.shape({"shape": "sphere", "center": list(pts[0]), "radius": RIB_CM, "segments": 8, "rings": 5,
+                      "material": "brass"})          # the rib's inner end at the hinge, rounded and flush
+    rib = kit.mesh_object(name + "-rib", [(rv, rf, "brass"), tip, root], smooth_deg=70)
     a = math.radians(a0)
     pivot = [AXIS[0] + R_HINGE * math.sin(a), float(prof.Y(R_HINGE)), AXIS[1] + R_HINGE * math.cos(a)]
     axes = {"x": [math.cos(a), 0.0, -math.sin(a)], "z": [math.sin(a), 0.0, math.cos(a)]}
@@ -474,7 +485,7 @@ def build_panel(kit, prof, idx, mats, rng):
 
 
 def build_hub(kit, prof, canvas_mat, paint_mat):
-    """The hub's plate and neck as one closed mesh, plus the collar, knuckles and rib roots."""
+    """The hub's plate and neck as one closed mesh, plus the collar and rib roots."""
     angs = [HUB_STEP_DEG * q for q in range(int(round(360 / HUB_STEP_DEG)))]
     na = len(angs)
     verts, uvs, faces, fm = [], [], [], []
@@ -519,21 +530,14 @@ def build_hub(kit, prof, canvas_mat, paint_mat):
                          "profile": COLLAR_PROFILE, "closed": True, "segments": 32, "material": "brass"})]
     for k in range(PANELS):
         az = 30.0 + 60.0 * k
-        def on_rib(r, lift=0.0):
-            a = math.radians(az + spiral_deg(prof, r))
-            return Vector((AXIS[0] + r * math.sin(a), float(prof.Y(r)) + lift, AXIS[1] + r * math.cos(a)))
-        rk = prof.r_c + KNUCKLE_OUT
-        mid = on_rib(rk, 0.08)
-        along = (on_rib(rk + 0.05) - on_rib(rk - 0.05)).normalized()
-        kr, kl = KNUCKLE_CM
-        ring = [(kr * math.sin(math.pi * i / 5), kl * -math.cos(math.pi * i / 5)) for i in range(6)]
-        pieces.append(kit.shape({"shape": "lathe", "base": list(mid), "axis": list(along), "profile": ring,
-                                 "segments": 8, "material": "brass"}))
         pts = []
         for r in np.linspace(STUB_FROM, prof.r_c - 0.25, 4):     # the rib roots start the ribs' spiral
             a = math.radians(az + spiral_deg(prof, r))
             pts.append([AXIS[0] + r * math.sin(a), float(prof.Y(r)) + STUB_CM * 0.6, AXIS[1] + r * math.cos(a)])
         pieces.append(kit.shape({"shape": "rod", "points": pts, "radius": STUB_CM, "material": "brass"}))
+        # a flush rounded end where the root meets the hinge (no knuckle bead there: DC-10, fine plain ribs)
+        pieces.append(kit.shape({"shape": "sphere", "center": pts[-1], "radius": STUB_CM, "segments": 8, "rings": 5,
+                                 "material": "brass"}))
     fittings = kit.mesh_object("canopy-fittings", pieces, smooth_deg=60)
     return [plate, fittings]
 
@@ -567,7 +571,7 @@ def build_canopy(kit, ctx, name, part):
             "objects": objs, "pivot": pivot, "axes": axes, "parent": "canopy", "kind": "canopy-panel",
             "motion": {"rotate": "x", "open_deg": 0.0, "perch_deg": PERCH_DEG, "close_max_deg": 22.0,
                        "note": "tips about its hinge on the hub; positive closes (outer edge down); never below 0; "
-                               "tip all six by the same angle (an over-edge clears its neighbour by only 0.25 to "
+                               "tip all six by the same angle (an over-edge clears its neighbour by only 0 to "
                                "1.25 degrees of extra tip); checked clear of each other from 0 to 22 degrees"},
             "extras": {"azimuth_deg": 60.0 * idx,
                        "azimuth_note": "the panel's middle, degrees from forward (+z) toward Dandy's left (+x)"}}

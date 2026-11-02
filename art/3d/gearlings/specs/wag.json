@@ -164,8 +164,13 @@
    "stub_radius_cm": 5.0,
    "radius_cm": 4.4,
    "bottom_cm": -3.0,
-   "rings": 4,
-   "why": "Tripo made the head's short neck stub to sit in the body's socket with the head turned; straightened, it tips 31.7 degrees out of the socket's front and showed as a pale wedge under the chin (the art director's point three: no collar). The stub (the head's vertices within 5 cm of the socket's axis and below 1.6 cm above its rim, measured as Tripo made them) and the faces joining it to the head go. A new neck, in the body's blue, is lofted from a 4.4 cm ring 3 cm down the socket (on the socket's axis; its rim is 4.8 cm, so a thin gap shows) up to the head's opening, leaving the socket along its axis and meeting the head along the opening's own; a dark floor closes it inside the socket. centre and axis: the socket rim's fitted circle and its normal."
+   "seat_cm": 0.6,
+   "seat_gap_cm": 0.3,
+   "segments": 40,
+   "profile_segments": 7,
+   "bezier": 0.4,
+   "patch_cycles": 2,
+   "why": "Tripo made the head's short neck stub to sit in the body's socket with the head turned; straightened, it tips 31.7 degrees out of the socket's front and showed as a pale wedge under the chin (the art director's point three: no collar). The stub (the head's vertices within 5 cm of the socket's axis and below 1.6 cm above its rim, measured as Tripo made them) and the faces joining it to the head go. AQ-04: the first neck, a four-ring loft in a flat swatch, read as a flat, faceted plate under the chin and opened a flat wedge with dark slivers in the tilt. The neck is now round: 40 columns round the socket's axis, each straight up a 4.4 cm cylinder from 3 cm down the socket (its rim is 4.8 cm, so a thin dark gap shows, the joint) to 0.6 cm above the rim plane (0.3 cm under the opening where that is lower), so it stays seated in the socket at every nod and tilt, then on a curve that leaves the cylinder along the axis and meets the head's opening along the head's own surface there (control points 0.4 of the way), so the throat runs on into the chin and the jowls without a crease; 7 segments on the curve and the head's normals on the opening, smooth-shaded. It wears the body's enamel patch (as the legs do), twice round, at the same scale down it (about 4.8 texels a cm). About 660 triangles where the old loft had 160 (the head goes from 1,466 to 1,968): the neck shows at the front and in every nod, so it needs them. centre and axis: the socket rim's fitted circle and its normal."
   },
   "ears": {
    "pins": {
@@ -185,6 +190,16 @@
    "clearance_cm": 0.0,
    "skip_near_pin_cm": 4.0,
    "why": "The art director: turn each ear on its pin so it hangs (straightened, they flare 26 and 37 degrees, each ear's long axis seen from the front). Pins: where each ear's brass knuckle meets the head (the small caps the split leaves there). Each ear's principal frame turns onto the mean of the two (the right one mirrored), so they hang in mirror image, then both turn in 6 degrees and swing 6 forward: about 27 out and 25 forward. That is as far in as the head allows: the pins sit 6.1 cm out on a head 10 cm wide at the cheeks, so turning in further puts the right ear into the cheek (measured: 3 more degrees in leaves it 0.17 cm inside). Beyond 4 cm from the pin they stay clear of the head; nearer, the brass knuckle sits in the head's ear socket."
+  },
+  "normals": {
+   "parts": [
+    "head",
+    "ear.L",
+    "ear.R"
+   ],
+   "max_dev_deg": 90,
+   "spread_deg": 50,
+   "why": "One of Tripo's head vertices, under the left ear where it modelled a small plate, has its normal pointing back into the head; once the ears flap up in the bound it shows as a pale five-sided patch. Vertex normals more than 90 degrees off the faces round them, where those faces lie within 50 degrees of each other (so real creases stay), take the faces' normal. The body is left alone: the corners this flags there are on the rims of the hind leg sockets, inside the dark gap round each shoulder drum."
   },
   "domes": {
    "rings": 2,
@@ -287,7 +302,7 @@
    "dark_roughness": 0.85,
    "why": "The art director's material pass (metal 0 on paint and leather, brass metal 1 at about 0.34) and points three and four (the neck's brass patch painted the body's blue; caps take the paint round them; the caps inside the neck socket, its floor and the end of the head's neck stub, take the dark of the gaps, since they sit in its shadow). The design: 'a few soft scuffs showing the metal'; as bare metal (metal 1) under the game's plain sky they rendered as dark flecks, against the reference's pale ones, so the scuffs keep Tripo's pale tin colour at metal 0 and roughness 0.45. Round each eye hole a soft band (eye_band_cm) covers the dark ring and brass flecks Tripo painted at the edge, in the colour of the paint just outside it (eye_sample_cm). Tripo's brass (median #AD8957) moves to the kit's brass #C49A52 so the nose, collar and socket rims match the eyelids, key and leg caps. Large remade surfaces carry texture: the legs wear a seamless patch of the body's own blue and scuffs. Under each ear (under_ears): Tripo painted the shadow of its own ear on the head, and a dark plate under the left one; the ears now hang differently and flap up in the bound, which shows them, so head texels within near_ear_cm of an ear (but not the ear's socket, skip_pin_cm round its pin, nor the eyes) that are darker than the unshaded paint there (darker: fully below 0.8 of its brightness, not at all above 0.97) take that paint's colour.",
    "under_ears": {
-    "near_ear_cm": 2.5,
+    "near_ear_cm": 4.0,
     "skip_pin_cm": 1.8,
     "reach_cm": 14.0,
     "darker": [
@@ -626,12 +641,19 @@
  },
  "carry_spot": {
   "at": [
-   0,
-   22.6,
-   -7
+   0.0,
+   22.54,
+   -8.7
   ],
   "parent": "body",
-  "snap": "down"
+  "snap": false,
+  "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 2.0, "edge_cm": 1.2, "refine_cm": 0.5},
+  "why": "The design: in Plum's bun question it carries its bun on its back, between its shoulders. The big puppy head covers the shoulders and withers (it reaches 5.4 cm behind the neck joint and hangs 1.5 cm over the back at z -4), so the spot is behind the head, on the top of the back, 1.7 cm in front of the hips (the shoulder joints are at z +6.2 and the hip joints at z -10.4). That departs from 'between its shoulders', for the lead to confirm (MOT-20). MOT-20: at z -7 the motion critic's 5.6 x 3.5 cm bun touched the back of the head at rest (0.87, 1 = touching), and the trot's nose-up nod of 4 degrees took the head further in (0.40). The spot is now 1.7 cm further back, at z -8.7, the first place where both buns stay clear of the head at rest and through the trot, tilt, sniff and perch, measured over every clip in the body's frame: the 5.6 cm bun 1.78 at rest and 1.15 at the trot's highest nod, the 4 cm bun 2.9 or more. The bound's 6-degree head toss still reaches into the 5.6 cm bun at the top of the leap (0.95; the 4 cm bun stays clear at 2.3): clearing that too would need the spot at z -9 or further back. The trot's bob carries the back and the bun together; a loose bun would stay on (it lifts at most 0.1 mm at the clip's own pace). The back slopes 11 degrees there, so the kit presses a shallow level seat into it (seat): shaped to the round undersides of the critic's two buns lowered by 0.12 cm, pressed down up to 0.17 cm toward the head and raised up to 0.11 cm toward the tail within 1.2 cm of the spot, with a 2 cm fall-off; the back's faces under the buns are split to 1.2 cm first (about 190 more triangles). The node is level (snap false), on the back's old surface, 0.09 cm above the seat's bottom; both buns stand clear of the back (the kit's carry check). Without the bun the seat doesn't show."
+ },
+ "collision": {
+  "shape": "box",
+  "include": ["ear.L", "ear.R"],
+  "why": "AQ-15: the fitted box left out the ears (they are in height_excludes, so they don't count toward the height), spanning 10 cm each side in the game while the hanging ears reach 13.4, so a tap on an ear missed Wag. The box is fitted round the ears too."
  },
  "chirp": {
   "at": [
@@ -639,7 +661,8 @@
    29.8,
    15.2
   ],
-  "parent": "head"
+  "parent": "head",
+  "why": "At the mouth (the small closed smile), on the head so the sound moves with its nods, tilts and sniffs: 29.8 cm up at design scale, 0.24 m in the game."
  },
  "sounds": {
   "chirp": "chirp.gearling.08",
@@ -648,12 +671,12 @@
  },
  "personality": {
   "stride_m": 0.16,
-  "bounce_m": 0.0122,
+  "bounce_m": 0.012,
   "hop_height_m": 0.08,
   "idle_style": "stands square and eager, ears hanging, tail key turning slowly; tilts its head when the child stops (clip tilt), sniffs at the child's shoes when close (clip sniff), and trots after anyone who comes near",
   "gait": "a busy wind-up trot: diagonal pairs of legs swing together (front-left with back-right), the body bobs at every step, the head nods and the ears flap; in long grass it bounds (clip bound) and its ears pop up",
   "trot_cycles_per_s": 2.0,
-  "leg_swing_deg": 24,
+  "leg_swing_deg": 23,
   "head_nod_deg": 4,
   "ear_flap_deg": 14,
   "ear_pop_deg": 40,
@@ -667,58 +690,23 @@
   },
   "perch": "sits on its haunches, tail key still, blinking only",
   "why": {
-   "stride_m": "ground covered by one full trot cycle at game scale: each diagonal pair swings 24 degrees either way on 0.10 m legs, so a foot travels about 2 x 0.10 x sin 24 = 0.08 m a step, two steps a cycle. Every Gearling takes the same time to the gate and round its lap, so code sets the cycles per second from that time and this stride",
-   "bounce_m": "the trot's bob at every step, set by the paws: the legs are rigid and the paws long, so at each end of the swing the body rides up on toes and heels and at mid-step it drops back onto flat paws. The move clip's bob is two channels fitted to that (2.27 cm bounce + 0.375 cm cos at design scale), so no paw sinks into the ground or floats more than 0.05 cm; its top is 1.22 cm at game scale",
+   "stride_m": "ground covered by one full trot cycle at game scale. Each paw is planted for 0.15 s of every 0.5 s cycle, sweeping back from 6.5 degrees forward to 21 back while the root goes 0.16 m a cycle, so a planted paw moves under 2.5 mm along the floor (MOT-01; in the first clip a planted paw swung forward on the floor for half of every step). Every Gearling takes the same time to the gate and round its lap, so code sets the cycles per second from that time and this stride",
+   "bounce_m": "the trot's bob, top to bottom, at game scale: the body rides 0.2 to 1.4 cm above its standing height, highest between steps, when all four paws are off the floor (a little over a third of the time), and lowest mid-step, when the planted pair stands straight under it. The legs are rigid and the paws long, so a planted paw rolling from heel to toe lifts the body; the bob is fitted to that (three body channels, cycles 2, 4 and 6), and each leg slides at most 1.2 mm in its socket (one move y channel a leg), so no paw sinks into the floor, a paw is down only while it sweeps back, and every swinging paw clears the floor (by up to 1.45 cm). No side-to-side roll: rolling lifts one paw of a diagonal pair off the floor",
    "hop_height_m": "the bound in long grass: 0.08 m up lifts the ear pins to about 0.36 m with the ears flapped out, above the 0.19-0.24 m long grass, as the design and the lineup ask (its ears pop up above the grass)",
    "idle_style": "the design's habits that react to the child (the lead kept them): it sniffs the child's shoes, tilts its head when the child stops and follows anyone who comes near",
    "gait": "the design: it trots on four short one-piece legs that swing from its hips and shoulders, like an old wind-up toy dog, ears flapping and head nodding; in long grass it bounds",
    "trot_cycles_per_s": "the reference move clip's pace (0.5 s a cycle); code scales it to the shared travel time with stride_m",
-   "leg_swing_deg": "short legs need a big swing to read as a busy trot from the game camera; 24 degrees keeps each shoulder drum turning inside its socket and the paws clear of each other",
+   "leg_swing_deg": "short legs need a big swing to read as a busy trot from the game camera: 22.4 degrees forward to 23.2 back. It is not a plain sine (four channels a leg, cycles 1 to 4): a leg sweeps back at an even rate while its paw is down, swings forward fast as soon as it lifts, reaches, and turns back a little before it lands, so the paw meets the floor without skidding. With a plain sine the forward-swinging pair's long toes hung lower than the planted pair's heels and carried the body (MOT-01). The shoulder drums keep turning inside their sockets and the paws stay clear of each other",
    "head_nod_deg": "the design's head nodding: a small dip at every step, so the face stays readable",
-   "ear_flap_deg": "the design's ears flapping: they swing out (never in, the head is there) at the top of each bob, when the paws rock onto toes and heels; 14 degrees keeps the top of each ear out of the head",
+   "ear_flap_deg": "the design's ears flapping: they swing out (never in, the head is there) at the top of each bob, between steps; 14 degrees keeps the top of each ear out of the head",
    "ear_pop_deg": "the design's bound ('its ears pop up above the grass'): at the top of each bound the ears flip 40 degrees out and swing 40 forward (ear_pop_forward_deg), which lifts their tips 8 to 10 cm, above the long grass with the pins at 0.36 m. A rigid ear turning on its pin sends its top, above the pin, into the head: flipped 70 degrees straight out it went 1.4 cm in; 40 out and 40 forward keeps it within 0.6 cm, at the knuckle",
    "ear_pop_forward_deg": "with ear_pop_deg: the forward swing of the bound's pop (glTF x, negative), so the ears rise out and forward rather than into the head",
    "head_tilt_deg": "the design's habit: it tilts its head when the child stops; 18 degrees reads clearly as a curious tilt without the ear touching the shoulder",
    "tail_spin_turns_per_s": "the design: the key is its tail and spins fast when it's happy, slow when it isn't sure, and a blur when it's overjoyed; 8 turns a second is about 48 degrees a frame at 60 fps, which reads as a blur",
-   "perch": "the design's perch pose: sitting on its haunches, tail key still; the same in a line-up at the gate (the lead: a perched Gearling holds its pose with the key still and blinks only). perch_pose was solved on the built file: the body tips back 25.5 degrees and drops 3.56 cm (moving 0.7 cm forward) so its rump touches the floor while the front legs, turned 25.5 degrees back to straight down, keep their paws on the floor where they stood; the hind legs fold 50.6 degrees forward (76 from upright) so their paws lie on the floor under the belly; the head turns 15.5 degrees down, leaving the face tipped 10 degrees up toward the game's raised cameras. Every part stays at or above the floor in the pose; footprint 0.27 x 0.31 m with the key"
+   "perch": "the design's perch pose: sitting on its haunches, tail key still; the same in a line-up at the gate (the lead: a perched Gearling holds its pose with the key still and blinks only). perch_pose was solved on the built file: the body tips back 25.5 degrees and drops 3.56 cm (moving 0.7 cm forward) so its rump touches the floor while the front legs turn 21 degrees back, to 4.5 degrees forward of straight down, keeping their paws on the floor; the hind legs fold 50.6 degrees forward (76 from upright) and splay 6 degrees out, so their paws lie on the floor under the belly, beside and behind the front paws (MOT-08, measured at the game's size: with the front legs straight down and the hind legs not splayed, each hind paw's toe sank 0.64 cm into the front leg; now 0.18 cm, a touch, and the belly rests 0.8 cm into the tucked hind legs where it was 1.0); the head turns 15.5 degrees down, leaving the face tipped 10 degrees up toward the game's raised cameras. Every part stays at or above the floor in the pose; footprint 0.27 x 0.31 m with the key. The perch clip stages the sit (AQ-05, each node's ease_s): the hind legs fold over the first 0.35 s while the body tips back and drops from 0.1 to 0.6 s with the front legs turning under it, and the head dips from 0 to 0.6 s. Eased all together, the folding hind paws' toes went 1.7 cm under the floor a quarter of the way in; staged, the lowest point of the clip is 0.5 mm under it"
   }
  },
- "perch_pose": {
-  "body": {
-   "rotate_deg": {
-    "x": -25.49
-   },
-   "move_cm": {
-    "y": -3.56,
-    "z": 0.7
-   }
-  },
-  "head": {
-   "rotate_deg": {
-    "x": 15.49
-   }
-  },
-  "leg.FL": {
-   "rotate_deg": {
-    "x": 25.49
-   }
-  },
-  "leg.FR": {
-   "rotate_deg": {
-    "x": 25.49
-   }
-  },
-  "leg.BL": {
-   "rotate_deg": {
-    "x": -50.6
-   }
-  },
-  "leg.BR": {
-   "rotate_deg": {
-    "x": -50.6
-   }
-  }
- },
+ "perch_pose": {"body": {"rotate_deg": {"x": -25.49}, "move_cm": {"y": -3.56, "z": 0.7}, "ease_s": [0.1, 0.6]}, "head": {"rotate_deg": {"x": 15.49}, "ease_s": [0.0, 0.6]}, "leg.FL": {"rotate_deg": {"x": 21.0}, "ease_s": [0.1, 0.6]}, "leg.FR": {"rotate_deg": {"x": 21.0}, "ease_s": [0.1, 0.6]}, "leg.BL": {"rotate_deg": {"x": -50.6, "z": 6}, "ease_s": [0.0, 0.35]}, "leg.BR": {"rotate_deg": {"x": -50.6, "z": -6}, "ease_s": [0.0, 0.35]}},
  "clips": {
   "move": {
    "seconds": 0.5,
@@ -726,44 +714,172 @@
     {
      "node": "leg.FL",
      "rotate": "x",
-     "deg": 24
+     "deg": 20.369,
+     "cycles": 1,
+     "phase": 0.0571,
+     "offset_deg": -2.348
+    },
+    {
+     "node": "leg.FL",
+     "rotate": "x",
+     "deg": 3.92,
+     "cycles": 2,
+     "phase": 0.6913
+    },
+    {
+     "node": "leg.FL",
+     "rotate": "x",
+     "deg": 2.163,
+     "cycles": 3,
+     "phase": 0.46
+    },
+    {
+     "node": "leg.FL",
+     "rotate": "x",
+     "deg": 1.119,
+     "cycles": 4,
+     "phase": 0.1091
+    },
+    {
+     "node": "leg.FL",
+     "move": "y",
+     "cm": 0.1306,
+     "cycles": 1,
+     "phase": 0.7812,
+     "offset_cm": -0.0194
     },
     {
      "node": "leg.BR",
      "rotate": "x",
-     "deg": 24
+     "deg": 20.369,
+     "cycles": 1,
+     "phase": 0.0571,
+     "offset_deg": -2.348
+    },
+    {
+     "node": "leg.BR",
+     "rotate": "x",
+     "deg": 3.92,
+     "cycles": 2,
+     "phase": 0.6913
+    },
+    {
+     "node": "leg.BR",
+     "rotate": "x",
+     "deg": 2.163,
+     "cycles": 3,
+     "phase": 0.46
+    },
+    {
+     "node": "leg.BR",
+     "rotate": "x",
+     "deg": 1.119,
+     "cycles": 4,
+     "phase": 0.1091
+    },
+    {
+     "node": "leg.BR",
+     "move": "y",
+     "cm": 0.1329,
+     "cycles": 1,
+     "phase": 0.8062,
+     "offset_cm": -0.0171
     },
     {
      "node": "leg.FR",
      "rotate": "x",
-     "deg": 24,
-     "phase": 0.5
+     "deg": 20.369,
+     "cycles": 1,
+     "phase": 0.5571,
+     "offset_deg": -2.348
+    },
+    {
+     "node": "leg.FR",
+     "rotate": "x",
+     "deg": 3.92,
+     "cycles": 2,
+     "phase": 0.6913
+    },
+    {
+     "node": "leg.FR",
+     "rotate": "x",
+     "deg": 2.163,
+     "cycles": 3,
+     "phase": 0.96
+    },
+    {
+     "node": "leg.FR",
+     "rotate": "x",
+     "deg": 1.119,
+     "cycles": 4,
+     "phase": 0.1091
+    },
+    {
+     "node": "leg.FR",
+     "move": "y",
+     "cm": 0.1306,
+     "cycles": 1,
+     "phase": 0.2812,
+     "offset_cm": -0.0194
     },
     {
      "node": "leg.BL",
      "rotate": "x",
-     "deg": 24,
-     "phase": 0.5
+     "deg": 20.369,
+     "cycles": 1,
+     "phase": 0.5571,
+     "offset_deg": -2.348
     },
     {
-     "node": "body",
-     "move": "y",
-     "cm": 2.27,
-     "wave": "bounce",
-     "cycles": 2
-    },
-    {
-     "node": "body",
-     "move": "y",
-     "cm": 0.375,
-     "wave": "cos",
+     "node": "leg.BL",
+     "rotate": "x",
+     "deg": 3.92,
      "cycles": 2,
-     "offset_cm": -0.375
+     "phase": 0.6913
+    },
+    {
+     "node": "leg.BL",
+     "rotate": "x",
+     "deg": 2.163,
+     "cycles": 3,
+     "phase": 0.96
+    },
+    {
+     "node": "leg.BL",
+     "rotate": "x",
+     "deg": 1.119,
+     "cycles": 4,
+     "phase": 0.1091
+    },
+    {
+     "node": "leg.BL",
+     "move": "y",
+     "cm": 0.1329,
+     "cycles": 1,
+     "phase": 0.3062,
+     "offset_cm": -0.0171
     },
     {
      "node": "body",
-     "rotate": "z",
-     "deg": 2
+     "move": "y",
+     "cm": 0.6397,
+     "cycles": 2,
+     "phase": 0.7717,
+     "offset_cm": 0.9058
+    },
+    {
+     "node": "body",
+     "move": "y",
+     "cm": 0.2235,
+     "cycles": 4,
+     "phase": 0.0658
+    },
+    {
+     "node": "body",
+     "move": "y",
+     "cm": 0.0813,
+     "cycles": 6,
+     "phase": 0.5723
     },
     {
      "node": "head",
@@ -901,12 +1017,6 @@
      "deg": 3,
      "cycles": 5,
      "offset_deg": 14
-    },
-    {
-     "node": "body",
-     "rotate": "x",
-     "deg": 0,
-     "offset_deg": 4
     },
     {
      "node": "key",

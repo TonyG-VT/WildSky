@@ -6,9 +6,9 @@
   "height_cm": 46,
   "notes": [
     "Zoom, a little land sailboat: a chubby honey-varnished hull with a closed deck and a brass rail on three small brass-rimmed wheels (one in front that steers, two at the back), a short mast and one big triangular sail, about 46 cm to the top; the face on the bow, the fish-tail key pointing straight back from the stern like a rudder.",
-    "Kept from Tripo: the hull (hull, deck, brass rail, mast ring) and its port rear wheel. The port wheel is re-placed (squared to the hull, stood on the floor, its inboard axle stub cut off) and mirrored for the starboard wheel, so the two rear wheels are a true mirrored pair (the 3D step's fix for Tripo's staggered pair). Its inner face, which Tripo baked dark against the hull, takes its outer face's texture.",
-    "Remade: the front caster (Tripo fused the top of its front wheel into the fork, so a spinning copy would show a notch): a brass fork with kingpin, crown, legs and axle pin, steering on the centre line, its wheel a half-size copy of the rear wheel; the rear axle with two hangers; the mast (wood, brass ball finial, brass hinge barrel) and the sail as one stiff, gently curved panel of white woven canvas with one ochre band along its foot, with its own 512 px texture set (weave, hem, stitching); the brass mast step on Tripo's mast ring; the fish-tail key and collar (kit); eyes, eyelids and smile (face kit).",
-    "Clean-up in zoom.py: the marks Tripo baked where removed parts touched the hull (old caster, old starboard wheel, axle stubs, old clew post, a sliver by the right eye) take texture from clean hull nearby, and the kit's caps over those holes are mapped onto the same clean place and smoothed into the hull. Material pass on Tripo's texture set: brass metal 1 at roughness about 0.36, wood metal 0 at a satin roughness.",
+    "Kept from Tripo: the hull (hull, deck, brass rail, mast ring) and its port rear wheel. The port wheel is re-placed (its axle moved to the middle of its tyre and the tyre trued round so it rolls without riding up and down, squared to the hull, stood on the floor, its inboard axle stub cut off) and mirrored for the starboard wheel, so the two rear wheels are a true mirrored pair (the 3D step's fix for Tripo's staggered pair). Its inner face, which Tripo baked dark against the hull, takes its outer face's texture.",
+    "Remade: the front caster (Tripo fused the top of its front wheel into the fork, so a spinning copy would show a notch): a brass fork with kingpin, crown, legs and axle pin, steering on the centre line, its wheel a smaller copy of the rear wheel (radius divided by 1.6, width times 0.6); the rear axle with two hangers; the mast (wood, brass ball finial, brass hinge barrel) and the sail as one stiff, gently curved panel of white woven canvas with one ochre band along its foot, with its own 512 px texture set (weave, hem, stitching); the brass mast step on Tripo's mast ring; the fish-tail key and collar (kit); eyes, eyelids and smile (face kit).",
+    "Clean-up: the socket Tripo moulded round the old clew post's foot is cut away (a region rule) and the kit's cap closes the deck over it. In zoom.py: the marks Tripo baked where removed parts touched the hull (old caster, old starboard wheel, axle stubs, old clew post, a sliver by the right eye) take texture from clean hull nearby, and the kit's caps over those holes are mapped onto the same clean place and smoothed into the hull. Material pass on Tripo's texture set: brass metal 1 at roughness about 0.36, wood metal 0 at a satin roughness.",
     "Kit axes, design cm: x = Zoom's left, y up, z forward. Every number in the zoom block is read by tools/art/gearlings/zoom.py."
   ],
   "source": {
@@ -97,6 +97,19 @@
           "body"
         ],
         "why": "the foot of Tripo's clew post left on the stern"
+      },
+      {
+        "label": "old-sail",
+        "sphere": [
+          0.32,
+          14.43,
+          -13.33
+        ],
+        "radius_cm": 0.86,
+        "of": [
+          "body"
+        ],
+        "why": "the socket Tripo moulded round the clew post's foot: its floor and walls (0.1-0.4 cm deep, down to y 14.22) and the two steep faces behind it, 38 faces each with every corner within 0.9 cm of the socket's middle; the nearest face it leaves is 0.92 cm from this centre. With the post gone it would be an empty dimple in the stern deck, so it goes too and the kit's cap closes the deck over it"
       }
     ],
     "remove": [
@@ -116,6 +129,10 @@
     }
   },
   "zoom": {
+    "stretch": {
+      "z": 1.1296,
+      "why": "DC-04: Tripo's hull is 30.1 cm long drawn (16.8 cm high, 24 cm wide), against the design's 34 x 16 cm, so from above it read as a round bowl and perched it stood half as tall as the others. Once the wheels, caster, patches and materials are fitted to Tripo's hull, zoom.py stretch_hull lengthens the hull along z by 34 / 30.1 at the same height and width (still chubby and rounded); the wheels move with it and the places measured from the hull are stretched to match. The places below that sit on the hull after the stretch (rig.pivot, sail.luff_z, key.at, carry_spot, chirp) are given on the stretched hull; rear_wheels.z and caster.z_from/z_to are measured on Tripo's hull before it."
+    },
     "rear_wheels": {
       "tripo_axle": [
         0.8213,
@@ -128,7 +145,12 @@
       "x_to": 10.5,
       "clearance_cm": 0.15,
       "lean_check_deg": 5.0,
-      "expect_radius_cm": 3.49,
+      "expect_radius_cm": 3.45,
+      "round_fade_cm": [
+        1.2,
+        2.4
+      ],
+      "round_smooth_deg": 8,
       "mirror_blend_cm": [
         0.05,
         0.4
@@ -140,11 +162,11 @@
       "hanger_width_cm": 0.9,
       "hanger_thickness_cm": 0.42,
       "hanger_into_hull_cm": 0.7,
-      "why": "z is Tripo's port tyre's (-9.19), the design's 'two at the back'. The wheels go to the smallest distance from the centre line where both clear the hull by clearance_cm with the hull leaned lean_check_deg either way (personality lean_max_deg); the hull's starboard side is fuller than its port side. The axle hangers reach 0.7 cm into the hull so it can lean 5 degrees without a gap."
+      "why": "z is Tripo's port tyre's (-9.19), the design's 'two at the back'. The wheels go to the smallest distance from the centre line where both clear the hull by clearance_cm with the hull leaned lean_check_deg either way (personality lean_max_deg); the hull's starboard side is fuller than its port side. The axle hangers reach 0.7 cm into the hull so it can lean 5 degrees without a gap. Before anything is measured, the axle goes to the middle of the tyre (Tripo's wheel sat about 0.1 cm off the axle its normal lines give, so it would have ridden up and down 2 mm as it rolled) and what is left of the tyre's out-of-round is trued to its largest radius: each point's distance from the axle is scaled to the wheel's outline smoothed over +-round_smooth_deg, fading in from round_fade_cm[0] to [1] from the axle so the hub and the middle of the wooden disc stay as Tripo made them."
     },
     "caster": {
       "x": 0.0,
-      "wheel_radius_cm": 2.174,
+      "wheel_radius_cm": 2.154,
       "wheel_width_scale": 0.6,
       "leg_thickness_cm": 0.3,
       "leg_gap_cm": 0.1,
@@ -162,172 +184,6 @@
       "mount_radius_cm": 0.8,
       "why": "on the centre line under the bow, as far back as the crown clears the hull at every steering angle up to steer_max_deg; the wheel's radius is the rear wheel's divided by 1.6 (about Tripo's own front wheel, 2.21 cm), so it turns 1.6 times per rear turn"
     },
-    "flatten": [
-      {
-        "what": "old caster boss under the bow",
-        "at": [
-          1.37,
-          4.25,
-          9.68
-        ],
-        "radius_cm": [
-          1.9,
-          2.7
-        ],
-        "ring_cm": 4.2
-      },
-      {
-        "what": "old starboard wheel's mount mid-hull",
-        "at": [
-          -7.2,
-          5.0,
-          -0.3
-        ],
-        "radius_cm": [
-          3.0,
-          3.8
-        ],
-        "ring_cm": 5.5
-      },
-      {
-        "what": "starboard axle stub",
-        "at": [
-          -3.41,
-          5.57,
-          -9.46
-        ],
-        "radius_cm": [
-          1.6,
-          2.3
-        ],
-        "ring_cm": 3.8
-      },
-      {
-        "what": "port axle stub",
-        "at": [
-          4.57,
-          5.23,
-          -7.29
-        ],
-        "radius_cm": [
-          1.1,
-          1.8
-        ],
-        "ring_cm": 3.2
-      }
-    ],
-    "cleanup": [
-      {
-        "what": "old caster junction under the bow",
-        "at": [
-          1.37,
-          4.25,
-          9.68
-        ],
-        "radius_cm": [
-          2.0,
-          2.8
-        ],
-        "from": {
-          "offset": [
-            0,
-            0,
-            -5
-          ]
-        }
-      },
-      {
-        "what": "old starboard wheel's mark mid-hull",
-        "at": [
-          -7.2,
-          5.0,
-          -0.3
-        ],
-        "radius_cm": [
-          3.0,
-          4.0
-        ],
-        "from": {
-          "mirror_x": true
-        }
-      },
-      {
-        "what": "port axle stub",
-        "at": [
-          4.57,
-          5.23,
-          -7.29
-        ],
-        "radius_cm": [
-          1.4,
-          2.2
-        ],
-        "from": {
-          "offset": [
-            0,
-            0,
-            4.5
-          ]
-        }
-      },
-      {
-        "what": "starboard axle stub",
-        "at": [
-          -3.41,
-          5.57,
-          -9.46
-        ],
-        "radius_cm": [
-          2.0,
-          2.8
-        ],
-        "from": {
-          "offset": [
-            0,
-            0,
-            5.0
-          ]
-        }
-      },
-      {
-        "what": "old clew post on the stern",
-        "at": [
-          0.4,
-          15.4,
-          -13.5
-        ],
-        "radius_cm": [
-          0.9,
-          1.5
-        ],
-        "from": {
-          "offset": [
-            -2.4,
-            0,
-            0
-          ]
-        }
-      },
-      {
-        "what": "sliver by the right eye",
-        "at": [
-          -6.39,
-          14.7,
-          13.04
-        ],
-        "radius_cm": [
-          0.4,
-          0.9
-        ],
-        "from": {
-          "offset": [
-            1.2,
-            0,
-            0.5
-          ]
-        }
-      }
-    ],
     "material_pass": {
       "brass_hue_from": [
         29,
@@ -362,7 +218,7 @@
       "pivot": [
         -1.35,
         20.15,
-        7.32
+        8.27
       ],
       "barrel_radius_cm": 0.8,
       "barrel_half_length_cm": 1.1,
@@ -426,11 +282,11 @@
         "pin_head_radius_cm": 0.35,
         "pin_radius_cm": 0.2
       },
-      "why": "Tripo's mast foot and ring centre (x -1.35, z 7.32, 1.3 cm right of the centre line, as Tripo made them); the hinge barrel sits just above the ring so the mast folds back about it; the finial's top is exactly 46 cm, Tripo's mast top, the design's height"
+      "why": "Tripo's mast foot and ring centre (x -1.35, z 7.32 on Tripo's hull, 8.27 on the stretched one, 1.3 cm right of the centre line, as Tripo made them); the hinge barrel sits just above the ring so the mast folds back about it; the finial's top is exactly 46 cm, Tripo's mast top, the design's height"
     },
     "sail": {
       "x": -1.35,
-      "luff_z": 6.9,
+      "luff_z": 7.85,
       "tack_v": 21.4,
       "head_v": 44.3,
       "head_width": 0.9,
@@ -471,22 +327,156 @@
       "seed": 7,
       "why": "Shape from Tripo's sail (head about 44.6, luff 26 cm, foot 22 cm, curve depth 1.4 cm) with the foot raised clear of the rail and no clew post, so it swings and folds cleanly. White woven canvas #ECE7DB with one ochre band along the foot (the art director's colours), dry matte. Its own 512 px set gives about 20 px per cm on Zoom's largest surface (Tripo's atlas has no room: its free space would give about 9 px per cm), which the art director asked to carry a light canvas weave rather than a flat colour."
     },
-    "perch_sequence": [
+    "clean_zones": [
       {
-        "node": "sail",
-        "rotate": "y",
-        "deg": -90,
-        "wave": "ease",
-        "cycles": 2.2,
-        "phase": 0
+        "what": "old port wheel's shadow on the hull",
+        "at": [
+          5.9,
+          7.3,
+          -7.6
+        ],
+        "radius_cm": [
+          3.2,
+          4.6
+        ],
+        "dirty_cm": 4.6,
+        "from": {
+          "offset": [
+            0,
+            0,
+            9.5
+          ]
+        }
       },
       {
-        "node": "mast",
-        "rotate": "x",
-        "deg": -90,
-        "wave": "ease",
-        "cycles": 2.0,
-        "phase": -0.91
+        "what": "old starboard wheel's mount mid-hull",
+        "at": [
+          -7.2,
+          5.0,
+          -0.3
+        ],
+        "patch_cm": 4.0,
+        "fit_ring_cm": 5.8,
+        "radius_cm": [
+          4.5,
+          5.2
+        ],
+        "dirty_cm": 4.8,
+        "from": {
+          "mirror_x": true,
+          "offset": [
+            0,
+            0,
+            4.0
+          ]
+        }
+      },
+      {
+        "what": "starboard axle stub",
+        "at": [
+          -3.41,
+          5.57,
+          -9.46
+        ],
+        "patch_cm": 2.4,
+        "fit_ring_cm": 3.9,
+        "radius_cm": [
+          2.9,
+          3.4
+        ],
+        "dirty_cm": 3.0,
+        "from": {
+          "offset": [
+            0,
+            0,
+            6.5
+          ]
+        }
+      },
+      {
+        "what": "old caster boss under the bow",
+        "at": [
+          1.37,
+          4.25,
+          9.68
+        ],
+        "patch_cm": 3.0,
+        "fit_ring_cm": 4.6,
+        "radius_cm": [
+          3.4,
+          3.8
+        ],
+        "dirty_cm": 2.5,
+        "from": {
+          "offset": [
+            3.05,
+            0,
+            -5.7
+          ]
+        }
+      },
+      {
+        "what": "port axle stub",
+        "at": [
+          4.57,
+          5.23,
+          -7.29
+        ],
+        "patch_cm": 2.0,
+        "fit_ring_cm": 3.4,
+        "radius_cm": [
+          2.5,
+          2.8
+        ],
+        "dirty_cm": 2.6,
+        "from": {
+          "offset": [
+            0,
+            0,
+            9.5
+          ]
+        }
+      },
+      {
+        "what": "old clew post on the stern",
+        "at": [
+          0.36,
+          14.77,
+          -13.4
+        ],
+        "radius_cm": [
+          0.9,
+          1.5
+        ],
+        "dirty_cm": 0.9,
+        "from": {
+          "offset": [
+            -2.4,
+            0,
+            0
+          ]
+        },
+        "why": "centred over the capped socket (0.3 cm from the cap's middle, so the cap is mapped from this zone's clean source) and 1.57 cm from the key collar's cap, which stays outside the 1.5 cm reach"
+      },
+      {
+        "what": "sliver by the right eye",
+        "at": [
+          -6.39,
+          14.7,
+          13.04
+        ],
+        "radius_cm": [
+          0.4,
+          0.9
+        ],
+        "dirty_cm": 0.4,
+        "from": {
+          "offset": [
+            1.2,
+            0,
+            0.5
+          ]
+        }
       }
     ]
   },
@@ -544,7 +534,7 @@
       "kind": "mast",
       "motion": {
         "rotate": "x",
-        "note": "folds back along the hull for the perch (-90)"
+        "note": "folds back over the hull for the perch (-65, so it lies 25 degrees above the hull and the sail's face shows)"
       }
     },
     "sail": {
@@ -566,7 +556,7 @@
     "at": [
       0,
       13.4,
-      -14.4
+      -16.27
     ],
     "dir": [
       0,
@@ -606,23 +596,23 @@
       "drop_cm": 0.9,
       "radius_cm": 0.22
     },
-    "why": "On the bow, which faces straight forward between y 11.6 and 14.1 (the 3D step's suggested places): eyes 9 cm apart at y 13.4, a wide closed grin below them. look 0.55 turns the eyes a little more forward than the bow's curve, so the face reads from the front three-quarter view. rest_deg 40: the brass lids hood the top of each eye as in the reference while the eyes stay bright and eager."
+    "why": "On the bow, which faces straight forward between y 11.6 and 14.1 (the 3D step's suggested places): eyes 9 cm apart at y 13.4, a wide closed grin below them. look 0.55 turns the eyes a little more forward than the bow's curve, so the face reads from the front three-quarter view. rest_deg 30: the brass lids hood the top of each eye as in the reference while the eyes stay bright and eager."
   },
   "carry_spot": {
     "at": [
       0,
-      17.0,
-      11.8
+      16.96,
+      13.5
     ],
     "parent": "body",
-    "snap": "down",
-    "why": "The design: Plum's bun rides on its deck in front of the mast, like cargo. The deck there is clear of the mast and of the sail at every swing, and the folded sail stays behind it."
+    "snap": false,
+    "why": "The design: Plum's bun rides on its deck in front of the mast, like cargo. The deck there is clear of the mast and of the sail at every swing, and the folded sail stays behind it. MOT-19: on the stretched hull the spot is 5.2 cm in front of the mast's hinge (it was 4.5), so the motion critic's 5.6 x 3.5 cm bun clears the mast step, with the mast up or folded; it stands 0.05 cm over the deck (snap false), which slopes 4 degrees there, so the bun's round underside stays clear of the planks."
   },
   "chirp": {
     "at": [
       -0.45,
       28.2,
-      -0.6
+      0.35
     ],
     "parent": "sail",
     "why": "the middle of the sail: its chirp is a sail snap and a pulley squeak"
@@ -633,9 +623,9 @@
     "chirp_file": "audio/game/gearlings/zoom-chirp.wav"
   },
   "personality": {
-    "stride_m": 0.1748,
-    "wheel_radius_m": 0.02782,
-    "front_wheel_radius_m": 0.01739,
+    "stride_m": 0.1733,
+    "wheel_radius_m": 0.02758,
+    "front_wheel_radius_m": 0.01723,
     "front_turns_per_rear_turn": 1.6,
     "bounce_m": 0.0,
     "hop_height_m": 0.0,
@@ -657,12 +647,12 @@
     "oops_roll_back_m": 0.26,
     "embarrassed_lid_deg": 70,
     "lap": "a leaning roll with its sail full: hull leaned 5 degrees into the turn, sail swung out 35 degrees, front wheel steered 10 degrees (clip lap, shown as a left-hand turn)",
-    "perch": "sail swung across to its left, then mast folded back along the hull: it sits low, about 0.17 m tall, and holds still",
+    "perch": "sail swung across to its left, then mast folded back over the hull to 25 degrees above it, so the white canvas faces up and forward: it sits low, about 0.25 m tall, and holds still; it leaves the perch the other way round, mast up first, then the sail swings back",
     "carry": "Plum's bun on the deck in front of the mast",
     "why": {
-      "stride_m": "distance rolled in one turn of the rear wheels: 2 x pi x the 0.02782 m wheel radius. Every Gearling takes the same time to the gate and round its lap, so code sets the wheels' turns per second from that time and this stride",
-      "wheel_radius_m": "the rear wheels' radius (3.478 cm drawn, Tripo's wheel) at the game's 0.8 scale: the height of the axle; code turns them by distance / radius so they roll without sliding",
-      "front_wheel_radius_m": "the remade front wheel's radius, the rear wheel's divided by 1.6 (2.174 cm drawn)",
+      "stride_m": "distance rolled in one turn of the rear wheels: 2 x pi x the 0.02758 m wheel radius. Every Gearling takes the same time to the gate and round its lap, so code sets the wheels' turns per second from that time and this stride",
+      "wheel_radius_m": "the rear wheels' radius (3.447 cm drawn: Tripo's wheel, its axle in the middle of its tyre and the tyre trued round) at the game's 0.8 scale: the height of the axle; code turns them by distance / radius so they roll without sliding",
+      "front_wheel_radius_m": "the remade front wheel's radius, the rear wheel's divided by 1.6 (2.154 cm drawn)",
       "front_turns_per_rear_turn": "the radii's ratio, so all three wheels roll without sliding",
       "bounce_m": "the design: it rolls smooth and quick on wheels; nothing bounces",
       "hop_height_m": "a land sailboat never hops",
@@ -679,7 +669,7 @@
       "oops_roll_back_m": "the design: a gust rolls it backwards; one and a half rear wheel turns",
       "embarrassed_lid_deg": "the lids droop from their rest (30) to 70 degrees, about half closed, while it rolls backwards: 'looking embarrassed'",
       "lap": "the design's lap at the Gearling wheel: a leaning roll with its sail full",
-      "perch": "the design: mast and sail folded back along its hull, so it sits low and never covers a neighbor; the same in a line-up at the gate. The sail must swing across first: folded as it stands, its clew would swing down through the hull",
+      "perch": "the design: mast and sail folded back along its hull, so it sits low and never covers a neighbor; the same in a line-up at the gate. DC-04: folded flat (90 degrees) the sail lay edge-on to the station camera and Zoom, 0.17 m tall perched, read as a bowl with a stick; the mast now folds 65 degrees, so it lies back over the hull 25 degrees above it and the sail's white face shows to the station camera about 25 degrees off edge-on (the critic's 20-30; the exact angle is the lead's call). Perched it is 0.25 m tall, still the lowest of the ten. MOT-12: the order is in perch_pose ease_s, the sail across over 0-0.45 s, then the mast over 0.45-0.95 s; checked every 0.05 s through the clip, neither enters the hull or its rail, the wheels, the fork or the key. The sail must swing across first: folded as it stands, its clew would swing down through the hull (5.5 cm). Leaving the perch is the reverse (the root's perch_leave): the mast comes up first, then the sail swings back",
       "carry": "the design: it carries its bun on its deck in front of the mast, like cargo"
     }
   },
@@ -687,12 +677,14 @@
     "sail": {
       "rotate_deg": {
         "y": -90
-      }
+      },
+      "ease_s": [0.0, 0.45]
     },
     "mast": {
       "rotate_deg": {
-        "x": -90
-      }
+        "x": -65
+      },
+      "ease_s": [0.45, 0.95]
     }
   },
   "clips": {

@@ -9,28 +9,46 @@ after_tripo(kit, ctx)
      half of the bake's variation (the soft hand-polished wear); wool (cream, low saturation) gets metal 0 and
      keeps its matte roughness. A short ramp between the two keeps the cap's brim soft. It works on the 1024 px
      map the kit has already made, so the file keeps one texture set.
-  2. Curved patches. The split leaves flat caps where Tripo's eyes, its key collar and its handle mounts were
-     (yawn.patch_holes in the spec). A flat cap on a round kettle sits up to a few millimetres below the surface
-     and is shaded flat, so it shows as a dent: round the shared eyes (the design: "smooth, with no holes,
-     stitching or rims") and where the old key was (the key now sits in the middle of the back, as the design
-     says). Each of those caps is rebuilt as a curved patch that carries on the surface round it: a smooth
-     surface fitted to the rim, met exactly at the rim, smooth-shaded, with the rim's own normals along its edge.
-     It keeps the cap's texel, so its colour matches the rim's.
+  2. Curved patches. The split leaves holes where Tripo's eyes and its key collar sat (yawn.patch_holes in the
+     spec), each in a socket with a lip. The design wants the copper round the shared eyes "smooth, with no
+     holes, stitching or rims", and the key now sits in the middle of the back, as the design says, so the old
+     collar's socket goes too. For each hole the socket and its lip are cut away, a smooth surface is fitted to
+     the copper round it, and the hole is filled with a patch on that surface that meets the rim exactly,
+     smooth-shaded, with the rim's normals along its edge. The patch gets a square of its own in a free spot of
+     the atlas (_fill_textures): the copper's tone carried in from beyond the old lip, and the copper's own grain
+     and dents laid across the patch and the band round it, so neither the patch nor its edge shows.
+  3. Mount patches (patch_mount_holes, DC-06). Where Tripo's old handle met the nightcap, the split leaves a
+     capped hole on each side. The handle's straps now end in pivot bosses on the kettle, so the holes are
+     knitted shut: each hole's cap and the socket round it are cut away, the cap's surface round it is fitted,
+     and the hole is filled with fresh triangles on that surface; the fill and a thin band of knit round it get
+     a tile of their own in the atlas, painted by exemplar inpainting from the knit round the hole, so the
+     stitches run on across it, and stray copper or dark texels left on the knit nearby are filled in.
+  4. Split clean-up. drop_fins removes faces that share every corner with another face (the body had one: a
+     sliver of leg.L's stem the segmentation gave it, doubled by the kit's cap, which stood out of the leg when
+     it swung). shade_seam_caps gives the kit's flat one-colour caps on the hinge between the nightcap and its
+     floppy tip the normals of the knit round them (yawn.seam_caps), so the cut doesn't show as a dark facet
+     when the tip lifts.
+  5. The spout's tip (remake_spout, DC-05). Tripo ended the spout's tube in a flat disc inside a beaded lip (an
+     open pipe end): the disc and the lip are cut away and a dome closes the tube; the tube and the dome are
+     subdivided once (32 sides round) and shaded smooth, and the dome is painted from the tube's copper.
 
 build_handle(kit, ctx, name, part)
-  3. The remade handle (the designs' variety note remakes Yawn's handle as a clean simple part). A bowed walnut
-     grip in two brass ferrules, and from each ferrule a flat brass strap that bends down and runs to a brass
-     mount on the nightcap's side, where its end lies on a rounded plate that covers Tripo's mount hole and is
-     held by a domed pin, as in the reference image. The arch is taller than Tripo's, so Plum's bun can sit on
-     the nightcap under the grip (the lead's ruling, in the spec's notes). It is one node, fixed to the body.
+  6. The remade handle (the designs' variety note remakes Yawn's handle as a clean simple part). A bowed walnut
+     grip in two brass ferrules, and from each ferrule a flat brass strap that curves out and down in one round
+     C to a small round brass pivot boss on the kettle's copper just under the nightcap's brim, where a domed
+     rivet holds its end, as in the reference image (DC-06). Each strap is one cubic arc from its ferrule's end
+     to a bend at the top of its boss, leaving the bend up and out at an angle raised in steps until the whole
+     strap stands clearance_cm off the cap (clearance_landing_cm where it lands), the same angle on both sides
+     so the arch stays even. The arch is taller than Tripo's, so Plum's bun can sit on the nightcap under the
+     grip (the lead's ruling, in the spec's notes). It is one node, fixed to the body.
 
-after_parts(kit, ctx)
-  4. Checks: the straps' clearance from the cap, and the room under the grip above the carry spot (how big a
-     bun fits there), logged and kept in ctx.meta.
+The carry spot's seat on the crown (MOT-05) and the bun check are the kit's (carry_spot.seat in the spec);
+build_handle logs each boss and each strap's clearance from the cap.
 
-Spec values this module reads: yawn.material_pass, yawn.patch_holes, yawn.carry_check and the handle part's
-params. Lengths are kit centimetres (x = Yawn's left, y up, z forward, origin at the floor centre), at the
-design's scale.
+Spec values this module reads: yawn.material_pass, yawn.patch_holes, yawn.fill_texture, yawn.spout,
+yawn.mount_patches, yawn.seam_caps and the handle part's params.
+Lengths are kit centimetres (x = Yawn's left, y up, z forward, origin at the floor centre), at the design's
+scale.
 """
 import math
 
@@ -38,12 +56,37 @@ import bmesh
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 
 # ------------------------------------------------------------------------------------------- material pass
 def _smoothstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
+
+
+_M_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+_WHITE = np.array([0.95047, 1.0, 1.08883])
+
+
+def _lab_shift(srgb, lum, hue_deg, chroma):
+    """sRGB values (..., 3) -> the same colours with luminance (Y) x lum, CIELAB hue turned by hue_deg and
+    chroma x chroma, back in sRGB (clipped to the gamut)."""
+    lin = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    xyz = lin @ _M_XYZ.T / _WHITE
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    a = 500 * (f[..., 0] - f[..., 1])
+    b = 200 * (f[..., 1] - f[..., 2])
+    y = np.clip(xyz[..., 1] * lum, 0.0, 1.0)
+    fy = np.where(y > 0.008856, np.cbrt(y), 7.787 * y + 16 / 116)
+    c, s = math.cos(math.radians(hue_deg)), math.sin(math.radians(hue_deg))
+    a2 = (a * c - b * s) * chroma
+    b2 = (a * s + b * c) * chroma
+    fx, fz = fy + a2 / 500, fy - b2 / 200
+    inv = lambda t: np.where(t ** 3 > 0.008856, t ** 3, (t - 16 / 116) / 7.787)
+    xyz2 = np.stack([inv(fx), inv(fy), inv(fz)], -1) * _WHITE
+    lin2 = np.clip(xyz2 @ np.linalg.inv(_M_XYZ).T, 0.0, 1.0)
+    return np.where(lin2 <= 0.0031308, lin2 * 12.92, 1.055 * np.power(lin2, 1 / 2.4) - 0.055)
 
 
 def _tripo_images(obj):
@@ -116,6 +159,24 @@ def material_pass(kit, ctx):
     mr[..., 2] = copper
     mr_img.pixels.foreach_set(mr.ravel())
     kit._repack_png(mr_img)
+    shift = cfg.get("copper_shift")
+    if shift:
+        # the copper's tone (DC-07): Tripo painted it a dark brown copper that renders close to Champ's
+        # chestnut. Each copper texel's luminance is scaled and its hue turned (CIELAB), its chroma scaled, so
+        # the kettle and its legs (painted a deeper orange) move together; the wool and the ramp between them
+        # follow the copper share, so the brim stays soft
+        px = np.empty(w * h * 4, dtype=np.float32)
+        bc_img.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4)
+        rgb = px[..., :3].copy().astype(np.float64)
+        out = _lab_shift(rgb, float(shift.get("luminance", 1.0)), float(shift.get("hue_deg", 0.0)),
+                         float(shift.get("chroma", 1.0)))
+        k = copper[..., None]
+        px[..., :3] = rgb * (1.0 - k) + out * k
+        bc_img.pixels.foreach_set(px.ravel())
+        kit._repack_png(bc_img)
+        kit.log(f"yawn material pass: copper shifted {shift} (luminance x, hue deg, chroma x), mean sRGB "
+                f"{np.round(rgb[copper > 0.5].mean(0), 3).tolist()} -> {np.round(out[copper > 0.5].mean(0), 3).tolist()}")
     cu, wo = copper > 0.5, copper <= 0.5
     kit.log(f"yawn material pass: copper texels {cu.mean():.0%} (metal {metal0[cu].mean():.2f} -> 1, rough "
             f"{rough0[cu].mean():.2f} -> {mr[..., 1][cu].mean():.2f}); wool texels {wo.mean():.0%} (metal "
@@ -468,6 +529,29 @@ def _robust_std(a):
     return 1.4826 * np.median(np.abs(a - np.median(a, 0)), 0)
 
 
+def _bilinear(img, fy, fx):
+    """img (h, w, c) sampled at fractional texel centres (fy, fx), clamped at its edges."""
+    h, w = img.shape[:2]
+    fy = np.clip(np.asarray(fy, dtype=float), 0.0, h - 1.0)
+    fx = np.clip(np.asarray(fx, dtype=float), 0.0, w - 1.0)
+    y0 = np.minimum(np.floor(fy).astype(int), h - 2)
+    x0 = np.minimum(np.floor(fx).astype(int), w - 2)
+    ty, tx = (fy - y0)[:, None], (fx - x0)[:, None]
+    return ((img[y0, x0] * (1 - tx) + img[y0, x0 + 1] * tx) * (1 - ty)
+            + (img[y0 + 1, x0] * (1 - tx) + img[y0 + 1, x0 + 1] * tx) * ty)
+
+
+def _clipped_std(a, k):
+    """Per-column standard deviation after clipping each column at k robust spreads from its median: seams and stray
+    lines are cut down, while sparse strong features such as the copper's dents still count in full."""
+    a = np.asarray(a, dtype=float)
+    if len(a) < 8:
+        return np.zeros(a.shape[1:])
+    med = np.median(a, 0)
+    r = _robust_std(a)
+    return np.clip(a, med - k * r, med + k * r).std(0)
+
+
 def _dilate(vals, have, rounds=400):
     """Fill the texels of vals (h, w, c) that lack a value (have False) from their neighbours, outward."""
     vals, have = vals.copy(), have.copy()
@@ -528,28 +612,36 @@ def _harmonic(verts, edges, fixed):
 def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
     """Texture the fills and mend the copper round them, in the base colour, metal-rough and normal maps alike.
 
-    For each fill:
+    For each fill (band_cm, far_cm, clean_cm and normal_base can be set per hole in yawn.patch_holes):
       - the copper round it is read texel by texel through its faces (where each texel sits on the kettle, how
-        far it is from the rim, which way its normal map tilts in the world): the grain beyond the old socket's
-        lip (the texture less its blur, robust spread), and at each rim point the tone of the copper just beyond
-        the lip (band_cm to band_cm + far_cm from the rim): colour, roughness and the normal map's broad tilt;
-      - the fill gets a square of its own in a free spot of the atlas. Its texture is the rim points' tones
-        carried smoothly across it (a harmonic blend over its triangles, the tilt turned into the fill's own
-        tangent frame) plus the copper's own grain, taken from the cleanest matching copper square (high-passed,
-        so no baked light or curl comes with it; averaged with itself turned a quarter, so it has no streaks;
-        mirrored out, shrunk to the fill's texel size and scaled to the grain round the hole);
-      - within band_cm of the rim the copper round the fill fades from that tone (with the lip's curl and baked
-        shading gone) and its own grain at the rim to its own texture at band_cm. The wool is left alone.
+        far it is from the rim, its final shading normal: Tripo's own leaning vertex normals turned by the
+        normal map): the grain beyond the old socket's lip (high-passed, its spread a standard deviation clipped
+        only at grain_clip_robust robust spreads, so the dents count), and at each rim point the tone of the
+        copper beyond the lip (band_cm to band_cm + far_cm from the rim): colour with the brim's contact shadow
+        taken out, roughness, and the shading normal's tilt from the mesh's smooth geometric normal (or from the
+        fitted surface's, normal_base "quadric");
+      - the fill gets a square of its own in a free spot of the atlas. Its tone is the rim points' tones and
+        geometric normals carried across it (a harmonic blend over its triangles); its normal map is that normal
+        turned by the tilt, written in the frame the render will use (the interpolated vertex normal and the uv
+        map's tangents), so it meets the band's shading at the rim;
+      - the grain is a field over the fill and the copper out to clean_cm round it, at the fill's texel size:
+        half-overlapping patches of the clean copper squares whose spread is nearest the ring's, under a full
+        taper and blended so the strength holds, scaled to the ring's spread. The fill takes it, and so does
+        the band round it, at each texel's place in the fill's plane, so the texture runs on across the rim;
+      - within band_cm of the rim the copper fades from that tone and grain (the lip's curl and baked shading
+        gone) to its own texture at band_cm; out to clean_cm its lines and edges are clipped at band_clip_robust
+        robust spreads of its fine grain. The brim's shadow, a ratio against the distance to the wool, goes back
+        on the fill and band. The wool is left alone.
     Returns ({fill name: report or the reason it failed}, None) or (None, reason)."""
     cfg = (ctx.spec.get("yawn") or {}).get("fill_texture") or {}
     CM = kit.CM
-    band = float(cfg.get("band_cm", 1.0)) * CM
-    far = float(cfg.get("far_cm", 1.0)) * CM
     sig = float(cfg.get("lowpass_px", 8))
     sig_g = float(cfg.get("grain_lowpass_px", 16))
-    clean = max(float(cfg.get("clean_cm", 1.8)) * CM, band)
-    g_lo, g_hi = (float(v) for v in cfg.get("grain_scale", [0.5, 4.0]))
-    gn_lo, gn_hi = (float(v) for v in cfg.get("grain_scale_normal", [0.3, 1.0]))
+    sig_n = float(cfg.get("grain_lowpass_normal_px", sig_g))
+    clip_k = float(cfg.get("grain_clip_robust", 6.0))
+    band_k = float(cfg.get("band_clip_robust", 5.0))
+    g_lo, g_hi = (float(v) for v in cfg.get("grain_scale", [0.5, 1.5]))
+    gn_lo, gn_hi = (float(v) for v in cfg.get("grain_scale_normal", [0.5, 1.5]))
     imgs = _tripo_images(o)
     roles = ("basecolor", "metallic-roughness", "normal")
     ims = [imgs.get(r) for r in roles]
@@ -595,8 +687,9 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
     copper_in = _erode(copper, 2)
     low = _blur_masked(F, copper, sig)
     hp = F - low                                   # the fine grain (and lines), for the band
-    low_g = _blur_masked(F, copper, sig_g)
-    hpg = F - low_g                                # the grain with the copper's mid-scale dents, for the fills
+    hpg = F - _blur_masked(F, copper, sig_g)       # the grain with the copper's mid-scale dents, for the fills
+    if sig_n != sig_g:                             # the normal map's dents reach further than the colour's
+        hpg[..., 4:6] = F[..., 4:6] - _blur_masked(F[..., 4:6], copper, sig_n)
     lum = hpg[..., :3].mean(-1)
     nrm2 = 0.5 * (hpg[..., 4] ** 2 + hpg[..., 5] ** 2)
     reports = {}
@@ -606,7 +699,7 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         ff = [f for f in bm.faces if f[ftag] == x["pi"]]
         if not ff:
             continue
-        verts = list({v for f in ff for v in f.verts})
+        verts = list(dict.fromkeys(v for f in ff for v in f.verts))      # ordered (see repair_holes' gcent)
         uv_of = {v: x["frame"](v.co)[:2] for v in verts}
         us = np.array([uv_of[v][0] for v in verts])
         vs = np.array([uv_of[v][1] for v in verts])
@@ -615,20 +708,23 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         jobs.append({"x": x, "ff": ff, "verts": verts, "uv_of": uv_of, "u0": (us.min() + us.max()) / 2.0,
                      "v0": (vs.min() + vs.max()) / 2.0, "ext": ext, "dens": dens,
                      "want": int(min(160, math.ceil(2.0 * ext * dens * W) + 2))})
-    # the shading normal at each rim point as the render will have it (_patch_normals: every face round it)
+    # the mesh's smooth geometric normal at each point (every face round the position, area-weighted; Tripo splits
+    # its vertices along texture seams): the base both sides of each rim are measured and drawn against. At a rim
+    # point it is also the shading normal the render will have (_patch_normals sets it the same way)
     def pkey(pt):
         return tuple(int(round(float(c) * 1e6)) for c in pt)
 
     bm.normal_update()
-    rimN = {pkey(pt): np.zeros(3) for x in fills for pt in x["rim_pts"]}
-    for v in bm.verts:
-        k = pkey(v.co)
-        if k in rimN:
-            for f in v.link_faces:
-                rimN[k] += np.array(tuple(f.normal)) * f.calc_area()
-    for k, n in rimN.items():
+    geoN = {}
+    for f in bm.faces:
+        w = np.array(tuple(f.normal)) * f.calc_area()
+        for v in f.verts:
+            k = pkey(v.co)
+            geoN[k] = geoN[k] + w if k in geoN else w.copy()
+    for k, n in geoN.items():
         ln = np.linalg.norm(n)
-        rimN[k] = n / ln if ln > 0 else None
+        geoN[k] = n / ln if ln > 0 else None
+    rimN = {pkey(pt): geoN.get(pkey(pt)) for x in fills for pt in x["rim_pts"]}
 
     def unit(a):
         return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
@@ -641,22 +737,57 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         return unit(-gu[:, None] * x["U"] + -gv[:, None] * x["V"] + x["N"][None, :])
 
     tilt_cap = math.sin(math.radians(float(cfg.get("tilt_cap_deg", 15.0))))
+    # the wool's surface (faces whose texture is wool), for the brim's contact shadow on the copper
+    wool_pts = []
+    for f in bm.faces:
+        if f[ftag] > 0:
+            continue
+        uvs = [lp[uvl].uv for lp in f.loops]
+        tx = min(W - 1, max(0, int(sum(t.x for t in uvs) / len(uvs) * W)))
+        ty = min(H - 1, max(0, int(sum(t.y for t in uvs) / len(uvs) * H)))
+        if wool[ty, tx]:
+            wool_pts.extend(v.co.copy() for v in f.verts)
+    wool_kd = None
+    if wool_pts:
+        wool_kd = KDTree(len(wool_pts))
+        for i, co in enumerate(wool_pts):
+            wool_kd.insert(co, i)
+        wool_kd.balance()
+
+    def wool_dist(X):
+        if wool_kd is None:
+            return np.full(len(X), 1.0)
+        return np.array([wool_kd.find(tuple(p))[2] for p in X])
+
+    shade_edges = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]) * CM
     # the copper round each fill, texel by texel
     for j in jobs:
         x = j["x"]
+        ov = x.get("tex") or {}
+        band = float(ov.get("band_cm", cfg.get("band_cm", 1.0))) * CM
+        far = float(ov.get("far_cm", cfg.get("far_cm", 1.0))) * CM
+        clean = max(float(ov.get("clean_cm", cfg.get("clean_cm", 1.8))) * CM, band)
+        nbase = ov.get("normal_base", cfg.get("normal_base", "geometric"))
+        j.update({"band_w": band, "clean_w": clean, "nbase": nbase})
         rim = np.asarray(x["rim_pts"])
         m = len(rim)
-        ring = []
+        ring, ring_g = [], []
         for tr in x["ring_tris"]:
             cn = np.array(tr[3], dtype=float)
+            gn = cn.copy()
             for c in range(3):
                 n = rimN.get(pkey(tr[0][c]))
                 if n is not None:
                     cn[c] = n
+                g = geoN.get(pkey(tr[0][c]))
+                if g is not None:
+                    gn[c] = g
             ring.append((tr[0], tr[1], tr[2], cn))
+            ring_g.append((tr[0], tr[1], tr[2], gn))
         ys, xs, X, ins, ti, NC = _texels_of(ring, W, H, margin=1.0)
         if not len(ys):
             continue
+        NG = _texels_of(ring_g, W, H, margin=1.0)[5]
         Tf, Bf, Nf = _tri_frames(ring)
         # the render's tangent frame at each texel: the uv map's tangent and bitangent squared to the shading normal
         Tt = unit(Tf[ti] - NC * (Tf[ti] * NC).sum(1, keepdims=True))
@@ -664,22 +795,48 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         d, seg, t = _polyline_nearest(X, rim)
         is_cu, is_dk = copper[ys, xs], darkpx[ys, xs]
         Fr = F[ys, xs]
-        # the copper's look in the light: its final shading normal (shading normal turned by the normal map),
-        # measured against the fitted surface's normal (the fill's shape), as a tilt in the world
+        # the copper's look in the light: its final shading normal (Tripo's own leaning vertex normals turned by the
+        # normal map), measured against the mesh's smooth geometric normal, as a tilt in the world
         nz = np.sqrt(np.maximum(1.0 - Fr[:, 4] ** 2 - Fr[:, 5] ** 2, 0.0))
         nfin = unit(Fr[:, 4:5] * Tt + Fr[:, 5:6] * Bt + nz[:, None] * NC)
         Nref = qnormals(x, X)
         # texels whose surface turns away from the fitted one (the copper under the brim) aren't measured
         facing = (NC * Nref).sum(1) > math.cos(math.radians(25.0))
-        tilt = nfin - Nref * (nfin * Nref).sum(1, keepdims=True)
+        # the base the tilt is measured from and the band and fill are drawn on: the mesh's smooth geometric normal,
+        # or the fitted surface's (normal_base "quadric", for a hole whose copper round it is smooth and whole)
+        Nbase = Nref if nbase == "quadric" else NG
+        tilt = nfin - Nbase * (nfin * Nbase).sum(1, keepdims=True)
+        # the brim's contact shadow: how the copper darkens toward the wool (beyond the lip), as a ratio to the
+        # copper 2 cm or more from it; the tone is measured with it taken out, and the fill and band get it back
+        Dw = wool_dist(X)
+        lum_r = Fr[:, :3].mean(1)
+        sh_m = ins & is_cu & (d >= band) & facing
+        ref = sh_m & (Dw >= shade_edges[-1])
+        ratios = []
+        if ref.sum() >= 50:
+            lref = float(np.median(lum_r[ref]))
+            for lo, hi in zip(shade_edges[:-1], shade_edges[1:]):
+                bm_bin = sh_m & (Dw >= lo) & (Dw < hi)
+                ratios.append(float(np.median(lum_r[bm_bin])) / lref if bm_bin.sum() >= 30 else np.nan)
+        ratios = np.array(ratios + [1.0]) if ratios else np.ones(len(shade_edges))
+        ok_r = ~np.isnan(ratios)
+        centres = np.concatenate([(shade_edges[:-1] + shade_edges[1:]) / 2.0, [shade_edges[-1]]])
+        ratios = np.interp(centres, centres[ok_r], ratios[ok_r])
+        ratios = np.minimum(np.maximum.accumulate(ratios), 1.0)
+        ratios = np.maximum(ratios, 0.35)
+
+        def shade(D, centres=centres, ratios=ratios):
+            return np.interp(D, centres, ratios)
         G = np.concatenate([Fr[:, :4], tilt], 1)
+        G[:, :3] /= shade(Dw)[:, None]
         stats_m = ins & (is_cu | is_dk) & (d >= band) & (d < band + far) & facing
         T = np.zeros((m, 7))
         ok = np.zeros(m, dtype=bool)
         Xs, Gs = X[stats_m], G[stats_m]
+        sw = max(1.0 * CM, band + 0.5 * far - 0.5 * CM)    # the window reaches the copper read beyond a wide band
         for i in range(m):
             dd = np.linalg.norm(Xs - rim[i], axis=1)
-            wgt = np.exp(-0.5 * (dd / (1.0 * CM)) ** 2) * (dd < 2.5 * CM)
+            wgt = np.exp(-0.5 * (dd / sw) ** 2) * (dd < 2.5 * sw)
             if wgt.sum() >= 25.0:
                 T[i] = (Gs * wgt[:, None]).sum(0) / wgt.sum()
                 ok[i] = True
@@ -693,23 +850,28 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         if grain_m.sum() < 50:
             grain_m = ins & copper_in[ys, xs] & (d < band + far)
 
-        def spread(hh):
+        def spread(hh, k):
+            """luminance, roughness and normal (x and y pooled) spreads: clipped at k robust spreads, or robust"""
             if len(hh) < 8:
-                return np.array([0.015, 0.006, 0.02, 0.02])
-            s4 = _robust_std(np.stack([hh[:, :3].mean(1), hh[:, 3], hh[:, 4], hh[:, 5]], 1))
+                return np.array([0.03, 0.01, 0.08, 0.08]) if k else np.array([0.015, 0.006, 0.02, 0.02])
+            a = np.stack([hh[:, :3].mean(1), hh[:, 3], hh[:, 4], hh[:, 5]], 1)
+            s4 = _clipped_std(a, k) if k else _robust_std(a)
             return np.array([s4[0], s4[1], 0.5 * (s4[2] + s4[3]), 0.5 * (s4[2] + s4[3])])
-        gs = spread(hpg[ys, xs][grain_m])
-        gs_fine = spread(hp[ys, xs][grain_m])
+        gs = spread(hpg[ys, xs][grain_m], clip_k)
+        gs_fine = spread(hp[ys, xs][grain_m], 0)
         cu_ring = ins & is_cu & (d < band + far)
         own = ins | ~occ_strict[ys, xs]          # margin texels (the island's gutter) only where no island lies
         bm_ = own & (is_cu | is_dk) & (d < clean)
         j.update({"rim": rim, "T": Tfill, "ok": int(ok.sum()), "grain": gs, "grain_fine": gs_fine,
                   "mrR": float(np.median(mr[ys, xs][cu_ring][:, 0])) if cu_ring.any() else 1.0,
                   "mrB": float(np.median(mr[ys, xs][cu_ring][:, 2])) if cu_ring.any() else 1.0,
-                  "band": (ys[bm_], xs[bm_], d[bm_], seg[bm_], t[bm_], is_dk[bm_], Tt[bm_], Bt[bm_],
-                           _smoothstep(math.cos(math.radians(40.0)), math.cos(math.radians(20.0)),
-                                       (NC[bm_] * Nref[bm_]).sum(1)),
-                           Nref[bm_]),
+                  "band": (ys[bm_], xs[bm_], d[bm_], seg[bm_], t[bm_], is_dk[bm_], Tt[bm_], Bt[bm_], X[bm_],
+                           (_smoothstep(math.cos(math.radians(40.0)), math.cos(math.radians(20.0)),
+                                        (NC[bm_] * Nref[bm_]).sum(1)) if nbase == "quadric" else
+                            _smoothstep(math.cos(math.radians(75.0)), math.cos(math.radians(60.0)),
+                                        (NC[bm_] * NG[bm_]).sum(1))),
+                           Nbase[bm_], shade(Dw[bm_])),
+                  "shade": shade, "shade_ratios": [round(float(v), 2) for v in ratios],
                   "tilt_far_deg": round(math.degrees(math.asin(min(1.0, float(np.linalg.norm(Tfill[:, 4:7], axis=1).mean())))), 1)})
     # a square of the atlas for each fill, the biggest first
     occf = occ.astype(np.float64)
@@ -745,16 +907,22 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         dy, dx, core, Bs = placed
         k_uv = min(j["dens"], (core / 2.0 - 0.5) / W / max(j["ext"], 1e-6))
         ratio = k_uv / j["dens"]
-        Bsrc = int(math.ceil(Bs / ratio))
+        # the grain covers the fill and the copper out to clean_cm round it (the band takes the same grain at
+        # the rim, so the texture runs on across it), at the fill's texel size, in the fill's own plane
+        pxu = k_uv * W                          # fill texels per unit of the fill's plane
+        Bg = int(math.ceil(2.0 * (j["ext"] + j["clean_w"]) * pxu)) + 4
+        Bg += (Bg - Bs) % 2                     # the block is then a whole-texel crop of its middle
+        Bg_src = int(math.ceil(Bg / ratio))
         cu_c, cv_c = (dx + Bs / 2.0) / W, (dy + Bs / 2.0) / H
         for f in j["ff"]:
             f.material_index = x["mat"]
             for lp in f.loops:
                 u, vv = j["uv_of"][lp.vert]
                 lp[uvl].uv = (cu_c + (u - j["u0"]) * k_uv, cv_c + (vv - j["v0"]) * k_uv)
-        # the grain: the clean copper square whose grain is nearest the ring's
+        # the grain: patches of clean copper whose spread is nearest the ring's, laid overlapping across the
+        # field and blended with tapered weights that keep its strength (no mirrored copies, whose seams crease)
         S0, good = None, None
-        for S0 in range(min(Bsrc, W // 2), 23, -8):
+        for S0 in range(min(96, Bg_src, W // 2), 23, -8):
             good = _box_sums(copper_in.astype(np.float64), S0) >= S0 * S0 - 0.5
             if good.any():
                 break
@@ -769,33 +937,72 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         m1 = _box_sums(lum, S0)[gy, gx] / nsq
         sd_c = np.sqrt(np.maximum(_box_sums(lum ** 2, S0)[gy, gx] / nsq - m1 ** 2, 1e-12))
         sd_n = np.sqrt(np.maximum(_box_sums(nrm2, S0)[gy, gx] / nsq, 1e-12))
-        lowvar = sum(np.sqrt(np.maximum(_box_sums(low[..., c] ** 2, S0)[gy, gx] / nsq
-                                        - (_box_sums(low[..., c], S0)[gy, gx] / nsq) ** 2, 0.0)) for c in (4, 5))
-        score = (np.abs(np.log(sd_c / max(j["grain"][0], 1e-4))) + np.abs(np.log(sd_n / max(j["grain"][2], 1e-4)))
-                 + 4.0 * lowvar)
-        q = int(np.argmin(score))
-        sy, sx = int(gy[q]), int(gx[q])
-        blk = hpg[sy:sy + S0, sx:sx + S0].copy()
-        while blk.shape[0] < Bsrc:              # mirrored copies meet without a seam (the normal's x or y turns)
-            flip = blk[::-1].copy()
-            flip[..., 5] *= -1.0
-            blk = np.concatenate([blk, flip], 0)
-            flip = blk[:, ::-1].copy()
-            flip[..., 4] *= -1.0
-            blk = np.concatenate([blk, flip], 1)
-        blk = blk[:Bsrc, :Bsrc]
-        blk = blk if Bsrc == Bs else _resample(blk, Bs).astype(np.float64)
-        bs = _robust_std(np.stack([blk[..., :3].mean(-1).ravel(), blk[..., 3].ravel(), blk[..., 4].ravel(),
-                                   blk[..., 5].ravel()], 1))
-        bs = np.maximum(bs, 1e-5)
+        score = np.abs(np.log(sd_c / max(j["grain"][0], 1e-4))) + np.abs(np.log(sd_n / max(j["grain"][2], 1e-4)))
+        picks = []
+        for q in np.argsort(score):
+            py, px_ = int(gy[q]), int(gx[q])
+            if all(abs(py - a) >= S0 // 2 or abs(px_ - b) >= S0 // 2 for a, b in picks):
+                picks.append((py, px_))
+            if len(picks) >= 12:
+                break
+        patches = []
+        for py, px_ in picks:
+            pt = hpg[py:py + S0, px_:px_ + S0].copy()
+            patches.append(pt - pt.reshape(-1, 6).mean(0))
+        stride = max(8, S0 // 2)              # half-overlapping patches under a full taper: no square shows
+        ramp = np.sin(math.pi * (np.arange(S0) + 0.5) / S0) ** 2
+        win = ramp[:, None] * ramp[None, :]
+        n_cells = int(math.ceil((Bg_src + stride) / stride)) + 1
+        span = (n_cells - 1) * stride + S0
+        acc = np.zeros((span, span, 6))
+        wsum = np.zeros((span, span))
+        rng = np.random.default_rng(sum(ord(ch) for ch in x["name"]))
+        grid = {}
+        for cy in range(n_cells):
+            for cx in range(n_cells):
+                avoid = {grid.get((cy - 1, cx)), grid.get((cy, cx - 1)), grid.get((cy - 1, cx - 1))}
+                opts = [k for k in range(len(patches)) if k not in avoid] or list(range(len(patches)))
+                k = int(opts[rng.integers(len(opts))])
+                grid[(cy, cx)] = k
+                y0_, x0_ = cy * stride, cx * stride
+                acc[y0_:y0_ + S0, x0_:x0_ + S0] += win[..., None] * patches[k]
+                wsum[y0_:y0_ + S0, x0_:x0_ + S0] += win ** 2
+        blk = (acc / np.sqrt(np.maximum(wsum, 1e-12))[..., None])[stride // 2:stride // 2 + Bg_src,
+                                                                   stride // 2:stride // 2 + Bg_src]
+        blk -= blk.reshape(-1, 6).mean(0)       # the tone alone sets the fill's mean
+        sy, sx = picks[0]
+        blk = blk if Bg_src == Bg else _resample(blk, Bg).astype(np.float64)
+
+        def cols_of(b):
+            return np.stack([b[..., :3].mean(-1).ravel(), b[..., 3].ravel(), b[..., 4].ravel(), b[..., 5].ravel()], 1)
+        lim = clip_k * np.maximum(_robust_std(cols_of(blk)), 1e-5)
+        blk[..., :3] = np.clip(blk[..., :3], -lim[0], lim[0])
+        for c, li in ((3, 1), (4, 2), (5, 3)):
+            blk[..., c] = np.clip(blk[..., c], -lim[li], lim[li])
+        bs = cols_of(blk).std(0)
+        bs = np.maximum(np.array([bs[0], bs[1], 0.5 * (bs[2] + bs[3]), 0.5 * (bs[2] + bs[3])]), 1e-5)
         s = np.clip(j["grain"] / bs, [g_lo, g_lo, gn_lo, gn_lo], [g_hi, g_hi, gn_hi, gn_hi])
-        lim = 3.0 * bs
-        blk[..., :3] = np.clip(blk[..., :3], -lim[0], lim[0]) * s[0]
-        blk[..., 3] = np.clip(blk[..., 3], -lim[1], lim[1]) * s[1]
-        blk[..., 4] = np.clip(blk[..., 4], -lim[2], lim[2]) * s[2]
-        blk[..., 5] = np.clip(blk[..., 5], -lim[3], lim[3]) * s[3]
-        # the tone: the rim points' tones carried across the fill's triangles
+        blk[..., :3] *= s[0]
+        for c, si in ((3, 1), (4, 2), (5, 3)):
+            blk[..., c] *= s[si]
+        j["gfield"] = (blk, Bg, pxu)
+        off = (Bg - Bs) // 2
+        blk = blk[off:off + Bs, off:off + Bs]
+        # the normals the render will interpolate over the fill (_patch_normals sets them after this): a rim
+        # point's from every face round it, an inner vertex's from the fill's faces round it
         vidx = {v: i for i, v in enumerate(j["verts"])}
+        nr_v = np.zeros((len(j["verts"]), 3))
+        for v in j["verts"]:
+            n = rimN.get(pkey(v.co)) if v[vtag] == 1 else None
+            if n is None:
+                n = np.zeros(3)
+                for f in v.link_faces:
+                    if f[ftag] > 0:
+                        n = n + np.array(tuple(f.normal)) * f.calc_area()
+            nr_v[vidx[v]] = n / max(np.linalg.norm(n), 1e-12)
+        co_v = np.array([tuple(v.co) for v in j["verts"]])
+        # the tone, and the copper's geometric normal at the rim, carried across the fill's triangles (a harmonic
+        # blend: on a round kettle the normal varies linearly, which such a blend keeps)
         fixed = {}
         rim = j["rim"]
         for v in j["verts"]:
@@ -803,34 +1010,37 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
                 dd = np.linalg.norm(rim - np.array(v.co), axis=1)
                 i = int(np.argmin(dd))
                 if dd[i] < 1e-5:
-                    fixed[vidx[v]] = j["T"][i]
+                    fixed[vidx[v]] = np.concatenate([j["T"][i], nr_v[vidx[v]]])
         edges = {tuple(sorted((vidx[e.verts[0]], vidx[e.verts[1]]))) for f in j["ff"] for e in f.edges}
         tone_v = _harmonic(len(j["verts"]), edges, fixed) if fixed else \
-            np.repeat(np.mean(j["T"], 0)[None], len(j["verts"]), 0)
-        tone = np.zeros((Bs, Bs, 7))
+            np.concatenate([np.repeat(np.mean(j["T"], 0)[None], len(j["verts"]), 0), nr_v], 1)
+        tone = np.zeros((Bs, Bs, 16))
         have = np.zeros((Bs, Bs), dtype=bool)
+        vals_v = np.concatenate([tone_v, nr_v, co_v], 1)
         for f in j["ff"]:
             lps = list(f.loops)
             tri = [(lp[uvl].uv.x * W - dx, lp[uvl].uv.y * H - dy) for lp in lps]
             ys, xs, L, _ = _tri_raster(tri, Bs, Bs, margin=1.0)
             if not len(ys):
                 continue
-            tone[ys, xs] = L @ tone_v[[vidx[lp.vert] for lp in lps]]
+            tone[ys, xs] = L @ vals_v[[vidx[lp.vert] for lp in lps]]
             have[ys, xs] = True
         tone = _dilate(tone, have)
-        # the normal: the carried tilt on the fitted surface, in the fill's own tangent frame at each texel
-        pxs = (np.arange(Bs) + dx + 0.5) / W
-        pys = (np.arange(Bs) + dy + 0.5) / H
-        gu_, gv_ = np.meshgrid(j["u0"] + (pxs - cu_c) / k_uv, j["v0"] + (pys - cv_c) / k_uv)
-        Xb = (x["C"][None, None, :] + gu_[..., None] * x["U"] + gv_[..., None] * x["V"]).reshape(-1, 3)
-        Nb = qnormals(x, Xb)
-        Tb = unit(x["U"][None, :] - Nb * (Nb @ x["U"])[:, None])
-        Bb = unit(x["V"][None, :] - Nb * (Nb @ x["V"])[:, None] - Tb * (Tb @ x["V"])[:, None])
-        aim = unit(Nb + tone[..., 4:7].reshape(-1, 3))
-        out_bc = np.clip(tone[..., :3] + blk[..., :3], 0.0, 1.0)
+        # the normal: the rim's geometric normal carried in (it meets the band's at the rim, and is smooth where the
+        # fill's own triangles are not) turned by the tilt carried in from beyond the lip, written in the frame the
+        # render will use at each texel: the interpolated vertex normal and the uv map's tangents squared to it
+        # (u runs along U, v along V)
+        Nr = unit(tone[..., 10:13].reshape(-1, 3))
+        Xb = tone[..., 13:16].reshape(-1, 3)
+        Nh = qnormals(x, Xb) if j["nbase"] == "quadric" else unit(tone[..., 7:10].reshape(-1, 3))
+        Tr = unit(x["U"][None, :] - Nr * (Nr @ x["U"])[:, None])
+        Br = unit(x["V"][None, :] - Nr * (Nr @ x["V"])[:, None] - Tr * (Tr @ x["V"])[:, None])
+        aim = unit(Nh + tone[..., 4:7].reshape(-1, 3))
+        sh_b = j["shade"](wool_dist(Xb)).reshape(Bs, Bs)
+        out_bc = np.clip(tone[..., :3] * sh_b[..., None] + blk[..., :3], 0.0, 1.0)
         out_r = np.clip(tone[..., 3] + blk[..., 3], 0.05, 1.0)
-        nx = (aim * Tb).sum(1).reshape(Bs, Bs) + blk[..., 4]
-        ny = (aim * Bb).sum(1).reshape(Bs, Bs) + blk[..., 5]
+        nx = (aim * Tr).sum(1).reshape(Bs, Bs) + blk[..., 4]
+        ny = (aim * Br).sum(1).reshape(Bs, Bs) + blk[..., 5]
         nz = np.sqrt(np.maximum(1.0 - nx * nx - ny * ny, 0.04))
         bc[dy:dy + Bs, dx:dx + Bs, :3] = out_bc
         bc[dy:dy + Bs, dx:dx + Bs, 3] = 1.0
@@ -843,16 +1053,17 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         nm[dy:dy + Bs, dx:dx + Bs, 3] = 1.0
         reports[x["name"]] = {
             "square_px": core, "at_px": [dx + pad, dy + pad], "texel_size_vs_kettle": round(1.0 / ratio, 2),
-            "grain_from_px": [sx, sy], "grain_square_px": S0, "grain_scale": [round(float(v), 2) for v in s],
+            "grain_from_px": [sx, sy], "grain_square_px": S0, "grain_patches": len(picks), "grain_scale": [round(float(v), 2) for v in s],
             "ring_grain": [round(float(v), 4) for v in j["grain"]],
             "rim_points_with_a_tone": f"{j['ok']} of {len(rim)}",
             "tone_rgb_rough": [round(float(v), 3) for v in np.mean(j["T"], 0)[:4]],
-            "ring_tilt_deg": j["tilt_far_deg"]}
+            "ring_tilt_deg": j["tilt_far_deg"], "brim_shadow_ratios": j["shade_ratios"]}
     # the band round each fill: from the rim's tone (no lip) and grain to the copper's own texture at band_cm
     for j in jobs:
         if "T" not in j or not isinstance(reports.get(j["x"]["name"]), dict):
             continue
-        ys, xs, d, seg, t, is_dk, Tt, Bt, s_face, Nref = j["band"]
+        ys, xs, d, seg, t, is_dk, Tt, Bt, Xn, s_face, NG, sh = j["band"]
+        band, clean = j["band_w"], j["clean_w"]
         if not len(ys):
             continue
         T = j["T"]
@@ -862,18 +1073,29 @@ def _fill_textures(kit, ctx, o, bm, uvl, ftag, vtag, fills, dark):
         g = j["grain_fine"]
         h = hp[ys, xs].copy()
         for c, gi in ((0, 0), (1, 0), (2, 0), (3, 1), (4, 2), (5, 3)):
-            h[:, c] = np.clip(h[:, c], -2.5 * g[gi], 2.5 * g[gi])
+            h[:, c] = np.clip(h[:, c], -band_k * g[gi], band_k * g[gi])
         h[is_dk, :4] = 0.0                        # a shadow texel has no copper grain to keep
         orig = F[ys, xs]
         # beyond the band, out to clean_cm: the copper's own texture with its lines and edges clipped to its grain
         lowb = low[ys, xs]
         cl = ((1.0 - _smoothstep(band, clean, d)) * s_face)[:, None]
         orig = orig + cl * ((lowb + h) - orig)
-        aim = unit(Nref + tone[:, 4:7])
+        aim = unit(NG + tone[:, 4:7])
         aim_n = np.stack([(aim * Tt).sum(1), (aim * Bt).sum(1)], 1)
-        new_c = (1.0 - w)[:, None] * (tone[:, :3] + h[:, :3]) + w[:, None] * orig[:, :3]
-        new_r = (1.0 - w) * (tone[:, 3] + h[:, 3]) + w * orig[:, 3]
-        new_n = (1.0 - w)[:, None] * (aim_n + h[:, 4:6]) + w[:, None] * orig[:, 4:6]
+        # the fill's grain where each texel lies in the fill's plane (its normal part turned from the plane's
+        # axes into the texel's own tangent frame), weighted so its strength holds while it fades out
+        x = j["x"]
+        field, Bg, pxu = j["gfield"]
+        D = Xn - x["C"]
+        fu = (D @ x["U"] - j["u0"]) * pxu + Bg / 2.0 - 0.5
+        fv = (D @ x["V"] - j["v0"]) * pxu + Bg / 2.0 - 0.5
+        gq = _bilinear(field, fv, fu)
+        gw = gq[:, 4:5] * x["U"][None, :] + gq[:, 5:6] * x["V"][None, :]
+        gn = np.stack([(gw * Tt).sum(1), (gw * Bt).sum(1)], 1)
+        a = np.sqrt(np.maximum(1.0 - w, 0.0))[:, None]
+        new_c = (1.0 - w)[:, None] * tone[:, :3] * sh[:, None] + a * gq[:, :3] + w[:, None] * orig[:, :3]
+        new_r = (1.0 - w) * tone[:, 3] + a[:, 0] * gq[:, 3] + w * orig[:, 3]
+        new_n = (1.0 - w)[:, None] * aim_n + a * gn + w[:, None] * orig[:, 4:6]
         nz = np.sqrt(np.maximum(1.0 - (new_n ** 2).sum(1), 0.04))
         bc[ys, xs, :3] = np.clip(new_c, 0.0, 1.0)
         mr[ys, xs, 1] = np.clip(new_r, 0.05, 1.0)
@@ -944,9 +1166,9 @@ def repair_holes(kit, ctx):
       - those faces and the kit's flat cap go, and the hole is filled: one polygon on the remaining rim, cut into
         triangles, refined to about edge_cm, relaxed, and lifted onto the fitted surface, plus the rim's own
         offset from it eased smoothly inward, so the fill meets the rim exactly (welded to it) with no step;
-      - the fill's texture is a square of clean copper grain copied into a free spot of the same atlas (base
-        colour, metal-rough and normal maps alike) and mapped at about the kettle's own texel size, so the worn
-        copper carries on instead of a flat colour;
+      - the fill gets a square of its own in a free spot of the same atlas (base colour, metal-rough and normal
+        maps alike), mapped at up to the kettle's own texel size, and the copper round it is mended
+        (_fill_textures), so the worn copper carries on across the rim;
       - normals: each rim point gets the average of all the faces round it, the fill its own smooth ones."""
     holes = (ctx.spec.get("yawn") or {}).get("patch_holes") or []
     if not holes:
@@ -991,9 +1213,12 @@ def repair_holes(kit, ctx):
         bvh_d = BVHTree.FromBMesh(bmd)
         uvd = bmd.loops.layers.uv.active
         ft_cfg = (ctx.spec.get("yawn") or {}).get("fill_texture") or {}
-        reach = (float(ft_cfg.get("band_cm", 1.0)) + float(ft_cfg.get("far_cm", 1.0)) + 0.6) * CM
         groups = _flat_groups(bm)
-        gcent = [np.mean([kit.K(v.co) for v in {v for f in g for v in f.verts}], axis=0) for g in groups]
+        # sets of mesh elements below are only asked "is it in?"; anything walked in order is a list (a set of
+        # mesh elements iterates by memory address, which changes from run to run: the fill would join a
+        # different copy of a seam-split rim vertex, its faces would come out in another order and the normals,
+        # summed in that order, would differ in their last digits, so the file would not rebuild byte for byte)
+        gcent = [np.mean([kit.K(v.co) for v in dict.fromkeys(v for f in g for v in f.verts)], axis=0) for g in groups]
         used = set()
         fills = []
         for pi, hdef in enumerate(hdefs, start=1):
@@ -1042,7 +1267,7 @@ def repair_holes(kit, ctx):
 
             # the kettle's curve round the hole: rays onto the untouched copy on a ring beyond the socket, copper
             # hits only (Tripo's mesh is much denser on the wool, so vertices would undersample the copper)
-            rows, cols = [], []
+            rows = []
             for rr in np.linspace(r0, r1, 6):
                 for t in np.radians(np.arange(0.0, 360.0, 7.5)):
                     q = C + U * (rr * math.cos(t)) + V * (rr * math.sin(t))
@@ -1053,7 +1278,6 @@ def repair_holes(kit, ctx):
                     if _colour_class(rgbh, dark) != "c":
                         continue
                     rows.append(frame(hit[0]))
-                    cols.append(rgbh)
             if len(rows) < 24:
                 ctx.problems.error(f"yawn holes: only {len(rows)} copper points round {name} to fit the surface to")
                 continue
@@ -1071,8 +1295,8 @@ def repair_holes(kit, ctx):
                 a_, b_ = pk(e.verts[0].co), pk(e.verts[1].co)
                 return (a_, b_) if a_ <= b_ else (b_, a_)
 
-            vicinity = {f for v in bm.verts if (v.co - C).length < R + 2.5 * CM for f in v.link_faces}
-            vicinity |= capset
+            vicinity = list(dict.fromkeys([f for v in bm.verts if (v.co - C).length < R + 2.5 * CM
+                                           for f in v.link_faces] + list(g)))     # ordered (see gcent)
             ekmap = {}
             for f in vicinity:
                 for e in f.edges:
@@ -1089,6 +1313,16 @@ def repair_holes(kit, ctx):
             cos_steep = math.cos(math.radians(float(hdef.get("steep_deg", 30.0))))
             near_faces = {f for f in vicinity if f not in capset and f.smooth}
             centre_of = {f: f.calc_center_median() for f in near_faces}
+            # keep_off_wool_cm: the socket stays this far from the wool (the copper turning in under the brim)
+            wool_gap = float(hdef.get("keep_off_wool_cm", 0.0)) * CM
+            wool_kd = None
+            if wool_gap > 0:
+                wool_pts = [v.co.copy() for f in vicinity if f.smooth and fclass(f) == "w" for v in f.verts]
+                if wool_pts:
+                    wool_kd = KDTree(len(wool_pts))
+                    for i, co in enumerate(wool_pts):
+                        wool_kd.insert(co, i)
+                    wool_kd.balance()
 
             vdip = {}
 
@@ -1102,6 +1336,8 @@ def repair_holes(kit, ctx):
             def socket(f):
                 u, vv, hh = frame(centre_of[f])
                 if math.hypot(u, vv) > R:
+                    return False
+                if wool_kd is not None and wool_kd.find(centre_of[f])[2] < wool_gap:
                     return False
                 d = hh - _q(cq, u, vv)
                 if d < -dip:
@@ -1122,14 +1358,16 @@ def repair_holes(kit, ctx):
                     if nb in near_faces and nb not in region and socket(nb):
                         region.add(nb)
                         stack.append(nb)
-            # notches: a copper face inside R with two or more sides on the region goes too (a smoother rim)
+            # notches: a copper face with two or more sides on the region goes too (a smoother rim), out to
+            # notch_cm beyond R (a wedge of old copper between two lobes of the cut reaches past it)
+            notch_r = R + float(hdef.get("notch_cm", 1.0)) * CM
             for _c in range(4):
                 add = []
                 for f in near_faces:
                     if f in region or fclass(f) == "w":
                         continue
                     u, vv, _ = frame(centre_of[f])
-                    if math.hypot(u, vv) > R:
+                    if math.hypot(u, vv) > notch_r:
                         continue
                     if sum(1 for nb in neighbours(f) if nb in region or nb in capset) >= 2:
                         add.append(f)
@@ -1156,8 +1394,9 @@ def repair_holes(kit, ctx):
                 if not out:
                     region.update(comp)
             dead = region | capset
+            dead_l = [f for f in vicinity if f in dead]          # the same faces, in a fixed order (see gcent)
             rim_keys = set()
-            for f in dead:
+            for f in dead_l:
                 for e in f.edges:
                     k = ek(e)
                     if any(x not in dead for x in ekmap.get(k, ())):
@@ -1199,9 +1438,9 @@ def repair_holes(kit, ctx):
                 ctx.problems.error(f"yawn holes: a rim point of {name} has no face left on it")
                 continue
             rim = [at_pos[k][0] for k in rim_pk]
-            rim_all = {v for k in rim_pk for v in at_pos[k]}
+            rim_all = list(dict.fromkeys(v for k in rim_pk for v in at_pos[k]))
             # the copper colour and texel size round the rim (for the fill's texture)
-            rim_faces = {f for v in rim_all for f in v.link_faces if f not in dead}
+            rim_faces = list(dict.fromkeys(f for v in rim_all for f in v.link_faces if f not in dead))
             dens = []
             for f in rim_faces:
                 uvs = [(lp[uvl].uv.x, lp[uvl].uv.y) for lp in f.loops]
@@ -1209,7 +1448,7 @@ def repair_holes(kit, ctx):
                 if a3 > 1e-12 and fclass(f) == "c":
                     dens.append(math.sqrt(abs(_poly_area_2d(uvs)) / a3))
             removed = len(region)
-            bmesh.ops.delete(bm, geom=list(dead), context="FACES")
+            bmesh.ops.delete(bm, geom=dead_l, context="FACES")
             P = [v.co.copy() for v in rim]
             nl = Vector()
             for i in range(len(P)):
@@ -1253,7 +1492,9 @@ def repair_holes(kit, ctx):
                 return [f for f in bm.faces if f[ftag] == pi]
 
             def inner_edges(ff, rim_edges=rim_edges):
-                return list({e for f in ff for e in f.edges if frozenset(e.verts) not in rim_edges})
+                # ordered by the faces (a set of mesh elements iterates by memory address, which changes from
+                # run to run, and the file would not rebuild byte for byte)
+                return list(dict.fromkeys(e for f in ff for e in f.edges if frozenset(e.verts) not in rim_edges))
 
             target = float(hdef.get("edge_cm", 0.9)) * CM
 
@@ -1321,7 +1562,7 @@ def repair_holes(kit, ctx):
                     if not flips:
                         break
                 ff = fill_faces()
-                interior = list({v for f in ff for v in f.verts if v not in rimset})
+                interior = list(dict.fromkeys(v for f in ff for v in f.verts if v not in rimset))     # ordered, as above
                 # residual: a harmonic blend of the rim's offsets from the surface
                 for v in interior:
                     res_of.setdefault(v, 0.0)
@@ -1346,7 +1587,7 @@ def repair_holes(kit, ctx):
                             v.co = old
                 lift(interior)
             ff = fill_faces()
-            interior = list({v for f in ff for v in f.verts if v not in rimset})
+            interior = list(dict.fromkeys(v for f in ff for v in f.verts if v not in rimset))     # ordered, as above
             flipped_uv = sum(1 for f in ff if signed_area(f) <= 0)
             flipped = 0
             for f in ff:
@@ -1366,19 +1607,25 @@ def repair_holes(kit, ctx):
             # the faces round the rim as plain data, for the texture pass once every hole is cut
             rim_np = np.array([tuple(p) for p in P])
             r_rim = float(np.max(np.linalg.norm(rim_np - np.array(tuple(C)), axis=1)))
+            tex = {k: hdef[k] for k in ("band_cm", "far_cm", "clean_cm", "normal_base") if k in hdef}
+            reach_h = (float(tex.get("band_cm", ft_cfg.get("band_cm", 1.0)))
+                       + float(tex.get("far_cm", ft_cfg.get("far_cm", 1.0))) + 0.6) * CM
             ring_tris = []
-            for f in {f for v in bm.verts if (v.co - C).length < r_rim + reach for f in v.link_faces}:
+            # in a fixed order (by position): a set of faces iterates by memory address, which changes from run to
+            # run, and where the triangles' margins meet the first one claims the texel
+            near = {f for v in bm.verts if (v.co - C).length < r_rim + reach_h for f in v.link_faces}
+            for f in sorted(near, key=lambda f: tuple(round(c, 7) for c in f.calc_center_median())):
                 if f[ftag] > 0:
                     continue
                 pts = np.array([tuple(v.co) for v in f.verts])
-                if float(_polyline_nearest(pts, rim_np)[0].min()) > reach:
+                if float(_polyline_nearest(pts, rim_np)[0].min()) > reach_h:
                     continue
                 uvs = np.array([(lp[uvl].uv.x, lp[uvl].uv.y) for lp in f.loops])
                 fn = tuple(f.normal)
                 cns = np.array([tuple(lp[cnl]) for lp in f.loops])
                 for k in range(1, len(pts) - 1):
                     ring_tris.append((pts[[0, k, k + 1]], uvs[[0, k, k + 1]], fn, cns[[0, k, k + 1]]))
-            fills.append({"pi": pi, "name": name, "frame": frame, "rim_pts": rim_np, "ring_tris": ring_tris,
+            fills.append({"pi": pi, "name": name, "frame": frame, "rim_pts": rim_np, "ring_tris": ring_tris, "tex": tex,
                           "U": np.array(tuple(U)), "V": np.array(tuple(V)), "N": np.array(tuple(N)),
                           "C": np.array(tuple(C)), "cq": np.array(cq),
                           "density": float(np.median(dens)) if dens else None,
@@ -1403,7 +1650,8 @@ def repair_holes(kit, ctx):
                 if isinstance(r, dict):
                     report[x["name"]]["texture"] = r
                     kit.log(f"yawn hole {x['name']}: texture {r['square_px']} px at {r['at_px']} (texel "
-                            f"{r['texel_size_vs_kettle']}x the kettle's), grain from {r['grain_from_px']} scaled "
+                            f"{r['texel_size_vs_kettle']}x the kettle's), grain from {r['grain_patches']} {r['grain_square_px']} px "
+                            f"patches (best at {r['grain_from_px']}) scaled "
                             f"{r['grain_scale']} to the ring's {r['ring_grain']}, tone {r['tone_rgb_rough']} "
                             f"({r['rim_points_with_a_tone']} rim points, the copper beyond the lip tilted "
                             f"{r['ring_tilt_deg']} deg), {r.get('band_texels_mended', 0)} band texels mended")
@@ -1492,9 +1740,1254 @@ def _patch_normals(kit, ctx, me):
     me.update()
 
 
+# ---------------------------------------------------------------------------------------- mount patches
+def _coincident(me):
+    """Each vertex's position group (Tripo splits its mesh along texture seams, so one point can be several
+    vertices): (group index per vertex, {group: [vertex indices]})."""
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    _, inv = np.unique(np.round(co.reshape(-1, 3) * 1e6).astype(np.int64), axis=0, return_inverse=True)
+    inv = np.asarray(inv).reshape(-1)
+    groups = {}
+    for i, g in enumerate(inv):
+        groups.setdefault(int(g), []).append(i)
+    return inv, groups
+
+def _corner_frame(f, x, uvl, cnl):
+    """At point x on face f (kit cm): its texture coordinate, and the frame its normal map is read in there: the
+    tangent (along u), the bitangent (along v, with the map's handedness) and the corner normals blended."""
+    ls = f.loops
+    best = None
+    for k in range(1, len(ls) - 1):
+        tri = (ls[0], ls[k], ls[k + 1])
+        w = _bary(x, *(lp.vert.co for lp in tri))
+        if best is None or min(w) > best[0]:
+            best = (min(w), w, tri)
+    _, w, tri = best
+    uv = (sum(wi * lp[uvl].uv.x for wi, lp in zip(w, tri)), sum(wi * lp[uvl].uv.y for wi, lp in zip(w, tri)))
+    n = sum((wi * Vector(lp[cnl]) for wi, lp in zip(w, tri)), Vector())
+    n = n.normalized() if n.length > 1e-9 else f.normal.copy()
+    p0, p1, p2 = (lp.vert.co for lp in tri)
+    q0, q1, q2 = (lp[uvl].uv for lp in tri)
+    e1, e2 = p1 - p0, p2 - p0
+    d1, d2 = q1 - q0, q2 - q0
+    det = d1.x * d2.y - d2.x * d1.y
+    if abs(det) < 1e-18:
+        t = n.orthogonal().normalized()
+        return uv, t, n.cross(t), n
+    t = (e1 * d2.y - e2 * d1.y) / det
+    bt = (e2 * d1.x - e1 * d2.x) / det
+    t = t - n * t.dot(n)
+    t = t.normalized() if t.length > 1e-12 else n.orthogonal().normalized()
+    b = n.cross(t)
+    if b.dot(bt) < 0:
+        b = -b
+    return uv, t, b, n
+
+
+def _hull2d(P):
+    """Convex hull (counter-clockwise) of points P (n, 2): Andrew's monotone chain."""
+    pts = sorted(set(map(tuple, np.round(np.asarray(P, dtype=float), 6))))
+    if len(pts) < 3:
+        return np.array(pts)
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0:
+            hi.pop()
+        hi.append(p)
+    return np.array(lo[:-1] + hi[:-1])
+
+
+def _in_poly(P, poly):
+    """Points P (n, 2) inside the closed polygon poly (m, 2): crossing test."""
+    x, y = P[:, 0], P[:, 1]
+    a = np.asarray(poly, dtype=float)
+    b = np.roll(a, -1, axis=0)
+    inside = np.zeros(len(P), dtype=bool)
+    for (x0, y0), (x1, y1) in zip(a, b):
+        cross = (y0 > y) != (y1 > y)
+        xi = x0 + (y - y0) * (x1 - x0) / ((y1 - y0) if y1 != y0 else 1e-18)
+        inside ^= cross & (x < xi)
+    return inside
+
+
+def _rim_dist(UV, poly):
+    """Signed distance (cm) from points UV (n, 2) to the closed polygon poly (m, 2) in the plane, negative inside."""
+    d, _, _ = _polyline_nearest(np.c_[UV, np.zeros(len(UV))], np.c_[np.asarray(poly), np.zeros(len(poly))])
+    return np.where(_in_poly(UV, poly), -d, d)
+
+
+def _inpaint(I, F, known, target, r):
+    """Exemplar inpainting (after Criminisi, Perez and Toyama 2004): fill the target pixels of image I (h, w, c)
+    with (2r+1)-square patches copied from wholly known parts of it, matched on the features F (h, w, k) over each
+    patch's filled pixels, one patch at a time at the point of the fill front with the most confidence times the
+    strength of the structure (brightness edges) running into it. Returns (filled I, steps, pixels left)."""
+    h, w = known.shape
+    P = 2 * r + 1
+    Ip = np.pad(I, ((r, r), (r, r), (0, 0)))
+    Fp = np.pad(F, ((r, r), (r, r), (0, 0)))
+    K = np.pad(known, r)
+    T = np.pad(target & ~known, r)
+    filled = K.copy()
+    conf = K.astype(np.float64)
+    S = np.zeros((K.shape[0] + 1, K.shape[1] + 1))
+    S[1:, 1:] = np.cumsum(np.cumsum(K.astype(np.float64), 0), 1)
+    full = np.zeros_like(K)
+    full[r:-r, r:-r] = (S[P:, P:] - S[:-P, P:] - S[P:, :-P] + S[:-P, :-P])[:h, :w] > P * P - 0.5
+    cy, cx = np.nonzero(full)
+    if not len(cy):
+        return I, 0, int(T.sum()), np.zeros((h, w), dtype=np.int32), np.zeros((h, w), dtype=np.int32)
+    oy, ox = np.mgrid[-r:r + 1, -r:r + 1]
+    Q = Fp[cy[:, None, None] + oy[None], cx[:, None, None] + ox[None]].reshape(len(cy), -1).astype(np.float32)
+    Q2 = Q * Q
+    kf = F.shape[2]
+    steps = 0
+    todo = T.copy()
+    OY = np.zeros(K.shape, dtype=np.int32)
+    OX = np.zeros(K.shape, dtype=np.int32)
+    while todo.any() and steps < 20000:
+        nb = np.zeros_like(filled)
+        nb[1:, :] |= filled[:-1, :]
+        nb[:-1, :] |= filled[1:, :]
+        nb[:, 1:] |= filled[:, :-1]
+        nb[:, :-1] |= filled[:, 1:]
+        fy, fx = np.nonzero(todo & nb)
+        if not len(fy):
+            break
+        Sc = np.zeros((conf.shape[0] + 1, conf.shape[1] + 1))
+        Sc[1:, 1:] = np.cumsum(np.cumsum(conf, 0), 1)
+        y0, x0 = fy - r, fx - r
+        cs = (Sc[y0 + P, x0 + P] - Sc[y0, x0 + P] - Sc[y0 + P, x0] + Sc[y0, x0]) / (P * P)
+        lum = Fp[..., 0] * filled
+        gy, gx = np.gradient(lum)
+        my, mx_ = np.gradient(filled.astype(np.float64))
+        nn = np.hypot(my[fy, fx], mx_[fy, fx]) + 1e-9
+        dterm = np.abs(-gy[fy, fx] * mx_[fy, fx] / nn + gx[fy, fx] * my[fy, fx] / nn)
+        k = int(np.argmax(cs * (dterm + 0.05)))
+        y, x = int(fy[k]), int(fx[k])
+        m = filled[y - r:y + r + 1, x - r:x + r + 1]
+        mk = np.repeat(m[..., None], kf, axis=2).reshape(-1).astype(np.float32)
+        tv = Fp[y - r:y + r + 1, x - r:x + r + 1].reshape(-1).astype(np.float32) * mk
+        j = int(np.argmin(Q2 @ mk - 2.0 * (Q @ tv)))
+        sy, sx = int(cy[j]), int(cx[j])
+        hole = todo[y - r:y + r + 1, x - r:x + r + 1].copy()
+        Ip[y - r:y + r + 1, x - r:x + r + 1][hole] = Ip[sy - r:sy + r + 1, sx - r:sx + r + 1][hole]
+        Fp[y - r:y + r + 1, x - r:x + r + 1][hole] = Fp[sy - r:sy + r + 1, sx - r:sx + r + 1][hole]
+        conf[y - r:y + r + 1, x - r:x + r + 1][hole] = cs[k]
+        OY[y - r:y + r + 1, x - r:x + r + 1][hole] = sy - y
+        OX[y - r:y + r + 1, x - r:x + r + 1][hole] = sx - x
+        filled[y - r:y + r + 1, x - r:x + r + 1][hole] = True
+        todo[y - r:y + r + 1, x - r:x + r + 1][hole] = False
+        steps += 1
+    return Ip[r:-r, r:-r], steps, int(todo.sum()), OY[r:-r, r:-r], OX[r:-r, r:-r]
+
+
+def _clean_strays(kit, me, BC, MR, NM, centres, radius_cm):
+    """Copper or dark texels on the knit near the old mounts (the old strap's colour baked along the floppy
+    tip's fold, which the old plate hid): on every face of the mesh within radius_cm of a centre (kit cm) whose
+    texels are mostly knit, the ones that aren't are filled in from the knit texels round them, in all three
+    maps. Returns how many texels changed."""
+    H, W = BC.shape[:2]
+    uv_me = me.uv_layers.active.data
+    cover = np.zeros((H, W), dtype=bool)
+    stray = np.zeros((H, W), dtype=bool)
+    cents = [np.array(c, dtype=float) for c in centres]
+    for poly in me.polygons:
+        x = np.array(kit.K(poly.center), dtype=float)
+        if min(np.linalg.norm(x - c) for c in cents) > radius_cm:
+            continue
+        uvs = [tuple(uv_me[li].uv) for li in poly.loop_indices]
+        ys_, xs_ = [], []
+        for k in range(1, len(uvs) - 1):
+            ys, xs, _, _ = _tri_raster(np.array([uvs[0], uvs[k], uvs[k + 1]]) * (W, H), W, H, 0.0)
+            ys_.append(ys)
+            xs_.append(xs)
+        if not ys_:
+            continue
+        ys, xs = np.concatenate(ys_), np.concatenate(xs_)
+        if not len(ys):
+            continue
+        rgb = BC[ys, xs, :3].astype(np.float64)
+        mx, mn = rgb.max(1), rgb.min(1)
+        wool = (mx >= 0.22) & ((mx - mn) / np.maximum(mx, 1e-6) <= 0.33)
+        if wool.mean() < 0.6:
+            continue                                  # a copper face (the kettle under the brim), left alone
+        cover[ys, xs] = True
+        stray[ys[~wool], xs[~wool]] = True
+    if not stray.any():
+        return 0
+    have = cover & ~stray
+    ys, xs = np.nonzero(stray)
+    lab = np.zeros((H, W), dtype=np.int32)
+    n = 0
+    for y, x in zip(ys, xs):                          # clusters: strays within 6 texels of each other
+        if lab[y, x]:
+            continue
+        n += 1
+        st = [(y, x)]
+        lab[y, x] = n
+        while st:
+            cy, cx = st.pop()
+            y0, y1, x0, x1 = max(cy - 6, 0), min(cy + 7, H), max(cx - 6, 0), min(cx + 7, W)
+            sub = stray[y0:y1, x0:x1] & (lab[y0:y1, x0:x1] == 0)
+            for dy, dx in zip(*np.nonzero(sub)):
+                lab[y0 + dy, x0 + dx] = n
+                st.append((y0 + dy, x0 + dx))
+    for k in range(1, n + 1):
+        ky, kx = np.nonzero(lab == k)
+        y0, y1 = max(int(ky.min()) - 8, 0), min(int(ky.max()) + 9, H)
+        x0, x1 = max(int(kx.min()) - 8, 0), min(int(kx.max()) + 9, W)
+        sl = (slice(y0, y1), slice(x0, x1))
+        if not have[sl].any():
+            continue
+        m = lab[sl] == k
+        for arr_ in (BC, MR, NM):
+            filled = _dilate(arr_[sl].astype(np.float64), have[sl])
+            arr_[sl][m] = filled[m].astype(np.float32)
+    return int(stray.sum())
+
+
+def patch_mount_holes(kit, ctx):
+    """DC-06: the handle no longer meets the nightcap (its straps end in pivot bosses on the kettle), so the holes
+    where Tripo's old handle met the cap, which the kit had capped with flat one-colour faces, are knitted shut.
+    For each hole (yawn.mount_patches.holes, the capped hole nearest `near`):
+      1. the cap's surface round it is fitted: a quadric, by robust least squares, to rays onto an annulus
+         fit_r_in_cm to fit_r_out_cm round the hole that land on knit (on the right only those behind the floppy
+         tip's fold, fit_skip_u_above); the socket round the hole (the faces within cut_cm of it, the copper and
+         the old strap's pad within grow_cm more, never the brim's underside below deep_cm) is found, and the
+         surface fitted again without it;
+      2. the cap and the socket are cut away, with any faces they enclosed, leaving one hole rimmed by knit; it is
+         filled with triangles refined to about edge_cm, their inner corners spread evenly (Tutte) and laid on the
+         fitted surface plus the rim's own offset from it carried smoothly inward, so the fill meets the rim with
+         no step; the fill, a band of knit band_cm round it and the faces touching them are shaded smooth;
+      3. the fill and that band get a tile of their own (tile_px) in a free spot of the atlas, at the knit's own
+         texel size, mapped by a projection on the hole's plane;
+      4. the tile is painted by exemplar inpainting (patches patch_half_px across, taken from the knit within
+         source_cm round the hole, in the plane picture), so the stitches run on across the fill, and the
+         picture is carried back into the atlas through the tile's own mapping; the tiles are dilated past their
+         edges so mip-maps don't bleed;
+      5. stray copper or dark texels left on the knit within stray_cm of the holes (from Tripo's old pads) are
+         filled in from the knit round them."""
+    cfg = (ctx.spec.get("yawn") or {}).get("mount_patches")
+    if not cfg:
+        return
+    o = ctx.parts.get("body")
+    imgs = _tripo_images(o)
+    bc_img, mr_img, nm_img = imgs.get("basecolor"), imgs.get("metallic-roughness"), imgs.get("normal")
+    if bc_img is None or mr_img is None or nm_img is None:
+        ctx.problems.error("yawn mount patches: the body's Tripo material lacks a base colour, metal-rough or "
+                           "normal map")
+        return
+    W, H = bc_img.size
+
+    def read(img):
+        a_ = np.empty(W * H * 4, dtype=np.float32)
+        img.pixels.foreach_get(a_)
+        return a_.reshape(H, W, 4)
+    BC, MR, NM = read(bc_img), read(mr_img), read(nm_img)
+    BC0, MR0, NM0 = BC.copy(), MR.copy(), NM.copy()
+    axx, axz = (float(x) for x in cfg["axis_xz"])
+    max_cm = float(cfg.get("max_cm", 3.0))
+    edge_cm = float(cfg.get("edge_cm", 0.7))
+    band_cm = float(cfg.get("band_cm", 0.35))
+    parts_tripo = [p for p in ctx.parts.values() if p.type == "MESH" and
+                   any(m is not None and not m.get("kit_material") for m in p.data.materials)]
+    occ = kit.uv_owner_mask(parts_tripo, (H, W))
+    ed = kit.MeshEdit(o, tags=("yawn_mount",))
+    bm, uvl, cnl = ed.bm, ed.uv, ed.cn
+    lay = bm.faces.layers.int.get("yawn_mount")
+    bm.normal_update()
+    bmd = bm.copy()
+    bmd.faces.ensure_lookup_table()
+    bmd.normal_update()
+    uvd = bmd.loops.layers.uv.active
+    cnd = bmd.loops.layers.float_vector.get("kit_cn")
+    bvh_d = BVHTree.FromBMesh(bmd)
+    groups = _flat_groups(bm)
+    up = Vector((0.0, 1.0, 0.0))
+    holes = []
+    for hi, hdef in enumerate(cfg.get("holes") or []):
+        near = Vector(hdef["near"])
+        best = None
+        for g in groups:
+            cg = sum((f.calc_center_median() for f in g), Vector()) / len(g)
+            d = (cg - near).length
+            if best is None or d < best[0]:
+                best = (d, g, cg)
+        if best is None or best[0] > max_cm:
+            ctx.problems.error(f"yawn mount patches: no capped hole within {max_cm} cm of {hdef['name']} {list(near)}")
+            continue
+        holes.append({"i": hi, "name": hdef["name"], "def": hdef, "caps": best[1], "cg": best[2],
+                      "cap_idx": {f.index for f in best[1]}})
+    excluded = set()
+    for h in holes:
+        excluded |= h["cap_idx"]
+
+    def fit_hole(h, ignore, Nv):
+        """The cap's surface round a hole: a quadric fitted by robust least squares to rays along -N onto an
+        annulus fit_r_in_cm to fit_r_out_cm round the cap's middle, missing the faces in 'ignore' and the kettle's
+        copper (on the right only behind the floppy tip's fold, fit_skip_u_above); N is re-aimed along the fitted
+        surface's normal at the middle each round."""
+        hdef = h["def"]
+        r_in = float(hdef.get("fit_r_in_cm", cfg.get("fit_r_in_cm", 2.0)))
+        r_out = float(hdef.get("fit_r_out_cm", cfg.get("fit_r_out_cm", 5.5)))
+        skip = hdef.get("fit_skip_u_above")
+        skip_v = hdef.get("fit_skip_v_below")
+        C = h["cg"].copy()
+        fit = None
+        for _ in range(3):
+            V = (up - Nv * up.dot(Nv)).normalized()
+            U = V.cross(Nv).normalized()
+            rows = []
+            for uu in np.arange(-r_out, r_out + 1e-6, 0.4):
+                for vv in np.arange(-r_out, r_out + 1e-6, 0.4):
+                    r = math.hypot(uu, vv)
+                    if r < r_in or r > r_out or (skip is not None and uu > float(skip)):
+                        continue
+                    if skip_v is not None and vv < float(skip_v):
+                        continue
+                    hit = bvh_d.ray_cast(C + U * float(uu) + V * float(vv) + Nv * 6.0, -Nv, 14.0)
+                    if hit[0] is None or hit[2] in ignore:
+                        continue
+                    if not wool_at(bmd.faces[hit[2]], hit[0], uvd):
+                        continue                    # copper (the kettle under the brim, the old strap) or a shadow
+                    rows.append((float(uu), float(vv), float((hit[0] - C).dot(Nv))))
+            if len(rows) < 24:
+                return fit
+            c, rms, keep = _fit_robust(np.array(rows), rounds=8, k=2.5, floor=0.03)
+            fit = {"C": C.copy(), "U": U.copy(), "V": V.copy(), "N": Nv.copy(), "c": c, "rms": float(rms),
+                   "kept": int(keep.sum()), "rays": len(rows)}
+            gu, gv = _q_grad(c, 0.0, 0.0)
+            Nv = (Nv - U * float(gu) - V * float(gv)).normalized()
+        return fit
+
+    def wool_at(f, x, layer):
+        uvc = _uv_at(f, x, layer)
+        rgb = _bilerp(BC0, np.array([uvc[0]]), np.array([uvc[1]]))[0][:3]
+        return _colour_class(rgb, 0.22) == "w"
+
+    def is_knit(f):
+        return wool_at(f, f.calc_center_median(), uvl)
+
+    max_rms = float(cfg.get("max_fit_rms_cm", 0.3))
+    deep_cm = float(cfg.get("deep_cm", 0.3))
+    grow_cm = float(cfg.get("grow_cm", 1.5))
+    # 1. the cap's surface round each hole, first fitted round the cap alone
+    for h in holes:
+        cg = h["cg"]
+        fit = fit_hole(h, h["cap_idx"], Vector((cg.x - axx, 0.0, cg.z - axz)).normalized())
+        if fit is None:
+            ctx.problems.error(f"yawn mount patches: too few rays round {h['name']} to fit the cap's surface")
+            h["bad"] = True
+            continue
+        h.update(fit)
+    holes = [h for h in holes if not h.get("bad")]
+    # the socket round each cap: Tripo curled the knit down into the old mount, a lip and walls round the kit's
+    # cap at the bottom, and left some of the old handle's own faces with the body (the knob of its strap on the
+    # right, copper with its dark shadow). It is laid back onto the cap's surface with the fill. It is grown out
+    # from the cap across shared edges: a face joins when its middle, seen square on the hole's plane, lies within
+    # cut_cm of the cap's outline (but not the floppy tip's fold beyond keep_u_above, nor the brim's roll below
+    # keep_v_below), or within cut_cm + grow_cm when it isn't knit (the old handle's faces); never the kettle's
+    # copper. Then notches (a face with two sides on it) and islands (faces it encloses) join too.
+    for h in holes:
+        C, U, V, N, c = h["C"], h["U"], h["V"], h["N"], h["c"]
+        hdef = h["def"]
+        keep_u, keep_v = hdef.get("keep_u_above"), hdef.get("keep_v_below")
+        cut_cm = float(hdef.get("cut_cm", cfg.get("cut_cm", 0.8)))
+        capset = set(h["caps"])
+        hull = _hull2d(np.array([((v.co - C).dot(U), (v.co - C).dot(V)) for f in capset for v in f.verts]))
+        place = {}
+
+        def where(f):
+            if f not in place:
+                d = f.calc_center_median() - C
+                u, w_ = d.dot(U), d.dot(V)
+                place[f] = (u, w_, float(_rim_dist(np.array([[u, w_]]), hull)[0]), d.dot(N) - float(_q(c, u, w_)))
+            return place[f]
+
+        def takes(f):
+            u, w_, dr, hh = where(f)
+            if dr > cut_cm + grow_cm:
+                return False
+            knit = is_knit(f)
+            if hh < -deep_cm and (not knit or f.normal.dot(N) < 0.2):
+                return False                   # the brim's roll curling under, or the kettle's copper under it
+            kept = (keep_v is not None and w_ < float(keep_v)) or (keep_u is not None and u > float(keep_u))
+            return (dr <= cut_cm and not kept) or (not knit and not kept)
+        sock = set()
+        front = list(capset)
+        seen = set(capset)
+        while front:
+            f = front.pop()
+            for e in f.edges:
+                for g2 in e.link_faces:
+                    if g2 in seen:
+                        continue
+                    seen.add(g2)
+                    if takes(g2):
+                        sock.add(g2)
+                        front.append(g2)
+        dead = sock | capset
+
+        def under(f):
+            return where(f)[3] < -deep_cm and (not is_knit(f) or f.normal.dot(N) < 0.2)
+        for _ in range(4):
+            near = {g2 for f in dead for e in f.edges for g2 in e.link_faces if g2 not in dead}
+            add = [f for f in near if where(f)[2] <= cut_cm + 0.6 and not under(f)
+                   and sum(1 for e in f.edges if any(g2 in dead for g2 in e.link_faces if g2 is not f)) >= 2]
+            if not add:
+                break
+            sock.update(add)
+            dead.update(add)
+        # islands: up to 40 faces next to the socket that it encloses (no way out beyond cut_cm + grow_cm)
+        near = {g2 for f in dead for e in f.edges for g2 in e.link_faces if g2 not in dead}
+        outside = set()
+        for f0 in near:
+            if f0 in outside or f0 in dead:
+                continue
+            comp, st2, out = {f0}, [f0], False
+            while st2 and not out:
+                cf = st2.pop()
+                for e in cf.edges:
+                    for g2 in e.link_faces:
+                        if g2 in dead or g2 in comp:
+                            continue
+                        if g2 in outside or where(g2)[2] > cut_cm + grow_cm or len(comp) >= 40:
+                            out = True
+                            break
+                        comp.add(g2)
+                        st2.append(g2)
+                    if out:
+                        break
+            if out:
+                outside |= comp
+            else:
+                sock.update(comp)
+                dead.update(comp)
+        h["socket"] = sock
+        h["reach"] = float(np.abs(hull).max()) + cut_cm + grow_cm + 1.0
+        h["socket_v"] = [round(min(where(f)[1] for f in sock), 2), round(max(where(f)[1] for f in sock), 2)] \
+            if sock else []
+        excluded |= {f.index for f in dead}
+    # ... then fitted again with the socket left out too, so its lip can't pull the surface
+    for h in holes:
+        fit = fit_hole(h, {f.index for f in h["caps"]} | {f.index for f in h["socket"]}, h["N"].copy())
+        if fit is None or fit["rms"] > max_rms:
+            ctx.problems.error(f"yawn mount patches: the cap's surface round {h['name']} doesn't fit "
+                               f"(rms {None if fit is None else round(fit['rms'], 3)} cm, most {max_rms})")
+            h["bad"] = True
+            continue
+        h.update(fit)
+    holes = [h for h in holes if not h.get("bad")]
+    # 2. each hole's cap and socket go, then any faces they enclosed (on the right, the underside of the old
+    # strap's pad), so one hole is left, rimmed by knit lying on the cap's surface; it is filled with a fresh mesh
+    # (bmesh operators drop every Python reference into the mesh they rebuild, so faces are found again by their
+    # tags after each one)
+    def frame_of(h):
+        C, U, V, N = h["C"], h["U"], h["V"], h["N"]
+
+        def frame(p):
+            d = p - C
+            return d.dot(U), d.dot(V), d.dot(N)
+        return frame
+
+    def loops_at(h):
+        frame = frame_of(h)
+        out = []
+        for vs, es in ed.boundary_loops(undirected=True):
+            pts = [frame(v.co) for v in vs]
+            cu = sum(p[0] for p in pts) / len(pts)
+            cv = sum(p[1] for p in pts) / len(pts)
+            ch = sum(p[2] - float(_q(h["c"], p[0], p[1])) for p in pts) / len(pts)
+            if math.hypot(cu, cv) < h["reach"] and abs(ch) < 3.0:
+                out.append((vs, es))
+        return out
+    for h in holes:
+        h["tag_fill"] = 10 * (h["i"] + 1) + 1
+        h["tag_ring"] = 10 * (h["i"] + 1) + 2
+    # in a fixed order (by position): a set of mesh elements iterates by memory address, which changes from run
+    # to run, and the order they go in decides the order the new faces come out in (see repair_holes' gcent)
+    bmesh.ops.delete(bm, geom=list(dict.fromkeys(
+        [f for h in holes for f in h["caps"]]
+        + [f for h in holes for f in sorted(h["socket"], key=lambda f: (
+            tuple(round(c, 6) for c in f.calc_center_median()), f.index))])), context="FACES_ONLY")
+    ed._clean_loose()
+    for h in holes:
+        frame = frame_of(h)
+        h["island_faces"] = 0
+        for _ in range(8):
+            lp = loops_at(h)
+            if len(lp) <= 1:
+                break
+            areas = [abs(_poly_area_2d([frame(v.co)[:2] for v in vs])) for vs, es in lp]
+            k = int(np.argmax(areas))
+            outer = np.array([frame(v.co)[:2] for v in lp[k][0]])
+            gone = None
+            for j, (vs, es) in enumerate(lp):
+                if j == k:
+                    continue
+                seed = {f for e in es for f in e.link_faces}
+                comp, st2, out = set(seed), list(seed), False
+                while st2:
+                    f = st2.pop()
+                    u, w_, _ = frame(f.calc_center_median())
+                    if float(_rim_dist(np.array([[u, w_]]), outer)[0]) > 0.3 or len(comp) > 600:
+                        out = True
+                        break
+                    for e in f.edges:
+                        for g2 in e.link_faces:
+                            if g2 not in comp:
+                                comp.add(g2)
+                                st2.append(g2)
+                if not out:
+                    gone = comp
+                    break
+            if gone is None:
+                break
+            for f in gone:
+                hit = bvh_d.find_nearest(f.calc_center_median())
+                if hit[2] is not None:
+                    excluded.add(hit[2])
+            h["island_faces"] += len(gone)
+            bmesh.ops.delete(bm, geom=sorted(gone, key=lambda f: (tuple(round(c, 6) for c in f.calc_center_median()),
+                                                                  f.index)), context="FACES_ONLY")    # ordered, as above
+            ed._clean_loose()
+    for h in holes:
+        lp = loops_at(h)
+        if len(lp) != 1:
+            ctx.problems.error(f"yawn mount patches: {len(lp)} open loops at {h['name']} once its cap and socket "
+                               f"went (want 1)")
+            h["bad"] = True
+        else:
+            h["loop"] = lp[0]
+    holes = [h for h in holes if not h.get("bad")]
+    for h in holes:
+        frame = frame_of(h)
+        vs, es = h["loop"]
+        uvh = [frame(v.co) for v in vs]
+        if _poly_area_2d([(a_, b_) for a_, b_, _ in uvh]) < 0:
+            vs = vs[::-1]
+            uvh = uvh[::-1]
+        mat = next((f.material_index for e in es for f in e.link_faces), 0)
+        for a_, b_, c_ in _ear_clip([(a_, b_) for a_, b_, _ in uvh]):
+            try:
+                tf = bm.faces.new((vs[a_], vs[b_], vs[c_]))
+            except ValueError:
+                continue
+            tf.material_index = mat
+            tf.smooth = True
+            tf[lay] = h["tag_fill"]
+        h["rim_n"] = len(vs)
+        h["poly"] = np.array([(a_, b_) for a_, b_, _ in uvh])
+    for h in holes:
+        tag_fill = h["tag_fill"]
+        for _ in range(6):
+            fill = [f for f in bm.faces if f[lay] == tag_fill]
+            fset = set(fill)
+            long_e = [e for e in dict.fromkeys(e for f in fill for e in f.edges)      # ordered, as above
+                      if len(e.link_faces) == 2 and all(g in fset for g in e.link_faces) and e.calc_length() > edge_cm]
+            if not long_e:
+                break
+            bmesh.ops.subdivide_edges(bm, edges=long_e, cuts=1, use_grid_fill=False)
+            ng = [f for f in bm.faces if f[lay] == tag_fill and len(f.verts) > 3]
+            if ng:
+                bmesh.ops.triangulate(bm, faces=ng, quad_method="BEAUTY", ngon_method="BEAUTY")
+    # each fill on the fitted surface: its inner points spread evenly (Tutte) inside the hole's rim, which stays
+    # where it is, and lifted onto the surface plus the rim's own offset from it carried smoothly inward
+    for h in holes:
+        c, N = h["c"], h["N"]
+        C, U, V = h["C"], h["U"], h["V"]
+        frame = frame_of(h)
+        reg = [f for f in bm.faces if f[lay] == h["tag_fill"]]
+        fset = set(reg)
+        verts = list(dict.fromkeys(v for f in reg for v in f.verts))        # ordered, as above
+        fixed = {v for v in verts if any(g not in fset for g in v.link_faces) or
+                 any(len(e.link_faces) < 2 for e in v.link_edges)}
+        inner = [v for v in verts if v not in fixed]     # (new vertices' indices aren't set, so not by index)
+        idx = {v: i for i, v in enumerate(inner)}
+        m_ = len(inner)
+        if m_:
+            L = np.zeros((m_, m_))
+            rhs = np.zeros((m_, 3))
+            for v, i in idx.items():
+                nb = list(dict.fromkeys(e.other_vert(v) for e in v.link_edges if any(g in fset for g in e.link_faces)))
+                L[i, i] = len(nb)
+                for w2 in nb:
+                    if w2 in idx:
+                        L[i, idx[w2]] -= 1.0
+                    else:
+                        u, w_, hh = frame(w2.co)
+                        rhs[i] += (u, w_, hh - float(_q(c, u, w_)))
+            sol = np.linalg.lstsq(L, rhs, rcond=None)[0]
+            for v, i in idx.items():
+                u, w_, r = (float(x) for x in sol[i])
+                v.co = C + U * u + V * w_ + N * (float(_q(c, u, w_)) + r)
+        bm.normal_update()
+        h["flipped"] = sum(1 for f in reg if f.normal.dot(N) < 0)
+        if h["flipped"]:
+            ctx.problems.error(f"yawn mount patches: {h['flipped']} faces of the fill at {h['name']} fold over")
+        h.update({"fill_n": len(reg), "inner_n": m_})
+    # the ring of knit round each outline that the inpainting's band repaints, in place
+    for h in holes:
+        c, N, poly = h["c"], h["N"], h["poly"]
+        frame = frame_of(h)
+        ring = []
+        for f in bm.faces:
+            if f[lay] != 0:
+                continue
+            mc = f.calc_center_median()
+            u, w_, hh = frame(mc)
+            if math.hypot(u, w_) > float(np.abs(poly).max()) + band_cm + 2.0:
+                continue
+            if abs(hh - float(_q(c, u, w_))) > 0.8 or f.normal.dot(N) < 0.2:
+                continue
+            if float(_rim_dist(np.array([[u, w_]]), poly)[0]) > band_cm + 0.6:
+                continue
+            uvc = _uv_at(f, mc, uvl)
+            rgb = _bilerp(BC0, np.array([uvc[0]]), np.array([uvc[1]]))[0][:3]
+            if _colour_class(rgb, 0.22) == "c":
+                continue                                    # the copper under the brim keeps its own texture
+            ring.append(f)
+        for f in ring:
+            f[lay] = h["tag_ring"]
+        h["ring_n"] = len(ring)
+    # the fill, the ring and every face at the rim's corners take the smooth normals of the surface as it now is
+    # (the knit's own normals at the rim still leaned into the old socket, which showed as a dent round the fill)
+    shade = {f for f in bm.faces if f[lay] % 10 in (1, 2)}
+    shade |= {g for f in bm.faces if f[lay] % 10 == 1 for v in f.verts for g in v.link_faces}
+    ed.reshaded.update(shade)
+    holes = [h for h in holes if not h.get("bad")]
+    # 3. the fill's texture: tiles of a projection on the hole's plane, at the knit's own texel size, each in a
+    # free spot of the atlas (Tripo's atlas has no free square much over 60 texels); the ring keeps its own
+    tile_px = int(cfg.get("tile_px", 56))
+    pad = 3
+    for h in holes:
+        C, U, V = h["C"], h["U"], h["V"]
+        dens = []
+        for f in bm.faces:
+            if f[lay] != h["tag_ring"]:
+                continue
+            a3 = f.calc_area()
+            uvs = [(lp[uvl].uv.x * W, lp[uvl].uv.y * H) for lp in f.loops]
+            if a3 > 1e-6:
+                dens.append(math.sqrt(abs(_poly_area_2d(uvs)) / a3))
+        px_cm = float(cfg.get("texels_per_cm") or (np.median(dens) if dens else 10.0))
+        fill = [f for f in bm.faces if f[lay] == h["tag_fill"]]
+        cen = np.array([((f.calc_center_median() - C).dot(U), (f.calc_center_median() - C).dot(V)) for f in fill])
+        allp = np.array([((v.co - C).dot(U), (v.co - C).dot(V)) for f in fill for v in f.verts])
+        lo, hi = allp.min(0), allp.max(0)
+        step = (tile_px - 2 * pad - 2 * edge_cm * px_cm) / px_cm        # a tile's share of the plane, cm
+        nx = max(1, int(math.ceil((hi[0] - lo[0]) / step)))
+        ny = max(1, int(math.ceil((hi[1] - lo[1]) / step)))
+        ix = np.clip(((cen[:, 0] - lo[0]) / step).astype(int), 0, nx - 1)
+        iy = np.clip(((cen[:, 1] - lo[1]) / step).astype(int), 0, ny - 1)
+        boxes = []
+        for tx in range(nx):
+            for ty in range(ny):
+                tf = [f for f, a_, b_ in zip(fill, ix, iy) if a_ == tx and b_ == ty]
+                if not tf:
+                    continue
+                pts = np.array([((v.co - C).dot(U), (v.co - C).dot(V)) for f in tf for v in f.verts])
+                tlo, thi = pts.min(0), pts.max(0)
+                bw = int(math.ceil((thi[0] - tlo[0]) * px_cm)) + 2 * pad
+                bh = int(math.ceil((thi[1] - tlo[1]) * px_cm)) + 2 * pad
+                free = _rect_free(occ, bh, bw)
+                if not free.any():
+                    ctx.problems.error(f"yawn mount patches: no free {bw} x {bh} px room in the atlas for a tile of "
+                                       f"{h['name']}")
+                    h["bad"] = True
+                    break
+                ys, xs = np.nonzero(free)
+                k = int(np.argmin(ys * W + xs))
+                y0, x0 = int(ys[k]), int(xs[k])
+                occ[y0:y0 + bh, x0:x0 + bw] = True
+                for f in tf:
+                    for lp in f.loops:
+                        d = lp.vert.co - C
+                        lp[uvl].uv = ((x0 + pad + (d.dot(U) - tlo[0]) * px_cm) / W,
+                                      (y0 + pad + (d.dot(V) - tlo[1]) * px_cm) / H)
+                boxes.append([x0, y0, bw, bh])
+            if h.get("bad"):
+                break
+        h.update({"px_cm": px_cm, "box": boxes})
+    holes = [h for h in holes if not h.get("bad")]
+    ed.close()
+
+    # 4. the knit for each hole: a picture of the cap round it, seen square on its plane at the knit's own texel
+    # size, with the hole and a band round its rim filled by exemplar inpainting from the knit round it
+    me = o.data
+    la = me.attributes.get("yawn_mount")
+    tags = np.zeros(len(me.polygons), dtype=np.int32)
+    la.data.foreach_get("value", tags)
+    me.attributes.remove(la)
+    for h in holes:
+        C, U, V, N, c, poly = h["C"], h["U"], h["V"], h["N"], h["c"], h["poly"]
+        px_cm = h["px_cm"]
+        span = float(np.abs(poly).max()) + float(cfg.get("source_cm", 3.5))
+        n_px = int(math.ceil(2 * span * px_cm)) + 1
+        g = (np.arange(n_px) - (n_px - 1) / 2.0) / px_cm                 # plane coordinates of the pixels, cm
+        GU, GV = np.meshgrid(g, g)                                         # rows run along V, columns along U
+        img = np.zeros((n_px, n_px, 8))                                    # rgb, rough, metal, normal x y z
+        state = np.zeros((n_px, n_px), dtype=np.int8)                      # 0 off the knit, 1 knit, 2 in the hole
+        cls_dark = np.zeros((n_px, n_px), dtype=bool)
+        uvs = np.zeros((n_px * n_px, 2))
+        frs = np.zeros((n_px * n_px, 3, 3))
+        okk = np.zeros(n_px * n_px, dtype=bool)
+        for k_ in range(n_px * n_px):
+            iy_, ix_ = divmod(k_, n_px)
+            u, w_ = float(GU[iy_, ix_]), float(GV[iy_, ix_])
+            q = float(_q(c, u, w_))
+            hit = bvh_d.ray_cast(C + U * u + V * w_ + N * (q + 3.0), -N, 6.0)
+            if hit[0] is None:
+                continue
+            if hit[2] in excluded:
+                state[iy_, ix_] = 2
+                continue
+            if abs((hit[0] - C).dot(N) - q) > 0.6:
+                continue                                                   # the fold, or under the brim
+            uv, T, B, Nn = _corner_frame(bmd.faces[hit[2]], hit[0], uvd, cnd)
+            eu = (U - Nn * U.dot(Nn)).normalized()
+            ev = Nn.cross(eu)
+            uvs[k_] = uv
+            frs[k_] = np.array([[T.dot(eu), B.dot(eu), Nn.dot(eu)], [T.dot(ev), B.dot(ev), Nn.dot(ev)],
+                                [T.dot(Nn), B.dot(Nn), Nn.dot(Nn)]])
+            okk[k_] = True
+        col = _bilerp(BC0, uvs[:, 0], uvs[:, 1])
+        mrs = _bilerp(MR0, uvs[:, 0], uvs[:, 1])
+        tn = _bilerp(NM0, uvs[:, 0], uvs[:, 1])[:, :3] * 2.0 - 1.0
+        nl = np.einsum("nij,nj->ni", frs, tn)
+        nl /= np.maximum(np.linalg.norm(nl, axis=1, keepdims=True), 1e-9)
+        mx, mn = col[:, :3].max(1), col[:, :3].min(1)
+        sat = (mx - mn) / np.maximum(mx, 1e-6)
+        wool = okk & (sat <= 0.33) & (mx > 0.22)
+        dark = okk & (mx <= 0.22)
+        flat = np.c_[col[:, :3], mrs[:, 1:3], nl].reshape(n_px, n_px, 8)
+        img[:] = flat
+        st = state.ravel()
+        st[wool.ravel() & (st == 0)] = 1
+        state = st.reshape(n_px, n_px)
+        cls_dark = dark.reshape(n_px, n_px)
+        dr = _rim_dist(np.c_[GU.ravel(), GV.ravel()], poly).reshape(n_px, n_px)
+        target = (dr <= 0.0) | ((dr <= band_cm) & ((state == 1) | cls_dark | (state == 2)))
+        known = (state == 1) & ~target
+        lum = img[..., :3].mean(-1)
+        kn = known
+        sl = max(float(lum[kn].std()), 1e-3)
+        sn = max(float(img[..., 5:7][kn].std()), 1e-3)
+        F = np.stack([lum / sl, img[..., 5] / sn, img[..., 6] / sn], -1)
+        filled_img, n_steps, left, OY, OX = _inpaint(img, F, known, target, int(cfg.get("patch_half_px", 7)))
+        h.update({"plane": filled_img, "plane_g": g, "target": target, "steps": n_steps, "unfilled": left,
+                  "plane_px": n_px, "oy": OY, "ox": OX})
+
+    # 5. paint: the fill's tiles take the filled picture; the knit round the rim takes it in the band only
+    tbox = []
+    for hk, h in enumerate(holes):
+        for x0, y0, bw, bh in h["box"]:
+            tbox.append((hk, x0, y0, bw, bh))
+
+    def source_at(h, u, w_):
+        """The knit's own texture at plane point (u, w_) of a hole: (rgb, rough and metal, the normal in the
+        surface's frame there (along U, across, out)) or None off the knit."""
+        C, U, V, N, c = h["C"], h["U"], h["V"], h["N"], h["c"]
+        q = float(_q(c, u, w_))
+        hit = bvh_d.ray_cast(C + U * u + V * w_ + N * (q + 3.0), -N, 6.0)
+        if hit[0] is None or hit[2] in excluded or abs((hit[0] - C).dot(N) - q) > 0.6:
+            return None
+        uv, T, B, Nn = _corner_frame(bmd.faces[hit[2]], hit[0], uvd, cnd)
+        return uv, T, B, Nn
+
+    def colour(P, rows_, cols_):
+        n = len(P)
+        bc = BC0[rows_, cols_].astype(np.float64).copy()
+        mr = MR0[rows_, cols_].astype(np.float64).copy()
+        nm = NM0[rows_, cols_].astype(np.float64).copy()
+        cents = np.array([tuple(h["C"]) for h in holes])
+        which = np.argmin(np.linalg.norm(P[:, None, :] - cents[None], axis=-1), axis=1)
+        is_fill = np.zeros(n, dtype=bool)
+        for hk, x0, y0, bw, bh in tbox:
+            is_fill |= (cols_ >= x0) & (cols_ < x0 + bw) & (rows_ >= y0) & (rows_ < y0 + bh)
+        src_uv = np.zeros((n, 2))
+        src_M = np.zeros((n, 3, 3))       # tangent-space normal at the source -> the target texel's own frame
+        use = np.zeros(n, dtype=bool)
+        alpha = np.zeros(n)
+        for hk, h in enumerate(holes):
+            sel = np.nonzero(which == hk)[0]
+            if not len(sel):
+                continue
+            C, U, V, N, c = h["C"], h["U"], h["V"], h["N"], h["c"]
+            g = h["plane_g"]
+            pxc = h["px_cm"]
+            rel = P[sel] - np.array(C)
+            uu, vv = rel @ np.array(U), rel @ np.array(V)
+            fx = (uu - g[0]) * pxc
+            fy = (vv - g[0]) * pxc
+            t = _bilinear(h["target"][..., None].astype(np.float64), fy, fx)[:, 0]
+            t = np.where(is_fill[sel], 1.0, np.clip(t * 1.5, 0.0, 1.0))
+            npx = h["plane_px"]
+            iy = np.clip(np.rint(fy).astype(int), 0, npx - 1)
+            ix = np.clip(np.rint(fx).astype(int), 0, npx - 1)
+            for j, k in enumerate(sel):
+                if t[j] <= 1e-4:
+                    continue
+                us = float(uu[j]) + float(h["ox"][iy[j], ix[j]]) / pxc
+                vs_ = float(vv[j]) + float(h["oy"][iy[j], ix[j]]) / pxc
+                src = source_at(h, us, vs_)
+                if src is None:
+                    continue
+                uv, T, B, Nn = src
+                eu = (U - Nn * U.dot(Nn)).normalized()
+                ev = Nn.cross(eu)
+                Fs = np.array([tuple(T), tuple(B), tuple(Nn)]).T            # tangent space -> world at the source
+                Ls = np.array([tuple(eu), tuple(ev), tuple(Nn)])            # world -> the source's surface frame
+                if is_fill[k]:
+                    src_M[k] = Ls @ Fs        # the fill's island is the hole's plane: its frame is the surface's
+                else:
+                    p = Vector(P[k])
+                    hit = bvh_d.find_nearest(p)
+                    if hit[0] is None or hit[2] in excluded:
+                        continue
+                    _, T2, B2, N2 = _corner_frame(bmd.faces[hit[2]], hit[0], uvd, cnd)
+                    eu2 = (U - N2 * U.dot(N2)).normalized()
+                    ev2 = N2.cross(eu2)
+                    Lt = np.array([tuple(eu2), tuple(ev2), tuple(N2)]).T    # the surface frame here -> world
+                    Et = np.array([tuple(T2), tuple(B2), tuple(N2)])        # world -> this face's tangent space
+                    src_M[k] = Et @ Lt @ Ls @ Fs
+                src_uv[k] = uv
+                use[k] = True
+                alpha[k] = float(t[j])
+        if use.any():
+            ks = np.nonzero(use)[0]
+            a_ = alpha[ks][:, None]
+            sb = _bilerp(BC0, src_uv[ks, 0], src_uv[ks, 1])
+            sm = _bilerp(MR0, src_uv[ks, 0], src_uv[ks, 1])
+            sn = _bilerp(NM0, src_uv[ks, 0], src_uv[ks, 1])[:, :3] * 2.0 - 1.0
+            sn = np.einsum("nij,nj->ni", src_M[ks], sn)
+            sn /= np.maximum(np.linalg.norm(sn, axis=1, keepdims=True), 1e-9)
+            bc[ks, :3] = sb[:, :3] * a_ + bc[ks, :3] * (1.0 - a_)
+            mr[ks, :3] = sm[:, :3] * a_ + mr[ks, :3] * (1.0 - a_)
+            ne = sn * a_ + (nm[ks, :3] * 2.0 - 1.0) * (1.0 - a_)
+            ne /= np.maximum(np.linalg.norm(ne, axis=1, keepdims=True), 1e-9)
+            nm[ks, :3] = ne * 0.5 + 0.5
+        bc[:, 3] = 1.0
+        nm[:, 3] = 1.0
+        return {"bc": bc.astype(np.float32), "mr": mr.astype(np.float32), "nm": nm.astype(np.float32)}
+
+    mask = tags > 0
+    images = {"bc": BC, "mr": MR, "nm": NM}
+    protect = kit.uv_owner_mask([p for p in parts_tripo if p is not o], (H, W)) | \
+        kit.uv_owner_mask([o], (H, W), skip={o: mask})
+    painted = kit.paint_faces(o, mask, images, colour, margin_px=2.0, protect=protect)
+    # each fill tile is then filled out to its edges from the texels its faces painted, so filtering at a
+    # distance (mipmaps) blends knit with knit, not with what the atlas held there (the old handle's walnut grip
+    # and brass straps, whose islands are free now)
+    uv_me = me.uv_layers.active.data
+    cover = np.zeros((H, W), dtype=bool)
+    for pi in np.nonzero(tags % 10 == 1)[0]:
+        uvs = [tuple(uv_me[li].uv) for li in me.polygons[int(pi)].loop_indices]
+        for k in range(1, len(uvs) - 1):
+            ys, xs, _, _ = _tri_raster(np.array([uvs[0], uvs[k], uvs[k + 1]]) * (W, H), W, H, 1.0)
+            cover[ys, xs] = True
+    for hk, x0, y0, bw, bh in tbox:
+        sl = (slice(y0, y0 + bh), slice(x0, x0 + bw))
+        if not cover[sl].any():
+            continue
+        for arr_ in (BC, MR, NM):
+            arr_[sl] = _dilate(arr_[sl].astype(np.float64), cover[sl]).astype(np.float32)
+    strays = _clean_strays(kit, me, BC, MR, NM, [tuple(h["C"]) for h in holes], float(cfg.get("stray_cm", 7.0)))
+    for img, arr_ in ((bc_img, BC), (mr_img, MR), (nm_img, NM)):
+        img.pixels.foreach_set(arr_.ravel())
+        kit._repack_png(img)
+    bmd.free()
+    _drop_bvh(ctx, {"body"})
+    rep = {}
+    for h in holes:
+        rep[h["name"]] = {"hole_centre_cm": [round(float(x), 2) for x in h["C"]], "fit_rms_cm": round(h["rms"], 3),
+                          "rays_kept": f"{h['kept']} of {h['rays']}", "rim_points": h["rim_n"],
+                          "fill_and_socket_faces": h["fill_n"], "socket_faces": len(h["socket"]),
+                          "socket_v_cm": h["socket_v"], "enclosed_faces_removed": h["island_faces"],
+                          "ring_faces": h["ring_n"], "texels_per_cm": round(h["px_cm"], 2), "island_px": list(h["box"]),
+                          "inpaint_steps": h["steps"], "inpaint_pixels_left": h["unfilled"],
+                          "plane_px": h["plane_px"]}
+    ctx.meta["yawn_mount_patches"] = rep
+    kit.log("yawn mount patches: " + "; ".join(
+        f"{k}: fit rms {v['fit_rms_cm']} cm ({v['rays_kept']} rays), {v['socket_faces']} socket faces cut "
+        f"(v {v['socket_v_cm']} cm about the cap's middle), {v['rim_points']} rim points, {v['fill_and_socket_faces']} "
+        f"faces in the fill ({v['enclosed_faces_removed']} enclosed faces removed), {v['ring_faces']} ring faces, fill tiles "
+        f"{v['island_px']} at {v['texels_per_cm']} px/cm, knit inpainted on a {v['plane_px']} px square of the "
+        f"cap round it in {v['inpaint_steps']} patches ({v['inpaint_pixels_left']} pixels left)"
+        for k, v in rep.items()) + f"; {painted} texels painted, {strays} stray copper or dark texels on the "
+        f"knit near them filled in")
+
+
+# ------------------------------------------------------------------------------------------ split clean-up
+def _drop_bvh(ctx, names):
+    """Ctx.bvh caches a tree per part by its vertex count, not its positions: drop the named parts' trees."""
+    cache = getattr(ctx, "_bvh", None)
+    if isinstance(cache, dict):
+        for k in [k for k in cache if k and k[0] in names]:
+            del cache[k]
+
+
+def drop_fins(kit, ctx):
+    """Faces of a Tripo part whose corners all sit where another face's corners sit: a fin with no thickness.
+    Yawn's body had one, a sliver of leg.L's stem that the segmentation gave the body (1.9 cm long, its point
+    1.4 cm under the kettle), with the kit's cap over its edge: at rest it lies along the stem, and when the leg
+    swings it stands out of it. Both faces of each such pair go."""
+    out = {}
+    for name in ("body", "cap-tip", "leg.L", "leg.R"):
+        o = ctx.parts.get(name)
+        if o is None:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        seen = {}
+        for f in bm.faces:
+            k = tuple(sorted(tuple(int(round(c * 1e6)) for c in v.co) for v in f.verts))
+            seen.setdefault(k, []).append(f)
+        drop = [f for fs in seen.values() if len(fs) > 1 for f in fs]
+        if drop:
+            bmesh.ops.delete(bm, geom=drop, context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            bm.to_mesh(o.data)
+            o.data.update()
+            out[name] = len(drop)
+        bm.free()
+    _drop_bvh(ctx, set(out))
+    ctx.meta["yawn_fins_dropped"] = out
+    kit.log("yawn fins: " + (", ".join(f"dropped {n} faces of {k}" for k, n in out.items()) or "none"))
+
+
+def shade_seam_caps(kit, ctx):
+    """The kit closes each cut the split leaves with a flat cap in one colour (one texel), flat-shaded. The caps
+    where the nightcap meets its floppy tip show when the tip lifts (the wake clip flips it up 55 degrees): a
+    flat dark facet in the knit, as the body's cap faces down into the tip's shadow. Each corner of those caps
+    takes the normal of the knit round it at the same point, so a cap shades like the knit beside it and its
+    edge doesn't show; its colour stays the kit's knit texel (texture coordinates taken from the rim stretch
+    across Tripo's atlas, where the rim crosses a seam of it)."""
+    cfg = (ctx.spec.get("yawn") or {}).get("seam_caps") or {}
+    tip = ((ctx.spec.get("parts") or {}).get("cap-tip") or {}).get("pivot")
+    if tip is None:
+        return
+    centre = np.array(kit.B(tip))
+    radius = float(cfg.get("radius_cm", 7.0)) * kit.CM
+    report = {}
+    for name in ("body", "cap-tip"):
+        o = ctx.parts.get(name)
+        if o is None or o.data.uv_layers.active is None:
+            continue
+        me = o.data
+        uvl = me.uv_layers.active
+        nl, nf = len(me.loops), len(me.polygons)
+        uv = np.empty(nl * 2)
+        uvl.data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2)
+        lv = np.empty(nl, dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        cn = np.empty(nl * 3)
+        me.corner_normals.foreach_get("vector", cn)
+        cn = cn.reshape(-1, 3)
+        inv, _ = _coincident(me)
+        smooth = np.empty(nf, dtype=bool)
+        me.polygons.foreach_get("use_smooth", smooth)
+        caps = [p.index for p in me.polygons
+                if np.linalg.norm(np.array(p.center) - centre) <= radius and not smooth[p.index]
+                and float(np.ptp(uv[list(p.loop_indices)], axis=0).max()) < 1e-9]
+        if not caps:
+            continue
+        cap_loop = np.zeros(nl, dtype=bool)
+        for fi in caps:
+            cap_loop[list(me.polygons[fi].loop_indices)] = True
+        groups = {int(inv[lv[l]]) for l in np.nonzero(cap_loop)[0]}
+        acc = {}
+        for l in np.nonzero(~cap_loop)[0]:
+            g = int(inv[lv[l]])
+            if g in groups:
+                acc[g] = acc.get(g, 0.0) + cn[l]
+        new_cn = cn.copy()
+        done = 0
+        for l in np.nonzero(cap_loop)[0]:
+            n = acc.get(int(inv[lv[l]]))
+            if n is None or float(np.linalg.norm(n)) < 1e-12:
+                continue
+            new_cn[l] = n / float(np.linalg.norm(n))
+            done += 1
+        for fi in caps:
+            me.polygons[fi].use_smooth = True
+        me.normals_split_custom_set([tuple(v) for v in new_cn])
+        me.update()
+        report[name] = {"cap_faces": len(caps), "corners": int(cap_loop.sum()), "corners_given_knit_normal": done}
+    ctx.meta["yawn_seam_caps"] = report
+    kit.log("yawn seam caps: " + ("; ".join(f"{k} {v['cap_faces']} cap faces, {v['corners_given_knit_normal']} of "
+                                           f"{v['corners']} corners take the knit's normal" for k, v in report.items())
+                                 or "none found"))
+
+
+def _rect_free(occ, bh, bw):
+    """(y, x) corners of every bh x bw window of occ with nothing in it."""
+    S = np.zeros((occ.shape[0] + 1, occ.shape[1] + 1))
+    S[1:, 1:] = np.cumsum(np.cumsum(occ.astype(np.float64), 0), 1)
+    tot = S[bh:, bw:] - S[:-bh, bw:] - S[bh:, :-bw] + S[:-bh, :-bw]
+    return tot < 0.5
+
+
+def _bilerp(img, u, v):
+    """Bilinear samples of img (h, w, c) at UVs u, v (arrays), texel centres at (i + 0.5) / size."""
+    h, w = img.shape[:2]
+    x = np.clip(u * w - 0.5, 0, w - 1.001)
+    y = np.clip(v * h - 0.5, 0, h - 1.001)
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+    a = img[y0, x0] * (1 - fx) + img[y0, x0 + 1] * fx
+    b = img[y0 + 1, x0] * (1 - fx) + img[y0 + 1, x0 + 1] * fx
+    return a * (1 - fy) + b * fy
+
+
+def remake_spout(kit, ctx):
+    """DC-05: the spout is the kettle's nose, 'its tip rounded shut'. Tripo ended its curved tube in a flat disc
+    inside a beaded lip, which read as an open pipe end, and the tube's 16 sides were shaded flat. The disc and
+    the lip are cut away (every face reaching within cut_depth_cm of the disc's plane), and the tube's open end is
+    closed by a dome turned from that rim: each rim point's column rises cos/sin round to one tip, so the dome
+    leaves the tube along its side (no crease) and is dome_cm high. The tube and the dome are subdivided once
+    with smoothing (32 sides round, not 16) and shaded smooth (their corners take the averaged normal; where the
+    tube meets the kettle, the kettle's). The dome gets a disc
+    of its own in a free spot of the atlas, painted from the tube's sides at the same angle round its axis and as
+    far below the rim as the point is round the dome from it, with the copper's metal-rough and a flat normal."""
+    cfg = (ctx.spec.get("yawn") or {}).get("spout")
+    if not cfg:
+        return
+    o = ctx.parts.get("body")
+    imgs = _tripo_images(o)
+    bc_img, mr_img, nm_img = imgs.get("basecolor"), imgs.get("metallic-roughness"), imgs.get("normal")
+    if bc_img is None or mr_img is None:
+        ctx.problems.error("yawn spout: the body's Tripo material has no base colour or metal-rough map")
+        return
+    W, H = bc_img.size
+
+    def read(img):
+        a_ = np.empty(W * H * 4, dtype=np.float32)
+        img.pixels.foreach_get(a_)
+        return a_.reshape(H, W, 4)
+    BC, MR = read(bc_img), read(mr_img)
+    NM = read(nm_img) if nm_img is not None else None
+    tip_near = Vector(cfg["tip_near"])
+    cut_depth = float(cfg.get("cut_depth_cm", 0.5))
+    cut_r = float(cfg.get("cut_radius_cm", 2.2))
+    dome = float(cfg.get("dome_cm", 1.0))
+    rings = int(cfg.get("dome_rings", 8))
+    C = Vector(cfg["kettle_centre"])
+    R = float(cfg["kettle_radius_cm"])
+    tube_off = float(cfg.get("tube_off_sphere_cm", 0.25))
+    tube_reach = float(cfg.get("tube_reach_cm", 7.0))
+    px_cm = float(cfg.get("texels_per_cm", 10.0))
+    parts_tripo = [p for p in ctx.parts.values() if p.type == "MESH" and
+                   any(m is not None and not m.get("kit_material") for m in p.data.materials)]
+    occ = kit.uv_owner_mask(parts_tripo, (H, W))
+    ed = kit.MeshEdit(o, tags=("yawn_spout",))
+    bm = ed.bm
+    uvl = ed.uv
+    bm.normal_update()
+    bmd = bm.copy()
+    bmd.faces.ensure_lookup_table()
+    bmd.normal_update()
+    uvd = bmd.loops.layers.uv.active
+    bvh_d = BVHTree.FromBMesh(bmd)
+    # 1. the tip's disc: the largest group of faces near tip_near that share one normal
+    near = [f for f in bm.faces if (f.calc_center_median() - tip_near).length < 1.6]
+    best = None
+    for f in near:
+        grp = [g for g in near if g.normal.dot(f.normal) > 0.97]
+        area = sum(g.calc_area() for g in grp)
+        if best is None or area > best[0]:
+            best = (area, grp)
+    if best is None:
+        ctx.problems.error(f"yawn spout: no faces near the tip {list(tip_near)}")
+        ed.close()
+        return
+    area, disc = best
+    n = sum((g.normal * g.calc_area() for g in disc), Vector()).normalized()
+    c = sum((g.calc_center_median() * g.calc_area() for g in disc), Vector()) / area
+    # 2. cut the disc and the lip: every face with a corner within cut_depth of the disc's plane, near it
+    gone = [f for f in bm.faces if any((v.co - c).dot(n) > -cut_depth and (v.co - c).length < cut_r
+                                       for v in f.verts)]
+    mat = gone[0].material_index
+    bmesh.ops.delete(bm, geom=gone, context="FACES_ONLY")
+    ed._clean_loose()
+    loops = [(vs, es) for vs, es in ed.boundary_loops(undirected=True)
+             if (sum((v.co for v in vs), Vector()) / len(vs) - c).length < cut_r]
+    if len(loops) != 1:
+        ctx.problems.error(f"yawn spout: cutting the tip left {len(loops)} open loops near it (want one)")
+        ed.close()
+        return
+    vs, es = loops[0]
+    m = sum((v.co for v in vs), Vector()) / len(vs)
+    X = np.array([tuple(v.co - m) for v in vs])
+    nl = Vector(np.linalg.svd(X)[2][2])                  # the rim's plane: the tube's end
+    if nl.dot(n) < 0:
+        nl = -nl
+    e1 = (n - nl * n.dot(nl))
+    e1 = e1.normalized() if e1.length > 1e-6 else nl.orthogonal().normalized()
+    e2 = nl.cross(e1)
+    th = [math.atan2((v.co - m).dot(e2), (v.co - m).dot(e1)) for v in vs]
+    if sum(((th[(i + 1) % len(th)] - th[i] + math.pi) % (2 * math.pi)) - math.pi for i in range(len(th))) < 0:
+        vs = vs[::-1]                                     # counter-clockwise seen from the tip
+        th = th[::-1]
+    nv = len(vs)
+    ax_i = [(v.co - m).dot(nl) for v in vs]
+    a_mean = sum(ax_i) / nv
+    rad = [((v.co - m) - nl * ax_i[i]).length for i, v in enumerate(vs)]
+    # 3. the dome: column i rises from rim point i, cos/sin round to the tip
+    rows = [list(vs)]
+    for k in range(1, rings):
+        ph = 0.5 * math.pi * k / rings
+        row = []
+        for i, v in enumerate(vs):
+            radial = (v.co - m) - nl * ax_i[i]
+            hgt = ax_i[i] * (1 - math.sin(ph)) + (a_mean + dome) * math.sin(ph)
+            row.append(bm.verts.new(m + radial * math.cos(ph) + nl * hgt))
+        rows.append(row)
+    tip_v = bm.verts.new(m + nl * (a_mean + dome))
+    # its atlas disc: polar, the rim on the outside
+    arc_m = 0.5 * math.pi * (sum(rad) / nv + dome) / 2   # about a quarter ellipse's length
+    rpx = int(math.ceil(arc_m * px_cm))
+    gap = 3
+    placed = None
+    for scale in (1.0, 0.8, 0.6, 0.5):
+        rr = max(6, int(math.ceil(rpx * scale)))
+        box = 2 * rr + 2 * gap
+        free = _rect_free(occ, box, box)
+        if free.any():
+            ys, xs = np.nonzero(free)
+            k = int(np.argmin(ys * W + xs))
+            placed = (int(ys[k]) + gap + rr, int(xs[k]) + gap + rr, rr, scale)
+            break
+    if placed is None:
+        ctx.problems.error("yawn spout: no free room in the atlas for the dome's disc")
+        ed.close()
+        return
+    cy, cx, rr, scale = placed
+
+    def uv_of(k, i):
+        f = 1.0 - k / rings
+        return ((cx + rr * f * math.cos(th[i % nv])) / W, (cy + rr * f * math.sin(th[i % nv])) / H)
+    new_faces = []
+
+    def face(vv, uvs):
+        fc = bm.faces.new(vv)
+        fc.material_index = mat
+        fc.smooth = True
+        for lp, u in zip(fc.loops, uvs):
+            lp[uvl].uv = u
+        new_faces.append(fc)
+    for k in range(rings - 1):
+        for i in range(nv):
+            j = (i + 1) % nv
+            face([rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i]],
+                 [uv_of(k, i), uv_of(k, j), uv_of(k + 1, j), uv_of(k + 1, i)])
+    for i in range(nv):
+        j = (i + 1) % nv
+        face([rows[-1][i], rows[-1][j], tip_v], [uv_of(rings - 1, i), uv_of(rings - 1, j), ((cx + 0.0) / W, cy / H)])
+    bm.normal_update()
+    flipped = sum(1 for f in new_faces if f.normal.dot(f.calc_center_median() - m) < 0)
+    if flipped > len(new_faces) // 2:
+        bmesh.ops.reverse_faces(bm, faces=new_faces, flip_multires=False)
+    ed.tag(new_faces, 1, name="yawn_spout")
+    # 4. the tube: the faces standing off the kettle that join the rim, shaded smooth
+    tube = set()
+    stack = [f for e in es if e.is_valid for f in e.link_faces]
+    while stack:
+        f = stack.pop()
+        if f in tube or f in new_faces:
+            continue
+        mc = f.calc_center_median()
+        if (mc - C).length - R < tube_off or (mc - m).length > tube_reach:
+            continue
+        tube.add(f)
+        for e in f.edges:
+            for g in e.link_faces:
+                if g not in tube:
+                    stack.append(g)
+    ed.tag(tube, 2, name="yawn_spout")
+    # 5. one smooth subdivision of the tube and the dome: twice the sides (Tripo's 16 become 32), each new
+    # corner placed on the curved surface the corners' normals imply, so the outline is round too
+    if int(cfg.get("subdivide", 1)):
+        lay_t = bm.faces.layers.int.get("yawn_spout")
+        # the faces in the mesh's order, not the set's (see repair_holes' gcent)
+        edges = list(dict.fromkeys(e for f in [f for f in bm.faces if f in tube] + new_faces for e in f.edges))
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, smooth=1.0, use_grid_fill=True, use_smooth_even=True)
+        big = [f for f in bm.faces if len(f.verts) > 4]
+        if big:
+            bmesh.ops.triangulate(bm, faces=big, quad_method="BEAUTY", ngon_method="BEAUTY")
+        new_faces = [f for f in bm.faces if f[lay_t] == 1]
+        tube = {f for f in bm.faces if f[lay_t] == 2}
+        ed.tag(tube, 0, name="yawn_spout")
+    ed.reshaded.update(tube)
+    ed.reshaded.update(new_faces)
+    ed.close()
+    # 5. paint the dome's disc from the tube's sides
+    me = o.data
+    lay = me.attributes.get("yawn_spout")
+    mask = np.zeros(len(me.polygons), dtype=np.int32)
+    lay.data.foreach_get("value", mask)
+    me.attributes.remove(lay)
+    mask = mask > 0
+    r_mean = sum(rad) / nv
+
+    def colour(P, rows_, cols_):
+        us, vs_ = [], []
+        for q in P:
+            p = Vector(q)
+            d = p - m
+            a_ = d.dot(nl) - a_mean
+            radial = d - nl * d.dot(nl)
+            e = radial.normalized() if radial.length > 1e-6 else e1
+            ph = math.atan2(max(a_, 0.0) / max(dome, 1e-6), max(radial.length, 0.0) / max(r_mean, 1e-6))
+            below = 0.5 * (r_mean + dome) * ph + 0.15          # round the dome from the rim, then into the tube
+            o_ = m + nl * (a_mean - below)
+            hit = bvh_d.ray_cast(o_, e, 6.0)
+            if hit[0] is None:
+                hit = bvh_d.find_nearest(o_ + e * r_mean)
+            loc, _, fi, _ = hit
+            uv = _uv_at(bmd.faces[fi], loc, uvd)
+            us.append(uv[0])
+            vs_.append(uv[1])
+        us, vs_ = np.array(us), np.array(vs_)
+        res = {"bc": _bilerp(BC, us, vs_).astype(np.float32), "mr": _bilerp(MR, us, vs_).astype(np.float32)}
+        if NM is not None:
+            res["nm"] = np.tile(np.array([0.5, 0.5, 1.0, 1.0], dtype=np.float32), (len(P), 1))
+        return res
+    images = {"bc": BC, "mr": MR}
+    if NM is not None:
+        images["nm"] = NM
+    protect = kit.uv_owner_mask([p for p in parts_tripo if p is not o], (H, W)) | \
+        kit.uv_owner_mask([o], (H, W), skip={o: mask})
+    painted = kit.paint_faces(o, mask, images, colour, margin_px=2.0, protect=protect)
+    for img, arr_ in ((bc_img, BC), (mr_img, MR), (nm_img, NM)):
+        if img is not None and arr_ is not None:
+            img.pixels.foreach_set(arr_.ravel())
+            kit._repack_png(img)
+    bmd.free()
+    ctx.meta["yawn_spout"] = {"tip_faces_cut": len(gone), "rim_vertices": nv, "subdivided": bool(int(cfg.get("subdivide", 1))), "rim_radius_cm": round(r_mean, 2),
+                              "dome_cm": dome, "dome_faces": len(new_faces), "tube_faces_smoothed": len(tube),
+                              "disc_px": 2 * rr, "texels_painted": painted}
+    kit.log(f"yawn spout: tip disc and lip cut ({len(gone)} faces, the disc's normal "
+            f"{[round(x, 3) for x in n]}); rim of {nv} points, radius {r_mean:.2f} cm, closed by a {dome} cm dome of "
+            f"{len(new_faces)} faces; {len(tube)} tube faces shaded smooth; dome disc {2 * rr} px, {painted} texels painted")
+
+
 def after_tripo(kit, ctx):
     material_pass(kit, ctx)
     repair_holes(kit, ctx)
+    patch_mount_holes(kit, ctx)
+    drop_fins(kit, ctx)
+    shade_seam_caps(kit, ctx)
+    remake_spout(kit, ctx)
 
 
 # ------------------------------------------------------------------------------------------------ geometry
@@ -1586,94 +3079,121 @@ def lathe(kit, base, axis, profile, segments, material):
     return kit.shape({"shape": "lathe", "base": [float(x) for x in base], "axis": [float(x) for x in axis],
                       "profile": profile, "segments": int(segments), "material": material})
 
-
-def hug_plate(kit, ctx, centre, normal, up, half_u, half_v, corner, thick, part="body", sink=0.25, inset=0.2,
-              k=3):
-    """A plate that hugs a part's surface: a rounded rectangle centred at 'centre' (kit cm) on the surface whose
-    outward normal is 'normal', 'up' giving its v direction. Its underside sits 'sink' cm inside the surface so no
-    gap shows; its top edge is bevelled by 'inset'. The surface under it is a quadric fitted to rays cast onto the
-    part. Returns (verts, faces, top(u, v) -> kit point on its top face, (U, V, N))."""
-    N = _unit(normal)
-    V = _unit(_v(up) - N * _v(up).dot(N))
-    U = _unit(np.cross(V, N))
-    C = _v(centre)
-    samples = []
-    for fu in np.linspace(-1.25, 1.25, 9):
-        for fv in np.linspace(-1.25, 1.25, 9):
-            p = C + U * fu * half_u + V * fv * half_v
-            hit = ctx.snap(list(p + N * 6.0), list(-N), part, max_cm=14.0)
-            if hit is not None:
-                d = float((_v(hit[0]) - p).dot(N))
-                if abs(d) < 3.0:
-                    samples.append((fu * half_u, fv * half_v, d))
-    if len(samples) < 12:
-        raise kit.SpecError(f"yawn hug_plate at {list(np.round(C, 2))}: the rays missed '{part}'")
-    c, _ = _fit_quadric(np.array(samples))
-
-    def at(u, v, off):
-        return C + U * u + V * v + N * (_q(c, u, v) + off)
-
-    outline = _rounded_rect(half_u, half_v, corner, k)
-    inner = _rounded_rect(half_u - inset, half_v - inset, max(corner - inset, 0.05), k)
-    m = len(outline)
-    verts, faces, rings = [], [], []
-    for pts, off in ((outline, -sink), (outline, thick - inset * 0.8), (inner, thick)):
-        rings.append(len(verts))
-        verts.extend(tuple(at(u, v, off)) for u, v in pts)
-    rings.append(len(verts))
-    verts.extend(tuple(at(u * 0.6, v * 0.6, thick)) for u, v in inner)
-    ci = len(verts)
-    verts.append(tuple(at(0.0, 0.0, thick)))
-    for r0, r1 in zip(rings[:-1], rings[1:]):
-        for j in range(m):
-            a, b = r0 + j, r0 + (j + 1) % m
-            faces.append((a, b, r1 + (j + 1) % m, r1 + j))
-    last = rings[-1]
-    for j in range(m):
-        faces.append((last + j, last + (j + 1) % m, ci))
-    faces.append(tuple(rings[0] + j for j in range(m - 1, -1, -1)))
-    return verts, faces, (lambda u, v: at(u, v, thick)), (U, V, N)
-
-
-def _find_cap(kit, ctx, part, near, max_cm=4.0):
-    """The flat cap nearest a point on a part: (centre, outward normal, rim points), kit cm."""
-    o = ctx.parts[part]
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bm.faces.ensure_lookup_table()
-    best = None
-    for g in _flat_groups(bm):
-        pts = np.array([kit.K(o.matrix_world @ v.co) for v in {v for f in g for v in f.verts}])
-        c = pts.mean(0)
-        d = float(np.linalg.norm(c - _v(near)))
-        if d <= max_cm and (best is None or d < best[0]):
-            nrm = sum((f.normal * f.calc_area() for f in g), Vector())
-            best = (d, c, _unit(kit.Kd((o.matrix_world.to_3x3() @ nrm).normalized())), pts)
-    bm.free()
-    return None if best is None else best[1:]
+def _signed_gap(kit, ctx, X, part="body"):
+    """Distance from a kit point to a part's surface, negative inside it."""
+    hit = ctx.bvh(part).find_nearest(kit.B(list(X)))
+    if hit[0] is None:
+        return 99.0
+    qs = _v(kit.K(hit[0]))
+    d = float(np.linalg.norm(_v(X) - qs))
+    return -d if float((_v(X) - qs).dot(_v(kit.Kd(hit[1])))) < 0.0 else d
 
 
 # ------------------------------------------------------------------------------------------------- handle
+def _kettle_spot(kit, ctx, az_deg, y_cm, axis_xz, part="body"):
+    """The body's outer surface at height y_cm, seen from azimuth az_deg round the kettle's upright axis (0 = the
+    front, +z; 90 = Yawn's left, +x): a ray in toward the axis. Returns (point, U, V, N), N the surface's
+    normal averaged over rays 0.6 cm round the point, V up along the surface, U = V x N; or None."""
+    ax, az_ = (float(x) for x in axis_xz)
+
+    def ray(a_deg, y):
+        d = _v([math.sin(math.radians(a_deg)), 0.0, math.cos(math.radians(a_deg))])
+        return ctx.snap(list(_v([ax, y, az_]) + d * 30.0), list(-d), part, max_cm=40.0)
+    hit = ray(az_deg, y_cm)
+    if hit is None:
+        return None
+    P = _v(hit[0])
+    ns = [_v(hit[1])]
+    r = math.hypot(P[0] - ax, P[2] - az_)
+    for da, dy in ((0.6 / max(r, 1e-6), 0.0), (-0.6 / max(r, 1e-6), 0.0), (0.0, 0.6), (0.0, -0.6)):
+        h2 = ray(az_deg + math.degrees(da), y_cm + dy)
+        if h2 is not None:
+            ns.append(_v(h2[1]))
+    N = _unit(np.mean(ns, 0))
+    up = _v([0.0, 1.0, 0.0])
+    V = _unit(up - N * up.dot(N))
+    U = _unit(np.cross(V, N))
+    return P, U, V, N
+
+
+def _handle_plane(p):
+    """The handle's plane holds kit x and leans back by lean_deg from upright (its top toward -z), through
+    (0, base_y, base_z). Returns (W, at): W is the plane's normal (forward and a little up), at(x, y) the point of
+    the plane at kit x and height y."""
+    lean = math.radians(float(p.get("lean_deg", 0.0)))
+    by, bz = float(p["base_y"]), float(p["base_z"])
+    W = _v([0.0, math.sin(lean), math.cos(lean)])
+
+    def at(x, y):
+        return _v([x, y, bz - (y - by) * math.tan(lean)])
+    return W, at
+
+
+def _strap_frames(path, wdirs):
+    """(width, thickness) unit vectors at each path point, square to the path, as strap_sweep makes them."""
+    P = [_v(q) for q in path]
+    n = len(P)
+    out = []
+    for i in range(n):
+        t = _unit(P[min(i + 1, n - 1)] - P[max(i - 1, 0)])
+        wv = _v(wdirs[i])
+        wv = _unit(wv - t * wv.dot(t))
+        out.append((wv, _unit(np.cross(t, wv))))
+    return out
+
+
+def _strap_gap(kit, ctx, path, frames, half_w, half_t, idx):
+    """The least distance from the body to the strap: six points round its section (corners and edge middles) at
+    the path points idx, negative inside the body (kit cm). Returns (gap, path index, point)."""
+    worst = (99.0, None, None)
+    for i in idx:
+        w, h = frames[i]
+        for su in (-1.0, 0.0, 1.0):
+            for sv in (-1.0, 1.0):
+                X = _v(path[i]) + w * (su * half_w) + h * (sv * half_t)
+                d = _signed_gap(kit, ctx, X)
+                if d < worst[0]:
+                    worst = (d, i, X)
+    return worst
+
+
 def build_handle(kit, ctx, name, part):
-    """The remade handle: grip, ferrules, straps, mount plates and pins; one node fixed to the body."""
+    """The remade handle, one node fixed to the body: a bowed walnut grip in two brass ferrules, and from each
+    ferrule a flat brass strap that curves out and down in one smooth arc to a small round brass pivot boss on
+    the kettle's copper just under the nightcap's brim, where a domed rivet holds its end, as in the reference
+    image (DC-06: the old rectangular plates on the cap read as headphones). The arch leans back a little, like
+    Tripo's, and stands tall enough for Plum's bun on the nightcap under the grip (the lead's ruling, in the
+    spec's notes).
+
+    Each boss sits where the copper shows below the brim on its side (boss_L / boss_R: az_deg round the kettle's
+    axis and y_cm; the nightcap hangs lower on the right, so the right boss is lower), square to the copper. Each
+    strap is one cubic arc from its ferrule's end to a bend at the top of its boss; the arc leaves the bend going
+    up and out at strap_out_deg, raised in steps of strap_out_step_deg (up to strap_out_max_deg) until the whole
+    strap stands clearance_cm off the nightcap, so it stays one clean curve with no pushed kinks."""
     p = part.get("params") or {}
-    zh = float(p["plane_z"])                     # the handle's plane (kit z)
-    top = float(p["top_cm"])                     # the top of the grip
-    g_half = float(p["grip_half_cm"])            # half the walnut's visible length
-    bow = float(p["grip_bow_cm"])                # how much the grip's middle rises above its ends
+    W, at = _handle_plane(p)
+    top = float(p["top_cm"])
+    g_half = float(p["grip_half_cm"])
+    bow = float(p["grip_bow_cm"])
     r_mid = float(p["grip_radius_mid_cm"])
     r_end = float(p["grip_radius_end_cm"])
     f_len = float(p["ferrule_cm"])
     f_rad = r_end + float(p["ferrule_wall_cm"])
     s_w = float(p["strap_width_cm"])
     s_t = float(p["strap_thick_cm"])
-    bend_r = float(p["strap_bend_radius_cm"])
-    plate_t = float(p["plate_thick_cm"])
-    plate_half = p["plate_half_cm"]
-    pin_r = float(p["pin_radius_cm"])
+    clear = float(p.get("clearance_cm", 0.4))
+    pin_r = float(p.get("rivet_radius_cm", 0.7))
     grip_mat = p.get("grip_material", "walnut")
     metal = p.get("metal_material", "brass")
-    sides = int(p.get("grip_sides", 16))
+    reach = float(p["strap_reach_cm"])
+    rise = float(p["strap_rise_cm"])
+    land = float(p.get("strap_land", 0.5))
+    nb = int(p.get("strap_points", 14))
+    clear_land = float(p.get("clearance_landing_cm", 0.1))
+    land_zone = float(p.get("strap_landing_cm", 1.2))
+    a0 = float(p.get("strap_out_deg", 8.0))
+    a_step = float(p.get("strap_out_step_deg", 4.0))
+    a_max = float(p.get("strap_out_max_deg", 48.0))
     y_mid = top - r_mid
     pieces = []
 
@@ -1684,177 +3204,133 @@ def build_handle(kit, ctx, name, part):
         f = max(0.0, 1.0 - (x / g_half) ** 2)
         return r_end + (r_mid - r_end) * f ** 0.7
 
-    # the grip: a bowed walnut bar, fullest in the middle; its ends run 0.5 cm into the ferrules
-    xs = np.linspace(-(g_half + 0.5), g_half + 0.5, int(p.get("grip_points", 23)))
-    gpath = [[float(x), grip_y(float(x)), zh] for x in xs]
-    gradii = [grip_r(min(abs(float(x)), g_half)) for x in xs]
-    gv, gf = ring_sweep(gpath, gradii, sides)
+    def gpt(x):
+        return at(x, grip_y(x))
+
+    # the grip: a bowed walnut bar, fullest in the middle; each end runs 0.4 cm into its ferrule
+    xs = np.linspace(-(g_half + 0.4), g_half + 0.4, int(p.get("grip_points", 13)))
+    gv, gf = ring_sweep([gpt(float(x)) for x in xs], [grip_r(min(abs(float(x)), g_half)) for x in xs],
+                        int(p.get("grip_sides", 16)))
     pieces.append(("grip", (gv, gf, grip_mat), 45))
-    meta = {}
-    slope = 2.0 * bow / g_half
+    meta, sides = {}, {}
     for side, key in ((1.0, "mount_L"), (-1.0, "mount_R")):
         tag = key[-1]
-        t = _unit([side, -slope, 0.0])                       # out along the grip's end, a little down
-        E = _v([side * g_half, grip_y(g_half), zh])           # where the walnut meets the ferrule
-        prof = [(0.0, -0.1), (f_rad - 0.06, -0.1), (f_rad + 0.1, 0.04), (f_rad + 0.12, 0.26), (f_rad, 0.4),
-                (f_rad - 0.04, f_len - 0.45), (f_rad, f_len - 0.3), (f_rad - 0.12, f_len - 0.05),
-                (f_rad - 0.55, f_len + 0.08), (0.0, f_len + 0.1)]
-        pieces.append((f"ferrule.{tag}", lathe(kit, E, t, prof, int(p.get("ferrule_segments", 18)), metal), 35))
-        # the mount plate over Tripo's mount hole
-        cap = _find_cap(kit, ctx, "body", p[key], max_cm=3.0)
-        if cap is None:
-            ctx.problems.error(f"yawn handle: no capped mount hole near {p[key]} for {key}")
+        E = gpt(side * g_half)                                    # where the walnut meets the ferrule
+        t = _unit(gpt(side * (g_half + 0.05)) - gpt(side * (g_half - 0.05)))   # out along the grip's end
+        prof = [(0.0, -0.1), (f_rad - 0.08, -0.1), (f_rad + 0.1, 0.12), (f_rad + 0.1, f_len - 0.4),
+                (f_rad - 0.15, f_len), (0.0, f_len)]
+        pieces.append((f"ferrule.{tag}", lathe(kit, E, t, prof, int(p.get("ferrule_segments", 16)), metal), 35))
+        F = E + t * f_len                                         # the ferrule's outer end
+        # the round pivot boss on the kettle's copper, just under the nightcap's brim (boss_L / boss_R: az_deg and
+        # y_cm, where the copper shows below the brim on that side)
+        bc = dict(p.get(f"boss_{tag}") or {})
+        spot = _kettle_spot(kit, ctx, float(bc["az_deg"]), float(bc["y_cm"]), p["kettle_axis_xz"])
+        if spot is None:
+            ctx.problems.error(f"yawn handle: no kettle surface for the {key} boss")
             continue
-        c_hole, n_hole, hole_pts = cap
-        n_tab = _unit(n_hole)
-        up_tab = _unit(_v([0.0, 1.0, 0.0]) - n_tab * n_tab[1])
-        hu, hv = float(plate_half[0]), float(plate_half[1])
-        Uh = _unit(np.cross(up_tab, n_tab))
-        rel = hole_pts - c_hole
-        need_u = float(np.abs(rel @ Uh).max())
-        need_v = float(np.abs(rel @ up_tab).max())
-        pv, pf, ptop, (U, V, Nn) = hug_plate(kit, ctx, c_hole, n_tab, up_tab, hu, hv, float(p["plate_corner_cm"]),
-                                             plate_t, k=int(p.get("plate_corner_steps", 3)))
-        pieces.append((f"plate.{tag}", (pv, pf, metal), 50))
-        # the strap: out of the ferrule's end, a bend down, a straight run, then onto the plate
-        S0 = E + t * (f_len * 0.5)
-        S1 = E + t * (f_len + 0.15)
-        n_in = _v([t[1], -t[0], 0.0]) if side > 0 else _v([-t[1], t[0], 0.0])
-        Cb = S1 + n_in * bend_r
-        th0 = math.atan2(-n_in[1], -n_in[0])                 # angle of S1 seen from the bend's centre
-        th1 = 0.0 if side > 0 else math.pi                    # straight down: the run is level with the centre
-        if side < 0 and th0 < 0:
-            th0 += 2 * math.pi
-        path = [S0, S1]
-        nb = int(p.get("bend_points", 7))
-        for i in range(1, nb + 1):
-            a = th0 + (th1 - th0) * i / nb
-            path.append(Cb + bend_r * _v([math.cos(a), math.sin(a), 0.0]))
-        Q = path[-1]
-        Pp = ptop(0.0, 0.0) + Nn * (s_t / 2 - 0.05)          # the strap's middle where it lies on the plate
-        d_end = -V                                             # down the plate
-        y_b = float(Pp[1] + float(p.get("strap_flare_cm", 3.0)))
-        Vb = _v([Q[0], y_b, zh])
-        L1 = (y_b - Pp[1]) * 0.45
-        flare = bezier(Vb, Vb + _v([0.0, -L1, 0.0]), Pp - d_end * L1, Pp, int(p.get("flare_points", 9)))
-        path.append(Vb)
-        path.extend(flare[1:])
-        tail = float(p.get("strap_tail_cm", 1.0))
-        Le = Pp + d_end * tail
-        path.append(Pp + d_end * (tail * 0.5))
-        path.append(Le)
-        path = [_v(q).copy() for q in path]
-        z_plate = float(Pp[2])
-        for q in path:
-            if q[1] < y_b:
-                f = min(1.0, (y_b - q[1]) / max(y_b - Pp[1], 1e-6))
-                q[2] = zh + (z_plate - zh) * (f * f * (3 - 2 * f))
-        w_plate = _unit(_v([0.0, 0.0, 1.0]) - Nn * Nn[2])
-        wdirs = []
-        for q in path:
-            if q[1] >= y_b:
-                wdirs.append(_v([0.0, 0.0, 1.0]))
-            else:
-                f = min(1.0, (y_b - q[1]) / max(y_b - Pp[1], 1e-6))
-                wdirs.append(_unit(_v([0.0, 0.0, 1.0]) * (1 - f) + w_plate * f))
-        sv, sf = strap_sweep(path, wdirs, s_w, s_t, float(p.get("strap_corner_cm", 0.22)),
+        Pb, U, V, Nn = spot
+        b_r = float(bc.get("radius_cm", p["boss_radius_cm"]))
+        b_h = float(p["boss_height_cm"])
+        b_sink = float(p.get("boss_sink_cm", 0.2))
+        bev = float(p.get("boss_bevel_cm", 0.18))
+        prof = [(0.0, 0.0), (b_r, 0.0), (b_r, b_sink + b_h - bev), (b_r - bev, b_sink + b_h), (0.0, b_sink + b_h)]
+        pieces.append((f"boss.{tag}", lathe(kit, Pb - Nn * b_sink, Nn, prof, int(p.get("boss_segments", 20)), metal),
+                       40))
+
+        def ptop(u, w, Pb=Pb, U=U, V=V, Nn=Nn):
+            return Pb + U * u + V * w + Nn * b_h
+        rim = [Pb + (U * math.cos(t_) + V * math.sin(t_)) * b_r + Nn * (b_h * 0.5)
+               for t_ in np.linspace(0.0, 2.0 * math.pi, 24, endpoint=False)]
+        b_gap = min(_signed_gap(kit, ctx, X) for X in rim)          # how far the boss's side stands off the body
+        # the strap: from inside the ferrule out through its end, one convex arc down to the boss, where its end
+        # is bent to lie flat on the boss from the bend (Pa) to the rivet in the boss's middle (Pp)
+        lift = s_t / 2.0 - 0.04
+        Pa = ptop(0.0, b_r * land) + Nn * lift
+        Pp = ptop(0.0, 0.0) + Nn * lift
+        out_h = _unit(_v([Nn[0], 0.0, Nn[2]]))
+        S0 = E + t * (f_len * 0.35)
+        w_boss = _unit(W - Nn * Nn.dot(W))
+
+        def make_path(a_out, n_arc, F=F, t=t, Pa=Pa, Pp=Pp, out_h=out_h, S0=S0, w_boss=w_boss):
+            T0 = _unit(_v([0.0, 1.0, 0.0]) * math.cos(a_out) + out_h * math.sin(a_out))
+            arc = bezier(F, F + t * reach, Pa + T0 * rise, Pa, n_arc)
+            path = [S0] + arc + [Pa + (Pp - Pa) * 0.5, Pp]
+            wd = []
+            for i in range(len(path)):
+                f = 0.0 if i <= 1 else (_smoothstep(0.55, 1.0, (i - 1) / n_arc) if i <= n_arc + 1 else 1.0)
+                wd.append(_unit(W * (1.0 - f) + w_boss * f))
+            return path, wd
+
+        def gaps(a_deg, make_path=make_path):
+            """(least gap along the arc, least gap where it lands on the boss, worst point) at an angle out."""
+            n_arc = 48
+            dpath, dwd = make_path(math.radians(a_deg), n_arc)  # a fine copy of the path for the check
+            fr = _strap_frames(dpath, dwd)
+            back = [0.0] * len(dpath)                              # arc length back from the bend on the boss
+            for i in range(n_arc, 0, -1):
+                back[i] = back[i + 1] + float(np.linalg.norm(_v(dpath[i + 1]) - _v(dpath[i])))
+            arc_i = [i for i in range(2, n_arc + 1) if back[i] >= land_zone]
+            land_i = [i for i in range(2, n_arc + 1) if back[i] < land_zone]
+            g_arc = _strap_gap(kit, ctx, dpath, fr, s_w / 2.0, s_t / 2.0, arc_i)
+            g_land = _strap_gap(kit, ctx, dpath, fr, s_w / 2.0, s_t / 2.0, land_i)
+            return g_arc, g_land
+
+        def ok(g):
+            return g[0][0] >= clear and g[1][0] >= clear_land
+
+        a_deg, tries, need = a0, [], None
+        while a_deg <= a_max + 1e-6:
+            g = gaps(a_deg)
+            tries.append([round(a_deg, 1), round(g[0][0], 2), round(g[1][0], 2)])
+            if ok(g):
+                need = a_deg
+                break
+            a_deg += a_step
+        sides[key] = {"tag": tag, "make_path": make_path, "gaps": gaps, "need": need, "tries": tries, "Pp": Pp,
+                      "Nn": Nn, "lift": lift}
+        meta[key] = {"boss_centre_cm": [round(float(x), 2) for x in Pb], "boss_normal": [round(float(x), 3) for x in Nn],
+                     "boss_radius_cm": b_r, "boss_height_cm": b_h, "boss_side_off_body_cm": round(b_gap, 2)}
+    # one angle for both straps when strap_out_same, so the arch stays even: the larger that either side needs
+    needs = [s["need"] if s["need"] is not None else a_max for s in sides.values()]
+    same = bool(p.get("strap_out_same", True))
+    for key, s in sides.items():
+        a_use = max(needs) if same else (s["need"] if s["need"] is not None else a_max)
+        g = s["gaps"](a_use)
+        path, wdirs = s["make_path"](math.radians(a_use), nb)
+        tag, Pp, Nn, lift = s["tag"], s["Pp"], s["Nn"], s["lift"]
+        sv, sf = strap_sweep(path, wdirs, s_w, s_t, float(p.get("strap_corner_cm", 0.25)),
                              int(p.get("strap_corner_steps", 1)))
         pieces.append((f"strap.{tag}", (sv, sf, metal), 40))
-        # a round end on the strap, and the pin through it at the plate's middle
-        lug = [(0.0, -s_t / 2 + 0.02), (s_w / 2 - 0.12, -s_t / 2 + 0.02), (s_w / 2, -s_t / 2 + 0.14),
-               (s_w / 2, s_t / 2 - 0.14), (s_w / 2 - 0.12, s_t / 2 - 0.02), (0.0, s_t / 2 - 0.02)]
-        pieces.append((f"lug.{tag}", lathe(kit, Le, Nn, lug, 16, metal), 50))
-        pin_base = Pp + Nn * (s_t / 2 - 0.1)
-        pin = [(0.0, 0.0), (pin_r, 0.0), (pin_r, 0.18), (pin_r * 0.86, 0.36), (pin_r * 0.55, 0.5), (0.0, 0.55)]
-        pieces.append((f"pin.{tag}", lathe(kit, pin_base, Nn, pin, 16, metal), 50))
-        margin = min(hu - need_u, hv - need_v)
-        meta[key] = {"hole_centre_cm": [round(float(x), 2) for x in c_hole],
-                     "hole_half_cm": [round(need_u, 2), round(need_v, 2)],
-                     "plate_half_cm": [hu, hv],
-                     "covered_margin_cm": round(margin, 2),
-                     "strap_run_x_cm": round(float(Q[0]), 2),
-                     "strap_run_y_cm": [round(float(Q[1]), 2), round(y_b, 2)]}
-        if margin < 0.25:
-            ctx.problems.warn(f"yawn handle: the {key} plate covers its hole by only {margin:.2f} cm")
+        # the strap's round end on the boss, and the domed rivet through it
+        lb = Pp - Nn * (lift + 0.05)
+        R = s_w / 2.0
+        lug = [(0.0, 0.0), (R, 0.0), (R, s_t - 0.12), (R - 0.12, s_t), (0.0, s_t)]
+        pieces.append((f"lug.{tag}", lathe(kit, lb, Nn, lug, int(p.get("lug_segments", 12)), metal), 50))
+        rb = lb + Nn * (s_t - 0.05)
+        rivet = [(0.0, 0.0), (pin_r, 0.0), (pin_r, 0.15), (pin_r * 0.7, 0.4), (0.0, 0.5)]
+        pieces.append((f"rivet.{tag}", lathe(kit, rb, Nn, rivet, int(p.get("rivet_segments", 10)), metal), 50))
+        meta[key].update({"strap_out_deg": a_use, "strap_out_needed_deg": s["need"],
+                          "strap_gap_cm": round(g[0][0], 2), "strap_landing_gap_cm": round(g[1][0], 2),
+                          "strap_tries_deg_gap_landing": s["tries"],
+                          "widest_x_cm": round(float(max(abs(q[0]) for q in path)), 2)})
+        if g[0][0] < clear - 0.05 or g[1][0] < clear_land - 0.02:
+            ctx.problems.warn(f"yawn handle: the {key} strap comes within {g[0][0]:.2f} cm of the cap (aim {clear} cm),"
+                              f" {g[1][0]:.2f} cm where it lands (aim {clear_land} cm), at {a_use} degrees out")
         ctx.meta.setdefault("yawn_strap_paths", {})[key] = [list(map(float, q)) for q in path]
     objs = [kit.mesh_object(f"{name}-{nm}", [pc], smooth_deg=ang) for nm, pc, ang in pieces]
     under = grip_y(0.0) - r_mid
-    meta.update({"top_cm": round(top, 2), "grip_underside_middle_cm": round(under, 2), "plane_z_cm": zh,
-                 "grip_length_cm": round(2 * g_half, 2)})
+    meta.update({"top_cm": round(top, 2), "grip_underside_middle_cm": round(under, 2),
+                 "grip_length_cm": round(2 * g_half, 2), "lean_deg": float(p.get("lean_deg", 0.0)),
+                 "grip_centre_z_cm": round(float(gpt(0.0)[2]), 2)})
     ctx.meta["yawn_handle"] = meta
-    kit.log(f"yawn handle: top {top:.2f} cm, grip underside at its middle {under:.2f} cm, plane z {zh}; plates "
-            f"cover the mount holes by {meta.get('mount_L', {}).get('covered_margin_cm')} (left) and "
-            f"{meta.get('mount_R', {}).get('covered_margin_cm')} (right) cm")
+    parts_log = []
+    for key in ("mount_L", "mount_R"):
+        mk = meta.get(key) or {}
+        parts_log.append(f"{key}: boss at {mk.get('boss_centre_cm')} ({2 * mk.get('boss_radius_cm', 0):.1f} cm across, "
+                         f"its side {mk.get('boss_side_off_body_cm')} cm off the body); strap {mk.get('strap_out_deg')} deg out "
+                         f"(needs {mk.get('strap_out_needed_deg')}), {mk.get('strap_gap_cm')} cm off the cap, "
+                         f"{mk.get('strap_landing_gap_cm')} cm where it lands (tries deg/gap/landing "
+                         f"{mk.get('strap_tries_deg_gap_landing')})")
+    kit.log(f"yawn handle: top {top:.2f} cm, grip underside at its middle {under:.2f} cm (z {gpt(0.0)[2]:.2f}); "
+            + "; ".join(parts_log))
     return objs
-
-
-# -------------------------------------------------------------------------------------------------- checks
-def _strap_clearance(kit, ctx):
-    """Nearest distance (cm) from each strap's run to the body, leaving out the end that lies on the plate."""
-    paths = ctx.meta.get("yawn_strap_paths") or {}
-    out = {}
-    bvh = ctx.bvh("body")
-    p = (ctx.spec["parts"].get("handle") or {}).get("params") or {}
-    s_t = float(p.get("strap_thick_cm", 0.6))
-    s_w = float(p.get("strap_width_cm", 1.5))
-    flare = float(p.get("strap_flare_cm", 3.0))
-    for key, path in paths.items():
-        y_plate = path[-3][1]
-        best = None
-        for q in path[2:]:
-            if q[1] < y_plate + flare * 0.6:
-                continue
-            hit = bvh.find_nearest(kit.B(q))
-            if hit[0] is None:
-                continue
-            d = hit[3] / kit.CM - math.hypot(s_t / 2, s_w / 2)
-            if best is None or d < best[0]:
-                best = (d, q)
-        if best is not None:
-            out[key] = {"gap_cm_at_least": round(best[0], 2), "where_cm": [round(x, 2) for x in best[1]]}
-    return out
-
-
-def _carry_room(kit, ctx):
-    """Room above the carry spot: rays straight up from a disc round it to the handle."""
-    cfg = (ctx.spec.get("yawn") or {}).get("carry_check") or {}
-    cs = ctx.spec.get("carry_spot") or {}
-    if not cs or "handle" not in ctx.parts:
-        return None
-    at = ctx.point(cs["at"])
-    onto = cs.get("onto", cs.get("parent", "body"))
-    hit = ctx.snap([at[0], at[1] + 30.0, at[2]], [0, -1, 0], onto)
-    if hit is None:
-        return None
-    spot, nrm = _v(hit[0]), _v(hit[1])
-    rad = float(cfg.get("radius_cm", 3.0))
-    rows = []
-    for r in (0.0, rad * 0.5, rad):
-        for a in range(0, 360, 30 if r > 0 else 360):
-            q = spot + _v([r * math.cos(math.radians(a)), 0.0, r * math.sin(math.radians(a))])
-            down = ctx.snap([q[0], q[1] + 30.0, q[2]], [0, -1, 0], onto)
-            base = _v(down[0]) if down is not None else q
-            up = ctx.snap(list(base + _v([0, 0.05, 0])), [0, 1, 0], "handle", max_cm=40.0)
-            room = None if up is None else float(up[0][1] - base[1])
-            rows.append((r, a, room, float(base[1])))
-    hits = [x for x in rows if x[2] is not None]
-    slope = math.degrees(math.acos(max(-1.0, min(1.0, float(nrm[1])))))
-    return {"spot_cm": [round(float(x), 2) for x in spot], "slope_deg": round(slope, 1), "disc_radius_cm": rad,
-            "room_above_spot_cm": next((round(x[2], 2) for x in rows if x[0] == 0.0 and x[2] is not None), None),
-            "least_room_under_grip_cm": round(min(x[2] for x in hits), 2) if hits else None,
-            "points_under_grip": len(hits), "points": len(rows)}
-
-
-def after_parts(kit, ctx):
-    gaps = _strap_clearance(kit, ctx)
-    room = _carry_room(kit, ctx)
-    ctx.meta["yawn_checks"] = {"strap_gaps": gaps, "carry_room": room}
-    for key, g in gaps.items():
-        kit.log(f"yawn check: {key} strap at least {g['gap_cm_at_least']} cm off the cap (at {g['where_cm']})")
-        if g["gap_cm_at_least"] < 0.15:
-            ctx.problems.warn(f"yawn handle: the {key} strap comes within {g['gap_cm_at_least']} cm of the cap")
-    if room:
-        kit.log(f"yawn check: carry spot {room['spot_cm']} (slope {room['slope_deg']} deg); room up to the grip "
-                f"straight above it {room['room_above_spot_cm']} cm, least under the grip within "
-                f"{room['disc_radius_cm']} cm {room['least_room_under_grip_cm']} cm "
-                f"({room['points_under_grip']} of {room['points']} points are under the grip), design cm")

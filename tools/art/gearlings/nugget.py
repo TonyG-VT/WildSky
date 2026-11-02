@@ -38,14 +38,19 @@ after_tripo(kit, ctx), on the Tripo body at the design's scale:
      fade_cm into a fill blended from the brass plate round it (colour, metal-rough, and the plate's own
      final normals carried into the patch's tangent frame, since Tripo's plate keeps its shape in the normal
      map), so no seam shows. The face kit's eyes then stand on the plate itself.
-  7. Texture padding. The atlas holds over two thousand islands on black; at a distance the game samples
+  7. The face plate is set into the knit (set_plate_in, DC-08). Tripo's plate was a shallow dish, flatter than
+     the egg, so its sides and upper rim stood up to 1 cm out of the egg's outline with a dark gap under the
+     rim, like a visor or an open lid. It is bent onto the egg (fitted from the knit all round it) with its face
+     just under the knit's mean surface and its lip level with it, so the knit's stitches roll over the rim and
+     the side views show a plain egg; the knit that was tucked under the old overhang is pushed behind it.
+  8. Texture padding. The atlas holds over two thousand islands on black; at a distance the game samples
      smaller mip levels, which would pull that black into the islands' edges (dark seams in the knit, and
      metal-rough texels of roughness 0). Every texel no face uses is filled from the nearest used texels.
   Every corner normal is carried through the edits (a corner attribute) and set again at the end, so the
   shading stays Tripo's everywhere the mesh wasn't changed and new faces meet the old ones smoothly.
 
 after_parts(kit, ctx):
-  8. The heart key: the kit's heart is a thin loop whose point barely touches the shank. It is rebuilt here
+  9. The heart key: the kit's heart is a thin loop whose point barely touches the shank. It is rebuilt here
      in the kit's frame and layout (collar, shank and bow from the spec's key values), with a short neck that
      joins the heart's point to the shank, a slightly wider loop (key.params.band) and a lighter outline, so
      the key reads as one chunky brass piece, as in the reference image. The spec's nugget.heart block sets
@@ -77,6 +82,10 @@ DEFAULTS = {
     "eye_fill": {"margin_cm": 0.25, "inside": 1.25, "grow": 2.0, "dark_reach": 2.2, "dark_value": 0.2, "ring": 2.4,
                  "spacing_cm": 1.0, "blend_cm": 1.0, "pad_px": 3, "sample_cm": [0.05, 0.6],
                  "fade_cm": 0.35},
+    "plate": {"seed_cm": [0.0, 31.0, 11.0], "brass_cut": 0.5, "fit_above_cm": 22.5, "fit_clear_cm": 1.5,
+              "top_clear_cm": 1.5, "knit_reach_cm": 1.5, "dish_inner_cm": 1.2, "dish_degree": 3, "set_in_cm": 0.1,
+              "lip_max_cm": 0.05, "floor_cm": 0.1, "rim_zone_cm": 1.0, "edge_hi_cm": 0.05, "fill_cm": 0.8,
+              "gap_cm": 0.12},
     "padding": {"grow_px": 8},
 }
 
@@ -1419,6 +1428,316 @@ def fill_eye_holes(kit, ctx, bm, layers, tex, cfg):
     return out
 
 
+# --------------------------------------------------------------------------------- 7. face plate set in
+def _egg_terms(P, axis, y0, ys):
+    dx, dz = P[:, 0] - axis[0], P[:, 2] - axis[1]
+    th = np.arctan2(dx, dz)
+    y = (P[:, 1] - y0) / ys
+    cols = [y ** k for k in range(5)]
+    for f in (np.cos(2.0 * th), np.sin(2.0 * th), np.cos(th), np.sin(th)):
+        cols += [f * y ** k for k in range(3)]
+    return np.stack(cols, 1), np.hypot(dx, dz)
+
+
+class _Egg:
+    """The egg's knitted surface as r = R(y, theta) about an upright axis: a profile that changes with height,
+    with an oval section and a lean that change with it too. Least squares, trimmed twice at 2.5 sd."""
+
+    def __init__(self, P):
+        self.y0 = float(P[:, 1].mean())
+        self.ys = max(float(np.ptp(P[:, 1])) / 2.0, 1.0)
+        keep = np.ones(len(P), bool)
+        for _ in range(3):
+            best = None
+            for x0 in np.arange(-2.0, 2.01, 0.5):
+                for z0 in np.arange(-2.0, 2.01, 0.5):
+                    X, r = _egg_terms(P[keep], (x0, z0), self.y0, self.ys)
+                    co, *_ = np.linalg.lstsq(X, r, rcond=None)
+                    sd = float((r - X @ co).std())
+                    if best is None or sd < best[0]:
+                        best = (sd, (float(x0), float(z0)), co)
+            self.sd, self.axis, self.co = best
+            res = self.F(P)
+            keep = np.abs(res) < 2.5 * self.sd
+        self.used = int(keep.sum())
+
+    def F(self, P):
+        X, r = _egg_terms(P, self.axis, self.y0, self.ys)
+        return r - X @ self.co
+
+    def dist(self, P):
+        """Signed distance from the surface (out positive) and the outward normal, both first order."""
+        P = np.asarray(P, dtype=np.float64).reshape(-1, 3)
+        h = 0.01
+        g = np.stack([(self.F(P + h * e) - self.F(P - h * e)) / (2.0 * h) for e in np.eye(3)], 1)
+        gn = np.maximum(np.linalg.norm(g, axis=1), 1e-9)
+        return self.F(P) / gn, g / gn[:, None]
+
+
+def _poly(UV, deg):
+    u, v = UV[:, 0], UV[:, 1]
+    return np.stack([u ** i * v ** j for i in range(deg + 1) for j in range(deg + 1 - i)], 1)
+
+
+def _seg_dist(Q, A, B):
+    """Distance from each point Q (n, 2) to the nearest of the segments A-B (m, 2)."""
+    d = np.full(len(Q), np.inf)
+    for a, b in zip(A, B):
+        ab = b - a
+        t = np.clip(((Q - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+        d = np.minimum(d, np.linalg.norm(Q - (a + t[:, None] * ab), axis=1))
+    return d
+
+
+def _inside_segs(Q, A, B):
+    """Even-odd test of points Q (n, 2) against a closed outline given as segments A-B."""
+    c = np.zeros(len(Q), bool)
+    for a, b in zip(A, B):
+        if a[1] == b[1]:
+            continue
+        cross = (a[1] > Q[:, 1]) != (b[1] > Q[:, 1])
+        xi = a[0] + (Q[:, 1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        c ^= cross & (Q[:, 0] < xi)
+    return c
+
+
+def _turn(n_from, n_to):
+    """(n, 3, 3) rotations that turn unit vectors n_from onto n_to the shortest way."""
+    v = np.cross(n_from, n_to)
+    s = np.linalg.norm(v, axis=1)
+    cth = np.clip((n_from * n_to).sum(1), -1.0, 1.0)
+    k = v / np.maximum(s, 1e-12)[:, None]
+    Kx = np.zeros((len(k), 3, 3))
+    Kx[:, 0, 1], Kx[:, 0, 2], Kx[:, 1, 0] = -k[:, 2], k[:, 1], k[:, 2]
+    Kx[:, 1, 2], Kx[:, 2, 0], Kx[:, 2, 1] = -k[:, 0], -k[:, 1], k[:, 0]
+    R = np.eye(3)[None] + s[:, None, None] * Kx + (1.0 - cth)[:, None, None] * (Kx @ Kx)
+    R[s < 1e-9] = np.eye(3)
+    return R
+
+
+def set_plate_in(kit, ctx, bm, layers, brass, cfg):
+    """DC-08. Tripo's face plate is a shallow dish, flatter than the egg, so its sides and its upper rim stood out
+    of the egg's outline (up to about 1 cm) with a dark gap under the rim: from the side it read as a visor or an
+    open lid. The plate (the brass faces round the face, and the pink cheeks and painted smile they enclose) is
+    bent onto the egg and set into the knit:
+      - the egg under it is fitted from the knit all round it above the band, clear of the plate and of the bun
+        dip (_Egg: about 0.22 cm rms, the stitches' own relief);
+      - the plate's own dish is fitted as a height over that egg (a cubic over the plate, from its faces more than
+        dish_inner_cm from its edge), and every plate vertex is moved along the egg's normal by the dish's height
+        plus set_in_cm, so the plate follows the egg's curve with its face set_in_cm under the knit's mean
+        surface, and keeps its own relief (the lip, the eye fills);
+      - within rim_zone_cm of its edge nothing of the plate stands above lip_max_cm over the egg or sinks more
+        than floor_cm under the face, so the wall that stood out round it becomes a small step, and where it
+        meets the knit the edge stays between those heights (edge_hi_cm at most), so the knit's stitches stand
+        over the lip: the knit rolls over the rim;
+      - knit next to the plate that had sunk into the old gap comes up to the plate's edge within fill_cm;
+      - whatever the plate covered (knit tucked under the old overhang, the foot of the rim's wall) stays behind
+        it, gap_cm behind the first plate face along the egg's normal.
+    Moved corners keep Tripo's shading, turned with their vertex; the eye fills' outlines move with the plate."""
+    cm = kit.CM
+    c = cfg["plate"]
+    uv_l, n_l = layers
+    bm.verts.index_update()
+    bm.faces.index_update()
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    verts = list(bm.verts)
+    P = _kit(np.array([tuple(v.co) for v in verts]), cm)
+    keys = {}
+    kid = np.array([keys.setdefault(_key(v.co), len(keys)) for v in verts], dtype=np.int64)
+    nk = len(keys)
+    PK = np.zeros((nk, 3))
+    PK[kid] = P
+    faces = list(bm.faces)
+    fv = [[int(kid[v.index]) for v in f.verts] for f in faces]
+    uvs, owner = [], []
+    for i, f in enumerate(faces):
+        luv = [tuple(l[uv_l].uv) for l in f.loops]
+        luv.append(tuple(np.mean(np.array(luv), 0)))
+        uvs += luv
+        owner += [i] * len(luv)
+    wv = _sample(brass[..., None].astype(np.float64), np.array(uvs))[:, 0]
+    fw = np.bincount(owner, weights=wv, minlength=len(faces)) / np.bincount(owner, minlength=len(faces))
+    is_brass = fw > float(c["brass_cut"])
+    edge_faces = {}
+    for i, ks in enumerate(fv):
+        for a, b in zip(ks, ks[1:] + ks[:1]):
+            edge_faces.setdefault((min(a, b), max(a, b)), []).append(i)
+    nbr = [[] for _ in faces]
+    for fs in edge_faces.values():
+        for i in fs:
+            nbr[i] += [j for j in fs if j != i]
+    cent = np.array([PK[ks].mean(0) for ks in fv])
+    cand = np.where(is_brass)[0]
+    seed = int(cand[np.argmin(np.linalg.norm(cent[cand] - np.array(c["seed_cm"], dtype=np.float64), axis=1))])
+    plate = np.zeros(len(faces), bool)
+    plate[seed] = True
+    st = [seed]
+    while st:
+        for j in nbr[st.pop()]:
+            if not plate[j] and is_brass[j]:
+                plate[j] = True
+                st.append(j)
+    reach = np.zeros(len(faces), bool)
+    s0 = int(np.argmin(cent[:, 2]))
+    reach[s0] = True
+    st = [s0]
+    while st:
+        for j in nbr[st.pop()]:
+            if not reach[j] and not plate[j]:
+                reach[j] = True
+                st.append(j)
+    # the plate's frame: its mean normal, and across and up on it
+    tri = [ks for ks in fv]
+    fn = np.array([np.cross(PK[ks[1]] - PK[ks[0]], PK[ks[2]] - PK[ks[0]]) for ks in tri])
+    fa = np.linalg.norm(fn, axis=1) / 2.0
+    n0 = _unit((fn[plate]).sum(0))
+    c0 = (cent[plate] * fa[plate, None]).sum(0) / fa[plate].sum()
+    eu = _unit(np.array([1.0, 0.0, 0.0]) - n0[0] * n0)
+    ev = np.cross(n0, eu)
+    UV = np.stack([(PK - c0) @ eu, (PK - c0) @ ev], 1)
+    W = (PK - c0) @ n0
+    # faces the plate encloses (the pink cheeks, the painted smile) belong to it: those no path from the back
+    # reaches without crossing the plate, near the plate
+    cent_uv = np.stack([(cent - c0) @ eu, (cent - c0) @ ev], 1)
+    lo, hi = cent_uv[plate].min(0), cent_uv[plate].max(0)
+    enclosed = ~reach & ~plate & (np.abs((cent - c0) @ n0) < 4.0) & (cent_uv >= lo).all(1) & (cent_uv <= hi).all(1)
+    plate |= enclosed
+    seg = np.array([k for k, fs in edge_faces.items() if any(plate[i] for i in fs) and not all(plate[i] for i in fs)])
+    A, B = UV[seg[:, 0]], UV[seg[:, 1]]
+    kp = np.zeros(nk, bool)
+    kn = np.zeros(nk, bool)
+    for i, ks in enumerate(fv):
+        (kp if plate[i] else kn)[ks] = True
+    kb = np.zeros(nk, bool)
+    for i, ks in enumerate(fv):
+        if is_brass[i] and not plate[i]:
+            kb[ks] = True
+    edge = kp & kn
+    front = (W > -6.0) & (np.abs(UV[:, 0]) < 14.0) & (np.abs(UV[:, 1]) < 14.0)
+    dout = np.full(nk, np.inf)
+    dout[front] = _seg_dist(UV[front], A, B)
+    inside = np.zeros(nk, bool)
+    inside[front] = _inside_segs(UV[front], A, B)
+    # the egg, from the knit all round above the band, clear of the plate and of the bun dip on top
+    PP = PK[kp]
+    dpl = np.full(nk, np.inf)
+    for i in range(0, nk, 2048):
+        q = PK[i:i + 2048]
+        dpl[i:i + 2048] = np.sqrt(((q[:, None, :] - PP[None, :, :]) ** 2).sum(-1)).min(1)
+    top = PK[:, 1].max()
+    fit = kn & ~kp & ~kb & (dpl > float(c["fit_clear_cm"])) & (PK[:, 1] > float(c["fit_above_cm"])) \
+        & (PK[:, 1] < top - float(c["top_clear_cm"]))
+    egg = _Egg(PK[fit])
+    near = front & ((kp) | (dout < float(c["knit_reach_cm"])) | inside)
+    idx = np.where(near)[0]
+    dE, nE = egg.dist(PK[idx])
+    dEk = np.zeros(nk)
+    nEk = np.zeros((nk, 3))
+    dEk[idx], nEk[idx] = dE, nE
+    # the dish's height over the egg
+    dish = kp & ~edge & (dout > float(c["dish_inner_cm"]))
+    keep = dish.copy()
+    deg = int(c["dish_degree"])
+    for _ in range(3):
+        co, *_ = np.linalg.lstsq(_poly(UV[keep], deg), dEk[keep], rcond=None)
+        res = dEk - _poly(UV, deg) @ co
+        sd = float(res[keep].std())
+        keep = dish & (np.abs(res) < 2.5 * max(sd, 1e-6))
+    s_over = _poly(UV, deg) @ co
+    h0 = -float(c["set_in_cm"])
+    lip_max, floor = float(c["lip_max_cm"]), h0 - float(c["floor_cm"])
+    dnew = dEk.copy()
+    body = kp & ~edge
+    dnew[body] = h0 + dEk[body] - s_over[body]
+    rim = body & (dout < float(c["rim_zone_cm"]))
+    dnew[rim] = np.clip(dnew[rim], floor, lip_max)
+    dnew[edge] = np.clip(dEk[edge], floor, float(c["edge_hi_cm"]))
+    # knit next to the plate that sank into the old gap under the rim comes up to the plate's edge
+    fill = float(c["fill_cm"])
+    near_knit = kn & ~edge & front & (dout < float(c["knit_reach_cm"])) & (np.abs(dEk) < 3.0)
+    lift = near_knit & ~inside & (dout < fill)
+    dnew[lift] = np.maximum(dEk[lift], floor - 0.6 * dout[lift] / fill)
+    PK2 = PK + nEk * (dnew - dEk)[:, None]
+    # whatever the plate covered (the knit tucked under the old overhang, the foot of the rim's wall) stays
+    # behind it: along the egg's normal, gap_cm behind the first plate face in its way
+    pfaces = [fv[i] for i in np.where(plate)[0]]
+    gap = float(c["gap_cm"])
+    old_tree = BVHTree.FromPolygons([Vector(p) for p in PK], pfaces)
+    check = np.where((edge | rim | near_knit) & front)[0]
+    covered = []
+    for k in check:
+        hit = old_tree.ray_cast(Vector(PK[k] + nEk[k] * 1e-3), Vector(nEk[k]), 2.5)
+        if hit[0] is not None and k not in pfaces[hit[2]]:
+            covered.append(k)
+    new_tree = BVHTree.FromPolygons([Vector(p) for p in PK2], pfaces)
+    pushed = 0
+    for k in covered:
+        o = PK2[k] - 3.0 * nEk[k]
+        t = 0.0
+        while True:
+            hit = new_tree.ray_cast(Vector(o + nEk[k] * (t + 1e-4)), Vector(nEk[k]), 6.0 - t)
+            if hit[0] is None:
+                break
+            t += hit[3] + 1e-4
+            if k not in pfaces[hit[2]]:
+                break
+        if hit[0] is not None and 3.0 > t - gap:
+            PK2[k] = o + nEk[k] * (t - gap)
+            pushed += 1
+    dnew = dEk + ((PK2 - PK) * nEk).sum(1)
+    moved = np.where(np.linalg.norm(PK2 - PK, axis=1) > 1e-7)[0]
+    tuck = np.zeros(nk, bool)
+    tuck[covered] = True
+    # corner normals turn with their vertex
+    def vnorm(X):
+        fnx = np.array([np.cross(X[ks[1]] - X[ks[0]], X[ks[2]] - X[ks[0]]) for ks in tri])
+        acc = np.zeros((nk, 3))
+        for i, ks in enumerate(tri):
+            acc[ks] += fnx[i]
+        return _unit(acc)
+    R = _turn(vnorm(PK), vnorm(PK2))
+    mv = np.zeros(nk, bool)
+    mv[moved] = True
+    for v in verts:
+        k = int(kid[v.index])
+        if not mv[k]:
+            continue
+        v.co = tuple(_bl(PK2[k], cm)[0])
+        for lp in v.link_loops:
+            n = _kd(np.array(tuple(lp[n_l])))[0]
+            lp[n_l] = Vector(tuple(_bd(R[k] @ n)[0]))
+    # the eye fills' outlines (the eye cover check) move with the plate
+    for cap in getattr(ctx, "nugget_eye_caps", []) or []:
+        pts = np.asarray(cap["points"], dtype=np.float64)
+        d, nrm = egg.dist(pts)
+        uvp = np.stack([(pts - c0) @ eu, (pts - c0) @ ev], 1)
+        cap["points"] = pts + nrm * ((h0 - _poly(uvp, deg) @ co))[:, None]
+        cc = np.asarray(cap["centre_cm"], dtype=np.float64)[None]
+        d1, n1 = egg.dist(cc)
+        uv1 = np.stack([(cc - c0) @ eu, (cc - c0) @ ev], 1)
+        cap["centre_cm"] = [round(float(x), 3) for x in (cc + n1 * (h0 - _poly(uv1, deg) @ co)[:, None])[0]]
+    after = dnew[kp]
+    info = {
+        "plate_faces": int(plate.sum()), "enclosed_faces": int(enclosed.sum()),
+        "egg_fit": {"knit_points": egg.used, "rms_cm": round(egg.sd, 3), "axis_xz_cm": list(egg.axis)},
+        "dish_over_egg_cm": [round(float(s_over[kp].min()), 3), round(float(s_over[kp].max()), 3)],
+        "dish_fit_rms_cm": round(sd, 3),
+        "plate_over_egg_before_cm": [round(float(dEk[kp].min()), 3), round(float(dEk[kp].max()), 3)],
+        "plate_over_egg_after_cm": [round(float(after.min()), 3), round(float(after.max()), 3)],
+        "moved_back_max_cm": round(float(-(dnew - dEk)[kp].min()), 3),
+        "edge_points": int(edge.sum()), "edge_clamped": int((np.abs(dnew - dEk)[edge] > 1e-7).sum()),
+        "covered_points": int(tuck.sum()), "pushed_behind": int(pushed), "points_moved": int(len(moved))}
+    kit.log(f"nugget face plate set in: {info['plate_faces']} faces ({info['enclosed_faces']} enclosed), egg fit rms "
+            f"{info['egg_fit']['rms_cm']} cm from {egg.used} knit points; the dish stood "
+            f"{info['dish_over_egg_cm'][0]:+.2f} to {info['dish_over_egg_cm'][1]:+.2f} cm over the egg; plate over the "
+            f"egg {info['plate_over_egg_before_cm']} -> {info['plate_over_egg_after_cm']} cm (moved back up to "
+            f"{info['moved_back_max_cm']} cm); {info['edge_clamped']} of {info['edge_points']} edge points held, "
+            f"{info['pushed_behind']} of {info['covered_points']} points the plate covered pushed behind it")
+    ctx.meta.setdefault("nugget", {})["plate_set_in"] = info
+    return info
+
+
 def _native_density(faces, uv_l, cm, img_w):
     a3 = 0.0
     a2 = 0.0
@@ -1433,7 +1752,7 @@ def _native_density(faces, uv_l, cm, img_w):
     return math.sqrt(a2 / max(a3, 1e-9)) * img_w
 
 
-# ------------------------------------------------------------------------------------------ 7. padding
+# ------------------------------------------------------------------------------------------ 8. padding
 def pad_textures(kit, ctx, obj, tex, cfg):
     me = obj.data
     img_h, img_w = tex["basecolor"].shape[:2]
@@ -1562,6 +1881,7 @@ def after_tripo(kit, ctx):
     patch_side(kit, ctx, bm, layers, tex, brass, xf, cfg)
     bake_bottom(kit, ctx, bm, layers, tex, sphere, xf_parts, rock, cfg)
     fill_eye_holes(kit, ctx, bm, layers, tex, cfg)
+    set_plate_in(kit, ctx, bm, layers, brass, cfg)
     bm.to_mesh(me)
     bm.free()
     _apply_normals(me)
@@ -1580,7 +1900,7 @@ def after_tripo(kit, ctx):
             f"{meta['roll_radius_m']} m at game size")
 
 
-# --------------------------------------------------------------------------------------------- 8. key
+# --------------------------------------------------------------------------------------------- 9. key
 def _heart_loops(kit, size, band, bevel, neck_r_cm, tol_cm):
     """Outline loops (cm) of the heart loop with a neck at its point, the heart 'size' across (as the kit sizes
     its bows). Unit space as the kit's: the point at (0, 0), the heart growing toward +y."""

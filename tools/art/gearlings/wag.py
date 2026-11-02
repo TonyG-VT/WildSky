@@ -6,28 +6,41 @@ z forward, origin at the floor centre). Every number comes from the spec's "wag"
 after_tripo(kit, ctx)
   1. Tripo's four old legs are deleted: the legs are remade (designs.json: "four legs (remade in Blender as simple
      parts)").
-  2. The head is straightened. Tripo made it as in the reference picture, turned 65.6 degrees to Wag's left, nose
+  2. Odd vertex normals (wag.normals): one head vertex under the left ear points back into the head (a pale patch
+     once the ear flaps up); normals far off the faces round them, where those faces are nearly flat, take the
+     faces' normal.
+  3. The head is straightened. Tripo made it as in the reference picture, turned 65.6 degrees to Wag's left, nose
      down 14.3 and rolled 23.4 (the 3D step's parts.md), but the face kit puts the eyes in mirror image about the
-     centre line and the rest pose looks straight ahead. Head and ears turn as one about the neck joint by the
-     inverse turn, then slide 1.36 cm to Wag's right so the face's centre line sits on the body's. Vertex normals
-     turn with them (checked).
-  3. The ears hang. Straightened, they flare 26 (left) and 37 (right) degrees out from hanging (each ear's long
+     centre line and the rest pose looks straight ahead. Head and ears turn as one about the neck joint (the
+     socket's centre) by the inverse turn, then slide 1.36 cm to Wag's right so the face's centre line sits on the
+     body's. Vertex normals turn with them (checked).
+  4. The ears hang. Straightened, they flare 26 (left) and 37 (right) degrees out from hanging (each ear's long
      axis seen from the front). Each turns on its pin so the two end in mirror-image poses (their principal frames
      on the mean of the two), then both turn in by wag.ears.in_deg and swing by swing_deg: as far in as the round
      head allows, since the head's cheeks are wider than the pins.
-  4. The holes Tripo's eyes leave (2.45 cm across against the kit eye's 2.0 radius) and the hole Tripo's key stem
-     leaves in the brass ball at the rump are closed with domes on a sphere fitted to the surface round each hole,
-     so the kit's eyes and key sit on whole surfaces. The kit's flat caps there go.
-  5. Texture (Tripo's one set, 1024 px):
-     - the thin dark and pale ring Tripo painted round each eye is painted over with the head's blue;
+  5. The neck is remade (wag.neck): straightening tips the head's short neck stub out of the body's socket, so the
+     stub goes and a round neck takes its place (AQ-04): a cylinder on the socket's axis from down inside the
+     socket to just above its rim, so it turns in the socket at every nod and tilt, then curving up into the
+     head's opening along the head's own surface there (one smooth surface, smooth-shaded, the head's normals on
+     the opening), with a floor across its bottom. It wears the paint patch (texture, below).
+  6. Domes (wag.domes): the holes Tripo's eyes leave (2.45 cm across against the kit eye's 2.0 radius) and the
+     hole Tripo's key stem leaves in the brass ball at the rump are closed with domes on a smooth surface fitted
+     to a ring of the surface round each hole, welded to the rim and given that surface's normals, so the kit's
+     eyes and key sit on whole surfaces. The kit's flat caps there go.
+  7. Texture (Tripo's one set, 1024 px):
+     - round each eye hole, the dark ring and brass flecks Tripo painted are painted over with the paint just
+       outside the rim, and the eye's dome takes the same colour;
      - the brass patch inside the front of the neck socket (it reads as a collar buckle under the chin, and the
        design says "No collar") is painted the body's blue;
-     - a seamless patch of the body's blue enamel with a few soft scuffs, and small swatches of plain blue and of
-       brass, go into texture space nothing else uses (Tripo's old legs, key and eyes used it): the remade legs wear
-       the patch, and every flat cap the split leaves takes the swatch of the paint round it;
-     - the material pass (the art director): metal 0 on paint and leather; brass metal 1 at roughness 0.34, its
-       colour moved toward the kit's brass (eyelids, key, leg caps) so the two brasses match; the pale scuffs bare
-       tin (metal 1).
+     - under each ear, the shadow Tripo painted of its ear and a dark plate (seen when the ears flap up) take the
+       paint's colour there;
+     - a seamless patch of the body's blue enamel with a few soft scuffs, and small swatches of plain blue, brass,
+       the gaps' dark and each eye's ring colour, go into texture space nothing else uses (Tripo's old legs, key
+       and eyes used it): the remade legs and the neck wear the patch, every flat cap the split leaves takes the
+       swatch of the paint round it, and the caps inside the neck socket and the neck's floor take the dark;
+     - the material pass (the art director): metal 0 on paint, leather and the pale scuffs (bare tin at metal 1
+       rendered dark under the game's sky); brass metal 1 at roughness 0.34, its colour moved toward the kit's
+       brass (eyelids, key, leg caps) so the two brasses match.
 build_leg(kit, ctx, name, part)
   One one-piece leg: a rounded shoulder drum on the hinge in the body's socket, a slightly tapered shank and a round
   paw pointing forward, flat underneath, blended into one smooth shape (signed distance fields), meshed, reduced to
@@ -574,9 +587,14 @@ def _straighten_head(kit, ctx):
 
 def _remake_neck(kit, ctx):
     """Tripo made the head's short neck stub to sit in the body's socket with the head turned; straightened, it
-    tips 31.7 degrees out of the socket's front. The stub and the faces joining it to the head go, and a new neck
-    is lofted from a ring seated in the socket (on its axis) up to the head's opening, leaving the socket along its
-    axis and meeting the head along the opening's own axis; a dark floor closes its bottom inside the socket."""
+    tips 31.7 degrees out of the socket's front. The stub and the faces joining it to the head go, and a round neck
+    closes the head (AQ-04: the old four-ring loft read as a flat, faceted collar under the chin). Each of its
+    columns, at even angles round the socket's axis, runs straight up the cylinder of radius_cm from bottom_cm
+    (down the socket) to seat_cm above the rim plane (lower where the opening is lower), then on a cubic curve that
+    leaves the cylinder along the axis and meets the opening where the head's own surface is, along that surface,
+    so neck and head are one smooth surface; the last ring is zipped to the opening's own vertices by angle. The
+    side is smooth-shaded (the head's normals on the opening); a dark floor closes its bottom inside the socket.
+    Each corner keeps its turns round and its arc length down from the opening for the texture (_neck_uvs)."""
     cfg = _cfg(ctx, "neck")
     if not cfg:
         return
@@ -651,56 +669,145 @@ def _remake_neck(kit, ctx):
     O = np.array([[where[k].x / CM, where[k].z / CM, -where[k].y / CM] for k in keys])
     uax = _unit(np.cross(nax, [1.0, 0.0, 0.0]))
     vax = np.cross(nax, uax)
+    K = len(O)
+    rkeys = list(keys)
     D = O - N
     th = np.arctan2(D @ vax, D @ uax)
     # walk the loop so its angle round the axis rises (the faces' winding follows from it)
     if np.sum(np.angle(np.exp(1j * np.diff(np.r_[th, th[0]])))) < 0:
-        O, th = O[::-1], th[::-1]
+        O, th, rkeys = O[::-1], th[::-1], rkeys[::-1]
+    dth = np.angle(np.exp(1j * np.diff(np.r_[th, th[0]])))
+    if np.any(dth <= 1e-6) or abs(float(dth.sum()) - 2 * math.pi) > 1e-3:
+        bm.free()
+        raise kit.SpecError("wag: the head's neck opening does not go once round the socket's axis")
+    thu = th[0] + np.r_[0.0, np.cumsum(dth)]            # unwrapped, K + 1 values (the last is the first + a turn)
+    # the head's own surface normal at each opening vertex (its kept faces round it, by area)
+    rk = set(rkeys)
+    acc = {k: Vector() for k in rkeys}
+    for f in bm.faces:
+        if f[lay]:
+            continue
+        f.normal_update()
+        ar = f.calc_area()
+        for v in f.verts:
+            k = pk(v)
+            if k in rk:
+                acc[k] += f.normal * ar
+    NO = _unit(np.array([[acc[k].x, acc[k].z, -acc[k].y] for k in rkeys]))
     rn = float(cfg["radius_cm"])
     hb = float(cfg["bottom_cm"])
-    rings = max(3, int(cfg.get("rings", 4)))
-    Bt = N + hb * nax + rn * (np.cos(th)[:, None] * uax + np.sin(th)[:, None] * vax)
-    L = np.linalg.norm(O - Bt, axis=1)[:, None]
-    K = len(O)
-    grid = []
-    for k in range(rings):
-        t = k / (rings - 1)
-        h00, h10, h01, h11 = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2
-        row = O if k == rings - 1 else h00 * Bt + h10 * L * nax + h01 * O + h11 * L * m_ax
-        grid.append([bm.verts.new(kit.B(list(p))) for p in row])
+    S = max(12, int(cfg.get("segments", 40)))
+    nb = max(3, int(cfg.get("profile_segments", 7)))
+    h_seat = float(cfg.get("seat_cm", 0.6))
+    gap = float(cfg.get("seat_gap_cm", 0.3))
+    kb = float(cfg.get("bezier", 0.4))
+    # column j: the opening's point at angle a_j round the socket's axis (between its two vertices there)
+    a_j = th[0] + 2 * math.pi * np.arange(S) / S
+    seg = np.searchsorted(thu, a_j, side="right") - 1
+    seg = np.clip(seg, 0, K - 1)
+    fr = (a_j - thu[seg]) / dth[seg]
+    Q = O[seg] * (1 - fr)[:, None] + O[(seg + 1) % K] * fr[:, None]
+    NQ = _unit(NO[seg] * (1 - fr)[:, None] + NO[(seg + 1) % K] * fr[:, None])
+    E = np.cos(a_j)[:, None] * uax + np.sin(a_j)[:, None] * vax
+    hQ = (Q - N) @ nax
+    h0 = np.maximum(np.minimum(h_seat, hQ - gap), hb + 0.5)
+    P0 = N + h0[:, None] * nax + rn * E
+    # the head's surface direction at the opening, in the column's own plane, leading on into the head
+    W = np.cross(E, nax)
+    n2 = NQ - (NQ * W).sum(1)[:, None] * W
+    T = np.cross(n2, W)
+    lead = Q - P0
+    T = np.where(((T * lead).sum(1) < 0)[:, None], -T, T)
+    tl = np.linalg.norm(T, axis=1)
+    T = np.where((tl > 1e-6)[:, None], T / np.maximum(tl, 1e-9)[:, None], _unit(lead))
+    L = np.linalg.norm(lead, axis=1)[:, None]
+    P1 = P0 + kb * L * nax
+    P2 = Q - kb * L * T
+    rows = [N + hb * nax + rn * E, P0]
+    for k in range(1, nb):
+        u = k / nb
+        rows.append((1 - u) ** 3 * P0 + 3 * (1 - u) ** 2 * u * P1 + 3 * (1 - u) * u ** 2 * P2 + u ** 3 * Q)
+    # arc length down from the opening (the texture's v), per column
+    arc = [np.zeros(S)]
+    prev = Q
+    for r_ in rows[::-1]:
+        arc.append(arc[-1] + np.linalg.norm(r_ - prev, axis=1))
+        prev = r_
+    arc = arc[::-1]                                      # arc[i] for rows[i]; arc[-1] (zeros) for the opening
+    grid = [[bm.verts.new(kit.B(list(p))) for p in r_] for r_ in rows]
+    top = [bm.verts.new(kit.B(list(p))) for p in O]
+    lt = bm.loops.layers.float.get("wag_neck_t") or bm.loops.layers.float.new("wag_neck_t")
+    ls_ = bm.loops.layers.float.get("wag_neck_s") or bm.loops.layers.float.new("wag_neck_s")
+    tv = {}                                              # (vertex) -> (turns, arc cm); turns unwrapped per face below
+    for i, r_ in enumerate(grid):
+        for j, v in enumerate(r_):
+            tv[v] = ((a_j[j] - th[0]) / (2 * math.pi), float(arc[i][j]))
+    for i, v in enumerate(top):
+        tv[v] = ((thu[i] - th[0]) / (2 * math.pi), 0.0)
     mat_index = 0
     side_faces = []
-    for k in range(rings - 1):
-        for i in range(K):
-            j = (i + 1) % K
-            f = bm.faces.new([grid[k][i], grid[k][j], grid[k + 1][j], grid[k + 1][i]])
-            f.smooth = True
-            f.material_index = mat_index
-            f[lay] = 1
-            side_faces.append(f)
+
+    def side(vs):
+        f = bm.faces.new(vs)
+        f.smooth = True
+        f.material_index = mat_index
+        f[lay] = 1
+        side_faces.append(f)
+        return f
+
+    for k in range(len(grid) - 1):
+        for j in range(S):
+            j2 = (j + 1) % S
+            side([grid[k][j], grid[k][j2], grid[k + 1][j2], grid[k + 1][j]])
+    # the last ring to the opening's own vertices, zipped by angle (no vertex lands on another's edge)
+    last = grid[-1]
+    aa = list(a_j - th[0]) + [2 * math.pi]
+    bb = list(thu - th[0])
+    i_ = j_ = 0
+    while i_ < K or j_ < S:
+        if j_ >= S or (i_ < K and bb[i_ + 1] <= aa[j_ + 1]):
+            side([last[j_ % S], top[(i_ + 1) % K], top[i_]])
+            i_ += 1
+        else:
+            side([last[j_], last[(j_ + 1) % S], top[i_ % K]])
+            j_ += 1
     cb = bm.verts.new(kit.B(list(N + hb * nax)))
-    for i in range(K):
-        j = (i + 1) % K
-        f = bm.faces.new([grid[0][j], grid[0][i], cb])
+    for j in range(S):
+        f = bm.faces.new([grid[0][(j + 1) % S], grid[0][j], cb])
         f.smooth = False
         f.material_index = mat_index
         f[lay] = 2
-    # outward winding: away from the axis for the side, down the axis for the floor
-    for f in bm.faces:
-        if not f[lay]:
-            continue
+    # one winding for the whole neck (its faces are built with one circulation, the floor's against it): outward
+    # if the bottom band, an upright cylinder, faces away from the axis; else every face turns over. (Testing each
+    # face on its own fails where the curve lies nearly flat.)
+    out_ = 0.0
+    for f in side_faces[:S]:
         f.normal_update()
         fc = np.array([f.calc_center_median().x, f.calc_center_median().z, -f.calc_center_median().y]) / CM - N
-        fn = np.array([f.normal.x, f.normal.z, -f.normal.y])
-        want = (fc - (fc @ nax) * nax) if f[lay] == 1 else -nax
-        if fn @ want < 0:
-            f.normal_flip()
-    # the side's smooth normals: its own faces' normals averaged at each of its vertices
+        out_ += float(np.array([f.normal.x, f.normal.z, -f.normal.y]) @ (fc - (fc @ nax) * nax))
+    if out_ < 0:
+        for f in bm.faces:
+            if f[lay]:
+                f.normal_flip()
+    # texture parameters per corner: turns round (continuous across each face) and arc cm down from the opening
+    for f in side_faces:
+        ts = [tv[lp.vert][0] for lp in f.loops]
+        lo = min(ts)
+        for lp in f.loops:
+            t_ = tv[lp.vert][0]
+            if t_ - lo > 0.5:
+                t_ -= 1.0
+            lp[lt] = t_
+            lp[ls_] = tv[lp.vert][1]
+    # the side's smooth normals: its faces' normals by area at each vertex; on the opening, the head's own
     vn = {}
     for f in side_faces:
         f.normal_update()
+        ar = f.calc_area()
         for v in f.verts:
-            vn[v] = vn.get(v, Vector()) + f.normal
+            vn[v] = vn.get(v, Vector()) + f.normal * ar
+    for i, v in enumerate(top):
+        vn[v] = Vector((NO[i][0], -NO[i][2], NO[i][1]))
     nkey = {(round(v.co.x, 7), round(v.co.y, 7), round(v.co.z, 7)): nv.normalized() for v, nv in vn.items()}
     bm.to_mesh(me)
     bm.free()
@@ -725,10 +832,13 @@ def _remake_neck(kit, ctx):
                 cn[li] = np.array(nv)
     me.normals_split_custom_set([tuple(v) for v in _unit(cn)])
     me.update()
-    front = float(np.max((O - N) @ nax))
-    kit.log(f"wag: neck remade: {n_gone} stub faces gone; a {rings}-ring neck from r {rn} cm, {hb} cm down the socket, "
-            f"up to the head's {K}-vertex opening (it meets the head {np.min((O - N) @ nax):.2f} to {front:.2f} cm "
-            f"above the socket's rim plane)")
+    front = float(np.max(hQ))
+    st = _state(ctx)
+    st["neck"] = {"turn_cm": float(2 * math.pi * rn), "arc_max_cm": float(max(a_.max() for a_ in arc))}
+    kit.log(f"wag: neck remade: {n_gone} stub faces gone; a round neck of {S} columns, r {rn} cm from {hb} cm down "
+            f"the socket to {h_seat} cm above its rim, then curving into the head's {K}-vertex opening along the head's "
+            f"own surface (the opening is {float(np.min(hQ)):.2f} to {front:.2f} cm above the rim plane); "
+            f"{len(side_faces)} side faces, arc up to {st['neck']['arc_max_cm']:.2f} cm")
 
 
 def _ear_frame(E, pin):
@@ -824,8 +934,11 @@ def _cap_kinds(kit, ctx, bc_px):
             if p.index in dome_kind:
                 out[(name, p.index)] = dome_kind[p.index]
                 continue
+            if neck[p.index] == 1:                 # the remade neck: the paint patch (_neck_uvs)
+                _state(ctx).setdefault("neck_faces", {}).setdefault(name, []).append(p.index)
+                continue
             if neck[p.index]:
-                out[(name, p.index)] = "paint" if neck[p.index] == 1 else "dark"
+                out[(name, p.index)] = "dark"
                 continue
             if p.use_smooth:
                 continue
@@ -855,6 +968,48 @@ def _caps_to_swatches(kit, ctx, kinds, uv_of):
             uvl[li].uv = uv_of[kind]
         counts[kind] = counts.get(kind, 0) + 1
     kit.log(f"wag: cap and dome faces to swatches: {counts}")
+
+
+def _neck_uvs(kit, ctx):
+    """The remade neck's UVs: round it (wag.neck.patch_cycles times the patch's width a turn) and down it from the
+    head's opening, at the same scale both ways, into the paint patch; its corners carry their turns and arc length
+    from _remake_neck. Faces across the patch's seam reach into its wrap pad."""
+    st = _state(ctx)
+    faces = st.get("neck_faces") or {}
+    if not faces:
+        return
+    u0, v0, du, dv = st["patch_uv"]
+    pw, pad = st["patch_px"][2], st["patch_px"][4]
+    cycles = float(_cfg(ctx, "neck").get("patch_cycles", 2))
+    cm_per_patch = st["neck"]["turn_cm"] / cycles
+    reach = 0.0
+    n = 0
+    for name, idx in faces.items():
+        me = ctx.parts[name].data
+        tt = np.zeros(len(me.loops))
+        ss = np.zeros(len(me.loops))
+        me.attributes["wag_neck_t"].data.foreach_get("value", tt)
+        me.attributes["wag_neck_s"].data.foreach_get("value", ss)
+        uvl = me.uv_layers.active.data
+        for pi in idx:
+            p = me.polygons[pi]
+            lis = list(range(p.loop_start, p.loop_start + p.loop_total))
+            x = tt[lis] * cycles
+            x = x - math.floor(float(x.min()))
+            reach = max(reach, float(x.max()) - 1.0)
+            for li, xu in zip(lis, x):
+                uvl[li].uv = (u0 + du * float(xu), v0 + dv * (1.0 - min(float(ss[li]) / cm_per_patch, 1.0)))
+            n += 1
+    for o in ctx.parts.values():
+        if o.type == "MESH":
+            for a in ("wag_neck_t", "wag_neck_s"):
+                if a in o.data.attributes:
+                    o.data.attributes.remove(o.data.attributes[a])
+    if reach * pw > pad - 1:
+        ctx.problems.warn(f"wag: neck faces across the UV seam reach {reach * pw:.1f} px past the patch, more than its "
+                          f"{pad} px wrap pad")
+    kit.log(f"wag: neck: {n} faces in the paint patch, {cycles:g} patch widths round ({cm_per_patch:.1f} cm each, "
+            f"{pw / cm_per_patch:.1f} px/cm), {st['neck']['arc_max_cm']:.1f} cm down at most")
 
 
 def _texture(kit, ctx, rims):
@@ -1058,8 +1213,9 @@ def _texture(kit, ctx, rims):
         sw[kind] = ((sx + 4.0) / w, (sy + 4.0) / h)
     st["swatch_uv"] = sw
     kit.log(f"wag: legs' paint patch {pw}x{ph} px at ({x0}, {y0}) from the bottom left; swatches {sw}")
-    # 4. caps and domes take the swatches
+    # 4. caps and domes take the swatches; the neck wears the patch
     _caps_to_swatches(kit, ctx, kinds, sw)
+    _neck_uvs(kit, ctx)
     # 5. the material pass, from the base colour (after the repaints)
     rgb = bc[..., :3].astype(np.float64)
     cl = _classes(rgb)
@@ -1098,8 +1254,57 @@ def _texture(kit, ctx, rims):
             bsdf.inputs["Metallic"].default_value = 0.0
 
 
+def _fix_normals(kit, ctx):
+    """Vertex normals Tripo left pointing away from the surface round them (more than max_dev_deg from the
+    area-weighted normal of the faces at that point, where those faces are themselves within spread_deg of it, so
+    real creases are left alone) take that face normal. Tripo's mesh is split at UV seams, so faces are gathered by
+    position."""
+    cfg = _cfg(ctx, "normals")
+    if not cfg:
+        return
+    max_dev = math.radians(float(cfg.get("max_dev_deg", 90.0)))
+    spread = math.radians(float(cfg.get("spread_deg", 50.0)))
+    fixed = {}
+    for name in cfg.get("parts", ["head"]):
+        me = ctx.parts[name].data
+        cn = _corner_normals(me)
+        co = _vco(me)
+        key = {}
+        vk = np.array([key.setdefault(tuple(q), len(key)) for q in np.round(co * 1e5).astype(np.int64)])
+        fn = np.empty(len(me.polygons) * 3)
+        me.polygons.foreach_get("normal", fn)
+        fn = fn.reshape(-1, 3)
+        fa = np.empty(len(me.polygons))
+        me.polygons.foreach_get("area", fa)
+        ls = np.empty(len(me.polygons), dtype=np.int64)
+        lt = np.empty(len(me.polygons), dtype=np.int64)
+        me.polygons.foreach_get("loop_start", ls)
+        me.polygons.foreach_get("loop_total", lt)
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        lf = np.zeros(len(me.loops), dtype=np.int64)
+        for i in range(len(me.polygons)):
+            lf[ls[i]:ls[i] + lt[i]] = i
+        acc = np.zeros((len(key), 3))
+        np.add.at(acc, vk[lv], fn[lf] * fa[lf, None])
+        mean = _unit(acc)
+        smin = np.ones(len(key))
+        np.minimum.at(smin, vk[lv], (fn[lf] * mean[vk[lv]]).sum(1))
+        dev = (cn * mean[vk[lv]]).sum(1)
+        bad = (dev < math.cos(max_dev)) & (smin[vk[lv]] > math.cos(spread))
+        if bad.any():
+            cn2 = cn.copy()
+            cn2[bad] = mean[vk[lv[bad]]]
+            me.normals_split_custom_set([tuple(v) for v in cn2])
+            me.update()
+            P = _kit_verts(ctx.parts[name])[lv[bad]]
+            fixed[name] = sorted(set(tuple(np.round(p, 1).tolist()) for p in P))
+    kit.log(f"wag: vertex normals pointing away from their faces, now on them: {fixed or 'none'}")
+
+
 def after_tripo(kit, ctx):
     _drop_old_legs(kit, ctx)
+    _fix_normals(kit, ctx)
     _straighten_head(kit, ctx)
     _hang_ears(kit, ctx)
     _remake_neck(kit, ctx)

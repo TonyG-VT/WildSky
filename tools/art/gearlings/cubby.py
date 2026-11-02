@@ -18,8 +18,9 @@ after_tripo, on the kept Tripo body and its one texture set:
      satin roughness about 0.38; brass axle bushings metal 1 with roughness about 0.34 and their base colour
      brightened toward the kit's brass, so they match the lids, the key collar and the hubs. Half of the bake's
      roughness variation is kept on the metals (their soft wear).
-  3. Paints the new wheels' texels into the atlas rings the removed Tripo wheels used: smooth slate (the art
-     director's #6E737A) with soft mottling, faint fine grain and lighter worn edges, no sparkle, made from 3D
+  3. Paints the new wheels' texels into the atlas rings the removed Tripo wheels used: smooth slate (#62666D, so the
+     stone averages about #5A5E63: DC-16 found the art director's #6E737A read as pale grey felt beside the
+     reference's dark stone) with soft mottling, faint fine grain and lighter worn edges, no sparkle, made from 3D
      noise at each texel's place on the wheel so it has no seams; and Tripo's own worn brass (the old hub plates'
      texels, which nothing else uses now) for the hub plates and domes, set to metal 1 and satin roughness.
 build_wheel: one round stone wheel on the axle: a disc with rounded edges and a brass hub plate with a domed
@@ -81,7 +82,7 @@ INNER_BAND = (84.0, 114.0)     # inner face (its middle is inside the axle bushi
 HUB_FACE_BAND = (41.0, 68.0)   # the hub plate's front, dome foot to rim
 HUB_EDGE_BAND = (68.0, 71.5)   # its rounded rim
 DOME_AT, DOME_PX = (54.5, 0.0), 13.0   # the boss: a disc of 13 px at radius 54.5 px, angle 0, of the hub annulus
-SLATE = "#6E737A"
+SLATE = "#62666D"         # DC-16: darker, cool slate (the stone reads about #5A5E63 on average)
 SLATE_ROUGH = 0.78
 
 

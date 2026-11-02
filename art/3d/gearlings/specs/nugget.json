@@ -28,7 +28,7 @@
     "bottom": {"spacing_cm": 3.5},
     "bun_dip": {"depth_cm": 0.6, "radius_cm": 3.2},
     "side_patch": {"hint": [13.7, 14.39, -1.12], "margin_cm": 1.4, "band_bottom_cm": 18.0, "spacing_cm": 1.3},
-    "heart": {"outline_tolerance_cm": 0.12, "shank_segments": 8, "collar_segments": 12}
+    "plate": {"set_in_cm": 0.1, "lip_max_cm": 0.05, "edge_hi_cm": 0.05, "why": "DC-08: Tripo's face plate was a shallow dish, flatter than the egg; its sides and upper rim stood up to 1 cm out of the egg's outline with a dark gap under the rim, so from the side it read as a visor or an open lid. nugget.py set_plate_in bends it onto the egg (fitted from the knit all round it), its face 0.1 cm under the knit's mean surface and its lip no higher than 0.05 cm over it, so the knit's stitches roll over the rim and the side views show a plain egg; knit tucked under the old overhang is pushed behind the plate. The plate stood -0.84 to +0.54 cm off the egg before and -0.49 to +0.08 cm after; it moved back by up to 0.66 cm."}, "heart": {"outline_tolerance_cm": 0.12, "shank_segments": 8, "collar_segments": 12}
   },
   "parts": {
     "body": {
@@ -59,7 +59,7 @@
     "eyes": {"x": 3.36, "y": 33.3, "look": 0.5},
     "lids": {"rest_deg": 34}
   },
-  "carry_spot": {"at": [0.84, 39.8, -0.12], "parent": "body", "snap": false},
+  "carry_spot": {"at": [0.84, 39.35, -0.12], "parent": "body", "snap": false, "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 2.0, "edge_cm": 1.2, "refine_cm": 0.5}, "why": "The design: it carries Plum's bun in a soft dip on top of its head; the bun wobbles with each rock but never falls. MOT-18: the old spot sat on the knit's plateau at 39.8 cm (the bun dip had only flattened the dome's top), and the motion critic's 5.6 x 3.5 cm bun touched the stitches. The spot is now 0.45 cm lower, at 39.35 cm, and the kit presses a seat into the knit (seat): shaped to the round undersides of the critic's two buns lowered by 0.12 cm, level within 1.2 cm of the spot, with a 2 cm fall-off, so the bun sits nested about 4 mm deep with the knit round its base. The knit was pressed down up to 0.59 cm; its faces under the buns are split to 1.2 cm first (about 330 more triangles, so the seat keeps its shape between vertices). Both buns stand clear of everything (the kit's carry check, tilt 1.8 degrees); without the bun the seat reads as the soft dip."},
   "chirp": {"at": [0, 30, 9], "parent": "body"},
   "sounds": {
     "chirp": "chirp.gearling.06",

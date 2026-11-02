@@ -472,10 +472,11 @@ def _seg_dist(p, a, b):
     return out
 
 
-def _fill(P, frame, hfun, rim_n, edge_cm=0.75, fade_cm=1.0):
+def _fill(P, frame, hfun, rim_n, edge_cm=0.75, fade_cm=1.0, rim_blend=True):
     """Triangles filling the closed rim loop P (n, 3 kit cm) on the surface hfun(u, v) -> (height, dh/du, dh/dv)
     over the frame (centre, e1, e2, normal). Returns verts (m, 3), triangles (facing the normal), each vert's
-    rim index (-1 inside) and each vert's normal (unit, kit)."""
+    rim index (-1 inside) and each vert's normal (unit, kit): the surface's, or with rim_blend the rim's own
+    normals fading into the surface's."""
     c, e1, e2, n = frame
     d = P - c
     uv = np.stack([d @ e1, d @ e2], 1)
@@ -487,7 +488,8 @@ def _fill(P, frame, hfun, rim_n, edge_cm=0.75, fade_cm=1.0):
     vs = [bm2.verts.new((float(uv[i, 0]), float(uv[i, 1]), 0.0)) for i in order]
     for v in vs:
         v.tag = True
-    rim_of = {v: i for v, i in zip(vs, order)}
+    # by place: bmesh operators leave older Python references to the verts unequal to fresh ones
+    rim_of = {(v.co.x, v.co.y): i for v, i in zip(vs, order)}
     for t in tris:
         a, b, cc = (vs[k] for k in t)
         sa = (b.co.x - a.co.x) * (cc.co.y - a.co.y) - (b.co.y - a.co.y) * (cc.co.x - a.co.x)
@@ -525,7 +527,7 @@ def _fill(P, frame, hfun, rim_n, edge_cm=0.75, fade_cm=1.0):
             break
     bm2.verts.index_update()
     V2 = np.array([[v.co.x, v.co.y] for v in bm2.verts])
-    rim_idx = np.array([rim_of.get(v, -1) for v in bm2.verts])
+    rim_idx = np.array([rim_of.get((v.co.x, v.co.y), -1) if v.tag else -1 for v in bm2.verts])
     tri = [[lp.vert.index for lp in f.loops] for f in bm2.faces]
     bm2.free()
     # heights: the surface model, plus the rim's own offset from it, fading in from the rim
@@ -540,13 +542,14 @@ def _fill(P, frame, hfun, rim_n, edge_cm=0.75, fade_cm=1.0):
     V = c + V2[:, :1] * e1 + V2[:, 1:2] * e2 + H[:, None] * n
     N = -Hu[:, None] * e1 - Hv[:, None] * e2 + n
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    # rim verts: exactly the rim, with the rim's own normals; the normals blend in from the rim over 0.8 cm
+    # rim verts: exactly the rim; with rim_blend, the rim's own normals blend in from the rim over 0.8 cm
     nearest = dist.argmin(1)
     for k in range(len(V)):
         if rim_idx[k] >= 0:
             V[k] = P[rim_idx[k]]
-            N[k] = rim_n[rim_idx[k]]
-        else:
+            if rim_blend:
+                N[k] = rim_n[rim_idx[k]]
+        elif rim_blend:
             t = min(1.0, dmin[k] / 0.8)
             m = rim_n[nearest[k]] * (1 - t) + N[k] * t
             N[k] = m / np.linalg.norm(m)
@@ -647,13 +650,10 @@ def _true_normals(R, part, donor):
     face = R[f"{part}_face"]
     ys, xs = np.nonzero(face >= 0)
     t = R[f"{part}_x"]["lt"][ys, xs]
-    b = R[f"{part}_x"]["bary"][ys, xs].astype(np.float64)
-    Ni = _unit((b[:, :, None] * donor.cn[donor.lt_all[t]]).sum(1))
-    Tp = _orth(donor.T_all[t], Ni)
-    B = donor.s_all[t][:, None] * np.cross(Ni, Tp)
-    ts = _unit(R["nm"][ys, xs, :3] * 2.0 - 1.0)
+    b = R[f"{part}_x"]["bary"][ys, xs]
+    N, T, sg = _frames_at(donor.lt_all, donor.lt_tan, donor.lt_sgn, donor.cn, t, b)
     img = np.zeros(face.shape + (3,))
-    img[ys, xs] = _unit(ts[:, :1] * Tp + ts[:, 1:2] * B + ts[:, 2:3] * Ni)
+    img[ys, xs] = _decode(R["nm"][ys, xs, :3] * 2.0 - 1.0, N, T, sg)
     isl = np.full(face.shape, -1, dtype=np.int64)
     isl[ys, xs] = donor.face_isl[face[ys, xs]]
     donor.ntrue, donor.isl = img, isl
@@ -678,21 +678,75 @@ def _isl_avg(img, isl, uv, want, radius, sigma):
     return acc / np.maximum(ws, 1e-12)[:, None], ws
 
 
-def _detail_normals(nt, nl, Td, Rm, T, Na, Nt, st):
+def _detail_world(nt, nl, Td, Rm, Na):
     """The donor's fine detail (its shown normal nt over that normal's local mean nl, in a frame on its
-    tangent Td) laid over the target's surface-model normal Na, then written as tangent-space normals against
-    the normal the target's mesh interpolates (Nt, its tangent T and sign st). The donor sits at
-    Rm @ (target - pivot) + pivot."""
+    tangent Td) laid over the target's smooth normal Na: the normal the target should show (kit axes). The
+    donor sits at Rm @ (target - pivot) + pivot."""
     Ta_d = _orth(Td, nl)
     Wa_d = np.cross(nl, Ta_d)
     a, b, c = (nt * Ta_d).sum(1), (nt * Wa_d).sum(1), (nt * nl).sum(1)
     Ta = _orth(Td @ Rm, Na)             # the donor's tangent carried back to the target
     Wa = np.cross(Na, Ta)
-    nf = _unit(a[:, None] * Ta + b[:, None] * Wa + c[:, None] * Na)
-    Tt = _orth(T, Nt)
-    Bt = st[:, None] * np.cross(Nt, Tt)
-    out = np.stack([(nf * Tt).sum(1), (nf * Bt).sum(1), np.maximum((nf * Nt).sum(1), 0.05)], 1)
-    return _unit(out)
+    return _unit(a[:, None] * Ta + b[:, None] * Wa + c[:, None] * Na)
+
+
+def _mikk(me, T_tri, lt):
+    """Each loop's MikkTSpace tangent and bitangent sign, as Blender renders and exports them (kit axes). A loop
+    Blender leaves without one takes its triangle's own tangent."""
+    try:
+        me.calc_tangents(uvmap=me.uv_layers.active.name)
+    except RuntimeError:
+        tg, sg = None, None
+    else:
+        tg = np.empty(len(me.loops) * 3)
+        me.loops.foreach_get("tangent", tg)
+        sg = np.empty(len(me.loops))
+        me.loops.foreach_get("bitangent_sign", sg)
+        me.free_tangents()
+        tg = _b_to_kit(tg.reshape(-1, 3))
+    own = np.zeros((len(me.loops), 3))
+    for i in range(3):
+        own[lt[:, i]] = T_tri
+    if tg is None:
+        return own, np.ones(len(me.loops))
+    bad = np.linalg.norm(tg, axis=1) < 1e-6
+    tg[bad] = own[bad]
+    return tg, np.where(sg < 0, -1.0, 1.0)
+
+
+def _frames_at(lt_all, tan, sgn, cn, lt, bary):
+    """The normal, tangent and bitangent sign a renderer interpolates at texels (their loop triangles and
+    weights) from each loop's normal, tangent and sign."""
+    L = lt_all[np.maximum(lt, 0)]
+    b = np.asarray(bary, dtype=np.float64)
+    N = _unit((b[:, :, None] * cn[L]).sum(1))
+    T = (b[:, :, None] * tan[L]).sum(1)
+    T = T - N * (T * N).sum(1, keepdims=True)
+    weak = np.linalg.norm(T, axis=1) < 1e-4
+    if weak.any():          # tangents that cancel out: the corner with the strongest one
+        Lw = L[weak]
+        kk = np.argmax(np.linalg.norm(tan[Lw], axis=2), axis=1)
+        tw = tan[Lw[np.arange(len(Lw)), kk]]
+        T[weak] = tw - N[weak] * (tw * N[weak]).sum(1, keepdims=True)
+    return N, _unit(T), sgn[L[:, 0]]
+
+
+def _decode(ts, N, T, sg):
+    """The normals tangent-space values show in the basis (T, sign * N x T, N)."""
+    B = sg[:, None] * np.cross(N, T)
+    return _unit(ts[:, :1] * T + ts[:, 1:2] * B + ts[:, 2:3] * N)
+
+
+def _encode(n, N, T, sg):
+    """The tangent-space values (unit, on the outside) that the basis (T, sign * N x T, N) turns into n."""
+    B = sg[:, None] * np.cross(N, T)
+    BN, NT, TB = np.cross(B, N), np.cross(N, T), np.cross(T, B)
+    det = (T * BN).sum(1)
+    det = np.where(np.abs(det) < 1e-6, np.where(det < 0, -1e-6, 1e-6), det)
+    ts = np.stack([(n * BN).sum(1), (n * NT).sum(1), (n * TB).sum(1)], 1) / det[:, None]
+    ts = _unit(ts)
+    ts[:, 2] = np.maximum(ts[:, 2], 0.02)
+    return _unit(ts)
 
 
 def _sample(img, uv, mask):
@@ -813,6 +867,7 @@ class _Donor:
         self.cn = _b_to_kit(cn.reshape(-1, 3))
         self.lt_all, self.T_all, self.s_all = lt, T, s
         self.face_isl = _uv_islands(me, uvs, lv)
+        self.lt_tan, self.lt_sgn = _mikk(me, T, lt)
         self.ntrue = self.isl = None
         out = set(int(i) for i in leave_out)
         keep = np.array([i for i in range(len(lp)) if int(lp[i]) not in out], dtype=np.int64)
@@ -921,9 +976,11 @@ def _density(donor, polys, h, w):
     return math.sqrt(a2 / max(a3, 1e-9))
 
 
-def _transfer(R, hp, tgt, low, donor, dmask, piv, Rm):
-    """Write each target texel: the clean colour round the hole (low, smooth) plus the donor's fine detail,
-    the donor's metal and its normal map turned into the target's frame, blended over the old texel by w."""
+def _content(R, hp, tgt, low, donor, dmask, piv, Rm):
+    """What each target texel becomes, worked out before anything is written: the clean colour round the hole
+    (low, smooth) plus the donor's fine detail, the donor's metal, and the normal to show (the donor's normal
+    detail over the smooth normal). Returns that, with the texel's weight and rim distance, and the farthest
+    the donor points sat from the donor's surface."""
     Q = piv + (tgt["pos"] - piv) @ Rm.T
     ti, uv, dist = donor.lookup(Q)
     ok = ti >= 0
@@ -936,20 +993,89 @@ def _transfer(R, hp, tgt, low, donor, dmask, piv, Rm):
     nl, wl = _isl_avg(donor.ntrue, donor.isl, uv, want, int(math.ceil(2.0 * donor.nsig)), donor.nsig)
     nt = np.where(wt[:, None] > 1e-9, nt, donor.N[t])
     nl = np.where(wl[:, None] > 1e-9, nl, nt)
-    nm_t = _detail_normals(_unit(nt), _unit(nl), donor.T[t], Rm, tgt["T"], tgt["Na"], tgt["N"], tgt["s"])
-    ys, xs, w = tgt["ys"], tgt["xs"], (tgt["w"] * ok)[:, None]
-    new_bc = np.clip(low["bc"] + hb, 0, 1)
-    new_mr = np.clip(np.c_[low["mr"][:, 0] + hm[:, 0], low["mr"][:, 1] + hm[:, 1], mr_d[:, 2]], 0, 1)
-    old_bc, old_mr = R["bc"][ys, xs, :3], R["mr"][ys, xs, :3]
-    old_nm = R["nm"][ys, xs, :3] * 2.0 - 1.0
-    R["bc"][ys, xs, :3] = w * new_bc + (1 - w) * old_bc
-    R["mr"][ys, xs, :3] = w * new_mr + (1 - w) * old_mr
-    nm = w * nm_t + (1 - w) * old_nm
-    nm /= np.maximum(np.linalg.norm(nm, axis=1, keepdims=True), 1e-9)
-    R["nm"][ys, xs, :3] = (nm + 1.0) * 0.5
-    for key in ("bc", "mr", "nm"):
-        R[key][ys, xs, 3] = np.where(tgt["new"], 1.0, R[key][ys, xs, 3])
-    return float(np.nanmax(np.where(ok, dist, np.nan))) if ok.any() else None
+    nf = _detail_world(_unit(nt), _unit(nl), donor.T[t], Rm, tgt["Na"])
+    bc = np.clip(low["bc"] + hb, 0, 1)
+    mr = np.clip(np.c_[low["mr"][:, 0] + hm[:, 0], low["mr"][:, 1] + hm[:, 1], mr_d[:, 2]], 0, 1)
+    out = {"ys": tgt["ys"], "xs": tgt["xs"], "w": tgt["w"] * ok, "d": tgt["d"], "new": tgt["new"],
+           "bc": bc, "mr": mr, "nf": nf}
+    return out, (float(np.nanmax(np.where(ok, dist, np.nan))) if ok.any() else None)
+
+
+class _Frames:
+    """A part's mesh as it is now, as a renderer reads its maps: each texel's face, loop triangle and weights,
+    and each loop's normal, MikkTSpace tangent and sign (kit axes)."""
+
+    def __init__(self, kit, obj, w, h):
+        ex = {}
+        self.face, self.pos = texel_raster(kit, obj, w, h, ex)
+        self.lt, self.bary = ex["lt"], ex["bary"]
+        me = obj.data
+        lt = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
+        me.loop_triangles.foreach_get("loops", lt)
+        self.lt_all = lt.reshape(-1, 3)
+        cn = np.empty(len(me.loops) * 3)
+        me.corner_normals.foreach_get("vector", cn)
+        self.cn = _b_to_kit(cn.reshape(-1, 3))
+        uvs = np.empty(len(me.loops) * 2)
+        me.uv_layers.active.data.foreach_get("uv", uvs)
+        uvs = uvs.reshape(-1, 2)
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        kc = _kit_co(kit, obj)
+        T, _N, _s = _tri_frames(*(kc[lv[self.lt_all[:, i]]] for i in range(3)),
+                                *(uvs[self.lt_all[:, i]] for i in range(3)))
+        self.tan, self.sgn = _mikk(me, T, self.lt_all)
+
+    def at(self, ys, xs):
+        lt = self.lt[ys, xs]
+        N, T, sg = _frames_at(self.lt_all, self.tan, self.sgn, self.cn, lt, self.bary[ys, xs])
+        return lt >= 0, N, T, sg
+
+
+def _write_patches(R, part, donor, fr, outs, written):
+    """Write the worked-out patches into the maps. A texel of the part whose normal or tangent changed with the
+    mesh is first rewritten to show what it showed before. Where two holes' rings overlap, each hole's values
+    are blended by closeness to its own rim (so every rim meets its own patch), and the ring fades back to the
+    old texel by its weight. Normals are written against the finished mesh's own normals and tangents."""
+    h, w = R["bc"].shape[:2]
+    ys, xs = np.nonzero((R[f"{part}_face"] >= 0) & (fr.face >= 0))
+    N0, T0, s0 = _frames_at(donor.lt_all, donor.lt_tan, donor.lt_sgn, donor.cn, R[f"{part}_x"]["lt"][ys, xs],
+                            R[f"{part}_x"]["bary"][ys, xs])
+    _ok, N1, T1, s1 = fr.at(ys, xs)
+    moved = ((N0 * N1).sum(1) < 0.999999) | ((T0 * T1).sum(1) < 0.999999) | (s0 != s1)
+    ys, xs = ys[moved], xs[moved]
+    shown = _decode(R["nm"][ys, xs, :3] * 2.0 - 1.0, N0[moved], T0[moved], s0[moved])
+    R["nm"][ys, xs, :3] = (_encode(shown, N1[moved], T1[moved], s1[moved]) + 1.0) * 0.5
+    refit = int(moved.sum())
+    if not outs:
+        return refit, 0
+    cat = {k: np.concatenate([o[k] for o in outs]) for k in ("ys", "xs", "w", "d", "new", "bc", "mr", "nf")}
+    key = cat["ys"].astype(np.int64) * w + cat["xs"]
+    uk, inv = np.unique(key, return_inverse=True)
+    om = 1.0 / (cat["d"] + 0.05) ** 2
+    som = np.bincount(inv, om, len(uk))
+
+    def blend(v):
+        return np.stack([np.bincount(inv, om * v[:, c], len(uk)) for c in range(v.shape[1])], 1) / som[:, None]
+
+    bc, mr, nf = blend(cat["bc"]), blend(cat["mr"]), _unit(blend(cat["nf"]))
+    W = np.zeros(len(uk))
+    np.maximum.at(W, inv, cat["w"])
+    new = np.zeros(len(uk), dtype=bool)
+    np.logical_or.at(new, inv, cat["new"])
+    uy, ux = uk // w, uk % w
+    ok, N1, T1, s1 = fr.at(uy, ux)
+    m = ok & (W > 0)
+    uy, ux, W, bc, mr, nf, new, N1, T1, s1 = (a[m] for a in (uy, ux, W, bc, mr, nf, new, N1, T1, s1))
+    Wc = W[:, None]
+    shown = _decode(R["nm"][uy, ux, :3] * 2.0 - 1.0, N1, T1, s1)
+    R["nm"][uy, ux, :3] = (_encode(_unit(Wc * nf + (1 - Wc) * shown), N1, T1, s1) + 1.0) * 0.5
+    R["bc"][uy, ux, :3] = Wc * bc + (1 - Wc) * R["bc"][uy, ux, :3]
+    R["mr"][uy, ux, :3] = Wc * mr + (1 - Wc) * R["mr"][uy, ux, :3]
+    for k in ("bc", "mr", "nm"):
+        R[k][uy, ux, 3] = np.where(new, 1.0, R[k][uy, ux, 3])
+    written[uy, ux] = True
+    return refit, int(len(uy))
 
 
 def _pick_turn(donor, bad_tri, pts, piv, turns, max_cm, hp, dmask, lowmask_fn):
@@ -1104,12 +1230,17 @@ def _b_to_kit(n):
     return np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
 
 
-def _add_patch_faces(kit, bm, obj, V, N, tri, uv, mat, patch_n):
+def _add_patch_faces(kit, bm, obj, V, N, tri, uv, mat, patch_n, rim_idx=None, rim_co=None):
+    """The patch's faces in the bmesh. Rim verts (rim_idx >= 0) take the kept rim vertex's own place (rim_co,
+    object space) bit for bit, so the seam has no crack."""
     uvl = bm.loops.layers.uv.active
     inv = obj.matrix_world.inverted()
     bverts = []
-    for x, nn in zip(V, N):
-        bv = bm.verts.new(inv @ kit.B(x))
+    for k, (x, nn) in enumerate(zip(V, N)):
+        if rim_idx is not None and rim_co is not None and rim_idx[k] >= 0:
+            bv = bm.verts.new(rim_co[rim_idx[k]].copy())
+        else:
+            bv = bm.verts.new(inv @ kit.B(x))
         bverts.append(bv)
         patch_n[_vkey(bv.co)] = Vector(kit.Bd(nn))
     made = 0
@@ -1160,13 +1291,16 @@ def _patch_targets(R, part, frame, hfun, V, N, tri, uv, rim_a, rim_b, band, feat
     tgt = {"ys": np.r_[rows, by], "xs": np.r_[cols, bx], "pos": allpos,
            "T": np.r_[Tt, donor.T_all[lt]], "N": np.r_[Nn, Nb], "Na": _analytic_normals(frame, hfun, allpos),
            "s": np.r_[np.ones(len(rows)), donor.s_all[lt]], "w": np.r_[np.ones(len(rows)), wb],
+           "d": np.r_[np.zeros(len(rows)), d],
            "new": np.r_[np.ones(len(rows), dtype=bool), np.zeros(len(by), dtype=bool)]}
     return tgt, len(rows), int((wb > 0).sum())
 
 
-def _ring_samples(R, part, cls_ok, rim_a, rim_b, d0, d1, centre, reach, keep_face, extra=None, n_max=500, seed=7):
+def _ring_samples(R, part, cls_ok, rim_a, rim_b, d0, d1, centre, reach, keep_face, extra=None, n_max=500, seed=7,
+                  avoid=()):
     """Clean texels just outside the blended ring, for the smooth colour across the hole: places (kit cm) and
-    their colour and metal-rough with the fine detail taken out (only texels of faces that stay)."""
+    their colour and metal-rough with the fine detail taken out (only texels of faces that stay, outside the
+    rings of the other holes: avoid is (rim a, rim b, reach) of each)."""
     face, ppos = R[f"{part}_face"], R[f"{part}_pos"]
     near = (face >= 0) & (np.linalg.norm(np.nan_to_num(ppos, nan=1e6) - centre, axis=-1) < reach)
     near &= keep_face[np.maximum(face, 0)]
@@ -1177,6 +1311,8 @@ def _ring_samples(R, part, cls_ok, rim_a, rim_b, d0, d1, centre, reach, keep_fac
     p = ppos[ys, xs].astype(np.float64)
     d = _seg_dist(p, rim_a, rim_b)
     m = (d >= d0) & (d <= d1)
+    for oa, ob, od in avoid:
+        m &= _seg_dist(p, oa, ob) > od
     ys, xs, p = ys[m], xs[m], p[m]
     if len(ys) < 12:
         return None
@@ -1193,7 +1329,7 @@ def _ring_samples(R, part, cls_ok, rim_a, rim_b, d0, d1, centre, reach, keep_fac
 
 
 def _ring_normals(R, part, donor, frame, hfun, rim_a, rim_b, d0, d1, centre, reach, keep_face, extra=None,
-                  n_max=600, seed=3):
+                  n_max=600, seed=3, avoid=()):
     """The smooth normal the texture shows just outside the blended ring (the shown normal's local mean),
     as offsets from the surface model's normal there: places (kit cm), offsets, and their median angle (deg)."""
     face, ppos = R[f"{part}_face"], R[f"{part}_pos"]
@@ -1206,6 +1342,8 @@ def _ring_normals(R, part, donor, frame, hfun, rim_a, rim_b, d0, d1, centre, rea
     p = ppos[ys, xs].astype(np.float64)
     d = _seg_dist(p, rim_a, rim_b)
     m = (d >= d0) & (d <= d1) & ((donor.face_N[face[ys, xs]] @ frame[3]) > 0.2)
+    for oa, ob, od in avoid:
+        m &= _seg_dist(p, oa, ob) > od
     ys, xs, p = ys[m], xs[m], p[m]
     if len(ys) < 12:
         return None
@@ -1396,13 +1534,15 @@ def patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum):
     keep_face[list(flat_faces)] = False
     report = []
     patch_n = {}
+    outs = []
     rng = np.random.default_rng(11)
     for g in holes:
         job = g["job"]
         band = float(job.get("band_cm", 1.0))
         P, rim_n, frame = g["P"], g["rim_n"], g["frame"]
         c = frame[0]
-        V, tri, _rim_idx, N = _fill(P, frame, _quadric_fn(g["sol"]), rim_n, edge_cm=float(job.get("edge_cm", 1.0)))
+        V, tri, rim_idx, N = _fill(P, frame, _quadric_fn(g["sol"]), rim_n, edge_cm=float(job.get("edge_cm", 1.0)),
+                                   rim_blend=False)
         ring_faces = np.nonzero(keep_face & (_seg_dist(fcent, g["a"], g["b"]) <= band + 1.0))[0]
         dens = _density(donor, ring_faces, h, w) or 17.0
         uv = _uv_block(atlas, V, frame, dens, h, w)
@@ -1413,8 +1553,9 @@ def patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum):
         tgt, n_new, n_ring = _patch_targets(R, "body", frame, _quadric_fn(g["sol"]), V, N, tri, uv, g["a"],
                                             g["b"], band, feather, keep_face, donor, smile_soft)
         reach = float(np.linalg.norm(P - c, axis=1).max()) + band + feather + 1.5
+        avoid = [(o["a"], o["b"], float(o["job"].get("band_cm", 1.0)) + feather) for o in holes if o is not g]
         smp = _ring_samples(R, "body", (R["cls"] == 1), g["a"], g["b"], band + feather, band + feather + 0.6, c,
-                            reach, keep_face, extra=None if smile_soft is None else smile_soft < 0.05)
+                            reach, keep_face, extra=None if smile_soft is None else smile_soft < 0.05, avoid=avoid)
         if smp is None:
             ctx.problems.error(f"boing patches: no clean paint round the {job['name']}; the cap stays")
             g["keep"] = True
@@ -1423,10 +1564,11 @@ def patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum):
         low = {"bc": _idw(tgt["pos"], S, lb), "mr": _idw(tgt["pos"], S, lm)}
         ring_ok = (R["cls"] == 1) if smile_soft is None else (R["cls"] == 1) & (smile_soft < 0.05)
         rn = _ring_normals(R, "body", donor, frame, _quadric_fn(g["sol"]), g["a"], g["b"], band + feather,
-                           band + feather + 0.6, c, reach, keep_face, extra=ring_ok)
+                           band + feather + 0.6, c, reach, keep_face, extra=ring_ok, avoid=avoid)
         ring_deg = None
         if rn is not None:
             tgt["Na"] = _unit(tgt["Na"] + _idw(tgt["pos"], rn[0], rn[1]))
+            N = _unit(N + _idw(V, rn[0], rn[1]))
             ring_deg = round(rn[2], 1)
         piv = pivots[job.get("pivot", "head")]
         idx = np.nonzero(tgt["w"] > 0.3)[0]
@@ -1440,9 +1582,10 @@ def patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum):
             g["keep"] = True
             continue
         cost, ang, psi, Rm = best
-        far = _transfer(R, hp, tgt, low, donor, paint_tex, piv, Rm)
-        written[tgt["ys"][tgt["w"] > 0], tgt["xs"][tgt["w"] > 0]] = True
-        made = _add_patch_faces(kit, bm, body, V, N, tri, uv, g["mat"], patch_n)
+        content, far = _content(R, hp, tgt, low, donor, paint_tex, piv, Rm)
+        outs.append(content)
+        made = _add_patch_faces(kit, bm, body, V, N, tri, uv, g["mat"], patch_n, rim_idx,
+                                [g["co"][k] for k in g["loop"]])
         report.append({"name": job["name"], "centre_cm": np.round(c, 2).tolist(), "cap_faces": len(g["cap"]),
                        "lip_faces": g["lip_faces"], "cap_rim_below_surface_cm": g["rim_dev_cm"],
                        "patch_tris": made, "patch_texels": n_new, "ring_texels": n_ring,
@@ -1458,6 +1601,10 @@ def patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum):
     bm.free()
     me.update()
     _set_normals(ctx, me, orig_n, patch_n, "patches")
+    R["body_fr"] = _Frames(kit, body, w, h)
+    refit, wrote = _write_patches(R, "body", donor, R["body_fr"], outs, written)
+    ctx.meta["patch_texels_written"] = wrote
+    ctx.meta["kept_texels_refit_to_new_tangents"] = refit
     return report
 
 
@@ -1514,8 +1661,8 @@ def rebuild_dish(kit, ctx, pad, R, atlas, written):
     frame = (c, e1, np.cross(n, e1), n)
     prof = _profile_fn(frame, (cx, cz), rr, yy)
     rim_n = _unit(_b_to_kit(np.array([place_n.get(k, np.array([0.0, 0.0, 1.0])) for k in loop])))
-    V, tri, _rim_idx, N = _fill(P, frame, prof, rim_n,
-                                edge_cm=float(cfg.get("edge_cm", 0.35)), fade_cm=float(cfg.get("fade_cm", 0.4)))
+    V, tri, rim_idx, N = _fill(P, frame, prof, rim_n, edge_cm=float(cfg.get("edge_cm", 0.35)),
+                               fade_cm=float(cfg.get("fade_cm", 0.4)), rim_blend=False)
     a, b = P, np.roll(P, -1, axis=0)
     fd = np.array([kit.K(mw @ p.center) for p in me.polygons])
     bad = np.zeros(len(me.polygons), dtype=bool)
@@ -1546,6 +1693,7 @@ def rebuild_dish(kit, ctx, pad, R, atlas, written):
     ring_deg = None
     if rn is not None:
         tgt["Na"] = _unit(tgt["Na"] + _idw(tgt["pos"], rn[0], rn[1]))
+        N = _unit(N + _idw(V, rn[0], rn[1]))
         ring_deg = round(rn[2], 1)
     hp = dict(R["hp"])
     hp["typ"] = 1.4826 * float(np.median(np.abs(R["hp"]["bc"][pad_tex & inside] @ LUM))) + 1e-6
@@ -1559,8 +1707,7 @@ def rebuild_dish(kit, ctx, pad, R, atlas, written):
         ctx.problems.error("boing dish rebuild: no turn of the dish lands on clean dish; it keeps the kit's cap")
         return None
     cost, ang, _psi, Rm = best
-    far = _transfer(R, hp, tgt, low, donor, pad_tex, piv, Rm)
-    written[tgt["ys"][tgt["w"] > 0], tgt["xs"][tgt["w"] > 0]] = True
+    content, far = _content(R, hp, tgt, low, donor, pad_tex, piv, Rm)
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.faces.ensure_lookup_table()
@@ -1568,12 +1715,15 @@ def rebuild_dish(kit, ctx, pad, R, atlas, written):
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(sel)[0]], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     patch_n = {}
-    made = _add_patch_faces(kit, bm, pad, V, N, tri, uv, mat, patch_n)
+    made = _add_patch_faces(kit, bm, pad, V, N, tri, uv, mat, patch_n, rim_idx, [co[k] for k in loop])
     bm.to_mesh(me)
     bm.free()
     me.update()
     _set_normals(ctx, me, orig_n, patch_n, "dish rebuild")
-    info = {"faces_cut": int(sel.sum()), "rim_verts": len(loop), "new_tris": made, "patch_texels": n_new,
+    R["pad_fr"] = _Frames(kit, pad, w, h)
+    refit, wrote = _write_patches(R, "pad", donor, R["pad_fr"], [content], written)
+    info = {"faces_cut": int(sel.sum()), "rim_verts": len(loop), "new_tris": made, "patch_texels": n_new, "texels_written": wrote,
+            "kept_texels_refit_to_new_tangents": refit,
             "ring_texels": n_ring, "texels_per_cm": round(dens, 1), "turn_deg": ang, "feasible_turns": feasible,
             "donor_max_offset_cm": None if far is None else round(far, 2), "ring_normal_vs_model_deg": ring_deg,
             "profile_cm": [[round(float(x), 2), round(float(y), 2)] for x, y in zip(rr[::8], yy[::8])]}
@@ -1658,7 +1808,9 @@ def after_tripo(kit, ctx):
     written = np.zeros((h, w), dtype=bool)
     report = patch_body_holes(kit, ctx, body, R, atlas, written, face_brass, face_lum)
     dish = rebuild_dish(kit, ctx, pad, R, atlas, written)
-    filled = _gutters(R, written, used, int(_cfg(ctx, "gutter_px", 4)))
+    used_now = (R["body_fr"].face >= 0 if "body_fr" in R else R["body_face"] >= 0) | (
+        R["pad_fr"].face >= 0 if "pad_fr" in R else R["pad_face"] >= 0)
+    filled = _gutters(R, written, used_now, int(_cfg(ctx, "gutter_px", 4)))
     ctx.meta["patches"] = report
     ctx.meta["dish_rebuild"] = dish
     ctx.meta["patch_blocks_px"] = atlas.taken

@@ -23,13 +23,28 @@ after_tripo(kit, ctx)
      walls, so a plain dark lining is added inside the body round the top of the wheel (an arch 0.4 cm outside
      the brass hoops, side plates behind the slot walls, and flat plates where it meets the front notch's top
      and the bottom face at the back), and the kit's flat caps in the slot (a crumpled fill across the opening,
-     which poked out behind the wheel) are deleted. Seen through the gaps beside the wheel, the well is a dark
-     shadowed cavity instead of a view through the hollow body.
+     which poked out behind the wheel) are deleted, as are Tripo's faces with a corner in tock.well.drop's boxes
+     (six loose thin triangles hanging from the slot's back opening into the wheel's way, which read as fangs),
+     and with tock.well.hidden, Tripo's slot faces lying wholly inside the new wheel's walnut core (bits of the
+     slot's top ledges and old back end that the closed disc hides). The slot walls' corners that a sway of the body about the axle (up to tock.well.clear.sway_deg either way)
+     would bring within clear.margin_cm of the wheel's sides move straight out sideways until they clear it (a
+     few corners along the slot's top edge, by up to about 0.2 cm). Seen through the gaps beside the wheel, the
+     well is a dark shadowed cavity instead of a view through the hollow body.
   4. Caps. The kit closes the holes the split leaves (old eye sockets, the old lids' arcs, the old pendulum
      mount's hole, the old key's hole) with flat caps that take one texel, which showed as pale flat patches
-     on the face and the back. Each cap is mapped instead onto a patch of the body's own paint texture of its
-     own size and shape, found next to it in the texture (unworn paint only), with the rim's own texture scale
-     and direction, so it shows the same painted grain as the surface round it.
+     on the face and the back; and Tripo's base colour and normal map still hold the removed parts' baked
+     shading round each hole (the old brows, socket rings, the key collar's shadow, and a narrowing column up
+     the back face above the old pendulum bracket). Each cap takes its rim's own texture mapping (an affine fit
+     to the rim faces round it). Then every texel of the paint faces in the cap's plane within reach of it
+     (tock.recap's reach, with longer reaches and boxes where a ghost runs further), and the cap's own texels
+     that no other kept face uses, are solved afresh as a seamless fill (Poisson image editing, in the base
+     colour, normal and metal-rough maps alike): the fill matches the clean surface exactly at its edge and
+     takes its fine grain from the nearest unworn paint. Texels of brass faces, the walnut patches and the
+     painted smile are never touched, and thin uncovered cracks between texture islands are bridged so no seam
+     shows. A cap whose footprint lands on other faces' texels (or off the texture) gets its own patch, made
+     the same way, in free texture space, so no other face changes. Last, Tripo's custom normals round each
+     hole leaned toward the part that was there, so corners near each cap on faces in the cap's plane take the
+     plane's normal, and the caps shade smooth.
 
 build_wheel(kit, ctx, name, part)
   5. The wheel, remade as a closed disc (Tripo's is an open partial disc): a walnut core (tread and flat sides,
@@ -45,7 +60,9 @@ build_pendulum(kit, ctx, name, part)
 
 after_parts(kit, ctx)
   7. Checks, logged: where the pendulum's lowest point is in the perch pose (it should touch the floor) and the
-     fold angle that would make it touch exactly; the wheel's clearance from the slot walls. It also puts the
+     fold angle that would make it touch exactly; how close the slot walls' corners come to the wheel's sides, and
+     the sway about the axle at which the first one reaches a side (Tripo's slot ledges and the slot's old back
+     end, which reach inside the closed disc out of sight, are not counted). It also puts the
      perch pose's nodes in quaternion mode, which the kit's perched-footprint check needs (it writes
      rotation_quaternion before make_clips switches the nodes to quaternions, so the pose was ignored).
 
@@ -362,6 +379,45 @@ def _well(kit, ctx):
         cen = np.array(kit.K(M @ me.polygons[fi].center))
         if (cen >= lo).all() and (cen <= hi).all():
             kill_idx.append(fi)
+    n_caps = len(kill_idx)
+    # 1b. Tripo's loose flaps hanging below the bottom face into the wheel's way: every Tripo face with a corner
+    # inside one of the drop boxes
+    drops = [(np.array(b["box"][0], float), np.array(b["box"][1], float)) for b in c.get("drop", [])]
+    dropped = []
+    if drops:
+        slots = _slots(me, m)
+        capset = set(caps)
+        for p in me.polygons:
+            if p.index in capset or p.material_index not in slots:
+                continue
+            P = np.array([kit.K(M @ me.vertices[v].co) for v in p.vertices])
+            if any(((P >= a) & (P <= b)).all(1).any() for a, b in drops):
+                dropped.append(p.index)
+        kill_idx += dropped
+        if dropped:
+            P = np.array([kit.K(M @ me.polygons[f].center) for f in dropped])
+            kit.log(f"tock: wheel well: dropped {len(dropped)} Tripo faces hanging into the wheel's way (centres "
+                    f"x {P[:, 0].min():.2f} to {P[:, 0].max():.2f}, y {P[:, 1].min():.2f} to {P[:, 1].max():.2f}, "
+                    f"z {P[:, 2].min():.2f} to {P[:, 2].max():.2f} cm)")
+    # 1b'. Tripo's slot faces lying wholly inside the new wheel's walnut core (a cylinder, so every corner inside
+    # means the whole face is), out of sight inside the closed disc
+    hid = c.get("hidden") or {}
+    hidden = []
+    if hid:
+        wc = _cfg(ctx, "wheel")
+        e = float(hid.get("inset_cm", 0.02))
+        hx, hrad = float(wc["half_width"]) - e, float(wc["tread_radius"]) - e
+        wy, wz = float(wc["center"][1]), float(wc["center"][2])
+        slots = _slots(me, m)
+        skip = set(caps) | set(kill_idx)
+        for p in me.polygons:
+            if p.index in skip or p.material_index not in slots:
+                continue
+            P = np.array([kit.K(M @ me.vertices[v].co) for v in p.vertices])
+            if (np.abs(P[:, 0]) <= hx).all() and (np.hypot(P[:, 1] - wy, P[:, 2] - wz) <= hrad).all():
+                hidden.append(p.index)
+        kill_idx += hidden
+        kit.log(f"tock: wheel well: dropped {len(hidden)} Tripo faces lying wholly inside the wheel's walnut core")
     # 2. where the bottom face is under the side plates (before anything changes)
     zs = list(np.linspace(zf, zb, max(2, int(math.ceil(abs(zf - zb) / 1.0)) + 1)))
     bottoms = {}
@@ -381,6 +437,35 @@ def _well(kit, ctx):
     bm.faces.ensure_lookup_table()
     kill = [bm.faces[i] for i in kill_idx]
     bmesh.ops.delete(bm, geom=kill, context="FACES")
+    # 1c. corners of Tripo's slot walls that a sway of the body about the axle (up to clear.sway_deg either way)
+    # would bring within clear.margin_cm of the wheel's sides move straight out sideways until they clear it
+    cl = c.get("clear") or {}
+    pushed, most = 0, 0.0
+    if cl:
+        gap, (gy, gz), Rr = _wheel_gap(ctx)
+        A = math.radians(float(cl.get("sway_deg", 3.5)))
+        margin = float(cl.get("margin_cm", 0.05))
+        tri = _slots(me, m)
+        for v in {v for f in bm.faces if f.material_index in tri for v in f.verts}:
+            p = np.array(kit.K(M @ v.co))
+            x, h, z = p[0], p[1] - gy, p[2] - gz
+            if abs(x) > 5.0 or math.hypot(h, z) > Rr + 0.3 or gap(x, h, z) <= 0:
+                continue
+            moved = 0.0
+            for _ in range(6):
+                worst = min(float(gap(*_swayed(x, h, sg * A), z)) for sg in (1, -1))
+                if worst >= margin:
+                    break
+                d = (margin - worst) / math.cos(A) + 1e-4
+                x += math.copysign(d, x)
+                moved += d
+            if moved:
+                p[0] = x
+                v.co = Mi @ kit.B(list(p))
+                pushed += 1
+                most = max(most, moved)
+        kit.log(f"tock: wheel well: moved {pushed} corners of the slot walls sideways (up to {most:.2f} cm) so a "
+                f"sway of {math.degrees(A):.1f} deg about the axle leaves them {margin} cm from the wheel's sides")
     mat = kit.material(c.get("material", "tock-well"))
     names = [x.name if x else None for x in me.materials]
     if mat.name not in names:
@@ -448,9 +533,34 @@ def _well(kit, ctx):
     bm.to_mesh(me)
     bm.free()
     me.update()
-    kit.log(f"tock: wheel well: deleted {len(kill_idx)} kit cap faces in the slot; lining of {made} faces "
+    kit.log(f"tock: wheel well: deleted {n_caps} kit cap faces in the slot; lining of {made} faces "
             f"(arch r {Rw} cm about the axle, {2 * Xs} cm wide, from y {yb} at the back to y {yf} at the front notch)")
-    ctx.meta["tock_well"] = {"caps_deleted": len(kill_idx), "faces": made, "radius_cm": Rw, "width_cm": 2 * Xs}
+    ctx.meta["tock_well"] = {"caps_deleted": n_caps, "flaps_dropped": len(dropped), "hidden_dropped": len(hidden),
+                             "corners_moved": pushed,
+                             "most_moved_cm": round(most, 3), "faces": made, "radius_cm": Rw, "width_cm": 2 * Xs}
+
+
+def _wheel_gap(ctx):
+    """gap(x, h, z): the sideways distance (kit cm) from a point to the wheel's solid (walnut core, brass hoops,
+    axle caps), with h its height above the axle and z its distance in front of it; inf past the wheel's rim.
+    Also the axle's (y, z) and the rim's radius."""
+    c = _cfg(ctx, "wheel")
+    Rt, R, Hw = float(c["tread_radius"]), float(c["hoop_radius"]), float(c["half_width"])
+    r_in = float(c.get("hoop_inner_radius", R - 0.85))
+    Hh = Hw + float(c.get("hoop_proud", 0.1))
+    hr, Hc = float(c.get("hub_radius", 1.5)), Hw + float(c.get("hub_proud", 0.2))
+
+    def gap(x, h, z):
+        r = np.hypot(h, z)
+        half = np.where(r <= hr, Hc, np.where(r <= Rt, np.where(r >= r_in, Hh, Hw), Hh))
+        return np.where(r <= R, np.abs(x) - half, np.inf)
+
+    return gap, (float(c["center"][1]), float(c["center"][2])), R
+
+
+def _swayed(x, h, a):
+    """(x, h) after a turn of a radians about the forward axis through the axle (+ tips the top toward -x)."""
+    return x * math.cos(a) - h * math.sin(a), x * math.sin(a) + h * math.cos(a)
 
 
 # ------------------------------------------------------------------------------------------ the caps
@@ -509,17 +619,18 @@ def _nb(a):
     return p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
 
 
-def _poisson(X, U, Dm, S, iters=4000, tol=1e-6):
+def _poisson(X, U, Dm, S, base=None, iters=4000, tol=1e-6):
     """Seamless fill (Poisson image editing). Inside U it solves for values whose 4-neighbour differences match
     those of the guidance S (its fine grain), with X's values at Dm as the boundary; a neighbour in neither set is
-    a free (Neumann) edge, so nothing outside the two sets bleeds in. Parts of U that touch no Dm take S plus the
-    Dm mean. X, S: (h, w, c) arrays; U, Dm: (h, w) bool, U clear of the window's edge. Returns (X, iterations,
-    relative residual)."""
+    a free (Neumann) edge, so nothing outside the two sets bleeds in. Parts of U that touch no Dm take S plus base
+    (the Dm mean when base is None). X, S: (h, w, c) arrays; U, Dm: (h, w) bool. Returns (X, iterations, relative
+    residual)."""
     U = U & ~Dm
     out = X.copy()
     if not U.any():
         return out, 0, 0.0
-    base = X[Dm].mean(0) if Dm.any() else np.zeros(X.shape[2])
+    if base is None:
+        base = X[Dm].mean(0) if Dm.any() else np.zeros(X.shape[2])
     reach = U & np.logical_or.reduce([n for n in _nb(Dm)])
     while True:
         nxt = (reach | np.logical_or.reduce([n for n in _nb(reach)])) & U
@@ -650,6 +761,7 @@ def _recap(kit, ctx, m, imgs, cov):
     fn = np.empty(len(me.polygons) * 3)
     me.polygons.foreach_get("normal", fn)
     fn = fn.reshape(-1, 3)
+    frad = np.array([max(np.linalg.norm(co[v] - fc[p.index]) for v in p.vertices) for p in me.polygons])
 
     def face_px(f, U=None):
         p = me.polygons[f]
@@ -673,6 +785,7 @@ def _recap(kit, ctx, m, imgs, cov):
         owner[r, c] = f
         v = cov[r, c]
         fcls[f] = 1 if (v == 1).mean() >= 0.5 else 0
+    owner_core = owner.copy()
     un = owner < 0
     for sh in [np.roll(owner, d, axis=(0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))]:
         take = un & (sh >= 0)
@@ -814,8 +927,9 @@ def _recap(kit, ctx, m, imgs, cov):
         rf = np.linalg.norm(d - hf[:, None] * n, axis=1)
         inplane = paint_kept & (np.abs(hf) < plane) & ((fn[kept_arr] @ n) > cos_max)
         fk = to_kit(fc[kept_arr])
-        near = kept_arr[inplane & ((rf < R + 1.5 * CM) | in_boxes(fk, xboxes, 1.5))]
-        good_ids = kept_arr[inplane & ((rf < R + 3.0 * CM) | in_boxes(fk, xboxes, 3.0))]
+        rmin = rf - frad[kept_arr]          # the nearest any part of each face comes, near enough
+        near = kept_arr[inplane & ((rmin < R + 0.2 * CM) | in_boxes(fk, xboxes, 1.5))]
+        good_ids = kept_arr[inplane & ((rmin < R + 3.0 * CM) | in_boxes(fk, xboxes, 3.0))]
         Tr, Tc, nprot = [], [], 0
         for f in near:
             Pp, vv = face_px(int(f))
@@ -836,9 +950,14 @@ def _recap(kit, ctx, m, imgs, cov):
             Tc.append(c[k])
         Tr = np.concatenate(Tr) if Tr else np.zeros(0, np.int64)
         Tc = np.concatenate(Tc) if Tc else np.zeros(0, np.int64)
+        ck = (cov[Tr, Tc] == 0) & ~wear[Tr, Tc]
+        if ck.sum() >= 8:
+            base = np.median(np.concatenate([a[Tr[ck], Tc[ck], :3] for a in orig], 1), 0)
+        else:
+            base = np.median(np.concatenate([a[cov == 0][:, :3] for a in orig], 1), 0)
         plans.append({"g": list(g), "kc": kc, "lis": lis, "F": (Fr, Fc), "T": (Tr, Tc), "near": set(int(x) for x in near),
                       "good": set(int(x) for x in good_ids), "reach": reach, "size": sorted((P.max(0) - P.min(0)) / CM)[1:],
-                      "fit": f"{int(inl.sum())}/{len(Ll)}", "protected": nprot})
+                      "fit": f"{int(inl.sum())}/{len(Ll)}", "protected": nprot, "base": base})
 
     if not plans:
         return
@@ -929,7 +1048,8 @@ def _recap(kit, ctx, m, imgs, cov):
             Uw = np.zeros((h, w), dtype=bool)
             k = (Tr >= r0) & (Tr < r1) & (Tc >= c0) & (Tc < c1)
             Uw[Tr[k] - r0, Tc[k] - c0] = True
-            ow = _win(owner, r0, r1, c0, c1)
+            owc = _win(owner_core, r0, r1, c0, c1)     # rasterized owners
+            owf = _win(owner, r0, r1, c0, c1)          # with each island's 1 px fringe
             inside = _win(np.ones((H, W), dtype=bool), r0, r1, c0, c1)
             res_w = _win(reserved, r0, r1, c0, c1)
             Fw = np.zeros((h, w), dtype=bool)
@@ -937,12 +1057,11 @@ def _recap(kit, ctx, m, imgs, cov):
                 k = (Fr >= r0) & (Fr < r1) & (Fc >= c0) & (Fc < c1)
                 Fw[Fr[k] - r0, Fc[k] - c0] = True
                 Fw = _grow(Fw, 1)
-                nearw = isin_ids(ow, pl["near"])
-                Uw |= Fw & inside & ~res_w & ((ow < 0) | nearw)
+                Uw |= Fw & inside & ~res_w & ((owf < 0) | isin_ids(owf, pl["near"]))
             # the cracks between UV islands next to the region (texels no face owns) join it, so the fill couples
             # across them and no dark background is left to bleed into the islands' edges
-            Uw |= _grow(Uw, crack) & (ow < 0) & inside & ~res_w
-            goodw = isin_ids(ow, pl["good"]) & inside & ~Uw
+            Uw |= _grow(Uw, crack) & (owc < 0) & inside & ~res_w & ((owf < 0) | isin_ids(owf, pl["good"]))
+            goodw = isin_ids(owc, pl["good"]) & inside & ~Uw      # the boundary: rasterized texels only
             if not Uw.any():
                 continue
             shape = _grow(Uw | (goodw & _grow(Uw, 1)), 2)
@@ -950,25 +1069,14 @@ def _recap(kit, ctx, m, imgs, cov):
                 shape |= _grow(Fw, pad + 1)
             S, src = guidance(shape, r0, c0, h, w)
             Xw = stack(r0, r1, c0, c1)
-            Xs, it, res = _poisson(Xw, Uw, goodw, S)
-            if cfg.get("debug_dir"):
-                import os
-                dbg = np.zeros((h, w, 4))
-                dbg[..., 3] = 1.0
-                dbg[..., :3] = Xw[..., :3] * 0.35
-                dbg[goodw, 1] = 0.8
-                dbg[Uw, 0] = 0.9
-                dbg[(ow >= 0) & ~goodw & ~Uw, 2] = 0.9
-                os.makedirs(cfg["debug_dir"], exist_ok=True)
-                kit.save_png(np.kron(dbg, np.ones((3, 3, 1)))[::-1].copy(), os.path.join(
-                    cfg["debug_dir"], f"mask-{'_'.join(str(int(v)) for v in pl['kc'])}-{r0}-{c0}.png"))
+            Xs, it, res = _poisson(Xw, Uw, goodw, S, pl["base"])
             write(Xs, Uw & inside, r0, c0)
             stats["texels"] += int(Uw.sum())
             stats["iters"] = max(stats["iters"], it)
             stats["res"] = max(stats["res"], res)
             if has_f:
                 stats["src"] = src
-                foreign = Fw & ((~inside) | res_w | ((ow >= 0) & ~isin_ids(ow, pl["near"])))
+                foreign = Fw & ((~inside) | res_w | ((owf >= 0) & ~isin_ids(owf, pl["near"])))
                 pl["windows"].append({"box": (r0, r1, c0, c1), "U": Uw, "good": goodw, "F": Fw, "S": S,
                                       "foreign": int(foreign.sum())})
         pl["stats"] = stats
@@ -993,7 +1101,7 @@ def _recap(kit, ctx, m, imgs, cov):
             Xw = stack(r0, r1, c0, c1)
             fixed = wd["U"] | wd["good"]
             U2 = Fp & ~fixed
-            Xs, it, res = _poisson(Xw, U2, fixed, wd["S"])
+            Xs, it, res = _poisson(Xw, U2, fixed, wd["S"], pl["base"])
             spot = _fit_spot(np.fft.rfft2(_grow(occ, 2).astype(np.float64)), Fp, H, W, max(r0, 0), max(c0, 0))
             if spot is None:
                 ctx.problems.warn(f"tock: no free texture space for the cap at {pl['kc']}; it keeps its footprint, which "
@@ -1265,20 +1373,32 @@ def after_parts(kit, ctx):
                               f"set perch_pose.pendulum.rotate_deg.x to {touch:.1f}")
         ctx.meta["tock_kickstand"] = {"fold_deg": deg, "floor_gap_cm": round(float(gap), 3),
                                       "touch_deg": round(touch, 2), "reach_back_z_cm": round(float(H[2] + z.min()), 2)}
-    wheel = ctx.parts.get("wheel")
     body = ctx.parts.get("body")
-    if wheel is not None and body is not None:
-        bvh, _ = kit.bvh_of([body])
-        W = _kit_verts(kit, wheel)
-        sel = W[(np.abs(W[:, 0]) > 2.5) & (W[:, 1] > 8.3) & (W[:, 1] < 12.5)]
-        gaps = []
-        for p in sel[:: max(1, len(sel) // 400)]:
-            d = [math.copysign(1.0, p[0]), 0.0, 0.0]
-            hit = bvh.ray_cast(kit.B(list(p)), kit.Bd(d), 0.05)
-            if hit[0] is not None:
-                gaps.append((hit[3] / kit.CM, list(p)))
-        if gaps:
-            g, p = min(gaps, key=lambda t: t[0])
-            kit.log(f"tock: wheel to slot wall: nearest {g:.2f} cm (from the wheel at {[round(x, 2) for x in p]}) "
-                    f"over {len(gaps)} hits")
-            ctx.meta["tock_slot_clearance_cm"] = round(float(g), 3)
+    if ctx.parts.get("wheel") is not None and body is not None:
+        _slot_check(kit, ctx, body)
+
+
+def _slot_check(kit, ctx, body):
+    """How close the slot's walls come to the wheel's sides, and how far the body can sway about the axle before
+    one reaches a side. It uses the body's corners beside the wheel that are outside the wheel's solid at rest:
+    Tripo's slot ledges and the slot's old back end reach inside the closed disc, out of sight, and don't count."""
+    gap, (cy, cz), R = _wheel_gap(ctx)
+    V = _kit_verts(kit, body)
+    x, h, z = V[:, 0], V[:, 1] - cy, V[:, 2] - cz
+    g0 = gap(x, h, z)
+    sel = (np.abs(x) <= 5.0) & (np.hypot(h, z) <= R + 0.3) & (g0 > 0)
+    x, h, z, g0 = x[sel], h[sel], z[sel], g0[sel]
+    k = int(np.argmin(g0))
+    at = [round(float(x[k]), 2), round(float(h[k] + cy), 2), round(float(z[k] + cz), 2)]
+    touch = {}
+    for sign in (1, -1):       # + tips the top toward Tock's right (about +z, the forward axis)
+        touch[sign] = None
+        for step in range(1, 201):
+            if gap(*_swayed(x, h, math.radians(sign * step * 0.05)), z).min() <= 0:
+                touch[sign] = round(abs(sign * step * 0.05), 2)
+                break
+    kit.log(f"tock: slot walls to the wheel's sides: nearest corner {g0[k]:.2f} cm away at {at}; swaying about the "
+            f"axle, the first corner reaches a side at {touch[1]} deg (top to Tock's right) and {touch[-1]} deg "
+            f"(top to its left), over {len(g0)} corners")
+    ctx.meta["tock_slot"] = {"nearest_cm": round(float(g0[k]), 3), "at_cm": at,
+                             "touch_deg_right": touch[1], "touch_deg_left": touch[-1]}

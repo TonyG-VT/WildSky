@@ -14,29 +14,42 @@ THE METHOD
     agree); a clip that disagrees (one retargeted from another rig) keeps its own. Everything below reads the
     source with these offsets removed: "the corrected source".
   * Gait events. In a cycle (walk, run, push) the heel strike, foot flat, heel off and toe off of every
-    stance, the stride period and the travel speed come from the corrected source.
+    stance, the stride period and the travel speed come from the corrected source. A heel strike waits
+    until the source's boot is down (CONTACT_DOWN_FINAL): the stance starts later and keeps its end while
+    the gait's stance fraction allows; once its end has moved a frame, the stance shortens instead, so the
+    boot does not lift off later still and leave the source's swing behind.
   * Stances are rebuilt as a rolling contact on the floor: the heel pivots on the floor while the foot loads,
     the foot lies flat through mid-stance, then pivots about the ball with the toes held flat by the ToeBase,
     and leaves from the toe tip. In an in-place cycle the contact slides backward at exactly the travel speed
     (an engine moving the character at that speed keeps the foot still on the ground); everywhere else it
     stays put. Standing clips lock each foot flat where it stood (a step peels the heel up only over its last
     frames). Turns pivot the planted foot on its ball and lift the stepping foot. Jumps crouch flat, roll
-    through the balls at takeoff and land ball then heel. Climbs keep their rungs (only the rig-wide offsets
-    apply). Falls change only the frames where a foot is planted upright on the floor.
+    through the balls at takeoff and land ball then heel. Climbs plant the run-up's floor contacts (they slide
+    back along a travel curve, travel_curve_m, that changes every frame) and the boots that stand on the ledge
+    at the top (one surface height, surface_height_m); on the wall only the rig-wide offsets apply. Falls plant
+    the upright floor contacts, let a contact whose source boot slides over the floor slide with it (marked
+    sliding: engines must not lock it), and rest a lying boot that was on the floor in the source on it.
   * Swings keep the corrected source's motion, warped onto the rebuilt stances: what each plant changes
     fades in and out over a short window next to it (SWING_*), so mid-swing the foot moves as the source
-    did. Each swing is then held to the spec: the ankle near neutral (ANKLE_SWING_LIMIT, _UP; a large
-    correction fades in and out over more of the swing, ANKLE_SWING_EASE, so the foot never flicks onto a
-    plant), the foot never pointing further down than the corrected source and the plants on either side
-    (SWING_PITCH_TOL), the toe and the whole skinned boot clear of the floor, and the foot coming down onto
-    a plant and leaving it nearly vertically.
+    did. In a cycle the boot's height follows the source's own swing from its lift-off to its next contact,
+    retimed onto the rebuilt swing, so a stance that ends later than the source's does not start its swing
+    from a source boot already high in the air and carry that difference down through the swing; its ground
+    track and its turn stay on the clip's clock, so the leg keeps the source's sweep under the hips. Each
+    swing is then held to the spec: the ankle near neutral (ANKLE_SWING_LIMIT, _UP; a large correction fades
+    in and out over more of the swing, ANKLE_SWING_EASE, so the foot never flicks onto a plant), the foot
+    never pointing further down than the corrected source and the plants on either side (SWING_PITCH_TOL),
+    the toe and the whole skinned boot clear of the floor, and the foot coming down onto a plant and leaving
+    it nearly vertically.
   * Legs. A two-bone IK keeps each knee a hinge in the source's knee plane, turned toward the foot where they
-    disagree (KNEE_FOOT_LIMIT). The hip drops a little where a leg would overstretch (the KNEE_MIN_* bends),
-    and knee bends are eased so they never jolt near straight (KNEE_EASE).
+    disagree (KNEE_FOOT_LIMIT on a plant; in a swing the source's own facing, held within KNEE_SWING_GUARD of
+    the boot wherever the checker reads the two against each other), smoothed over time. The hips first rise by the planted ankles' rise
+    (levelling a boot lifts its ankle; at most HIP_RISE_MAX_FINAL), so the legs keep the source's bend; they
+    drop a little where a leg would still overstretch (the KNEE_MIN_* bends), and knee bends are eased so they
+    never jolt near straight (KNEE_EASE).
   * Floor contact uses the skinned boot (its deformed vertices, not only a rigid model), so the skin weights
     must be final first: run this after segment.apply_parts.
   * Bake. The result becomes plain keys: rotations on Thigh, Calf, Foot and ToeBase, and the Hip's height
-    where it dropped, at the action's own key times and at every whole frame between them (what the glTF
+    where it rose or dropped, at the action's own key times and at every whole frame between them (what the glTF
     exporter samples). The legs' twist and helper bones carry no keys in Tripo's clips and follow. Every
     other channel is left exactly as it was (close_loops, below, is the one exception).
   * Motion data. Each fixed action gets a record: kind, frames, whether it loops, travel speed and
@@ -44,12 +57,18 @@ THE METHOD
     character and lock its feet. write_motion() saves them as JSON next to the GLB.
 
 THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the armature object is scaled)
-  close_loops(arm, actions=None, kinds=None, log=print)
-      Gives each loop that stops one key short its closing key (Tripo's run: two strides in 38 keys, the
-      39th would repeat the first). Call it before fix_all. It keys every animated bone, not only the legs:
-      one new key per channel, one key step after the last, holding the first key's value; no existing key
-      changes. A clip that jumps more than a step across its wrap (a climb whose hips travel) is left open.
-      Returns {action name: what was done}.
+  close_loops(arm, actions=None, kinds=None, loops=None, log=print)
+      Closes the legs of every loop before fix_all: the cycles, and the clips named in loops (the hand
+      system's cyclic clips; without it, LOOP_NAMES), never a clip of kind keep, climb, fall, jump or turn.
+      A loop one key short (Tripo's run: two strides in 38 keys, the 39th would repeat the first) gets a
+      closing key; a standing loop whose legs end a little off their first pose gets none. Either way the gap
+      is bent away over the first and last keys, as hands.py's loop closer does it. It keys only the legs
+      (Thigh, Calf, Foot, ToeBase and their twist bones) and the bones that carry them (Pelvis, Hip,
+      BoneRoot); every other bone keeps its wrap for the hand system's closer. A clip whose hips travel, or
+      whose legs end far from their first pose, is left open. Returns {action name: what was done}.
+  check_loops(arm, motion, actions=None, tol_deg=0.1, tol_final_m=0.0005)
+      After the hand system, before write_motion: sets each record's "loops" from the final action (every
+      animated channel, first frame against last). Returns {action name: loops}.
   fix_all(arm, meshes, final_height, kinds=None, reference=None, log=print)
       Analyses the rig once from the untouched clips, then fixes every action. final_height: the
       character's height in metres (distances in PARAMS are at final size). kinds: {action name: kind} to
@@ -72,20 +91,24 @@ THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the arma
   LAST    after each fix_action: its clip, plan, solve and record, for tests and inspection (with DEBUG =
           True also the knee turns and hip-drop needs of every key).
 
-  In the kit, with --fps 30 (every Tripo key on a whole frame) and --start-at-zero: after part weights and
-  retarget, close_loops before the push, fix_all after it and before hands (the hand step writes last, and a
-  lowered hip moves the arms it places), then NLA tracks, scaling and export. The chalk gestures, which the kit
-  makes after hands from the fixed idle, keep its feet; fix_action(arm, act, height, kind="standing") gives
-  each one a motion record if wanted.
+  In the kit, with --fps 30 (every Tripo key on a whole frame) and --start-at-zero: after part weights
+  (segment.apply_parts, right after the import) and retarget, close_loops before the push, fix_all after it
+  and before hands (the hand step writes last, and a lowered hip moves the arms it places), check_loops after
+  hands, then NLA tracks, scaling and export. The chalk gestures, which the kit makes after hands from the
+  fixed idle, keep its feet; fix_action(arm, act, height, kind="standing") gives each one a motion record if
+  wanted.
       import feet
       native_clip_names = [a.name for a in bpy.data.actions]  # right after importing the first files
-      feet.close_loops(arm, actions)
-      motion = feet.fix_all(arm, meshes, final_height=args.height, reference=native_clip_names)
+      feet.close_loops(arm, actions, kinds=kinds, loops=hand_system_cyclic_names)
+      motion = feet.fix_all(arm, meshes, final_height=args.height, kinds=kinds, reference=native_clip_names)
+      ...                                                     # hands
+      feet.check_loops(arm, motion)
       feet.write_motion(os.path.splitext(args.out)[0] + ".motion.json", motion)
 
 Conventions: characters face +X, +Y is their left, +Z up; the floor is the rest pose's lowest point.
 Everything runs in armature space on the raw-size rig. Only leg bones and the Hip's height get keys
-(close_loops aside); hands, fingers, arms, spine and head are never touched.
+(close_loops also keys the Pelvis, Hip and BoneRoot it closes); hands, fingers, arms, spine and head are
+never touched.
 """
 import bisect
 import json
@@ -95,7 +118,7 @@ import re
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-VERSION = "1.0"
+VERSION = "1.2"
 SIDES = ("L", "R")
 UP = Vector((0.0, 0.0, 1.0))
 FWD = Vector((1.0, 0.0, 0.0))
@@ -123,16 +146,17 @@ PARAMS = {
     "GAITS": {
         # spec: stance ~60%, heel strike toe-up 10-20, flat quickly, ToeBase 20-40 at push-off, off the toe tip
         "walk": dict(stance=(0.55, 0.64), ff=0.15, ho=(0.56, 0.68), strike=(13.0, 17.0), bend=30.0,
-                     off_q=-12.0, off_bend=27.0, toe_phase=0.40, land_soft=0.125, rock=2.0, push_knee_min=12.0),
+                     off_q=-12.0, off_bend=27.0, toe_phase=0.40, land_soft=0.125, rock=2.0, push_knee_min=4.0),
         # spec: stance 35-40%, land flat or 0-12 toe-up, quick flat, ToeBase 25-45, a flight phase
         "run": dict(stance=(0.36, 0.40), ff=0.12, ho=(0.50, 0.55), strike=(3.0, 9.0), bend=34.0,
                     off_q=-16.0, off_bend=32.0, toe_phase=0.40, pushoff_knee=24.0, push_knee_min=20.0),
         # spec: longer stance, strong toe push-off, no skating
         "push": dict(stance=(0.63, 0.68), ff=0.14, ho=(0.52, 0.60), strike=(12.0, 16.0), bend=34.0,
-                     off_q=-14.0, off_bend=32.0, toe_phase=0.40, land_soft=0.125, rock=2.0, stance_knee_min=12.0),
+                     off_q=-14.0, off_bend=32.0, toe_phase=0.40, land_soft=0.125, rock=2.0, stance_knee_min=4.0),
     },
     # contacts
     "CONTACT_FINAL": 0.010,         # a foot within 10 mm of the floor counts as on it (detection on the source)
+    "CONTACT_DOWN_FINAL": 0.003,    # cycles: a heel strike waits until the source's boot is this close to the floor
     "RESTING_OFF_FLOOR": 0.03,      # raw m (0.978 reference): a foot whose lowest ankle height in a clip is this
                                     # much above the other foot's rests off the floor there (crossed leg, raised foot)
     "SLIDE_SPEED_FINAL": 0.25,      # m/s: a planted foot sliding faster than this is stepping (turns)
@@ -147,7 +171,8 @@ PARAMS = {
     "ANKLE_SWING_LIMIT_UP": 14.0,   # ... and 14 deg toes up (spec: near neutral; foot_check allows 15 either way)
     "ANKLE_SWING_EASE": 180.0,      # deg/s: that correction fades in after a lift-off and out before a plant over
                                     # 18% of the swing, or longer for a large one (at most this fast on average)
-    "SWING_XY_WIN_S": 0.085,        # next to a plant, the foot's sideways speed is brought to the floor's over this
+    "SWING_XY_WIN_S": 0.17,         # next to a plant, the foot's sideways speed is brought to the floor's over this
+                                    # (0.085 s stopped the boot dead within a frame: every plant read as a slap)
     "SWING_Z_WIN_S": 0.10,          # the same for its vertical speed
     "SWING_ROT_WIN_S": 0.16,        # and for its turning speed
     "SWING_ROT_FADE_S": 0.13,       # the foot's and toes' turn away from the corrected source fades out within this
@@ -164,13 +189,33 @@ PARAMS = {
                                     # while it still moves against the floor, touching down with no vertical speed
     "LIFT_ACC_FINAL": 12.0,         # ... and this * t^2 after leaving a plant: the toe leaves the floor briskly
     # knees and hip
-    "KNEE_FOOT_LIMIT": 11.0,        # knee faces within 11 deg of its foot (spec: about 15)
-    "KNEE_MIN_PLANTED": 5.0,        # degrees of knee bend kept on a planted leg (never straight, no snap)
+    "KNEE_FOOT_LIMIT": 9.0,         # knee faces within 9 deg of its foot (spec: about 15; the turns are smoothed over time after)
+    "KNEE_MIN_PLANTED": 3.0,        # degrees of knee bend kept on a planted leg (never straight, no snap)
     "KNEE_MIN_SWING": 3.0,          # a leg in the air never straighter than this
     "KNEE_MIN_REACH": 6.0,          # the hip drops so a leg reaching for (or leaving) a plant keeps this much bend
-    "KNEE_MIN_STRIKE": 12.0,        # gait cycles: the leg reaching for its heel strike (second half of the swing)
-                                    # and the planted leg while the heel rocks the foot flat keep this much bend
+    "KNEE_MIN_STRIKE": 4.0,         # gait cycles: the leg reaching for its heel strike (second half of the swing)
+                                    # and the planted leg while the heel rocks the foot flat keep this much bend.
+                                    # Every knee minimum here (and the gaits' push and stance ones) is capped at the
+                                    # source's own bend on that key (never below KNEE_MIN_PLANTED / _SWING): the
+                                    # fix keeps the source's upright legs instead of bending every stance knee
     "KNEE_TURN_MAX": 85.0,          # the knee's facing is never turned more than this from the original's
+    "KNEE_TURN_RATE": 12.0,         # deg per frame: the knee's turn toward its foot changes no faster than this ...
+    "KNEE_TURN_SMOOTH": 1.2,        # ... and is smoothed over time (Gaussian sigma, keys), so the knee never swivels
+    "KNEE_TURN_SLACK": 3.0,         # ... but never ends more than this past the knee rule's limit on a key the rule
+                                    # fully applies to (a sharp peak in the turn a pivot asks is kept)
+    "KNEE_SWING_FADE": 0.3,         # swings: the knee rule (toward the plant just left) fades out over this first
+                                    # share of the swing, so the knee is back on the source's facing by then ...
+    "KNEE_SWING_FADE_IN": 0.5,      # ... and comes back (toward the next plant) over this last share: in between
+                                    # the knee keeps the source's own facing (the two shares add up to 1 at most)
+    "KNEE_SWING_GUARD": 10.0,       # ... except that wherever the checker reads a swinging knee against its boot
+                                    # (the boot within KNEE_GUARD_TILT of level), the knee stays within this (plus
+                                    # KNEE_TURN_SLACK) of that boot's own heading: the spec's "within about 15 deg"
+    "KNEE_BAND_ROUNDS": 10,         # the turns are pulled into their bands by this many rounds of clamp and light
+                                    # smooth (a guarded key's turn spreads to the keys either side as it eases)
+    "KNEE_GUARD_TILT": 46.0,        # degrees: the boot's pitch and roll up to which the guard holds (1 past the
+                                    # checker's HEADING_OK, which it reads from the skinned sole, on whole frames)
+    "HIP_RISE_MAX_FINAL": 0.02,     # the hips rise by the planted ankles' rise (levelling the boot lifts the ankle),
+                                    # at most this; 0: off
     "KNEE_LEAVE_SWING": 18.0,       # gait cycles: a leg that has just pushed off never straightens past this in
                                     # the air (a target out of reach is drawn toward the hip)
     "KNEE_LAND_SWING": 16.0,        # jumps and falls: the same for a leg in its last LAND_SWING_S before landing
@@ -179,6 +224,9 @@ PARAMS = {
     "KNEE_EASE": 4500.0,            # deg/s2: a knee bent less than KNEE_EASE_NEAR never stops straightening (or
     "KNEE_EASE_NEAR": 14.0,         # turns back) faster than this; 0: off
     "REACH_SHIFT_MAX": 0.05,        # a run's plant moves forward at most this fraction of the height
+    "STRIKE_SHIFT_SHARE": 0.3,      # heel-strike gaits: over this share of its stance from the heel strike, a
+    "STRIKE_SHIFT_MAX": 0.03,       # plant's leg keeps the knee minimums with the hips at their raised height,
+                                    # the plant moving back along the travel for it (at most this * height)
     # stepping off a plant (turns, standing, other)
     "KNEE_LEAVE_DEG": 22.0,         # a planted leg about to step keeps at least this knee bend: its heel rises
                                     # (the foot rolls onto the ball, toes flat) instead of the leg straightening
@@ -198,7 +246,43 @@ PARAMS = {
     # falls
     "FALL_CATCH_FINAL": 0.9,        # m/s: a released foot rejoins the original motion no faster than this
     "FALL_SLIDE_V_FINAL": 0.35,     # m/s: a swinging foot moving faster than this over the floor ...
-    "FALL_SKIM_FINAL": 0.004,       # ... keeps its boot at least this high (touching while moving is a scrape)
+    "FALL_SKIM_FINAL": 0.015,       # ... keeps its boot at least this high (4 mm read as touching: a scrape),
+    "FALL_SKIM_RAMP_S": 0.13,       # ... easing in over this after it leaves a plant (and out before the next)
+    "FALL_FLOOR_FINAL": 0.020,      # a fall's boot that is not planted, nearly still and was within this of the floor
+    "FALL_REST_FINAL": 0.001,       # in the source rests on the floor (its lowest point at this height)
+    # toes and in-air pitch
+    "ANKLE_DORSI_MAX_PLANTED": 58.0,  # degrees: the same cap for a planted foot: a heel strike lands with less toe
+                                    # up and a heel-off lifts the heel further, never past flat or off the floor (the
+                                    # kit's crouched push strikes at 52-58; the shaft turns 0-2 faces over at 55)
+    "ANKLE_DORSI_MAX": 50.0,        # degrees: the ankle bends the toes toward the shin at most this far in the air
+                                    # (segment.py's shaft weights turn no faces over up to 50 in the stress poses):
+                                    # the foot points its toes down instead; eased over time; None: off
+    "ANKLE_PLANTAR_MAX": 38.0,      # degrees: and points the toes away from the shin at most this far (a boot cut low
+                                    # at the back folds there past ~40): a planted foot lifts its heel less (never
+                                    # past flat), a foot in the air turns its toes up; eased the same way; None: off
+    "ANKLE_CAP_EASE_KEYS": 2,       # the caps' turn is spread this many keys each way and smoothed over as many (a
+                                    # heel lifted 18 degrees within a key or two pops the knee)
+    "TOE_BEND_MAX": 35.0,           # degrees: toes bent up at most this far against the foot (a lug-soled boot can't
+                                    # bend 60 degrees; its toe crease crumples), easing in from 5 degrees below
+    "TOE_BEND_MAX_AIR": 25.0,       # ... and in a swing away from its plants (the boot's vamp folds past ~25 there:
+                                    # a planted foot needs the bend to keep its toes on the floor, a dangling one not)
+    "TOE_AIR_EASE_S": 0.15,         # next to a plant a swing's toe limit eases from TOE_BEND_MAX to TOE_BEND_MAX_AIR
+                                    # over this
+    "JUMP_AIR_PITCH": -28.0,        # jumps: in the air the boot points down at most this far (the spec's "a little"),
+                                    # eased in over the first frames after takeoff; None: off
+    # standing clips
+    "STAND_PIN_LIFT_FINAL": 0.06,   # a foot that only shuffles (its boot lifts at most this between contacts) ...
+    "STAND_PIN_AIR": 0.5,           # ... and is off the floor less than this share of the clip is pinned for the whole
+                                    # clip, where it stood longest (the spec: standing feet stay flat and still)
+    # climbs
+    "CLIMB_LEAP_FINAL": 0.03,       # the floor phase (a run-up) ends where both boots are this high and the hips rise
+    "LEDGE_STILL_FINAL": 0.003,     # after the leap, a boot whose lowest point stays within this ...
+    "LEDGE_MIN_FRAMES": 3,          # ... for this many frames (sole near level) stands still on something ...
+    "LEDGE_BAND": 0.05,             # ... and on the ledge at the top when that is within this share of the height of
+                                    # the highest such stand (a foothold on the wall lower down is not the ledge);
+                                    # it is locked there, on the ledge's one surface
+    "LEDGE_HEIGHT_FINAL": None,     # metres: the ledge's height when something else sets it (the hand system's ledge,
+                                    # the level); None: read from where the boots stand
 }
 
 DEBUG = False  # True: fix_action() also collects the knee turns and the hip-drop needs of every key into LAST
@@ -1320,7 +1404,8 @@ class _Clip:
                 d["bend"].append(math.radians(tp - p))
             self.side[s] = d
         # closed loop? (first and last samples alike)
-        self.closed = self._seam_err() < (rig.u(0.002), math.radians(1.0))
+        dp, da = self._seam_err()
+        self.closed = dp < rig.u(0.002) and da < math.radians(1.0)
 
     def _seam_err(self):
         rig = self.rig
@@ -1342,6 +1427,12 @@ def _anchor(rig, s, c_xy, psi):
     b0 = rig.geo[s]["ball"]
     c = Vector((c_xy.x, c_xy.y, b0.z))
     return Matrix.Translation(c) @ Matrix.Rotation(psi, 4, "Z") @ Matrix.Translation(-b0)
+
+
+def _rest_heading_deg(rig, s):
+    """The boot's heading at rest (the long axis of its sole, as foot_check reads it), degrees from +X toward +Y."""
+    h = rig.geo[s]["heading"]
+    return math.degrees(math.atan2(h.y, h.x))
 
 
 def stance_matrices(rig, s, W, p, q):
@@ -1381,11 +1472,28 @@ class _Plant:
         self.kyaw = None  # optional f(t) -> radians: the skinned sole's heading against the bone's (knee rule)
         self.land_soft_s = 0.0  # gaits: seconds over which a swing comes down onto this plant (0: LAND_ACC rule)
         self.freeze_land = False  # the swing lands as if the roll profile held its strike value
+        self.disp = None  # optional f(t) -> 2D Vector: the anchor's own path on top of vel (a climb's run-up travel,
+        #                   a fall's slide)
+        self.z = 0.0  # height above the floor of the surface it stands on (a ledge), raw
+        self.sliding = False  # it follows the source's slide (a fall): engines must not lock it
+        self.dcap = None  # optional f(t) -> radians taken off the roll pitch so the ankle bends no further than
+        #                   ANKLE_DORSI_MAX_PLANTED (> 0: less toe up at a heel strike, never past flat, or the
+        #                   heel lifted further at a heel-off) or ANKLE_PLANTAR_MAX (< 0: the heel lifted less,
+        #                   never past flat): a sole flat on the floor is never tipped onto its heel or its ball
+
+    def shift(self, t):
+        """How far the anchor has moved since t_ref (2D, raw)."""
+        d = self.vel * (t - self.t_ref)
+        if self.disp is not None:
+            d = d + (self.disp(t) - self.disp(self.t_ref))
+        return d
 
     def W(self, t):
-        c = self.c_xy + self.vel * (t - self.t_ref)
+        c = self.c_xy + self.shift(t)
         psi = self.psifun(t) if self.psifun else self.psi
         W = _anchor(self.rig, self.s, c, psi)
+        if self.z:
+            W = Matrix.Translation((0.0, 0.0, self.z)) @ W
         if self.off is not None:
             W = Matrix.Translation(self.off(t)) @ W
         return W
@@ -1397,7 +1505,16 @@ class _Plant:
 
     def pose(self, t, t_roll=None):
         tr = t if t_roll is None else t_roll
-        F, T = stance_matrices(self.rig, self.s, self.W(t), self.pfun(tr), self.qfun(tr))
+        p = self.pfun(tr)
+        if self.dcap is not None:
+            d = self.dcap(t)
+            pn = p - d
+            if d < 0.0:
+                pn = min(pn, max(p, 0.0))
+            elif p >= 0.0:
+                pn = max(pn, 0.0)
+            p = pn
+        F, T = stance_matrices(self.rig, self.s, self.W(t), p, self.qfun(tr))
         A, Rf, Rt = F.translation.copy(), F.to_quaternion().normalized(), T.to_quaternion().normalized()
         if self.rot is not None:
             r = self.rot(t)
@@ -1448,9 +1565,14 @@ class _Swing:
     between them, higher up. Either end may be open (None): the difference then fades to zero over `fade`
     frames."""
 
-    def __init__(self, s, t_a, t_b, plant_a, plant_b, orig, lift=0.0, fade=None):
-        self.args = (s, t_a, t_b, plant_a, plant_b, orig, lift, fade)
+    def __init__(self, s, t_a, t_b, plant_a, plant_b, orig, lift=0.0, fade=None, src=None):
+        self.args = (s, t_a, t_b, plant_a, plant_b, orig, lift, fade, src)
         self.s, self.t_a, self.t_b = s, t_a, t_b
+        # src: the source's own lift-off and next strike. The swing's height then follows the source's swing
+        # retimed onto its own [t_a, t_b] (a stance that ends later than the source's would otherwise start its
+        # swing from a source foot already high in the air, and carry that difference down through the swing);
+        # its ground track and turn stay on the clip's clock (_oA)
+        self.src = src if src is not None and src[1] - src[0] > 1e-6 and t_b - t_a > 1e-6 else None
         self.pa, self.pb = plant_a, plant_b
         self.orig = orig
         self.lift = lift
@@ -1525,10 +1647,27 @@ class _Swing:
             A = A + Vector((0.0, 0.0, self.h0 * x * x))
         return A, Rf, Rt
 
+    def _ot(self, t):
+        """The source's time for swing time t (the same time without src)."""
+        if self.src is None:
+            return t
+        return self.src[0] + (t - self.t_a) * (self.src[1] - self.src[0]) / (self.t_b - self.t_a)
+
+    def _oA(self, t):
+        """The source's ankle for swing time t: its height on the retimed clock (the lift follows the source's own
+        swing from its lift-off), its ground position on the clip's clock (the leg keeps the source's sweep under
+        the hips: retimed, a stance that ends later than the source's held the boot back and the thigh swung
+        far behind)."""
+        o = self.orig[self.s]["A"]
+        if self.src is None:
+            return o.at(t)
+        a, b = o.at(t), o.at(self._ot(t))
+        return Vector((a[0], a[1], b[2]))
+
     def _delta(self, key, posefn, t):
         A, Rf, Rt = posefn(t)
         if key == "A":
-            return A - self.orig[self.s]["A"].at(t)
+            return A - self._oA(t)
         if key == "Rf":
             return _rel_log(Rf, self.orig[self.s]["Rf"].at(t))
         return _rel_log(Rt, self.orig[self.s]["Rt"].at(t))
@@ -1590,7 +1729,7 @@ class _Swing:
 
     def _raw(self, t):
         o = self.orig[self.s]
-        A0, Rf0, Rt0 = o["A"].at(t), o["Rf"].at(t), o["Rt"].at(t)
+        A0, Rf0, Rt0 = self._oA(t), o["Rf"].at(t), o["Rt"].at(t)
         T = self.T
         a, b = self.d["A"]
         if a is None and b is None:
@@ -1820,7 +1959,10 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
             vels += vel * S
             wsum += S
             flat_parts[s].append((fa, fb))
+            info.setdefault("stance_vel", []).append((s, round(fa, 2), round(fb, 2), round(vel.x, 5), round(vel.y, 5)))
     vel = vels / wsum if wsum > 0 else Vector((0.0, 0.0))
+    if clip.name in _SEAM_SHORT and phase is None and M >= 16:
+        info["seam_smoothed"] = _smooth_seam(orig, clip, M, _SEAM_SHORT.get(clip.name))
     speed = vel.length
     if speed > 1e-9:
         dirn = -vel / speed
@@ -1837,6 +1979,7 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
         else:
             thigh_tr[s] = _Track(clip.t0, clip.dt, tv[:-1], True, "v")
     fwd_xy = (-vel / speed) if speed > 1e-9 else FWD.xy
+    info["thigh_tr"], info["fwd_xy"] = thigh_tr, fwd_xy  # the solve's reach shifts (with the hips raised)
     # rebuild each stance
     for s in SIDES:
         tr = orig[s]
@@ -1845,7 +1988,9 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
         stride = P / nst
         plants = []
         ev_list = []
-        for i, (ta, tbb) in enumerate(st):
+        t_down = {}  # stance index: when the source's boot comes down (within CONTACT_DOWN_FINAL)
+        def _times(i, ta, tbb):
+            """One stance's start and end (exported frames) before its strike waits are evened out."""
             S_o = tbb - ta
             nxt = st[(i + 1) % nst][0] + (P if i == nst - 1 else 0.0)
             prv = st[(i - 1) % nst][1] - (P if i == 0 else 0.0)
@@ -1867,6 +2012,48 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
             mid = 0.5 * (ha + hb)
             ha = g0 + round((mid - 0.5 * (ns - 1) * warp - g0) / warp) * warp
             hb = ha + (ns - 1) * warp
+            # the heel strikes no earlier than the source's boot comes down (within CONTACT_DOWN_FINAL): a strike
+            # brought forward plants the heel under a leg the source still holds straight and reaching, which
+            # only a hip drop can reach (the walk's R foot hovered 7-9 mm up for three frames before touching)
+            down = PARAMS["CONTACT_DOWN_FINAL"] / k_final
+            t_dn = None
+            for j in range(-3, int(math.ceil(S_o / dt)) + 1):
+                t1_ = ta + j * dt
+                l1 = tr["low"].at(t1_)
+                if l1 <= down:
+                    l0 = tr["low"].at(t1_ - dt)
+                    t_dn = t1_ - dt * _clamp((l1 - down) / (l1 - l0) if abs(l1 - l0) > 1e-12 else 0.0, 0.0, 1.0) \
+                        if l0 > down else t1_
+                    break
+            t_down[i] = max(ta, t_dn) if t_dn is not None else ta
+            hb_plan = hb
+            while t_dn is not None and ha < t_dn - 0.5 * warp - 1e-6:
+                if ns - 1 >= max(lo_n, 3):
+                    ha += warp  # the stance starts a frame later and ends where it did
+                    ns -= 1
+                elif hb > hb_plan + 0.5 * warp and ns - 1 >= 3:
+                    ha += warp  # its end has moved a frame already: a later lift-off would leave the source's
+                    ns -= 1     # swing behind, and the swing would skim the floor (the push's), so it shortens
+                else:
+                    ha += warp
+                    hb += warp
+            return ha, hb
+        hab = [list(_times(i, ta, tbb)) for i, (ta, tbb) in enumerate(st)]
+        # several strides in the loop: one timing for this foot's stances (the latest start against the
+        # stride grid, so no strike comes before its source's boot is down), when the strides are whole
+        # frames and the starts differ by a frame or less
+        k_st = stride / warp
+        if nst >= 2 and abs(k_st - round(k_st)) < 1e-3:
+            offs = [hab[j][0] - j * stride - hab[0][0] for j in range(nst)]
+            if max(offs) - min(offs) <= 1.01 * warp:
+                for j in range(nst):
+                    d_ = max(offs) - offs[j]
+                    hab[j][0] += d_
+                    hab[j][1] += d_
+                info.setdefault("strides_evened", {})[s] = [round(o / warp, 2) for o in offs]
+        for i, (ta, tbb) in enumerate(st):
+            S_o = tbb - ta
+            ha, hb = hab[i]
             S = hb - ha
             # original events
             pts = [ta + S_o * k / 40.0 for k in range(41)]
@@ -1926,13 +2113,37 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
             nx = plants[(i + 1) % nst]
             t_a = pl.t_b
             t_b2 = nx.t_a + (P if i == nst - 1 else 0.0)
-            # the next plant is evaluated in its own (unshifted) time; wrap it for the swing
-            swings.append(_Swing(s, t_a, t_b2, pl, _Shifted(nx, P if i == nst - 1 else 0.0), orig))
+            # the next plant is evaluated in its own (unshifted) time; wrap it for the swing. The swing's height
+            # follows the source's swing from its own lift-off to its next contact, retimed onto this one
+            src = (st[i][1], t_down.get((i + 1) % nst, st[(i + 1) % nst][0]) + (P if i == nst - 1 else 0.0))
+            swings.append(_Swing(s, t_a, t_b2, pl, _Shifted(nx, P if i == nst - 1 else 0.0), orig, src=src))
         timelines[s] = _Timeline(plants, swings, P, tb, orig, s)
         info["stances"][s] = ev_list
     info["orig"] = orig
     info["phase"] = phase
     return timelines, info
+
+
+def _smooth_seam(orig, clip, M, stride=None):
+    """A cycle that was one key short (Tripo's run) ends on a pose that does not lead into its first: each foot's
+    corrected source (ankle, foot and toe rotation) is bent across the seam the way close_loops bends the hip
+    (the key after the last, predicted from the stride before when the clip holds whole strides of `stride`
+    keys, must meet the first; the gap goes over the first and last K samples, half at each end, C1), so the
+    swings that follow it run through the loop point at their own speed. Runs after the stances and the travel
+    speed are read. Returns {side: the gap at the ankle, raw mm}."""
+    K = int(round(_clamp(0.27 * M, 8, 20)))
+    out = {}
+    for s in SIDES:
+        tr = orig[s]
+        for key, rot in (("A", False), ("Rf", True), ("Rt", True)):
+            t = tr[key]
+            vals = [t.at(clip.t0 + j * clip.dt) for j in range(M)]
+            E, v_out = _seam_extend(vals, stride, rot)
+            if key == "A":
+                out[s] = round(1000 * (vals[0] - E).length, 1)
+            new = _hermite_close(vals + [E], K, rot, v_out)[:-1]
+            tr[key] = _Track(clip.t0, clip.dt, new, True, "q" if rot else "v")
+    return out
 
 
 def _reach_shift(rig, s, pl, thigh, strike, push, fwd_xy, knee_deg, max_shift):
@@ -2075,10 +2286,20 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
             if kind == "fall":
                 ok = ok and abs(d["pitch"][i]) < upright
             mask.append(ok)
-        if kind == "climb":
-            mask = [False] * n
         masks[s] = _fill_gaps(mask, 2, periodic)
+    climb = None
+    if kind == "climb":
+        # a climb plants only its run-up on the floor (before the leap) and the ledge it tops out on; the wall
+        # phase between them keeps the source (its rungs are not the floor)
+        climb = _climb_plan(rig, clip, k_final, masks, log)
+        for s in SIDES:
+            m = list(climb["floor"][s])
+            for a, b in climb["ledge"][s]:
+                for i in range(a, b + 1):
+                    m[i] = True
+            masks[s] = m
     pivot_plants = {s: set() for s in SIDES}
+    sliding_idx = {s: set() for s in SIDES}
     for s in SIDES:
         d = clip.side[s]
         o = "R" if s == "L" else "L"
@@ -2090,7 +2311,7 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
         plants_idx = []
         steps = set()
         for a, b in runs:
-            if b < a or kind in ("standing", "jump", "fall"):
+            if b < a or kind in ("standing", "jump", "fall", "climb"):
                 plants_idx.append([a, b])
                 continue
             ball = d["ball"]
@@ -2128,6 +2349,36 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
                 else:
                     i += 1
             plants_idx.append([cur, b])
+        if kind == "fall":
+            # a fall's contact whose source boot starts sliding over the floor (faster than FALL_SLIDE_V for two
+            # keys) is held only until then; from there it slides with the source (level, on the floor), so the
+            # held boot never falls far behind the source and is never thrown after it when it lets go
+            v_fs = PARAMS["FALL_SLIDE_V_FINAL"] / k_final / fps * dt
+            split = []
+            for a, b in plants_idx:
+                ball = d["ball"]
+                sp = []
+                for i in range(a, b + 1):
+                    i0, i1 = max(a, i - 1), min(b, i + 1)
+                    sp.append((ball[i1].xy - ball[i0].xy).length / max(1, i1 - i0))
+                k0 = next((k for k in range(len(sp) - 1) if sp[k] > v_fs and sp[k + 1] > v_fs), None)
+                if k0 is None or b - (a + k0) + 1 < 2:
+                    split.append([a, b])
+                    continue
+                i0 = a + k0
+                if i0 - a >= 3:
+                    split.append([a, i0 - 1])
+                else:
+                    i0 = a
+                # the slide goes on while the source boot is still on the floor, however far it tips onto its
+                # heel or ball (it lifts only when the source lifts it), up to the next contact
+                nxt = min([x[0] for x in plants_idx if x[0] > b] + [n])
+                while (b + 1 < nxt and d["low"][b + 1] < c_tol and abs(d["roll"][b + 1]) < upright
+                       and abs(d["pitch"][b + 1]) < math.radians(40.0)):
+                    b += 1
+                sliding_idx[s].add(len(split))
+                split.append([i0, b])
+            plants_idx = split
         plans[s] = plants_idx
         slide_steps[s] = steps  # index k: the swing after plant k was a slide in the source
     # a foot may only step where the other foot holds the floor (turn, standing, other)
@@ -2142,8 +2393,38 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
                     plans[s][k] = [pa[0], pb[1]]
                     del plans[s][k + 1]
                     slide_steps[s] = {j if j < k else j - 1 for j in slide_steps[s] if j != k}
+    # standing: a foot that only shuffles (several contacts, its boot never lifting more than STAND_PIN_LIFT and
+    # off the floor less than STAND_PIN_AIR of the clip) is pinned for the whole clip where it stood longest,
+    # flat and still (the spec: standing feet stay flat and still; weight shifts happen in the knees and hips);
+    # its leg takes up the body's motion
+    pin_src = {}
+    if kind == "standing":
+        lift_max = PARAMS["STAND_PIN_LIFT_FINAL"] / k_final
+        for s in SIDES:
+            runs_s = plans[s]
+            if len(runs_s) < 2 or any(b < a for a, b in runs_s):
+                continue
+            on = set(i for a, b in runs_s for i in range(a, b + 1))
+            off = [i for i in range(n) if i not in on]
+            lift = max((clip.side[s]["low"][i] for i in off), default=0.0)
+            if len(off) >= PARAMS["STAND_PIN_AIR"] * n or lift > lift_max:
+                continue
+            pin_src[s] = max(runs_s, key=lambda r: r[1] - r[0])
+            if log:
+                log(f"FEET   {clip.name}: {s} pinned for the whole clip where it stood longest (frames "
+                    f"{times[pin_src[s][0]]:g}-{times[pin_src[s][1]]:g}): its {len(runs_s)} contacts were shuffles "
+                    f"(its boot lifts at most {1000 * lift * k_final:.0f} mm, off the floor {100 * len(off) / n:.0f}% "
+                    f"of the clip)")
+            plans[s] = [[0, n - 1]]
+            slide_steps[s] = set()
     timelines = {}
     info = {"plants": {}, "kind": kind}
+    if pin_src:
+        info["pinned_whole_clip"] = sorted(pin_src)
+    if climb is not None:
+        info["travel"] = climb["travel"]
+        info["ledge_z"] = climb["ledge_z"]
+        info["leap"] = times[climb["leap"]] if climb["leap"] < n else None
     for s in SIDES:
         d = clip.side[s]
         tr = orig[s]
@@ -2151,12 +2432,15 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
         medc = []
         for a, b in plans[s]:
             idx = list(range(a, b + 1)) if b >= a else list(range(a, n)) + list(range(0, b + 1))
+            if s in pin_src:
+                idx = list(range(pin_src[s][0], pin_src[s][1] + 1))
             balls = [d["ball"][i].xy for i in idx]
             medc.append(Vector((median([x.x for x in balls]), median([x.y for x in balls]))))
         for k, (a, b) in enumerate(plans[s]):
             idx = list(range(a, b + 1)) if b >= a else list(range(a, n)) + list(range(0, b + 1))
+            idx_c = list(range(pin_src[s][0], pin_src[s][1] + 1)) if s in pin_src else idx
             c = medc[k].copy()
-            yaws = [d["yaw"][i] for i in idx]
+            yaws = [d["yaw"][i] for i in idx_c]
             psi = circ_median(yaws)
             ta, tb_ = times[a], times[b]
             if b < a:
@@ -2204,6 +2488,46 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
                 pfun, qfun, ev2 = _jump_profile(clip, s, a, b, k, len(plans[s]), times, tr, ta, tb_)
                 ev.update(ev2)
                 pkind = "jump"
+            if kind == "fall" and k in sliding_idx[s]:
+                # slides with the source: the anchor follows the source's ball point and heading from where the
+                # held part let go (or from the source, when the whole contact slides), level on the floor
+                tb_ball, tr_yaw = tr["ball"], tr["yaw"]
+                prev = plants[-1] if plants and plants[-1].t_b >= ta - 1.5 * dt - 1e-6 else None
+                if prev is not None:
+                    c = prev.c_xy + (tb_ball.at(ta).xy - tb_ball.at(prev.t_b).xy)
+                    psi0, y0 = prev.psi, tr_yaw.at(prev.t_b)
+                else:
+                    c = tb_ball.at(ta).xy
+                    psi0 = y0 = tr_yaw.at(ta)
+                # it rolls with the source (a boot tipping back onto its heel as the body falls), small tilts
+                # flattened; from where the held part let go, the roll starts level
+                ts_ = [times[i] for i in idx]
+                pv = [_snap_pitch(x, 40.0) for x in _gauss([d["pitch"][i] for i in idx], 1.0, False)]
+                pfun = _pchip(ts_, pv) if len(ts_) >= 2 else (lambda t, v=pv[0]: v)
+                pl = _Plant(rig, s, ta, tb_, c, psi0, t_ref=ta, pfun=pfun,
+                            psifun=lambda t, p0=psi0, y0=y0, ty=tr_yaw: p0 + (ty.at(t) - y0), events=ev, kind="slide")
+                pl.disp = lambda t, tb=tb_ball: tb.at(t).xy
+                pl.sliding = True
+                plants.append(pl)
+                continue
+            if climb is not None:
+                # the source's own roll (heel strike, flat, heel off; on the ball at a ledge's edge), small tilts
+                # flattened, the toes held to what they can bend
+                ts_ = [times[i] for i in idx]
+                pv = [_snap_pitch(x) for x in _gauss([d["pitch"][i] for i in idx], 1.0, False)]
+                pfun = _pchip(ts_, pv) if len(ts_) >= 2 else (lambda t, v=pv[0]: v)
+                ledge = a >= climb["leap"]
+                pkind = "ledge" if ledge else "roll"
+                pl = _Plant(rig, s, ta, tb_, c, psi, pfun=pfun, events=ev, kind=pkind)
+                if ledge:
+                    pl.z = climb["ledge_z"]
+                if climb["travel"] is not None:
+                    trk = climb["travel"]
+                    pl.disp = lambda t, trk=trk: -trk.at(t)
+                    xs = [d["ball"][i].xy + trk.at(times[i]) for i in idx]
+                    pl.c_xy = Vector((median([v.x for v in xs]), median([v.y for v in xs]))) - trk.at(pl.t_ref)
+                plants.append(pl)
+                continue
             plants.append(_Plant(rig, s, ta, tb_, c, psi, pfun=pfun, qfun=qfun, psifun=psifun, events=ev, kind=pkind))
         # a plant that ends in a step, while the body moves away from it, rolls onto the ball before it lifts
         if kind in ("turn", "standing", "other"):
@@ -2222,13 +2546,21 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
             if kind != "fall":
                 return fade
             gap = (pl.pose(t)[0] - orig[s]["A"].at(t)).length
-            return max(fade, gap / (PARAMS["FALL_CATCH_FINAL"] / k_final / fps))
+            # a smoothstep's top speed is 1.5 times its mean: FALL_CATCH is the top speed
+            return max(fade, 1.5 * gap / (PARAMS["FALL_CATCH_FINAL"] / k_final / fps))
         if plants:
             if plants[0].t_a > times[0] + 1e-6:
                 swings.append(_Swing(s, times[0], plants[0].t_a, None, plants[0], orig,
                                      fade=fade_for(plants[0], plants[0].t_a)))
             for k in range(len(plants) - 1):
                 pa, pb = plants[k], plants[k + 1]
+                if climb is not None and (pa.z != pb.z or pa.t_b < times[min(climb["leap"], n - 1)] < pb.t_a):
+                    # a climb's floor and ledge plants are joined by the wall phase, which keeps the source: the
+                    # foot leaves one and lands on the other over at most 8 frames each, free in between
+                    L_ = min(0.5 * (pb.t_a - pa.t_b), 8.0 * dt)
+                    swings.append(_Swing(s, pa.t_b, pa.t_b + L_, pa, None, orig, fade=min(fade, L_)))
+                    swings.append(_Swing(s, pb.t_a - L_, pb.t_a, None, pb, orig, fade=min(fade, L_)))
+                    continue
                 lift = 0.0
                 if k in slide_steps[s]:
                     dist = (pb.c_xy - pa.c_xy).length
@@ -2250,6 +2582,158 @@ def _plan_plants(rig, clip, k_final, kind, log=None):
         _separate_boots(rig, timelines, clip, log)
     info["orig"] = orig
     return timelines, info
+
+
+def _snap_pitch(p, up=30.0):
+    """A climb's or a fall slide's contact pitch (radians) from the source's: small tilts flattened (the sole
+    lies flat on its surface), never pointing down further than the toes can bend (TOE_BEND_MAX), nor up more
+    than up degrees."""
+    p = p * smoothstep((math.degrees(abs(p)) - 2.0) / 4.0)
+    return _clamp(p, -math.radians(PARAMS["TOE_BEND_MAX"]), math.radians(up))
+
+
+def _climb_plan(rig, clip, k_final, masks, log=None):
+    """A climb's run-up and ledge. masks: the planted test per side (near the floor, sole near level).
+    The leap: the first key where both boots are CLIMB_LEAP_FINAL up, the hips rise and no boot touches the
+    floor again. Before it the boots on the floor are planted (a run-up in place: they slide back at a speed
+    that changes every frame, so the travel is a curve, not one speed). The ledge: after the leap, a boot whose
+    lowest point stays within LEDGE_STILL_FINAL for LEDGE_MIN_FRAMES keys or more, sole near level, stands still
+    on something; the stands within LEDGE_BAND of the height of the highest one are on the ledge (a foothold on
+    the wall lower down is not), all on one surface: the median of their lowest points over their frames (or
+    LEDGE_HEIGHT_FINAL when set). The top-out moves in place too (the boots on the ledge slide back while the
+    hips stay), so its travel joins the run-up's. Returns {"floor": masks, "ledge": {side: [(a, b)]},
+    "ledge_z": raw height above the floor or None, "leap": key index, "travel": _Track or None}."""
+    n = clip.n
+    hip_z = [m.translation.z for m in clip.hip_m]
+    up = PARAMS["CLIMB_LEAP_FINAL"] / k_final
+    leap = n
+    for i in range(1, n - 1):
+        if (all(clip.side[s]["low"][i] > up for s in SIDES) and hip_z[i + 1] > hip_z[i]
+                and not any(masks[s][j] for s in SIDES for j in range(i, n))):
+            leap = i
+            break
+    if not any(masks[s][j] for s in SIDES for j in range(min(leap, n))):
+        leap = 0  # no run-up
+    floor = {s: [bool(masks[s][i]) and i < leap for i in range(n)] for s in SIDES}
+    still = PARAMS["LEDGE_STILL_FINAL"] / k_final
+    nmin = max(2, int(PARAMS["LEDGE_MIN_FRAMES"]))
+    stands = {s: [] for s in SIDES}
+    for s in SIDES:
+        d = clip.side[s]
+        ok = [i >= leap and d["low"][i] > 0.1 * rig.height
+              and abs(d["roll"][i]) < math.radians(25.0) and -math.radians(40.0) < d["pitch"][i] < math.radians(35.0)
+              for i in range(n)]
+        i = 0
+        while i < n:
+            if not ok[i]:
+                i += 1
+                continue
+            j, lo, hi = i, d["low"][i], d["low"][i]
+            while j + 1 < n and ok[j + 1] and max(hi, d["low"][j + 1]) - min(lo, d["low"][j + 1]) <= still:
+                j += 1
+                lo, hi = min(lo, d["low"][j]), max(hi, d["low"][j])
+            if j - i + 1 >= nmin:
+                stands[s].append((i, j, median(d["low"][x] for x in range(i, j + 1))))
+                i = j + 1
+            else:
+                i += 1
+    ledge = {s: [] for s in SIDES}
+    lows = []
+    top = max((m for s in SIDES for _, _, m in stands[s]), default=None)
+    others = []
+    for s in SIDES:
+        for a, b, m in stands[s]:
+            if m >= top - PARAMS["LEDGE_BAND"] * rig.height:
+                ledge[s].append((a, b))
+                lows += [clip.side[s]["low"][x] for x in range(a, b + 1)]
+            else:
+                others.append((s, a, b, m))
+    z = None
+    if lows:
+        z = median(lows)
+        if PARAMS["LEDGE_HEIGHT_FINAL"] is not None:
+            z = PARAMS["LEDGE_HEIGHT_FINAL"] / k_final
+    travel = _climb_travel(clip, floor, leap, ledge) if (leap > 0 or lows) else None
+    if log:
+        t_leap = clip.times[min(leap, n - 1)]
+        tot = travel.at(t_leap).length * k_final if travel is not None else 0.0
+        top_out = (travel.at(clip.times[-1]) - travel.at(t_leap)).length * k_final if travel is not None else 0.0
+        log(f"FEET   {clip.name}: climb run-up before frame {t_leap:g} (travel {tot:.2f} m), top-out travel "
+            f"{top_out:.2f} m (a curve: engines move the character by travel_curve_m); ledge "
+            + (f"at {1000 * z * k_final:.1f} mm"
+               + (f" (set by LEDGE_HEIGHT_FINAL; the boots stood at {1000 * median(lows) * k_final:.1f})"
+                  if PARAMS["LEDGE_HEIGHT_FINAL"] is not None else "")
+               + ": " + ", ".join(f"{s} {clip.times[a]:g}-{clip.times[b]:g}" for s in SIDES for a, b in ledge[s])
+               if z is not None else "none")
+            + ("; still on the wall, not the ledge: " + ", ".join(
+                f"{s} {clip.times[a]:g}-{clip.times[b]:g} at {1000 * m * k_final:.0f} mm" for s, a, b, m in others)
+               if others else ""))
+    return {"floor": floor, "ledge": ledge, "ledge_z": z, "leap": leap, "travel": travel}
+
+
+def _climb_travel(clip, floor, leap, ledge=None):
+    """The climb's travel: per key, how fast the planted boots move backward (the heel point while the toes are
+    up, the ball point while the heel is up, else their middle), on the floor before the leap and on the ledge
+    at the top, interpolated over the flights; 0 on the wall (from the leap to the first stand on the ledge);
+    never backward (a planted boot drifting forward is held by the leg instead); smoothed, integrated. Returns a
+    _Track of 2D Vectors (raw, the distance travelled since the first key, +X forward), or None when no boot is
+    planted."""
+    n, dt = clip.n, clip.dt
+    on = {s: list(floor[s]) for s in SIDES}
+    first_ledge = n
+    for s in SIDES:
+        for a, b in (ledge or {}).get(s, []):
+            first_ledge = min(first_ledge, a)
+            for i in range(a, b + 1):
+                on[s][i] = True
+    v = [None] * n
+    for i in range(n):
+        if leap <= i < first_ledge:
+            continue
+        acc, cnt = Vector((0.0, 0.0)), 0
+        for s in SIDES:
+            m = on[s]
+            if not m[i]:
+                continue
+            j0 = i - 1 if i > 0 and m[i - 1] else i
+            j1 = i + 1 if i < n - 1 and m[i + 1] else i
+            if j1 == j0:
+                continue
+            d = clip.side[s]
+            p = d["pitch"][i]
+            key = "heel" if p > math.radians(4.0) else ("ball" if p < -math.radians(4.0) else None)
+
+            def pt(j, d=d, key=key):
+                return d[key][j].xy if key else (d["heel"][j].xy + d["ball"][j].xy) * 0.5
+            acc += -(pt(j1) - pt(j0)) / ((j1 - j0) * dt)
+            cnt += 1
+        if cnt:
+            v[i] = acc / cnt
+            v[i].x = max(0.0, v[i].x)
+    known = [i for i in range(n) if v[i] is not None]
+    if not known:
+        return None
+    for i in range(leap, min(first_ledge, n)):
+        v[i] = Vector((0.0, 0.0))
+    known = [i for i in range(n) if v[i] is not None]
+    for i in range(n):
+        if v[i] is not None:
+            continue
+        lo = max((k for k in known if k < i), default=None)
+        hi = min((k for k in known if k > i), default=None)
+        if lo is None:
+            v[i] = v[hi].copy()
+        elif hi is None:
+            v[i] = v[lo].copy()
+        else:
+            f = (i - lo) / (hi - lo)
+            v[i] = v[lo] * (1.0 - f) + v[hi] * f
+    vx = _gauss([x.x for x in v], 1.0, False)
+    vy = _gauss([x.y for x in v], 1.0, False)
+    X = [Vector((0.0, 0.0))]
+    for i in range(1, n):
+        X.append(X[-1] + Vector((0.5 * (vx[i - 1] + vx[i]), 0.5 * (vy[i - 1] + vy[i]))) * dt)
+    return _Track(clip.t0, dt, X, False, "v")
 
 
 def _leave_roll(rig, clip, s, pl, thigh, short=False):
@@ -2622,10 +3106,18 @@ def _ease_knees(rig, clip, tgt, dhip, planted, kind, periodic, dup):
             tgt[s][n - 1][0] = tgt[s][0][0].copy()
 
 
-def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=None, knee_w=1.0):
+def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=None, knee_w=1.0, turn=None,
+               turn_only=False, full=False, info=None):
     """Two-bone IK keeping the knee a hinge: returns the thigh and calf world rotations.
     S: thigh head; A: ankle target; M0: the original pose of this frame (dict of matrices);
-    foot_heading / foot_side: the boot's forward and side axes in armature space (for the knee's facing)."""
+    foot_heading / foot_side: the boot's forward and side axes in armature space (for the knee's facing).
+    turn: the knee's turn (radians, about the hip-ankle axis, from the original's facing) to use as it is (the
+    solve smooths each leg's turns over time first: _smooth_turns); turn_only: return only the turn the knee rule
+    asks for on this frame (weighted and clamped), no solve; full: that turn at full weight however little the knee
+    bends (the solve smooths the turns over time, and a turn faded out on the nearly straight keys would drag the
+    bent keys beside them away from the foot); info: a dict that gets "band", the turns (radians, low and high)
+    that keep the knee within the limit plus KNEE_TURN_SLACK of the boot's heading, on a key the rule fully
+    applies to."""
     leg = rig.legs[s]
     L1, L2 = leg.L1, leg.L2
     Rth0 = M0[leg.thigh].to_quaternion()
@@ -2665,6 +3157,12 @@ def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=No
         n_ = (n_ - u_ * n_.dot(u_)).normalized()
         return E_, u_, n_, u_.cross(n_)
     k_orig = k.copy()
+    if turn is not None:
+        if abs(turn) > 1e-9:
+            k = Quaternion(axis, turn) @ k_orig
+            k = (k - axis * k.dot(axis)).normalized()
+        foot_heading = None  # the turn is given: skip the rule below
+    ang = 0.0
     # the knee is turned toward the foot only where "the knee's facing" means something, as the studio's
     # checker reads it: the knee bent 10 degrees or more, the boot within 45 degrees of level and the leg
     # bending in a plane within 45 degrees of upright (a raised or folded leg in a climb or a fall has no
@@ -2680,7 +3178,7 @@ def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=No
         tilt_boot = math.degrees(math.asin(min(1.0, abs(fz))))
         if foot_side is not None and foot_side.length > 1e-9:
             tilt_boot = max(tilt_boot, math.degrees(math.asin(min(1.0, abs(foot_side.normalized().z)))))
-        w_knee = (smoothstep((bend - 4.0) / 6.0) * (1.0 - smoothstep((tilt_hinge - 45.0) / 15.0))
+        w_knee = ((1.0 if full else smoothstep((bend - 4.0) / 6.0)) * (1.0 - smoothstep((tilt_hinge - 45.0) / 15.0))
                   * (1.0 - smoothstep((tilt_boot - 45.0) / 15.0))) * knee_w
     if foot_heading is not None and w_knee > 1e-3:
         fh = Vector((foot_heading.x, foot_heading.y, 0.0))
@@ -2711,6 +3209,20 @@ def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=No
             ang = _clamp(ang * w_knee, -math.radians(PARAMS["KNEE_TURN_MAX"]), math.radians(PARAMS["KNEE_TURN_MAX"]))
             k = Quaternion(axis, ang) @ k_orig
             k = (k - axis * k.dot(axis)).normalized()
+            if info is not None and w_knee >= 0.999:
+                # the turns that keep the knee within lim + slack: the facing near this turn, linearised
+                def f_at(a_):
+                    kk = Quaternion(axis, a_) @ k_orig
+                    kk = (kk - axis * kk.dot(axis)).normalized()
+                    return yaw_off(frame_for(kk)[2].cross(UP))
+                e_ = math.radians(1.0)
+                c_ = (f_at(ang + e_) - f_at(ang - e_)) / (2.0 * e_)
+                if abs(c_) > 0.2:
+                    dw = yaw_off(frame_for(k)[2].cross(UP))
+                    tol = lim + math.radians(PARAMS.get("KNEE_TURN_SLACK", 3.0))
+                    a1, a2 = (-tol - dw) / c_, (tol - dw) / c_
+                    mx = math.radians(PARAMS["KNEE_TURN_MAX"])
+                    info["band"] = (max(-mx, ang + min(a1, a2, 0.0)), min(mx, ang + max(a1, a2, 0.0)))
             if DEBUG:
                 LAST.setdefault("knee_turns", []).append(dict(t=LAST.get("solving"), s=s, w=round(w_knee, 3),
                                  bend=round(bend, 1),
@@ -2718,6 +3230,8 @@ def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=No
                                  diff0=round(math.degrees(yaw_off(frame_for(k_orig)[2].cross(UP))), 1),
                                  diff1=round(math.degrees(yaw_off(frame_for(k)[2].cross(UP))), 1),
                                  ang_full=round(math.degrees(ang_full), 1), ang=round(math.degrees(ang), 1)))
+    if turn_only:
+        return ang
     E, u_n, n_n, _ = frame_for(k)
     # rotation that carries (u_t, n_o) onto (u_n, n_n)
     B0 = Matrix((u_t, n_o, u_t.cross(n_o))).transposed()
@@ -2742,18 +3256,466 @@ def _solve_leg(rig, s, S, A, Rf, M0, foot_heading, knee_limit=None, foot_side=No
     return Rth, Rc
 
 
-def _keep_leg(rig, s, S, A, Rf, Rt, M0, dh, heading=None, side=None, knee_w=1.0):
+def _keep_leg(rig, s, S, A, Rf, Rt, M0, dh, heading=None, side=None, knee_w=1.0, turn=None):
     """A leg with nothing planned (a climb, frames outside every plant and swing): the original leg brought onto
     the ankle with only its constant offsets corrected (A), the knee turned toward the boot where the knee rule
     applies (heading given), and lifted out of the floor where the boot would sink into it (nothing is pulled
     to the floor)."""
-    Rth, Rc = _solve_leg(rig, s, S, A, Rf, M0, heading, foot_side=side, knee_w=knee_w)
+    Rth, Rc = _solve_leg(rig, s, S, A, Rf, M0, heading, foot_side=side, knee_w=knee_w, turn=turn)
     low = _skinned_low(rig, s, S, Rth, Rc, Rf, Rt, M0, dh)
     if low < 0.0:
         _, A0, _ = _fk(rig, s, S, Rth, Rc, Rf)
         Rth, Rc = _solve_leg(rig, s, S, A0 + Vector((0.0, 0.0, -low)), Rf, M0, heading, foot_side=side,
-                             knee_w=knee_w)
+                             knee_w=knee_w, turn=turn)
     return Rth, Rc
+
+
+def _bend_deg(L1, L2, D):
+    """Knee bend (degrees, 0 = straight) of a two-bone leg whose hip and ankle are D apart."""
+    return math.degrees(math.acos(_clamp((D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1.0, 1.0)))
+
+
+def _src_bends(rig, clip):
+    """The source's own knee bend per side per key (degrees, from its hip-to-ankle distance)."""
+    out = {}
+    for s in SIDES:
+        leg = rig.legs[s]
+        out[s] = [_bend_deg(leg.L1, leg.L2, (M[leg.foot].translation - M[leg.thigh].translation).length)
+                  for M in clip.M]
+    return out
+
+
+def _plant_axes(rig, s, pl, t):
+    """A plant's floor heading at time t (its anchor's turn, plus the skinned sole's heading where known): the
+    boot's forward and side axes in armature space, level."""
+    base = pl.plant if isinstance(pl, _Shifted) else pl
+    tt = (t - pl.shift) if isinstance(pl, _Shifted) else t
+    psi = base.psifun(tt) if base.psifun else base.psi
+    if base.kyaw is not None:
+        psi += base.kyaw(_clamp(tt, base.t_a, base.t_b))
+    q = Quaternion(UP, psi)
+    return q @ rig.geo[s]["heading"], q @ rig.geo[s]["lat"]
+
+
+def _floor_heading(rig, s, R):
+    """The boot's heading on the floor (level unit vector) for foot rotation R: its forward axis and its side
+    axis turned a quarter turn onto the forward direction, both laid on the floor and added, so the heading
+    stays defined however far the boot points down or rolls."""
+    leg = rig.legs[s]
+    G = R @ leg.restq[leg.foot].inverted()
+    h0, l0 = rig.geo[s]["heading"], rig.geo[s]["lat"]
+    sgn = 1.0 if UP.cross(l0).dot(h0) >= 0.0 else -1.0
+    h = G @ h0
+    f = sgn * UP.cross(G @ l0)
+    v = Vector((h.x + f.x, h.y + f.y, 0.0))
+    if v.length < 1e-9:
+        v = Vector((h0.x, h0.y, 0.0))
+    return v.normalized()
+
+
+def _knee_heading(rig, s, R):
+    """The boot heading the knee rule turns a knee toward: the yaw of the boot's forward axis (as the studio's
+    checker reads a boot's heading) while it points less than 45 deg down or up, easing to _floor_heading by
+    60 deg, where the forward axis laid on the floor stops meaning a heading."""
+    leg = rig.legs[s]
+    G = R @ leg.restq[leg.foot].inverted()
+    h = G @ rig.geo[s]["heading"]
+    fl = _floor_heading(rig, s, R)
+    hf = Vector((h.x, h.y, 0.0))
+    if hf.length < 1e-6:
+        return fl
+    pitch = math.degrees(math.asin(min(1.0, abs(h.z) / max(h.length, 1e-9))))
+    w = smoothstep((pitch - 45.0) / 15.0)
+    v = hf.normalized() * (1.0 - w) + fl * w
+    return v.normalized() if v.length > 1e-9 else fl
+
+
+def _knee_inputs(rig, s, st, Rf, kind):
+    """What the knee rule turns a knee toward on one key: (the boot's forward and side axes in armature space,
+    weight, limit in degrees or None for KNEE_FOOT_LIMIT), or (None, None, 0.0, None) for no turn. A planted
+    foot: its own boot's floor heading (with the skinned sole's heading). A swing: the heading of the plant it
+    left, at a weight that fades out over the first KNEE_SWING_FADE of the swing, then the next plant's, fading
+    in over the last KNEE_SWING_FADE_IN, so the knee keeps the source's own facing in mid-swing. Not the swinging
+    boot's own heading: a boot pointing down and twisting at toe-off turned the knee out after it (Skywright's
+    walk L bowed 50 mm out at f47), and weighing that by how far the boot pointed down dropped the rule within
+    three frames and the knee sprang back. Where the checker still reads a swinging knee against its boot (the
+    boot within KNEE_GUARD_TILT of level), _knee_guard holds it within KNEE_SWING_GUARD of that boot. A jump's
+    legs in the air the same way (the turns are smoothed and slew-limited over time after). None in a fall's
+    swings (a raised or folded leg has no floor heading to match). Free keys (no plan): a climb's follow the boot,
+    the others keep the source's knee."""
+    leg = rig.legs[s]
+
+    def axes(R):
+        G = R @ leg.restq[leg.foot].inverted()
+        return G @ rig.geo[s]["heading"], G @ rig.geo[s]["lat"]
+    if st[0] == "plant":
+        hd = _knee_heading(rig, s, Rf)
+        if st[1].kyaw is not None:
+            hd = Quaternion(UP, st[1].kyaw(st[4])) @ hd
+        return hd, None, 1.0, None
+    if st[0] == "free":
+        if kind != "climb":
+            return None, None, 0.0, None
+        hd, sd = axes(Rf)
+        return hd, sd, 1.0, None
+    sw, u, tt = st[1], st[2], st[3]
+    if kind == "fall":
+        return None, None, 0.0, None
+    fa = max(1e-3, PARAMS["KNEE_SWING_FADE"])
+    fb = max(1e-3, PARAMS["KNEE_SWING_FADE_IN"])
+    w_a = (1.0 - smoothstep(u / fa)) if sw.pa is not None else 0.0
+    w_b = smoothstep((u - (1.0 - fb)) / fb) if sw.pb is not None else 0.0
+    if max(w_a, w_b) <= 1e-4:
+        return None, None, 0.0, None
+    # the plant being left while its fade-out holds, the next one while its fade-in does (the two never overlap;
+    # a blend of the two headings had no direction in a turn's step, whose plants face opposite ways)
+    if w_a >= w_b:
+        hd = _plant_heading(rig, s, sw.pa, sw.t_a)
+    else:
+        hd = _plant_heading(rig, s, sw.pb, sw.t_b)
+    return hd, None, max(w_a, w_b), None
+
+
+def _knee_guard(rig, s, st, Rf, kind):
+    """A swing key's guard (_knee_inputs keeps the source's facing in mid-swing): the swinging boot's own floor
+    heading (its forward axis laid on the floor, as the checker reads a boot's heading) while the boot lies within
+    KNEE_GUARD_TILT of level in pitch and roll, so the knee is kept within KNEE_SWING_GUARD of it there; None
+    elsewhere, on planted and free keys and in falls."""
+    if st[0] != "swing" or kind == "fall" or PARAMS.get("KNEE_SWING_GUARD") is None:
+        return None
+    leg = rig.legs[s]
+    G = Rf @ leg.restq[leg.foot].inverted()
+    h = G @ rig.geo[s]["heading"]
+    l = G @ rig.geo[s]["lat"]
+    if h.length < 1e-9 or l.length < 1e-9:
+        return None
+    tilt = max(abs(math.degrees(math.asin(_clamp(h.z / h.length, -1.0, 1.0)))),
+               abs(math.degrees(math.asin(_clamp(l.z / l.length, -1.0, 1.0)))))
+    hf = Vector((h.x, h.y, 0.0))
+    if tilt > PARAMS["KNEE_GUARD_TILT"] or hf.length < 1e-6:
+        return None
+    return hf.normalized()
+
+
+def _plant_heading(rig, s, pl, t):
+    """The heading the knee rule turns a knee toward on plant pl at time t (the swing's clock, so a plant seen
+    one loop later is read at its own time): its boot's floor heading with the skinned sole's, as on the plant's
+    own keys (_knee_inputs)."""
+    _, Rf, _ = pl.pose(t)
+    hd = _knee_heading(rig, s, Rf)
+    if pl.kyaw is not None:
+        hd = Quaternion(UP, pl.kyaw(t - pl.__dict__["shift"] if isinstance(pl, _Shifted) else t)) @ hd
+    return hd
+
+
+def _smooth_turns(vals, dt, periodic, dup, bands=None):
+    """One leg's knee turns over the clip (radians per key), changing no faster than KNEE_TURN_RATE (degrees per
+    frame; the mean of a forward-backward and a backward-forward slew limit, so a step becomes a centred ramp
+    and a one- or two-frame spike is flattened) and then smoothed over KNEE_TURN_SMOOTH keys; then pulled back
+    into each key's band (None: no band), where one is given, by KNEE_BAND_ROUNDS rounds of clamp and a light
+    smooth, the last a clamp (so a guarded key's turn eases into the keys either side)."""
+    n = len(vals)
+    ring = periodic and dup and n > 2
+    body = list(vals[:-1]) if ring else list(vals)
+    m = len(body)
+    r = math.radians(PARAMS["KNEE_TURN_RATE"]) * dt
+    if m >= 2 and r > 0.0:
+        ext = body * 3 if periodic else body
+
+        def slew(x, rev):
+            y = list(x)
+            prev = None
+            for i in (range(len(y) - 1, -1, -1) if rev else range(len(y))):
+                if prev is not None:
+                    y[i] = _clamp(y[i], prev - r, prev + r)
+                prev = y[i]
+            return y
+        a = slew(slew(ext, False), True)
+        b = slew(slew(ext, True), False)
+        mix = [0.5 * (x + y) for x, y in zip(a, b)]
+        body = mix[m:2 * m] if periodic else mix
+    body = _gauss(body, PARAMS["KNEE_TURN_SMOOTH"], periodic)
+    if bands is not None and any(b is not None for b in bands):
+        bb = list(bands[:-1]) if ring else list(bands)
+        rounds = int(PARAMS.get("KNEE_BAND_ROUNDS", 4))
+        for it in range(rounds):
+            body = [min(max(x, b[0]), b[1]) if b is not None else x for x, b in zip(body, bb)]
+            if it < rounds - 1:
+                body = _gauss(body, 0.5 * PARAMS["KNEE_TURN_SMOOTH"], periodic)
+    if ring:
+        body.append(body[0])
+    return body
+
+
+def _toe_down(rig, s, Rf, Rt, d):
+    """The foot (and its toes with it) turned toes-down by d radians about the foot's own side axis through the
+    ankle joint (the ankle point stays where it is). Returns (Rf, Rt)."""
+    leg = rig.legs[s]
+    G = Rf @ leg.restq[leg.foot].inverted()
+    q = Quaternion((G @ rig.geo[s]["lat"]).normalized(), d)
+    return (q @ Rf).normalized(), (q @ Rt).normalized()
+
+
+def _ankle_caps(rig, clip, res, prev, periodic, dup):
+    """The ankle cap (ANKLE_DORSI_MAX, ANKLE_PLANTAR_MAX) from a solve: per side, each key's ankle angle past a
+    cap (after what prev, the caps already in that solve, took off) is added to prev and eased over time (spread
+    ANKLE_CAP_EASE_KEYS keys each way and smoothed over as many, never below what a key needs), signed: > 0 toes down (past the dorsiflexion
+    cap), < 0 toes up (past the plantarflexion cap). Returns (plan, the most any key exceeded a cap in that
+    solve, degrees); plan["free"] holds the turns of keys without a plant (for _solve_once), plan["plants"] the
+    pitch changes of planted keys per plant (_apply_caps puts them in), None when both caps are off."""
+    up, down = PARAMS.get("ANKLE_DORSI_MAX"), PARAMS.get("ANKLE_PLANTAR_MAX")
+    ease = int(PARAMS.get("ANKLE_CAP_EASE_KEYS", 1))
+    n = clip.n
+    if up is None and down is None:
+        return None, 0.0
+    total = {}
+    worst = 0.0
+    for s in SIDES:
+        pos, neg = [], []
+        for i in range(n):
+            Rth, Rc, Rf, Rt = res.out[s][i]
+            a = _ankle_dorsi(rig, s, Rc, Rf)
+            st_i = res.tgt[s][i][3]
+            up_i = up
+            if up is not None and st_i[0] == "plant":
+                up_i = max(up, PARAMS.get("ANKLE_DORSI_MAX_PLANTED") or up)
+            ex_u = a - up_i if up is not None else -1e9
+            ex_d = -a - down if down is not None else -1e9
+            if st_i[0] == "plant":
+                # a planted key asks only what pitching its foot gives without leaving the floor: a heel strike's
+                # toe-up for the dorsiflexion cap, a heel-off's lift for the plantarflexion cap
+                pr = math.degrees(st_i[2])
+                ex_u = min(ex_u, pr) if pr >= 0.0 else ex_u
+                ex_d = min(ex_d, -pr) if pr <= 0.0 else min(ex_d, 0.0)
+            worst = max(worst, ex_u, ex_d)
+            base = prev["total"][s][i] if prev else 0.0
+            pos.append(max(base, 0.0) + max(0.0, math.radians(ex_u)))
+            neg.append(max(-base, 0.0) + max(0.0, math.radians(ex_d)))
+        ring = periodic and dup and n > 2
+        sms = []
+        for tot in (pos, neg):
+            body = tot[:-1] if ring else tot
+            m = len(body)
+            spread = [max(body[(j + k) % m] if periodic else body[min(max(j + k, 0), m - 1)]
+                          for k in range(-ease, ease + 1)) for j in range(m)]
+            sm = _gauss(spread, float(ease), periodic)
+            sm = [max(a_, b_) for a_, b_ in zip(sm, body)]
+            if ring:
+                sm.append(sm[0])
+            sms.append(sm)
+        total[s] = [a_ - b_ for a_, b_ in zip(*sms)]
+    plan = {"total": total, "free": {s: [0.0] * n for s in SIDES}, "plants": {s: [] for s in SIDES}}
+    for s in SIDES:
+        by_plant = {}
+        for i in range(n):
+            st = res.tgt[s][i][3]
+            if st[0] == "plant":
+                pl = st[1].plant if isinstance(st[1], _Shifted) else st[1]
+                by_plant.setdefault(id(pl), (pl, []))[1].append((st[4], total[s][i]))
+            else:
+                plan["free"][s][i] = total[s][i]
+        for pl in getattr(res, "plants", {}).get(s, []):
+            pts = sorted(by_plant.get(id(pl), (pl, []))[1])
+            plan["plants"][s].append((pl, pts))
+    return plan, worst
+
+
+def _interp1(t, ts, vs):
+    """Piecewise-linear value at t of the samples (ts ascending, vs), held at the ends."""
+    if t <= ts[0]:
+        return vs[0]
+    if t >= ts[-1]:
+        return vs[-1]
+    j = bisect.bisect_right(ts, t)
+    t0_, t1_ = ts[j - 1], ts[j]
+    x = (t - t0_) / (t1_ - t0_) if t1_ > t0_ else 0.0
+    return vs[j - 1] + (vs[j] - vs[j - 1]) * x
+
+
+def _apply_caps(plan):
+    """Put a cap plan's pitch changes into its plants (_Plant.dcap, a function of the plant's time) and note them
+    in the plants' events (ankle_cap_deg, signed as in _ankle_caps: the largest, and the frames where it is over
+    1 degree)."""
+    for s in SIDES:
+        for pl, pts in plan["plants"][s]:
+            for k in ("ankle_cap_deg", "ankle_cap_from", "ankle_cap_to"):
+                pl.events.pop(k, None)
+            if not pts or max(abs(v) for _, v in pts) <= 1e-6:
+                pl.dcap = None
+                continue
+            ts = [p_[0] for p_ in pts]
+            vs = [p_[1] for p_ in pts]
+            pl.dcap = (lambda ts_, vs_: (lambda t: _interp1(t, ts_, vs_)))(ts, vs)
+            pl.events["ankle_cap_deg"] = round(math.degrees(max(vs, key=abs)), 2)
+            on = [t_ for t_, v_ in pts if abs(v_) > math.radians(1.0)]
+            if on:
+                pl.events["ankle_cap_from"], pl.events["ankle_cap_to"] = round(min(on), 3), round(max(on), 3)
+
+
+def _toe_limit(st):
+    """The toe bend limit (degrees) for a key in state st: TOE_BEND_MAX, or in a swing TOE_BEND_MAX_AIR away from
+    its plants (eased from TOE_BEND_MAX over TOE_AIR_EASE_S next to each). None: no limit."""
+    lim = PARAMS["TOE_BEND_MAX"]
+    air = PARAMS.get("TOE_BEND_MAX_AIR")
+    if not lim or air is None or st[0] != "swing" or air >= lim:
+        return lim
+    sw, tt = st[1], st[3]
+    d = math.inf
+    if sw.pa is not None:
+        d = min(d, tt - sw.t_a)
+    if sw.pb is not None:
+        d = min(d, sw.t_b - tt)
+    ease = max(PARAMS.get("TOE_AIR_EASE_S", 0.0) * _fps(), 1e-6)
+    return air + (lim - air) * (1.0 - smoothstep(max(d, 0.0) / ease))
+
+
+def _cap_toe(rig, s, Rf, Rt, lim=None):
+    """The toes bent up at most lim (default TOE_BEND_MAX) against the foot, easing in from 5 degrees below it.
+    Returns Rt."""
+    lim = PARAMS["TOE_BEND_MAX"] if lim is None else lim
+    if not lim:
+        return Rt
+    leg = rig.legs[s]
+    fwd = rig.geo[s]["fwd"].normalized()
+    Gf = Rf @ leg.restq[leg.foot].inverted()
+    v = (Gf.inverted() @ (Rt @ leg.restq[leg.toe].inverted())) @ fwd  # the boot's forward, turned by the toes
+    bend, soft = math.degrees(math.atan2(v.z, v.dot(fwd))), lim - 5.0  # against the foot (as foot_check reads)
+    if bend <= soft:
+        return Rt
+    ex = bend - (soft + 5.0 * math.tanh((bend - soft) / 5.0))
+    lat = Gf @ rig.geo[s]["lat"]
+    return (Quaternion(lat, math.radians(ex)) @ Rt).normalized()
+
+
+def _hip_rise(rig, clip, timelines, phases, median=False):
+    """How far the hips rise for the whole clip (raw metres): levelling a planted boot on the floor lifts its
+    ankle above the source's (by the height error and the sole's tilt: 5.7 mm in Skywright's walk), which at a
+    near-straight knee turned 3 degrees of bend into 16-21. On each key where a foot is planted flat (not while
+    the heel rocks it down or lifts at push-off), the flat planted leg the source holds straightest (the one
+    bearing the weight) says how far the hips must rise for it to keep the source's own hip-to-ankle distance.
+    Heel-strike gaits (walk, push) take the median of those (their stances repeat: the weight-bearing leg keeps
+    the source's bend through mid-stance, 5.7 mm in Skywright's walk); other clips the lower quartile (so most
+    keys come out no straighter than the source; a run's push-off keeps its bend).
+    At most HIP_RISE_MAX_FINAL. The knee-minimum hip drop that follows works on top of it."""
+    lim = PARAMS["HIP_RISE_MAX_FINAL"] / (getattr(rig, "k_final", None) or 1.0)
+    if lim <= 0.0:
+        return 0.0
+    rises = []
+    for i, ph in enumerate(phases):
+        best = None
+        for s in SIDES:
+            A, _, _, st = timelines[s].eval(ph)
+            if st[0] != "plant" or abs(st[2]) > 1e-4:
+                continue
+            leg = rig.legs[s]
+            S = clip.M[i][leg.thigh].translation
+            D_src = (clip.M[i][leg.foot].translation - S).length
+            d = A - S
+            dxy2 = d.x * d.x + d.y * d.y
+            if D_src * D_src <= dxy2:
+                continue
+            r = d.z + math.sqrt(D_src * D_src - dxy2)
+            th = _bend_deg(leg.L1, leg.L2, D_src)
+            if best is None or th < best[0]:
+                best = (th, r)
+        if best is not None:
+            rises.append(best[1])
+    if len(rises) < 3:
+        return 0.0
+    rises.sort()
+    q = rises[len(rises) // 2] if median else rises[len(rises) // 4]
+    return _clamp(q, 0.0, lim)
+
+
+def _strike_shift(rig, clip, timelines, phases, rise, cycle_info):
+    """Reach with the hips raised (cycles). Gaits with a heel strike (walk, push): a plant whose leg would have
+    to be straighter than the knee minimums over its loading (the first STRIKE_SHIFT_SHARE of its stance) moves
+    back along the travel just far enough (at most STRIKE_SHIFT_MAX of the height), so the hips needn't dip at
+    that strike: Skywright's right foot lands far ahead and then skates back fast in the source, and placed at
+    its strike its planted leg over-stretched in the frames after, dipping the hips 4-5 mm at the right strikes
+    only (a limp). Runs: the push-off reach shift (pushoff_knee) worked out again with the raised hips. Changes
+    the plants and rebuilds the swings; returns {side: [shift per plant, mm raw, + back / - forward]}."""
+    G = PARAMS["GAITS"].get(cycle_info.get("gait"), {})
+    vx, vy = cycle_info["vel"]
+    sp = math.hypot(vx, vy)
+    if sp < 1e-9 or not (G.get("rock") or G.get("pushoff_knee")):
+        return {}
+    up = Vector((0.0, 0.0, rise))
+    out = {}
+    if G.get("pushoff_knee"):
+        tr, fwd = cycle_info.get("thigh_tr"), cycle_info.get("fwd_xy")
+        if tr is None or fwd is None or rise <= 0.0:
+            return {}
+
+        class _Raised:
+            def __init__(self, track):
+                self.track = track
+
+            def at(self, t):
+                return self.track.at(t) + up
+        for s in SIDES:
+            out[s] = []
+            for pl in timelines[s].plants:
+                ev = pl.events
+                if getattr(pl, "kind", None) != "roll" or not all(
+                        k in ev for k in ("heel_strike", "foot_flat", "heel_off", "toe_off")):
+                    continue
+                done = ev.get("reach_shift_mm_raw", 0.0) / 1000.0
+                room = PARAMS["REACH_SHIFT_MAX"] * rig.height - done
+                dlt = 0.0
+                if room > 0.0:
+                    dlt = _reach_shift(rig, s, pl, _Raised(tr[s]), (ev["heel_strike"], ev["foot_flat"]),
+                                       (ev["heel_off"], ev["toe_off"]), fwd, G["pushoff_knee"], room)
+                if dlt > 0.0:
+                    pl.c_xy += fwd * dlt
+                    ev["reach_shift_mm_raw"] = round(1000 * (done + dlt), 2)
+                out[s].append(-round(1000 * dlt, 2))
+            if any(out[s]):
+                timelines[s].rebuild_swings()
+        return out
+    f3 = Vector((-vx / sp, -vy / sp, 0.0))
+    src_bend = _src_bends(rig, clip)
+    share = PARAMS["STRIKE_SHIFT_SHARE"]
+    dmax = PARAMS["STRIKE_SHIFT_MAX"] * rig.height
+    for s in SIDES:
+        leg = rig.legs[s]
+        rows = {}
+        for i, ph in enumerate(phases):
+            A, _, _, st = timelines[s].eval(ph)
+            if st[0] != "plant" or getattr(st[1], "kind", None) != "roll":
+                continue
+            pl = st[1]
+            if (st[4] - pl.t_a) / max(1e-6, pl.t_b - pl.t_a) > share:
+                continue
+            kmin = PARAMS["KNEE_MIN_PLANTED"]
+            if st[2] > 1e-4:
+                kmin = max(kmin, PARAMS["KNEE_MIN_STRIKE"])
+            kmin = min(kmin, max(src_bend[s][i], PARAMS["KNEE_MIN_PLANTED"]))
+            r = A - (clip.M[i][leg.thigh].translation + up)
+            rows.setdefault(id(pl), (pl, []))[1].append((r, _knee_dist(leg.L1, leg.L2, kmin)))
+        out[s] = []
+        for pl, rs in rows.values():
+            def over(d):
+                return max((r - f3 * d).length - lim for r, lim in rs)
+            need = 0.0
+            if over(0.0) > 0.0:
+                lo, hi = 0.0, dmax
+                if over(hi) > 0.0:
+                    need = hi
+                else:
+                    for _ in range(40):
+                        mid = 0.5 * (lo + hi)
+                        if over(mid) > 0.0:
+                            lo = mid
+                        else:
+                            hi = mid
+                    need = hi
+                pl.c_xy = pl.c_xy - f3.xy * need
+            pl.events["strike_shift_mm_raw"] = round(1000 * need, 2)
+            out[s].append(round(1000 * need, 2))
+        if any(out[s]):
+            timelines[s].rebuild_swings()
+    return out
 
 
 def _skinned_low(rig, s, S, Rth, Rc, Rf, Rt, M, dh):
@@ -2773,6 +3735,20 @@ def _ankle_angle(rig, s, Rc, Rf):
     d0 = rig.geo[s]["heading"]
     v = (Gc.inverted() @ Gf) @ d0
     return math.degrees(math.atan2(v.z, v.dot(d0)))
+
+
+def _ankle_dorsi(rig, s, Rc, Rf):
+    """How far the ankle bends the toes toward the shin (deg): the foot's turn against the calf (both from the
+    rest pose, in rest axes) as a rotation vector, along the boot's side axis (+ = toes up). The same measure as
+    a pure toes-up turn of the Foot bone about that axis, which is how the boot's weights are tested."""
+    leg = rig.legs[s]
+    Gc = Rc @ leg.restq[leg.calf].inverted()
+    Gf = Rf @ leg.restq[leg.foot].inverted()
+    q = (Gc.inverted() @ Gf).normalized()
+    if q.w < 0:
+        q = -q
+    rv = quat_log(q)
+    return -math.degrees(rv.dot(rig.geo[s]["lat"]))
 
 
 class _Result:
@@ -2796,13 +3772,48 @@ def _solve_clip(rig, clip, timelines, k_final, kind, cycle_info=None, log=None):
     plant so the skinned boot, not just its rigid model, sits on the floor without slipping) and a re-solve."""
     n = clip.n
     phases = _phases(clip, cycle_info)
-    # the hip keeps its own motion (its height may drop below, nothing else)
-    dhip0 = [Vector((0.0, 0.0, 0.0)) for _ in range(n)]
+    # the hip keeps its own motion: it rises by the planted ankles' rise (a constant for the clip), and its
+    # height may drop below that where a leg would over-stretch; nothing else
+    rise = 0.0
+    if kind in ("cycle", "standing", "turn", "jump", "other"):
+        heel_gait = kind == "cycle" and bool(PARAMS["GAITS"].get((cycle_info or {}).get("gait"), {}).get("rock"))
+        rise = _hip_rise(rig, clip, timelines, phases, median=heel_gait)
+    shifts = {}
+    if kind == "cycle" and cycle_info is not None:
+        # the plants placed for the raised hips (heel strikes: no dip at a strike; runs: the push-off bend)
+        shifts = _strike_shift(rig, clip, timelines, phases, rise, cycle_info)
+    dhip0 = [Vector((0.0, 0.0, rise)) for _ in range(n)]
     periodic, dup = _ring(clip, cycle_info)
     gait = cycle_info.get("gait") if cycle_info else None
     res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait)
+    if kind not in ("jump", "fall", "climb") and max(res.hip_drop) > rig.u(0.0005):
+        # the swing limits raise a foot next to its plant (landing clearance) after the hip drop was worked out
+        # for the lower target: solve again with that lift, so the hips come down only as far as the swing the
+        # foot really takes needs (the hips dipped 4-6 mm at every heel strike of the walk for a target the
+        # foot never took, bending the striking knee 16-19 degrees against the source's 4)
+        res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait, lift=res.lift)
+    res.plants = {s: list(timelines[s].plants) for s in SIDES}
+    # the ankle cap: where a key bends the ankle past ANKLE_DORSI_MAX (ANKLE_DORSI_MAX_PLANTED on a plant), feet
+    # in the air point the toes down by the excess and planted feet land with less toe up or lift a heel that is
+    # already lifting further (past ANKLE_PLANTAR_MAX: the heel lifted less, the toes turned up), never taking a
+    # sole off the floor; eased over time; two passes (lifting a heel moves the ankle, which changes the shin a
+    # little)
+    caps, cap_log = None, []
+    for it in range(3):
+        plan, worst = _ankle_caps(rig, clip, res, caps, periodic, dup)
+        cap_log.append(round(worst, 2))
+        if plan is None or worst <= (0.0 if caps is None else 0.5) or it == 2:
+            break
+        caps = plan
+        _apply_caps(caps)
+        for s in SIDES:
+            timelines[s].rebuild_swings()
+        res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait,
+                          caps=caps["free"], lift=res.lift)
+        res.plants = {s: list(timelines[s].plants) for s in SIDES}
+    free_caps = caps["free"] if caps else None
     res.skin_log = []
-    if kind != "climb" and getattr(rig, "skin", None):
+    if getattr(rig, "skin", None):
         for it in range(3):
             worst = _skin_contact(rig, clip, res, k_final, ring=periodic, dup=dup)
             res.skin_log.append(worst)
@@ -2811,7 +3822,8 @@ def _solve_clip(rig, clip, timelines, k_final, kind, cycle_info=None, log=None):
             for s in SIDES:
                 timelines[s].rebuild_swings()
             log_prev = res.skin_log
-            res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait)
+            res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait,
+                              caps=free_caps, lift=res.lift)
             res.skin_log = log_prev
         else:
             # not settled in three passes (a boot whose skin bends with the leg): one more pass that only
@@ -2822,8 +3834,13 @@ def _solve_clip(rig, clip, timelines, k_final, kind, cycle_info=None, log=None):
                 for s in SIDES:
                     timelines[s].rebuild_swings()
                 log_prev = res.skin_log
-                res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait)
+                res = _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup, gait,
+                                  caps=free_caps, lift=res.lift)
                 res.skin_log = log_prev
+    res.hip_rise = rise
+    res.plant_shifts = shifts
+    res.cap_log = cap_log
+    res.caps = caps
     return res
 
 
@@ -2835,12 +3852,25 @@ def _ring(clip, cycle_info):
     return bool(clip.closed), bool(clip.closed)
 
 
-def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup=True, gait=None):
+def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, dup=True, gait=None, caps=None,
+                lift=None):
+    """One solve of the clip. caps: per side, per key, the toe-down turn (radians; < 0: toes up) that keeps the
+    ankle within ANKLE_DORSI_MAX and ANKLE_PLANTAR_MAX on keys without a plant (planted keys carry theirs in the
+    plant: _Plant.dcap). lift: per side, per key, how far an earlier solve's swing limits moved each swing key's
+    ankle target (landing clearance raises the foot next to a plant): the hip drop is worked out for the target
+    the swing really has (res.lift gives this solve's)."""
     n = clip.n
     push_knee = PARAMS["GAITS"].get(gait, {}).get("push_knee_min", 0.0) if kind == "cycle" else 0.0
     stance_knee = PARAMS["GAITS"].get(gait, {}).get("stance_knee_min", 0.0) if kind == "cycle" else 0.0
     tgt = {s: [list(timelines[s].eval(ph)) for ph in phases] for s in SIDES}
     raw = {s: [(t[0].copy(), t[1].copy(), t[2].copy()) for t in tgt[s]] for s in SIDES}
+    for s in SIDES:  # toes bent no further than a boot can (keys with no plant: a plant's toes stay on the floor)
+        for i, t in enumerate(tgt[s]):
+            if t[3][0] != "plant":
+                if caps is not None and abs(caps[s][i]) > 1e-6:
+                    t[1], t[2] = _toe_down(rig, s, t[1], t[2], caps[s][i])
+                t[2] = _cap_toe(rig, s, t[1], t[2], _toe_limit(t[3]))
+    src_bend = _src_bends(rig, clip)
     ank = {s: {} for s in SIDES}  # the swing ankle turn _swing_limits has given each key so far
     dhip = [d.copy() for d in dhip0]
     planted = {s: [t[3][0] == "plant" for t in tgt[s]] for s in SIDES}
@@ -2855,8 +3885,9 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
     # hip drop where a leg would over-stretch: planted legs keep the knee bent at least KNEE_MIN_PLANTED,
     # swinging legs (reaching for a plant or just leaving one) KNEE_MIN_REACH, a leg just leaving one by at most
     # LEAVE_DROP_MAX_FINAL; in jumps and falls only planted legs count (legs may straighten in the air)
-    swing_counts = kind not in ("jump", "fall")
-    for it in range(0 if kind == "climb" else 3):
+    swing_counts = kind not in ("jump", "fall", "climb")
+    A_start = {s: [t[0].copy() for t in tgt[s]] for s in SIDES}
+    for it in range(3):
         need = []
         for i in range(n):
             dmax = 0.0
@@ -2866,6 +3897,8 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
                 leg = rig.legs[s]
                 S = clip.M[i][leg.thigh].translation + dhip[i]
                 A = tgt[s][i][0]
+                if lift is not None and not planted[s][i]:
+                    A = A + lift[s][i]
                 st_ = tgt[s][i][3]
                 kmin = PARAMS["KNEE_MIN_PLANTED"] if planted[s][i] else PARAMS["KNEE_MIN_REACH"]
                 if kind == "cycle" and ((planted[s][i] and st_[0] == "plant" and st_[2] > 1e-4)
@@ -2877,6 +3910,9 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
                 if stance_knee and planted[s][i] and st_[0] == "plant":
                     # a push leans into its effort: the planted knee never locks straight through the stance
                     kmin = max(kmin, stance_knee)
+                # never more bend than the source has on this key (the source's upright legs stay upright)
+                floor_k = PARAMS["KNEE_MIN_PLANTED"] if planted[s][i] else PARAMS["KNEE_MIN_SWING"]
+                kmin = min(kmin, max(src_bend[s][i], floor_k))
                 lim = _knee_dist(leg.L1, leg.L2, kmin)
                 dxy = (A.xy - S.xy).length
                 dz = (S.z - A.z) if dxy >= lim else (S.z - A.z) - math.sqrt(lim * lim - dxy * dxy)
@@ -2903,9 +3939,12 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
     _ease_knees(rig, clip, tgt, dhip, planted, kind, periodic, dup)
     hip_drop = [-(d.z - d0.z) for d, d0 in zip(dhip, dhip0)]
     out = {s: [None] * n for s in SIDES}
+    turns = {s: [0.0] * n for s in SIDES}
+    pre = {s: [None] * n for s in SIDES}  # each swing key's target before the soft reach limit (last pass)
     for pas in range(5):
         for s in SIDES:
             leg = rig.legs[s]
+            rows = []
             for i in range(n):
                 if DEBUG:
                     LAST["solving"] = ("key", clip.times[i])
@@ -2923,22 +3962,52 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
                             k_hard, k_soft = PARAMS["KNEE_LAND_SWING"], PARAMS["KNEE_LAND_SWING"] + 14.0
                     d_max = _knee_dist(leg.L1, leg.L2, k_hard)
                     d_soft = _knee_dist(leg.L1, leg.L2, k_soft)
+                    pre[s][i] = A.copy()
                     D = (A - S).length
                     if D > d_soft:
                         Dn = d_soft + (d_max - d_soft) * math.tanh((D - d_soft) / (d_max - d_soft))
                         A = S + (A - S) * (Dn / D)
                         tgt[s][i][0] = A
-                if kind == "climb" or st[0] == "free":
-                    Rth, Rc = _keep_leg(rig, s, S, A, Rf, Rt, clip.M[i], dhip[i], heading(s, Rf), side_of(s, Rf),
-                                        knee_w=1.0 if kind == "climb" else 0.0)
+                rows.append((S, A))
+            # the knee's turn toward its foot: what the rule asks on each key, then smoothed over time per leg
+            want, bands = [], []
+            for i in range(n):
+                S, A = rows[i]
+                _, Rf, Rt, st = tgt[s][i]
+                hd, sd, kw, klim = _knee_inputs(rig, s, st, Rf, kind)
+                if DEBUG:
+                    LAST["solving"] = ("key", clip.times[i])
+                if hd is None or kw <= 1e-4:
+                    want.append(0.0)
+                    bands.append(None)
                 else:
-                    hd, sd = heading(s, Rf), side_of(s, Rf)
-                    if st[0] == "plant" and st[1].kyaw is not None:
-                        qk = Quaternion(UP, st[1].kyaw(st[4]))
-                        hd, sd = qk @ hd, qk @ sd
-                    Rth, Rc = _solve_leg(rig, s, S, A, Rf, clip.M[i], hd, foot_side=sd)
+                    inf = {}
+                    want.append(_solve_leg(rig, s, S, A, Rf, clip.M[i], hd, knee_limit=klim, foot_side=sd,
+                                           knee_w=kw, turn_only=True, full=True, info=inf))
+                    bands.append(inf.get("band"))
+                # a swing key the checker reads: the turns that keep the knee near the swinging boot's own heading
+                # (the turn the plants ask is pulled into them, the source's facing where they ask none)
+                gh = _knee_guard(rig, s, st, Rf, kind)
+                if gh is not None:
+                    inf = {}
+                    _solve_leg(rig, s, S, A, Rf, clip.M[i], gh, knee_limit=PARAMS["KNEE_SWING_GUARD"],
+                               knee_w=1.0, turn_only=True, full=True, info=inf)
+                    gb = inf.get("band")
+                    if gb is not None:
+                        b0 = bands[-1]
+                        if b0 is not None and max(b0[0], gb[0]) <= min(b0[1], gb[1]):
+                            gb = (max(b0[0], gb[0]), min(b0[1], gb[1]))
+                        bands[-1] = gb
+            turns[s] = _smooth_turns(want, clip.dt, periodic, dup, bands=bands)
+            for i in range(n):
+                S, A = rows[i]
+                _, Rf, Rt, st = tgt[s][i]
+                if st[0] == "free":
+                    Rth, Rc = _keep_leg(rig, s, S, A, Rf, Rt, clip.M[i], dhip[i], turn=turns[s][i])
+                else:
+                    Rth, Rc = _solve_leg(rig, s, S, A, Rf, clip.M[i], None, turn=turns[s][i])
                 out[s][i] = (Rth, Rc, Rf, Rt)
-        if pas == 4 or kind == "climb":
+        if pas == 4:
             break
         changed = False
         for s in SIDES:
@@ -2946,10 +4015,74 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
                                      ank=ank[s])
         if not changed:
             break
+    if kind == "fall":
+        _fall_floor(rig, clip, tgt, out, dhip, planted, turns, k_final)
     res = _Result()
     res.tgt, res.out, res.dhip, res.phases, res.planted, res.hip_drop = tgt, out, dhip, phases, planted, hip_drop
     res.raw = raw
+    res.turns = turns
+    res.lift = {s: [(pre[s][i] - A_start[s][i]) if pre[s][i] is not None else Vector((0.0, 0.0, 0.0))
+                    for i in range(n)] for s in SIDES}
     return res
+
+
+def _fall_floor(rig, clip, tgt, out, dhip, planted, turns, k_final):
+    """Falls: a boot that is not planted (lying, sliding to rest) and was within FALL_FLOOR_FINAL of the floor in
+    the source rests on the floor: the rig-wide foot correction turns a boot lying on its side, which lifted the
+    lying boots 12-16 mm off the floor. Where the source's skinned boot was that low and the boot is nearly still
+    (slower than FALL_SLIDE_V), its ankle is lowered (two-bone IK, the foot's turn kept) until its lowest point
+    is FALL_REST_FINAL above the floor; fully where the source was within 60% of that height, fading out above;
+    the drop smoothed over time. Changes tgt and out in place."""
+    if not getattr(rig, "skin", None):
+        return
+    n = clip.n
+    floor_h = PARAMS["FALL_FLOOR_FINAL"] / k_final
+    rest = PARAMS["FALL_REST_FINAL"] / k_final
+    v_lim = PARAMS["FALL_SLIDE_V_FINAL"] / k_final / _fps() * clip.dt
+    zero = Vector((0.0, 0.0, 0.0))
+    for s in SIDES:
+        if s not in rig.skin:
+            continue
+        leg = rig.legs[s]
+        need = [0.0] * n
+        room = [0.0] * n
+        for i in range(n):
+            if planted[s][i]:
+                continue
+            M = clip.M[i]
+            Rth, Rc, Rf, Rt = out[s][i]
+            S = M[leg.thigh].translation + dhip[i]
+            room[i] = max(0.0, _skinned_low(rig, s, S, Rth, Rc, Rf, Rt, M, dhip[i]) - rest)
+            if room[i] <= 0.0:
+                continue
+            S0 = M[leg.thigh].translation
+            V = skin_verts(rig, s, S0, M[leg.thigh].to_quaternion(), M[leg.calf].to_quaternion(),
+                           M[leg.foot].to_quaternion(), M[leg.toe].to_quaternion(), M, zero)
+            src_low = float(V[:, 2].min()) - rig.floor
+            if src_low > floor_h:
+                continue
+            i0, i1 = max(0, i - 1), min(n - 1, i + 1)
+            v = (tgt[s][i1][0] - tgt[s][i0][0]).length / max(1, i1 - i0)
+            if v > v_lim:
+                continue
+            w = 1.0 - smoothstep((src_low - 0.6 * floor_h) / (0.4 * floor_h))
+            need[i] = room[i] * w
+        if max(need) <= rig.u(0.0002):
+            continue
+        sm = _gauss(need, 1.5, False)
+        for i in range(n):
+            d = min(sm[i], room[i])
+            if d <= 1e-6 or planted[s][i]:
+                continue
+            M = clip.M[i]
+            S = M[leg.thigh].translation + dhip[i]
+            A, Rf, Rt, st = tgt[s][i]
+            A = A - Vector((0.0, 0.0, d))
+            Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, None, turn=turns[s][i])
+            if _skinned_low(rig, s, S, Rth, Rc, Rf, Rt, M, dhip[i]) < 0.0:
+                continue
+            tgt[s][i][0] = A
+            out[s][i] = (Rth, Rc, Rf, Rt)
 
 
 def _t_end(clip, cycle_info):
@@ -2983,13 +4116,28 @@ def _same_part(st_a, st_b):
     return a is b or (abs(a.t_a - b.t_a) < 1e-6 and abs(a.t_b - b.t_b) < 1e-6)
 
 
+def _skim_ramp(sw, tt):
+    """A fall's skim clearance eases in after the swing leaves a plant and out before it lands on one
+    (FALL_SKIM_RAMP_S), so a released boot rises with its own motion instead of hopping up in one frame."""
+    R = max(PARAMS["FALL_SKIM_RAMP_S"] * _fps(), 1e-6)
+    w = 1.0
+    if sw.pa is not None:
+        w *= smoothstep((tt - sw.t_a) / R)
+    if sw.pb is not None:
+        w *= smoothstep((sw.t_b - tt) / R)
+    return w
+
+
 def _extra_clearance(rig, s, st, S, out_i, M, dh, k_final, kind=None):
     """How far a swing foot on a whole frame between keys must rise so its boot clears the floor next to a plant
     (the landing / lift-off profile of _swing_limits; the interpolated key corrections may fall short of it)."""
     sw, tt = st[1], st[3]
+    if kind == "climb" and (sw.pa is None or sw.pb is None):
+        return 0.0  # a climb's open swings keep the source's path (see _swing_limits)
+    raised_step = (kind == "climb" and getattr(sw.pa, "z", 0.0) > 1e-9 and getattr(sw.pb, "z", 0.0) > 1e-9)
     acc = PARAMS["LAND_ACC_FINAL"] / k_final / (_fps() ** 2)
     acc_lift = PARAMS["LIFT_ACC_FINAL"] / k_final / (_fps() ** 2)
-    req = PARAMS["LAND_CLEAR_FINAL"] / k_final
+    req = 0.0 if raised_step else PARAMS["LAND_CLEAR_FINAL"] / k_final  # a step on the ledge: see _swing_limits
     if sw.pa is not None:
         req = min(req, acc_lift * (tt - sw.t_a) ** 2)
     if sw.pb is not None:
@@ -3002,14 +4150,17 @@ def _extra_clearance(rig, s, st, S, out_i, M, dh, k_final, kind=None):
     if kind == "fall":
         v = (sw.eval(tt + 0.5)[0] - sw.eval(tt - 0.5)[0]).xy.length
         if v > PARAMS["FALL_SLIDE_V_FINAL"] / k_final / _fps():
-            req = max(req, PARAMS["FALL_SKIM_FINAL"] / k_final)
+            req = max(req, PARAMS["FALL_SKIM_FINAL"] / k_final * _skim_ramp(sw, tt))
     Rth, Rc, Rf, Rt = out_i
+    u = (tt - sw.t_a) / max(1e-6, sw.t_b - sw.t_a)
+    zs = (getattr(sw.pb, "z", 0.0) if (sw.pb is not None and (sw.pa is None or u >= 0.5))
+          else (getattr(sw.pa, "z", 0.0) if sw.pa is not None else 0.0))
     if s in getattr(rig, "skin", {}):
         V = skin_verts(rig, s, S, Rth, Rc, Rf, Rt, M, dh)
-        low = float(V[:, 2].min()) - rig.floor
+        low = float(V[:, 2].min()) - rig.floor - zs
     else:
         _, A, _ = _fk(rig, s, S, Rth, Rc, Rf)
-        low = boot_low(rig, s, A, Rf, Rt)[0] - rig.floor
+        low = boot_low(rig, s, A, Rf, Rt)[0] - rig.floor - zs
     return max(0.0, req - low)
 
 
@@ -3065,26 +4216,23 @@ def _solve_extra(rig, arm, action, clip, timelines, res, cycle_info, kind="other
                 Rf = (quat_exp(cF) @ Rf).normalized()
                 Rt = (quat_exp(cT) @ Rt).normalized()
             S = M[leg.thigh].translation + dh
-            Gf = Rf @ leg.restq[leg.foot].inverted()
-            if kind == "climb" or st[0] == "free":
-                Rth, Rc = _keep_leg(rig, s, S, A, Rf, Rt, M, dh, Gf @ rig.geo[s]["heading"], Gf @ rig.geo[s]["lat"],
-                                    knee_w=1.0 if kind == "climb" else 0.0)
+            if st[0] in ("free", "swing"):  # (a swing's toes also take the cap from its neighbouring keys'
+                Rt = _cap_toe(rig, s, Rf, Rt, _toe_limit(st))  # corrections, which can leave a whole frame past it)
+            # the knee's turn: the smoothed turns of the two neighbouring keys, interpolated
+            tn = getattr(res, "turns", None)
+            turn = (tn[s][i] * (1.0 - f) + tn[s][i2] * f) if tn else None
+            if st[0] == "free":
+                Rth, Rc = _keep_leg(rig, s, S, A, Rf, Rt, M, dh, turn=turn if turn is not None else 0.0)
                 ext.out[s].append((Rth, Rc, Rf, Rt))
                 ext.tgt[s].append([A, Rf, Rt, st])
                 ext.planted[s].append(False)
                 continue
-            if st[0] == "plant" and st[1].kyaw is not None:
-                Gk = Quaternion(UP, st[1].kyaw(st[4])) @ Gf
-                Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, Gk @ rig.geo[s]["heading"], foot_side=Gk @ rig.geo[s]["lat"])
-            else:
-                Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, Gf @ rig.geo[s]["heading"],
-                                     foot_side=Gf @ rig.geo[s]["lat"])
-            if st[0] == "swing" and kind != "climb":
+            Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, None, turn=turn if turn is not None else 0.0)
+            if st[0] == "swing":
                 lift = _extra_clearance(rig, s, st, S, (Rth, Rc, Rf, Rt), M, dh, k_final, kind)
                 if lift > 1e-7:
                     A = A + Vector((0.0, 0.0, lift))
-                    Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, Gf @ rig.geo[s]["heading"],
-                                         foot_side=Gf @ rig.geo[s]["lat"])
+                    Rth, Rc = _solve_leg(rig, s, S, A, Rf, M, None, turn=turn if turn is not None else 0.0)
             ext.out[s].append((Rth, Rc, Rf, Rt))
             ext.tgt[s].append([A, Rf, Rt, st])
             ext.planted[s].append(st[0] == "plant")
@@ -3139,7 +4287,7 @@ def _skin_contact(rig, clip, res, k_final, ring=False, dup=True, height_only=Fal
         for pl, items in groups.values():
             items.sort()
             Vs = [_leg_verts(rig, clip, s, i, res.out[s][i], res.dhip[i]) for tt, i in items]
-            cz = [rig.floor - float(V[:, 2].min()) for V in Vs]
+            cz = [rig.floor + pl.z - float(V[:, 2].min()) for V in Vs]
             cxy = [np.zeros(2)]
             for k in range(len(items) - 1):
                 V0, V1 = Vs[k], Vs[k + 1]
@@ -3148,8 +4296,8 @@ def _skin_contact(rig, clip, res, k_final, ring=False, dup=True, height_only=Fal
                 I = S0 & S1
                 if I.sum() < 3:
                     I = S0
-                dt_ = items[k + 1][0] - items[k][0]
-                d = (V1[I, :2] - V0[I, :2]).mean(0) - np.array([pl.vel.x, pl.vel.y]) * dt_
+                ds = pl.shift(items[k + 1][0]) - pl.shift(items[k][0])
+                d = (V1[I, :2] - V0[I, :2]).mean(0) - np.array([ds.x, ds.y])
                 cxy.append(cxy[-1] - d)
             cxy = np.array(cxy)
             if len(cxy) > 2:
@@ -3179,8 +4327,9 @@ def _skin_contact(rig, clip, res, k_final, ring=False, dup=True, height_only=Fal
                 f_rest = Vector(tuple(rig.geo[s]["fwd"]))
                 ft, fq, fd = [], [], []
                 for (tt, i), V in zip(items, Vs):
-                    if abs(pl.pfun(tt)) > 1e-4 or abs(pl.qfun(tt)) > 1e-4:
-                        continue
+                    if (abs(pl.pfun(tt)) > 1e-4 or abs(pl.qfun(tt)) > 1e-4
+                            or (pl.dcap is not None and abs(pl.dcap(tt)) > 1e-4)):
+                        continue  # not flat (rolling, or the heel lifted by the ankle cap)
                     # the sole's best-fit plane level (as the checker reads the boot's pitch and roll: a turn
                     # with no yaw), then half way toward the lowest heel point level with the lowest ball point
                     # (a skin that is not rigid with the bone bends the sole; the boot stands on those two, and
@@ -3366,10 +4515,16 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                 ends.append(pitch_roll_yaw(sw._pose_b_land(sw.tb_)[1], Rf0, fwd)[0])
             p_ends = min(ends)
             need = []
+            air = PARAMS["JUMP_AIR_PITCH"] if kind == "jump" else None
             for k, i in enumerate(idx):
                 p_res = pitch_roll_yaw(tgt[i][1], Rf0, fwd)[0]
                 p_src = math.degrees(sw.orig[s]["pitch"].at(tts[k]))
                 c = max(0.0, min(p_src, p_ends) - PARAMS["SWING_PITCH_TOL"] - p_res)
+                if air is not None:
+                    # a jump's boot in the air points down at most JUMP_AIR_PITCH (eased in after the takeoff,
+                    # whose pose points further)
+                    w = smoothstep((tts[k] - sw.t_a) / (0.1 * _fps())) if sw.pa is not None else 1.0
+                    c = max(c, (air - p_res) * w)
                 if both and kind == "cycle":
                     # raising the toes raises the ankle angle as much: never past step 1's toes-up limit
                     room = PARAMS["ANKLE_SWING_LIMIT_UP"] - _ankle_angle(rig, s, out[i][1], tgt[i][1])
@@ -3390,11 +4545,24 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
         # 3) clearance. Next to each plant the boot's lowest point must rise at least along a landing /
         #    lift-off profile (0 at the plant, LAND_CLEAR_FINAL after LAND_WIN_S), so it never sinks into or
         #    scrapes along the floor while it moves against it; in gaits the toe also clears the floor by
-        #    CLEAR_FINAL mid-swing. In falls only the profile next to a plant and the floor itself count.
-        if kind != "climb":
+        #    CLEAR_FINAL mid-swing. In falls only the profile next to a plant and the floor itself count. A
+        #    climb's open swings next to a raised plant (the wall phase's links to the ledge) keep the source's
+        #    path: a ledge is not under a boot that comes up the wall beside it. Those next to a floor plant
+        #    clear the floor like any other swing (the boot leaves its run-up contact and lands on it)
+        end_pl = sw.pa if sw.pa is not None else sw.pb
+        wall_link = kind == "climb" and not both and getattr(end_pl, "z", 0.0) > 1e-9
+        # a climb's step from one raised plant to another (on the ledge, at the top-out) follows the source's own
+        # lift-off and landing: those plants end where the boot stops standing still, not at a toe-off, so the
+        # lift-off and landing profiles popped the boot 12 mm up in one frame as the source boot was only starting
+        # to rise, and dropped it 10 mm in one frame onto the next plant. It only must not sink into the surface
+        raised_step = (kind == "climb" and both and getattr(sw.pa, "z", 0.0) > 1e-9
+                       and getattr(sw.pb, "z", 0.0) > 1e-9)
+        if (sw.pa is not None or sw.pb is not None) and not wall_link:
             fps = _fps()
             acc = PARAMS["LAND_ACC_FINAL"] / k_final / (fps * fps)  # raw metres per frame^2
             acc_lift = PARAMS["LIFT_ACC_FINAL"] / k_final / (fps * fps)
+            z_a = getattr(sw.pa, "z", 0.0) if sw.pa is not None else 0.0
+            z_b = getattr(sw.pb, "z", 0.0) if sw.pb is not None else 0.0
             need = []
             for k, i in enumerate(idx):
                 tt = tts[k]
@@ -3403,6 +4571,12 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                     continue
                 zlow, ztoe = lows(i)
                 u = us[k]
+                # heights above the surface the foot leaves or lands on (a ledge), else the floor
+                zs = z_b if (sw.pb is not None and (sw.pa is None or u >= 0.5)) else z_a
+                zlow, ztoe = zlow - zs, ztoe - zs
+                if raised_step:
+                    need.append(max(0.0, -zlow))
+                    continue
                 req_low = land_clear
                 if sw.pa is not None:
                     req_low = min(req_low, acc_lift * (tt - sw.t_a) ** 2)
@@ -3425,7 +4599,7 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                     if k1 > k0:
                         v = (tgt[idx[k1]][0] - tgt[idx[k0]][0]).xy.length / max(tts[k1] - tts[k0], 1e-9)
                         if v > PARAMS["FALL_SLIDE_V_FINAL"] / k_final / fps:
-                            req_low = max(req_low, PARAMS["FALL_SKIM_FINAL"] / k_final)
+                            req_low = max(req_low, PARAMS["FALL_SKIM_FINAL"] / k_final * _skim_ramp(sw, tt))
                 need.append(max(0.0, req_toe - ztoe, req_low - zlow))
             if any(x > rig.u(0.0001) for x in need):
                 sm = _gauss(need, 0.7, False)
@@ -3519,37 +4693,132 @@ def _write_curve(cb, path, index, group, times, vals):
 # ----------------------------------------------------------------------------------------------------
 
 _CACHE = {}
-LOOP_NAMES = r"^(idle|standing_relax|climb)"  # one-shot names aside, clips named like this loop in the game
+LOOP_NAMES = r"^(idle|standing_relax)"  # without loops=: besides cycles, the clips named like this loop in the game
+KINDS = ("cycle", "standing", "turn", "jump", "fall", "climb", "other", "keep")
+_SOURCE_LAST = {}  # action name: the source's last key, from before close_loops gave the clip a closing key
+_SEAM_SHORT = {}  # cycles close_loops found one key short ({name: stride keys or None}): the planner smooths
+#                   their feet across the seam
 
 
-def close_loops(arm, actions=None, kinds=None, log=print):
-    """Kit step, before the push is made and before fix_all(): give each open loop its closing key.
+def _carriers(arm, legs):
+    """The bones that carry the legs: the thighs' parent and its parents up to the root (Pelvis, Hip, BoneRoot)."""
+    out = []
+    p = arm.data.bones[legs["L"].thigh].parent
+    while p is not None:
+        out.append(p.name)
+        p = p.parent
+    return out
+
+
+def _seam_extend(vals, Pk, rot):
+    """The key after the last of a cycle one key short, and the speed it leaves with: with whole strides of Pk
+    keys, the same phase one stride earlier (plus the drift between the strides) and that stride's step out of
+    it; else one more step at the last speed (None for the speed: the last step's). Returns (value, speed)."""
+    n = len(vals)
+    if Pk and 2 <= Pk <= n - 2:
+        if rot:
+            q = [v.normalized() for v in vals]
+            for i in range(1, n):
+                if q[i].dot(q[i - 1]) < 0:
+                    q[i] = -q[i]
+            drift = q[n - 1] @ q[n - 1 - Pk].inverted()
+            E = (drift @ q[n - Pk]).normalized()
+            if E.dot(q[n - 1]) < 0:
+                E = -E
+            return E, quat_log(q[n + 1 - Pk] @ q[n - Pk].inverted())
+        E = vals[n - Pk] + (vals[n - 1] - vals[n - 1 - Pk])
+        return E, vals[n + 1 - Pk] - vals[n - Pk]
+    if rot:
+        a, z = vals[-2].normalized(), vals[-1].normalized()
+        if a.dot(z) < 0:
+            a = -a
+        return ((z @ a.inverted()) @ z).normalized(), None
+    return vals[-1] + (vals[-1] - vals[-2]), None
+
+
+def _hermite_close(vals, K, rot, v_out=None):
+    """Close a loop series the way hands.py closes the body's (both steps then agree): the gap between the last
+    value and the first is bent away over the first and last K samples, half at each end, with a C1 Hermite
+    blend, so the motion runs through the seam at the average of both sides' speeds and the last value is the
+    first. vals: quaternions (rot) or vectors. v_out: the speed the motion would leave the last value with (a
+    stride's own step out of that phase; a rotation vector for rot); None: the last step's (no acceleration
+    through the seam). Returns the new list."""
+    N = len(vals) - 1
+    K = max(1, min(K, N // 2))
+
+    def h00(x): return 2 * x ** 3 - 3 * x ** 2 + 1
+    def h10(x): return x ** 3 - 2 * x ** 2 + x
+    def h01(x): return -2 * x ** 3 + 3 * x ** 2
+    def h11(x): return x ** 3 - x ** 2
+    if rot:
+        q = [v.normalized() for v in vals]
+        for i in range(1, len(q)):
+            if q[i].dot(q[i - 1]) < 0:
+                q[i] = -q[i]
+        delta = quat_log(q[0] @ q[N].inverted())
+        mis = quat_log(q[1] @ q[0].inverted()) - (v_out if v_out is not None else quat_log(q[N] @ q[N - 1].inverted()))
+        new = list(q)
+        for i in range(N - K, N + 1):
+            x = (i - (N - K)) / K
+            new[i] = (quat_exp(delta * (0.5 * h01(x)) + mis * (0.5 * K * h11(x))) @ q[i]).normalized()
+        for i in range(0, K + 1):
+            x = i / K
+            new[i] = (quat_exp(delta * (-0.5 * h00(x)) + mis * (-0.5 * K * h10(x))) @ new[i]).normalized()
+        new[N] = new[0].copy()
+        return new
+    P_ = [Vector(v) for v in vals]
+    delta = P_[0] - P_[N]
+    mis = (P_[1] - P_[0]) - (Vector(v_out) if v_out is not None else (P_[N] - P_[N - 1]))
+    new = [v.copy() for v in P_]
+    for i in range(N - K, N + 1):
+        x = (i - (N - K)) / K
+        new[i] = new[i] + delta * (0.5 * h01(x)) + mis * (0.5 * K * h11(x))
+    for i in range(0, K + 1):
+        x = i / K
+        new[i] = new[i] - delta * (0.5 * h00(x)) - mis * (0.5 * K * h10(x))
+    new[N] = new[0].copy()
+    return new
+
+
+def close_loops(arm, actions=None, kinds=None, loops=None, log=print):
+    """Kit step, before the push is made and before fix_all(): close the legs of every loop.
 
     A glTF engine loops a clip by jumping from its last frame straight to its first, so a loop is seamless only
-    when its last key repeats its first. Some sources stop one step short instead: Tripo's run holds two strides
-    in 38 keys, and the key after the last would be the first again. For every cycle (kind 'cycle' by name, or by
-    kinds) and every clip named like a loop (LOOP_NAMES), whose last key is not already its first pose, this adds
-    one key, one key step after the last, on every channel of the action, holding the first key's value, when
-    the clip is one step short: the jump from the last pose to the first reads as an ordinary step of the legs
-    and hip, or (cycles) the legs and hip repeat every P keys with the key count a whole number of P. A clip
-    whose hips travel (a climb) jumps much more than a step across the wrap and is left as it is. Existing keys
-    never change. It is the one step here that keys bones other than the legs: every animated bone gets the closing
-    key, because a loop must close for the whole body. An upper body that does not repeat (Tripo's run swings the
-    forearm 28 degrees differently across the wrap) keeps that jump, now inside the last step instead of across
-    the wrap. Returns {action name: what was done}."""
+    when its last key repeats its first. Loops here are the cycles (kind 'cycle', by name or kinds) and the clips
+    in `loops` (the names that loop in the game, such as the hand system's cyclic clips; without it, the clips
+    named like LOOP_NAMES). Never a clip of kind keep, climb, fall, jump or turn. For each of them:
+      * one step short (Tripo's run holds two strides in 38 keys, and the key after the last would be the first
+        again: the jump from the last pose to the first reads as an ordinary step of the legs and hip, or a
+        cycle's legs and hip repeat every P keys with the key count a whole number of P): a closing key, one key
+        step after the last;
+      * a standing loop whose legs end a little off their first pose (a retargeted clip): no new key.
+    Either way the gap is bent away over the first and last K = clamp(0.27 N, 8, 20) keys, half at each end, the
+    way hands.py's loop closer does it, so the legs run through the seam at their own speed with no one-frame
+    jump. Only the legs (thigh, calf, foot, toe and their twist bones) and the bones that carry them (Pelvis,
+    Hip, BoneRoot: feet can plant a loop only if what carries the legs closes) are keyed; every other bone keeps
+    its own wrap, which hands.py's loop closer bends away after feet (it skips bones that already close). A clip
+    whose hips travel, or whose legs end far from their first pose, is left open. Returns {action name: what was
+    done}."""
     legs = {s: Leg(arm, s) for s in SIDES}
     hip = _hip_bone(arm, legs)
     names = [hip] + [b for s in SIDES for b in legs[s].bones]
+    carriers = _carriers(arm, legs)
+    keyed = list(dict.fromkeys(carriers + [b for s in SIDES for b in legs[s].bones + legs[s].twists]))
     reach = legs["L"].L1 + legs["L"].L2
+    rest_h = max(b.head_local.z for b in arm.data.bones) - min(b.head_local.z for b in arm.data.bones)
     done = {}
     for act in (actions if actions is not None else armature_actions(arm)):
         kind = (kinds or {}).get(act.name) or detect_kind(act.name)
-        if kind == "keep" or (kind != "cycle" and not re.search(LOOP_NAMES, act.name.lower())):
+        if kind not in KINDS:
+            raise ValueError(f"close_loops: {act.name}: unknown kind {kind!r} (one of {', '.join(KINDS)})")
+        named = (act.name in loops) if loops is not None else bool(re.search(LOOP_NAMES, act.name.lower()))
+        if kind in ("keep", "climb", "fall", "jump", "turn") or (kind != "cycle" and not named):
             continue
         times = key_times(act)
         n = len(times)
-        if n < 6:
+        if n < 10:
             continue
+        _SOURCE_LAST.setdefault(act.name, times[-1])
         Ms = sample_pose(arm, act, times, names)
 
         def err(a, b):
@@ -3557,7 +4826,7 @@ def close_loops(arm, actions=None, kinds=None, log=print):
             da = max(angle_deg(a[k].to_quaternion().rotation_difference(b[k].to_quaternion())) for k in names)
             return dp, da
         dp, da = err(Ms[-1], Ms[0])
-        if dp < 0.005 * reach and da < 1.0:
+        if dp < 2e-5 * reach and da < 0.05:
             done[act.name] = "closed already"
             continue
         # the wrap read as one more step: how far it strays from the steps beside it
@@ -3568,10 +4837,9 @@ def close_loops(arm, actions=None, kinds=None, log=print):
             v_prev, v_wrap, v_next = p0 - p_m1, p1 - p0, p2 - p1
             scale = max(v_prev.length, v_next.length, 0.004 * reach)
             worst = max(worst, (v_wrap - 0.5 * (v_prev + v_next)).length / scale)
-        why = None
-        if worst < PARAMS["LOOP_STEP_ERR"]:
-            why = f"the wrap is an ordinary step (off by {100 * worst:.0f}% of one)"
-        elif kind == "cycle":
+        short = None
+        stride = None
+        if kind == "cycle" and dp > 0.005 * reach:
             # whole strides (gait cycles only: a still pose repeats at any count): key k matches key k + Pk, and
             # the key count is a multiple of Pk
             best = None
@@ -3583,35 +4851,129 @@ def close_loops(arm, actions=None, kinds=None, log=print):
                 if best is None or e < best[1]:
                     best = (Pk, e)
             if best and best[1] < PARAMS["LOOP_STRIDE_MATCH"] * reach:
-                why = (f"{n // best[0]} strides of {best[0]} keys (the legs and hip repeat within "
-                       f"{100 * best[1] / reach:.1f}% of the leg length)")
-        if why is None:
+                stride = best[0]
+        if worst < PARAMS["LOOP_STEP_ERR"] and dp > 0.005 * reach:
+            short = f"the wrap is an ordinary step (off by {100 * worst:.0f}% of one)"
+        elif stride is not None:
+            short = (f"{n // stride} strides of {stride} keys (the legs and hip repeat within "
+                     f"{100 * best[1] / reach:.1f}% of the leg length)")
+        if short is None and (kind == "cycle" and dp > 0.005 * reach or dp > 0.10 * reach):
             done[act.name] = (f"left open: across the wrap the legs and hip jump {100 * dp / reach:.0f}% of the leg "
                               f"length, more than a step" + (", and the clip is no whole number of strides"
                                                              if kind == "cycle" else ""))
             continue
         step = times[1] - times[0]
-        t_new = times[-1] + step
-        by_path = {}
-        for fc in action_fcurves(act):
-            by_path.setdefault(fc.data_path, {})[fc.array_index] = fc
-        for path, chans in by_path.items():
-            first = {i: fc.evaluate(times[0]) for i, fc in chans.items()}
-            if path.endswith("rotation_quaternion") and len(chans) == 4:
-                last = {i: fc.evaluate(times[-1]) for i, fc in chans.items()}
-                if sum(first[i] * last[i] for i in range(4)) < 0:
-                    first = {i: -v for i, v in first.items()}
-            for i, fc in chans.items():
-                kp = fc.keyframe_points.insert(t_new, first[i], options={"FAST"})
-                kp.interpolation = "LINEAR"
-                fc.update()
-        if getattr(act, "use_frame_range", False) and act.frame_end < t_new:
+        t_new = times[-1] + step if short else None
+        out_times = times + [t_new] if short else list(times)
+        N = len(out_times) - 1
+        K = int(round(_clamp(0.27 * N, 8, 20)))
+        cb = _channelbag(act, arm)
+        bent = []
+        for b in keyed:
+            for prop, size in (("rotation_quaternion", 4), ("location", 3), ("scale", 3)):
+                path = f'pose.bones["{b}"].{prop}'
+                fcs = [cb.fcurves.find(path, index=i) for i in range(size)]
+                if any(fc is None for fc in fcs):
+                    continue
+                if prop == "rotation_quaternion":
+                    vals = [Quaternion([fc.evaluate(t) for fc in fcs]) for t in times]
+                else:
+                    vals = [Vector([fc.evaluate(t) for fc in fcs]) for t in times]
+                if prop == "scale" or (short and b not in carriers):
+                    if not short:
+                        continue
+                    # one key short: the legs' closing key repeats their first key; the planner smooths the
+                    # feet across the seam (bending the leg rotations here would bend a planted foot's slide and
+                    # throw off the travel speed read from it)
+                    first = vals[0].copy()
+                    if prop == "rotation_quaternion" and first.dot(vals[-1]) < 0:
+                        first = -first
+                    new = vals + [first]
+                    for i, fc in enumerate(fcs):
+                        _write_curve(cb, path, i, b, out_times, [v[i] for v in new])
+                    continue
+                else:
+                    v_out = None
+                    if short:
+                        E, v_out = _seam_extend(vals, stride, prop == "rotation_quaternion")
+                        vals = vals + [E]
+                    gap = (angle_deg(vals[0].normalized().rotation_difference(vals[-1].normalized()))
+                           if prop == "rotation_quaternion" else (vals[0] - vals[-1]).length)
+                    if prop == "location" and gap > 0.05 * rest_h:
+                        continue  # the clip travels (root motion): left as it is
+                    if gap < (0.01 if prop == "rotation_quaternion" else 1e-6) and not short:
+                        continue
+                    new = _hermite_close(vals, K, prop == "rotation_quaternion", v_out)
+                    if prop == "rotation_quaternion":
+                        for i in range(1, len(new)):
+                            if new[i].dot(new[i - 1]) < 0:
+                                new[i] = -new[i]
+                    if gap >= (0.05 if prop == "rotation_quaternion" else 2e-5 * reach):
+                        bent.append(b)
+                for i, fc in enumerate(fcs):
+                    _write_curve(cb, path, i, b, out_times, [v[i] for v in new])
+        if short and getattr(act, "use_frame_range", False) and act.frame_end < t_new:
             act.frame_end = t_new
-        done[act.name] = f"closing key added at frame {t_new:g}: {why}"
+        if short and kind == "cycle":
+            _SEAM_SHORT[act.name] = stride
+        what = (f"closing key added at frame {t_new:g} ({short})" if short else
+                f"legs closed (they ended {100 * dp / reach:.1f}% of the leg length and {da:.1f} deg off the first "
+                f"pose)")
+        if not bent and not short:
+            done[act.name] = f"closed already (within {da:.2f} deg)"
+            continue
+        done[act.name] = (f"{what}; the gap bent away over the first and last {K} keys on {len(set(bent))} bones "
+                          f"({', '.join(sorted(set(bent)))}; the rest is left to the hand system's loop closer)"
+                          + ("; the feet are smoothed across the seam when they are planned" if short else ""))
     if log:
         for name, what in done.items():
             log(f"FEET close_loops {name}: {what}")
     return done
+
+
+def check_loops(arm, motion, actions=None, tol_deg=0.1, tol_final_m=0.0005):
+    """Kit step after the hand system, before write_motion(): each record's 'loops' says whether the action's
+    last frame really is its first pose on every animated channel of the final action (rotations within tol_deg,
+    positions within tol_final_m at final size). Returns {action name: loops}."""
+    scale = motion.get("scale", 1.0) or 1.0
+    by_name = {a.name: a for a in (actions if actions is not None else armature_actions(arm))}
+    out = {}
+    for name, rec in motion.get("actions", {}).items():
+        act = by_name.get(name) or bpy.data.actions.get(name)
+        if act is None or rec.get("kind") == "keep":
+            continue
+        times = key_times(act)
+        if len(times) < 2:
+            continue
+        t0, t1 = times[0], times[-1]
+        ok, worst = True, ""
+        groups = {}
+        for fc in action_fcurves(act):
+            groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+        for path, chans in groups.items():
+            bone = path.split('"')[1] if '"' in path else path
+            if path.endswith("rotation_quaternion") and len(chans) == 4:
+                qa = Quaternion([chans[i].evaluate(t0) for i in range(4)]).normalized()
+                qb = Quaternion([chans[i].evaluate(t1) for i in range(4)]).normalized()
+                e = angle_deg(qa.rotation_difference(qb))
+                if e > tol_deg:
+                    ok, worst = False, f"{bone} turns {e:.2f} deg"
+                    break
+            elif path.endswith("location") and len(chans) == 3:
+                va = Vector([chans[i].evaluate(t0) for i in range(3)])
+                vb = Vector([chans[i].evaluate(t1) for i in range(3)])
+                e = (va - vb).length * scale
+                if e > tol_final_m:
+                    ok, worst = False, f"{bone} moves {1000 * e:.1f} mm"
+                    break
+        rec["loops"] = ok
+        rec["loops_checked"] = "every animated channel of the final action (first vs last frame)"
+        if not ok:
+            rec["loop_seam"] = worst
+        else:
+            rec.pop("loop_seam", None)
+        out[name] = ok
+    return out
 
 
 def _rig_for(arm, meshes=None, log=print):
@@ -3633,15 +4995,18 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
     analysis (a chalk gesture built from the fixed idle) is measured on its own first, so offsets already
     removed are not removed twice.
     """
+    if kind is not None and kind not in KINDS:
+        raise ValueError(f"fix_action: {action.name}: unknown kind {kind!r} (one of {', '.join(KINDS)})")
     rig = rig or _rig_for(arm, log=log)
     LAST.clear()
     LAST["action"] = action.name
     if kind == "keep":
         times = key_times(action)
+        last = _SOURCE_LAST.get(action.name, times[-1])
         fps = bpy.context.scene.render.fps / (bpy.context.scene.render.fps_base or 1.0)
         motion = {"kind": "keep", "gait": None, "frame_start": times[0], "frame_end": times[-1],
-                  "source_last_key": times[-1], "fps": fps, "duration_s": round((times[-1] - times[0]) / fps, 4),
-                  "loops": None, "travel_speed_mps": 0.0, "feet": {},
+                  "source_last_key": last, "fps": fps, "duration_s": round((times[-1] - times[0]) / fps, 4),
+                  "loops": None, "legs_loop": None, "travel_speed_mps": 0.0, "travel_direction": None, "feet": {},
                   "export_frames": [int(math.floor(times[0] + 1e-6)), int(math.floor(times[-1] + 1e-6))],
                   "note": "left exactly as the source by the caller's choice (kind 'keep'): no foot fix, no "
                           "contact data"}
@@ -3674,10 +5039,17 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
                     f"(fix_all kinds={{'{action.name}': 'cycle'}}) plants it as a walk with a travel speed instead")
             if log:
                 log(f"FEET WARNING {action.name}: {warn}")
+    if kind == "cycle" and not detected and not clip.closed:
+        w2 = (f"forced to kind 'cycle', but its legs and hip do not close across the wrap (close_loops left it "
+              f"open): the legs are planted as a loop, the clip is not one (loops: false)")
+        warn = (warn + "; " + w2) if warn else w2
+        if log:
+            log(f"FEET WARNING {action.name}: {w2}")
     res = _solve_clip(rig, clip, timelines, k_final, kind, cycle_info, log)
     ext = _solve_extra(rig, arm, action, clip, timelines, res, cycle_info, kind)
     wrote = _bake(rig, arm, action, clip, res, ext, log)
     motion = _motion_record(rig, clip, kind, gait, info, res, k_final, ext)
+    motion["source_last_key"] = _SOURCE_LAST.get(action.name, clip.t1)
     if warn:
         motion["warning"] = warn
     LAST.update(rig=rig, clip=clip, kind=kind, gait=gait, timelines=timelines, info=info, res=res, ext=ext,
@@ -3688,7 +5060,11 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
             + (f", period {cycle_info['period']:.1f} played over {cycle_info['loop_frames']:g} frames "
                f"(loop end {cycle_info['loop_end']:g}), speed {motion.get('travel_speed_mps', 0):.3f} m/s"
                if cycle_info else "")
-            + f", hip drop max {1000 * max(res.hip_drop):.1f} mm raw; baked {len(wrote)} channel groups at "
+            + f", hip drop max {1000 * max(res.hip_drop):.1f} mm raw"
+            + (f", ankle past its caps ({PARAMS['ANKLE_DORSI_MAX']} up, {PARAMS['ANKLE_PLANTAR_MAX']} down) by "
+               f"{res.cap_log[0]:.1f} deg before them "
+               f"({res.cap_log[-1]:.1f} after)" if getattr(res, "cap_log", None) and res.cap_log[0] > 0 else "")
+            + f"; baked {len(wrote)} channel groups at "
             f"{clip.n + len(ext.times)} times ({len(ext.times)} whole frames between keys)")
     return motion
 
@@ -3697,6 +5073,14 @@ def fix_all(arm, meshes, final_height, kinds=None, reference=None, log=print):
     """Analyse the rig once (from the untouched clips), then fix every action of the armature.
     kinds: optional {action name: kind} ("keep": leave that action as it is). reference: optional names of the
     clips that set the rig's constant offsets (see analyze). Returns the motion data (see the module header)."""
+    acts = [a for a in armature_actions(arm) if len(key_times(a)) >= 3]
+    names = {a.name for a in acts}
+    for name, kd in (kinds or {}).items():
+        if name not in names:
+            raise ValueError(f"fix_all: kinds names {name!r}, which is no action of {arm.name} "
+                             f"({', '.join(sorted(names))})")
+        if kd not in KINDS:
+            raise ValueError(f"fix_all: {name}: unknown kind {kd!r} (one of {', '.join(KINDS)})")
     rig = analyze(arm, meshes, reference=reference, log=log)
     _CACHE[arm.data.as_pointer()] = rig
     out = {"version": 1, "feet_version": VERSION, "final_height_m": final_height, "raw_height": round(rig.height, 5),
@@ -3705,13 +5089,39 @@ def fix_all(arm, meshes, final_height, kinds=None, reference=None, log=print):
                           "glTF (Y-up) = (x, z, -y)",
            "rig": {"foot_offset_deg": {s: round(angle_deg(rig.offsets[s][0]), 2) for s in SIDES},
                    "toe_offset_deg": {s: round(angle_deg(rig.offsets[s][1]), 2) for s in SIDES},
-                   "height_offset_mm_final": round(1000 * rig.height_offset * final_height / rig.height, 2)},
+                   "height_offset_mm_final": round(1000 * rig.height_offset * final_height / rig.height, 2),
+                   "rest_heading_deg": {s: round(_rest_heading_deg(rig, s), 2) for s in SIDES},
+                   "skeleton_root": _carriers(arm, rig.legs)[-1], "hip_bone": rig.hip},
            "actions": {}}
-    for act in armature_actions(arm):
-        if len(key_times(act)) < 3:
-            continue
+    for act in acts:
         kind = (kinds or {}).get(act.name)
         out["actions"][act.name] = fix_action(arm, act, final_height, kind=kind, rig=rig, log=log)
+    return out
+
+
+def _split_by_plant(body, s, runs, nb, periodic):
+    """Planted runs of rows split where one plant ends and the next begins with no frame between them (a fall's
+    held part, then its slide): each plant is its own contact."""
+    def pid(i):
+        st = body[i][5][s]
+        if st[0] != "plant":
+            return None
+        pl = st[1]
+        return id(pl.plant if isinstance(pl, _Shifted) else pl)
+    out = []
+    for a, b in runs:
+        ln = (b - a) % nb if periodic else b - a
+        idx = [(a + j) % nb for j in range(ln + 1)]
+        start, cur, prev = idx[0], pid(idx[0]), idx[0]
+        for i in idx[1:]:
+            p = pid(i)
+            if p is not None and cur is not None and p != cur:
+                out.append((start, prev))
+                start = i
+            if p is not None:
+                cur = p
+            prev = i
+        out.append((start, prev))
     return out
 
 
@@ -3724,8 +5134,8 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
     periodic, _ = _ring(clip, cyc)
     rows = _frames(clip, res, ext)
     rec = {"kind": kind, "gait": gait, "frame_start": t0, "frame_end": t_end, "source_last_key": clip.t1,
-           "fps": fps, "duration_s": round(span / fps, 4), "loops": bool(periodic),
-           "closed_loop_in_source": bool(clip.closed),
+           "fps": fps, "duration_s": round(span / fps, 4), "loops": bool(periodic and clip.closed),
+           "legs_loop": bool(periodic), "closed_loop_in_source": bool(clip.closed),
            "export_frames": [int(math.floor(t0 + 1e-6)), int(math.floor(t_end + 1e-6))],
            "note_frames": "frames are the action's own frame numbers (character_kit's glTF export samples "
                           "the whole frames export_frames[0]..export_frames[1]); phase = (frame - frame_start) "
@@ -3742,8 +5152,25 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
         rec["travel_speed_mps"] = round(v * warp * fps * k_final, 4)
         rec["travel_direction"] = [1.0, 0.0, 0.0] if abs(info["vel"][1]) < 1e-9 else \
             [round(-info["vel"][0] / max(v, 1e-9), 4), round(-info["vel"][1] / max(v, 1e-9), 4), 0.0]
+        rec["travel_mode"] = "constant"
     else:
         rec["travel_speed_mps"] = 0.0
+        rec["travel_mode"] = "none"
+        trk = info.get("travel") if isinstance(info, dict) else None
+        if trk is not None:
+            # a climb's run-up: the distance travelled since frame_start, per exported frame (the feet planted on
+            # the floor stay still when the character is moved by it)
+            rec["travel_mode"] = "curve"
+            rec["travel_direction"] = [1.0, 0.0, 0.0]
+            curve = []
+            for fr in range(rec["export_frames"][0], rec["export_frames"][1] + 1):
+                X = trk.at(max(float(fr), t0))
+                curve.append([round(X.x * k_final, 4), round(X.y * k_final, 4)])
+            rec["travel_curve_m"] = curve
+        if isinstance(info, dict) and info.get("ledge_z") is not None:
+            rec["surface_height_m"] = round(info["ledge_z"] * k_final, 4)
+        if isinstance(info, dict) and info.get("pinned_whole_clip"):
+            rec["pinned_whole_clip"] = list(info["pinned_whole_clip"])
     # one loop of rows (the loop end repeats the start)
     body = rows[:-1] if (periodic and abs(rows[-1][0] - t_end) < 1e-6 and len(rows) > 1) else rows
     nb = len(body)
@@ -3751,8 +5178,10 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
     for s in SIDES:
         flags = [r[4][s] for r in body]
         contacts = []
-        for a, b in _runs(flags, periodic):
+        for a, b in _split_by_plant(body, s, _runs(flags, periodic), nb, periodic):
             ta, tb_ = body[a][0], body[b][0]
+            if periodic and b == nb - 1 and a == 0 and all(flags):
+                tb_ = t_end  # planted through the whole loop: the contact runs to the loop end
             c = {"start_frame": round(ta, 4), "end_frame": round(tb_, 4),
                  "start_phase": round((ta - t0) / span, 5) if span else 0.0,
                  "end_phase": round((tb_ - t0) / span, 5) if span else 0.0}
@@ -3765,23 +5194,44 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
                 W = pl0.W(st[4])
                 bp = W @ rig.geo[s]["ball"]
                 hp = W @ rig.geo[s]["heel"]
-                c["ball_m"] = [round(bp.x * k_final, 4), round(bp.y * k_final, 4), 0.0]
-                c["heel_m"] = [round(hp.x * k_final, 4), round(hp.y * k_final, 4), 0.0]
-                c["ball_gltf"] = [c["ball_m"][0], 0.0, round(-c["ball_m"][1], 4)]
+                zs = getattr(pl0, "z", 0.0) * k_final
+                c["ball_m"] = [round(bp.x * k_final, 4), round(bp.y * k_final, 4), round(zs, 4)]
+                c["heel_m"] = [round(hp.x * k_final, 4), round(hp.y * k_final, 4), round(zs, 4)]
+                c["ball_gltf"] = [c["ball_m"][0], c["ball_m"][2], round(-c["ball_m"][1], 4)]
+                jp = W @ rig.geo[s]["joint"]
+                tp = W @ rig.geo[s]["tip"]
+                c["ball_joint_m"] = [round(jp.x * k_final, 4), round(jp.y * k_final, 4),
+                                     round((jp.z - rig.floor) * k_final, 4)]
+                c["toe_tip_m"] = [round(tp.x * k_final, 4), round(tp.y * k_final, 4), round(zs, 4)]
                 c["at_frame"] = round(body[mid][0], 4)
-                c["yaw_deg"] = round(math.degrees(pl0.psi), 2)
+                c["yaw_deg"] = round(_rest_heading_deg(rig, s) + math.degrees(pl0.psi), 2)
                 c["kind"] = pl0.kind
+                if zs > 1e-4:
+                    c["surface_height_m"] = round(zs, 4)
+                if getattr(pl0, "sliding", False):
+                    c["sliding"] = True
                 if cyc is not None:
                     evs = {}
                     base = 0.0 if info["phase"] is not None else t0
-                    for key in ("heel_strike", "foot_flat", "heel_off", "toe_pivot", "toe_off"):
+                    for key in ("heel_strike", "foot_flat", "heel_off", "toe_pivot", "toe_off", "ankle_cap_from",
+                                "ankle_cap_to"):
                         if key in pl0.events:
                             ph = (pl0.events[key] - base) % P
                             evs[key] = round(t0 + ph / warp, 3)
                     c["events_frame"] = evs
+                    if "ankle_cap_deg" in pl0.events:
+                        c["angles_deg"] = {"ankle_cap": pl0.events["ankle_cap_deg"]}
                 else:
-                    c["events_frame"] = {k: round(v, 3) for k, v in pl0.events.items()
-                                         if isinstance(v, (int, float)) and k not in ("land_pitch",)}
+                    evs = {k: round(v, 3) for k, v in pl0.events.items()
+                           if isinstance(v, (int, float)) and not k.endswith("_deg") and k not in ("land_pitch",)}
+                    evs["start"], evs["end"] = c["start_frame"], c["end_frame"]
+                    c["events_frame"] = evs
+                    angs = {k[:-4]: round(v, 2) for k, v in pl0.events.items()
+                            if isinstance(v, (int, float)) and k.endswith("_deg")}
+                    if "land_pitch" in pl0.events:
+                        angs["land_pitch"] = round(pl0.events["land_pitch"], 2)
+                    if angs:
+                        c["angles_deg"] = angs
             contacts.append(c)
         # per exported whole frame; frames before the first key repeat it
         times = [r[0] for r in rows]
@@ -3793,6 +5243,11 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
                 j -= 1
             per.append(1 if rows[j][4][s] else 0)
         feet[s] = {"contacts": contacts, "planted_per_export_frame": per}
+        # the boot's world heading at the clip's first and last frame (engines blending into or out of it)
+        leg = rig.legs[s]
+        for key, row in (("yaw_start_deg", rows[0]), ("yaw_end_deg", rows[-1])):
+            h = (row[2][s][2] @ leg.restq[leg.foot].inverted()) @ rig.geo[s]["heading"]
+            feet[s][key] = round(math.degrees(math.atan2(h.y, h.x)), 2)
     rec["feet"] = feet
     if cyc is not None:
         rec["stance_fraction"] = {}
@@ -3801,6 +5256,7 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
             one = per[:-1] if len(per) > 1 else per
             rec["stance_fraction"][s] = round(sum(one) / max(1, len(one)), 3)
     rec["hip_drop_max_m"] = round(max(0.0, max(res.hip_drop)) * k_final, 4)
+    rec["hip_rise_m"] = round(getattr(res, "hip_rise", 0.0) * k_final, 4)
     rec["baked_times"] = len(rows)
     return rec
 

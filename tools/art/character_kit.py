@@ -12,21 +12,32 @@
 #   --hands             natural, living hands and fingers on every action, the hand skin-weight fix, the
 #                       hand_* pose clips (finger-only, to layer over any clip) and the palm and pinch sockets
 #                       (hands.py).
+#   --knuckles S,MM     with --hands: knuckle pivots moved into the palm until each finger's first segment is S of
+#                       the wrist-to-knuckle length (at most MM millimetres), and the skin over each moved knuckle
+#                       given a bend zone, for a hand whose fingers otherwise bend at the webs (hands.fix_pivots).
 #   --chalk             Rafi's chalk gestures chalk_mark, chalk_cross and chalk_write (gestures.py). Needs
 #                       --hands: only the hand system gives them the chalk hold. Their timing (chalk_touch_s,
-#                       chalk_lift_s, chalk_seconds, chalk_board_anchor_m) goes in the file as each one's extras.
+#                       chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_seconds,
+#                       chalk_board_anchor_m) goes in the file as each one's extras.
 #   --fps N             the scene's frame rate, set before importing. Tripo keys its clips 30 times a second;
 #                       at 30 every key lands on a whole frame, so the exporter keeps each loop's last key and
 #                       loops close. Without it the scene stays at Blender's 24.
 #   --start-at-zero     every animation starts at 0 s in the file. Tripo's clips start one frame in, which an
 #                       engine plays as a held first frame, a small stall at each loop.
-# Order: import, retarget, push, hands on every clip, chalk (made from the idle as the hands step leaves it,
-# so each chalk action starts and ends on the idle's first frame) with its chalk hold, the hand pose clips
-# and sockets, NLA tracks, scale, export.
+#   --fix-straps        a strap modelled as a ridge in a jacket's surface whose texture shows jacket patches on it
+#                       (Skywright's crossbody strap across the back): the patches inside the strap's faces
+#                       repainted leather in the base-colour texture (fix_straps; the mesh is not changed).
+#   --only a,b,c        test builds only: keep just these animations (and the idle with --chalk); the hand pose
+#                       clips and chalk gestures still come, and HEAD_CHECK reports instead of stopping.
+# Order: import, retarget, straps, push, hands (fix_pivots: the finger joints where the skin bends; analyze; the hand
+# weight fix; hands on every clip), HEAD_CHECK (a carried-over clip with arm skin inside the head stops the
+# build), LEDGE_CHECK (a climb given a ledge: skin past its lip and inside it, where the feet end), chalk (made from the idle as the hands step leaves it, so each chalk action starts and ends on the
+# idle's first frame) with its chalk hold, the hand pose clips and sockets, NLA tracks, the twin-weight check
+# (stops the build if coincident skin vertices carry different weights), scale, export.
 #
 # Run: Blender -b --factory-startup --python tools/art/character_kit.py -- \
-#        --height METRES --out OUT.glb [--push] [--fps 30] [--start-at-zero] [--hands] [--chalk] \
-#        [--retarget SRC.glb ... [--retarget-actions a,b,c]] FIRST.glb [MORE.glb ...]
+#        --height METRES --out OUT.glb [--push] [--fps 30] [--start-at-zero] [--fix-straps] [--hands] [--chalk] \
+#        [--retarget SRC.glb ... [--retarget-actions a,b,c]] [--only a,b,c] FIRST.glb [MORE.glb ...]
 # art/3d/characters/README.md has the exact commands for the game's character files.
 import argparse
 import math
@@ -52,12 +63,20 @@ p.add_argument("--retarget-actions", default="", metavar="a,b,c",
 p.add_argument("--hands", action="store_true",
                help="natural hands on every action, hand weight fix, hand_* pose clips and palm/pinch sockets")
 p.add_argument("--chalk", action="store_true", help="add Rafi's chalk gestures (needs --hands)")
+p.add_argument("--knuckles", default="", metavar="SHARE,MAX_MM",
+               help="with --hands: knuckle pivots moved into the palm until each finger's first segment is SHARE of "
+                    "the wrist-to-knuckle length, at most MAX_MM (hands.fix_pivots), with bend zones in the weights")
+p.add_argument("--fix-straps", action="store_true",
+               help="jacket-coloured patches inside a strap's faces on the back repainted leather in the "
+                    "base-colour texture (fix_straps)")
 p.add_argument("--only", default="", metavar="a,b,c",
                help="for test builds: keep only these animations (the hand pose clips and chalk gestures still come)")
 p.add_argument("sources", nargs="+")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 if args.chalk and not args.hands:
     p.error("--chalk needs --hands: the chalk hold comes from the hand system")
+if args.knuckles and (not args.hands or len(args.knuckles.split(",")) != 2):
+    p.error("--knuckles SHARE,MAX_MM needs --hands")
 if args.retarget_actions and not args.retarget:
     p.error("--retarget-actions needs --retarget")
 
@@ -117,6 +136,197 @@ def rest_height():
         ev.to_mesh_clear()
     arm.data.pose_position = "POSE"
     return hi - lo
+
+
+STRAP_SKIP = ("Hand", "Forearm", "Thumb", "Index", "Mid", "Ring", "Pinky", "Head", "Neck", "Calf", "Foot", "Toe")
+STRAP_FRONT_M = 0.03     # metres in front of the spine that the strap is looked for (the back and the sides)
+STRAP_NEAR_M = 0.015     # metres from leather-coloured skin that the strap's ridge is looked for
+STRAP_SMOOTH_M = 0.025   # metres: the radius the body's surface is averaged over, to see the ridge stand out
+STRAP_RISE_M = 0.001     # metres the skin stands out of that averaged surface on the strap's ridge
+STRAP_HIP_M = 0.05       # metres above the hip joints that the strap is looked for (below are the trousers)
+STRAP_SHARE = 0.5        # share of a ridge face's texels that must be leather for the face to be the strap's
+STRAP_FILL_N = 24        # leather texels whose median colour fills each patch texel
+STRAP_RIM_M = 0.002      # metres from a patch that leather texels are not used to fill it (a patch's rim is dark)
+STRAP_JPEG_Q = 92        # JPEG quality the repainted texture is stored at
+
+
+def fix_straps():
+    """A crossbody strap's faces on the back painted all leather. Tripo models the Skywright's crossbody strap
+    as a low ridge in the jacket's surface, a strip of long thin faces, and bakes its texture with blue jacket
+    patches inside those faces: zig-zag patches along its whole run across the back, at rest and in every clip
+    (a texture fault: the mesh is clean). The strap's faces are found on the back of the torso and hips
+    (behind the spine or at most STRAP_FRONT_M in front of it, not facing forward, more than STRAP_HIP_M above the
+    hip joints, and not skin of the hands, forearms, head, neck or lower legs, STRAP_SKIP): faces with
+    a corner on the ridge (skin near leather-coloured skin, base colour red well above blue, within STRAP_NEAR_M,
+    standing STRAP_RISE_M or more out of the surface averaged over STRAP_SMOOTH_M), or with a corner within
+    STRAP_NEAR_M of it, and at least STRAP_SHARE of their texels leather-coloured, and the faces there baked all
+    jacket that share two or more edges with those. Every other texel in those faces is repainted with the
+    median colour of the STRAP_FILL_N nearest leather texels on them (nearest on the body, leaving out those
+    within STRAP_RIM_M of a patch, whose bake is dark), and the texture is stored again (JPEG, STRAP_JPEG_Q). The mesh and its weights are not changed. Returns a report line."""
+    import shutil
+    import tempfile
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    mpu = args.height / rest_height()
+    hips = [arm.matrix_world @ arm.data.bones[f"{x}_Thigh"].head_local for x in "LR"] if all(
+        f"{x}_Thigh" in arm.data.bones for x in "LR") and "Spine01" in arm.data.bones else None
+    notes = []
+    for o in meshes:
+        me = o.data
+        nv = len(me.vertices)
+        img = None
+        for mat in me.materials:
+            for n in (mat.node_tree.nodes if mat and mat.node_tree else ()):
+                if n.type == "TEX_IMAGE" and n.image is not None and any(
+                        lk.to_socket.name == "Base Color" for lk in n.outputs["Color"].links):
+                    img = n.image
+        if img is None or nv == 0 or me.uv_layers.active is None or hips is None:
+            continue
+        W, H = img.size
+        px = np.empty(W * H * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(H, W, 4)
+        uv = np.empty(len(me.loops) * 2)
+        me.uv_layers.active.data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2)
+        lx = np.clip(uv[:, 0] % 1.0 * W, 0, W - 1).astype(int)
+        ly = np.clip(uv[:, 1] % 1.0 * H, 0, H - 1).astype(int)
+        lc = px[ly, lx, :3]
+        is_leather = lambda c: (c[..., 0] > c[..., 2] + 0.06) & (c[..., 0] > 0.12)   # noqa: E731
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        co = np.empty(nv * 3)
+        me.vertices.foreach_get("co", co)
+        nrm = np.empty(nv * 3)
+        me.vertices.foreach_get("normal", nrm)
+        M = np.array(o.matrix_world)
+        P = (co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]) * mpu
+        N = nrm.reshape(-1, 3) @ M[:3, :3].T
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+        z_hips = max(h.z for h in hips) * mpu
+        gname = {g.index: g.name for g in o.vertex_groups}
+        x_spine = (arm.matrix_world @ arm.data.bones["Spine01"].head_local).x * mpu
+        body = np.array([not any(k in max(((g.weight, gname.get(g.group, "")) for g in v.groups), default=(0, ""))[1]
+                                 for k in STRAP_SKIP) for v in me.vertices])
+        body &= (P[:, 0] < x_spine + STRAP_FRONT_M) & (N[:, 0] < 0.3) & (P[:, 2] > z_hips + STRAP_HIP_M)   # +X forward
+        leather_v = np.zeros(nv, dtype=bool)
+        leather_v[lv[is_leather(lc)]] = True
+        ids = np.nonzero(body)[0]
+        lk = np.nonzero(body & leather_v)[0]
+        if len(ids) < 8 or not len(lk):
+            continue
+        kd = KDTree(len(ids))
+        for k, i in enumerate(ids):
+            kd.insert(P[i], k)
+        kd.balance()
+        kl = KDTree(len(lk))
+        for k, i in enumerate(lk):
+            kl.insert(P[i], k)
+        kl.balance()
+        ridge = np.zeros(nv, dtype=bool)    # skin near the leather standing out of the averaged surface
+        for i in ids:
+            if kl.find(P[i])[2] <= STRAP_NEAR_M:
+                near = [ids[k] for _, k, _ in kd.find_range(P[i], STRAP_SMOOTH_M)]
+                ridge[i] = len(near) >= 8 and float((P[i] - P[near].mean(axis=0)) @ N[i]) >= STRAP_RISE_M
+        rid = np.nonzero(ridge)[0]
+        if not len(rid):
+            continue
+        kr = KDTree(len(rid))
+        for k, i in enumerate(rid):
+            kr.insert(P[i], k)
+        kr.balance()
+        by_ridge = np.array([body[i] and kr.find(P[i])[2] <= STRAP_NEAR_M for i in range(nv)])   # on it or beside it
+        # texels of the faces on the ridge, placed on the body, by face
+        TX, TY, TP, TF = [], [], [], []
+        for poly in me.polygons:
+            pv = list(poly.vertices)
+            if not body[pv].all() or not by_ridge[pv].any():
+                continue
+            li = list(poly.loop_indices)
+            for k in range(1, len(pv) - 1):
+                tri = (0, k, k + 1)
+                q = np.array([[uv[li[j], 0] * W, uv[li[j], 1] * H] for j in tri])
+                x0, y0 = np.floor(q.min(axis=0)).astype(int)
+                x1, y1 = np.ceil(q.max(axis=0)).astype(int)
+                if x1 - x0 > 3000 or y1 - y0 > 3000:
+                    continue
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+                gx, gy = gx.ravel(), gy.ravel()
+                v0, v1 = q[1] - q[0], q[2] - q[0]
+                den = v0[0] * v1[1] - v0[1] * v1[0]
+                if abs(den) < 1e-9:
+                    continue
+                r = np.stack([gx + 0.5, gy + 0.5], axis=1) - q[0]
+                l1 = (r[:, 0] * v1[1] - r[:, 1] * v1[0]) / den
+                l2 = (v0[0] * r[:, 1] - v0[1] * r[:, 0]) / den
+                bc = np.stack([1.0 - l1 - l2, l1, l2], axis=1)
+                size = max(np.linalg.norm(v0), np.linalg.norm(v1), 1.0)
+                keep = (bc.min(axis=1) >= -0.5 / size) & (gx >= 0) & (gx < W) & (gy >= 0) & (gy < H)
+                if not keep.any():
+                    continue
+                bc = np.clip(bc[keep], 0.0, None)
+                bc /= bc.sum(axis=1, keepdims=True)
+                TX.append(gx[keep])
+                TY.append(gy[keep])
+                TP.append(bc @ P[[pv[j] for j in tri]])
+                TF.append(np.full(int(keep.sum()), poly.index))
+        if not TX:
+            continue
+        TX, TY, TP, TF = (np.concatenate(x) for x in (TX, TY, TP, TF))
+        tl = is_leather(px[TY, TX, :3])
+        faces, inv = np.unique(TF, return_inverse=True)
+        share = np.bincount(inv, weights=tl.astype(float)) / np.bincount(inv)
+        on = share >= STRAP_SHARE
+        # a face of the strip baked all jacket: two or more of its edges shared with the strap's faces
+        by_edge = {}
+        for k, f in enumerate(faces):
+            for ek in me.polygons[int(f)].edge_keys:
+                by_edge.setdefault(ek, []).append(k)
+        held = np.array([not on[k] and sum(on[g] for ek in me.polygons[int(f)].edge_keys for g in by_edge[ek]
+                                           if g != k) >= 2 for k, f in enumerate(faces)], dtype=bool)
+        strap = (on | held)[inv]
+        _, first = np.unique(TY.astype(np.int64) * W + TX, return_index=True)   # each texel once
+        once = np.zeros(len(TX), dtype=bool)
+        once[first] = True
+        src = np.nonzero(strap & tl & once)[0]
+        bad = np.nonzero(strap & ~tl & once)[0]
+        if len(src) < 100:
+            continue
+        if len(bad):     # fill from leather away from the patches' dark rims
+            kb = KDTree(len(bad))
+            for k, j in enumerate(bad):
+                kb.insert(TP[j], k)
+            kb.balance()
+            inner = np.array([kb.find(TP[j])[2] >= STRAP_RIM_M for j in src], dtype=bool)
+            if inner.sum() >= 100:
+                src = src[inner]
+        kt = KDTree(len(src))
+        for k, j in enumerate(src):
+            kt.insert(TP[j], k)
+        kt.balance()
+        for j in bad:
+            near = [src[k] for _, k, _ in kt.find_n(TP[j], STRAP_FILL_N)]
+            px[TY[j], TX[j], :3] = np.median(px[TY[near], TX[near], :3], axis=0)
+        img.pixels.foreach_set(px.ravel())
+        img.update()
+        # the exporter writes a packed image's own bytes: the repainted one is stored again and packed in its place
+        name = img.name
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, f"{name}.jpg")
+        img.file_format = "JPEG"
+        img.save(filepath=path, quality=STRAP_JPEG_Q)
+        new_img = bpy.data.images.load(path)
+        new_img.pack()
+        new_img.colorspace_settings.name = img.colorspace_settings.name
+        img.user_remap(new_img)
+        bpy.data.images.remove(img)
+        new_img.name = name
+        shutil.rmtree(tmp, ignore_errors=True)
+        notes.append(f"{o.name}: strap {int(on.sum())} + {int(held.sum())} of {len(faces)} ridge faces on the back; "
+                     f"{len(bad)} of their {len(src) + len(bad)} texels repainted leather")
+    msg = "FIX_STRAPS " + ("; ".join(notes) if notes else "no strap found")
+    print(msg)
+    return msg
 
 
 def turn_about(pb, axis, angle):
@@ -202,22 +412,36 @@ def make_push(walk, slow=1.35):
         xs += [bones[f"{s}_Foot"].head.x for s in ("L", "R")]
     xc = 0.5 * (min(xs) + max(xs))
     back = PUSH_BACK_M / max(1e-9, arm.matrix_world.to_scale().z * (args.height / rest_height()))
+
+    def leg_goals():
+        """The ankles' goals for the walk's pose now (shorter steps, further back) and how far the hips must
+        sink for each knee to keep a little bend reaching them."""
+        ankles = {s: bones[f"{s}_Foot"].head.copy() for s in ("L", "R")}
+        goals = {s: Vector((xc + (p0.x - xc) * PUSH_STRIDE - back, p0.y, p0.z)) for s, p0 in ankles.items()}
+        need = 0.0
+        for s, g in goals.items():
+            S = bones[f"{s}_Thigh"].head
+            L = (bones[f"{s}_Calf"].head - S).length + (bones[f"{s}_Foot"].head - bones[f"{s}_Calf"].head).length
+            R2 = (0.985 * L) ** 2 - (g.x - S.x) ** 2 - (g.y - S.y) ** 2
+            if R2 > 0:
+                need = max(need, -math.sqrt(R2) - (g.z - S.z))
+        return goals, need
+
+    # the hips sink by the most any moment of the cycle needs, the same in every frame, so only the walk's own
+    # gentle bob moves them up and down (sinking each frame by just what it needs makes them hop at every step)
+    drop = 0.0
+    ad.action = walk
+    for i in range(steps + 1):
+        src = f0 + (f1 - f0) * i / steps
+        scene.frame_set(int(src), subframe=src - int(src))
+        drop = max(drop, leg_goals()[1])
     poses = []
     for i in range(steps + 1):
         src = f0 + (f1 - f0) * i / steps  # the whole walk, so the push ends where it starts and loops
         ad.action = walk
         scene.frame_set(int(src), subframe=src - int(src))
         ad.action = None  # keep the walk's pose; the changes below go on top of it
-        ankles = {s: bones[f"{s}_Foot"].head.copy() for s in ("L", "R")}
-        goals = {s: Vector((xc + (p0.x - xc) * PUSH_STRIDE - back, p0.y, p0.z)) for s, p0 in ankles.items()}
-        # the hips sink as far as a leg stepping further back needs, so each knee keeps a little bend
-        drop = 0.0
-        for s, g in goals.items():
-            S = bones[f"{s}_Thigh"].head
-            L = (bones[f"{s}_Calf"].head - S).length + (bones[f"{s}_Foot"].head - bones[f"{s}_Calf"].head).length
-            R2 = (0.985 * L) ** 2 - (g.x - S.x) ** 2 - (g.y - S.y) ** 2
-            if R2 > 0:
-                drop = max(drop, -math.sqrt(R2) - (g.z - S.z))
+        goals, _ = leg_goals()
         if drop > 0:
             hip = bones["Hip"]
             hip.matrix = Matrix.Translation((0.0, 0.0, -drop)) @ hip.matrix
@@ -247,6 +471,7 @@ def make_push(walk, slow=1.35):
     return push
 
 
+strap_note = fix_straps() if args.fix_straps else ""
 if not arm.animation_data:
     arm.animation_data_create()
 for pb in arm.pose.bones:
@@ -263,7 +488,8 @@ if args.only:
 # the last step that writes keys into an action.
 if args.hands:
     import hands
-    hands.fix_pivots(arm, final_height=args.height)
+    kn = [float(x) for x in args.knuckles.split(",")] if args.knuckles else [None, None]
+    hands.fix_pivots(arm, final_height=args.height, palm_share=kn[0], max_m=kn[1] / 1000.0 if kn[1] else None)
     rig = hands.analyze(arm, final_height=args.height)
     hands.fix_weights(arm, rig)
     for act in actions:
@@ -282,6 +508,18 @@ if args.hands:
         print(f"HEAD_CHECK: arm skin inside the head in {inside}; a full build would stop here")
     elif inside:
         raise SystemExit(f"arm skin inside the head in {inside} (HEAD_CHECK lines above)")
+    # A climb the hand system gave a ledge (_mantle): how far the skin below the ledge's top reaches past its lip
+    # (the hands apart: they reach over it), how deep any skin goes inside the ledge, and where each foot ends
+    for act in actions:
+        res = hands.ledge_check(arm, act, rig)
+        if res:
+            (b, fb), (hd, fh) = res["body"], res["hands"]
+            (db, fdb), (dh, fdh) = res["depth"]["body"], res["depth"]["hands"]
+            feet = "; ".join(f"{s} heel {p:+.1f} cm past the lip, lowest point {z:+.1f} cm above the top"
+                             for s, (p, z) in sorted(res["feet_end"].items()))
+            print(f"LEDGE_CHECK {act.name}: skin below the top reaches {b:+.1f} cm past the lip at most (f{fb:g},"
+                  f" hands apart), the hands {hd:+.1f} cm (f{fh:g}); inside the ledge: body {db:.1f} cm (f{fdb:g}),"
+                  f" hands {dh:.1f} cm (f{fdh:g}); at the end: {feet}")
 
 # Chalk gestures, made from the idle as the hands step left it, then given the chalk hold. The hand system's
 # keep-out turn stays off for them: it could pull the chalk off its strokes.

@@ -5,8 +5,10 @@ The kit runs these from Zoom's spec (art/3d/gearlings/specs/zoom.json); the spec
 after_tripo
   1. Rear wheels. Tripo made one usable rear wheel (the left one), toed out about 35 degrees and floating 1.6 cm over
      the floor, with an axle stub running into the hull (its right wheel sits mid-hull and is removed). The left wheel
-     is fitted (axle and centre from its tyre), squared to the hull (axle along x), stood on the floor, its inward stub
-     cut off at the hub, and mirrored for the right wheel: the 3D step's mirrored pair. Their distance from the centre
+     is fitted (axle from its faces' normal lines), its axle moved to the middle of its tyre and the tyre trued round
+     (_centre_shift, round_wheel: as Tripo made it, it would ride up and down 2.5 mm drawn as it rolls, its hub
+     wobbling), squared to the hull (axle along x), stood on the floor, its inward stub cut off at the hub, and
+     mirrored for the right wheel: the 3D step's mirrored pair. Their distance from the centre
      line is the smallest that keeps both tyres clear of the hull (the hull's right side is fuller than its left).
   2. The wheel's inner face, which faced the hull in Tripo's bake, takes the texture of its outer face (mirrored,
      normal map included), so all three wheels read the same from either side.
@@ -14,12 +16,16 @@ after_tripo
      caster is remade (build_caster) and its wheel is a smaller copy of the rear wheel, on the centre line, at the
      place where the caster's crown clears the hull at any steering angle the spec allows.
   4. Clean-up of the marks Tripo baked where removed parts touched the hull (the old caster, the old right wheel, the
-     axle stubs, the old clew post, a sliver by the right eye): each mark takes texture from a clean place on the hull
+     axle stubs, the old clew post, whose socket a spec region rule cuts away, a sliver by the right eye): each mark
+     takes texture from a clean place on the hull
      (its mirror image or a short slide along the planks; normal map turned into the target's own frame), and the
      kit's caps over those holes are mapped onto that same place, joined to the hull and smoothed with the hull's own
      shading normals, so they read as hull rather than as flat patches.
   5. Material pass on Tripo's one texture set (metal-roughness map: green roughness, blue metal): brass metal 1 at a
      roughness about 0.36, varnished wood and dark wood metal 0 at a satin roughness.
+  6. The hull is stretched to the design's length (stretch_hull, DC-04): Tripo's hull is 30.1 cm long drawn, the
+     design's 34. Everything above is fitted to Tripo's hull first; then the hull is lengthened along z at the same
+     height and width, the wheels move with it, and the places measured from it are stretched to match.
 build_running_gear  the rear axle with its two hangers (static, on the root with the rear wheels; the hangers' tops sit
                     inside the hull so the hull can lean without opening a gap).
 build_caster        the steering caster: kingpin, crown, two legs and axle pin (all turn about the vertical kingpin), and
@@ -27,8 +33,8 @@ build_caster        the steering caster: kingpin, crown, two legs and axle pin (
 build_rig           the remade mast and sail: a wooden mast with a brass ball finial on a brass hinge barrel (the mast
                     folds about it), the sail one stiff, gently curved panel of woven canvas with an ochre band along its
                     foot (its own small texture set, painted here), and the static brass mast step on the old mast ring.
-before_export       the perch clip: the sail swings across first, then the mast folds back (folding both at once would
-                    pass the sail through the hull).
+The perch clip's order (the sail swings across first, then the mast folds; folding both at once would pass the
+sail through the hull) is the spec's perch_pose ease_s, which the kit keys.
 
 Coordinates are the kit's: centimetres, x = Zoom's left, y up, z forward, origin at the floor centre.
 """
@@ -39,6 +45,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 from mathutils.interpolate import poly_3d_calc
 
 # kit vector -> Blender vector (before the cm -> m scale): Blender (x, y, z) = kit (x, -z, y)
@@ -261,19 +268,6 @@ def _face_frames(obj):
     return Tp, B, N
 
 
-def _bilinear(arr, u, v):
-    h, w = arr.shape[:2]
-    x = np.clip(u * w - 0.5, 0, w - 1.001)
-    y = np.clip(v * h - 0.5, 0, h - 1.001)
-    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
-    fx, fy = (x - x0)[..., None], (y - y0)[..., None]
-    a = arr[y0, x0]
-    b = arr[y0, x0 + 1]
-    c = arr[y0 + 1, x0]
-    d = arr[y0 + 1, x0 + 1]
-    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-
-
 def _face_bvh(obj, use):
     """BVH over obj's faces where use[i] (world space), and the polygon index of each BVH face."""
     me = obj.data
@@ -287,8 +281,10 @@ def _face_bvh(obj, use):
     return BVHTree.FromPolygons(verts, polys, all_triangles=False), ids
 
 
-def _lookup(kit, obj, bvh, ids, pts_kit, max_cm):
-    """Nearest point on the BVH's faces to each kit point: its UV, its polygon and whether one was found."""
+def _lookup(kit, obj, bvh, ids, pts_kit, max_cm, hits=False, normals=False):
+    """Nearest point on the BVH's faces to each kit point: its UV, its polygon and whether one was found; with hits,
+    also the point found (kit cm); with normals, also the smooth shading normal there (world space, from the face's
+    corner normals)."""
     me = obj.data
     uvd = me.uv_layers.active.data
     mw = obj.matrix_world
@@ -297,6 +293,13 @@ def _lookup(kit, obj, bvh, ids, pts_kit, max_cm):
     n = len(pts_kit)
     us, vs, fs = np.zeros(n), np.zeros(n), np.zeros(n, dtype=np.int64)
     ok = np.zeros(n, dtype=bool)
+    hp = np.full((n, 3), np.nan)
+    nr = np.zeros((n, 3))
+    if normals:
+        cn = np.empty(len(me.loops) * 3)
+        me.corner_normals.foreach_get("vector", cn)
+        cn = cn.reshape(-1, 3)
+        R = np.array(mw.to_3x3())
     cm = kit.CM
     lim = max_cm * cm
     for i in range(n):
@@ -313,32 +316,19 @@ def _lookup(kit, obj, bvh, ids, pts_kit, max_cm):
             u += uv[0] * wt
             v += uv[1] * wt
         us[i], vs[i], fs[i], ok[i] = u, v, f, True
-    return us, vs, fs, ok
-
-
-def _copy_texels(maps, orig, ys, xs, wgt, su, sv, src_frames, src_face, dst_frames, dst_face, mirror_x):
-    """Blend texture sampled at (su, sv) into texels (ys, xs) by weight. The normal map is carried through world
-    space: decoded in the source face's frame, mirrored with the geometry if asked, encoded in the target's frame."""
-    w = wgt[:, None]
-    for role, arr in maps.items():
-        s = _bilinear(orig[role], su, sv)[:, :3].astype(np.float64)
-        cur = arr[ys, xs, :3].astype(np.float64)
-        if role == "normal":
-            nt = s * 2.0 - 1.0
-            Ts, Bs, Ns = (f[src_face] for f in src_frames)
-            nw = nt[:, 0:1] * Ts + nt[:, 1:2] * Bs + nt[:, 2:3] * Ns
-            if mirror_x:
-                nw[:, 0] = -nw[:, 0]
-            Tt, Bt, Nt = (f[dst_face] for f in dst_frames)
-            n2 = np.stack([np.sum(nw * Tt, 1), np.sum(nw * Bt, 1), np.sum(nw * Nt, 1)], 1)
-            n2[:, 2] = np.maximum(n2[:, 2], 0.05)
-            n2 /= np.maximum(np.linalg.norm(n2, axis=1, keepdims=True), 1e-9)
-            c = cur * 2.0 - 1.0
-            out = c * (1 - w) + n2 * w
-            out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
-            arr[ys, xs, :3] = out * 0.5 + 0.5
-        else:
-            arr[ys, xs, :3] = cur * (1 - w) + s * w
+        hp[i] = (hit[0][0] / cm, hit[0][2] / cm, -hit[0][1] / cm)
+        if normals:
+            acc = np.zeros(3)
+            for li, wt in zip(p.loop_indices, wts):
+                acc += cn[li] * wt
+            acc = R @ acc
+            nr[i] = acc / max(np.linalg.norm(acc), 1e-12)
+    out = (us, vs, fs, ok)
+    if hits:
+        out += (hp,)
+    if normals:
+        out += (nr,)
+    return out
 
 
 def _cap_groups(bm):
@@ -416,6 +406,67 @@ def fit_wheel(kit, obj, guess, tread_cm=0.3):
             "error": float(np.sqrt(np.average(miss ** 2, weights=w))), "sector_rmax": rmax}
 
 
+def _support(yz):
+    """A wheel's outline as its support function: for each whole degree round the axle, the farthest the wheel
+    reaches from the axle in that direction (cm). yz: the points' coordinates across the axle."""
+    th = np.radians(np.arange(360.0))
+    return (np.asarray(yz, dtype=float) @ np.stack([np.cos(th), np.sin(th)], 0)).max(0)
+
+
+def _centre_shift(yz):
+    """Where a wheel's axle should be (in the wheel's own yz, cm) for the tyre to be centred on it. The first
+    harmonic of the outline's support function is exactly an offset of the centre (about a new centre t the outline
+    is h(theta) - t.u(theta)), so t = that harmonic. Tripo's port wheel sits about a millimetre off the axle its
+    normal lines give; its hub and wooden disc sit with the tyre, so centring on the tyre centres them too."""
+    h = _support(yz)
+    th = np.radians(np.arange(360.0))
+    return np.array([2.0 * float(np.mean(h * np.cos(th))), 2.0 * float(np.mean(h * np.sin(th)))])
+
+
+def round_wheel(Q, R, keep, fade_cm, smooth_deg, passes=3):
+    """Make a wheel roll true. Q: its points in its own frame (axle along x through the origin, already centred with
+    _centre_shift). What is left of Tripo's out-of-round would still lift the axle as it rolls. Each point's distance
+    from the axle is scaled by R / h, h being the wheel's outline (_support, smoothed over +-smooth_deg) in the
+    point's direction; the scale fades in from fade_cm[0] to fade_cm[1] from the axle, so the hub and the middle of
+    the disc stay as Tripo made them and the texture only stretches a little round the rim. A few passes, then any
+    point left beyond R is pulled back onto it. keep: the points that count for the outline (the stub that is cut
+    off later doesn't). Returns the new points and a report."""
+    Q = np.array(Q, dtype=float)
+    r0, r1 = (float(v) for v in fade_cm)
+    k = max(0, int(round(float(smooth_deg))))
+    before = _support(Q[keep, 1:3])
+    for _ in range(passes):
+        h = _support(Q[keep, 1:3])
+        if k:
+            h = np.array([h[np.arange(i - k, i + k + 1) % 360].mean() for i in range(360)])
+        yz = Q[:, 1:3]
+        r = np.hypot(yz[:, 0], yz[:, 1])
+        ang = np.degrees(np.arctan2(yz[:, 1], yz[:, 0])) % 360.0
+        hv = np.interp(ang, np.arange(361.0), np.r_[h, h[:1]])
+        s = 1.0 + _smoothstep(r0, r1, r) * (R / hv - 1.0)
+        Q[:, 1:3] = yz * s[:, None]
+    r = np.hypot(Q[:, 1], Q[:, 2])
+    over = keep & (r > R)
+    Q[over, 1:3] *= (R / r[over])[:, None]
+    after = _support(Q[keep, 1:3])
+    rep = {"outline_before_cm": [round(float(before.min()), 3), round(float(before.max()), 3)],
+           "outline_after_cm": [round(float(after.min()), 3), round(float(after.max()), 3)],
+           "ride_before_mm": round(10 * float(before.max() - before.min()), 2),
+           "ride_after_mm": round(10 * float(after.max() - after.min()), 2),
+           "points_pulled_in": int(over.sum())}
+    return Q, rep
+
+
+def _set_kit_points(kit, obj, pts_kit):
+    """Write vertex positions given in kit cm (world space) back into a mesh."""
+    P = np.asarray(pts_kit, dtype=float)
+    co = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1) * kit.CM
+    inv = np.linalg.inv(np.array(obj.matrix_world))
+    co = co @ inv[:3, :3].T + inv[:3, 3]
+    obj.data.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    obj.data.update()
+
+
 def _clearance(kit, bvh, pts, near_cm=6.0):
     """Smallest signed distance from points to the BVH's surface (cm; negative = inside)."""
     worst = near_cm
@@ -474,8 +525,12 @@ def place_rear_wheels(kit, ctx):
     zc = float(z["z"])
     cut = float(z["stub_cut_cm"])
     Q = (P - fit["centre"]) @ R3.T                       # wheel frame: axle along x, centre at 0
+    # put the axle in the middle of the tyre (_centre_shift): the normal-line fit leaves it about 0.1 cm off
+    shift = _centre_shift(Q[Q[:, 0] >= -cut, 1:3])
+    Q[:, 1:3] -= shift
+    c0 = fit["centre"] + np.array([0.0, shift[0], shift[1]]) @ R3
     # turn it about its axle so its largest radius points straight down: it stands on the floor at rest and, as it
-    # rolls, never dips into it (Tripo's tyre is round to about 0.1 cm)
+    # rolls, never dips into it
     rad = np.hypot(Q[:, 1], Q[:, 2])
     kk = int(np.argmax(np.where(Q[:, 0] >= -cut, rad, -1.0)))
     phi = math.degrees(math.pi - math.atan2(Q[kk, 2], Q[kk, 1]))
@@ -483,6 +538,9 @@ def place_rear_wheels(kit, ctx):
     R3 = Rx @ R3
     Q = Q @ Rx.T
     Rmax = float(rad[kk])
+    # true it up before anything is measured from it: the tyre's outline round the axle at Rmax everywhere
+    Q, rounding = round_wheel(Q, Rmax, Q[:, 0] >= -cut, z["round_fade_cm"], z["round_smooth_deg"])
+    _set_kit_points(kit, left, c0 + Q @ R3)
     kept = Q[Q[:, 0] >= -cut]
     bvh = kit.bvh_of([ctx.parts["body"]])[0]
     want = float(z["clearance_cm"])
@@ -504,7 +562,7 @@ def place_rear_wheels(kit, ctx):
         ctx.problems.warn(f"zoom: no rear wheel place up to x = {z['x_to']} clears the hull by {want} cm")
     x0 = chosen[0]
     centre = np.array([x0, Rmax, zc])
-    _transform_part(kit, left, R3, centre - R3 @ fit["centre"])
+    _transform_part(kit, left, R3, centre - R3 @ c0)
     # the inboard stub is a thin tube of long triangles from the hub face out to its end: every face with a corner
     # beyond the cut goes, and the kit's cap closes the hub face where the axle enters
     Pw = _kit_points(kit, left)
@@ -520,7 +578,7 @@ def place_rear_wheels(kit, ctx):
     right.name = right.data.name = "wheel.rear.R"
     _transform_part(kit, right, np.diag([-1.0, 1.0, 1.0]), [0.0, 0.0, 0.0])
     ctx.parts["wheel.rear.R"] = right
-    ctx.kinds["wheel.rear.R"] = "module"
+    ctx.kinds["wheel.rear.R"] = "tripo"        # AQ-10: Tripo's port wheel mirrored, so labelled like its twin
     Pk = _kit_points(kit, left) - centre
     sr = sorted(fit["sector_rmax"])
     rep = {"tripo_fit": {"centre_cm": [round(float(v), 3) for v in fit["centre"]],
@@ -529,6 +587,7 @@ def place_rear_wheels(kit, ctx):
                          "sector_radius_cm": [round(sr[0], 3), round(sr[len(sr) // 2], 3), round(sr[-1], 3)],
                          "normal_miss_rms_cm": round(fit["error"], 4),
                          "tread_width_cm": round(fit["tread_width"], 3), "turned_about_axle_deg": round(phi, 2)},
+           "axle_moved_to_tyre_centre_cm": round(float(np.hypot(*shift)), 3), "rounding": rounding,
            "centre_cm": [round(float(v), 3) for v in centre], "radius_cm": round(Rmax, 3),
            "along_cm": [round(float(Pk[:, 0].min()), 3), round(float(Pk[:, 0].max()), 3)],
            "clearance_cm": round(chosen[1], 3), "lean_checked_deg": lean, "x_tried": tried[-3:],
@@ -568,11 +627,27 @@ def mirror_wheel_texture(kit, ctx, imgs):
     src = pos[ys, xs].astype(np.float64).copy()
     src[:, 0] = 2.0 * x0 - src[:, 0]
     bvh, ids = _face_bvh(obj, smooth & (fc[:, 0] > x0 - b0))
-    su, sv, sf, ok = _lookup(kit, obj, bvh, ids, src, float(zw["mirror_reach_cm"]))
+    su, sv, sf, ok, _, sn = _lookup(kit, obj, bvh, ids, src, float(zw["mirror_reach_cm"]), hits=True, normals=True)
+    all_bvh, all_ids = _face_bvh(obj, smooth)
+    _, _, _, okd, _, nd = _lookup(kit, obj, all_bvh, all_ids, pos[ys, xs].astype(np.float64), 0.5, hits=True,
+                                  normals=True)
+    Tf, Bf, Nf = _face_frames(obj)
+    fo = owner[ys, xs]
+    nd = np.where(okd[:, None], nd, Nf[fo])
     wgt = _smoothstep(b0, b1, inward[ys, xs])
-    frames = _face_frames(obj)
+    valid = owner >= 0
     k = ok
-    _copy_texels(maps, orig, ys[k], xs[k], wgt[k], su[k], sv[k], frames, sf[k], frames, owner[ys[k], xs[k]], True)
+    wk = wgt[k][:, None]
+    for role, arr in maps.items():
+        smp = _sample_valid(orig[role], valid, su[k], sv[k])[:, :3]
+        cur = arr[ys[k], xs[k], :3].astype(np.float64)
+        if role == "normal":
+            n_src = _transport(smp * 2.0 - 1.0, sn[k], Tf[sf[k]], Bf[sf[k]], nd[k], Tf[fo[k]], Bf[fo[k]], True)
+            out = (cur * 2.0 - 1.0) * (1 - wk) + n_src * wk
+            out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+            arr[ys[k], xs[k], :3] = out * 0.5 + 0.5
+        else:
+            arr[ys[k], xs[k], :3] = cur * (1 - wk) + smp * wk
     for role, img in imgs.items():
         _store(kit, img, maps[role])
     rep = {"texels": int(k.sum()), "skipped": int((~k).sum())}
@@ -651,107 +726,17 @@ def place_front_wheel(kit, ctx):
     return rep
 
 
-# ========================================================================================== hull clean-up
-def flatten_bosses(kit, ctx):
-    """Tripo moulded small bosses into the hull where its caster, wheels and clew post met it; with those parts gone
-    they read as warts. Each site's surface is pressed back onto the hull's own smooth shape: a quadratic height field
-    fitted to the hull in a ring round the site, the vertices moved along the hull's normal (fully inside r_in, blending
-    out to r_out), their shading normals taken from the fitted surface. The kit's flat caps inside a site get a centre
-    vertex first, so they follow the curve too."""
-    sites = ctx.spec["zoom"].get("flatten") or []
-    if not sites:
-        return []
-    body = ctx.parts["body"]
-    me = body.data
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bm.faces.ensure_lookup_table()
-    caps = [f for f in bm.faces if not f.smooth]
-    poke = []
-    for f in caps:
-        c = np.array(kit.K(f.calc_center_median()))
-        if any(np.linalg.norm(c - np.array(s["at"], dtype=float)) < float(s["radius_cm"][0]) for s in sites):
-            poke.append(f)
-    if poke:
-        res = bmesh.ops.poke(bm, faces=poke)
-        for f in res["faces"]:
-            f.smooth = False
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    vn = _vertex_normals(me)
-    co = np.empty(len(me.vertices) * 3)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1) / kit.CM
-    Nk = np.stack([vn[:, 0], vn[:, 2], -vn[:, 1]], 1)
-    on_cap = np.zeros(len(P), dtype=bool)
-    for p in me.polygons:
-        if not p.use_smooth:
-            on_cap[list(p.vertices)] = True
-    newP, newN = P.copy(), Nk.copy()
-    report = []
-    for s in sites:
-        c = np.array(s["at"], dtype=float)
-        r_in, r_out = (float(v) for v in s["radius_cm"])
-        r_ring = float(s["ring_cm"])
-        d = P - c
-        dist = np.linalg.norm(d, axis=1)
-        ring = (dist > r_out) & (dist < r_ring) & ~on_cap
-        n = _unit(Nk[ring].sum(0))
-        ring &= Nk @ n > 0.3
-        u = _perp(n)
-        v = np.cross(n, u)
-        X, Y, H = d @ u, d @ v, d @ n
-        M = np.stack([np.ones_like(X), X, Y, X * X, X * Y, Y * Y], 1)
-        sol = np.linalg.lstsq(M[ring], H[ring], rcond=None)[0]
-        fit_rms = float(np.sqrt(np.mean((H[ring] - M[ring] @ sol) ** 2)))
-        inside = (dist < r_out) & (Nk @ n > -0.3)
-        w = 1.0 - _smoothstep(r_in, r_out, dist[inside])
-        target = M[inside] @ sol
-        moved = (target - H[inside]) * w
-        newP[inside] = P[inside] + np.outer(moved, n)
-        gx = sol[1] + 2 * sol[3] * X[inside] + sol[4] * Y[inside]
-        gy = sol[2] + sol[4] * X[inside] + 2 * sol[5] * Y[inside]
-        nf = n[None, :] - gx[:, None] * u[None, :] - gy[:, None] * v[None, :]
-        nf /= np.linalg.norm(nf, axis=1, keepdims=True)
-        blend = Nk[inside] * (1 - w[:, None]) + nf * w[:, None]
-        newN[inside] = blend / np.maximum(np.linalg.norm(blend, axis=1, keepdims=True), 1e-9)
-        report.append({"what": s.get("what"), "ring_fit_rms_cm": round(fit_rms, 3),
-                       "largest_move_cm": round(float(np.abs(moved).max()) if len(moved) else 0.0, 3),
-                       "vertices": int(inside.sum())})
-    bco = np.stack([newP[:, 0], -newP[:, 2], newP[:, 1]], 1) * kit.CM
-    me.vertices.foreach_set("co", bco.ravel())
-    me.update()
-    me.normals_split_custom_set_from_vertices([(float(x), float(-z), float(y)) for x, y, z in newN])
-    me.update()
-    ctx._bvh.clear()
-    ctx.meta.setdefault("zoom", {})["flatten"] = {"sites": report, "caps_poked": len(poke)}
-    kit.log(f"zoom flatten: {report}; {len(poke)} caps poked")
-    return report
+# ============================================================================================== hull patches
+_PATCHES = {}       # clean-zone index -> the new patch's fitted surface and atlas block (set by repatch)
 
 
-# ========================================================================================== texture clean-up
-def _source_points(rule, p):
-    src = rule["from"]
-    q = np.array(p, dtype=float)
-    if src.get("mirror_x"):
-        q[..., 0] = -q[..., 0]
-    if "offset" in src:
-        q = q + np.array(src["offset"], dtype=float)
-    return q
+def _zones(ctx):
+    return ctx.spec["zoom"].get("clean_zones") or []
 
 
-def clean_marks(kit, ctx, imgs):
-    """Copy clean hull texture over the marks round the removed parts' holes, and map the kit's caps over those holes
-    onto the same clean place (joined to the hull round them, smoothed with the hull's own normals)."""
-    rules = ctx.spec["zoom"].get("cleanup") or []
-    if not rules:
-        return []
-    body = ctx.parts["body"]
-    me = body.data
-    is_cap = np.array([not p.use_smooth for p in me.polygons])
-    # the hull's shading normals by position, from its own (non-cap) corners, kept for after the caps are joined
+def _normals_by_position(me, keep):
+    """The mean shading normal (corner normals, Blender space, unit) at each vertex position over the polygons where
+    keep[i], keyed by _pos_key: the same at every copy of a vertex along a UV seam."""
     n_loops = len(me.loops)
     cn = np.empty(n_loops * 3)
     me.corner_normals.foreach_get("vector", cn)
@@ -765,43 +750,592 @@ def clean_marks(kit, ctx, imgs):
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
     acc = {}
-    for li in np.nonzero(~is_cap[lp])[0]:
+    for li in np.nonzero(keep[lp])[0]:
         key = _pos_key(co[lv[li]])
-        if key not in acc:
-            acc[key] = np.zeros(3)
-        acc[key] += cn[li]
-    normal_at = {k: v / max(np.linalg.norm(v), 1e-12) for k, v in acc.items()}
-    frames = _face_frames(body)
-    bvh, ids = _face_bvh(body, ~is_cap)
-    maps = {role: _pixels(img) for role, img in imgs.items()}
-    orig = {role: a.copy() for role, a in maps.items()}
-    h, w = maps["basecolor"].shape[:2]
+        if key in acc:
+            acc[key] += cn[li]
+        else:
+            acc[key] = cn[li].copy()
+    return {k: v / max(np.linalg.norm(v), 1e-12) for k, v in acc.items()}
+
+
+def _height_fit(P, c, n, sel):
+    """A quadratic height field over the plane through c with normal n, fitted to the points P[sel]: the plane's
+    axes U, V, the coefficients and the fit's rms (cm)."""
+    U = _perp(n)
+    V = np.cross(n, U)
+    d = P - c
+    X, Y, H = d @ U, d @ V, d @ n
+    M = np.stack([np.ones_like(X), X, Y, X * X, X * Y, Y * Y], 1)
+    sol = np.linalg.lstsq(M[sel], H[sel], rcond=None)[0]
+    rms = float(np.sqrt(np.mean((H[sel] - M[sel] @ sol) ** 2)))
+    return U, V, sol, rms
+
+
+def _surface(fit, u, v):
+    """Points, unit normals and the u and v tangents (kit space) of a fitted height field at plane coordinates."""
+    c, n, U, V, sol = fit
+    u = np.asarray(u, dtype=float)
+    v = np.asarray(v, dtype=float)
+    h = sol[0] + sol[1] * u + sol[2] * v + sol[3] * u * u + sol[4] * u * v + sol[5] * v * v
+    hu = sol[1] + 2 * sol[3] * u + sol[4] * v
+    hv = sol[2] + sol[4] * u + 2 * sol[5] * v
+    p = c + u[:, None] * U + v[:, None] * V + h[:, None] * n
+    Su = U[None, :] + hu[:, None] * n[None, :]
+    Sv = V[None, :] + hv[:, None] * n[None, :]
+    N = n[None, :] - hu[:, None] * U[None, :] - hv[:, None] * V[None, :]
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    return p, N, Su, Sv
+
+
+def _to_blender(a):
+    a = np.asarray(a, dtype=float)
+    return np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
+
+
+def _sample_valid(arr, valid, u, v):
+    """Bilinear sample of an (h, w, c) map at UVs using only valid texels (a face's own, not the atlas's gaps between
+    islands, whose colours would bleed in); the nearest valid texel within 3 px where none of the four is valid."""
+    h, w = arr.shape[:2]
+    x = np.asarray(u, dtype=float) * w - 0.5
+    y = np.asarray(v, dtype=float) * h - 0.5
+    x0 = np.floor(x).astype(int)
+    y0 = np.floor(y).astype(int)
+    fx, fy = x - x0, y - y0
+    acc = np.zeros((len(x), arr.shape[2]))
+    ws = np.zeros(len(x))
+    for dy in (0, 1):
+        for dx in (0, 1):
+            xi = np.clip(x0 + dx, 0, w - 1)
+            yi = np.clip(y0 + dy, 0, h - 1)
+            wt = (fx if dx else 1 - fx) * (fy if dy else 1 - fy) * valid[yi, xi]
+            acc += arr[yi, xi].astype(np.float64) * wt[:, None]
+            ws += wt
+    out = acc / np.maximum(ws, 1e-9)[:, None]
+    for i in np.nonzero(ws < 1e-6)[0]:
+        xc, yc = int(round(x[i])), int(round(y[i]))
+        for r in range(1, 4):
+            y_lo, y_hi = max(0, yc - r), min(h, yc + r + 1)
+            x_lo, x_hi = max(0, xc - r), min(w, xc + r + 1)
+            m = valid[y_lo:y_hi, x_lo:x_hi]
+            if m.any():
+                yy, xx = np.mgrid[y_lo:y_hi, x_lo:x_hi]
+                dd = np.where(m, (yy - y[i]) ** 2 + (xx - x[i]) ** 2, np.inf)
+                k = np.unravel_index(np.argmin(dd), dd.shape)
+                out[i] = arr[yy[k], xx[k]]
+                break
+        else:
+            out[i] = arr[min(max(yc, 0), h - 1), min(max(xc, 0), w - 1)]
+    return out
+
+
+def _slide(kit, bvh, P, off, step_cm=0.5, reach_cm=4.0):
+    """Points slid over the surface: from each point's nearest surface point, the length of `off` along the surface,
+    in short steps, each put back on the surface; the heading starts as `off`'s direction in the tangent plane and is
+    carried on from step to step (so the walk goes straight on where the hull turns away from that direction). A
+    straight 3D offset of several centimetres leaves the curved hull by a couple of centimetres, and the nearest point
+    to that can land on another part of it. Returns the end points (kit cm) and whether each was found."""
+    cm = kit.CM
+    off = np.asarray(off, dtype=float)
+    L = float(np.linalg.norm(off))
+    out = np.asarray(P, dtype=float).copy()
+    ok = np.zeros(len(out), dtype=bool)
+    n_steps = max(1, int(math.ceil(L / step_cm))) if L > 0 else 0
+    st = L / n_steps * cm if n_steps else 0.0
+    d0 = Vector((off[0], -off[2], off[1])).normalized() if L > 0 else Vector()
+    for i in range(len(out)):
+        q = out[i]
+        hit = bvh.find_nearest(Vector((q[0] * cm, -q[2] * cm, q[1] * cm)), reach_cm * cm)
+        if hit[0] is None:
+            continue
+        loc, nrm = hit[0], hit[1]
+        good = True
+        d = d0.copy()
+        for _ in range(n_steps):
+            d = d - nrm * d.dot(nrm)
+            if d.length < 1e-9:
+                good = False
+                break
+            d.normalize()
+            hit = bvh.find_nearest(loc + d * st, 4.0 * st + 0.01 * cm)
+            if hit[0] is None:
+                good = False
+                break
+            loc, nrm = hit[0], hit[1]
+        if good:
+            out[i] = (loc[0] / cm, loc[2] / cm, -loc[1] / cm)
+            ok[i] = True
+    return out, ok
+
+
+def _clean_sources(kit, obj, bvh, ids, P, src, dirty, reach_cm, tries=4, walk=None):
+    """Where each point (kit cm) takes its texture from: its mirror image and/or a slide over the hull by src's offset
+    (_slide, over the whole surface `walk` so a hole in the sampled faces can't stop it), slid on again (up to `tries`
+    times) while the place found lies in a dirty zone [(centre, radius cm)]. Returns the source UVs, faces, found
+    flags, the smooth shading normals there (Blender space) and how many points still ended in a dirty zone."""
+    P = np.asarray(P, dtype=float)
+    n = len(P)
+    mirror = bool(src.get("mirror_x"))
+    off = np.array(src.get("offset", [0.0, 0.0, 0.0]), dtype=float)
+    cur = P.copy()
+    if mirror:
+        cur[:, 0] = -cur[:, 0]
+    su, sv = np.zeros(n), np.zeros(n)
+    sf = np.zeros(n, dtype=np.int64)
+    ok = np.zeros(n, dtype=bool)
+    sn = np.zeros((n, 3))
+    todo = np.arange(n)
+    first = 0 if mirror else 1
+    last = first + (tries if np.linalg.norm(off) > 0 else 1)
+    left_dirty = 0
+    for k in range(first, last):
+        if not len(todo):
+            break
+        if k > 0:
+            cur[todo], found = _slide(kit, walk if walk is not None else bvh, cur[todo], off, reach_cm=reach_cm)
+        else:
+            found = np.ones(len(todo), dtype=bool)
+        u_, v_, f_, ok_, hit, nr = _lookup(kit, obj, bvh, ids, cur[todo], reach_cm, hits=True, normals=True)
+        ok_ &= found
+        bad = np.zeros(len(todo), dtype=bool)
+        for c, r in dirty:
+            bad |= np.linalg.norm(hit - c, axis=1) < r
+        final = k == last - 1
+        take = ok_ & (~bad | final)
+        if final:
+            left_dirty += int((ok_ & bad).sum())
+        sel = todo[take]
+        su[sel], sv[sel], sf[sel], ok[sel], sn[sel] = u_[take], v_[take], f_[take], True, nr[take]
+        todo = todo[~take]
+    return su, sv, sf, ok, sn, left_dirty
+
+
+def _transport(nt, Ns, Ts, Bs, Nd, Td, Bd, mirror_x):
+    """Tangent-space normals moved from source frames to target frames: the bump's tilt is kept and its direction in
+    the surface carried over by the smallest turn taking the source's shading normal to the target's (after the
+    mirror, when the source is the mirror image). So a clone from a differently curved place, or across faces whose
+    flat normals differ, shades like the planking it copies. Frames are world space: N the smooth shading normal,
+    T and B the UV directions."""
+    def frame(N, T, B):
+        N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+        T = T - N * np.sum(T * N, 1, keepdims=True)
+        T = T / np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+        sg = np.where(np.sum(np.cross(N, T) * B, 1) < 0, -1.0, 1.0)
+        return N, T, np.cross(N, T) * sg[:, None]
+    Ns, Ts, Bs = frame(Ns, Ts, Bs)
+    Nd, Td, Bd = frame(Nd, Td, Bd)
+    t = nt[:, 0:1] * Ts + nt[:, 1:2] * Bs
+    if mirror_x:
+        t = t * np.array([-1.0, 1.0, 1.0])
+        Ns = Ns * np.array([-1.0, 1.0, 1.0])
+    v = np.cross(Ns, Nd)
+    c = np.sum(Ns * Nd, 1, keepdims=True)
+    t2 = t * c + np.cross(v, t) + v * (np.sum(v * t, 1, keepdims=True) / np.maximum(1.0 + c, 1e-6))
+    out = np.stack([np.sum(t2 * Td, 1), np.sum(t2 * Bd, 1), np.maximum(nt[:, 2], 0.05)], 1)
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+
+
+def _allocate(free, hh, ww, step=4):
+    """The first spot (y, x) where an hh x ww block of texels is all free, scanning rows from the bottom; None if
+    there is none."""
+    occ = (~free).astype(np.int64)
+    I = np.zeros((occ.shape[0] + 1, occ.shape[1] + 1), dtype=np.int64)
+    I[1:, 1:] = occ.cumsum(0).cumsum(1)
+    H, W = occ.shape
+    for y in range(0, H - hh, step):
+        s = I[y + hh, ww:W + 1] - I[y, ww:W + 1] - I[y + hh, 0:W - ww + 1] + I[y, 0:W - ww + 1]
+        xs = np.nonzero(s[::step] == 0)[0]
+        if len(xs):
+            return y, int(xs[0] * step)
+    return None
+
+
+def _grow(mask, px):
+    m = mask.copy()
+    for _ in range(px):
+        g = m.copy()
+        g[1:] |= m[:-1]
+        g[:-1] |= m[1:]
+        g[:, 1:] |= m[:, :-1]
+        g[:, :-1] |= m[:, 1:]
+        m = g
+    return m
+
+
+def _patch_ids(me):
+    """Per polygon: 0, or 1 + the index of the clean zone whose patch it belongs to."""
+    a = np.zeros(len(me.polygons), dtype=np.int64)
+    att = me.attributes.get("zoom_patch")
+    if att is not None:
+        att.data.foreach_get("value", a)
+    return a
+
+
+def repatch(kit, ctx, imgs):
+    """Rebuild the hull where Tripo moulded mounts for parts that are gone (its caster, its mid-hull right wheel, the
+    old axle stubs): the faces round each such clean zone, the kit's flat cap over the hole among them, are replaced
+    by a new patch. Its shape is the hull's own: a quadratic height field fitted to a ring of hull round the site and
+    met exactly at the rim (the fit's small miss there spread smoothly inward); its shading normals are the fitted
+    surface's and, at the rim, the hull's. Its UVs are a flat map at the hull's own texel density into a block of
+    atlas that the removed parts left free; paint_zones fills the block with clean planking."""
+    zones = _zones(ctx)
+    sites = [(i, z) for i, z in enumerate(zones) if "patch_cm" in z]
+    _PATCHES.clear()
+    if not sites:
+        return []
+    body = ctx.parts["body"]
+    me = body.data
+    cm = kit.CM
+    n_poly = len(me.polygons)
+    is_cap = np.array([not p.use_smooth for p in me.polygons])
+    P = _kit_points(kit, body)
+    vn = _vertex_normals(me)
+    Nk = np.stack([vn[:, 0], vn[:, 2], -vn[:, 1]], 1)
     cen = _face_centres_kit(kit, body)
+    fb = np.empty(n_poly * 3)
+    me.polygons.foreach_get("normal", fb)
+    fb = fb.reshape(-1, 3)
+    fnk = np.stack([fb[:, 0], fb[:, 2], -fb[:, 1]], 1)
+    on_cap = np.zeros(len(P), dtype=bool)
+    keys = [_pos_key(v.co) for v in me.vertices]
+    for p in me.polygons:
+        if not p.use_smooth:
+            on_cap[list(p.vertices)] = True
+    w, h = imgs["basecolor"].size
+    uvs = _uvs(me)
+    area = np.empty(n_poly)
+    me.polygons.foreach_get("area", area)
+    area /= cm * cm
+    uv_area = np.zeros(n_poly)
+    for p in me.polygons:
+        t = uvs[p.loop_start:p.loop_start + p.loop_total] * [w, h]
+        uv_area[p.index] = 0.5 * abs(float(np.sum(t[:, 0] * np.roll(t[:, 1], -1) - np.roll(t[:, 0], -1) * t[:, 1])))
+    drop = np.zeros(n_poly, dtype=bool)
+    info = {}
+    for zi, s in sites:
+        c = np.array(s["at"], dtype=float)
+        R, R2 = float(s["patch_cm"]), float(s["fit_ring_cm"])
+        d = np.linalg.norm(P - c, axis=1)
+        ring = (d > R + 0.4) & (d < R2) & ~on_cap
+        n = _unit(Nk[ring].sum(0))
+        ring &= Nk @ n > 0.3
+        U, V, sol, rms = _height_fit(P, c, n, ring)
+        dc = np.linalg.norm(cen - c, axis=1)
+        mine = (dc < R) & ((fnk @ n > 0.0) | is_cap)
+        # a cap's rim goes with it, or the old hole's edge would be left inside the new one
+        ck = set()
+        for i in np.nonzero(mine & is_cap)[0]:
+            ck.update(keys[j] for j in me.polygons[i].vertices)
+        if ck:
+            for i in np.nonzero((dc < R + 1.5) & ~mine)[0]:
+                if any(keys[j] in ck for j in me.polygons[i].vertices):
+                    mine[i] = True
+        rf = (dc > R) & (dc < R2) & ~is_cap
+        dens = math.sqrt(uv_area[rf].sum() / max(area[rf].sum(), 1e-9))
+        drop |= mine
+        info[zi] = {"fit": (c, n, U, V, sol), "rms": rms, "ring": int(ring.sum()), "dens": dens, "faces": mine}
+    # atlas space no kept face uses (the removed parts' islands), less a gap round what stays
+    owner_kept, _ = _raster(kit, body, w, h, keep_face=~drop)
+    used = owner_kept >= 0
+    for lab, o in ctx.parts.items():
+        if o is not body and ctx.kinds.get(lab) == "tripo" and o.type == "MESH":
+            used |= _raster(kit, o, w, h)[0] >= 0
+    free = ~_grow(used, 3)
+    report = {zi: {"what": s.get("what")} for zi, s in sites}
+    for zi, s in sites:
+        f = info[zi]
+        c, n, U, V, sol = f["fit"]
+        dens = f["dens"]
+        margin = float(s.get("margin_px", 10))
+        vids = sorted({j for i in np.nonzero(f["faces"])[0] for j in me.polygons[i].vertices})
+        d = P[vids] - c
+        u_lo, u_hi = float((d @ U).min()), float((d @ U).max())
+        v_lo, v_hi = float((d @ V).min()), float((d @ V).max())
+        ww = int(math.ceil((u_hi - u_lo) * dens + 2 * margin))
+        hh = int(math.ceil((v_hi - v_lo) * dens + 2 * margin))
+        spot = _allocate(free, hh, ww)
+        if spot is None:
+            ctx.problems.error(f"zoom patch '{s.get('what')}': no free atlas space for {ww} x {hh} texels")
+            continue
+        y0, x0 = spot
+        free[max(0, y0 - 3):y0 + hh + 3, max(0, x0 - 3):x0 + ww + 3] = False
+        _PATCHES[zi] = {"fit": f["fit"], "block": (x0, y0, ww, hh), "map": (x0 + margin, y0 + margin, u_lo, v_lo, dens)}
+        report[zi].update({"fit_rms_cm": round(f["rms"], 3), "ring_vertices": f["ring"],
+                           "texels_per_cm": round(dens, 1), "block_px": [ww, hh], "block_at": [x0, y0]})
+    normal_at = _normals_by_position(me, ~drop & ~is_cap)
+    mats = [me.polygons[i].material_index for i in np.nonzero(drop)[0]]
+    mat_index = max(set(mats), key=mats.count) if mats else 0
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    uvl = bm.loops.layers.uv.active
+    lay = bm.faces.layers.int.get("zoom_patch") or bm.faces.layers.int.new("zoom_patch")
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(drop)[0]], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+
+    def vk(v):
+        return _pos_key(v.co)
+    bnd = [e for e in bm.edges if e.is_boundary]
+    count = {}
+    for e in bnd:
+        kk = frozenset((vk(e.verts[0]), vk(e.verts[1])))
+        count[kk] = count.get(kk, 0) + 1
+    nxt, where = {}, {}
+    for e in bnd:
+        if count[frozenset((vk(e.verts[0]), vk(e.verts[1])))] != 1:
+            continue
+        fc = e.link_faces[0]
+        lp = next(l for l in fc.loops if l.edge == e)
+        a, b = lp.vert, lp.link_loop_next.vert
+        nxt.setdefault(vk(b), []).append(vk(a))
+        where[vk(a)], where[vk(b)] = a.co.copy(), b.co.copy()
+    loops = []
+    while nxt:
+        start = next(iter(nxt))
+        loop, kk = [start], start
+        while True:
+            outs = nxt.get(kk)
+            if not outs:
+                break
+            k2 = outs.pop()
+            if not outs:
+                del nxt[kk]
+            if k2 == start:
+                break
+            if k2 in loop:
+                loop = []
+                break
+            loop.append(k2)
+            kk = k2
+        if len(loop) >= 3:
+            loops.append(loop)
+    patch_n = {}
+    for zi, s in sites:
+        f = info[zi]
+        c, n, U, V, sol = f["fit"]
+        R = float(s["patch_cm"])
+        mine = [lp_ for lp_ in loops
+                if np.linalg.norm(np.mean([kit.K(where[k]) for k in lp_], axis=0) - c) < R + 1.0]
+        rep = report[zi]
+        if len(mine) != 1 or zi not in _PATCHES:
+            ctx.problems.error(f"zoom patch '{s.get('what')}': {len(mine)} hole edges round the site (want 1)")
+            continue
+        loop = mine[0]
+        X0, Y0, u_lo, v_lo, dens = _PATCHES[zi]["map"]
+        Pr = np.array([kit.K(where[k]) for k in loop])
+        d = Pr - c
+        ur, vr, hr = d @ U, d @ V, d @ n
+        res = hr - (sol[0] + sol[1] * ur + sol[2] * vr + sol[3] * ur * ur + sol[4] * ur * vr + sol[5] * vr * vr)
+        seg = np.hypot(np.diff(np.r_[ur, ur[:1]]), np.diff(np.r_[vr, vr[:1]]))
+        sp = float(np.clip(1.3 * np.median(seg), *s.get("spacing_cm", [0.6, 1.1])))
+        poly = np.stack([ur, vr], 1)
+        gx, gy = [], []
+        for row, y in enumerate(np.arange(vr.min(), vr.max() + sp, sp * math.sqrt(3) / 2)):
+            for x in np.arange(ur.min() + (sp / 2 if row % 2 else 0.0), ur.max() + sp, sp):
+                gx.append(x)
+                gy.append(y)
+        gx, gy = np.array(gx), np.array(gy)
+        keep = _inside(gx, gy, poly)
+        dist_rim, _ = _seg_distance(gx, gy, poly, True)
+        keep &= dist_rim > 0.6 * sp
+        gx, gy = gx[keep], gy[keep]
+        nr = len(loop)
+        vin = [Vector((float(a), float(b))) for a, b in zip(np.r_[ur, gx], np.r_[vr, gy])]
+        vo, eo, fo, ov, oe, of = delaunay_2d_cdt(vin, [], [list(range(nr))], 1, 1e-7, True)
+        src_id = [o[0] if len(o) else -1 for o in ov]
+        if any(i < 0 for i in src_id):
+            ctx.problems.error(f"zoom patch '{s.get('what')}': its rim folds over in the patch's plane")
+            continue
+        # the fit's miss at the rim, spread inward as a harmonic (smooth) offset along the site's normal
+        nv = len(vo)
+        is_rim = np.array([i < nr for i in src_id])
+        adj = [set() for _ in range(nv)]
+        for tri in fo:
+            for a_ in tri:
+                for b_ in tri:
+                    if a_ != b_:
+                        adj[a_].add(b_)
+        r = np.zeros(nv)
+        for i in range(nv):
+            if is_rim[i]:
+                r[i] = res[src_id[i]]
+        inner = np.nonzero(~is_rim & np.array([len(a_) > 0 for a_ in adj]))[0]
+        if len(inner):
+            idx = {int(i): k for k, i in enumerate(inner)}
+            A = np.zeros((len(inner), len(inner)))
+            bvec = np.zeros(len(inner))
+            for k_, i in enumerate(inner):
+                A[k_, k_] = len(adj[i])
+                for j in adj[i]:
+                    if is_rim[j]:
+                        bvec[k_] += r[j]
+                    else:
+                        A[k_, idx[j]] -= 1.0
+            r[inner] = np.linalg.solve(A, bvec)
+        uv2 = np.array([[vin[i].x, vin[i].y] for i in src_id])
+        pts, N, _, _ = _surface(f["fit"], uv2[:, 0], uv2[:, 1])
+        pts = pts + r[:, None] * n[None, :]
+        bverts = []
+        for i in range(nv):
+            if is_rim[i]:
+                co = where[loop[src_id[i]]]
+            else:
+                co = kit.B(pts[i])
+                patch_n[_pos_key(co)] = (float(N[i, 0]), float(-N[i, 2]), float(N[i, 1]))
+            bverts.append(bm.verts.new(co))
+        tris = 0
+        for tri in fo:
+            a_, b_, c_ = tri
+            area2 = ((uv2[b_, 0] - uv2[a_, 0]) * (uv2[c_, 1] - uv2[a_, 1]) -
+                     (uv2[c_, 0] - uv2[a_, 0]) * (uv2[b_, 1] - uv2[a_, 1]))
+            order = (a_, b_, c_) if area2 > 0 else (a_, c_, b_)
+            try:
+                face = bm.faces.new([bverts[i] for i in order])
+            except ValueError:
+                continue
+            face.smooth = True
+            face.material_index = mat_index
+            face[lay] = zi + 1
+            for lo, i in zip(face.loops, order):
+                lo[uvl].uv = ((X0 + (uv2[i, 0] - u_lo) * dens) / w, (Y0 + (uv2[i, 1] - v_lo) * dens) / h)
+            tris += 1
+        rep.update({"rim_vertices": nr, "inner_vertices": int(len(gx)), "triangles": tris,
+                    "spacing_cm": round(sp, 2), "rim_miss_cm": round(float(np.abs(res).max()), 3)})
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    vns = []
+    for v in me.vertices:
+        key = _pos_key(v.co)
+        nk = normal_at.get(key)
+        if nk is None:
+            nk = patch_n.get(key)
+        vns.append(tuple(nk) if nk is not None else tuple(v.normal))
+    me.normals_split_custom_set_from_vertices(vns)
+    me.update()
+    ctx._bvh.clear()
+    rep_list = [report[zi] for zi, _ in sites]
+    ctx.meta.setdefault("zoom", {})["patches"] = rep_list
+    kit.log(f"zoom patches: {rep_list}")
+    return rep_list
+
+
+# ========================================================================================== texture clean-up
+def paint_zones(kit, ctx, imgs):
+    """Clean the hull's texture zone by zone, in the spec's order. Each zone takes a clone of clean planking (a slide
+    along the planks, or the mirror image, slid on again while the place found is still dirty): whole within its
+    inner radius, fading out by its outer one, and through all of a patch's atlas block. The clone's normal map is
+    carried over in the surface's own terms (_transport). A zone done becomes a clean source for the zones after it;
+    zones not yet done, and the zone itself, never are."""
+    zones = _zones(ctx)
+    if not zones:
+        return []
+    body = ctx.parts["body"]
+    me = body.data
+    is_cap = np.array([not p.use_smooth for p in me.polygons])
+    zp = _patch_ids(me)
+    maps = {role: _pixels(img) for role, img in imgs.items()}
+    h, w = maps["basecolor"].shape[:2]
+    Tf, Bf, Nf = _face_frames(body)
+    cen = _face_centres_kit(kit, body)
+    all_bvh, all_ids = _face_bvh(body, ~is_cap)
+    walk, _ = _face_bvh(body, np.ones(len(me.polygons), dtype=bool))
+    done = []
     report = []
-    for rule in rules:
-        c = np.array(rule["at"], dtype=float)
-        r_in, r_out = (float(x) for x in rule["radius_cm"])
-        near = (np.linalg.norm(cen - c, axis=1) < r_out + 1.5) & ~is_cap
+    for zi, z in enumerate(zones):
+        c = np.array(z["at"], dtype=float)
+        r_full, r_fade = (float(x) for x in z["radius_cm"])
+        mirror = bool(z["from"].get("mirror_x"))
+        dirty = [(np.array(zj["at"], dtype=float), float(zj.get("dirty_cm", zj["radius_cm"][1])))
+                 for j, zj in enumerate(zones) if j not in done]
+        src_faces = ~is_cap & ((zp == 0) | np.isin(zp - 1, done))
+        bvh, ids = _face_bvh(body, src_faces)
+        valid = _raster(kit, body, w, h, keep_face=src_faces)[0] >= 0
+        ys_l, xs_l, wt_l, P_l, N_l, T_l, B_l = [], [], [], [], [], [], []
+        pinfo = _PATCHES.get(zi)
+        if pinfo is not None:
+            x0, y0, ww, hh = pinfo["block"]
+            X0, Y0, u_lo, v_lo, dens = pinfo["map"]
+            yy, xx = np.mgrid[y0:y0 + hh, x0:x0 + ww]
+            yy, xx = yy.ravel(), xx.ravel()
+            pts, N, Su, Sv = _surface(pinfo["fit"], u_lo + (xx + 0.5 - X0) / dens, v_lo + (yy + 0.5 - Y0) / dens)
+            ys_l.append(yy)
+            xs_l.append(xx)
+            wt_l.append(np.ones(len(yy)))
+            P_l.append(pts)
+            N_l.append(_to_blender(N))
+            T_l.append(_to_blender(Su))
+            B_l.append(_to_blender(Sv))
+        near = (np.linalg.norm(cen - c, axis=1) < r_fade + 1.5) & ~is_cap & (zp == 0)
         owner, pos = _raster(kit, body, w, h, keep_face=near)
         dist = np.linalg.norm(pos - c, axis=2)
-        tgt = (owner >= 0) & np.isfinite(dist) & (dist < r_out)
-        ys, xs = np.nonzero(tgt)
-        if not len(ys):
-            ctx.problems.warn(f"zoom clean-up '{rule.get('what')}' covers no texels")
+        ys, xs = np.nonzero((owner >= 0) & np.isfinite(dist) & (dist < r_fade))
+        if len(ys):
+            P2 = pos[ys, xs].astype(np.float64)
+            fo = owner[ys, xs]
+            _, _, _, ok2, _, n2 = _lookup(kit, body, all_bvh, all_ids, P2, 0.5, hits=True, normals=True)
+            ys_l.append(ys)
+            xs_l.append(xs)
+            wt_l.append(1.0 - _smoothstep(r_full, r_fade, dist[ys, xs]))
+            P_l.append(P2)
+            N_l.append(np.where(ok2[:, None], n2, Nf[fo]))
+            T_l.append(Tf[fo])
+            B_l.append(Bf[fo])
+        if not ys_l:
+            ctx.problems.warn(f"zoom clean zone '{z.get('what')}' covers no texels")
+            done.append(zi)
             continue
-        q = _source_points(rule, pos[ys, xs].astype(np.float64))
-        su, sv, sf, ok = _lookup(kit, body, bvh, ids, q, float(rule.get("reach_cm", 4.0)))
-        wgt = 1.0 - _smoothstep(r_in, r_out, dist[ys, xs])
+        ys, xs, wt = np.concatenate(ys_l), np.concatenate(xs_l), np.concatenate(wt_l)
+        Pt, Nd, Td, Bd = np.vstack(P_l), np.vstack(N_l), np.vstack(T_l), np.vstack(B_l)
+        su, sv, sf, ok, sn, left = _clean_sources(kit, body, bvh, ids, Pt, z["from"], dirty,
+                                                  float(z.get("reach_cm", 4.0)), walk=walk)
         k = ok
-        _copy_texels(maps, orig, ys[k], xs[k], wgt[k], su[k], sv[k], frames, sf[k], frames, owner[ys[k], xs[k]],
-                     bool(rule["from"].get("mirror_x")))
-        report.append({"what": rule.get("what"), "texels": int(k.sum()), "missed": int((~k).sum())})
+        samples = {role: _sample_valid(arr, valid, su[k], sv[k])[:, :3] for role, arr in maps.items()}
+        wk = wt[k][:, None]
+        for role, arr in maps.items():
+            cur = arr[ys[k], xs[k], :3].astype(np.float64)
+            s = samples[role]
+            if role == "normal":
+                n_src = _transport(s * 2.0 - 1.0, sn[k], Tf[sf[k]], Bf[sf[k]], Nd[k], Td[k], Bd[k], mirror)
+                out = (cur * 2.0 - 1.0) * (1 - wk) + n_src * wk
+                out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+                arr[ys[k], xs[k], :3] = out * 0.5 + 0.5
+            else:
+                arr[ys[k], xs[k], :3] = cur * (1 - wk) + s * wk
+        report.append({"what": z.get("what"), "texels": int(k.sum()), "missed": int((~k).sum()),
+                       "sources_left_dirty": left})
+        done.append(zi)
     for role, img in imgs.items():
         _store(kit, img, maps[role])
-    # the caps inside the rules: mapped onto the clean source place by ONE source face's UV map, carried on (affine)
-    # over the whole cap, so the cap shows a continuous piece of planking from a single UV island (mapping each corner
-    # on its own can put corners on different islands and smear the atlas across the cap); a footprint that would
-    # leave the island is shrunk toward its middle. Then turned to face out, joined to the hull, smoothed.
+    ctx.meta.setdefault("zoom", {})["clean_zones"] = report
+    kit.log(f"zoom clean zones: {report}")
+    return report
+
+
+def _source_points(z, p):
+    src = z["from"]
+    q = np.array(p, dtype=float)
+    if src.get("mirror_x"):
+        q[..., 0] = -q[..., 0]
+    if "offset" in src:
+        q = q + np.array(src["offset"], dtype=float)
+    return q
+
+
+def map_caps(kit, ctx):
+    """The kit's caps left inside clean zones (holes too small to patch): mapped onto the zone's clean source place by
+    ONE source face's UV map, carried on (affine) over the whole cap, so the cap shows a continuous piece of planking
+    from a single UV island (mapping each corner on its own can put corners on different islands and smear the atlas
+    across the cap); a footprint that would leave the island is shrunk toward its middle. Then turned to face out,
+    joined to the hull and smoothed with the hull's own normals. Last, every vertex takes the hull's shading normal
+    at its place, so the copies along UV seams and round the patches agree."""
+    zones = [z for z in _zones(ctx) if "patch_cm" not in z]
+    body = ctx.parts["body"]
+    me = body.data
+    is_cap = np.array([not p.use_smooth for p in me.polygons])
+    normal_at = _normals_by_position(me, ~is_cap)
+    bvh, ids = _face_bvh(body, ~is_cap)
+    w, h = _pixels_size(body)
     owner_all, pos_all = _raster(kit, body, w, h, keep_face=~is_cap)
     uvd = me.uv_layers.active.data
     src_tri = {}
@@ -816,13 +1350,13 @@ def clean_marks(kit, ctx, imgs):
     caps_done, shrunk = 0, 0
     for g in _cap_groups(bm):
         gc = np.array(kit.K(sum((f.calc_center_median() for f in g), Vector()) / len(g)))
-        rule = next((r for r in rules if np.linalg.norm(gc - np.array(r["at"])) < float(r["radius_cm"][1])), None)
-        if rule is None:
+        z = next((z for z in zones if np.linalg.norm(gc - np.array(z["at"])) < float(z["radius_cm"][1])), None)
+        if z is None:
             continue
-        qc = _source_points(rule, gc)
-        su, sv, sf, ok = _lookup(kit, body, bvh, ids, qc[None, :], float(rule.get("reach_cm", 4.0)))
+        qc = _source_points(z, gc)
+        su, sv, sf, ok = _lookup(kit, body, bvh, ids, qc[None, :], float(z.get("reach_cm", 4.0)))
         if not ok[0]:
-            ctx.problems.warn(f"zoom clean-up '{rule.get('what')}': no source face for a cap")
+            ctx.problems.warn(f"zoom clean zone '{z.get('what')}': no source face for a cap")
             continue
         (P0, P1, P2), (T0, T1, T2) = src_tri[int(sf[0])]
         E = np.stack([P1 - P0, P2 - P0], 1)
@@ -834,8 +1368,8 @@ def clean_marks(kit, ctx, imgs):
 
         uc = uv_of(qc)
         loops = [lo for f in g for lo in f.loops]
-        uvs = np.array([uv_of(_source_points(rule, np.array(kit.K(lo.vert.co)))) for lo in loops])
-        for k in range(8):
+        uvs = np.array([uv_of(_source_points(z, np.array(kit.K(lo.vert.co)))) for lo in loops])
+        for _ in range(8):
             tx = np.clip((uvs[:, 0] * w - 0.5).round().astype(int), 0, w - 1)
             ty = np.clip((uvs[:, 1] * h - 0.5).round().astype(int), 0, h - 1)
             good = (owner_all[ty, tx] >= 0) & (np.linalg.norm(pos_all[ty, tx] - qc, axis=1) < 6.0)
@@ -869,9 +1403,17 @@ def clean_marks(kit, ctx, imgs):
         vn.append(tuple(nk) if nk is not None else tuple(v.normal))
     me.normals_split_custom_set_from_vertices(vn)
     me.update()
-    ctx.meta["zoom"]["cleanup"] = {"rules": report, "caps_joined": caps_done, "cap_footprints_shrunk": shrunk}
-    kit.log(f"zoom clean-up: {report}; {caps_done} caps joined to the hull ({shrunk} footprint shrinks)")
-    return report
+    if me.attributes.get("zoom_patch") is not None:
+        me.attributes.remove(me.attributes["zoom_patch"])
+    rep = {"caps_joined": caps_done, "cap_footprints_shrunk": shrunk}
+    ctx.meta.setdefault("zoom", {})["caps"] = rep
+    kit.log(f"zoom caps: {rep}")
+    return rep
+
+
+def _pixels_size(obj):
+    img = tripo_images(obj)["basecolor"]
+    return img.size[0], img.size[1]
 
 
 def material_pass(kit, ctx, imgs):
@@ -920,14 +1462,75 @@ def material_pass(kit, ctx, imgs):
     return rep
 
 
+def stretch_hull(kit, ctx):
+    """DC-04: Tripo's hull is 30.1 cm long drawn; the design's is 34 x 16 cm. Once everything above is fitted to
+    Tripo's hull, the hull is stretched along its length (kit z, about z = 0) by zoom.stretch.z at the same height
+    and width, keeping its shading normals (inverse transpose), and the wheels move with it: each by its own
+    centre's change, so they stay round and on the floor. The places measured from the hull (the rear and front
+    wheel centres, the kingpin's entry and its normal, the wheel and lean pivots) are stretched to match, and the
+    rear wheels' clearance from the hull is measured again at rest and at the lean the spec checks."""
+    st = ctx.spec["zoom"].get("stretch")
+    if not st:
+        return None
+    s = float(st["z"])
+    body = ctx.parts["body"]
+    before = _kit_points(kit, body)
+    _transform_part(kit, body, np.diag([1.0, 1.0, s]), [0.0, 0.0, 0.0])
+    zm = ctx.meta["zoom"]
+    rw, fw = zm["rear_wheels"], zm["front_wheel"]
+    moves = {"wheel.rear.L": rw["centre_cm"][2], "wheel.rear.R": rw["centre_cm"][2], "wheel.front": fw["centre_cm"][2]}
+    for name, zc in moves.items():
+        _transform_part(kit, ctx.parts[name], np.eye(3), [0.0, 0.0, (s - 1.0) * zc])
+    rw["centre_cm"][2] = round(rw["centre_cm"][2] * s, 3)
+    fw["centre_cm"][2] = round(fw["centre_cm"][2] * s, 3)
+    fw["kingpin_z_cm"] = round(fw["kingpin_z_cm"] * s, 3)
+    if fw.get("kingpin_entry_cm"):
+        fw["kingpin_entry_cm"][2] = round(fw["kingpin_entry_cm"][2] * s, 3)
+        n = np.array(fw["kingpin_entry_normal"], dtype=float) * [1.0, 1.0, 1.0 / s]
+        fw["kingpin_entry_normal"] = [round(float(v), 4) for v in n / np.linalg.norm(n)]
+    for name in ("wheel.rear.L", "wheel.rear.R", "wheel.front", "body"):
+        pv = ctx.spec["parts"].get(name, {}).get("pivot")
+        if isinstance(pv, list) and len(pv) == 3:
+            pv[2] = round(float(pv[2]) * s, 3)
+    for k in [k for k in ctx._bvh if k and k[0] in ("body", "wheel.rear.L", "wheel.rear.R", "wheel.front")]:
+        del ctx._bvh[k]
+    after = _kit_points(kit, body)
+    bvh = kit.bvh_of([body])[0]
+    z = ctx.spec["zoom"]["rear_wheels"]
+    lean = float(z.get("lean_check_deg", 0.0))
+    R = rw["radius_cm"]
+    axis_pt = np.array([0.0, R, rw["centre_cm"][2]])
+    clear = {}
+    for side in ("wheel.rear.L", "wheel.rear.R"):
+        P = _kit_points(kit, ctx.parts[side])
+        for a in ((0.0, lean, -lean) if lean > 0 else (0.0,)):
+            Rl = _rot([0.0, 0.0, 1.0], a)
+            c = _clearance(kit, bvh, (P - axis_pt) @ Rl.T + axis_pt)
+            clear[side] = round(min(clear.get(side, 99.0), c), 3)
+    rep = {"z_scale": s, "hull_length_cm": [round(float(np.ptp(before[:, 2])), 2), round(float(np.ptp(after[:, 2])), 2)],
+           "hull_z_cm": [round(float(after[:, 2].min()), 2), round(float(after[:, 2].max()), 2)],
+           "height_cm": round(float(np.ptp(after[:, 1])), 2), "width_cm": round(float(np.ptp(after[:, 0])), 2),
+           "rear_centre_z_cm": rw["centre_cm"][2], "kingpin_z_cm": fw["kingpin_z_cm"],
+           "rear_wheel_clearance_cm": clear}
+    zm["stretch"] = rep
+    kit.log(f"zoom hull stretched along its length: {rep}")
+    want = float(z["clearance_cm"])
+    for side, c in clear.items():
+        if c < want - 1e-3:
+            ctx.problems.warn(f"zoom: after the stretch {side} clears the hull by {c} cm (wanted {want})")
+    return rep
+
+
 def after_tripo(kit, ctx):
     imgs = tripo_images(ctx.parts["body"])
-    flatten_bosses(kit, ctx)
+    repatch(kit, ctx, imgs)
     place_rear_wheels(kit, ctx)
     mirror_wheel_texture(kit, ctx, imgs)
     place_front_wheel(kit, ctx)
-    clean_marks(kit, ctx, imgs)
+    paint_zones(kit, ctx, imgs)
+    map_caps(kit, ctx)
     material_pass(kit, ctx, imgs)
+    stretch_hull(kit, ctx)
 
 
 # ======================================================================================= running gear, caster
@@ -1322,39 +1925,3 @@ def build_rig(kit, ctx, name, part):
     return {"mast": {"objects": [mast], "pivot": pivot, "parent": "body", "kind": "mast"},
             "sail": {"objects": [sail], "pivot": pivot, "parent": "mast", "kind": "sail"},
             "mast-step": {"objects": [step], "pivot": [px, ry, pz], "parent": "body", "kind": "fitting"}}
-
-
-# ============================================================================================ before export
-def before_export(kit, ctx):
-    """Re-key the perch clip so the sail swings across first and the mast folds after it."""
-    seq = ctx.spec["zoom"].get("perch_sequence")
-    clip = (ctx.meta.get("clips") or {}).get("perch")
-    if not seq or clip is None:
-        return
-    seconds = float(clip["seconds"])
-    nf = max(2, int(round(seconds * kit.FPS)))
-    chans = [dict(c) for c in seq]
-    for ch in chans:
-        o = ctx.parts.get(ch["node"])
-        ad = o.animation_data if o is not None else None
-        tr = ad.nla_tracks.get("perch") if ad is not None else None
-        if tr is None or not tr.strips:
-            ctx.problems.error(f"zoom: no perch track on '{ch['node']}' to re-key")
-            continue
-        strip = tr.strips[0]
-        ad.action = strip.action
-        try:
-            ad.action_slot = strip.action_slot
-        except Exception:
-            pass
-        rot0 = o.rotation_quaternion.copy()
-        for fi in range(nf + 1):
-            _, axis, val = kit.channel_value(ch, fi / nf, seconds)
-            o.rotation_quaternion = rot0 @ kit.Quaternion(kit.ROT_AXIS[axis], math.radians(val))
-            o.keyframe_insert("rotation_quaternion", frame=fi)
-        o.rotation_quaternion = rot0
-        ad.action = None
-    clip["channels"] = [kit._chan_meta(c) for c in chans]
-    clip["note"] = ("eases from rest into the perch pose and holds: the sail swings across to Zoom's left first, then "
-                    "the mast folds back along the hull (folding both at once would pass the sail through the hull)")
-    kit.log("zoom: perch clip re-keyed (sail first, then the mast)")

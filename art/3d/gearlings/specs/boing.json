@@ -202,7 +202,7 @@
         11.0
       ]
     ],
-    "patch_method": "Every patch gets its own block of free texture space at the surface's own texel density (a planar projection across the hole). Each texel of the patch and of the ring round it is the clean colour just outside the ring, carried smoothly across the hole (inverse-distance weighted), plus the fine detail (texel minus a 4-texel blur over texels of the same kind) of a clean donor: the same spot turned about the head's (or hips') centre onto paint with no hole, brass, smile or baked shadow. The donor's metal comes with it. Its normal map gives only fine detail: the normal the texture shows there (the map over the normals the low model interpolates, which lean where the model is coarse) over that normal's own 5-texel mean within its UV island, laid over the patch surface's own normal and written against the normals the new or kept mesh interpolates at the texel, so the shading follows the new surface; the faces that stay keep their normals untouched. The ring fades back to the original texture; the gutters round every changed texel are filled so filtering doesn't bleed.",
+    "patch_method": "Every patch gets its own block of free texture space at the surface's own texel density (a planar projection across the hole). Each texel of the patch and of the ring round it is the clean colour just outside the ring, carried smoothly across the hole (inverse-distance weighted), plus the fine detail (texel minus a 4-texel blur over texels of the same kind) of a clean donor: the same spot turned about the head's (or hips') centre onto paint with no hole, brass, smile or baked shadow (for the dish, the clean dish turned about its axis). The donor's metal comes with it. Normals are handled as the normal the texture shows: the map read against the low model's own leaning normals and Blender's MikkTSpace tangents, which the exported file carries. A patch texel shows the patch surface's normal, moved by the clean ring's smooth offset from it, plus the donor's fine detail (its shown normal over that normal's 5-texel mean within its UV island). The patch's own vertex normals follow that same surface-and-ring normal, so the map adds only small detail and texture filtering can't throw glints along thin triangles; the patch's rim verts sit exactly on the kept verts, so the seam has no crack, and the faces that stay keep their normals. Everything is written against the finished mesh's tangents (texels of kept faces whose tangents moved are rewritten to show the same normal as before); where two holes' rings overlap they are blended by distance, not overwritten. The ring fades back to the original texture, and the gutters round every changed texel are filled so filtering doesn't bleed.",
     "dish_rebuild": {
       "centre": [
         0.0,
@@ -240,12 +240,12 @@
       "kind": "body",
       "motion": {
         "move": "y",
-        "lean": "z",
-        "tilt": "x",
+        "lean": "x",
+        "tilt": "z",
         "turn": "y"
       },
       "extras": {
-        "joint": "the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. It leans about local x (positive tips the face forward, the way it hops) and z."
+        "joint": "the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. lean: it leans forward about local x, the way it hops (positive tips the face forward; personality.lean_deg and boing_lean_deg, as the move and boing clips show); tilt: it tips to the side about local z (MOT-13: lean was z here while lean_deg and the clips lean about x)."
       }
     },
     "pad": {
@@ -256,7 +256,9 @@
       ],
       "parent": "root",
       "kind": "pad",
-      "motion": {},
+      "motion": {
+        "hop": "move y: the reference clips lift the pad, spring and body together to show each hop; in the game code moves the root instead and the pad stays put against it"
+      },
       "extras": {
         "joint": "the pad's bottom centre on the floor, under the spring's axis; it doesn't move against the root (code moves the root for hops)"
       }
@@ -293,7 +295,8 @@
       "parent": "root",
       "kind": "spring",
       "motion": {
-        "scale": "y"
+        "scale": "y",
+        "hop": "move y: the reference clips lift the pad, spring and body together to show each hop; in the game code moves the root instead"
       },
       "extras": {
         "joint": "the spring's bottom, standing on the pad's flat dish floor; local y runs up its axis to the body's joint. Code squashes and stretches it by scaling local y: 0.427 is the design's 36 cm squash, 1.573 its 48 cm full stretch.",
@@ -334,7 +337,8 @@
       "turns": 1,
       "steps": 4,
       "hold": 0.7
-    }
+    },
+    "why": "The design: 'a big, plain round brass ring, like a little hoop, on a short shank in a brass collar on top of its head', sticking up 'tilted back like a cowlick'. It stands from the top of the head (the crown's back edge, at -0.3, 41.5, -2.0, snapped to the surface) along (0, 0.848, -0.53): 32 degrees back from upright, not Tripo's 41-degree lean off the right shoulder (the art director). 32 is about as upright as it can stand with the whole Gearling under the 0.40 m limit: the ring's top is at 0.398 m (upright it would reach 0.41 m). Roll 90 shows the ring's face to the front. The ring (7.4 cm, the kit's ring bow) hangs from a small brass knuckle on the shank (boing.knuckle). It turns about its shank, the key node's local y; the key_turn clip shows one full turn in four quarter-turn steps; in play code flips it a quarter-turn on every landing with a little jiggle (personality.key_turns_per_landing, key_jiggle_deg, key_jiggle_s), the only key that turns on landings."
   },
   "face": {
     "on": "body",
@@ -345,16 +349,19 @@
     },
     "lids": {
       "rest_deg": 26
-    }
+    },
+    "why": "The shared face kit: 2.0 cm round, glossy black glass eyes under brass eyelids, one hinge and one blink for all ten. x 2.73 and y 35.15 are the middle of Tripo's two eyeballs (the kit places the pair level and mirrored); the module then moves each eye and its lid onto Tripo's own eyeball and tilts both 12 degrees with the head, as the reference has it (boing.face). look 0.5 turns them a little toward the viewer. rest_deg 26: the design's eyes are 'wide and excited under polished brass eyelids'."
   },
   "carry_spot": {
     "at": [
       -0.1,
-      42.0,
-      1.5
+      41.52,
+      2.75
     ],
     "parent": "body",
-    "snap": "down"
+    "snap": false,
+    "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 2.0, "edge_cm": 1.2, "refine_cm": 0.5},
+    "why": "The design: in Plum's bun question it carries its bun 'in a shallow dip on top of its head, in front of the key ring'; the bun hops a little with each bounce and lands back (personality.bun_hop_m, code's). MOT-18: the old spot, snapped onto the crown at (0, 42.0, 1.5), sat on a dome (the head 2 cm round it was 0.06 to 0.48 cm lower, so no dip), and the key's collar, 3.5 cm behind it, stood inside the motion critic's 5.6 x 3.5 cm bun (0.66, 1 = touching). The spot is now 1.25 cm further forward, at z 2.75, where the crown starts to round down toward the face, and 0.48 cm below the crown there, and the kit presses a seat into the head (seat): shaped to the round undersides of the critic's two buns lowered by 0.12 cm, pressed down up to 0.59 cm (about 5 mm in the game), with a 2 cm fall-off, so the bun sits nested in a soft dip with its base below the crown; the head's faces under the buns are split to 1.2 cm first (about 110 more triangles). The node is level (snap false), 0.11 cm above the seat's bottom. Both buns stand clear of the collar (1.74 and 1.20), the key through its whole turn (3.53 and 1.99) and the head (the kit's carry check), and show in front of the ring from the front and the sides; without the bun the dip reads as a soft hollow in the crown."
   },
   "chirp": {
     "at": [
@@ -362,10 +369,12 @@
       31.8,
       7.4
     ],
-    "parent": "body"
+    "parent": "body",
+    "why": "At the middle of its carved smile, just in front of the surface, so its springy 'boyoyoyoing' comes from its mouth; it rides the body."
   },
   "collision": {
-    "shape": "cylinder"
+    "shape": "cylinder",
+    "why": "A bean on a spring is close to an upright cylinder: the kit fits one round the body, spring and pad (0.081 m radius, 0.336 m tall from the floor). The thin key above the head is left out."
   },
   "sounds": {
     "chirp": "chirp.gearling.04",
@@ -433,7 +442,7 @@
   "clips": {
     "move": {
       "seconds": 1.0,
-      "note": "two small wander bounces; the rise off the floor is the root's in code (bounce_m), shown here by moving the pad, spring and body together; the spring squashes on each landing and stretches in the air, the body riding its top; the key flips a quarter-turn on each landing",
+      "note": "two small wander bounces; the rise off the floor is the root's in code (bounce_m), shown here by moving the pad, spring and body together; the spring squashes on each landing and stretches in the air, the body riding its top; the body leans forward 6 degrees (lean_deg), rocking 1.5 degrees further as it lands and back as it rises (a lean that never changes would be dropped from the file by Blender's glTF exporter); the key flips a quarter-turn on each landing",
       "channels": [
         {
           "node": "pad",
@@ -473,7 +482,9 @@
         {
           "node": "body",
           "rotate": "x",
-          "deg": 0,
+          "deg": 1.5,
+          "wave": "cos",
+          "cycles": 2,
           "offset_deg": 6
         },
         {
@@ -487,7 +498,7 @@
     },
     "boing": {
       "seconds": 1.6,
-      "note": "two big excited boings (the copycat's answer to a jump): full squash (0.427) on each landing, full stretch (1.573) at the top, the pad 25 cm off the floor (hop_height_m; the root's rise in code), leaning 10 degrees; a quarter-turn flip of the key on each landing",
+      "note": "two big excited boings (the copycat's answer to a jump): full squash (0.427) on each landing, full stretch (1.573) at the top, the pad 25 cm off the floor (hop_height_m; the root's rise in code), leaning 10 degrees (boing_lean_deg), rocking 2.5 degrees further on each landing; a quarter-turn flip of the key on each landing",
       "channels": [
         {
           "node": "pad",
@@ -527,7 +538,9 @@
         {
           "node": "body",
           "rotate": "x",
-          "deg": 0,
+          "deg": 2.5,
+          "wave": "cos",
+          "cycles": 2,
           "offset_deg": 10
         },
         {

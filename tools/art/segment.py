@@ -8,14 +8,15 @@
 # 1. In the build (tools/art/character_kit.py), inside Blender, right after the import and before
 #    retarget, push, chalk, feet, hands, NLA tracks, scale and export, on the raw-size rig:
 #
-#        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # tools/art
-#        import segment
+#        import segment                                    # the kit already has tools/art on sys.path
 #        pm = segment.part_map_for(args.sources[0])        # the character's parts.json, or None
 #        if pm:
-#            segment.apply_parts(arm, meshes, pm, args.height)
+#            skin = [o for o in bpy.data.objects if o.type == "MESH"
+#                    and not (o.parent is None and o.name.startswith("Icosphere"))]  # not the bone-shape sphere
+#            segment.apply_parts(arm, skin, pm, args.height)
 #
-#    (character_kit.py imports sys but not os yet.) The part map is found by the first source file: the
-#    character's "build" file in CHARACTERS below. With another first file (its rig file, say),
+#    (This is what character_kit.py's --parts option runs.) The part map is found by the first source
+#    file: the character's "build" file in CHARACTERS below. With another first file (its rig file, say),
 #    part_map_for warns and returns None; "transfer --build THAT.glb" makes the map for it.
 #
 #    apply_parts(arm, meshes, part_map_path, final_height) works offline from the part map (parts.json in
@@ -24,10 +25,18 @@
 #    rule, per leg:
 #      * boot body: Foot only;
 #      * toe cap: ToeBase only, with a narrow blend band (crease_mm, 8 mm at final size) centred on the
-#        vertical plane through the ball joint (ToeBase's head), so the boot creases only at the ball;
+#        vertical plane through the ball joint (ToeBase's head), so the boot creases only at the ball; the
+#        band widens up the vamp and down the sole (crease_depth_gain, 0.5 mm per mm each way: about 30 mm at
+#        the vamp's top, where bending the toes moves the boot most and a narrow band folded), and that
+#        widening fades out above the ankle joint (crease_shaft_mm), so the shaft never rides the toes;
 #      * sole: the same split - under the body on Foot, under the toe cap on ToeBase;
-#      * boot shaft (the boot above the ankle joint): Calf, blending smoothly into Foot over ankle_mm
-#        (measured up the shin from the ankle joint, at final size), so the ankle creases smoothly;
+#      * boot shaft (the boot above the ankle joint): Foot at the ankle joint, Calf from just below its rim
+#        up, blending over the whole shaft in every column (azimuth about the shin): slowly where the column
+#        stands far in front of or behind the ankle's axis (the instep and tongue), faster near it, so bending
+#        the foot squeezes the shaft evenly and the ankle creases smoothly (ankle_rim_mm; ankle_rim_mm=None:
+#        the old fixed band ankle_mm, measured up the shin from the ankle joint, at final size); a column
+#        shorter than ankle_min_band_mm (52 mm: a boot cut low at the back) stops short of a full Calf
+#        weight at its rim, so its blend is no steeper than that;
 #      * hard parts (buckles, fittings, a bag, a pendant, tools): rigid on the one bone they ride on, the
 #        dominant bone of their current weights, per object: a connected piece, with pieces of the same
 #        part closer than merge_mm (5 mm) joined, such as a buckle's frame and hook (hard_bones, or a
@@ -38,7 +47,8 @@
 #        that fades to nothing seam_mm (40 mm) away, so the cloth gains only the bones the rules gave and
 #        nothing changes where a rule changed nothing; and cloth lying on a reweighted part (the bib under
 #        a bell, a sock inside a boot, the belt under a buckle) takes the part's change within
-#        follow_mm[0] (3 mm) of its surface, fading out by follow_mm[1] (12 mm), so a rigid part doesn't
+#        follow_mm[0] (3 mm; boot_follow_mm, 6.5 mm, next to a boot, whose shaft blends Calf and Foot) of
+#        its surface, fading out by follow_mm[1] (12 mm; 14 mm next to a boot), so a rigid part doesn't
 #        slide over the cloth under it (which often has the part's colours painted on it) and cloth
 #        doesn't poke through a boot; cloth between two ruled objects that changed differently follows
 #        neither, so it blends from one to the other instead of tearing;
@@ -361,17 +371,116 @@ def _leg_frames(arm, final_height, raw_height):
     return out
 
 
-def _boot_field(p, leg, crease_mm, crease_depth_gain, ankle_mm):
-    """(w_calf, w_foot, w_toe) for boot points p (N x 3, armature space)."""
+def _ankle_band(p, leg, shaft, ankle_mm, rim_mm, lever_floor_mm=15.0, bins=24, slice_mm=6.0, min_band_mm=None):
+    """The shaft's Calf weight for boot points p: 0 at the ankle joint's height (ankle_mm[0] up the shin), 1 at
+    rim_mm below the shaft's own rim, in every column of the shaft (azimuth about the shin). Bending the foot up
+    or down squeezes or stretches the shaft by (distance from the ankle's lateral axis) x (angle), so within a
+    column the weight rises in proportion to the integral of dt / lever (lever = that distance, at least
+    lever_floor_mm): slowly where the instep and tongue stand far in front of the axis, faster near the shin and
+    at the sides, which gives the same squeeze all the way up instead of folding one edge ring. Columns are
+    bins of 360/bins degrees (profiles per bin from its shaft points in slice_mm slices, interpolated between
+    bins by azimuth). Points below the ankle joint (the boot body, the toe cap) get 0. min_band_mm: a column
+    shorter than this tops out at (its height) / min_band_mm instead of 1 (eased round the circle)."""
+    mm = leg["mm"]
+    fn = leg["fwd"] - leg["shin"] * float(leg["fwd"] @ leg["shin"])
+    fn = fn / np.linalg.norm(fn)
+    ln = np.cross(leg["shin"], fn)
+    r = p - leg["ankle"]
+    t = r @ leg["shin"]
+    front = r @ fn
+    az = np.arctan2(r @ ln, front)
+    t0 = ankle_mm[0] * mm
+    k = np.floor((az + np.pi) / (2 * np.pi) * bins).astype(int) % bins
+    rim = np.full(bins, np.nan)
+    for b_ in range(bins):
+        m = shaft & (k == b_)
+        if m.any():
+            rim[b_] = float(t[m].max())
+    if np.isnan(rim).all():
+        return _smoothstep(t0, ankle_mm[1] * mm, t)
+    good = np.where(~np.isnan(rim))[0]  # empty bins: the nearest bin's rim, round the circle
+    for b_ in np.where(np.isnan(rim))[0]:
+        dist = np.minimum(np.abs(good - b_), bins - np.abs(good - b_))
+        rim[b_] = rim[good[np.argmin(dist)]]
+    rim = (np.roll(rim, 1) + 2 * rim + np.roll(rim, -1)) / 4.0
+    top = np.maximum(rim - rim_mm * mm, t0 + ankle_mm[1] * mm)  # never steeper than the old band
+    floor = lever_floor_mm * mm
+    step = slice_mm * mm
+    grid_n = 64
+    prof = np.zeros((bins, grid_n))  # per bin: the weight at grid_n heights from t0 to that bin's top
+    for b_ in range(bins):
+        m = shaft & (k == b_)
+        if not m.any():
+            m = shaft & (np.minimum(np.abs(k - b_), bins - np.abs(k - b_)) <= 1)
+        tg = np.linspace(t0, top[b_], grid_n)
+        lev = np.full(grid_n, np.nan)
+        if m.any():
+            tb, fb = t[m], np.abs(front[m])
+            for g in range(grid_n):
+                sl = np.abs(tb - tg[g]) <= 0.5 * step
+                if sl.any():
+                    lev[g] = float(np.median(fb[sl]))
+        if np.isnan(lev).all():
+            lev[:] = floor
+        else:
+            ok = ~np.isnan(lev)
+            lev = np.interp(np.arange(grid_n), np.where(ok)[0], lev[ok])
+        inv = 1.0 / np.maximum(lev, floor)
+        G = np.concatenate([[0.0], np.cumsum(0.5 * (inv[1:] + inv[:-1]) * np.diff(tg))])
+        prof[b_] = G / max(G[-1], 1e-12)
+        if min_band_mm:  # a short column (a boot cut low at the back) stops short of a full Calf weight
+            prof[b_] *= min(1.0, (top[b_] - t0) / (min_band_mm * mm))
+    centers = -np.pi + (np.arange(bins) + 0.5) * 2 * np.pi / bins
+    x = (az - centers[0]) / (2 * np.pi / bins)  # fractional bin index
+    i0 = np.floor(x).astype(int) % bins
+    i1 = (i0 + 1) % bins
+    f = x - np.floor(x)
+    w = np.zeros(len(p))
+    for ib, wb in ((i0, 1.0 - f), (i1, f)):
+        u = np.clip((t - t0) / np.maximum(top[ib] - t0, 1e-12), 0.0, 1.0) * (grid_n - 1)
+        g0 = np.minimum(np.floor(u).astype(int), grid_n - 2)
+        fr = u - g0
+        val = prof[ib, g0] * (1.0 - fr) + prof[ib, g0 + 1] * fr
+        w += wb * val
+    return np.where(t <= t0, 0.0, np.clip(w, 0.0, 1.0))
+
+
+def _boot_field(p, leg, crease_mm, crease_depth_gain, ankle_mm, w_calf=None, crease_shaft_mm=15.0):
+    """(w_calf, w_foot, w_toe) for boot points p (N x 3, armature space). w_calf: the shaft's Calf weight per
+    point (_ankle_band), else the band ankle_mm all round. crease_shaft_mm: the crease's widening above the ball
+    joint fades out over this above the ankle joint (None: no fade)."""
     mm = leg["mm"]
     d = (p - leg["ball"]) @ leg["fwd"]  # ahead of the vertical plane through the ball joint
     t = (p - leg["ankle"]) @ leg["shin"]  # above the ankle joint, along the shin
     above, below = (crease_depth_gain, crease_depth_gain) if np.isscalar(crease_depth_gain) else crease_depth_gain
     dz = p[:, 2] - leg["ball"][2]  # the band widens with height above / depth below the ball joint
+    if crease_shaft_mm:  # ... up the vamp, not into the shaft
+        above = above * (1.0 - _smoothstep(0.0, crease_shaft_mm * mm, t))
     half = 0.5 * crease_mm * mm + 0.5 * np.where(dz > 0, above * dz, -below * dz)
     w_toe0 = _smoothstep(-half, half, d)
-    w_calf = _smoothstep(ankle_mm[0] * mm, ankle_mm[1] * mm, t)
+    # the ankle band: Calf rises from 0 to 1 up the shin (over the whole shaft: _ankle_band)
+    if w_calf is None:
+        w_calf = _smoothstep(ankle_mm[0] * mm, ankle_mm[1] * mm, t)
     return w_calf, (1.0 - w_calf) * (1.0 - w_toe0), (1.0 - w_calf) * w_toe0
+
+
+def _smooth_shaft(w, sel, shaft, nb, passes):
+    """Smooth a boot's Calf weights w (one per weld of sel) over the mesh's edges, on the shaft only (the boot
+    body and toe cap keep theirs): each pass moves every shaft weld half way to the mean of its boot
+    neighbours. Returns the new w."""
+    if passes <= 0 or not shaft.any():
+        return w
+    pos = {int(g): k for k, g in enumerate(sel)}
+    nbk = [[pos[j] for j in nb[int(g)] if j in pos] for g in sel]
+    idx = np.where(shaft)[0]
+    w = w.copy()
+    for _ in range(int(passes)):
+        new = w.copy()
+        for k in idx.tolist():
+            if nbk[k]:
+                new[k] = 0.5 * w[k] + 0.5 * float(np.mean(w[nbk[k]]))
+        w = new
+    return w
 
 
 def _boot_sub_part(p, leg):
@@ -383,7 +492,7 @@ def _boot_sub_part(p, leg):
 
 # ------------------------------------------------------------------------------------------ the seams
 def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm, conflict=0.2, tol=1e-6,
-                max_iter=5000):
+                max_iter=5000, follow_by_owner=None):
     """Spread the rules' change into the cloth around the ruled vertices; changes W in place.
 
     owner: per weld, the ruled object it belongs to (a boot, a hard object), -1 for the rest. Cloth (not
@@ -392,16 +501,22 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     length-weighted mean of its neighbours: smooth, no jumps), and a free vertex within follow_mm[1] of a
     ruled object's surface is also pulled to the change at the nearest point of that surface, fully within
     follow_mm[0], unless another ruled object whose change differs from that by more than `conflict` lies
-    within 2 * follow_mm[1] of it (fully free within follow_mm[1]). Returns (free welds that changed,
-    report)."""
+    within 2 * follow_mm[1] of it (fully free within follow_mm[1]). follow_by_owner: {owner: (in, out) mm} for
+    ruled objects whose followers copy the object's new weights at the nearest point instead of taking its
+    change, within those radii (the boots: a sock or cuff touching a boot's shaft must move with it exactly, and
+    the source weights often differ between the two, which made them slide over each other by 10-25 mm).
+    Returns (free welds that changed, report)."""
     ruled = owner >= 0
     D0 = np.zeros_like(W)
     D0[ruled] = W[ruled] - W0[ruled]
     cols = np.where(np.abs(D0).max(0) > 1e-9)[0]
-    report = {"seam_welds": 0, "follower_welds": 0, "followers_released": 0, "seam_iterations": 0}
+    report = {"seam_welds": 0, "follower_welds": 0, "followers_released": 0, "seam_iterations": 0,
+              "copy_followers": 0}
     if not len(cols) or seam_mm <= 0:
         return np.zeros(0, dtype=np.int64), report
     band, r_in, r_out = seam_mm * mm, follow_mm[0] * mm, follow_mm[1] * mm
+    radii = {o: (a * mm, b * mm) for o, (a, b) in (follow_by_owner or {}).items()}
+    r_max = max([r_out] + [b for _, b in radii.values()])
     rw = np.where(ruled)[0]
     kd = KDTree(len(rw))
     for w in rw.tolist():
@@ -419,8 +534,9 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     tw = weld[tv]
     rt = tw[ruled[tw].all(1)]
     pull = np.zeros(len(free))
-    target = np.zeros((len(free), len(cols)))
-    if r_out > 0 and len(rt):
+    strength = np.full(len(free), 20.0)  # a full pull outweighs the neighbours 20 to 1 (copying a boot: 400)
+    target = np.zeros((len(free), W.shape[1]))
+    if r_max > 0 and len(rt):
         bvh = BVHTree.FromPolygons([tuple(p) for p in wco], [tuple(int(x) for x in t) for t in rt])
         kds = {}  # one tree per ruled object, for the conflicts
         for o in np.unique(owner[ruled]).tolist():
@@ -430,10 +546,11 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
                 kds[o].insert(wco[w], w)
             kds[o].balance()
         for i, c in enumerate(free.tolist()):
-            loc, _, ti, dist = bvh.find_nearest(tuple(wco[c]), r_out)
+            loc, _, ti, dist = bvh.find_nearest(tuple(wco[c]), r_max)
             if ti is None:
                 continue
-            s = 1.0 - float(_smoothstep(r_in, r_out, dist)) if r_out > r_in else float(dist <= r_in)
+            o_in, o_out = radii.get(int(owner[rt[ti][0]]), (r_in, r_out))
+            s = 1.0 - float(_smoothstep(o_in, o_out, dist)) if o_out > o_in else float(dist <= o_in)
             if s <= 1e-4:
                 continue
             a, b, cc = wco[rt[ti]]
@@ -443,20 +560,27 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
             bw = np.array([1.0, 0.0, 0.0]) if abs(den) < 1e-20 else np.array(
                 [0.0, (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den])
             bw[0] = 1.0 - bw[1] - bw[2]
-            t = np.clip(bw, 0, 1) @ D0[rt[ti]][:, cols] / max(np.clip(bw, 0, 1).sum(), 1e-12)
+            bwc = np.clip(bw, 0, 1) / max(np.clip(bw, 0, 1).sum(), 1e-12)
+            t = bwc @ D0[rt[ti]]
             mine = owner[rt[ti][int(np.argmax(bw))]]
             for o, kd_o in kds.items():  # cloth between two objects that moved differently follows neither
                 if o == mine:
                     continue
                 _, wb, db = kd_o.find(wco[c])
-                if db < 2 * r_out and np.abs(D0[wb, cols] - t).max() > conflict:
+                if db < 2 * r_out and np.abs(D0[wb] - t).max() > conflict:
                     s *= float(_smoothstep(r_out, 2 * r_out, db))
             if s <= 1e-4:
                 report["followers_released"] += 1
                 continue
+            if int(mine) in radii:  # copy: the change that gives the cloth the surface's new weights
+                t = bwc @ W[rt[ti]] - W0[c]
+                report["copy_followers"] += 1
+                strength[i] = 400.0
             target[i] = t
             pull[i] = s
     report["follower_welds"] = int((pull > 0).sum())
+    cols = np.where((np.abs(D0).max(0) > 1e-9) | (np.abs(target).max(0) > 1e-9))[0]
+    target = target[:, cols]
 
     # the harmonic change: Jacobi iterations over the directed edges into free vertices
     ev = np.empty(len(obj.data.edges) * 2, dtype=np.int64)
@@ -475,7 +599,7 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     pos = {int(w): i for i, w in enumerate(free.tolist())}
     ri = np.array([pos[int(w)] for w in rows], dtype=np.int64)
     deg = np.add.reduceat(ew, starts)
-    lw = 20.0 * pull[ri] * deg  # a full pull outweighs the neighbours 20 to 1
+    lw = strength[ri] * pull[ri] * deg
     tgt = target[ri]
     D = D0[:, cols].copy()
     it = 0
@@ -497,9 +621,11 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
 
 
 # ------------------------------------------------------------------------------------------ apply_parts
-def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crease_depth_gain=(0.0, 0.5),
-                ankle_mm=(0.0, 24.0), seam_mm=40.0, follow_mm=(3.0, 12.0), merge_mm=5.0,
-                hard_bones=None, add_groups=True, add_attribute=True, verbose=True):
+def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crease_depth_gain=(0.5, 0.5),
+                crease_shaft_mm=15.0,
+                ankle_mm=(0.0, 24.0), ankle_rim_mm=8.0, ankle_min_band_mm=52.0, shaft_smooth=0, seam_mm=40.0,
+                follow_mm=(3.0, 12.0), boot_follow_mm=(6.5, 14.0),
+                merge_mm=5.0, hard_bones=None, add_groups=True, add_attribute=True, verbose=True):
     """Give the build mesh its part groups and rule-based weights (see the top of this file).
 
     arm: the armature object (raw size, rest bones as imported). meshes: its mesh objects; the one that
@@ -507,13 +633,24 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     relative to the repo). final_height: the character's standing height in metres after the build's
     scaling (the mm distances are at that size). crease_mm: width of the Foot/ToeBase blend band at the
     ball joint's height. crease_depth_gain: how much wider that band gets per mm above and below the ball
-    joint, (above, below) or one number for both; the default keeps the toe cap's crease narrow and lets
-    the sole, about 30 mm below the joint, bend over about 24 mm instead of folding at one edge. ankle_mm:
-    where the shaft's Calf weight rises from 0 to 1, up the shin from the ankle joint. seam_mm: how far
+    joint, (above, below) or one number for both; the default lets the sole, about 30 mm below the joint,
+    bend over about 24 mm instead of folding at one edge, and the vamp's top, about 50 mm above it, over
+    about 30 mm (with 0 above, toes bent 30-35 degrees turned 13-16 faces over there). crease_shaft_mm: the
+    widening above the joint fades out over this above the ankle joint, so the shaft (whose front reaches to
+    within 5-15 mm of the ball's plane on Skywright) keeps Foot and Calf only (None: no fade). ankle_mm:
+    where the shaft's Calf weight rises from 0 to 1, up the shin from the ankle joint (at the sides and back of
+    the ankle) when ankle_rim_mm is None. ankle_rim_mm: the shaft's Calf weight instead rises from the ankle
+    joint to this far below the shaft's own rim, in every column, slowly where the column stands far from the
+    ankle's axis (the instep and tongue, which bending the foot squeezes most) and faster near it
+    (_ankle_band). ankle_min_band_mm: a column shorter than this (a boot cut low at the back: Rafi's) reaches only
+    (its height) / ankle_min_band_mm of the Calf weight at its top, eased round the boot, so its blend is no
+    steeper than that (None: every column reaches 1). shaft_smooth: passes of smoothing the shaft's Calf weights over the mesh's edges (0: none;
+    smoothing the per-column profile only steepens it where the shaft meets the boot body). seam_mm: how far
     into the cloth the rules' change fades out (0: a hard edge). follow_mm: cloth closer than
     follow_mm[0] to a ruled part's surface (boot or hard part) takes the part's change there, fading out by
-    follow_mm[1] ((0, 0): off). merge_mm: pieces of one hard part closer than this are one object on one
-    bone (a part's own "merge_mm" in the part map wins). hard_bones: {part name: bone} to put a hard part on
+    follow_mm[1] ((0, 0): off). boot_follow_mm: the same for cloth next to a boot (the sock or cuff close to the
+    shaft, which blends Calf and Foot, has to move with it exactly; None: follow_mm). merge_mm: pieces of one
+    hard part closer than this are one object on one bone (a part's own "merge_mm" in the part map wins). hard_bones: {part name: bone} to put a hard part on
     another bone than its dominant one (as does a part's own "bone" in the part map). Returns a report dict.
     """
     pm = load_part_map(part_map_path)
@@ -562,22 +699,35 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     owner = np.full(nw, -1, dtype=np.int64)  # per weld: which ruled object (a boot, a hard object), -1: none
     report = {"mesh": obj.name, "part_map": pm["_path"], "raw_height": round(raw_h, 5),
               "final_height": final_height, "settings": {"crease_mm": crease_mm,
-              "crease_depth_gain": crease_depth_gain, "ankle_mm": list(ankle_mm), "seam_mm": seam_mm,
+              "crease_depth_gain": crease_depth_gain, "crease_shaft_mm": crease_shaft_mm, "ankle_mm": list(ankle_mm),
+              "ankle_rim_mm": ankle_rim_mm, "ankle_min_band_mm": ankle_min_band_mm, "shaft_smooth": shaft_smooth,
+              "seam_mm": seam_mm,
+              "boot_follow_mm": list(boot_follow_mm) if boot_follow_mm else None,
               "follow_mm": list(follow_mm), "merge_mm": merge_mm},
               "duplicate_weight_spread": float(np.abs(W0v - W0[weld]).max()), "boots": {}, "hard": []}
 
+    boot_owner = []
     for s in "LR":  # boots
         leg = legs[s]
         sel = np.where((kind == "boot") & (side == s) & ~protected)[0]
         if not len(sel):
             continue
-        wc, wf, wt = _boot_field(wco[sel], leg, crease_mm, crease_depth_gain, ankle_mm)
+        ps = wco[sel]
+        shaft = (((ps - leg["ankle"]) @ leg["shin"]) > 0) & (((ps - leg["ball"]) @ leg["fwd"]) <= 0)
+        wc0 = None if ankle_rim_mm is None else _ankle_band(ps, leg, shaft, ankle_mm, ankle_rim_mm,
+                                                             min_band_mm=ankle_min_band_mm)
+        wc, wf, wt = _boot_field(ps, leg, crease_mm, crease_depth_gain, ankle_mm, wc0, crease_shaft_mm)
+        if shaft_smooth:
+            wt0 = np.where(wc < 1.0, wt / np.maximum(1.0 - wc, 1e-12), 0.0)
+            wc = _smooth_shaft(wc, sel, shaft, nb, shaft_smooth)
+            wf, wt = (1.0 - wc) * (1.0 - wt0), (1.0 - wc) * wt0
         W[sel] = 0.0
         W[sel, col[f"{s}_Calf"]] = wc
         W[sel, col[f"{s}_Foot"]] = wf
         W[sel, col[f"{s}_ToeBase"]] = wt
         ruled[sel] = True
         owner[sel] = owner.max() + 1
+        boot_owner.append(int(owner[sel[0]]))
         report["boots"][s] = {"welds": int(len(sel)), "foot_only": int((wf > 0.999).sum()),
                               "toe_only": int((wt > 0.999).sum()), "calf_only": int((wc > 0.999).sum())}
 
@@ -609,7 +759,8 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     # cloth's own smooth weights; where two parts on different bones sit close (a buckle and the hook of a
     # key ring on one belt) the cloth between them blends from one change to the other instead of
     # neighbouring vertices jumping between bones, which tore the cloth in a run.
-    free, seam = _seam_field(W0, W, owner, protected, wco, weld, obj, legs["L"]["mm"], seam_mm, follow_mm)
+    free, seam = _seam_field(W0, W, owner, protected, wco, weld, obj, legs["L"]["mm"], seam_mm, follow_mm,
+                             follow_by_owner={o: boot_follow_mm for o in boot_owner} if boot_follow_mm else None)
     report.update(seam)
 
     touched = np.where(ruled)[0].tolist() + free.tolist()  # at most 4 influences, normalized

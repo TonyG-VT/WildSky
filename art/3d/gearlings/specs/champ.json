@@ -103,6 +103,114 @@
       "top_cm": 2.1,
       "sink_cm": 0.9,
       "why": "The reference's brass collar: a short cylinder (radius 1.75 cm, Tripo's 1.74) on a slightly wider base ring, standing 2.1 cm out of the back. The base ring, 2.3 cm in radius, covers the hole Tripo's collar leaves (its rim reaches 2.2 cm from the shank)."
+    },
+    "repair": {
+      "leaves": [
+        {
+          "centre": [
+            6.56,
+            19.0,
+            6.6
+          ],
+          "radii": [
+            2.4,
+            4.0,
+            3.6
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "mirror": false,
+          "sprig_cm": 5.6
+        },
+        {
+          "centre": [
+            6.59,
+            19.6,
+            -7.5
+          ],
+          "radii": [
+            2.4,
+            4.0,
+            3.6
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "mirror": true,
+          "sprig_cm": 5.4
+        },
+        {
+          "centre": [
+            -6.17,
+            19.2,
+            6.9
+          ],
+          "radii": [
+            2.4,
+            4.0,
+            3.6
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "mirror": true,
+          "sprig_cm": 5.6
+        },
+        {
+          "centre": [
+            -6.22,
+            19.6,
+            -6.9
+          ],
+          "radii": [
+            2.4,
+            4.0,
+            3.6
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "mirror": false,
+          "sprig_cm": 5.4
+        }
+      ],
+      "edge_soft_cm": 0.06,
+      "neck": {
+        "axis": [
+          0.065,
+          0.874,
+          0.481
+        ],
+        "body_centre": [
+          0.49,
+          23.62,
+          7.52
+        ],
+        "head_centre": [
+          0.3,
+          23.6,
+          8.5
+        ],
+        "cap_radius_cm": 6.0,
+        "hidden_radius_cm": 6.5,
+        "body_dome_cm": 1.0,
+        "head_dome_cm": 1.0
+      },
+      "why": "Critic findings AQ-01, AQ-02, AQ-03 and MOT-03 (2026-11-01). Tripo carved the design's 'few simple cream folk-painted leaves' as crumpled spiky shards, one with a see-through hole and inside-out faces, and left the neck open on both sides of its seam, so a nod or a turn showed the hollow inside. The four leaf patches (boxes from the cream faces of the build: shoulders at y 15.3-21.8, z 4.3-9.1; haunches at y 16.3-22.1, z -10.1 to -4.4) are laid back onto the body's smooth surface and repainted as one flat cream sprig each, mirrored on the right side; faces that show their backs are turned; the body gets a 1.6 cm sleeve up into the head along the neck axis (0.35 cm inside the seam), the head a 0.9 cm one down into the body (0.8 cm inside), each closed by a dome.",
+      "decal": {
+        "px": 512,
+        "pad_px": 6
+      },
+      "fill_max_cm": 16.0
     }
   },
   "materials": {
@@ -234,14 +342,11 @@
     "why": "x and y are the middle of the two sockets after the head is straightened; champ.face_fit centres each eye on its own socket. rest_deg 26 lets the brass lid hood the top of each eye as in the reference while the eyes stay bright and wide open (32 looked sleepy), and tilt_deg 5 lowers the lids' outer corners a touch for a kind face."
   },
   "carry_spot": {
-    "at": [
-      0.3,
-      30.0,
-      -7.2
-    ],
+    "at": [0.3, 24.42, -8.9],
     "parent": "body",
-    "snap": "down",
-    "why": "The design: it carries its bun on its rump, behind the key. The spot drops onto the flat of the back behind the collar (level from z -4.9 to -7.4 cm), 4.1 cm behind the shank (3.3 cm at game scale). In game centimetres: the collar's base ring is 1.45 cm away, and the turning bloom's petal tips pass 4.3 cm above the spot (3.1 cm above anything within 1 cm of it, 2.2 cm within 2 cm), so a bun up to about 3 cm tall and 2 cm across stays clear of the key as it turns."
+    "snap": false,
+    "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 1.2, "edge_cm": 1.2, "refine_cm": 0.5},
+    "why": "The design: it carries its bun on its rump, behind the key. MOT-06: the old spot, on the level back 5.1 cm behind the key's shank, was inside the turning tulip's sweep for the motion critic's 5.6 x 3.5 cm bun (the tulip reaches 4.3 cm from its shank as it turns). The spot is now 5.8 cm behind the shank, at the top of the rump where it starts to curve down (20 degrees), as far back as the bigger bun stays clear of the tail: both buns stand clear of the key through its whole turn, the collar and the tail (the kit's carry check). The kit presses a shallow level seat into the rump there (seat): shaped to the buns' round undersides lowered by 0.12 cm, pressed down up to 0.3 cm toward the key and raised up to 0.4 cm toward the tail within 1.2 cm of the spot, with a 1.2 cm fall-off that keeps it clear of the collar. The node is level (snap false), 0.1 cm above the seat's bottom; without the bun the seat doesn't show."
   },
   "chirp": {
     "at": [

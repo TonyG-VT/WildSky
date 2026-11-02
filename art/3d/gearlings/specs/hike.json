@@ -204,7 +204,7 @@
       "hole_r": 0.105,
       "hub_r": 0.14,
       "neck_r": 0.1,
-      "why": "The reference's and Tripo's chunky clover: wider than tall, a top loop and two side loops hanging a little lower, each a thick ring round a big round hole, on a short round neck. 7.4 cm across keeps the key's top near the kit's 0.40 m overall height (the art director: keep the key short; Tripo's key gives 0.424 m).",
+      "why": "The reference's and Tripo's chunky clover: wider than tall, a top loop and two side loops hanging a little lower, each a thick ring round a big round hole, on a short round neck. 7.0 cm across keeps the key's top near the kit's 0.40 m overall height (the art director: keep the key short; Tripo's key gives 0.424 m).",
       "outline_tol_cm": 0.045
     }
   },
@@ -286,15 +286,24 @@
         }
       },
       "birch": {
-        "color": "#D9C2A0",
-        "fleck_color": "#B08A60",
-        "flecks": 12,
+        "color": "#DFBF93",
+        "fleck_color": "#A8784A",
+        "flecks": 26,
         "grain": 0.035,
         "broad": 0.03,
         "roughness": 0.6,
         "seed": 9,
         "along_px": 384,
-        "round_px": 112
+        "round_px": 112,
+        "fleck_len_px": [
+          3.0,
+          7.0
+        ],
+        "fleck_wid_px": [
+          1.4,
+          2.8
+        ],
+        "why": "Pale birch dowels as in the reference and Tripo's legs: warm cream (the reference's lit legs sample #D8B38D to #EECBA6) with small brown flecks along the grain, satin (roughness 0.6), no metal."
       }
     }
   },
@@ -338,16 +347,7 @@
     },
     "why": "x and y are the middle of Tripo's two eye sockets after the canister stands upright. rest_deg 25: the design's eyes are wide open and curious under raised brass eyelids."
   },
-  "carry_spot": {
-    "at": [
-      0,
-      50,
-      3.5
-    ],
-    "parent": "body",
-    "snap": "down",
-    "why": "The design: it carries its bun on its flat top, in front of the key."
-  },
+  "carry_spot": {"at": [0.0, 43.9, 4.5], "parent": "body", "snap": false, "why": "The design: it carries its bun on its flat top, in front of the key. MOT-17: at z 3.5 the key's clover, which turns a full turn every step, swept through the motion critic's 5.6 x 3.5 cm bun (0.65, 1 = touching). The spot is now 1 cm further forward, at z 4.5, still on the flat top (it falls at most 0.2 cm within 2 cm of the spot), so both buns stay clear of the key through its whole turn (2.55 and 1.19; the kit's carry check) and sit on the top without a seat. The node is level (snap false), 0.03 cm above the top."},
   "chirp": {
     "at": [
       0,
@@ -362,7 +362,7 @@
     "chirp_file": "audio/game/gearlings/hike-chirp.wav"
   },
   "personality": {
-    "stride_m": 0.0653,
+    "stride_m": 0.072,
     "bounce_m": 0.011,
     "hop_height_m": 0.0,
     "idle_style": "stands still and steady on its three splayed legs, eyes wide open and curious; at a bump or a rock on the way it stops and stretches up to peer (clip stretch_peer)",
@@ -379,7 +379,7 @@
     "perch": "legs splayed 5 degrees wider, body 1.15 cm lower, perfectly still; the same in a line-up at the gate",
     "lap": "the same pivot walk, quicker and with smaller swings (clip lap)",
     "why": {
-      "stride_m": "forward travel per step: each step swings the body 15 degrees either side round the planted front foot (15.8 cm out to the side), which carries it 2 x 15.8 cm x sin 15 degrees = 8.2 cm forward (design), 0.065 m in game. Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
+      "stride_m": "forward travel per step, measured on the clip: each step swings the body 15 degrees either side round the planted front foot, and that foot sweeps 7.44 to 7.50 cm back against the root over its 0.62 s on the floor (game size), so the root goes 0.072 m a step for the foot to stay put. MOT-11: the 0.0653 m worked out from the pivot's 15.8 cm reach left each planted foot sliding 0.6 to 0.8 cm back every step. The sweep isn't even through the step (the turn follows a cosine), so code advancing the root at a steady speed still lets the planted foot drift back and forth about 1.5 cm within a step; to keep it planted, code moves the root so the planted foot's contact stays put (README, Moving). Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
       "bounce_m": "the body's rise at the middle of each step: swaying 5 degrees onto the planted front foot (15.8 cm out to the side) lifts the canister 1.4 cm (design)",
       "hop_height_m": "0: it walks; its feet never all leave the ground",
       "idle_style": "the design's habit: at every bump or rock it stops, stretches up tall, looks left and right with its eyelids wide open, then sets off a slightly different way (code picks the new way); standing still between is the plainest rest",

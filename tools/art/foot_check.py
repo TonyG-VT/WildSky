@@ -17,9 +17,11 @@
 #   renders:   $B -b --factory-startup --python tools/art/foot_check.py -- MODEL.glb --height 1.25 --out OUT \
 #                  --spec --renders [--moments 6] [--views side,front,back] [--no-worst] [--no-strips]
 #   part map:  add --parts art/3d/source/tripo/<character>/segment/   (a folder or one file; see PART MAPS)
+#   motion:    add --motion MODEL.motion.json (feet.py's record, written next to a built GLB; see MOTION JSON)
 #   options:   --actions walk,run (default: all)   --class name=walk,name=standing   --cyclic name,name
-#              --hard-parts legs|all (with a part map: rigidity of the hard parts below the knees, or of all)
+#              --hard-parts legs|all (with a part map: the hard parts below the knees, or all of them: default)
 #              --not-cyclic name   --tag NAME (file-name prefix)   --fps N (default: the file's key rate)
+#              --sub N (also sample N-1 points between keys, as an engine interpolates: half frames with 2)
 #              --engine eevee|workbench   --strict (exit code 1 when an S1 failure is found)
 #   Without --height the armature keeps whatever object scale the file has (an already built GLB).
 # OUT gets foot_check.json (everything, per-frame series included), summary.md (also printed), spec.md with
@@ -52,15 +54,26 @@
 #   comes the same way from the toe-cap sole; its difference from the body's is the mesh toe bend. The bone
 #   toe bend is the ToeBase's rotation relative to the Foot, read in the foot's rest frame.
 # * Contact: a foot is planted when its lowest boot point is within 10 mm of the floor (of its own lowest
-#   level instead, flagged "floating", if it never comes within 15 mm of the floor in the clip) and its contact
-#   patch (the boot vertices within 4 mm of its lowest point) moves less than 0.35 m/s (or 35% of the travel
-#   speed, if more) away from the steady motion; 1-frame gaps are filled and 1-frame contacts dropped. Climb is
-#   on rungs, so it gets no floor contacts; neither does "seated" (names with sit, seated, chair or bench, or
-#   --class NAME=seated), which keeps the floor-penetration, scrape, rigidity, toe and knee-straight/side checks
-#   but drops the standing rules (flat, skating, floating) and knee-vs-boot (crossed legs).
-# * Skating: per stance, the contact patch's frame-to-frame motion is summed after removing the steady motion:
-#   none for standing clips, backward at the fitted travel speed for in-place cycles (walk, run, push; the
-#   median backward speed of all planted frames of both feet). Drift = the largest distance from the start;
+#   level instead, flagged "floating", if it never comes within 15 mm of the floor in the clip), within 3 mm of
+#   it or not descending (more than 0.5 mm into the next frame: a boot coming down to land is not planted yet),
+#   and its contact patch (the boot vertices within 4 mm of its lowest point) moves less than 0.35 m/s (or 35%
+#   of the travel speed, if more) away from the steady motion; 1-frame gaps are filled and 1-frame contacts
+#   dropped. A climb's feet are planted on the floor and on raised surfaces (the motion JSON's surface heights;
+#   without one, where a boot stands still within 3 mm for 3 frames or more above 10% of the height with its
+#   sole near level), not on the wall; its flat-sole rules are left out (a boot may stand on a rung's edge), but
+#   skating and scrapes count. "Seated" (names with sit, seated, chair or bench, or --class NAME=seated) gets no
+#   contacts: it keeps the floor-penetration, scrape, rigidity, toe and knee-straight/side checks but drops the
+#   standing rules (flat, skating, floating) and knee-vs-boot (crossed legs).
+# * MOTION JSON (--motion, feet.py's record next to a built GLB): per action, "legs_loop" (else "loops") decides
+#   loop or one-shot and "kind"/"gait" the class, unless --cyclic/--not-cyclic/--class name the action; planted
+#   feet are judged against its travel ("constant": travel_speed_mps along travel_direction; "curve": the
+#   per-frame travel_curve_m) instead of a fitted speed, and the fitted speed is checked against it
+#   (travel_speed); its surface heights are a climb's raised surfaces. Frames match by position in the clip.
+# * Skating: per stance, in every class with contacts (climb included), the contact patch's frame-to-frame
+#   motion is summed after removing the steady motion: none for standing clips, backward at the travel speed for
+#   in-place cycles (walk, run, push: the motion JSON's, else the fitted one, the median backward speed of all
+#   planted frames of both feet), the travel curve for a climb with a motion JSON. Drift = the largest
+#   distance from the start;
 #   also reported over the stance's middle half (strike and lift left out) with the stance's own mean speed,
 #   and for in-place cycles against that own speed (drift_own_mm: low when the foot only moves at another speed
 #   than the cycle's, high when it slides back and forth).
@@ -99,15 +112,33 @@
 #   checks to one it lifts off from; a stance that goes on from a floor contact at the clip's edge or through a
 #   slide gets neither. Run landing position: the contact patch's centre at the first planted frame, ahead of
 #   the Hip joint along +X, in % of the height.
-# * Boot rigidity: each boot-body vertex is compared with where the Foot bone alone would carry it; the toe
-#   cap with the ToeBase bone. Where the toe cap bends: from the skin weights (vertices blended between Foot and
-#   ToeBase), and at the clip's strongest toe bend from the motion (vertices more than 1 mm from both).
+# * Boot rigidity (a self-check): each boot-body vertex is compared with where the Foot bone alone would carry
+#   it; the toe cap with the ToeBase bone. Part weights put the body on the Foot bone alone, so with them this
+#   reads about 0 by construction: it proves the weights, not the boot's shape. Where the toe cap bends: from
+#   the skin weights (vertices blended between Foot and ToeBase), and at the clip's strongest toe bend from the
+#   motion (vertices more than 1 mm from both).
+# * Boot folds: per frame and per boot (all its parts, the shaft included, welded at seams), the triangles
+#   turned over against their dominant bone (the face's normal against its rest normal carried by that bone)
+#   and the edges squeezed below 0.5x or stretched above 2x their rest length, per part (shaft, toe cap, sole,
+#   body). More than 5 in a frame fails in walk, run, push, jump and turn (boot_fold); other clips report them.
+# * Cloth drift: cloth within 6 mm of a hard part (each connected piece, at any height) or of a boot is tied to
+#   its nearest point there. Hard parts: the cloth's offset from that point, in the frame of the bone the piece
+#   rides (its main bone), against the rest offset. Boots: the cloth against where the boot's own skinning at
+#   that point carries it (a shaft blends Calf and Foot, so no one bone frame fits). p95 and max per piece;
+#   over 5 mm is flagged (cloth_drift).
 # * Loop seam (cyclic clips): a glTF engine loops by wrapping the clip's time, so the jump between the last and
-#   the first frame (boot vertices, leg-bone heads and rotations) is the seam error, as the spec words it
-#   ("first and last frames match"). Also given: the part of that jump beyond 1.5 of the points' own frame
-#   steps at the seam (a pop, S1; a jump of about one step is a hitch of time, S2), how far the first frame
-#   strays from a cubic through the two frames on each side of the wrap against the same measure at every
-#   inner frame, and the reading where the last frame is one step before the first ("one step short").
+#   the first frame (boot vertices, leg-bone heads and rotations, the hips and root included, in world space)
+#   is the seam error, as the spec words it ("first and last frames match"). Also given: the part of that jump
+#   beyond 1.5 of the points' own frame steps at the seam (a pop, S1; a jump of about one step is a hitch of
+#   time, S2), how far the first frame strays from a cubic through the two frames on each side of the wrap
+#   against the same measure at every inner frame, the reading where the last frame is one step before the
+#   first ("one step short"), and the whole body's seam (every bone's local rotation; judged when a motion
+#   JSON says the clip loops). Wrap steps (walk, run, push loops): each leg bone's and the Hip's turn per frame,
+#   and each ankle's speed relative to the Hip, on the frames around the wrap against the same frames one cycle
+#   earlier; more than 1.3x (and 2 deg or 10 mm a frame more) fails (wrap_step): a lurch or stall at the seam.
+# * Pops are reported in their own units (m/s2 for the foot path, deg/s2 for the foot pitch) with their
+#   ratio to the clip's median. --sub N samples between keys too: the boot's lowest point there and the contact
+#   patch's slide off the straight line between keys (half_frame_penetration, half_frame_drift).
 #
 # PART MAPS. --parts takes the studio's part map (parts.json, format "aetherwild-part-map/1", written by
 # tools/art/segment.py in art/3d/source/tripo/<character>/segment/), a folder holding one (parts.json is read
@@ -144,7 +175,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.1"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint
+TOOL_VERSION = "1.2"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+# --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
+# the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
+# folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
+# height by default, boot rigidity labelled a self-check
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -189,6 +224,14 @@ SPEC = {
     "seam_deg": (1.0, "tool"),
     "hard_dev_mm": (1.0, "tool"),             # spec: hard parts "move rigidly"
     "pop_ratio": (6.0, "tool"),               # spec: "no pop when a foot plants or lifts": a jolt 6x the clip's norm
+    "boot_fold_count": (5, "tool"),
+    "toe_fold_count": (5, "tool"),
+    "shaft_edge_ratio_min": (0.4, "tool"),           # spec: boots: "no bending in the middle of the boot, no stretching"
+    "cloth_drift_mm": (5.0, "tool"),          # spec: hard parts "move rigidly with the bone they ride on"
+    "travel_speed_mps": (0.05, "tool"),       # the motion JSON's travel speed against the planted feet's
+    "wrap_step_ratio": (1.3, "tool"),         # spec: "cyclic clips loop seamlessly"
+    "half_frame_penetration_mm": (-3.0, "tool"),  # the spec's -3 mm, read between keys as an engine interpolates
+    "half_frame_drift_mm": (5.0, "tool"),     # the spec's drift limit, read between keys
 }
 SPEC_NOTES = {
     "walk_stance_pct": "about 60% of the cycle", "run_stance_pct": "about 35-40% of the cycle",
@@ -205,6 +248,19 @@ SPEC_NOTES = {
     "bone", "crease_band_frac": "the toe cap bends only at the ball crease, in a narrow band", "seam_mm":
     "first and last frames match", "seam_deg": "first and last frames match", "hard_dev_mm": "hard parts move "
     "rigidly", "pop_ratio": "no pop when a foot plants or lifts",
+    "boot_fold_count": "the boot body is a stiff shell ... (no bending in the middle of the boot, no stretching); "
+    "the toe cap bends only at the ball crease ...; the shaft follows the calf with a smooth ankle crease, no "
+    "candy-wrapper twist, no collapse (read as: at most this many triangles turned over and edges squeezed below "
+    "0.5x or stretched above 2x, per boot and frame)",
+    "cloth_drift_mm": "Hard parts (buckles, metal fittings, a bag) move rigidly with the bone they ride on. Cloth "
+    "keeps smooth weights. (read as: cloth within 6 mm of a hard part or boot stays within this of its rest place "
+    "there)",
+    "travel_speed_mps": "it moves backward relative to the character's root at a steady speed, the cycle's travel "
+    "speed ... Record that speed. (read as: the recorded speed matches the planted feet's within this)",
+    "wrap_step_ratio": "cyclic clips loop seamlessly (read as: no step around the wrap is more than this times the "
+    "same step one cycle earlier)",
+    "half_frame_penetration_mm": "nothing deeper than 3 mm into the floor, read between keys",
+    "half_frame_drift_mm": "no skating, read between keys",
 }
 # Suggested S1 when a value is past its limit by more than this (same unit as the rule)
 S1_MARGIN = {
@@ -213,7 +269,7 @@ S1_MARGIN = {
     "land_pitch": 15.0, "pushoff_toe": 15.0, "boot_rigidity": 3.0, "knee_straight": 4.0, "knee_foot": 15.0,
     "knee_side": 10.0, "swing_ankle": 20.0, "never_flat": 0.0, "floating": 0.0, "seam": 10.0,
     "floor_scrape": 15.0, "swing_boot_clearance": 5.0, "planted_spin": 15.0, "hover": 7.0, "land_position": 10.0,
-    "knee_pop": 6000.0,
+    "knee_pop": 6000.0, "boot_fold": 15.0, "travel_speed": 0.2,
 }
 
 # Geometry of the fallback boot model (shares of height or of boot length L)
@@ -250,7 +306,19 @@ CLASS_PATTERNS = (
                  r"breath|wait|bow"),
 )
 CYCLIC_CLASSES = {"walk", "push", "run"}
-CYCLIC_NAMES = r"^(idle|standing_relax|climb)"
+CYCLIC_NAMES = r"^(idle|standing_relax)"  # a climb rises 1.36 m: it never loops in place
+PLANT_NEAR_H = 0.003  # planted also needs the boot within this of its floor, or not descending ...
+DESCEND_H = 0.0005  # ... (its lowest point dropping more than this into the next frame: coming down to land)
+SURFACE_STILL = 0.003  # climb without a motion JSON: a boot whose lowest point stays within this ...
+SURFACE_MIN = 3  # ... for this many frames or more, above SURFACE_UP of the height, sole near level, stands on
+SURFACE_UP = 0.10  # ... a raised surface
+FOLD_CLASSES = {"walk", "run", "push", "jump", "turn"}
+EDGE_SQUEEZE, EDGE_STRETCH = 0.5, 2.0
+CLOTH_NEAR = 0.006  # cloth within this of a hard part's or a boot's surface is tracked against it
+WRAP_MIN_DEG, WRAP_MIN_MM = 3.0, 10.0  # a wrap step must also exceed the earlier one by this much (and by the clip's own
+#                                        stride-to-stride variation) to fail; the gait review's seam lurches were 5-11
+#                                        deg/frame and 22-27 mm/frame over the step one stride earlier
+KIND_CLASS = {"standing": "standing", "turn": "turn", "jump": "jump", "fall": "fall", "climb": "climb"}
 
 
 # ----------------------------------------------------------------------------------------------- helpers
@@ -486,6 +554,283 @@ def edges_of(meshes):
         out.append(e.reshape(-1, 2) + off)
         off += len(o.data.vertices)
     return np.concatenate(out) if out else np.zeros((0, 2), np.int64)
+
+
+def tris_of(meshes):
+    out, off = [], 0
+    for o in meshes:
+        me = o.data
+        me.calc_loop_triangles()
+        t = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
+        me.loop_triangles.foreach_get("vertices", t)
+        out.append(t.reshape(-1, 3) + off)
+        off += len(me.vertices)
+    return np.concatenate(out) if out else np.zeros((0, 3), np.int64)
+
+
+# ----------------------------------------------------------------------------------------------- folds and cloth
+FOLD_PARTS = ("shaft", "toe", "sole", "body")  # a border edge or face counts for the first of its parts here
+CLOTH_EXCLUDE = ("hard", "boot", "sole", "toe_cap", "shaft")
+
+
+def fold_set(foot, pmap_roles, P0, W, E, TR, side):
+    """One boot for the fold count: its vertices welded where seams split them, the edges and triangles among
+    them, each with its part (FOLD_PARTS index) and, for triangles, the dominant bone and the rest normal."""
+    if pmap_roles:
+        sub_of_role = {"shaft": 0, "toe_cap": 1, "sole": 2, "boot": 3}
+        vs, subs = [], []
+        for nm, p in pmap_roles.items():
+            if p["side"] == side and p["role"] in sub_of_role:
+                vs.append(np.asarray(p["idx"], np.int64))
+                subs.append(np.full(len(p["idx"]), sub_of_role[p["role"]]))
+        if not vs:
+            return None
+        vs, subs = np.concatenate(vs), np.concatenate(subs)
+        src = "part map: the boot, sole, toe cap and shaft parts"
+    else:
+        vs = np.asarray(foot.idx, np.int64)
+        subs = np.where(foot.m_cap, 1, np.where(foot.m_sole, 2, 3))
+        src = "the boot below 85% of the ankle height (no part map, so no shaft)"
+    vs, k0 = np.unique(vs, return_index=True)
+    subs = subs[k0]
+    _, first, weld = np.unique(np.round(P0[vs], 7), axis=0, return_index=True, return_inverse=True)
+    weld = np.asarray(weld).ravel()
+    loc = -np.ones(len(P0), np.int64)
+    loc[vs] = weld
+    wsub = np.full(len(first), 3)
+    np.minimum.at(wsub, weld, subs)
+    e = loc[E]
+    e = e[(e >= 0).all(1)]
+    e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], axis=1), axis=0)
+    t = loc[TR]
+    t = t[(t >= 0).all(1)]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    gidx = vs[first]  # one mesh vertex per weld
+    R0 = P0[gidx]
+    l0 = np.linalg.norm(R0[e[:, 0]] - R0[e[:, 1]], axis=1)
+    e, l0 = e[l0 > 1e-6], l0[l0 > 1e-6]
+    n0 = np.cross(R0[t[:, 1]] - R0[t[:, 0]], R0[t[:, 2]] - R0[t[:, 0]])
+    a0 = np.linalg.norm(n0, axis=1)
+    t, n0, a0 = t[a0 > 1e-10], n0[a0 > 1e-10], a0[a0 > 1e-10]
+    n0 = n0 / a0[:, None]
+    dom = [max(W[int(i)], key=W[int(i)].get) if W[int(i)] else None for i in gidx]
+    tb = [dom[int(x)] for x in t[:, 0]]  # a face rides its first corner's main bone
+    bones = sorted({b for b in tb if b})
+    bix = {b: k for k, b in enumerate(bones)}
+    return {"gidx": gidx, "edges": e, "l0": l0, "esub": np.minimum(wsub[e[:, 0]], wsub[e[:, 1]]), "tris": t,
+            "n0": n0, "tsub": wsub[t].min(1), "tbone": np.array([bix.get(b, -1) for b in tb], np.int64),
+            "bones": bones, "src": src, "welds": int(len(first)), "n_edges": int(len(e)), "n_tris": int(len(t))}
+
+
+def fold_frame(fs, P, A):
+    """One frame's folds: counts (4 parts x [turned-over faces, squeezed edges, stretched edges]), the smallest
+    and largest edge ratio, and the smallest per part. P: every posed vertex; A: {bone: pose @ rest inverse}."""
+    Q = P[fs["gidx"]]
+    e, t = fs["edges"], fs["tris"]
+    r = np.linalg.norm(Q[e[:, 0]] - Q[e[:, 1]], axis=1) / fs["l0"]
+    n1 = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]])
+    exp = fs["n0"].copy()
+    for k, b in enumerate(fs["bones"]):
+        m = fs["tbone"] == k
+        if m.any():
+            exp[m] = fs["n0"][m] @ ortho(A[b][:3, :3]).T
+    flip = (n1 * exp).sum(1) < 0
+    sq, st = r < EDGE_SQUEEZE, r > EDGE_STRETCH
+    C = np.zeros((4, 3), np.int32)
+    pmin = np.full(4, np.inf)
+    for j in range(4):
+        mt, me = fs["tsub"] == j, fs["esub"] == j
+        C[j, 0] = int((flip & mt).sum())
+        C[j, 1] = int((sq & me).sum())
+        C[j, 2] = int((st & me).sum())
+        if me.any():
+            pmin[j] = float(r[me].min())
+    return C, (float(r.min()) if len(r) else 1.0), (float(r.max()) if len(r) else 1.0), pmin
+
+
+def make_tracker(member_idx, cloth_mask, P0, TR):
+    """Cloth vertices within CLOTH_NEAR of the surface of the faces among member_idx, each tied to its nearest
+    point there (that face's corners and barycentric weights) with its rest offset from it."""
+    from mathutils.bvhtree import BVHTree
+    inside = np.zeros(len(P0), bool)
+    inside[member_idx] = True
+    tris = TR[inside[TR].all(1)]
+    if not len(tris):
+        return None
+    used = np.unique(tris)
+    remap = -np.ones(len(P0), np.int64)
+    remap[used] = np.arange(len(used))
+    bvh = BVHTree.FromPolygons([Vector(p) for p in P0[used]], [tuple(int(x) for x in remap[q]) for q in tris])
+    lo, hi = P0[member_idx].min(0) - CLOTH_NEAR, P0[member_idx].max(0) + CLOTH_NEAR
+    cand = np.where(cloth_mask & np.all((P0 >= lo) & (P0 <= hi), axis=1))[0]
+    cs, ts, bcs = [], [], []
+    for c in cand.tolist():
+        hit = bvh.find_nearest(Vector(P0[c]), CLOTH_NEAR)
+        if hit[2] is None:
+            continue
+        q = tris[hit[2]]
+        a, b, cc = P0[q[0]], P0[q[1]], P0[q[2]]
+        v0, v1, v2 = b - a, cc - a, np.array(hit[0]) - a
+        d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1
+        den = d00 * d11 - d01 * d01
+        if abs(den) < 1e-20:
+            continue
+        bv = (d11 * d20 - d01 * d21) / den
+        bw = (d00 * d21 - d01 * d20) / den
+        cs.append(c)
+        ts.append(q)
+        bcs.append((1.0 - bv - bw, bv, bw))
+    if not cs:
+        return None
+    cs, ts, bcs = np.array(cs), np.array(ts), np.array(bcs)
+    return {"c": cs, "t": ts, "bc": bcs, "off0": P0[cs] - (P0[ts] * bcs[:, :, None]).sum(1), "P0c": P0[cs]}
+
+
+def tracker_frame(tr, P, A):
+    """One frame's cloth drift (m, per tracked cloth vertex). Hard part: the offset from the tied point in the
+    frame of the bone the piece rides, against the rest offset. Boot: the cloth against where the boot's own
+    skinning at the tied point carries it."""
+    s1 = (P[tr["t"]] * tr["bc"][:, :, None]).sum(1)
+    if tr["kind"] == "hard":
+        R = ortho(A[tr["bone"]][:3, :3])
+        return np.linalg.norm((P[tr["c"]] - s1) @ R - tr["off0"], axis=1)
+    exp = np.zeros((len(tr["c"]), 3))
+    for j, b in enumerate(tr["bones"]):
+        exp += tr["Wa"][:, j:j + 1] * (tr["P0c"] @ A[b][:3, :3].T + A[b][:3, 3])
+    return np.linalg.norm(P[tr["c"]] - exp, axis=1)
+
+
+# ----------------------------------------------------------------------------------------------- motion JSON
+def load_motion(path):
+    with open(path) as f:
+        js = json.load(f)
+    if not isinstance(js, dict) or "actions" not in js:
+        raise SystemExit(f"foot_check: {path} is not a motion JSON (no 'actions')")
+    return js
+
+
+def motion_class(rec):
+    """The class a motion JSON record gives (None: judge by name): a cycle's gait, else its kind."""
+    if not rec:
+        return None
+    if rec.get("kind") == "cycle":
+        g = str(rec.get("gait") or "").lower()
+        return g if g in ("walk", "run", "push") else None
+    return KIND_CLASS.get(rec.get("kind"))
+
+
+def motion_cyclic(rec):
+    """Loop or one-shot from a motion JSON record: legs_loop (the legs and hips, what this check judges), else
+    loops; None when the record has neither."""
+    if not rec:
+        return None
+    for k in ("legs_loop", "loops"):
+        if rec.get(k) is not None:
+            return bool(rec[k]), f"motion JSON {k}: {bool(rec[k])}"
+    return None
+
+
+def motion_steps(rec, T, fps):
+    """The character's travel from each frame to the next, (T-1, 2) m (+X forward), from a motion JSON record:
+    constant (travel_speed_mps along travel_direction), a curve (travel_curve_m, per frame from the clip's first)
+    or none (zeros). (None, None) without a record."""
+    if not rec:
+        return None, None
+    n = max(T - 1, 0)
+    mode = rec.get("travel_mode")
+    if mode is None:  # a motion JSON from before feet.py wrote travel_mode: fit the travel from the feet
+        return None, None
+    if mode == "constant" and rec.get("travel_speed_mps"):
+        d = np.array((rec.get("travel_direction") or [1.0, 0.0, 0.0])[:2], float)
+        d = d / max(float(np.linalg.norm(d)), 1e-9)
+        return np.tile(d * float(rec["travel_speed_mps"]) / fps, (n, 1)), "constant"
+    if mode == "curve" and rec.get("travel_curve_m"):
+        c = np.array(rec["travel_curve_m"], float)[:, :2]
+        if len(c) < T:
+            c = np.vstack([c, np.repeat(c[-1:], T - len(c), 0)])
+        return np.diff(c[:T], axis=0), f"curve ({len(rec['travel_curve_m'])} frames)"
+    return np.zeros((n, 2)), "none"
+
+
+def motion_sliding(rec, frames):
+    """Contacts the motion JSON marks sliding (a fall's slide: the foot follows the source along the floor and
+    engines must not lock it), per foot, as [first, last] in this check's frame numbers."""
+    out = {"L": [], "R": []}
+    if not rec:
+        return out
+    e0 = float((rec.get("export_frames") or [rec.get("frame_start") or 0])[0])
+    f0 = int(frames[0]) if len(frames) else 0
+    for s in "LR":
+        for c in ((rec.get("feet") or {}).get(s) or {}).get("contacts") or []:
+            if c.get("sliding"):
+                out[s].append([int(round(float(c["start_frame"]) - e0)) + f0,
+                               int(round(float(c["end_frame"]) - e0)) + f0])
+    return out
+
+
+def _in_runs(a, b, runs):
+    """Share of frames a..b inside the [first, last] runs."""
+    if b < a:
+        return 0.0
+    n = sum(max(0, min(b, r1_) - max(a, r0_) + 1) for r0_, r1_ in runs)
+    return n / float(b - a + 1)
+
+
+def motion_levels(rec):
+    """Raised surfaces a motion JSON record names (m above the floor)."""
+    if not rec:
+        return []
+    zs = [rec.get("surface_height_m")]
+    for s in "LR":
+        for c in ((rec.get("feet") or {}).get(s) or {}).get("contacts") or []:
+            zs.append(c.get("surface_height_m"))
+    return sorted({round(float(z), 4) for z in zs if z})
+
+
+def find_levels(series, fps, H):
+    """A climb without a motion JSON: raised surfaces where a boot stands still (lowest point within
+    SURFACE_STILL for SURFACE_MIN frames or more, above SURFACE_UP of the height, sole within 25 deg of level and
+    its contact patch slower than SPEED_LIMIT); stands within 10 mm of each other are one surface."""
+    meds = []
+    for s in "LR":
+        S = series[s]
+        low, T = S["low"], len(S["low"])
+        sp = np.full(T, np.inf)
+        if T > 1:
+            r = np.linalg.norm(S["support_d"], axis=1) * fps
+            sp[:-1] = r
+            sp[1:] = np.minimum(sp[1:], r)
+        ok = (low > SURFACE_UP * H) & (np.abs(S["pitch"]) < 25) & (np.abs(S["roll"]) < 25) & (sp < SPEED_LIMIT)
+        i = 0
+        while i < T:
+            if not ok[i]:
+                i += 1
+                continue
+            j, lo, hi = i, low[i], low[i]
+            while j + 1 < T and ok[j + 1] and max(hi, low[j + 1]) - min(lo, low[j + 1]) <= SURFACE_STILL:
+                j += 1
+                lo, hi = min(lo, low[j]), max(hi, low[j])
+            if j - i + 1 >= SURFACE_MIN:
+                meds.append(float(np.median(low[i:j + 1])))
+                i = j + 1
+            else:
+                i += 1
+    out = []
+    for z in sorted(meds):
+        if out and z - out[-1][-1] <= 0.010:
+            out[-1].append(z)
+        else:
+            out.append([z])
+    return [round(float(np.median(g)), 4) for g in out]
+
+
+def support_heights(low, levels):
+    """Height of the lowest boot point over the surface it is on or just above (the highest level at most 5 mm
+    above it; the floor, 0, is always one)."""
+    lv = np.array(sorted(set([0.0] + [float(z) for z in (levels or [])])))
+    ok = lv[None, :] <= low[:, None] + 0.005
+    k = np.where(ok.any(1), (ok * np.arange(1, len(lv) + 1)[None, :]).argmax(1), 0)
+    return low - lv[k]
 
 
 # ----------------------------------------------------------------------------------------------- rig
@@ -1219,14 +1564,32 @@ class KneeRest:
         self.yaw0 = math.degrees(math.atan2(kf[1], kf[0]))
 
 
-def sample_action(arm, meshes, rig, feet, act, hard_parts=None):
-    """Evaluate every frame; per foot keep the boot's vertex positions and the leg bone matrices."""
+def sample_action(arm, meshes, rig, feet, act, hard_parts=None, extra=None, sub=1):
+    """Evaluate every frame; per foot keep the boot's vertex positions and the leg bone matrices. With `extra`
+    (from measure): per boot the fold counts, per tracker the cloth drift, and every bone's local rotation and
+    world head (the whole body's seam, the wrap steps). With sub > 1, also the boots' vertices at sub - 1 points
+    between each pair of frames (as an engine interpolates). Returns frames, pos, mats, hard, hard_dev, xres."""
     frames = action_frames(act)
     T = len(frames)
     pos = {s: np.zeros((T, len(feet[s].idx), 3), np.float32) for s in "LR"}
     mats = {b: np.zeros((T, 4, 4)) for b in rig.bones}
     hard = {nm: np.zeros(T) for nm in (hard_parts or {})}
     hard_dev = {nm: np.zeros(T) for nm in (hard_parts or {})}
+    ex = extra or {}
+    folds, trackers = ex.get("folds") or {}, ex.get("trackers") or {}
+    xb = sorted(set(ex.get("bones_needed") or []))
+    rinv = ex.get("rest_inv_all") or {}
+    pbs = list(arm.pose.bones)
+    parent = [pbs.index(pb.parent) if pb.parent else -1 for pb in pbs]
+    mw = np.array(arm.matrix_world)
+    xres = {"fold": {s: {"counts": np.zeros((T, 4, 3), np.int32), "emin": np.ones(T), "emax": np.ones(T),
+                         "pmin": np.full((T, 4), np.inf)} for s in folds},
+            "cloth": {nm: {"p95": np.zeros(T), "max": np.zeros(T), "arg": np.zeros(T, np.int64)} for nm in trackers},
+            "bone_names": [pb.name for pb in pbs], "lrot": np.zeros((T, len(pbs), 3, 3)),
+            "heads": np.zeros((T, len(pbs), 3)), "sub": max(1, int(sub or 1))}
+    nsub = xres["sub"]
+    if nsub > 1:
+        xres["pos_sub"] = {s: np.zeros((max(T - 1, 0), nsub - 1, len(feet[s].idx), 3), np.float32) for s in "LR"}
     scene = bpy.context.scene
     with SoloAction(arm, act):
         for t, f in enumerate(frames):
@@ -1242,7 +1605,29 @@ def sample_action(arm, meshes, rig, feet, act, hard_parts=None):
                 hard[nm][t] = np.linalg.norm((hp["P0"] - ca) @ R.T + cb - Q, axis=1).max()
                 A = bone_pose_world(arm, hp["bone"]) @ hp["rest_inv"]
                 hard_dev[nm][t] = np.linalg.norm(Q - (hp["P0"] @ A[:3, :3].T + A[:3, 3]), axis=1).max()
-    return frames, pos, mats, hard, hard_dev
+            if folds or trackers:
+                A = {b: bone_pose_world(arm, b) @ rinv[b] for b in xb}
+                for s, fs in folds.items():
+                    C, emin, emax, pmin = fold_frame(fs, P, A)
+                    fx = xres["fold"][s]
+                    fx["counts"][t], fx["emin"][t], fx["emax"][t], fx["pmin"][t] = C, emin, emax, pmin
+                for nm, tr in trackers.items():
+                    d = tracker_frame(tr, P, A)
+                    cx = xres["cloth"][nm]
+                    cx["p95"][t], cx["max"][t], cx["arg"][t] = np.percentile(d, 95), d.max(), int(np.argmax(d))
+            M = np.array([np.array(pb.matrix) for pb in pbs])
+            Rm = M[:, :3, :3] / np.linalg.norm(M[:, :3, :3], axis=1, keepdims=True)
+            for j, pj in enumerate(parent):
+                xres["lrot"][t, j] = Rm[pj].T @ Rm[j] if pj >= 0 else Rm[j]
+            xres["heads"][t] = M[:, :3, 3] @ mw[:3, :3].T + mw[:3, 3]
+        if nsub > 1:
+            for t in range(T - 1):
+                for k in range(1, nsub):
+                    scene.frame_set(frames[t], subframe=k / nsub)
+                    P = posed_positions(meshes)
+                    for s in "LR":
+                        xres["pos_sub"][s][t, k - 1] = P[feet[s].idx]
+    return frames, pos, mats, hard, hard_dev, xres
 
 
 def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
@@ -1342,6 +1727,7 @@ def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
     else:
         S["wrap_d"] = np.zeros(2)
     S["foot_head"] = np.array([mats[leg["Foot"]][t][:3, 3] for t in range(T)])
+    S["_support"] = support
     return S
 
 
@@ -1416,33 +1802,51 @@ def fall_upright(pitch, roll, shin):
     return (np.abs(pitch) <= lim) & (np.abs(roll) <= lim) & (np.asarray(shin) <= lim)
 
 
-def detect_contacts(series, cls, fps):
-    """Planted frames per foot, the shared travel speed (m per frame, + = character moves +X) and grounds."""
+def detect_contacts(series, cls, fps, levels=None, vstep=None):
+    """Planted frames per foot, the fitted travel speed (m per frame, + = character moves +X), the steady motion
+    used ((T-1, 2) m per frame: the motion JSON's travel when given, else the fitted speed for in-place cycles and
+    none for the rest), grounds, floating flags and each frame's height over the surface the boot is on."""
     T = len(series["L"]["low"])
     out = {s: np.zeros(T, bool) for s in "LR"}
-    ground, floating = {}, {}
-    if cls in ("climb", "seated") or T < 2:
-        return out, 0.0, {s: 0.0 for s in "LR"}, {s: False for s in "LR"}
+    ground, floating, hts = {}, {}, {}
+    zero = np.zeros((max(T - 1, 0), 2))
+    if cls == "seated" or T < 2:
+        return (out, 0.0, (vstep if vstep is not None else zero), {s: 0.0 for s in "LR"},
+                {s: False for s in "LR"}, {s: series[s]["low"] - 0.0 for s in "LR"})
     for s in "LR":
-        m = float(series[s]["low"].min())
-        floating[s] = m > FLOAT_H
-        ground[s] = m if floating[s] else 0.0
-    near = {s: series[s]["low"] - ground[s] <= CONTACT_H for s in "LR"}
+        low = series[s]["low"]
+        if cls == "climb":
+            ground[s], floating[s] = 0.0, False
+            hts[s] = support_heights(low, levels)
+        else:
+            m = float(low.min())
+            floating[s] = m > FLOAT_H
+            ground[s] = m if floating[s] else 0.0
+            hts[s] = low - ground[s]
+    near = {s: hts[s] <= CONTACT_H for s in "LR"}
+    on = {}
+    for s in "LR":  # on its floor, or not coming down to it
+        low = series[s]["low"]
+        desc = np.zeros(T, bool)
+        desc[:-1] = low[1:] < low[:-1] - DESCEND_H
+        on[s] = (hts[s] <= PLANT_NEAR_H) | ~desc
     inplace = cls in ("walk", "run", "push")
     v = 0.0
-    cur = dict(near)
+    cur = {s: near[s] & on[s] for s in "LR"}
+    vs = zero
     for _ in range(3):
         if inplace:
             vals = [-series[s]["support_d"][t][0] for s in "LR" for t in range(T - 1) if cur[s][t] and cur[s][t + 1]]
             v = float(np.median(vals)) if vals else 0.0
-        lim = max(SPEED_LIMIT, 0.35 * abs(v) * fps) / fps
+        vs = vstep if vstep is not None else (np.tile([v, 0.0], (T - 1, 1)) if inplace else zero)
+        lim = np.maximum(SPEED_LIMIT, 0.35 * np.linalg.norm(vs, axis=1) * fps) / fps
         for s in "LR":
-            e = series[s]["support_d"] + np.array([v, 0.0])
-            r = np.linalg.norm(e, axis=1)
+            e = series[s]["support_d"] + vs
+            r = np.linalg.norm(e, axis=1) / lim
             sp = np.full(T, np.inf)
             sp[:-1] = r
             sp[1:] = np.minimum(sp[1:], r)
-            c = near[s] & (sp <= lim)
+            c = near[s] & on[s] & (sp <= 1.0)
             for i in range(1, T - 1):  # fill 1-frame gaps
                 if not c[i] and c[i - 1] and c[i + 1] and near[s][i]:
                     c[i] = True
@@ -1450,23 +1854,48 @@ def detect_contacts(series, cls, fps):
                 if a == b and 0 < a < T - 1:
                     c[a] = False
             cur[s] = c
-    return cur, v, ground, floating
+    return cur, v, vs, ground, floating, hts
 
 
 def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, rest_inv, knees, rig, hard, hard_dev,
-                   hard_parts, edges):
+                   hard_parts, edges, mrec=None, xres=None, H=None, cloth_info=None):
     T = len(frames)
     series = {s: foot_series(feet[s], pos[s], mats, rest_inv, knees[s], fps, edges.get(s)) for s in "LR"}
-    contact, v, ground, floating = detect_contacts(series, cls, fps)
+    vstep, vmode = motion_steps(mrec, T, fps)
+    levels, lv_src = [], None
+    if cls == "climb":
+        levels = motion_levels(mrec)
+        lv_src = "motion JSON" if levels else None
+        if not levels and mrec is None:
+            levels = find_levels(series, fps, H or 1.0)
+            lv_src = "found where a boot stands still above the floor" if levels else None
+    contact, v, vs, ground, floating, hts = detect_contacts(series, cls, fps, levels, vstep)
     inplace = cls in ("walk", "run", "push")
     mm = 1000.0
     for s in "LR":  # where the contact patch lies ahead of the hips (+X, the way the character faces)
         series[s]["ahead_of_hips"] = series[s]["support_x"] - (mats[rig.hip][:, 0, 3] if rig.hip else 0.0)
     rep = {"class": cls, "cyclic": cyclic, "cyclic_why": cyc_why, "frames": [frames[0], frames[-1]], "n_frames": T,
            "fps": fps, "duration_s": r1((T - 1) / fps, 3)}
-    rep["travel_speed_mps"] = r1(v * fps, 3) if inplace else 0.0
+    rep["travel_speed_fit_mps"] = r1(v * fps, 3) if inplace else None
+    if mrec is not None:
+        rep["motion_json"] = {"kind": mrec.get("kind"), "gait": mrec.get("gait"), "loops": mrec.get("loops"),
+                              "legs_loop": mrec.get("legs_loop"), "travel": vmode,
+                              "travel_speed_mps": mrec.get("travel_speed_mps"), "loop_seam": mrec.get("loop_seam"),
+                              "sliding": motion_sliding(mrec, frames)}
+    if vstep is not None and inplace:
+        rep["travel_speed_mps"] = r1(float(np.linalg.norm(vs, axis=1).mean()) * fps, 3)
+        rep["travel_from"] = "motion JSON"
+    else:
+        rep["travel_speed_mps"] = r1(v * fps, 3) if inplace else 0.0
+        rep["travel_from"] = "fitted" if inplace else ("motion JSON curve" if (vstep is not None and vmode and
+                                                                               vmode.startswith("curve")) else None)
+    if cls == "climb":
+        rep["surfaces_m"] = [r1(z, 4) for z in levels]
+        rep["surfaces_from"] = lv_src
     rep["travel_model"] = ("in-place cycle: planted feet should move backward at the travel speed" if inplace else
-                           ("on rungs: no floor contacts" if cls == "climb" else
+                           ("climb: planted feet on the floor and raised surfaces" +
+                            (" should move backward along the travel curve" if rep["travel_from"] else " should stay still")
+                            if cls == "climb" else
                             ("seated: no standing contacts" if cls == "seated" else "planted feet should stay still")))
     hip = mats[rig.hip][:, :3, 3] if rig.hip else None
     if hip is not None:
@@ -1475,12 +1904,16 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
     if rig.root:
         root = mats[rig.root][:, :3, 3]
         rep["root_bone_travel_mm"] = r1(mm * np.linalg.norm(root[:, :2] - root[0, :2], axis=1).max())
+    vmax = float(np.linalg.norm(vs, axis=1).max()) * fps if len(vs) else 0.0
     rep["contact_method"] = (
-        f"planted = lowest boot point within {mm * CONTACT_H:.0f} mm of the floor (or of the foot's own lowest level "
-        f"if it never comes within {mm * FLOAT_H:.0f} mm) and contact patch moving under "
-        f"{max(SPEED_LIMIT, 0.35 * abs(v) * fps):.2f} m/s off the {'steady backward' if inplace else 'still'} motion"
-        + ("; climb: none (rungs)" if cls == "climb" else ("; seated: none (the feet are not standing)"
-                                                              if cls == "seated" else "")))
+        f"planted = lowest boot point within {mm * CONTACT_H:.0f} mm of the floor"
+        + (" or of a raised surface" if cls == "climb" else "")
+        + f" (or of the foot's own lowest level if it never comes within {mm * FLOAT_H:.0f} mm), within "
+        f"{mm * PLANT_NEAR_H:.0f} mm of it or not descending, and contact patch moving under "
+        f"{max(SPEED_LIMIT, 0.35 * vmax):.2f} m/s off the "
+        + ("steady backward" if inplace else ("travel-curve" if rep["travel_from"] else "still")) + " motion"
+        + (f"; travel from the motion JSON ({vmode})" if vstep is not None else "")
+        + ("; seated: none (the feet are not standing)" if cls == "seated" else ""))
     both_off = ~(contact["L"] | contact["R"])
     rep["flight_frames"] = frame_runs(frames, np.where(both_off)[0]) if cls in ("run", "jump") else []
     if not inplace and cls not in ("climb", "seated") and T > 2:
@@ -1507,31 +1940,175 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
                                   ("the last frame repeats the first" if wrap == "dup" else
                                    "the last frame is one step before the first") + ")")
     rep["feet"] = {}
+    sub = (xres or {}).get("sub", 1)
     for s in "LR":
-        rep["feet"][s] = analyze_foot(s, feet[s], series[s], contact[s], ground[s], floating[s], v, cls, frames, fps,
-                                      T, contact, wrap)
+        psub = (xres or {}).get("pos_sub", {}).get(s) if sub > 1 else None
+        rep["feet"][s] = analyze_foot(s, feet[s], series[s], contact[s], ground[s], floating[s], vs, cls, frames, fps,
+                                      T, contact, wrap, hts[s], pos[s], psub, sub)
     # hard parts
     if hard:
         rep["hard_parts"] = {nm: {"bone": hard_parts[nm]["bone"], "max_nonrigid_mm": r1(mm * hard[nm].max()),
                                   "max_off_bone_mm": r1(mm * hard_dev[nm].max()),
                                   "worst_frame": int(frames[int(np.argmax(hard_dev[nm]))])} for nm in hard}
+    if xres:
+        for s, fx in xres["fold"].items():
+            rep["feet"][s]["folds"] = fold_summary(fx, frames)
+        cl = {}
+        for nm, cx in xres["cloth"].items():
+            inf = (cloth_info or {}).get(nm, {})
+            i = int(np.argmax(cx["max"]))
+            vn = inf.get("names")
+            cl[nm] = {"kind": inf.get("kind"), "rides": inf.get("bone") or "the boot's own skinning",
+                      "cloth_vertices": inf.get("n"), "p95_mm": r1(mm * float(cx["p95"].max()), 2),
+                      "max_mm": r1(mm * float(cx["max"][i]), 2), "frame": int(frames[i]),
+                      "cloth_part": (str(vn[int(cx["arg"][i])]) if vn is not None else None)}
+        rep["cloth_drift"] = cl
+        rep["body_seam"] = body_seam(xres, rig, frames)
+        if cyclic and wrap and cls in ("walk", "run", "push"):
+            per = [rep["feet"][s].get("period_frames") for s in "LR" if rep["feet"][s].get("period_frames")]
+            if per:
+                n_loop = T - 1 if wrap == "dup" else T
+                p_est = float(np.median(per))
+                cyc = max(1, int(round(n_loop / max(p_est, 1e-6))))
+                rep["wrap_steps"] = wrap_steps(xres, rig, wrap, int(round(n_loop / cyc)), frames)
     rep["_series"] = series
     rep["_contact"] = contact
     return rep
 
 
-def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, contact_all, wrap=None):
+def fold_summary(fx, frames):
+    C = fx["counts"]
+    tot = C.sum(axis=(1, 2))
+    i = int(np.argmax(tot))
+    out = {"max": int(tot[i]), "frame": int(frames[i]),
+           "at_worst": {FOLD_PARTS[j]: {"faces_turned": int(C[i, j, 0]), "edges_squeezed": int(C[i, j, 1]),
+                                        "edges_stretched": int(C[i, j, 2])} for j in range(4) if C[i, j].any()},
+           "frames_over_limit": int((tot > SPEC["boot_fold_count"][0]).sum()),
+           "faces_turned_max": int(C[:, :, 0].sum(1).max()), "edge_ratio_min": r1(float(fx["emin"].min()), 3),
+           "edge_ratio_min_frame": int(frames[int(np.argmin(fx["emin"]))]),
+           "edge_ratio_max": r1(float(fx["emax"].max()), 2),
+           "edge_ratio_min_by_part": {FOLD_PARTS[j]: r1(float(fx["pmin"][:, j].min()), 3) for j in range(4)
+                                      if np.isfinite(fx["pmin"][:, j]).any()}}
+    out["_tot"] = tot
+    j_toe = FOLD_PARTS.index("toe")
+    hard = [j for j in range(len(FOLD_PARTS)) if j != j_toe]
+    out["_faces_hard"] = C[:, hard, 0].sum(1)
+    out["_faces_toe"] = C[:, j_toe, 0]
+    out["_shaft_emin"] = fx["pmin"][:, FOLD_PARTS.index("shaft")]
+    out["faces_turned_max_shaft_sole_body"] = int(out["_faces_hard"].max())
+    out["faces_turned_max_toe"] = int(out["_faces_toe"].max())
+    return out
+
+
+def body_seam(xres, rig, frames):
+    """The whole body at the wrap: every bone's local rotation and world head, last frame against the first."""
+    L, Hd, names = xres["lrot"], xres["heads"], xres["bone_names"]
+    if len(L) < 2:
+        return {}
+    ang = np.array([rot_angle(L[0, j].T @ L[-1, j]) for j in range(L.shape[1])])
+    jmp = np.linalg.norm(Hd[-1] - Hd[0], axis=1)
+    j, k = int(np.argmax(ang)), int(np.argmax(jmp))
+    return {"deg": r1(float(ang[j]), 2), "bone": names[j], "mm": r1(1000 * float(jmp[k]), 2), "mm_bone": names[k],
+            "bones_over_1deg": int((ang > SPEC["seam_deg"][0]).sum())}
+
+
+def wrap_steps(xres, rig, wrap, P, frames):
+    """Steps around a cycle's wrap against the same steps one cycle (P frames) earlier: each leg bone's and the
+    Hip's local turn per frame, and each ankle's (Foot head's) speed relative to the Hip. Other bones are
+    reported, not judged (their wraps are the hand system's to close)."""
+    L, Hd, names = xres["lrot"], xres["heads"], xres["bone_names"]
+    T = len(L)
+    n = T - 1 if wrap == "dup" else T  # distinct frames in the loop
+    if P is None or P < 4 or P >= n - 3:
+        return {"period_frames": P, "note": "no full cycle before the wrap to compare with"}
+    ix = {nm: j for j, nm in enumerate(names)}
+    legs = [b for s in "LR" for b in rig.leg[s].values()] + [b for b in (rig.hip,) if b]
+    legs += [nm for nm in names if any(nm.startswith(f"{s}_") for s in "LR") and
+             any(w in nm for w in ("Thigh", "Calf", "Foot", "ToeBase")) and nm not in legs]
+    ks = list(range(n - 3, n + 2))  # loop-frame steps k -> k+1; the step n-1 -> n is the wrap
+
+    def rs(j, k):
+        return rot_angle(L[k % n, j].T @ L[(k + 1) % n, j])
+    hip_j = ix.get(rig.hip)
+
+    def ps(j, k):
+        a, b = Hd[k % n, j], Hd[(k + 1) % n, j]
+        if hip_j is not None:
+            a, b = a - Hd[k % n, hip_j], b - Hd[(k + 1) % n, hip_j]
+        return 1000 * float(np.linalg.norm(b - a))
+    fails, judged_rows, other = [], [], None
+    mids = [k for k in range(P, n - 3) if k not in ks and (k + 1) % n != 0]
+
+    def noise(fn, j, floor_):
+        """The clip's own stride-to-stride variation of this step (90th percentile away from the wrap)."""
+        ds = [abs(fn(j, k) - fn(j, k - P)) for k in mids]
+        return max(floor_, float(np.percentile(ds, 90))) if len(ds) >= 4 else floor_
+    for nm in names:
+        j = ix[nm]
+        judged = nm in legs
+        fl_ = noise(rs, j, WRAP_MIN_DEG)
+        for k in ks:
+            now, before = rs(j, k), rs(j, k - P)
+            ratio = now / max(before, 0.5)
+            row = {"bone": nm, "what": "turn deg/frame", "step": [int(k % n), int((k + 1) % n)], "now": r1(now, 2),
+                   "one_cycle_earlier": r1(before, 2), "ratio": r1(ratio, 2), "clip_variation": r1(fl_, 2)}
+            bad = ratio > SPEC["wrap_step_ratio"][0] and now - before > fl_
+            if judged:
+                judged_rows.append((now - before > WRAP_MIN_DEG, ratio, row))
+                if bad:
+                    fails.append(row)
+            elif bad and (other is None or ratio > other["ratio"]):
+                other = row
+    worst = max(judged_rows, key=lambda x: (x[0], x[1]))[2] if judged_rows else None
+    for s in "LR":
+        j = ix.get(rig.leg[s]["Foot"])
+        if j is None:
+            continue
+        fl_ = noise(ps, j, WRAP_MIN_MM)
+        for k in ks:
+            now, before = ps(j, k), ps(j, k - P)
+            ratio = now / max(before, 2.0)
+            row = {"bone": f"{s} ankle", "what": "mm/frame relative to the Hip", "step": [int(k % n), int((k + 1) % n)],
+                   "now": r1(now, 1), "one_cycle_earlier": r1(before, 1), "ratio": r1(ratio, 2),
+                   "clip_variation": r1(fl_, 1)}
+            if ratio > SPEC["wrap_step_ratio"][0] and now - before > fl_:
+                fails.append(row)
+    return {"period_frames": P, "loop_frames": n, "fails": fails, "worst_leg": worst, "worst_other_bone": other,
+            "frame_numbers": {"first": int(frames[0]), "last": int(frames[-1])}}
+
+
+def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T, contact_all, wrap=None, hgt=None,
+                 pos=None, psub=None, sub=1):
+    """One foot's phases and numbers. vs: the steady motion, (T-1, 2) m per frame (the character's travel);
+    hgt: each frame's height of the lowest boot point over the surface it stands on (the floor, a raised surface
+    in a climb, or the foot's own lowest level when floating); pos/psub: the boot's vertices at the frames and
+    between them (--sub), for the half-frame readings."""
     mm = 1000.0
-    e = S["support_d"] + np.array([v, 0.0]) if T > 1 else np.zeros((0, 2))
+    vs = np.asarray(vs, float).reshape(-1, 2) if T > 1 else np.zeros((0, 2))
+    if hgt is None:
+        hgt = S["low"] - ground
+    lev = (S["low"] - hgt) if cls == "climb" else 0.0  # a climb's heights from the surface the boot is on
+    e = S["support_d"] + vs if T > 1 else np.zeros((0, 2))
+    vx = float(vs[:, 0].mean()) if len(vs) else 0.0
     S["slip"] = e
     out = {"ground_mm": r1(mm * ground), "floating": bool(floating),
            "contact_pct": r1(100.0 * contact.mean()) if T else 0.0,
-           "touch_pct": r1(100.0 * (S["low"] - ground <= TOUCH_H).mean()) if T else 0.0}
+           "touch_pct": r1(100.0 * (hgt <= TOUCH_H).mean()) if T else 0.0}
     # scrapes: the boot touches the floor (lowest point at or below +2 mm) on a frame that isn't planted, because
     # it moves faster than a planted foot may (or is a lone frame); travel = its motion to the next frame
     slides = []
-    if T > 1 and cls != "climb":
-        scrape = (S["low"] - ground <= SLIDE_H) & ~contact
+    crossings = []
+    if T > 1:
+        scrape = (hgt <= SLIDE_H) & ~contact
+        if cls == "climb" and np.ndim(lev):
+            # a boot rising through a raised surface's height (more than 5 mm below it on the frame before) comes
+            # up beside the surface (the wall under a ledge), not along its top: listed, not judged as a scrape
+            for i in range(1, T):
+                if scrape[i] and lev[i] > 1e-6 and S["low"][i - 1] < lev[i] - 0.005:
+                    scrape[i] = False
+                    crossings.append({"frame": int(frames[i]), "surface_mm": r1(mm * float(lev[i])),
+                                      "low_mm": r1(mm * float(S["low"][i] - lev[i])),
+                                      "rose_mm": r1(mm * float(S["low"][i] - S["low"][i - 1]))})
         for a, b in runs_of(scrape):
             seg = [i for i in range(a, b + 1) if i < T - 1]
             if not seg:
@@ -1546,15 +2123,17 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
             else:
                 where = "in mid-swing"
             slides.append({"frames": [int(frames[a]), int(frames[b])], "n": b - a + 1, "slide_mm": r1(mm * dist),
-                           "deepest_mm": r1(mm * S["low"][a:b + 1].min()),
+                           "deepest_mm": r1(mm * (S["low"] - lev)[a:b + 1].min()),
                            "speed_mps": r1(max(np.linalg.norm(e[i]) for i in seg) * fps, 2),
                            "region": S["low_region"][a + int(np.argmin(S["low"][a:b + 1]))], "where": where})
     out["slides"] = slides
+    if crossings:
+        out["level_crossings"] = crossings
     # hovers (standing clips): the foot hangs still just above the floor instead of standing on it, i.e. a run of
     # unplanted frames above the touch limit but below HOVER_H, at a steady height and without stepping
     hovers = []
     if cls == "standing" and T > 1:
-        lows = S["low"] - ground
+        lows = hgt
         cand = ~contact & (lows > TOUCH_H) & (lows <= HOVER_H)
         for a, b in runs_of(cand):
             n = b - a + 1
@@ -1567,7 +2146,32 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
                            "travel_mm": r1(mm * travel)})
     out["hovers"] = hovers
     cruns = runs_of(contact)
-    wrap_e = (S["wrap_d"] + np.array([v, 0.0])) if T > 1 else np.zeros(2)
+    wrap_e = (S["wrap_d"] + vs[-1]) if T > 1 else np.zeros(2)
+    half = None
+    if psub is not None and pos is not None and T > 1:
+        # between keys: the boot's lowest point, and the contact patch against the straight line between its
+        # positions at the two keys (the patch of both keys' support), for frames planted at both ends
+        lows_sub = psub[..., 2].min(axis=2)
+        i_, k_ = np.unravel_index(int(np.argmin(lows_sub)), lows_sub.shape)
+        dev = np.zeros((T - 1, sub - 1, 2))
+        for t in range(T - 1):
+            if not (contact[t] and contact[t + 1]):
+                continue
+            I = S["_support"][t] & S["_support"][t + 1]
+            if I.sum() < 3:
+                I = S["_support"][t]
+            a_, b_ = pos[t][I, :2].astype(np.float64).mean(0), pos[t + 1][I, :2].astype(np.float64).mean(0)
+            for k in range(sub - 1):
+                al = (k + 1) / sub
+                dev[t, k] = psub[t, k][I, :2].astype(np.float64).mean(0) - (a_ + (b_ - a_) * al)
+        half = {"lowest_mm": r1(mm * float(lows_sub[i_, k_]), 2),
+                "lowest_at_frame": r1(float(frames[i_]) + (k_ + 1) / sub, 2),
+                "slide_off_line_max_mm": r1(mm * float(np.linalg.norm(dev, axis=2).max()), 2) if T > 1 else 0.0}
+        planted_pairs = np.array([contact[t] and contact[t + 1] for t in range(T - 1)])
+        if planted_pairs.any():
+            pl = lows_sub[planted_pairs]
+            half["planted_lowest_mm"] = r1(mm * float(pl.min()), 2)
+        out["half_frames"] = half
     stances = []
     flat_all = []  # every must-be-flat frame of every stance, for the pooled (frame-weighted) medians
     for sp in phase_spans(contact, e, wrap_e, wrap):
@@ -1589,7 +2193,18 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
         st["drift_end_mm"] = r1(mm * dist[-1])
         st["drift_side_mm"] = r1(mm * np.abs(p[:, 1]).max())
         st["drift_frame"] = int(frames[ix[int(np.argmax(dist))]])
-        st["speed_mps"] = r1(-float(np.mean(steps[:, 0] - v)) * fps, 3) if n > 1 else None
+        st["speed_mps"] = r1(-float(np.mean(steps[:, 0] - vx)) * fps, 3) if n > 1 else None
+        if half is not None and n > 1:
+            # the drift read between keys too: the straight line between the stance's key positions plus the
+            # patch's slide off it
+            ph = [float(np.linalg.norm(p[0]))]
+            for k in range(n - 1):
+                t0_, t1_ = int(ix[k]), int(ix[k + 1])
+                for kk in range(sub - 1):
+                    al = (kk + 1) / sub
+                    q = p[k] + (p[k + 1] - p[k]) * al + (dev[t0_, kk] if t1_ == t0_ + 1 else 0.0)
+                    ph.append(float(np.linalg.norm(q)))
+            st["drift_half_mm"] = r1(mm * max(max(ph), float(dist.max())), 2)
         if cls in ("walk", "run", "push") and n > 2:
             # against the stance's own steady motion: a foot that only moves at another speed than the cycle's
             # scores low here, a foot that slides back and forth or speeds up scores high
@@ -1619,19 +2234,20 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
             st["pitch_med"] = r1(np.median(S["pitch"][w]))
             st["pitch_worst"] = r1(S["pitch"][w][np.argmax(np.abs(S["pitch"][w]))])
             st["roll_worst"] = r1(S["roll"][w][np.argmax(np.abs(S["roll"][w]))])
-            st["heel_mm"] = [r1(mm * S["heel"][w].min()), r1(mm * S["heel"][w].max())]
-            st["ball_mm"] = [r1(mm * np.nanmin(S["ball"][w])), r1(mm * np.nanmax(S["ball"][w]))]
+            hh, bb_ = (S["heel"] - lev)[w], (S["ball"] - lev)[w]
+            st["heel_mm"] = [r1(mm * hh.min()), r1(mm * hh.max())]
+            st["ball_mm"] = [r1(mm * np.nanmin(bb_)), r1(mm * np.nanmax(bb_))]
             st["toe_bone_worst"] = r1(S["toe_bone"][w][np.argmax(np.abs(S["toe_bone"][w]))])
             st["toe_mesh_med"] = r1(np.median(S["toe_mesh"][w]))
-        st["deepest_mm"] = r1(mm * S["low"][ix].min())
+        st["deepest_mm"] = r1(mm * (S["low"] - lev)[ix].min())
         st["strike_pitch"] = r1(S["pitch"][a])
         st["strike_region"] = S["low_region"][a]
         st["strike_ahead_of_hips_mm"] = r1(mm * S["ahead_of_hips"][a]) if "ahead_of_hips" in S else None
         # a real landing (and lift-off): the foot is off the floor before (after) the stance, with only unplanted
         # frames between; a stance that goes on from a floor contact at the clip's first frame (to its last), or
         # from another stance through a slide, gets no strike (push-off) checks
-        st["lands"] = leaves_floor(contact, S["low"] - ground, a - 1, -1)
-        st["leaves"] = leaves_floor(contact, S["low"] - ground, b + 1, +1)
+        st["lands"] = leaves_floor(contact, hgt, a - 1, -1)
+        st["leaves"] = leaves_floor(contact, hgt, b + 1, +1)
         flat = (np.abs(S["pitch"]) <= SPEC["flat_pitch_deg"][0]) & (S["heel"] <= 0.005) & (S["heel"] >= -0.003) & \
                (S["ball"] <= 0.005) & (S["ball"] >= -0.003)
         fl = [k for k in range(n) if flat[ix[k]]]
@@ -1681,7 +2297,7 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
     out["stances"] = stances
     # swings
     swings = []
-    touching = S["low"] - ground <= SLIDE_H
+    touching = hgt <= SLIDE_H
     for sp in phase_spans(~contact, e, wrap_e, wrap):
         ix, wraps = sp["ix"], sp["wraps"]
         n = len(ix)
@@ -1737,6 +2353,9 @@ def analyze_foot(s, foot, S, contact, ground, floating, v, cls, frames, fps, T, 
         summ["flat_toe_mesh_med"] = r1(np.nanmedian(S["toe_mesh"][fa_])) if np.isfinite(S["toe_mesh"][fa_]).any() else None
     summ["pushoff_toe_bone_max"] = max((st["pushoff_toe_bone"] for st in stances), default=None)
     summ["drift_max_mm"] = max((st["drift_mm"] for st in stances), default=None)
+    if half is not None:
+        summ["drift_half_max_mm"] = max((st.get("drift_half_mm", 0.0) for st in stances), default=None)
+        summ["half_lowest_mm"] = half["lowest_mm"]
     summ["drift_mid_max_mm"] = max((st["drift_mid_mm"] for st in stances), default=None)
     summ["deepest_mm"] = r1(mm * S["low"].min())
     summ["deepest_frame"] = int(frames[int(np.argmin(S["low"]))])
@@ -1804,19 +2423,18 @@ def seam_check(pos, mats, rig, rest_inv):
     far the first frame strays from a cubic through the two frames on each side of the wrap, against the same
     measure at every inner frame (`inner_smooth_max_mm`); `open_loop_mm` is that measure when the last frame is
     read as one step before the first (an engine that drops nothing at the wrap would show a skipped step).
-    When the hips travel more than 50 mm from the first frame to the last (root motion, as in a climb),
-    positions and rotations are taken relative to the hips."""
+    All in world space, the hips and the root bone included: an engine that loops the clip in place wraps them
+    too (a clip whose hips end higher, as a climb's, does not loop in place)."""
     out = {}
     T = pos["L"].shape[0]
     if T < 6:
         return out
     hip = mats[rig.hip][:, :3, 3] if rig.hip else np.zeros((T, 3))
     travel = float(np.linalg.norm(hip[-1] - hip[0]))
-    rel = travel > 0.05
-    off = hip if rel else np.zeros((T, 3))
-    bones = [x for x in rig.bones if x != rig.root]  # the root carries root motion, not the pose
+    rel = False
+    bones = list(rig.bones)
     X = np.concatenate([pos["L"].astype(np.float64), pos["R"].astype(np.float64)] +
-                       [mats[b][:, None, :3, 3] for b in bones], axis=1) - off[:, None, :]
+                       [mats[b][:, None, :3, 3] for b in bones], axis=1)
     jump = np.linalg.norm(X[-1] - X[0], axis=1)
     step = np.maximum(np.linalg.norm(X[-1] - X[-2], axis=1), np.linalg.norm(X[1] - X[0], axis=1))
     pop = np.maximum(0.0, jump - 1.5 * step)
@@ -1845,15 +2463,14 @@ def seam_check(pos, mats, rig, rest_inv):
     ks = list(range(max(3, T // 2), T))
     ek = [float(np.linalg.norm(X[k] - X[0], axis=1).max()) for k in ks]
     kb = int(np.argmin(ek))
-    out = {"convention": "glTF loop: the last frame should repeat the first", "mm": r1(1000 * jump.max(), 2),
+    out = {"convention": "glTF loop: the last frame should repeat the first (world space, hips and root included)",
+           "mm": r1(1000 * jump.max(), 2),
            "deg": r1(ang, 2), "pop_mm": r1(1000 * pop.max(), 2), "smooth_mm": r1(1000 * closed.max(), 2),
            "open_loop_mm": r1(1000 * open_.max(), 2), "inner_smooth_max_mm": r1(1000 * inner_max, 2),
            "inner_smooth_p95_mm": r1(1000 * float(np.percentile(inner, 95)), 2) if len(inner) else None,
            "verdict": verdict, "worst_point": seam_point_name(int(np.argmax(jump)), pos, bones),
            "closest_to_first_index": ks[kb], "closest_to_first_mm": r1(1000 * ek[kb], 2),
            "hips_net_travel_mm": r1(1000 * travel)}
-    if rel:
-        out["convention"] += f", relative to the hips (they travel {1000 * travel:.0f} mm over the clip)"
     return out
 
 
@@ -1885,10 +2502,14 @@ def bend_band(foot, pos_t, mats_t, rest_inv):
 
 # ----------------------------------------------------------------------------------------------- the API
 def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(), not_cyclic=(), part_roles=None,
-            hard_scope="legs", log=print):
+            hard_scope="all", log=print, motion=None, sub=1):
     """Measure every (or the named) action of `arm` in the current scene, at final size `height` (metres; None
-    keeps the armature's current scale). Returns the report dict (JSON-safe once strip_private() is applied).
-    The armature's scale, action and frame are restored afterwards."""
+    keeps the armature's current scale). motion: feet.py's motion JSON (a dict or a path) for loops, classes,
+    travel and surfaces; sub: also sample sub - 1 points between keys. Returns the report dict (JSON-safe once
+    strip_private() is applied). The armature's scale, action and frame are restored afterwards."""
+    if isinstance(motion, str):
+        motion = load_motion(motion)
+    mrecs = (motion or {}).get("actions") or {}
     scene = bpy.context.scene
     fps = scene.render.fps / (scene.render.fps_base or 1.0)
     meshes = skinned_meshes(arm)
@@ -1929,7 +2550,7 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
             ok = inb[E[:, 0]] & inb[E[:, 1]]
             edges[s] = loc[E[ok]]
         hard_parts = {}
-        if pmap_roles:  # hard parts on the lower legs and boots: each connected piece rigid on its main bone
+        if pmap_roles:  # hard parts (all, or with hard_scope "legs" those below the knees): each piece rigid on its main bone
             knee_z = max(float(np.array(mw @ arm.data.bones[rig.leg[s_]["Calf"]].head_local)[2]) for s_ in "LR")
             if hard_scope == "all":
                 knee_z = float("inf")
@@ -1945,6 +2566,53 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                     bone = max(tot, key=tot.get) if tot else rig.hip
                     hard_parts[nm if len(pieces) == 1 else f"{nm}#{k_ + 1}"] = {
                         "idx": c, "P0": P0[c], "bone": bone, "rest_inv": np.linalg.inv(bone_rest_world(arm, bone))}
+        # boot folds and cloth trackers
+        TR = tris_of(meshes)
+        folds = {}
+        for s in "LR":
+            fs = fold_set(feet[s], pmap_roles, P0, W, E, TR, s)
+            if fs is not None and len(fs["tris"]):
+                folds[s] = fs
+        trackers, cloth_info = {}, {}
+        if pmap_roles:
+            vname = np.array([""] * len(P0), dtype=object)
+            cloth = np.zeros(len(P0), bool)
+            for nm, p in pmap_roles.items():
+                vname[p["idx"]] = nm
+                if p["role"] not in CLOTH_EXCLUDE:
+                    cloth[p["idx"]] = True
+            for nm, hp in hard_parts.items():
+                tr = make_tracker(hp["idx"], cloth, P0, TR)
+                if tr:
+                    tr.update(kind="hard", bone=hp["bone"])
+                    trackers[nm] = tr
+                    cloth_info[nm] = {"kind": "hard", "bone": hp["bone"], "n": int(len(tr["c"])), "names": vname[tr["c"]]}
+            for s in "LR":
+                bidx = np.concatenate([p["idx"] for p in pmap_roles.values()
+                                       if p["side"] == s and p["role"] in ("boot", "sole", "toe_cap", "shaft")]
+                                      or [np.zeros(0, np.int64)])
+                if not len(bidx):
+                    continue
+                tr = make_tracker(bidx, cloth, P0, TR)
+                if not tr:
+                    continue
+                bl = sorted({b for t3 in tr["t"] for i in t3 for b in W[int(i)]})
+                Wa = np.zeros((len(tr["c"]), len(bl)))
+                for r_, (t3, bc) in enumerate(zip(tr["t"], tr["bc"])):
+                    for i, wgt in zip(t3, bc):
+                        for b, w in W[int(i)].items():
+                            Wa[r_, bl.index(b)] += wgt * w
+                tr.update(kind="boot", bones=bl, Wa=Wa)
+                trackers[f"{s}_boot"] = tr
+                cloth_info[f"{s}_boot"] = {"kind": "boot", "bone": None, "n": int(len(tr["c"])), "names": vname[tr["c"]]}
+        need = set()
+        for fs in folds.values():
+            need |= set(fs["bones"])
+        for tr in trackers.values():
+            need |= set(tr.get("bones") or [tr.get("bone")])
+        need.discard(None)
+        extra = {"folds": folds, "trackers": trackers, "bones_needed": sorted(need),
+                 "rest_inv_all": {b: np.linalg.inv(bone_rest_world(arm, b)) for b in need}}
         acts = armature_actions(arm)
         if actions:
             byname = {a.name: a for a in acts}
@@ -1964,15 +2632,29 @@ def measure(arm, height=None, actions=None, parts=None, classes=None, cyclic=(),
                                   "vs_boot_deg": r1(wrap180(knees[s].yaw0 - feet[s].yaw0))} for s in "LR"},
                "parts": ({"source": pmap["source"], "roles": {nm: [p["role"], p["side"], int(len(p["idx"]))]
                           for nm, p in pmap_roles.items()}} if pmap_roles else None),
+               "motion_json": ({"version": (motion or {}).get("version"), "feet_version": (motion or {}).get("feet_version"),
+                                "actions": len(mrecs)} if motion else None),
+               "folds": {s: {"from": fs["src"], "welded_vertices": fs["welds"], "edges": fs["n_edges"],
+                             "faces": fs["n_tris"], "bones": fs["bones"]} for s, fs in folds.items()},
+               "cloth_trackers": {nm: {k: v for k, v in ci.items() if k != "names"} for nm, ci in cloth_info.items()},
+               "hard_scope": hard_scope, "sub": int(sub or 1),
                "spec_limits": {k_: {"limit": v[0], "source": v[1], "spec_words": SPEC_NOTES.get(k_)} for k_, v in SPEC.items()},
                "actions": {}}
         for act in acts:
             t0 = time.time()
-            cls = action_class(act.name, classes)
+            mrec = mrecs.get(act.name) if motion else None
+            mcls = motion_class(mrec)
+            cls = classes[act.name] if (classes and act.name in classes) else (mcls or action_class(act.name, classes))
             cyc, why = action_cyclic(act.name, cls, cyclic, not_cyclic)
-            frames, pos, mats, hard, hard_dev = sample_action(arm, meshes, rig, feet, act, hard_parts)
+            mc = motion_cyclic(mrec)
+            if mc is not None and act.name not in cyclic and act.name not in not_cyclic:
+                cyc, why = mc
+            frames, pos, mats, hard, hard_dev, xres = sample_action(arm, meshes, rig, feet, act, hard_parts, extra, sub)
             ar = analyze_action(act.name, cls, cyc, why, frames, fps, feet, pos, mats, rest_inv, knees, rig, hard,
-                                hard_dev, hard_parts, edges)
+                                hard_dev, hard_parts, edges, mrec, xres, H, cloth_info)
+            if motion and mrec is None:
+                ar["motion_json"] = None
+                ar["motion_json_missing"] = True
             for s in "LR":
                 S = ar["_series"][s]
                 i = int(np.argmax(np.abs(S["toe_bone"])))
@@ -2103,9 +2785,12 @@ def spec_check(rep):
                     _flat_rules(add, name, s, frames, win, pitch, roll, heel, ball, toe_b, fl_p, fl_r, tch, toe_f)
             # skating
             for st in fr["stances"]:
-                if cls in ("climb", "seated"):
+                if cls == "seated":
                     continue
                 st_runs = st.get("frame_runs") or [st["frames"]]
+                sl_runs = ((ar.get("motion_json") or {}).get("sliding") or {}).get(s) or []
+                if sl_runs and _in_runs(st["frames"][0], st["frames"][1], sl_runs) > 0.5:
+                    continue  # it follows the motion JSON's sliding contact (engines must not lock it)
                 if cls == "fall":
                     ii = runs_idx(st_runs, fidx)
                     up = fall_upright(pitch[ii], roll[ii], shin[ii]).mean() > 0.5
@@ -2119,7 +2804,9 @@ def spec_check(rep):
                            if st.get("drift_own_mm") is not None else "")
                     add(name, s, "skating", st_runs, st["drift_mm"], f"<= {drift:.0f}", "mm", "drift_mm",
                         st["drift_mm"] - drift, f"worst at frame {st['drift_frame']}, sideways {st['drift_side_mm']} mm"
-                        + (f", against steady motion at {ar['travel_speed_mps']} m/s" if cls in ("walk", "run", "push") else "")
+                        + (f", against steady motion at {ar['travel_speed_mps']} m/s ({ar.get('travel_from')})"
+                           if cls in ("walk", "run", "push") else "")
+                        + (" (against the motion JSON's travel curve)" if cls == "climb" and ar.get("travel_from") else "")
                         + own + where + hint)
                 if st.get("flat_spin_mm") is not None and st["flat_spin_mm"] > drift:
                     add(name, s, "planted_spin", st_runs, st["flat_spin_mm"], f"<= {drift:.0f}", "mm", "drift_mm",
@@ -2131,9 +2818,10 @@ def spec_check(rep):
                     "touch_mm", hv["median_mm"] - lim, f"the foot hangs {hv['low_mm'][0]} to {hv['low_mm'][1]} mm above "
                     f"the floor for {hv['n']} frames without stepping ({hv['travel_mm']} mm of travel); a standing "
                     f"foot that isn't stepping should stand on the floor")
+            sl_runs = ((ar.get("motion_json") or {}).get("sliding") or {}).get(s) or []
             for sl in fr.get("slides", []):
-                if cls == "climb":
-                    continue
+                if sl_runs and _in_runs(sl["frames"][0], sl["frames"][1], sl_runs) > 0.5:
+                    continue  # the motion JSON's sliding contact: the slide is the clip's own
                 if sl["slide_mm"] > SPEC["slide_mm"][0]:
                     add(name, s, "floor_scrape", [sl["frames"]], sl["slide_mm"], f"<= {SPEC['slide_mm'][0]:.0f}", "mm",
                         "slide_mm", sl["slide_mm"] - SPEC["slide_mm"][0], f"{sl['region']} touching the floor "
@@ -2198,6 +2886,9 @@ def spec_check(rep):
             lim = SPEC["knee_foot_deg"][0]
             heading = ((np.abs(pitch) <= HEADING_OK) & (np.abs(roll) <= HEADING_OK)
                        & (get("knee_tilt") <= KNEE_PLANE_OK))
+            if cls == "fall":  # only where the foot is planted upright (the rest of a fall is left as it is)
+                cont = (np.asarray(ar["_contact"][s]) > 0) if "_contact" in ar else (np.asarray(ser["contact"]) > 0)
+                heading &= fall_upright(pitch, roll, shin) & cont
             bad = np.where((kf >= 10.0) & heading & (np.abs(kd) > lim))[0] if cls != "seated" else []
             if len(bad):
                 worst = kd[bad][np.argmax(np.abs(kd[bad]))]
@@ -2210,7 +2901,8 @@ def spec_check(rep):
                 add(name, s, "knee_foot", frame_runs(frames, bad), r1(worst), f"within +-{lim:.0f}", "deg",
                     "knee_foot_deg", abs(worst) - lim, f"while bent 10 deg or more, the boot within "
                     f"{HEADING_OK:.0f} deg of level and the leg bending in a plane within {KNEE_PLANE_OK:.0f} deg of "
-                    f"upright; at rest the knee faces {rk:+.0f} deg from the boot" + geo)
+                    f"upright" + (", on frames where the foot is planted upright" if cls == "fall" else "")
+                    + f"; at rest the knee faces {rk:+.0f} deg from the boot" + geo)
             # boot rigidity
             bd = 1000 * get("body_dev")
             lim = SPEC["boot_dev_mm"][0]
@@ -2219,6 +2911,56 @@ def spec_check(rep):
                 add(name, s, "boot_rigidity", frame_runs(frames, bad), r1(bd.max()), f"<= {lim:.0f}", "mm",
                     "boot_dev_mm", bd.max() - lim, f"boot body off the Foot bone's rigid motion, worst at frame "
                     f"{frames[int(np.argmax(bd))]}")
+            # boot folds (turned-over faces, squeezed and stretched edges), per frame
+            fo = fr.get("folds")
+            if fo and cls in FOLD_CLASSES and fo.get("_faces_hard") is not None:
+                # shaft, sole and boot body: faces turned over against their own bone (S1 past 20 on a frame,
+                # as the deformation review counted them; S2 past the limit)
+                fh = np.asarray(fo["_faces_hard"])
+                lim = SPEC["boot_fold_count"][0]
+                bad = np.where(fh > lim)[0]
+                if len(bad):
+                    j = int(bad[np.argmax(fh[bad])])
+                    aw = ", ".join(f"{k} {v['faces_turned']}" for k, v in fo["at_worst"].items())
+                    add(name, s, "boot_fold", frame_runs(frames, bad), int(fh[j]), f"<= {lim}", "faces",
+                        "boot_fold_count", int(fh[j]) - lim, f"shaft, sole and boot body faces turned over against "
+                        f"their own bone, worst at frame {frames[j]} (all parts at the clip's worst frame "
+                        f"{fo['frame']}: {aw})", sev="S1" if fh[j] > 20 else "S2")
+                # the toe cap at push-off (a crease at the ball): S2 past 20 faces, S3 past the limit
+                ft = np.asarray(fo["_faces_toe"])
+                lim = SPEC["toe_fold_count"][0]
+                bad = np.where(ft > lim)[0]
+                if len(bad):
+                    j = int(bad[np.argmax(ft[bad])])
+                    tb = get("toe_bone")
+                    add(name, s, "toe_fold", frame_runs(frames, bad), int(ft[j]), f"<= {lim}", "faces",
+                        "toe_fold_count", int(ft[j]) - lim, f"toe cap faces turned over at the ball crease, worst at "
+                        f"frame {frames[j]} with the toes bent {tb[j]:.0f} deg", sev="S2" if ft[j] > 20 else "S3")
+                # the shaft's edges where the ankle bends 45 deg or less (the deformation review's acceptance)
+                se = np.asarray(fo["_shaft_emin"], float)
+                an = get("ankle")
+                lim = SPEC["shaft_edge_ratio_min"][0]
+                bad = np.where(np.isfinite(se) & (np.abs(an) <= 45.0) & (se < lim))[0]
+                if len(bad):
+                    j = int(bad[np.argmin(se[bad])])
+                    add(name, s, "shaft_squeeze", frame_runs(frames, bad), r1(float(se[j]), 3), f">= {lim}",
+                        "edge ratio", "shaft_edge_ratio_min", lim - float(se[j]), f"the shaft's shortest edge against "
+                        f"rest where the ankle bends 45 deg or less, worst at frame {frames[j]} (ankle {an[j]:.0f} deg)",
+                        sev="S3")
+            hf = fr.get("half_frames")
+            if hf:
+                lim = SPEC["half_frame_penetration_mm"][0]
+                if hf["lowest_mm"] < lim:
+                    add(name, s, "half_frame_penetration", [[int(hf["lowest_at_frame"]), int(hf["lowest_at_frame"]) + 1]],
+                        hf["lowest_mm"], f">= {lim:.0f}", "mm", "half_frame_penetration_mm", lim - hf["lowest_mm"],
+                        f"between keys (at frame {hf['lowest_at_frame']}, as an engine interpolates); at the keys "
+                        f"themselves the deepest is {fr['summary']['deepest_mm']} mm")
+                lim = SPEC["half_frame_drift_mm"][0]
+                for st in fr["stances"]:
+                    dh = st.get("drift_half_mm")
+                    if dh is not None and dh > lim and not (cls == "seated"):
+                        add(name, s, "half_frame_drift", st.get("frame_runs") or [st["frames"]], dh, f"<= {lim:.0f}",
+                            "mm", "half_frame_drift_mm", dh - lim, f"read between keys; {st['drift_mm']} mm at the keys")
             # pops at plants and lifts
             pp = fr.get("_pops") or {}
             if pp and cls not in ("climb", "seated"):
@@ -2233,12 +2975,18 @@ def spec_check(rep):
                             continue
                         j = lo_ + int(np.argmax(a[lo_:hi_]))
                         ratio = a[j] / med
-                        if ratio > SPEC["pop_ratio"][0] and a[j] > (5.0 if key == "foot_path_mps2" else 3000.0):
-                            add(name, s, "pop", [[frames[j + 1], frames[j + 1]]], r1(ratio, 1),
-                                f"<= {SPEC['pop_ratio'][0]:.0f}x the clip's median", "x", "pop_ratio", 0,
-                                f"{'foot path' if key.startswith('foot') else 'foot pitch'} jolt "
-                                f"{a[j]:.0f} {'m/s2' if key.startswith('foot') else 'deg/s2'} at a "
-                                f"{'plant' if c[i] else 'lift'}")
+                        floor_ = 5.0 if key == "foot_path_mps2" else 3000.0
+                        if ratio > SPEC["pop_ratio"][0] and a[j] > floor_:
+                            u_ = "m/s2" if key.startswith("foot") else "deg/s2"
+                            still = SPEC["pop_ratio"][0] * med < floor_
+                            add(name, s, "pop", [[frames[j + 1], frames[j + 1]]], r1(a[j], 1),
+                                f"<= {max(SPEC['pop_ratio'][0] * med, floor_):.0f} ({SPEC['pop_ratio'][0]:.0f}x the "
+                                f"clip's median, at least {floor_:.0f})", u_, "pop_ratio", 0,
+                                f"{'foot path' if key.startswith('foot') else 'foot pitch'} jolt at a "
+                                f"{'plant' if c[i] else 'lift'}: "
+                                + (f"the clip's median is {med:.1f} {u_} (its feet are mostly still), so the limit is "
+                                   f"the floor of {floor_:.0f}" if still else
+                                   f"{ratio:.1f}x the clip's median of {med:.1f} {u_}"))
         # seam
         if ar.get("cyclic") and ar.get("seam"):
             sm = ar["seam"]
@@ -2251,6 +2999,35 @@ def spec_check(rep):
                     f"open-loop reading {sm['open_loop_mm']} mm, inner frames up to {sm['inner_smooth_max_mm']} mm); "
                     f"the pose comes closest to the first frame at frame {sm.get('closest_to_first_frame')} "
                     f"({sm.get('closest_to_first_mm')} mm); {sm['convention']}", sev=sev)
+        # the whole body's seam, where the motion JSON says the clip loops (the feet's own seam is judged above)
+        bs = ar.get("body_seam") or {}
+        mj = ar.get("motion_json") or {}
+        if bs and mj.get("loops") and (bs["deg"] > SPEC["seam_deg"][0] or bs["mm"] > SPEC["seam_mm"][0]):
+            add(name, "-", "seam_body", [[frames[-1], frames[0]]], bs["deg"], f"<= {SPEC['seam_deg'][0]:.0f} deg, "
+                f"<= {SPEC['seam_mm'][0]:.0f} mm", "deg", "seam_deg", bs["deg"] - SPEC["seam_deg"][0],
+                f"the motion JSON says the clip loops, but at the wrap {bs['bone']} turns {bs['deg']} deg "
+                f"({bs['bones_over_1deg']} bones over 1 deg) and {bs['mm_bone']} moves {bs['mm']} mm", sev="S3")
+        ws = ar.get("wrap_steps") or {}
+        for row in ws.get("fails", []):
+            add(name, "-", "wrap_step", [[row["step"][0], row["step"][1]]], row["ratio"],
+                f"<= {SPEC['wrap_step_ratio'][0]}x the same step one cycle earlier", "x", "wrap_step_ratio", 0,
+                f"{row['bone']} {row['what']}: {row['now']} against {row['one_cycle_earlier']} one cycle "
+                f"({ws['period_frames']} frames) earlier, loop frames {row['step'][0]}->{row['step'][1]} (the clip's "
+                f"own stride-to-stride variation of that step: {row.get('clip_variation')})", sev="S2")
+        if ar.get("travel_from") == "motion JSON" and ar.get("travel_speed_fit_mps") is not None:
+            d_ = abs(ar["travel_speed_fit_mps"] - ar["travel_speed_mps"])
+            lim = SPEC["travel_speed_mps"][0]
+            if d_ > lim:
+                add(name, "-", "travel_speed", [], ar["travel_speed_fit_mps"],
+                    f"{ar['travel_speed_mps']} +- {lim}", "m/s", "travel_speed_mps", d_ - lim,
+                    f"the planted feet move back at {ar['travel_speed_fit_mps']} m/s; the motion JSON records "
+                    f"{ar['travel_speed_mps']} m/s")
+        for nm, cd in (ar.get("cloth_drift") or {}).items():
+            lim = SPEC["cloth_drift_mm"][0]
+            if cd["max_mm"] > lim:
+                add(name, "-", "cloth_drift", [[cd["frame"], cd["frame"]]], cd["max_mm"], f"<= {lim:.0f}", "mm",
+                    "cloth_drift_mm", 0, f"cloth ({cd['cloth_part']}) slides {cd['max_mm']} mm (p95 {cd['p95_mm']}) "
+                    f"against {nm}, which rides {cd['rides']}; worst at frame {cd['frame']}", sev="S3")
         for nm, hp in (ar.get("hard_parts") or {}).items():
             if hp["max_nonrigid_mm"] > SPEC["hard_dev_mm"][0]:
                 add(name, "-", "hard_part_rigidity", [], hp["max_nonrigid_mm"], f"<= {SPEC['hard_dev_mm'][0]:.0f}",
@@ -2430,8 +3207,8 @@ def summary_md(rep):
     L.append("Pitch + = toe up, roll + = outer edge up, toe + = toes up vs the foot. Flat = the must-be-flat window of "
              "each stance. Heights and drift in mm at final size.")
     L.append("")
-    L.append("| action | class | frames | speed m/s | foot | planted % (touching %) | flat pitch med (worst) | flat roll worst | flat heel mm | flat ball mm | deepest mm | toe flat worst / push-off max | drift max mm (slide) | swing toe min mm (boot) | boot dev max mm | knee min flex | knee vs foot worst | seam mm |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    L.append("| action | class | frames | speed m/s | foot | planted % (touching %) | flat pitch med (worst) | flat roll worst | flat heel mm | flat ball mm | deepest mm | toe flat worst / push-off max | drift max mm (slide) | swing toe min mm (boot) | boot body vs Foot bone mm (self-check) | boot folds max (frame) | knee min flex | knee vs foot worst | seam mm |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for name, ar in rep["actions"].items():
         for s in "LR":
             sm = ar["feet"][s]["summary"]
@@ -2450,6 +3227,7 @@ def summary_md(rep):
                      f"{(' (' + str(sm['slide_max_mm']) + ')') if sm.get('slide_max_mm') else ''} | "
                      f"{sm['swing_clear_min_mm'] if sm['swing_clear_min_mm'] is not None else '-'}"
                      f"{(' (' + str(sm['swing_boot_min_mm']) + ')') if sm.get('swing_boot_min_mm') is not None else ''} | {sm['body_dev_max_mm']} | "
+                     f"{(str(ar['feet'][s]['folds']['max']) + ' (' + str(ar['feet'][s]['folds']['frame']) + ')') if ar['feet'][s].get('folds') else '-'} | "
                      f"{sm['knee_flex_min']:+.1f} | {('%+.1f' % sm['knee_foot_worst']) if sm['knee_foot_worst'] is not None else '-'} | "
                      f"{(str(seam.get('mm')) + ((' (loop: ' + seam_word(seam) + ')') if ar['cyclic'] else '')) if s == 'L' else ''} |")
     L.append("")
@@ -2475,6 +3253,48 @@ def summary_md(rep):
             parts.append(f"{s}: {txt}")
         extra = f"; flight {fmt_ranges(ar['flight_frames'])}" if ar.get("flight_frames") else ""
         L.append(f"- {name}: " + "; ".join(parts) + extra)
+    L.append("")
+    L.append("Boot folds per boot (all its parts, shaft included): the worst frame's turned-over faces and edges "
+             "squeezed below 0.5x or stretched above 2x, by part; smallest edge ratio by part over the clip. Cloth "
+             "drift: cloth within 6 mm of each hard piece (in the frame of the bone it rides) and of each boot "
+             "(against the boot's own skinning), max (p95) mm over the clip."
+             + (" Between keys (--sub): the deepest boot point and the largest drift read between keys." if rep.get("sub", 1) > 1 else ""))
+    L.append("")
+    for name, ar in rep["actions"].items():
+        bits = []
+        for s in "LR":
+            fo = ar["feet"][s].get("folds")
+            if fo:
+                aw = "; ".join(f"{k} {v['faces_turned']}/{v['edges_squeezed']}/{v['edges_stretched']}"
+                               for k, v in fo["at_worst"].items()) or "none"
+                pm = ", ".join(f"{k} {v}" for k, v in fo["edge_ratio_min_by_part"].items())
+                bits.append(f"{s} folds max {fo['max']} at {fo['frame']} (faces/squeezed/stretched: {aw}; "
+                            f"edge ratio min {pm})")
+            hf = ar["feet"][s].get("half_frames")
+            if hf:
+                bits.append(f"{s} between keys: deepest {hf['lowest_mm']} mm at {hf['lowest_at_frame']}, drift max "
+                            f"{ar['feet'][s]['summary'].get('drift_half_max_mm')} mm")
+        cd = ar.get("cloth_drift") or {}
+        if cd:
+            bits.append("cloth: " + ", ".join(f"{nm} {v['max_mm']} ({v['p95_mm']}) on {v['rides']}"
+                                             for nm, v in sorted(cd.items(), key=lambda kv: -kv[1]["max_mm"])))
+        bs = ar.get("body_seam")
+        if bs and ar.get("cyclic"):
+            bits.append(f"whole-body seam {bs['deg']} deg ({bs['bone']}), {bs['mm']} mm ({bs['mm_bone']})")
+        ws = ar.get("wrap_steps")
+        if ws and ws.get("worst_leg"):
+            w_ = ws["worst_leg"]
+            o_ = ws.get("worst_other_bone")
+            bits.append(f"wrap steps: worst leg {w_['bone']} {w_['now']} against {w_['one_cycle_earlier']} deg/frame "
+                        f"one cycle ({ws['period_frames']} frames) earlier"
+                        + (f"; outside the legs {o_['bone']} {o_['now']} against {o_['one_cycle_earlier']}" if o_ else ""))
+        if ar.get("travel_from") == "motion JSON":
+            bits.append(f"travel {ar['travel_speed_mps']} m/s from the motion JSON (planted feet fit "
+                        f"{ar.get('travel_speed_fit_mps')})")
+        if ar.get("surfaces_m"):
+            bits.append(f"raised surfaces {ar['surfaces_m']} m ({ar.get('surfaces_from')})")
+        if bits:
+            L.append(f"- {name}: " + "; ".join(bits))
     notes = [f"- {name}: {ar['motion_hint']['note']}" for name, ar in rep["actions"].items() if ar.get("motion_hint")]
     notes += [f"- {name} (loop seam): {ar['seam']['verdict']}; {ar['seam']['mm']} mm, {ar['seam']['deg']} deg at the "
               f"wrap, worst at the {ar['seam']['worst_point']}" for name, ar in rep["actions"].items()
@@ -3043,8 +3863,10 @@ def main(argv):
     p.add_argument("--actions", help="comma-separated action names (default: all)")
     p.add_argument("--parts", help="part map: a JSON file, a segmented model or a folder holding one")
     p.add_argument("--part-roles", help="name=role,... to override part roles")
-    p.add_argument("--hard-parts", default="legs", choices=("legs", "all"),
-                   help="which hard parts of the part map get the rigidity check: below the knees (default) or all")
+    p.add_argument("--hard-parts", default="all", choices=("legs", "all"),
+                   help="which hard parts of the part map get the rigidity and cloth checks: all (default) or below the knees")
+    p.add_argument("--motion", help="feet.py's motion JSON for this GLB (loops, classes, travel, surfaces)")
+    p.add_argument("--sub", type=int, default=1, help="also sample N-1 points between keys (2: half frames)")
     p.add_argument("--class", dest="classes", help="name=class,... (walk, push, run, turn, jump, climb, fall, seated, standing, other)")
     p.add_argument("--cyclic", default="", help="comma-separated actions to treat as loops")
     p.add_argument("--not-cyclic", default="", help="comma-separated actions to treat as one-shots")
@@ -3068,8 +3890,9 @@ def main(argv):
     rep = measure(arm, height=a.height, actions=[x for x in (a.actions or "").split(",") if x] or None,
                   parts=a.parts, classes=_kv_list(a.classes), cyclic=[x for x in a.cyclic.split(",") if x],
                   not_cyclic=[x for x in a.not_cyclic.split(",") if x], part_roles=_kv_list(a.part_roles),
-                  hard_scope=a.hard_parts)
+                  hard_scope=a.hard_parts, motion=a.motion, sub=a.sub)
     rep["model"] = os.path.abspath(a.model)
+    rep["motion_file"] = os.path.abspath(a.motion) if a.motion else None
     rep["tag"] = tag
     fails = spec_check(rep) if a.spec else None
     index = None

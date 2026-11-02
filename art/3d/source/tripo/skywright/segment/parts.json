@@ -1,7 +1,7 @@
 {
  "format": "aetherwild-part-map/1",
  "character": "skywright",
- "made": "2026-10-26",
+ "made": "2026-11-01",
  "mesh": {
   "source": "art/3d/source/tripo/skywright/anim-a/tripo-out/sky-anim-a-bfb7503f/model.glb",
   "object": "tripo_node_95523797-43b2-4d59-9075-12306dc4b079",
@@ -380,6 +380,10 @@
      2
     ]
    },
+   "bone": "mean",
+   "seam": [
+    "bag_strap"
+   ],
    "verts": 1939
   },
   {
@@ -416,6 +420,10 @@
      34
     ]
    },
+   "bone": "Pelvis",
+   "seam": [
+    "pants_seat_belt"
+   ],
    "verts": 272
   },
   {
@@ -429,6 +437,8 @@
      23
     ]
    },
+   "bone": "mean",
+   "seam": [],
    "verts": 276
   },
   {

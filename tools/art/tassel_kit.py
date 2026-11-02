@@ -12,7 +12,10 @@ RUN (Blender 5.2, headless, always --factory-startup; the repo is found from thi
                    turnaround, face close-ups at the size a child sees Tassel from 2 m, a motion strip of every
                    clip (the whole of Tassel with its tail, and the face), the tail pointing four ways, every
                    pivot as small axes drawn over the model, the parts exploded with names, each part in its
-                   own colour, a flat black silhouette, and the concept side by side (whole, and the bead close)
+                   own colour, a flat black silhouette, the concept side by side (whole, and the bead close),
+                   the tail's side silhouette at rest, the tail from the child's camera at 2 and 4 m beside the
+                   concept's tail, close-ups of the V filler, the cap and the bottom knob, and the pale-blue
+                   yarn's colour measured in sun and in shade with the glow on (a check: it must stay blue)
   --renders-only   renders the file at --out without building it
   --quick          skips the Cycles bake (flat colour where Tripo's maps go), for layout checks only
   --stop-after     parts | atlas | bake | rig: saves the .blend at that point and stops
@@ -29,8 +32,13 @@ SOURCES (art/3d/source/tripo/tassel/)
                                                          138 parts (each rope of the knot, the cap, the eye
                                                          rings and whites, the rivets, the back port, the side
                                                          stub and its tuft)
+  tripo-out/tassel-hi-5c91f107/model.glb                Tripo's full-detail model of the same Tassel (1.88M
+                                                         triangles, 8K maps): the knot's colour, normals and
+                                                         occlusion are baked from it
   Tripo's smartsegment failed on this model seven times ("Segmentation pipeline failed (code 1001)", refunded),
   so the split uses segment v2's parts plus this script's own split by colour, metal and place.
+  Run from a copy outside the repo with TASSEL_REPO=/path/to/aetherwild set, so the sources and the default --out
+  are found there.
 
 WHAT IT DOES
   1. Reads the low model, gives every face its Tripo segment part (the segment file is the same mesh, rescaled)
@@ -45,21 +53,47 @@ WHAT IT DOES
      tuft (the new stem and tail replace them), the stub's nut, the knot's frayed loose end and a stair of
      brass ledges under the face. Splits the rest into bead (brass body with its face), top cap and knot of
      thread, and decimates them as one mesh so their shared edges stay closed (the face keeps all of Tripo's
-     faces); bead slivers that stand on top of the knot are tucked under it.
+     faces, the knot keeps about DEC_TARGET["knot"] and is shaded smooth but for folds over KNOT_SHARP_DEG); bead
+     slivers that stand on top of the knot are tucked under it, and loose bits of LOOSE_MAX faces or fewer, or
+     off the face less than LOOSE_SIZE across (two little lumps by the bottom knob and a 9-face speck at the
+     back-low among them), are dropped. Tripo's top cap and bottom knob are
+     dropped and remade as smooth turned brass (lathes from their measured profiles, CAP_SEGS and KNOB_SEGS
+     round), so their reflections stay smooth.
   4. Builds the new parts in code: per eye a brass rim with its socket, a glass lens, an eyeball (white, iris,
      pupil) that turns about its centre, and a brass lid hidden inside the rim until it blinks; brass patches
-     over the holes the dropped parts left; rope wraps over the knot's bare patches on Tassel's right and
-     left-back (joined into the knot); the brass tail stem on the back port; the tail, one skinned mesh of
-     soft clumps of yarn.
-  5. One 2048 px texture set (colour + alpha, metal/roughness, normal, and the thread's glow). Tripo's parts are
-     unwrapped into the top-left 1536 px (faces the unwrap folds over each other are unwrapped again on their own,
-     so no texel lies under two faces) and Tripo's own maps are baked onto them with Cycles; the face round
-     the smile is cleaned; the eyeball, the lens's paint, a brass swatch, the mouth's inside, the wraps' rope
-     (from the knot's own colours) and the tail's cream and pale-blue yarn are painted into the rest.
+     over the holes the dropped parts left (two under rope wraps; the nut's shows as plain brass between the wraps
+     at the right-back), and a brass filler in the V under the face, joined into the bead and painted with the
+     face plate's own brass; rope wraps over the knot's bare patches on Tassel's right and left-back (joined
+     into the knot); the brass stem on the back port, standing on a turned flange 36 mm across that replaces
+     Tripo's torn port boss (the bead's faces under it are dropped), a ringed collar 31 mm across (0.3 of the
+     knot's height); the tail, one skinned mesh 0.3 m long: 112 fine strands of cream and pale-blue yarn, 3 to 6
+     mm thick, in overlapping bundles, grown as Blender hair curves, shaped by Blender's hair node groups (Clump,
+     Noise, Frizz, Smooth) and swept into one closed mesh (soft oval strands with their own twist, the start
+     capped and the end thinning to a short point), fullest about 0.22 m along, round a hidden core.
+  5. One 2048 px texture set (colour + alpha, metal/roughness, normal) and the thread's glow at GLOW_TEX px.
+     Tripo's parts are unwrapped into the top-left 1536 px (the knot rope by rope: Tripo's segment parts are its
+     islands, unwrapped angle-based and packed larger; faces the unwrap folds over each other are unwrapped again
+     on their own, so no texel lies under two faces) and Tripo's own maps are baked onto them with Cycles; the
+     knot's colour, normals and occlusion come from Tripo's full-detail model, so its ropes read as round,
+     twisted rope up close (the occlusion darkens its crevices by KNOT_AO and lights its glow there); a texel whose bake
+     ray started inside Tripo's surface (between overlapping ropes, or under a rope's overhang at the knot's
+     edge) and met a face from behind takes a thin-cage bake instead, or its part's nearest good texel; baked
+     normals that would still point into the surface are tipped back out; the face round the smile is cleaned,
+     and the bead round the bottom knob is painted plain turned brass like the knob (KNOB_RING); the eyeball,
+     the lens's paint, a brass swatch, the mouth's inside, the wraps' rope (from the knot's own colours) and the
+     tail's cream and pale-blue yarn are painted into the rest (the pale blue glows pale blue); Tripo's brass is
+     graded to polished warm golden brass (BRASS_SRGB, BRASS_ROUGH) and the knot's thread to warm pale gold
+     (YARN_SRGB), which the wraps and the tail follow; every empty texel of the baked region, and of the glow
+     map, takes its nearest island's value, so smaller mip levels don't darken the edges. Each PNG is re-encoded
+     losslessly at its smallest (checked to read back the same).
   6. Knot points that rise over an eye's rim are pushed out round it (after the bake, so the texture stays put).
      Materials (satin brass, satin eyeballs behind clear glass, softly glowing thread), the tail's joints and
-     weights, the reference clips, the checks on the tail's poses, the extras, the export (PNG textures),
-     gltf-transform validate, and the renders.
+     weights, a ray test of the head with back faces culled as engines draw them (any face seen from behind
+     first gets a twin facing the other way), the reference clips, the checks on the tail's poses (every clip at
+     every frame, and sweeps of the pointing and streaming rules over the whole sphere, through the side zone
+     and along the seam, with changes of side; testing vertices and crossing triangles, joints over the cap and
+     vertices in front of the face), the extras, the export (PNG textures), gltf-transform
+     validate, and the renders.
 
 CONVENTIONS (glTF terms, which is what engines read; the same as the Gearlings' kit)
   Metres. +Y up, +Z forward (where Tassel's face looks), +X Tassel's own left (on the right of the picture when
@@ -73,12 +107,17 @@ CONVENTIONS (glTF terms, which is what engines read; the same as the Gearlings' 
 NODES
   tassel                root, the bead's centre; code moves and turns it
     body                empty at the bead's centre; the reference clips bob and wiggle it (code may too)
-      bead              brass bead with its face and mouth (static under body)
-      cap               brass top cap; pivot at its foot on the bead, local +Y up (static; free to spin)
+      bead              brass bead with its face, mouth, bottom knob and the filler in the V under the face
+                        (static under body)
+      cap               brass top cap; pivot on its axis at the collar's lower rim, local +Y up along the axis
+                        (static; free to spin)
       mouth             the mouth's inside: a closed pocket, dark red with the tongue (static)
       knot              the knot of glowing thread round the bead, with the rope wraps made in code (static)
-      stem              brass tail stem on the back port; pivot where it meets the port, local +Y along the stem
-      plug              brass patches over the holes the dropped parts left (static)
+      stem              brass tail stem on its turned flange on the back port; pivot where it meets the port,
+                        local +Y along the stem
+      plug              three brass patches over the holes the dropped parts left (static): the side stub's and
+                        the knot's loose end's lie under rope wraps, the nut's shows between the wraps at the
+                        right-back; pivot at the middle of the side stub's patch
       eye.L, eye.R      empty at the eyeball's centre: local +Z out of the socket, +Y up, +X toward Tassel's
                         left (static)
         eye.L.rim       brass rim with its socket cup (static)
@@ -113,27 +152,34 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
-REPO = Path(__file__).resolve().parents[2]
+# the repo: the one this file sits in (tools/art), or TASSEL_REPO when it is set (for a copy run from elsewhere)
+REPO = Path(os.environ["TASSEL_REPO"]) if os.environ.get("TASSEL_REPO") else Path(__file__).resolve().parents[2]
 SRC = REPO / "art/3d/source/tripo/tassel"
 LOW = SRC / "low/tripo-out/tassel-low-decimate-9c04881e/model.glb"
 SEG = SRC / "segment/segv2-detailed/tripo-out/tassel-segv2-292eaa19/model.glb"
+HI = SRC / "tripo-out/tassel-hi-5c91f107/model.glb"    # Tripo's full-detail model: the knot's bake source
 OUT = REPO / "art/3d/tassel/tassel.glb"
 CONCEPT = REPO / "docs/concepts/2026-10-26/tassel.jpg"
 GLTF_TRANSFORM_PATH = str(Path.home() / ".local/share/fnm/aliases/default/bin")
 
 # --- sizes (metres, game scale) -------------------------------------------------------------------------
 BEAD_DIAMETER = 0.10        # the brass bead (the kit: "Tassel's bead about 0.1 m (apple-sized)")
-TAIL_LENGTH = 0.50          # rest length of the joint chain, stem mouth to the tip (the kit: "about 0.5 m")
-TAIL_JOINTS = 20            # moving joints tail.01 .. tail.20, 2.5 cm each, plus the fixed tail.root
+TAIL_LENGTH = 0.30          # rest length of the joint chain, stem mouth to the tip (the lead's ruling: about 0.3 m;
+                            # the kit file kit/m1-roost.yaml still says about 0.5 m, which the lead updates)
+TAIL_JOINTS = 20            # moving joints tail.01 .. tail.20, 1.5 cm each, plus the fixed tail.root: a 180 deg
+                            # turn round the side spread over 13 of them is under 15 deg a joint, and the strands'
+                            # points lie about a joint apart, so the bend and the wave read as smooth curves
 TAIL_ROOT_LEN = 0.02        # tail.root: from inside the stem to its mouth
 TEX = 2048                  # the one texture set, px
 FPS = 30
 THREAD_GLOW = 0.85          # the thread's emissive strength: its own glow map x this (peak luminance 0.56)
+GLOW_TEX = 1024             # the glow map's side in texels: a soft glow needs half the atlas's detail (and a quarter
+                            # of its bytes); it shares the atlas's UVs
 GLOW_SRGB = (1.0, 0.80, 0.47)  # the glow map's warm cream-gold, full deep in the crevices between plies and turns ...
 GLOW_FLOOR = 0.20           # ... and this share of it on the outer highlights, so the thread looks lit from within
 GLOW_BLUE_SRGB = (0.58, 0.79, 1.0)  # the pale-blue yarn glows its own pale blue, the same way (a warm glow on it
                             # turned it grey in shade)
-TRI_RANGE = (8000, 15000)   # the brief's budget for the whole file
+TRI_RANGE = (8000, 60000)   # the whole file (the lead's ruling: no fixed budget, about 60,000 at most)
 
 # --- Tripo segment parts (ids in the segment file above; each is checked against where it should be) ---
 SEG_CAP = (10, 11, 68, 76, 79)            # dome, collar and ring of the top cap
@@ -229,6 +275,9 @@ KNOB_PROFILE = (
     (0.0, -62.75), (4.0, -62.4), (7.4, -60.9), (9.7, -58.9), (11.1, -56.6), (11.8, -54.9),  # the knob's dome ...
     (11.75, -53.9), (11.05, -53.15), (10.4, -52.5), (0.0, -52.3))   # ... its top tucked under the ring round it
 KNOB_SEGS = 24
+KNOB_RING = (0.020, 0.026, -0.042, -0.036)  # the bead round the bottom knob, painted as smooth turned brass like the
+                            # knob: full out to the first distance from the axis (m), none past the second, and
+                            # full below the first height, none above the second
 
 # --- the wraps: rope laid over the knot's bare patches, painted from the knot's own colours -------------------
 ROPE_REPEAT_M = 0.063       # the rope's texture repeats this often along it ...
@@ -243,7 +292,7 @@ WRAP_STEP = 0.0063          # rings along a wrap about this far apart
 WRAP_TUCK = 0.0075          # over its last this-many metres at each end a wrap dives under the surface (beneath a rope)
 WRAPS = (                   # each wrap's path: (lon, lat) degrees on the bead (lon 0 ahead, +90 Tassel's right, lat up)
     # Tassel's right and back-right, where Tripo's side stub and its nut sat: three ropes side by side across the gap,
-    # and a short fourth by the stem, over the nut's patch
+    # and a short fourth by the stem (the nut's patch shows as plain brass between the wraps there)
     ((136, 44), (111, 3), (86, -40)),
     ((147, 38), (123, -5), (99, -49)),
     ((157, 30), (133, -13), (110, -56)),
@@ -1185,7 +1234,16 @@ def cut_mouth(ob, eyes_e, r_keep):
     return True
 
 
-DEC_TARGET = {"knot": 2750, "cap": 760, "bead": 1400}  # faces of each Tripo part after decimation (the back)
+DEC_TARGET = {"knot": 8000, "cap": 760, "bead": 1400}  # faces of each Tripo part after decimation (the back);
+                            # the knot keeps about three quarters of the low model's 10,802, so its ropes stay round
+KNOT_SHARP_DEG = 90.0       # inside the knot only folds sharper than this are shaded as creases (48 deg elsewhere)
+KNOT_AO = 0.55              # how far the knot's baked occlusion darkens its colour (0 not at all, 1 to black)
+BRASS_SRGB = (0.92, 0.76, 0.42)    # the brass's median colour: polished warm golden brass, as the concept draws it
+BRASS_ROUGH = (0.26, (0.20, 0.34)) # its median roughness, and the range every brass texel is kept in
+KNOT_GLOW_AO = 0.45         # an occlusion this deep (1 - AO) gets the knot's full glow, as its crevices do
+YARN_SRGB = (0.90, 0.74, 0.46)  # the knot's median colour, graded to the concept's warm pale gold; the tail's cream and
+                                # the wraps' rope come from the knot's colours, so the whole thread follows it
+YARN_KNEE = 0.80            # graded colours above this (linear) roll off smoothly toward 1, so highlights keep detail
 FRONT_CONE_DEG = 58.0       # bead faces within this angle of forward are the face: they keep all of Tripo's faces
 
 
@@ -1275,9 +1333,26 @@ def tripo_parts(low, group):
     counts = np.bincount([p.material_index for p in me.polygons], minlength=4)
     log(f"decimated Tripo parts: {n0} -> {len(me.polygons)} faces (bead {counts[0]}, cap {counts[1]}, knot {counts[2]}, "
         f"the remade mouth {counts[3]})")
-    # smooth normals with creases kept, frozen as custom normals so the parts' shared edges shade as one
+    # smooth normals with creases kept, frozen as custom normals so the parts' shared edges shade as one. Inside the
+    # knot only folds sharper than KNOT_SHARP_DEG stay sharp: its ropes shade round, and the normal map baked from
+    # Tripo's full-detail knot draws the grooves between them (sharp edges there drew creased paper)
     me.shade_smooth()
     me.set_sharp_from_angle(angle=math.radians(48))
+    sharp = np.zeros(len(me.edges), bool)
+    me.attributes["sharp_edge"].data.foreach_get("value", sharp)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    n_soft = 0
+    for e in bm.edges:
+        lf = e.link_faces
+        if (sharp[e.index] and len(lf) == 2 and lf[0].material_index == 2 and lf[1].material_index == 2
+                and e.calc_face_angle(math.pi) < math.radians(KNOT_SHARP_DEG)):
+            sharp[e.index] = False
+            n_soft += 1
+    bm.free()
+    me.attributes["sharp_edge"].data.foreach_set("value", sharp)
+    log(f"knot shading: {n_soft} creases inside the knot made smooth (only folds over {KNOT_SHARP_DEG:.0f} deg stay "
+        f"sharp: {int(sharp.sum())} sharp edges in all)")
     cn = np.zeros(len(me.loops) * 3)
     me.corner_normals.foreach_get("vector", cn)
     me.normals_split_custom_set(cn.reshape(-1, 3).tolist())
@@ -1286,12 +1361,14 @@ def tripo_parts(low, group):
     return src, parts
 
 
+LOOSE_SIZE = 0.003          # ... and, off the face, loose bits less than this across (a 9-face speck at the back-low)
 LOOSE_MAX = 6               # after decimation, loose bits of this many faces or fewer are dropped (two little lumps
                             # in the bead by the bottom knob, of 4 and 6 faces, stood out as specks)
 
 
 def tidy_parts(me):
-    """After decimation: drop faces that repeat another's corners, and loose bits of LOOSE_MAX faces or fewer; then
+    """After decimation: drop faces that repeat another's corners, and loose bits of LOOSE_MAX faces or fewer (or, off
+    the face, less than LOOSE_SIZE across); then
     wind each Tripo part's faces the same way as their neighbours, facing out (the remade mouth is left as built)."""
     bm = bmesh.new()
     bm.from_mesh(me)
@@ -1319,11 +1396,14 @@ def tidy_parts(me):
                     if h not in comp:
                         comp[h] = True
                         stack.append(h)
-        if len(members) <= LOOSE_MAX:
+        pts = np.array([v.co[:] for g in members for v in g.verts])
+        size = float((pts.max(0) - pts.min(0)).max())
+        c = sum((g.calc_center_median() for g in members), Vector()) / len(members)
+        on_face = -c.normalized().y > math.cos(math.radians(FRONT_CONE_DEG))
+        if len(members) <= LOOSE_MAX or (size < LOOSE_SIZE and not on_face and members[0].material_index != 3):
             loose += members
-            c = sum((g.calc_center_median() for g in members), Vector()) / len(members)
-            bits.append(f"{len(members)} {['bead', 'cap', 'knot', 'mouth'][members[0].material_index]} faces at "
-                        f"{np.round(np.array(c[:]) * 1000, 1).tolist()} mm")
+            bits.append(f"{len(members)} {['bead', 'cap', 'knot', 'mouth'][members[0].material_index]} faces "
+                        f"{size * 1000:.1f} mm across at {np.round(np.array(c[:]) * 1000, 1).tolist()} mm")
     log("loose bits dropped: " + ("; ".join(bits) if bits else "none"))
     bmesh.ops.delete(bm, geom=loose, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
@@ -1839,8 +1919,8 @@ def build_plug(loop_pts, name="plug", u_mid=0.30, uv_rect=None, hidden=False):
                                               ", its edge crossing itself from every side: relaxed")
         + f"; up to {r_max * 1000:.1f} mm across from its middle, on a sphere r {R_s * 1000:.1f} mm about the bead's "
         f"centre (the edge is within {dev.max() * 1000:.1f} mm of it), {tri_count(ob)} triangles; {facing_in} facing "
-        f"in toward the bead's centre, {against} against their smooth normals" + (" (it lies under a wrap)" if hidden
-                                                                                  else ""))
+        f"in toward the bead's centre, {against} against their smooth normals"
+        + (" (under or between the wraps: the head's visibility test checks it)" if hidden else ""))
     if (facing_in or against) and not hidden:
         problem(f"patch '{name}': {facing_in} faces facing in, {against} against their normals")
     if uv_rect is None:
@@ -1859,9 +1939,10 @@ def patch_holes(parts, places):
     """Brass patches over the holes the dropped parts left in Tripo's mesh: every open loop of 12 or more points
     near each place (name, point, search radius), each closed with build_plug. The stair's V under the face, which
     shows, becomes the filler (mapped to REG_VFILL, painted later from the bead round it, and joined to the bead);
-    the others, which lie under the wraps (the loose end's deep socket in the darker cavity brass), are joined into
-    one object named 'plug'. Returns that object (or None), its base point (the first patch's middle), the holes'
-    names and the filler ({"ob", "pts", "uv"}, or None)."""
+    the others (the side stub's and the loose end's lie under the wraps, the loose end's deep socket in the darker
+    cavity brass; the nut's shows as plain brass between the wraps at the right-back) are joined into
+    one object named 'plug'. Returns that object (or None), its base point (the middle of the side stub's patch, or
+    of the first patch when there is none), the holes' names and the filler ({"ob", "pts", "uv"}, or None)."""
     holes = {}
     for nm, c_, r_ in places:
         for lp in boundary_loops(parts, c_, r_):
@@ -1877,7 +1958,8 @@ def patch_holes(parts, places):
             continue
         ob, c, _ = build_plug(lp, f"plug.{len(obs)}", 0.88 if nm == "loose end" else 0.30, hidden=True)
         obs.append(ob)
-        base = c if base is None else base
+        if base is None or nm == "stub":
+            base = c
     if not obs:
         return None, None, names, vfill
     for o in bpy.context.scene.objects:
@@ -1917,7 +1999,8 @@ def sphere_path(dirs, n_per=48):
 def build_wraps(under, specs=None):
     """Rope wraps over the knot's bare patches (WRAPS), joined to the knot later. Each follows its path on whatever lies
     under it there (the bead, a patch: never the knot), an arched rope WRAP_W wide and WRAP_T high whose two edges sink
-    into that surface (so it needs no underside), and over its last WRAP_TUCK at each end it dives under the surface,
+    into that surface, closed underneath by a flat strip between them (where the surface dips away under a wrap, it
+    shows a rope's underside, never its inside), and over its last WRAP_TUCK at each end it dives under the surface,
     beneath a rope of the knot. UVs in REG_ROPE: u round the rope, v along it, repeating every ROPE_REPEAT_M, with a
     ring at each repeat so the map never spills out of its region. Returns the mesh object (or None)."""
     specs = WRAPS if specs is None else specs
@@ -2096,9 +2179,15 @@ def match_edge_normals(patch, target, others=(), tol=1e-5):
                 f"{', '.join(o.name for o in others) or 'anything else'}")
 
 
-STEM_PROFILE = [  # (rho, height along the stem's axis from its foot B, offset); "s" = on the port's surface + offset
-    (0.0096, "s", -0.0009),   # flange skirt, tucked into the port
-    (0.0093, "s", 0.0003),
+STEM_PROFILE = [  # (rho, height along the stem's axis from its foot B, offset); "s" = on the bead's surface there +
+                  # offset; "t" = over the highest surface (bead or knot) from there out to the flange's edge + offset
+    (0.0180, "s", -0.0010),   # the port's turned flange (Tripo's boss, remade): its skirt, tucked into the bead ...
+    (0.0176, "t", 0.0004),    # ... its rolled edge ...
+    (0.0168, "t", 0.0009),
+    (0.0158, "t", 0.0008),    # ... a fine groove ...
+    (0.0150, "t", 0.0011),
+    (0.0126, "t", 0.0012),    # ... and a low dome over where Tripo's boss ring was, up to the stem's foot
+    (0.0100, "t", 0.0012),
     (0.0082, 0.0022, None),   # flange shoulder
     (0.0068, 0.0040, None),   # neck
     (0.0094, 0.0056, None),   # a first ring
@@ -2106,7 +2195,7 @@ STEM_PROFILE = [  # (rho, height along the stem's axis from its foot B, offset);
     (0.0084, 0.0080, None),   # waist
     (0.0102, 0.0118, None),   # the collar flares ...
     (0.0136, 0.0180, None),
-    (0.0153, 0.0216, None),   # ... to a broad ring, 3 cm across (a quarter of the knot's height, as in the concept)
+    (0.0153, 0.0216, None),   # ... to a broad ring, 3 cm across (0.3 of the knot's height)
     (0.0153, 0.0238, None),
     (0.0141, 0.0250, None),   # a groove
     (0.0152, 0.0266, None),   # the rolled lip
@@ -2117,50 +2206,82 @@ STEM_PROFILE = [  # (rho, height along the stem's axis from its foot B, offset);
     (0.0, 0.0236, None),
 ]
 STEM_MOUTH = 0.0294
-STEM_CAVITY_FROM = 15   # profile index where the inside of the ferrule starts (darker brass)
+STEM_CAVITY_FROM = 20   # profile index where the inside of the ferrule starts (darker brass)
+PORT_FLANGE = 0.0180    # the flange's radius: the bead's faces under it (Tripo's old boss ring) are dropped
 STEM_SEGS = 24
 
 
-def build_stem(port_c, port_n, bead_bvh):
-    """The brass tail stem standing on the back port's centre, along the port's axis."""
+def build_stem(port_c, port_n, bead_bvh, cover_bvh):
+    """The brass tail stem standing on the back port's centre, along the port's axis, on a turned flange that covers
+    what is left of Tripo's port boss (its ring tore into arcs when decimated): the flange's skirt follows the bead
+    (bead_bvh), its top rides over the highest surface under it (cover_bvh: the bead and the knot)."""
     zz = unit(port_n)
     xx = unit(np.cross((0, 0, 1.0), zz))
     yy = np.cross(zz, xx)
     B0 = np.asarray(port_c, float)
     segs = STEM_SEGS
-    surf = {}
-    for j in range(segs):
+
+    def height(bvh, j, rho):
         t = 2 * math.pi * j / segs
-        for rho in (STEM_PROFILE[0][0], STEM_PROFILE[1][0]):
-            p = B0 + xx * rho * math.cos(t) + yy * rho * math.sin(t) + zz * 0.02
-            hit = bead_bvh.ray_cast(V(p), V(-zz), 0.05)
-            surf[(j, rho)] = float((np.array(hit[0][:]) - B0) @ zz) if hit[0] is not None else 0.0
+        p = B0 + xx * rho * math.cos(t) + yy * rho * math.sin(t) + zz * 0.02
+        hit = bvh.ray_cast(V(p), V(-zz), 0.05)
+        return float((np.array(hit[0][:]) - B0) @ zz) if hit[0] is not None else -0.02
+
+    surf = {}
+    radii = np.arange(0.0100, PORT_FLANGE + 1e-6, 0.0004)
+    for j in range(segs):
+        under = [height(cover_bvh, j, r) for r in radii]
+        for rho, z, off in STEM_PROFILE:
+            if z == "s":
+                surf[(j, rho)] = height(bead_bvh, j, rho)
+            elif z == "t":
+                surf[(j, rho)] = max(u for r, u in zip(radii, under) if r >= rho - 1e-6)
     h_top = max(surf.values())
-    B = B0 + zz * 0.0  # the foot stays on the port's centre disc; the flange's skirt follows the port's relief
+    B = B0 + zz * 0.0  # the foot stays on the port's centre disc; the flange follows the bead's relief round it
 
     def stem_pt(p, k, j):
         rho, z, off = STEM_PROFILE[k]
-        if z == "s":
+        if z in ("s", "t"):
             z = surf[(j, rho)] + off
         return B + xx * p[0] + yy * p[1] + zz * z
 
     rmax = max(r for r, _, _ in STEM_PROFILE)
+    r_ring = max(r for r, z, _ in STEM_PROFILE if z not in ("s", "t"))   # the collar's broad ring
 
     def stem_uv(x, y, z, k):
         u = 0.30 + 0.2 * x / rmax if k < STEM_CAVITY_FROM else 0.88
         return reg_uv(REG_BRASS, u, 0.5 + 0.4 * y / rmax)
 
-    prof = [(r, 0.0 if z == "s" else z) for r, z, _ in STEM_PROFILE]
+    prof = [(r, 0.0 if z in ("s", "t") else z) for r, z, _ in STEM_PROFILE]
     v, f, uv = lathe(prof, segs, stem_pt, stem_uv, flip=True)
     stem = make_mesh("stem", v, f, uv, sharp_deg=45)
     mouth = B + zz * STEM_MOUTH
     lip_in = STEM_PROFILE[STEM_CAVITY_FROM - 1][0]
     log(f"stem on the back port: foot {np.round(B, 4).tolist()}, axis {np.round(zz, 3).tolist()} "
         f"({math.degrees(math.atan2(zz[0], zz[1])):.0f} deg toward Tassel's left of straight back, "
-        f"{math.degrees(math.asin(-zz[2])):.0f} deg down), port relief under the flange up to {h_top * 1000:.1f} mm; "
-        f"mouth {np.linalg.norm(mouth):.4f} m from the bead's centre, {2 * rmax * 1000:.1f} mm across at its broad "
+        f"{math.degrees(math.asin(-zz[2])):.0f} deg down), on a turned flange {2 * PORT_FLANGE * 1000:.0f} mm across "
+        f"(the highest surface under it {h_top * 1000:.1f} mm above the foot); "
+        f"mouth {np.linalg.norm(mouth):.4f} m from the bead's centre, {2 * r_ring * 1000:.1f} mm across at its broad "
         f"ring, {2 * lip_in * 1000:.1f} mm inside its lip; {tri_count(stem)} triangles")
     return {"stem": stem, "B": B, "axis": zz, "mouth": mouth, "x": xx, "y": yy, "mouth_r": lip_in}
+
+
+def drop_under_flange(parts, st):
+    """The bead's faces under the port's flange (Tripo's boss ring, torn into arcs by the decimation) go: the flange
+    covers them, so they would only take texels."""
+    me = parts.data
+    d = vert_array(parts) - st["B"]
+    h = d @ st["axis"]
+    rho = np.linalg.norm(d - np.outer(h, st["axis"]), axis=1)
+    inside = (rho < PORT_FLANGE - 0.0008) & (h > -0.015) & (h < 0.006)
+    keep = np.ones(len(me.polygons), bool)
+    for p in me.polygons:
+        if p.material_index == 0 and inside[list(p.vertices)].all():
+            keep[p.index] = False
+    delete_faces(parts, keep)
+    log(f"bead faces under the port's flange dropped: {int((~keep).sum())} (Tripo's boss ring and the port's centre)")
+    if not 10 <= (~keep).sum() <= 400:
+        problem(f"expected 10 to 400 bead faces under the port's flange, found {int((~keep).sum())}")
 
 
 def build_axis_lathe(name, profile_mm, axis_xy, segs, up_first):
@@ -2193,235 +2314,770 @@ def build_axis_lathe(name, profile_mm, axis_xy, segs, up_first):
 
 
 # --- the tail ------------------------------------------------------------------------------------------------
-# It leaves the stem's collar a gathered bundle of yarn (the core), widening along its neck, then flares into a
-# soft fan of locks, fullest about 0.37 m along, as tall as the knot; the locks thin toward their ends and end at
-# different lengths, a little apart. How full it may be at each distance s along it is set by the room its poses
-# leave, measured in every direction across it over every pose the rules make: turning the long way round to point
-# ahead (the side zone) with the overshoot, the stretch from 0.24 to 0.28 m passes about 26 mm over the cap, so
-# there the section's middle drops a little below the joints (its top stays low, its underside full), and the
-# flare starts after it.
+# A soft, full tassel of yarn about 0.3 m long (the lead's ruling): many fine strands in overlapping bundles leave
+# the stem's mouth as wide as it lets them and widen steadily, never in a burst, to about the knot's height at 70%
+# of the length, then round off into one soft mass whose strand ends fall within its last 4.5 cm, with fine wisps
+# inside it (the strands inside the mass part into their two plies). Made with Blender's own hair curves: a guide
+# curve for each bundle and the strands round them, shaped by Blender's hair node groups (Clump, Noise, Frizz,
+# Smooth) in geometry nodes, then swept into one closed mesh (a soft two-ply oval along every strand, its start
+# capped and its end closed by a short point) here, so the build repeats exactly. A band of
+# thin pale-blue strands runs through the upper middle of the mass from the collar to the tip; a hidden core inside
+# the strands keeps the sky from showing between them.
 
-TAIL_S0 = -0.0045           # the core starts this far inside the stem's mouth (closed, hidden in the ferrule)
-TAIL_R = ((0.0, 0.0115), (0.03, 0.0145), (0.06, 0.0175), (0.10, 0.0210), (0.15, 0.0240), (0.20, 0.0265),
-          (0.25, 0.0280), (0.27, 0.0300), (0.29, 0.0340), (0.31, 0.0390), (0.33, 0.0480), (0.35, 0.0540),
-          (0.365, 0.0555), (0.38, 0.0555), (0.40, 0.0540), (0.44, 0.0495), (0.47, 0.0450), (0.50, 0.0400))  # (s,
-                            # the tail's half-height there), metres: fullest at 0.37, narrowing to the tips
-TAIL_DROP = ((0.0, 0.0), (0.19, 0.0), (0.25, 0.0070), (0.265, 0.0090), (0.285, 0.0050), (0.32, 0.0),
-             (0.50, 0.0))   # (s, how far the section's middle lies below the joints): over the cap's pass
-TAIL_ASPECT = (0.92, 0.84)  # its section is a soft oval, this much narrower than tall: along the neck, and the fan
-TAIL_CORE_SIDES = 14        # the core: a gathered bundle with 7 soft grooves between its yarns, twisting slowly,
-TAIL_CORE_TWIST = 4.0       # radians per metre, from the ferrule ...
-TAIL_CORE_CAP = 0.33        # ... to here, where its rounded end begins (hidden among the locks)
-TAIL_OUTER = 12             # locks round the outside of the fan (6 sides each) ...
-TAIL_INNER = 4              # ... and in its middle (5 sides)
-TAIL_LOCK_R = ((0.0115, 0.0145), (0.0100, 0.0120))  # fullest radius of an outer lock and of an inner one (ranges)
-TAIL_TIP_R = 0.32           # where its rounded tip begins a lock has thinned to this share of its fullest radius
-TAIL_SPLAY = 0.14           # toward their tips the locks move this share further out from the middle ...
-TAIL_CURL = (0.004, 0.009)  # ... and over their last 0.11 m each curls this far aside, each its own way
-TAIL_TWIST = 0.8            # the fan turns slowly about its middle, radians per metre
-TAIL_RINGS = (0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40, 0.425, 0.45, 0.475)  # the locks' sections; the
-                            # core's are at the quarter points of each bending joint (tail.01 .. tail.08), then at
-                            # each joint's middle
+HAIR_ASSETS = Path(bpy.utils.resource_path("LOCAL")) / "datafiles" / "assets" / "nodes" / "procedural_hair_node_assets.blend"
+
+TAIL_S0 = -0.0045           # the strands start this far inside the stem's mouth (hidden in the ferrule)
+TAIL_KNOT_H = 0.1019        # the knot's height as built (m), the unit of the ruling's profile (the kit checks it)
+# where the strands' middles lie: (s, half-height of the outermost ring of strand middles), metres. Tuned on the
+# orthographic side silhouette (tail_side_profile) against the knot's height K (0.102 m), to the lead's ruling 2 and
+# the judges' collar ramp: the yarn leaves the collar's lip (inner radius about 11 mm) and widens steadily, never in a
+# burst (about 0.41 K tall 1.5 cm out, 0.46 K at 3 cm, 0.5 K at 4.5 cm), to 0.55 K at 20% of the length, 0.70 K at
+# 30%, 0.85 K at half and 1.0 K at 70%, and is still about 0.95 K at 80%; then the strands' ends round it off into one
+# soft mass, about 0.6 K tall at 90%. No 5 cm stretch grows by more than 0.25 K.
+TAIL_ENV = ((-0.0045, 0.0088), (0.0, 0.0115), (0.003, 0.0145), (0.008, 0.0168), (0.015, 0.0200), (0.022, 0.0208),
+            (0.030, 0.0215), (0.045, 0.0226), (0.060, 0.0250), (0.075, 0.0296), (0.090, 0.0346), (0.120, 0.0376),
+            (0.150, 0.0442), (0.180, 0.0480), (0.210, 0.0519), (0.225, 0.0520), (0.240, 0.0530), (0.250, 0.0545),
+            (0.260, 0.0550), (0.270, 0.0480), (0.285, 0.0360), (0.300, 0.0260))
+TAIL_ASPECT = ((-0.0045, 1.0), (0.008, 1.0), (0.05, 0.90), (0.30, 0.88))   # width / height of the mass
+TAIL_DOME = (0.250, 0.300, 0.004)   # where the strands end: the outermost about 0.25 m along, the middle's at 0.30 m,
+                                    # rounding off between them (a dome), each this much either way
+TAIL_END_PULL = (0.32, 0.045, 2.0)   # over its last 4.5 cm each strand draws up to this share in toward the middle
+                            # (eased in: smoothstep to this power) ...
+TAIL_TAPER = (0.022, 0.032) # ... and thins evenly over its last 2.2 to 3.2 cm ...
+TAIL_TIP_R = 0.00035        # ... to this radius, closed by a short point: a soft, rounded tip
+TAIL_SHELLS = ((50, 0.92, 0.99), (38, 0.76, 0.86))   # strands round the outside: (how many, from, to share out)
+TAIL_N_STRANDS = 112        # all strands; those not in the shells fill the middle
+TAIL_R_CREAM = (0.0016, 0.0028)   # strand radius (m): cream ...
+TAIL_R_BLUE = (0.0015, 0.0020)    # ... and the thinner pale-blue ones (at least 3 mm thick)
+TAIL_STEP = 0.016           # a strand's points lie this far apart along its middle (about a joint's length, so it
+                            # bends in a smooth curve) ...
+TAIL_SIDES = 7              # ... with this many sides round it ...
+TAIL_PLY_SIDES = 5          # ... and this many round each of its fine plies
+TAIL_OVAL = (0.07, (0.05, 0.09))  # a strand's section is a soft oval (its two plies), this much out of round, turning
+                            # once round every 5 to 9 cm along it, each strand its own way
+TAIL_TWIST = 0.35           # the whole mass turns slowly about its middle, radians over its length
+TAIL_FLOW = 0.006           # one soft S along it, up and down (m)
+TAIL_BAND = (128.0, 45.0, (0.90, 0.55), 0.60)   # the pale-blue band, one group of strands: centred this far round
+                            # from Tassel's left at the collar (deg; 90 is the top, 180 Tassel's right: the side the
+                            # concept shows, in its upper middle), this wide each way; the share of outer strands that
+                            # are blue at its middle and at its edges, and of the middle strands under it
+TAIL_LOCK_WAVE = ((0.0020, 0.0045), (0.10, 0.18))   # each bundle sways gently across the mass: (m), wavelength (m)
+TAIL_CURL = (0.0008, 0.002)  # over its last 4 cm each strand's fine end curls this far round the mass (its own way)
+                            # and a little in, never out of it
+TAIL_FRAY = 0.020           # a strand inside the mass parts into its two plies over its last 2 cm ...
+TAIL_FRAY_RHO = (0.30, 0.80)   # ... (those this far out: their ends lie inside the end's mass, none on its outline) ...
+TAIL_FRAY_SPREAD = (0.0004, 0.0012)   # ... which drift this far apart and thin to soft points
+TAIL_CORE = 0.74            # a hidden core inside the strands, this share of the strands' envelope ...
+TAIL_CORE_END = 0.240       # ... ending (rounded) here, so no gap between strands shows the sky
+TAIL_CORE_SIDES = 20
 
 
-def tail_profile_r(s):
-    """The tail's half-height at s (TAIL_R, straight lines between its points)."""
-    return float(np.interp(s, [k[0] for k in TAIL_R], [k[1] for k in TAIL_R]))
+def tail_env(s):
+    return np.interp(s, [k[0] for k in TAIL_ENV], [k[1] for k in TAIL_ENV])
 
 
-def tail_drop(s):
-    """How far the tail's section lies below its joints at s (TAIL_DROP)."""
-    return float(np.interp(s, [k[0] for k in TAIL_DROP], [k[1] for k in TAIL_DROP]))
+def tail_aspect(s):
+    return np.interp(s, [k[0] for k in TAIL_ASPECT], [k[1] for k in TAIL_ASPECT])
 
 
-def build_tail(st, seed=7):
-    """The tail: a gathered core bundled in the stem's mouth, widening along its neck, then a fan of soft locks of
-    yarn round it (TAIL_OUTER round the outside, TAIL_INNER in the middle) that start inside the core, flare with
-    the profile TAIL_R to their fullest about 0.37 m along, thin toward their ends and end at different lengths in
-    small rounded tips, a little apart. Two outer locks and one inner are pale blue, with a pale-blue strand along
-    the top of the core, as in the concept (over the top, toward Tassel's right). Built straight along the stem's
-    axis, which is the joint chain's rest pose. Returns the mesh object, every vertex's distance along the axis from
-    the stem's mouth (for the weights) and the frame."""
-    rng = random.Random(seed)
+def tail_twist(s):
+    return TAIL_TWIST * np.clip(np.asarray(s, float) / TAIL_LENGTH, 0, 1)
+
+
+def tail_flow(s):
+    return TAIL_FLOW * np.sin(2 * math.pi * (np.asarray(s, float) - 0.04) / 0.26) * smoothstep(0.02, 0.10, s)
+
+
+def tail_layout(seed=11):
+    """Where each strand sits across the mass (x toward Tassel's left, y up, in a unit disc), its bundle, colour,
+    radius, length, taper and texture offsets: shells of strands round the outside (staggered), the middle filled
+    evenly (dart throwing); then bundles: each strand joins the nearest of the bundle centres. The ends make one
+    rounded mass (TAIL_DOME): the middle's strands longest, the outside's about 5 cm shorter. The pale-blue band is
+    one group of strands round TAIL_BAND, cream among them."""
+    rng = np.random.default_rng(seed)
+    pts = []
+    for n, r0, r1 in TAIL_SHELLS:
+        ph = rng.uniform(0, 1)
+        for k in range(n):
+            a = 2 * math.pi * (k + ph + rng.uniform(-0.2, 0.2)) / n
+            r = rng.uniform(r0, r1)
+            pts.append((r * math.cos(a), r * math.sin(a)))
+    dmin = 0.16
+    tries = 0
+    while len(pts) < TAIL_N_STRANDS and tries < 400000:
+        tries += 1
+        r, a = math.sqrt(rng.uniform(0, 0.68 ** 2)), rng.uniform(0, 2 * math.pi)
+        p = (r * math.cos(a), r * math.sin(a))
+        if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > dmin * dmin for q in pts):
+            pts.append(p)
+        if tries % 20000 == 0:
+            dmin *= 0.95
+    pts = np.array(pts)
+    centres = [(0.0, 0.0)]
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        centres.append((0.45 * math.cos(a), 0.45 * math.sin(a)))
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        centres.append((0.86 * math.cos(a), 0.86 * math.sin(a)))
+    centres = np.array(centres)
+    bund = np.argmin(((pts[:, None, :] - centres[None, :, :]) ** 2).sum(-1), axis=1)
+    c0, half = math.radians(TAIL_BAND[0]), math.radians(TAIL_BAND[1])
+    (p_mid, p_edge), p_under = TAIL_BAND[2], TAIL_BAND[3]
+    l0, l1, lj = TAIL_DOME
+    strands = []
+    for i, (x, y) in enumerate(pts):
+        rho = math.hypot(x, y)
+        th = math.atan2(y, x)
+        dd = abs((th - c0 + math.pi) % (2 * math.pi) - math.pi)
+        if rho >= 0.70:
+            p_blue = p_mid + (p_edge - p_mid) * dd / half if dd <= half else 0.0
+        else:
+            p_blue = p_under if (dd <= 0.8 * half and rho >= 0.35) else 0.0
+        blue = bool(rng.uniform() < p_blue)
+        strands.append({"x": float(x), "y": float(y), "rho": rho, "th": th, "b": int(bund[i]), "blue": blue,
+                        "r": float(rng.uniform(*(TAIL_R_BLUE if blue else TAIL_R_CREAM))),
+                        "L": float(np.clip(l0 + (l1 - l0) * math.sqrt(max(1.0 - rho * rho, 0.0))
+                                           + rng.uniform(-lj, lj), l0 - lj, l1)),
+                        "taper": float(rng.uniform(*TAIL_TAPER)),
+                        "voff": float(rng.uniform(0.0, 0.16)), "vk": float(rng.uniform(0.85, 1.12)),
+                        "wa": float(rng.uniform(0.0004, 0.0010)), "wl": float(rng.uniform(0.07, 0.12)),
+                        "wp": float(rng.uniform(0, 2 * math.pi)),
+                        "oph": float(rng.uniform(0, 2 * math.pi)),
+                        "ol": float(rng.uniform(*TAIL_OVAL[1]) * rng.choice((-1, 1)))})
+    max(strands, key=lambda c: c["L"])["L"] = TAIL_LENGTH
+    used = sorted({c["b"] for c in strands})
+    remap = {b: i for i, b in enumerate(used)}
+    for c in strands:
+        c["b"] = remap[c["b"]]
+        c["ca"] = float(rng.uniform(*TAIL_CURL) * rng.choice((-1, 1)))
+        c["flip"] = False
+        c["fray"] = TAIL_FRAY_RHO[0] <= c["rho"] <= TAIL_FRAY_RHO[1]
+        c["fs"] = [float(rng.uniform(*TAIL_FRAY_SPREAD)) for _ in range(2)]
+        c["fl"] = [float(rng.uniform(-0.003, 0.002)) for _ in range(2)]
+        c["fa"] = float(rng.uniform(0, 2 * math.pi))
+    waves = [{"a": float(rng.uniform(*TAIL_LOCK_WAVE[0])), "l": float(rng.uniform(*TAIL_LOCK_WAVE[1])),
+              "p": float(rng.uniform(0, 2 * math.pi)), "dir": float(rng.uniform(0, 2 * math.pi))} for _ in used]
+    for c in strands:
+        c["wave"] = waves[c["b"]]
+    return strands, len(used)
+
+
+def tail_strand_s(L):
+    """The strand's points along it: close where it leaves the collar and toward its fine end."""
+    a = [TAIL_S0, 0.0, 0.004, 0.010, 0.018, 0.029, 0.044, 0.062]
+    x = 0.062
+    while x + TAIL_STEP < L - 0.052:
+        x += TAIL_STEP
+        a.append(x)
+    end = [L - 0.052, L - 0.040, L - 0.030, L - 0.021, L - 0.013, L - 0.006, L]
+    return np.array([v for v in a if v < end[0] - 0.008] + end)
+
+
+def tail_radius(c, s):
+    """A strand's radius along it: bound a little tighter in the ferrule, then even, then thinning evenly over its
+    last c["taper"] to TAIL_TIP_R."""
+    s = np.asarray(s, float)
+    body = c["r"] * (0.72 + 0.28 * smoothstep(-0.001, 0.010, s))
+    t = np.clip((s - (c["L"] - c["taper"])) / c["taper"], 0, 1)
+    return TAIL_TIP_R + (body - TAIL_TIP_R) * (1 - t)
+
+
+def tail_place(M0, d, e1, e2, s, x, y, L=None):
+    """Points of a strand at (x, y) across the mass (unit disc) at distances s along it."""
+    H, A, tw = tail_env(s), tail_aspect(s), tail_twist(s)
+    if L is not None:
+        H = H * (1 - TAIL_END_PULL[0] * smoothstep(L - TAIL_END_PULL[1], L, s) ** TAIL_END_PULL[2])
+    xr, yr = x * np.cos(tw) - y * np.sin(tw), x * np.sin(tw) + y * np.cos(tw)
+    return M0[None, :] + np.outer(s, d) + np.outer(H * A * xr, e2) + np.outer(H * yr + tail_flow(s), e1)
+
+
+def tail_lock_wave(e1, e2, wv, s):
+    """A bundle's gentle sway across the mass at s (all its strands sway together)."""
+    a = wv["a"] * np.sin(2 * math.pi * np.asarray(s, float) / wv["l"] + wv["p"]) * smoothstep(0.02, 0.10, s)
+    return np.outer(a, math.cos(wv["dir"]) * e2 + math.sin(wv["dir"]) * e1)
+
+
+def tail_curves(M0, d, e1, e2, strands, n_b):
+    """The strands as hair curves, the bundles' guide curves first (one per bundle, through its strands' middle)."""
+    curves = []
+    for b in range(n_b):
+        mem = [c for c in strands if c["b"] == b]
+        cx, cy = np.mean([c["x"] for c in mem]), np.mean([c["y"] for c in mem])
+        L = max(c["L"] for c in mem)
+        s = tail_strand_s(L)
+        P = tail_place(M0, d, e1, e2, s, cx, cy, L) + tail_lock_wave(e1, e2, mem[0]["wave"], s)
+        curves.append({"P": P, "r": np.full(len(s), 0.001), "tv": s, "guide": True, "gi": b, "sid": -1})
+    for i, c in enumerate(strands):
+        s = tail_strand_s(c["L"])
+        P = tail_place(M0, d, e1, e2, s, c["x"], c["y"], c["L"]) + tail_lock_wave(e1, e2, c["wave"], s)
+        # round the mass and across it at this strand's place (turning with the mass)
+        th = c["th"] + tail_twist(s)
+        tang = np.outer(-np.sin(th), e2) + np.outer(np.cos(th), e1)
+        radl = np.outer(np.cos(th), e2) + np.outer(np.sin(th), e1)
+        # its fine end curls round the mass, its own way, and a little in (never out of the mass)
+        tt = smoothstep(c["L"] - 0.04, c["L"], s)[:, None] ** 2
+        P += tt * (c["ca"] * tang - 0.35 * abs(c["ca"]) * radl)
+        # its own small ripple round the mass
+        side = tang if c["rho"] > 0.05 else np.tile(e2, (len(s), 1))
+        P += (c["wa"] * np.sin(2 * math.pi * s / c["wl"] + c["wp"]) * smoothstep(0.01, 0.06, s))[:, None] * side
+        curves.append({"P": P, "r": tail_radius(c, s), "tv": s, "guide": False, "gi": c["b"], "sid": i})
+    cv = bpy.data.hair_curves.new("tail_strands")
+    cv.add_curves([len(c["P"]) for c in curves])
+    cv.position_data.foreach_set("vector", np.concatenate([c["P"] for c in curves]).astype(np.float32).ravel())
+    for name, key in (("radius", "r"), ("tv", "tv")):
+        a = cv.attributes.get(name) or cv.attributes.new(name, "FLOAT", "POINT")
+        a.data.foreach_set("value", np.concatenate([c[key] for c in curves]).astype(np.float32))
+    cv.attributes.new("guide_curve_index", "INT", "CURVE").data.foreach_set(
+        "value", np.array([c["gi"] for c in curves], np.int32))
+    cv.attributes.new("is_guide", "BOOLEAN", "CURVE").data.foreach_set(
+        "value", np.array([c["guide"] for c in curves], bool))
+    cv.attributes.new("sid", "INT", "CURVE").data.foreach_set("value", np.array([c["sid"] for c in curves], np.int32))
+    cv.set_types(type="POLY")
+    ob = bpy.data.objects.new("tail_strands", cv)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+TAIL_GROUPS = {
+    # bundles gather a little toward their guides, more along the length, spreading a little again at the very ends
+    "Clump Hair Curves": {"Factor": 0.20, "Shape": 0.0, "Tip Spread": 0.0015, "Clump Offset": 0.0, "Seed": 3,
+                          "Existing Guide Map": True, "Preserve Length": True},
+    # a slow wander per strand (noise by its root, cumulative along it), most along its body and least at its end, so
+    # the ends stay in one soft mass instead of fanning out into fingers
+    "Hair Curves Noise": {"Factor": 1.0, "Distance": 0.0010, "Shape": -0.6, "Scale": 40.0, "Scale along Curve": 2.0,
+                          "Offset per Curve": 0.35, "Seed": 5, "Cumulative Offset": True, "Preserve Length": False},
+    # fine wisps: a little frizz, only toward the ends
+    "Frizz Hair Curves": {"Factor": 1.0, "Distance": 0.0003, "Shape": 0.92, "Seed": 7, "Cumulative Offset": True,
+                          "Preserve Length": False},
+    "Smooth Hair Curves": {"Amount": 0.5, "Shape": 0.0, "Iterations": 3, "Weight": 0.5, "Lock Tips": False,
+                           "Preserve Length": False},
+}
+
+
+def tail_hair_groups():
+    names = [n for n, v in TAIL_GROUPS.items() if v is not None]
+    have = {g.name for g in bpy.data.node_groups}
+    with bpy.data.libraries.load(str(HAIR_ASSETS), link=False) as (src, dst):
+        dst.node_groups = [n for n in names if n not in have]
+    return {n: bpy.data.node_groups[n] for n in names}
+
+
+def tail_gn_tree(name):
+    ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    return ng, ng.nodes.new("NodeGroupInput"), ng.nodes.new("NodeGroupOutput")
+
+
+def tail_eval(ob, ng):
+    md = ob.modifiers.new("gn", "NODES")
+    md.node_group = ng
+    dg = bpy.context.evaluated_depsgraph_get()
+    gs = ob.evaluated_get(dg).evaluated_geometry()
+    return md, gs
+
+
+def tail_shape_strands(ob, groups=None):
+    """Stage one: the hair node groups (in TAIL_GROUPS' order) shape the strands round their bundles' guides; the
+    guides are dropped. Returns each strand's shaped points, radii and s (lists, in strand order)."""
+    groups = TAIL_GROUPS if groups is None else groups
+    g = tail_hair_groups()
+    ng, gin, gout = tail_gn_tree("tail_shape")
+    N = ng.nodes
+    cur = gin.outputs[0]
+    for name, vals in groups.items():
+        if vals is None:
+            continue
+        n = N.new("GeometryNodeGroup")
+        n.node_tree = g[name]
+        ng.links.new(cur, n.inputs["Geometry"])
+        for k, v in vals.items():
+            n.inputs[k].default_value = v
+        cur = n.outputs["Geometry"]
+    isg = N.new("GeometryNodeInputNamedAttribute")
+    isg.data_type = "BOOLEAN"
+    isg.inputs["Name"].default_value = "is_guide"
+    dl = N.new("GeometryNodeDeleteGeometry")
+    dl.domain = "CURVE"
+    ng.links.new(cur, dl.inputs["Geometry"])
+    ng.links.new(isg.outputs["Attribute"], dl.inputs["Selection"])
+    sty = N.new("GeometryNodeCurveSplineType")     # the groups hand back Catmull-Rom curves: keep our own points
+    sty.spline_type = "POLY"
+    ng.links.new(dl.outputs["Geometry"], sty.inputs["Curve"])
+    ng.links.new(sty.outputs["Curve"], gout.inputs[0])
+    md, gs = tail_eval(ob, ng)
+    cv = gs.curves
+    n = len(cv.points)
+    P = np.zeros(n * 3, np.float32)
+    cv.position_data.foreach_get("vector", P)
+    P = P.reshape(-1, 3).astype(float)
+    r = np.zeros(n, np.float32)
+    cv.attributes["radius"].data.foreach_get("value", r)
+    tv = np.zeros(n, np.float32)
+    cv.attributes["tv"].data.foreach_get("value", tv)
+    off = np.zeros(len(cv.curves) + 1, np.int32)
+    cv.curve_offset_data.foreach_get("value", off)
+    sid = np.zeros(len(cv.curves), np.int32)
+    cv.attributes["sid"].data.foreach_get("value", sid)
+    out = {int(sid[k]): (P[off[k]:off[k + 1]], r[off[k]:off[k + 1]].astype(float), tv[off[k]:off[k + 1]].astype(float))
+           for k in range(len(cv.curves))}
+    ob.modifiers.remove(md)
+    bpy.data.node_groups.remove(ng)
+    return out
+
+
+def tail_fray(shaped, strands, d, e1, e2):
+    """Stage two: a strand inside the mass (c["fray"]) parts into its two plies over its last TAIL_FRAY. Its own body
+    thins to a point within 1 cm of the parting, between its plies (so no cut end shows), and the plies start inside
+    it and run on along the strand's own shaped path, drifting a little apart, untwisting and thinning evenly to soft
+    points. Returns tubes [(points, radii, s, strand index, is_ply)]."""
+    tubes = []
+    for i, c in enumerate(strands):
+        P, r, s = shaped[i]
+        if not c["fray"]:
+            tubes.append((P, r, s, i, False))
+            continue
+        L = s[-1]
+        cut = L - TAIL_FRAY
+        r_c = float(np.interp(cut, s, r))
+        keep = s < cut - 0.002
+        add = np.array([cut, cut + 0.005, cut + 0.010])
+        Pk = np.vstack([P[keep], np.array([[np.interp(x, s, P[:, k]) for k in range(3)] for x in add])])
+        rk = np.append(r[keep], TAIL_TIP_R + (r_c - TAIL_TIP_R) * np.array([1.0, 0.5, 0.0]))
+        sk = np.append(s[keep], add)
+        tubes.append((Pk, rk, sk, i, False))
+        t_end = unit(P[-1] - P[-2])
+        for k in range(2):
+            Lp = L + c["fl"][k]
+            sp = np.linspace(cut - 0.004, Lp, 6)
+            cen = np.array([[np.interp(x, s, P[:, j]) for j in range(3)] if x <= L else P[-1] + t_end * (x - L)
+                            for x in sp])
+            tng = np.gradient(cen, axis=0)
+            tng /= np.linalg.norm(tng, axis=1, keepdims=True) + 1e-12
+            a = c["fa"] + math.pi * k + 1.2 * smoothstep(cut, Lp, sp)        # the plies untwist as they part
+            ref = np.cos(a)[:, None] * e2[None, :] + np.sin(a)[:, None] * e1[None, :]
+            ref -= tng * (ref * tng).sum(1, keepdims=True)
+            ref /= np.linalg.norm(ref, axis=1, keepdims=True) + 1e-12
+            gap = 0.36 * r_c + c["fs"][k] * smoothstep(cut, Lp, sp) ** 1.3
+            Pp = cen + ref * gap[:, None]
+            rp = TAIL_TIP_R + (0.58 * r_c - TAIL_TIP_R) * (1 - np.clip((sp - cut) / (Lp - cut), 0, 1))
+            tubes.append((Pp, rp, sp, i, True))
+    return tubes
+
+
+def tail_tubes_mesh(tubes, M0, d, sides=None):
+    """Sweep a round profile along every tube with both ends capped (Curve to Mesh, Fill Caps); the plies get a
+    little of the Frizz group first. Returns vertices, s along the strand (for the texture), tube index, faces and
+    each vertex's ring's place along the rest axis from the mouth (for the weights: a ring's vertices share it)."""
+    sides = TAIL_SIDES if sides is None else sides
+    cv = bpy.data.hair_curves.new("tail_tubes")
+    cv.add_curves([len(t[0]) for t in tubes])
+    pts = np.concatenate([t[0] for t in tubes])
+    cv.position_data.foreach_set("vector", pts.astype(np.float32).ravel())
+    for name, vals in (("radius", np.concatenate([t[1] for t in tubes])), ("tv", np.concatenate([t[2] for t in tubes])),
+                       ("ws", (pts - M0) @ d)):
+        a = cv.attributes.get(name) or cv.attributes.new(name, "FLOAT", "POINT")
+        a.data.foreach_set("value", vals.astype(np.float32))
+    cv.attributes.new("tube", "INT", "CURVE").data.foreach_set("value", np.arange(len(tubes), dtype=np.int32))
+    cv.attributes.new("is_ply", "BOOLEAN", "CURVE").data.foreach_set("value", np.array([t[4] for t in tubes], bool))
+    cv.set_types(type="POLY")
+    ob = bpy.data.objects.new("tail_tubes", cv)
+    bpy.context.scene.collection.objects.link(ob)
+    g = tail_hair_groups()
+    ng, gin, gout = tail_gn_tree("tail_tubes")
+    N = ng.nodes
+    isp = N.new("GeometryNodeInputNamedAttribute")
+    isp.data_type = "BOOLEAN"
+    isp.inputs["Name"].default_value = "is_ply"
+    sep = N.new("GeometryNodeSeparateGeometry")
+    sep.domain = "CURVE"
+    ng.links.new(gin.outputs[0], sep.inputs["Geometry"])
+    ng.links.new(isp.outputs["Attribute"], sep.inputs["Selection"])
+    fz = N.new("GeometryNodeGroup")
+    fz.node_tree = g["Frizz Hair Curves"]
+    for k, v in TAIL_PLY_FRIZZ.items():
+        fz.inputs[k].default_value = v
+    ng.links.new(sep.outputs["Selection"], fz.inputs["Geometry"])
+    jn = N.new("GeometryNodeJoinGeometry")
+    for src_sock, n_sides in ((sep.outputs["Inverted"], sides), (fz.outputs["Geometry"], TAIL_PLY_SIDES)):
+        sty = N.new("GeometryNodeCurveSplineType")
+        sty.spline_type = "POLY"
+        ng.links.new(src_sock, sty.inputs["Curve"])
+        cc = N.new("GeometryNodeCurvePrimitiveCircle")
+        cc.inputs["Resolution"].default_value = n_sides
+        cc.inputs["Radius"].default_value = 1.0
+        ctm = N.new("GeometryNodeCurveToMesh")
+        ctm.inputs["Fill Caps"].default_value = True
+        rad = N.new("GeometryNodeInputRadius")
+        ng.links.new(sty.outputs["Curve"], ctm.inputs["Curve"])
+        ng.links.new(cc.outputs["Curve"], ctm.inputs["Profile Curve"])
+        ng.links.new(rad.outputs[0], ctm.inputs["Scale"])
+        ng.links.new(ctm.outputs["Mesh"], jn.inputs["Geometry"])
+    ng.links.new(jn.outputs["Geometry"], gout.inputs[0])
+    md, gs = tail_eval(ob, ng)
+    me = gs.mesh
+    n = len(me.vertices)
+    P = np.zeros(n * 3, np.float32)
+    me.vertices.foreach_get("co", P)
+    tv = np.zeros(n, np.float32)
+    me.attributes["tv"].data.foreach_get("value", tv)
+    tube = np.zeros(n, np.int32)
+    me.attributes["tube"].data.foreach_get("value", tube)
+    ws = np.zeros(n, np.float32)
+    me.attributes["ws"].data.foreach_get("value", ws)
+    faces = [tuple(p.vertices) for p in me.polygons]
+    ob.modifiers.remove(md)
+    bpy.data.node_groups.remove(ng)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.hair_curves.remove(cv)
+    return P.reshape(-1, 3).astype(float), tv.astype(float), tube, faces, ws.astype(float)
+
+
+TAIL_PLY_FRIZZ = {"Factor": 1.0, "Distance": 0.0004, "Shape": 0.7, "Seed": 9, "Cumulative Offset": True,
+                  "Preserve Length": False}
+
+
+def tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d):
+    """The swept tubes' last touches. Each strand's section becomes a soft oval (its two plies) turning along it
+    (TAIL_OVAL); each tube's end cap (the flat face Fill Caps made) becomes a short point, so every strand and ply ends
+    in a soft rounded tip; the start caps (hidden in the ferrule, or inside their strand) are split into a fan of
+    triangles from their first corner, so the exporter can work out tangents for the normal map. Then one UV pair per
+    face corner: u round the tube (one turn across the region; the seam column runs to 1), v along it from the
+    strand's own offset at its own pace (so no two show the same twist), the same along its plies, so the texture runs
+    on unbroken where they part. Returns vertices, the weights' s, faces and corner UVs."""
+    P, tv, ws, tube = P.copy(), tv.copy(), ws.copy(), np.asarray(tube).copy()
+    n_t = len(tubes)
+    nside = np.array([TAIL_PLY_SIDES if t[4] else TAIL_SIDES for t in tubes])
+    ids, idx, cnt = np.unique(tube, return_index=True, return_counts=True)
+    first = np.zeros(n_t, int)
+    count = np.zeros(n_t, int)
+    first[ids], count[ids] = idx, cnt
+    nring = count // nside
+    span = TAIL_LENGTH - TAIL_S0
+
+    def vv(c, s):
+        return min(max(c["voff"] + (s - TAIL_S0) / span * c["vk"] * 0.80, 0.0), 1.0)
+
+    # the strands' oval sections
+    for t, tb in enumerate(tubes):
+        if tb[4]:
+            continue
+        c = strands[tb[3]]
+        ns, a0 = nside[t], first[t]
+        R = P[a0:a0 + count[t]].reshape(nring[t], ns, 3)
+        cen = R.mean(1, keepdims=True)
+        sv = tv[a0:a0 + count[t]].reshape(nring[t], ns)[:, :1]
+        ph = 2 * math.pi * np.arange(ns)[None, :] / ns
+        k = 1 + TAIL_OVAL[0] * np.cos(2 * (ph - c["oph"] - 2 * math.pi * sv / c["ol"]))
+        P[a0:a0 + count[t]] = (cen + (R - cen) * k[..., None]).reshape(-1, 3)
+    vi_all = np.arange(len(P))
+    jring = (vi_all - first[tube]) % nside[tube]
+    ngon = {min(f): fi for fi, f in enumerate(faces) if len(f) > 4}
+    end_cap = {}
+    for t in range(n_t):
+        ns, a0 = nside[t], first[t]
+        last = a0 + (nring[t] - 1) * ns
+        end_cap[ngon[last]] = t
+    newP, newtv, newws, newtube = [], [], [], []
+    F, U = [], []
+    for fi, f in enumerate(faces):
+        t = int(tube[f[0]])
+        tb = tubes[t]
+        c = strands[tb[3]]
+        reg = REG_BLUE if c["blue"] else REG_CREAM
+        ns = int(nside[t])
+        if len(f) == 4:
+            js = [int(jring[vi]) for vi in f]
+            us = [j / ns for j in js]
+            if max(js) == ns - 1 and min(js) == 0:
+                us = [1.0 if j == 0 else j / ns for j in js]
+            if c["flip"]:
+                us = [1.0 - u for u in us]
+            F.append(tuple(f))
+            U.append([reg_uv(reg, u, vv(c, tv[vi]), 3) for u, vi in zip(us, f)])
+        elif fi in end_cap:
+            # the tip: a short point just beyond the last ring, along the tube
+            ring = np.array(f)
+            cen = P[ring].mean(0)
+            prev = P[ring - ns].mean(0)
+            r_last = float(np.linalg.norm(P[ring] - cen, axis=1).mean())
+            pv = len(P) + len(newP)
+            tip = cen + unit(cen - prev) * max(r_last, 0.0002) * 0.9
+            newP.append(tip)
+            newtv.append(float(tv[ring[0]]))
+            newws.append(float((tip - M0) @ d))
+            newtube.append(t)
+            v_ = vv(c, tv[ring[0]])
+            for k in range(len(f)):
+                a, b = f[k], f[(k + 1) % len(f)]
+                ja, jb = int(jring[a]), int(jring[b])
+                ua, ub = ja / ns, jb / ns
+                if ja == ns - 1 and jb == 0:
+                    ub = 1.0
+                if ja == 0 and jb == ns - 1:
+                    ua = 1.0
+                F.append((a, b, pv))
+                U.append([reg_uv(reg, ua, v_, 3), reg_uv(reg, ub, v_, 3), reg_uv(reg, 0.5 * (ua + ub), v_, 3)])
+        else:
+            k = len(f)
+            v_ = vv(c, tv[f[0]])
+            disc = [reg_uv(reg, 0.5 + 0.35 * math.cos(2 * math.pi * i / k), v_, 3) for i in range(k)]
+            for i in range(1, k - 1):
+                F.append((f[0], f[i], f[i + 1]))
+                U.append([disc[0], disc[i], disc[i + 1]])
+    if newP:
+        P = np.vstack([P, np.array(newP)])
+        ws = np.concatenate([ws, np.array(newws)])
+    return P, ws, F, U
+
+
+def tail_core(M0, d, e1, e2):
+    """The hidden core: a soft oval tube TAIL_CORE the size of the strands' envelope, from inside the ferrule to
+    TAIL_CORE_END, with a rounded end; its columns read as more strands where it shows between them. Returns
+    vertices, s, faces and corner UVs."""
+    n = TAIL_CORE_SIDES
+    ss = [TAIL_S0, 0.0, 0.004, 0.009, 0.016, 0.026, 0.040, 0.060, 0.085, 0.110, 0.135, 0.160, 0.185, 0.205, 0.225]
+    ss = [s for s in ss if s < TAIL_CORE_END - 0.010]
+    r_end = TAIL_CORE * tail_env(TAIL_CORE_END) * 0.9
+    rings = []
+    for s in ss:
+        rings.append((s, 1.0, 0.0))
+    for beta in (70, 50, 30):
+        b = math.radians(beta)
+        rings.append((TAIL_CORE_END - 0.006, math.sin(b), r_end * math.cos(b)))
+    verts, s_of, faces, uvs = [], [], [], []
+    span = TAIL_LENGTH - TAIL_S0
+    for s, k, along in rings:
+        H = TAIL_CORE * tail_env(s) * k
+        A = tail_aspect(s)
+        tw = tail_twist(s)
+        c = M0 + d * (s + along) + e1 * float(tail_flow(s))
+        for j in range(n):
+            a = 2 * math.pi * j / n + tw
+            verts.append(c + e2 * (A * H * math.cos(a)) + e1 * (H * math.sin(a)))
+            s_of.append(s)
+    nr = len(rings)
+    pole = len(verts)
+    verts.append(M0 + d * (TAIL_CORE_END - 0.006 + r_end) + e1 * float(tail_flow(TAIL_CORE_END)))
+    s_of.append(TAIL_CORE_END)
+    start = len(verts)
+    verts.append(M0 + d * (TAIL_S0 - 0.0008))
+    s_of.append(TAIL_S0)
+    # cream all round: where it shows between the strands it reads as more cream yarn behind them (each column of
+    # faces one strand's width of the yarn's texture), so the band stays thin blue strands, never a flat blue stripe
+    reg = REG_CREAM
+
+    def vv(s):
+        return min(max((s - TAIL_S0) / span * 0.88 + 0.05, 0.0), 1.0)
+
+    for k in range(nr - 1):
+        for j in range(n):
+            j2 = (j + 1) % n
+            faces.append((k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j))
+            uvs.append([reg_uv(reg, 0.0, vv(rings[k][0]), 3), reg_uv(reg, 1.0, vv(rings[k][0]), 3),
+                        reg_uv(reg, 1.0, vv(rings[k + 1][0]), 3), reg_uv(reg, 0.0, vv(rings[k + 1][0]), 3)])
+    for j in range(n):
+        j2 = (j + 1) % n
+        faces.append(((nr - 1) * n + j, (nr - 1) * n + j2, pole))
+        uvs.append([reg_uv(reg, 0.0, vv(TAIL_CORE_END), 3), reg_uv(reg, 1.0, vv(TAIL_CORE_END), 3),
+                    reg_uv(reg, 0.5, vv(TAIL_CORE_END), 3)])
+        faces.append((j2, j, start))
+        uvs.append([reg_uv(reg, 1.0, vv(TAIL_S0), 3), reg_uv(reg, 0.0, vv(TAIL_S0), 3),
+                    reg_uv(reg, 0.5, vv(TAIL_S0), 3)])
+    return np.array(verts), np.array(s_of), faces, uvs
+
+
+def build_tail_strands(M0, d, e1, e2, seed=11):
+    """The whole tail mesh data: strands (through the hair node groups) and the core. Returns vertices, each
+    vertex's s for the weights (its ring's place along the rest axis from the mouth, the same for every vertex of a
+    ring, so each ring moves as one and vertices near each other in space follow their joints alike, even where a
+    wisp curls), faces, corner UVs and the strands' layout."""
+    strands, n_b = tail_layout(seed)
+    ob = tail_curves(M0, d, e1, e2, strands, n_b)
+    shaped = tail_shape_strands(ob)
+    cv = ob.data
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.hair_curves.remove(cv)
+    tubes = tail_fray(shaped, strands, d, e1, e2)
+    P, tv, tube, faces, ws = tail_tubes_mesh(tubes, M0, d)
+    P, ws, faces, uvs = tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d)
+    if TAIL_CORE:
+        Pc, sc, fc, uc = tail_core(M0, d, e1, e2)
+        base = len(P)
+        P = np.concatenate([P, Pc])
+        ws = np.concatenate([ws, (Pc - M0) @ d])   # the core's rings lie square to the axis
+        faces = faces + [tuple(i + base for i in f) for f in fc]
+        uvs = uvs + uc
+    return P, ws, faces, uvs, strands, n_b
+
+
+TAIL_RUN_GAP = 0.0005       # a gap in the side silhouette counts when wider than this (a pixel at 2000 px per metre)
+
+
+def tail_side_profile(P, faces, M0, d, knot_h, fracs):
+    """The tail's side silhouette at rest as the critics measure it: seen straight from the side (along the world's
+    left-right axis), in the column over the rest axis's point s = f x TAIL_LENGTH: its full height (top to bottom),
+    how much of that is filled and in how many separate runs (gaps wider than TAIL_RUN_GAP), as shares of the knot's
+    height; and its width seen from above there. Exact for the mesh: every triangle crossing the column's plane adds
+    the segment where it cuts it. [(f, s, height, filled, runs, width)]."""
+    T = []
+    for f in faces:
+        for k in range(1, len(f) - 1):
+            T.append((f[0], f[k], f[k + 1]))
+    T = np.array(T)
+    Y, Z, X = P[:, 1], P[:, 2], P[:, 0]
+    out = []
+    for f in fracs:
+        s = TAIL_LENGTH * min(f, 0.999)
+        y0 = M0[1] + d[1] * s
+        a = Y[T] - y0
+        cr = (a.min(1) < 0) & (a.max(1) > 0)
+        if not cr.any():
+            out.append((round(float(f), 3), round(s, 4), 0.0, 0.0, 0, 0.0))
+            continue
+        Tc, A = T[cr], a[cr]
+        lo, hi = np.full(len(Tc), np.inf), np.full(len(Tc), -np.inf)
+        xlo, xhi = np.full(len(Tc), np.inf), np.full(len(Tc), -np.inf)
+        for i, j in ((0, 1), (1, 2), (2, 0)):
+            ai, aj = A[:, i], A[:, j]
+            m = ai * aj < 0
+            t = ai[m] / (ai[m] - aj[m])
+            z = Z[Tc[m, i]] + t * (Z[Tc[m, j]] - Z[Tc[m, i]])
+            x = X[Tc[m, i]] + t * (X[Tc[m, j]] - X[Tc[m, i]])
+            lo[m], hi[m] = np.minimum(lo[m], z), np.maximum(hi[m], z)
+            xlo[m], xhi[m] = np.minimum(xlo[m], x), np.maximum(xhi[m], x)
+        ok = np.isfinite(lo) & np.isfinite(hi)
+        lo, hi = lo[ok], hi[ok]
+        o = np.argsort(lo)
+        runs, filled, cur_lo, cur_hi = 0, 0.0, None, None
+        for l_, h_ in zip(lo[o], hi[o]):
+            if cur_hi is None or l_ > cur_hi + TAIL_RUN_GAP:
+                if cur_hi is not None:
+                    filled += cur_hi - cur_lo
+                runs += 1
+                cur_lo, cur_hi = l_, h_
+            else:
+                cur_hi = max(cur_hi, h_)
+        filled += cur_hi - cur_lo
+        out.append((round(float(f), 3), round(s, 4), round(float(hi.max() - lo.min()) / knot_h, 4),
+                    round(filled / knot_h, 4), runs, round(float(xhi[ok].max() - xlo[ok].min()) / knot_h, 4)))
+    return out
+
+
+# the lead's ruling 2, as the kit checks it on the side profile (shares of the knot's height): about these heights at
+# these shares of the length (TAIL_TARGETS, each within TAIL_TARGET_TOL; 80% is the judges' "hold about 0.95"); the
+# yarn past the collar's ring (TAIL_COLLAR_D across) TAIL_COLLAR_BY along; no 5 cm stretch growing by more than
+# TAIL_GROWTH_MAX of the knot's height; at 90% one soft mass (at most TAIL_END_RUNS runs, no fingers of yarn); the
+# strands' number, thickness and ends; the pale-blue band one group of several strands, none alone
+TAIL_TARGETS = ((0.2, 0.55), (0.3, 0.70), (0.5, 0.85), (0.7, 1.00), (0.8, 0.95), (0.9, 0.60))
+TAIL_TARGET_TOL = 0.06
+TAIL_COLLAR_D = 0.031
+TAIL_COLLAR_BY = 0.02           # share of the length (6 mm)
+TAIL_GROWTH_MAX = 0.27          # "no 5 cm stretch grows more than about 25%" of the knot's height
+TAIL_END_RUNS = 2
+TAIL_STRANDS = (60, 120)
+TAIL_STRAND_D = (0.003, 0.006)
+TAIL_ENDS_WITHIN = 0.06         # every strand ends within this of the tip (m)
+TAIL_BLUE_NEAR = 0.35           # every blue strand has another within this (unit disc): no lone blue lock
+
+
+def tail_look_checks(tl, knot_h):
+    """The tail's shape against the lead's ruling 2: the side profile at the targets (shares of the knot's height as
+    built), the yarn past the collar's ring, the largest growth over 5 cm, the end one mass, the strands' number,
+    thickness and ends, and the pale-blue band (how many, one group, none alone). Returns the numbers."""
+    prof = tl["side"]
+    fs = np.array([p[0] for p in prof])
+    hs = np.array([p[2] for p in prof])
+    res = {"knot_height_m": round(knot_h, 4)}
+    got = []
+    for f, want in TAIL_TARGETS:
+        h = float(np.interp(f, fs, hs))
+        got.append({"share_along": f, "want": want, "got": round(h, 3)})
+        if abs(h - want) > TAIL_TARGET_TOL:
+            problem(f"tail: its side profile is {h:.2f} of the knot's height at {100 * f:.0f}% of its length "
+                    f"(about {want} wanted)")
+    res["targets"] = got
+    collar = float(np.interp(TAIL_COLLAR_BY, fs, hs)) * knot_h
+    res["height_at_lip_m"] = round(float(hs[0]) * knot_h, 4)
+    res["height_past_collar_m"] = round(collar, 4)
+    if collar < TAIL_COLLAR_D:
+        problem(f"tail: {collar * 1000:.1f} mm tall {TAIL_COLLAR_BY * TAIL_LENGTH * 1000:.0f} mm past the collar, "
+                f"less than the collar's {TAIL_COLLAR_D * 1000:.0f} mm ring")
+    full_i = int(np.argmax(hs))
+    if np.any(np.diff(hs[:full_i + 1]) < -0.01):
+        problem("tail: its side profile narrows somewhere between the collar and its fullest (a neck)")
+    win = 0.05 / TAIL_LENGTH
+    xs = np.arange(0.0, 1.0 - win + 1e-9, 0.005)
+    h0, h1 = np.interp(xs, fs, hs), np.interp(xs + win, fs, hs)
+    grow = h1 - h0
+    rel = np.where(h0 > 0, h1 / np.maximum(h0, 1e-9) - 1, 0)
+    res["growth_5cm_max"] = round(float(grow.max()), 3)
+    res["growth_5cm_max_from"] = round(float(xs[int(np.argmax(grow))]), 3)
+    res["growth_5cm_max_relative"] = round(float(rel.max()), 3)
+    res["growth_5cm_max_relative_from"] = round(float(xs[int(np.argmax(rel))]), 3)
+    if grow.max() > TAIL_GROWTH_MAX:
+        problem(f"tail: it grows by {grow.max():.2f} of the knot's height over 5 cm from {xs[int(np.argmax(grow))]:.0%}"
+                f" of its length (at most {TAIL_GROWTH_MAX})")
+    runs90 = min(prof, key=lambda p: abs(p[0] - 0.9))[4]
+    res["runs_at_90"] = runs90
+    if runs90 > TAIL_END_RUNS:
+        problem(f"tail: its side silhouette at 90% of its length is {runs90} separate runs (at most {TAIL_END_RUNS}: "
+                f"one soft mass, no fingers of yarn)")
+    strands = tl["strands"]
+    dia = [2 * c["r"] for c in strands]
+    ends = [c["L"] for c in strands]
+    res.update({"strands": len(strands), "strand_diameter_m": [round(min(dia), 4), round(max(dia), 4)],
+                "strand_ends_m": [round(min(ends), 4), round(max(ends), 4)], "tip_radius_m": TAIL_TIP_R,
+                "frayed": sum(1 for c in strands if c["fray"])})
+    if not TAIL_STRANDS[0] <= len(strands) <= TAIL_STRANDS[1]:
+        problem(f"tail: {len(strands)} strands, outside {TAIL_STRANDS}")
+    if min(dia) < TAIL_STRAND_D[0] - 1e-9 or max(dia) > TAIL_STRAND_D[1] + 1e-9:
+        problem(f"tail: strands {min(dia) * 1000:.1f} to {max(dia) * 1000:.1f} mm thick, outside "
+                f"{TAIL_STRAND_D[0] * 1000:.0f} to {TAIL_STRAND_D[1] * 1000:.0f} mm")
+    if TAIL_LENGTH - min(ends) > TAIL_ENDS_WITHIN + 1e-9:
+        problem(f"tail: a strand ends {TAIL_LENGTH - min(ends):.3f} m before the tip (all within {TAIL_ENDS_WITHIN} m)")
+    blue = [c for c in strands if c["blue"]]
+    c0 = math.radians(TAIL_BAND[0])
+    spread = max(abs((c["th"] - c0 + math.pi) % (2 * math.pi) - math.pi) for c in blue) if blue else 0.0
+    alone = sum(1 for c in blue if min((math.hypot(c["x"] - o["x"], c["y"] - o["y"]) for o in blue if o is not c),
+                                       default=9.0) > TAIL_BLUE_NEAR)
+    res.update({"blue": len(blue), "blue_outer": sum(1 for c in blue if c["rho"] >= 0.7),
+                "blue_from_band_middle_deg": round(math.degrees(spread), 1), "blue_alone": alone,
+                "blue_diameter_m": [round(2 * min(c["r"] for c in blue), 4), round(2 * max(c["r"] for c in blue), 4)]
+                if blue else None})
+    if len(blue) < 8 or alone or spread > math.radians(TAIL_BAND[1]) + 1e-9:
+        problem(f"tail: the pale-blue band is {len(blue)} strands, {alone} of them alone, reaching "
+                f"{math.degrees(spread):.0f} deg from its middle (at least 8, none alone, one group within "
+                f"{TAIL_BAND[1]:.0f} deg)")
+    log(f"tail look: side profile " + ", ".join(f"{g['got']:.2f} at {100 * g['share_along']:.0f}% (about {g['want']})"
+                                                for g in got)
+        + f" of the knot's height ({knot_h * 1000:.1f} mm); {res['height_at_lip_m'] * 1000:.1f} mm tall at the lip, "
+        f"{collar * 1000:.1f} mm {TAIL_COLLAR_BY * TAIL_LENGTH * 1000:.0f} mm past it (the collar's ring "
+        f"{TAIL_COLLAR_D * 1000:.0f} mm); largest growth over 5 cm {res['growth_5cm_max']:.2f} of the knot's height "
+        f"(from {100 * res['growth_5cm_max_from']:.1f}% of the length; as a share of the height there, at most "
+        f"{100 * res['growth_5cm_max_relative']:.0f}% from {100 * res['growth_5cm_max_relative_from']:.1f}%); "
+        f"{runs90} run(s) at 90%; {len(strands)} strands {min(dia) * 1000:.1f} to {max(dia) * 1000:.1f} mm thick "
+        f"({res['frayed']} parting into two plies), ending {min(ends):.3f} to {max(ends):.3f} m in points "
+        f"{TAIL_TIP_R * 2000:.1f} mm thick; {len(blue)} pale blue ({res['blue_outer']} outside, "
+        f"{res['blue_diameter_m'][0] * 1000:.1f} to {res['blue_diameter_m'][1] * 1000:.1f} mm thick), within "
+        f"{math.degrees(spread):.0f} deg of the band's middle, {alone} alone")
+    return res
+
+
+def build_tail(st, seed=11, knot_h=None):
+    """The tail (build_tail_strands), built straight along the stem's axis, which is the joint chain's rest pose.
+    Returns the mesh object, every vertex's s for the weights (its ring's place along the stem's axis from the
+    mouth: a strand's ring of vertices shares one s, so each ring moves as one) and the frame, the strands and the
+    rest profiles (cut square to the axis every centimetre; and the side silhouette as the critics measure it)."""
     d = st["axis"]
     e1 = unit(np.array((0, 0, 1.0)) - d * d[2])  # up, square to the tail
     e2 = np.cross(d, e1)                          # square to the tail and to up: Tassel's left
     M0 = st["mouth"]
-    seg = TAIL_LENGTH / TAIL_JOINTS
-    span = TAIL_LENGTH - TAIL_S0
-    verts, faces, uvs, s_of = [], [], [], []
-
-    def aspect(s):
-        return TAIL_ASPECT[0] + (TAIL_ASPECT[1] - TAIL_ASPECT[0]) * float(smoothstep(0.24, 0.36, s))
-
-    def mid(s):
-        return M0 + d * s - e1 * tail_drop(s)
-
-    def vv(sv):
-        return min(max((sv - TAIL_S0) / span, 0.0), 1.0)
-
-    def add_tube(rings, start, pole, reg_for, u_of):
-        """rings: [(s, [n points])] along the tube; start and pole: (s, point) closing its two ends. reg_for(j): the
-        atlas region of column j (between points j and j + 1); u_of(j): its u at both sides."""
-        n = len(rings[0][1])
-        idx = []
-        for sv, pts in rings:
-            row = []
-            for p in pts:
-                row.append(len(verts))
-                verts.append(p)
-                s_of.append(sv)
-            idx.append(row)
-        for k in range(len(rings) - 1):
-            sa, sb = rings[k][0], rings[k + 1][0]
-            for j in range(n):
-                reg, (ua, ub) = reg_for(j), u_of(j)
-                faces.append((idx[k][j], idx[k][(j + 1) % n], idx[k + 1][(j + 1) % n], idx[k + 1][j]))
-                uvs.append([reg_uv(reg, ua, vv(sa), 3), reg_uv(reg, ub, vv(sa), 3),
-                            reg_uv(reg, ub, vv(sb), 3), reg_uv(reg, ua, vv(sb), 3)])
-        for (sp, pp), k, out in ((pole, len(rings) - 1, True), (start, 0, False)):
-            pi = len(verts)
-            verts.append(pp)
-            s_of.append(sp)
-            sk = rings[k][0]
-            for j in range(n):
-                reg, (ua, ub) = reg_for(j), u_of(j)
-                if out:
-                    faces.append((idx[k][j], idx[k][(j + 1) % n], pi))
-                    uvs.append([reg_uv(reg, ua, vv(sk), 3), reg_uv(reg, ub, vv(sk), 3),
-                                reg_uv(reg, (ua + ub) / 2, vv(sp), 3)])
-                else:
-                    faces.append((idx[k][(j + 1) % n], idx[k][j], pi))
-                    uvs.append([reg_uv(reg, ub, vv(sk), 3), reg_uv(reg, ua, vv(sk), 3),
-                                reg_uv(reg, (ua + ub) / 2, vv(sp), 3)])
-
-    # --- the core: round where the ferrule binds it, a soft oval along the neck, its yarns twisting slowly; past the
-    #     neck the locks take over its outside and it stays a little inside them ----------------------------------
-    nc = TAIL_CORE_SIDES
-    w0 = unit(e2 - d * (e2 @ d))
-    t0 = np.cross(d, w0)                                  # = -e1: going round from Tassel's left, under, ...
-    r_neck = tail_profile_r(0.27) - 0.002
-
-    def r_core(s):
-        r = tail_profile_r(s) - 0.002 * float(smoothstep(0.21, 0.26, s))   # the locks lie 2 mm proud of it
-        return min(r, r_neck + 0.10 * max(0.0, s - 0.27))
-
-    def core_twist(s):
-        return TAIL_CORE_TWIST * max(s, 0.0)
-
-    def core_ring(s, scale=1.0, along=0.0):
-        R = r_core(s) * scale
-        A = aspect(s)
-        amp = 0.03 + 0.09 * float(smoothstep(0.0, 0.06, s))
-        c = mid(s) + d * along
-        pts = []
-        for j in range(nc):
-            a = 2 * math.pi * j / nc + core_twist(s)
-            f = 1 - amp * (1 + math.cos(math.pi * j)) / 2   # every other point a little in: grooves between 7 yarns
-            pts.append(c + w0 * (A * R * f * math.cos(a)) + t0 * (R * f * math.sin(a)))
-        return pts
-
-    core_s = [TAIL_S0, 0.0] + [(k + q) * seg for k in range(POINT_BEND_JOINTS) for q in (0.25, 0.75)]
-    k = POINT_BEND_JOINTS
-    while (k + 0.5) * seg < TAIL_CORE_CAP - 0.006:
-        core_s.append((k + 0.5) * seg)
-        k += 1
-    core_s.append(TAIL_CORE_CAP)
-    rings = [(s, core_ring(s)) for s in core_s]
-    r_end = r_core(TAIL_CORE_CAP)
-    depth = 0.8 * r_end
-    for beta in (55, 25):
-        b = math.radians(beta)
-        rings.append((TAIL_CORE_CAP + depth * math.cos(b), core_ring(TAIL_CORE_CAP, math.sin(b), depth * math.cos(b))))
-    core_end = TAIL_CORE_CAP + depth
-
-    # the pale-blue strand: the two columns over the top (a little toward Tassel's right) at the neck's middle
-    def col_theta(j):     # where column j sits round the tail at s 0.15: radians from Tassel's left toward up
-        return (-(2 * math.pi * (j + 0.5) / nc + core_twist(0.15))) % (2 * math.pi)
-
-    def angd(a, b):
-        return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
-
-    blue_cols = set(sorted(range(nc), key=lambda j: angd(col_theta(j), math.radians(100)))[:2])
-    add_tube(rings, (TAIL_S0, mid(TAIL_S0) - d * 0.0008), (core_end, mid(TAIL_CORE_CAP) + d * depth),
-             lambda j: REG_BLUE if j in blue_cols else REG_CREAM,
-             lambda j: ((2 * j / nc) % 1.0, (2 * j / nc) % 1.0 + 2 / nc))
-
-    # --- the locks ---------------------------------------------------------------------------------------------------
-    locks = []
-    for i in range(TAIL_OUTER):
-        th = math.pi / 2 + 2 * math.pi * i / TAIL_OUTER + rng.uniform(-0.12, 0.12)
-        locks.append({"th": th, "f": 1.0, "rmax": rng.uniform(*TAIL_LOCK_R[0]), "s0": rng.uniform(0.200, 0.235),
-                      "sides": 6,
-                      # lengths well spread (no two neighbours alike), the lower locks a little longer
-                      "L": 0.38 + 0.11 * ((0.17 + 0.618 * i) % 1.0) + 0.010 * (1 - math.sin(th)) / 2})
-    for j in range(TAIL_INNER):
-        th = math.pi / 4 + math.pi / 2 * j + rng.uniform(-0.2, 0.2)
-        locks.append({"th": th, "f": 0.40, "rmax": rng.uniform(*TAIL_LOCK_R[1]), "s0": rng.uniform(0.270, 0.290),
-                      "sides": 5, "L": rng.uniform(0.42, 0.47)})
-    for lk in locks:
-        lk.update({"wa": rng.uniform(0.0040, 0.0070), "wl": rng.uniform(0.12, 0.19), "wp": rng.uniform(0, 6.283),
-                   "wb": rng.uniform(0.0015, 0.0030), "wl2": rng.uniform(0.09, 0.14), "wp2": rng.uniform(0, 6.283),
-                   "roll": rng.uniform(0, 6.283), "wc": rng.uniform(*TAIL_CURL), "cdir": rng.uniform(0, 6.283)})
-    max(locks, key=lambda c: c["L"])["L"] = TAIL_LENGTH   # the longest lock reaches exactly the rest length
-    outer, inner = locks[:TAIL_OUTER], locks[TAIL_OUTER:]
-    min(outer, key=lambda c: angd(c["th"], math.radians(100)))["blue"] = True
-    min(outer, key=lambda c: angd(c["th"], math.radians(160)))["blue"] = True
-    min(inner, key=lambda c: angd(c["th"], math.radians(135)))["blue"] = True
-
-    def lock_r(lk, s):
-        r0 = 0.45 * lk["rmax"]
-        r = r0 + (lk["rmax"] - r0) * float(smoothstep(lk["s0"], 0.36, s))
-        return r * (1 - (1 - TAIL_TIP_R) * float(smoothstep(max(0.33, lk["L"] - 0.12), lk["s_cap"], s)))
-
-    def lock_centre(lk, s):
-        R, A, r = tail_profile_r(s), aspect(s), lock_r(lk, s)
-        th = lk["th"] + TAIL_TWIST * max(0.0, s - 0.24)
-        k_in = 0.62 + 0.38 * float(smoothstep(lk["s0"], lk["s0"] + 0.05, s))   # it starts deep inside the core
-        k_sp = 1.0 + TAIL_SPLAY * float(smoothstep(0.37, lk["L"], s))
-        off = lk["f"] * k_in * k_sp * (max(A * R - r, 0.0) * math.cos(th) * e2 + max(R - r, 0.0) * math.sin(th) * e1)
-        tdir = -math.sin(th) * e2 + math.cos(th) * e1
-        ndir = math.cos(th) * e2 + math.sin(th) * e1
-        wav = float(smoothstep(0.33, 0.42, s)) * (
-            lk["wa"] * math.sin(2 * math.pi * s / lk["wl"] + lk["wp"]) * tdir
-            + lk["wb"] * math.sin(2 * math.pi * s / lk["wl2"] + lk["wp2"]) * ndir)
-        curl = lk["wc"] * float(smoothstep(lk["L"] - 0.11, lk["L"], s)) ** 2 * (
-            math.cos(lk["cdir"]) * ndir + math.sin(lk["cdir"]) * tdir)
-        return mid(s) + off + wav + curl
-
-    for lk in locks:
-        nl = lk["sides"]
-        r_tip = TAIL_TIP_R * lk["rmax"]
-        lk["s_cap"] = lk["L"] - r_tip
-        ring_s = [lk["s0"]] + [x for x in TAIL_RINGS if lk["s0"] + 0.004 < x < lk["s_cap"] - 0.006] + [lk["s_cap"]]
-        rings = []
-        frame = None
-        for sv in ring_s:
-            c = lock_centre(lk, sv)
-            tng = unit(lock_centre(lk, sv + 0.003) - lock_centre(lk, sv - 0.003))
-            rad = c - mid(sv)
-            w = rad - tng * (rad @ tng)
-            w = unit(w) if np.linalg.norm(w) > 1e-6 else unit(e2 - tng * (e2 @ tng))
-            t = np.cross(tng, w)
-            r = lock_r(lk, sv)
-            angs = [2 * math.pi * j / nl + lk["roll"] for j in range(nl)]
-            rings.append((sv, [c + w * (r * math.cos(a)) + t * (0.92 * r * math.sin(a)) for a in angs]))
-            frame = (c, tng, w, t, angs)
-        c, tng, w, t, angs = frame
-        for beta in (55, 25):
-            b = math.radians(beta)
-            rings.append((lk["s_cap"] + r_tip * math.cos(b),
-                          [c + tng * (r_tip * math.cos(b)) + w * (r_tip * math.sin(b) * math.cos(a))
-                           + t * (0.92 * r_tip * math.sin(b) * math.sin(a)) for a in angs]))
-        c0 = lock_centre(lk, lk["s0"])
-        t0_ = unit(lock_centre(lk, lk["s0"] + 0.003) - c0)
-        reg = REG_BLUE if lk.get("blue") else REG_CREAM
-        add_tube(rings, (lk["s0"], c0 - t0_ * 0.0008), (lk["L"], c + tng * r_tip),
-                 lambda j, reg=reg: reg, lambda j, nl=nl: (j / nl, (j + 1) / nl))
-
+    t0 = time.time()
+    verts, s_of, faces, uvs, strands, n_b = build_tail_strands(M0, d, e1, e2, seed)
     ob = make_mesh("tail", verts, faces, uvs)
-    # the rest silhouette, as the critics measure it: the height (along e1) and width (along e2) of a cut straight
-    # across the tail every centimetre
+    # the rest silhouette cut straight across the tail every centimetre: height (along e1) and width (along e2)
     Pv = np.asarray(verts) - M0
     sa, hh, ww = Pv @ d, Pv @ e1, Pv @ e2
     E = np.array(sorted({(min(f[i], f[(i + 1) % len(f)]), max(f[i], f[(i + 1) % len(f)]))
@@ -2438,16 +3094,39 @@ def build_tail(st, seed=7):
         prof.append((round(float(s0), 2), round(float(h_.max() - h_.min()), 4), round(float(w_.max() - w_.min()), 4)))
     full = max(prof, key=lambda x: x[1])
     at = {x[0]: x for x in prof}
-    log(f"tail: a core and {len(locks)} locks ({TAIL_OUTER} round the outside, {TAIL_INNER} in the middle; "
-        f"{sum(1 for c in locks if c.get('blue'))} pale blue, with a pale-blue strand along the core), lengths "
-        f"{min(c['L'] for c in locks):.3f} to {max(c['L'] for c in locks):.3f} m; {len(verts)} verts, "
-        f"{tri_count(ob)} triangles. At rest, tall x wide: "
+    side = tail_side_profile(np.asarray(verts), faces, M0, d, knot_h or TAIL_KNOT_H,
+                             [round(0.05 * k, 3) for k in range(21)] + [round(x / TAIL_LENGTH, 4) for x in
+                                                                       (0.005, 0.010, 0.015, 0.025, 0.035, 0.045)])
+    side.sort()
+    # solid, closed geometry: every edge shared by exactly two faces, and no sliver (no edge under 0.05 mm)
+    uses = {}
+    for f in faces:
+        for i in range(len(f)):
+            e = (min(f[i], f[(i + 1) % len(f)]), max(f[i], f[(i + 1) % len(f)]))
+            uses[e] = uses.get(e, 0) + 1
+    n_open = sum(1 for v in uses.values() if v == 1)
+    n_many = sum(1 for v in uses.values() if v > 2)
+    el = np.linalg.norm(np.asarray(verts)[E[:, 0]] - np.asarray(verts)[E[:, 1]], axis=1)
+    n_short = int((el < 5e-5).sum())
+    log(f"tail mesh: {len(uses)} edges, {n_open} open, {n_many} shared by more than two faces; shortest edge "
+        f"{el.min() * 1000:.3f} mm ({n_short} under 0.05 mm)")
+    if n_open or n_many:
+        problem(f"tail mesh: not closed ({n_open} open edges, {n_many} shared by more than two faces)")
+    if n_short:
+        problem(f"tail mesh: {n_short} edges under 0.05 mm (sliver faces)")
+    n_blue = sum(1 for c in strands if c["blue"])
+    log(f"tail: {len(strands)} strands in {n_b} bundles ({n_blue} pale blue), "
+        f"{sum(1 for c in strands if c['fray'])} of them parting into two plies over their last "
+        f"{TAIL_FRAY * 1000:.0f} mm; lengths {min(c['L'] for c in strands):.3f} to {max(c['L'] for c in strands):.3f} m; "
+        f"{len(verts)} verts, {tri_count(ob)} triangles, built in {time.time() - t0:.1f} s. At rest, tall x wide: "
         + ", ".join(f"{k:.2f} m {at[k][1] * 1000:.0f} x {at[k][2] * 1000:.0f} mm" for k in
-                    (0.0, 0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45) if k in at)
+                    (0.0, 0.03, 0.06, 0.09, 0.15, 0.21, 0.24, 0.27) if k in at)
         + f"; fullest {full[1] * 1000:.0f} mm tall ({full[2] * 1000:.0f} mm wide) at {full[0]:.2f} m, "
-        f"{full[0] / TAIL_LENGTH:.0%} of its length; the core ends at {core_end:.3f} m")
-    return ob, np.array(s_of), {"d": d, "e1": e1, "e2": e2, "M0": M0, "locks": locks, "profile": prof,
-                                "fullest": full}
+        f"{full[0] / TAIL_LENGTH:.0%} of its length. Side silhouette (shares of the knot's height, runs): "
+        + ", ".join(f"{100 * p[0]:.0f}% {p[2]:.2f} ({p[4]})" for p in side if abs(p[0] * 20 - round(p[0] * 20)) < 1e-6
+                    and round(p[0] * 20) % 2 == 0))
+    return ob, np.asarray(s_of, float), {"d": d, "e1": e1, "e2": e2, "M0": M0, "strands": strands, "bundles": n_b,
+                                         "profile": prof, "fullest": full, "side": side}
 
 
 # =========================================================================================================
@@ -2516,7 +3195,35 @@ def unwrap_tripo(parts):
         select_faces()
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.003, area_weight=0.0,
                                  correct_aspect=True, scale_to_bounds=False)
-        bpy.ops.object.mode_set(mode="OBJECT")
+        # the knot again, one island per rope (Tripo's segment parts, cut apart where they meet) unwrapped by angle:
+        # about 70 islands where smart project made about 800, half of them single faces. The rope's texture runs on
+        # unbroken along each rope, and the islands pack about twice as tight (more texels on every rope)
+        bme = bmesh.from_edit_mesh(me)
+        sl = bme.faces.layers.int["seg"]
+        n_seam = 0
+        for e in bme.edges:
+            fs = e.link_faces
+            e.seam = (len(fs) == 2 and fs[0].material_index == 2 and fs[1].material_index == 2
+                      and fs[0][sl] != fs[1][sl])
+            n_seam += int(e.seam)
+        for f in bme.faces:
+            f.select_set(f.material_index == 2)
+        bme.select_flush_mode()
+        bmesh.update_edit_mesh(me)
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=True, correct_aspect=True, margin=0.003)
+        bme = bmesh.from_edit_mesh(me)
+        for e in bme.edges:
+            e.seam = False
+        bmesh.update_edit_mesh(me)
+        select_faces()
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()      # one texel size for every island, the bead's and the knot's
+        bpy.ops.uv.pack_islands(rotate=True, margin=0.004, shape_method="CONCAVE", scale=True)  # off each other,
+        bpy.ops.object.mode_set(mode="OBJECT")                                                 # so only folds count
+    seg = np.zeros(len(me.polygons), np.int32)
+    me.attributes["seg"].data.foreach_get("value", seg)
+    log(f"knot unwrapped rope by rope: {len(np.unique(seg[mat_i == 2]))} of Tripo's segment parts, {n_seam} seam "
+        f"edges between them")
     # faces folded over each other: project them again on their own (finer), then even out every island's scale,
     # since smart project scales the new islands to fill the square by themselves
     folded = []
@@ -2642,9 +3349,84 @@ def img_to_np(img):
     return px.reshape(TEX, TEX, 4)  # rows from the bottom (v up), like UV space
 
 
-def bake(parts, src, quick):
+BAKE_RAYS = ((0.0025, 0.006), (0.0005, 0.002))  # the bake's cage and ray length (m): the main bakes, and thin ones
+HI_NEAR = 0.003             # a face of Tripo's full-detail model is a bake source when it lies this close to a kept face
+HI_AO = (0.004, 32, 4)      # the knot's ambient occlusion, from the full-detail model: ray length (m), rays per sample,
+                            # samples
+
+
+def hi_sources(M, src):
+    """Tripo's full-detail model (1.9 million triangles, 8K colour, 4K normal map), moved into the kit's frame (the low
+    model is Tripo's decimation of it, in the same place) and cut into two bake sources: 'bake_hi', its faces over
+    the low model's kept knot (the knot's colour and normals), and 'bake_hi_ao', those and its faces over the kept
+    bead (the knot's ambient occlusion: the ropes darken where they lie on the bead too)."""
+    t0 = time.time()
+    hi = import_glb(HI)[0]
+    hi.name = hi.data.name = "bake_hi"
+    hi.data.transform(M)
+    sm = src.data
+    grp = np.zeros(len(sm.polygons), np.int32)
+    sm.attributes["grp"].data.foreach_get("value", grp)
+    bvh = BVHTree.FromPolygons(vert_array(src).tolist(), [tuple(p.vertices) for p in sm.polygons])
+    co = vert_array(hi)
+    near = np.full(len(co), -1, np.int8)      # the group of the nearest kept low face, or -1 when none is that close
+    fn = bvh.find_nearest
+    for i in range(len(co)):
+        fi = fn(Vector(co[i]), HI_NEAR)[2]
+        if fi is not None:
+            near[i] = grp[fi]
+    nt = len(hi.data.polygons)
+    lt = np.zeros(nt, np.int32)
+    hi.data.polygons.foreach_get("loop_total", lt)
+    if not (lt == 3).all():
+        problem("Tripo's full-detail model should be all triangles")
+        return None
+    tri = np.zeros(nt * 3, np.int32)
+    hi.data.polygons.foreach_get("vertices", tri)
+    g = near[tri.reshape(-1, 3)]
+    on_knot = (g == G_KNOT).sum(1) >= 2
+    on_kept = ((g == G_KNOT) | (g == G_BEAD)).all(1)
+    ao = copy_object(hi, "bake_hi_ao")
+    delete_faces(ao, on_kept)
+    delete_faces(hi, on_knot)
+    log(f"Tripo's full-detail model ({nt} triangles): {int(on_knot.sum())} over the kept knot are its bake source, "
+        f"{int(on_kept.sum())} over the kept knot and bead its occlusion's ({time.time() - t0:.1f} s)")
+    if on_knot.sum() < 200000:
+        problem("too few of the full-detail model's faces lie over the knot: is it still in the low model's place?")
+    return hi, ao
+
+
+def back_hits(bvh, pos, nrm, cov, cage, dist):
+    """Cast the bake's rays as Blender does (from the surface pushed out by the cage along the low mesh's own normal,
+    inward, up to dist) against the source, for every covered texel. Returns two masks: the texels whose ray meets
+    a face from behind first (it started inside the source, between overlapping ropes or under a rope's overhang,
+    so it bakes that face's inside: a normal tipped behind the surface and the colour of the wrong part), and the
+    texels whose ray meets nothing."""
+    bad = np.zeros(cov.shape, bool)
+    miss = np.zeros(cov.shape, bool)
+    ys, xs = np.nonzero(cov)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        n = Vector(nrm[y, x])
+        ln = n.length
+        if ln < 1e-6:
+            miss[y, x] = True
+            continue
+        n /= ln
+        loc, nor, _, _ = bvh.ray_cast(Vector(pos[y, x]) + n * cage, -n, dist)
+        if loc is None:
+            miss[y, x] = True
+        elif nor.dot(n) < 0:
+            bad[y, x] = True
+    return bad, miss
+
+
+def bake(parts, src, quick, hi=None):
     """Bake Tripo's maps from the kept faces onto the decimated parts. Returns float arrays (rows from v=0):
-    colour (linear), metal/roughness (raw), normal (0..1 encoded), part mask (0 bead, 1 cap, 2 knot, -1 none)."""
+    colour (linear), metal/roughness (raw), normal (0..1 encoded), part mask (0 bead, 1 cap, 2 knot, -1 none), and
+    the knot's ambient occlusion (1 elsewhere). Where a texel's bake ray meets a source face from behind (back_hits),
+    its colour, metal/roughness and normal come from thin bakes (a 0.5 mm cage) if those rays meet a face from the
+    front, or else from the nearest good texel of the same part. hi (hi_sources): the knot's colour and normals are
+    baked again from Tripo's full-detail model, with the same check on every ray, and its occlusion from it."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     use_gpu()
@@ -2670,23 +3452,32 @@ def bake(parts, src, quick):
     bk.margin = 10
     bk.margin_type = "EXTEND"
 
-    def run(kind, target_img, selected_to_active=True):
+    def run(kind, target_img, selected_to_active=True, rays=BAKE_RAYS[0], space="TANGENT", sources=None):
         for n in tnodes:
             n.image = target_img
         bpy.ops.object.select_all(action="DESELECT")
         parts.select_set(True)
         bk.use_selected_to_active = selected_to_active
         if selected_to_active:
-            src.select_set(True)
-            bk.cage_extrusion = 0.0025
-            bk.max_ray_distance = 0.006
+            for s_ in (sources or [src]):
+                s_.select_set(True)
+            bk.cage_extrusion, bk.max_ray_distance = rays
         bpy.context.view_layer.objects.active = parts
         t0 = time.time()
         if kind == "NORMAL":
-            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", uv_layer="atlas")
+            bpy.ops.object.bake(type="NORMAL", normal_space=space, uv_layer="atlas")
         else:
             bpy.ops.object.bake(type="EMIT", uv_layer="atlas")
         log(f"bake {target_img.name}: {time.time() - t0:.1f} s")
+
+    def bake_three(images, rays):
+        snt.links.new(tex_nodes["color"].outputs["Color"], emit.inputs["Color"])
+        snt.links.new(emit.outputs["Emission"], out_node.inputs["Surface"])
+        run("EMIT", images["color"], rays=rays)
+        snt.links.new(tex_nodes["mr"].outputs["Color"], emit.inputs["Color"])
+        run("EMIT", images["mr"], rays=rays)
+        snt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
+        run("NORMAL", images["normal"], rays=rays)
 
     if quick:
         for k in ("color", "mr", "normal"):
@@ -2694,12 +3485,6 @@ def bake(parts, src, quick):
             a[...] = {"color": (0.6, 0.45, 0.2, 1), "mr": (1, 0.45, 1, 1), "normal": (0.5, 0.5, 1, 1)}[k]
             targets[k].pixels.foreach_set(a.ravel())
     else:
-        snt.links.new(tex_nodes["color"].outputs["Color"], emit.inputs["Color"])
-        snt.links.new(emit.outputs["Emission"], out_node.inputs["Surface"])
-        run("EMIT", targets["color"])
-        snt.links.new(tex_nodes["mr"].outputs["Color"], emit.inputs["Color"])
-        run("EMIT", targets["mr"])
-        snt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
         # where the eyes were pressed flat, Tripo's normal map still draws the old shape: fade it out there
         nmap = next((n for n in snt.nodes if n.type == "NORMAL_MAP"), None)
         if nmap is not None and "flat" in src.data.attributes:
@@ -2712,7 +3497,9 @@ def bake(parts, src, quick):
             snt.links.new(inv.outputs["Value"], nmap.inputs["Strength"])
         else:
             problem("couldn't fade Tripo's normal map where the face was pressed flat")
-        run("NORMAL", targets["normal"])
+        bake_three(targets, BAKE_RAYS[0])
+        thin = {k: float_image("bake_thin_" + k) for k in ("color", "mr", "normal")}
+        bake_three(thin, BAKE_RAYS[1])
     for i, mat in enumerate(parts.data.materials):
         nt = mat.node_tree
         e = nt.nodes.new("ShaderNodeEmission")
@@ -2745,7 +3532,111 @@ def bake(parts, src, quick):
     out["mask"] = mask
     out["pos"] = out["pos"][..., :3] * 0.2 - 0.1
     log("part mask texels (bead, cap, knot):", [int((mask == i).sum()) for i in range(3)])
+    if not quick:
+        # rays that met a source face from behind: take the thin bakes there, or the nearest good texel of the part
+        if any((np.abs(np.array(o.matrix_world) - np.eye(4)) > 1e-9).any() for o in (parts, src)):
+            problem("the bake's ray check needs the parts and the source untransformed")
+        own = float_image("bake_own_normal")
+        run("NORMAL", own, selected_to_active=False, space="OBJECT")
+        own_n = (img_to_np(own)[..., :3] - 0.5) * 2
+        bvh = BVHTree.FromObject(src, bpy.context.evaluated_depsgraph_get())
+        cov = mask >= 0
+        t0 = time.time()
+        bad_m, miss_m = back_hits(bvh, out["pos"], own_n, cov, *BAKE_RAYS[0])
+        bad_t, miss_t = back_hits(bvh, out["pos"], own_n, cov, *BAKE_RAYS[1])
+        thin_np = {k: img_to_np(v) for k, v in thin.items()}
+        rs, cs = region_px(REG_BAKED)
+        report = []
+        for i, nm in enumerate(("bead", "cap", "knot")):
+            m = mask == i
+            if not m.any():
+                continue
+            use_thin = m & (bad_m | miss_m) & ~bad_t & ~miss_t
+            hole = m & (bad_m | miss_m) & ~use_thin
+            for k in ("color", "mr", "normal"):
+                out[k][use_thin] = thin_np[k][use_thin]
+            good = (m & ~hole)[rs, cs]
+            if hole.any() and good.any():
+                sy, sx = nearest_texel(good)
+                hb = hole[rs, cs]
+                for k in ("color", "mr", "normal"):
+                    blk = out[k][rs, cs]
+                    blk[hb] = blk[sy[hb], sx[hb]]
+                    out[k][rs, cs] = blk
+            report.append(f"{nm} {int((m & bad_m).sum())} of {int(m.sum())} met a face from behind and "
+                          f"{int((m & miss_m).sum())} met nothing: {int(use_thin.sum())} taken from the thin bakes, "
+                          f"{int(hole.sum())} from the nearest good texel")
+        log(f"bake rays (cage {BAKE_RAYS[0][0] * 1000:.1f} mm, {BAKE_RAYS[0][1] * 1000:.0f} mm long; thin "
+            f"{BAKE_RAYS[1][0] * 1000:.1f} mm, {BAKE_RAYS[1][1] * 1000:.0f} mm), cast again to check what they met "
+            f"({time.time() - t0:.1f} s): " + "; ".join(report))
+    out["ao"] = np.ones(mask.shape, np.float32)
+    if hi is not None and not quick:
+        bake_knot_hi(out, hi, run, own_n, sc)
     return out
+
+
+def bake_knot_hi(out, hi, run, own_n, sc):
+    """The knot's colour and normals baked again from Tripo's full-detail model (its 8K colour; its own geometry with
+    its 4K normal map), and its ambient occlusion from that model's geometry (the AO shader, only the model itself,
+    HI_AO). Every ray is cast again (back_hits): a texel takes the main bake where its ray met the model from the
+    front, else the thin one where that ray did, else keeps the low model's bake; the occlusion of a texel whose main
+    ray failed is its nearest good texel's."""
+    hk, hao = hi
+    mask = out["mask"]
+    kn = mask == 2
+    hmat = hk.data.materials[0]
+    hnt = hmat.node_tree
+    h_out = next(n for n in hnt.nodes if n.type == "OUTPUT_MATERIAL")
+    h_bsdf = next(n for n in hnt.nodes if n.type == "BSDF_PRINCIPLED")
+    h_col = next(n for n in hnt.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith("Color"))
+    h_emit = hnt.nodes.new("ShaderNodeEmission")
+    h_ao = hnt.nodes.new("ShaderNodeAmbientOcclusion")
+    h_ao.only_local = True
+    h_ao.samples = HI_AO[1]
+    h_ao.inputs["Distance"].default_value = HI_AO[0]
+    imgs = {k: float_image("bake_hi_" + k) for k in ("color", "normal", "color_t", "normal_t", "ao")}
+    hnt.links.new(h_col.outputs["Color"], h_emit.inputs["Color"])
+    hnt.links.new(h_emit.outputs["Emission"], h_out.inputs["Surface"])
+    run("EMIT", imgs["color"], sources=[hk])
+    run("EMIT", imgs["color_t"], sources=[hk], rays=BAKE_RAYS[1])
+    hnt.links.new(h_bsdf.outputs["BSDF"], h_out.inputs["Surface"])
+    run("NORMAL", imgs["normal"], sources=[hk])
+    run("NORMAL", imgs["normal_t"], sources=[hk], rays=BAKE_RAYS[1])
+    hnt.links.new(h_ao.outputs["AO"], h_emit.inputs["Color"])
+    hnt.links.new(h_emit.outputs["Emission"], h_out.inputs["Surface"])
+    samples0 = sc.cycles.samples
+    sc.cycles.samples = HI_AO[2]
+    run("EMIT", imgs["ao"], sources=[hao])
+    sc.cycles.samples = samples0
+    t0 = time.time()
+    bvh = BVHTree.FromObject(hk, bpy.context.evaluated_depsgraph_get())
+    bad_m, miss_m = back_hits(bvh, out["pos"], own_n, kn, *BAKE_RAYS[0])
+    bad_t, miss_t = back_hits(bvh, out["pos"], own_n, kn, *BAKE_RAYS[1])
+    hn = {k: img_to_np(v) for k, v in imgs.items()}
+    use_m = kn & ~bad_m & ~miss_m
+    use_t = kn & ~use_m & ~bad_t & ~miss_t
+    for k in ("color", "normal"):
+        out[k][use_m] = hn[k][use_m]
+        out[k][use_t] = hn[k + "_t"][use_t]
+    rs, cs = region_px(REG_BAKED)
+    ao = np.clip(hn["ao"][..., 0], 0, 1)
+    good = use_m[rs, cs]
+    if good.any():
+        sy, sx = nearest_texel(good)
+        blk = ao[rs, cs]
+        fix = kn[rs, cs] & ~good
+        blk[fix] = blk[sy[fix], sx[fix]]
+        ao[rs, cs] = blk
+    out["ao"] = np.where(kn, ao, 1.0).astype(np.float32)
+    n_k = int(kn.sum())
+    log(f"knot baked from Tripo's full-detail model: of {n_k} knot texels {int(use_m.sum())} took the main bake, "
+        f"{int(use_t.sum())} the thin one, {n_k - int(use_m.sum()) - int(use_t.sum())} kept the low model's "
+        f"({time.time() - t0:.1f} s to check the rays); occlusion over the knot: median "
+        f"{float(np.median(out['ao'][kn])):.2f}, darkest tenth {float(np.percentile(out['ao'][kn], 10)):.2f}")
+    if use_m.sum() < 0.9 * n_k:
+        problem("under 90% of the knot's texels took the full-detail bake")
+    for im in imgs.values():
+        bpy.data.images.remove(im)
 
 
 def lin2srgb(x):
@@ -2790,19 +3681,33 @@ def region_uv_grid(reg, margin_px=6):
     return rs, cs, u, v
 
 
-def paint(maps, catch, vfill=None):
+def paint(maps, catch, vfill=None, knob_xy=None):
     """The final colour (sRGB + alpha), metal/roughness and normal arrays, rows from v=0. catch: each lens's catchlight
     and glint (catchlights); vfill: the V filler's edge points and their UVs (patch_holes), painted from the bead's
-    baked brass round them."""
+    baked brass round them; knob_xy: where the knob-cap axis crosses the ground plane (the bead round the knob is
+    painted plain brass)."""
     rng = random.Random(11)
     col_lin = maps["color"][..., :3].copy()
     mr = maps["mr"][..., :3].copy()
     nrm = maps["normal"][..., :3].copy()
     mask = maps["mask"]
     alpha = np.ones((TEX, TEX), np.float32)
-    # Tripo's brass: metal stays, roughness kept satin (no mirror, no plastic)
+    # Tripo's brass is a dull orange-copper (median sRGB about 195, 146, 77, roughness 0.46); the concept's is polished
+    # warm golden brass. Every texel of the bead is graded, each channel scaled, so the brass's median becomes
+    # BRASS_SRGB and the bead keeps its engraving and shading; the brass's roughness is centred on BRASS_ROUGH[0] and
+    # kept in BRASS_ROUGH[1] (polished, never a mirror, no plastic)
     brass = ((mask == 0) | (mask == 1)) & (mr[..., 2] > 0.5)
-    mr[..., 1] = np.where(brass, np.clip(mr[..., 1], 0.30, 0.50), mr[..., 1])
+    if brass.any():
+        bcol0 = np.median(col_lin[brass], axis=0)
+        brough0 = float(np.median(mr[..., 1][brass]))
+        gain = np.asarray(srgb2lin(BRASS_SRGB)) / np.maximum(bcol0, 1e-4)
+        beadish = (mask == 0) | (mask == 1)
+        col_lin[beadish] = np.clip(col_lin[beadish] * gain, 0, 1)
+        mr[..., 1] = np.where(brass, np.clip(BRASS_ROUGH[0] + (mr[..., 1] - brough0) * 0.5, *BRASS_ROUGH[1]),
+                              mr[..., 1])
+        log(f"Tripo's brass (median sRGB {np.round(lin2srgb(bcol0) * 255).astype(int).tolist()}, roughness "
+            f"{brough0:.2f}) graded to {np.round(np.asarray(BRASS_SRGB) * 255).astype(int).tolist()}, roughness "
+            f"{BRASS_ROUGH[0]:.2f} (channel gains {np.round(gain, 2).tolist()})")
     # the bead's few non-metal texels (the mouth, the panel lines) stay as Tripo made them, never shiny
     nonmetal_bead = (mask == 0) & (mr[..., 2] <= 0.5)
     mr[..., 1] = np.where(nonmetal_bead, np.maximum(mr[..., 1], 0.45), mr[..., 1])
@@ -2862,6 +3767,18 @@ def paint(maps, catch, vfill=None):
         nrm = nrm + (flat_n - nrm) * w_m[..., None]
         log(f"face round the smile: {int((w_m > 0.5).sum())} texels made clean brass (out to {MOUTH_CLEAN[1] * 1000:.1f} mm "
             f"from its outline); the face plate's normal map kept at {FACE_NORMAL_KEEP:.0%} ({int((w_face > 0.5).sum())} texels)")
+    # the bead round the bottom knob: Tripo's collar there (fine rings, crumpled once decimated and baked) becomes the
+    # smooth turned brass of the remade knob: the brass colour and roughness, and a flat normal
+    if knob_xy is not None:
+        rho_k = np.hypot(pos[..., 0] - knob_xy[0], pos[..., 1] - knob_xy[1])
+        w_k = bead_t * (1 - smoothstep(KNOB_RING[0], KNOB_RING[1], rho_k)) * (
+            1 - smoothstep(KNOB_RING[2], KNOB_RING[3], pos[..., 2]))
+        col_lin = col_lin + (bcol - col_lin) * w_k[..., None]
+        mr[..., 1] = mr[..., 1] + (brough - mr[..., 1]) * w_k
+        mr[..., 2] = mr[..., 2] + (1.0 - mr[..., 2]) * w_k
+        nrm = nrm + (flat_n - nrm) * w_k[..., None]
+        log(f"the bead round the bottom knob: {int((w_k > 0.5).sum())} texels made plain turned brass (within "
+            f"{KNOB_RING[0] * 1000:.0f} mm of the axis, below {-KNOB_RING[2] * 1000:.0f} mm)")
 
     # --- brass swatch: Tripo's brass colour, a faint brushed grain; darker toward u = 1 (cavities) -------------
     rs, cs = region_px(REG_BRASS)
@@ -2871,7 +3788,7 @@ def paint(maps, catch, vfill=None):
     dark = 1 - 0.62 * smoothstep(0.70, 0.84, uu)
     col_lin[rs, cs] = bcol[None, None, :] * (1 + grain[..., None]) * dark[..., None]
     mr[rs, cs, 0] = 1
-    mr[rs, cs, 1] = np.clip(brough + 0.02 + grain * 0.6, 0.30, 0.50) + 0.12 * smoothstep(0.70, 0.84, uu)
+    mr[rs, cs, 1] = np.clip(brough + 0.02 + grain * 0.6, *BRASS_ROUGH[1]) + 0.12 * smoothstep(0.70, 0.84, uu)
     mr[rs, cs, 2] = 1.0
     nrm[rs, cs] = (0.5, 0.5, 1.0)
 
@@ -2948,10 +3865,27 @@ def paint(maps, catch, vfill=None):
         lum = col_lin @ np.array((0.2126, 0.7152, 0.0722))
         km = knot.astype(np.float32)
         mean = box_blur(lum * km, 9) / np.maximum(box_blur(km, 9), 1e-6)
-        emis[knot] = glow_col[None, :] * glow_share(lum, mean)[knot][:, None]
+        share = glow_share(lum, mean)
+        # and deep where the full-detail model's occlusion says the ropes and plies meet
+        crev = np.clip((1 - maps["ao"]) / KNOT_GLOW_AO, 0, 1) ** 0.8
+        share = np.maximum(share, GLOW_FLOOR + (1 - GLOW_FLOOR) * crev)
+        emis[knot] = glow_col[None, :] * share[knot][:, None]
 
-    # --- tail yarn: each clump is a bundle of soft round yarns winding slowly round it, each yarn two plies twisting
-    #     along it; short fibres. The cream is the knot's own colour, so the tail reads as the same thread ----------
+    # --- the thread's colour: the knot's median graded to YARN_SRGB by a gain per channel (linear), highlights
+    #     rolled off above YARN_KNEE, so the thread reads as the concept's warm pale gold, not pale and cool -----------
+    if knot.any():
+        k0 = np.median(col_lin[knot], axis=0)
+        gain = np.asarray(srgb2lin(YARN_SRGB)) / np.maximum(k0, 1e-4)
+        c = col_lin[knot] * gain
+        c = np.where(c > YARN_KNEE, YARN_KNEE + (1 - YARN_KNEE) * np.tanh((c - YARN_KNEE) / (1 - YARN_KNEE)), c)
+        col_lin[knot] = np.clip(c, 0, 1)
+        log(f"knot thread: Tripo's median colour (sRGB) {np.round(lin2srgb(k0) * 255).astype(int).tolist()} graded "
+            f"toward {np.round(np.asarray(YARN_SRGB) * 255).astype(int).tolist()} (channel gains "
+            f"{np.round(gain, 2).tolist()}, highlights rolled off above {YARN_KNEE})")
+
+    # --- tail yarn: every strand a soft yarn of three plies twisting loosely along it, fibres lying along it, a
+    #     little fuzz; its glow in the gaps between the fibres. The cream is the knot's own colour, so the tail reads
+    #     as the same thread ----------------------------------------------------------------------------------------
     if knot.any():
         kmed = np.median(col_lin[knot], axis=0)
     else:
@@ -2960,41 +3894,7 @@ def paint(maps, catch, vfill=None):
     cream_hi = kmed + (1 - kmed) * 0.45
     log(f"knot thread: median colour (sRGB) {np.round(lin2srgb(kmed) * 255).astype(int).tolist()}; the tail's cream "
         f"{np.round(lin2srgb(cream) * 255).astype(int).tolist()}")
-    nrng = np.random.default_rng(23)
-    span_m = TAIL_LENGTH - TAIL_S0
-    glow_blue = np.array(srgb2lin(GLOW_BLUE_SRGB))
-    for reg, base_srgb, hi_srgb, lseed, gcol in (
-            (REG_CREAM, tuple(lin2srgb(cream)), tuple(lin2srgb(cream_hi)), 5, glow_col),
-            (REG_BLUE, (0.50, 0.69, 0.83), (0.74, 0.86, 0.94), 6, glow_blue)):
-        rs, cs, u, v = region_uv_grid(reg, 3)
-        lrng = random.Random(lseed)
-        n_yarn = 5
-        q = (u + 2.0 * v) * n_yarn                            # the yarns wind twice round the clump along the tail
-        yi = np.floor(q) % n_yarn
-        fq = q - np.floor(q)                                  # 0..1 across one yarn
-        across = np.sin(math.pi * fq) ** 0.5                  # soft round yarns: shallow grooves between them
-        ply = 0.5 + 0.5 * np.cos(2 * math.pi * (2 * fq - v * span_m / 0.0065 + yi * 0.37))  # a ply turn per 6.5 mm
-        fib = fibre_noise(nrng, *u.shape, along=9, across=1)
-        tone = np.zeros_like(q)
-        for k in range(n_yarn):
-            tone += (yi == k) * lrng.uniform(-0.05, 0.05)
-        base = np.array(srgb2lin(base_srgb))
-        hic = np.array(srgb2lin(hi_srgb))
-        lum = np.clip(0.42 + 0.26 * across + 0.24 * ply + 0.08 * fib + tone, 0, 1)
-        col_lin[rs, cs] = base * (0.70 + 0.30 * lum[..., None]) + (hic - base) * (lum[..., None] ** 2) * 0.45
-        mr[rs, cs, 0] = 1
-        mr[rs, cs, 1] = 0.86
-        mr[rs, cs, 2] = 0.0
-        groove = np.clip(0.55 * (1 - across) + 0.45 * (1 - ply), 0, 1)
-        emis[rs, cs] = gcol * np.clip(GLOW_FLOOR + (1 - GLOW_FLOOR) * groove ** 1.2, 0, 1)[..., None]
-        hgt = 0.55 * across + 0.40 * ply + 0.05 * fib
-        du = (np.roll(hgt, -1, axis=1) - np.roll(hgt, 1, axis=1)) * 0.5
-        dv = (np.roll(hgt, -1, axis=0) - np.roll(hgt, 1, axis=0)) * 0.5
-        nx, ny = -du * 1.4, -dv * 0.9
-        ln = np.sqrt(nx ** 2 + ny ** 2 + 1)
-        nrm[rs, cs, 0] = 0.5 + 0.5 * nx / ln
-        nrm[rs, cs, 1] = 0.5 + 0.5 * ny / ln
-        nrm[rs, cs, 2] = 0.5 + 0.5 / ln
+    paint_tail_yarn(col_lin, mr, nrm, emis, cream, cream_hi, glow_col, np.array(srgb2lin(GLOW_BLUE_SRGB)))
     paint_mouth(col_lin, mr, nrm, bcol, brough)
     # the knot's own colours from dark to light (the mean of each 64th of its texels by brightness): the wraps' rope
     # is painted from these, so it reads as the same thread
@@ -3006,6 +3906,12 @@ def paint(maps, catch, vfill=None):
         ramp = np.linspace(cream * 0.5, cream_hi, 64)
     paint_rope(col_lin, mr, nrm, emis, ramp, glow_col)
     vinfo = paint_vfill(col_lin, mr, nrm, maps, vfill, bcol, brough) if vfill is not None else None
+    # the knot's occlusion (baked from Tripo's full-detail model) darkens it deep between its ropes and plies, so they
+    # read round and twisted; done last, so the tail's cream and the wraps' colours come from the bare thread
+    if knot.any():
+        col_lin = np.where(knot[..., None], col_lin * (1 - KNOT_AO * (1 - maps["ao"]))[..., None], col_lin)
+        log(f"knot occlusion: colour x {1 - KNOT_AO:.2f} where fully occluded (median factor "
+            f"{float(np.median((1 - KNOT_AO * (1 - maps['ao']))[knot])):.2f})")
 
     # --- every texel of the baked square that no face covers takes the colour, metal/roughness, normal and glow of
     #     the nearest texel a face does cover, so filtering and mipmaps at an island's edge never pull in what lies
@@ -3095,7 +4001,7 @@ def paint_vfill(col_lin, mr, nrm, maps, vfill, bcol, brough):
     c_loc = np.median([cols[i] for i in good], axis=0) if good else np.asarray(bcol)
     r_loc = float(np.median([roughs[i] for i in good])) if good else brough
     cols = np.array([c if c is not None else c_loc for c in cols])
-    roughs = np.clip(np.array([r if r is not None else r_loc for r in roughs]), 0.30, 0.50)
+    roughs = np.clip(np.array([r if r is not None else r_loc for r in roughs]), *BRASS_ROUGH[1])
     rs, cs, u, v = region_uv_grid(REG_VFILL, 3)
     UV = np.stack([u, v], -1)
     w = 1.0 / (((UV[..., None, :] - puv[None, None]) ** 2).sum(-1) + 1e-4)
@@ -3139,6 +4045,65 @@ def fibre_noise(nrng, h, w, along=9, across=1):
             acc += np.roll(a, k, axis=axis)
         a = acc / (2 * r + 1)
     return a / (np.abs(a).max() + 1e-9)
+
+
+TAIL_PLIES = 3              # each strand a soft yarn of three plies ...
+TAIL_PLY_PITCH = 0.036      # ... each going once round it every 36 mm (a soft, loose twist)
+
+
+def smear_along(a, du_per_dv, r):
+    """Average a over 2r + 1 texels along a slanted line (du_per_dv texels across per texel along), wrapping in u."""
+    acc = np.zeros_like(a)
+    for k in range(-r, r + 1):
+        acc += np.roll(np.roll(a, k, axis=0), int(round(du_per_dv * k)), axis=1)
+    return acc / (2 * r + 1)
+
+
+def paint_tail_yarn(col_lin, mr, nrm, emis, cream, cream_hi, glow_col, glow_blue, seed=31):
+    """Each strand: three plies twisting along it with shallow grooves between them, short fibres lying along the
+    plies, a little fuzz; each ply its own shade. The glow sits deep in the grooves, faint on the plies' crowns."""
+    nrng = np.random.default_rng(seed)
+    span_m = (TAIL_LENGTH - TAIL_S0) / 0.80          # strand length per unit v (tail_uvs)
+    for reg, base_lin, hi_lin, gcol in ((REG_CREAM, cream, cream_hi, glow_col),
+                                        (REG_BLUE, np.array(srgb2lin((0.50, 0.69, 0.83))),
+                                         np.array(srgb2lin((0.74, 0.86, 0.94))), glow_blue)):
+        rs, cs, u, v = region_uv_grid(reg, 3)
+        h, w = u.shape
+        s_m = v * span_m
+        q = TAIL_PLIES * (u - s_m / TAIL_PLY_PITCH)
+        yi = np.floor(q) % TAIL_PLIES
+        fq = q - np.floor(q)
+        across = np.sin(math.pi * fq) ** 0.45                # round plies, soft narrow grooves between them
+        slope = (w / TAIL_PLY_PITCH) / (h / span_m)          # texels across per texel along a ply
+        # fibres lie mostly along the strand, only partly following the plies' twist
+        fib = smear_along(nrng.standard_normal((h, w)), slope * 0.45, 9)
+        fib /= np.abs(fib).max() + 1e-9
+        fine = smear_along(nrng.standard_normal((h, w)), slope * 0.35, 4)
+        fine /= np.abs(fine).max() + 1e-9
+        fuzz = (nrng.random((h, w)) > 0.9960).astype(np.float32)
+        fuzz = smear_along(fuzz, -slope * 0.5, 4) * 6.0          # stray fibres across the plies, catching light
+        fuzz = np.clip(fuzz, 0, 1)
+        tone = np.choose(yi.astype(int), [np.full_like(u, t) for t in (0.035, -0.03, 0.0)])
+        drift = 0.06 * np.sin(2 * math.pi * (v * 2.3 + 0.2)) + 0.04 * np.sin(2 * math.pi * (v * 5.1 + 0.7))
+        lum = np.clip(0.62 + 0.06 * across + 0.20 * fib + 0.09 * fine + 0.6 * tone + 0.16 * fuzz + drift, 0, 1)
+        col_lin[rs, cs] = base_lin * (0.68 + 0.32 * lum[..., None]) + (hi_lin - base_lin) * (lum[..., None] ** 2) * 0.5
+        mr[rs, cs, 0] = 1
+        mr[rs, cs, 1] = np.clip(0.80 + 0.08 * (1 - across), 0, 1)
+        mr[rs, cs, 2] = 0.0
+        # the glow sits in the dark gaps between the fibres (and a little in the soft grooves between the plies),
+        # so the yarn looks lit from within along its fibres, not striped by its twist
+        fz = fib / (fib.std() + 1e-9)
+        gap = smoothstep(0.2, 1.8, -fz)
+        groove = np.clip(0.25 * (1 - across) ** 0.7 + 0.75 * gap, 0, 1)
+        emis[rs, cs] = gcol * np.clip(GLOW_FLOOR + (1 - GLOW_FLOOR) * groove, 0, 1)[..., None]
+        hgt = 0.20 * across + 0.42 * fib + 0.20 * fine + 0.16 * fuzz
+        du = (np.roll(hgt, -1, axis=1) - np.roll(hgt, 1, axis=1)) * 0.5
+        dv = (np.roll(hgt, -1, axis=0) - np.roll(hgt, 1, axis=0)) * 0.5
+        nx, ny = -du * 1.2, -dv * 0.9
+        ln = np.sqrt(nx ** 2 + ny ** 2 + 1)
+        nrm[rs, cs, 0] = 0.5 + 0.5 * nx / ln
+        nrm[rs, cs, 1] = 0.5 + 0.5 * ny / ln
+        nrm[rs, cs, 2] = 0.5 + 0.5 / ln
 
 
 def mouth_sd_np(u, v):
@@ -3242,8 +4207,59 @@ def paint_rope(col_lin, mr, nrm, emis, ramp, glow_col):
     nrm[rs, cs, 2] = 0.5 + 0.5 / ln
 
 
-def save_png(name, arr, path, colorspace, alpha):
-    img = bpy.data.images.new(name, TEX, TEX, alpha=alpha, float_buffer=False)
+def png_filters(px, bpp):
+    """The five PNG row filters of an 8-bit image (rows top first, bytes per row), each as uint8 rows."""
+    h, w = px.shape
+    x = px.astype(np.int16)
+    up = np.vstack([np.zeros((1, w), np.int16), x[:-1]])
+    left = np.hstack([np.zeros((h, bpp), np.int16), x[:, :-bpp]])
+    ul = np.hstack([np.zeros((h, bpp), np.int16), up[:, :-bpp]])
+    pa, pb, pc = np.abs(up - ul), np.abs(left - ul), np.abs(left + up - 2 * ul)
+    paeth = np.where((pa <= pb) & (pa <= pc), left, np.where(pb <= pc, up, ul))
+    return [((x - p) & 255).astype(np.uint8) for p in (0, left, up, (left + up) >> 1, paeth)]
+
+
+def write_png_small(path, px):
+    """Writes px (h x w x 3 or 4 uint8, top row first) as the smallest of a few lossless PNG encodings: each fixed
+    row filter, and the filter picked per row (least sum of |signed byte|), each deflated at level 9 with the default
+    and the filtered strategy. Only IHDR, IDAT and IEND: no colour chunks, so viewers show the bytes as they are.
+    Deterministic: the same pixels always give the same file."""
+    import struct
+    import zlib
+    h, w, ch = px.shape
+    rows = np.ascontiguousarray(px).reshape(h, w * ch)
+    fs = png_filters(rows, ch)
+    cost = np.stack([np.abs(f.astype(np.int8).astype(np.int32)).sum(1) for f in fs])
+    pick = cost.argmin(0)
+    cands = [np.full(h, k, np.uint8) for k in range(5)] + [pick.astype(np.uint8)]
+    best = None
+    for sel in cands:
+        raw = np.hstack([sel[:, None], np.stack([fs[k][y] for y, k in enumerate(sel)])]).tobytes()
+        for strategy in (zlib.Z_DEFAULT_STRATEGY, zlib.Z_FILTERED):
+            co = zlib.compressobj(9, zlib.DEFLATED, 15, 9, strategy)
+            data = co.compress(raw) + co.flush()
+            if best is None or len(data) < len(best):
+                best = data
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, {3: 2, 4: 6}[ch], 0, 0, 0)
+    Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", best) + chunk(b"IEND", b""))
+
+
+def save_png(name, arr, path, colorspace, alpha, size=None):
+    """Saves an atlas map as an 8-bit PNG: Blender writes it, the kit re-encodes it smaller (write_png_small) and
+    checks that Blender reads back exactly the same bytes. size: the map's side in texels when smaller than TEX
+    (each size x size texel the mean of the TEX / size squared texels it covers, in linear light for sRGB maps)."""
+    size = size or TEX
+    if size != TEX:
+        f = TEX // size
+        a = np.asarray(arr, np.float64)
+        rgb = srgb2lin(a[..., :3]) if colorspace == "sRGB" else a[..., :3]
+        rgb = rgb.reshape(size, f, size, f, 3).mean(axis=(1, 3))
+        rgb = lin2srgb(rgb) if colorspace == "sRGB" else rgb
+        arr = np.concatenate([rgb, a[..., 3:].reshape(size, f, size, f, 1).mean(axis=(1, 3))], axis=2)
+    img = bpy.data.images.new(name, size, size, alpha=alpha, float_buffer=False)
     img.colorspace_settings.name = colorspace
     a = np.clip(arr, 0, 1).astype(np.float32)
     if not alpha:
@@ -3256,6 +4272,18 @@ def save_png(name, arr, path, colorspace, alpha):
     img.filepath = str(path)
     img.reload()
     img.colorspace_settings.name = colorspace
+    px = np.empty(size * size * 4, np.float32)
+    img.pixels.foreach_get(px)
+    b8 = np.round(px.reshape(size, size, 4) * 255).astype(np.uint8)[::-1]   # Blender's rows run bottom up
+    before = Path(path).stat().st_size
+    write_png_small(path, b8 if alpha else b8[..., :3])
+    img.reload()
+    img.colorspace_settings.name = colorspace
+    px2 = np.empty(size * size * 4, np.float32)
+    img.pixels.foreach_get(px2)
+    if not np.array_equal(np.round(px2 * 255).astype(np.uint8), np.round(px * 255).astype(np.uint8)):
+        problem(f"{name}: the re-encoded PNG does not read back as the same pixels")
+    log(f"{name}: {before} bytes as Blender wrote it, {Path(path).stat().st_size} re-encoded (lossless, checked)")
     return img
 
 
@@ -3335,8 +4363,9 @@ JOINT_NAMES = ["tail.root"] + [f"tail.{i:02d}" for i in range(1, TAIL_JOINTS + 1
 
 
 def build_rig(tail, s_of, tl, body):
-    """Armature 'tail.rig': tail.root (fixed, inside the stem) then tail.01 .. tail.20 along the stem's axis, 2.5 cm
-    each. The tail is skinned to it: each vertex follows the two joints round it by its distance along the tail."""
+    """Armature 'tail.rig': tail.root (fixed, inside the stem) then tail.01 .. tail.20 along the stem's axis, 1.5 cm
+    each. The tail is skinned to it: each vertex follows the two joints round it by its ring's place along the
+    stem's axis (every vertex of a strand's ring alike)."""
     d, e1, M0 = tl["d"], tl["e1"], tl["M0"]
     seg = TAIL_LENGTH / TAIL_JOINTS
     arm = bpy.data.armatures.new("tail.rig")
@@ -3445,42 +4474,108 @@ def slerp_rots(a, b, t):
 
 
 # --- the tail's path rule: shared by streaming and pointing --------------------------------------------------
-POINT_BEND_JOINTS = 8   # tail.01 .. tail.08 share the turn evenly; the rest of the chain runs straight on
-SIDE_ZONE_DEG = 5.0     # within this angle of straight against rest_direction the turn's side is ambiguous, so ...
-DEFAULT_SIDE = (1.0, 0.0, 0.0)  # ... it keeps last frame's side, or starts round this one (Tassel's left)
+# Big turns go round the side, away from the face: the rule turns the tail about the body's up axis (yaw, round
+# Tassel's left or right side) and tips it up or down (pitch) together, never over the top. Headings are measured in
+# the frame of the rest direction: B, rest_direction made level; L = B x up, Tassel's left side of it; up = +Z.
+POINT_BEND_JOINTS = 13  # tail.01 .. tail.13 share the turn evenly; tail.14 .. tail.20 run straight on
+SIDE_ZONE_DEG = 5.0     # within this of the heading straight against rest_direction's (the seam, where going round
+                        # the left or the right is about as far), the side is kept from last frame ...
+DEFAULT_SIDE = (1.0, 0.0, 0.0)  # ... or, with none, Tassel's left
+YAW_SEQ_DEG = (45.0, 90.0)      # for a goal higher or lower than the first, the pitch moves toward the start of the
+YAW_SEQ_SPLIT = 0.5             # bend and the yaw toward its end; straight up or down the bend pitches over its first
+                                # half and yaws over the second (where the yaw no longer moves the tail), so the path
+                                # never jumps there
+SWING_FADE_DEG = (60.0, 180.0)  # the stream's swings (and the swish's): full while the base pose's whole bend is
+                                # under the first, shrinking smoothly to nothing as it nears the second
+POLE_DEG = (60.0, 80.0)         # goals steeper than the first (up or down) start to lift straight from rest_direction
+                                # (behind the head, in the plane of rest_direction and the goal) instead of going round
+                                # the side; steeper than the second they only lift, the bend spread over the same joints,
+                                # so a goal straight up or down bends in one even arc, not a sharp corner and a column
+UP = np.array((0.0, 0.0, 1.0))
+
+
+def side_frame(d0):
+    """B (rest_direction made level), L (Tassel's left of it: B x up) and up, in body space."""
+    d0 = unit(d0)
+    B = unit(d0 - UP * (d0 @ UP))
+    return B, np.cross(B, UP), UP
+
+
+def heading(v, B, L):
+    """(yaw, pitch) of direction v in radians: yaw from B toward L, pitch up from level."""
+    v = unit(v)
+    return math.atan2(float(v @ L), float(v @ B)), math.asin(float(np.clip(v @ UP, -1, 1)))
+
+
+def side_sign(side, L):
+    s = float(np.asarray(DEFAULT_SIDE if side is None else side, float) @ L)
+    if abs(s) < 1e-9:
+        s = float(np.asarray(DEFAULT_SIDE, float) @ L)
+    return 1.0 if s >= 0 else -1.0
 
 
 def path_turn(d0, goal, side=None):
-    """The turn that carries rest direction d0 onto goal: (axis, angle, side). The shortest arc, except within
-    SIDE_ZONE_DEG of -d0, where it goes round `side` (last frame's side; Tassel's left if there is none): the axis is
-    d0 x side, moved into the plane of axes that carry d0 onto the goal, and the angle is the one about that axis.
-    The side returned is the one to remember for the next frame."""
-    d0, g = unit(d0), unit(goal)
-    c = float(np.clip(d0 @ g, -1, 1))
-    perp = g - d0 * c
-    n = float(np.linalg.norm(perp))
-    if math.degrees(math.acos(c)) < 180.0 - SIDE_ZONE_DEG and n > 1e-9:
-        return unit(np.cross(d0, perp)), math.acos(c), perp / n
-    sd = np.asarray(DEFAULT_SIDE if side is None else side, float)
-    sd = sd - d0 * (d0 @ sd)
-    if np.linalg.norm(sd) < 1e-6:
-        sd = np.asarray(DEFAULT_SIDE, float) - d0 * d0[0]
-    sd = unit(sd)
-    ax = np.cross(d0, sd)
-    m = g - d0
-    ax = unit(ax - m * (ax @ m) / (m @ m))
-    p, q = d0 - ax * (ax @ d0), g - ax * (ax @ g)
-    ang = math.atan2(float(ax @ np.cross(p, q)), float(p @ q)) % (2 * math.pi)
-    return ax, ang, sd
+    """The turn that carries rest_direction d0 onto goal: (yaw, pitch0, pitch_goal, side). The yaw is the goal's
+    heading from straight back, the shorter way round, except within SIDE_ZONE_DEG of straight against it (the seam),
+    where it goes round the side kept from last frame (side: a vector, its sign along L picks left or right; Tassel's
+    left if None), up to 180 + SIDE_ZONE_DEG deg. The side returned (L or -L) is the one to keep for the next frame."""
+    B, L, _ = side_frame(d0)
+    psi, phig = heading(goal, B, L)
+    _, phi0 = heading(d0, B, L)
+    if abs(psi) <= math.pi - math.radians(SIDE_ZONE_DEG):
+        sg = (1.0 if psi > 0 else -1.0) if abs(psi) > 1e-12 else side_sign(side, L)
+        return psi, phi0, phig, L * sg
+    sg = side_sign(side, L)
+    yaw = psi if psi * sg > 0 else psi + 2 * math.pi * sg
+    return yaw, phi0, phig, L * sg
+
+
+def bend_share(i):
+    """The share of the turn joint i (0 = tail.01) has made: the bend spread evenly over POINT_BEND_JOINTS."""
+    return min((i + 1) / POINT_BEND_JOINTS, 1.0)
+
+
+def bend_order(phig):
+    """(f1, f2): the pitch is made over shares 0 .. f1 of the bend and the yaw over f2 .. 1; both over all of it
+    (0, 1) for goals within YAW_SEQ_DEG[0] of level, one after the other (YAW_SEQ_SPLIT) straight up or down."""
+    w = float(smoothstep(math.radians(YAW_SEQ_DEG[0]), math.radians(YAW_SEQ_DEG[1]), abs(phig)))
+    return 1.0 - w * (1.0 - YAW_SEQ_SPLIT), w * YAW_SEQ_SPLIT
+
+
+def pole_weight(phig):
+    """How much of the turn goes round the side (1) rather than lifting straight from rest_direction (0), for a goal
+    pitched phig (radians) up or down: 1 - smoothstep(POLE_DEG[0], POLE_DEG[1], |pitch| in deg)."""
+    return 1.0 - float(smoothstep(POLE_DEG[0], POLE_DEG[1], abs(math.degrees(phig))))
 
 
 def tail_dirs_path(tl, goal, side=None, over=0.0):
-    """Joint directions (armature space) along the path rule: tail.0k turned by min(k / POINT_BEND_JOINTS, 1) of the
-    turn (times 1 + over), so tail.%02d onward point at the goal."""
+    """Joint directions (armature space) along the path rule. Joint i (0 = tail.01) with share f = bend_share(i) and
+    (f1, f2) = bend_order(pitch_goal): round the side, pitch = pitch0 + (pitch_goal - pitch0) min(f / f1, 1) (1 + over),
+    yaw = yaw_goal clamp((f - f2) / (1 - f2), 0, 1) (1 + over), direction = cos(pitch) (cos(yaw) B + sin(yaw) L) +
+    sin(pitch) up; the straight lift turns rest_direction toward the goal about rest_direction x goal by f (1 + over)
+    of the angle between them; the joint's direction is the lift slerped toward the round-the-side direction by
+    pole_weight(pitch_goal). The joints after the bend point at the goal."""
     d0 = unit(tl["d"])
-    ax, ang, _ = path_turn(d0, goal, side)
-    return [np.array((Quaternion(V(ax), ang * min((i + 1) / POINT_BEND_JOINTS, 1.0) * (1.0 + over)) @ V(d0))[:])
-            for i in range(TAIL_JOINTS)]
+    g = unit(goal)
+    B, L, U = side_frame(d0)
+    yaw, phi0, phig, _ = path_turn(d0, g, side)
+    f1, f2 = bend_order(phig)
+    w = pole_weight(phig)
+    if w < 1.0:
+        ax = np.cross(d0, g)
+        ax = unit(ax) if np.linalg.norm(ax) > 1e-9 else L
+        theta = math.acos(float(np.clip(d0 @ g, -1, 1)))
+    out = []
+    for i in range(TAIL_JOINTS):
+        f = bend_share(i)
+        ph = phi0 + (phig - phi0) * min(f / f1, 1.0) * (1.0 + over)
+        ps = yaw * min(max((f - f2) / (1.0 - f2), 0.0), 1.0) * (1.0 + over)
+        a = math.cos(ph) * (math.cos(ps) * B + math.sin(ps) * L) + math.sin(ph) * U
+        if w < 1.0:
+            lift = np.array((Quaternion(V(ax), f * (1.0 + over) * theta) @ V(d0))[:])
+            a = slerp_dir(lift, a, w)
+        out.append(a)
+    return out
 
 
 # The stream's numbers. The idle clip uses them as they are, and the extras hand them to code (tail.stream_wave).
@@ -3491,6 +4586,14 @@ STREAM_WAVES = 0.95              # waves along the tail at once
 STREAM_SIDE = (0.06, 0.30)       # sideways swing a + b k (k = 0 at tail.01 .. 1 at tail.20)
 STREAM_UP = (0.03, 0.12)         # up-and-down swing a + b k, at half the wave's frequency ...
 STREAM_UP_PHASE = 1.1            # ... and this far behind it (radians)
+# The air (the lead's ruling): the world wind minus Tassel's own velocity, so the tail trails as Tassel flies; the
+# swings scale with its speed, keeping a small wave in calm air; the tail follows a change of air over about 0.5 s.
+AIR_CALM_SHARE = 0.25            # the swings' share in still air ...
+AIR_FULL_MPS = 4.0               # ... rising (smoothstep) to all of them at this air speed (m/s)
+AIR_REST_MPS = 0.5               # the stream's direction: normalise(air + rest_direction x this), so in still air the
+                                 # tail lies along rest_direction and in a steady air along the air
+AIR_FOLLOW_S = 0.5               # the air the tail follows catches up with a change of air over this long (95%:
+                                 # each frame it moves 1 - exp(-3 dt / AIR_FOLLOW_S) of the way)
 
 
 def wave_axes(w, side_prev=None):
@@ -3504,20 +4607,43 @@ def wave_axes(w, side_prev=None):
     return s, np.cross(s, w)
 
 
+def base_bend_deg(base, d0):
+    """The base pose's whole bend (deg): the angle from rest_direction to tail.01's direction plus the angles between
+    each joint's direction and the next's."""
+    prev, tot = unit(d0), 0.0
+    for v in base:
+        v = unit(v)
+        tot += math.degrees(math.acos(float(np.clip(prev @ v, -1, 1))))
+        prev = v
+    return tot
+
+
+def swing_fade(base, d0):
+    """The swings' share on a base pose: 1 while its whole bend (base_bend_deg) is under SWING_FADE_DEG[0], smoothly
+    down to 0 at SWING_FADE_DEG[1] and beyond."""
+    return 1.0 - float(smoothstep(SWING_FADE_DEG[0], SWING_FADE_DEG[1], base_bend_deg(base, d0)))
+
+
+def air_swing_scale(speed):
+    """The swings' scale for an air speed (m/s), for code: AIR_CALM_SHARE in still air, all of them by AIR_FULL_MPS."""
+    return AIR_CALM_SHARE + (1 - AIR_CALM_SHARE) * float(smoothstep(0.0, AIR_FULL_MPS, speed))
+
+
 def tail_dirs_stream(tl, t, amp=1.0, freq=STREAM_HZ, wind=STREAM_AIR, lateral=1.0, side=None, wave_side=None):
     """Streaming downwind with a travelling wave (armature space). t in seconds; wind is where the air goes. The
-    base is the path rule's turn from rest_direction to the air's direction (the bend spread over tail.01 ..
-    tail.08, so it never pinches or swings through the bead), the wave rides on it. side: the path rule's kept side
-    (path_turn); wave_side: the wave's kept side near straight up or down (wave_axes)."""
+    base is the path rule's turn from rest_direction to the air's direction (round the side for a big turn), the wave
+    rides on it, its swings faded by swing_fade as the base pose's whole bend nears 180 deg. side: the path rule's
+    kept side (path_turn); wave_side: the wave's kept side near straight up or down (wave_axes)."""
     w = unit(wind)
     base = tail_dirs_path(tl, w, side)
     sv, upv = wave_axes(w, wave_side)
+    a0 = amp * swing_fade(base, tl["d"])
     dirs = []
     for i in range(TAIL_JOINTS):
         k = i / (TAIL_JOINTS - 1)
         ph = 2 * math.pi * (freq * t - k * STREAM_WAVES)
-        a_side = amp * (STREAM_SIDE[0] + STREAM_SIDE[1] * k) * math.sin(ph) * lateral
-        a_up = amp * (STREAM_UP[0] + STREAM_UP[1] * k) * math.sin(ph * 0.5 + STREAM_UP_PHASE)
+        a_side = a0 * (STREAM_SIDE[0] + STREAM_SIDE[1] * k) * math.sin(ph) * lateral
+        a_up = a0 * (STREAM_UP[0] + STREAM_UP[1] * k) * math.sin(ph * 0.5 + STREAM_UP_PHASE)
         dirs.append(unit(base[i] + sv * a_side + upv * a_up))
     return dirs
 
@@ -3531,36 +4657,50 @@ def chain_points(tl, dirs):
 
 
 POINT_GOAL = (0.0, -1.0, 0.0)    # the point clip's goal: straight ahead (armature space; glTF +Z)
-POINT_SWING_S = 0.6              # the swing from streaming to pointing (and back) takes this long ...
+POINT_SWING_S = 0.6              # the swing from streaming to pointing (and back), and a change of side, takes this
+                                 # long ...
 POINT_OVERSHOOT = (0.08, 5.0, 13.0)  # ... then overshoots by a e^(-b t) sin(c t) of the turn and settles
+POINT_ARRIVAL_RATIO = 1.2        # the kit's check on the arrival: the tip's step just after it at most this many times
+                                 # the step just before it (no hitch)
+
+
+def arrive(u):
+    """The swing's easing (the lead's ruling 10): f(u) = 3u^2 - 2u^3 + k (u^3 - u^2) with k = POINT_SWING_S a c
+    (POINT_OVERSHOOT's a and c: 0.6 x 0.08 x 13 = 0.624). f(0) = 0, f(1) = 1, f'(0) = 0 and f'(1) = k, so the swing
+    reaches the goal moving at a c of the turn per second, the speed the overshoot a e^(-b t) sin(c t) starts at:
+    the tail carries straight on into the overshoot with no stop (monotonic for k < 3)."""
+    k = POINT_SWING_S * POINT_OVERSHOOT[0] * POINT_OVERSHOOT[2]
+    u = min(max(u, 0.0), 1.0)
+    return 3 * u * u - 2 * u ** 3 + k * (u ** 3 - u * u)
 
 
 CLIPS = {
-    "idle": {"seconds": 4.0, "loop": True,
+    "idle": {"seconds": 4.0, "loop": True, "keys": ("body.location", "body.rotation", "tail"),
              "what": "a gentle float: body bobs 6 mm each way every 2 s, sways 2.5 deg each way about +Z every 4 s "
                      "and 1.5 deg about +X every 2 s; the tail streams back with the stream formula's slow "
                      "travelling wave (two whole waves a loop, so the loop has no seam)"},
-    "point": {"seconds": 2.5, "loop": False,
-              "what": "the tail swings round Tassel's left side to point straight ahead (+Z) in 0.6 s, overshoots a "
-                      "little, settles and holds; meanwhile both eyeballs turn 7.8 deg toward Tassel's left (the "
+    "point": {"seconds": 2.5, "loop": False, "keys": ("body.location", "eyeballs", "tail"),
+              "what": "the tail swings round Tassel's left side to point straight ahead (+Z) in 0.6 s, arriving at the "
+                      "speed the overshoot starts at (no stop at the goal), overshoots a little, settles and holds; meanwhile both eyeballs turn 7.8 deg toward Tassel's left (the "
                       "side the tail swings round) and 3 deg down from their rest turns, so eye.L ends looking 18.6 "
                       "deg left of straight ahead and eye.R 3.0 deg right"},
-    "blink": {"seconds": 0.4, "loop": False,
+    "blink": {"seconds": 0.4, "loop": False, "keys": ("eyelids",),
               "what": "both lids close (0.10 s from 0.02 s), hold a frame and open (0.17 s), each move eased by "
-                      "smoothstep (3u^2 - 2u^3)"},
-    "look_left_right": {"seconds": 4.0, "loop": True,
+                      "smoothstep (3u^2 - 2u^3); it keys only the two lids, so it layers over any other clip"},
+    "look_left_right": {"seconds": 4.0, "loop": True, "keys": ("body.location", "body.rotation", "eyeballs", "tail"),
                         "what": "both eyes look to Tassel's left (to the limit), back through the middle to its right, "
                                 "and home, the body turning a quarter as far and bobbing 4 mm every 4 s; the tail "
                                 "streams as in idle (two whole waves a loop)"},
-    "happy_wiggle": {"seconds": 1.6, "loop": False,
+    "happy_wiggle": {"seconds": 1.6, "loop": False, "keys": ("body.location", "body.rotation", "eyelids", "tail"),
                      "what": "two quick hops with a side-to-side wiggle, the tail swishing, a blink at the end"},
 }
 BLINK = {"close_s": 0.10, "hold_s": 1 / 30, "open_s": 0.17}
 
 
 def keyframe_clips(rig, body, eyes, tl, check=None):
-    """Each clip keys the body, every tail joint, both eyeballs and both lids, and goes on its own NLA track.
-    check(clip, t), if given, is called at every keyed frame (30 fps) with the pose in place."""
+    """Each clip keys only what it moves (CLIPS[clip]["keys"]: body's location and rotation, both eyeballs, both
+    lids, the tail's joints), and goes on its own NLA track on each object it keys. check(clip, t), if given, is
+    called at every keyed frame (30 fps) with the pose in place."""
     sc = bpy.context.scene
     sc.render.fps = FPS
     movers = [body] + [eyes[s][k] for s in ("L", "R") for k in ("ball", "lid")]
@@ -3574,12 +4714,19 @@ def keyframe_clips(rig, body, eyes, tl, check=None):
     fwd = np.array((0, -1.0, 0))
     look = math.radians(EYE["look_deg"])
 
-    def key_all(frame):
-        for ob in movers:
-            ob.keyframe_insert("location", frame=frame)
-            ob.keyframe_insert("rotation_quaternion", frame=frame)
-        for nm in JOINT_NAMES:
-            rig.pose.bones[nm].keyframe_insert("rotation_quaternion", frame=frame)
+    def key_all(frame, keys):
+        if "body.location" in keys:
+            body.keyframe_insert("location", frame=frame)
+        if "body.rotation" in keys:
+            body.keyframe_insert("rotation_quaternion", frame=frame)
+        for s in ("L", "R"):
+            if "eyeballs" in keys:
+                eyes[s]["ball"].keyframe_insert("rotation_quaternion", frame=frame)
+            if "eyelids" in keys:
+                eyes[s]["lid"].keyframe_insert("rotation_quaternion", frame=frame)
+        if "tail" in keys:
+            for nm in JOINT_NAMES:
+                rig.pose.bones[nm].keyframe_insert("rotation_quaternion", frame=frame)
 
     def set_rest():
         for ob in movers:
@@ -3628,7 +4775,7 @@ def keyframe_clips(rig, body, eyes, tl, check=None):
             if u < 1:
                 # the swing: each joint's local rotation slerps from streaming to pointing (as an engine blends)
                 pose_chain(rig, rots=slerp_rots(chain_rotations(rig, stream0(t)),
-                                                chain_rotations(rig, tail_dirs_path(tl, POINT_GOAL)), ease(u)))
+                                                chain_rotations(rig, tail_dirs_path(tl, POINT_GOAL)), arrive(u)))
             else:
                 a, b, c = POINT_OVERSHOOT
                 tt = t - POINT_SWING_S
@@ -3667,10 +4814,12 @@ def keyframe_clips(rig, body, eyes, tl, check=None):
             pose_at(clip, f / FPS)
             if check is not None:
                 check(clip, f / FPS)
-            key_all(f + 1)
+            key_all(f + 1, spec["keys"])
         for ob in movers + [rig]:
             ad = ob.animation_data
             act = ad.action
+            if act is None:     # this clip doesn't key this object
+                continue
             act.name = f"{clip}.{ob.name}"
             slot = ad.action_slot
             tr = ad.nla_tracks.new()
@@ -3680,7 +4829,7 @@ def keyframe_clips(rig, body, eyes, tl, check=None):
                 strip.action_slot = slot
             strip.extrapolation = "NOTHING"
             ad.action = None
-        log(f"clip {clip}: {n + 1} frames")
+        log(f"clip {clip}: {n + 1} frames, keys {', '.join(spec['keys'])}")
     for ob in movers + [rig]:
         ob.animation_data.use_nla = True
     set_rest()
@@ -3692,6 +4841,14 @@ TAIL_TRI_MIN = 0.15     # no tail triangle may shrink below this share of its re
 ZONE_RINGS = (0.0, 1.0, 2.0, 3.0, 4.0, 4.9)   # goals and air this far (deg) from straight against rest_direction,
 OUT_RINGS = (5.1, 6.0)                         # inside the side zone and just outside it ...
 RING_AZ = 24                                   # ... at this many directions round it
+SEAM_PITCH_DEG = (-80, -60, -40, -20, 0, 20, 40, 60, 80)   # and along the whole seam: goals at these pitches, on it and
+SEAM_OFF_DEG = (0.0, SIDE_ZONE_DEG - 0.05)                  # this far either side of it (inside the zone), both sides
+SIDE_BLEND_U = (0.25, 0.5, 0.75)   # a change of side (slerp of every joint's local rotation) is checked at these
+CAP_ZONE = (0.045, 0.050)          # over the cap: a tail joint within this distance (m) of the cap's axis and higher
+                                   # than this above the bead's centre
+FACE_ZONE = (0.045, -0.042, -0.045, 0.040)   # in front of the face: a tail vertex within this distance (m) across of
+                                   # the face's middle line, in front of this (y), between these heights (z)
+FAR_GRID = (360, 720)              # the body's outline seen from the bead's centre: farthest surface per 0.5 deg cell
 
 
 class TailCheck:
@@ -3699,12 +4856,14 @@ class TailCheck:
     matrices, from the joints' local rotations as set), so nothing depends on Blender's own evaluation. Two tests,
     on the part of the tail within reach of the body (nearer the bead's centre than the body's farthest point, plus
     5 mm): a vertex is inside when a ray from it straight out from the bead's centre meets a body surface (bead,
-    knot, cap, plug, mouth, eye parts), so it is under that surface; and every tail triangle there is tested for
-    crossing a body triangle (BVH overlap), which catches a face passing through a part with no vertex inside it.
-    Also the smallest tail triangle against its rest area. All in the rig's space, which is the body's: the clips'
-    bob and wiggle don't matter."""
+    knot, cap, plug, mouth, eye parts), so it is under that surface (only vertices nearer the centre than the body's
+    farthest surface in their direction, from a 0.5 deg map widened to each cell's neighbours, can be: those are
+    ray-tested); and every tail triangle there is tested for crossing a body triangle (BVH overlap), which catches a
+    face passing through a part with no vertex inside it. Also the smallest tail triangle against its rest area, tail
+    joints over the cap (CAP_ZONE) and tail vertices in front of the face (FACE_ZONE). All in the rig's space, which
+    is the body's: the clips' bob and wiggle don't matter."""
 
-    def __init__(self, tail, rig, solids):
+    def __init__(self, tail, rig, solids, cap_xy=(0.0, 0.0)):
         self.tail, self.rig = tail, rig
         inv = rig.matrix_world.inverted()
         verts, polys, self.owner = [], [], []
@@ -3718,14 +4877,20 @@ class TailCheck:
         self.bvh = BVHTree.FromPolygons(verts, polys)
         self.r_near = float(max(v.length for v in verts)) + 0.005
         me = tail.data
-        self.P0 = np.array([v.co[:] for v in me.vertices])          # the tail's space is the rig's (no offset)
-        self.W = np.zeros((len(me.vertices), len(JOINT_NAMES)))
+        n = len(me.vertices)
+        P0 = np.zeros(n * 3)
+        me.vertices.foreach_get("co", P0)
+        self.P0 = P0.reshape(-1, 3)                                   # the tail's space is the rig's (no offset)
+        self.Ph = np.c_[self.P0, np.ones(n)]
+        self.W = np.zeros((n, len(JOINT_NAMES)))
         gi = {g.index: JOINT_NAMES.index(g.name) for g in tail.vertex_groups if g.name in JOINT_NAMES}
         for v in me.vertices:
             for g in v.groups:
                 if g.group in gi:
                     self.W[v.index, gi[g.group]] = g.weight
         self.W /= np.maximum(self.W.sum(1, keepdims=True), 1e-9)
+        self.J = [np.nonzero(self.W[:, k] > 0)[0] for k in range(len(JOINT_NAMES))]
+        self.WJ = [self.W[idx, k][:, None] for k, idx in enumerate(self.J)]
         self.B = [np.array(rig.data.bones[nm].matrix_local) for nm in JOINT_NAMES]
         self.Binv = [np.linalg.inv(b) for b in self.B]
         self.length = [rig.data.bones[nm].length for nm in JOINT_NAMES]
@@ -3735,6 +4900,30 @@ class TailCheck:
             tris += [(vs[0], vs[k], vs[k + 1]) for k in range(1, len(vs) - 1)]
         self.tris = np.array(tris)
         self.a0 = self.areas(self.P0)
+        self.ok = self.a0 > 1e-10
+        self.cap_xy = np.asarray(cap_xy, float)
+        self.far = self.far_map()
+
+    def far_map(self):
+        """The farthest body surface along each direction from the bead's centre, on a FAR_GRID of cells, each the
+        largest of itself and its eight neighbours, plus 1 mm."""
+        n_lat, n_lon = FAR_GRID
+        R = np.zeros((n_lat, n_lon))
+        for i in range(n_lat):
+            la = ((i + 0.5) / n_lat - 0.5) * math.pi
+            cl, sl = math.cos(la), math.sin(la)
+            for j in range(n_lon):
+                lo = ((j + 0.5) / n_lon - 0.5) * 2 * math.pi
+                dv = Vector((cl * math.cos(lo), cl * math.sin(lo), sl))
+                hit = self.bvh.ray_cast(dv * 0.3, -dv, 0.3)
+                if hit[0] is not None:
+                    R[i, j] = hit[0].length
+        Rp = np.pad(R, ((1, 1), (0, 0)), mode="edge")
+        M = np.zeros_like(R)
+        for di in (0, 1, 2):
+            for dj in (-1, 0, 1):
+                M = np.maximum(M, np.roll(Rp[di:di + n_lat], dj, axis=1))
+        return M + 0.001
 
     def pose_mats(self):
         """Each joint's posed matrix in the rig's space, from its local rotation."""
@@ -3751,12 +4940,10 @@ class TailCheck:
     def positions(self, mats=None):
         mats = self.pose_mats() if mats is None else mats
         P = np.zeros_like(self.P0)
-        Ph = np.c_[self.P0, np.ones(len(self.P0))]
-        for k in range(len(JOINT_NAMES)):
-            w = self.W[:, k]
-            if w.any():
+        for k, idx in enumerate(self.J):
+            if len(idx):
                 S = mats[k] @ self.Binv[k]
-                P += w[:, None] * (Ph @ S.T)[:, :3]
+                P[idx] += self.WJ[k] * (self.Ph[idx] @ S.T)[:, :3]
         return P
 
     def areas(self, P):
@@ -3767,8 +4954,14 @@ class TailCheck:
         mats = self.pose_mats() if mats is None else mats
         return [unit(m[:3, 1]) for m in mats[1:]]
 
+    def joint_points(self, mats=None):
+        """tail.01's head, every joint's end."""
+        mats = self.pose_mats() if mats is None else mats
+        return np.array([m[:3, 3] for m in mats[1:]] + [mats[-1][:3, 3] + mats[-1][:3, 1] * self.length[-1]])
+
     def tip_dir(self, mats=None):
-        """The straight part of the tail: from tail.09's head to tail.20's tip, normalised."""
+        """The straight part of the tail after the bend: from the end of tail.POINT_BEND_JOINTS to tail.20's tip,
+        normalised."""
         mats = self.pose_mats() if mats is None else mats
         a = mats[POINT_BEND_JOINTS + 1][:3, 3]
         b = mats[-1][:3, 3] + mats[-1][:3, 1] * self.length[-1]
@@ -3776,25 +4969,40 @@ class TailCheck:
 
     def measure(self, P=None):
         """{"inside": vertices inside, "deepest": the smallest radius among them (m) or None, "pairs": tail and body
-        triangles that cross, "parts": the body parts they cross, "tri": the smallest triangle area ratio}."""
-        P = self.positions() if P is None else P
+        triangles that cross, "parts": the body parts they cross, "tri": the smallest triangle area ratio,
+        "over_cap": tail joints over the cap, "in_front": tail vertices in front of the face}."""
+        mats = self.pose_mats()
+        P = self.positions(mats) if P is None else P
         r = np.linalg.norm(P, axis=1)
         near = r < self.r_near
+        idx = np.nonzero(near)[0]
         inside, deepest = 0, None
-        for i in np.nonzero(near)[0]:
-            if r[i] > 1e-6 and self.bvh.ray_cast(V(P[i]), V(P[i] / r[i]), 0.3)[0] is not None:
-                inside += 1
-                deepest = float(r[i]) if deepest is None else min(deepest, float(r[i]))
+        if len(idx):
+            n_lat, n_lon = FAR_GRID
+            u = P[idx] / r[idx, None]
+            la = np.clip(((np.arcsin(np.clip(u[:, 2], -1, 1)) / math.pi + 0.5) * n_lat).astype(int), 0, n_lat - 1)
+            lo = (((np.arctan2(u[:, 1], u[:, 0]) / (2 * math.pi) + 0.5) * n_lon).astype(int)) % n_lon
+            for i in idx[r[idx] < self.far[la, lo]]:
+                if self.bvh.ray_cast(V(P[i]), V(P[i] / r[i]), 0.3)[0] is not None:
+                    inside += 1
+                    deepest = float(r[i]) if deepest is None else min(deepest, float(r[i]))
         pairs, parts = 0, set()
         tn = near[self.tris].any(1)
         if tn.any():
-            tb = BVHTree.FromPolygons(P.tolist(), self.tris[tn].tolist())
+            T = self.tris[tn]
+            used, inv = np.unique(T, return_inverse=True)
+            tb = BVHTree.FromPolygons(P[used].tolist(), inv.reshape(-1, 3).tolist())
             ov = tb.overlap(self.bvh)
             pairs = len(ov)
             parts = {self.owner[j] for _, j in ov}
-        ok = self.a0 > 1e-10
+        jp = self.joint_points(mats)
+        over_cap = int((((jp[:, 0] - self.cap_xy[0]) ** 2 + (jp[:, 1] - self.cap_xy[1]) ** 2 < CAP_ZONE[0] ** 2)
+                        & (jp[:, 2] > CAP_ZONE[1])).sum())
+        in_front = int(((np.abs(P[:, 0]) < FACE_ZONE[0]) & (P[:, 1] < FACE_ZONE[1]) & (P[:, 2] > FACE_ZONE[2])
+                        & (P[:, 2] < FACE_ZONE[3])).sum())
         return {"inside": inside, "deepest": deepest, "pairs": pairs, "parts": parts,
-                "tri": float((self.areas(P)[ok] / self.a0[ok]).min())}
+                "tri": float((self.areas(P)[self.ok] / self.a0[self.ok]).min()), "over_cap": over_cap,
+                "in_front": in_front}
 
 
 def ang_deg(a, b):
@@ -3809,7 +5017,10 @@ def clip_checker(rig, tl, tc, stats, movers):
     def check(clip, t):
         m = tc.measure()
         s = stats.setdefault(clip, {"frames": 0, "inside_max": 0, "deepest_m": None, "pairs_max": 0, "parts": set(),
-                                    "tri_min": 1.0, "formula_err_deg": 0.0, "poses": []})
+                                    "tri_min": 1.0, "formula_err_deg": 0.0, "over_cap_max": 0, "in_front_max": 0,
+                                    "poses": []})
+        s["over_cap_max"] = max(s["over_cap_max"], m["over_cap"])
+        s["in_front_max"] = max(s["in_front_max"], m["in_front"])
         s["frames"] += 1
         if m["inside"] > s["inside_max"]:
             s["inside_max"], s["inside_at_s"] = m["inside"], round(t, 3)
@@ -3823,6 +5034,8 @@ def clip_checker(rig, tl, tc, stats, movers):
         if clip == "idle":
             err = max(ang_deg(a, b) for a, b in zip(tc.joint_dirs(), tail_dirs_stream(tl, t)))
             s["formula_err_deg"] = max(s["formula_err_deg"], err)
+        if clip == "point":
+            s.setdefault("tips", []).append(tc.joint_points()[-1])
         if clip == "point" and abs(t - CLIPS["point"]["seconds"]) < 1e-6:
             s["tip_err_deg"] = ang_deg(tc.tip_dir(), POINT_GOAL)
         if CLIPS[clip]["loop"]:
@@ -3854,12 +5067,29 @@ def report_clip_checks(stats):
     out = {}
     for clip, s in stats.items():
         line = (f"check clip {clip}: {s['frames']} frames, tail vertices inside the body at most {s['inside_max']}, "
-                f"tail and body triangles crossing at most {s['pairs_max']}, smallest triangle "
+                f"tail and body triangles crossing at most {s['pairs_max']}, tail joints over the cap at most "
+                f"{s['over_cap_max']}, tail vertices in front of the face at most {s['in_front_max']}, smallest triangle "
                 f"{s['tri_min'] * 100:.1f}% of its rest area"
                 + (f", idle against the stream formula {s['formula_err_deg']:.3f} deg" if clip == "idle" else "")
                 + (f", tip {s['tip_err_deg']:.3f} deg off the goal at the end" if "tip_err_deg" in s else ""))
-        o = {k: v for k, v in s.items() if k not in ("poses", "parts")}
+        o = {k: v for k, v in s.items() if k not in ("poses", "parts", "tips")}
         o["parts_crossed"] = sorted(s["parts"])
+        if s.get("tips"):
+            # the arrival (the lead's ruling 10): the tail's tip moves on smoothly into the overshoot, no hitch
+            tips = np.array(s["tips"])
+            steps = np.linalg.norm(np.diff(tips, axis=0), axis=1)
+            ia = int(round(POINT_SWING_S * FPS))
+            before, after = float(steps[ia - 1]), float(steps[ia])
+            ratio = after / max(before, 1e-12)
+            o["arrival"] = {"frame": ia, "tip_steps_mm": [round(float(x) * 1000, 2) for x in steps[ia - 4:ia + 5]],
+                            "step_before_mm": round(before * 1000, 2), "step_after_mm": round(after * 1000, 2),
+                            "ratio": round(ratio, 3)}
+            line += (f"; arrival at frame {ia} ({POINT_SWING_S} s): the tip's steps "
+                     + ", ".join(f"{x * 1000:.2f}" for x in steps[ia - 4:ia + 5])
+                     + f" mm, just after / just before {ratio:.2f} (at most {POINT_ARRIVAL_RATIO})")
+            if ratio > POINT_ARRIVAL_RATIO:
+                problem(f"clip point: the tip's step just after arriving ({after * 1000:.2f} mm) is {ratio:.2f} times "
+                        f"the step just before ({before * 1000:.2f} mm): a hitch")
         if s["poses"]:
             seam, step = seam_report(s["poses"])
             names = ("tail vertices (mm)", "body, eyeballs and lids moved (mm)", "body, eyeballs and lids turned (deg)",
@@ -3876,6 +5106,9 @@ def report_clip_checks(stats):
             problem(f"clip {clip}: the tail goes into the body ({s['inside_max']} vertices inside at "
                     f"{s.get('inside_at_s', '-')} s, {s['pairs_max']} crossing triangle pairs at {s.get('pairs_at_s', '-')} "
                     f"s; parts {sorted(s['parts'])})")
+        if s["over_cap_max"] or s["in_front_max"]:
+            problem(f"clip {clip}: the tail goes over the cap ({s['over_cap_max']} joints) or in front of the face "
+                    f"({s['in_front_max']} vertices)")
         if s["tri_min"] < TAIL_TRI_MIN:
             problem(f"clip {clip}: a tail triangle shrinks to {s['tri_min'] * 100:.1f}% of its rest area at "
                     f"{s['tri_min_at_s']} s")
@@ -3909,12 +5142,27 @@ def zone_frame(tl):
     return anti, u1, np.cross(anti, u1)
 
 
+def in_seam(tl, g):
+    """Whether goal g lies in the side zone: within SIDE_ZONE_DEG of the seam's heading."""
+    B, L, _ = side_frame(tl["d"])
+    return abs(heading(g, B, L)[0]) > math.pi - math.radians(SIDE_ZONE_DEG)
+
+
+def seam_goal(tl, pitch_deg, off_deg):
+    """The goal at this pitch, off_deg round from the seam's heading toward Tassel's left (negative: right)."""
+    B, L, U = side_frame(tl["d"])
+    ps, ph = math.pi - math.radians(off_deg), math.radians(pitch_deg)
+    return math.cos(ph) * (math.cos(ps) * B + math.sin(ps) * L) + math.sin(ph) * U
+
+
 def sweep_goals(tl, n_dirs, ring_az):
     """The goals (and air directions) the sweep tries, each with the side the rules keep: (goal, side, set). 'sweep':
     n_dirs over the sphere, no side; 'zone': rings ZONE_RINGS round straight against rest_direction, each goal with
     no side (the default, +X), the side it lies toward and the far side (and at the middle every side); 'out': rings
-    OUT_RINGS just outside the zone."""
+    OUT_RINGS just outside it; 'seam': along the whole seam at SEAM_PITCH_DEG, on it and SEAM_OFF_DEG either side,
+    each with both sides."""
     anti, u1, u2 = zone_frame(tl)
+    _, L, _ = side_frame(tl["d"])
     out = [(g, None, "sweep") for g in sphere_dirs(n_dirs)]
     for th in ZONE_RINGS + OUT_RINGS:
         for k in range(ring_az):
@@ -3927,109 +5175,142 @@ def sweep_goals(tl, n_dirs, ring_az):
                 out += [(g, u, "zone")] + ([(g, None, "zone")] if k == 0 else [])
             else:
                 out += [(g, None, "zone"), (g, u, "zone"), (g, -u, "zone")]
+    for pd in SEAM_PITCH_DEG:
+        for od in sorted({0.0} | {s * x for x in SEAM_OFF_DEG for s in (1, -1)}):
+            g = seam_goal(tl, pd, od)
+            out += [(g, L, "seam"), (g, -L, "seam")]
     return out
 
 
 def sweep_checks(rig, tl, tc, quick=False):
     """Every goal and every air direction the sweep tries (sweep_goals), through the point rule (plain, and at the
     overshoot's peak) and the stream rule over whole periods (the idle stream over 2 / wave_hz s, the happy wiggle's
-    swish over its 0.8 s, 16 moments each): tail vertices inside the body, tail and body triangles crossing, the
-    smallest triangle, and for plain pointing how far the tail's straight part is off the goal. Any crossing fails
-    the build, except the swish's inside the side zone, which is reported for the lead (what the tail does there
-    is a behaviour choice)."""
+    swish over its 0.8 s, 16 moments each), and in the side zone a change of side (every joint's local rotation
+    slerped from the pose round one side to the pose round the other, at SIDE_BLEND_U, for pointing and for the
+    stream at its first moment): tail vertices inside the body, tail and body triangles crossing, tail joints over the
+    cap, tail vertices in front of the face, the smallest triangle, and for plain pointing how far the tail's straight
+    part is off the goal. Any crossing, any joint over the cap and any vertex in front of the face fails the build,
+    the side zone and the swish included."""
     n_dirs, ring_az, n_t = (120, 8, 8) if quick else (240, RING_AZ, 16)
     peak = overshoot_peak()
     goals = sweep_goals(tl, n_dirs, ring_az)
     t_stream = [2.0 / STREAM_HZ * i / n_t for i in range(n_t)]
     t_swish = [0.8 * i / n_t for i in range(n_t)]
-    anti = zone_frame(tl)[0]
     res = {}
 
-    def pose(dirs):
+    def pose(dirs=None, rots=None):
         for nm in JOINT_NAMES:
             rig.pose.bones[nm].rotation_mode = "QUATERNION"
             rig.pose.bones[nm].rotation_quaternion = Quaternion()
-        pose_chain(rig, dirs)
+        pose_chain(rig, dirs, rots)
 
     t0 = time.time()
+    n_seam = 0
     for g, side, gset in goals:
-        zone = ang_deg(g, anti) < SIDE_ZONE_DEG
+        zone = in_seam(tl, g)
+        n_seam += zone
         where = "in the side zone" if zone else "outside the side zone"
-        cases = [("point", 0.0, tail_dirs_path(tl, g, side)), ("point", peak, tail_dirs_path(tl, g, side, over=peak))]
-        cases += [("stream", t, tail_dirs_stream(tl, t, wind=g, side=side)) for t in t_stream]
-        cases += [("swish", t, tail_dirs_stream(tl, t, amp=2.0, freq=2.5, wind=g, side=side)) for t in t_swish]
-        for rule, tv, dirs in cases:
-            pose(dirs)
+        cases = [("point", 0.0, tail_dirs_path(tl, g, side), None),
+                 ("point", peak, tail_dirs_path(tl, g, side, over=peak), None)]
+        cases += [("stream", t, tail_dirs_stream(tl, t, wind=g, side=side), None) for t in t_stream]
+        cases += [("swish", t, tail_dirs_stream(tl, t, amp=2.0, freq=2.5, wind=g, side=side), None) for t in t_swish]
+        if zone and side is not None:
+            for rule, fn in (("side change, pointing", lambda s_: tail_dirs_path(tl, g, s_)),
+                             ("side change, streaming", lambda s_: tail_dirs_stream(tl, 0.0, wind=g, side=s_))):
+                ra, rb = chain_rotations(rig, fn(side)), chain_rotations(rig, fn(-np.asarray(side)))
+                cases += [(rule, u, None, slerp_rots(ra, rb, ease(u))) for u in SIDE_BLEND_U]
+        for rule, tv, dirs, rots in cases:
+            pose(dirs, rots)
             m = tc.measure()
-            key = f"{rule} {where}"
+            key = f"{rule} {where}" if not rule.startswith("side change") else rule
             r = res.setdefault(key, {"poses": 0, "poses_hit": 0, "inside_max": 0, "pairs_max": 0, "parts": set(),
-                                     "tri_min": 1.0, "worst": None, "tip_err_max_deg": 0.0})
+                                     "tri_min": 1.0, "worst": None, "tip_err_max_deg": 0.0, "over_cap": 0,
+                                     "in_front": 0})
             r["poses"] += 1
             hit = m["inside"] or m["pairs"]
             if hit:
                 r["poses_hit"] += 1
                 r["parts"] |= m["parts"]
                 if (m["pairs"], m["inside"]) > (r["pairs_max"], r["inside_max"]):
-                    r["worst"] = {"goal": np.round(to_gltf(g), 4).tolist(), "off_deg": round(ang_deg(g, anti), 2),
+                    B_, L_, _ = side_frame(tl["d"])
+                    hd = heading(g, B_, L_)
+                    r["worst"] = {"goal": np.round(to_gltf(g), 4).tolist(),
+                                  "heading_deg": [round(math.degrees(hd[0]), 1), round(math.degrees(hd[1]), 1)],
                                   "side": None if side is None else np.round(to_gltf(side), 3).tolist(),
-                                  ("overshoot" if rule == "point" else "t_s"): round(float(tv), 3),
-                                  "inside": m["inside"], "pairs": m["pairs"]}
+                                  ("overshoot" if rule == "point" else "u" if rule.startswith("side") else "t_s"):
+                                      round(float(tv), 3), "inside": m["inside"], "pairs": m["pairs"]}
                 r["inside_max"] = max(r["inside_max"], m["inside"])
                 r["pairs_max"] = max(r["pairs_max"], m["pairs"])
+            r["over_cap"] += m["over_cap"] > 0
+            r["in_front"] += m["in_front"] > 0
             r["tri_min"] = min(r["tri_min"], m["tri"])
             if rule == "point" and tv == 0.0:
                 r["tip_err_max_deg"] = max(r["tip_err_max_deg"], ang_deg(tc.tip_dir(), g))
     for nm in JOINT_NAMES:
         rig.pose.bones[nm].rotation_quaternion = Quaternion()
-    n_zone = sum(1 for g, _, _ in goals if ang_deg(g, anti) < SIDE_ZONE_DEG)
-    log(f"sweep: {len(goals)} goals and air directions ({n_dirs} over the sphere; {n_zone} in the side zone at "
-        f"{', '.join(str(x) for x in ZONE_RINGS)} deg from straight against rest_direction with the default side, "
-        f"the side toward the goal and the far side, and {len(goals) - n_dirs - n_zone} just outside it at "
-        f"{', '.join(str(x) for x in OUT_RINGS)} deg; {ring_az} round each ring), each through the point rule "
-        f"(plain and at the overshoot's peak, {peak:.4f}) and the stream and the swish over a whole period "
-        f"({n_t} moments of {2.0 / STREAM_HZ:.1f} s and of 0.8 s): {time.time() - t0:.0f} s")
+    log(f"sweep: {len(goals)} goals and air directions ({n_dirs} over the sphere; rings {', '.join(str(x) for x in ZONE_RINGS)} "
+        f"deg from straight against rest_direction with the default side, the side toward the goal and the far side, "
+        f"and {', '.join(str(x) for x in OUT_RINGS)} deg, {ring_az} round each ring; along the seam at pitches "
+        f"{', '.join(str(x) for x in SEAM_PITCH_DEG)} deg, on it and {SEAM_OFF_DEG[1]} deg either side, both sides; "
+        f"{n_seam} of them in the side zone), each through the point rule (plain and at the overshoot's peak, "
+        f"{peak:.4f}) and the stream and the swish over a whole period ({n_t} moments of {2.0 / STREAM_HZ:.1f} s and "
+        f"of 0.8 s), and in the zone a change of side at {', '.join(str(x) for x in SIDE_BLEND_U)} of the blend: "
+        f"{time.time() - t0:.0f} s")
     for key, r in sorted(res.items()):
         r["parts"] = sorted(r["parts"])
         r["tri_min"] = round(r["tri_min"], 4)
         r["tip_err_max_deg"] = round(r["tip_err_max_deg"], 4)
         log(f"sweep {key}: {r['poses']} poses, the tail goes into the body in {r['poses_hit']} (at most "
             f"{r['inside_max']} vertices inside, {r['pairs_max']} crossing triangle pairs; parts {r['parts']}; worst "
-            f"{r['worst']}), smallest triangle {r['tri_min'] * 100:.1f}%"
+            f"{r['worst']}), over the cap in {r['over_cap']}, in front of the face in {r['in_front']}, smallest "
+            f"triangle {r['tri_min'] * 100:.1f}%"
             + (f", tip at most {r['tip_err_max_deg']:.3f} deg off the goal" if key.startswith("point") else ""))
-        if r["poses_hit"] and not key == "swish in the side zone":
+        if r["poses_hit"]:
             problem(f"sweep {key}: the tail goes into the body in {r['poses_hit']} of {r['poses']} poses")
+        if r["over_cap"] or r["in_front"]:
+            problem(f"sweep {key}: the tail goes over the cap in {r['over_cap']} and in front of the face in "
+                    f"{r['in_front']} of {r['poses']} poses")
         if r["tri_min"] < TAIL_TRI_MIN:
             problem(f"sweep {key}: a tail triangle shrinks to {r['tri_min'] * 100:.1f}% of its rest area")
         if key.startswith("point") and r["tip_err_max_deg"] > 0.5:
             problem(f"sweep {key}: the tail points up to {r['tip_err_max_deg']:.2f} deg off its goal")
-    sw = res.get("swish in the side zone")
-    if sw and sw["poses_hit"]:
-        log(f"warning (for the lead): in the side zone the swish puts the tail into the body in {sw['poses_hit']} of "
-            f"{sw['poses']} poses (parts {sw['parts']}): what the tail does there is a behaviour choice")
     res["settings"] = {"directions": n_dirs, "zone_rings_deg": list(ZONE_RINGS), "out_rings_deg": list(OUT_RINGS),
-                       "round_each_ring": ring_az, "moments_per_period": n_t, "stream_period_s": 2.0 / STREAM_HZ,
-                       "swish_period_s": 0.8, "overshoot_peak": round(peak, 4), "quick": quick}
+                       "round_each_ring": ring_az, "seam_pitch_deg": list(SEAM_PITCH_DEG),
+                       "seam_off_deg": list(SEAM_OFF_DEG), "side_blend_u": list(SIDE_BLEND_U),
+                       "moments_per_period": n_t, "stream_period_s": 2.0 / STREAM_HZ, "swish_period_s": 0.8,
+                       "overshoot_peak": round(peak, 4), "quick": quick, "goals": len(goals), "in_zone": n_seam}
     return res
 
 
-def zone_snaps(tl, ring_az=RING_AZ):
-    """How far the tail jumps in one frame when the side the rules keep changes on leaving a zone: the path rule's
-    side zone (goal just inside on the far side, turning the long way, against just outside, the shortest arc) and
-    the wave's zone round straight up and down (air just inside, keeping the side it came in with, against just
-    outside on the far side). The largest move of any joint's end, and of tail.08's (m)."""
-    anti, u1, u2 = zone_frame(tl)
+def zone_snaps(rig, tl, tc, ring_az=RING_AZ):
+    """A change of side, blended over POINT_SWING_S (each joint's local rotation slerped, eased by smoothstep), as the
+    rules ask: the goal leaving the side zone on the far side, along the whole seam; and the air leaving the wave's
+    zone round straight up or down on the far side. The largest move of any joint's end in one frame (30 fps) during
+    the blend, against the one-frame jump without it (m)."""
     eps = 0.01
-    worst_p, worst_p8 = 0.0, 0.0
-    for k in range(ring_az):
-        ph = 2 * math.pi * k / ring_az
-        u = math.cos(ph) * u1 + math.sin(ph) * u2
-        g_in = math.cos(math.radians(SIDE_ZONE_DEG - eps)) * anti + math.sin(math.radians(SIDE_ZONE_DEG - eps)) * u
-        g_out = math.cos(math.radians(SIDE_ZONE_DEG + eps)) * anti + math.sin(math.radians(SIDE_ZONE_DEG + eps)) * u
-        a = chain_points(tl, tail_dirs_path(tl, g_in, -u))
-        b = chain_points(tl, tail_dirs_path(tl, g_out))
-        dd = np.linalg.norm(a - b, axis=1)
-        worst_p, worst_p8 = max(worst_p, float(dd.max())), max(worst_p8, float(dd[POINT_BEND_JOINTS]))
-    worst_w = 0.0
+    n_f = int(round(POINT_SWING_S * FPS))
+    _, L, _ = side_frame(tl["d"])
+
+    def blend(a, b):
+        ra, rb = chain_rotations(rig, a), chain_rotations(rig, b)
+        pose_chain(rig, rots=ra)
+        p0 = prev = tc.joint_points()
+        step = 0.0
+        for f in range(1, n_f + 1):
+            pose_chain(rig, rots=slerp_rots(ra, rb, ease(f / n_f)))
+            cur = tc.joint_points()
+            step = max(step, float(np.linalg.norm(cur - prev, axis=1).max()))
+            prev = cur
+        return float(np.linalg.norm(prev - p0, axis=1).max()), step
+
+    worst_p, worst_p_blend = 0.0, 0.0
+    for pd in SEAM_PITCH_DEG:
+        for sg in (1.0, -1.0):
+            a = tail_dirs_path(tl, seam_goal(tl, pd, sg * (SIDE_ZONE_DEG - eps)), -sg * L)
+            b = tail_dirs_path(tl, seam_goal(tl, pd, sg * (SIDE_ZONE_DEG + eps)))
+            jump, step = blend(a, b)
+            worst_p, worst_p_blend = max(worst_p, jump), max(worst_p_blend, step)
+    worst_w, worst_w_blend = 0.0, 0.0
     for up in (np.array((0, 0, 1.0)), np.array((0, 0, -1.0))):
         for k in range(ring_az):
             ph = 2 * math.pi * k / ring_az
@@ -4038,15 +5319,18 @@ def zone_snaps(tl, ring_az=RING_AZ):
             w_out = math.cos(math.radians(SIDE_ZONE_DEG + eps)) * up + math.sin(math.radians(SIDE_ZONE_DEG + eps)) * h
             w_came = math.cos(math.radians(SIDE_ZONE_DEG + eps)) * up - math.sin(math.radians(SIDE_ZONE_DEG + eps)) * h
             kept = unit(np.cross(w_came, (0, 0, 1.0)))
-            for t in np.linspace(0, 2.0 / STREAM_HZ, 16, endpoint=False):
-                a = chain_points(tl, tail_dirs_stream(tl, float(t), wind=w_in, wave_side=kept))
-                b = chain_points(tl, tail_dirs_stream(tl, float(t), wind=w_out))
-                worst_w = max(worst_w, float(np.linalg.norm(a - b, axis=1).max()))
-    log(f"zone snaps: leaving the side zone on the far side, the tail jumps up to {worst_p * 100:.1f} cm in one frame "
-        f"(tail.08's end {worst_p8 * 100:.1f} cm); air leaving the zone round straight up or down on the far side, up "
-        f"to {worst_w * 100:.1f} cm. The rules switch side in one frame: blending is the lead's call")
-    return {"side_zone_jump_m": round(worst_p, 4), "side_zone_jump_tail08_m": round(worst_p8, 4),
-            "wave_zone_jump_m": round(worst_w, 4)}
+            for t in np.linspace(0, 2.0 / STREAM_HZ, 4, endpoint=False):
+                jump, step = blend(tail_dirs_stream(tl, float(t), wind=w_in, wave_side=kept),
+                                   tail_dirs_stream(tl, float(t), wind=w_out))
+                worst_w, worst_w_blend = max(worst_w, jump), max(worst_w_blend, step)
+    for nm in JOINT_NAMES:
+        rig.pose.bones[nm].rotation_quaternion = Quaternion()
+    log(f"side changes: the goal leaving the side zone on the far side would jump the tail up to {worst_p * 100:.1f} cm "
+        f"in one frame; blended over {POINT_SWING_S} s it moves at most {worst_p_blend * 100:.1f} cm a frame. Air "
+        f"leaving the wave's zone round straight up or down on the far side: {worst_w * 100:.1f} cm in one frame, "
+        f"{worst_w_blend * 100:.1f} cm a frame blended")
+    return {"side_zone_jump_m": round(worst_p, 4), "side_zone_blend_step_m": round(worst_p_blend, 4),
+            "wave_zone_jump_m": round(worst_w, 4), "wave_zone_blend_step_m": round(worst_w_blend, 4)}
 
 
 VIS_DIRS = (96, 40)          # the visibility test looks from this many directions (full build, quick) ...
@@ -4338,7 +5622,7 @@ def gltf_validate(path):
 # main build
 # =========================================================================================================
 
-TAIL_BOUNDS_NOTE = ("the tail is skinned and its joints swing it up to 0.5 m from where it was exported, so a bounding "
+TAIL_BOUNDS_NOTE = ("the tail is skinned and its joints swing it up to 0.3 m from where it was exported, so a bounding "
                     "volume computed once goes stale: in three.js set frustumCulled = false on the tail mesh (one "
                     "mesh) or recompute its bounding sphere after posing each frame; in Unity use the root bone and "
                     "Update When Offscreen; in Babylon call refreshBoundingInfo after posing")
@@ -4348,8 +5632,9 @@ ENGINE_NAMES_NOTE = ("the parts and joints are named with dots (eye.L.ball, eyel
                      "userData.name, not getObjectByName or getBoneByName. Godot 4.7 turns the dots in node names "
                      "into underscores (eye_L_ball, eyelid_L, tail_rig), while the Skeleton3D's bones keep theirs "
                      "(find_bone(\"tail.01\")), so the same file needs both spellings there. Unity, Babylon and "
-                     "PlayCanvas were not checked. Switching to names without dots everywhere at once is the lead's "
-                     "call")
+                     "PlayCanvas were not checked. The lead's ruling: the dotted names stay this round. The root, "
+                     "tassel, has no dot: getObjectByName('tassel') finds it, and its userData.name is 'tassel' too "
+                     "(its display name is extras.display_name, so the extras don't overwrite userData.name)")
 
 
 def build(args, out, work):
@@ -4366,6 +5651,8 @@ def build(args, out, work):
     cls = texture_classes(low)
     seg = import_glb(SEG)
     label = segment_labels(low, seg)
+    # each face keeps its segment part through the cuts and the decimation: the knot is unwrapped rope by rope
+    low.data.attributes.new("seg", "INT", "FACE").data.foreach_set("value", label.astype(np.int32))
     for o in seg:
         bpy.data.objects.remove(o, do_unlink=True)
     m = measure(low, label, cls)
@@ -4445,19 +5732,49 @@ def build(args, out, work):
     if sorted(holes) != sorted(("stub", "nut", "loose end", "stair")) or vfill is None:
         problem(f"expected four holes (the stub, its nut, the loose end and the stair), found {holes}")
     wraps = build_wraps(bvh_from([(parts, (0, 1, 3)), plug]))
-    st = build_stem(port_c, port_n, bead_bvh)
+    bm = bmesh.new()
+    bm.from_mesh(parts.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in (0, 2)], context="FACES")
+    cover_bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+    st = build_stem(port_c, port_n, bead_bvh, cover_bvh)
+    drop_under_flange(parts, st)
     tail, s_of, tl = build_tail(st)
+    # the tail's profile is measured in shares of the knot's height: check that unit against the knot as built
+    kz = np.concatenate([vert_array(wraps)[:, 2]] + [np.array([parts.data.vertices[v].co.z for v in p.vertices])
+                                                     for p in parts.data.polygons if p.material_index == 2])
+    knot_h = float(kz.max() - kz.min())
+    log(f"the knot's height as built: {knot_h * 1000:.1f} mm (the tail's profile is in shares of TAIL_KNOT_H, "
+        f"{TAIL_KNOT_H * 1000:.1f} mm)")
+    if abs(knot_h - TAIL_KNOT_H) > 0.001:
+        problem(f"the knot is {knot_h * 1000:.1f} mm tall, not TAIL_KNOT_H ({TAIL_KNOT_H * 1000:.1f} mm): the tail's "
+                f"profile targets would be off")
+    tail_look = tail_look_checks(tl, TAIL_KNOT_H)
+    tail_look["knot_height_built_m"] = round(knot_h, 4)
     stop("parts")
 
     unwrap_tripo(parts)
     stop("atlas")
 
-    maps = bake(parts, src, args.quick)
-    col, mr, nrm, emis, paint_info = paint(maps, catch, vfill)
+    hi = None if args.quick else hi_sources(m["M"], src)
+    maps = bake(parts, src, args.quick, hi)
+    for o in (hi or ()):        # the full-detail model's copies, its material and its maps go before anything else
+        me_, mats_ = o.data, [mt for mt in o.data.materials if mt]
+        bpy.data.objects.remove(o, do_unlink=True)
+        if me_.users == 0:
+            bpy.data.meshes.remove(me_)
+        for mt in mats_:
+            if mt.users == 0:
+                imgs_ = [n.image for n in mt.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+                bpy.data.materials.remove(mt)
+                for im in imgs_:
+                    if im.users == 0:
+                        bpy.data.images.remove(im)
+    col, mr, nrm, emis, paint_info = paint(maps, catch, vfill, cap_axis)
     img_col = save_png("tassel_color", col, work / "tassel_color.png", "sRGB", True)
     img_mr = save_png("tassel_mr", mr, work / "tassel_mr.png", "Non-Color", False)
     img_n = save_png("tassel_normal", nrm, work / "tassel_normal.png", "Non-Color", False)
-    img_e = save_png("tassel_glow", emis, work / "tassel_glow.png", "sRGB", False)
+    img_e = save_png("tassel_glow", emis, work / "tassel_glow.png", "sRGB", False, size=GLOW_TEX)
     bpy.data.objects.remove(src, do_unlink=True)
     stop("bake")
 
@@ -4541,13 +5858,14 @@ def build(args, out, work):
            "after": {k: v for k, v in vis.items() if k != "faces"}}
     solids = [o for o in (bead, cap, knot, mouth, plug) if o is not None] + [
         eyes[s][k] for s in ("L", "R") for k in ("rim", "glass", "ball", "lid")]
-    tc = TailCheck(tail, rig, solids)
+    tc = TailCheck(tail, rig, solids, cap_xy=cap_axis)
     m_rest = tc.measure()
-    log(f"tail at rest against the body: {m_rest['inside']} vertices inside, {m_rest['pairs']} crossing triangle pairs")
-    if m_rest["inside"] or m_rest["pairs"]:
-        problem(f"the tail at rest goes into the body ({m_rest})")
+    log(f"tail at rest against the body: {m_rest['inside']} vertices inside, {m_rest['pairs']} crossing triangle pairs, "
+        f"{m_rest['over_cap']} joints over the cap, {m_rest['in_front']} vertices in front of the face")
+    if m_rest["inside"] or m_rest["pairs"] or m_rest["over_cap"] or m_rest["in_front"]:
+        problem(f"the tail at rest goes into the body, over the cap or in front of the face ({m_rest})")
     sweep = sweep_checks(rig, tl, tc, quick=args.quick)
-    snaps = zone_snaps(tl)
+    snaps = zone_snaps(rig, tl, tc)
     clip_stats = {}
     movers = [body] + [eyes[s][k] for s in ("L", "R") for k in ("ball", "lid")]
     keyframe_clips(rig, body, eyes, tl, check=clip_checker(rig, tl, tc, clip_stats, movers))
@@ -4579,15 +5897,18 @@ def build(args, out, work):
                             "knob-cap axis with the profile of Tripo's cap)", "source": "remade",
                     "moves": "static; pivot on its axis at the collar's lower rim, local +Y up along the axis, so code "
                              "may spin it about +Y"},
-            "knot": {"part": "knot", "kind": "the knot of glowing thread: Tripo's knot, plus rope wraps made in code "
-                             "over the bare patches on Tassel's right and left-back", "source": "tripo",
+            "knot": {"part": "knot", "kind": "the knot of glowing thread: Tripo's knot (its colour, normals and "
+                             "occlusion baked from Tripo's full-detail model), plus rope wraps made in code over the "
+                             "bare patches on Tassel's right and left-back", "source": "tripo",
                      "moves": "static"},
             "mouth": {"part": "mouth", "kind": "the mouth's inside: a closed pocket, dark red with the tongue",
                       "source": "remade", "moves": "static"},
-            "stem": {"part": "stem", "kind": "brass tail stem", "source": "remade",
+            "stem": {"part": "stem", "kind": "brass tail stem on a turned flange (Tripo's port boss, remade as a "
+                             "lathe about the port's axis)", "source": "remade",
                      "moves": "static; pivot at its foot on the back port, local +Y along the stem"},
             "plug": {"part": "plug", "kind": "three brass patches, each on its own, over the holes left where Tripo's "
-                             "side stub, its nut and the knot's loose end were dropped; all three lie under the wraps "
+                             "side stub, its nut and the knot's loose end were dropped; the stub's and the loose end's "
+                             "lie under the wraps, the nut's shows as plain brass between the wraps at the right-back "
                              "(the filler in the V under the face is part of the bead)",
                      "source": "remade", "moves": "static; its pivot is the middle of the patch over the side stub's hole"},
             "tail.rig": {"part": "tail.rig", "kind": "the tail's skeleton (skins[0].skeleton)", "source": "remade",
@@ -4613,7 +5934,7 @@ def build(args, out, work):
                 "moves": f"turns about local +X: 0 = open (hidden inside the rim), {EYE['lid_open_deg']} deg = closed"}
         for i, nm in enumerate(JOINT_NAMES):
             info[nm] = {"part": nm, "kind": "tail joint", "source": "remade",
-                        "moves": "fixed: holds the threads inside the stem" if i == 0 else
+                        "moves": "fixed: holds the strands' roots inside the stem" if i == 0 else
                         "turns; its local +Y runs along the tail toward the tip"}
         for n in js["nodes"]:
             nm = n.get("name")
@@ -4640,35 +5961,48 @@ def build(args, out, work):
             sk["skeleton"] = nodes["tail.rig"]
         seg = TAIL_LENGTH / TAIL_JOINTS
         th_white = math.degrees(math.asin(min(1.0, EYE["lip_rho"] / eb["L"].rb)))
-        anti = -unit(tl["d"])
-        zone_right = math.degrees(math.atan2(-anti[0], -anti[1]))
-        zone_up = math.degrees(math.asin(anti[2]))
+        B_, L_, _ = side_frame(tl["d"])
+        seam_right = math.degrees(math.atan2(B_[0], B_[1]))   # the rest heading, toward Tassel's left of straight back
         turn_max = (180 + SIDE_ZONE_DEG) * (1 + overshoot_peak())
         st_ = sweep["settings"]
-        sw = sweep.get("swish in the side zone", {"poses": 0, "poses_hit": 0, "parts": []})
-        swish_zone_text = (
-            "the swish (the happy wiggle's doubled wave, 2.5 waves a second) puts the tail into the head in %d of the "
-            "%d swish poses the kit tries in the zone (parts %s), so don't swish with the air or the goal in the zone"
-            % (sw["poses_hit"], sw["poses"], ", ".join(sw["parts"])) if sw["poses_hit"] else
-            "the kit found no crossing there, the swish included")
         checked_text = (
-            "every build: the tail posed by this rule toward %d directions spread over the sphere, and toward goals in "
+            "every build: the tail posed by these rules toward %d directions spread over the sphere; toward goals in "
             "the side zone (straight against rest_direction and rings %s deg from it, %d round each, each with the "
             "default side, the side toward the goal and the far side; at the middle every side) and just outside it "
-            "(%s deg), each plain and at the overshoot's peak; the stream rule with each of those as the air, at %d "
-            "moments of its whole %.1f s period, and the happy wiggle's swish at %d moments of its whole %.1f s "
-            "period; and every clip at every frame. Tested against the bead, knot, cap, plug, mouth and eye parts: "
-            "tail vertices inside a part (a ray straight out from the bead's centre meets it) and tail triangles "
-            "crossing the parts' triangles (BVH overlap); every tail triangle keeps at least %d%% of its rest area; "
-            "plain pointing ends within 0.5 deg of the goal. Any crossing fails the build, except the swish's in the "
-            "side zone, which is reported: %s" % (
+            "(%s deg); along the whole seam (pitches %s deg, on it and %.2f deg either side, each round both sides); "
+            "each plain and at the overshoot's peak; the stream rule with each of those as the air, at %d moments of "
+            "its whole %.1f s period, and the happy wiggle's swish at %d moments of its whole %.1f s period; in the "
+            "zone a change of side at %s of the blend, pointing and streaming; and every clip at every frame (%d "
+            "goals, %d of them in the side zone). Tested against the bead, knot, cap, plug, mouth and eye parts: tail "
+            "vertices inside a part (a ray straight out from the bead's centre meets it) and tail triangles crossing "
+            "the parts' triangles (BVH overlap); no tail joint within %.0f mm of the cap's axis higher than %.0f mm "
+            "above the bead's centre (over the cap); no tail vertex within %.0f mm across of the face's middle line, "
+            "in front of the face (glTF z above %.3f m) between heights (glTF y) %.3f and %.3f m; every tail "
+            "triangle keeps at least %d%% of its rest area; plain pointing ends within 0.5 deg of the goal. Any of "
+            "these fails the build, the side zone and the swish included" % (
                 st_["directions"], ", ".join(f"{x:g}" for x in st_["zone_rings_deg"][1:]), st_["round_each_ring"],
-                " and ".join(f"{x:g}" for x in st_["out_rings_deg"]), st_["moments_per_period"],
-                st_["stream_period_s"], st_["moments_per_period"], st_["swish_period_s"], round(100 * TAIL_TRI_MIN),
-                swish_zone_text))
+                " and ".join(f"{x:g}" for x in st_["out_rings_deg"]),
+                ", ".join(f"{x:g}" for x in st_["seam_pitch_deg"]), st_["seam_off_deg"][1],
+                st_["moments_per_period"], st_["stream_period_s"], st_["moments_per_period"], st_["swish_period_s"],
+                ", ".join(f"{x:g}" for x in st_["side_blend_u"]), st_["goals"], st_["in_zone"],
+                CAP_ZONE[0] * 1000, CAP_ZONE[1] * 1000, FACE_ZONE[0] * 1000, -FACE_ZONE[1], FACE_ZONE[2],
+                FACE_ZONE[3], round(100 * TAIL_TRI_MIN)))
+        side_change_text = (
+            "when the side to keep changes (a goal or the air leaving the side zone on the far side; the wave's side "
+            "near straight up or down likewise), blend from the pose round the old side to the pose round the new one "
+            "over swing_s, slerping each joint's local rotation the shorter way, eased by smoothstep (3u^2 - 2u^3), "
+            "as streaming to pointing does: the tail swings back behind Tassel and round the other side, never "
+            "across the face. Measured by the kit on the joints' ends: without the blend they would jump up to %.1f "
+            "cm in one frame; blended over %.1f s at 30 fps they move at most %.1f cm a frame (the wave's side near "
+            "straight up or down: %.1f cm, and %.1f cm a frame blended); the yarn's own vertices move a little more "
+            "than the joints' ends" % (
+                snaps["side_zone_jump_m"] * 100, POINT_SWING_S, snaps["side_zone_blend_step_m"] * 100,
+                snaps["wave_zone_jump_m"] * 100, snaps["wave_zone_blend_step_m"] * 100))
+        strands_ = tl["strands"]
+        pr = {x[0]: x for x in tl["profile"]}
         ex = {
             "id": "tassel",
-            "name": "Tassel",
+            "display_name": "Tassel",
             "units": "metres",
             "axes": "glTF: +Y up, +Z forward (where the face looks), +X Tassel's own left",
             "root": "tassel: the bead's centre, no rotation or scale; code moves and turns it. The clips move 'body'.",
@@ -4700,91 +6034,131 @@ def build(args, out, work):
                 "segment_length_m": seg,
                 "joint_axis": "each joint's local +Y runs along the tail toward the tip; at rest the chain is straight "
                               "along rest_direction, out of the stem",
-                "weights": "each vertex follows at most two neighbouring joints, blended smoothly by its distance "
-                           "along the tail; inside the stem it follows tail.root alone",
+                "weights": "each vertex follows at most two neighbouring joints, blended linearly between the "
+                           "joints' middles by its ring's place along the stem's axis (every vertex of a strand's ring "
+                           "alike, so each ring moves as one); inside the stem it follows tail.root alone",
                 "space": "rest_direction, mouth_position, the goal, the air and +Y in these rules are all in body "
                          "space (the tail.rig's, which is body's): turn the world goal and wind into it every frame, "
                          "after any bob, sway or turn of body and tassel",
-                "shape": "a gathered core leaves the stem's collar %.0f mm across, narrow along its neck (%.0f mm at "
-                         "0.25 m), then flares into a fan of %d soft locks of yarn (%d round the outside, %d in the "
-                         "middle), fullest %.0f mm tall and %.0f mm wide at %.2f m (%.0f%% of its length); the locks "
-                         "end at %.2f to %.2f m in rounded tips, a little apart. Two outer locks and one inner are "
-                         "pale blue, with a pale-blue strand along the top of the core" % (
-                             tl["profile"][0][1] * 1000, [x for x in tl["profile"] if x[0] == 0.25][0][1] * 1000,
-                             TAIL_OUTER + TAIL_INNER, TAIL_OUTER, TAIL_INNER, tl["fullest"][1] * 1000,
-                             tl["fullest"][2] * 1000, tl["fullest"][0], 100 * tl["fullest"][0] / TAIL_LENGTH,
-                             min(c["L"] for c in tl["locks"]), max(c["L"] for c in tl["locks"])),
-                "stream": "between asks, turn the joints so the chain trails downwind with the shared wind (sky.wind) "
-                          "and a travelling wave running root to tip, stronger toward the tip, as in the idle clip",
+                "joints_note": "%d moving joints of %.1f cm: a turn round the side (up to about %.0f deg with the "
+                               "overshoot) spread over the first %d is under 15 deg a joint, and the strands' points "
+                               "lie about a joint apart along the tail, so the bend and the wave stay smooth curves" % (
+                                   TAIL_JOINTS, seg * 100, turn_max, POINT_BEND_JOINTS),
+                "shape": "%d fine strands of yarn, %.1f to %.1f mm thick, in %d overlapping bundles (each strand its "
+                         "own twist and sway) leave the stem's mouth as wide as it lets them and widen at once, with "
+                         "no neck: %.0f mm tall at the mouth, %.0f mm at 0.03 m, %.0f mm at 0.09 m, %.0f mm at 0.15 m, "
+                         "fullest %.0f mm tall and %.0f mm wide at %.2f m (%.0f%% of the length), then round off "
+                         "into one soft mass; the strands end at %.3f to %.3f m, thinning evenly over their last 2.2 "
+                         "to 3.2 cm to %.1f mm points; %d of them, inside the mass, part into two fine plies over "
+                         "their last %.0f mm. A band of %d thin pale-blue strands runs through the upper middle of "
+                         "the mass, on Tassel's right, from the collar to the tip. One closed mesh: every strand a "
+                         "soft two-ply oval tube of %d sides (each fine ply where a strand parts: %d sides), its start "
+                         "capped and its end closed by a short point, grown as Blender hair curves and shaped with "
+                         "Blender's hair node groups (Clump, Noise, Frizz, Smooth), round a hidden core. Its side "
+                         "silhouette at rest, in shares of the knot's height, is in look_checks" % (
+                             len(strands_), 2000 * min(c["r"] for c in strands_), 2000 * max(c["r"] for c in strands_),
+                             tl["bundles"], pr[0.0][1] * 1000, pr[0.03][1] * 1000, pr[0.09][1] * 1000,
+                             pr[0.15][1] * 1000, tl["fullest"][1] * 1000, tl["fullest"][2] * 1000, tl["fullest"][0],
+                             100 * tl["fullest"][0] / TAIL_LENGTH, min(c["L"] for c in strands_),
+                             max(c["L"] for c in strands_), TAIL_TIP_R * 2000, sum(1 for c in strands_ if c["fray"]),
+                             TAIL_FRAY * 1000, sum(1 for c in strands_ if c["blue"]), TAIL_SIDES, TAIL_PLY_SIDES),
+                "look_checks": tail_look,
+                "flick": "none for now (the lead's ruling)",
+                "stream": "between asks, turn the joints so the chain trails downwind in the air (stream_wave.air: the "
+                          "world wind minus Tassel's own velocity) with a travelling wave running root to tip, "
+                          "stronger toward the tip, as in the idle clip",
                 "stream_wave": {
-                    "how": "the idle clip's numbers. k = 0 at tail.01 .. 1 at tail.20, t in seconds, w = "
-                           "air_direction (where the air goes), in body space. base: the path rule of tail.point, "
-                           "turning rest_direction onto w (tail.01 .. tail.08 each take 1/8 of the turn, tail.08 .. "
-                           "tail.20 lie along w). phase = 2 pi (wave_hz t - waves_along_tail k); joint k points along "
-                           "normalise(base_k + side (a + b k) sin(phase) + up (a + b k) sin(phase / 2 + "
-                           "up_phase_rad)), with (a, b) from side_swing_ab and up_swing_ab; side = normalise(w x +Y) "
-                           "and up = side x w, except within side_zone_deg of straight up or down, where side is "
-                           "last frame's side (+X to start) made square to w. Joint rotations come from the "
-                           "directions with least twist: walking from tail.01 to the tip, each joint takes the "
+                    "how": "the idle clip's numbers. k = 0 at tail.01 .. 1 at tail.20, t in seconds, w = the stream's "
+                           "direction (air, below), in body space. base: the path rule of tail.point turning "
+                           "rest_direction onto w (round the side for a big turn). phase = 2 pi (wave_hz t - "
+                           "waves_along_tail k); joint k points along normalise(base_k + side A (a + b k) sin(phase) "
+                           "+ up A (a + b k) sin(phase / 2 + up_phase_rad)), with (a, b) from side_swing_ab and "
+                           "up_swing_ab and A = scale x fade: scale from the air's speed (air, below; 1 in the clips) "
+                           "and fade = 1 - smoothstep(swing_fade_deg[0], swing_fade_deg[1], the base's whole bend in "
+                           "deg: the angle from rest_direction to base_1 plus the angles from each base_k to the "
+                           "next), so the swings shrink to nothing as the base turn nears 180 deg; side = "
+                           "normalise(w x +Y) and up = side x w, except within side_zone_deg of straight up or down, "
+                           "where side is last frame's side (+X to start) made square to w. Joint rotations come from "
+                           "the directions with least twist: walking from tail.01 to the tip, each joint takes the "
                            "shortest turn from where its parent carried it to its own direction (all joints share "
                            "tail.01's rest frame). The wave repeats every 1 / wave_hz s and its up swing every 2 / "
                            "wave_hz s. The happy wiggle's swish doubles both swings at 2.5 waves a second (its whole "
-                           "period 0.8 s)",
+                           "period 0.8 s), faded the same way",
+                    "air": "the lead's ruling: air = the world wind minus Tassel's own velocity (world space, m/s), "
+                           "turned into body space every frame, so the tail trails behind as Tassel flies. The tail "
+                           "follows a smoothed air a: each frame a moves 1 - exp(-3 dt / air_follow_s) of the way to "
+                           "the air, so it catches up with a change of air over air_follow_s (95%). The stream's "
+                           "direction w = normalise(a + rest_direction x air_rest_mps): along rest_direction in "
+                           "still air, along the air in a steady breeze. The swings' scale = air_calm_share + (1 - "
+                           "air_calm_share) smoothstep(0, air_full_mps, |a|): a small wave in calm air, all of it by "
+                           "air_full_mps. The clips keep their fixed air (air_direction, scale 1)",
+                    "air_follow_s": AIR_FOLLOW_S,
+                    "air_calm_share": AIR_CALM_SHARE,
+                    "air_full_mps": AIR_FULL_MPS,
+                    "air_rest_mps": AIR_REST_MPS,
                     "air_direction": to_gltf(unit(STREAM_AIR)),
-                    "air_direction_note": "where the air goes past Tassel in the idle clip (straight back and a "
-                                          "little down); in the game it comes from the shared wind",
+                    "air_direction_note": "where the air goes past Tassel in the clips (straight back and a little "
+                                          "down); in the game it is the air above",
                     "wave_hz": STREAM_HZ,
                     "waves_along_tail": STREAM_WAVES,
                     "side_swing_ab": list(STREAM_SIDE),
                     "up_swing_ab": list(STREAM_UP),
                     "up_phase_rad": STREAM_UP_PHASE,
+                    "swing_fade_deg": list(SWING_FADE_DEG),
                     "side_zone_deg": SIDE_ZONE_DEG,
-                    "zone_snap_note": "air leaving the zone round straight up or down on the far side flips the "
-                                      "wave's side in one frame: the tail jumps up to %.1f cm (measured by the kit). "
-                                      "Whether to blend that change over time is the lead's call" % (
-                                          snaps["wave_zone_jump_m"] * 100),
-                    "not_decided": "how wind strength maps to the swings (and what a calm tail does), whether the "
-                                   "air is the world wind or the wind minus Tassel's own velocity, and how fast the "
-                                   "tail follows a change of air: behaviour choices for the lead (and the user), so "
-                                   "the kit's clips assume none of them"},
+                    "side_change": side_change_text},
                 "point": {
-                    "how": "the path rule, in body space: the turn that carries rest_direction onto the goal. Outside "
-                           "side_zone_deg of straight against rest_direction it is the shortest arc (axis = "
-                           "normalise(rest_direction x goal), angle = the angle between them). Within side_zone_deg "
-                           "of straight against rest_direction (ahead, %.1f deg to Tassel's right and %.1f deg up), "
-                           "where the shortest arc's side flips, it goes round the side kept from last frame (+X, "
-                           "Tassel's left, if there is none), made square to rest_direction: a = rest_direction x "
-                           "side; m = goal - rest_direction; axis = normalise(a - m (a.m) / (m.m)); p and q = "
-                           "rest_direction and the goal, each with its part along the axis removed; angle = "
-                           "atan2(axis.(p x q), p.q), taken in 0 .. 360 deg. That lands exactly on the goal, going "
-                           "the long way round when the goal lies on the far side (up to about %.0f deg). The side to "
-                           "keep for the next frame: outside the zone, the goal's own side (goal minus its part along "
-                           "rest_direction, normalised); inside it, the side kept. tail.01 .. tail.%02d each take "
-                           "1/%d of the angle, so tail.%02d .. tail.20 point straight at the goal; with the overshoot "
-                           "the largest turn is about %.0f deg, about %.0f deg per joint. Streaming to pointing and "
-                           "back: blend each joint's local rotation (slerp, the shorter way) from one pose to the "
-                           "other over swing_s, eased by smoothstep (3u^2 - 2u^3); after arriving at a point, "
-                           "overshoot: turn angle x (1 + a e^(-b t) sin(c t)), t in seconds from the arrival, (a, b, "
-                           "c) = overshoot_abc. The point clip does exactly this" % (
-                               zone_right, zone_up, 180 + SIDE_ZONE_DEG, POINT_BEND_JOINTS, POINT_BEND_JOINTS,
-                               POINT_BEND_JOINTS, turn_max, turn_max / POINT_BEND_JOINTS),
+                    "how": "the path rule, in body space. B = rest_direction with its +Y part removed, normalised "
+                           "(straight back, level); L = B x +Y (Tassel's left of it); up = +Y. A direction v's "
+                           "heading: yaw = atan2(v.L, v.B) (positive round Tassel's left), pitch = asin(v.up); the "
+                           "goal's are yaw_g and pitch_g, rest_direction's pitch is pitch0. Big turns go round "
+                           "Tassel's side, never over the cap or in front of the face: the turn is yaw_g itself, round "
+                           "the side the goal lies on, except within side_zone_deg of the seam (|yaw_g| > 180 - "
+                           "side_zone_deg: straight ahead turned %.1f deg toward Tassel's right, at every pitch), "
+                           "where it goes round the side kept from last frame (Tassel's left to start): yaw = yaw_g, "
+                           "or yaw_g + 360 deg x side when yaw_g lies on the other side, up to %.0f deg. The side to "
+                           "keep for the next frame: outside the zone, the goal's own (the sign of yaw_g); inside it, "
+                           "the side kept. The bend: joint i (tail.01 = 1) has made share f = min(i / bend_joints, 1) "
+                           "of the turn. With w = smoothstep(pitch_yaw_order_deg[0], pitch_yaw_order_deg[1], "
+                           "|pitch_g|), f1 = 1 - w (1 - pitch_first_share) and f2 = w pitch_first_share, its pitch = "
+                           "pitch0 + (pitch_g - pitch0) min(f / f1, 1) and its yaw = yaw clamp((f - f2) / (1 - f2), "
+                           "0, 1), and it points along cos(pitch) (cos(yaw) B + sin(yaw) L) + sin(pitch) up: toward "
+                           "a goal near level it turns and tips together; toward one high above or far below it tips "
+                           "first and turns at the end, where turning hardly moves it (so nothing jumps at straight "
+                           "up or down). Steep goals lift instead: with q = 1 - smoothstep(pole_deg[0], pole_deg[1], "
+                           "|pitch_g|), when q < 1 joint i's lift is rest_direction turned toward the goal about "
+                           "normalise(rest_direction x goal) (L when they are parallel) by f (1 + over) of the angle "
+                           "between them, and its direction is the lift slerped toward the direction above by q: a "
+                           "goal steeper than pole_deg[1] only lifts, in one even arc behind the head, and between the "
+                           "two the rules blend. tail.%02d .. tail.20 point straight at the goal; with the overshoot "
+                           "the largest turn is about %.0f deg, about %.0f deg a joint. Joint rotations come from the "
+                           "directions with least twist, as in stream_wave. Streaming to pointing: blend each joint's "
+                           "local rotation (slerp, the shorter way) from the stream's pose to the point's over swing_s "
+                           "by f(u) = 3u^2 - 2u^3 + k (u^3 - u^2), u = time / swing_s, k = swing_s a c (arrival_k, "
+                           "%.3f): f(0) = 0, f(1) = 1, f'(0) = 0 and f'(1) = k, so the tail reaches the goal moving "
+                           "at the speed the overshoot starts at and carries straight on into it, with no stop and no "
+                           "hitch. After arriving, overshoot: the yaw and the pitch turn x (1 + a e^(-b t) sin(c t)), "
+                           "t in seconds from the arrival, (a, b, c) = overshoot_abc. Pointing back to streaming, and "
+                           "a change of side, blend the same way eased by smoothstep (3u^2 - 2u^3). The point clip "
+                           "does exactly this; the kit checks that the tip's step in the frame after the arrival is "
+                           "at most %.1f times the step in the frame before it" % (
+                               seam_right, 180 + SIDE_ZONE_DEG, POINT_BEND_JOINTS, turn_max,
+                               turn_max / POINT_BEND_JOINTS, POINT_SWING_S * POINT_OVERSHOOT[0] * POINT_OVERSHOOT[2],
+                               POINT_ARRIVAL_RATIO),
                     "bend_joints": POINT_BEND_JOINTS,
                     "side_zone_deg": SIDE_ZONE_DEG,
                     "default_side": to_gltf(unit(DEFAULT_SIDE)),
+                    "pitch_yaw_order_deg": list(YAW_SEQ_DEG),
+                    "pitch_first_share": YAW_SEQ_SPLIT,
+                    "pole_deg": list(POLE_DEG),
                     "swing_s": POINT_SWING_S,
+                    "arrival_k": round(POINT_SWING_S * POINT_OVERSHOOT[0] * POINT_OVERSHOOT[2], 4),
                     "overshoot_abc": list(POINT_OVERSHOOT),
-                    "zone_snap_note": "a goal leaving the side zone on the far side switches from the long way round "
-                                      "to the shortest arc in one frame: the tail jumps up to %.1f cm (tail.08's end "
-                                      "%.1f cm), measured by the kit. Blending that change over time (as streaming "
-                                      "to pointing does, over swing_s) is the lead's call, with what the tail does "
-                                      "in the zone" % (snaps["side_zone_jump_m"] * 100,
-                                                       snaps["side_zone_jump_tail08_m"] * 100),
-                    "zone_not_decided": "what the tail does in the side zone is a behaviour choice for the lead (shrink "
-                                        "the wave as the turn nears 180 deg, limit how far it turns, or always go "
-                                        "round the side away from the face). Until then: %s" % swish_zone_text,
+                    "side_change": side_change_text,
                     "checked": checked_text},
-                "reads_as": "to read where the tail points (as a child sees it), take the direction from tail.%02d "
-                            "to tail.20 in world space, not the goal the code aimed at" % POINT_BEND_JOINTS,
+                "reads_as": "to read where the tail points (as a child sees it), take the direction from the end of "
+                            "tail.%02d to the tip of tail.20 in world space (the straight stretch after the bend), not "
+                            "the goal the code aimed at" % POINT_BEND_JOINTS,
                 "engine_notes": TAIL_BOUNDS_NOTE,
             },
             "eyes": {
@@ -4810,9 +6184,18 @@ def build(args, out, work):
                                                 max(0.0, EYE["rest_turn_deg"] + EYE["iris_deg"] + EYE["look_deg"]
                                                     - th_white), th_white),
                          "iris_radius_deg": EYE["iris_deg"], "pupil_radius_deg": EYE["pupil_deg"],
-                         "clips_aim": "the clips give both eyeballs the same yaw and pitch from their rest turns; "
-                                      "how code aims them at a point in the world (and when the body turns "
-                                      "instead) is not decided: the lead picks it"},
+                         "aim": "the lead's ruling: one shared gaze, as the clips do. Take the target's direction d "
+                                "from the midpoint of the two eyeballs' centres, in tassel's space (+Z straight "
+                                "ahead, +X Tassel's left, +Y up): yaw = atan2(d.x, d.z) (positive toward Tassel's "
+                                "left), pitch = atan2(-d.y, hypot(d.x, d.z)) (positive down). Within look_limit_deg "
+                                "(sqrt(yaw^2 + pitch^2)), both eyeballs turn by that "
+                                "same yaw and pitch from their rest turns (rotation = rest x yaw x pitch). Past it, "
+                                "the eyes hold the limit in the target's direction (yaw and pitch scaled down to "
+                                "look_limit_deg) and code turns tassel toward the target by the rest. The rest gaze "
+                                "stays as built (each eye %.0f deg out from straight ahead): it is not re-centred" % (
+                                    math.degrees(math.atan2(abs(eb['L'].z[0]), -eb['L'].z[1])) - EYE["rest_turn_deg"]),
+                         "clips_aim": "the clips give both eyeballs the same yaw and pitch from their rest turns, as "
+                                      "aim does"},
                 "blink": {"node": "eyelid.L / eyelid.R, turning about local +X",
                           "open_deg": 0.0, "closed_deg": EYE["lid_open_deg"],
                           "close_s": BLINK["close_s"], "hold_s": round(BLINK["hold_s"], 4), "open_s": BLINK["open_s"],
@@ -4824,21 +6207,33 @@ def build(args, out, work):
             "glow": {"material": "tassel_thread", "emissive_texture": "tassel_glow", "emissive_factor": THREAD_GLOW,
                      "note": "the knot, its wraps and the tail glow softly from within: emissive = their own glow "
                              "map (warm cream-gold on the cream thread, pale blue on the pale-blue yarn; full in the "
-                             "crevices between plies and turns, %d%% on plain thread, a little less on highlights) x "
+                             "crevices between plies and turns, found on the knot from its baked occlusion and its "
+                             "shading, %d%% on plain thread, a little less on highlights) x "
                              "%.2f, peak luminance about %.2f; no light is needed" % (round(100 * GLOW_FLOOR), THREAD_GLOW,
                                          THREAD_GLOW * float(np.array(srgb2lin(GLOW_SRGB)) @
                                                              np.array((0.2126, 0.7152, 0.0722))))},
-            "materials": {"tassel_body": "brass bead, cap, rims, lids, stem, plug and the eyeballs (opaque)",
+            "materials": {"tassel_body": "brass bead, cap, rims, lids, stem with its flange, plug, the mouth's "
+                                         "inside and the eyeballs (opaque)",
                           "tassel_thread": "knot with its wraps, and the tail (opaque, soft emissive)",
                           "tassel_glass": "the two lenses (alpha blend: draw after opaque things)"},
             "clips": {"reference_only": True,
-                      "note": "reference clips: engines move the parts by code; these only show the intended motion",
-                      "fps": FPS, **{k: {"seconds": v["seconds"], "loop": v["loop"], "what": v["what"]}
-                                     for k, v in CLIPS.items()}},
+                      "note": "reference clips: engines move the parts by code; these only show the intended motion. "
+                              "The tail in them follows tail.stream_wave and tail.point with a fixed air "
+                              "(stream_wave.air_direction, scale 1) held in body space, as if the wind turned with "
+                              "body; code turns the world air into body space every frame instead, so its tail differs "
+                              "from a clip's while body sways. What each keys: idle body (bob and sway) and the tail's "
+                              "joints; point body's bob, both eyeballs and the tail's joints; blink only the two lids; "
+                              "look_left_right body, both eyeballs and the tail's joints; happy_wiggle body, both lids "
+                              "and the tail's joints. A clip that keys the tail also carries tail.root and every joint's "
+                              "translation and scale, constant at their rest values (Blender's exporter writes every "
+                              "channel of a keyed skeleton): layered over another clip, it holds those",
+                      "fps": FPS, **{k: {"seconds": v["seconds"], "loop": v["loop"], "what": v["what"],
+                                         "keys": list(v["keys"])} for k, v in CLIPS.items()}},
             "triangles": n_file,
             "built_by": "tools/art/tassel_kit.py",
             "sources": ["art/3d/source/tripo/tassel/low/tripo-out/tassel-low-decimate-9c04881e/model.glb",
-                        "art/3d/source/tripo/tassel/segment/segv2-detailed/tripo-out/tassel-segv2-292eaa19/model.glb"],
+                        "art/3d/source/tripo/tassel/segment/segv2-detailed/tripo-out/tassel-segv2-292eaa19/model.glb",
+                        "art/3d/source/tripo/tassel/tripo-out/tassel-hi-5c91f107/model.glb"],
         }
         js["nodes"][nodes["tassel"]]["extras"] = {**js["nodes"][nodes["tassel"]].get("extras", {}), **ex}
         # each eyeball's rest turn. Blender's NLA puts animated properties back to their defaults outside every
@@ -4885,7 +6280,8 @@ def build(args, out, work):
     stats = {"triangles": n_file, "per_mesh": file_tri, "triangles_blender": total_tri, "bytes": nbytes,
              "paint": paint_info,
              "animations": [a["name"] for a in js.get("animations", [])], "seconds": round(time.time() - t_start, 1),
-             "validate": val, "tail": {"profile": tl["profile"], "fullest": tl["fullest"]},
+             "validate": val, "tail": {"profile": tl["profile"], "fullest": tl["fullest"], "side": tl["side"],
+                                       "look_checks": tail_look},
              "tail_checks": {"clips": clip_report, "sweep": sweep, "zone_snaps": snaps}, "visibility": vis,
              "problems": PROBLEMS, "log": LOG}
     (work / "stats.json").write_text(json.dumps(stats, indent=1, default=str))
@@ -5526,6 +6922,7 @@ def render_all(glb, outdir):
     # --- each clip as a motion strip: the whole of Tassel with its tail (top row) and the face (bottom row) ---------
     res = (700, 700)
     for clip in CLIPS:
+        r_rest(objs, js)    # what the clip doesn't key stays at rest
         act = r_clip(clip)
         f0, f1 = act.frame_range
         frames = [int(round(f0 + (f1 - f0) * i / 5)) for i in range(6)]

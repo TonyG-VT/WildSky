@@ -3,12 +3,12 @@
   "name": "Yawn",
   "slug": "yawn",
   "motion_family": "legs",
-  "height_cm": 49.2,
+  "height_cm": 46.0,
   "notes": {
-    "design": "A sleepy copper kettle in a cream wool nightcap: a round squat kettle body on two short stubby legs, a short curved spout for a nose, a fixed arched handle with a walnut grip over the top, the cap's floppy tip drooping forward over one eye (hinged), heavy half-closed brass lids, and a brass crescent-moon key in a brass collar in the middle of its back (designs.json, Yawn).",
-    "height": "49.2 cm to the top of the handle (0.394 m in the game), not the design's 44 cm. The lead's ruling: keep the design's carry spot, the bun on top of the nightcap under the arch of the handle, which keeps it from falling; remake the handle as a taller arch with room for the bun underneath; Yawn may come out taller than the design's 44 cm to make that room, as long as it stays inside the kit's Gearling limits (0.28 to 0.40 m tall and at most 0.36 m wide in the game), with this ruling as the reason. Everything below the handle keeps Tripo's size: the fit scales Tripo's old handle top to the design's 44 cm, as the 3D step did.",
-    "source": "Tripo low model (task e457d20f, 8,000 faces) with smart segmentation (task 48024156): 15 pieces grouped into body (kettle, spout and nightcap), cap-tip, the two legs, and the old handle, grip, key and eyes, as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/yawn/parts.md). Kept from Tripo: body, cap-tip, leg.L, leg.R. Remade: the handle (tools/art/gearlings/yawn.py), the key and collar (the kit's crescent moon), the eyes and lids (the shared face kit).",
-    "places": "Pivots from the 3D step's measurements and the capped holes the split leaves, in kit cm: the cap tip's hinge cap and its axes, each leg's top, the body between the hips. The key sits where the back is upright in the middle (normal within 4 degrees of straight back), below the cap's brim."
+    "design": "A sleepy copper kettle in a cream wool nightcap: a round, squat kettle body on two short stubby legs, a short curved spout for a nose (its tip rounded shut), a fixed arched handle with a walnut grip over the top, the cap's floppy tip drooping forward over one eye (hinged), heavy half-closed brass lids, and a brass crescent-moon key in a brass collar in the middle of its back (designs.json, Yawn).",
+    "height": "46 cm to the top of the handle (0.368 m in the game), not the design's 44 cm. The lead's ruling: keep the design's carry spot, the bun on top of the nightcap under the arch of the handle, which keeps it from falling; remake the handle as a taller arch with room for the bun underneath; Yawn may come out taller than the design's 44 cm to make that room, as long as it stays inside the kit's Gearling limits (0.28 to 0.40 m tall and at most 0.36 m wide in the game). Everything below the handle keeps Tripo's size: the fit scales Tripo's old handle top to the design's 44 cm, as the 3D step did, and only the remade arch stands 2 cm higher.",
+    "source": "Tripo low model (task e457d20f, 8,000 faces) with smart segmentation (task 48024156): 15 pieces grouped into body (kettle, spout and nightcap), cap-tip, the two legs, and the old handle, grip, key and eyes, as the 3D step's parts notes give them (/Users/tony.guillaro/ai-runs/gearlings/yawn/parts.md). Kept from Tripo: body, cap-tip, leg.L, leg.R. Remade: the handle (tools/art/gearlings/yawn.py, build_handle), the key and collar (the kit's crescent moon), the eyes and lids (the shared face kit).",
+    "places": "Pivots from the 3D step's measurements in kit cm: each leg's hinge at the top of its stem, the body between the two hips, the cap tip's hinge at the middle of its seam with its axes. The key sits in the middle of the back, below the cap's brim, as the design says (Tripo's sat at the back-left; its collar hole is filled and textured by the module). The bun's seat is the level nook on the crown of the cap just behind the root of the floppy tip, under the middle of the grip: the tip's tube rises 3-4 cm in front of it and the grip arches over it."
   },
   "source": {
     "low": "art/3d/source/tripo/gearlings/yawn/low/tripo-out/gearling-yawn-low-f8000-decimate-e457d20f/model.glb",
@@ -27,7 +27,8 @@
     "regions": [{"label": "old-eyes", "box": [[-9.2, 18.8, 7.9], [-2.0, 25.0, 12.9]], "of": ["old-key"]}],
     "fit": {"labels": ["body", "cap-tip", "leg.L", "leg.R", "old-eyes", "old-handle", "old-grip"], "height_cm": 44},
     "floor_centre": [-1.84, -1.86],
-    "remove": ["old-handle", "old-grip", "old-key", "old-eyes"]
+    "remove": ["old-handle", "old-grip", "old-key", "old-eyes"],
+    "why": "Labels, the one box rule (smartsegment put the right eyeball in the key bow's part) and floor_centre are the 3D step's (parts.md): the face looks 15 degrees off Tripo's +x, and floor_centre puts the root under the middle of the face and kettle (the cap tip skews the fit box). The fit scales Tripo's old handle top to the design's 44 cm."
   },
   "yawn": {
     "material_pass": {
@@ -36,32 +37,52 @@
       "copper_variation_kept": 0.5,
       "bake_copper_roughness": 0.78,
       "saturation_ramp": [0.26, 0.40],
-      "why": "the art director's satin copper (metal 1, roughness about 0.38-0.40) and matte wool (metal 0); the bake had copper at roughness 0.73-0.84 and wool at metal 0.72"
+      "copper_shift": {"luminance": 2.25, "hue_deg": -9, "chroma": 1.0},
+      "why": "the art director's satin copper (metal 1, roughness about 0.38-0.40) and matte wool (metal 0); the bake had copper at roughness 0.73-0.84 and wool at metal 0.72",
+      "why_gain": "DC-07: Tripo's copper rendered a dark brown (L* 36, hue 60 under PBR Neutral) next to Champ's chestnut; the reference's rosy copper is L* 50, hue 52, so each copper texel's luminance is scaled 2.25 times and its hue turned 9 degrees toward red (CIELAB), the kettle and its deeper-orange legs together"
     },
     "patch_holes": [
       {"name": "eye.L hole", "near": [5.48, 22.29, 9.56], "radius_cm": 4.2, "fit_annulus_cm": [4.5, 6.5],
-       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3},
+       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3, "keep_off_wool_cm": 0.8},
       {"name": "eye.R hole", "near": [-5.91, 22.98, 10.12], "radius_cm": 3.4, "fit_annulus_cm": [3.3, 5.0],
        "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3},
       {"name": "old key collar hole", "near": [12.12, 18.38, -6.65], "radius_cm": 3.2, "fit_annulus_cm": [3.1, 5.0],
-       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3}
+       "dip_cm": 0.08, "edge_cm": 1.3, "refine_rounds": 3, "band_cm": 2.0, "clean_cm": 2.6,
+       "why_band": "the old collar's socket is baked into the normal map round it: the copper leans 26 deg into the hole at the rim, 9 at 1 cm, 1 at 2 cm and none by 2.5 cm, so the band runs 2 cm and the tone is read beyond it"}
     ],
     "fill_texture": {
-      "band_cm": 1.0, "far_cm": 1.0, "clean_cm": 1.8, "lowpass_px": 8, "grain_lowpass_px": 16, "grain_scale": [0.5, 1.5], "grain_scale_normal": [0.3, 1.0], "wool_min_value": 0.40,
-      "why": "the fills take the copper's own grain (high-passed, scaled to the grain round each hole) on a smooth tone carried in from the copper just beyond the old socket's lip; within band_cm of the rim the surrounding texture fades from that tone to its own, which takes the lip's baked shading and normal-map curl off the copper round the fill"
+      "band_cm": 1.0, "far_cm": 1.0, "clean_cm": 1.8, "lowpass_px": 8, "grain_lowpass_px": 16, "grain_lowpass_normal_px": 32,
+      "grain_scale": [0.5, 1.5], "grain_scale_normal": [0.5, 1.5], "grain_clip_robust": 6.0, "band_clip_robust": 5.0, "wool_min_value": 0.40,
+      "why": "each fill gets the copper's tone carried in from beyond the old socket's lip (colour with the brim's contact shadow taken out and put back, roughness, and the shading normal's tilt from the mesh's own smooth normal), plus the copper's own grain and dents, so neither the fill nor its edge shows"
     },
-    "carry_check": {"radius_cm": 3.0}
+    "spout": {
+      "tip_near": [-0.6, 21.15, 19.24], "cut_depth_cm": 0.5, "cut_radius_cm": 2.2, "dome_cm": 1.0, "dome_rings": 8,
+      "kettle_centre": [-1.72, 17.63, -1.4], "kettle_radius_cm": 14.15, "tube_off_sphere_cm": 0.25, "tube_reach_cm": 7.0,
+      "texels_per_cm": 10.0,
+      "why": "DC-05: the design's nose is 'a short curved spout ... its tip rounded shut, not an open spout'; Tripo ended its curved tube in a flat disc inside a beaded lip (it read as an open pipe end) and shaded the tube's 16 sides flat. The disc and lip are cut away 0.5 cm deep and a 1 cm dome closes the tube (the nose ends about 0.5 cm further out than the lip did); the tube is subdivided once (32 sides round instead of 16) and shaded smooth. The kettle's sphere round the spout (fitted to the copper round it, to 0.07 cm) tells the tube's faces from the kettle's"
+    },
+    "mount_patches": {
+      "axis_xz": [-1.72, -1.4],
+      "holes": [
+        {"name": "mount_L", "near": [11.28, 25.27, 1.4]},
+        {"name": "mount_R", "near": [-10.96, 26.75, 1.79], "fit_skip_u_above": 0.8, "keep_u_above": 1.8}
+      ],
+      "max_cm": 3.0, "fit_r_in_cm": 2.0, "fit_r_out_cm": 5.5, "max_fit_rms_cm": 0.3, "edge_cm": 1.2,
+      "cut_cm": 0.8, "grow_cm": 1.5, "deep_cm": 0.3, "band_cm": 0.35, "source_cm": 3.5, "patch_half_px": 11, "tile_px": 56,
+      "why": "DC-06: the handle's straps now end in pivot bosses on the kettle, so the holes where Tripo's old handle met the nightcap (the kit had capped them with flat one-colour faces, and the old plates covered them) are knitted shut. They were in the knit of the cap, not in the copper, so they are patched in knit: each hole's cap and the socket round it are cut away, the hole is filled on the cap's fitted surface, and the fill and a thin band round it are painted by exemplar inpainting from the knit round the hole, so the stitches run on across it. On the right the fit uses only the knit behind the floppy tip's fold (fit_skip_u_above) and keeps the fold's own faces (keep_u_above)."
+    },
+    "seam_caps": {"radius_cm": 7.0, "why": "the kit's flat one-colour caps on the hinge between the nightcap and its floppy tip show as a dark facet when the tip lifts (55 degrees in the wake clip); the caps within 7 cm of the hinge take the normals of the knit round their rims, so they shade like it"}
   },
   "materials": {
     "yawn-walnut": {"like": "walnut", "color": "#6A3B26", "roughness": 0.55}
   },
   "parts": {
     "body": {
-      "pivot": [-1.0, 7.0, 1.0],
+      "pivot": [-1.03, 7.41, 0.65],
       "parent": "root",
       "kind": "body",
       "motion": {"rock": "z", "nod": "x", "turn": "y"},
-      "extras": {"joint": "between the hips, level with the legs' hinges: it rocks side to side about local z for the waddle, nods about x, turns about y"}
+      "extras": {"joint": "midway between the two hips, level with the legs' hinges: it rocks side to side about local z for the waddle, nods about x and turns about y"}
     },
     "cap-tip": {
       "pivot": [-15.10, 22.11, 7.57],
@@ -69,58 +90,69 @@
       "parent": "body",
       "kind": "cap-tip",
       "motion": {"rotate": "x"},
-      "extras": {"joint": "the middle of the seam where the floppy tip meets the rest of the cap; local y runs down the tip, local x along the hinge; positive lifts the tip up and out"}
+      "extras": {"joint": "the middle of the seam where the nightcap's floppy tip meets the rest of the cap; local x runs along the hinge, local y down the tip; positive lifts the tip up and away from the face"}
     },
     "leg.L": {
       "pivot": [5.63, 7.41, 1.06],
       "parent": "body",
       "kind": "leg",
       "motion": {"rotate": "x"},
-      "extras": {"joint": "the middle of the leg's top, where it meets the kettle"}
+      "extras": {"joint": "the hip: the middle of the leg's top, where it meets the kettle"}
     },
     "leg.R": {
       "pivot": [-7.70, 7.41, 0.23],
       "parent": "body",
       "kind": "leg",
       "motion": {"rotate": "x"},
-      "extras": {"joint": "the middle of the leg's top, where it meets the kettle"}
+      "extras": {"joint": "the hip: the middle of the leg's top, where it meets the kettle"}
     },
     "handle": {
       "build": "build_handle",
-      "pivot": [0.16, 26.0, 1.3],
+      "pivot": [0.0, 26.0, 1.6],
       "parent": "body",
       "kind": "handle",
       "extras": {"fixed": "to the body; it never moves (the design's rigid parts: body with spout, handle and nightcap)"},
       "params": {
-        "plane_z": 1.3,
-        "top_cm": 49.2,
-        "grip_half_cm": 8.2,
-        "grip_bow_cm": 1.3,
-        "grip_radius_mid_cm": 2.3,
-        "grip_radius_end_cm": 1.95,
-        "grip_points": 23,
-        "grip_sides": 16,
+        "base_y": 26.0,
+        "base_z": 1.6,
+        "lean_deg": 7.0,
+        "top_cm": 46.0,
+        "grip_half_cm": 8.0,
+        "grip_bow_cm": 1.0,
+        "grip_radius_mid_cm": 3.0,
+        "grip_radius_end_cm": 2.6,
+        "grip_points": 12,
+        "grip_sides": 14,
         "grip_material": "yawn-walnut",
-        "ferrule_cm": 1.6,
-        "ferrule_wall_cm": 0.3,
-        "ferrule_segments": 18,
-        "strap_width_cm": 1.5,
+        "ferrule_cm": 2.0,
+        "ferrule_wall_cm": 0.35,
+        "ferrule_segments": 14,
+        "strap_width_cm": 1.6,
         "strap_thick_cm": 0.6,
-        "strap_corner_cm": 0.2,
-        "strap_bend_radius_cm": 2.2,
-        "strap_flare_cm": 3.0,
-        "strap_tail_cm": 1.0,
-        "bend_points": 7,
-        "flare_points": 9,
-        "plate_thick_cm": 0.45,
-        "plate_half_cm": [2.6, 2.9],
-        "plate_corner_cm": 2.0,
-        "plate_corner_steps": 3,
-        "pin_radius_cm": 0.62,
-        "metal_material": "brass",
-        "mount_L": [11.28, 25.27, 1.40],
-        "mount_R": [-10.96, 26.75, 1.79]
-      }
+        "strap_corner_cm": 0.25,
+        "strap_points": 12,
+        "strap_reach_cm": 4.5,
+        "strap_rise_cm": 9.0,
+        "strap_land": 0.5,
+        "strap_out_deg": 40.0,
+        "strap_out_step_deg": 4.0,
+        "strap_out_max_deg": 56.0,
+        "strap_out_same": true,
+        "clearance_cm": 0.4,
+        "clearance_landing_cm": 0.1,
+        "strap_landing_cm": 1.2,
+        "kettle_axis_xz": [-1.72, -1.4],
+        "boss_radius_cm": 1.2,
+        "boss_height_cm": 0.6,
+        "boss_segments": 20,
+        "boss_L": {"az_deg": 75.0, "y_cm": 22.4},
+        "boss_R": {"az_deg": -74.0, "y_cm": 17.6},
+        "lug_segments": 12,
+        "rivet_radius_cm": 0.5,
+        "rivet_segments": 10,
+        "metal_material": "brass"
+      },
+      "why": "The reference's handle in a taller arch: a chunky walnut grip (6 cm across, Tripo's was 6.5-7.3) in brass ferrules, flat brass straps 1.6 x 0.6 cm that curve out and down in one round C, like the reference's, to small round brass pivot bosses (2.4 cm across, 0.6 cm proud) on the kettle's copper just under the nightcap's brim, each strap's round end held by a domed rivet (DC-06: the old 6 x 7 cm plates on the cap, with 2.6 cm straps, read as headphones; the reference ends its bail in small round bosses near the brim). The nightcap hangs lower on the right (its brim meets the copper at about 19.5 cm there and 24 cm on the left), so the right boss sits lower than the left (17.6 and 22.4 cm), each just under its brim. Both straps leave their bosses at the same angle out from upright, the larger that either needs to stand 0.4 cm clear of the nightcap, so the arch stays even. It leans back 7 degrees like the reference (Tripo's leaned 10), which puts the grip straight over the bun's seat."
     }
   },
   "key": {
@@ -137,27 +169,66 @@
     "collar_cm": 1.3,
     "roll_deg": 0,
     "material": "brass",
-    "turn": {"seconds": 2.5, "turns": 1}
+    "turn": {"seconds": 2.5, "turns": 1},
+    "why": "The design: a brass crescent moon on a short shank in a brass collar in the middle of its back, clearly visible in profile (roll 0 shows the moon flat from the side). 8 cm across, Tripo's 8.5 x 8.0. It turns slowly as Yawn walks: one turn in 2.5 s (key_turn); the doze clip winds it down to a stop and the wake clip gives it one quick spin."
   },
   "face": {
     "on": "body",
     "eyes": {"x": 5.7, "y": 22.5, "look": 0.6, "tilt_deg": 8},
-    "lids": {"rest_deg": 64}
+    "lids": {"rest_deg": 64},
+    "why": "Eyes just under the cap's brim, either side of the spout, where Tripo's were (11.4 cm apart; Tripo's 10.7), on the smooth copper the module fills in over Tripo's sockets. rest_deg 64 puts the lids' edges 8 degrees above the middle of each eye: the design's heavy, half-closed brass eyelids; tilt 8 droops their outer ends a little, sleepy. Tripo's own smile stays on the body."
   },
-  "carry_spot": {"at": [-4.5, 45.0, 3.5], "parent": "body", "snap": "down"},
-  "chirp": {"at": [0.0, 15.5, 15.0], "parent": "body"},
+  "carry_spot": {
+    "at": [3.5, 33.3, -1.5],
+    "parent": "body",
+    "snap": false,
+    "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 2.0, "edge_cm": 1.2, "refine_cm": 0.5},
+    "why": "The design: in Plum's bun question it carries its bun on top of its nightcap, under the arch of its handle, which keeps it from falling. MOT-05: the old spot, in the nook behind the root of the cap's floppy tip, sat on a 22-degree slope with the tip's roll in front of it; a 5.6 x 3.5 cm bun sank half into the cap and hid behind the roll. The spot is now on the crown left of the floppy tip, under the grip (the arch leans back 7 degrees to stand over it), where the cap's surface is at 33.5 cm: of the places on the crown under the arch with room for the bigger bun below the grip, the one that needs the shallowest seat. The crown slopes 20-30 degrees everywhere under the arch, so the kit presses a seat into the knit (seat): shaped to the round undersides of the motion critic's two buns lowered by 0.12 cm (1 mm in the game), pressed down where the knit stood above them (up to 0.8 cm, uphill) and raised to them within 1.2 cm of the spot (up to 0.3 cm, downhill), so the bottom is level, with a 2 cm fall-off, so it is one soft dip; the knit's faces under the buns are split to 1.2 cm first (about 300 more triangles). The node sits 0.2 cm under the old surface, on the seat's bottom less the margin, and is level (snap false). Both buns stand clear of everything (the kit's carry check) and show below the grip from the front and both front three-quarter views; without the bun the seat doesn't show."
+  },
+  "chirp": {"at": [0.0, 15.5, 15.0], "parent": "body", "why": "At its small closed smile below the spout, where the yawn-hum would come from."},
   "sounds": {
     "chirp": "chirp.gearling.02",
     "chirp_audio_id": "sfx.gearling.yawn.chirp",
     "chirp_file": "audio/game/gearlings/yawn-chirp.wav",
     "snore": "sfx.gearling.yawn.snore",
-    "snore_file": "audio/game/gearlings/yawn-snore.wav"
+    "snore_file": "audio/game/gearlings/yawn-snore.wav",
+    "why": "The chirps agent's files (audio-manifest.yaml): the chirp is the low, sagging 'hmmm-waaah' yawn-hum (0.9 s); the snore is the 'hrrr... pff' (about 1.7 s: a 1.1 s purr like a breath in, a short pause, a soft puff), which the snore clip's cap-tip lift and drop follow. The M1 kit leaves the snore out (its audio list); later builds can use it."
   },
   "personality": {
-    "stride_m": 0.07,
-    "bounce_m": 0.008,
+    "stride_m": 0.037,
+    "steps_per_move_cycle": 2,
+    "bounce_m": 0.0102,
     "hop_height_m": 0.0,
-    "idle_style": "placeholder"
+    "idle_style": "dozes off whenever it stops: its key winds down to a stop, its lids close and it settles and nods (clip doze); asleep it snores, the cap's tip lifting on each 'hrrr' and dropping on each 'pff' (clip snore); when the child comes close it wakes with a jolt, cap tip flipping up, key giving one quick spin, eyes popping wide, and it looks left and right as if it had been awake all along (clip wake), then dozes again; now and then a big slow yawn (clip yawn)",
+    "gait": "a rocking side-to-side waddle on two stiff stubby legs: it rocks onto one foot, the other lifts and swings forward, then it rocks onto that one; the cap's tip bobs with each step and the key turns slowly",
+    "waddle_roll_deg": 6,
+    "leg_swing_deg": 18,
+    "cap_tip_bob_deg": 8,
+    "key_turns_per_move_cycle": 0.4,
+    "doze": {"key_wind_down_turns": 1, "seconds": 2.0, "settle_cm": 0.6, "nod_deg": 4},
+    "snore": {"seconds": 2.4, "cap_tip_lift_deg": 14, "breath_rise_cm": 0.3},
+    "wake": {"seconds": 2.0, "cap_tip_flip_deg": 25, "key_spin_turns": 1, "lids_open_extra_deg": 40, "jolt_cm": 1.0, "look_deg": 20},
+    "yawn": {"seconds": 2.0, "lean_back_deg": 6, "cap_tip_lift_deg": 20},
+    "perch": "settled low on its legs (1.2 cm lower), eyes half closed (lids 12 degrees lower than its rest), perfectly still and never snoring while anything is counted; the same in a line-up at the gate",
+    "lap": "a yawning waddle (clip lap): the same waddle, slower and rocking further, with its lids heavier",
+    "why": {
+      "stride_m": "ground covered by one step: each stiff leg (7.41 cm from hip to floor, 0.059 m in the game) swings 18 degrees either way, so a foot travels 2 x 0.059 x sin 18 = 0.037 m. Two steps make one move cycle. Every Gearling takes the same time to the gate and round its lap (the lead's decision), so code sets the steps per second from that time and this stride",
+      "steps_per_move_cycle": "the move clip is one waddle cycle: a step on each foot, so code moves the root stride_m twice per cycle",
+      "bounce_m": "how high the body rides while it walks, set by the feet: the legs are rigid and the feet long, so the planted foot is on its toe, heel or outer edge for most of each step (an 18-degree swing tips a toe 1.4 cm down, the rock tips the outer edge 1.2 cm down), and the body rides up on it instead of sinking it into the floor. The move clip's lift is one channel fitted to that (1.16 cm design above rest, with a 0.12 cm ripple four times a cycle), so no foot sinks into the floor or floats more than 0.12 cm; its top is 1.02 cm at game scale",
+      "hop_height_m": "0: it waddles; its feet never both leave the ground (only the wake clip's 1 cm jolt lifts it for a moment)",
+      "idle_style": "the design's habit: 'whenever it stops, it nods off and snores, the tip of its nightcap lifting and dropping with each snore. When the child comes close it wakes with a jolt, cap tip flipping up, and looks around as if it had been awake all along. Its big, slow yawns are catching.' How close the child must come and how soon it dozes again are the teams' choice (kit/m1-roost.yaml, gearlings.on_the_perch.still), so they are not set here",
+      "gait": "the design: 'It walks with a rocking side-to-side waddle, the cap's tip bobbing with each step'",
+      "waddle_roll_deg": "a waddle you can see from 3 m (the body's side moves about 1.5 cm) that still lifts the swinging foot clear: 6.67 cm x sin 6 = 0.7 cm",
+      "leg_swing_deg": "stubby legs swinging 18 degrees either way keep the round feet clear of each other and of the kettle",
+      "cap_tip_bob_deg": "the design's cap tip bobbing with each step: two bobs a cycle, lagging the body",
+      "key_turns_per_move_cycle": "the design's key that 'turns slowly as it walks'",
+      "doze": "the design's key that 'winds down and stops when it dozes off': one turn slowing to a stop over 2 s, with the lids closing and a small settle and nod",
+      "snore": "one 'hrrr... pff' of the snore sound (about 1.7 s) and a rest: the cap's tip lifts 14 degrees through the purr and drops on the puff, the body rising 0.3 cm with the breath",
+      "wake": "the design's waking 'with a jolt, cap tip flipping up' and its key giving 'one quick spin when it wakes with a start', then looking around 'as if it had been awake all along'. cap_tip_flip_deg 25 (MOT-24): the tip is a rigid part joined to the cap along a seam ring, so any flip tilts that ring, one side into the cap and the other off it; at 55 degrees the tip's root went 0.97 cm into the cap (game size) and the seam opened 1.4 cm. At 25 it goes in 0.29 cm and opens 0.7 cm for the moment the tip is up; moving the hinge only trades one for the other (measured at hinge shifts of -1.5 to +0.5 cm)",
+      "yawn": "the design's 'big, slow yawns': it has no mouth to open (its smile is fixed), so it leans back, squeezes its lids shut and lifts its cap tip, with the yawn-hum chirp",
+      "perch": "the design's perch pose: 'settled low on its legs, eyes half closed, perfectly still (it never snores while anything is being counted)'",
+      "lap": "the design's lap at the Gearling wheel: 'a yawning waddle'"
+    }
   },
   "perch_pose": {
     "body": {"move_cm": {"y": -1.2}},
@@ -167,13 +238,96 @@
     "eyelid.R": {"rotate_deg": {"x": 12}}
   },
   "clips": {
-    "move": {"seconds": 1.0, "channels": [
-      {"node": "leg.L", "rotate": "x", "deg": 16},
-      {"node": "leg.R", "rotate": "x", "deg": 16, "phase": 0.5},
-      {"node": "body", "rotate": "z", "deg": 6, "phase": -0.25},
-      {"node": "body", "move": "y", "cm": 1.0, "wave": "bounce", "cycles": 2, "phase": -0.5},
-      {"node": "cap-tip", "rotate": "x", "deg": 10, "cycles": 2, "phase": -0.1},
+    "move": {"seconds": 1.0, "note": "one waddle cycle, two steps in place: code adds stride_m of travel per step. The body rides on the planted foot: it rocks 6 degrees onto that foot a tenth of a cycle ahead of the legs (so the weight is on the landing foot as each step ends), sways 0.78 cm over it (the rock turning about the planted foot, not the hips: 7.41 cm hip height x sin 6) and rides 1.0 to 1.3 cm above its rest height on the foot's toe, heel or outer edge, so the lower foot's lowest point stays on the floor and, with the root moving stride_m a step, the planted foot slides under 2.5 mm a step", "channels": [
+      {"node": "leg.L", "rotate": "x", "deg": 18, "wave": "cos"},
+      {"node": "leg.R", "rotate": "x", "deg": 18, "wave": "cos", "phase": 0.5},
+      {"node": "body", "rotate": "z", "deg": 6, "phase": 0.1},
+      {"node": "body", "move": "x", "cm": -0.775, "phase": 0.1},
+      {"node": "body", "move": "y", "cm": 0.118, "wave": "cos", "cycles": 4, "phase": 0.4858, "offset_cm": 1.158},
+      {"node": "cap-tip", "rotate": "x", "deg": 8, "cycles": 2, "phase": -0.15},
       {"node": "key", "rotate": "y", "turns": 0.4}
+    ]},
+    "lap": {"seconds": 1.4, "note": "the lap's yawning waddle: slower, rocking further (8 degrees, swaying 1.03 cm over the planted foot), riding 1.1 to 1.5 cm above rest on the planted foot the same way as move, lids heavier (12-16 degrees below rest, sagging a little with each step; a lid channel that held still for the whole clip would be left out by the exporter)", "channels": [
+      {"node": "leg.L", "rotate": "x", "deg": 18, "wave": "cos"},
+      {"node": "leg.R", "rotate": "x", "deg": 18, "wave": "cos", "phase": 0.5},
+      {"node": "body", "rotate": "z", "deg": 8, "phase": 0.1},
+      {"node": "body", "move": "x", "cm": -1.031, "phase": 0.1},
+      {"node": "body", "move": "y", "cm": 0.188, "wave": "cos", "cycles": 2, "phase": -0.3518, "offset_cm": 1.333},
+      {"node": "body", "move": "y", "cm": 0.109, "wave": "cos", "cycles": 4, "phase": -0.4512},
+      {"node": "body", "move": "y", "cm": 0.033, "wave": "cos", "cycles": 6, "phase": -0.2756},
+      {"node": "cap-tip", "rotate": "x", "deg": 12, "cycles": 2, "phase": -0.15},
+      {"node": "eyelid.L", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2, "offset_deg": 12},
+      {"node": "eyelid.R", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2, "offset_deg": 12},
+      {"node": "key", "rotate": "y", "turns": 0.4}
+    ]},
+    "doze": {"seconds": 2.0, "note": "plays once when it stops and holds its end. Like snore and wake it is written from the perch pose (body 1.2 cm down, legs 1.2 cm up, lids 12 degrees below rest), and its values include that pose: it starts exactly in it. The key winds down to a stop, the lids close from 12 to 98 degrees below rest (162 degrees, the closed angle, never past it), it settles 0.6 cm further and nods 4 degrees (its legs keep the feet flat)", "channels": [
+      {"node": "key", "rotate": "y", "deg": 720, "wave": "ease", "cycles": 0.5, "phase": 0.5, "offset_deg": -360},
+      {"node": "eyelid.L", "rotate": "x", "deg": 86, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_deg": 12},
+      {"node": "eyelid.R", "rotate": "x", "deg": 86, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_deg": 12},
+      {"node": "body", "move": "y", "cm": -0.6, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_cm": -1.2},
+      {"node": "body", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 1.25, "phase": -0.25},
+      {"node": "leg.L", "move": "y", "cm": 0.6, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_cm": 1.2},
+      {"node": "leg.R", "move": "y", "cm": 0.6, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_cm": 1.2},
+      {"node": "leg.L", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 1.25, "phase": -0.25},
+      {"node": "leg.R", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 1.25, "phase": -0.25}
+    ]},
+    "snore": {"seconds": 2.4, "note": "loops while it sleeps, from doze's end pose (the perch pose plus doze: lids shut at 162 degrees, settled 1.8 cm, nodded 4 degrees); the snore sound starts with the clip: the cap's tip lifts through the 'hrrr' (0-1.1 s) and drops on the 'pff' (1.25-1.7 s), the body rising 0.3 cm and lifting its nod 1 degree with the breath, the shut lids easing 2 degrees with the breath and shutting again on the puff (160 degrees still covers the eye; they never pass 162). Every node in it moves a little: the exporter leaves out a channel that holds still for a whole clip, and the lids and nod would then spring back to rest", "channels": [
+      {"node": "eyelid.L", "rotate": "x", "deg": -2, "wave": "ease", "cycles": 2.18, "offset_deg": 98},
+      {"node": "eyelid.L", "rotate": "x", "deg": 2, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "eyelid.R", "rotate": "x", "deg": -2, "wave": "ease", "cycles": 2.18, "offset_deg": 98},
+      {"node": "eyelid.R", "rotate": "x", "deg": 2, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "body", "rotate": "x", "deg": -1, "wave": "ease", "cycles": 2.18, "offset_deg": 4},
+      {"node": "body", "rotate": "x", "deg": 1, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "leg.L", "rotate": "x", "deg": 1, "wave": "ease", "cycles": 2.18, "offset_deg": -4},
+      {"node": "leg.L", "rotate": "x", "deg": -1, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "leg.R", "rotate": "x", "deg": 1, "wave": "ease", "cycles": 2.18, "offset_deg": -4},
+      {"node": "leg.R", "rotate": "x", "deg": -1, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "leg.L", "move": "y", "cm": 0, "offset_cm": 1.8},
+      {"node": "leg.R", "move": "y", "cm": 0, "offset_cm": 1.8},
+      {"node": "body", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 2.18, "offset_cm": -1.8},
+      {"node": "body", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "leg.L", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18},
+      {"node": "leg.L", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "leg.R", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18},
+      {"node": "leg.R", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
+      {"node": "cap-tip", "rotate": "x", "deg": 14, "wave": "ease", "cycles": 2.18},
+      {"node": "cap-tip", "rotate": "x", "deg": -14, "wave": "ease", "cycles": 5.26, "phase": -2.74}
+    ]},
+    "wake": {"seconds": 2.0, "note": "plays once from the sleeping pose (snore's) and ends exactly in the perch pose (lids 12 degrees below rest, settled 1.2 cm): a jolt up, cap tip flipping up and falling back, one quick spin of the key, eyes popping 40 degrees wider than the perch pose then settling, a look left and right", "channels": [
+      {"node": "eyelid.L", "rotate": "x", "deg": -86, "wave": "ease", "cycles": 10, "offset_deg": 98},
+      {"node": "eyelid.R", "rotate": "x", "deg": -86, "wave": "ease", "cycles": 10, "offset_deg": 98},
+      {"node": "eyelid.L", "rotate": "x", "deg": -40, "wave": "ease", "cycles": 10},
+      {"node": "eyelid.R", "rotate": "x", "deg": -40, "wave": "ease", "cycles": 10},
+      {"node": "eyelid.L", "rotate": "x", "deg": 40, "wave": "ease", "cycles": 3, "phase": -1.5},
+      {"node": "eyelid.R", "rotate": "x", "deg": 40, "wave": "ease", "cycles": 3, "phase": -1.5},
+      {"node": "body", "move": "y", "cm": 0.6, "wave": "ease", "cycles": 8, "offset_cm": -1.8},
+      {"node": "body", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "offset_deg": 4},
+      {"node": "leg.L", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "offset_deg": -4},
+      {"node": "leg.R", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "offset_deg": -4},
+      {"node": "leg.L", "move": "y", "cm": -0.6, "wave": "ease", "cycles": 8, "offset_cm": 1.8},
+      {"node": "leg.R", "move": "y", "cm": -0.6, "wave": "ease", "cycles": 8, "offset_cm": 1.8},
+      {"node": "body", "move": "y", "cm": 1.0, "wave": "ease", "cycles": 12.5},
+      {"node": "body", "move": "y", "cm": -1.0, "wave": "ease", "cycles": 8, "phase": -0.8},
+      {"node": "cap-tip", "rotate": "x", "deg": 25, "wave": "ease", "cycles": 10},
+      {"node": "cap-tip", "rotate": "x", "deg": -25, "wave": "ease", "cycles": 2.5, "phase": -0.5},
+      {"node": "key", "rotate": "y", "deg": 360, "wave": "ease", "cycles": 3.3, "phase": -0.1},
+      {"node": "body", "rotate": "y", "deg": 20, "wave": "ease", "cycles": 6.7, "phase": -3.0},
+      {"node": "body", "rotate": "y", "deg": -40, "wave": "ease", "cycles": 5, "phase": -3.0},
+      {"node": "body", "rotate": "y", "deg": 20, "wave": "ease", "cycles": 6.7, "phase": -5.7}
+    ]},
+    "yawn": {"seconds": 2.0, "note": "a big slow yawn with the yawn-hum chirp: it leans back, squeezes its lids shut and lifts its cap tip, then settles back to rest (its legs keep the feet flat)", "channels": [
+      {"node": "body", "rotate": "x", "deg": -6, "wave": "ease", "cycles": 2.5},
+      {"node": "body", "rotate": "x", "deg": 6, "wave": "ease", "cycles": 2.5, "phase": -1.5},
+      {"node": "leg.L", "rotate": "x", "deg": 6, "wave": "ease", "cycles": 2.5},
+      {"node": "leg.L", "rotate": "x", "deg": -6, "wave": "ease", "cycles": 2.5, "phase": -1.5},
+      {"node": "leg.R", "rotate": "x", "deg": 6, "wave": "ease", "cycles": 2.5},
+      {"node": "leg.R", "rotate": "x", "deg": -6, "wave": "ease", "cycles": 2.5, "phase": -1.5},
+      {"node": "eyelid.L", "rotate": "x", "deg": 98, "wave": "ease", "cycles": 2.5},
+      {"node": "eyelid.L", "rotate": "x", "deg": -98, "wave": "ease", "cycles": 2.5, "phase": -1.5},
+      {"node": "eyelid.R", "rotate": "x", "deg": 98, "wave": "ease", "cycles": 2.5},
+      {"node": "eyelid.R", "rotate": "x", "deg": -98, "wave": "ease", "cycles": 2.5, "phase": -1.5},
+      {"node": "cap-tip", "rotate": "x", "deg": 20, "wave": "ease", "cycles": 2.5},
+      {"node": "cap-tip", "rotate": "x", "deg": -20, "wave": "ease", "cycles": 2.5, "phase": -1.5}
     ]}
   }
 }

@@ -24,13 +24,16 @@ after_tripo(kit, ctx)
      the flat top, dark rims round the eye, lid and leg sockets. Inside the regions listed (hike.cleanup, and a
      ring round every rebuilt cap), the base colour's broad darkening is brought back to the clean pewter
      around it while its fine crackle stays. The dark painted ring round the key's collar stays (the small
-     visible gap where the key meets the body), and so does the painted smile (hike.protect).
+     visible gap where the key meets the body), and so does the painted smile (hike.protect). Where Tripo
+     never baked the relief at all (the old key's flat band across the top, the gold and dark rims round the
+     old leg sockets), the texels are refilled in place from clean pewter of the same flat face, block by
+     block, with no step at the edge (hike.refill).
   4. Material pass. The bake gives the pewter roughness 0.77, so it reads as grey felt (the art director). Every
      texel of the metallic-roughness map is rewritten from its base colour: pewter metal 1 with satin
      roughness about 0.44 (half the bake's variation kept); the dark paint (smile, collar gap) metal 0,
      roughness 0.55.
   5. Birch. The remade legs are pale birch, as Tripo's and the reference's are. A seamless birch patch (fine
-     lengthwise grain and a few small flecks) is painted into texture space nothing else uses, so the legs
+     lengthwise grain and small brown flecks) is painted into texture space nothing else uses, so the legs
      share the Gearling's one texture set.
 
 build_legs(kit, ctx, name, part)  (spec parts.legs: "build": "build_legs")
@@ -46,8 +49,8 @@ after_parts(kit, ctx)
   ring round a big round hole, on a short round neck. The key keeps the kit's frame, collar, shank and
   layout (the spec's key values); only its mesh is rebuilt here, sized by hike.clover.width_cm.
 
-Spec values this module reads: hike.{caps, cleanup, protect, material_pass, clover}, parts.legs.{layout,
-shapes_cm, birch}, parts.body.pivot and the key block. Lengths in kit centimetres (x = Hike's left, y up,
+Spec values this module reads: hike.{face_clear, caps, islands, cleanup, refill, protect, material_pass,
+clover}, parts.legs.{layout, shapes_cm, birch}, parts.body.pivot and the key block. Lengths in kit centimetres (x = Hike's left, y up,
 z forward, origin at the floor centre).
 """
 import math
@@ -1570,9 +1573,10 @@ def paint_birch(kit, ctx, imgs, used):
     patch = base[None, None, :] * shade[..., None]
     fleck = np.array(kit.hex_rgb(bz.get("fleck_color", "#B08A60")))
     yy, xx = np.mgrid[0:n_round, 0:n_along].astype(float)
+    fl_len, fl_wid = bz.get("fleck_len_px", [2.5, 6.0]), bz.get("fleck_wid_px", [0.9, 1.8])
     for _ in range(int(bz.get("flecks", 12))):
         cx, cy = rng.uniform(0, n_along), rng.uniform(0, n_round)
-        lx, ly = rng.uniform(2.5, 6.0) * n_along / 384, rng.uniform(0.9, 1.8) * n_round / 112
+        lx, ly = rng.uniform(*fl_len) * n_along / 384, rng.uniform(*fl_wid) * n_round / 112
         dx = (xx - cx + n_along / 2) % n_along - n_along / 2
         dy = (yy - cy + n_round / 2) % n_round - n_round / 2
         f = np.exp(-((dx / lx) ** 2 + (dy / ly) ** 2) * 1.6) * rng.uniform(0.3, 0.6)

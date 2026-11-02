@@ -25,6 +25,14 @@ runs = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/ai-runs/pace/
 total = 0
 for name, r in json.load(open(runs)).items():
     path = journal_path(r)
+    if not os.path.exists(path):
+        # A run's journal appears a little after its first agent starts (seen 2026-11-02):
+        # until then, count the run folder's agent transcripts as live.
+        d = os.path.dirname(path)
+        n = len([f for f in os.listdir(d) if f.startswith('agent-') and f.endswith('.jsonl')]) if os.path.isdir(d) else 0
+        total += n
+        print(f"{name:8} {'STARTING':22} live={n} task={r.get('task')} last: (no journal yet)")
+        continue
     last, lab, order = {}, {}, []
     stopped, final = set(r.get('stopped_agents', [])), None
     for line in open(path):

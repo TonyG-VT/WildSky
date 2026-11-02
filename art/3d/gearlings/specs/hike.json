@@ -645,10 +645,13 @@
       {"at": 0.5, "parts": ["foot.FL", "foot.FR"], "track": "foot.FL", "advance": ["pitch", 6, 14], "lateral": ["bx", 0.0], "height": "by", "swing": "match", "swing_over": [1.0, 0.3]}
     ], "pulses": [
       {"node": "body", "rotate": "y", "deg": 6, "from_s": 0.012, "to_s": 0.188, "contacts": [0]},
-      {"node": "body", "rotate": "y", "deg": -6, "from_s": 0.012, "to_s": 0.188, "contacts": [1]}
+      {"node": "body", "rotate": "y", "deg": -6, "from_s": 0.012, "to_s": 0.188, "contacts": [1]},
+      {"node": "leg.B", "move": "y", "cm": 0.8, "from_s": -0.015, "to_s": 0.06, "contacts": [0]},
+      {"node": "leg.FL", "move": "y", "cm": 0.8, "from_s": -0.015, "to_s": 0.06, "contacts": [1]},
+      {"node": "leg.FR", "move": "y", "cm": 0.8, "from_s": -0.015, "to_s": 0.06, "contacts": [1]}
     ], "channels": [
       {"node": "key", "rotate": "y", "turns": 4, "steps": 4, "hold": 0.2}
-    ], "note": "the run at 4.0 m/s, looping: its pivot walk becomes a tripod bound, five landings a second, 0.8 m each: it lands on its back foot, nose up, vaults over it, flies onto its two front feet, nose down, vaults over them and flies on, the legs held stiff and the ball feet rolling under it, not sliding; in each flight it swings its body 6 degrees to one side, left then right, and faces straight ahead again for every landing; the key makes one full turn per landing"},
+    ], "note": "the run at 4.0 m/s, looping: its pivot walk becomes a tripod bound, five landings a second, 0.8 m each: it lands on its back foot, nose up, vaults over it, flies onto its two front feet, nose down, vaults over them and flies on, the legs held stiff and the ball feet rolling under it, not sliding; in each flight it swings its body 6 degrees to one side, left then right, and faces straight ahead again for every landing; at each landing a small squash: the landing leg (or pair) slides 0.8 cm up into the canister, so the body dips over it like a shock absorber, and back out as it vaults off; the key makes one full turn per landing"},
     "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.1, "made_for_m": [0.1, 4.0], "phases": [
       {"stance": "ready", "seconds": 1.0, "parts": ["foot.FL", "foot.FR"], "track": "foot.FL", "solve": {"advance": "bz", "height": "by"}},
       {"flight": "hop", "launch_m_per_s": [1.2, 1.4], "to_m": -1.0, "fit": true, "from": ["foot.FL", "foot.FR", "foot.B"]},

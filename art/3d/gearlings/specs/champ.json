@@ -515,12 +515,12 @@
       ]
     },
     "run": {"recipe": "bound", "speed_m_per_s": 4.0, "rate_cycles_per_s": 3, "cycles": 2, "dofs": {"rock": {"node": "body", "rotate": "x"}, "by": {"node": "body", "move": "y"}}, "contacts": [
-      {"at": 0.0, "parts": ["body"], "advance": ["rock", -14, 14], "height": "by"}
+      {"at": 0.0, "parts": ["body"], "advance": ["rock", -10, 10], "height": "by"}
     ], "channels": [
       {"node": "head", "rotate": "x", "deg": 9, "wave": "bounce", "cycles": 2, "phase": 0.12},
       {"node": "tail", "rotate": "x", "deg": 9, "cycles": 2, "phase": 0.6},
       {"node": "key", "rotate": "y", "turns": 1, "steps": 2, "hold": 0.5}
-    ], "note": "the run at 4.0 m/s, looping: a proud leaping gallop, three leaps a second, 1.33 m each: it lands on the back of its rockers, nose up, rolls forward over them (rolling, not sliding) and leaps off the front, nose down, rocking back in the air to land again; the head nods on every leap, the tail flicks, and the key turns half a turn on each forward rock"},
+    ], "note": "the run at 4.0 m/s, looping: a proud leaping gallop, three leaps a second, 1.33 m each: it lands on the back of its rockers, nose up, rolls forward over them (rolling, not sliding), 10 degrees each way like its walk's rock, and leaps off the front, nose down, rocking back in the air to land again; the head nods on every leap, the tail flicks, and the key turns half a turn on each forward rock"},
     "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.08, "made_for_m": [0.1, 4.0], "phases": [
       {"stance": "ready", "seconds": 0.75, "stands_on": ["body"]},
       {"flight": "hop", "launch_m_per_s": [1.0, 1.4], "to_m": -1.0, "fit": true, "from": ["body"]},

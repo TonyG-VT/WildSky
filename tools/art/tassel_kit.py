@@ -72,7 +72,8 @@ WHAT IT DOES
      pale-blue yarn, 3 to 6 mm thick, in overlapping bundles, grown as Blender hair curves, shaped by Blender's hair
      node groups (Clump, Noise, Frizz, Smooth) and swept into one closed mesh (soft oval strands with their own
      twist, the start capped and the end thinning to a fine wisp closed by a short point), fullest about 0.22 m
-     along, round a hidden core.
+     along, streaming in a lazy S, its outer bundles parting a little, its end a rounded dome where the strands
+     end staggered (the outer first), a band of pale-blue strands through its upper middle, round a hidden core.
   5. One 2048 px texture set (colour + alpha, metal/roughness, normal) and the thread's glow at GLOW_TEX px.
      Tripo's parts are unwrapped into the top-left 1536 px (the knot rope by rope: Tripo's segment parts are its
      islands, unwrapped angle-based and packed larger; faces the unwrap folds over each other, or squeezes to
@@ -2746,8 +2747,9 @@ def build_axis_lathe(name, profile_mm, axis_xy, segs, up_first):
 # --- the tail ------------------------------------------------------------------------------------------------
 # A soft, full tassel of yarn about 0.3 m long (the lead's ruling): many fine strands in overlapping bundles leave
 # the stem's mouth as wide as it lets them and widen steadily, never in a burst, to about the knot's height at 70%
-# of the length, then round off into one soft mass whose strand ends fall within its last 4.5 cm, with fine wisps
-# inside it (the strands inside the mass part into their two plies). Made with Blender's own hair curves: a guide
+# of the length, streaming in a lazy S, its outer bundles parting a little over the back half; its end is a rounded
+# dome (the lead's ruling 14), where the strands end staggered over the last 4 to 6 cm, the outer shell first, so
+# seen end-on their tips spread over it like a soft pom-pom of yarn ends. Made with Blender's own hair curves: a guide
 # curve for each bundle and the strands round them, shaped by Blender's hair node groups (Clump, Noise, Frizz,
 # Smooth) in geometry nodes, then swept into one closed mesh (a soft two-ply oval along every strand, its start
 # capped and its end closed by a short point) here, so the build repeats exactly. A band of
@@ -2758,41 +2760,47 @@ HAIR_ASSETS = Path(bpy.utils.resource_path("LOCAL")) / "datafiles" / "assets" / 
 
 TAIL_S0 = -0.0045           # the strands start this far inside the stem's mouth (hidden in the ferrule)
 TAIL_KNOT_H = 0.1019        # the knot's height as built (m), the unit of the ruling's profile (the kit checks it)
-# where the strands' middles lie: (s, half-height of the outermost ring of strand middles), metres. Tuned on the
-# orthographic side silhouette (tail_side_profile) against the knot's height K (0.102 m), to the lead's ruling 2 and
-# the judges' collar ramp: the yarn leaves the collar's lip (inner radius about 11 mm) and widens steadily, never in a
-# burst (about 0.41 K tall 1.5 cm out, 0.46 K at 3 cm, 0.5 K at 4.5 cm), to 0.55 K at 20% of the length, 0.70 K at
-# 30%, 0.85 K at half and 1.0 K at 70%, and is still about 0.95 K at 80%; then the strands' ends round it off into one
-# soft mass, about 0.6 K tall at 90%. No 5 cm stretch grows by more than 0.25 K.
+# where the strands' middles lie: (s, half-height of the outermost ring of strand middles), metres, before the end's
+# draw (tail_pull). Tuned on the orthographic side silhouette (tail_side_profile) against the knot's height K
+# (0.102 m), to the lead's ruling 2 and the judges' collar ramp: the yarn leaves the collar's lip (inner radius about
+# 11 mm) and widens steadily, never in a burst (about 0.41 K tall 1.5 cm out, 0.46 K at 3 cm, 0.5 K at 4.5 cm), to
+# 0.55 K at 20% of the length, 0.70 K at 30%, 0.85 K at half and 1.0 K at 70%, and is still about 0.95 K at 80%. Past
+# that the mass stays full and the strands' staggered ends make its rounded end (TAIL_DOME). No 5 cm stretch grows by
+# more than 0.25 K.
 TAIL_ENV = ((-0.0045, 0.0088), (0.0, 0.0115), (0.003, 0.0145), (0.008, 0.0168), (0.015, 0.0200), (0.022, 0.0208),
             (0.030, 0.0215), (0.045, 0.0226), (0.060, 0.0250), (0.075, 0.0296), (0.090, 0.0346), (0.120, 0.0376),
-            (0.150, 0.0442), (0.180, 0.0480), (0.210, 0.0519), (0.225, 0.0520), (0.240, 0.0530), (0.250, 0.0545),
-            (0.260, 0.0550), (0.270, 0.0480), (0.285, 0.0360), (0.300, 0.0260))
+            (0.150, 0.0442), (0.180, 0.0480), (0.210, 0.0519), (0.225, 0.0525), (0.240, 0.0520), (0.255, 0.0500),
+            (0.270, 0.0470), (0.285, 0.0440), (0.300, 0.0420))
 TAIL_ASPECT = ((-0.0045, 1.0), (0.008, 1.0), (0.05, 0.90), (0.30, 0.88))   # width / height of the mass
-TAIL_DOME = (((0.0, 0.258), (0.55, 0.262), (0.80, 0.284), (0.92, 0.300)), 0.004)   # where the strands end (m
-                            # along) by how far out they sit (0 the middle, 1 the outside): the outer shells run on to
-                            # the tip, closing over the ends of the strands inside, which end hidden in the mass; each
-                            # this much either way
-TAIL_END_PULL = (0.80, 0.075, 1.5)   # over its last 7.5 cm each strand draws up to this share in toward the middle
-                            # (eased in: smoothstep to this power), so the outer shells close over the tip like a
-                            # bud's, a streaming teardrop seen from any side ...
-TAIL_TAPER = (0.040, 0.050) # ... and thins gently over its last 4 to 5 cm (smoothstep) ...
-TAIL_THIN = 0.55            # ... to this share of its radius, so its end is a thinner soft wisp of yarn ...
+TAIL_END_PULL = (0.35, 0.075, 1.0)   # the lead's ruling 14: over its last 7.5 cm the whole mass draws in toward its
+                            # middle, up to this share at the tip (eased by smoothstep, to this power), every strand
+                            # alike (tail_pull), so no strand crosses another and none is pulled to one point
+TAIL_DOME = (((0.225, 0.0560), (0.240, 0.0500), (0.255, 0.0440), (0.270, 0.0335), (0.2775, 0.0300), (0.285, 0.0262),
+              (0.2925, 0.0205), (0.2965, 0.0152), (0.2990, 0.0095), (0.3000, 0.0050)), 0.0)
+                            # the end's rounded dome (the lead's ruling 14): (s, its half-height, m) as the side
+                            # silhouette should show it, about 0.64 K tall at 90%, 0.5 K at 95% and 0.4 K at 97.5%,
+                            # bulging outward to the tip; each strand ends where its outer edge would leave it (its
+                            # place round the mass, drawn in by tail_pull), less its own stagger: the outer shell first,
+                            # the middle last, so seen end-on the strands' tips spread over the dome's face like a soft
+                            # pom-pom of yarn ends, and none is drawn to one point. Then this much in from it (m)
+TAIL_STAGGER = ((0.90, 0.022), (0.70, 0.014), (0.0, 0.008))   # ... each strand ending up to this much short of the
+                            # dome (uniformly, its own way), by how far out it sits (from): the outer shell's ends
+                            # spread over the last 4 to 6 cm as fine wisps, never past the dome, so no tip stands proud
+TAIL_TAPER = (0.050, 0.070) # each strand thins gently over its last 5 to 7 cm (smoothstep) ...
+TAIL_THIN = 0.40            # ... to this share of its radius, so its end is a fine wisp of yarn lying along the flow ...
 TAIL_TIP_ROUND = 0.004      # ... which closes over its last 4 mm in a rounded tip (an ellipse's end: radius x
 TAIL_TIP_CAP = 0.88         # sqrt(1 - (this u)^2), u 0 to 1 over those 4 mm, and a short point as far on again as
                             # the last ring's radius x 0.9), never a cone, a claw or a needle; the yarn's texture runs on
                             # to the tip
 TAIL_PLY_THIN = 0.80        # a ply (where a strand parts) thins to this share of its radius before its rounded tip
 TAIL_TIP_R = 0.00030        # where a strand parts, its own body closes to this radius between its plies (hidden)
-TAIL_TIP_IN = (0.015, 0.12) # over its last 1.5 cm each strand's fine end turns in toward the mass's middle by up to
-                            # this share of its distance from it (eased in), so the ends close into one soft rounded
-                            # mass, seen end-on too, never a ball of spikes
 TAIL_END_SETTLE = (0.10, 0.5)    # over its last 10 cm each strand stops wandering round the mass (tail_end_settle),
                             # fully by half way, so end-on the strands close over the tip side by side, with no loops
 TAIL_SHELLS =((50, 0.92, 0.99), (38, 0.76, 0.86))   # strands round the outside: (how many, from, to share out)
 TAIL_N_STRANDS = 112        # all strands; those not in the shells fill the middle
-TAIL_R_CREAM = (0.0016, 0.0028)   # strand radius (m): cream ...
-TAIL_R_BLUE = (0.0015, 0.0020)    # ... and the thinner pale-blue ones (at least 3 mm thick)
+TAIL_R_CREAM = (0.0015, 0.0030, 1.6)   # strand radius (m): cream, from the first to the second, most of them fine
+                            # (u ^ the third, u uniform), a few thick: the lead's ruling 15, more variety ...
+TAIL_R_BLUE = (0.0015, 0.0021)    # ... and the thinner pale-blue ones (at least 3 mm thick)
 TAIL_STEP = 0.016           # a strand's points lie this far apart along its middle (about a joint's length, so it
                             # bends in a smooth curve) ...
 TAIL_SIDES = 7              # ... with this many sides round it ...
@@ -2800,18 +2808,29 @@ TAIL_PLY_SIDES = 5          # ... and this many round each of its fine plies
 TAIL_OVAL = (0.07, (0.05, 0.09))  # a strand's section is a soft oval (its two plies), this much out of round, turning
                             # once round every 5 to 9 cm along it, each strand its own way
 TAIL_TWIST = 0.35           # the whole mass turns slowly about its middle, radians over its length
-TAIL_FLOW = 0.006           # one soft S along it, up and down (m)
-TAIL_BAND = (80.0, 45.0, (7, 1.0, 0.75), 0.9)   # the pale-blue band, one group of strands: centred this far round
-                            # from Tassel's left at the collar (deg; 90 is the top, 180 Tassel's right), 10 deg short of
-                            # the top so the mass's slow twist (TAIL_TWIST, 20 deg) carries it over the top to 100 deg
-                            # at the tip: the upper middle of the mass from the collar to the tip; this wide each way;
-                            # then the blue strands: this many side by side in the outermost shell over the band's
-                            # middle (one soft stripe of blue on top, seen from behind, above and both sides: seven
-                            # make it about 7% of the tail's pixels from each side at 2 m, five only 2 to 3%), and the
-                            # share of strands that are blue in the second shell at its middle and at its edges, and of
-                            # the middle strands under it, so the stripe runs on into a body of blue strands inside the
-                            # yarn, seen between the outer cream strands
+TAIL_FLOW = (0.010, 0.004)  # the rest stream's lazy S (the lead's ruling 15): one soft S along it, up and down, and a
+                            # smaller one across (m)
+TAIL_BAND = (80.0, (22.0, 62.0), (75.0, 0.90, 0.70), (60.0, 0.60, 0.30))   # the pale-blue band (the lead's ruling
+                            # 16), centred this far round from Tassel's left at the collar (deg; 90 is the top, 180
+                            # Tassel's right), 10 deg short of the top so the mass's slow twist (TAIL_TWIST, 20 deg)
+                            # carries it over the top to 100 deg at the tip; the outermost shell's strands from the
+                            # first to the second of these either side of that middle are blue: the band on each upper
+                            # flank, so it reads from either side as a band of blue strands through the upper middle,
+                            # with cream along the top edge; the second shell's within the first of these of the middle,
+                            # this share at the middle falling to that share at its edge; and the middle strands' within
+                            # the first of these, this share, those this far out or more: several strands deep, through
+                            # 4 or 5 bundles, seen between the outer cream strands from above and behind
 TAIL_LOCK_WAVE = ((0.0020, 0.0045), (0.10, 0.18))   # each bundle sways gently across the mass: (m), wavelength (m)
+TAIL_WAVY = ((0.0003, 0.0018, 1.5), (0.05, 0.13))   # each strand's own small ripple round the mass: (from, to, most of
+                            # them gentle: u ^ this), wavelength (m) (the lead's ruling 15: more variety in waviness)
+TAIL_PART = (0.0, 0.12, 0.26, 0.0)   # the lead's ruling 15: the outer shells' strands gather toward their bundle's
+                            # middle by up to this share of the angle between, eased in from the first to the second
+                            # (m along), so the bundles part a little at the outline, most over the back half, with
+                            # soft shadowed gaps (the second shell and the hidden core behind them); each outer bundle
+                            # also stands out or sinks by up to this much (m), its own way
+TAIL_LIFT = (0, 0.0035, 0.16)   # the lead's ruling 15: this many outer cream strands lift off the mass toward their
+                            # end, by up to this much (m) at their tip, eased in from here (m along), drifting a little
+                            # round it too: never a lone tip more than about 5 mm proud
 TAIL_CURL = (0.0008, 0.002)  # over its last 4 cm each strand's fine end curls this far round the mass (its own way)
                             # and a little in, never out of it (TAIL_END_SETTLE then holds each end to its own place
                             # round the mass, so only the little in is left)
@@ -2821,12 +2840,13 @@ TAIL_FRAY_RHO = None        # ... (those this far out (from, to); None: none, si
 TAIL_FRAY_SPREAD = (0.0002, 0.0007)   # ... which drift this far apart, turning about each other (TAIL_FRAY_TWIST
 TAIL_FRAY_TWIST = 2.4       # radians along the parting, so they read as a twisted yarn's end, never a fork), thin
                             # a little (TAIL_PLY_THIN) and close in rounded tips as the strands do
-TAIL_CORE = 0.74            # a hidden core inside the strands, this share of the strands' envelope ...
-TAIL_CORE_END = (0.190, 0.272)   # ... its end tapering from the first (m along) like an egg's end (its radius x
-                            # sqrt(1 - x^2), x 0 to 1 along the taper) to its tip at the second, close under the
-                            # strands' own rounded end: so no gap between strands shows the sky or a smooth ball, seen
-                            # end-on what shows between them is more yarn just under them, and the core never shows
-                            # past the strands' ends
+TAIL_CORE = 0.74            # a hidden core inside the strands, this share of the strands' envelope (drawn in at the
+                            # end with them) ...
+TAIL_CORE_END = (0.200, 0.284)   # ... its end tapering from the first (m along) like an egg's end (its radius x
+                            # sqrt(1 - x^2), x 0 to 1 along the taper) to its tip at the second, under the strands'
+                            # own rounded end: so no gap between strands shows the sky or a smooth ball, seen end-on
+                            # what shows between them is more yarn just under them, and the core never shows past the
+                            # strands' ends
 TAIL_CORE_END_X = (0.0, 0.40, 0.65, 0.82, 0.94)   # ... its rings along the taper (x), then its tip
 TAIL_CORE_SIDES = 20
 
@@ -2843,17 +2863,67 @@ def tail_twist(s):
     return TAIL_TWIST * np.clip(np.asarray(s, float) / TAIL_LENGTH, 0, 1)
 
 
+def tail_pull(s):
+    """The whole mass's draw toward its middle over its end (TAIL_END_PULL): the share of the envelope kept at s, 1
+    until TAIL_END_PULL[1] from the tip, easing down to 1 - TAIL_END_PULL[0] at it. Every strand alike, so none crosses
+    another and none is drawn to one point."""
+    P, E, q = TAIL_END_PULL
+    return 1.0 - P * smoothstep(TAIL_LENGTH - E, TAIL_LENGTH, s) ** q
+
+
 def tail_flow(s):
-    return TAIL_FLOW * np.sin(2 * math.pi * (np.asarray(s, float) - 0.04) / 0.26) * smoothstep(0.02, 0.10, s)
+    """The rest stream's lazy S (TAIL_FLOW): how far the mass's middle lies above the stem's axis (first) and toward
+    Tassel's left of it (second) at s (m)."""
+    s = np.asarray(s, float)
+    k = smoothstep(0.02, 0.10, s)
+    return (TAIL_FLOW[0] * np.sin(2 * math.pi * (s - 0.04) / 0.26) * k,
+            TAIL_FLOW[1] * np.sin(2 * math.pi * (s - 0.02) / 0.30) * k)
+
+
+def tail_mid(M0, d, e1, e2, s):
+    """The mass's middle line at the distances s along it (points)."""
+    s = np.atleast_1d(np.asarray(s, float))
+    up, ac = tail_flow(s)
+    return M0[None, :] + np.outer(s, d) + np.outer(up, e1) + np.outer(ac, e2)
+
+
+def tail_dome_out(s):
+    """The end's dome (TAIL_DOME): its half-height at s (m) as the side silhouette should show it."""
+    return np.interp(s, [k[0] for k in TAIL_DOME[0]], [k[1] for k in TAIL_DOME[0]])
+
+
+def tail_part_share(s):
+    """How far the outer shells' strands have gathered toward their bundles' middles at s (TAIL_PART)."""
+    return TAIL_PART[0] * smoothstep(TAIL_PART[1], TAIL_PART[2], s)
+
+
+def tail_dome_len(c):
+    """Where a strand ends (the lead's ruling 14): the first s at which its outer edge (its place round the mass,
+    drawn in by tail_pull, plus its end's radius) would leave the dome (TAIL_DOME, less its inset), less the strand's
+    own stagger (TAIL_STAGGER, by how far out it sits), never more than TAIL_ENDS_WITHIN short of the tip."""
+    ss = np.linspace(TAIL_DOME[0][0][0], TAIL_LENGTH, 1201)
+    over = c["rho"] * tail_env(ss) * tail_pull(ss) + c["r"] * TAIL_THIN - (tail_dome_out(ss) - TAIL_DOME[1])
+    k = np.nonzero(over > 0)[0]
+    if not len(k):
+        L = TAIL_LENGTH
+    elif k[0] == 0:
+        L = float(ss[0])
+    else:
+        a, b = over[k[0] - 1], over[k[0]]
+        L = float(ss[k[0] - 1] + (ss[k[0]] - ss[k[0] - 1]) * (-a) / max(b - a, 1e-12))
+    st = next(v for lo, v in TAIL_STAGGER if c["rho"] >= lo)
+    L -= st * c["stag"]
+    return float(min(max(L, TAIL_LENGTH - TAIL_ENDS_WITHIN + 0.002), TAIL_LENGTH))
 
 
 def tail_layout(seed=11):
     """Where each strand sits across the mass (x toward Tassel's left, y up, in a unit disc), its bundle, colour,
     radius, length, taper and texture offsets: shells of strands round the outside (staggered), the middle filled
-    evenly (dart throwing); then bundles: each strand joins the nearest of the bundle centres. The ends close like a
-    bud (TAIL_DOME): the outer shells' strands run on to the tip, the middle's end 4 cm or so short of it, hidden
-    inside the mass under the outer shells' ends. The pale-blue band is one group of strands round TAIL_BAND, cream
-    among them."""
+    evenly (dart throwing); then bundles: each strand joins the nearest of the bundle centres. The end is a rounded
+    dome (TAIL_DOME, tail_dome_len): the outer shell's strands end first, staggered over the last 4 to 6 cm, the
+    middle's last, on to the tip. The pale-blue band (TAIL_BAND) runs through the upper middle, several strands deep:
+    the outermost shell's on both upper flanks, the second shell's and the middle's under the top. The outer shells'
+    bundles part a little (TAIL_PART) and a few strands lift off the mass toward their ends (TAIL_LIFT)."""
     rng = np.random.default_rng(seed)
     pts = []
     for n, r0, r1 in TAIL_SHELLS:
@@ -2882,37 +2952,38 @@ def tail_layout(seed=11):
         centres.append((0.86 * math.cos(a), 0.86 * math.sin(a)))
     centres = np.array(centres)
     bund = np.argmin(((pts[:, None, :] - centres[None, :, :]) ** 2).sum(-1), axis=1)
-    c0, half = math.radians(TAIL_BAND[0]), math.radians(TAIL_BAND[1])
-    (n_out, p_mid, p_edge), p_under = TAIL_BAND[2], TAIL_BAND[3]
-    dome, lj = TAIL_DOME
-    d_rho, d_len = [k[0] for k in dome], [k[1] for k in dome]
-    # the outermost shell's strands nearest the band's middle, side by side: all blue
-    outer = [i for i, (x, y) in enumerate(pts) if math.hypot(x, y) >= 0.90]
-    outer.sort(key=lambda i: abs((math.atan2(pts[i][1], pts[i][0]) - c0 + math.pi) % (2 * math.pi) - math.pi))
-    top_blue = set(outer[:n_out])
+    c0 = math.radians(TAIL_BAND[0])
+    o_lo, o_hi = math.radians(TAIL_BAND[1][0]), math.radians(TAIL_BAND[1][1])
+    s_half, s_mid, s_edge = math.radians(TAIL_BAND[2][0]), TAIL_BAND[2][1], TAIL_BAND[2][2]
+    i_half, i_p, i_rho = math.radians(TAIL_BAND[3][0]), TAIL_BAND[3][1], TAIL_BAND[3][2]
     strands = []
     for i, (x, y) in enumerate(pts):
         rho = math.hypot(x, y)
         th = math.atan2(y, x)
         dd = abs((th - c0 + math.pi) % (2 * math.pi) - math.pi)
-        if rho >= 0.90:          # the outermost shell: the stripe's strands over the band's middle
-            p_blue = 1.0 if i in top_blue else 0.0
-        elif rho >= 0.70:        # the second shell
-            p_blue = p_mid + (p_edge - p_mid) * dd / half if dd <= half else 0.0
+        if rho >= 0.90:          # the outermost shell: blue on both upper flanks, cream along the top edge
+            p_blue = 1.0 if o_lo <= dd <= o_hi else 0.0
+        elif rho >= 0.70:        # the second shell, under the top
+            p_blue = s_mid + (s_edge - s_mid) * dd / s_half if dd <= s_half else 0.0
         else:
-            p_blue = p_under if (dd <= half and rho >= 0.30) else 0.0
+            p_blue = i_p if (dd <= i_half and rho >= i_rho) else 0.0
         blue = bool(rng.uniform() < p_blue)
+        u_r = rng.uniform()
+        r = (TAIL_R_BLUE[0] + (TAIL_R_BLUE[1] - TAIL_R_BLUE[0]) * u_r if blue else
+             TAIL_R_CREAM[0] + (TAIL_R_CREAM[1] - TAIL_R_CREAM[0]) * u_r ** TAIL_R_CREAM[2])
         strands.append({"x": float(x), "y": float(y), "rho": rho, "th": th, "b": int(bund[i]), "blue": blue,
-                        "r": float(rng.uniform(*(TAIL_R_BLUE if blue else TAIL_R_CREAM))),
-                        "L": float(np.clip(np.interp(rho, d_rho, d_len) + rng.uniform(-lj, lj), min(d_len) - lj,
-                                           TAIL_LENGTH)),
+                        "r": float(r), "stag": float(rng.uniform(0.0, 1.0)),
                         "taper": float(rng.uniform(*TAIL_TAPER)),
                         "voff": float(rng.uniform(0.0, 0.10)), "vk": float(rng.uniform(0.85, 1.12)),
-                        "wa": float(rng.uniform(0.0004, 0.0010)), "wl": float(rng.uniform(0.07, 0.12)),
+                        "wa": float(TAIL_WAVY[0][0] + (TAIL_WAVY[0][1] - TAIL_WAVY[0][0])
+                                    * rng.uniform() ** TAIL_WAVY[0][2]),
+                        "wl": float(rng.uniform(*TAIL_WAVY[1])),
                         "wp": float(rng.uniform(0, 2 * math.pi)),
                         "oph": float(rng.uniform(0, 2 * math.pi)),
                         "ol": float(rng.uniform(*TAIL_OVAL[1]) * rng.choice((-1, 1)))})
-    max(strands, key=lambda c: c["L"])["L"] = TAIL_LENGTH
+    for c in strands:
+        c["L"] = tail_dome_len(c)
+    max(strands, key=lambda c: (c["L"], -c["rho"]))["L"] = TAIL_LENGTH
     used = sorted({c["b"] for c in strands})
     remap = {b: i for i, b in enumerate(used)}
     for c in strands:
@@ -2929,7 +3000,32 @@ def tail_layout(seed=11):
               "p": float(rng.uniform(0, 2 * math.pi)), "dir": float(rng.uniform(0, 2 * math.pi))} for _ in used]
     for c in strands:
         c["wave"] = waves[c["b"]]
-    return strands, len(used)
+    # the outer shells' bundles part a little: each strand turns toward its bundle's middle (the circular mean of its
+    # outer members' angles), and each bundle stands out or sinks a little, its own way
+    n_b = len(used)
+    puff = [float(rng.uniform(-1.0, 1.0)) * TAIL_PART[3] for _ in range(n_b)]
+    for b in range(n_b):
+        mem = [c for c in strands if c["b"] == b and c["rho"] >= 0.70]
+        if not mem:
+            continue
+        tb = math.atan2(sum(math.sin(c["th"]) for c in mem), sum(math.cos(c["th"]) for c in mem))
+        for c in mem:
+            c["dth"] = float((tb - c["th"] + math.pi) % (2 * math.pi) - math.pi)
+            c["puff"] = puff[b]
+    for c in strands:
+        c.setdefault("dth", 0.0)
+        c.setdefault("puff", 0.0)
+        c["lift"], c["lift_side"] = 0.0, 0.0
+    # a few outer cream strands lift off the mass toward their ends, spread round it
+    cand = sorted((c for c in strands if c["rho"] >= 0.90 and not c["blue"]), key=lambda c: c["th"])
+    if TAIL_LIFT[0] and cand:
+        step = len(cand) / TAIL_LIFT[0]
+        k0 = rng.uniform(0, step)
+        for j in range(TAIL_LIFT[0]):
+            c = cand[int(k0 + j * step) % len(cand)]
+            c["lift"] = float(TAIL_LIFT[1] * rng.uniform(0.75, 1.0))
+            c["lift_side"] = float(rng.uniform(-1.0, 1.0))
+    return strands, n_b
 
 
 def tail_strand_s(L):
@@ -2960,13 +3056,16 @@ def tail_radius(c, s):
     return body * tail_end_shape(s, c["L"], c["taper"], TAIL_THIN)
 
 
-def tail_place(M0, d, e1, e2, s, x, y, L=None):
-    """Points of a strand at (x, y) across the mass (unit disc) at distances s along it."""
-    H, A, tw = tail_env(s), tail_aspect(s), tail_twist(s)
-    if L is not None:
-        H = H * (1 - TAIL_END_PULL[0] * smoothstep(L - TAIL_END_PULL[1], L, s) ** TAIL_END_PULL[2])
+def tail_place(M0, d, e1, e2, s, x, y, dth=None):
+    """Points of a strand at (x, y) across the mass (unit disc) at distances s along it: the envelope (tail_env and
+    tail_aspect) drawn in over the end (tail_pull), turned by the mass's slow twist and by dth (the strand's own turn
+    toward its bundle: TAIL_PART), about the middle line (tail_mid, the rest stream's lazy S)."""
+    s = np.atleast_1d(np.asarray(s, float))
+    H, A, tw = tail_env(s) * tail_pull(s), tail_aspect(s), tail_twist(s)
+    if dth is not None:
+        tw = tw + dth
     xr, yr = x * np.cos(tw) - y * np.sin(tw), x * np.sin(tw) + y * np.cos(tw)
-    return M0[None, :] + np.outer(s, d) + np.outer(H * A * xr, e2) + np.outer(H * yr + tail_flow(s), e1)
+    return tail_mid(M0, d, e1, e2, s) + np.outer(H * A * xr, e2) + np.outer(H * yr, e1)
 
 
 def tail_lock_wave(e1, e2, wv, s):
@@ -2983,22 +3082,26 @@ def tail_curves(M0, d, e1, e2, strands, n_b):
         cx, cy = np.mean([c["x"] for c in mem]), np.mean([c["y"] for c in mem])
         L = max(c["L"] for c in mem)
         s = tail_strand_s(L)
-        P = tail_place(M0, d, e1, e2, s, cx, cy, L) + tail_lock_wave(e1, e2, mem[0]["wave"], s)
+        P = tail_place(M0, d, e1, e2, s, cx, cy) + tail_lock_wave(e1, e2, mem[0]["wave"], s)
         curves.append({"P": P, "r": np.full(len(s), 0.001), "tv": s, "guide": True, "gi": b, "sid": -1})
     for i, c in enumerate(strands):
         s = tail_strand_s(c["L"])
-        P = tail_place(M0, d, e1, e2, s, c["x"], c["y"], c["L"]) + tail_lock_wave(e1, e2, c["wave"], s)
-        # round the mass and across it at this strand's place (turning with the mass)
-        th = c["th"] + tail_twist(s)
+        part = c["dth"] * tail_part_share(s)
+        P = tail_place(M0, d, e1, e2, s, c["x"], c["y"], part) + tail_lock_wave(e1, e2, c["wave"], s)
+        # round the mass and across it at this strand's place (turning with the mass and toward its bundle)
+        th = c["th"] + tail_twist(s) + part
         tang = np.outer(-np.sin(th), e2) + np.outer(np.cos(th), e1)
         radl = np.outer(np.cos(th), e2) + np.outer(np.sin(th), e1)
-        # its fine end curls round the mass, its own way, and a little in (never out of the mass)
+        # its bundle stands out or sinks a little where the bundles part
+        if c["puff"]:
+            P += (c["puff"] * smoothstep(TAIL_PART[1], TAIL_PART[2], s))[:, None] * radl
+        # its fine end curls round the mass, its own way, and a little in (never out of it)
         tt = smoothstep(c["L"] - 0.04, c["L"], s)[:, None] ** 2
         P += tt * (c["ca"] * tang - 0.35 * abs(c["ca"]) * radl)
-        # and its last TAIL_TIP_IN[0] turns in toward the mass's middle, so the ends close into one soft mass
-        ti = smoothstep(c["L"] - TAIL_TIP_IN[0], c["L"], s)[:, None] ** 2
-        dist = (tail_env(s) * c["rho"])[:, None]
-        P -= ti * TAIL_TIP_IN[1] * dist * radl
+        # a lifted strand drifts off the mass toward its end, and a little round it
+        if c["lift"]:
+            lt = c["lift"] * smoothstep(TAIL_LIFT[2], c["L"], s)[:, None] ** 1.5
+            P += lt * (radl + 0.5 * c["lift_side"] * tang)
         # its own small ripple round the mass
         side = tang if c["rho"] > 0.05 else np.tile(e2, (len(s), 1))
         P += (c["wa"] * np.sin(2 * math.pi * s / c["wl"] + c["wp"]) * smoothstep(0.01, 0.06, s))[:, None] * side
@@ -3229,7 +3332,8 @@ def tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d):
     face corner: u round the tube (one turn across one column of the region, TAIL_UV_COLS; the seam column runs to 1),
     v along it from the
     strand's own offset at its own pace (so no two show the same twist), the same along its plies, so the texture runs
-    on unbroken where they part. Returns vertices, the weights' s, faces and corner UVs."""
+    on unbroken where they part. Returns vertices, the weights' s, faces, corner UVs, each vertex's tube and the tips
+    (tube, point, direction)."""
     P, tv, ws, tube = P.copy(), tv.copy(), ws.copy(), np.asarray(tube).copy()
     n_t = len(tubes)
     nside = np.array([TAIL_PLY_SIDES if t[4] else TAIL_SIDES for t in tubes])
@@ -3263,7 +3367,7 @@ def tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d):
         ns, a0 = nside[t], first[t]
         last = a0 + (nring[t] - 1) * ns
         end_cap[ngon[last]] = t
-    newP, newtv, newws, newtube = [], [], [], []
+    newP, newtv, newws, newtube, newdir = [], [], [], [], []
     F, U = [], []
     for fi, f in enumerate(faces):
         t = int(tube[f[0]])
@@ -3293,6 +3397,7 @@ def tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d):
             newtv.append(float(tv[ring[0]]))
             newws.append(float((tip - M0) @ d))
             newtube.append(t)
+            newdir.append(unit(cen - prev))
             v_ = vv(c, tv[ring[0]])
             v_tip = vv(c, tv[ring[0]] + max(r_last, 0.0002) * 0.9)     # the point lies a little further along
             for k in range(len(f)):
@@ -3317,7 +3422,8 @@ def tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d):
     if newP:
         P = np.vstack([P, np.array(newP)])
         ws = np.concatenate([ws, np.array(newws)])
-    return P, ws, F, U
+        tube = np.concatenate([tube, np.array(newtube, int)])
+    return P, ws, F, U, tube, list(zip(newtube, newP, newdir))
 
 
 def tail_core(M0, d, e1, e2):
@@ -3332,17 +3438,17 @@ def tail_core(M0, d, e1, e2):
     verts, s_of, faces, uvs = [], [], [], []
     span = TAIL_LENGTH - TAIL_S0
     for s, k in rings:
-        H = TAIL_CORE * tail_env(s) * k
+        H = TAIL_CORE * float(tail_env(s) * tail_pull(s)) * k
         A = tail_aspect(s)
         tw = tail_twist(s)
-        c = M0 + d * s + e1 * float(tail_flow(s))
+        c = tail_mid(M0, d, e1, e2, s)[0]
         for j in range(n):
             a = 2 * math.pi * j / n + tw
             verts.append(c + e2 * (A * H * math.cos(a)) + e1 * (H * math.sin(a)))
             s_of.append(s)
     nr = len(rings)
     pole = len(verts)
-    verts.append(M0 + d * s_t + e1 * float(tail_flow(s_t)))
+    verts.append(tail_mid(M0, d, e1, e2, s_t)[0])
     s_of.append(s_t)
     start = len(verts)
     verts.append(M0 + d * (TAIL_S0 - 0.0008))
@@ -3394,7 +3500,7 @@ def tail_end_settle(shaped, strands, M0, d, e1, e2):
     for i, c in enumerate(strands):
         P, r, s = shaped[i]
         L = float(s[-1])
-        cen = M0[None, :] + np.outer(s, d) + np.outer(tail_flow(s), e1)
+        cen = tail_mid(M0, d, e1, e2, s)
         q = P - cen
         ax = (q @ d)[:, None] * d[None, :]
         q = q - ax
@@ -3402,7 +3508,8 @@ def tail_end_settle(shaped, strands, M0, d, e1, e2):
         rad, th = np.hypot(x, y), np.arctan2(y, x)
         s_a = L - E
         th_a = float(np.interp(s_a, s, np.unwrap(th)))
-        ref = th_a + tail_twist(s) - float(tail_twist(s_a))
+        turn = tail_twist(s) + c["dth"] * tail_part_share(s)
+        ref = th_a + turn - float(tail_twist(s_a) + c["dth"] * tail_part_share(s_a))
         w = smoothstep(s_a, s_a + E * full, s)
         dth = (ref - th + math.pi) % (2 * math.pi) - math.pi
         th2 = th + w * dth
@@ -3415,7 +3522,8 @@ def build_tail_strands(M0, d, e1, e2, seed=11):
     """The whole tail mesh data: strands (through the hair node groups) and the core. Returns vertices, each
     vertex's s for the weights (its ring's place along the rest axis from the mouth, the same for every vertex of a
     ring, so each ring moves as one and vertices near each other in space follow their joints alike, even where a
-    wisp curls), faces, corner UVs and the strands' layout."""
+    wisp curls), faces, corner UVs, the strands' layout, each vertex's strand (-1: the core) and the strands' tips
+    (strand, point, direction)."""
     strands, n_b = tail_layout(seed)
     ob = tail_curves(M0, d, e1, e2, strands, n_b)
     shaped = tail_end_settle(tail_shape_strands(ob), strands, M0, d, e1, e2)
@@ -3424,7 +3532,9 @@ def build_tail_strands(M0, d, e1, e2, seed=11):
     bpy.data.hair_curves.remove(cv)
     tubes = tail_fray(shaped, strands, d, e1, e2)
     P, tv, tube, faces, ws = tail_tubes_mesh(tubes, M0, d)
-    P, ws, faces, uvs = tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d)
+    P, ws, faces, uvs, tube, tips = tail_finish(P, tv, tube, faces, ws, tubes, strands, M0, d)
+    vstrand = np.array([tubes[t][3] for t in tube], int)
+    tips = [(tubes[t][3], np.asarray(p, float), np.asarray(u, float)) for t, p, u in tips if not tubes[t][4]]
     if TAIL_CORE:
         Pc, sc, fc, uc = tail_core(M0, d, e1, e2)
         base = len(P)
@@ -3432,7 +3542,8 @@ def build_tail_strands(M0, d, e1, e2, seed=11):
         ws = np.concatenate([ws, (Pc - M0) @ d])   # the core's rings lie square to the axis
         faces = faces + [tuple(i + base for i in f) for f in fc]
         uvs = uvs + uc
-    return P, ws, faces, uvs, strands, n_b
+        vstrand = np.concatenate([vstrand, np.full(len(Pc), -1, int)])
+    return P, ws, faces, uvs, strands, n_b, vstrand, tips
 
 
 TAIL_RUN_GAP = 0.0005       # a gap in the side silhouette counts when wider than this (a pixel at 2000 px per metre)
@@ -3442,8 +3553,9 @@ def tail_side_profile(P, faces, M0, d, knot_h, fracs):
     """The tail's side silhouette at rest as the critics measure it: seen straight from the side (along the world's
     left-right axis), in the column over the rest axis's point s = f x TAIL_LENGTH: its full height (top to bottom),
     how much of that is filled and in how many separate runs (gaps wider than TAIL_RUN_GAP), as shares of the knot's
-    height; and its width seen from above there. Exact for the mesh: every triangle crossing the column's plane adds
-    the segment where it cuts it. [(f, s, height, filled, runs, width)]."""
+    height; its width seen from above there; and the column's top and bottom (heights in the kit's space, m). Exact
+    for the mesh: every triangle crossing the column's plane adds the segment where it cuts it.
+    [(f, s, height, filled, runs, width, top, bottom)]."""
     T = []
     for f in faces:
         for k in range(1, len(f) - 1):
@@ -3457,7 +3569,7 @@ def tail_side_profile(P, faces, M0, d, knot_h, fracs):
         a = Y[T] - y0
         cr = (a.min(1) < 0) & (a.max(1) > 0)
         if not cr.any():
-            out.append((round(float(f), 3), round(s, 4), 0.0, 0.0, 0, 0.0))
+            out.append((round(float(f), 4), round(s, 4), 0.0, 0.0, 0, 0.0, None, None))
             continue
         Tc, A = T[cr], a[cr]
         lo, hi = np.full(len(Tc), np.inf), np.full(len(Tc), -np.inf)
@@ -3483,9 +3595,162 @@ def tail_side_profile(P, faces, M0, d, knot_h, fracs):
             else:
                 cur_hi = max(cur_hi, h_)
         filled += cur_hi - cur_lo
-        out.append((round(float(f), 3), round(s, 4), round(float(hi.max() - lo.min()) / knot_h, 4),
-                    round(filled / knot_h, 4), runs, round(float(xhi[ok].max() - xlo[ok].min()) / knot_h, 4)))
+        out.append((round(float(f), 4), round(s, 4), round(float(hi.max() - lo.min()) / knot_h, 4),
+                    round(filled / knot_h, 4), runs, round(float(xhi[ok].max() - xlo[ok].min()) / knot_h, 4),
+                    round(float(hi.max()), 5), round(float(lo.min()), 5)))
     return out
+
+
+# the lead's ruling 14, as the kit checks the end at rest: a rounded dome, never a cone
+TAIL_END_FINE = 0.001       # the end's side outline is cut every mm ...
+TAIL_END_ZONE = 0.060       # ... over its last 6 cm (m)
+TAIL_END_WIDTH = ((0.95, 0.45), (0.975, 0.30))   # at least these shares of the knot's height tall (the side
+                            # silhouette) at these shares of the length
+TAIL_END_BULGE = 0.02       # each edge of the side outline (its top and its bottom, from the mass's middle) at least
+                            # this share of the knot's height outside the straight line from where it is at 90% of the
+                            # length to the tip, at 92.5, 95 and 97.5%: the outline bulges outward over the last 10%
+TAIL_TIP_BUMP = (0.0015, 0.006)   # no bump in the end's side outline over its last 6 cm: a high more than the first
+                            # (m) above the lows on both sides of it within the second (m), a tip standing up out of it
+TAIL_TIP_PROUD = 0.005      # no strand's tip more than this (m) from every other strand: no lone tip standing proud
+TAIL_TIP_CROWD = (0.003, 6) # no tip with more than the second's number of other tips within the first (m) of it: the
+                            # tips spread over the dome's face like a soft pom-pom, never meeting at one centre
+
+
+def tail_end_measures(P, faces, tips, M0, d, e1, e2, knot_h):
+    """The end at rest against the lead's ruling 14. Its side outline (as tail_side_profile cuts it) every
+    TAIL_END_FINE over its last TAIL_END_ZONE: the top's and the bottom's distances from the mass's middle line
+    (tail_mid); how each bulges outside the straight line from 90% of the length to the tip; the bumps in each (a high
+    above the lows either side, TAIL_TIP_BUMP); and each strand's tip: how far from every other strand (a BVH of the
+    other strands' and the core's faces), how many other tips lie near it, how far from the middle seen end-on and how
+    far it turns in toward the middle (its last stretch's direction against the way out from the middle there)."""
+    tip_s = np.array([float((p - M0) @ d) for _, p, _ in tips])
+    s_end = float(tip_s.max())
+    ss = np.round(np.arange(TAIL_LENGTH - TAIL_END_ZONE, min(s_end, TAIL_LENGTH * 0.999) - 1e-6, TAIL_END_FINE), 4)
+    cut = tail_side_profile(P, faces, M0, d, knot_h, [x / TAIL_LENGTH for x in ss])
+    mid = tail_mid(M0, d, e1, e2, ss)
+    rows = []
+    for x, c_, m_ in zip(ss, cut, mid):
+        if c_[6] is None:
+            continue
+        rows.append((float(x), float(c_[6] - m_[2]), float(m_[2] - c_[7])))
+    sa = np.array([r[0] for r in rows])
+    out = {"outline_mm": [[round(r[0], 4), round(r[1] * 1000, 2), round(r[2] * 1000, 2)] for r in rows]}
+    w = int(round(TAIL_TIP_BUMP[1] / TAIL_END_FINE))
+    bumps, bulge = [], {}
+    for k, name in ((1, "top"), (2, "bottom")):
+        a = np.array([r[k] for r in rows])
+        for i in range(1, len(a) - 1):
+            if a[i] >= a[i - 1] and a[i] > a[i + 1]:
+                lo_ = max(a[max(0, i - w):i].min(), a[i + 1:i + 1 + w].min())
+                if a[i] - lo_ > 0.0002:
+                    bumps.append({"edge": name, "s": round(float(sa[i]), 4), "m": round(float(a[i] - lo_), 5)})
+        a90 = float(np.interp(0.90 * TAIL_LENGTH, sa, a))
+        bulge[name] = []
+        for f in (0.925, 0.95, 0.975):
+            got = float(np.interp(f * TAIL_LENGTH, sa, a))
+            chord = a90 * (1.0 - f) / 0.10
+            bulge[name].append({"share_along": f, "edge_K": round(got / knot_h, 3), "chord_K": round(chord / knot_h, 3),
+                                "bulge_K": round((got - chord) / knot_h, 3)})
+    out["bulge"] = bulge
+    out["bumps"] = sorted(bumps, key=lambda b: -b["m"])
+    # each strand's tip
+    Pl = [tuple(map(float, v)) for v in P]
+    bvh = BVHTree.FromPolygons(Pl, [list(f) for f in faces])
+    return out, bvh, tip_s
+
+
+def tail_tip_measures(out, bvh, fstrand, tips, tip_s, M0, d, e1, e2):
+    """The second half of tail_end_measures: each tip's distance from every other strand, its crowd, its place
+    end-on and its turn in toward the middle."""
+    gaps, inward, rad = [], [], []
+    for (i, p, u), s_ in zip(tips, tip_s):
+        hits = bvh.find_nearest_range(Vector(p), 0.02)
+        g_ = min((h[3] for h in hits if fstrand[h[2]] != i), default=0.02)
+        gaps.append(g_)
+        q = p - tail_mid(M0, d, e1, e2, s_)[0]
+        q = q - d * float(q @ d)
+        r_ = float(np.linalg.norm(q))
+        rad.append(r_)
+        if r_ > 0.004:
+            inward.append(math.degrees(math.asin(max(-1.0, min(1.0, -float(u @ (q / r_)))))))
+    pts = np.array([p for _, p, _ in tips])
+    D = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
+    crowd = (D < TAIL_TIP_CROWD[0]).sum(1) - 1
+    gi = int(np.argmax(gaps))
+    out.update({"tips": len(tips), "tip_s_m": [round(float(tip_s.min()), 4), round(float(tip_s.max()), 4)],
+                "tip_s_quartiles_m": [round(float(np.percentile(tip_s, q_)), 4) for q_ in (25, 50, 75)],
+                "proud_max_m": round(float(max(gaps)), 4), "proud_max_strand": int(tips[gi][0]),
+                "proud_over_3mm": int(sum(1 for g_ in gaps if g_ > 0.003)),
+                "crowd_max": int(crowd.max()), "tips_within_4mm_of_middle": int(sum(1 for r_ in rad if r_ < 0.004)),
+                "tip_radius_quartiles_mm": [round(float(np.percentile(rad, q_)) * 1000, 1) for q_ in (25, 50, 75)],
+                "tip_turn_in_deg": [round(float(np.mean(inward)), 1), round(float(max(inward)), 1)] if inward else None})
+    return out
+
+
+# the lead's ruling 16, as the kit checks the pale-blue band at rest: seen from either side and from the third-person
+# camera's place behind (orthographic rays every TAIL_BLUE_GRID, from these places round Tassel, (az, up) in degrees
+# as the critics give them: az 0 in front, 90 Tassel's left, 180 behind)
+TAIL_BLUE_VIEWS = (("left", 90.0, 0.0), ("right", -90.0, 0.0), ("behind 150", 150.0, 25.0),
+                   ("behind 160", 160.0, 25.0), ("behind 180", 180.0, 25.0), ("behind 200", -160.0, 25.0))
+TAIL_BLUE_GRID = 0.0008
+TAIL_BLUE_SEEN = (0.10, 6, 4)   # from each: at least this share of the tail's visible yarn pale blue, from at least
+                            # this many blue strands (each showing at least 10 mm2) in at least this many bundles
+TAIL_BLUE_HEIGHT = (0.45, 0.90)  # from either side, the blue's mean height in the plume (0 its bottom edge, 1 its top,
+                            # column by column) within these: its upper middle ...
+TAIL_BLUE_TOP = 0.35        # ... and at most this share of the plume's top edge blue: the topmost locks cream
+
+
+def tail_blue_views(bvh, fstrand, P, strands):
+    """How the pale-blue band shows at rest from each of TAIL_BLUE_VIEWS: orthographic rays every TAIL_BLUE_GRID over
+    the tail, the first face each hits (a strand's, or the core's, which is cream): the share of the hits that are
+    blue, the blue strands showing (at least 10 mm2 each) and their bundles; from the sides also the blue's mean height
+    in the plume, column by column (0 its bottom edge, 1 its top) and the share of columns whose top is blue."""
+    res = {}
+    g = TAIL_BLUE_GRID
+    for name, az, el in TAIL_BLUE_VIEWS:
+        a, e = math.radians(az), math.radians(el)
+        cam = np.array((math.cos(e) * math.sin(a), -math.cos(e) * math.cos(a), math.sin(e)))
+        r = -cam
+        u = unit(np.cross(r, np.array((0.0, 0.0, 1.0))))
+        v = np.cross(u, r)
+        pu, pv, pr = P @ u, P @ v, P @ r
+        t0 = float(pr.min()) - 0.05
+        us = np.arange(pu.min() - g, pu.max() + g, g)
+        vs = np.arange(pv.min() - g, pv.max() + g, g)
+        hit_s, hit_v, hit_c = [], [], []
+        rv = Vector(r)
+        for ci, x in enumerate(us):
+            for y in vs:
+                o = u * x + v * y + r * t0
+                loc, nrm, idx, dist = bvh.ray_cast(Vector(o), rv, 1.0)
+                if idx is not None:
+                    hit_s.append(int(fstrand[idx]))
+                    hit_v.append(float(y))
+                    hit_c.append(ci)
+        hs_ = np.array(hit_s)
+        blue = np.array([sid >= 0 and strands[sid]["blue"] for sid in hit_s])
+        need = int(round(10e-6 / (g * g)))
+        ids, cnt = np.unique(hs_[blue], return_counts=True) if blue.any() else (np.array([], int), np.array([], int))
+        seen = [int(i) for i, c in zip(ids, cnt) if c >= need]
+        row = {"hits": int(len(hs_)), "blue_share": round(float(blue.mean()), 3) if len(hs_) else 0.0,
+               "blue_strands_seen": len(seen), "blue_bundles_seen": len({strands[i]["b"] for i in seen})}
+        if el == 0.0:
+            hv, hc = np.array(hit_v), np.array(hit_c)
+            rel, tops, cols = [], 0, 0
+            for ci in np.unique(hc):
+                m = hc == ci
+                if m.sum() < 10:
+                    continue
+                lo_, hi_ = hv[m].min(), hv[m].max()
+                cols += 1
+                top_i = np.nonzero(m)[0][np.argmax(hv[m])]
+                tops += int(blue[top_i])
+                if hi_ - lo_ > 0.005:
+                    rel += list((hv[m & blue] - lo_) / (hi_ - lo_))
+            row["blue_mean_height"] = round(float(np.mean(rel)), 3) if rel else None
+            row["top_edge_blue_share"] = round(tops / max(cols, 1), 3)
+        res[name] = row
+    return res
 
 
 # the lead's ruling 2, as the kit checks it on the side profile (shares of the knot's height): about these heights at
@@ -3562,31 +3827,63 @@ def tail_look_checks(tl, knot_h):
     if TAIL_LENGTH - min(ends) > TAIL_ENDS_WITHIN + 1e-9:
         problem(f"tail: a strand ends {TAIL_LENGTH - min(ends):.3f} m before the tip (all within {TAIL_ENDS_WITHIN} m)")
     blue = [c for c in strands if c["blue"]]
-    c0 = math.radians(TAIL_BAND[0])
-    spread = max(abs((c["th"] - c0 + math.pi) % (2 * math.pi) - math.pi) for c in blue) if blue else 0.0
     alone = sum(1 for c in blue if min((math.hypot(c["x"] - o["x"], c["y"] - o["y"]) for o in blue if o is not c),
                                        default=9.0) > TAIL_BLUE_NEAR)
-    # the stripe on top: the outermost shell's blue strands side by side (no cream strand of that shell between them)
-    shell = sorted((c for c in strands if c["rho"] >= 0.9),
-                   key=lambda c: (c["th"] - c0 + math.pi) % (2 * math.pi) - math.pi)
-    idx = [k for k, c in enumerate(shell) if c["blue"]]
-    stripe_ok = bool(idx) and len(idx) == TAIL_BAND[2][0] and idx[-1] - idx[0] == len(idx) - 1
-    stripe_mid = (math.degrees(float(np.mean([(shell[k]["th"] - c0 + math.pi) % (2 * math.pi) - math.pi
-                                              for k in idx]))) + TAIL_BAND[0]) if idx else None
-    res.update({"blue": len(blue), "blue_outer": sum(1 for c in blue if c["rho"] >= 0.7),
-                "blue_outermost": len(idx), "blue_stripe_side_by_side": stripe_ok,
-                "blue_stripe_middle_deg_at_collar": round(stripe_mid, 1) if idx else None,
-                "blue_stripe_middle_deg_at_tip": round(stripe_mid + math.degrees(TAIL_TWIST), 1) if idx else None,
-                "blue_from_band_middle_deg": round(math.degrees(spread), 1), "blue_alone": alone,
+    per_b = {}
+    for c in blue:
+        per_b[c["b"]] = per_b.get(c["b"], 0) + 1
+    bv = tl["blue_view"]
+    res.update({"blue": len(blue),
+                "blue_by_shell": {"outermost": sum(1 for c in blue if c["rho"] >= 0.9),
+                                  "second": sum(1 for c in blue if 0.7 <= c["rho"] < 0.9),
+                                  "inside": sum(1 for c in blue if c["rho"] < 0.7)},
+                "blue_bundles": len(per_b), "blue_bundles_2_or_more": sum(1 for v in per_b.values() if v >= 2),
+                "blue_alone": alone,
                 "blue_diameter_m": [round(2 * min(c["r"] for c in blue), 4), round(2 * max(c["r"] for c in blue), 4)]
-                if blue else None})
-    if len(blue) < 8 or alone or spread > math.radians(TAIL_BAND[1]) + 1e-9:
-        problem(f"tail: the pale-blue band is {len(blue)} strands, {alone} of them alone, reaching "
-                f"{math.degrees(spread):.0f} deg from its middle (at least 8, none alone, one group within "
-                f"{TAIL_BAND[1]:.0f} deg)")
-    if not stripe_ok:
-        problem(f"tail: the pale-blue stripe on top is {len(idx)} strands of the outermost shell, not "
-                f"{TAIL_BAND[2][0]} side by side")
+                if blue else None, "blue_seen": bv})
+    if len(blue) < 8 or alone:
+        problem(f"tail: the pale-blue band is {len(blue)} strands, {alone} of them alone (at least 8, none alone)")
+    # the lead's ruling 16: a band of blue strands through the upper middle, read from either side and from behind
+    for name, row in bv.items():
+        if (row["blue_share"] < TAIL_BLUE_SEEN[0] or row["blue_strands_seen"] < TAIL_BLUE_SEEN[1]
+                or row["blue_bundles_seen"] < TAIL_BLUE_SEEN[2]):
+            problem(f"tail: seen from {name} the pale-blue band is {100 * row['blue_share']:.0f}% of the yarn showing, "
+                    f"{row['blue_strands_seen']} blue strands in {row['blue_bundles_seen']} bundles (at least "
+                    f"{100 * TAIL_BLUE_SEEN[0]:.0f}%, {TAIL_BLUE_SEEN[1]} strands in {TAIL_BLUE_SEEN[2]} bundles)")
+        if "blue_mean_height" in row:
+            h_ = row["blue_mean_height"]
+            if h_ is None or not TAIL_BLUE_HEIGHT[0] <= h_ <= TAIL_BLUE_HEIGHT[1] \
+                    or row["top_edge_blue_share"] > TAIL_BLUE_TOP:
+                problem(f"tail: seen from {name} the pale-blue band sits at {h_} of the plume's height (within "
+                        f"{TAIL_BLUE_HEIGHT}: its upper middle), {100 * row['top_edge_blue_share']:.0f}% of the top "
+                        f"edge blue (at most {100 * TAIL_BLUE_TOP:.0f}%: the topmost locks cream)")
+    # the lead's ruling 14: the end a rounded dome, never a cone
+    end = tl["end"]
+    ew = []
+    for f, want in TAIL_END_WIDTH:
+        h = float(np.interp(f, fs, hs))
+        ew.append({"share_along": f, "at_least": want, "got": round(h, 3)})
+        if h < want:
+            problem(f"tail: its end is {h:.2f} of the knot's height tall at {100 * f:.1f}% of its length (at least "
+                    f"{want}: a rounded dome, never a cone)")
+    res["end_heights"] = ew
+    res["end"] = {k: v for k, v in end.items() if k != "outline_mm"}
+    for edge, rows in end["bulge"].items():
+        for r_ in rows:
+            if r_["bulge_K"] < TAIL_END_BULGE:
+                problem(f"tail: the {edge} of its end's side outline is {r_['bulge_K']:+.3f} of the knot's height from "
+                        f"the straight line from 90% to the tip at {100 * r_['share_along']:.1f}% (at least "
+                        f"{TAIL_END_BULGE} outside it: bulging outward, a dome)")
+    big = [b for b in end["bumps"] if b["m"] > TAIL_TIP_BUMP[0]]
+    if big:
+        problem(f"tail: {len(big)} bump(s) in its end's side outline (the largest {big[0]['m'] * 1000:.1f} mm on its "
+                f"{big[0]['edge']} at {big[0]['s']:.3f} m; none over {TAIL_TIP_BUMP[0] * 1000:.1f} mm)")
+    if end["proud_max_m"] > TAIL_TIP_PROUD:
+        problem(f"tail: strand {end['proud_max_strand']}'s tip stands {end['proud_max_m'] * 1000:.1f} mm from every "
+                f"other strand (at most {TAIL_TIP_PROUD * 1000:.0f} mm: no lone tip proud)")
+    if end["crowd_max"] > TAIL_TIP_CROWD[1]:
+        problem(f"tail: {end['crowd_max']} strands' tips within {TAIL_TIP_CROWD[0] * 1000:.0f} mm of one tip (at most "
+                f"{TAIL_TIP_CROWD[1]}: the tips spread over the dome, never meeting at one centre)")
     log(f"tail look: side profile " + ", ".join(f"{g['got']:.2f} at {100 * g['share_along']:.0f}% (about {g['want']})"
                                                 for g in got)
         + f" of the knot's height ({knot_h * 1000:.1f} mm); {res['height_at_lip_m'] * 1000:.1f} mm tall at the lip, "
@@ -3596,14 +3893,25 @@ def tail_look_checks(tl, knot_h):
         f"{100 * res['growth_5cm_max_relative']:.0f}% from {100 * res['growth_5cm_max_relative_from']:.1f}%); "
         f"{runs90} run(s) at 90%; {len(strands)} strands {min(dia) * 1000:.1f} to {max(dia) * 1000:.1f} mm thick"
         + (f" ({res['frayed']} parting into two plies)" if res['frayed'] else "")
-        + f", ending {min(ends):.3f} to {max(ends):.3f} m (the outer shells on to the tip, over the others' ends), "
+        + f", ending {min(ends):.3f} to {max(ends):.3f} m (the outer shell first, the middle last, on the end's dome), "
         f"thinned to {TAIL_THIN:.0%} of their thickness and closed in rounded tips over their last "
-        f"{TAIL_TIP_ROUND * 1000:.0f} mm; {len(blue)} pale blue ({res['blue_outer']} in the outer shells, "
-        f"{res['blue_outermost']} of them side by side in the outermost: a stripe centred "
-        f"{res['blue_stripe_middle_deg_at_collar']} deg round from Tassel's left at the collar and "
-        f"{res['blue_stripe_middle_deg_at_tip']} deg at the tip, 90 the top; "
-        f"{res['blue_diameter_m'][0] * 1000:.1f} to {res['blue_diameter_m'][1] * 1000:.1f} mm thick), within "
-        f"{math.degrees(spread):.0f} deg of the band's middle, {alone} alone")
+        f"{TAIL_TIP_ROUND * 1000:.0f} mm. The end: "
+        + ", ".join(f"{e_['got']:.2f} at {100 * e_['share_along']:.1f}% (at least {e_['at_least']})" for e_ in ew)
+        + "; its outline outside the line from 90% to the tip by "
+        + ", ".join(f"{edge} " + "/".join(f"{r_['bulge_K']:+.3f}" for r_ in rows) for edge, rows in end["bulge"].items())
+        + f" of the knot's height at 92.5/95/97.5%; largest bump in its last 6 cm "
+        f"{(end['bumps'][0]['m'] * 1000 if end['bumps'] else 0.0):.2f} mm; tips {end['tip_s_m'][0]:.3f} to "
+        f"{end['tip_s_m'][1]:.3f} m along (quartiles {end['tip_s_quartiles_m']}), the loneliest "
+        f"{end['proud_max_m'] * 1000:.1f} mm from every other strand, at most {end['crowd_max']} others within "
+        f"{TAIL_TIP_CROWD[0] * 1000:.0f} mm of one, {end['tips_within_4mm_of_middle']} within 4 mm of the middle "
+        f"end-on, turned in {end['tip_turn_in_deg']} deg (mean, most). {len(blue)} pale blue "
+        f"({res['blue_by_shell']}, in {res['blue_bundles']} bundles, {res['blue_bundles_2_or_more']} with two or "
+        f"more; {res['blue_diameter_m'][0] * 1000:.1f} to {res['blue_diameter_m'][1] * 1000:.1f} mm thick), "
+        f"{alone} alone; seen: "
+        + "; ".join(f"{n_} {100 * r_['blue_share']:.0f}% of the yarn, {r_['blue_strands_seen']} strands in "
+                    f"{r_['blue_bundles_seen']} bundles"
+                    + (f", at {r_['blue_mean_height']} of the height, top edge {100 * r_['top_edge_blue_share']:.0f}% "
+                       f"blue" if "blue_mean_height" in r_ else "") for n_, r_ in bv.items()))
     return res
 
 
@@ -3617,7 +3925,7 @@ def build_tail(st, seed=11, knot_h=None):
     e2 = np.cross(d, e1)                          # square to the tail and to up: Tassel's left
     M0 = st["mouth"]
     t0 = time.time()
-    verts, s_of, faces, uvs, strands, n_b = build_tail_strands(M0, d, e1, e2, seed)
+    verts, s_of, faces, uvs, strands, n_b, vstrand, tips = build_tail_strands(M0, d, e1, e2, seed)
     ob = make_mesh("tail", verts, faces, uvs)
     # the rest silhouette cut straight across the tail every centimetre: height (along e1) and width (along e2)
     Pv = np.asarray(verts) - M0
@@ -3636,10 +3944,13 @@ def build_tail(st, seed=11, knot_h=None):
         prof.append((round(float(s0), 2), round(float(h_.max() - h_.min()), 4), round(float(w_.max() - w_.min()), 4)))
     full = max(prof, key=lambda x: x[1])
     at = {x[0]: x for x in prof}
-    side = tail_side_profile(np.asarray(verts), faces, M0, d, knot_h or TAIL_KNOT_H,
-                             [round(0.05 * k, 3) for k in range(21)] + [round(x / TAIL_LENGTH, 4) for x in
-                                                                       (0.005, 0.010, 0.015, 0.025, 0.035, 0.045)])
-    side.sort()
+    fr = sorted({round(0.05 * k, 3) for k in range(21)} | {0.925, 0.975, 0.99}
+                | {round(x / TAIL_LENGTH, 4) for x in (0.005, 0.010, 0.015, 0.025, 0.035, 0.045)})
+    side = tail_side_profile(np.asarray(verts), faces, M0, d, knot_h or TAIL_KNOT_H, fr)
+    end, bvh, tip_s = tail_end_measures(np.asarray(verts), faces, tips, M0, d, e1, e2, knot_h or TAIL_KNOT_H)
+    fstrand = vstrand[np.array([f[0] for f in faces])]
+    end = tail_tip_measures(end, bvh, fstrand, tips, tip_s, M0, d, e1, e2)
+    blue_view = tail_blue_views(bvh, fstrand, np.asarray(verts), strands)
     # solid, closed geometry: every edge shared by exactly two faces, and no sliver (no edge under 0.05 mm)
     uses = {}
     for f in faces:
@@ -3694,7 +4005,8 @@ def build_tail(st, seed=11, knot_h=None):
         + ", ".join(f"{100 * p[0]:.0f}% {p[2]:.2f} ({p[4]})" for p in side if abs(p[0] * 20 - round(p[0] * 20)) < 1e-6
                     and round(p[0] * 20) % 2 == 0))
     return ob, np.asarray(s_of, float), {"d": d, "e1": e1, "e2": e2, "M0": M0, "strands": strands, "bundles": n_b,
-                                         "profile": prof, "fullest": full, "side": side,
+                                         "profile": prof, "fullest": full, "side": side, "end": end,
+                                         "blue_view": blue_view, "vstrand": vstrand, "tips": tips,
                                          "pieces": {"closed": int(len(vol_arr)), "inward": n_neg,
                                                     "smallest_volume_mm3": round(float(vol_arr.min()) * 1e9, 2)}}
 
@@ -7206,36 +7518,41 @@ def build(args, out, work):
                                "lie about a joint apart along the tail, so the bend and the wave stay smooth curves" % (
                                    TAIL_JOINTS, seg * 100, turns["turn_deg"], POINT_BEND_JOINTS,
                                    turns["joint_deg"]),
-                "shape": "%d fine strands of yarn, %.1f to %.1f mm thick, in %d overlapping bundles (each strand its "
-                         "own twist and sway) leave the stem's mouth as wide as it lets them and widen at once, with "
-                         "no neck: %.0f mm tall at the mouth, %.0f mm at 0.03 m, %.0f mm at 0.09 m, %.0f mm at 0.15 m, "
-                         "fullest %.0f mm tall and %.0f mm wide at %.2f m (%.0f%% of the length), then close like "
-                         "a bud into one soft streaming teardrop: the outer shells run on to the tip (%.3f m), "
-                         "drawing in toward the middle over their last %.1f cm, over the ends of the strands inside, "
-                         "which end hidden in the mass from %.3f m on; over its last %.0f cm each strand stops "
-                         "wandering round the mass, so seen end-on the strands close over the tip side by side, with "
-                         "no loops; each thins gently over its last %.0f to %.0f cm to %.0f%% of its thickness, so "
-                         "its end is a thinner soft wisp of yarn, closed in a rounded tip over its last %.0f mm "
-                         "(never a cone or a needle; the yarn's texture runs on to the tip) and turned a little in "
-                         "toward the mass's middle over its last %.1f cm. A band "
-                         "of %d thin pale-blue strands runs through the upper middle of the mass from the collar to "
-                         "the tip: %d side by side on the outside, on top (%.0f deg round from Tassel's left at the "
-                         "collar, %.0f deg at the tip, 90 being the top: the mass's slow twist carries it over), and "
-                         "more inside the yarn under them. One closed mesh: every strand a "
-                         "soft two-ply oval tube of %d sides, its start "
-                         "capped and its end closed by a short point, grown as Blender hair curves and shaped with "
-                         "Blender's hair node groups (Clump, Noise, Frizz, Smooth), round a hidden core whose end "
-                         "tapers like an egg's to a rounded tip under the strands' ends. Its side "
-                         "silhouette at rest, in shares of the knot's height, is in look_checks" % (
+                "shape": "%d fine strands of yarn, %.1f to %.1f mm thick (most fine, a few thick, each its own "
+                         "twist, sway and ripple), in %d overlapping bundles, leave the stem's mouth as wide as it "
+                         "lets them and widen at once, with no neck: %.0f mm tall at the mouth, %.0f mm at 0.03 m, "
+                         "%.0f mm at 0.09 m, %.0f mm at 0.15 m, fullest %.0f mm tall and %.0f mm wide at %.2f m (%.0f%% "
+                         "of the length), streaming at rest in a lazy S (its middle up to %.0f mm up and down and %.0f "
+                         "mm across). The outer bundles part a little at the outline, most over the back half, with "
+                         "soft shadowed gaps (more yarn behind them, never the sky)%s. The end is a rounded dome, "
+                         "never a cone: over its last %.1f cm the whole mass draws in toward its middle, by up to "
+                         "%.0f%% at the tip (every strand alike, none to one point), and each strand ends where it "
+                         "meets the dome, the outer shell first, staggered over the last 4 to 6 cm, the middle last "
+                         "(%.3f to %.3f m), so seen end-on the tips spread over the dome's face like a soft pom-pom of "
+                         "yarn ends; over its last %.0f cm each strand stops wandering round the mass, so none crosses "
+                         "its neighbours in a loop; each thins gently over its last %.0f to %.0f cm to %.0f%% of its "
+                         "thickness, a fine wisp lying along the flow, closed in a rounded tip over its last %.0f mm "
+                         "(never a cone or a needle; the yarn's texture runs on to the tip). A band of %d thin "
+                         "pale-blue strands, in %d bundles, runs through the upper middle of the mass from the collar "
+                         "to the tip, several strands deep: the outer strands on both upper flanks (cream along the "
+                         "top edge) and more under the top inside, so it reads from either side and from behind as a "
+                         "band of blue strands. One closed mesh: every strand a soft two-ply oval tube of %d sides, "
+                         "its start capped and its end closed by a short point, grown as Blender hair curves and shaped "
+                         "with Blender's hair node groups (Clump, Noise, Frizz, Smooth), round a hidden core whose end "
+                         "tapers like an egg's to a rounded tip under the strands' ends. Its side silhouette at rest, "
+                         "in shares of the knot's height, and the end's and the band's measures are in look_checks" % (
                              len(strands_), 2000 * min(c["r"] for c in strands_), 2000 * max(c["r"] for c in strands_),
                              tl["bundles"], pr[0.0][1] * 1000, pr[0.03][1] * 1000, pr[0.09][1] * 1000,
                              pr[0.15][1] * 1000, tl["fullest"][1] * 1000, tl["fullest"][2] * 1000, tl["fullest"][0],
-                             100 * tl["fullest"][0] / TAIL_LENGTH, max(c["L"] for c in strands_),
-                             TAIL_END_PULL[1] * 100, min(c["L"] for c in strands_), TAIL_END_SETTLE[0] * 100,
-                             TAIL_TAPER[0] * 100, TAIL_TAPER[1] * 100,
-                             TAIL_THIN * 100, TAIL_TIP_ROUND * 1000, TAIL_TIP_IN[0] * 100,
-                             sum(1 for c in strands_ if c["blue"]), TAIL_BAND[2][0], TAIL_BAND[0],
-                             TAIL_BAND[0] + math.degrees(TAIL_TWIST), TAIL_SIDES),
+                             100 * tl["fullest"][0] / TAIL_LENGTH, TAIL_FLOW[0] * 1000, TAIL_FLOW[1] * 1000,
+                             (", and %d outer strands lift a little off the mass toward their ends (up to %.1f mm)"
+                              % (sum(1 for c in strands_ if c["lift"]), 1000 * max(c["lift"] for c in strands_))
+                              if any(c["lift"] for c in strands_) else ""),
+                             TAIL_END_PULL[1] * 100, TAIL_END_PULL[0] * 100,
+                             min(c["L"] for c in strands_), max(c["L"] for c in strands_), TAIL_END_SETTLE[0] * 100,
+                             TAIL_TAPER[0] * 100, TAIL_TAPER[1] * 100, TAIL_THIN * 100, TAIL_TIP_ROUND * 1000,
+                             sum(1 for c in strands_ if c["blue"]), len({c["b"] for c in strands_ if c["blue"]}),
+                             TAIL_SIDES),
                 "look_checks": tail_look,
                 "flick": "none for now (the lead's ruling)",
                 "stream": "between asks, turn the joints so the chain trails downwind in the air (stream_wave.air: the "

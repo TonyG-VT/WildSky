@@ -476,10 +476,10 @@ strips, poses and stress tests); run it with `--fps 30` for these files.
 - In `fall` the left forearm lies up to 0.6 cm into the ground from about f63 (its lowest skin, about 10 cm back
   from the wrist, toward the elbow).
 - In `fall` the right forearm turns fast as the arm swings down to brace: 24 to 40 degrees a frame at f46-f49,
-  two to three times Tripo's clip, though the elbow's swivel and speed rise and fall smoothly.
-- Bent back hard, Skywright's right glove cuff thins the forearm just behind it (Tripo's cuff weights): in
-  `fall`'s held end (f64 to the end, the wrist bent back 58 to 64.5 degrees) the skin there is 0.84 to 0.87 of
-  its rest thickness, in `climb` about f63 0.86.
+  1.6 to 3.2 times Tripo's clip, though the elbow's swivel moves one way and its speed rises and falls once.
+- Bent back hard, Skywright's right wrist narrows where the forearm enters the glove's cuff (Tripo's cuff
+  weights): in `fall`'s held end (f64 to the end, the wrist bent back 58 to 64.5 degrees) the skin just past the
+  wrist is 0.84 to 0.87 of its rest thickness, in `climb` about f63 0.86.
 - In `climb` some leg steps run faster than Tripo's clip where the kit plants the feet on the ledge: the left
   foot rolls down flat turning 8 to 11 degrees a frame over f65-f69 (the clip 3 to 4.6), the right foot turns
   13.8 degrees in one frame (f80) as it steps onto the top (the clip 6.1), and the left leg's steps after it reach

@@ -910,7 +910,7 @@
    ]
   },
   "bound": {
-   "seconds": 0.6,
+   "seconds": 0.625,
    "channels": [
     {
      "node": "body",
@@ -980,9 +980,10 @@
     {
      "node": "key",
      "rotate": "y",
-     "turns": 2
+     "turns": 2.5
     }
-   ]
+   ],
+   "note": "one bound through long grass, ears popping up; the tail key spins at its happy rate, 4 turns a second (tail_spin_turns_per_s.happy): 2.5 turns in 0.625 s, ending on a half turn, which looks the same as where it started (the bone-shaped key repeats every half turn)"
   },
   "tilt": {
    "seconds": 1.2,
@@ -1059,8 +1060,8 @@
      ],
      "advance": [
       "legB",
-      -24,
-      24
+      -22,
+      22
      ],
      "height": "by",
      "swing_over": [
@@ -1076,8 +1077,8 @@
      ],
      "advance": [
       "legF",
-      -24,
-      24
+      -22,
+      22
      ],
      "height": "by",
      "swing_over": [
@@ -1126,6 +1127,26 @@
      "contacts": [
       1
      ]
+    },
+    {
+     "node": "head",
+     "rotate": "x",
+     "deg": 5,
+     "from_s": -0.02,
+     "to_s": 0.1,
+     "contacts": [
+      0
+     ]
+    },
+    {
+     "node": "head",
+     "rotate": "x",
+     "deg": 3,
+     "from_s": -0.02,
+     "to_s": 0.08,
+     "contacts": [
+      1
+     ]
     }
    ],
    "channels": [
@@ -1165,7 +1186,7 @@
      "turns": 4
     }
    ],
-   "note": "the run at 4.0 m/s, looping: its trot becomes a bound, three a second, 1.33 m each: the back legs land together and push off into a short flight onto the front legs, which land and push off in turn into a long one; in the air the front legs reach forward for the next landing while the back legs trail behind, so the four never meet under it; the body rocks and the head nods with each push, the ears flap up twice a bound, and the tail key spins at its happy rate, four turns a second (tail_spin_turns_per_s.happy)"
+   "note": "the run at 4.0 m/s, looping: its trot becomes a bound, three a second, 1.33 m each: the back legs land together, sweep back 22 degrees each way like the trot's, and push off into a short flight onto the front legs, which land and push off in turn into a long one; in the air the front legs reach forward for the next landing while the back legs trail behind, so the four never meet under it; at each landing a small squash: the head dips (5 degrees as the back legs land, 3 as the front legs do) and comes up as they push off (its straight legs are planted by their sweep, so they don't shorten); the body rocks and the head nods with each push, the ears flap up twice a bound, and the tail key spins at its happy rate, four turns a second (tail_spin_turns_per_s.happy)"
   },
   "drop": {
    "recipe": "drop",

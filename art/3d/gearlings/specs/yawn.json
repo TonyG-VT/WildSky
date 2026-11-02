@@ -270,7 +270,7 @@
       {"node": "leg.L", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 1.25, "phase": -0.25},
       {"node": "leg.R", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 1.25, "phase": -0.25}
     ]},
-    "snore": {"seconds": 2.4, "note": "loops while it sleeps, from doze's end pose (the perch pose plus doze: lids shut at 162 degrees, settled 1.8 cm, nodded 4 degrees); the snore sound starts with the clip: the cap's tip lifts through the 'hrrr' (0-1.1 s) and drops on the 'pff' (1.25-1.7 s), the body rising 0.3 cm and lifting its nod 1 degree with the breath, the shut lids easing 2 degrees with the breath and shutting again on the puff (160 degrees still covers the eye; they never pass 162). Every node in it moves a little: the exporter leaves out a channel that holds still for a whole clip, and the lids and nod would then spring back to rest", "channels": [
+    "snore": {"seconds": 2.4, "note": "loops while it sleeps, from doze's end pose (the perch pose plus doze: lids shut at 162 degrees, settled 1.8 cm, nodded 4 degrees); the snore sound starts with the clip: the cap's tip lifts through the 'hrrr' (0-1.1 s) and drops on the 'pff' (1.25-1.7 s), the body rising 0.3 cm and lifting its nod 1 degree with the breath, the shut lids easing 2 degrees with the breath and shutting again on the puff (160 degrees still covers the eye; they never pass 162). Every node in it moves a little: the exporter leaves out a channel that holds still for a whole clip, and the lids and nod would then spring back to rest. The legs' 1.44 cm raise (1.8 drawn cm, the perch pose's) rides on their breath channel, so it is in the sampled animation", "channels": [
       {"node": "eyelid.L", "rotate": "x", "deg": -2, "wave": "ease", "cycles": 2.18, "offset_deg": 98},
       {"node": "eyelid.L", "rotate": "x", "deg": 2, "wave": "ease", "cycles": 5.26, "phase": -2.74},
       {"node": "eyelid.R", "rotate": "x", "deg": -2, "wave": "ease", "cycles": 2.18, "offset_deg": 98},
@@ -281,13 +281,11 @@
       {"node": "leg.L", "rotate": "x", "deg": -1, "wave": "ease", "cycles": 5.26, "phase": -2.74},
       {"node": "leg.R", "rotate": "x", "deg": 1, "wave": "ease", "cycles": 2.18, "offset_deg": -4},
       {"node": "leg.R", "rotate": "x", "deg": -1, "wave": "ease", "cycles": 5.26, "phase": -2.74},
-      {"node": "leg.L", "move": "y", "cm": 0, "offset_cm": 1.8},
-      {"node": "leg.R", "move": "y", "cm": 0, "offset_cm": 1.8},
       {"node": "body", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 2.18, "offset_cm": -1.8},
       {"node": "body", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
-      {"node": "leg.L", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18},
+      {"node": "leg.L", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18, "offset_cm": 1.8},
       {"node": "leg.L", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
-      {"node": "leg.R", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18},
+      {"node": "leg.R", "move": "y", "cm": -0.3, "wave": "ease", "cycles": 2.18, "offset_cm": 1.8},
       {"node": "leg.R", "move": "y", "cm": 0.3, "wave": "ease", "cycles": 5.26, "phase": -2.74},
       {"node": "cap-tip", "rotate": "x", "deg": 14, "wave": "ease", "cycles": 2.18},
       {"node": "cap-tip", "rotate": "x", "deg": -14, "wave": "ease", "cycles": 5.26, "phase": -2.74}

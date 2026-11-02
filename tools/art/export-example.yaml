@@ -103,9 +103,12 @@
 #   source itself has fewer texels per metre than the target, one halving is tried: the model is made again with
 #   that texture at half size and judged from every judged view against a margin above the floor (luma SSIM 0.975
 #   and 36 dB), and the half is kept only if every judged view keeps it and the halved copy passes every other
-#   check. Every step-up round and every trial is in the report (per model: stepUp, with its rounds and halvingBack,
-#   and belowTarget; per texture: sizeDecision, what set its size), with its scores and, for each measure, the
-#   judged view nearest the margin and how far it is from it, and on the console.
+#   check. A texture whose source reaches the target is never tried below auto's size: quality comes first and
+#   there is no download limit, and the judged views are still frames under one light, so they can't show every
+#   light and motion in the game; a map at its texel target keeps the density auto's arithmetic gives. Every
+#   step-up round and every trial is in the report (per model: stepUp, with its rounds and halvingBack, and
+#   belowTarget; per texture: sizeDecision, what set its size), with its scores and, for each measure, the judged
+#   view nearest the margin and how far it is from it, and on the console.
 # Mip levels: levels 1-3 of every KTX2 are decoded and checked twice, against an uncompressed KTX2 made with the
 #   same chain (the codec alone) and that against an independent downscale (the chain itself).
 # Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
@@ -124,7 +127,8 @@
 # judged from four sides at seen_from_m and from a near view at half of it, and those scores say "four sides" and
 # "near". Since 2026-11-02 (fix-4) the renders pick the sizes (the step-up and the halving trials, above; a
 # numeric max_size is a cap they keep to), and the sizes the example config set by hand for the chalk board, the
-# barrel, the dock, the bakery and the far islands are history. The distances marked "estimate" are the lead's to
+# barrel, the dock, the bakery, the far islands and (since fix-5) Tassel's base color and metal-rough maps are
+# history. The distances marked "estimate" are the lead's to
 # settle: the kit leaves the camera to each team. A size set on an entry was measured on that entry's source:
 # measure again when the source changes.
 #   - Characters, 2 m (estimate: a close third-person view of a 1.1-1.25 m character). UASTC with max_size auto
@@ -163,8 +167,8 @@
 #     shows color blotches on the dock's planks and softer grain on the chalk board, so UASTC. The roost frame
 #     takes auto's sizes (until 2026-11-01 it had sizes between auto's halvings, picked from one camera). Four
 #     sides: the roost frame 0.988 / 41.8, near (1.5 m) 0.975 / 40.9; the trellis 0.984 / 38.7, near 0.976 /
-#     37.6. Both keep the margin, so neither steps up; the roost frame's near view, 0.97505, rounds onto it (with
-#     the Skywright's metal-rough half, at 0.97506, the example config's nearest decisions; enlarged twice the
+#     37.6. Both keep the margin, so neither steps up; the roost frame's near view, 0.975047, rounds onto it (with
+#     the Skywright's metal-rough half, at 0.975062, the example config's nearest decisions; enlarged twice the
 #     frame's wood grain is a little softer than the source's). The trellis keeps its full source: it is climbed,
 #     so the camera may come closer than 3 m (at 6144 px it meets the texel target only from about 2.9 m).
 #   - The chalk board and the barrel pass from the four sides with auto's 2048 / 1024 / 512 px (0.985 / 37.6 and
@@ -188,9 +192,12 @@
 #     0.9873 / 39.8) and are halved to 2048 px, while the dock's normal map at half misses it (0.9723 / 38.7 from
 #     the right, near 0.9698 / 36.9) and stays at 4096. The dock's metal-rough source reaches its target (162.9
 #     texels per metre against 144.9), so auto keeps its 4096 px, the dock keeps the margin with it, and no half
-#     is tried. The bakery: 8192 / 2048 / 2048, 0.987 / 39.8 from the four sides, near 0.989 / 39.8, 55.1 MB
-#     (73.5 MB with the 4096 px maps). The dock: 8192 / 4096 / 4096, 0.982 / 41.15 from the four sides, near
-#     0.9844 / 40.4, 71.7 MB; enlarged twice its planks' grain is a little softer than the source's. From
+#     is tried (at 2048 px, measured in fix-4, every judged view kept the margin, worst 0.9818 / 40.3, 7.9 MB
+#     less): quality comes first and there is no download limit, and the judged views are still frames under one
+#     light, so they can't show every light and motion in the game; a map at its texel target keeps the density
+#     auto's arithmetic gives. The bakery: 8192 / 2048 / 2048, 0.987 / 39.8 from the four sides, near 0.989 /
+#     39.8, 55.1 MB (73.5 MB with the 4096 px maps). The dock: 8192 / 4096 / 4096, 0.982 / 41.15 from the four
+#     sides, near 0.9844 / 40.4, 71.7 MB; enlarged twice its planks' grain is a little softer than the source's. From
 #     2026-11-01 to 2026-11-02 the example config set both metal-rough maps to 2048 px (critic-budget/r3, BUD3-01:
 #     at 2048 both passed with margin from one camera and looked the same at actual size), the dock at 63.8 MB.
 #   - The bakery is judged as a hero prop: the kit's bakery is for now its outside, its roof, the trellis and its
@@ -354,17 +361,15 @@ models:
     preset: character
     before_first_play: true
     note: 2048 px sources; base color with alpha (the glass lenses). Seen from 1.5 m, its eye and body close up.
-      Its shiny brass needs a denser normal map than auto gives, about 3 texels per screen pixel (with 1.75, on
-      the earlier Tassel, its highlights moved), while base color and metal-rough look the same at 512 px.
-      Measured 2026-11-01 on this file at 512 / 2048 / 512 px, the glow map at auto (1024), the eye scored
-      0.9916 / 38.2 dB and the body 0.9901 / 38.8 at 3.7 MB.
+      Its normal map keeps the source's own 2048 px, a size named here for a measured reason. On the earlier
+      Tassel, at 1.75 normal-map texels per screen pixel, the shiny brass's highlights moved, which still views
+      can't judge. Its base color and metal-rough maps have no size set here, so auto, the step-up and the
+      halving trials decide them.
     seen_from_m: 1.5
     detail_views: [eye.L, body]
     expect_nodes: [eye.L, eye.R, eyelid.L, eyelid.R, tail.root, "tail.{01..20}"]   # what code moves (kit assets.characters)
     textures:
-      baseColor: { max_size: 512 }
       normal: { max_size: 2048 }
-      metallicRoughness: { max_size: 512 }
 
   # Gearlings, as tools/art/gearling_kit.py writes them: the root node is named after the id, every part code
   # moves is its own node (kit assets.details, gearling_parts), and carry-spot and chirp are empty nodes.

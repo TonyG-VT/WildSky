@@ -13,11 +13,12 @@
 //     keeps the sizes auto or the config gives, and another --render-size can judge them differently; Blender's
 //     renders also differ in a few pixels from run to run, so a step-up or a half whose deciding view rounds onto
 //     the margin itself could go either way from one run to the next (in the example config the roost frame's
-//     back-near view, 0.97505, rounds onto it, so the frame keeps its start sizes with no step-up, and the
-//     Skywright's metal-rough map was halved back with its back-near view at 0.97506, 0.0001 above it once
+//     back-near view, 0.975047, rounds onto it, so the frame keeps its start sizes with no step-up, and the
+//     Skywright's metal-rough map was halved back with its back-near view at 0.975062, 0.0001 above it once
 //     rounded; the report gives each decision's distance from its threshold), and so could the side a copy's
 //     near view comes from, with any decision that view settles, where the copy's two lowest sides' luma SSIM
-//     are 0.0001 apart or less (in the example config, gearling.04's start copy: 0.9980 and 0.9981)). Apple's
+//     are 0.0002 apart or less (each score can move by one in its last digit, and a tie goes to the lower PSNR),
+//     as in the example config's gearling.04 start copy (0.9980 and 0.9981)). Apple's
 //     encoder has given two different encodes of the same input, so an .m4a is byte-identical from run to run
 //     only with --cache, which keeps each encode (keyed by the encoder's input, its arguments and the macOS
 //     build) for later runs;
@@ -64,7 +65,10 @@
 // doubles the textures, never past the source's own size or a numeric max_size the config sets, until every
 // judged view is at or above the margin, and each doubled texture is then halved back as far as every judged
 // view keeps the margin and the copy passes every other check; where auto keeps a source that is itself below
-// its texel target, one halving is tried the same way. The report lists every step-up round and trial with its
+// its texel target, one halving is tried the same way. A texture whose source reaches its texel target is never
+// tried below auto's size: quality comes first and there is no download limit, and the judged views are still
+// frames under one light, so they can't show every light and motion in the game; a map at its texel target
+// keeps the density auto's arithmetic gives. The report lists every step-up round and trial with its
 // scores and how far the views nearest the margin are from it. Where a texture's alpha is transparency, fully
 // transparent texels take the nearest visible color before encoding (alpha bleeding), so mip chains and bilinear
 // filtering can't darken visible edges. Nothing is written to out_dir unless every asset passed and no quality
@@ -181,13 +185,14 @@ export function screenPxPerM(render, seenFromM) { return render.capture_height_p
 // looked the same as the source (the bakery's landed at 0.88, 0.44 and 0.22 texels per pixel). Below that, results
 // split: Tassel's base color passed at 0.76, but the far islands failed with theirs at 0.59-0.68, and the bakery
 // looked softer with its normal map at 0.22 and metal-rough at 0.11. Shiny metal needs more: Tassel's brass needs
-// about 3 normal-map texels per pixel (1.75 failed), so its entry in the example config sets its own sizes.
+// about 3 normal-map texels per pixel (1.75 failed), so its entry in the example config names its normal map's
+// size, the source's own 2048 px.
 const DEFAULT_TEXEL_RATIO = { baseColor: 0.85, emissive: 0.85, normal: 0.4, metallicRoughness: 0.2, occlusion: 0.2, other: 0.85 };
 // Measured 2026-10-30 (evidence in ~/ai-runs/export-test/fix-1/): Rafi, the Skywright, Tassel, the trellis, the
 // roost frame, the bakery, the three far islands, two Gearling test files, two Tripo atlases and two tiling
 // textures at every codec setting, and every chime, bell, wind bed, two voices and the critics' test loops.
 const QUALITY_WHY = {
-  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest (near_view: false leaves it out). In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. The renders also decide every model\'s texture sizes, against a margin above that floor, 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01): where a judged view is below the margin at the sizes max_size gives, the step-up doubles every texture below its cap (its source\'s size, or a numeric max_size in the config), round after round, until every judged view is at or above the margin, and each doubled texture is then halved back as far as every judged view keeps the margin and the halved copy passes every other check; a texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried on the same terms. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides); the example config set those sizes by hand until 2026-11-02. Measured 2026-11-02 with the step-up and the halving trials deciding (~/ai-runs/export-test/fix-4/): the characters, at auto\'s 4096 / 2048 / 1024 px (base color / normal / metal-rough), are under the margin near (Rafi 0.9726, the Skywright 0.9713) and step up once to 8192 / 4096 / 2048 (0.9934 and 0.9949), and halving back keeps their normal maps at 4096 (at 2048 near 0.9728 and 0.9716) and takes the others back (near 0.9772 and 0.9751); the chalk board and the barrel step up once from auto\'s sizes and halve back to the sizes picked by hand on 2026-11-01; the bakery\'s normal and metal-rough maps, below their texel target, halve to 2048 px (0.9874 and 0.9873); the dock keeps auto\'s sizes (its normal map at 2048: near 0.9698; its 4096 px metal-rough map reaches its texel target, so no half is tried); the roost frame (near 0.97505), the trellis, Tassel and the Gearlings keep their start sizes, but for the one Gearling base color halved before; and the far islands, with no near view (near_view: false: the kit puts them 400 m to 3 km away), keep auto\'s sizes at 0.9879 or better from the four sides.',
+  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest (near_view: false leaves it out). In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. The renders also decide every model\'s texture sizes, against a margin above that floor, 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01): where a judged view is below the margin at the sizes max_size gives, the step-up doubles every texture below its cap (its source\'s size, or a numeric max_size in the config), round after round, until every judged view is at or above the margin, and each doubled texture is then halved back as far as every judged view keeps the margin and the halved copy passes every other check; a texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried on the same terms. A texture whose source reaches its texel target is never tried below auto\'s size: quality comes first and there is no download limit, and the judged views are still frames under one light, so they can\'t show every light and motion in the game; a map at its texel target keeps the density auto\'s arithmetic gives. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides); the example config set those sizes by hand until 2026-11-02. Measured 2026-11-02 with the step-up and the halving trials deciding (~/ai-runs/export-test/fix-4/): the characters, at auto\'s 4096 / 2048 / 1024 px (base color / normal / metal-rough), are under the margin near (Rafi 0.9726, the Skywright 0.9713) and step up once to 8192 / 4096 / 2048 (0.9934 and 0.9949), and halving back keeps their normal maps at 4096 (at 2048 near 0.9728 and 0.9716) and takes the others back (near 0.9772 and 0.9751); the chalk board and the barrel step up once from auto\'s sizes and halve back to the sizes picked by hand on 2026-11-01; the bakery\'s normal and metal-rough maps, below their texel target, halve to 2048 px (0.9874 and 0.9873); the dock keeps auto\'s sizes (its normal map at 2048: near 0.9698; its 4096 px metal-rough map reaches its texel target, so no half is tried); the roost frame (near 0.975047), the trellis, Tassel and the Gearlings keep their start sizes, but for the one Gearling base color halved before; and the far islands, with no near view (near_view: false: the kit puts them 400 m to 3 km away), keep auto\'s sizes at 0.9879 or better from the four sides.',
   color: 'Base color and emissive, against the resized source: PSNR >= 28 dB (RGB) and luma SSIM >= 0.93, a guard against broken encodes (ETC1S at quality 64-255 measured 27.6-33.7 dB and 0.907-0.976 on two Tripo atlases and two tiling textures at 2048 px; UASTC 39.3-42.0 dB and 0.994-0.996). The blotch checks over smooth areas (chroma shift <= 1.5, worst 4x4 block error <= 12) tell the codecs apart rather than their settings: ETC1S measured a chroma shift of 2.35-3.34 at every quality from 64 to 255, UASTC 0.46-1.16. They flag standalone textures and models with render_check none; for a model whose renders are judged they are reported, and the renders judge that error where it is seen.',
   normal: 'Normal maps, against the resized source: mean angle error <= 5 degrees and 99th percentile <= 18 degrees. UASTC measured 0.7-3.4 degrees mean (p99 6-13.5) at 512-4096 px on the Tripo maps and Tassel; ETC1S measured 6-12 degrees mean (p99 31-43) on 2026-10-27, blocky in the crops, so normal maps are never ETC1S.',
   data: 'Metal-rough, against the resized source: at most 5% of texels with roughness off by more than 0.1 and at most 1% flipped between metal and non-metal; occlusion and any other data map PSNR >= 18 dB per used channel (a broken-encode guard). UASTC measured 0-0.22% and 0.04-0.84% at 512-4096 px; ETC1S at quality 192 measured 13-28% and 0.75-5.1%.',
@@ -3019,6 +3024,9 @@ async function renderModel(result, asset, ctx) {
 //     source's size although the source is below its texel target gets one halving tried, in texture order. A half
 //     is kept only when every judged view stays at or above the margin and the halved copy passes every other
 //     check, and each is tried on top of the sizes kept before it.
+// A texture whose source reaches its texel target is never tried below auto's size: quality comes first and there
+// is no download limit, and the judged views are still frames under one light, so they can't show every light and
+// motion in the game; a map at its texel target keeps the density auto's arithmetic gives.
 // A model's trials run one after another on its own renders, so nothing here depends on --jobs. Every round and
 // trial is in the result (stepUp, with its rounds and halvingBack, and belowTarget) with its scores and, for each
 // measure, the judged view nearest the margin and its distance from it (toMargin: toThreshold); each texture says
@@ -4739,25 +4747,69 @@ async function selftest() {
       ok(nf.r.stepUp.result === 'reached the margin in round 1' && nf.fin.baseColorTexture === '256 step-up' && nf.fin.normalTexture === '64 auto' && nf.trials.join() === 'round 1 0:128->256 1:64->128: every judged view at or above the margin,back 0:256->128 kept,back 1:128->64 halved' && !Object.keys(nf.r.renderMetrics).some((v) => viewKind(v) === 'near'), `the quad's step-up without the near view: base color 128 -> 256 px (${nf.r.stepUp.result}; ${JSON.stringify(nf.fin)}; ${nf.trials.join(' | ')})`);
     } catch (x) { fails.push(`the step-up through processModel and renderModel: ${x.stack?.split('\n').slice(0, 3).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
+  // the manifest's own size (OBS-1): stated exactly where its byte count crosses from four digits to five on the
+  // way (the text stating zeros is 9,995 bytes); with a stand-in for Brotli whose two sizes take turns below 100
+  // spaces of padding it settles at 100 (the earlier search stopped at 64); where nothing settles the statement
+  // says it is approximate, and its byte count is still exact
+  {
+    const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `asset.${i}`, bytes: (i * 2654435761) % 1000003, sha256: sha256(Buffer.from(`row ${i}`)) }));
+    const buildOf = (files, fill = '') => (m) => ({
+      totals: {
+        before_first_play: { bytes: 376712357 + m.bytes, brotli_bytes: 372868587 + m.brotli, served_bytes: 372868587 + Math.min(m.bytes, m.brotli) },
+        manifest: { bytes: m.bytes, brotli_bytes: m.brotli, exact: m.exact ? undefined : false, padding: m.pad ? ' '.repeat(m.pad) : undefined },
+      },
+      files, fill,
+    });
+    const zeros = (build) => Buffer.byteLength(JSON.stringify(build({ bytes: 0, brotli: 0, pad: 0, exact: true }), null, 2) + '\n');
+    const files = rows(60), build = buildOf(files, 'x'.repeat(9995 - zeros(buildOf(files))));
+    const r = await manifestBytes(build, 11), t = JSON.parse(r.text).totals;
+    const realBrotli = await brotliSize(Buffer.from(r.text), 11);
+    ok(zeros(build) === 9995 && r.exact && r.bytes >= 10000 && r.bytes === Buffer.byteLength(r.text) && t.manifest.bytes === r.bytes && t.manifest.brotli_bytes === r.brotli && r.brotli === realBrotli && t.before_first_play.bytes === 376712357 + r.bytes && t.before_first_play.served_bytes === 372868587 + r.brotli, `manifestBytes: the size settles across a digit boundary (from ${zeros(build)} B stating zeros: ${r.bytes} B, Brotli ${r.brotli} B stated, ${realBrotli} B real, padding ${r.pad}, exact ${r.exact})`);
+    const turns = (from) => async (buf) => { const s = JSON.parse(buf.toString()).totals.manifest; return (s.padding?.length ?? 0) >= from ? 5000 : s.brotli_bytes === 5000 ? 5001 : 5000; };
+    const small = buildOf(rows(3));
+    const late = await manifestBytes(small, 11, turns(100)), never = await manifestBytes(small, 11, turns(Infinity)), ns = JSON.parse(never.text).totals.manifest;
+    ok(late.exact && late.pad === 100 && late.brotli === 5000 && late.bytes === Buffer.byteLength(late.text) && JSON.parse(late.text).totals.manifest.brotli_bytes === 5000, `manifestBytes: a size that settles only past 64 spaces of padding is found (padding ${late.pad}, exact ${late.exact})`);
+    ok(!never.exact && never.pad === 0 && ns.exact === false && ns.padding === undefined && ns.bytes === Buffer.byteLength(never.text) && never.bytes === ns.bytes, `manifestBytes: no settled size leaves the statement approximate, with its byte count exact (${JSON.stringify(ns)}; ${never.bytes} B)`);
+  }
   return fails;
 }
 
 // The manifest's own size is part of its totals: written, measured and written again until the numbers it
-// states are the numbers it has. Brotli can flip between two sizes forever (a digit more in one number saves a
-// byte elsewhere); then a padding field of spaces grows one at a time until the numbers settle. If none settles,
-// the manifest says its own sizes are approximate (exact: false) and the run warns.
-async function manifestBytes(build, quality) {
-  let guess = { bytes: 0, brotli: 0 }, text = '';
-  for (let pad = 0; pad <= 64; pad++) {
-    for (let k = 0; k < (pad ? 4 : 12); k++) {
-      text = JSON.stringify(build({ ...guess, pad, exact: true }), null, 2) + '\n';
-      const b = Buffer.from(text), got = { bytes: b.length, brotli: await brotliSize(b, quality) };
-      if (got.bytes === guess.bytes && got.brotli === guess.brotli) return { text, ...got, pad, exact: true };
-      guess = got;
+// states are the numbers it has. Its byte count settles without compressing, since only the count of its digits
+// moves the length. Its Brotli size is another matter: one stated digit more or less changes Brotli's choices
+// through the whole file, by tens of bytes either way (on the example config's manifests, 2026-11-02: 43,918 to
+// 44,163 B for one file), so a stated size may never come back, or two may take turns forever. So each padding,
+// from none to MANIFEST_PAD_MAX spaces in a field of their own, gets up to 8 tries, each stating the Brotli size
+// the one before measured, until one states its own; a padding changes the whole file's compression, so each is
+// a fresh draw. On seven of those manifests this settled after 20 to 126 compressions (2 to 16 paddings), where
+// the earlier search, to 64 spaces, once found none in 269. If none settles, the manifest states its exact byte
+// count and a Brotli size measured just before (exact: false: approximate), and the run warns. sizeOf stands in
+// for brotliSize in the self-test.
+const MANIFEST_PAD_MAX = 1024;
+async function manifestBytes(build, quality, sizeOf = (buf) => brotliSize(buf, quality)) {
+  const textOf = (m) => JSON.stringify(build(m), null, 2) + '\n';
+  // the byte count the text has when it states it, its other numbers kept (null if it hasn't settled in 32 rounds,
+  // which a length that grows only with the count of its own digits never needs)
+  const fit = (m) => { let n = m.bytes; for (let k = 0; k < 32; k++) { const len = Buffer.byteLength(textOf({ ...m, bytes: n })); if (len === n) return n; n = len; } return null; };
+  let bytes = 0, brotli = 0;
+  for (let pad = 0; pad <= MANIFEST_PAD_MAX; pad++) {
+    const tried = new Set();
+    for (let k = 0; k < 8 && !tried.has(brotli); k++) {
+      tried.add(brotli);
+      const n = fit({ bytes, brotli, pad, exact: true });
+      if (n == null) break;
+      bytes = n;
+      const text = textOf({ bytes, brotli, pad, exact: true }), got = await sizeOf(Buffer.from(text));
+      if (got === brotli) return { text, bytes, brotli, pad, exact: true };
+      brotli = got;
     }
   }
-  text = JSON.stringify(build({ ...guess, pad: 0, exact: false }), null, 2) + '\n';
-  return { text, bytes: Buffer.byteLength(text), brotli: await brotliSize(Buffer.from(text), quality), pad: 0, exact: false };
+  const m = { bytes, brotli, pad: 0, exact: false };
+  m.bytes = fit(m) ?? m.bytes;
+  m.brotli = await sizeOf(Buffer.from(textOf(m)));
+  m.bytes = fit(m) ?? m.bytes;
+  const text = textOf(m), b = Buffer.from(text);
+  return { text, bytes: b.length, brotli: await sizeOf(b), pad: 0, exact: false };
 }
 
 async function main() {
@@ -4830,7 +4882,7 @@ async function main() {
   if (cli.renders) {
     await pool(models.filter((m) => m.files), Math.min(3, cli.jobs + 1), async (m) => {
       const asset = assetOf(m.id);
-      try { await renderModel(m, asset, ctx); log(`  rendered ${m.id}${m.flags.some((f) => f.startsWith('render ')) ? ' (render check flagged)' : ''}`); }
+      try { await renderModel(m, asset, ctx); log(`  rendered ${m.id}${m.flags.some((f) => f.startsWith('render ')) ? ' (render check flagged at the start sizes)' : ''}`); }
       catch (e) { if (asset.renderCheck !== 'none') m.flags.push(`render check not run: Blender failed (${e.message.split('\n').slice(0, 2).join(' ')})`); else m.warnings.push(`render failed: ${e.message.split('\n')[0]}`); log(`  render failed ${m.id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
       m.ok = m.errors.length === 0;
       if (m.ok) { replace(m, await sizeByRenders(m, asset, ctx)); logTrials(m); }
@@ -4984,13 +5036,13 @@ async function main() {
       plain: { files: files.filter((e) => e.plain || e.kind === 'file').length, bytes: sum(files, (e) => e.plain?.bytes ?? (e.kind === 'file' ? e.bytes : 0)), brotli_bytes: sum(files, (e) => e.plain?.brotli_bytes ?? (e.kind === 'file' ? e.brotli_bytes : 0)), served_bytes: sum(files, (e) => e.plain?.served_bytes ?? (e.kind === 'file' ? e.served_bytes : 0)), what: 'the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form' },
       sound_copies: files.some((e) => e.kind === 'sound') ? Object.fromEntries([['m4a', (e) => e], ['wav', (e) => e.plain], ['mp3', (e) => e.mp3], ['ogg', (e) => e.ogg]].map(([k, g]) => { const l = files.filter((e) => e.kind === 'sound' && g(e)).map(g); return [k, { files: l.length, bytes: sum(l, (x) => x.bytes), brotli_bytes: sum(l, (x) => x.brotli_bytes), served_bytes: sum(l, (x) => x.served_bytes) }]; })) : undefined,
       ktx2_float: cfg.ktx2FloatDir ? { files: files.filter((e) => e.ktx2_float).length, models_bytes: sum(files, (e) => e.ktx2_float?.bytes), models_brotli_bytes: sum(files, (e) => e.ktx2_float?.brotli_bytes), models_served_bytes: sum(files, (e) => e.ktx2_float?.served_bytes), what: 'the KTX2 + float copies of the models only; with them an engine also loads the web copies of the textures, sounds and data files' } : undefined,
-      manifest: { bytes: m.bytes, brotli_bytes: m.brotli, exact: m.exact ? undefined : false, padding: m.pad ? ' '.repeat(m.pad) : undefined, what: m.pad ? 'padding: spaces that let this file state its own Brotli size exactly' : m.exact ? undefined : 'approximate: the stated sizes of this file did not settle' },
+      manifest: { bytes: m.bytes, brotli_bytes: m.brotli, exact: m.exact ? undefined : false, padding: m.pad ? ' '.repeat(m.pad) : undefined, what: m.pad ? 'padding: spaces that let this file state its own Brotli size exactly' : m.exact ? undefined : 'approximate: the Brotli size this file states did not settle (its byte count is exact)' },
     },
     files,
   });
   const man = await manifestBytes(build, bq);
   const manifest = JSON.parse(man.text);
-  if (!man.exact) log(`  warning: ${cfg.manifestName} states its own size only approximately (${man.bytes} B, Brotli ${man.brotli} B): the numbers did not settle`);
+  if (!man.exact) log(`  warning: ${cfg.manifestName} states its own Brotli size only approximately (it is ${man.brotli} B; its ${man.bytes} B are stated exactly): no padding up to ${MANIFEST_PAD_MAX} spaces settled it`);
   // Files go into place only when every asset passed and no quality check flagged one (unless
   // --allow-quality-flags), so the out folder never mixes new files with an old manifest. A run that stops
   // leaves the out folder as it was.

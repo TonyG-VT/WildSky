@@ -5885,6 +5885,27 @@ def recipe_pogo(ctx, poser, cname, c):
     return out
 
 
+def _eased_turn(total_deg, dur, ease_in=0.0, ease_out=0.0):
+    """A turn of total_deg over dur seconds that speeds up evenly over ease_in, keeps a steady rate and slows
+    evenly to a stop over ease_out (a float's whole turns: "turns" with "turn_ease_s" [in, out])."""
+    a, b = max(0.0, float(ease_in)), max(0.0, float(ease_out))
+    if a + b > dur:
+        a, b = a * dur / (a + b), b * dur / (a + b)
+    w = total_deg / (dur - a / 2 - b / 2)
+
+    def at(tau):
+        if tau <= 0.0:
+            return 0.0
+        if tau >= dur:
+            return total_deg
+        if a > 0 and tau < a:
+            return w * tau * tau / (2 * a)
+        if b > 0 and tau > dur - b:
+            return total_deg - w * (dur - tau) ** 2 / (2 * b)
+        return w * (tau - a / 2)
+    return at
+
+
 def recipe_drop(ctx, poser, cname, c):
     """A hop down a drop, or any run of stances and flights (phases, as in recipe_pogo's sequence form, plus
     floats). Each stance with a "solve" is planted by the contact solver (Gait.contact: its parts' lowest point
@@ -5925,12 +5946,16 @@ def recipe_drop(ctx, poser, cname, c):
                           "keys_deg": [[round(t, 6), v] for t, v in keys]})
     rm = {"forward_keys_m": G.root_keys(lambda t: rootat(t)[1]), "up_keys_m": G.root_keys(lambda t: rootat(t)[0]),
           "edge_forward_m": edge, "drop_m": H}
-    turning = [(ph, t0, t1) for ph, t0, t1, *_r in laid if ph.get("turns_per_s")]
+    turning = [(ph, t0, t1) for ph, t0, t1, *_r in laid if ph.get("turns_per_s") or ph.get("turns")]
     if turning:
         def yaw(t):
             a = 0.0
             for ph, t0, t1 in turning:
-                a += 360.0 * float(ph["turns_per_s"]) * (min(max(t, t0), t1) - t0)
+                tau = min(max(t, t0), t1) - t0
+                if ph.get("turns"):
+                    a += _eased_turn(360.0 * float(ph["turns"]), t1 - t0, *ph.get("turn_ease_s", (0.0, 0.0)))(tau)
+                else:
+                    a += 360.0 * float(ph["turns_per_s"]) * tau
             return a
         rm["yaw_keys_deg"] = [[round(t, 6), round(v, 4)] for t, v in _thin([(t, yaw(t)) for t in ts], 0.01)]
     rm["note"] = ("code puts the root at forward_keys_m along its heading and up_keys_m above the ledge it set "

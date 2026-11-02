@@ -7,7 +7,8 @@ in which one body part (left or right fingers, hand, arm, leg, foot; the head; t
 tolerance inside one solid, and says how many of those frames the clip's own contacts put that limb on that solid.
 Also measures the loop seams and the four joins between the six climb clips, as the largest vertex jump.
 Writes local/out/clearance.json and clearance.md (with --tag, clearance-TAG.*); with --renders N, side-view
-close-ups of the N worst runs (one per clip, part and kind of solid) in local/out/clearance[-TAG]/.
+close-ups of the N worst runs (one per clip, part and kind of solid) in local/out/clearance[-TAG]/, after deleting
+that folder's close-ups from an earlier run. Frames are the clips' own (the fps in their extras; 30 if none).
 Exits with 1 when any run goes deeper than the tolerance.
 Run: Blender -b --python-exit-code 1 --python tools/anim/clearance_check.py -- [--tag T] [--tol-mm 2]
      [--clips local/out/skywright-climb.glb] [--trellis local/out/test-trellis.glb] [--renders 12]
@@ -89,8 +90,16 @@ PARTS = (("Thumb|Index|Mid[123]|Ring|Pinky", "fingers"), ("Hand|PalmSocket|Pinch
          ("Forearm|Upperarm|Elbow|Clavicle", "arm"), ("Foot|Toe", "foot"), ("Thigh|Calf|Knee", "leg"),
          ("Head|Neck|Facial|Eye", "head"))
 
-sc = C.empty_scene(30)
-trellis = [o for o in C.import_glb(TRELLIS) if o.type == "MESH"]
+raw = open(CLIPS, "rb").read()
+gltf = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
+extras = {an["name"]: an.get("extras", {}) for an in gltf.get("animations", [])}
+FPSS = sorted({float(e["fps"]) for e in extras.values() if e.get("fps")})
+if len(FPSS) > 1:
+    raise SystemExit("the clips have different frame rates: %s" % FPSS)
+FPS = int(round(FPSS[0])) if FPSS else 30      # the clips' own rate, so a 60 fps export is checked on every frame
+sc = C.empty_scene(FPS)
+log("fps", FPS)
+trellis =[o for o in C.import_glb(TRELLIS) if o.type == "MESH"]
 solids = []
 for o in trellis:
     w = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices])
@@ -140,10 +149,7 @@ def part(b):
 
 label = np.array([part(b) for b in bone])
 NV = len(bone)
-raw = open(CLIPS, "rb").read()
-gltf = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
-extras = {an["name"]: an.get("extras", {}) for an in gltf.get("animations", [])}
-clips = [c for c in ORDER if c in bpy.data.actions] + sorted(a.name for a in bpy.data.actions if a.name not in ORDER)
+clips =[c for c in ORDER if c in bpy.data.actions] + sorted(a.name for a in bpy.data.actions if a.name not in ORDER)
 
 
 def use(name):
@@ -182,6 +188,8 @@ def on_solid(ex, lab, name, f, place):
     for c in cj.get(m.group(1) + ("_foot" if m.group(2) == "foot" else "_hand"), []):
         if c["frames"][0] <= f <= c["frames"][1]:
             if c["kind"] == name or (c["kind"] == "rung" and name == "rung.%02d" % (c["rung"] + per_cycle * place)):
+                return True
+            if c["kind"] == "rail" and name == "rail.%s" % (c.get("rung") or m.group(1)):   # a rail hold: "rung" is its side
                 return True
     return False
 
@@ -275,6 +283,13 @@ for r in fail[:80]:
 with open(C.out(NAME + ".md"), "w") as f:
     f.write("\n".join(md) + "\n")
 log("result", "fail" if fail else "pass", "runs over", len(fail), "seams", seams, "joins", joins)
+
+RDIR = os.path.dirname(C.out(NAME, "x.png"))
+for fn in os.listdir(RDIR):                       # an earlier run's close-ups (only the names this check writes)
+    if re.match(r"\d\d_climb_\w+_f\d{3}\.png$", fn):
+        os.remove(os.path.join(RDIR, fn))
+if not os.listdir(RDIR):
+    os.rmdir(RDIR)
 
 if RENDERS:
     sc.render.engine = "BLENDER_WORKBENCH"

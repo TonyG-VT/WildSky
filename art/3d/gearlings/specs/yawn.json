@@ -37,9 +37,9 @@
       "copper_variation_kept": 0.5,
       "bake_copper_roughness": 0.78,
       "saturation_ramp": [0.26, 0.40],
-      "copper_shift": {"luminance": 2.25, "hue_deg": -9, "chroma": 1.0},
+      "copper_shift": {"luminance": 2.4, "hue_deg": -9, "chroma": 1.0, "shoulder": [0.6, 0.94]},
       "why": "the art director's satin copper (metal 1, roughness about 0.38-0.40) and matte wool (metal 0); the bake had copper at roughness 0.73-0.84 and wool at metal 0.72",
-      "why_gain": "DC-07: Tripo's copper rendered a dark brown (L* 36, hue 60 under PBR Neutral) next to Champ's chestnut; the reference's rosy copper is L* 50, hue 52, so each copper texel's luminance is scaled 2.25 times and its hue turned 9 degrees toward red (CIELAB), the kettle and its deeper-orange legs together"
+      "why_gain": "Tripo's copper rendered a dark brown (L* 36, hue 60 under PBR Neutral) next to Champ's chestnut; the reference's rosy copper is L* 50, hue 52, so each copper texel's luminance is scaled 2.4 times and its hue turned 9 degrees toward red (CIELAB), the kettle and its deeper-orange legs together. shoulder [0.6, 0.94]: where a texel's brightest channel would pass 0.6 after the shift, all three channels are scaled down together so that channel rolls off smoothly toward 0.94 instead of clipping at 1; the hammered highlights keep their detail, no texel passes 250 of 255, and the hue stays put. A straight multiply put 1.5% of the texels at 254-255, so the gain went from 2.25 to 2.4 with the shoulder to keep the copper's average where it was (mean texel hue 49.8, L* within 1)"
     },
     "patch_holes": [
       {"name": "eye.L hole", "near": [5.48, 22.29, 9.56], "radius_cm": 4.2, "fit_annulus_cm": [4.5, 6.5],
@@ -199,13 +199,13 @@
     "steps_per_move_cycle": 2,
     "bounce_m": 0.0102,
     "hop_height_m": 0.0,
-    "idle_style": "dozes off whenever it stops: its key winds down to a stop, its lids close and it settles and nods (clip doze); asleep it snores, the cap's tip lifting on each 'hrrr' and dropping on each 'pff' (clip snore); when the child comes close it wakes with a jolt, cap tip flipping up, key giving one quick spin, eyes popping wide, and it looks left and right as if it had been awake all along (clip wake), then dozes again; now and then a big slow yawn (clip yawn)",
+    "idle_style": "dozes off whenever it stops: its lids close and it settles and nods (clip doze), and after a walk its key winds down to a stop; asleep it snores, the cap's tip lifting on each 'hrrr' and dropping on each 'pff' (clip snore); when the child comes close it wakes with a jolt, cap tip flipping up, key giving one quick spin, eyes popping wide, and it looks left and right as if it had been awake all along (clip wake), then dozes again; now and then a big slow yawn (clip yawn)",
     "gait": "a rocking side-to-side waddle on two stiff stubby legs: it rocks onto one foot, the other lifts and swings forward, then it rocks onto that one; the cap's tip bobs with each step and the key turns slowly",
     "waddle_roll_deg": 6,
     "leg_swing_deg": 18,
     "cap_tip_bob_deg": 8,
     "key_turns_per_move_cycle": 0.4,
-    "doze": {"key_wind_down_turns": 1, "seconds": 2.0, "settle_cm": 0.6, "nod_deg": 4},
+    "doze": {"seconds": 2.0, "settle_cm": 0.6, "nod_deg": 4, "key_wind_down_s": 2.0, "ease_in_s": 0.5},
     "snore": {"seconds": 2.4, "cap_tip_lift_deg": 14, "breath_rise_cm": 0.3},
     "wake": {"seconds": 2.0, "cap_tip_flip_deg": 25, "key_spin_turns": 1, "lids_open_extra_deg": 40, "jolt_cm": 1.0, "look_deg": 20},
     "yawn": {"seconds": 2.0, "lean_back_deg": 6, "cap_tip_lift_deg": 20},
@@ -222,9 +222,9 @@
       "leg_swing_deg": "stubby legs swinging 18 degrees either way keep the round feet clear of each other and of the kettle",
       "cap_tip_bob_deg": "the design's cap tip bobbing with each step: two bobs a cycle, lagging the body",
       "key_turns_per_move_cycle": "the design's key that 'turns slowly as it walks'",
-      "doze": "the design's key that 'winds down and stops when it dozes off': one turn slowing to a stop over 2 s, with the lids closing and a small settle and nod",
+      "doze": "the design's 'whenever it stops, it nods off', its key that 'winds down and stops when it dozes off', with the lids closing and a small settle and nod (clip doze). On the perch the key holds still, as the kit has every perched key, so the doze clip has no key channel. After walking (off the perch), code eases Yawn from the walk into the perch pose over ease_in_s (the perch clip's 0.5 s), then plays doze, and from the moment it stops winds the key down from its walking rate (key_turns_per_move_cycle times the move cycles a second it was walking at) to a stop over key_wind_down_s, slowing evenly, so the key turns on half as far as it would have at full rate; after wake it eases back from the perch pose to rest over the same 0.5 s before walking",
       "snore": "one 'hrrr... pff' of the snore sound (about 1.7 s) and a rest: the cap's tip lifts 14 degrees through the purr and drops on the puff, the body rising 0.3 cm with the breath",
-      "wake": "the design's waking 'with a jolt, cap tip flipping up' and its key giving 'one quick spin when it wakes with a start', then looking around 'as if it had been awake all along'. cap_tip_flip_deg 25 (MOT-24): the tip is a rigid part joined to the cap along a seam ring, so any flip tilts that ring, one side into the cap and the other off it; at 55 degrees the tip's root went 0.97 cm into the cap (game size) and the seam opened 1.4 cm. At 25 it goes in 0.29 cm and opens 0.7 cm for the moment the tip is up; moving the hinge only trades one for the other (measured at hinge shifts of -1.5 to +0.5 cm)",
+      "wake": "the design's waking 'with a jolt, cap tip flipping up' and its key giving 'one quick spin when it wakes with a start', then looking around 'as if it had been awake all along'. cap_tip_flip_deg 25: the tip is a rigid part joined to the cap along a seam ring, so any flip tilts that ring, one side into the cap and the other off it; at 55 degrees the tip's root would go 0.97 cm into the cap (game size) and the seam would open 1.4 cm; at 25 it goes in 0.29 cm and opens 0.7 cm for the moment the tip is up; moving the hinge only trades one for the other (measured at hinge shifts of -1.5 to +0.5 cm)",
       "yawn": "the design's 'big, slow yawns': it has no mouth to open (its smile is fixed), so it leans back, squeezes its lids shut and lifts its cap tip, with the yawn-hum chirp",
       "perch": "the design's perch pose: 'settled low on its legs, eyes half closed, perfectly still (it never snores while anything is being counted)'",
       "lap": "the design's lap at the Gearling wheel: 'a yawning waddle'"
@@ -260,8 +260,7 @@
       {"node": "eyelid.R", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2, "offset_deg": 12},
       {"node": "key", "rotate": "y", "turns": 0.4}
     ]},
-    "doze": {"seconds": 2.0, "note": "plays once when it stops and holds its end. Like snore and wake it is written from the perch pose (body 1.2 cm down, legs 1.2 cm up, lids 12 degrees below rest), and its values include that pose: it starts exactly in it. The key winds down to a stop, the lids close from 12 to 98 degrees below rest (162 degrees, the closed angle, never past it), it settles 0.6 cm further and nods 4 degrees (its legs keep the feet flat)", "channels": [
-      {"node": "key", "rotate": "y", "deg": 720, "wave": "ease", "cycles": 0.5, "phase": 0.5, "offset_deg": -360},
+    "doze": {"seconds": 2.0, "note": "plays once when it stops and holds its end. Like snore and wake it is written from the perch pose (body 1.2 cm down, legs 1.2 cm up, lids 12 degrees below rest), and its values include that pose: it starts exactly in it. The lids close from 12 to 98 degrees below rest (162 degrees, the closed angle, never past it), it settles 0.6 cm further and nods 4 degrees (its legs keep the feet flat). It has no key channel: on the perch the key holds still (kit/m1-roost.yaml, gearlings.on_the_perch.still); after walking, code winds the key down itself (personality.doze)", "channels": [
       {"node": "eyelid.L", "rotate": "x", "deg": 86, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_deg": 12},
       {"node": "eyelid.R", "rotate": "x", "deg": 86, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_deg": 12},
       {"node": "body", "move": "y", "cm": -0.6, "wave": "ease", "cycles": 1.25, "phase": -0.25, "offset_cm": -1.2},

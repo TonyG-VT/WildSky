@@ -36,11 +36,11 @@
                 "note": "The mirror of wheel.L."}
   },
   "key": {"bow": "rounded_square", "on": "body", "at": [0, 21.0, -12.4], "dir": [0, 0, -1], "roll_deg": 0,
-          "size_cm": 6.5, "params": {"band": 0.24}, "shank_cm": 3.0, "shank_radius_cm": 0.55,
+          "size_cm": 6.5, "params": {"band": 0.24}, "shank_cm": 8.0, "shank_radius_cm": 0.55,
           "collar_radius_cm": 1.5, "collar_cm": 1.0,
           "material": "pewter", "shank_material": "pewter", "collar_material": "brass",
           "turn": {"seconds": 2.4, "turns": 1, "steps": 4, "hold": 0.7},
-          "note": "Straight out of the middle of the back on a short shank in a small brass collar; at roll 0 the loop stands upright and is seen flat from the side, 'clearly visible in profile' as the design's reference prompt says. It turns in four crisp quarter-turn clicks, each followed by a pause, so it always stops square. The design's perch pose says 'key level', read here as stopped square at this rest; roll_deg 90 would lay the loop flat instead."},
+          "note": "Straight out of the middle of the back in a small brass collar, on a shank long enough (8 cm drawn) that the whole loop stands behind the wheel rims (the loop's near edge 0.5 cm past them), as in the reference; at roll 0 the loop stands upright and is seen flat from the side, 'clearly visible in profile' as the design's reference prompt says. It turns in four crisp quarter-turn clicks, each followed by a pause, so it always stops square. The design's perch pose says 'key level', read here as stopped square at this rest; roll_deg 90 would lay the loop flat instead."},
   "face": {"on": "body", "eyes": {"x": 6.52, "y": 24.39, "look": 0.5}, "lids": {"rest_deg": 28},
            "note": "Eye height and spacing measured from Tripo's eyes (13.04 cm apart). Lid rest 28 deg: Tripo's lids' front edges sat 43-44 deg above forward."},
   "carry_spot": {"at": [0, 40, 0.9], "parent": "body", "snap": "down",

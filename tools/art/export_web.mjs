@@ -6,11 +6,18 @@
 //   - the web copy: <id>.glb (KTX2 textures via KHR_texture_basisu, meshopt geometry via
 //     EXT_meshopt_compression + KHR_mesh_quantization), <id>.ktx2, or <id>.m4a (AAC-LC from Apple's encoder,
 //     gapless: an edit list trims the encoder delay, so it decodes to exactly the WAV's samples). The same
-//     source and settings give byte-identical .glb and .ktx2 files on every run with the same --jobs on a Mac
-//     with as many CPUs (each KTX2 records the encoder's --threads, the CPUs shared out among the jobs). Apple's
-//     encoder has given two different encodes of the same input, so an .m4a is byte-identical from run to run
-//     only with --cache, which keeps each encode (keyed by the encoder's input, its arguments and the macOS
-//     build) for later runs;
+//     source and settings give byte-identical .glb and .ktx2 files on every run with the same --jobs and
+//     --render-size and with renders on, on a Mac with as many CPUs (each KTX2 records the encoder's --threads,
+//     the CPUs shared out among the jobs; the renders decide each model's texture sizes, through the step-up and
+//     the halving trial below, so --no-renders, or a Blender failure on a trial copy, which the report lists,
+//     keeps the sizes auto or the config gives, and another --render-size can judge them differently; Blender's
+//     renders also differ in a few pixels from run to run, so a step-up or a half whose deciding view rounds onto
+//     the margin itself could go either way from one run to the next (in the example config the roost frame's
+//     back-near view, 0.97505, rounds onto it, so the frame keeps its start sizes with no step-up, and the
+//     Skywright's metal-rough map was halved back with its back-near view at 0.97506, 0.0001 above it once
+//     rounded; the report gives each decision's distance from its threshold)). Apple's encoder has given two
+//     different encodes of the same input, so an .m4a is byte-identical from run to run only with --cache, which
+//     keeps each encode (keyed by the encoder's input, its arguments and the macOS build) for later runs;
 //   - the plain copy, in <plain_dir>/: <id>.glb with PNG textures at the same sizes and untouched float
 //     geometry (binary glTF: one self-contained file per model that every importer reads), <id>.png, or the
 //     source WAV byte for byte with <id>.mp3 (LAME, constant bitrate, gapless through its LAME tag) and <id>.ogg
@@ -19,11 +26,12 @@
 //   - with ktx2_float_dir set, a third copy of every model in that folder: the web copy's KTX2 textures byte for
 //     byte with the plain copy's float geometry, for engines that read KTX2 but not meshopt;
 //   - manifest.json: every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory of its textures, plain
-//     copy (path, bytes, sha256), clips, duration, extras (of every glTF object that has them, for engines whose
-//     importers drop them: nodes under their names, the others under keys in parentheses that no node name takes,
-//     such as "(clip chalk_cross)"; manifestExtrasOf), before-first-play flag and provenance (source path and
-//     sha256, settings, tool versions), plus totals: bytes before first play and in all, raw and Brotli. There
-//     is no size limit (the user dropped every download limit on 2026-10-27): sizes are reported, never judged.
+//     copy (path, bytes, sha256), clips, duration, extras (of the asset and every top-level glTF object that has
+//     them, for engines whose importers drop them: nodes under their names, the others under keys in parentheses
+//     that no node name takes, such as "(clip chalk_cross)"; manifestExtrasOf), before-first-play flag and
+//     provenance (source path and sha256, settings, tool versions), plus totals: bytes before first play and in
+//     all, raw and Brotli. There is no size limit (the user dropped every download limit on 2026-10-27): sizes are
+//     reported, never judged.
 // It proves every model's structure survived, from the files' own JSON and through gltf-transform (node names,
 // parents, children, exact transforms, empty marker nodes, extras, meshes, materials and the image each of their
 // texture slots shows, texture and sampler names and extras, skins, animations, morph targets, cameras, lights,
@@ -37,18 +45,24 @@
 // renders every model in Blender with the source, plain and decoded KTX2 textures from four sides (front, back,
 // left and right: the whole model, plus a close view and views of named nodes such as a character's head and
 // hands, at the game's magnification at its closest view, seen_from_m), plus one near view at half seen_from_m
-// from the side that scored lowest, and judges the web copy's renders against the source's in every view, and
+// from the side that scored lowest (unless near_view is false), and judges the web copy's renders against the
+// source's in every view, and
 // checks that every sound's .m4a, MP3 and Ogg copies decode to its exact length, keep its level (within 0.1 dB:
-// LAME's own gain is measured and undone) and its high frequencies, and
+// LAME's own gain is measured and undone) and its high frequencies, that libvorbis kept the Ogg copy's bitrate
+// (read back from the file: outside what it keeps at a sample rate it falls back to another, which fails), and
 // that loops have no gap or click at the seam (with --browser-check, in Chrome, Firefox and WebKit too: judged for
-// the .m4a, reported for the MP3 and Ogg copies). A model texture's size can be
-// max_size: auto: the smallest halving of its source whose average texels per metre of surface reach
-// texel_ratio texels per screen pixel at seen_from_m; where the source itself is below that, one halving is tried
-// against the renders (every view, with a margin above the pass mark) and kept only if it passes, and the report
-// lists every such slot, kept or halved. Where a texture's alpha is transparency, fully transparent
-// texels take the nearest visible color before encoding (alpha bleeding), so mip chains and bilinear filtering
-// can't darken visible edges. Nothing is written to out_dir unless every asset passed and no quality check
-// flagged it; nothing in out_dir is ever deleted.
+// the .m4a, reported for the MP3 and Ogg copies). A model texture's size starts at its max_size: a number of
+// pixels, or auto, the smallest halving of its source whose average texels per metre of surface reach
+// texel_ratio texels per screen pixel at seen_from_m. Then the renders decide it: where a judged view is below
+// the margin (luma SSIM 0.975 and 36 dB against the source, above the pass mark of 0.97 and 35), the step-up
+// doubles the textures, never past the source's own size or a numeric max_size the config sets, until every
+// judged view is at or above the margin, and each doubled texture is then halved back as far as every judged
+// view keeps the margin and the copy passes every other check; where auto keeps a source that is itself below
+// its texel target, one halving is tried the same way. The report lists every step-up round and trial with its
+// scores and how far the views nearest the margin are from it. Where a texture's alpha is transparency, fully
+// transparent texels take the nearest visible color before encoding (alpha bleeding), so mip chains and bilinear
+// filtering can't darken visible edges. Nothing is written to out_dir unless every asset passed and no quality
+// check flagged it; nothing in out_dir is ever deleted.
 //
 // Usage:
 //   node tools/art/export_web.mjs CONFIG.yaml [options]
@@ -65,9 +79,12 @@
 //   --cache DIR        keep resized source textures between runs (keyed by source hash, slot kind, size and
 //                      the resize method's version) and Apple's AAC encodes (keyed by the sha256 of the WAV
 //                      afconvert reads, its arguments and the macOS build), so .m4a files repeat byte for byte
-//   --no-renders       skip the Blender renders (and so the render check)  --no-crops  skip the texture crops
+//   --no-renders       skip the Blender renders (and so the render check, the step-up and the halving trial:
+//                      every texture keeps the size auto or the config gives)
+//   --no-crops         skip the texture crops
 //   --render-size N    the largest render's width and height in pixels (default 1024; the close view shows
-//                      N pixels of the model at the game's magnification)
+//                      N pixels of the model at the game's magnification); the step-up and the halving trial
+//                      are judged at this size, so it can change texture sizes
 //   --keep-textures    also copy every resized PNG, KTX2 and decoded KTX2 into the evidence folder
 //   --keep-temp        keep the temporary work folder
 //   --browser-check    decode every .m4a, MP3 and Ogg copy in Chrome, Firefox and WebKit (Playwright) and check
@@ -164,13 +181,13 @@ const DEFAULT_TEXEL_RATIO = { baseColor: 0.85, emissive: 0.85, normal: 0.4, meta
 // roost frame, the bakery, the three far islands, two Gearling test files, two Tripo atlases and two tiling
 // textures at every codec setting, and every chime, bell, wind bed, two voices and the critics' test loops.
 const QUALITY_WHY = {
-  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest. In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. A texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried, kept only when every judged view keeps 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01) and the halved copy passes every other check. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better: the example config\'s sizes since then), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides, the example config\'s sizes since then).',
+  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest (near_view: false leaves it out). In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. The renders also decide every model\'s texture sizes, against a margin above that floor, 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01): where a judged view is below the margin at the sizes max_size gives, the step-up doubles every texture below its cap (its source\'s size, or a numeric max_size in the config), round after round, until every judged view is at or above the margin, and each doubled texture is then halved back as far as every judged view keeps the margin and the halved copy passes every other check; a texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried on the same terms. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides); the example config set those sizes by hand until 2026-11-02. Measured 2026-11-02 with the step-up and the halving trials deciding (~/ai-runs/export-test/fix-4/): the characters, at auto\'s 4096 / 2048 / 1024 px (base color / normal / metal-rough), are under the margin near (Rafi 0.9726, the Skywright 0.9713) and step up once to 8192 / 4096 / 2048 (0.9934 and 0.9949), and halving back keeps their normal maps at 4096 (at 2048 near 0.9728 and 0.9716) and takes the others back (near 0.9772 and 0.9751); the chalk board and the barrel step up once from auto\'s sizes and halve back to the sizes picked by hand on 2026-11-01; the bakery\'s normal and metal-rough maps, below their texel target, halve to 2048 px (0.9874 and 0.9873); the dock keeps auto\'s sizes (its normal map at 2048: near 0.9698; its 4096 px metal-rough map reaches its texel target, so no half is tried); the roost frame (near 0.97505), the trellis, Tassel and the Gearlings keep their start sizes, but for the one Gearling base color halved before; and the far islands, with no near view (near_view: false: the kit puts them 400 m to 3 km away), keep auto\'s sizes at 0.9879 or better from the four sides.',
   color: 'Base color and emissive, against the resized source: PSNR >= 28 dB (RGB) and luma SSIM >= 0.93, a guard against broken encodes (ETC1S at quality 64-255 measured 27.6-33.7 dB and 0.907-0.976 on two Tripo atlases and two tiling textures at 2048 px; UASTC 39.3-42.0 dB and 0.994-0.996). The blotch checks over smooth areas (chroma shift <= 1.5, worst 4x4 block error <= 12) tell the codecs apart rather than their settings: ETC1S measured a chroma shift of 2.35-3.34 at every quality from 64 to 255, UASTC 0.46-1.16. They flag standalone textures and models with render_check none; for a model whose renders are judged they are reported, and the renders judge that error where it is seen.',
   normal: 'Normal maps, against the resized source: mean angle error <= 5 degrees and 99th percentile <= 18 degrees. UASTC measured 0.7-3.4 degrees mean (p99 6-13.5) at 512-4096 px on the Tripo maps and Tassel; ETC1S measured 6-12 degrees mean (p99 31-43) on 2026-10-27, blocky in the crops, so normal maps are never ETC1S.',
   data: 'Metal-rough, against the resized source: at most 5% of texels with roughness off by more than 0.1 and at most 1% flipped between metal and non-metal; occlusion and any other data map PSNR >= 18 dB per used channel (a broken-encode guard). UASTC measured 0-0.22% and 0.04-0.84% at 512-4096 px; ETC1S at quality 192 measured 13-28% and 0.75-5.1%.',
   mip: 'Mip levels 1 to 3 of every KTX2: what an engine samples once a texture is minified (the renders build their own mips from level 0, so they cannot show them). Two checks at each level. The codec: the decoded level against the same level of an uncompressed KTX2 that ktx create makes with the same chain settings (format, transfer function, filter, wrap), so the codec alone. Measured 2026-10-31 at levels 1-3 on the bakery, island A, Rafi and Tassel (both versions): UASTC level 2 with RDO lambda 1 kept color at 32.3 dB and luma SSIM 0.993 or better and data at 28.6 dB or better (with lambda 2 on base color, the example config\'s setting since 2026-11-01, color measured 33.2 dB and luma SSIM 0.983 or better on all twelve example models), while its normal-map error grows with each level (smaller levels hold more detail per block): a mean of up to 5.1 degrees at level 3, and a 99th percentile up to 32.7 on Tassel\'s current normal map, at every UASTC setting (quality 3 without RDO still 4.8 degrees mean on the bakery). Guards: color PSNR >= 28 dB and luma SSIM >= 0.93 and data PSNR >= 18 dB in the lowest used channel (the level-0 guards), normal maps mean <= 8 degrees (ETC1S measured 9.6-15.1 on the bakery; its normal maps are caught at level 0 in any case); the percentiles are reported. The chain: that uncompressed level against an independent lanczos3 downscale of the encoded PNG (in linear light for sRGB color, as stored for data, renormalized for normal maps). Correct chains measured 34.1-44.6 dB for color, a normal 99th percentile of 6.1 degrees or less and data 34.5 dB or better; deliberately broken ones (color filtered in its stored sRGB values, a normal map filtered as sRGB) measured 23.4-28.4 dB for color at level 3 and a normal 99th percentile of 12.1-19.0 degrees at level 3. Guards: color PSNR >= 31 dB, normal maps 99th percentile <= 10 degrees, data PSNR >= 30 dB: every broken chain fails at level 3 and every correct one passes (luma SSIM is reported: a correct chain on Tassel\'s sparse glow map measured 0.984, near the broken ones\' 0.953-0.975). ktx filters RGB without weighting it by alpha, so the reference does the same, and where the alpha is transparency (a base color used only by BLEND or MASK materials, and standalone color textures unless alpha_bleed is false) transparent texels first take the nearest visible color (bleedAlpha), so that filtering cannot pull their usually black color into visible edges. Alpha, where a texture has it, is checked at each level on its own: the codec at >= 32 dB (the level-0 alpha guard), and the chain against a lanczos3 downscale of the alpha alone at >= 32 dB: correct chains on the four alpha test textures (chalk digits, chalk stroke, grass blade, key outline) measured 35.1 dB or better, point-sampled ones 28.5 dB or worse at level 1 and 21.0 or worse at level 3. The chain guards were measured on every mipmap filter the config accepts (2026-10-31; the bakery, Rafi and Tassel maps above, brass, wood and the alpha textures): lanczos3, lanczos4 (the default), lanczos6, kaiser and catmullrom passed every guard (color 32.7 dB or better, data 33.9, normal 99th percentile 5.9 degrees or less, alpha 35.1), while box, tent, bell, b-spline and mitchell are softer than the reference by design (color down to 21.6 dB, a normal 99th percentile up to 33.2 degrees), so with them the chain is measured and reported but not judged (mipChainJudged in the report); the codec check is judged whatever the filter.',
   alpha: 'Alpha, where a texture has it: PSNR >= 32 dB over the alpha channel. Tassel\'s base color (its glass lenses are alpha-blended) measured 60.7-61.0 dB with ETC1S and UASTC at 2048 px.',
-  sound: 'Sounds, against the WAV: log-spectral distance over audible frame-bands up to 20 kHz, mean <= 1 dB and 95th percentile <= 3 dB, no 1 kHz band above 12 kHz losing more than 6 dB where the source has energy (within 40 dB of its loudest third-octave band), and the level within 0.1 dB: the least-squares gain of the decoded copy against the WAV at lag 0, or, where the copy keeps less than 20 dB of the waveform (noise, such as the wind beds: the codecs keep how noise sounds, not its waveform), the ratio of their rms (above 20 dB the two agree within 0.05 dB). Apple AAC CBR measured: the chimes and the bell at 96 kbps mono 0.01-0.28 dB mean (p95 0.04-1.16), with nothing above 12 kHz to lose, and more error at 64, 80 and 128 kbps (up to 0.56, 0.43 and 0.43 dB mean); the stereo wind beds lose 62-86 dB above 16 kHz at 96 kbps (3.0-3.6 dB mean), up to 43-74 dB above 17-18 kHz at 128, up to 12 dB at 18-19 kHz and 54-67 dB at 19-20 kHz at 160, and at most 2.8-5.5 dB at 192 kbps (0.11-0.26 dB mean); two ElevenLabs voices (mono) 0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80, 0.22-0.26 at 96 and 0.12-0.14 at 128; the twelve Gearling chirp drafts (mono, with energy up to 20 kHz) at 96 kbps lose 7.5-40.5 dB at 18-20 kHz in three of them, and at 128 kbps at most 0.7 dB (0.09-0.24 dB mean, p95 0.31-0.82); its level (2026-11-01, the example config\'s copies): the chimes and the bell -0.006 to 0.000 dB, the wind beds at 192 kbps -0.046 to -0.090 (rms). Waveform SNR is reported but not judged: AAC keeps how noise sounds, not its waveform. The MP3 (LAME -q 0, constant bitrate) and Ogg Vorbis (libvorbis) copies get the same checks against the WAV. LAME scales what it encodes by a gain of its own, the same in every band: on first encodes of the chimes 01, 05, 06 and 10, the bell, the twelve Gearling drafts (ten chirps, a boom and a snore), two voices and the three wind beds (2026-11-01), -0.34 to -0.74 dB from 64 to 160 kbps (-0.44 to -0.45 on the chimes and the bell), -0.24 to -0.30 at 192, -0.16 to -0.22 at 224 and at most 0.04 from 256; until then that gain was most of what the MP3s\' log-spectral distance measured (the example config\'s ten chimes and the bell at 96 kbps: 0.44-0.52 dB mean with it, 0.02-0.21 without). So the MP3 is encoded twice, the second time with --scale undoing the gain measured on the first; on those sounds every copy then decoded within 0.02 dB of its WAV at the presets\' bitrates, and within 0.1 dB at every bitrate from 64 to 320 kbps except Cubby\'s noisy chirp at 64 and 80 (-0.15 and -0.19 dB by rms). With the gain undone: MP3 at 96 kbps for the chimes and the bell (0.02-0.21 dB mean, p95 0.07-1.33; with the gain p95 was 0.50-1.17) and the voices (0.40-0.52 dB mean, p95 1.47-1.84), at 192 kbps for the chirps (0.01-0.15 dB mean, p95 0.04-0.48, at most 2.4 dB lost, Zoom\'s at 19-20 kHz; at 128 kbps all twelve pass as well, 0.10-0.85 dB mean, p95 0.36-2.42, at most 4.0 dB lost) and at 192 kbps with LAME\'s low-pass moved to 22 kHz for the wind beds (0.18-0.25 dB mean, p95 0.50-0.74, nothing lost; LAME\'s own low-pass at that bitrate loses 35-45 dB at 19-20 kHz); Ogg Vorbis at 96 kbps for the chimes, the bell and the voices (0.07-0.55 dB mean, p95 0.11-2.24 with all ten chimes; at 64 the bell and one chime fail p95 with 3.1-4.9 dB), at 128 kbps for the chirps (0.10-0.38 dB mean, p95 0.35-1.42, close to the AAC\'s; at 96 they pass with up to 2.7 dB lost at 18-20 kHz, and at 64-80 three of them lose 44-60 dB above 16 kHz) and at 192 kbps or more for the wind beds (at 192: 0.39-0.43 dB mean, at most 0.6 dB lost; at 128 they lose 8-12 dB at 19-20 kHz). Ogg Vorbis keeps the level of the chimes and the bell (+0.015 to +0.084 dB), but at 192 kbps the wind beds lose energy from 1 kHz up, a change of spectrum that no gain undoes: by rms -0.09 dB (meadow), -0.12 (gusts) and -0.27 (edge), so at 192 kbps the gusts and edge copies are flagged. More bitrate keeps more of it: gusts -0.114 dB at 224 kbps, -0.096 at 240 and -0.085 at 256 (by rms), and edge -0.27 at 320 (by rms), -0.108 at 400 (by the least-squares gain, which the check uses there, so still flagged), -0.076 at 416 and -0.004 at 500; the example config gives gusts 256 kbps and edge 416. libvorbis keeps at most about 224 kbps for one channel and 500 kbps for two at 48 kHz (above those it falls back to a lower setting: smaller files with more error; at 502 kbps and up the edge bed came out at 371,036 bytes against 1,353,606 at 500, and its level at -0.35 dB), so ogg_bitrate goes up to 500000 and a mono one above 224000 is refused.',
+  sound: 'Sounds, against the WAV: log-spectral distance over audible frame-bands up to 20 kHz, mean <= 1 dB and 95th percentile <= 3 dB, no 1 kHz band above 12 kHz losing more than 6 dB where the source has energy (within 40 dB of its loudest third-octave band), and the level within 0.1 dB: the least-squares gain of the decoded copy against the WAV at lag 0, or, where the copy keeps less than 20 dB of the waveform (noise, such as the wind beds: the codecs keep how noise sounds, not its waveform), the ratio of their rms (above 20 dB the two agree within 0.05 dB). Apple AAC CBR measured: the chimes and the bell at 96 kbps mono 0.01-0.28 dB mean (p95 0.04-1.16), with nothing above 12 kHz to lose, and more error at 64, 80 and 128 kbps (up to 0.56, 0.43 and 0.43 dB mean); the stereo wind beds lose 62-86 dB above 16 kHz at 96 kbps (3.0-3.6 dB mean), up to 43-74 dB above 17-18 kHz at 128, up to 12 dB at 18-19 kHz and 54-67 dB at 19-20 kHz at 160, and at most 2.8-5.5 dB at 192 kbps (0.11-0.26 dB mean); two ElevenLabs voices (mono) 0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80, 0.22-0.26 at 96 and 0.12-0.14 at 128; the twelve Gearling chirp drafts (mono, with energy up to 20 kHz) at 96 kbps lose 7.5-40.5 dB at 18-20 kHz in three of them, and at 128 kbps at most 0.7 dB (0.09-0.24 dB mean, p95 0.31-0.82); its level (2026-11-01, the example config\'s copies): the chimes and the bell -0.006 to 0.000 dB, the wind beds at 192 kbps -0.046 to -0.090 (rms). Waveform SNR is reported but not judged: AAC keeps how noise sounds, not its waveform. The MP3 (LAME -q 0, constant bitrate) and Ogg Vorbis (libvorbis) copies get the same checks against the WAV. LAME scales what it encodes by a gain of its own, the same in every band: on first encodes of the chimes 01, 05, 06 and 10, the bell, the twelve Gearling drafts (ten chirps, a boom and a snore), two voices and the three wind beds (2026-11-01), -0.34 to -0.74 dB from 64 to 160 kbps (-0.44 to -0.45 on the chimes and the bell), -0.24 to -0.30 at 192, -0.16 to -0.22 at 224 and at most 0.04 from 256; until then that gain was most of what the MP3s\' log-spectral distance measured (the example config\'s ten chimes and the bell at 96 kbps: 0.44-0.52 dB mean with it, 0.02-0.21 without). So the MP3 is encoded twice, the second time with --scale undoing the gain measured on the first; on those sounds every copy then decoded within 0.02 dB of its WAV at the presets\' bitrates, and within 0.1 dB at every bitrate from 64 to 320 kbps except Cubby\'s noisy chirp at 64 and 80 (-0.15 and -0.19 dB by rms). With the gain undone: MP3 at 96 kbps for the chimes and the bell (0.02-0.21 dB mean, p95 0.07-1.33; with the gain p95 was 0.50-1.17) and the voices (0.40-0.52 dB mean, p95 1.47-1.84), at 192 kbps for the chirps (0.01-0.15 dB mean, p95 0.04-0.48, at most 2.4 dB lost, Zoom\'s at 19-20 kHz; at 128 kbps all twelve pass as well, 0.10-0.85 dB mean, p95 0.36-2.42, at most 4.0 dB lost) and at 192 kbps with LAME\'s low-pass moved to 22 kHz for the wind beds (0.18-0.25 dB mean, p95 0.50-0.74, nothing lost; LAME\'s own low-pass at that bitrate loses 35-45 dB at 19-20 kHz); Ogg Vorbis at 96 kbps for the chimes, the bell and the voices (0.07-0.55 dB mean, p95 0.11-2.24 with all ten chimes; at 64 the bell and one chime fail p95 with 3.1-4.9 dB), at 128 kbps for the chirps (0.10-0.38 dB mean, p95 0.35-1.42, close to the AAC\'s; at 96 they pass with up to 2.7 dB lost at 18-20 kHz, and at 64-80 three of them lose 44-60 dB above 16 kHz) and at 192 kbps or more for the wind beds (at 192: 0.39-0.43 dB mean, at most 0.6 dB lost; at 128 they lose 8-12 dB at 19-20 kHz). Ogg Vorbis keeps the level of the chimes and the bell (+0.015 to +0.084 dB), but at 192 kbps the wind beds lose energy from 1 kHz up, a change of spectrum that no gain undoes: by rms -0.09 dB (meadow), -0.12 (gusts) and -0.27 (edge), so at 192 kbps the gusts and edge copies are flagged. More bitrate keeps more of it: gusts -0.114 dB at 224 kbps, -0.096 at 240 and -0.085 at 256 (by rms), and edge -0.27 at 320 (by rms), -0.108 at 400 (by the least-squares gain, which the check uses there, so still flagged), -0.076 at 416 and -0.004 at 500; the example config gives gusts 256 kbps and edge 416. libvorbis keeps at most 240 kbps for one channel and 500 kbps for two at 44.1 and 48 kHz (240001 and 500002 held, 240002 and 500004 fell back, 2026-11-02; above those it falls back to a lower setting: smaller files with more error; at 502 kbps and up the edge bed came out at 371,036 bytes against 1,353,606 at 500, and its level at -0.35 dB), so ogg_bitrate goes up to 500000 and a mono one above 240000 is refused. Those tops hold at 44.1 and 48 kHz, and 32 kHz and below keep less (2026-11-02, 4 s of noise through this tool; what held, and in parentheses the next bitrate tried, which fell back): two channels 500 kbps at 44.1 kHz, 380 at 32 kHz (384), 176 at 22.05 kHz (192) and 192 at 16 kHz (256); one channel 240 at 44.1 kHz (241), 190 at 32 kHz (192), 86 at 22.05 kHz (96) and 96 at 16 kHz. Below a floor it falls back as well, to a higher setting: two channels under 45 kbps at 44.1 and 48 kHz (nominal 128000) and under 36 kbps at 32 kHz (120000), while one channel at 48 kHz and two channels at 22.05 and 16 kHz kept 32 kbps (2026-11-02). libvorbis raises no error when it falls back, and the two-channel copies that fell back at 32 kHz passed every other check, so each Ogg copy\'s nominal bitrate is read back from its identification header, and any other than ogg_bitrate fails the copy.',
   seam: 'Loops, decoded by ffmpeg and (with --browser-check) by Chrome, Firefox and WebKit at the WAV\'s rate and at 44.1 and 48 kHz: the step across the seam (second difference over 1 ms) at most max(2x the file\'s median 1 ms window, 1.25x the source\'s own seam), no level dip deeper than 3 dB (or the source\'s own) in the 10 ms either side, and the decoded length exactly the WAV\'s. The encoder is fed 2048 samples of the loop\'s end before its start and of its start after its end; with that, the critics\' test loops measured 1.015 (source 1.014) for a tone, 1.069 (1.065) for an odd-length tone, and for a pad 3.716 at 96 kbps (2.541: refused) and 2.587 at 192 kbps; the wind beds at 192 kbps 3.44 (3.06), 0.73 (0.64) and 1.50 (1.50). The coding error over a loop\'s first and last 256 samples is flagged more than 6 dB above the file\'s median where it can be heard: the codec keeps the waveform (median error at most -30 dB) and the error is above -45 dB. On the wind beds (noise, median error -11 to -23 dB) the ends sit at their file\'s 97-99.8th percentile at every bitrate from 96 to 256 kbps, because AAC does not keep the waveform of noise; their seams are judged by the click and gap checks. The seam\'s percentile among the file\'s windows is reported but not judged: on a steady tone every window measures nearly the same. A loop\'s MP3 and Ogg copies get the same seam, gap and edge checks from ffmpeg\'s decode.',
 };
 
@@ -232,7 +249,7 @@ function canon(v) {
 const TEXTURE_SETTING_FIELDS = ['max_size', 'texel_ratio', 'codec', 'quality', 'effort', 'level', 'rdo', 'zstd', 'drop', 'mipmaps', 'mipmap_filter'];
 const GEOMETRY_FIELDS = ['meshopt', 'position_bits', 'position_grid', 'texcoord_bits', 'color_bits', 'weight_bits'];
 const SOUND_FIELDS = ['bitrate', 'mode', 'vbr_quality', 'loop', 'loop_context', 'mp3_bitrate', 'mp3_lowpass_hz', 'ogg_bitrate'];
-const PRESET_FIELDS = ['textures', 'geometry', 'texture', 'sound', 'note', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m'];
+const PRESET_FIELDS = ['textures', 'geometry', 'texture', 'sound', 'note', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m', 'near_view'];
 const RENDER_CHECKS = ['close', 'full', 'none'];
 
 function checkKeys(obj, allowed, where) {
@@ -265,12 +282,24 @@ const DEFAULT_SOUND = { bitrate: 96000, mode: 'cbr', loop: false, loop_context: 
 // MPEG-1 Layer III bitrates (32, 44.1 and 48 kHz) and MPEG-2 ones (16, 22.05 and 24 kHz), and the sample rates MP3 stores.
 const MP3_RATES = { mpeg1: [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], mpeg2: [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] };
 const MP3_SAMPLE_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
-// libvorbis (Blender's bundled FFmpeg) falls back to a lower setting above about 224 kbps for one channel: at 256
-// and 320 kbps the mono files came out smaller than at 192, with more error (measured 2026-11-01).
-const OGG_MONO_MAX = 224000;
+// libvorbis (Blender's bundled FFmpeg) keeps up to 240 kbps for one channel at 44.1 and 48 kHz and falls back to a
+// lower setting above it (2026-11-02, the tool's encode call on noise: 240001 held; from 240002 up the file came out
+// at nominal 86000, a third of the bytes; 2026-11-01: at 256 and 320 kbps the mono files came out smaller than at
+// 192, with more error); 32 kHz and below keep less.
+const OGG_MONO_MAX = 240000;
 // Two channels at 48 kHz take up to 500 kbps: from 502 kbps up the edge wind bed came out at 371,036 bytes against
-// 1,353,606 at 500, its level 0.35 dB down (measured 2026-11-01), so ogg_bitrate goes up to this.
+// 1,353,606 at 500, its level 0.35 dB down (measured 2026-11-01), so ogg_bitrate goes up to this. These tops hold at
+// 44.1 and 48 kHz (two channels at 44.1 kHz kept 500 kbps too); 32 kHz and below keep less (2026-11-02: two
+// channels at 32 kHz kept 380 kbps and fell back at 384, one channel 190 and fell back at 192; QUALITY_WHY.sound has
+// the rest), so the bitrate libvorbis used is read back from every Ogg copy, and a fallback fails the copy
+// (oggBitrateError).
 const OGG_MAX = 500000;
+// The mono top before any encode: a one-channel sound whose ogg_bitrate is above OGG_MONO_MAX gets no Ogg copy (the
+// config can't know a WAV's channels, so prepareSounds asks this once it has read the WAV).
+export function oggMonoError(channels, bitrate) {
+  if (channels !== 1 || !(bitrate > OGG_MONO_MAX)) return null;
+  return `ogg_bitrate ${bitrate}: libvorbis can't keep more than ${OGG_MONO_MAX} for one channel at 44.1 and 48 kHz, and 32 kHz and below keep less (it falls back to a lower setting)`;
+}
 const CODEC_FIELDS = { etc1s: ['quality', 'effort'], uastc: ['level', 'rdo', 'zstd'] };
 const MIP_FILTERS = ['box', 'tent', 'bell', 'b-spline', 'mitchell', 'lanczos3', 'lanczos4', 'lanczos6', 'kaiser', 'catmullrom'];
 const isDropValue = (d) => d === true || (d != null && typeof d === 'object');
@@ -408,6 +437,7 @@ async function loadConfig(file, cli) {
   };
   const checkRenderCheck = (v, where) => { if (v != null && !RENDER_CHECKS.includes(v)) throw new UsageError(`${where}.render_check: ${RENDER_CHECKS.join(', ')} (which render views are judged against the source: close also judges the whole view and the detail views)`); };
   const checkDetailViews = (v, where) => { if (v != null && !(Array.isArray(v) && v.every((s) => typeof s === 'string' && s))) throw new UsageError(`${where}.detail_views: a list of node names to render close up`); };
+  const checkNearView = (v, where) => { if (v != null && typeof v !== 'boolean') throw new UsageError(`${where}.near_view: true or false (whether the render check adds the near view, with the camera at half seen_from_m; true when left out)`); };
   checkSlots(doc.model_defaults?.textures, 'model_defaults.textures');
   checkGeometry(doc.model_defaults?.geometry, 'model_defaults.geometry');
   checkKeys(doc.sound_defaults, SOUND_FIELDS, 'sound_defaults');
@@ -422,9 +452,9 @@ async function loadConfig(file, cli) {
     checkGeometry(p.geometry, `${where}.geometry`);
     checkKeys(p.sound, SOUND_FIELDS, `${where}.sound`);
     checkKeys(p.texture, TEXTURE_SETTING_FIELDS.concat(['color_space', 'wrap']), `${where}.texture`);
-    checkRenderCheck(p.render_check, where); checkDetailViews(p.detail_views, where); checkSeenFrom(p.seen_from_m, where);
+    checkRenderCheck(p.render_check, where); checkDetailViews(p.detail_views, where); checkSeenFrom(p.seen_from_m, where); checkNearView(p.near_view, where);
     mergeQuality(QUALITY, p.quality_thresholds, `${where}.quality_thresholds`);
-    presets[name] = { textures: tex, geometry: p.geometry || {}, texture: p.texture || {}, sound: p.sound || {}, quality: p.quality_thresholds || null, renderCheck: p.render_check ?? null, detailViews: p.detail_views ?? null, seenFromM: p.seen_from_m ?? null };
+    presets[name] = { textures: tex, geometry: p.geometry || {}, texture: p.texture || {}, sound: p.sound || {}, quality: p.quality_thresholds || null, renderCheck: p.render_check ?? null, detailViews: p.detail_views ?? null, seenFromM: p.seen_from_m ?? null, nearView: p.near_view ?? null };
   }
   const presetOf = (e, where, need) => {
     if (e.preset == null) return null;
@@ -465,7 +495,7 @@ async function loadConfig(file, cli) {
   const needBfp = (e, where) => { if (typeof e.before_first_play !== 'boolean') throw new UsageError(`${where}: before_first_play must be true or false`); };
   for (const [i, m] of (doc.models || []).entries()) {
     const where = `models[${i}]`;
-    checkKeys(m, ['id', 'source', 'preset', 'before_first_play', 'textures', 'geometry', 'expect_nodes', 'expect_markers', 'manifest_extras', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m', 'size_m', 'note'], where);
+    checkKeys(m, ['id', 'source', 'preset', 'before_first_play', 'textures', 'geometry', 'expect_nodes', 'expect_markers', 'manifest_extras', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m', 'near_view', 'size_m', 'note'], where);
     claim(m.id, where);
     if (!m.source) throw new UsageError(`${where}: source is required`);
     needBfp(m, where);
@@ -474,14 +504,18 @@ async function loadConfig(file, cli) {
     checkSlots(m.textures, `${where}.textures`);
     for (const [k, v] of Object.entries(m.textures || {})) tex[k] = normTextureSetting(v, `${where}.textures.${k}`);
     checkGeometry(m.geometry, `${where}.geometry`);
-    checkRenderCheck(m.render_check, where); checkDetailViews(m.detail_views, where); checkSeenFrom(m.seen_from_m, where);
+    checkRenderCheck(m.render_check, where); checkDetailViews(m.detail_views, where); checkSeenFrom(m.seen_from_m, where); checkNearView(m.near_view, where);
     if (m.size_m != null && !(typeof m.size_m === 'number' && m.size_m > 0 && m.size_m <= 100000)) throw new UsageError(`${where}.size_m: the asset's real largest dimension in metres, for a file that is not at real size (a stand-in)`);
     if (m.manifest_extras != null && !['all', 'root', 'none'].includes(m.manifest_extras)) throw new UsageError(`${where}.manifest_extras: all, root or none`);
     const textures = mergeTextureSettings(DEFAULT_TEXTURE, defTex, p?.textures, tex);
     for (const [k, s] of Object.entries(textures)) checkMergedSetting(s, `${where}.textures.${k}`);
+    // the step-up's cap for each slot besides its source's own size: a numeric max_size the config sets (in
+    // model_defaults, the preset or the entry; the built-in 4096 of an "other" slot is a starting point, not a cap)
+    const configMax = (k) => [defTex, p?.textures, tex].reduce((v, l) => (l?.[k] && !isDropValue(l[k].drop) && l[k].max_size != null ? l[k].max_size : v), null);
     cfg.models.push({
       id: m.id, source: resolveFrom(base, m.source), beforeFirstPlay: m.before_first_play, note: m.note, preset: m.preset ?? null,
       textures,
+      maxSizeCaps: Object.fromEntries(SETTING_KEYS.map((k) => [k, typeof configMax(k) === 'number' ? configMax(k) : null])),
       geometry: { ...geometry0, ...(p?.geometry || {}), ...(m.geometry || {}) },
       expectNodes: expandNames(m.expect_nodes, `${where}.expect_nodes`),
       expectMarkers: expandNames(m.expect_markers, `${where}.expect_markers`),
@@ -490,6 +524,7 @@ async function loadConfig(file, cli) {
       renderCheck: m.render_check ?? p?.renderCheck ?? 'close',
       detailViews: expandNames(m.detail_views ?? p?.detailViews ?? [], `${where}.detail_views`),
       seenFromM: m.seen_from_m ?? p?.seenFromM ?? DEFAULT_SEEN_FROM_M,
+      nearView: m.near_view ?? p?.nearView ?? true,
       sizeM: m.size_m ?? null,
     });
   }
@@ -2221,9 +2256,10 @@ async function processModel(asset, ctx) {
       if (!(atSource > 0)) result.warnings.push(`texture ${ti} "${t.getName()}": max_size auto found no drawn surface using it, so it keeps the source's size`);
       else if (atSource < target) { auto.note = `the source itself has fewer texels than that (${round(atSource, 1)} per metre), so it keeps the source's size`; auto.belowTarget = true; }
     }
-    // a slot below its target gets one halving tried against the render check (halveBelowTarget): asset.halve
-    // holds the sizes being tried, and the ones kept
-    if (asset.halve?.[ti] != null) { maxSize = asset.halve[ti]; if (auto) auto.halvedTo = maxSize; }
+    // the renders decide sizes after the first copy (sizeByRenders: the step-up and the halving trial): asset.sizes
+    // holds the long sides being tried, and the ones kept, by texture index
+    const trialSize = asset.sizes?.[ti] ?? null;
+    if (trialSize != null) maxSize = trialSize;
     const cacheKey = `${srcSha.slice(0, 16)}-t${ti}-${kind}-${maxSize}`;
     // alpha bleeding (bleedAlpha) only where the alpha is transparency wherever the texture is used: base color
     // alone, in materials that blend or cut out (an OPAQUE material ignores alpha and shows the color under it)
@@ -2259,7 +2295,7 @@ async function processModel(asset, ctx) {
     for (const f of flags) result.flags.push(`texture ${ti} (${keys.join('+')}): ${f}`);
     const gpu = gpuBytes(r.width, r.height, { mipmaps: s.mipmaps !== false, codec: s.codec, alpha: r.hasAlpha });
     const density = texelsPerM(cov, r.width, r.height);
-    result.textures.push({ ...tinfo, settings: s, auto, texelsPerM: round(density, 1), texelsPerScreenPx: round(density / pxPerM, 3), size: [r.width, r.height], sourceSize: [r.srcWidth, r.srcHeight], alpha: r.hasAlpha, alphaBleedTexels: r.bled ?? 0, ktx2Bytes: ktx.length, pngBytes: r.png.length, gpuBytes: gpu.compressed, gpuBytesBc1Bc3: gpu.bc1_bc3, gpuBytesRgba8: gpu.rgba8, metrics, flags, crops: crops.map((f) => path.relative(ctx.evidenceDir, f)), ktxArgs: enc.args.join(' ') });
+    result.textures.push({ ...tinfo, settings: s, settingKey: keys[0], auto, maxSize, trialSize, texelsPerM: round(density, 1), texelsPerScreenPx: round(density / pxPerM, 3), size: [r.width, r.height], sourceSize: [r.srcWidth, r.srcHeight], alpha: r.hasAlpha, alphaBleedTexels: r.bled ?? 0, ktx2Bytes: ktx.length, pngBytes: r.png.length, gpuBytes: gpu.compressed, gpuBytesBc1Bc3: gpu.bc1_bc3, gpuBytesRgba8: gpu.rgba8, metrics, flags, crops: crops.map((f) => path.relative(ctx.evidenceDir, f)), ktxArgs: enc.args.join(' ') });
   }
 
   // Every material slot still shows the texture made from the source's texture in that slot, or none where that slot
@@ -2852,8 +2888,30 @@ export function viewsBelow(metrics, floor) {
   return Object.entries(metrics).filter(([, m]) => m.judged && m.sourceVsWeb.ssimY != null && (m.sourceVsWeb.ssimY < floor.ssimY || m.sourceVsWeb.psnr < floor.psnr)).map(([v, m]) => ({ view: v, ssimY: m.sourceVsWeb.ssimY, psnr: m.sourceVsWeb.psnr }));
 }
 
+// How far a decision the renders made is from going the other way: for each measure, the judged view with the
+// lowest score (the first such view in render order on a tie) and that score minus the threshold, as the scores are
+// compared (luma SSIM to 4 decimals, PSNR to 2). 0 or more: every view keeps the threshold, and the decision changes
+// only if that view drops below it; below 0: that view misses it by this much, and the decision changes only if it
+// rises above (and every other view that misses does too). null when no view is judged.
+export function toThreshold(metrics, threshold) {
+  const judged = Object.entries(metrics || {}).filter(([, m]) => m.judged && m.sourceVsWeb.ssimY != null);
+  if (!judged.length) return null;
+  const lowest = (k, d) => {
+    let [v, m] = judged[0];
+    for (const [v2, m2] of judged) if (m2.sourceVsWeb[k] < m.sourceVsWeb[k]) [v, m] = [v2, m2];
+    return { view: v, score: m.sourceVsWeb[k], threshold: threshold[k], by: round(m.sourceVsWeb[k] - threshold[k], d) };
+  };
+  return { ssimY: lowest('ssimY', 4), psnr: lowest('psnr', 2) };
+}
+
+// Blender in the background on one render job (BLENDER_SCRIPT); ctx.renderJob stands in for it in the self-test.
+async function runRenderJob(script, job, ctx) {
+  if (ctx.renderJob) return ctx.renderJob(job);
+  return run(TOOLS.blender, ['-b', '--factory-startup', '--python', script, '--', job], { timeout: 30 * 60 * 1000 });
+}
+
 async function renderModel(result, asset, ctx) {
-  if (!TOOLS.blender) throw new Error('Blender not found');
+  if (!TOOLS.blender && !ctx.renderJob) throw new Error('Blender not found');
   const ev = ctx.evidenceDir ? path.join(ctx.evidenceDir, asset.id, ctx.evidenceSub || '') : null;
   const dir = ev ? path.join(ev, 'renders') : path.join(result.work, 'renders');
   await fsp.mkdir(dir, { recursive: true });
@@ -2882,10 +2940,11 @@ async function renderModel(result, asset, ctx) {
   const blender = async (name, extra) => {
     const job = path.join(result.work, `render-${name}.json`), report = `render-report-${name}.json`;
     await fsp.writeFile(job, JSON.stringify({ ...base, ...extra, report }));
-    await run(TOOLS.blender, ['-b', '--factory-startup', '--python', script, '--', job], { timeout: 30 * 60 * 1000 });
+    await runRenderJob(script, job, ctx);
     return JSON.parse(await fsp.readFile(path.join(dir, report), 'utf8'));
   };
-  // the four sides at seen_from_m, then the near view (half seen_from_m) from the side that scored lowest
+  // the four sides at seen_from_m, then (unless near_view is false) the near view, at half seen_from_m, from the
+  // side that scored lowest
   const rr = await blender('sides', {});
   for (const [name, d] of Object.entries(rr.details || {})) if (!d.verts) result.errors.push(`detail view "${name}": ${d.how === 'missing' ? 'Blender found no bone or node with that name' : 'nothing to frame (no vertices under it)'}`);
   const q = asset.quality || QUALITY;
@@ -2930,57 +2989,150 @@ async function renderModel(result, asset, ctx) {
   };
   const sideViews = await measure(rr);
   const near = worstSide(result.renderMetrics);
-  const nearViews = await measure(await blender('near', { near: { side: near.side, factor: NEAR_FACTOR } }));
+  const nearView = asset.nearView !== false;
+  const nearViews = nearView ? await measure(await blender('near', { near: { side: near.side, factor: NEAR_FACTOR } })) : [];
   const views = [...sideViews, ...nearViews];
   result.renderCheck = {
-    setting: asset.renderCheck, judged: views.filter((v) => result.renderMetrics[v].judged), views, viewGeometry: geometry,
+    setting: asset.renderCheck, nearView, judged: views.filter((v) => result.renderMetrics[v].judged), views, viewGeometry: geometry,
     sides: RENDER_SIDES.map(([s]) => s), sideScores: near.scores,
-    near: { view: nearViews[0], side: near.side, seenFromM: round(asset.seenFromM / NEAR_FACTOR, 4), magnification: NEAR_FACTOR, why: 'one view with the camera at half seen_from_m, from the side whose views at seen_from_m scored lowest (lowest luma SSIM of the web copy against the source over its judged views, then lowest PSNR)' },
+    near: nearView ? { view: nearViews[0], side: near.side, seenFromM: round(asset.seenFromM / NEAR_FACTOR, 4), magnification: NEAR_FACTOR, why: 'one view with the camera at half seen_from_m, from the side whose views at seen_from_m scored lowest (lowest luma SSIM of the web copy against the source over its judged views, then lowest PSNR)' }
+      : { view: null, why: 'near_view: false (the preset or the entry turns the near view off), so only the four sides at seen_from_m are rendered and judged' },
   };
   result.renders = sheets;
 }
 
-// A texture whose source already has fewer texels than its target (max_size auto then keeps the source's size)
-// gets one halving tried: the model is made again with that texture at half its size and rendered from every
-// view, and the half is kept only when every judged view keeps the margin (QUALITY.render.halveSsimY and
-// halvePsnr, luma SSIM 0.975 and 36 dB against the source, where the render check's floor is 0.97 and 35) and the
-// halved copy passes every other check. Such textures are tried one at a time in texture order, each on top of the
-// halvings kept before it. Every one is listed in the result's belowTarget, kept or halved, with the halved copy's
-// scores; the halved copy's evidence is in the model's evidence folder under halved-t<texture>-<size>/.
-async function halveBelowTarget(m, asset, ctx) {
-  const below = (m.textures || []).filter((t) => !t.dropped && t.auto?.belowTarget);
-  if (!below.length) return m;
+// The texture sizes the renders decide. The model is first made and rendered at the sizes max_size auto picks or
+// the config gives (the start); then:
+//   - the step-up: when a judged view misses the margin (QUALITY.render.halveSsimY and halvePsnr: luma SSIM 0.975
+//     and 36 dB against the source, above the render check's floor of 0.97 and 35), every texture below its cap (its
+//     source's own size, or a numeric max_size the config sets) is doubled at once, up to the cap, and the model is
+//     made and rendered again, round after round, until every judged view is at or above the margin or no texture
+//     can grow (if the largest sizes still miss the floor, the render check flags the model, as it always has);
+//   - then the halving trial: each texture the step-up doubled is halved back toward its start, one step at a time
+//     (the largest first, by texels, then in texture order), and each texture that max_size auto kept at its
+//     source's size although the source is below its texel target gets one halving tried, in texture order. A half
+//     is kept only when every judged view stays at or above the margin and the halved copy passes every other
+//     check, and each is tried on top of the sizes kept before it.
+// A model's trials run one after another on its own renders, so nothing here depends on --jobs. Every round and
+// trial is in the result (stepUp, with its rounds and halvingBack, and belowTarget) with its scores and, for each
+// measure, the judged view nearest the margin and its distance from it (toMargin: toThreshold); each texture says
+// what set its size (sizeDecision). A trial's evidence is in the model's evidence folder under stepup-<round>/ or
+// halved-t<texture>-<size>/. hooks.make and hooks.render stand in for processModel and renderModel in the self-test.
+async function sizeByRenders(m, asset, ctx, hooks = {}) {
+  const make = hooks.make || processModel, render = hooks.render || renderModel;
   const q = asset.quality || QUALITY, margin = { ssimY: q.render.halveSsimY, psnr: q.render.halvePsnr };
-  const list = [], halve = {};
-  let cur = m;
-  for (const { index } of below) {
-    const t = cur.textures.find((x) => x.index === index);
+  const live = (m.textures || []).filter((t) => !t.dropped);
+  // sizes are the long sides asked for (max_size), by texture index; a texture is never made larger than its source
+  const start = Object.fromEntries(live.map((t) => [t.index, t.maxSize]));
+  const srcLong = (t) => Math.max(...t.sourceSize);
+  const capOf = (t) => { const c = asset.maxSizeCaps?.[t.settingKey]; return c != null ? Math.min(srcLong(t), c) : srcLong(t); };
+  const texOf = (r, ti) => r.textures.find((x) => x.index === Number(ti));
+  const changed = (sizes) => Object.fromEntries(Object.entries(sizes).filter(([ti, v]) => v !== start[ti]));
+  const judge = (r) => {
+    const judged = Object.entries(r.renderMetrics || {}).filter(([, x]) => x.judged && x.sourceVsWeb.ssimY != null);
+    return {
+      judged: judged.length,
+      views: Object.fromEntries(judged.map(([v, x]) => [v, { ssimY: x.sourceVsWeb.ssimY, psnr: x.sourceVsWeb.psnr, pxPerM: x.pxPerM }])),
+      worst: judged.length ? { ssimY: Math.min(...judged.map(([, x]) => x.sourceVsWeb.ssimY)), psnr: Math.min(...judged.map(([, x]) => x.sourceVsWeb.psnr)) } : null,
+      below: viewsBelow(r.renderMetrics || {}, margin),
+      toMargin: toThreshold(r.renderMetrics, margin),
+    };
+  };
+  const listViews = (below) => `${below.slice(0, 4).map((x) => `${x.view} ${x.ssimY} / ${x.psnr} dB`).join(', ')}${below.length > 4 ? ', ...' : ''}`;
+  // a copy at the given sizes, made and rendered the way the first one was
+  const trialOf = async (sizes, sub, what) => {
+    const trialAsset = { ...asset, sizes: changed(sizes) };
+    const tctx = { ...ctx, evidenceSub: sub };
+    const evidence = ctx.evidenceDir ? path.join(asset.id, sub) : undefined;
+    let trial;
+    try { trial = await make(trialAsset, tctx); } catch (e) { return { evidence, fail: `the ${what} copy failed: ${e.message.split('\n')[0]}` }; }
+    if (!trial.ok) return { evidence, fail: `the ${what} copy failed: ${trial.errors.slice(0, 3).join('; ')}` };
+    try { await render(trial, trialAsset, tctx); } catch (e) { return { evidence, fail: `the ${what} copy's renders failed: ${e.message.split('\n')[0]}` }; }
+    trial.ok = trial.errors.length === 0;
+    if (!trial.ok) return { evidence, fail: `the ${what} copy's renders failed: ${trial.errors.slice(0, 3).join('; ')}` };
+    return { evidence, trial, ...judge(trial) };
+  };
+  const stepUp = { margin, start: { sizes: { ...start }, ...judge(m) }, needed: false, rounds: [], halvingBack: [] };
+  let cur = m, sizes = { ...start };
+  const doubled = new Map(); // texture index -> the sizes it went through, from its start
+  if (!live.length) stepUp.result = 'no textures';
+  else if (asset.renderCheck === 'none') stepUp.result = 'render_check none: no render judges the sizes';
+  else if (!m.renderCheck) stepUp.result = 'no renders (--no-renders, or Blender failed): nothing judges the sizes, so they stay as auto or the config gives them';
+  else if (!stepUp.start.judged) stepUp.result = 'no view is judged';
+  else if (!stepUp.start.below.length) stepUp.result = 'not needed: every judged view is at or above the margin at the start sizes';
+  else {
+    stepUp.needed = true;
+    let below = stepUp.start.below, judgedCount = stepUp.start.judged;
+    for (let round = 1; ; round++) {
+      const grow = live.filter((t) => Math.min(2 * sizes[t.index], capOf(t)) > Math.min(sizes[t.index], srcLong(t)));
+      if (!grow.length) { stepUp.result = `every texture is at its largest size (its source's, or the config's max_size) and ${below.length} of ${judgedCount} views are still below the margin, ${listViews(below)}`; break; }
+      const next = { ...sizes };
+      for (const t of grow) next[t.index] = Math.min(2 * sizes[t.index], capOf(t));
+      const rec = { round, doubled: grow.map((t) => ({ texture: t.index, name: t.name, slots: t.slots, from: sizes[t.index], to: next[t.index], cap: capOf(t) })) };
+      stepUp.rounds.push(rec);
+      const tr = await trialOf(next, `stepup-${round}`, 'doubled');
+      rec.evidence = tr.evidence;
+      if (tr.fail) { rec.result = 'failed'; rec.why = tr.fail; stepUp.result = `stopped in round ${round}: ${tr.fail}; the sizes before it stay`; break; }
+      Object.assign(rec, { views: tr.views, worst: tr.worst, toMargin: tr.toMargin, bytes: { web: tr.trial.web.bytes, webBefore: cur.web.bytes } });
+      for (const t of grow) { if (!doubled.has(t.index)) doubled.set(t.index, [sizes[t.index]]); doubled.get(t.index).push(next[t.index]); }
+      sizes = next; cur = tr.trial; below = tr.below; judgedCount = tr.judged;
+      if (!below.length) { rec.result = 'every judged view at or above the margin'; stepUp.result = `reached the margin in round ${round}`; break; }
+      rec.result = `${below.length} of ${tr.judged} views below the margin, ${listViews(below)}`;
+    }
+    // the halving trial back: each doubled texture toward its start, the largest first
+    const texels = (ti) => { const t = texOf(cur, ti); return t.size[0] * t.size[1]; };
+    for (const ti of [...doubled.keys()].sort((a, b) => texels(b) - texels(a) || a - b)) {
+      const chain = doubled.get(ti);
+      for (let k = chain.length - 1; k > 0; k--) {
+        const t = texOf(cur, ti), from = sizes[ti], to = chain[k - 1];
+        const rec = { texture: ti, name: t.name, slots: t.slots, size: t.size, from, tried: to, start: start[ti], margin, alsoChanged: changed(sizes) };
+        stepUp.halvingBack.push(rec);
+        const keep = (why) => { rec.result = 'kept'; rec.why = why; };
+        const tr = await trialOf({ ...sizes, [ti]: to }, `halved-t${ti}-${to}`, 'halved');
+        rec.evidence = tr.evidence;
+        if (tr.fail) { keep(tr.fail); break; }
+        Object.assign(rec, { views: tr.views, worst: tr.worst, toMargin: tr.toMargin, bytes: { web: tr.trial.web.bytes, webBefore: cur.web.bytes } });
+        if (!tr.judged) { keep('no view is judged'); break; }
+        if (tr.below.length) { keep(`${tr.below.length} of ${tr.judged} views below the margin, ${listViews(tr.below)}`); break; }
+        if (tr.trial.flags.length) { keep(`the halved copy has quality flags: ${tr.trial.flags.slice(0, 3).join('; ')}`); break; }
+        rec.result = 'halved'; sizes = { ...sizes, [ti]: to }; cur = tr.trial;
+      }
+    }
+  }
+  // the halving trial of textures whose source is below its texel target (max_size auto kept the source's size)
+  const list = [];
+  for (const { index } of live.filter((t) => t.auto?.belowTarget)) {
+    const t = texOf(cur, index);
     const from = Math.max(...t.size), to = Math.floor(from / 2);
-    const rec = { texture: index, name: t.name, slots: t.slots, sourceSize: t.sourceSize, size: t.size, texelsPerScreenPx: t.texelsPerScreenPx, targetTexelsPerM: t.auto.targetTexelsPerM, sourceTexelsPerM: t.auto.sourceTexelsPerM, tried: to, margin, alsoHalved: Object.keys(halve).length ? { ...halve } : undefined };
+    const other = changed(sizes);
+    const rec = { texture: index, name: t.name, slots: t.slots, sourceSize: t.sourceSize, size: t.size, texelsPerScreenPx: t.texelsPerScreenPx, targetTexelsPerM: t.auto.targetTexelsPerM, sourceTexelsPerM: t.auto.sourceTexelsPerM, tried: to, margin, alsoChanged: Object.keys(other).length ? other : undefined };
     list.push(rec);
     const keep = (why) => { rec.result = 'kept'; rec.why = why; };
     if (to < 64) { keep('half would be under 64 px'); continue; }
     if (asset.renderCheck === 'none') { keep('render_check none: no render judges a halving'); continue; }
     if (!cur.renderCheck) { keep('no renders (--no-renders, or Blender failed): nothing judges a halving'); continue; }
-    const trialAsset = { ...asset, halve: { ...halve, [index]: to } };
-    const tctx = { ...ctx, evidenceSub: `halved-t${index}-${to}` };
-    rec.evidence = ctx.evidenceDir ? path.join(asset.id, tctx.evidenceSub) : undefined;
-    let trial;
-    try { trial = await processModel(trialAsset, tctx); } catch (e) { keep(`the halved copy failed: ${e.message.split('\n')[0]}`); continue; }
-    if (!trial.ok) { keep(`the halved copy failed: ${trial.errors.slice(0, 3).join('; ')}`); continue; }
-    try { await renderModel(trial, trialAsset, tctx); } catch (e) { keep(`the halved copy's renders failed: ${e.message.split('\n')[0]}`); continue; }
-    trial.ok = trial.errors.length === 0;
-    const judged = Object.entries(trial.renderMetrics).filter(([, x]) => x.judged && x.sourceVsWeb.ssimY != null);
-    rec.views = Object.fromEntries(judged.map(([v, x]) => [v, { ssimY: x.sourceVsWeb.ssimY, psnr: x.sourceVsWeb.psnr, pxPerM: x.pxPerM }]));
-    rec.worst = judged.length ? { ssimY: Math.min(...judged.map(([, x]) => x.sourceVsWeb.ssimY)), psnr: Math.min(...judged.map(([, x]) => x.sourceVsWeb.psnr)) } : null;
-    rec.bytes = { web: trial.web.bytes, webAtSourceSize: cur.web.bytes };
-    const misses = viewsBelow(trial.renderMetrics, margin);
-    if (!judged.length) keep('no view is judged');
-    else if (misses.length) keep(`${misses.length} of ${judged.length} views below the margin, ${misses.slice(0, 4).map((x) => `${x.view} ${x.ssimY} / ${x.psnr} dB`).join(', ')}${misses.length > 4 ? ', ...' : ''}`);
-    else if (!trial.ok || trial.flags.length) keep(`the halved copy has quality flags: ${trial.flags.slice(0, 3).join('; ')}`);
-    else { rec.result = 'halved'; halve[index] = to; cur = trial; }
+    const tr = await trialOf({ ...sizes, [index]: to }, `halved-t${index}-${to}`, 'halved');
+    rec.evidence = tr.evidence;
+    if (tr.fail) { keep(tr.fail); continue; }
+    Object.assign(rec, { views: tr.views, worst: tr.worst, toMargin: tr.toMargin, bytes: { web: tr.trial.web.bytes, webAtSourceSize: cur.web.bytes } });
+    if (!tr.judged) keep('no view is judged');
+    else if (tr.below.length) keep(`${tr.below.length} of ${tr.judged} views below the margin, ${listViews(tr.below)}`);
+    else if (tr.trial.flags.length) keep(`the halved copy has quality flags: ${tr.trial.flags.slice(0, 3).join('; ')}`);
+    else { rec.result = 'halved'; sizes = { ...sizes, [index]: to }; cur = tr.trial; }
   }
-  cur.belowTarget = list;
+  // what set each texture's size: the start's auto or config, or the step-up (larger) or a halving (smaller)
+  const steps = new Map(live.map((t) => [t.index, []]));
+  for (const r of stepUp.rounds) for (const d of r.doubled) steps.get(d.texture).push({ step: `step-up round ${r.round}`, from: d.from, to: d.to, result: r.result === 'failed' ? 'failed' : 'doubled' });
+  for (const h of stepUp.halvingBack) steps.get(h.texture).push({ step: 'halving back', from: h.from, to: h.tried, result: h.result });
+  for (const b of list) steps.get(b.texture).push({ step: 'halving (below target)', from: Math.max(...b.size), to: b.tried, result: b.result });
+  for (const t of cur.textures) {
+    if (t.dropped) continue;
+    const s0 = start[t.index], s1 = sizes[t.index];
+    const startBy = t.settings.max_size === 'auto' ? 'auto' : asset.maxSizeCaps?.[t.settingKey] != null ? 'config' : 'built-in';
+    t.sizeDecision = { by: s1 > s0 ? 'step-up' : s1 < s0 ? 'halving' : startBy, startBy, start: s0, maxSize: s1, steps: steps.get(t.index) || [] };
+  }
+  cur.stepUp = stepUp;
+  if (list.length) cur.belowTarget = list;
   return cur;
 }
 
@@ -3481,9 +3633,9 @@ function oggPackets(pages) {
   return packets;
 }
 
-// The Vorbis identification and setup headers: channels, rate, the two block sizes and each mode's block flag.
-// The mode table sits at the end of the setup header, so it is read backwards from the framing bit, as FFmpeg's
-// parser does (the codebooks before it would need a full decoder).
+// The Vorbis identification and setup headers: channels, rate, the nominal bitrate, the two block sizes and each
+// mode's block flag. The mode table sits at the end of the setup header, so it is read backwards from the framing
+// bit, as FFmpeg's parser does (the codebooks before it would need a full decoder).
 export function vorbisInfo(id, setup) {
   if (id.length < 30 || id[0] !== 1 || id.toString('latin1', 1, 7) !== 'vorbis') throw new AssetError('vorbis: bad identification header');
   if (setup[0] !== 5 || setup.toString('latin1', 1, 7) !== 'vorbis') throw new AssetError('vorbis: bad setup header');
@@ -3498,7 +3650,19 @@ export function vorbisInfo(id, setup) {
   }
   if (!count) throw new AssetError('vorbis: no mode table in the setup header');
   const S0 = F - 41 * count;
-  return { channels: id[11], rate: id.readUInt32LE(12), blocksizes: [1 << (id[28] & 15), 1 << (id[28] >> 4)], blockflags: Array.from({ length: count }, (_, m) => bit(S0 + 41 * m)), modeBits: Math.ceil(Math.log2(count)) };
+  return { channels: id[11], rate: id.readUInt32LE(12), nominal: id.readInt32LE(20), blocksizes: [1 << (id[28] & 15), 1 << (id[28] >> 4)], blockflags: Array.from({ length: count }, (_, m) => bit(S0 + 41 * m)), modeBits: Math.ceil(Math.log2(count)) };
+}
+
+// libvorbis keeps a bitrate only within a range that depends on the sample rate and the channel count; above the
+// range the encode falls back to a lower setting (a smaller file with more error), and below it to a higher one
+// (two channels under 45000 bps at 44.1 and 48 kHz came out at nominal 128000, under 36000 at 32 kHz at 120000;
+// 2026-11-02), without an error of its own, and the identification header's nominal bitrate then says the one it
+// used (measured through Blender's Audaspace, noise: QUALITY_WHY.sound). So every Ogg copy's nominal bitrate is
+// read back, and any other than ogg_bitrate fails it.
+export function oggBitrateError(info, wanted) {
+  if (info.nominal === wanted) return null;
+  const [side, to] = info.nominal > wanted ? ['below the lowest', 'a higher'] : ['above the highest', 'a lower'];
+  return `libvorbis used ${info.nominal} bps (the nominal bitrate in its identification header), not ogg_bitrate ${wanted}: ${side} bitrate it keeps for ${info.channels} channel${info.channels === 1 ? '' : 's'} at ${info.rate} Hz it falls back to ${to} setting`;
 }
 
 // Lays an Ogg Vorbis stream out again: the identification header alone on the first page, the comment and setup
@@ -3583,7 +3747,8 @@ async function prepareSounds(assets, ctx) {
       p.bytes = await fsp.readFile(p.copy);
       p.wav = readWav(p.bytes);
       if (a.settings.ogg_bitrate) {
-        if (p.wav.channels === 1 && a.settings.ogg_bitrate > OGG_MONO_MAX) p.oggError = `ogg_bitrate ${a.settings.ogg_bitrate}: libvorbis can't keep more than ${OGG_MONO_MAX} for one channel (it falls back to a lower setting)`;
+        const monoError = oggMonoError(p.wav.channels, a.settings.ogg_bitrate);
+        if (monoError) p.oggError = monoError;
         else job.push({ id: a.id, src: p.copy, out: path.join(p.dir, 'blender.ogg'), bitrate: a.settings.ogg_bitrate, rate: p.wav.sampleRate, channels: p.wav.channels });
       }
     } catch (e) { p.error = e.message; }
@@ -3677,10 +3842,12 @@ async function encodeOgg(asset, prep, w, src, qa, result) {
   const lay = oggRelayout(raw, serial);
   if (lay.samples !== w.frames) result.errors.push(`Ogg: the stream ends at sample ${lay.samples}, the WAV has ${w.frames}`);
   if (lay.info.channels !== w.channels || lay.info.rate !== w.sampleRate) result.errors.push(`Ogg: ${lay.info.channels} channels at ${lay.info.rate} Hz, the WAV ${w.channels} at ${w.sampleRate}`);
+  const fellBack = oggBitrateError(lay.info, asset.settings.ogg_bitrate);
+  if (fellBack) result.errors.push(`Ogg: ${fellBack}`);
   const out = path.join(prep.dir, `${asset.id}.ogg`);
   await fsp.writeFile(out, lay.buf);
   const checks = await checkDecoded(out, w, src, asset.settings, qa, result, 'Ogg: ');
-  return { file: out, bytes: lay.buf.length, sha256: sha256(lay.buf), settings: { bitrate: asset.settings.ogg_bitrate, encoder: 'libvorbis (Blender 5.2\'s FFmpeg, through Audaspace), pages laid out again by this tool', pages: lay.pages }, checks };
+  return { file: out, bytes: lay.buf.length, sha256: sha256(lay.buf), settings: { bitrate: asset.settings.ogg_bitrate, encoder: 'libvorbis (Blender 5.2\'s FFmpeg, through Audaspace), pages laid out again by this tool', pages: lay.pages }, checks: { ...checks, nominalBitrate: lay.info.nominal } };
 }
 
 // Apple's encoder (afconvert) has given two different encodes of the same input with the same arguments on the
@@ -4346,7 +4513,8 @@ async function selftest() {
       } catch (e) { fails.push(`afconvertCached: ${e.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
     }
   }
-  // ogg_bitrate goes up to libvorbis's two-channel maximum, 500 kbps (C3-04), and no further
+  // ogg_bitrate goes up to 500 kbps, libvorbis's two-channel top at 48 kHz (C3-04), and no further (lower sample
+  // rates keep less: the read-back tested below fails a copy that fell back)
   {
     const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
     try {
@@ -4356,8 +4524,201 @@ async function selftest() {
       const f2 = await conf(500001);
       let why = 'taken';
       try { await loadConfig(f2, {}); } catch (e) { why = e instanceof UsageError ? e.message : `not a usage error: ${e.message}`; }
-      ok(why.includes('ogg_bitrate') && why.includes('500000'), `loadConfig: ogg_bitrate 500001 is refused (${why})`);
+      ok(why.includes('ogg_bitrate') && why.includes('500000') && why.includes('one channel: up to 240000'), `loadConfig: ogg_bitrate 500001 is refused (${why})`);
     } catch (e) { fails.push(`ogg_bitrate in the config: ${e.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // the bitrate libvorbis used is read back from the identification header, and any other than ogg_bitrate (a
+  // fallback) fails the copy (C3R2-02): headers built here, two channels at 32 kHz with the 120000 that libvorbis
+  // wrote when it fell back from 384000 and up
+  {
+    const id = Buffer.alloc(30);
+    id[0] = 1; id.write('vorbis', 1, 'latin1'); id[11] = 2; id.writeUInt32LE(32000, 12);
+    id.writeInt32LE(0, 16); id.writeInt32LE(120000, 20); id.writeInt32LE(0, 24); id[28] = 8 | (11 << 4); id[29] = 1;
+    // a setup header holding only a mode table (the count less one in 6 bits, then per mode its block flag, window
+    // and transform types and mapping) and the framing bit, packed from the low bit up as Vorbis packs bits
+    const bits = [], put = (v, n) => { for (let k = 0; k < n; k++) bits.push((v >> k) & 1); };
+    put(1, 6);
+    for (const flag of [0, 1]) { put(flag, 1); put(0, 16); put(0, 16); put(0, 8); }
+    bits.push(1);
+    const setup = Buffer.alloc(7 + Math.ceil(bits.length / 8));
+    setup[0] = 5; setup.write('vorbis', 1, 'latin1'); bits.forEach((b, i) => { if (b) setup[7 + (i >> 3)] |= 1 << (i & 7); });
+    const v = vorbisInfo(id, setup);
+    ok(v.nominal === 120000 && v.channels === 2 && v.rate === 32000 && v.blocksizes.join() === '256,2048' && v.blockflags.join() === '0,1' && v.modeBits === 1, `vorbisInfo: the nominal bitrate, channels, rate and modes (${JSON.stringify(v)})`);
+    const e = oggBitrateError(v, 400000) || '';
+    ok(oggBitrateError(v, 120000) === null && e.includes('used 120000 bps') && e.includes('not ogg_bitrate 400000') && e.includes('2 channels at 32000 Hz') && oggBitrateError({ ...v, channels: 1, nominal: 78000 }, 192000)?.includes('1 channel at'), `oggBitrateError: none when the bitrate held, the fallback named when not (${e})`);
+    // a fallback names its direction (C3R3-02): above the top libvorbis goes lower, below the floor higher
+    const low = oggBitrateError({ ...v, rate: 48000, nominal: 128000 }, 40000) || '';
+    ok(e.includes('above the highest bitrate it keeps') && e.includes('falls back to a lower setting') && low.includes('below the lowest bitrate it keeps for 2 channels at 48000 Hz it falls back to a higher setting'), `oggBitrateError: the direction of the fallback (${e} | ${low})`);
+  }
+  // the one-channel top (C3R3-01): 240000 is libvorbis's top at 44.1 and 48 kHz, so 240000 is encoded and 240001
+  // refused (the config's usage text, tested above, gives the same number)
+  {
+    const m1 = oggMonoError(1, 240001) || '';
+    ok(oggMonoError(1, 240000) === null && oggMonoError(2, 500000) === null && oggMonoError(1, 96000) === null && m1.includes('ogg_bitrate 240001') && m1.includes("can't keep more than 240000 for one channel at 44.1 and 48 kHz, and 32 kHz and below keep less"), `oggMonoError: 240000 kept for one channel, 240001 refused (${m1})`);
+  }
+  // the renders decide the texture sizes (G1): near_view in the config, and each slot's cap
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const f = path.join(dir, 'nv.yaml');
+      await fsp.writeFile(f, ['schema: aetherwild-web-export/1', 'out_dir: out',
+        'model_defaults: { textures: { metallicRoughness: { max_size: 2048 } } }',
+        'presets:', '  far: { near_view: false, textures: { baseColor: { max_size: 1024 } } }',
+        'models:',
+        '  - { id: a, source: a.glb, before_first_play: true }',
+        '  - { id: b, source: b.glb, before_first_play: true, preset: far }',
+        '  - { id: c, source: c.glb, before_first_play: true, preset: far, near_view: true, textures: { baseColor: { max_size: auto }, normal: { max_size: 512 } } }', ''].join('\n'));
+      const [a, b, c] = (await loadConfig(f, {})).models;
+      ok(a.nearView === true && b.nearView === false && c.nearView === true, `loadConfig: near_view true when left out, false from the preset, the entry's over the preset's (${[a, b, c].map((x) => x.nearView)})`);
+      ok(a.maxSizeCaps.metallicRoughness === 2048 && a.maxSizeCaps.baseColor === null && a.maxSizeCaps.other === null && b.maxSizeCaps.baseColor === 1024 && c.maxSizeCaps.baseColor === null && c.maxSizeCaps.normal === 512 && c.maxSizeCaps.metallicRoughness === 2048, `loadConfig: a numeric max_size the config sets caps the step-up; auto and the built-in 4096 of "other" don't (${JSON.stringify([a.maxSizeCaps, b.maxSizeCaps, c.maxSizeCaps])})`);
+      const bad = path.join(dir, 'nv-bad.yaml');
+      await fsp.writeFile(bad, 'schema: aetherwild-web-export/1\nout_dir: out\nmodels:\n  - { id: a, source: a.glb, before_first_play: true, near_view: "no" }\n');
+      let why = 'taken';
+      try { await loadConfig(bad, {}); } catch (x) { why = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      ok(why.includes('near_view: true or false'), `loadConfig: near_view must be true or false (${why})`);
+    } catch (x) { fails.push(`near_view in the config: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // how far a decision is from its threshold (C3R3-03): per measure, the judged view with the lowest score
+  {
+    const mv = (ssimY, psnr, judged = true) => ({ sourceVsWeb: { ssimY, psnr }, judged });
+    const marg = { ssimY: 0.975, psnr: 36 };
+    const tt = toThreshold({ a: mv(0.98, 37.5), b: mv(0.9762, 40), c: mv(0.99, 36.4), d: mv(0.5, 10, false) }, marg);
+    const neg = toThreshold({ x: mv(0.9713, 40.19) }, marg);
+    ok(tt.ssimY.view === 'b' && tt.ssimY.by === 0.0012 && tt.ssimY.score === 0.9762 && tt.psnr.view === 'c' && tt.psnr.by === 0.4 && neg.ssimY.by === -0.0037 && neg.psnr.by === 4.19 && toThreshold({ d: mv(0.5, 10, false) }, marg) === null, `toThreshold: the lowest judged view per measure and its distance (${JSON.stringify([tt, neg])})`);
+  }
+  // the step-up and the halving back, on stand-ins for processModel and renderModel whose scores follow the sizes
+  {
+    const caps0 = { baseColor: null, normal: null, metallicRoughness: null, occlusion: null, emissive: null, other: null };
+    const tex = (index, slot, key, src, start, o = {}) => ({ index, name: `t${index}`, slots: [slot], settingKey: key, sourceSize: [src, src], maxSize: start, settings: { max_size: o.fixed ? start : 'auto' }, auto: o.fixed ? null : { maxSize: start, belowTarget: !!o.below, targetTexelsPerM: 100, sourceTexelsPerM: 50 }, texelsPerScreenPx: 0.5 });
+    const standIn = (texs, score, failAt) => {
+      const asked = [];
+      const make = async (a) => {
+        asked.push({ ...(a.sizes || {}) });
+        if (failAt && failAt(a.sizes || {})) throw new Error('stand-in failure');
+        const textures = texs.map((t) => { const want = a.sizes?.[t.index] ?? t.maxSize, n = Math.min(want, t.sourceSize[0]); return { ...t, maxSize: want, trialSize: a.sizes?.[t.index] ?? null, size: [n, n] }; });
+        return { id: a.id, kind: 'model', ok: true, errors: [], warnings: [], flags: [], textures, web: { bytes: textures.reduce((x, t) => x + t.size[0] * t.size[1], 0) } };
+      };
+      const render = async (r) => {
+        const sz = Object.fromEntries(r.textures.map((t) => [t.index, t.size[0]]));
+        r.renderMetrics = {};
+        for (const [view, f] of Object.entries(score)) {
+          const [ssimY, psnr] = f(sz);
+          r.renderMetrics[view] = { sourceVsWeb: { ssimY, psnr }, judged: true, pxPerM: 100 };
+          if (ssimY < QUALITY.render.ssimY) r.flags.push(`render ${view}: web copy vs source, luma SSIM ${ssimY} < ${QUALITY.render.ssimY}`);
+        }
+        r.renderCheck = { setting: 'close' };
+      };
+      return { asked, make, render, first: async (a) => { const m = await make(a); await render(m); asked.length = 0; return m; } };
+    };
+    const sizesOf = (r) => Object.fromEntries(r.textures.map((t) => [t.index, t.size[0]]));
+    const texsA = [tex(0, 'baseColorTexture', 'baseColor', 4096, 1024), tex(1, 'normalTexture', 'normal', 2048, 512), tex(2, 'metallicRoughnessTexture', 'metallicRoughness', 1024, 1024, { fixed: true }), tex(3, 'occlusionTexture', 'occlusion', 1024, 1024, { below: true })];
+    // the base color decides both views: at auto's 1024 px both are below the margin, at 2048 both are above it
+    const scoreA = { 'front-full': (sz) => [sz[0] >= 2048 ? 0.98 : 0.96, 40], 'front-near': (sz) => [sz[0] >= 2048 ? 0.977 : 0.95, 38] };
+    const assetA = { id: 'stand-in', renderCheck: 'close', quality: QUALITY, maxSizeCaps: { ...caps0, metallicRoughness: 1024 } };
+    const runA = async (jobs) => { const s = standIn(texsA, scoreA); const m = await s.first(assetA); const r = await sizeByRenders(m, assetA, { jobs, evidenceDir: null }, { make: s.make, render: s.render }); return { r, asked: s.asked }; };
+    const { r: A, asked: askedA } = await runA(1);
+    const su = A.stepUp, sz = sizesOf(A), dec = Object.fromEntries(A.textures.map((t) => [t.index, t.sizeDecision]));
+    ok(su.needed && su.start.below.length === 2 && su.rounds.length === 1 && su.result === 'reached the margin in round 1' && su.rounds[0].doubled.map((d) => `${d.texture}:${d.from}->${d.to}`).join() === '0:1024->2048,1:512->1024', `step-up: auto's sizes miss the margin, so every texture below its cap doubles once and the views reach it (${JSON.stringify(su.rounds.map((x) => [x.doubled, x.result]))}; ${su.result})`);
+    ok(su.rounds[0].toMargin?.ssimY.view === 'front-near' && su.rounds[0].toMargin.ssimY.by === 0.002 && su.rounds[0].toMargin.psnr.by === 2 && su.start.toMargin.ssimY.by === -0.025, `step-up: each round's distance from the margin (${JSON.stringify([su.start.toMargin, su.rounds[0].toMargin])})`);
+    ok(su.halvingBack.map((h) => `${h.texture}:${h.from}->${h.tried}:${h.result}`).join() === '0:2048->1024:kept,1:1024->512:halved' && su.halvingBack[0].toMargin?.ssimY.by === -0.025, `halving back: the doubled normal map the views don't need is taken back, the base color they need is kept (${JSON.stringify(su.halvingBack.map((h) => [h.texture, h.tried, h.result, h.why]))})`);
+    ok(A.belowTarget?.length === 1 && A.belowTarget[0].texture === 3 && A.belowTarget[0].result === 'halved' && A.belowTarget[0].alsoChanged?.[0] === 2048, `below target: the halving trial still runs after the step-up, on its sizes (${JSON.stringify(A.belowTarget)})`);
+    ok(sz[0] === 2048 && sz[1] === 512 && sz[2] === 1024 && sz[3] === 512 && dec[0].by === 'step-up' && dec[1].by === 'auto' && dec[1].steps.length === 2 && dec[2].by === 'config' && dec[3].by === 'halving' && A.flags.length === 0, `sizeDecision: what set each size (${JSON.stringify(dec)})`);
+    ok(askedA.every((x) => x[2] == null) && askedA.every((x) => !(x[0] > 2048)), `step-up: a texture at its config's max_size is never asked for more (${JSON.stringify(askedA)})`);
+    // an explicit max_size caps the step-up: the base color stays at the config's 1024 px, the normal map grows to
+    // its source's size, the views stay below the floor, and the render check flags the model
+    const texsB = [tex(0, 'baseColorTexture', 'baseColor', 4096, 1024, { fixed: true }), tex(1, 'normalTexture', 'normal', 2048, 512)];
+    const assetB = { ...assetA, maxSizeCaps: { ...caps0, baseColor: 1024 } };
+    const sB = standIn(texsB, scoreA), mB = await sB.first(assetB);
+    const B = await sizeByRenders(mB, assetB, { jobs: 2, evidenceDir: null }, { make: sB.make, render: sB.render });
+    ok(sB.asked.every((x) => x[0] == null) && sizesOf(B)[0] === 1024 && sizesOf(B)[1] === 2048 && B.stepUp.rounds.length === 2 && B.stepUp.result.startsWith('every texture is at its largest size') && B.flags.some((x) => x.startsWith('render front-near')) && B.stepUp.halvingBack.length === 1 && B.stepUp.halvingBack[0].result === 'kept', `step-up: never past a numeric max_size, and still below the floor it is flagged (${JSON.stringify(sB.asked)}; ${B.stepUp.result}; ${B.flags.join('; ')})`);
+    // the same decisions with --jobs 1 and 2 (the trials of a model run one after another on its own renders)
+    const { r: A2 } = await runA(2);
+    const plan = (r) => JSON.stringify([r.stepUp.rounds.map((x) => [x.doubled, x.result, x.worst]), r.stepUp.halvingBack.map((h) => [h.texture, h.tried, h.result]), r.belowTarget?.map((b) => [b.texture, b.result]), sizesOf(r)]);
+    ok(plan(A) === plan(A2), `step-up: the same decisions with --jobs 1 and 2 (${plan(A)} | ${plan(A2)})`);
+    // a doubled copy that fails stops the step-up, and the sizes before it stay
+    const sF = standIn(texsA, scoreA, (x) => x[0] === 2048), mF = await sF.first(assetA);
+    const F = await sizeByRenders(mF, assetA, { jobs: 1, evidenceDir: null }, { make: sF.make, render: sF.render });
+    ok(F.stepUp.result.startsWith('stopped in round 1: the doubled copy failed: stand-in failure') && sizesOf(F)[0] === 1024 && F.flags.some((x) => x.startsWith('render ')), `step-up: a failed doubled copy keeps the start (${F.stepUp.result})`);
+    // without renders nothing judges the sizes
+    const sN = standIn(texsA, scoreA), mN = await sN.make(assetA);
+    const N = await sizeByRenders(mN, assetA, { jobs: 1, evidenceDir: null }, { make: sN.make, render: sN.render });
+    ok(N.stepUp.result.startsWith('no renders') && !N.stepUp.needed && N.belowTarget?.[0].result === 'kept' && sN.asked.length === 1 && N.textures.every((t) => t.sizeDecision.by !== 'step-up'), `step-up: --no-renders keeps the start sizes (${N.stepUp.result})`);
+  }
+  // the same through processModel and renderModel, with a stand-in for Blender that shows the base color flat on
+  // screen (the four sides: the whole texture at the render size; the near view: its middle half at that size), on
+  // a 1 m quad with 512 px textures seen from 20 m (auto: base color 128 px, normal map 64; the base color without
+  // RDO, so that its codec loss is a natural texture's rather than this pattern's): near_view false
+  // renders and judges no near view, and the step-up decides the same with --jobs 1 and 2, whose KTX2 encodes
+  // use different --threads
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const W = 512, bc = Buffer.alloc(W * W * 3), nm = Buffer.alloc(W * W * 3);
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+        const v = 128 + 40 * Math.sin((2 * Math.PI * x) / 10) * Math.sin((2 * Math.PI * y) / 10) + 20 * Math.sin((2 * Math.PI * (x + y)) / 64), i = (y * W + x) * 3;
+        bc[i] = Math.round(v); bc[i + 1] = Math.round(v * 0.9 + 12); bc[i + 2] = Math.round(255 - v * 0.6);
+        nm[i] = Math.round(128 + 30 * Math.sin((2 * Math.PI * x) / 16)); nm[i + 1] = Math.round(128 + 30 * Math.cos((2 * Math.PI * y) / 16)); nm[i + 2] = 240;
+      }
+      const d = new Document(); const b = d.createBuffer();
+      const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+      const png = async (raw) => new Uint8Array(await sharp(raw, { raw: { width: W, height: W, channels: 3 } }).png().toBuffer());
+      const mat = d.createMaterial('quad').setBaseColorTexture(d.createTexture('bc').setImage(await png(bc)).setMimeType('image/png')).setNormalTexture(d.createTexture('n').setImage(await png(nm)).setMimeType('image/png'));
+      const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]))).setAttribute('NORMAL', acc('VEC3', new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]))).setIndices(acc('SCALAR', new Uint16Array([0, 1, 2, 0, 2, 3]))).setMaterial(mat);
+      d.createScene('s').addChild(d.createNode('quad').setMesh(d.createMesh('quad').addPrimitive(prim)));
+      await fsp.writeFile(path.join(dir, 'quad.glb'), await (await getIO()).writeBinary(d));
+      const f = path.join(dir, 'quad.yaml');
+      await fsp.writeFile(f, 'schema: aetherwild-web-export/1\nout_dir: out\nmodels:\n  - { id: quad, source: quad.glb, before_first_play: true, seen_from_m: 20, textures: { baseColor: { rdo: false } } }\n');
+      const asset = (await loadConfig(f, {})).models[0];
+      // the stand-in for Blender: each view of each copy, from its base color as the tool resizes a color texture
+      const jobsRun = [];
+      const renderJob = async (jobFile) => {
+        const job = JSON.parse(await fsp.readFile(jobFile, 'utf8'));
+        jobsRun.push(job.near ? 'near' : 'sides');
+        const views = job.near ? [`${job.near.side}-near`] : RENDER_SIDES.map(([sd]) => `${sd}-full`);
+        for (const [label, file] of job.jobs) {
+          const img = Buffer.from((await (await getIO()).read(file)).getRoot().listMaterials()[0].getBaseColorTexture().getImage());
+          const { width: w, height: h } = await sharp(img).metadata();
+          for (const view of views) {
+            let pipe = sharp(img).removeAlpha();
+            if (job.near) pipe = pipe.extract({ left: w / 4, top: h / 4, width: w / 2, height: h / 2 });
+            const same = (job.near ? w / 2 : w) === job.size;
+            const out = same ? pipe : pipe.pipelineColourspace('scrgb').resize({ width: job.size, height: job.size, fit: 'fill', kernel: 'lanczos3' }).toColourspace('srgb');
+            await out.ensureAlpha().png().toFile(path.join(job.out_dir, `${label}-${view}.png`));
+          }
+        }
+        await fsp.writeFile(path.join(job.out_dir, job.report), JSON.stringify({ jobs: Object.fromEntries(job.jobs.map(([l]) => [l, { views }])), views: Object.fromEntries(views.map((v) => [v, { px_per_m: 100 }])), details: {} }));
+      };
+      const ctxOf = (jobs) => ({ jobs, tmpDir: dir, cacheDir: null, evidenceDir: null, crops: false, keepTextures: false, renderSize: 256, ktx2Float: false, render: DEFAULT_RENDER, renderJob });
+      const first = async (a, ctx) => { const m = await processModel(a, ctx); if (!m.ok) throw new Error(m.errors.slice(0, 2).join('; ')); await renderModel(m, a, ctx); m.ok = m.errors.length === 0; return m; };
+      // near_view false: one render job, the four sides only, no near view judged
+      jobsRun.length = 0;
+      const off = await first({ ...asset, nearView: false }, ctxOf(1));
+      const offJobs = [...jobsRun];
+      jobsRun.length = 0;
+      const on = await first(asset, ctxOf(1));
+      ok(offJobs.join() === 'sides' && off.renderCheck.nearView === false && off.renderCheck.near.view === null && !Object.keys(off.renderMetrics).some((v) => viewKind(v) === 'near') && off.renderCheck.judged.length === 4 && off.renderCheck.judged.every((v) => viewKind(v) === 'full'), `near_view false: no near view rendered or judged (jobs ${offJobs}; judged ${off.renderCheck.judged})`);
+      ok(jobsRun.join() === 'sides,near' && on.renderCheck.near.view === 'front-near' && on.renderCheck.judged.includes('front-near'), `near_view true: the near view is rendered and judged (jobs ${jobsRun}; judged ${on.renderCheck.judged})`);
+      const start = Object.fromEntries(on.textures.map((t) => [t.slots[0], t.size[0]]));
+      ok(start.baseColorTexture === 128 && start.normalTexture === 64 && viewsBelow(on.renderMetrics, { ssimY: QUALITY.render.halveSsimY, psnr: QUALITY.render.halvePsnr }).length === 5, `the quad at auto's sizes: 128 / 64 px, every view below the margin (${JSON.stringify(start)}; ${JSON.stringify(Object.fromEntries(Object.entries(on.renderMetrics).map(([v, m]) => [v, m.sourceVsWeb])))})`);
+      // the step-up: with the near view (which the stand-in shows magnified twice, so only the source's size passes
+      // it) the base color doubles twice, to its source's 512 px, and the normal map, doubled with it and not seen,
+      // is halved back to 64; with --jobs 1 and 2 the same rounds, trials, sizes, scores and decoded textures
+      const decide = async (jobs, a, m0) => {
+        const ctx = ctxOf(jobs), m = m0 || await first(a, ctx);
+        const r = await sizeByRenders(m, a, ctx);
+        const pixels = [];
+        for (const di of r.decodedImages) pixels.push(sha256((await sharp(di.file).raw().toBuffer())));
+        const fin = Object.fromEntries(r.textures.map((t) => [t.slots[0], `${t.size[0]} ${t.sizeDecision.by}`]));
+        const trials = [...r.stepUp.rounds.map((x) => `round ${x.round} ${x.doubled.map((dd) => `${dd.texture}:${dd.from}->${dd.to}`).join(' ')}: ${x.result}`), ...r.stepUp.halvingBack.map((h) => `back ${h.texture}:${h.from}->${h.tried} ${h.result}`)];
+        return { r, fin, trials, key: JSON.stringify([trials, r.stepUp.rounds.map((x) => x.views), r.stepUp.halvingBack.map((h) => h.views), fin, r.renderMetrics, pixels]) };
+      };
+      const j1 = await decide(1, asset, on), j2 = await decide(2, asset);
+      ok(j1.r.stepUp.result === 'reached the margin in round 2' && j1.fin.baseColorTexture === '512 step-up' && j1.fin.normalTexture === '64 auto' && j1.trials.slice(2).join() === 'back 0:512->256 kept,back 1:256->128 halved,back 1:128->64 halved' && j1.r.flags.length === 0, `the quad's step-up with the near view: base color 128 -> 512 px in two rounds, the normal map taken back (${j1.r.stepUp.result}; ${JSON.stringify(j1.fin)}; ${j1.trials.join(' | ')})`);
+      ok(j1.key === j2.key, `the quad's step-up: the same with --jobs 1 and 2 (${j1.trials.join(' | ')} || ${j2.trials.join(' | ')})`);
+      // near_view false: the four sides alone pass at 256 px, so the step-up stops there
+      const nf = await decide(1, { ...asset, nearView: false }, off);
+      ok(nf.r.stepUp.result === 'reached the margin in round 1' && nf.fin.baseColorTexture === '256 step-up' && nf.fin.normalTexture === '64 auto' && nf.trials.join() === 'round 1 0:128->256 1:64->128: every judged view at or above the margin,back 0:256->128 kept,back 1:128->64 halved' && !Object.keys(nf.r.renderMetrics).some((v) => viewKind(v) === 'near'), `the quad's step-up without the near view: base color 128 -> 256 px (${nf.r.stepUp.result}; ${JSON.stringify(nf.fin)}; ${nf.trials.join(' | ')})`);
+    } catch (x) { fails.push(`the step-up through processModel and renderModel: ${x.stack?.split('\n').slice(0, 3).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
   return fails;
 }
@@ -4430,10 +4791,22 @@ async function main() {
   }
   // the render check: every model with files, judged by its render_check (none: rendered only if renders are on)
   const assetOf = (id) => cfg.models.find((a) => a.id === id);
-  // a model whose result is replaced (a halving kept) keeps its place in models
+  // a model whose result is replaced (a step-up or a halving kept) keeps its place in models
   const replace = (m, r) => { if (r !== m) { for (const k of Object.keys(m)) delete m[k]; Object.assign(m, r); } };
-  const logBelow = (m) => {
-    for (const b of m.belowTarget || []) log(`  below target: ${m.id} texture ${b.texture} (${b.slots.join('+') || 'other'}) ${Math.max(...b.size)} px, ${b.texelsPerScreenPx} texels per screen px: tried ${b.tried}, ${b.result === 'halved' ? `halved (worst view ${b.worst.ssimY} / ${b.worst.psnr} dB)` : `kept at ${Math.max(...b.size)} (${b.why})`}`);
+  // every step-up round and halving trial on the console, with its scores and how far the views nearest the margin
+  // are from it
+  const signed = (v, d) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}`;
+  const nearest = (tm) => (tm ? `nearest the margin: ${tm.ssimY.view} SSIM ${signed(tm.ssimY.by, 4)}, ${tm.psnr.view} PSNR ${signed(tm.psnr.by, 2)} dB` : 'no view judged');
+  const slotsOf = (x) => x.slots.join('+') || 'other';
+  const logTrials = (m) => {
+    const s = m.stepUp;
+    if (s?.needed) {
+      log(`  step-up: ${m.id}: ${s.start.below.length} of ${s.start.judged} views below the margin at the start sizes (${s.start.below.slice(0, 4).map((x) => `${x.view} ${x.ssimY} / ${x.psnr} dB`).join(', ')}${s.start.below.length > 4 ? ', ...' : ''}; ${nearest(s.start.toMargin)})`);
+      for (const r of s.rounds) log(`  step-up: ${m.id} round ${r.round}: ${r.doubled.map((d) => `texture ${d.texture} (${slotsOf(d)}) ${d.from} -> ${d.to}`).join(', ')}: ${r.result === 'failed' ? `failed (${r.why})` : `${r.result} (worst view ${r.worst.ssimY} / ${r.worst.psnr} dB; ${nearest(r.toMargin)})`}`);
+      log(`  step-up: ${m.id}: ${s.result}`);
+      for (const h of s.halvingBack) log(`  halving back: ${m.id} texture ${h.texture} (${slotsOf(h)}) ${h.from} px: tried ${h.tried}, ${h.result === 'halved' ? `halved (worst view ${h.worst.ssimY} / ${h.worst.psnr} dB; ${nearest(h.toMargin)})` : `kept at ${h.from} (${h.why}${h.toMargin ? `; ${nearest(h.toMargin)}` : ''})`}`);
+    }
+    for (const b of m.belowTarget || []) log(`  below target: ${m.id} texture ${b.texture} (${slotsOf(b)}) ${Math.max(...b.size)} px, ${b.texelsPerScreenPx} texels per screen px: tried ${b.tried}, ${b.result === 'halved' ? `halved (worst view ${b.worst.ssimY} / ${b.worst.psnr} dB; ${nearest(b.toMargin)})` : `kept at ${Math.max(...b.size)} (${b.why}${b.toMargin ? `; ${nearest(b.toMargin)}` : ''})`}`);
   };
   if (cli.renders) {
     await pool(models.filter((m) => m.files), Math.min(3, cli.jobs + 1), async (m) => {
@@ -4441,11 +4814,11 @@ async function main() {
       try { await renderModel(m, asset, ctx); log(`  rendered ${m.id}${m.flags.some((f) => f.startsWith('render ')) ? ' (render check flagged)' : ''}`); }
       catch (e) { if (asset.renderCheck !== 'none') m.flags.push(`render check not run: Blender failed (${e.message.split('\n').slice(0, 2).join(' ')})`); else m.warnings.push(`render failed: ${e.message.split('\n')[0]}`); log(`  render failed ${m.id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
       m.ok = m.errors.length === 0;
-      if (m.ok) { replace(m, await halveBelowTarget(m, asset, ctx)); logBelow(m); }
+      if (m.ok) { replace(m, await sizeByRenders(m, asset, ctx)); logTrials(m); }
     });
   } else {
     for (const m of models) if (m.files && assetOf(m.id).renderCheck !== 'none') m.flags.push('render check not run (--no-renders): nothing compared this model\'s renders with the source\'s');
-    for (const m of models) if (m.files && m.ok) { replace(m, await halveBelowTarget(m, assetOf(m.id), ctx)); logBelow(m); }
+    for (const m of models) if (m.files && m.ok) { replace(m, await sizeByRenders(m, assetOf(m.id), ctx)); logTrials(m); }
   }
   const dataFiles = await pool(cfg.files, 4, guard('file', processFile));
   const all = [...models, ...textures, ...sounds, ...dataFiles];

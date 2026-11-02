@@ -363,6 +363,7 @@
   },
   "personality": {
     "stride_m": 0.072,
+    "lap_stride_m": 0.047,
     "bounce_m": 0.011,
     "hop_height_m": 0.0,
     "idle_style": "stands still and steady on its three splayed legs, eyes wide open and curious; at a bump or a rock on the way it stops and stretches up to peer (clip stretch_peer)",
@@ -377,9 +378,10 @@
     "stretch_rise_m": 0.0264,
     "look_deg": 25,
     "perch": "legs splayed 5 degrees wider, body 1.15 cm lower, perfectly still; the same in a line-up at the gate",
-    "lap": "the same pivot walk, quicker and with smaller swings (clip lap)",
+    "lap": "the same pivot walk, quicker and with smaller swings (clip lap), lap_stride_m a step",
     "why": {
-      "stride_m": "forward travel per step, measured on the clip: each step swings the body 15 degrees either side round the planted front foot, and that foot sweeps 7.44 to 7.50 cm back against the root over its 0.62 s on the floor (game size), so the root goes 0.072 m a step for the foot to stay put. MOT-11: the 0.0653 m worked out from the pivot's 15.8 cm reach left each planted foot sliding 0.6 to 0.8 cm back every step. The sweep isn't even through the step (the turn follows a cosine), so code advancing the root at a steady speed still lets the planted foot drift back and forth about 1.5 cm within a step; to keep it planted, code moves the root so the planted foot's contact stays put (README, Moving). Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
+      "stride_m": "forward travel per step, measured on the clip: each step swings the body 15 degrees either side round the planted front foot, and that foot sweeps 7.44 to 7.50 cm back against the root over its 0.62 s on the floor (game size), so the root goes 0.072 m a step for the foot to stay put. The sweep isn't even through the step (the turn follows a cosine), so code advancing the root at a steady speed still lets the planted foot drift back and forth about 1.5 cm within a step; to keep it planted, code moves the root so the planted foot's contact stays put (README, Moving). Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
+      "lap_stride_m": "forward travel per step in the lap (clip lap), found the same way as stride_m: the lap swings the body 10 degrees either side instead of 15, so the planted front foot sweeps about 5.0 cm back over its 0.43 s on the floor, against 7.7 cm of root travel at stride_m (the foot would slide 2.7 cm a step); at 0.047 m a step the root keeps pace with the foot. Code sets the lap's steps per second from the shared lap time and this stride",
       "bounce_m": "the body's rise at the middle of each step: swaying 5 degrees onto the planted front foot (15.8 cm out to the side) lifts the canister 1.4 cm (design)",
       "hop_height_m": "0: it walks; its feet never all leave the ground",
       "idle_style": "the design's habit: at every bump or rock it stops, stretches up tall, looks left and right with its eyelids wide open, then sets off a slightly different way (code picks the new way); standing still between is the plainest rest",

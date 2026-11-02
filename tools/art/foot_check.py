@@ -181,7 +181,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.4"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+TOOL_VERSION = "1.4.1"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
 # --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
 # the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
 # folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
@@ -193,7 +193,9 @@ TOOL_VERSION = "1.4"  # 1.1 (2026-10-31): with a part map, the crease can be the
 # slide's start and end), and a stance cut where one starts or ends. 1.4 (2026-11-01): hard parts sinking into
 # the cloth around them, or a leg coming through them (hard_sink), read against all the cloth near each part and
 # judged against the source clip; the source clips are now found when Blender renames them on import (1.3 never
-# found them, so cloth_stretch was never judged), and --source names more source clip files
+# found them, so cloth_stretch was never judged), and --source names more source clip files. 1.4.1 (2026-11-01):
+# hard_sink takes the cloth vertices on one spot (a UV seam's split copies) as one point, so which copy is nearest no
+# longer flips the reading (two builds with the same mesh and the same weights there read 0.03 and 0.63 at rest)
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -768,24 +770,33 @@ def make_sink(part_idx, cloth_mask, P0, TR):
     tris = TR[np.isin(TR, near).any(1)]
     if not len(tris):
         return None
-    sk = {"p": part_idx, "c": near, "tris": tris}
+    # cloth vertices on one spot at rest (the split copies along a UV seam) are one point of the surface: their
+    # normals are added up, so which copy happens to be nearest can't flip the sign (it did, by 0.001 mm moves)
+    _, spot = np.unique(np.round(P0[near] * 1e5).astype(np.int64), axis=0, return_inverse=True)
+    spot = np.asarray(spot).ravel()
+    sk = {"p": part_idx, "c": near, "tris": tris, "spot": spot, "n_spot": int(spot.max()) + 1}
     sk["share0"], sk["p10_0"] = sink_frame(sk, P0)
     return sk
 
 
 def sink_frame(sk, P):
-    """One frame of hard_sink: each of the part's vertices against the nearest cloth vertex around it, signed along
-    that cloth vertex's normal (area-weighted from its faces; negative = behind the cloth's surface). Returns the
-    share more than SINK_DEPTH behind, and the 10th percentile of the signed distance (m)."""
+    """One frame of hard_sink: each of the part's vertices against the nearest cloth point around it (a spot: the
+    cloth vertices on one spot at rest taken together), signed along that spot's normal (area-weighted from the
+    faces of all its copies; negative = behind the cloth's surface). Returns the share more than SINK_DEPTH behind,
+    and the 10th percentile of the signed distance (m)."""
     from mathutils.kdtree import KDTree
     t = sk["tris"]
     fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
     vn = np.zeros((len(P), 3))
     for j in range(3):
         np.add.at(vn, t[:, j], fn)
-    n = vn[sk["c"]]
+    spot, ns = sk["spot"], sk["n_spot"]
+    n = np.zeros((ns, 3))
+    np.add.at(n, spot, vn[sk["c"]])
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-    Pc = P[sk["c"]]
+    Pc = np.zeros((ns, 3))
+    np.add.at(Pc, spot, P[sk["c"]])
+    Pc /= np.bincount(spot, minlength=ns)[:, None]
     kd = KDTree(len(Pc))
     for i, p in enumerate(Pc.tolist()):
         kd.insert(p, i)

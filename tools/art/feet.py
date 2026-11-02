@@ -20,10 +20,9 @@ THE METHOD
     boot does not lift off later still and leave the source's swing behind. A run's toe leaves by the frame
     the source's boot does (lift_cap; a stance that cap shortens at its end keeps its roll and ends it sooner,
     so the knee extends through the push-off as the source's does), and a frame earlier where holding it on
-    the stance's last frame would
-    straighten the planted leg more than toe_knee_guard below the source's own bend (the knee snapped): the
-    same roll, ended sooner, never before the frame the source's boot lifts on, and only where that earlier
-    frame keeps the source's bend within toe_knee_guard.
+    the stance's last frame would straighten the planted leg more than toe_knee_guard below the source's own
+    bend (the knee snapped): the same roll, ended sooner, never before the frame the source's boot lifts on,
+    and only where that earlier frame keeps the source's bend within toe_knee_guard.
   * Stances are rebuilt as a rolling contact on the floor: the heel pivots on the floor while the foot loads,
     the foot lies flat through mid-stance, then pivots about the ball with the toes held flat by the ToeBase,
     and leaves from the toe tip. In an in-place cycle the contact slides backward at exactly the travel speed
@@ -75,7 +74,9 @@ boots capped at ANKLE_DORSI_MAX_SLIDE; fall holds, eased slides, edge roll and l
 sideways skin-contact nudge (it put the slide's first frame 27 mm off the held boot); lying boots never above the
 source pose and never lowered onto the floor while they still move over it; the climb's events from its own roll;
 pivots lock pivot_m; records refreshed and checked against the final action (refresh_records, check_records);
-sliding_per_export_frame beside planted_per_export_frame; a run's toe-off knee guard (toe_knee_guard).
+sliding_per_export_frame beside planted_per_export_frame (a sliding frame is never planted, and check_records
+fails a record that flags one); a run's toe-off knee guard (toe_knee_guard), and a run stance the lift cap
+shortens keeps its roll and ends it sooner.
 
 THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the armature object is scaled)
   close_loops(arm, actions=None, kinds=None, loops=None, log=print)
@@ -95,8 +96,9 @@ THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the arma
       its contacts' points measured again on the final action. Returns {action name: "unchanged" or what}.
   check_records(arm, motion, actions=None, stop=True)
       Then: every locked point (lock_stretches) carried through its stretch on the final action must hold
-      within 3 mm, ball_joint_m sit within 2 mm of the ToeBase head, and planted boots stand on their ground
-      within 3 mm; stop=True raises ValueError (the build stops). Returns {"clips", "fails", "summary"}.
+      within 3 mm, ball_joint_m sit within 2 mm of the ToeBase head, planted boots stand on their ground
+      within 3 mm, and no frame of a sliding contact may be flagged planted; stop=True raises ValueError (the
+      build stops). Returns {"clips", "fails", "summary"}.
   lock_stretches(contact)
       Which point an engine locks over which frames, on which bone: [(key, from frame, to frame, bone)].
   fix_all(arm, meshes, final_height, kinds=None, reference=None, log=print)
@@ -5653,6 +5655,27 @@ def _boot_low_pose(rig, s, mats):
     return boot_low(rig, s, Mf.translation.copy(), Mf.to_quaternion(), Mt.to_quaternion())[0]
 
 
+def sliding_flag_fails(rec, s, name=""):
+    """One foot's per-frame flags against its sliding contacts: an engine locks every frame whose
+    planted_per_export_frame is 1, so a frame inside a sliding contact (or marked 1 in sliding_per_export_frame)
+    must be 0 there, or the engine locks a boot that slides and it snaps when released. Pure data (the record
+    only). Returns a list of failure texts, empty when the flags agree."""
+    F = (rec.get("feet") or {}).get(s) or {}
+    per = F.get("planted_per_export_frame") or []
+    slid = F.get("sliding_per_export_frame") or []
+    e0 = int(rec["export_frames"][0])
+    bad = {e0 + i for i, (p_, q_) in enumerate(zip(per, slid)) if p_ and q_}
+    for c in F.get("contacts") or []:
+        if c.get("sliding"):
+            bad |= {f for f in _contact_frames(rec, c["start_frame"], c["end_frame"])
+                    if 0 <= f - e0 < len(per) and per[f - e0]}
+    if not bad:
+        return []
+    b = sorted(bad)
+    return [f"{name} {s}: {len(b)} frames of a sliding contact are flagged planted (f{b[0]}-f{b[-1]} in "
+            f"planted_per_export_frame); an engine would lock them"]
+
+
 def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joint_mm=2.0, tol_ground_mm=3.0,
                   log=print):
     """The kit's record check, after the last step that writes keys (next to check_loops): each motion record is
@@ -5663,6 +5686,7 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
       - ball_joint_m is at most tol_joint_mm from the ToeBase head at at_frame;
       - on every planted frame (planted_per_export_frame 1) the boot's lowest point is within tol_ground_mm of the
         contact's ground (0, or its surface_height_m).
+    And for every foot: no frame of a sliding contact is flagged planted (sliding_flag_fails).
     Every number is in mm at final size. stop: raise ValueError when anything is over (the build stops). Returns
     {"clips": {name: {...}}, "fails": [...], "summary": text}."""
     rig = _rig_for(arm, log=log)
@@ -5686,6 +5710,7 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
             leg = rig.legs[s]
             F = rec["feet"][s]
             per = F.get("planted_per_export_frame") or []
+            fails.extend(sliding_flag_fails(rec, s, name))
             for ci, c in enumerate(F["contacts"]):
                 if "ball_m" not in c or "at_frame" not in c:
                     continue

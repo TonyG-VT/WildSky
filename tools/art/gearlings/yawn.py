@@ -69,9 +69,11 @@ _M_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 
 _WHITE = np.array([0.95047, 1.0, 1.08883])
 
 
-def _lab_shift(srgb, lum, hue_deg, chroma):
+def _lab_shift(srgb, lum, hue_deg, chroma, shoulder=None):
     """sRGB values (..., 3) -> the same colours with luminance (Y) x lum, CIELAB hue turned by hue_deg and
-    chroma x chroma, back in sRGB (clipped to the gamut)."""
+    chroma x chroma, back in sRGB (clipped to the gamut). shoulder (knee, top), in linear: a colour whose
+    brightest channel passes knee is scaled down along a soft curve that reaches top only at infinity, so
+    the brightest texels keep their detail (hue and saturation kept) instead of clipping at 255."""
     lin = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
     xyz = lin @ _M_XYZ.T / _WHITE
     f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
@@ -85,7 +87,13 @@ def _lab_shift(srgb, lum, hue_deg, chroma):
     fx, fz = fy + a2 / 500, fy - b2 / 200
     inv = lambda t: np.where(t ** 3 > 0.008856, t ** 3, (t - 16 / 116) / 7.787)
     xyz2 = np.stack([inv(fx), inv(fy), inv(fz)], -1) * _WHITE
-    lin2 = np.clip(xyz2 @ np.linalg.inv(_M_XYZ).T, 0.0, 1.0)
+    lin2 = np.clip(xyz2 @ np.linalg.inv(_M_XYZ).T, 0.0, None)
+    if shoulder:
+        knee, top = float(shoulder[0]), float(shoulder[1])
+        peak = lin2.max(-1, keepdims=True)
+        rolled = knee + (top - knee) * (1.0 - np.exp(-(peak - knee) / (top - knee)))
+        lin2 = lin2 * np.where(peak > knee, rolled / np.maximum(peak, 1e-9), 1.0)
+    lin2 = np.clip(lin2, 0.0, 1.0)
     return np.where(lin2 <= 0.0031308, lin2 * 12.92, 1.055 * np.power(lin2, 1 / 2.4) - 0.055)
 
 
@@ -170,7 +178,7 @@ def material_pass(kit, ctx):
         px = px.reshape(h, w, 4)
         rgb = px[..., :3].copy().astype(np.float64)
         out = _lab_shift(rgb, float(shift.get("luminance", 1.0)), float(shift.get("hue_deg", 0.0)),
-                         float(shift.get("chroma", 1.0)))
+                         float(shift.get("chroma", 1.0)), shift.get("shoulder"))
         k = copper[..., None]
         px[..., :3] = rgb * (1.0 - k) + out * k
         bc_img.pixels.foreach_set(px.ravel())
@@ -1889,11 +1897,13 @@ def _inpaint(I, F, known, target, r):
     return Ip[r:-r, r:-r], steps, int(todo.sum()), OY[r:-r, r:-r], OX[r:-r, r:-r]
 
 
-def _clean_strays(kit, me, BC, MR, NM, centres, radius_cm):
+def _clean_strays(kit, me, BC, MR, NM, centres, radius_cm, kettle=None):
     """Copper or dark texels on the knit near the old mounts (the old strap's colour baked along the floppy
     tip's fold, which the old plate hid): on every face of the mesh within radius_cm of a centre (kit cm) whose
     texels are mostly knit, the ones that aren't are filled in from the knit texels round them, in all three
-    maps. Returns how many texels changed."""
+    maps. kettle (centre, radius, margin in kit cm): a face that lies more than margin outside the kettle's
+    sphere is on the nightcap, so its copper texels are strays even where they cover most of it (a small face
+    of the fold painted copper all over shows as a copper slit in the knit). Returns how many texels changed."""
     H, W = BC.shape[:2]
     uv_me = me.uv_layers.active.data
     cover = np.zeros((H, W), dtype=bool)
@@ -1917,7 +1927,8 @@ def _clean_strays(kit, me, BC, MR, NM, centres, radius_cm):
         rgb = BC[ys, xs, :3].astype(np.float64)
         mx, mn = rgb.max(1), rgb.min(1)
         wool = (mx >= 0.22) & ((mx - mn) / np.maximum(mx, 1e-6) <= 0.33)
-        if wool.mean() < 0.6:
+        if wool.mean() < 0.6 and (kettle is None
+                                  or np.linalg.norm(x - kettle[0]) < kettle[1] + kettle[2]):
             continue                                  # a copper face (the kettle under the brim), left alone
         cover[ys, xs] = True
         stray[ys[~wool], xs[~wool]] = True
@@ -2600,7 +2611,13 @@ def patch_mount_holes(kit, ctx):
             continue
         for arr_ in (BC, MR, NM):
             arr_[sl] = _dilate(arr_[sl].astype(np.float64), cover[sl]).astype(np.float32)
-    strays = _clean_strays(kit, me, BC, MR, NM, [tuple(h["C"]) for h in holes], float(cfg.get("stray_cm", 7.0)))
+    sp = (ctx.spec.get("yawn") or {}).get("spout") or {}
+    kettle = None
+    if "kettle_centre" in sp and "kettle_radius_cm" in sp:
+        kettle = (np.array(sp["kettle_centre"], dtype=float), float(sp["kettle_radius_cm"]),
+                  float(cfg.get("stray_off_kettle_cm", 1.0)))
+    strays = _clean_strays(kit, me, BC, MR, NM, [tuple(h["C"]) for h in holes], float(cfg.get("stray_cm", 7.0)),
+                           kettle)
     for img, arr_ in ((bc_img, BC), (mr_img, MR), (nm_img, NM)):
         img.pixels.foreach_set(arr_.ravel())
         kit._repack_png(img)

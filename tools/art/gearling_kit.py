@@ -63,7 +63,8 @@ CONVENTIONS (glTF terms, which is what engines read)
     eye.L, eye.R   eye centre, local +Z out of the face, local X along the eyelid hinge; static
     eyelid.L/.R    child of its eye, same origin; rotates about local X. Its angle is the whole rotation:
                    0 = fully open, extras eyelids.closed_deg (the same for every Gearling) = fully closed,
-                   extras eyelids.rest_deg = this Gearling's own lids. One blink: rest -> closed -> rest.
+                   extras eyelids.rest_deg = this Gearling's own lids. One blink: from the lid's current
+                   angle (rest_deg at rest, or what a perch pose holds it at) to closed and back to that angle.
     spring         origin at its bottom, local +Y along its length; squashes and stretches by scaling local Y
     pendulum       its hinge; swings about local Z, folds about local X
     sail, mast     the mast foot; swings about local Y, folds about local X
@@ -196,7 +197,9 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
   perch_pose           {part: {"rotate_deg": {"x": deg}, "move_cm": {"y": cm}, "scale": {"y": f},
                        "ease_s": [t0, t1]}}, relative to the rest pose; written to the extras in metres and shown
                        as the 1 s "perch" clip, where each node eases (smoothstep) into its pose from t0 to t1 s
-                       (default 0 to 0.5) and holds; staggered times give the order
+                       (default 0 to 0.5) and holds; staggered times give the order. Turns about two or more
+                       axes apply in the order listed (each about the local axis the one before left), and the
+                       extras repeat that order as the list rotate_order
   perch_leave_note     optional: how the Gearling leaves its perch (default: the eases run backwards)
   clips                optional overrides of the reference clips: {"move": CLIP, "key_turn": CLIP}. A CLIP is
                        {"seconds": s, "channels": [CHANNEL, ...]}; a CHANNEL is {"node": part, and one of
@@ -1548,7 +1551,10 @@ def build_face(ctx):
     ctx.meta["eyelids"] = {"nodes": ["eyelid.L", "eyelid.R"], "eyes": ["eye.L", "eye.R"], "axis": "x",
                            "open_deg": 0.0, "rest_deg": rest, "closed_deg": LID_CLOSED_DEG,
                            "blink": [{"t": t, "closed": c} for t, c in BLINK],
-                           "note": "angle = rotation about the lid's local x; blink: rest -> closed_deg -> rest"}
+                           "note": ("angle = rotation about the lid's local x; blink: from the lid's current angle a "
+                                    "(rest_deg at rest, or what the perch pose holds it at) to closed_deg and back, "
+                                    "angle = a + (closed_deg - a) x closed; no blink starts while a clip is turning "
+                                    "the lids")}
     smile = None
     if f.get("smile"):
         sm = f["smile"]
@@ -2224,6 +2230,42 @@ def split_tripo(ctx, low, labels):
 # Tools a Gearling's module uses on a kept Tripo part (after_tripo), where Tripo's mesh has shards, holes,
 # inside-out faces or open seams. They work on the part's real surface, keep its UVs and its normals
 # everywhere they don't change it, and leave a closed, consistently wound mesh where they did.
+def _outline_pockets(P, touch=0.01):
+    """Where a closed 2D outline crosses or touches itself (two of its edges cross, or a vertex lies within
+    touch of an edge that isn't its own, as where a bow tie was split into two vertices on one spot): for each
+    such place, the shorter run of edge indices (i, j), the stretch that folds back (j may pass the end; take
+    it modulo the length). Empty when the outline is simple."""
+    n = len(P)
+
+    def o(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    def seg_d(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12)))
+        return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+    def run(i, j):
+        f = (j - i) % n
+        return (i, i + f) if f <= n // 2 else (j, j + (i - j) % n)
+    out = []
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            c, d = P[j], P[(j + 1) % n]
+            if o(c, d, a) * o(c, d, b) < 0 and o(a, b, c) * o(a, b, d) < 0:
+                out.append(run(i, j))
+    for i in range(n):
+        for j in range(n):
+            if j == i or j == (i - 1) % n:
+                continue
+            if seg_d(P[i], P[j], P[(j + 1) % n]) < touch:
+                out.append(run(i, j))
+    return sorted(set(out))
+
+
 class MeshEdit:
     """Open a kept part for repair: a bmesh in kit centimetres (x left, y up, z forward), welded by position
     (glTF splits vertices along UV seams; UVs and normals stay per corner, so welding changes nothing that
@@ -2392,53 +2434,58 @@ class MeshEdit:
                 m = sum((v.co for v in vs), Vector()) / len(vs)
                 if (m - Vector(centre)).length > radius:
                     continue
-            twin = next((f for f in vs[0].link_faces if set(f.verts) == set(vs)), None)
-            if twin is not None:          # the "hole" is a loose face's own outline: drop the loose face
-                if all(e.is_boundary for e in twin.edges):
-                    bmesh.ops.delete(self.bm, geom=[twin], context="FACES_ONLY")
-                    self._clean_loose()
-                continue
-            # wind the new faces against the faces round the hole (most of them, where they disagree)
-            along = 0
-            for i, e in enumerate(es):
-                lp = e.link_loops[0]
-                along += 1 if lp.vert is vs[i] else -1
-            if along > 0:
-                vs = [vs[0]] + vs[1:][::-1]
-                es = es[::-1]
-            uv = None
-            vuv = {}
-            if self.uv is not None:
-                lp = es[0].link_loops[0]
-                uv = lp[self.uv].uv.copy()
-                for e in es:
-                    for lp in e.link_loops:
-                        vuv.setdefault(lp.vert, lp[self.uv].uv.copy())
-                        vuv.setdefault(lp.link_loop_next.vert, lp.link_loop_next[self.uv].uv.copy())
-                if len(vuv) == len(vs):
-                    mu = sum(vuv.values(), Vector((0.0, 0.0))) / len(vuv)
-                    span = max((u - mu).length for u in vuv.values())
-                    if span > 0.004 * max(per, 1.0):     # corners in different islands: one texel
-                        vuv = {}
-                else:
-                    vuv = {}
-            cn = sum((lp[self.cn] for e in es for lp in e.link_loops), Vector()).normalized()
-            try:
-                f = self.bm.faces.new(vs)
-            except ValueError:
-                continue
-            f.material_index = es[0].link_faces[0].material_index
-            f.smooth = True
-            tri = bmesh.ops.triangulate(self.bm, faces=[f], quad_method="BEAUTY", ngon_method="BEAUTY")["faces"]
-            for t in tri:
-                t.smooth = True
-                for lp in t.loops:
-                    if uv is not None:
-                        lp[self.uv].uv = vuv.get(lp.vert, uv)
-                    lp[self.cn] = cn
-                self.reshaded.add(t)
-            made += 1
+            made += self._fill_loop(vs, es, per)
         return made
+
+    def _fill_loop(self, vs, es, per):
+        """Close one open loop (es[i] joins vs[i] and vs[i + 1]) with triangles: see fill_holes. Returns 1 if
+        it made faces, else 0."""
+        twin = next((f for f in vs[0].link_faces if set(f.verts) == set(vs)), None)
+        if twin is not None:          # the "hole" is a loose face's own outline: drop the loose face
+            if all(e.is_boundary for e in twin.edges):
+                bmesh.ops.delete(self.bm, geom=[twin], context="FACES_ONLY")
+                self._clean_loose()
+            return 0
+        # wind the new faces against the faces round the hole (most of them, where they disagree)
+        along = 0
+        for i, e in enumerate(es):
+            lp = e.link_loops[0]
+            along += 1 if lp.vert is vs[i] else -1
+        if along > 0:
+            vs = [vs[0]] + vs[1:][::-1]
+            es = es[::-1]
+        uv = None
+        vuv = {}
+        if self.uv is not None:
+            lp = es[0].link_loops[0]
+            uv = lp[self.uv].uv.copy()
+            for e in es:
+                for lp in e.link_loops:
+                    vuv.setdefault(lp.vert, lp[self.uv].uv.copy())
+                    vuv.setdefault(lp.link_loop_next.vert, lp.link_loop_next[self.uv].uv.copy())
+            if len(vuv) == len(vs):
+                mu = sum(vuv.values(), Vector((0.0, 0.0))) / len(vuv)
+                span = max((u - mu).length for u in vuv.values())
+                if span > 0.004 * max(per, 1.0):     # corners in different islands: one texel
+                    vuv = {}
+            else:
+                vuv = {}
+        cn = sum((lp[self.cn] for e in es for lp in e.link_loops), Vector()).normalized()
+        try:
+            f = self.bm.faces.new(vs)
+        except ValueError:
+            return 0
+        f.material_index = es[0].link_faces[0].material_index
+        f.smooth = True
+        tri = bmesh.ops.triangulate(self.bm, faces=[f], quad_method="BEAUTY", ngon_method="BEAUTY")["faces"]
+        for t in tri:
+            t.smooth = True
+            for lp in t.loops:
+                if uv is not None:
+                    lp[self.uv].uv = vuv.get(lp.vert, uv)
+                lp[self.cn] = cn
+            self.reshaded.add(t)
+        return 1
 
     def flatten(self, faces, centre, normal, up, collar_cm=2.0):
         """Lay a crumpled patch (shards, deep cuts) back onto the smooth surface around it. The patch's
@@ -2667,6 +2714,82 @@ class MeshEdit:
             self._clean_loose()
         return len(caps)
 
+    def clear_to_seam(self, centre, radius, reach_cm=30.0, axis=None, facing=0.5):
+        """Clear a joint's opening back to the split's own seam: the kit's flat split caps near centre go, and
+        so does every face near centre that the outer skin can't reach, edge to edge, without crossing the
+        caps' outline (the seam) or an edge shared by more than two faces (where a ledge, a flap, an inner wall
+        or a doubled layer meets the skin): the inner walls, plugs, flaps and doubled strips Tripo left in the
+        opening. The outer skin is found from the faces beyond radius that look out (a ray along the face's
+        normal meets nothing within reach_cm). With axis (out of the opening), the undersides left bare where
+        a doubled strip went are turned over: faces near centre that face back into the part (normal against
+        axis by more than `facing`) with nothing over them (a ray along axis meets nothing within reach_cm)
+        would show their backs through the seam as an inside-out ledge (and an engine that culls back faces
+        would show a gap there). Deleting them instead would leave a rim that folds back over itself. The rim
+        left is a simple loop, the seam or just below it where a doubled strip went, and plug() closes it.
+        Returns (caps, other faces dropped, undersides turned)."""
+        bm = self.bm
+        bm.normal_update()
+        c = Vector(centre)
+        caps = set()
+        for f in bm.faces:
+            if f.smooth or (f.calc_center_median() - c).length > radius:
+                continue
+            if self.uv is not None:
+                uvs = {tuple(round(x, 6) for x in lp[self.uv].uv) for lp in f.loops}
+                if len(uvs) > 1:
+                    continue
+            caps.add(f)
+        if not caps:
+            return 0, 0, 0
+        seam = {e for f in caps for e in f.edges if any(g not in caps for g in e.link_faces)}
+        bm.faces.index_update()
+        tree = BVHTree.FromBMesh(bm)
+        seen, stack = set(), []
+        for f in bm.faces:
+            if f in caps or (f.calc_center_median() - c).length <= radius or f.normal.length < 0.5:
+                continue
+            p = f.calc_center_median()
+            loc, _, _, _ = tree.ray_cast(p + f.normal * 1e-3, f.normal, reach_cm)
+            if loc is None:
+                seen.add(f)
+                stack.append(f)
+        while stack:
+            f = stack.pop()
+            for e in f.edges:
+                if e in seam or len(e.link_faces) > 2:
+                    continue
+                for g in e.link_faces:
+                    if g not in caps and g not in seen:
+                        seen.add(g)
+                        stack.append(g)
+        inner = [f for f in bm.faces if f not in caps and f not in seen
+                 and (f.calc_center_median() - c).length <= radius]
+        bmesh.ops.delete(bm, geom=list(caps) + inner, context="FACES_ONLY")
+        self._clean_loose()
+        under = 0
+        if axis is not None:
+            ax = Vector(axis).normalized()
+            bm.normal_update()
+            bm.faces.index_update()
+            tree = BVHTree.FromBMesh(bm)
+            bare = []
+            for f in bm.faces:
+                p = f.calc_center_median()
+                if (p - c).length > radius or f.normal.length < 0.5 or f.normal.dot(ax) > -facing:
+                    continue
+                loc, _, _, _ = tree.ray_cast(p + ax * 1e-3, ax, reach_cm)
+                if loc is None:
+                    bare.append(f)
+            if bare:
+                bmesh.ops.reverse_faces(bm, faces=bare)
+                bm.normal_update()
+                for f in bare:                    # shaded as they now face (narrow ledges: flat is fine)
+                    for lp in f.loops:
+                        lp[self.cn] = f.normal.copy()
+                self.own_normals.update(bare)
+                under = len(bare)
+        return len(caps), len(inner), under
+
     def cap(self, centre, axis, dome_cm=1.0, rings=3, max_dist_cm=4.0):
         """Close the largest open loop near centre (a joint's opening) with a cap: rings of the loop drawn in
         toward its middle and domed dome_cm along axis (out of this part, into the part it joins), round a
@@ -2874,8 +2997,186 @@ class MeshEdit:
                         f"faces, {inward} facing inward")
         return {"faces": new_faces, "rim_cm": total, "radius_cm": rad, "inward": inward}
 
+    def plug(self, centre, axis, rise_cm=0.4, dome_cm=None, inset_cm=0.4, segments=32, max_dist_cm=4.0,
+             uv=None, rows=2, dome_rows=4, ring_at=0.5):
+        """Close the largest open loop near centre (a joint's opening, however ragged its rim) with a plug,
+        without touching the part's own faces. The rim is filled out to a clean circle just inside it, and from
+        the circle a smooth collar rises rise_cm along axis (out of this part, into the part it joins) and
+        closes in a dome of dome_cm (default a third of the circle's radius). The fill is laid out by each rim
+        vertex's angle round the axis and its height up it, so a rim that zigzags up and down the axis (its
+        outline across the axis folding back over itself, or passing one spot twice where a bow tie was split)
+        still makes one simple outline round the circle. Every new face faces out of the part and the new faces
+        are smooth among themselves, so when the joint turns the seam shows a closed painted surface, never the
+        hollow inside or a face's back. The circle is centred on the projected rim's area centroid, inset_cm
+        inside the rim's nearest edge, at the height up the axis below which ring_at of the rim lies (0.5: the
+        median; 1: the rim's top, so where the rim dips the fill rises from it like a wall). uv: (u, v, span) puts every new corner in a span-wide square round
+        (u, v), by its place across the axis (one patch of plain paint, with real UV area), or uv(rim_uvs) gives
+        that triple; without it, the corners take the rim's first UV. A fill that leaves any rim or circle edge
+        open is undone. Returns {faces, rim_cm, radius_cm, rise_cm, dome_cm, fill, along, folded, ...} or None
+        when no loop is near or the fill fails."""
+        bm = self.bm
+        c0 = Vector(centre)
+        ax = Vector(axis).normalized()
+        e1 = ax.orthogonal().normalized()
+        e2 = ax.cross(e1)
+        best = None
+        for vs, es in self.boundary_loops(undirected=True):
+            m = sum((v.co for v in vs), Vector()) / len(vs)
+            per = sum(e.calc_length() for e in es)
+            if (m - c0).length < max_dist_cm and (best is None or per > best[2]):
+                best = (vs, es, per)
+        if best is None:
+            self.log.append(f"plug: no open loop near {[round(x, 2) for x in c0]}")
+            return None
+        vs, es, per = best
+        mid = sum((v.co for v in vs), Vector()) / len(vs)
+        P = [((v.co - mid).dot(e1), (v.co - mid).dot(e2)) for v in vs]
+        n = len(P)
+        rim_uvs = [lp[self.uv].uv.copy() for e in es for lp in e.link_loops] if self.uv is not None else []
+        if callable(uv):
+            uv = uv(rim_uvs)
+        a2 = sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n))
+        if abs(a2) < 1e-9:
+            self.log.append("plug: the rim has no area across the axis")
+            return None
+        cx = sum((P[i][0] + P[(i + 1) % n][0]) * (P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1])
+                 for i in range(n)) / (3 * a2)
+        cy = sum((P[i][1] + P[(i + 1) % n][1]) * (P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1])
+                 for i in range(n)) / (3 * a2)
+
+        def seg_d(px, py, ax_, ay_, bx_, by_):
+            dx, dy = bx_ - ax_, by_ - ay_
+            t = max(0.0, min(1.0, ((px - ax_) * dx + (py - ay_) * dy) / max(dx * dx + dy * dy, 1e-12)))
+            return math.hypot(px - ax_ - t * dx, py - ay_ - t * dy)
+        dmin = min(seg_d(cx, cy, *P[i], *P[(i + 1) % n]) for i in range(n))
+        r_ring = dmin - inset_cm
+        if r_ring < 0.3:
+            self.log.append(f"plug: the rim leaves no room for a circle (nearest edge {dmin:.2f} cm)")
+            return None
+        hs = [(v.co - mid).dot(ax) for v in vs]
+        h_ring = sorted(hs)[min(n - 1, int(round(ring_at * (n - 1))))]
+        cc = mid + e1 * cx + e2 * cy + ax * h_ring
+        # the fill's layout: the rim as seen along the axis; where that outline folds back over itself, each
+        # rim vertex is drawn nearer the circle's middle the higher up the axis it is (by a factor that grows
+        # until the outline comes apart), so points that line up along the axis at different heights separate
+        R0 = max(per / (2 * math.pi), 1.0)
+        Q = None
+        for lam in (None, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125):
+            q_ = []
+            for (px, py), h in zip(P, hs):
+                k = 1.0 if lam is None else math.exp(-(h - h_ring) / (lam * R0))
+                q_.append([(px - cx) * k, (py - cy) * k])
+            for i in range(n):          # one spot passed twice: each pass steps a little toward its own neighbours
+                for j in range(i + 1, n):
+                    if math.dist(q_[i], q_[j]) < 1e-3:
+                        for k2 in (i, j):
+                            qa, qb = q_[(k2 - 1) % n], q_[(k2 + 1) % n]
+                            q_[k2] = [q_[k2][0] + 0.2 * ((qa[0] + qb[0]) / 2 - q_[k2][0]),
+                                      q_[k2][1] + 0.2 * ((qa[1] + qb[1]) / 2 - q_[k2][1])]
+            if not _outline_pockets(q_):
+                Q = q_
+                break
+        if Q is None:
+            self.log.append("plug: the rim's outline crosses itself however it is laid out")
+            return None
+        layout = "as seen along the axis" if lam is None else f"drawn in by height (scale {lam} x the rim's radius)"
+        rq = 0.5 * min(seg_d(0.0, 0.0, *Q[i], *Q[(i + 1) % n]) for i in range(n))
+        keep = [v.co.copy() for v in vs]
+        for v, q in zip(vs, Q):
+            v.co = cc + e1 * q[0] + e2 * q[1]
+        dirs = [e1 * math.cos(2 * math.pi * j / segments) + e2 * math.sin(2 * math.pi * j / segments)
+                for j in range(segments)]
+        ring = [bm.verts.new(cc + d * rq) for d in dirs]
+        ring_e = [bm.edges.new((ring[j], ring[(j + 1) % segments])) for j in range(segments)]
+        mat = es[0].link_faces[0].material_index
+        res = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=list(es) + ring_e, normal=ax)
+        fill = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
+        bm.normal_update()
+        inside = [f for f in fill if ((f.calc_center_median() - cc) - ax * (f.calc_center_median() - cc).dot(ax)
+                                      ).length < rq - 1e-6]
+        fset = set(fill)
+        unfilled = [e for e in list(es) + ring_e if not any(f in fset for f in e.link_faces)]
+        rev = [f for f in fill if f.normal.dot(ax) < 0]
+        for v, co in zip(vs, keep):
+            v.co = co
+        for v, d in zip(ring, dirs):
+            v.co = cc + d * r_ring
+        if inside or not fill or unfilled:
+            self.log.append(f"plug: the fill failed ({len(fill)} faces, {len(inside)} inside the circle, "
+                            f"{len(unfilled)} edges left open)")
+            if fill:
+                bmesh.ops.delete(bm, geom=fill, context="FACES_ONLY")
+            bmesh.ops.delete(bm, geom=ring, context="VERTS")
+            bm.normal_update()
+            return None
+        if rev:
+            bmesh.ops.reverse_faces(bm, faces=rev)
+        bm.normal_update()
+        folded = sum(1 for f in fill if f.normal.dot(ax) < 0)
+        dome = r_ring / 3.0 if dome_cm is None else float(dome_cm)
+        R = [ring]
+        if rise_cm > 1e-6:
+            for k in range(1, rows + 1):
+                R.append([bm.verts.new(v.co + ax * (rise_cm * k / rows)) for v in ring])
+        rise_cm = max(rise_cm, 0.0)
+        top = cc + ax * rise_cm
+        for k in range(1, dome_rows):
+            a = math.radians(90.0 * k / dome_rows)
+            R.append([bm.verts.new(top + (v.co - cc) * math.cos(a) + ax * (dome * math.sin(a))) for v in ring])
+        tip = bm.verts.new(top + ax * dome)
+        side = []
+        for A, Bv in zip(R[:-1], R[1:]):
+            for j in range(segments):
+                k2 = (j + 1) % segments
+                side.append(bm.faces.new([A[j], A[k2], Bv[k2], Bv[j]]))
+        for j in range(segments):
+            side.append(bm.faces.new([R[-1][j], R[-1][(j + 1) % segments], tip]))
+        bm.normal_update()
+        out_rev = []
+        for f in side:
+            c = f.calc_center_median()
+            radial = (c - cc) - ax * (c - cc).dot(ax)
+            out = radial.normalized() * 0.5 + ax * max((c - top).dot(ax), 0.0) if radial.length > 1e-6 else ax
+            if f.normal.dot(out) < 0:
+                out_rev.append(f)
+        if out_rev:
+            bmesh.ops.reverse_faces(bm, faces=out_rev)
+        new = fill + side
+        bm.normal_update()
+        fs = set(new)
+        for f in new:
+            f.material_index = mat
+            f.smooth = True
+            for lp in f.loops:
+                nn = sum((g.normal for g in lp.vert.link_faces if g in fs), Vector())
+                lp[self.cn] = nn.normalized() if nn.length > 1e-9 else f.normal.copy()
+        if self.uv is not None:
+            if uv is not None:
+                u0, v0, span = uv[:3]
+                half = max(max(math.hypot(px - cx, py - cy) for px, py in P), r_ring + dome)
+                for f in new:
+                    for lp in f.loops:
+                        d = lp.vert.co - cc
+                        lp[self.uv].uv = (u0 + span * 0.5 * d.dot(e1) / half, v0 + span * 0.5 * d.dot(e2) / half)
+            else:
+                u0 = es[0].link_loops[0][self.uv].uv.copy()
+                for f in new:
+                    for lp in f.loops:
+                        lp[self.uv].uv = u0
+        self.own_normals.update(new)
+        along = sum(1 for f in fill if f.normal.dot(ax) > 0)
+        self.log.append(f"plug: rim of {n} vertices ({per:.1f} cm round) filled with {len(fill)} faces out to a "
+                        f"circle of radius {r_ring:.2f} cm (laid out {layout}; {along} facing along the axis, "
+                        f"{folded} folded back where the rim zigzags), then a {rise_cm} cm collar and a {dome:.2f} "
+                        f"cm dome: {len(side)} faces")
+        return {"faces": new, "rim_cm": per, "radius_cm": r_ring, "rise_cm": rise_cm, "dome_cm": dome, "folded": folded,
+                "fill": len(fill), "along": along, "centre": list(cc), "rim_uvs": rim_uvs}
+
     # ------------------------------------------------------------------------------------------- finish
-    def close(self):
+    def close(self, wind=False):
+        """Write the mesh back. Corners of reshaded faces take the surrounding skin's normals. wind: a
+        reshaded face whose winding then disagrees with those normals (it would show its back where the skin
+        faces out) is turned to agree."""
         bm = self.bm
         # two faces on the same corners (a fill over a loose face's outline, or Tripo's own doubles): keep one,
         # Tripo's where there is one
@@ -2907,6 +3208,12 @@ class MeshEdit:
                     lp[self.cn] = sum(keep, Vector()).normalized()
                 else:
                     lp[self.cn] = v.normal.copy()
+        if wind:
+            turn = [f for f in self.reshaded if f.is_valid and f not in self.own_normals
+                    and f.normal.dot(sum((lp[self.cn] for lp in f.loops), Vector())) < 0]
+            if turn:
+                bmesh.ops.reverse_faces(bm, faces=turn)
+                self.log.append(f"{len(turn)} reshaped faces turned to face the way the skin round them faces")
         bm.transform(Matrix(((CM, 0, 0, 0), (0, 0, -CM, 0), (0, CM, 0, 0), (0, 0, 0, 1))))
         me = self.obj.data
         bm.to_mesh(me)
@@ -3021,6 +3328,42 @@ def uv_owner_mask(objs, shape, skip=None):
                 l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / den
                 occ[y0:y1 + 1, x0:x1 + 1] |= (l1 >= 0) & (l2 >= 0) & (1 - l1 - l2 >= 0)
     return occ
+
+
+def plain_patch(obj, ref_uvs, window_px=9, flat_normal=0.06):
+    """A patch of plain paint in a kept part's own base-colour atlas, for new faces that should look like the
+    paint round them (a joint's plug, a filled hole): the window_px square, inside the part's own islands,
+    whose colour is closest to the brown half of the texels under ref_uvs (their median between the 15th and
+    55th luminance percentiles) and that varies least, and where the normal map is near flat. Returns (u, v,
+    span, rgb): the window's centre and its size in UV units, for MeshEdit.plug(uv=...)."""
+    imgs = part_images(obj)
+    base = image_array(imgs["basecolor"])
+    h, w = base.shape[:2]
+    lum_w = np.array([0.2126, 0.7152, 0.0722])
+    C = np.array([base[min(int(u[1] * h), h - 1), min(int(u[0] * w), w - 1), :3] for u in ref_uvs])
+    L = C @ lum_w
+    band = C[(L >= np.percentile(L, 15)) & (L <= np.percentile(L, 55))]
+    ref = np.median(band if len(band) else C, 0)
+    own = uv_owner_mask([obj], (h, w)).astype(np.float64)
+    k = int(window_px)
+
+    def box(a):
+        c = np.cumsum(np.cumsum(np.pad(a, ((1, 0), (1, 0))), 0), 1)
+        return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+    rgb = base[..., :3].astype(np.float64)
+    mean = np.stack([box(rgb[..., i]) for i in range(3)], -1)
+    var = sum(box(rgb[..., i] ** 2) - mean[..., i] ** 2 for i in range(3))
+    score = np.linalg.norm(mean - ref, axis=-1) + 2.0 * np.sqrt(np.maximum(var, 0.0))
+    score[box(own) < 0.999] = np.inf
+    if "normal" in imgs:
+        nrm = image_array(imgs["normal"])[..., :3].astype(np.float64)
+        nm = np.stack([box(nrm[..., i]) for i in range(3)], -1)
+        score[np.linalg.norm(nm - np.array([0.5, 0.5, 1.0]), axis=-1) > flat_normal] = np.inf
+    y, x = np.unravel_index(int(np.argmin(score)), score.shape)
+    if not np.isfinite(score[y, x]):
+        return None
+    cy, cx = y + k / 2.0, x + k / 2.0
+    return (cx / w, cy / h, (k - 2) / w, [round(float(c), 3) for c in mean[y, x]])
 
 
 def image_array(img):
@@ -4448,6 +4791,9 @@ def export_glb(ctx, root, objs, out, sizes, perch_fp, validate_it=True):
         e = {}
         if d.get("rotate_deg"):
             e["rotate_deg"] = d["rotate_deg"]
+            if len(d["rotate_deg"]) > 1:
+                # JSON objects carry no order, and the turns don't commute: say it as a list
+                e["rotate_order"] = list(d["rotate_deg"])
         if d.get("move_cm"):
             e["move_m"] = {k: v * CM * GAME_SCALE for k, v in d["move_cm"].items()}
         if d.get("scale"):

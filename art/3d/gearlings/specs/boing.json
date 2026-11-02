@@ -245,7 +245,7 @@
         "turn": "y"
       },
       "extras": {
-        "joint": "the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. lean: it leans forward about local x, the way it hops (positive tips the face forward; personality.lean_deg and boing_lean_deg, as the move and boing clips show); tilt: it tips to the side about local z (MOT-13: lean was z here while lean_deg and the clips lean about x)."
+        "joint": "the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. lean: it leans forward about local x, the way it hops (positive tips the face forward; personality.lean_deg and boing_lean_deg, as the move and boing clips show); tilt: it tips to the side about local z."
       }
     },
     "pad": {

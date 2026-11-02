@@ -372,9 +372,14 @@ def _repair(kit, ctx):
     both sides of its seam (critic findings AQ-01, AQ-02, AQ-03, MOT-03). Each leaf patch is laid back onto
     the body's smooth surface, gets fresh UVs in the leaves' own small texture and is repainted there: the
     body's own chestnut grain (taken from Tripo's surface under it) with one clean cream folk-painted sprig.
-    The neck's opening on each side is cleared of the inner walls, plugs and flaps Tripo and the split left
-    in it, then closed by a sleeve from the body up into the head and one from the head down into the
-    body, so a nod or a turn shows painted wood in the seam, never the hollow inside."""
+    The neck's opening on each side is cleared back to the split's own seam (critic finding AQ-19): on the
+    body, the kit's flat split caps and every face the outer skin can't reach without crossing the seam
+    or a doubled edge (Tripo's inner walls, plugs, flaps and doubled strips); on the head, the caps and
+    the fins, bowties and specks in the opening only. Nothing else of either part's skin is touched, so
+    the front of the neck keeps its carved surface (fix-1's clearing of every hidden face and fin cut a
+    notch there). Each opening is then closed by a plug: a fill out to a clean circle, a short collar into
+    the other part and a dome, smooth and painted with the plain chestnut under the rim, so a nod or a
+    turn shows painted wood in the seam, never the hollow inside."""
     cfg = _champ(ctx, "repair")
     if not cfg:
         return
@@ -389,8 +394,7 @@ def _repair(kit, ctx):
         dimg, dmat, dslot, rough = _leaf_material(kit, body, dsize)
         out["decal"] = {"px": dsize, "roughness": round(rough, 3)}
     ed = kit.MeshEdit(body, tags=("champ_leaf",))
-    out["fins_removed_body"] = ed.drop_fins(list(ed.bm.faces))
-    out["holes_filled_body"] = ed.fill_holes(max_perimeter_cm=4.0)
+    out["holes_filled_body"] = 0
     frames = []
     cells = int(math.ceil(math.sqrt(max(len(leaves), 1))))
     cell_px = dsize // cells
@@ -423,39 +427,38 @@ def _repair(kit, ctx):
                               "steep_faces": fr["folded"], "px_per_cm": round(span / (2 * half), 1)})
     out["winding"]["body"] = ed.match_winding(list(ed.bm.faces))
     nk = cfg.get("neck") or {}
-    atlas = kit.image_array(kit.part_images(body)["basecolor"])
+    keep = ("rim_cm", "radius_cm", "rise_cm", "dome_cm", "fill", "along", "folded")
     if nk:
         ax = np.array(nk["axis"], dtype=float)
         hid = float(nk.get("hidden_radius_cm", 6.5))
+        inset = float(nk.get("inset_cm", 0.4))
         bc_ = nk["body_centre"]
-        out["neck"]["body_cleared"] = {
-            "caps": ed.drop_flat_caps(bc_, float(nk.get("cap_radius_cm", 6.0))),
-            "hidden_faces": ed.drop_hidden(bc_, hid),
-            "fins": ed.drop_fins(ed.faces_in(bc_, [hid] * 3)),
-            "bowties": ed.split_bowties(),
-            "speck_faces": ed.drop_specks(bc_, hid)}
-        cp = ed.cap(bc_, list(ax), float(nk.get("body_dome_cm", 1.0)), rings=int(nk.get("cap_rings", 2)))
-        out["neck"]["body"] = _paint_cap(ed, cp, atlas)
+        caps, inner, under = ed.clear_to_seam(bc_, float(nk.get("cap_radius_cm", 6.0)), axis=list(ax))
+        out["neck"]["body_cleared"] = {"caps": caps, "inner_faces": inner, "undersides_turned": under}
+        cp = ed.plug(bc_, list(ax), rise_cm=float(nk.get("body_rise_cm", 0.6)), dome_cm=nk.get("body_dome_cm"),
+                     inset_cm=inset, uv=lambda r: kit.plain_patch(body, r))
+        out["neck"]["body"] = None if cp is None else {k: (round(v, 2) if isinstance(v, float) else v)
+                                                        for k, v in cp.items() if k in keep}
         if cp is None:
             ctx.problems.error("champ: no open neck rim on the body near " + str(bc_))
     out["holes_filled_body"] += ed.fill_holes(max_perimeter_cm=float(cfg.get("fill_max_cm", 12.0)))
     out["holes_left_body"] = [[round(sum(e.calc_length() for e in es), 2),
                                [round(x, 2) for x in sum((v.co for v in vs), Vector()) / len(vs)]]
                               for vs, es in ed.boundary_loops(undirected=True)]
-    for line in ed.close():
+    for line in ed.close(wind=True):
         kit.log("champ body: " + line)
     eh = kit.MeshEdit(head)
-    out["fins_removed_head"] = eh.drop_fins(list(eh.bm.faces))
     if nk:
         hc = nk["head_centre"]
         out["neck"]["head_cleared"] = {
             "caps": eh.drop_flat_caps(hc, float(nk.get("cap_radius_cm", 6.0))),
-            "hidden_faces": eh.drop_hidden(hc, hid),
             "fins": eh.drop_fins(eh.faces_in(hc, [hid] * 3)),
             "bowties": eh.split_bowties(),
             "speck_faces": eh.drop_specks(hc, hid)}
-        cp = eh.cap(hc, list(-ax), float(nk.get("head_dome_cm", 1.0)), rings=int(nk.get("cap_rings", 2)))
-        out["neck"]["head"] = _paint_cap(eh, cp, atlas)
+        cp = eh.plug(hc, list(-ax), rise_cm=float(nk.get("head_rise_cm", 0.3)), dome_cm=nk.get("head_dome_cm"),
+                     inset_cm=inset, uv=lambda r: kit.plain_patch(head, r))
+        out["neck"]["head"] = None if cp is None else {k: (round(v, 2) if isinstance(v, float) else v)
+                                                        for k, v in cp.items() if k in keep}
         if cp is None:
             ctx.problems.error("champ: no open neck rim on the head near " + str(hc))
     out["holes_filled_head"] = eh.fill_holes(max_perimeter_cm=float(cfg.get("fill_max_cm", 12.0)))
@@ -477,30 +480,6 @@ def _repair(kit, ctx):
             ctx.problems.warn(f"champ: open loops left after the repair ({k}): {out[k]} cm round")
     ctx.meta["champ_repair"] = out
     kit.log("champ repair:", json.dumps(out))
-
-
-def _paint_cap(ed, cp, atlas):
-    """Give a neck cap one texel of the rim's own chestnut paint: of the texels under the rim, the one
-    nearest the median of their brown half (the cap only shows in the seam's shadow when the head turns)."""
-    if cp is None:
-        return None
-    lum_w = np.array([0.2126, 0.7152, 0.0722])
-    h, w = atlas.shape[:2]
-    uvs = cp["rim_uvs"]
-    if uvs and ed.uv is not None:
-        C = np.array([atlas[min(int(u.y * h), h - 1), min(int(u.x * w), w - 1), :3] for u in uvs])
-        L = C @ lum_w
-        band = C[(L >= np.percentile(L, 15)) & (L <= np.percentile(L, 55))]
-        ref = np.median(band if len(band) else C, 0)
-        k = int(np.argmin(np.linalg.norm(C - ref, axis=1)))
-        for f in cp["faces"]:
-            for lp in f.loops:
-                lp[ed.uv].uv = uvs[k]
-        colour = [round(float(x), 3) for x in C[k]]
-    else:
-        colour = None
-    return {"rim_cm": round(cp["rim_cm"], 2), "radius_cm": round(cp["radius_cm"], 2), "faces": len(cp["faces"]),
-            "dome_cm": cp["dome_cm"], "colour": colour}
 
 
 def _paint_leaves(kit, ctx, body, frames, cfg, src, src_img, dimg):

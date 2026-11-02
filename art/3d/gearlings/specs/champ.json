@@ -202,10 +202,11 @@
         ],
         "cap_radius_cm": 6.0,
         "hidden_radius_cm": 6.5,
-        "body_dome_cm": 1.0,
-        "head_dome_cm": 1.0
+        "inset_cm": 0.4,
+        "body_rise_cm": 0.6,
+        "head_rise_cm": 0.3
       },
-      "why": "Critic findings AQ-01, AQ-02, AQ-03 and MOT-03 (2026-11-01). Tripo carved the design's 'few simple cream folk-painted leaves' as crumpled spiky shards, one with a see-through hole and inside-out faces, and left the neck open on both sides of its seam, so a nod or a turn showed the hollow inside. The four leaf patches (boxes from the cream faces of the build: shoulders at y 15.3-21.8, z 4.3-9.1; haunches at y 16.3-22.1, z -10.1 to -4.4) are laid back onto the body's smooth surface and repainted as one flat cream sprig each, mirrored on the right side; faces that show their backs are turned; the body gets a 1.6 cm sleeve up into the head along the neck axis (0.35 cm inside the seam), the head a 0.9 cm one down into the body (0.8 cm inside), each closed by a dome.",
+      "why": "Tripo carved the design's 'few simple cream folk-painted leaves' as crumpled spiky shards, one with a see-through hole and inside-out faces, and left the neck open on both sides of its seam, so a nod or a turn showed the hollow inside. The four leaf patches (boxes from the cream faces of the build: shoulders at y 15.3-21.8, z 4.3-9.1; haunches at y 16.3-22.1, z -10.1 to -4.4) are laid back onto the body's smooth surface and repainted as one flat cream sprig each, mirrored on the right side; faces that show their backs are turned. The neck: each part's opening is cleared back to the split's seam (on the body, the faces the outer skin can't reach without crossing the seam or a doubled edge; on the head, the flat split caps and the fins, bowties and specks within hidden_radius_cm), and nothing else of the skin is cut, so the front of the neck keeps its carved surface. Each opening is closed by a plug: a fill out to a circle inset_cm inside its rim, a collar rising body_rise_cm up into the head (head_rise_cm down into the body for the head's) and a dome a third of the circle's radius, painted with the plain chestnut under the rim.",
       "decal": {
         "px": 512,
         "pad_px": 6

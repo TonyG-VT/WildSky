@@ -169,7 +169,7 @@ ledge reaches forward from there), and the fall's ground is the floor at height 
 the character.
 
 - `climb`: the hips rise 1.36 m and move 0.82 m forward over the clip (the kit's mantle: the forward travel
-  starts at f34 as the body goes up the ledge's face, 0.55 m by f80, and the rest is the walk-on over the
+  starts at f33 as the body goes up the ledge's face, 0.55 m by f80, and the rest is the walk-on over the
   top); `BoneRoot` turns up to 67 degrees in the middle and back. To repeat it, the game moves the character
   up by 1.36 m and forward by 0.82 m each time, or takes that travel out of the clip.
 - `turn`: `BoneRoot` turns 177 degrees, and the hips move 67 cm (Skywright) or 57 cm (Rafi) toward the right
@@ -187,7 +187,7 @@ fingers only, when a hand has to hold or touch something:
 | `hand_relaxed` | the natural resting curl: each finger bent at all three joints, a little more toward the little finger (about 20/30/12 degrees at the index, 35/45/20 at the little finger), the thumb gently bent beside the index and a little forward of the palm |
 | `hand_open` | open, fingers nearly straight but never locked (about 7-16 / 12-18 / 5-9 degrees) |
 | `hand_soft_fist` | loosely closed, the thumb resting on the curled index finger |
-| `hand_grip` | a power grip round a bar 3 cm thick lying across the bases of the fingers: the fingers wrap it, each segment's skin on it or within about 3 mm of it (the most: Skywright's ring fingers' first segments, 6 mm, and Rafi's right little finger's middle segment, 5 mm), the palm 0.6 to 3.3 mm from it, and the thumb closes over it from the other side, its end segment on it; no skin goes more than 0.4 mm into it. Measured with each piece of skin given to the finger bone it lies along; counted by skin weight alone, some of Skywright's middle segments read up to 14 mm, because Tripo's weights give most of their palm-side skin to the neighbouring bones |
+| `hand_grip` | a power grip round a bar 3 cm thick lying across the bases of the fingers: the fingers wrap it (Skywright's mostly by bending at the knuckles: Known issues), each segment's skin on it or within about 3 mm of it (the most: Skywright's ring fingers' first segments, 6 mm, and Rafi's right little finger's middle segment, 5 mm), the palm 0.6 to 3.3 mm from it, and the thumb closes over it from the other side, its end segment on it; no skin goes more than 0.4 mm into it. Measured with each piece of skin given to the finger bone it lies along; counted by skin weight alone, some of Skywright's middle segments read up to 14 mm, because Tripo's weights give most of their palm-side skin to the neighbouring bones |
 | `hand_flat_press` | palm and fingers laid on one flat surface (measured with rays from the surface in the Sockets table): on Skywright the fingertip pads are on it (from 3 mm off it to 3 mm pressed into it), the middle of each finger 2 to 8 mm off it, the palm 0 to 8 mm off it and the ball of the thumb 3 to 3.5 mm pressed into it, the thumb's pad on it; on Rafi the palm is on it (0 to 5 mm off it, its soft middle pressed in up to 1.4 mm), the fingers 0 to 3.5 mm off it along their length with the very tips curving up 3 to 5.5 mm, and the thumb 0 to 2 mm off it up to its pad, its tip curving up 6 mm. The middle and end joints keep a slight curve (about 6-8 and 5-6 degrees). That surface is not square to the palm socket (the table under Sockets) |
 | `hand_pinch` | thumb, index and middle fingertip pads on a stick 1 cm thick (chalk, a bead), 0.2 to 0.3 mm off it; the ring and little fingers curled |
 | `hand_point` | the index finger out with a slight bend, the others curled, the thumb's tip resting on the curled middle finger |
@@ -457,11 +457,16 @@ strips, poses and stress tests); run it with `--fps 30` for these files.
 - Wrists (measured from the posed bones on these files; a real wrist bends about 70 degrees back on its own, more
   under the body's weight, about 20 toward the thumb and 30 to 35 toward the little finger): in `fall` the right
   wrist, its palm planted flat with the forearm nearly upright, is bent back 81 to 92 degrees from f56 to the end,
-  as in a push-up, and while that hand lands (f50 to f54) it bends 35 to 45 degrees toward the little finger;
-  in `climb` the right wrist bends back 70 to 71 degrees at f62-f64 as the body goes up over the planted palm.
+  as in a push-up, and while that hand comes down (f50 to f54) it bends 23 to 45 degrees toward the little
+  finger (45 at f50); in `climb` the right wrist bends back 70 to 71 degrees at f62-f64 as the body goes up over
+  the planted palm.
   Elsewhere Skywright's wrists bend at most 68 degrees back (`jump`), 23 toward the thumb (`fall`'s left as it
   lands) and 34 toward the little finger (`climb`'s left, f44); Rafi's at most 65 back and 30 toward the little
   finger (`jump`) and 18 toward the thumb (`clap`).
+- In `fall` the arms are first turned off the head and then land flat on the ground, so Skywright's right hand
+  drops about 66 cm over the 8 frames before it lands (f46 to f54), where Tripo's clip drops it 43 cm: one smooth
+  bracing swing, but faster than the clip's own (its elbow's acceleration, 95th percentile, is 3.6 times the
+  clip's).
 - Neighbouring fingers press up to 4 to 5 mm into each other in a few places, measured on closed finger tubes:
   Rafi's left `hand_grip` and right `hand_point` (ring into little finger), Skywright's `climb` at f40 (index
   into thumb) and `run` (ring into little finger). The critics' skin audit, which tests the fingers' open skin
@@ -489,7 +494,9 @@ strips, poses and stress tests); run it with `--fps 30` for these files.
   frame between claps (about 0.5 in the source), the left elbow pumps about 18 degrees at each clap, and the
   hands meet a little lower than in the source.
 - Skywright's `hand_grip`: the ring fingers' first segments stay about 6 mm off the bar; every other segment is
-  within about 3 mm of it.
+  within about 3 mm of it. His fingers bend mostly at the knuckles (about 42 to 58 degrees there, 5 to 17 at the
+  middle and end joints, measured between neighbouring bones), so they hook over the bar more than they curl
+  round it; Rafi's bend at every joint (about 17 to 32, 44 to 66 and 37 to 40 degrees).
 - Rafi's fingertips are narrow, pointed low-poly tips (the mesh as Tripo made it).
 - In a full fist (a stress test, not one of the poses) the skin folds at the knuckles.
 - The eye bones have no skin, so where `chalk_*` turns his eyes toward the chalk, only his head's turn shows.

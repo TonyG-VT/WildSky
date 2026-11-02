@@ -55,17 +55,21 @@
 #   encoder is fed the loop's end before its start and its start after its end, and the seam is checked),
 #   loop_context (samples on each side, a multiple of 1024; 2048). mp3_bitrate and ogg_bitrate: the MP3 and Ogg
 #   Vorbis copies' bitrates in bits per second (left out: the AAC's, for MP3 the next MP3 bitrate up, or 128 kbps
-#   when the AAC is vbr; false: no such copy). Ogg Vorbis holds at most 224 kbps for one channel and 500 kbps for
-#   two at 48 kHz, so ogg_bitrate goes up to 500000 (above those libvorbis falls back to less). mp3_lowpass_hz:
-#   the MP3 encoder's low-pass in Hz (left out: LAME's own for the bitrate, which cuts 19-20 kHz at 192 kbps).
+#   when the AAC is vbr; false: no such copy). Ogg Vorbis holds at most 240 kbps for one channel and 500 kbps for
+#   two at 44.1 and 48 kHz, so ogg_bitrate goes up to 500000, and 240000 for one channel (above those libvorbis
+#   falls back to less); 32 kHz and below hold less (two channels at 32 kHz 380 kbps, at 22.05 kHz 176; one
+#   channel 190 and 86); two channels need at least 45 kbps at 44.1 and 48 kHz and 36 kbps at 32 kHz (below that
+#   libvorbis falls back to more); and the export reads back the bitrate libvorbis used, so a fallback fails the
+#   sound. mp3_lowpass_hz: the MP3 encoder's low-pass in Hz (left out: LAME's own for the bitrate, which cuts
+#   19-20 kHz at 192 kbps).
 # Models: expect_nodes (names that must exist; "perch-spot.{01..10}" and "{a,b}" expand), expect_markers (names
 #   that must be empty nodes, with no mesh, camera or light, each used once, in the source and in every copy; they
 #   expand the same way), manifest_extras (all | root | none: which nodes' glTF extras the manifest repeats,
-#   under their names). The manifest also repeats the extras of every other glTF object that has them, under keys
-#   in parentheses that no node's key can be: (asset) and (scene NAME), then the clips, (clip NAME), then
-#   (mesh NAME), (material NAME), (skin NAME), (camera NAME) and (light NAME), then textures, samplers, images,
-#   accessors, buffer views and buffers. A missing, repeated or "#"-holding name gets "#<index>" ((clip #2),
-#   (clip walk#3)), and so does a node name that starts with "(".
+#   under their names). The manifest also repeats the extras of the asset and every other top-level glTF object
+#   that has them, under keys in parentheses that no node's key can be: (asset) and (scene NAME), then the clips,
+#   (clip NAME), then (mesh NAME), (material NAME), (skin NAME), (camera NAME) and (light NAME), then textures,
+#   samplers, images, accessors, buffer views and buffers. A missing, repeated or "#"-holding name gets "#<index>"
+#   ((clip #2), (clip walk#3)), and so does a node name that starts with "(".
 #
 # How close the game's camera comes (models). The tool works in screen pixels per real metre at the closest
 #   distance: capture_height_px / (2 x seen_from_m x tan(fov_deg / 2)), 724 px/m at 3 m for the render block
@@ -81,14 +85,27 @@
 #   (enlarged to it when the model is small), a close view of the model's upper half when the whole view is
 #   smaller than that, and each detail_views node (a bone or node name: a character's head and hands) at that
 #   magnification; then one near view at twice it (the camera at half seen_from_m) from the side whose views
-#   scored lowest. The web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source over the model's
-#   own pixels in every view. render_check: close (the default) judges every view, full only the whole views from
-#   the four sides, none nothing (the renders are still made, for looking).
+#   scored lowest. near_view: false (a preset's or an entry's; true when left out) leaves the near view out, so
+#   only the four sides at seen_from_m are rendered and judged. The web copy must keep luma SSIM >= 0.97 and
+#   PSNR >= 35 dB against the source over the model's own pixels in every judged view. render_check: close (the
+#   default) judges every view, full only the whole views from the four sides, none nothing (the renders are
+#   still made, for looking).
+# The renders decide the texture sizes (models). The model is first made at the sizes max_size gives (auto's
+#   picks, or a number) and judged from every judged view against a margin above the floor (luma SSIM 0.975 and
+#   36 dB). The step-up: where a judged view is below the margin, every texture that can grow is doubled, never
+#   past its source's own size or a numeric max_size the config sets (in model_defaults, a preset or an entry;
+#   auto is no cap, and neither is the 4096 px an "other" slot starts at), and the model is made and judged
+#   again, round after round, until every judged view is at or above the margin. Then each doubled texture is
+#   halved back, the largest first and one step at a time, and a half is kept only if every judged view keeps the
+#   margin and the halved copy passes every other check. Where the largest sizes still miss the floor, the render
+#   check flags the model.
 # Below the texel target: max_size auto halves a texture only while it still reaches the target. Where the
 #   source itself has fewer texels per metre than the target, one halving is tried: the model is made again with
-#   that texture at half size and judged from every view against a margin above the floor (luma SSIM 0.975 and
-#   36 dB), and the half is kept only if every view keeps it. Every such texture is listed in the report
-#   (belowTarget, per model), kept or halved, with the halved copy's scores.
+#   that texture at half size and judged from every judged view against a margin above the floor (luma SSIM 0.975
+#   and 36 dB), and the half is kept only if every judged view keeps it and the halved copy passes every other
+#   check. Every step-up round and every trial is in the report (per model: stepUp, with its rounds and halvingBack,
+#   and belowTarget; per texture: sizeDecision, what set its size), with its scores and, for each measure, the
+#   judged view nearest the margin and how far it is from it, and on the console.
 # Mip levels: levels 1-3 of every KTX2 are decoded and checked twice, against an uncompressed KTX2 made with the
 #   same chain (the codec alone) and that against an independent downscale (the chain itself).
 # Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
@@ -101,22 +118,31 @@
 # notice against the source at the distances the asset is seen, hero props and characters close up at the roost;
 # among settings that look the same, the smaller). Each class's candidates were exported and rendered by this tool
 # at the class's magnification, scored against the source's renders, and looked at side by side at actual size
-# and enlarged; the evidence is in ~/ai-runs/export-test/fix-1/, fix-2/, fix-3/ and, for the critics' own
+# and enlarged; the evidence is in ~/ai-runs/export-test/fix-1/, fix-2/, fix-3/, fix-4/ and, for the critics' own
 # measurements, critic-budget/r2/ and critic-quality/. Scores below are the worst view's luma SSIM / PSNR: up to
 # fix-2 from one camera (the front three-quarter view at seen_from_m); since 2026-11-01 (fix-3) every model is
 # judged from four sides at seen_from_m and from a near view at half of it, and those scores say "four sides" and
-# "near". The distances marked "estimate" are the lead's to settle: the kit leaves the camera to each team. A size
-# set on an entry was measured on that entry's source: measure again when the source changes.
+# "near". Since 2026-11-02 (fix-4) the renders pick the sizes (the step-up and the halving trials, above; a
+# numeric max_size is a cap they keep to), and the sizes the example config set by hand for the chalk board, the
+# barrel, the dock, the bakery and the far islands are history. The distances marked "estimate" are the lead's to
+# settle: the kit leaves the camera to each team. A size set on an entry was measured on that entry's source:
+# measure again when the source changes.
 #   - Characters, 2 m (estimate: a close third-person view of a 1.1-1.25 m character). UASTC with max_size auto
 #     gave base color 4096 px, normal 2048 and metal-rough 1024 for Rafi (0.9925 / 40.5, 19.9 MB) and the
 #     Skywright (0.9758 / 36.8 at its left hand, 18.8 MB). An ETC1S base color halved the bytes and passed on
 #     Rafi (0.976 / 36.3) but failed on the Skywright (0.940 / 32.2; its knit sleeve's colors shift). Three
 #     quarters of those sizes (3072 / 1536 / 768) failed on the Skywright's left hand (0.9465 / 33.8: a blurrier
-#     sleeve) and on Rafi passed but softened the knit hat when enlarged, so auto's picks stay. The full source
-#     (8192 / 4096 / 4096) measured 0.998 / 47 at 72-74 MB. Four sides: Rafi 0.9871 / 40.1 (the right hand from
+#     sleeve) and on Rafi passed but softened the knit hat when enlarged. The full source (8192 / 4096 / 4096)
+#     measured 0.998 / 47 at 72-74 MB. At auto's sizes, four sides: Rafi 0.9871 / 40.1 (the right hand from
 #     behind), near (1 m) 0.9726 / 38.7; the Skywright 0.9747 / 36.8 (the right hand from behind, and 36.8 dB at
-#     the left hand from the front), near 0.9713 / 40.2. Both pass; enlarged twice, the near views show the knit
-#     a little softer than the source's.
+#     the left hand from the front), near 0.9713 / 40.2: above the floor, but under the 0.975 / 36 margin, and
+#     enlarged twice the near views show the knit a little softer than the source's. So the step-up doubles all
+#     three maps (8192 / 4096 / 2048: Rafi 0.9934 / 44.5, the Skywright 0.9949 / 44.05), and halving back takes
+#     base color back to 4096 and metal-rough to 1024 but keeps the normal map at 4096 (at 2048 the near view is
+#     0.9728 for Rafi and 0.9716 for the Skywright): 4096 / 4096 / 1024. Rafi: near 0.9772 / 39.7, four sides
+#     0.9913 / 42.4 or better, 29.5 MB. The Skywright: near 0.9751 / 41.1, four sides 0.978 (the right hand from
+#     behind) / 37.2 (the left hand from the front) or better, 28.8 MB. Enlarged twice, the near views' knit
+#     (Rafi's hat, the Skywright's cuff) is still a little softer than the source's.
 #   - Gearlings, 1.5 m (estimate: carried and perched right in front of the camera). UASTC without RDO: with RDO
 #     the test Gearling's eye failed (34.8 dB, all of it codec loss). On the ten real Gearlings (art/3d/gearlings,
 #     1024 px sources) auto cut Zoom's metal-rough map to 256 px and Tock's normal map to 512, and both failed
@@ -137,29 +163,36 @@
 #     shows color blotches on the dock's planks and softer grain on the chalk board, so UASTC. The roost frame
 #     takes auto's sizes (until 2026-11-01 it had sizes between auto's halvings, picked from one camera). Four
 #     sides: the roost frame 0.988 / 41.8, near (1.5 m) 0.975 / 40.9; the trellis 0.984 / 38.7, near 0.976 /
-#     37.6. The trellis keeps its full source: it is climbed, so the camera may come closer than 3 m (at 6144 px
-#     it meets the texel target only from about 2.9 m).
+#     37.6. Both keep the margin, so neither steps up; the roost frame's near view, 0.97505, rounds onto it (with
+#     the Skywright's metal-rough half, at 0.97506, the example config's nearest decisions; enlarged twice the
+#     frame's wood grain is a little softer than the source's). The trellis keeps its full source: it is climbed,
+#     so the camera may come closer than 3 m (at 6144 px it meets the texel target only from about 2.9 m).
 #   - The chalk board and the barrel pass from the four sides with auto's 2048 / 1024 / 512 px (0.985 / 37.6 and
 #     0.985 / 40.3) but fail the near view: the chalk board 0.948 / 34.4 (the resize alone 0.962 / 35.9: at twice
-#     the magnification its brass hooks and rope lose detail), the barrel 0.906 / 32.6. Measured with larger maps
-#     (fix-3/c3/): a 4096 px base color alone gave the barrel 0.9842 / 40.8 near and 0.9913 or better from the
-#     four sides (15.8 MB), and enlarged twice its staves and iron band looked the same as the source's, so the
-#     barrel is 4096 / 1024 / 512. On the chalk board it gave 0.9724 / 36.2 near, under the 0.975 / 36 margin, and
-#     enlarged twice the brass hook lost its dark wear streaks as it did with auto's sizes: that detail is in the
-#     normal map. With the normal map at 2048 too, 0.9914 / 40.9 near and 0.9955 or better from the four sides
-#     (18.3 MB); enlarged twice the hook looked the same as the source's, and the near view's most changed spot,
-#     the chalk on the ledge, a little softer. So the chalk board is 4096 / 2048 / 512. All three maps doubled
-#     (4096 / 2048 / 1024) measured 18.9 MB for the chalk board and 19.3 for the barrel.
+#     the magnification its brass hooks and rope lose detail), the barrel 0.906 / 32.6. So the step-up doubles all
+#     three maps (4096 / 2048 / 1024: the chalk board 0.9881 / 39.6, 18.9 MB; the barrel 0.9917 / 44.25, 19.3 MB).
+#     Halving back keeps the chalk board's base color at 4096 (at 2048 its near view is 0.9591) and its normal map
+#     at 2048 (at 1024, 0.9729 / 36.3) and takes metal-rough back to 512: 4096 / 2048 / 512, near 0.9914 / 40.9
+#     and 0.9955 or better from the four sides, 18.3 MB. On the barrel it keeps the base color at 4096 (at 2048 the
+#     near view is 0.9086) and takes the normal and metal-rough maps back to 1024 and 512: 4096 / 1024 / 512, near
+#     0.9842 / 40.8 and 0.9913 or better from the four sides, 15.8 MB. Those are the sizes measured and looked at
+#     by hand on 2026-11-01 (fix-3/c3/): enlarged twice the barrel's staves and iron band looked the same as the
+#     source's; on the chalk board a 4096 px base color alone (0.9724 / 36.2 near) left the brass hook without its
+#     dark wear streaks, which are in the normal map, and with the normal map at 2048 too the hook looked the same
+#     as the source's and the near view's most changed spot, the chalk on the ledge, a little softer.
 #   - The dock and the bakery keep their full base color, 8192 px: their sources are below the texel target at
 #     3 m (about 0.45 and 0.27 base color texels per screen pixel, against 0.85), and the half the tool tries
-#     failed (the dock 0.895 / 33.8, the bakery 0.832 / 30.3 at their worst close views). Their metal-rough maps
-#     are 2048 px, half their sources' 4096 (critic-budget/r3, BUD3-01: at 2048 both passed with margin from one
-#     camera and looked the same at actual size), and so is the bakery's normal map. Four sides: the bakery 0.987
-#     / 39.8, near 0.989 / 39.8, at 55.1 MB (73.5 MB with the 4096 px maps). The dock with a 2048 px normal map
-#     measured 0.972 / 38.7 (its close view from the right) and near 0.9697 / 36.9, which misses the floor by
-#     0.0003 (53.7 MB), and the tool's own halving trial keeps that map at 4096 (half of it: 0.9722 / 38.7 from
-#     the right, 0.9697 near), so the dock's normal map takes auto's 4096: 0.982 / 41.0 from the four sides and
-#     0.984 / 40.3 near, at 63.8 MB (71.7 MB with metal-rough at 4096 as well).
+#     failed (the dock 0.899 / 34.0, the bakery 0.832 / 30.3: the lowest SSIM, from a close view, and the lowest
+#     PSNR, from the near view). Their 4096 px normal maps are below the target too, and so is the bakery's
+#     metal-rough map: the bakery's normal and metal-rough maps keep the margin at half (0.9874 / 39.9 and
+#     0.9873 / 39.8) and are halved to 2048 px, while the dock's normal map at half misses it (0.9723 / 38.7 from
+#     the right, near 0.9698 / 36.9) and stays at 4096. The dock's metal-rough source reaches its target (162.9
+#     texels per metre against 144.9), so auto keeps its 4096 px, the dock keeps the margin with it, and no half
+#     is tried. The bakery: 8192 / 2048 / 2048, 0.987 / 39.8 from the four sides, near 0.989 / 39.8, 55.1 MB
+#     (73.5 MB with the 4096 px maps). The dock: 8192 / 4096 / 4096, 0.982 / 41.15 from the four sides, near
+#     0.9844 / 40.4, 71.7 MB; enlarged twice its planks' grain is a little softer than the source's. From
+#     2026-11-01 to 2026-11-02 the example config set both metal-rough maps to 2048 px (critic-budget/r3, BUD3-01:
+#     at 2048 both passed with margin from one camera and looked the same at actual size), the dock at 63.8 MB.
 #   - The bakery is judged as a hero prop: the kit's bakery is for now its outside, its roof, the trellis and its
 #     yard (piece.waiting), and players climb onto its roof, where two runaways wait. Its earlier 20 m sizes
 #     judged at 3 m failed (0.861 / 31.7: the stone coping and the brick lose their grain). Even its full base
@@ -168,18 +201,16 @@
 #     kept. Auto gave island A 4096 / 2048 / 1024 px (18.0 MB), B 2048 / 1024 / 512 (5.5), C as A (17.9), worst
 #     views 0.989-0.994 / 40.4-42.3. Half those sizes failed (0.883-0.945 / 31.3-34.1, visibly blurred), ETC1S
 #     failed on B and C (0.953-0.969), and dropping the normal and metal-rough maps failed badly (0.88-0.93 / 26-28).
-#     Between the halvings, as for the hero props: island A at three quarters, 3072 / 1536 / 768 (0.9859 / 39.2,
-#     10.9 MB), and island C at seven eighths, 3584 / 1792 / 896 (0.981 / 38.3, 14.3 MB; at three quarters it
-#     failed, 0.966). Island B's auto pick already sits near the target. Those sizes pass from the four sides (A
-#     0.980 / 37.8, B 0.988 / 40.2, C 0.981 / 38.3) but fail the near view at 200 m (A 0.897 / 30.7, B 0.922 /
-#     33.2, C 0.899 / 31.2; the resize alone 0.908-0.931: enlarged twice, island A's stitched seams and plank grain
-#     blur), though the kit puts the far islands 400 m to 3 km away. Measured with larger maps (fix-3/c3/): the
-#     base color at the size auto picks for 200 m (A and C 8192 px, the source's own, and B 4096), the other maps
-#     as before, gave near views of 0.987 / 39.5 (A), 0.983 / 38.7 (B) and 0.991 / 41.5 (C) and 0.992 / 42.2 or
-#     better from the four sides, at 109.9 MB for the three (30.7 before); enlarged twice their most changed spots
-#     looked like the source's, the finest stitching and leaves a little softer. So A is 8192 / 1536 / 768, B 4096
-#     / 1024 / 512 and C 8192 / 1792 / 896. With the normal maps at auto's 200 m sizes as well (4096, 2048, 4096):
-#     133.3 MB, near 0.989-0.994; all three maps at those sizes: 139.4 MB, near 0.989-0.995.
+#     Between the halvings (picked from one camera, as the hero props were until 2026-11-01): island A at three
+#     quarters, 3072 / 1536 / 768 (0.9859 / 39.2, 10.9 MB), and island C at seven eighths, 3584 / 1792 / 896
+#     (0.981 / 38.3, 14.3 MB; at three quarters it failed, 0.966). Island B's auto pick already sits near the
+#     target. On 2026-11-01 those sizes failed a near view at 200 m (A 0.897 / 30.7, B 0.922 / 33.2, C 0.899 /
+#     31.2), and the example config gave the islands larger base colors (A and C 8192 px, B 4096; 109.9 MB for
+#     the three). Since 2026-11-02 they have no near view (near_view: false in far-scenery: the kit puts them
+#     400 m to 3 km away, so nothing is judged nearer than 400 m), and from the four sides auto's sizes keep the
+#     margin (A 0.9917 / 41.4, B 0.9879 / 40.2, C 0.9892 / 40.4), so they take auto's sizes with no step-up:
+#     41.4 MB for the three. Enlarged twice, the close views' leaves and moss are a little softer than the
+#     source's; at actual size they look the same.
 #   - Base color RDO and zstd (characters, hero props, the bakery, far scenery; 2026-11-01). RDO lambda 1, 2, 3 and
 #     4 on the Skywright, and 2 and 4 on Rafi, the roost frame, the dock, the trellis, the bakery and island A.
 #     Lambda 4 failed on the Skywright's left hand (0.965) and the dock's close view (0.967, all of it codec loss:
@@ -215,8 +246,12 @@
 #     Ogg copies lose 0.12 and 0.27 dB of level from 1 kHz up (by rms), which the level check flags, so each has
 #     its own: gusts 256 kbps (-0.085 dB by rms; 224 measured -0.114, and 240 -0.096, 0.004 dB inside the limit),
 #     edge 416 kbps (-0.076 dB by the least-squares gain the check uses there; 320 measured -0.27 by rms, and 400
-#     -0.11 by the least-squares gain, so still flagged). libvorbis keeps at most 500 kbps for two channels at
-#     48 kHz (from 502 kbps up it falls back to a much smaller file), so ogg_bitrate goes up to 500000.
+#     -0.11 by the least-squares gain, so still flagged). libvorbis keeps at most 500 kbps for two channels and
+#     240 for one at 44.1 and 48 kHz (from 502 kbps up two channels fall back to a much smaller file), so
+#     ogg_bitrate goes up to 500000; 32 kHz and below keep less (32 kHz: 380 kbps), and two channels need at least
+#     45 kbps at 44.1 and 48 kHz and 36 kbps at 32 kHz (below that libvorbis falls back to more). Since a fallback
+#     raises no error of its own, the export reads the bitrate back from every Ogg copy and fails one that fell
+#     back.
 
 schema: aetherwild-web-export/1
 note: M1 kit assets (kit/m1-roost.yaml, assets). Sources marked "until" are stand-ins until the kit's versions exist.
@@ -267,8 +302,11 @@ presets:
       emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
   far-scenery:
     note: The far islands, 400 m to 3 km away, partly hidden by cloud (kit far-islands). Their normal and
-      metal-rough maps stay, since dropping them changes the look.
+      metal-rough maps stay, since dropping them changes the look. No near view (near_view false), since the kit has
+      "3 to 5 far islands between 400 m and 3 km away" (kit/m1-roost.yaml, line 417), so nothing is judged nearer
+      than 400 m.
     seen_from_m: 400
+    near_view: false
     textures:
       baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
       normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
@@ -403,7 +441,7 @@ models:
 
   # Props (until: the Tripo low versions; the kit's versions have real sizes, floor pivots and markers). The
   # Tripo files aren't at real size, so size_m gives each one's largest dimension: the kit's where it has one,
-  # otherwise an estimate for the lead to correct. Sizes set here were measured on these Tripo files.
+  # otherwise an estimate for the lead to correct.
   - id: roost-frame
     source: ../../art/3d/source/tripo/props/roost-frame/low/tripo-out/roost-frame-low-decimate-60e13e0d/model.glb
     preset: hero-prop
@@ -416,9 +454,6 @@ models:
     preset: hero-prop
     before_first_play: true
     size_m: 1.5                                          # estimate
-    note: Its near view needs a 4096 px base color and a 2048 px normal map (auto's 2048 / 1024 lose the brass
-      hooks' detail at 1.5 m; the notes at the top).
-    textures: { baseColor: { max_size: 4096 }, normal: { max_size: 2048 } }
     # expect_nodes: [tally-area, number-area, chalk-board.collision]
   - id: bakery
     source: ../../art/3d/source/tripo/props/bakery/low/tripo-out/bakery-low-decimate-ac80ea32/model.glb
@@ -427,7 +462,6 @@ models:
     size_m: 12                                           # estimate (its yard wall is about 3.5 m high, kit)
     note: For now the kit's bakery is its outside, its roof, the trellis and its yard (kit piece.waiting), and
       players climb onto its roof, so it is judged at 3 m like the other hero props.
-    textures: { normal: { max_size: 2048 }, metallicRoughness: { max_size: 2048 } }
     # expect_nodes: ["roof.corner.{1..4}", bakery.collision]
   - id: trellis
     source: ../../art/3d/source/tripo/props/trellis/low/tripo-out/trellis-low-decimate-d83a2d16/model.glb
@@ -441,15 +475,12 @@ models:
     preset: hero-prop
     before_first_play: true
     size_m: 1.0                                          # estimate (a Gearling hides inside it)
-    note: Its near view needs a 4096 px base color (auto's 2048 fails at 1.5 m; the notes at the top).
-    textures: { baseColor: { max_size: 4096 } }
     # expect_nodes: [barrel.collision]
   - id: dock
     source: ../../art/3d/source/tripo/props/dock/low/tripo-out/dock-low-decimate-533868c8/model.glb
     preset: hero-prop
     before_first_play: true
     size_m: 10                                           # estimate
-    textures: { metallicRoughness: { max_size: 2048 } }  # its normal map takes auto's 4096 (2048 missed the near view)
     # expect_nodes: [dock.collision]
   # - id: perch
   #   source: ../../art/3d/props/perch.glb
@@ -469,33 +500,30 @@ models:
   #   expect_nodes: [haven-ground.collision]
   # - id: islet
   #   source: ../../art/3d/scenery/islet.glb
-  #   preset: far-scenery                                 # its texture settings only: the distance below is its own
+  #   preset: far-scenery                                 # its texture settings only: the distance and the near
+  #                                                       # view below are its own
   #   seen_from_m: 8.5                                    # kit (layout): about 8 m across, 6 to 12 m lower than the
   #                                                       # edge and 10 to 15 m out from it; 10 m read to its middle
   #                                                       # puts its near side 6 m out and at least 6 m lower, about
   #                                                       # 8.5 m from the edge
+  #   near_view: true                                     # far-scenery has none; 8.5 m is a reading of the kit, not
+  #                                                       # a distance it gives, so the view at half of it is judged
   #   before_first_play: true
   - id: far-islands.a
     source: ../../art/3d/source/tripo/props/island-a/low/tripo-out/island-a-low-decimate-88982918/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
-    note: Its near view (200 m) needs the source's 8192 px base color (3072 px fails; the notes at the top).
-    textures: { baseColor: { max_size: 8192 }, normal: { max_size: 1536 }, metallicRoughness: { max_size: 768 } }
   - id: far-islands.b
     source: ../../art/3d/source/tripo/props/island-b/low/tripo-out/island-b-low-decimate-570fd9b2/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
-    note: Its near view (200 m) needs a 4096 px base color (auto's 2048 fails; the notes at the top).
-    textures: { baseColor: { max_size: 4096 } }
   - id: far-islands.c
     source: ../../art/3d/source/tripo/props/island-c/low/tripo-out/island-c-low-decimate-c6f44ac2/model.glb
     preset: far-scenery
     before_first_play: true
     size_m: 150                                          # estimate
-    note: Its near view (200 m) needs the source's 8192 px base color (3584 px fails; the notes at the top).
-    textures: { baseColor: { max_size: 8192 }, normal: { max_size: 1792 }, metallicRoughness: { max_size: 896 } }
 
 # Standalone textures: <id>.ktx2 and plain/<id>.png
 # textures:

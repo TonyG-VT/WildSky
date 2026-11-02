@@ -1,7 +1,7 @@
 # The ten Gearlings
 
 This folder holds the ten Gearlings' game files, one binary glTF (`.glb`) per Gearling, and the specs they
-are built from (`specs/`). `tools/art/gearling_kit.py` built all ten on 2026-11-01 from each spec, its two
+are built from (`specs/`). `tools/art/gearling_kit.py` built all ten on 2026-11-02 from each spec, its two
 Tripo models (`art/3d/source/tripo/gearlings/<slug>/`) and its module (`tools/art/gearlings/<slug>.py`).
 The kit (`kit/m1-roost.yaml`) says what the Gearlings do in the game: `gearlings`, `roost.perches`,
 `assets.details.gearling_parts` and `assets.details.sizes`. This page says what is in each file and how code
@@ -24,7 +24,7 @@ further).
 
 | # | Gearling | File | Family | Height | Width x depth | Perched: height, footprint |
 |---|---|---|---|---|---|---|
-| 01 | Cubby (`gearling.01`) | `cubby.glb` | wheels | 0.320 m | 0.318 x 0.337 m | 0.320 m; 0.318 x 0.320 m (0.318 x 0.337) |
+| 01 | Cubby (`gearling.01`) | `cubby.glb` | wheels | 0.320 m | 0.318 x 0.377 m | 0.320 m; 0.318 x 0.320 m (0.318 x 0.377) |
 | 02 | Yawn (`gearling.02`) | `yawn.glb` | legs | 0.367 m | 0.276 x 0.332 m | 0.358 m; 0.276 x 0.264 m (0.276 x 0.332) |
 | 03 | Champ (`gearling.03`) | `champ.glb` | rocking | 0.334 m | 0.134 x 0.331 m | 0.334 m; 0.134 x 0.331 m |
 | 04 | Boing (`gearling.04`) | `boing.glb` | spring | 0.335 m to the top of the body, 0.398 m with its key | 0.140 x 0.138 m | 0.350 m; 0.140 x 0.138 m |
@@ -77,9 +77,10 @@ which is what engines read:
   PNGs (see [Triangles, textures and file sizes](#triangles-textures-and-file-sizes)). A primitive carries
   texture coordinates only when its material has a texture, and tangents only when it has a normal map.
 - **Colour:** the kit's check renders and the lineup renders use Blender's Khronos PBR Neutral view transform,
-  the one closest to the references (the colour critic's check). An engine shows the same colours with the
-  same tone mapping (three.js calls it `NeutralToneMapping`). `kit/m1-roost.yaml` doesn't name one yet; that
-  is the lead's to add.
+  the one closest to the references. The colours were tuned under it (Dandy's canvas, Yawn's copper), so an
+  engine shows the same colours with the same tone mapping (three.js calls it `NeutralToneMapping`); an engine
+  without it should match the check renders (see [Renders](#renders)) by eye. `kit/m1-roost.yaml` doesn't name
+  a tone mapping yet; that is the lead's to add (see [Known issues](#known-issues)).
 - **Left-handed engines:** glTF is right-handed. An importer that brings it into a left-handed engine mirrors
   one axis, and that also flips the sign of turns about some axes. After import, play the reference clips and
   check each part turns the way its clip shows before writing motion code.
@@ -97,7 +98,11 @@ part.position = part.restPosition + parentAxis * d                          // a
 ```
 
 The walk and lap times are the same for every Gearling (the lead's decision): code picks the steps, rocks,
-bounces or wheel turns per second from that time and the Gearling's `stride_m`. The habits (each file's other
+bounces or wheel turns per second from that time and the Gearling's `stride_m` (Hike's lap uses its own
+`lap_stride_m`, because its lap swings shorter). That works at a walk. At the kit's running speed, 3.5 to 5.0 m/s
+(`movement.run_speed_m_per_s`, which followers keep up with), the same rule would ask for 3.5 to 5 wheel turns
+a second from Cubby and up to 117 to 167 rocks a second from Nugget, far more than these gaits can show; how
+followers keep up at a run is open (see [Known issues](#known-issues)). The habits (each file's other
 clips) are only for show (the kit's `gearlings.following`): whatever its habits, a follower goes around the
 others, the player and obstacles, never blocks or hides the player and never points the way.
 
@@ -113,10 +118,14 @@ others, the player and obstacles, never blocks or hides the player and never poi
   local X along the lid's hinge) and `eyelid.L` and `eyelid.R`, each a child of its eye at the same origin.
   A lid turns about its local X, and its angle is the whole rotation: 0° is wide open, 162° is closed for all
   ten (`eyelids.closed_deg`), and each Gearling's own lids rest at `eyelids.rest_deg` (its rest rotation in the
-  file). One blink goes rest, closed, rest: how closed is 0 at 0 s, 1 at 0.09 s, 1 at 0.15 s and 0 at 0.36 s,
-  eased between those (smoothstep), and the angle is `rest + (162 - rest) x how closed`. The `blink` clip is
-  that blink in 0.6 s. A perched Gearling plays only its blink, and not even that during the count; Yawn alone
-  dozes, snores and wakes on its perch, between counts (the kit's `on_the_perch.still`).
+  file). One blink starts from the angle `a` the lid holds when it starts (its rest angle at rest, or what a
+  pose holds it at: Yawn's perch pose holds its lids 12° further shut, at 76°), closes and comes back to `a`:
+  how closed is 0 at 0 s, 1 at 0.09 s, 1 at 0.15 s and 0 at 0.36 s, eased between those (smoothstep), and the
+  angle is `a + (162 - a) x how closed`. The `blink` clip is that blink from rest in 0.6 s. No blink starts
+  while a clip is turning the lids (Yawn's `perch` ease, `lap`, `doze`, `snore`, `wake` and `yawn`, Dandy's
+  `breeze`, Zoom's `oops` and Hike's `stretch_peer`) or while Yawn sleeps; the extras' `eyelids.note` says the
+  same. A perched Gearling plays only its blink, and not even that during the count; Yawn alone dozes, snores
+  and wakes on its perch, between counts (the kit's `on_the_perch.still`).
 - **The carry spot.** `carry-spot` is an empty where Plum's bun sits, local +Y up from the surface, a child of
   the part it rides on. Every build checks it with two bun sizes, 4 x 2.5 cm and 5.6 x 3.5 cm in the game
   (the real bun's size is the mission's to set), with the key turning through its whole sweep, and flags any
@@ -139,7 +148,11 @@ others, the player and obstacles, never blocks or hides the player and never poi
   (Wag's covers its ears, so they can be tapped).
 - **The perch pose.** `perch_pose` in the root extras is relative to the rest pose, per node:
   `rotate_deg` turns about the node's local axis (on top of its rest rotation), `move_m` moves along its
-  parent's axis in game metres, and `scale` multiplies the node's scale along its local axis. A file's
+  parent's axis in game metres, and `scale` multiplies the node's scale along its local axis. Where a node
+  turns about two axes, `rotate_order` lists them in the order they apply, each about the local axis the turn
+  before it left (rest x first x second, as clip channels do; the turns don't commute): Wag's hind legs turn
+  about X, then Z (the other way round, the folded hind paws sink further into the front paws), and Nugget's
+  body lists Z, then X, both 0. A file's
   `perch` clip (1 s) eases each node from rest into its pose over that node's `ease_s` (smoothstep), 0 to 0.5 s
   unless the spec stages it, and holds. Two files stage it: Wag folds its hind legs in the first 0.35 s while
   its body sits back from 0.1 to 0.6 s, and Zoom swings its sail across in 0 to 0.45 s before its mast folds
@@ -195,9 +208,9 @@ frame: a name such as [+X, its left] when it lines up with one of the root's axe
 
 "A sensible little green block on two heavy stone wheels that always parks perfectly straight."
 
-- **File:** 4,225,108 bytes (4.23 MB), 9,682 triangles drawn (+12 collision), textures 3 x 1024 px, 5 materials.
-- **Motion family:** wheels. **Height:** 0.320 m (drawn 40 cm to the top of the body). **Rest:** 0.318 m wide, 0.337 m deep with keys.
-- **Perched:** 0.320 m tall; footprint 0.318 x 0.320 m without keys, 0.318 x 0.337 m with them.
+- **File:** 4,225,280 bytes (4.23 MB), 9,682 triangles drawn (+12 collision), textures 3 x 1024 px, 5 materials.
+- **Motion family:** wheels. **Height:** 0.320 m (drawn 40 cm to the top of the body). **Rest:** 0.318 m wide, 0.377 m deep with keys.
+- **Perched:** 0.320 m tall; footprint 0.318 x 0.320 m without keys, 0.318 x 0.377 m with them.
 
 | Node | Parent | Pivot at rest (m) | Moves | Triangles |
 |---|---|---|---|---|
@@ -263,7 +276,7 @@ frame: a name such as [+X, its left] when it lines up with one of the root's axe
 
 "A sleepy copper kettle in a wool nightcap that dozes off whenever it stops, then wakes with a jolt as if it had been awake all along."
 
-- **File:** 5,082,596 bytes (5.08 MB), 11,404 triangles drawn (+64 collision), textures 3 x 1024 px, 5 materials.
+- **File:** 5,037,472 bytes (5.04 MB), 11,404 triangles drawn (+64 collision), textures 3 x 1024 px, 5 materials.
 - **Motion family:** legs. **Height:** 0.367 m (drawn 46 cm to the top of the body). **Rest:** 0.276 m wide, 0.332 m deep with keys.
 - **Perched:** 0.358 m tall; footprint 0.276 x 0.264 m without keys, 0.276 x 0.332 m with them.
 
@@ -294,7 +307,7 @@ Pivots and motion, in the file's own words (its node extras):
 **How code moves it:**
 
 - Waddle: `leg.L` and `leg.R` swing ±18° about their local X in opposite phase. The body rides on the planted foot: it rocks ±6° about its local Z a tenth of a cycle ahead of the legs, sways 0.0062 m along X over the planted foot and rides 0.0083 to 0.0102 m above its rest height (`bounce_m` 0.0102), so the lower foot's toe, heel or edge stays on the floor. The cap's tip bobs 8°. Code moves the root 0.037 m forward per step, two steps per `move` cycle; timed so the planted foot stays put, it slides under 2.5 mm a step. The key turns 0.4 turns per cycle.
-- Habits: `doze` when it stops, `snore` while asleep (its sound, `yawn-snore.wav`, is left out of the M1 kit's sounds), `wake` with a jolt, its cap's tip flipping up 25° and one quick key spin, and now and then a slow `yawn`; `lap` is its yawning waddle. On its perch it dozes, snores and wakes only between counts (the kit's `on_the_perch.still`). Those three are written from its perch pose: `doze` starts in it, `wake` ends in it, and each one's values include it (body 0.0096 m down, legs 0.0096 m up, lids 12° further shut than at rest), so they play straight from the perch with no jump. Their lids close only as far as the blink's closed angle, 162° (rest plus the clip's turn), never past it.
+- Habits: `doze` when it stops, `snore` while asleep (its sound, `yawn-snore.wav`, is left out of the M1 kit's sounds), `wake` with a jolt, its cap's tip flipping up 25° and one quick key spin, and now and then a slow `yawn`; `lap` is its yawning waddle. On its perch it dozes, snores and wakes only between counts (the kit's `on_the_perch.still`). Those three are written from its perch pose: `doze` starts in it, `wake` ends in it, and each one's values include it (body 0.0096 m down, legs 0.0096 m up, lids 12° further shut than at rest), so they play straight from the perch with no jump. `doze` has no key channel: on the perch the key stays still, as the kit has every perched key (the one spin is `wake`'s). Off the perch (`personality.doze`): when Yawn stops after walking, code eases it from the walk into the perch pose over `ease_in_s` (0.5 s, the perch clip's own ease) and plays `doze`, and from the moment it stops winds the key down from its walking rate to a stop over `key_wind_down_s` (2 s), slowing evenly; after `wake`, code eases it from the perch pose back to rest over the same 0.5 s before it walks. Their lids close only as far as the blink's closed angle, 162° (rest plus the clip's turn), never past it.
 
 **Key:** a crescent moon bow on `body`, collar at (0.000, 0.112, -0.102), shank pointing back (-Z). `key_turn`: 1 turn in 2.5 s, steadily.
 
@@ -312,13 +325,13 @@ Pivots and motion, in the file's own words (its node extras):
 - `steps_per_move_cycle`: 2
 - `bounce_m`: 0.0102
 - `hop_height_m`: 0
-- `idle_style`: "dozes off whenever it stops: its key winds down to a stop, its lids close and it settles and nods (clip doze); asleep it snores, the cap's tip lifting on each 'hrrr' and dropping on each 'pff' (clip snore); when the child comes close it wakes with a jolt, cap tip flipping up, key giving one quick spin, eyes popping wide, and it looks left and right as if it had been awake all along (clip wake), then dozes again; now and then a big slow yawn (clip yawn)"
+- `idle_style`: "dozes off whenever it stops: its lids close and it settles and nods (clip doze), and after a walk its key winds down to a stop; asleep it snores, the cap's tip lifting on each 'hrrr' and dropping on each 'pff' (clip snore); when the child comes close it wakes with a jolt, cap tip flipping up, key giving one quick spin, eyes popping wide, and it looks left and right as if it had been awake all along (clip wake), then dozes again; now and then a big slow yawn (clip yawn)"
 - `gait`: "a rocking side-to-side waddle on two stiff stubby legs: it rocks onto one foot, the other lifts and swings forward, then it rocks onto that one; the cap's tip bobs with each step and the key turns slowly"
 - `waddle_roll_deg`: 6
 - `leg_swing_deg`: 18
 - `cap_tip_bob_deg`: 8
 - `key_turns_per_move_cycle`: 0.4
-- `doze`: {key_wind_down_turns 1, seconds 2, settle_cm 0.6, nod_deg 4}
+- `doze`: {seconds 2, settle_cm 0.6, nod_deg 4, key_wind_down_s 2, ease_in_s 0.5}
 - `snore`: {seconds 2.4, cap_tip_lift_deg 14, breath_rise_cm 0.3}
 - `wake`: {seconds 2, cap_tip_flip_deg 25, key_spin_turns 1, lids_open_extra_deg 40, jolt_cm 1, look_deg 20}
 - `yawn`: {seconds 2, lean_back_deg 6, cap_tip_lift_deg 20}
@@ -334,7 +347,7 @@ Pivots and motion, in the file's own words (its node extras):
 | `move` | 1 | `leg.L`, `leg.R`, `body`, `cap-tip`, `key` | one waddle cycle, two steps in place: code adds stride_m of travel per step. The body rides on the planted foot: it rocks 6 degrees onto that foot a tenth of a cycle ahead of the legs (so the weight is on the landing foot as each step ends), sways 0.78 cm over it (the rock turning about the planted foot, not the hips: 7.41 cm hip height x sin 6) and rides 1.0 to 1.3 cm above its rest height on the foot's toe, heel or outer edge, so the lower foot's lowest point stays on the floor and, with the root moving stride_m a step, the planted foot slides under 2.5 mm a step |
 | `perch` | 1 | `body`, `leg.L`, `leg.R`, `eyelid.L`, `eyelid.R` | eases from rest into the perch pose and holds: each node eases (smoothstep) over its perch_pose ease_s (0.0-0.5 s) |
 | `lap` | 1.4 | `leg.L`, `leg.R`, `body`, `cap-tip`, `eyelid.L`, `eyelid.R`, `key` | the lap's yawning waddle: slower, rocking further (8 degrees, swaying 1.03 cm over the planted foot), riding 1.1 to 1.5 cm above rest on the planted foot the same way as move, lids heavier (12-16 degrees below rest, sagging a little with each step; a lid channel that held still for the whole clip would be left out by the exporter) |
-| `doze` | 2 | `key`, `eyelid.L`, `eyelid.R`, `body`, `leg.L`, `leg.R` | plays once when it stops and holds its end. Like snore and wake it is written from the perch pose (body 1.2 cm down, legs 1.2 cm up, lids 12 degrees below rest), and its values include that pose: it starts exactly in it. The key winds down to a stop, the lids close from 12 to 98 degrees below rest (162 degrees, the closed angle, never past it), it settles 0.6 cm further and nods 4 degrees (its legs keep the feet flat) |
+| `doze` | 2 | `eyelid.L`, `eyelid.R`, `body`, `leg.L`, `leg.R` | plays once when it stops and holds its end. Like snore and wake it is written from the perch pose (body 1.2 cm down, legs 1.2 cm up, lids 12 degrees below rest), and its values include that pose: it starts exactly in it. The lids close from 12 to 98 degrees below rest (162 degrees, the closed angle, never past it), it settles 0.6 cm further and nods 4 degrees (its legs keep the feet flat). It has no key channel: on the perch the key holds still (kit/m1-roost.yaml, gearlings.on_the_perch.still); after walking, code winds the key down itself (personality.doze) |
 | `snore` | 2.4 | `eyelid.L`, `eyelid.R`, `body`, `leg.L`, `leg.R`, `cap-tip` | loops while it sleeps, from doze's end pose (the perch pose plus doze: lids shut at 162 degrees, settled 1.8 cm, nodded 4 degrees); the snore sound starts with the clip: the cap's tip lifts through the 'hrrr' (0-1.1 s) and drops on the 'pff' (1.25-1.7 s), the body rising 0.3 cm and lifting its nod 1 degree with the breath, the shut lids easing 2 degrees with the breath and shutting again on the puff (160 degrees still covers the eye; they never pass 162). Every node in it moves a little: the exporter leaves out a channel that holds still for a whole clip, and the lids and nod would then spring back to rest |
 | `wake` | 2 | `eyelid.L`, `eyelid.R`, `body`, `leg.L`, `leg.R`, `cap-tip`, `key` | plays once from the sleeping pose (snore's) and ends exactly in the perch pose (lids 12 degrees below rest, settled 1.2 cm): a jolt up, cap tip flipping up and falling back, one quick spin of the key, eyes popping 40 degrees wider than the perch pose then settling, a look left and right |
 | `yawn` | 2 | `body`, `leg.L`, `leg.R`, `eyelid.L`, `eyelid.R`, `cap-tip` | a big slow yawn with the yawn-hum chirp: it leans back, squeezes its lids shut and lifts its cap tip, then settles back to rest (its legs keep the feet flat) |
@@ -343,14 +356,14 @@ Pivots and motion, in the file's own words (its node extras):
 
 "An eager painted rocking pony that rocks as hard as it can to get places, and sometimes gets nowhere at all."
 
-- **File:** 4,704,560 bytes (4.70 MB), 11,722 triangles drawn (+12 collision), textures 3 x 1024 px + 1 x 512 px (champ-leaves), 6 materials.
+- **File:** 4,718,056 bytes (4.72 MB), 12,223 triangles drawn (+12 collision), textures 3 x 1024 px + 1 x 512 px (champ-leaves), 6 materials.
 - **Motion family:** rocking. **Height:** 0.334 m (drawn 42 cm to the top of the body). **Rest:** 0.134 m wide, 0.331 m deep with keys.
 - **Perched:** 0.334 m tall; footprint 0.134 x 0.331 m without keys, 0.134 x 0.331 m with them.
 
 | Node | Parent | Pivot at rest (m) | Moves | Triangles |
 |---|---|---|---|---|
-| `body` | `gearling.03` | (0.000, 0.306, -0.002) | rotate about local X [+X, its left]; moves along its parent's Z | 5,344 |
-| `head` | `body` | (0.004, 0.188, 0.070) | rotate about local X [+X, its left]; turn about local Y [0.00, 0.88, 0.48]; tilt about local Z [0.00, -0.48, 0.88] | 3,304 |
+| `body` | `gearling.03` | (0.000, 0.306, -0.002) | rotate about local X [+X, its left]; moves along its parent's Z | 5,545 |
+| `head` | `body` | (0.004, 0.188, 0.070) | rotate about local X [+X, its left]; turn about local Y [0.00, 0.88, 0.48]; tilt about local Z [0.00, -0.48, 0.88] | 3,604 |
 | `tail` | `body` | (0.001, 0.177, -0.089) | rotate about local Y [0.00, 0.43, -0.90]; lift about local X [+X, its left] | 798 |
 | `key-collar` | `body` | (0.005, 0.197, -0.025) | static | 288 |
 | `key` | `key-collar` | (0.005, 0.197, -0.025) | turn about local Y [+Y, up] | 736 |
@@ -372,7 +385,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 - Rock: turn the body about its local X at the centre of the rockers' arc, 0.306 m above the floor: ±10° for its rocking gallop (`rock_deg`), ±18° when excited, never past 21° (`rocker_limit_deg`).
 - Roll the rockers instead of sliding them: move the body along the root's Z by +0.306 m x the rock angle in radians (clip `move`: 10° with 0.0534 m). That rolling goes nowhere over a cycle. Its `gait` says the rockers roll on the forward rock and scoot on the back rock, so code moves the root forward 0.107 m per rock cycle (`stride_m`, the forward rock's roll) during each back rock, as fast as the rockers would roll the body back: the pony holds its place as it rocks back and travels as it rocks forward (the design: "each forward rock scoots it a little way, like a slow gallop").
-- Head: nods 0 to 7° down about its local X, never up past its rest pose (`head_up_max_deg` 0: lifting it sinks the lowest mane curls into the back), turns up to 25° about its local Y, greets with a 12° nod and tosses 14°, each dipping the face and coming back to rest; the tail swings 15° on its pin. The neck is sleeved: the body has a domed sleeve 1.6 cm (drawn) up into the head and the head one 0.9 cm down into the body, so a nod or a turn shows painted wood in the seam, never the hollow inside.
+- Head: nods 0 to 7° down about its local X, never up past its rest pose (`head_up_max_deg` 0: lifting it sinks the lowest mane curls into the back), turns up to 25° about its local Y, greets with a 12° nod and tosses 14°, each dipping the face and coming back to rest; the tail swings 15° on its pin. The neck is closed both ways: the body's opening under the head is filled and domed up into the head, and the head's underside is filled and domed down into the body, each painted like the wood round it, so a nod or a turn shows painted wood in the seam, never the hollow inside.
 - Key: half a turn on each forward rock, still on the back rock.
 
 **Key:** a tulip bow on `body`, collar at (0.005, 0.197, -0.025), shank pointing up (+Y). `key_turn`: 0.5 turns in 1 s, in one click, holding still for the last 0.5 of the clip.
@@ -423,7 +436,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A red jumping bean on one big spring: a copycat who's brave going up and nervous coming down."
 
-- **File:** 3,992,956 bytes (3.99 MB), 8,374 triangles drawn (+64 collision), textures 3 x 1024 px, 4 materials.
+- **File:** 3,993,060 bytes (3.99 MB), 8,374 triangles drawn (+64 collision), textures 3 x 1024 px, 4 materials.
 - **Motion family:** spring. **Height:** 0.335 m to the top of the body, 0.398 m with its key (drawn 42 cm to the top of the body). **Rest:** 0.140 m wide, 0.138 m deep with keys.
 - **Perched:** 0.350 m tall; footprint 0.140 x 0.138 m without keys, 0.140 x 0.138 m with them.
 
@@ -444,7 +457,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 Pivots and motion, in the file's own words (its node extras):
 
-- `body`: the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. lean: it leans forward about local x, the way it hops (positive tips the face forward; personality.lean_deg and boing_lean_deg, as the move and boing clips show); tilt: it tips to the side about local z (MOT-13: lean was z here while lean_deg and the clips lean about x)
+- `body`: the top of the spring, on the spring's axis straight above the pad's centre; the body rides the spring: when code scales the spring's local y by s, the body moves along the root's y by (s - 1) x personality.spring_rest_m, so it stays on the spring's top. lean: it leans forward about local x, the way it hops (positive tips the face forward; personality.lean_deg and boing_lean_deg, as the move and boing clips show); tilt: it tips to the side about local z
 - `pad`: the pad's bottom centre on the floor, under the spring's axis; it doesn't move against the root (code moves the root for hops); hop: move y: the reference clips lift the pad, spring and body together to show each hop; in the game code moves the root instead and the pad stays put against it
 - `spring`: the spring's bottom, standing on the pad's flat dish floor; local y runs up its axis to the body's joint. Code squashes and stretches it by scaling local y: 0.427 is the design's 36 cm squash, 1.573 its 48 cm full stretch; hop: move y: the reference clips lift the pad, spring and body together to show each hop; in the game code moves the root instead; `length_m`: 0.08384, `squash_scale`: 0.427, `stretch_scale`: 1.573
 - `eye.L`, `eye.R`: placed by `tools/art/gearlings/boing.py (boing.face)`; `head_tilt_deg`: 12 (both eyes are rolled 12° about their forward axis, lifting its left side, to match the head's tilt)
@@ -505,7 +518,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A dreamy yellow umbrella-cap who watches the clouds and floats gently down from anywhere high, like a dandelion seed."
 
-- **File:** 5,482,324 bytes (5.48 MB), 11,500 triangles drawn (+64 collision), textures 3 x 1024 px + 2 x 512 px (dandy-canvas-normal, dandy-canvas-weave), 8 materials.
+- **File:** 5,482,968 bytes (5.48 MB), 11,500 triangles drawn (+64 collision), textures 3 x 1024 px + 2 x 512 px (dandy-canvas-normal, dandy-canvas-weave), 8 materials.
 - **Motion family:** float. **Height:** 0.322 m to the top of the body, 0.372 m with its key (drawn 40 cm to the top of the body). **Rest:** 0.307 m wide, 0.303 m deep with keys.
 - **Perched:** 0.372 m tall; footprint 0.254 x 0.248 m without keys, 0.254 x 0.248 m with them.
 
@@ -541,7 +554,7 @@ Pivots and motion, in the file's own words (its node extras):
 **How code moves it:**
 
 - Shuffle: `foot.L` and `foot.R` swing ±18° about their local X; the body bobs 0.004 m a step, the panels bob between 0° and 4° (`canopy_bob_deg`) and the hub nods 1.5°. Code moves the root 0.064 m per stepping cycle (two steps). The key turns 0.42 turns a second.
-- Feet: they don't plant. At the floor each foot sweeps about 0.021 m back while the root moves 0.032 m a step, so the shuffle scuffs forward a little with each step (its `gait` and the reason for its `stride_m`). That is the shuffle as built; planted steps would need each foot to sweep the whole 0.032 m while it is down (see Known issues).
+- Feet: they don't plant. Measured on `move` with the root moving 0.064 m a cycle, each foot is down (within 2 mm of the floor) for 0.37 s (`foot.L`) or 0.44 s (`foot.R`) of each 0.6 s cycle, around the forward end of its swing, where it hardly sweeps back, so it slides about 4 to 4.6 cm forward along the floor while it is down, more than the 0.032 m step: the feet drag (the reason for its `stride_m` says so). Planting them is a change to the shuffle, for the lead (see Known issues).
 - Float down (from the roof, the kit's `follow.roof`): code lowers the root at 0.45 m/s and turns it 0.25 turns a second; the body sways 3°, the panels flutter together, the feet dangle and the key whirls at 3 turns a second (clip `float_down`).
 - Canopy: the six panels tip together about their local X, positive closing: 0° open (never less), 18° perched, at most 22°. Always tip all six by the same angle: they were checked clear of each other that way from 0° to 22° (at 25° they cross). The hub `canopy` tilts into a breeze, 8° (clip `breeze`).
 
@@ -590,7 +603,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A shy, giggly, rose-pink knitted egg that rocks instead of walking and loves snug, echoey places."
 
-- **File:** 5,340,444 bytes (5.34 MB), 10,330 triangles drawn (+64 collision), textures 3 x 1024 px, 4 materials.
+- **File:** 5,340,640 bytes (5.34 MB), 10,330 triangles drawn (+64 collision), textures 3 x 1024 px, 4 materials.
 - **Motion family:** rocking. **Height:** 0.318 m (drawn 40 cm to the top of the body). **Rest:** 0.221 m wide, 0.287 m deep with keys.
 - **Perched:** 0.318 m tall; footprint 0.221 x 0.222 m without keys, 0.221 x 0.287 m with them.
 
@@ -671,7 +684,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A little land sailboat with a big white sail that sets off with every breeze."
 
-- **File:** 4,911,816 bytes (4.91 MB), 11,458 triangles drawn (+12 collision), textures 3 x 1024 px + 2 x 512 px (zoom-sail-normal, zoom-sail-basecolor), 7 materials.
+- **File:** 4,911,964 bytes (4.91 MB), 11,458 triangles drawn (+12 collision), textures 3 x 1024 px + 2 x 512 px (zoom-sail-normal, zoom-sail-basecolor), 7 materials.
 - **Motion family:** wheels. **Height:** 0.368 m (drawn 46 cm to the top of the body). **Rest:** 0.193 m wide, 0.340 m deep with keys.
 - **Perched:** 0.253 m tall; footprint 0.244 x 0.279 m without keys, 0.244 x 0.340 m with them.
 
@@ -763,7 +776,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A sky-blue tin puppy whose wind-up key is its tail, spinning faster the happier it is."
 
-- **File:** 4,466,012 bytes (4.47 MB), 10,677 triangles drawn (+12 collision), textures 3 x 1024 px, 4 materials.
+- **File:** 4,466,300 bytes (4.47 MB), 10,677 triangles drawn (+12 collision), textures 3 x 1024 px, 4 materials.
 - **Motion family:** legs. **Height:** 0.321 m (drawn 40 cm to the top of the body). **Rest:** 0.267 m wide, 0.338 m deep with keys.
 - **Perched:** 0.309 m tall; footprint 0.267 x 0.260 m without keys, 0.267 x 0.319 m with them.
 
@@ -796,7 +809,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 **How code moves it:**
 
-- Trot: diagonal pairs swing together about their local X, from 22° forward to 23° back: `leg.FL` with `leg.BR`, then `leg.FR` with `leg.BL`. A pair is on the floor only while it sweeps back, about 0.15 s of the 0.5 s cycle, and swings forward through the air, so with the root moving 0.16 m per trot cycle (two steps) a planted paw slides under 2.5 mm. The body rides 0.002 to 0.014 m above its rest height, the head nods 4° and the ears flap 14°. The shared walk time sets how many trot cycles a second that takes (the design's own trot, `trot_cycles_per_s`, is 2).
+- Trot: diagonal pairs swing together about their local X, from 22° forward to 23° back: `leg.FL` with `leg.BR`, then `leg.FR` with `leg.BL`. A pair is on the floor only while it sweeps back, about 0.15 s of the 0.5 s cycle, and swings forward through the air, so with the root moving 0.16 m per trot cycle (two steps) a planted paw slides under 2.5 mm. The body rides 0.002 to 0.014 m above its rest height, the head nods 4° and the ears flap 14°. The shared walk time sets how many trot cycles a second that takes (the design's own trot, `trot_cycles_per_s`, is 2). Between the pairs' stances all four paws are off the floor together, up to 5.5 mm, for about 37% of each cycle (about 0.09 s a step at 2 cycles a second): a quick trot at about 2 cycles a second or faster. Much slower, that moment reads as hovering, so below about 2 cycles a second the pairs' down times would have to overlap (a walk) or the moment become a visible bound.
 - Bound (clip `bound`, in long grass): a 0.08 m hop with the ears popping up 40°.
 - Tail key: spins faster the happier it is: 0.5 turns a second unsure, 2 content, 4 happy, 8 overjoyed (`tail_spin_turns_per_s`).
 
@@ -843,7 +856,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A curious little explorer on three long legs that stops at every bump, stretches up tall and peers around."
 
-- **File:** 4,090,120 bytes (4.09 MB), 8,244 triangles drawn (+12 collision), textures 3 x 1024 px, 4 materials.
+- **File:** 4,090,656 bytes (4.09 MB), 8,244 triangles drawn (+12 collision), textures 3 x 1024 px, 4 materials.
 - **Motion family:** legs. **Height:** 0.352 m to the top of the body, 0.3995 m with its key (drawn 44 cm to the top of the body). **Rest:** 0.291 m wide, 0.257 m deep with keys.
 - **Perched:** 0.390 m tall; footprint 0.316 x 0.279 m without keys, 0.316 x 0.279 m with them.
 
@@ -874,7 +887,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 **How code moves it:**
 
-- Pivot walk: it rocks onto one front foot and swings round it: the body turns ±15° about its local Y and sways ±5° about its local Z, with moves along X and Y that keep the planted foot still (clip `move`); the other legs lift 4°. Code moves the root 0.072 m per step (`stride_m`), the planted front foot's measured sweep, timed so that foot stays put. The key turns one turn per step.
+- Pivot walk: it rocks onto one front foot and swings round it: the body turns ±15° about its local Y and sways ±5° about its local Z, with moves along X and Y that keep the planted foot still (clip `move`); the other legs lift 4°. Code moves the root 0.072 m per step (`stride_m`), the planted front foot's measured sweep, timed so that foot stays put. Its lap (clip `lap`) turns the body ±10° instead, so the planted front foot sweeps about 0.05 m and code moves the root 0.047 m per lap step (`lap_stride_m`). The key turns one turn per step.
 - Feet: each foot stays level by turning about its local X by minus its leg's angle (a ball swivel).
 - Stretch and peer (clip `stretch_peer`): the legs draw in 30° straight under the body (feet flat) so it rises 0.0264 m to 0.378 m tall, and it looks 25° each way.
 
@@ -891,6 +904,7 @@ Pivots and motion, in the file's own words (its node extras):
 **Personality values** (each one's reason is in `personality.why`):
 
 - `stride_m`: 0.072
+- `lap_stride_m`: 0.047
 - `bounce_m`: 0.011
 - `hop_height_m`: 0
 - `idle_style`: "stands still and steady on its three splayed legs, eyes wide open and curious; at a bump or a rock on the way it stops and stretches up to peer (clip stretch_peer)"
@@ -905,7 +919,7 @@ Pivots and motion, in the file's own words (its node extras):
 - `stretch_rise_m`: 0.0264
 - `look_deg`: 25
 - `perch`: "legs splayed 5 degrees wider, body 1.15 cm lower, perfectly still; the same in a line-up at the gate"
-- `lap`: "the same pivot walk, quicker and with smaller swings (clip lap)"
+- `lap`: "the same pivot walk, quicker and with smaller swings (clip lap), lap_stride_m a step"
 
 **Reference clips:**
 
@@ -922,7 +936,7 @@ Pivots and motion, in the file's own words (its node extras):
 
 "A lavender wooden metronome on one wheel whose pendulum ticks in time with the child's footsteps."
 
-- **File:** 4,148,628 bytes (4.15 MB), 8,035 triangles drawn (+12 collision), textures 3 x 1024 px, 6 materials.
+- **File:** 4,148,800 bytes (4.15 MB), 8,035 triangles drawn (+12 collision), textures 3 x 1024 px, 6 materials.
 - **Motion family:** wheels. **Height:** 0.336 m to the top of the body, 0.372 m with its pendulum (drawn 42 cm to the top of the body). **Rest:** 0.242 m wide, 0.163 m deep with keys.
 - **Perched:** 0.336 m tall; footprint 0.184 x 0.255 m without keys, 0.242 x 0.255 m with them.
 
@@ -1004,7 +1018,7 @@ against its perch (glTF terms: x to the Gearling's left, z forward; a negative m
 
 | Perch | Gearling | Reaches, x | Reaches, z | Touches the perch, z | 0.44 x 0.36 (the old size): closest edge | 0.44 x 0.44 (the kit's size): closest edge |
 |---|---|---|---|---|---|---|
-| perch.01 | Cubby | -0.159 to 0.159 | -0.177 to 0.160 | -0.033 to 0.033 | back 0.27 cm (key); touching parts left 7.4 cm | back 4.3 cm (key); touching parts left 7.4 cm |
+| perch.01 | Cubby | -0.159 to 0.159 | -0.217 to 0.160 | -0.033 to 0.033 | back -3.7 cm (key); touching parts left 7.4 cm | back 0.27 cm (key); touching parts left 7.4 cm |
 | perch.02 | Yawn | -0.150 to 0.126 | -0.180 to 0.152 | -0.023 to 0.057 | back 0.05 cm (key); touching parts right 11.3 cm | back 4.0 cm (key); touching parts right 11.3 cm |
 | perch.03 | Champ | -0.067 to 0.067 | -0.165 to 0.166 | -0.057 to 0.052 | front 1.4 cm (head); touching parts back 12.3 cm | front 5.4 cm (head); touching parts left 15.4 cm |
 | perch.04 | Boing | -0.065 to 0.075 | -0.063 to 0.075 | -0.053 to 0.053 | front 10.5 cm (eye.L); touching parts back 12.7 cm | left 14.5 cm (body); touching parts back 16.7 cm |
@@ -1026,7 +1040,7 @@ What this shows (the sheet `roost-perch-fit.png` shows each perch from above and
   key 1.6 cm.
 - **The kit's 0.44 x 0.44 m perch** (`perch_width_m: 0.44`, `perch_depth_m: 0.44`) leaves at least 3.6 cm round
   every part that touches the perch (Tock's kickstand 3.6 cm from the back edge, Hike's back foot 4.1 cm) and keeps
-  every part over the perch (the nearest, Wag's `key`, 0.75 cm inside the back edge).
+  every part over the perch (the nearest, Cubby's `key`, 0.27 cm inside the back edge).
 - With 0.44 m perches 0.64 m apart, the gaps between perches are 0.20 m and the gaps between perched
   Gearlings at least 33.1 cm (Cubby and Yawn). The bottom row's tops reach at most 0.790 m (Hike's key), 0.370 m
   below the underside of a top-row perch at 1.2 m (the placeholder perches are 0.04 m thick).
@@ -1055,8 +1069,8 @@ at both distances. Two notes for the lead:
 - At rest, from straight in front, Zoom's sail is edge-on and only its mast shows; from three-quarter and side
   views it is the clearest of the ten. The design has the sail swung a little to one side
   (`sail_swing_deg.rolling` 8) while rolling. Perched, its folded sail's white face shows from the front too.
-- From the side, Cubby reads as a plain disc, the nearest shape to Nugget's egg; the egg's taper and Cubby's key
-  stub still tell them apart.
+- From the side, Cubby reads as a disc with its key's square loop standing clear behind the wheel; Nugget's
+  egg is the nearest shape, and the egg's taper and Cubby's key tell them apart.
 
 ## Triangles, textures and file sizes
 
@@ -1065,60 +1079,60 @@ is no byte limit (the user dropped download limits on 2026-10-27; the kit's `ass
 
 | File | Triangles drawn | Collision | Textures | File size |
 |---|---|---|---|---|
-| `cubby.glb` | 9,682 | 12 | 3 x 1024 | 4,225,108 bytes (4.23 MB) |
-| `yawn.glb` | 11,404 (over the aim) | 64 | 3 x 1024 | 5,082,596 bytes (5.08 MB) |
-| `champ.glb` | 11,722 (over the aim) | 12 | 3 x 1024 + 1 x 512 | 4,704,560 bytes (4.70 MB) |
-| `boing.glb` | 8,374 | 64 | 3 x 1024 | 3,992,956 bytes (3.99 MB) |
-| `dandy.glb` | 11,500 (over the aim) | 64 | 3 x 1024 + 2 x 512 | 5,482,324 bytes (5.48 MB) |
-| `nugget.glb` | 10,330 (over the aim) | 64 | 3 x 1024 | 5,340,444 bytes (5.34 MB) |
-| `zoom.glb` | 11,458 (over the aim) | 12 | 3 x 1024 + 2 x 512 | 4,911,816 bytes (4.91 MB) |
-| `wag.glb` | 10,677 (over the aim) | 12 | 3 x 1024 | 4,466,012 bytes (4.47 MB) |
-| `hike.glb` | 8,244 | 12 | 3 x 1024 | 4,090,120 bytes (4.09 MB) |
-| `tock.glb` | 8,035 | 12 | 3 x 1024 | 4,148,628 bytes (4.15 MB) |
-| all ten | 101,426 | | | 46,444,564 bytes (46.4 MB) |
+| `cubby.glb` | 9,682 | 12 | 3 x 1024 | 4,225,280 bytes (4.23 MB) |
+| `yawn.glb` | 11,404 (over the aim) | 64 | 3 x 1024 | 5,037,472 bytes (5.04 MB) |
+| `champ.glb` | 12,223 (over the aim) | 12 | 3 x 1024 + 1 x 512 | 4,718,056 bytes (4.72 MB) |
+| `boing.glb` | 8,374 | 64 | 3 x 1024 | 3,993,060 bytes (3.99 MB) |
+| `dandy.glb` | 11,500 (over the aim) | 64 | 3 x 1024 + 2 x 512 | 5,482,968 bytes (5.48 MB) |
+| `nugget.glb` | 10,330 (over the aim) | 64 | 3 x 1024 | 5,340,640 bytes (5.34 MB) |
+| `zoom.glb` | 11,458 (over the aim) | 12 | 3 x 1024 + 2 x 512 | 4,911,964 bytes (4.91 MB) |
+| `wag.glb` | 10,677 (over the aim) | 12 | 3 x 1024 | 4,466,300 bytes (4.47 MB) |
+| `hike.glb` | 8,244 | 12 | 3 x 1024 | 4,090,656 bytes (4.09 MB) |
+| `tock.glb` | 8,035 | 12 | 3 x 1024 | 4,148,800 bytes (4.15 MB) |
+| all ten | 101,927 | | | 46,415,196 bytes (46.4 MB) |
 
 Every file's three 1024 px textures are Tripo's baked base colour, normal and metal-roughness maps for the parts
 kept from Tripo; remade parts have plain materials, and three files have small textures of their own, named
 below. Six files go over the triangle aim; the kit flags the counts as warnings, not errors. Where they go, and
-why (the earlier counts are from before the critics' fixes of 2026-11-01):
+why:
 
-- **Yawn, 11,404** (was 9,985): the kept Tripo kettle, spout and nightcap are 6,909, with this round's additions: the
-  spout's open end closed by a rounded dome and its tube doubled to 32 sides and shaded smooth (DC-05), the
-  old handle holes in the nightcap knitted shut (DC-06) and the carry seat (MOT-05). The remade handle with its
+- **Yawn, 11,404:** the kept Tripo kettle, spout and nightcap are 6,909, including the spout's open end closed by a
+  rounded dome and its tube doubled to 32 sides and shaded smooth (so the spout reads round), the old handle
+  holes in the nightcap knitted shut and the carry seat. The remade handle with its
   round pivot bosses is 1,568, the shared face kit 1,252, the crescent key and collar 840, the cap's tip 322 and the
   legs 513.
-- **Champ, 11,722** (was 11,289): the kept Tripo body, head and tail are 9,446 (its Tripo model was decimated to 9,594 for
-  the carved mane, tail and rockers), with this round's repairs: the four leaves laid back onto the body and
-  repainted (AQ-01, AQ-02), the neck's two domed sleeves, one up into the head and one down into the body
-  (AQ-03, MOT-03), and the carry seat (MOT-06). The shared face kit (1,252) and the tulip key and collar (1,024) come
+- **Champ, 12,223:** the kept Tripo body, head and tail are 9,947 (its Tripo model was decimated to 9,594 for
+  the carved mane, tail and rockers), with the four leaves laid back onto the body and repainted, the neck
+  closed by two painted domes of 192 triangles each, one filling the body's opening up into the head and one
+  the head's underside down into the body (so a nod or a turn never shows the hollow inside), and the carry
+  seat. The shared face kit (1,252) and the tulip key and collar (1,024) come
   on top. Its 512 px texture, `champ-leaves`, is the repainted leaf patches' own paint: Tripo's atlas had no
   room left for them.
-- **Dandy, 11,500** (was 11,116): its canopy was remade so the six panels can tip on hinges without gaps: six scalloped
-  panels with ribs (1,008 each) and the hub (1,432). This round deepened the canopy so its hem hangs just above the
-  eyes (DC-02), 64 more triangles a panel. Its 512 px pair (`dandy-canvas-weave` and `dandy-canvas-normal`) is
+- **Dandy, 11,500:** its canopy was remade so the six panels can tip on hinges without gaps: six scalloped
+  panels with ribs (1,008 each) and the hub (1,432), deep enough that the hem hangs just above the eyes.
+  Its 512 px pair (`dandy-canvas-weave` and `dandy-canvas-normal`) is
   one tiling canvas weave and its normal map, shared by the yellow canvas and the cream trim, so the remade
   canopy reads as woven cloth.
-- **Nugget, 10,330** (was 9,996): the kept Tripo egg is 8,474, with this round's carry seat (MOT-18: the knit under the
-  buns split finer, about 330 more, so the seat keeps its shape); sinking the face plate into the knit (DC-08)
-  moved its vertices without adding any.
-- **Zoom, 11,458** (unchanged): the remade and re-placed wheels (2,652) and the remade fork, fork mount and rear axle (1,156)
+- **Nugget, 10,330:** the kept Tripo egg is 8,474, with the knit under the carry seat split finer (about 330
+  more) so the seat keeps its shape; the face plate is sunk into the knit by moving vertices, not adding them.
+- **Zoom, 11,458:** the remade and re-placed wheels (2,652) and the remade fork, fork mount and rear axle (1,156)
   and mast, mast step and sail (1,740), so the wheels roll true, the front wheel steers and the sail swings and
-  folds. Lengthening the hull (DC-04) stretched it without adding triangles. Its 512 px pair
+  folds. The hull was lengthened by stretching it, without adding triangles. Its 512 px pair
   (`zoom-sail-basecolor` and `zoom-sail-normal`) is the remade sail's cloth, with its hems and stitching.
-- **Wag, 10,677** (was 9,982): the kept Tripo body, head and ears are 7,201, with this round's rounded neck on the head
-  (AQ-04, about 500 more) and the carry seat on the back (MOT-20, about 190); the module legs are 1,536, the face
+- **Wag, 10,677:** the kept Tripo body, head and ears are 7,201, with a rounded neck on the head (about 500
+  more) and the carry seat on the back (about 190); the module legs are 1,536, the face
   kit 1,252 and the bone key and collar 688.
 
-I recommend keeping all six as they are: they are 3 to 17% over a starting aim, for parts that show or move
-on screen. The asset critic would rather move triangles from parts that don't show to outlines that look
-faceted (AQ-16, in Known issues); that is a rebuild of those parts, for the lead to call.
+I recommend keeping all six as they are: they are 3 to 22% over a starting aim, for parts that show or move
+on screen. Moving triangles from parts that don't show to outlines that look faceted (see Known issues) is a
+rebuild of those parts, for the lead to call.
 
 ## Rebuilding a file
 
-Each file rebuilds byte for byte from the repo: on 2026-11-01, after each file's last change, it was rebuilt
-into a scratch folder with the command below at least twice (Zoom twice, Yawn twelve times, the other eight
-four times), and every build matched the file here (SHA-256). The build walks its meshes in a fixed order, so
-its result doesn't depend on Python's set order. From the repo folder (`aetherwild/`):
+Each file rebuilds byte for byte from the repo: on 2026-11-02, after the last change to the kit and the specs,
+all ten were rebuilt into a scratch folder with the command below and every build matched the file here
+(SHA-256); earlier rounds checked each file the same way at least twice. The build walks its meshes in a
+fixed order, so its result doesn't depend on Python's set order. From the repo folder (`aetherwild/`):
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup \
@@ -1156,78 +1170,124 @@ its result doesn't depend on Python's set order. From the repo folder (`aetherwi
 ## Known issues
 
 Severity as the project uses it: S1 blocks, S2 must be fixed before the milestone ends, S3 can wait. The
-critics' finding ids are in brackets. The lead's calls come first, then what the files still get wrong.
+review findings' ids are in brackets, for tracking. The lead's calls come first, then what the files still
+get wrong.
 
 **The lead's calls**
 
+- **S2, keeping up at a run [MOT2-01]:** the kit has followers keep up with the player at running speed, 3.5 to
+  5.0 m/s, and within 3 m of the roost each takes 1.5 s from setting off to landing on its perch. Steps, rocks,
+  hops and wheel turns set from `stride_m` can't reach that (see
+  [Moving the parts by code](#moving-the-parts-by-code)): at 3.5 to 5.0 m/s Cubby's wheels would turn 3.5 to
+  5.0 times a second, Boing would hop 22 to 31 times a second and Nugget rock 117 to 167 times. A faster gait or
+  a leap for each Gearling, a top rate with a rule for catching up, or a slower follow is a choice about how
+  the game plays, for the lead (and the user, where it changes the kit).
+- **S2, the view transform [DC-03]:** `kit/m1-roost.yaml` doesn't name a tone mapping yet. Recommended: name
+  Khronos PBR Neutral (three.js `NeutralToneMapping`) next to its list of allowed effects, and have any team
+  whose engine lacks it match the check renders; the colours here were tuned under it (see
+  [Conventions](#conventions)).
 - **S2, the roost frame:** at 3.4 m wide its posts overlap the outer perches and its rails don't sit under the
   rows (see [On the roost](#on-the-roost-perch-size)).
-- **S3, Champ's perched depth [AQ-11]:** 0.331 m (its rockers), over the designs' 0.32 m footprint, so its
-  build warns; on the kit's 0.44 m deep perch its nearest part is 5.4 cm inside the edge. Accepting it is the
+- **S3, the sky the metals are judged under [DC-19]:** the kit's render rig lights the Gearlings with three suns
+  and a flat world colour, with no environment map, so the copper, pewter and brass were judged reflecting a
+  flat beige, and each engine's own sky will shift them. One shared environment map for every team (the yaml
+  allows it), or a named sky, would let Yawn's copper and Hike's pewter be judged again against their
+  references.
+- **S3, Champ's perched depth [AQ-11, AQ-25]:** 0.331 m (its rockers), over the designs' 0.32 m footprint, so
+  its build warns; on the kit's 0.44 m deep perch its nearest part is 5.4 cm inside the edge. Accepting it is the
   lead's call. (The perches themselves are settled: the kit's are now 0.44 m deep and all ten fit; see
   [On the roost](#on-the-roost-perch-size).)
-- **S3, the bun's size [MOT-16]:** the kit doesn't set the real bun's size yet. Every build checks each carry
-  spot with the motion critic's two buns, 4 x 2.5 cm and 5.6 x 3.5 cm in the game, through the key's whole
-  turn; once the mission sets the bun, put its size in the specs' `carry_check.buns_cm` (or the kit's
-  `CARRY_BUNS_CM`) and rebuild.
+- **S3, Cubby's key from the front [DC-18]:** on its 8 cm (drawn) shank the whole loop stands behind the wheel
+  rims, out to 0.217 m behind the axle, so it shows in profile and from behind (`silhouettes-3m.png`, the side
+  row; `roost-perch-fit.png`). From straight in front and from the three-quarter front the body and the 0.32 m
+  wheels still hide it: to clear the near wheel seen from 35° round, the loop would have to stand about twice as
+  far back. Accepting that is the lead's call.
+- **S3, the bun's size [MOT-16, MOT2-13]:** the kit doesn't set the real bun's size yet. Every build checks each
+  carry spot with two buns, 4 x 2.5 cm and 5.6 x 3.5 cm in the game, through the key's whole turn. The smaller
+  one clears all ten in every clip; with the larger one, Wag's head in `bound` comes to 0.95 and Champ's tail in
+  `toss` to 1.02 (1 is touching). Once the mission sets the bun, put its size in the specs' `carry_check.buns_cm`
+  (or the kit's `CARRY_BUNS_CM`) and rebuild.
 - **S3, Wag's carry spot [MOT-20]:** the design has the bun between its shoulders, but the big puppy head covers
   them, so the spot is on the back behind the head, 1.7 cm (drawn) in front of the hips. Both buns stay clear of
   the head at rest and through the trot, tilt, sniff and perch; in `bound` the head's toss at the top of the
   leap just reaches the 5.6 cm bun (0.95, where 1 is touching).
-- **S3, Dandy's canopy and feet [DC-09, MOT-10]:** perched, its panels tip 18°, not the design's "halfway
-  down": with the deeper canopy (DC-02) any more tip covers the eyes. Its shuffle scuffs: each foot sweeps
-  about 0.021 m at the floor while the root moves 0.032 m a step; planted steps would need a bigger sweep.
-- **S3, Zoom's sail [DC-04]:** at rest it is edge-on in the straight-front silhouette (see
-  [Silhouettes](#silhouettes)). Perched, the mast folds 65°, lying 25° above the hull, so the sail's face shows
-  about 25° off edge-on (the critic asked for 20 to 30°); the exact angle is the lead's.
-- **S3, the view transform [DC-03]:** `kit/m1-roost.yaml` doesn't name the tone mapping the colours are judged
-  under yet; the kit's renders use Khronos PBR Neutral (see [Conventions](#conventions)).
+- **S3, Dandy's canopy, stem and feet [DC-02, DC-09, MOT-10, MOT2-05]:** perched, its panels tip 18°, not the
+  design's "halfway down": with the deep canopy any more tip covers the eyes from the higher roost camera. Its
+  stem is 27.6 cm (drawn) tall against the design's stout one of about 22, so the canopy is about a third of its
+  height, against about 44% in the reference. Its feet drag rather than plant (see its section); planting them
+  means changing the shuffle, for example shifting the body's roll and bob a quarter cycle against the feet's
+  swing, so each foot carries the weight while it sweeps back.
+- **S3, Zoom's sail and mast [DC-04, DC-22, AQ-24]:** at rest the sail is edge-on in the straight-front
+  silhouette (see [Silhouettes](#silhouettes)). Perched, the mast folds 65°, lying 25° above the hull, and the
+  sail swings 90° to the side, so from straight in front against a pale ground the folded sail can read as a
+  small flag; swinging it less than 90°, so it lies over the deck (the design's "folded back along its
+  hull"), is the open fold-angle call. The mast, its step and the sail stand 1.08 cm (game) to Zoom's right
+  of the hull's middle, on Tripo's off-centre mast ring; centring them means covering that ring on the deck.
+- **S3, Yawn's face and legs [AQ-24]:** the legs' hinges are centred 0.83 cm (game) to Yawn's right of its face
+  and key, as Tripo made the kettle, so from straight in front the face sits a little to Yawn's left of its legs.
+  Keeping Tripo's asymmetry or centring the face kit on the legs is the lead's call.
 - **S3, the sound ids:** the ids (`sfx.gearling.<slug>.chirp` and the two habit sounds) are not in
   `audio/manifest.yaml` yet: the chirps job wrote the entries for the lead to merge.
 
 **What the files still get wrong** (all S3)
 
-- **Yawn's cap tip in `wake` [MOT-24]:** the tip is a rigid part joined to the cap along a seam ring, so its
-  flip tilts that ring, one side into the cap and the other off it. The flip is now 25° (it was 55°): at the top,
-  for a moment, the tip's root goes 0.29 cm into the cap and the seam opens 0.7 cm (0.97 cm and 1.4 cm before).
-  Moving the hinge only trades one for the other; a tip that bends, or sleeves like Champ's neck, would close it.
-- **Yawn's hips [MOT-23, AQ-08]:** as the legs swing ±18°, each hip shows a dark ring and a ragged wedge where
-  the leg's top leaves the body, and `leg.L` has a flat olive cap where it enters the body (12 triangles with no
-  texture area) and a few flipped faces. They are mostly hidden under the body from the game's cameras; round
-  hip caps centred on the pivots would close them.
+- **Champ's neck, leaves and flanks [AQ-20, AQ-21, DC-20]:** up close, the neck's front seam shows a 1 to 2 mm
+  dark ledge, which reads as the carved seam line. The leaf patches keep ghost outlines of Tripo's old leaf
+  paint round each sprig and have no normal or metal-roughness map, so up close they read as lighter, smoother
+  decals. Star-shaped creases on the flanks show thin inside-out slivers in an editor, and three spots have open
+  edges: a 0.5 cm flap below the front-left leaf and two slits about 1 mm long where the mane meets the back of
+  the head; they show only as thin red lines in back-face close-ups.
 - **Champ's mane and tail [DC-17]:** the mane is rolled ropes and the tail a puffy curl, so they read as piped
-  icing more than carved, painted wood; carving them is a new model job. (Its leaves are now flat painted
-  sprigs: AQ-01, AQ-02.)
+  icing more than carved, painted wood; carving them is a new model job.
+- **Yawn's cap tip in `wake` [MOT-24, MOT2-10]:** the tip is a rigid part joined to the cap along a seam ring,
+  so its flip tilts that ring, one side into the cap and the other off it. The flip is 25°: at the top, for a
+  moment, the tip's root goes about 0.3 cm into the cap and the seam opens up to 0.7 cm on the other side,
+  which renders from every side don't show. A tip that bends in two segments, or a knit sleeve under the seam,
+  would close it.
+- **Yawn's hips [MOT-23, AQ-08, MOT2-09]:** as the legs swing ±18°, each hip shows a dark ring and a ragged
+  wedge where the leg's top leaves the body, and `leg.L` has a flat olive cap where it enters the body (12
+  triangles with no texture area) and a few flipped faces, with a 3 cm hole in the body beside it, seen from
+  below. They are mostly hidden under the body from the game's cameras; round hip caps centred on the pivots
+  would close them. The cap's tip has a few flipped faces and a shading seam where it meets the cap.
+- **Yawn's finish [DC-21]:** on its left side the nightcap's lower edge meets the copper as a ragged edge (the
+  reference has a neat rolled brim), the outline at the left cheek is faceted, and the kept Tripo smile is a cut
+  slot that up close reads more like an opening than a closed smile (at the roost it reads as a smile).
+- **Nugget's face plate [AQ-22]:** sinking the plate into the knit left 22 flipped faces on its rim (1.4 cm²):
+  a thin sliver at about 4 o'clock in an editor's back-face view, and a ragged gold fringe outside the rim up
+  close, where the knit should roll over it.
 - **Wag's finish [DC-14, AQ-09, AQ-16]:** the blue enamel reads a little like vinyl (Tripo's baked roughness,
   about 0.4, with no wear); the outlines of the head, muzzle, ears and legs are faceted, while the ears take 2,677
-  of its 10,677 triangles; Tripo's dark crease lines cross the head. Back faces show at the key collar and the
-  hip sockets in an editor; with the back-face culling engines use for its single-sided materials, nothing is
-  see-through.
-- **Zoom's deck and wheels [DC-11, AQ-10]:** Tripo's black crack lines run across the deck planks, and the
-  hull's plank seams make a row of 4 to 5 dark stripes in profile. The three wheel meshes have a few
-  non-manifold rim edges and flipped faces (tiny dark specks at the front hub), and the hull has two 1 cm slits.
-  (The rear wheels' source labels now match.)
-- **Tock [DC-13, AQ-07, MOT-14]:** the flat plate on top of the pendulum rod reads as a little sign more than a
-  metronome weight, and a few single Tripo rivets are left low on the back and the left side. The wheel-well
-  lining isn't stitched to the shell: a thin sliver shows at the well mouth's right corner up close (nothing is
-  see-through with back-face culling). The design's "leans forward to roll and back to stop" has no angle,
-  timing or clip yet.
+  of its 10,677 triangles; Tripo's dark crease lines cross the head, and a small dark notch shows where the neck
+  enters the body at the front left. Back faces show at the key collar and the hip sockets in an editor; with
+  the back-face culling engines use for its single-sided materials, nothing is see-through.
+- **Zoom's deck and wheels [DC-11, AQ-10]:** Tripo's black crack lines run across the deck planks, the deck
+  renders pale peach against the reference's honey, and the hull's plank seams make a row of 4 to 5 dark
+  stripes in profile. The three wheel meshes have a few non-manifold rim edges and flipped faces (tiny dark
+  specks at the front hub), and the hull has two 1 cm slits.
+- **Tock [DC-13, AQ-07, MOT-14, MOT2-11]:** the flat plate on top of the pendulum rod reads as a little sign more
+  than a metronome weight, and a few single Tripo rivets are left low on the back and the left side. The
+  wheel-well lining isn't stitched to the shell: a thin sliver shows at the well mouth's right corner up close
+  (nothing is see-through with back-face culling). The design's "leans forward to roll and back to stop" has
+  no angle, timing or clip yet.
 - **Hike's canister [DC-15]:** 17.1 x 19.1 cm drawn against the design's 20 x 22, so its legs look a little
-  longer than in the reference; its top edge is soft and its hammered dents read as leather more than pewter.
-- **Boing on the trellis [MOT-15]:** its personality says it squashes and wobbles a moment before each bounce
-  down, one bounce per rung, but no clip shows the descent and there are no squash or wobble values for it.
+  longer than in the reference; its top edge is soft, its hammered dents read as leather more than pewter, and
+  it is darker and more khaki than the reference's light pewter.
+- **Boing on the trellis [MOT-15, MOT2-12]:** its personality says it squashes and wobbles a moment before each
+  bounce down, one bounce per rung, but no clip shows the descent and there are no squash or wobble values for
+  it.
 - **Textures and triangles [AQ-16, AQ-17]:** the base-colour atlases are Tripo's own layouts: they keep islands
   for parts the kit replaced and give some parts little texture, worst Wag's module legs (about 5 pixels a
-  centimetre, against 12.5 on its body). Some triangles go where they don't show (Wag's ears, Dandy's panels,
-  Zoom's small brass fittings) while some outlines show facets. A fresh unwrap and bake, and moving triangles
-  from those parts to the outlines, would even both out.
+  centimetre, against 12.5 on its body) and Cubby's wheels (about 7, so their hubs look blotchy up close, with a
+  light speck about 1 mm across where hub meets tyre at 12 o'clock). Some triangles go where they don't show
+  (Wag's ears, Dandy's panels, Zoom's small brass fittings) while some outlines show facets. A fresh unwrap and
+  bake, and moving triangles from those parts to the outlines, would even both out.
 - **Held channels:** Blender's glTF exporter drops a channel that holds still for a whole clip, so the builders
   gave such channels a small movement of 1° to 4° (Yawn's lids and nod in `snore`, its lids in `lap`, Boing's
   lean in `move` and `boing`; the clip notes say so).
 
 ## Renders
 
-The check renders are outside the repo, in `~/ai-runs/gearlings/lineup-2/` (2026-11-01, rendered with
+The check renders are outside the repo, in `~/ai-runs/gearlings/lineup-3/` (2026-11-02, rendered with
 Blender's Khronos PBR Neutral view transform):
 
 - `lineup-rest-front.png`, `lineup-rest-34.png`: the ten in a row at their real sizes, at rest, straight from

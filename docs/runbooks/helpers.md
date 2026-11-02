@@ -77,6 +77,8 @@ cd $D && PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" ENABLE_CLAUDEAI
 - Its service can stall. Stop a run whose log hasn't grown in 12 minutes (`pkill -P PID; kill PID`) and re-run it.
 - Commands its check approves run with Devin's own sandbox off ("sandboxing disabled"), so check the Blender bridge before every run.
 - It spent 8 to 10 minutes reading `node_modules` before its first edit. Tell it not to.
+- For a long job, start it through `tools/helpers/devin-loop.py JOB_DIR CLONE` instead (run it with `/opt/homebrew/bin/python3 -I`, under `nohup`, from this repo). After a refused command or a stall, it resumes the same Devin session with the refused command and the rules in `JOB_DIR/resume-note.md`, so finished work isn't redone. `JOB_DIR/loop.log` gets one line per event, and its last line starts DONE, GAVE-UP or FAILED. On 2026-11-01 it carried the motion proof (1 h 35 min) past one refused Blender command to the end.
+- In smart mode, keep the brief's commands to one fixed command form (for Blender, the one in `tools/anim/README.md`) and a plain `date` or `ls`, with Devin's file tools for everything else. Its check refused `git status`, chained commands, redirection and `bash` of a script it had just written.
 
 **Codex: edits and builds, but can't start a browser or Unity.** Codex's own sandbox, with network on:
 

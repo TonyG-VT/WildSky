@@ -42,7 +42,17 @@ objs = C.import_glb(C.CHAR)
 arm = next(o for o in objs if o.type == "ARMATURE")
 mesh = next(o for o in objs if o.type == "MESH" and len(o.vertex_groups))
 rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
-RAD = rg.grip_bar_d / 2
+# round 6 (Grok S2): the reference enclosure is measured on the bar the climb's hands actually hold, the trellis's
+# own (its rungs and, since round 6, its rails: both 30 mm), not on the README's figure; the run stops if the rungs
+# and rails differ, since one reference would then compare different bars
+_SP = L.load_trellis_spec()
+if abs(_SP["rail_r"] - _SP["rung_r"]) > 1e-6:
+    raise SystemExit("the trellis's rails (r %.4f) and rungs (r %.4f) differ: each needs its own grip reference" % (
+        _SP["rail_r"], _SP["rung_r"]))
+RAD = _SP["rung_r"]
+if abs(RAD - rg.grip_bar_d / 2) > 1e-6:
+    print("grip_probe: the trellis's bar (r %.4f) is not the README's (r %.4f); the reference is the trellis's" % (
+        RAD, rg.grip_bar_d / 2), flush=True)
 MAX_IN = 0.0004          # m: no skin further inside a searched bar than this (the README's own figure for hand_grip)
 AGREE_M, AGREE_DEG = 0.003, 5.0
 PRESS_KEEP = 0.001       # m: the roof palm is lifted until no skin is more than this into the surface

@@ -63,13 +63,25 @@ ZF = s_ / (CHAIN["spacing"] * SCALE)          # the capture's vertical travel sc
 GAP_FOOT = 0.0005        # m between a standing boot and its rung or floor
 CLEAR = 0.0035           # m: the fit keeps skin this far outside the trellis (the lead's check allows 2 mm in)
 CLEAR_HAND = 0.0015      # m: fingers and palms closing on or leaving a rung stay this far out of it
+PUSH_PASSES = 7          # solves per frame while a moving hand is pushed out of a rung, rail or the roof (round 5: 4)
+DEEP_NOTE = 0.0018       # m: a frame with skin deeper than this in the trellis is logged with its part (round 6)
 REACH_ARM = 0.95         # of the arm's length (shoulder to wrist): a held hand's furthest reach
 REACH_LEG = 0.985        # of the leg's length (hip to ankle): a standing foot's furthest reach
 LEAN_MAX = math.radians(38)   # the most the spine leans toward the trellis
 HEAD_BACK_MAX = math.radians(30)
 NECK_COUNTER = 0.45      # the neck and head take back this share of the body's lean (the face stays up)
 LEAN_HIP = 0.70          # share of the lean taken by the pelvis tipping at the hips; the rest bends the spine
-SPINE_SHARE = (0.30, 0.35, 0.35)
+HEAD_TILT_MAX = 30.0     # deg: the head tilts back against the chest at most this far past its rest pose (round 6:
+#                          Rafi's craned head; the rest of the face's clearance comes from moving the body back)
+HEAD_TILT_HARD = 50.0    # deg: ... except where the face would otherwise come within FACE_KEEP of a rung
+FACE_KEEP = 0.025        # m (above the check's 2 cm fail)
+T_MOVE = 0.30            # s: a hand moving from its rung to its rail (round 6), between opening and closing
+T_SLIDE = 0.22           # s: a hand moving to its next hold up or down the same rail
+TOP_LEAN_MAX = 10.0      # deg: on the top clips, the torso leans forward over the hips at most this much while the
+#                          hands hold the rails (the capture's actor leaned up to 87 degrees: its hands pressed low;
+#                          leaning forward also takes the shoulders away from rails at the child's sides)
+LEAN_BACK_MAX = math.radians(15)   # the most the body leans back from the capture to reach a rail behind it
+REACH_SLACK = 0.03       # the rail planner counts a hold this much past REACH_ARM as in reach (the body's lean takes it)
 STANCE_PITCH = math.radians(3.0)   # a standing boot's sole on a rung: toes up this much (heel a little lower)
 BALL_AHEAD = 0.006       # m: the rung sits this far ahead of the toe joint (under the ball of the boot)
 T_CLOSE = 0.13           # s: fingers close as a hand arrives (characters README: 0.1-0.2 s)
@@ -94,6 +106,7 @@ C.set_fps(sc, FPS)
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 mesh = next(o for o in bpy.data.objects if o.type == "MESH" and o.parent == arm)
 rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
+SPINE_SHARE = rg.spine_share             # (round 6: from the skeleton map, one share per spine bone)
 L.assign(arm, None)
 for pb in arm.pose.bones:
     pb.matrix_basis = Matrix()
@@ -135,8 +148,6 @@ MASK_ARM = {x: skin.mask_of([B(x, "upperarm"), B(x, "forearm"), B(x, "elbow_shar
                             B(x, "forearm_twist"), 0.3) for x in RIG.SIDES}
 MASK_HEAD = skin.mask_of([rg.head] + rg.neck + rg.head_parts, 0.3)
 MASK_FACE = skin.mask_of([rg.head] + rg.head_parts, 0.5)       # the face and hair (as climb_check.py measures them)
-MASK_KNEE = {x: skin.mask_of([B(x, "calf"), B(x, "knee_share")] + B(x, "calf_twist") + B(x, "thigh_twist")[-1:], 0.3)
-             for x in RIG.SIDES}                                 # the knee and shin (climb_check.py's knee support)
 MASK_PALM = {x: skin.mask_of([B(x, "hand")], 0.5) for x in RIG.SIDES}
 MASS = L.Mass(mesh)                                              # the centre of mass, for the mantle's log
 log("character", CH["name"], "rig", rg.name, "fps", FPS, "scale", round(SCALE, 4), "vertical", round(ZF, 4),
@@ -331,6 +342,38 @@ def hand_on_rung(x, k, yb, elev, off=None):
     return Mh.translation.copy(), L.rot_of(Mh), p_s
 
 
+def hand_rot_rail(x, az, tilt=0.0):
+    """A hand gripping its rail (round 6): the README's grip bar along the rail, pointing up (the hand stands up,
+    the thumb toward the sky), the hand's long axis (socket +Y) at azimuth az (radians about +Z), tilted up by
+    tilt."""
+    bc, bd = BAR[x]
+    R0 = bd.rotation_difference(Vector((0.0, 0.0, 1.0)))
+    yv = R0 @ Vector((0.0, 1.0, 0.0))
+    a0 = math.atan2(yv.y, yv.x)
+    R = (Quaternion((0.0, 0.0, 1.0), az - a0) @ R0).normalized()
+    if tilt:
+        side = (R @ Vector((0.0, 1.0, 0.0))).cross(Vector((0.0, 0.0, 1.0))).normalized()
+        R = (Quaternion(side, -tilt) @ R).normalized()
+    return R
+
+
+def rail_az(x, S_):
+    """The azimuth a rail grip's long axis points along: from the shoulder toward the rail, seen from above."""
+    return math.atan2(L.rail_y(sp, x) - S_.y, sp["rung_x"] - S_.x)
+
+
+def hand_on_rail(x, zb, az, off=None, tilt=0.0):
+    """The hand bone's world (pos, rot) gripping its own rail at height zb (the bar point on the rail's axis), the
+    long axis at azimuth az (off: a push away from the rail while the fingers move)."""
+    R = hand_rot_rail(x, az, tilt)
+    Bp = Vector((sp["rung_x"], L.rail_y(sp, x), zb))
+    p_s = Bp - R @ BAR[x][0]
+    if off is not None:
+        p_s = p_s + off
+    Mh = sk.compose(p_s, R) @ REL_SOCK[x].inverted()
+    return Mh.translation.copy(), L.rot_of(Mh), p_s
+
+
 def hand_on_roof(x, px, py, yaw):
     """A hand flat on the roof top: the press plane's 'into' direction straight down, the fingers toward yaw, the
     palm socket over (px, py)."""
@@ -349,9 +392,10 @@ def hand_on_roof(x, px, py, yaw):
 
 
 # ------------------------------------------------------------------------------------------------ posing
-def place_body(M, b, z_off, dx, dz, lean, head):
+def place_body(M, b, z_off, dx, dz, lean, head, tilt_max=None):
     """Moves the hips (vertical scale, placement, dx toward the wall, dz up), leans the spine toward the wall and
-    tilts the neck and head back."""
+    tilts the neck and head back (round 6: the head's tilt against the chest capped at tilt_max, HEAD_TILT_MAX
+    unless the frame needs more to keep the face off a rung)."""
     H = M[rg.hips]
     p = H.translation
     newp = Vector((p.x + dx, p.y, H0 + (p.z - H0) * ZF + z_off + dz))
@@ -373,6 +417,25 @@ def place_body(M, b, z_off, dx, dz, lean, head):
             h = M[bn].translation.copy()
             R = Matrix.Translation(h) @ Matrix.Rotation(back / len(chain_), 4, "Y") @ Matrix.Translation(-h)
             sk.set_world(M, b, bn, R @ M[bn])
+    cap_head(M, b, HEAD_TILT_MAX if tilt_max is None else tilt_max)
+
+
+def cap_head(M, b, tilt_max=HEAD_TILT_MAX):
+    """The head's tilt back against the chest kept within tilt_max of its rest pose (round 6): any more is turned
+    forward again over the neck and head."""
+    over = L.head_tilt(sk, M, rg) - tilt_max
+    if over > 0.0:
+        chain_ = rg.neck + [rg.head]
+        for bn in chain_:
+            h = M[bn].translation.copy()
+            R = Matrix.Translation(h) @ Matrix.Rotation(math.radians(over) / len(chain_), 4, "Y") @ Matrix.Translation(-h)
+            sk.set_world(M, b, bn, R @ M[bn])
+
+
+def place(plan, t, M, b, dx, dz, lean, head):
+    """place_body at frame t of a plan, with the plan's own per-frame offsets (round 6: the top clips' step-through
+    brought in toward the rails, x_off, and the capture's forward lean taken back, lean_off)."""
+    place_body(M, b, plan.z_off[t], dx + plan.x_off[t], dz, lean + plan.lean_off[t], head, plan.tilt_max[t])
 
 
 def place_body_lean(M, b, lean, head=0.0):
@@ -471,6 +534,10 @@ class Plan:
     def __init__(self, name, frames, z_off, contacts, loop=False, rise_rungs=0, family="up"):
         self.name, self.raw, self.z_off, self.con = name, frames, z_off, contacts
         self.n = len(frames)
+        self.x_off = [0.0] * self.n      # (round 6) per-frame offsets under the fit's own body changes: the top
+        self.lean_off = [0.0] * self.n   # clips' step-through brought in toward the rails, the actor's lean taken back
+        self.tilt_max = [HEAD_TILT_MAX] * self.n   # the head's tilt cap per frame (raised only to keep the face off)
+        self.lean_cap = [LEAN_MAX] * self.n        # the reach's lean toward the wall at most (top clips: less)
         self.loop, self.rise, self.family = loop, rise_rungs, family
         self.dx = [0.0] * self.n
         self.dz = [0.0] * self.n
@@ -493,15 +560,18 @@ class Plan:
     def base(self, t):
         b = {k: v.copy() for k, v in self.raw[t].items()}
         M = sk.world(b)
-        place_body(M, b, self.z_off[t], self.dx[t], self.dz[t], self.lean[t], self.head[t])
+        place(self, t, M, b, self.dx[t], self.dz[t], self.lean[t], self.head[t])
         return M, b
 
 
 def ref_world(plan, t):
-    """The placed raw pose (no body changes): the reference the contacts' targets are taken from."""
+    """The placed raw pose (no body changes but the plan's own offsets): the reference the contacts' targets are
+    taken from."""
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], 0.0, 0.0, 0.0, 0.0)
+    # (round 6: the step-through's x_off, not its lean_off, which tips the whole body about the hips and would
+    # carry the capture's feet with it)
+    place_body(M, b, plan.z_off[t], plan.x_off[t], 0.0, 0.0, 0.0)
     return M
 
 
@@ -519,7 +589,9 @@ def contact_targets(plan, shared=None):
                 Mf = Mr[B(x, "foot")]
                 fwd = L.rot_of(Mf) @ Vector(SOLE[x]["forward"])
                 yaw = math.atan2(fwd.y, fwd.x)
-                yaw = max(-math.radians(18), min(math.radians(18), yaw))
+                if c["kind"] == "rung":          # (round 6: on the roof a stance keeps the capture's heading, the
+                    #                              step-on's turn included; on a rung the boot faces the wall)
+                    yaw = max(-math.radians(18), min(math.radians(18), yaw))
                 fwd = Vector((math.cos(yaw), math.sin(yaw), 0.0))
                 if c["kind"] == "rung":
                     y_c = (Mf @ Vector(SOLE[x]["point"])).y
@@ -560,7 +632,7 @@ def legs_at(plan, t, dx, dz):
     """The standing legs posed with the hips moved by dx, dz: (M, the legs' skin, the leg reach ratios)."""
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], dx, dz, 0.0, 0.0)
+    place(plan, t, M, b, dx, dz, 0.0, 0.0)
     ratios = {}
     mask = np.zeros(len(skin.rest), dtype=bool)
     for x, c in standing(plan, t):
@@ -606,7 +678,7 @@ def leg_drop(plan, t, dx):
     standing leg still reaching its foothold."""
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], dx, 0.0, 0.0, 0.0)
+    place(plan, t, M, b, dx, 0.0, 0.0, 0.0)
     dz = 1.0
     for x, c in standing(plan, t):
         Hj = M[B(x, "thigh")].translation
@@ -621,15 +693,29 @@ def leg_drop(plan, t, dx):
     return dz
 
 
+GRIPS = ("rung", "rail")       # the holds a hand closes hand_grip on (round 6: the rails too)
+
+
+def grip_target(x, c, M, delta=0.0, off=None):
+    """A grip's hand bone (pos, rot) for the shoulder in M: on a rung, rolled round it from the shoulder's direction
+    (delta: more roll); on a rail (round 6), the hand standing up, its long axis from the shoulder toward the rail
+    (delta: turned about the rail)."""
+    S_ = M[B(x, "upperarm")].translation
+    if c["kind"] == "rail":
+        zb = c["tgt"][0]
+        p, R, _ = hand_on_rail(x, zb, rail_az(x, S_) + delta, off)
+        return p, R
+    k, yb = c["tgt"]
+    d = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - S_
+    elev = math.atan2(d.z, max(1e-6, d.x)) + math.radians(12) + delta
+    p, R, _ = hand_on_rung(x, k, yb, elev, off)
+    return p, R
+
+
 def hand_wrist_target(plan, t, x, c, M):
     """Where a held hand's wrist must be at frame t (the grip's roll from the shoulder's direction)."""
-    if c["kind"] == "rung":
-        k, yb = c["tgt"]
-        S_ = M[B(x, "upperarm")].translation
-        Bp = Vector((sp["rung_x"], yb, L.rung_z(sp, k)))
-        d = Bp - S_
-        elev = math.atan2(d.z, max(1e-6, d.x)) + math.radians(12)
-        return hand_on_rung(x, k, yb, elev)[0]
+    if c["kind"] in GRIPS:
+        return grip_target(x, c, M)[0]
     px, py, yaw = c["tgt"]
     return hand_on_roof(x, px, py, yaw)[0]
 
@@ -637,7 +723,7 @@ def hand_wrist_target(plan, t, x, c, M):
 def reach_at(plan, t, dx, dz, lean):
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], dx, dz, lean, 0.0)
+    place(plan, t, M, b, dx, dz, lean, 0.0)
     worst = 0.0
     for x, c in holding(plan, t):
         W = hand_wrist_target(plan, t, x, c, M)
@@ -645,7 +731,7 @@ def reach_at(plan, t, dx, dz, lean):
     return worst
 
 
-RUNG_CYL = [it for it in CYL if it[0].startswith("rung")]
+RUNG_CYL = [it for it in CYL if it[0].startswith(("rung", "rail"))]    # (round 6: the face clears the rails too)
 
 
 HAND_R = {"held": 0.05, "moving": 0.07}    # m: a hand's skin round its grip point / round its hand bone
@@ -658,12 +744,14 @@ def face_rung_gap(plan, t, dx, dz, lean, head=0.0):
     (round 5's first fits had the face 0-5 mm from a hand holding the rung at face height)."""
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], dx, dz, lean, head)
+    place(plan, t, M, b, dx, dz, lean, head)
     P = skin.points(M, MASK_FACE)
     g = min(float((-L.Solids.depth(P, kind, prm)).min()) for _, kind, prm in RUNG_CYL)
     for x in RIG.SIDES:
         c = plan.active(x + "_hand", t)
-        if c is not None and c["kind"] == "rung" and "tgt" in c:
+        if c is not None and c["kind"] == "rail" and "tgt" in c:
+            p, r = np.array((sp["rung_x"], L.rail_y(sp, x), c["tgt"][0])), HAND_R["held"]
+        elif c is not None and c["kind"] == "rung" and "tgt" in c:
             k, yb = c["tgt"]
             p, r = np.array((sp["rung_x"], yb, L.rung_z(sp, k))), HAND_R["held"]
         else:
@@ -678,7 +766,7 @@ def face_rung_gap(plan, t, dx, dz, lean, head=0.0):
 def head_clear(plan, t, dx, dz, lean, head):
     b = {k: v.copy() for k, v in plan.raw[t].items()}
     M = sk.world(b)
-    place_body(M, b, plan.z_off[t], dx, dz, lean, head)
+    place(plan, t, M, b, dx, dz, lean, head)
     P = skin.points(M, MASK_HEAD)
     return min(cyl_clear(P)[0], -all_clear(P)[0])
 
@@ -747,17 +835,33 @@ def body_solve(plan):
             need.append(plan.pref_lean[t])
             continue
         lv = plan.pref_lean[t]
-        while lv < LEAN_MAX and reach_at(plan, t, dx[t], dz[t], lv) > REACH_ARM:
-            lv += math.radians(2.0)
-        need.append(min(lv, max(LEAN_MAX, plan.pref_lean[t])))
-    lean = smooth_above(need, w, loop)
-    lean = [min(max(LEAN_MAX, plan.pref_lean[t]), v) for t, v in enumerate(lean)]
-    # where the arms still can't reach, the body comes closer as far as the knees allow
+        r0 = reach_at(plan, t, dx[t], dz[t], lv)
+        # (round 6: a rail beside or behind the body is reached by leaning back, not toward the wall)
+        stp = math.radians(2.0) if (r0 <= REACH_ARM or
+                                    reach_at(plan, t, dx[t], dz[t], lv + math.radians(2.0)) <= r0) else -math.radians(2.0)
+        while -LEAN_BACK_MAX < lv < plan.lean_cap[t] and reach_at(plan, t, dx[t], dz[t], lv) > REACH_ARM:
+            lv += stp
+        need.append(min(lv, max(plan.lean_cap[t], plan.pref_lean[t])))
+    if any(v < 0 for v in need):
+        lean = L.smooth_list(need, w, loop)          # (round 6: a lean back for the rails, smoothed both ways)
+    else:
+        lean = smooth_above(need, w, loop)
+    lean = [min(max(plan.lean_cap[t], plan.pref_lean[t]), v) for t, v in enumerate(lean)]
+    # where the arms still can't reach, the body comes closer as far as the knees allow (round 6: or back from the
+    # wall, for a rail behind the shoulders)
     for t in range(n):
         if t in fix:
             continue
-        while reach_at(plan, t, dx[t], dz[t], lean[t]) > REACH_ARM and dx[t] < kb[t] - 0.003:
-            dx[t] = min(kb[t] - 0.003, dx[t] + 0.005)
+        r0 = reach_at(plan, t, dx[t], dz[t], lean[t])
+        if r0 <= REACH_ARM:
+            continue
+        sgn_ = 1.0 if reach_at(plan, t, dx[t] + 0.005, dz[t], lean[t]) <= r0 else -1.0
+        for _ in range(30):
+            if reach_at(plan, t, dx[t], dz[t], lean[t]) <= REACH_ARM:
+                break
+            if sgn_ > 0 and dx[t] >= kb[t] - 0.003:
+                break
+            dx[t] = min(kb[t] - 0.003, dx[t] + 0.005) if sgn_ > 0 else dx[t] - 0.005
     # smooth again under the knees' limit, which can drop suddenly when a foot lands: the moving minimum starts
     # going back before it, instead of jumping back on that frame
     dx = smooth_below([min(a, b) for a, b in zip(smooth_above(dx, w, loop), [k - 0.002 for k in kb])], w, loop)
@@ -793,7 +897,20 @@ def body_solve(plan):
         while h < HEAD_BACK_MAX and (head_clear(plan, t, dx[t], dz[t], lean[t], h) < CLEAR or
                                      face_rung_gap(plan, t, dx[t], dz[t], lean[t], h) < FACE_CLEAR):
             h += math.radians(3.0)
+        # round 6: the head's tilt against the chest stays within HEAD_TILT_MAX of its rest pose; only where the face
+        # would then come within FACE_KEEP of a rung or a hand (the body as far back as the held hands reach) does
+        # the frame's cap rise, as far as that needs (each such frame is logged and reported with its reason)
+        while plan.tilt_max[t] < HEAD_TILT_HARD and (head_clear(plan, t, dx[t], dz[t], lean[t], h) < CLEAR or
+                                                     face_rung_gap(plan, t, dx[t], dz[t], lean[t], h) < FACE_KEEP):
+            plan.tilt_max[t] += 3.0
+            h = min(HEAD_BACK_MAX + math.radians(20.0), h + math.radians(3.0))
         hd.append(h)
+    plan.tilt_max = [max(HEAD_TILT_MAX, v) for v in smooth_above(plan.tilt_max, w, loop)]
+    raised = [t for t in range(n) if plan.tilt_max[t] > HEAD_TILT_MAX + 0.5]
+    if raised:
+        plan.notes.append("%s: the head's tilt cap raised past %g deg on %d frames (most %.0f) to keep the face "
+                          "%g cm off a rung: %s" % (plan.name, HEAD_TILT_MAX, len(raised), max(plan.tilt_max),
+                                                    100 * FACE_KEEP, C.runs([t in set(raised) for t in range(n)])[:6]))
     head = smooth_above(hd, w, loop)
     for t in fix:
         dx[t], dz[t], lean[t], head[t] = fix[t]
@@ -957,13 +1074,8 @@ def end_pose_of(plan, c, x, limb, at_end):
     t = c["b"] if at_end else c["a"]
     t = min(max(t, 0), plan.n - 1)
     M, b = plan.base(t)
-    if c["kind"] == "rung":
-        k, yb = c["tgt"]
-        S_ = M[B(x, "upperarm")].translation
-        d = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - S_
-        elev = math.atan2(d.z, max(1e-6, d.x)) + math.radians(12)
-        p, R, _ = hand_on_rung(x, k, yb, elev)
-        return p, R
+    if c["kind"] in GRIPS:
+        return grip_target(x, c, M)
     px, py, yaw = c["tgt"]
     p, R, _ = hand_on_roof(x, px, py, yaw)
     return p, R
@@ -982,6 +1094,23 @@ def swing_path(plan, key, t):
     pA = pA + rise_shift(plan, sa)
     pB = pB + rise_shift(plan, sb)
     u = (t - a1) / float(max(1, b0 - a1))
+    flat = ("roof", "ground")
+    if limb == "foot" and ca["kind"] in flat and cb["kind"] in flat:
+        # round 6: a step on the roof (the step-on's turn, the step-off's last step): straight there, lifted a little
+        e = ease(u, 0.05, 0.95)
+        p = pA.lerp(pB, e) + Vector((0.0, 0.0, 0.03 * math.sin(math.pi * min(1.0, max(0.0, u)))))
+        return p, RA.slerp(RB, e)
+    if limb == "hand" and ca["kind"] == "rail" and cb["kind"] == "rail":
+        # round 6: a hand to its next hold on the same rail: off the rail inward (toward the middle) and a little
+        # back, along it, and on again
+        e = ease(u, 0.1, 0.9)
+        s = math.sin(math.pi * min(1.0, max(0.0, u)))
+        inward = -0.05 * s * (1.0 if x == "L" else -1.0)
+        lo_z, hi_z = min(pA.z, pB.z) - 0.05, max(pA.z, pB.z) + 0.05
+        past = any(lo_z <= L.rung_z(sp, k) <= hi_z for k in range(1, sp["rungs"] + 1))
+        back = BACK_HAND if past else 0.03       # (past a rung's end: behind the rungs' plane, as between rungs)
+        p = pA.lerp(pB, e) + Vector((-back * s, inward, 0.02 * s * (1.0 if pB.z >= pA.z else -1.0)))
+        return p, RA.slerp(RB, e)
     roof_b = cb["kind"] == "roof" or ca["kind"] == "roof"
     long_rise = limb == "foot" and (roof_b or abs(pB.z - pA.z) > 2.5 * s_)   # (a loop's step is 2 rungs)
     back = (BACK_FOOT + 0.08 if long_rise else BACK_FOOT) if limb == "foot" else BACK_HAND
@@ -1031,7 +1160,7 @@ def held_of(pl, key, d):
     counted as one; no easing where it runs on into a neighbouring clip); every other support over its whole
     contact. An empty window (b < a) is not a support: the export drops it (round 5)."""
     a, b = max(0, d["a"]), min(pl.n - 1, d["b"])
-    if key.endswith("_hand") and d["kind"] == "rung":
+    if key.endswith("_hand") and d["kind"] in GRIPS:
         A, Bb, la, lb = span(pl, d)
         a = max(a, A if la else A + F(T_CLOSE))
         b = min(b, Bb if lb else Bb - F(T_OPEN))
@@ -1044,8 +1173,9 @@ def finger_weight(plan, x, t, kind):
     nc, no = F(T_CLOSE), F(T_OPEN)
     per = plan.n - 1
     w = 0.0
+    kinds = GRIPS if kind in GRIPS else (kind,)         # (round 6: a rail grip closes hand_grip as a rung does)
     for c in plan.con[x + "_hand"]:
-        if c["kind"] != kind:
+        if c["kind"] not in kinds:
             continue
         a0, b0, la, lb = span(plan, c)
         for sh in ((-per, 0, per) if plan.loop else (0,)):
@@ -1135,23 +1265,19 @@ def solve_frame(plan, t, push=None):
         wg = finger_weight(plan, x, t, "rung")
         wp = finger_weight(plan, x, t, "roof")
         off = (push or {}).get(x)
-        if c is not None and c["kind"] == "rung":
-            k, yb = c["tgt"]
+        if c is not None and c["kind"] in GRIPS:
             best = None
-            S_ = M[B(x, "upperarm")].translation
-            d = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - S_
-            elev0 = math.atan2(d.z, max(1e-6, d.x)) + math.radians(12)
-            # the elbow's swivel and the grip's roll round the rung, picked for the most natural wrist (turn from
-            # neutral, extension, flexion, side bend against their aims)
+            # the elbow's swivel and the grip's roll round its bar (a rung), or its turn about the rail (round 6),
+            # picked for the most natural wrist (turn from neutral, extension, flexion, side bend against their aims)
             cands = []
             for phi in (-1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4):
-                for elev in (elev0 - 0.6, elev0 - 0.3, elev0, elev0 + 0.3, elev0 + 0.6):
+                for elev in (-0.6, -0.3, 0.0, 0.3, 0.6):
                     b2 = {kk: v.copy() for kk, v in b.items()}
                     M2 = {kk: v.copy() for kk, v in M.items()}
-                    pos, rot, _ = hand_on_rung(x, k, yb, elev, off)
+                    pos, rot = grip_target(x, c, M, elev, off)
                     ratio, miss = solve(M2, b2, x, "hand", pos, rot, elbow_pole(M2, x, pos, phi))
                     cost, ang = wrist_cost(M2, x)
-                    cost += 200.0 * miss + 0.05 * abs(phi) + 0.1 * abs(elev - elev0)
+                    cost += 200.0 * miss + 0.05 * abs(phi) + 0.1 * abs(elev)
                     cands.append((cost, phi, elev, ratio, miss, ang, M2))
             # round 5: the arm's own skin kept off the rungs (climb_on_bottom's left forearm went 6.5 mm into rung 4
             # with round 4's hinge elbow): the few most natural wrists, the one whose arm is clearest wins
@@ -1165,7 +1291,7 @@ def solve_frame(plan, t, push=None):
             _, phi, elev, ratio, miss, ang = best
             plan.wrist_pick.setdefault(x, {})[t] = (phi, elev)
             phi, elev = plan.wrist_smooth.get(x, {}).get(t, (phi, elev))
-            pos, rot, _ = hand_on_rung(x, k, yb, elev, off)
+            pos, rot = grip_target(x, c, M, elev, off)
             ratio, miss = solve(M, b, x, "hand", pos, rot, elbow_pole(M, x, pos, phi))
             info[key] = dict(ratio=ratio, miss=miss)
         else:
@@ -1221,7 +1347,7 @@ def smooth_wrists(plan):
     for x, picks in plan.wrist_pick.items():
         out = {}
         for c in plan.con[x + "_hand"]:
-            if c["kind"] != "rung" or (c.get("keep_a") and c["a"] == 0 and plan.loop):
+            if c["kind"] not in GRIPS or (c.get("keep_a") and c["a"] == 0 and plan.loop):
                 continue                  # (a loop's hold through its seam is smoothed as one, with its end piece)
             ts = [t for t in range(c["a"], c["b"] + 1) if t in picks]
             f = c.get("seam_of")
@@ -1271,7 +1397,13 @@ def face_push(P, x, M):
     hc = Vector(P[MASK_HAND[x]].mean(0))
     s = hc.y - M[rg.head].translation.y
     s = (1.0 if x == "L" else -1.0) if abs(s) < 0.01 else math.copysign(1.0, s)
-    return Vector((0.0, s * (FACE_CLEAR - g + 0.004), 0.0)), -g
+    push = FACE_CLEAR - g + 0.004
+    # round 6: never out into the rail on that side (r6dev2: a hand pushed off the face went 14 mm into rail.L)
+    room = (sp["rail_y"] - sp["rail_r"] - CLEAR_HAND - 0.002) - float((P[MASK_HAND[x]][:, 1] * s).max())
+    push = max(0.0, min(push, room))
+    if push <= 0.0:
+        return None
+    return Vector((0.0, s * push, 0.0)), -g
 
 
 def hand_pushes(plan, M, P, t, places):
@@ -1333,10 +1465,10 @@ def solve_plan(plan, places=(0.0,)):
     plan.prev_tw = {}
     for t in range(plan.n):
         push = {}
-        for it in range(4):
+        for it in range(PUSH_PASSES):
             M, b, info = solve_frame(plan, t, push)
             wst, P = check_frame(M, places)
-            if it == 3:
+            if it == PUSH_PASSES - 1:
                 break
             add = hand_pushes(plan, M, P, t, places)      # (the trellis, the roof, and the face: round 5)
             if not add:
@@ -1346,7 +1478,7 @@ def solve_plan(plan, places=(0.0,)):
                 # a held hand is never pushed off its hold (its placement is the grip bar on the rung's axis, or
                 # the palm on the roof by the press plane): only hands closing, opening or travelling move aside
                 if held is not None and \
-                        finger_weight(plan, x, t, "rung" if held["kind"] == "rung" else "roof") >= 0.999:
+                        finger_weight(plan, x, t, held["kind"] if held["kind"] in GRIPS else "roof") >= 0.999:
                     continue
                 push[x] = (push.get(x) or Vector()) + v
             if not push:
@@ -1355,16 +1487,13 @@ def solve_plan(plan, places=(0.0,)):
         out.append(b)
         infos.append(info)
         worst_all.append(wst)
-    # a single frame whose skin goes into the trellis while both its neighbours are clear (a knee turning over
-    # between two frames, say) takes the blend of its neighbours instead, when that is clearer
-    for t in range(1, plan.n - 1):
-        if worst_all[t][0] > 0.0015 and worst_all[t - 1][0] <= 0.001 and worst_all[t + 1][0] <= 0.001:
-            nb = {bn: L.blend_basis(out[t - 1][bn], out[t + 1][bn], 0.5) for bn in NAMES}
-            wst, _ = check_frame(sk.world(nb), places)
-            if wst[0] < worst_all[t][0]:
-                plan.notes.append("%s f%d: %.1f mm into %s replaced by its neighbours' blend (%.1f mm)" % (
-                    plan.name, t, 1000 * worst_all[t][0], worst_all[t][1], 1000 * wst[0]))
-                out[t], worst_all[t] = nb, wst
+    # round 6: no frame is replaced by its neighbours' blend (round 5 did that on seven frames); a frame still
+    # deeper than DEEP_NOTE is logged with the body part, the solid and its pushes, so the cause can be found
+    for t in range(plan.n):
+        d, nm_, i_ = worst_all[t][:3]
+        if d > DEEP_NOTE:
+            plan.notes.append("%s f%d: %.2f mm of %s into %s (pushes %s)" % (
+                plan.name, t, 1000 * d, rg.part_of(skin.main[i_]) if i_ >= 0 else "?", nm_, pushes.get(t)))
     plan.final, plan.infos, plan.worst, plan.pushes = out, infos, worst_all, pushes
     return out
 
@@ -1378,7 +1507,7 @@ def grip_report(plan):
     for key in ("L_hand", "R_hand"):
         x = key[0]
         for c in plan.con[key]:
-            if c["kind"] != "rung":
+            if c["kind"] not in GRIPS:
                 continue
             t = min(max(c["a"] + F(T_CLOSE), 0), plan.n - 1)
             if plan.loop and c["a"] == 0:
@@ -1596,13 +1725,18 @@ def repin(plan, frames):
             ha, hb = held_of(plan, x + "_hand", c)
             if not ha <= t <= hb:                   # (closing or opening: its fingers are kept off the rung)
                 continue
-            if c["kind"] == "rung":
-                k, yb = c["tgt"]
+            if c["kind"] in GRIPS:
                 Rs = L.rot_of(M[B(x, "palm_socket")])
                 bc, bd = BAR[x]
-                want = Vector((0.0, 1.0, 0.0)) if x == "R" else Vector((0.0, -1.0, 0.0))
+                if c["kind"] == "rail":                 # (round 6: the bar up the rail, the hand's turn kept)
+                    want = Vector((0.0, 0.0, 1.0))
+                    Bp = Vector((sp["rung_x"], L.rail_y(sp, x), c["tgt"][0]))
+                else:
+                    k, yb = c["tgt"]
+                    want = Vector((0.0, 1.0, 0.0)) if x == "R" else Vector((0.0, -1.0, 0.0))
+                    Bp = Vector((sp["rung_x"], yb, L.rung_z(sp, k)))
                 Rs2 = ((Rs @ bd).normalized().rotation_difference(want) @ Rs).normalized()
-                p_s = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - Rs2 @ bc
+                p_s = Bp - Rs2 @ bc
                 Mh = sk.compose(p_s, Rs2) @ REL_SOCK[x].inverted()
             else:
                 px, py, yaw = c["tgt"]
@@ -1671,19 +1805,26 @@ def body_join(plan, t_join, step):
     return corr
 
 
-def bottom_plan(name, fam, lp):
-    """A bottom transition fitted together with its loop: the loop's contacts beyond the join (one cycle) with
-    their targets, the loop's body held at the join frame, the raw pose eased into the loop's there."""
+def transition_plan(name, fam, lp, p_join=0, top=False):
+    """A transition fitted together with its loop (round 6: the bottom clips and, from the capture again, the top
+    clips): the loop's contacts beyond the join (one cycle) with their targets, the loop's body held at the join
+    frame, the raw pose eased into the loop's there. p_join: how many rungs above its authored place the loop meets
+    the clip (the top clips meet it at its highest place); top: the step-off or step-on, with the hands on the rails
+    (top_offsets, plan_rails)."""
     pl = capture_plan(name, HAND_DELTA[fam])
     per = lp.n - 1
     if chain[name]["kind"].startswith("start"):
-        ext, jt, lt, step = shift_contacts(lp.con, pl.n - 1, 0, True), pl.n - 1, 0, -1
+        ext, jt, lt, step = shift_contacts(lp.con, pl.n - 1, p_join, True), pl.n - 1, 0, -1
     else:
-        ext, jt, lt, step = shift_contacts(lp.con, -per, 0, True), 0, per, 1
+        ext, jt, lt, step = shift_contacts(lp.con, -per, p_join, True), 0, per, 1
+    if top:
+        # the capture's palms on the landing are not used: the hands hold the rails instead (plan_rails)
+        for key in ("L_hand", "R_hand"):
+            pl.con[key] = [c for c in pl.con[key] if c["kind"] != "roof"]
     for key in pl.con:
         pl.con[key] += ext[key]
     merge_contacts(pl.con)
-    if step > 0:
+    if step > 0 and not top:
         # round 5: a hold running on from the loop's last frame keeps the loop's own timing there: the loop's
         # next cycle lets go of it (its start piece, through the seam), so its fingers are already opening at the
         # join; the clip lets go at the same frame instead of claiming the hold for longer (round 5's first fit:
@@ -1693,926 +1834,426 @@ def bottom_plan(name, fam, lp):
             for c in pl.con[key]:
                 # (the start piece's rung is one cycle on: the rise back gives this clip's rung)
                 if nxt is not None and c["kind"] == "rung" and c["a"] < 0 <= c["b"] and \
-                        c.get("k") == nxt.get("k") + lp.rise:
+                        c.get("k") == nxt.get("k") + lp.rise + p_join:
                     c["b"] = min(c["b"], nxt["b"])
+    # the loop's own frame at the join, at the place it meets this clip: raw (its height before the clip's own
+    # placement and vertical scale) and final
+    dzr = (OFF[lp.name] + p_join - OFF[name]) * s_ / ZF
+    raw_t = shifted_bases(lp.raw[lt], dzr) if dzr else lp.raw[lt]
+    fin_t = shifted_bases(lp.final[lt], p_join * s_) if p_join else {k: v.copy() for k, v in lp.final[lt].items()}
+    mv = raw_join(pl, jt, raw_t, F(T_JOIN), step)
+    if top:
+        top_offsets(pl, step > 0, jt)
+        merge_shuffles(pl)
+    if chain[name]["kind"] == "end_bottom":
+        bottom_step_down(pl)
     contact_targets(pl)
-    mv = raw_join(pl, jt, lp.raw[lt], F(T_JOIN), step)
     pl.fixed = {jt: body_at(lp, lt)}
     body_solve(pl)
+    if top:
+        plan_rails(pl, step > 0, lp)
+        body_solve(pl)
     trim_unreachable(pl)
     enforce_holds(pl)
     body_solve(pl)
     bc = body_join(pl, jt, step)
     solve_plan(pl)
-    fm = correction(pl.final, jt, lp.final[lt], F(T_JOIN), step)
-    pl.final[jt] = {k: v.copy() for k, v in lp.final[lt].items()}
+    fm = correction(pl.final, jt, fin_t, F(T_JOIN), step)
+    pl.final[jt] = fin_t
     repin(pl, [jt + step * i for i in range(1, F(T_JOIN) + 1)])
     pl.join_corr["join"] = dict(loop=lp.name, at=("end" if step < 0 else "start"), raw_move_mm=round(1000 * mv, 2),
                                 body={k: round(v, 4) for k, v in bc.items()}, final_move_mm=round(1000 * fm, 2),
-                                frames=F(T_JOIN))
+                                frames=F(T_JOIN), loop_place_rungs=p_join)
     return pl
 
 
-# ------------------------------------------------------------------------------------------------ the top: mantles
-STAND_RAW = RAW[KIND["end_top"]][-1]
-STAND_ZOFF = OFF[KIND["end_top"]] * s_
+# ------------------------------------------------------------------------------------------------ the top (round 6)
 E_, RZ = sp["roof_edge_x"], sp["roof_z"]
-LT = sum(sk.length(B(x, "thigh"), B(x, "calf")) for x in RIG.SIDES) / 2      # thigh, shin, arm, torso: the
-LS = sum(sk.length(B(x, "calf"), B(x, "foot")) for x in RIG.SIDES) / 2       # character's own measures the
-LA = sum(ARM_LEN.values()) / 2                                                # mantle is built from
-LTO = CH["torso"]
-LLEG = LT + LS
-KNEE_R = {x: CH["side"][x]["leg_profile"]["shin"]["bins"][0][1] + GAP_FOOT for x in RIG.SIDES}  # knee joint over
-#                                                                                   the roof when kneeling on it
-ANKLE_H = sum(SOLE[x]["ankle_over_sole"] for x in RIG.SIDES) / 2
-# round 5: the belly's depth in front of the hip joints at rest (the torso skin's front, measured): lying on the
-# roof face down, the hip joints sit this far over it
-BELLY_D = float((skin.rest[BODY.torso][:, 0] - (REST_W[B("L", "thigh")].translation.x +
-                                                 REST_W[B("R", "thigh")].translation.x) / 2).max())
 
 
-def cycle_plan(name, fam, lp):
-    """The climbing cycle a top transition shares with its loop: the loop's own frames one cycle on from where the
-    loop ends (up) or starts (down), its contacts moved there (a hand that would go above the top rung holds the
-    top rung), the loop's body kept on the frames that equal the loop's, eased into the loop's pose at the join."""
-    per = lp.n - 1
-    rs = lp.rise
-    up = fam == "up"
-    o1 = (up_last + rs) if up else (dn_first - rs)
-    con = shift_contacts(lp.con, 0, o1 - OFF[lp.name], True)
-    pl = Plan(name, [RAW[lp.name][f] for f in range(per + 1)], [o1 * s_] * (per + 1), con, False, 0, fam)
-    merge_contacts(pl.con)
-    for key, lst in pl.con.items():
+def bar_from_hand(x):
+    """How far the grip's bar point sits from the hand bone (the wrist), from the README's bar and the socket."""
+    return (REL_SOCK[x].to_3x3() @ BAR[x][0] + REL_SOCK[x].translation).length
+
+
+def stand_hips_x():
+    """Where the hips stand on the roof at the end of the step-off (and the start of the step-on), seen from the
+    side, from the character's measures (round 6): the shoulders no further past the rails' line than the arms
+    reach the rails' top grip from standing height (the hands let go there), and the boots behind the coping's edge
+    by ROOF_FOOT_IN at least (the ankle above the boot's heel; the hips over the ankles)."""
+    sd = SOLE["L"]
+    x_feet = E_ + ROOF_FOOT_IN - sd["heel_u"] + 0.01
+    out = []
+    for x in RIG.SIDES:
+        sz = CH["shoulder_height"]
+        zt = sp.get("rail_above", 0.0) - 0.6 * BODY.knuckle_span[x]
+        D = REACH_ARM * ARM_LEN[x] + 0.8 * bar_from_hand(x)
+        h2 = D * D - (sz - zt) ** 2 - (sp["rail_y"] - SHOULDER_Y[x]) ** 2
+        out.append(math.sqrt(h2) if h2 > 0 else 0.0)
+    return max(x_feet, min(out)), dict(feet=round(x_feet, 3), reach=[round(v, 3) for v in out])
+
+
+def top_offsets(pl, up, jt):
+    """The step-through brought in toward the rails (round 6; x_off) and the actor's forward lean over the roof
+    taken back to TOP_LEAN_MAX (lean_off), per frame, from the placed capture. The capture's actor walks 0.3 m onto
+    its landing (at this scale) with nothing to hold; these arms reach the rails only near their line, so beyond the
+    coping's edge the capture's forward travel is scaled down (smoothly, from 5 cm before the edge) until the hips
+    end over the stance stand_hips_x() gives. Nothing changes within T_JOIN of the join with the loop."""
+    hx, pitch = [], []
+    for t in range(pl.n):
+        b = {k: v.copy() for k, v in pl.raw[t].items()}
+        M = sk.world(b)
+        place_body(M, b, pl.z_off[t], 0.0, 0.0, 0.0, 0.0)
+        h = M[rg.hips].translation
+        nk = M[rg.neck[0]].translation
+        hx.append(h.x)
+        pitch.append(math.degrees(math.atan2(nk.x - h.x, max(1e-6, nk.z - h.z))))
+    x_st, why = stand_hips_x()
+    ref = hx[-1] if up else hx[0]                    # the capture standing on its landing
+    k = max(0.05, min(1.0, (x_st - E_) / max(1e-6, ref - E_)))
+    w = 0.05
+
+    def comp(xv):
+        u = xv - E_
+        if u <= -w:
+            return xv
+        n_ = 60
+        acc, v0 = 0.0, -w
+        dv = (u - v0) / n_
+        for i in range(n_):
+            v = v0 + (i + 0.5) * dv
+            acc += (1.0 - (1.0 - k) * L.smoothstep((v + w) / (2 * w))) * dv
+        return E_ - w + acc
+    ramp = F(T_JOIN)
+    xo, lo = [], []
+    for t in range(pl.n):
+        dj = abs(t - jt)
+        fade = L.smoothstep((dj - ramp) / float(ramp))
+        xo.append((comp(hx[t]) - hx[t]) * fade)
+        near = L.smoothstep((hx[t] - (sp["rung_x"] - 0.20)) / 0.10)
+        lo.append(-math.radians(max(0.0, pitch[t] - TOP_LEAN_MAX)) * near * fade)
+    pl.x_off = L.smooth_list(xo, F(0.1))
+    pl.lean_off = L.smooth_list(lo, F(0.15))
+    # (and the reach's own lean toward the wall at most TOP_LEAN_MAX past the join with the loop: r6dev4's step-on
+    # leaned 38 degrees to reach a rail above it and put the head 40 mm into the roof)
+    for t in range(pl.n):
+        fade = L.smoothstep((abs(t - jt) - ramp) / float(ramp))
+        pl.lean_cap[t] = LEAN_MAX + (math.radians(TOP_LEAN_MAX) - LEAN_MAX) * fade
+    pl.top_info = dict(stand_hips_x=round(x_st, 3), stand_from=why, travel_scale=round(k, 3),
+                       capture_stand_hips_x=round(ref, 3), lean_taken_back_deg=round(-math.degrees(min(pl.lean_off)), 1),
+                       capture_pitch_max_deg=round(max(pitch), 1))
+    log("top offsets", pl.name, pl.top_info)
+
+
+def bottom_step_down(pl):
+    """Round 6 (climb_off_bottom): the hand that lets go first takes a low rung, the one that stays most within the
+    arm's reach as the body steps down and is below the face, and holds it until both feet stand on the ground; so
+    the other hand lets go at the capture's own frame (round 5 kept it on rung 5 to f37 while the body stepped down
+    past it, the face dropping through it) and no hand is up by the face at the end."""
+    td = feet_down_from(pl)
+    if td is None:
+        return
+    lasts = {}
+    for x in RIG.SIDES:
+        rungs = [c for c in pl.con[x + "_hand"] if c["kind"] == "rung" and 0 <= c["b"] <= pl.n - 1]
+        if rungs:
+            lasts[x] = max(rungs, key=lambda c: c["b"])
+    if len(lasts) < 2:
+        return
+    first = min(lasts, key=lambda x_: lasts[x_]["b"])
+    a = lasts[first]["b"] + F(T_MOVE) + 1
+    b = min(pl.n - 1, td + F(T_OPEN) + 2)
+    if a + F(T_CLOSE) + 2 > b - F(T_OPEN):
+        return
+    sgn = 1.0 if first == "L" else -1.0
+    best = None
+    for k in range(1, lasts[first]["k"]):
+        c = dict(kind="rung", tgt=(k, sgn * SHOULDER_Y[first]))
+        worst = 0.0
+        for t in range(a + F(T_CLOSE), b - F(T_OPEN) + 1):
+            M = ref_world(pl, t)
+            S_ = M[B(first, "upperarm")].translation
+            eye = M[rg.head].translation.z
+            r = reach_of(first, c, S_)
+            worst = max(worst, r + (1.0 if L.rung_z(sp, k) > eye - 0.12 else 0.0))
+        if best is None or worst < best[0]:
+            best = (worst, k)
+    if best is None:
+        return
+    k = best[1]
+    pl.con[first + "_hand"].append(dict(kind="rung", k=k, a=a, b=b))
+    pl.con[first + "_hand"].sort(key=lambda c_: c_["a"])
+    pl.notes.append("%s %s hand steps down to rung %d (f%d-%d, reach at most %.2f) and holds it until both feet are "
+                    "on the ground (f%d)" % (pl.name, first, k, a, b, best[0], td))
+
+
+def merge_shuffles(pl):
+    """Round 6: two roof stances of one foot that the capture puts less than a boot's width apart (once the step
+    through is brought in toward the rails: the step-off's last 3.5 cm shuffle, the step-on's weight shifts in its
+    turn) are one stance, so the feet stand still where the hands let go or take hold."""
+    for x in RIG.SIDES:
+        key = x + "_foot"
+        lst = sorted(pl.con[key], key=lambda c: c["a"])
+        out = []
         for c in lst:
-            if up and c["b"] >= per:
-                c["keep_b"] = True               # held on into the mantle
-            if not up and c["a"] <= 0:
-                c["keep_a"] = True
-    contact_targets(pl)
-    w = F(T_SMOOTH)
-    clamped = [c for lst in pl.con.values() for c in lst if c.get("clamped")]
-    if up:
-        lim = min([c["a"] for c in clamped] + [per + 1]) - w
-        for t in range(0, max(0, lim)):
-            pl.fixed[t] = body_at(lp, t)
+            p = out[-1] if out else None
+            if p is not None and p["kind"] == c["kind"] == "roof" and c["a"] - p["b"] <= F(0.35):
+                fa = ref_world(pl, min(max((p["a"] + p["b"]) // 2, 0), pl.n - 1))[B(x, "foot")].translation
+                fb = ref_world(pl, min(max((c["a"] + c["b"]) // 2, 0), pl.n - 1))[B(x, "foot")].translation
+                if (Vector((fa.x, fa.y)) - Vector((fb.x, fb.y))).length < SOLE[x]["width"]:
+                    pl.notes.append("%s %s foot's roof stances f%d-%d and f%d-%d merged (%.1f cm apart)" % (
+                        pl.name, x, p["a"], p["b"], c["a"], c["b"], 100 * (fa - fb).length))
+                    p["b"] = c["b"]
+                    p.pop("tgt", None)
+                    continue
+            out.append(c)
+        pl.con[key] = out
+
+
+def reach_of(x, c, S_):
+    """A grip's reach from shoulder S_: the hand bone's distance to the shoulder over the arm's length."""
+    if c["kind"] == "rail":
+        p, _, _ = hand_on_rail(x, c["tgt"][0], rail_az(x, S_))
     else:
-        lim = max([c["b"] for c in clamped] + [-1]) + w
-        for t in range(max(0, lim + 1), per + 1):
-            pl.fixed[t] = body_at(lp, t)
-    body_solve(pl)
-    trim_unreachable(pl)
-    enforce_holds(pl)
-    body_solve(pl)
-    solve_plan(pl)
-    jt, lt, step = (0, per, 1) if up else (per, 0, -1)
-    tgt = shifted_bases(lp.final[lt], ((o1 - rs) if up else (o1 + rs)) * s_ - OFF[lp.name] * s_)
-    fm = correction(pl.final, jt, tgt, F(T_JOIN), step)
-    pl.final[jt] = tgt
-    repin(pl, [jt + step * i for i in range(1, F(T_JOIN) + 1)])
-    pl.join_corr["join"] = dict(loop=lp.name, at="start" if up else "end", final_move_mm=round(1000 * fm, 2),
-                                frames=F(T_JOIN))
-    pl.o1 = o1
-    return pl
+        k, yb = c["tgt"]
+        d = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - S_
+        p, _, _ = hand_on_rung(x, k, yb, math.atan2(d.z, max(1e-6, d.x)) + math.radians(12))
+    return (p - S_).length / ARM_LEN[x]
 
 
-def mantle_design(up, cyc):
-    """Round 5: the mantle as key poses (each a still that holds on its own; solve_keys() fits each to the
-    character), every limb's holds between them, the belly's support and the beats, all from the trellis's and the
-    character's own measures (seconds from the mantle's start, world metres). Up (climb_off_top), the lead's
-    belly-first mantle: the feet step up to the rung the body chooses (standing on it, knees a little bent, the
-    belly reaches the coping); the chest goes over, the right palm flat on the roof; the belly comes down on the
-    edge (a torso support) and slides on while the feet push and the hips come up to the roof; the right knee comes
-    up onto the roof at the side, its shin trailing low over the edge; the left palm; the left knee; a crawl step
-    each side until the shins lie on the roof; then half-kneel (the right foot forward flat beside the left knee),
-    rise over it, the left foot up beside it. Down (climb_on_top): the same key poses in reverse order."""
-    if not up:
-        return reverse_design(mantle_design(True, cyc), cyc)
-    top = sp["rungs"]
+def loop_reach(lps):
+    """How far the loops fold and stretch the arms (round 6): the reach (shoulder to wrist over the arm's length,
+    the IK's own ratio) on every frame of both loops, both hands, and on their held frames alone. No rail hold folds
+    an elbow further than the loops do on any frame (a rail beside the shoulder at its own height needs the elbow
+    bent as a hand passing the face bends it; the held-frame range alone would forbid every hold beside the
+    shoulder)."""
+    allv, held = [], []
+    for lp in lps:
+        for t, inf in enumerate(lp.infos):
+            for x in RIG.SIDES:
+                if x + "_hand" not in inf:
+                    continue
+                allv.append(inf[x + "_hand"]["ratio"])
+                c = lp.active(x + "_hand", t)
+                if c is not None and c["kind"] == "rung":
+                    a, b = held_of(lp, x + "_hand", c)
+                    if a <= t <= b:
+                        held.append(inf[x + "_hand"]["ratio"])
+    return dict(all=[round(min(allv), 3), round(max(allv), 3)] if allv else None,
+                held=[round(min(held), 3), round(max(held), 3)] if held else None)
+
+
+def feet_down_from(pl):
+    """The first frame from which both feet stand on the roof (or the ground) to the clip's end (None: never)."""
+    t = None
+    for f in range(pl.n - 1, -1, -1):
+        cs = [pl.active(x + "_foot", f) for x in RIG.SIDES]
+        if all(c is not None and c["kind"] in ("roof", "ground") for c in cs):
+            t = f
+        else:
+            break
+    return t
+
+
+def plan_rails(pl, up, lp):
+    """Round 6: the hands on the rails above the roof. Each hand goes from its rung to its own rail and climbs it
+    hand over hand, one hand at a time while the other hand and the feet hold, each new hold at the height that
+    stays within reach longest (the arm no straighter than REACH_ARM, the elbow no more folded than the loop's own
+    grips fold it) from the frame it closes until it opens; climb_off_top lets go once both feet stand on the roof
+    for good, climb_on_top takes hold once each shoulder has come round to its rail after the turn and goes down the
+    rails to the loop's rungs. Worked in 'rising time' (climb_on_top's frames reversed, so the body rises in
+    both). Writes the rail contacts into pl.con and the holds' report into pl.rail_holds."""
+    n = pl.n
+    nc, no, nm, nm_rail = F(T_CLOSE), F(T_OPEN), F(T_MOVE), F(T_SLIDE)
+    lr = loop_reach([PLANS[LOOP[f]] for f in LOOP])
+    rmax, rmin = REACH_ARM, max(0.3, lr["all"][0] if lr["all"] else 0.55)
+    S = {x: [] for x in RIG.SIDES}
+    HY = []
+    for t in range(n):
+        M, _ = pl.base(t)
+        for x in RIG.SIDES:
+            S[x].append(M[B(x, "upperarm")].translation.copy())
+        HY.append(M[rg.hips].translation.y)
+    rt = (lambda t: t) if up else (lambda t: n - 1 - t)           # forward <-> rising time (its own inverse)
+    Sr = {x: [S[x][rt(t)] for t in range(n)] for x in RIG.SIDES}
+    z_hi = {x: L.rail_top(sp) - 0.6 * BODY.knuckle_span[x] for x in RIG.SIDES}
+    z_lo = RZ - 0.8
     sgn = {"L": 1.0, "R": -1.0}
-    hy = {x: sgn[x] * abs(REST_W[B(x, "thigh")].translation.y - REST_W[rg.hips].translation.y) for x in RIG.SIDES}
-    rt = lambda k: k * s_ + r_  # noqa: E731      (a rung's top)
-    # the feet's rung for the belly on the edge: the hip joints a belly's depth over the roof, the legs straight
-    # down to the rung with the knees a little bent (the drop nearest 0.85 of the leg, at most 0.95)
-    hz_belly = RZ + BELLY_D
-    cand = [(abs((hz_belly - rt(k) - ANKLE_H) / LLEG - 0.85), k) for k in range(top - 5, top)
-            if (hz_belly - rt(k) - ANKLE_H) / LLEG <= 0.95]
-    kf = min(cand)[1] if cand else top - 2
-    # the first knee comes onto the roof forward of the hip at the torso's side, the second after one crawl step of
-    # 0.15 m (round 5's first try stepped 0.24 m: the two planted knees then wanted hip heights 8 cm apart), far
-    # enough in for the shin and the boot to lie on the roof, instep down
-    kx2 = max(E_ + LS + 0.06, E_ + 0.35)
-    kx1 = kx2 - 0.10
-    knee = lambda x, kx, mode: ("knee", kx, hy[x] * 1.05, mode)  # noqa: E731
-    yaw = {x: math.radians(-8.0 * sgn[x]) for x in RIG.SIDES}
-    palm = lambda x, key: ("roofhand", "auto", sgn[x] * (SHOULDER_Y[x] + 0.02), yaw[x], key)  # noqa: E731
-    # the feet on the roof close under the body: on one foot (the back foot coming up) the centre of mass is over it
-    foot = lambda x, fx: ("rooffoot", fx, hy[x] * 0.6)  # noqa: E731
-    x_stand = kx2 + 0.12
-    hz_st = hip_world(STAND_RAW, STAND_ZOFF, 0.0, 0.0).z
-    # on all fours the hips sit FOURS_BACK behind the knees (the thighs slanting: the hips low enough for a small
-    # child's short arms), the shoulders the torso's length ahead of the hips, the palms under the shoulders
-    pal_at = lambda x, kx: ("roofhand", kx - FOURS_BACK + LTO, sgn[x] * (SHOULDER_Y[x] + 0.02), yaw[x], 0)  # noqa: E731
-    ahead = lambda x: ("roofhand", "ahead", sgn[x] * (SHOULDER_Y[x] + 0.02), yaw[x], 0)  # noqa: E731
-    T = 5.80
-    keys = [  # (time, name, guess hx, guess hz (None: from the planted knees), lean)
-        (0.0, "cycle end", None, None, None),
-        (0.45, "right foot up to rung %d" % kf, -0.24, rt(kf) + ANKLE_H + 0.80 * LLEG, 25.0),
-        (0.95, "chest over, right palm on the roof, left foot up to rung %d" % kf, -0.15,
-         rt(kf) + ANKLE_H + 0.86 * LLEG, 60.0),
-        (1.45, "belly on the edge, the right palm forward", E_ - 0.125, hz_belly, 94.0),
-        (1.95, "belly slides on, hips up to the roof", E_ - 0.07, hz_belly + 0.01, 96.0),
-        (2.45, "right knee up onto the roof", E_ - 0.02, None, 98.0),
-        (2.65, "left palm on the roof", E_ + 0.0, None, 100.0),
-        (2.90, "left knee up beside the right", kx1 - FOURS_BACK, None, 100.0),
-        (3.65, "right palm forward", kx1 - FOURS_BACK, None, 100.0),
-        (4.00, "left palm forward", kx1 - FOURS_BACK, None, 100.0),
-        (4.40, "crawl: right palm and left knee forward", (kx1 + kx2) / 2 - FOURS_BACK, None, 100.0),
-        (4.80, "crawl: left palm and right knee forward", kx2 - FOURS_BACK, None, 100.0),
-        (5.10, "half-kneel: right foot forward beside the left knee", kx2 + 0.02, None, 35.0),
-        (5.45, "rise over the right foot", kx2 + 0.09, RZ + 0.75 * (hz_st - RZ), 20.0),
-        (T, "standing, left foot up beside the right", x_stand, hz_st, 0.0),
-    ]
-    # each limb's holds (seconds): one or two limbs move between two key poses. The right palm steps forward once
-    # the belly is down (lying, the arm reaches forward along the roof); the left hand lets go of rung 17 once the
-    # belly and the right palm hold; the trailing left foot leaves rung 15 once the right knee is down and the centre
-    # of mass is over the roof, and its knee comes up beside the right one
-    holds = {
-        "R_foot": [(0.0, 0.10, ("cyc",)), (0.40, 2.05, ("rung", kf)), (5.05, T, foot("R", x_stand - 0.04))],
-        "L_foot": [(0.0, 0.55, ("cyc",)), (0.90, 2.25, ("rung", kf)), (5.75, T, foot("L", x_stand))],
-        "R_hand": [(0.0, 0.55, ("cyc",)), (0.90, 1.15, palm("R", 2)), (1.40, 3.45, ahead("R")),
-                   (3.65, 4.20, pal_at("R", kx1)), (4.40, 4.95, pal_at("R", kx2))],
-        "L_hand": [(0.0, 2.15, ("cyc",)), (2.60, 3.80, palm("L", 6)), (4.00, 4.60, pal_at("L", kx1)),
-                   (4.80, 5.00, pal_at("L", kx2))],
-        "R_knee": [(2.40, 4.60, knee("R", kx1, "flat")), (4.80, 4.95, knee("R", kx2, "flat"))],
-        "L_knee": [(2.85, 4.20, knee("L", kx1, "flat")), (4.40, 5.50, knee("L", kx2, "flat"))],
-    }
-    torso = [(1.40, 2.40)]                            # (until the knee is up: knee and palm hold, COM over the roof)
-    beats = [(nm, t) for t, nm, _, _, _ in keys[1:]]
-    return dict(T=T, body=None, keys=keys, holds=holds, torso=torso, beats=[("climb on", 0.0)] + beats, kf=kf)
-
-
-def reverse_design(D, cyc):
-    """climb_on_top: the up mantle's key poses in reverse order, time reversed (R1 on every frame makes a reversed
-    sequence hold as well: every support that took the weight before the other let go now lets go after it)."""
-    T = D["T"]
-    names = {"cycle end": "cycle start", "right foot up to rung %d" % D["kf"]: "right foot down to the cycle"}
-    keys = [(round(T - t, 3), names.get(nm, "(reversed) " + nm), hx, hz, ln) for t, nm, hx, hz, ln in reversed(D["keys"])]
-    holds = {k: [(round(T - t1, 3), round(T - t0, 3), spec) for t0, t1, spec in reversed(v)] for k, v in D["holds"].items()}
-    torso = [(round(T - b, 3), round(T - a, 3)) for a, b in reversed(D["torso"])]
-    beats = [("kneel down: left foot back, onto the left knee", 0.0)] + [(nm, t) for t, nm, _, _, _ in keys[1:-1]] + \
-        [("step down into the cycle", keys[-1][0] - 0.3)]
-    return dict(T=T, body=None, keys=keys, holds=holds, torso=torso, beats=beats, kf=D["kf"])
-
-
-def _old_mantle_design(up, cyc):
-    """(Round 4's design, kept for comparison; not used.)"""
-    top = sp["rungs"]
-    sgn = {"L": 1.0, "R": -1.0}
-    hy = {x: sgn[x] * abs(REST_W[B(x, "thigh")].translation.y - REST_W[rg.hips].translation.y) for x in RIG.SIDES}
-    kz = {x: RZ + KNEE_R[x] for x in RIG.SIDES}
-    kx1 = E_ + 0.45 * LS * 0.35 + 0.03                    # the first knee just past the coping's edge
-    pal = {x: (E_ + 0.62 * LA, sgn[x] * (SHOULDER_Y[x] + 0.03)) for x in RIG.SIDES}
-    shin_back = (-math.cos(math.radians(12)), math.sin(math.radians(12)))   # a kneeling shin, back and a little up
-    step = 0.22 * LLEG                                    # a crawl step
-    # on all fours the hips sit a little back from the knees (the thighs slanting), low enough for the short arms
-    # to reach the roof with the palms under the shoulders
-    hx_fours = kx1 - 0.5 * LT
-    hz_fours = RZ + KNEE_R["L"] + 0.866 * LT
-    x_stand = kx1 + step + 0.32 * LLEG
-    # where the hips can be with a foot on rung k (its leg 96% straight at most), at hip x
-    def reach_z(k, hx):
-        az = k * s_ + ANKLE_H
-        return az + math.sqrt(max(0.0, (0.96 * LLEG) ** 2 - (hx + 0.05) ** 2))
-    hxA = -0.60 * LLEG
-    hzA = min(reach_z(top - 3, hxA), reach_z(top - 2, hxA)) - 0.02
-    hxB = -0.36 * LLEG
-    hzB = reach_z(top - 3, hxB) - 0.015
-    hxC = kx1 - 0.45 * LT
-    hzC = RZ + KNEE_R["R"] + 0.89 * LT
-    yaw = {x: math.radians(-8.0 * sgn[x]) for x in RIG.SIDES}
-    roofhand = lambda x, dx=0.0: ("roofhand", pal[x][0] + dx, pal[x][1], yaw[x])  # noqa: E731
-    knee = lambda x, kx: ("knee", kx, hy[x] * 0.9, shin_back)  # noqa: E731
-    standfoot = lambda x: ("rooffoot", x_stand + 0.05, hy[x] * 1.3)  # noqa: E731
-    # a leg drawn up behind the rungs (ankle back and low, the knee up, still behind the rungs' plane): the right
-    # on its way from a rung to the roof, the left trailing while the right knee kneels
-    tuck = {"R": ("tuck", -0.42 * LLEG, RZ - 0.38 * LLEG, -0.21 * LLEG, RZ + 0.21 * LLEG, hy["R"] * 1.2),
-            "L": ("tuck", -0.38 * LLEG, RZ - 0.35 * LLEG, -0.19 * LLEG, RZ + 0.09 * LLEG, hy["L"] * 1.2)}
-    dmid = hx_fours + 1.25 * LA - (E_ + 0.62 * LA)       # palms ahead of the shoulders on all fours (the forearm
-    #                                                      slants forward: less wrist extension)
+    # each hand's rung hold next to the rails (up: its last before them; down: its first after them)
+    c_r, tau_free = {}, {}
+    for x in RIG.SIDES:
+        rungs = [c for c in pl.con[x + "_hand"] if c["kind"] == "rung"]
+        c = max(rungs, key=lambda c_: c_["b"]) if up else min(rungs, key=lambda c_: c_["a"])
+        c_r[x] = c
+        tau_free[x] = (c["b"] + 1) if up else (n - c["a"])
+    # where the rails' holds end, in rising time
     if up:
-        T = 3.6
-        body = [(0.0, None, None, None), (0.45, hxA, hzA, 30.0), (1.0, hxB, hzB, 60.0), (1.55, hxC, hzC, 88.0),
-                (2.1, hx_fours, hz_fours, 100.0), (2.6, hx_fours + step, hz_fours, 100.0),
-                (3.0, hx_fours + step + 0.05, RZ + KNEE_R["L"] + 0.95 * LT, 25.0),
-                (3.6, x_stand, None, 0.0)]
-        holds = {
-            "R_foot": [(0.0, 0.05, ("cyc",)), (0.4, 0.6, ("rung", top - 2)), (0.85, 1.2, tuck["R"]),
-                       (3.15, T, standfoot("R"))],
-            "L_foot": [(0.0, 1.05, ("cyc",)), (1.3, 1.75, tuck["L"]), (3.45, T, standfoot("L"))],
-            "R_knee": [(1.5, 2.45, knee("R", kx1)), (2.6, 3.0, knee("R", kx1 + step))],
-            "L_knee": [(2.05, 2.3, knee("L", kx1)), (2.45, 3.3, knee("L", kx1 + step))],
-            "R_hand": [(0.0, 0.5, ("cyc",)), (0.75, 1.5, roofhand("R")), (1.7, 2.35, roofhand("R", dmid)),
-                       (2.5, 2.75, roofhand("R", dmid + step))],
-            "L_hand": [(0.0, 1.6, ("cyc",)), (1.85, 2.45, roofhand("L", dmid)), (2.6, 2.8, roofhand("L", dmid + step))],
-        }
-        torso = [(0.95, 1.5)]
-        beats = [("climb on", 0.0), ("chest over, right palm on the roof", 0.5), ("right knee up", 1.05),
-                 ("left palm, left knee up", 1.6), ("crawl", 2.1), ("stand up", 2.6)]
+        tf = feet_down_from(pl)
+        tau_end = {x: min(n - 1, (tf if tf is not None else n - 1) + no) for x in RIG.SIDES}
+        ends_why = "both feet on the roof from f%s" % tf
     else:
-        T = 3.6
-        body = [(0.0, x_stand, None, 0.0), (0.6, hx_fours + step + 0.05, RZ + KNEE_R["L"] + 0.95 * LT, 25.0),
-                (1.0, hx_fours + step, hz_fours, 100.0), (1.5, hx_fours, hz_fours, 100.0),
-                (2.05, hxC - 0.06, hzC - 0.05, 85.0), (2.6, hxB, hzB, 60.0), (3.1, hxA, hzA, 30.0),
-                (3.6, None, None, None)]
-        holds = {
-            "R_foot": [(0.0, 0.25, standfoot("R")), (1.85, 2.05, tuck["R"]), (2.25, 3.15, ("rung", top - 2)),
-                       (3.55, T, ("cyc",))],
-            "L_foot": [(0.0, 0.45, standfoot("L")), (2.45, 2.7, tuck["L"]), (2.9, T, ("cyc",))],
-            "L_knee": [(0.35, 1.1, knee("L", kx1 + step)), (1.3, 2.3, knee("L", kx1))],
-            "R_knee": [(0.55, 1.2, knee("R", kx1 + step)), (1.4, 1.65, knee("R", kx1))],
-            "R_hand": [(0.75, 1.2, roofhand("R", dmid + step)), (1.35, 1.75, roofhand("R", dmid)),
-                       (1.9, 2.3, roofhand("R")), (2.5, T, ("cyc",))],
-            "L_hand": [(0.85, 1.25, roofhand("L", dmid + step)), (1.4, 1.85, roofhand("L", dmid)),
-                       (2.0, 2.95, roofhand("L")), (3.15, T, ("cyc",))],
-        }
-        torso = [(2.1, 2.7)]
-        beats = [("kneel down", 0.0), ("crawl back", 1.0), ("right leg back over, foot on rung %d" % (top - 2), 1.5),
-                 ("right hand to the top rung, left leg back over", 2.2), ("left hand to the top rung", 2.85),
-                 ("step down", 3.1)]
-    return dict(T=T, body=body, holds=holds, torso=torso, beats=beats)
+        tau_end, ends_why = {}, {}
+        for x in RIG.SIDES:
+            tg = None
+            for t in range(n):
+                if (S[x][t].y - HY[t]) * sgn[x] < 0.03:              # (the shoulder not yet round to its rail)
+                    continue
+                if any(rmin <= reach_of(x, dict(kind="rail", tgt=(z,)), S[x][t]) <= rmax
+                       for z in np.arange(z_lo, z_hi[x] + 1e-9, 0.02)):
+                    tg = t
+                    break
+            tg = tg if tg is not None else 0
+            tau_end[x] = n - 1 - tg
+            ends_why[x] = "f%d: the shoulder round to its rail and the rail within reach" % tg
+
+    def valid(x, c, tau):
+        # (the body's own lean then takes up a little more: REACH_SLACK over the limit counts as in reach here)
+        return rmin <= reach_of(x, c, Sr[x][tau]) <= rmax + REACH_SLACK
+
+    def omega_of(x, c, a0):
+        """The last rising frame from a0 on that hold c stays in reach (a0 - 1 when it is not in reach at a0)."""
+        t = a0
+        while t <= tau_end[x] and valid(x, c, t):
+            t += 1
+        return t - 1
+
+    # (round 6, r6dev3: a hold where a rung meets the rail put the fingers into the rung's end; none within a
+    # knuckle span and a rung's radius of a rung's centre line)
+    keep_off = BODY.knuckle_span["L"] + sp["rung_r"] + 0.01
+    keep_br = BODY.knuckle_span["L"] + sp["bracket_r"] + 0.01      # (r6dev4: and none at a wall bracket's height)
+
+    def off_rungs(z):
+        return all(abs(z - L.rung_z(sp, k)) >= keep_off for k in range(1, sp["rungs"] + 1)) and \
+            all(abs(z - zb_) >= keep_br for zb_ in L.bracket_heights(sp))
+
+    def best_height(x, alpha):
+        best = None
+        for z in np.arange(z_lo, z_hi[x] + 1e-9, 0.01):
+            if not off_rungs(z):
+                continue
+            c = dict(kind="rail", tgt=(float(z),))
+            om = omega_of(x, c, min(n - 1, alpha + nc))
+            key = (om, z)
+            if best is None or key > best[0]:
+                best = (key, float(z), om)
+        if best[2] < alpha + nc:          # nothing in reach at all: the height nearest to it (logged)
+            z = min([z_ for z_ in np.arange(z_lo, z_hi[x] + 1e-9, 0.01) if off_rungs(z_)],
+                    key=lambda z_: abs(reach_of(x, dict(kind="rail", tgt=(float(z_),)), Sr[x][min(n - 1, alpha + nc)]) -
+                                       0.5 * (rmin + rmax)))
+            return float(z), alpha + nc, False
+        return best[1], best[2], True
+
+    # the rung holds (rising time) run to the capture's own release at least, longer while still in reach
+    cur = {}
+    for x in RIG.SIDES:
+        om = max(tau_free[x] - 1, omega_of(x, c_r[x], tau_free[x]))
+        cur[x] = dict(rung=True, omega=om, alpha=-10 ** 6)
+    holds = {x: [] for x in RIG.SIDES}
+    notes = []
+    m, o = sorted(RIG.SIDES, key=lambda x_: tau_free[x_])
+    beta_m = tau_free[m] - 1
+    first_beta = {}
+    for _ in range(40):
+        alpha = beta_m + (nm if cur[m].get("rung") else nm_rail) + 1
+        if alpha + nc + 2 > tau_end[m] - no:           # (a new hold too short to close and open: keep this one)
+            cur[m]["beta"] = tau_end[m]
+            if cur[m]["omega"] < tau_end[m]:
+                notes.append("%s hand's last hold leaves its reach %d frames before the end of its holds" % (
+                    m, tau_end[m] - cur[m]["omega"]))
+            # the other hand: its hold runs to its own end
+            cur[o].setdefault("beta", tau_end[o])
+            break
+        cur[m]["beta"] = beta_m
+        first_beta.setdefault(m, beta_m)
+        zb, om, ok = best_height(m, alpha)
+        if not ok:
+            notes.append("%s hand's hold from f%d: no height on its rail in reach" % (m, rt(alpha)))
+        h = dict(rung=False, alpha=alpha, zb=zb, omega=om)
+        holds[m].append(h)
+        cur[m] = h
+        # the other hand lets go once this one has closed, and early enough that this one still holds while the
+        # other closes again
+        nm_o = nm if cur[o].get("rung") else nm_rail
+        b_o = min(cur[o]["omega"], om - (nm_o + 1 + nc + no))
+        need = alpha + nc + no
+        if b_o < need:
+            notes.append("tight: %s hand lets go at f%d, %d frames past its reach, so that %s hand has closed" % (
+                o, rt(need), need - b_o, m))
+            b_o = need
+        if b_o + nm_o + 1 + nc + 2 > tau_end[o] - no:   # no new hold for the other hand: it holds to its end
+            cur[o]["beta"] = tau_end[o]
+            if cur[o]["omega"] < tau_end[o]:
+                notes.append("%s hand's last hold leaves its reach %d frames before the end of its holds" % (
+                    o, tau_end[o] - cur[o]["omega"]))
+            if om < tau_end[m]:
+                beta_m = om                          # this hand may still need a regrip
+                m, o = m, o
+                if alpha + nc + no > beta_m:
+                    cur[m]["beta"] = tau_end[m]
+                    break
+                continue
+            cur[m]["beta"] = tau_end[m]
+            break
+        m, o = o, m
+        beta_m = b_o
+    for x in RIG.SIDES:
+        cur[x].setdefault("beta", tau_end[x])
+    # into the plan's contacts (forward time)
+    rep = []
+    for x in RIG.SIDES:
+        key = x + "_hand"
+        fb = first_beta.get(x)
+        if fb is not None:
+            if up:
+                c_r[x]["b"] = fb
+            else:
+                c_r[x]["a"] = n - 1 - fb
+        for h in holds[x]:
+            a_r, b_r = h["alpha"], h.get("beta", tau_end[x])
+            a, b = (a_r, b_r) if up else (n - 1 - b_r, n - 1 - a_r)
+            c = dict(kind="rail", k=x, a=int(a), b=int(b), tgt=(h["zb"],))
+            pl.con[key].append(c)
+            ra = reach_of(x, c, S[x][min(n - 1, a + nc)])
+            rb = reach_of(x, c, S[x][max(0, b - no)])
+            rep.append(dict(hand=x, height_above_roof_m=round(h["zb"] - RZ, 3), frames=[int(a), int(b)],
+                            held=[int(a + nc), int(b - no)], reach_at_ends=[round(ra, 3), round(rb, 3)]))
+        pl.con[key].sort(key=lambda c_: c_["a"])
+    rep.sort(key=lambda r: r["frames"][0])
+    pl.rail_holds = dict(holds=rep, reach_limits=[round(rmin, 3), rmax], loops_reach=lr, ends=ends_why, notes=notes,
+                         rung_holds={x: [c_r[x]["a"], c_r[x]["b"], c_r[x]["k"]] for x in RIG.SIDES})
+    log("rail holds", pl.name, pl.rail_holds)
 
 
-def keyed(keys, t):
-    """Smooth interpolation of (time, value) keys (values: floats or Vectors)."""
-    ts = [k[0] for k in keys]
-    if t <= ts[0]:
-        return keys[0][1]
-    if t >= ts[-1]:
-        return keys[-1][1]
-    i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
-    u = L.smoother((t - ts[i]) / (ts[i + 1] - ts[i]))
-    return keys[i][1] + (keys[i + 1][1] - keys[i][1]) * u
-
-
-MANTLE_KIND = {"rung": "rung", "roofhand": "roof", "rooffoot": "roof", "knee": "roof", "cycroof": "roof"}
-MANTLE_UP = {}           # climb_off_top's solved key poses and targets, for climb_on_top (its reverse)
-FOURS_BACK = 0.12        # m: on hands and knees the hips this far behind the knees (the thighs slanting forward-down
-#                          to the knees: the hips low enough for the arms; round 5's hips over the knees left the
-#                          palms 1-7 cm short at a 115-degree back)
-
-
-def knee_holds_at(tracks, tm):
-    return {x: h for x in RIG.SIDES for h in tracks.get(x + "_knee", []) if h["t0"] <= tm <= h["t1"]}
-
-
-def pose_on_knees(rb, zo, hx, hz, ln, tracks, tm, Mc, prev_tw):
-    """pose_mantle with the hips' height set by the knees planted at tm: each thigh reaches from its hip joint to its
-    knee's fixed target exactly (the upper solution of the thigh's sphere); two knees by their mean and a roll of
-    the pelvis. Returns (M, bases, info, the hips' height used, roll)."""
-    kh = knee_holds_at(tracks, tm)
-    if len(kh) == 2:
-        # both knees planted: the hips FOURS_BACK behind their midpoint, seen from the side (each thigh then reaches
-        # its own knee from the same height; round 5's first crawl kept the design's x and the pelvis rolled 17 deg)
-        xs = [h["tgt"][0].x for h in kh.values()]
-        # (knees level: the hips behind them; knees apart in a crawl step: the hips at their midpoint, so both
-        # thighs reach equally and the pelvis stays level - round 5's dev19 rolled 17 degrees there)
-        hx = sum(xs) / 2 - (FOURS_BACK if abs(xs[0] - xs[1]) < 0.03 else 0.0)
-    M, b, info, _ = pose_mantle(rb, zo, hx, hz, ln, tracks, tm, Mc, prev_tw)
-    if not kh:
-        return M, b, info, hz, 0.0
-    need = {}
-    for x, h in kh.items():
-        kp, tj = h["tgt"][0], M[B(x, "thigh")].translation
-        lt = sk.length(B(x, "thigh"), B(x, "calf"))
-        need[x] = kp.z + math.sqrt(max(0.0, lt * lt - (tj.x - kp.x) ** 2 - (tj.y - kp.y) ** 2)) - tj.z
-    dz = sum(need.values()) / len(need)
-    roll = 0.0
-    if len(need) == 2:
-        w = abs(M[B("L", "thigh")].translation.y - M[B("R", "thigh")].translation.y)
-        roll = math.asin(max(-0.3, min(0.3, (need["L"] - need["R"]) / max(1e-6, w))))
-    M, b, info, _ = pose_mantle(rb, zo, hx, hz + dz, ln, tracks, tm, Mc, prev_tw, roll=roll)
-    return M, b, info, hz + dz, roll
-
-
-def key_claims(D, tracks, tm):
-    """The supports a key pose claims at tm: (key, kind, rung) for every limb holding and the torso."""
-    out = [(key, MANTLE_KIND[h["spec"][0]], h["spec"][1] if h["spec"][0] == "rung" else None)
-           for key, tr in tracks.items() for h in tr if h["t0"] <= tm <= h["t1"] and h["spec"][0] in MANTLE_KIND]
-    out += [("torso", "roof", None) for t0, t1 in D["torso"] if t0 <= tm <= t1]
+def top_beats(pl):
+    """The top clip's steps and holds as beats (each contact's first frame in the clip, in time order)."""
+    out = []
+    for key, lst in pl.con.items():
+        x, limb = key.split("_")
+        for c in lst:
+            if c["a"] < 0 or c["a"] > pl.n - 1:
+                continue
+            if c["kind"] == "rail":
+                what = "its rail at %.2f m over the roof" % (c["tgt"][0] - RZ)
+            elif c["kind"] == "rung":
+                what = "rung %s" % c.get("k")
+            else:
+                what = "the " + c["kind"]
+            out.append(dict(beat="%s %s on %s" % ({"L": "left", "R": "right"}[x], limb, what), frame=int(c["a"])))
+    out.sort(key=lambda d: d["frame"])
     return out
 
 
-def key_score(D, tracks, tm, rb, zo, Mc, v, guess, detail=False):
-    """How far a key pose is from holding on its own: hand and foot misses (20 per mm), skin more than 1 mm into the
-    trellis or the roof (50 per mm), each claimed support failing its measure on the skin (40), R1 or R4 failing
-    (100 / 50), the wrists (half their cost, a palm on the roof by its own aims), and the distance from the design's
-    guess."""
-    hx, hz, ln = v
-    M, b, info, hz_u, roll = pose_on_knees(rb, zo, hx, hz, math.radians(ln), tracks, tm, Mc, {})
-    P = skin.points(M)
-    nrm = TOPO.normals(P)
-    com = MASS.com(P)
-    s, rep = 0.0, dict(miss_mm={}, fails=[])
-    claims = key_claims(D, tracks, tm)
-    holding = {k_ if not k_.endswith("_knee") else k_[0] + "_foot" for k_, _, _ in claims}
-    for k, iv in info.items():                        # (misses of the limbs that hold: a free hand may fall short)
-        if isinstance(iv, dict) and "miss" in iv and k in holding:
-            s += 20.0 * 1000 * iv["miss"]
-            if iv["miss"] > 0.001:
-                rep["miss_mm"][k] = round(1000 * iv["miss"], 1)
-    d, nm_, wi = solids.worst(P)
-    s += 50.0 * max(0.0, 1000 * d - 1.0)
-    rep["deepest_mm"] = (round(1000 * d, 2), nm_, rg.part_of(skin.main[wi]) if wi >= 0 else None)
-    sups = []
-    for key, kind, rung in claims:
-        ok, det, xr, _ = MEAS.claimed(key, kind, rung, P, M, rg, nrm)
-        if ok:
-            sups.append(dict(key=key, kind=kind, ok=True, x=xr, det=det))
-        else:
-            s += 40.0
-            rep["fails"].append("%s %s%s %s" % (key, kind, (" %d" % rung) if rung else "", {
-                k_: v_ for k_, v_ in det.items() if k_ in ("patch_mm", "deepest_mm", "gap_mm", "seat_mm", "enclosure",
-                                                           "skin_in_mm", "moved_mm")}))
-    if not SU.r1(sups, com, E_)[0]:
-        s += 100.0
-        rep["fails"].append("R1")
-    if not SU.pulling(sups) and not SU.r4(sups, com)[0]:
-        s += 50.0
-        rep["fails"].append("R4")
-    for x in RIG.SIDES:
-        press = any(k == x + "_hand" and kd == "roof" for k, kd, _ in key_claims(D, tracks, tm))
-        s += 0.5 * wrist_cost(M, x, press)[0]
-    g = guess
-    s += ((hx - g[0]) / 0.05) ** 2 + ((ln - g[2]) / 20.0) ** 2 + (((hz - g[1]) / 0.05) ** 2 if g[1] is not None else 0.0)
-    if detail:
-        rep.update(score=round(s, 2), hips=[round(hx, 3), round(hz_u - RZ, 3)], lean=round(ln, 1),
-                   roll_deg=round(math.degrees(roll), 1), com_x=round(float(com[0]), 3))
-        for key, kind, _ in claims:                   # a palm on the roof: how far its press direction is off down
-            if key.endswith("_hand") and kind == "roof":
-                x = key[0]
-                into = (L.rot_of(M[B(x, "palm_socket")]) @ PRESS[x][0]).normalized()
-                rep.setdefault("palm_tilt_deg", {})[x] = round(math.degrees(into.angle(Vector((0, 0, -1.0)))), 1)
-        return s, rep, M, P
-    return s
-
-
-def place_palms(D, tracks, tm, M):
-    """Palms that are planted from this key on (no target yet): under their shoulders, the arm 0.93 straight and the
-    forearm leaning forward over the hand (the shoulder ahead of the wrist seen from the side)."""
-    for x in RIG.SIDES:
-        for h in tracks.get(x + "_hand", []):
-            if h["spec"][0] != "roofhand" or h["spec"][1] not in ("auto", "ahead") or h.get("placed") or \
-                    not h["t0"] <= tm <= h["t1"]:
-                continue
-            if h["spec"][1] == "ahead":                  # lying on the belly: the arm reaches forward along the roof
-                S_ = M[B(x, "upperarm")].translation
-                prev = [g["tgt"][0] for g in tracks.get(x + "_hand", []) if g.get("placed") and g["spec"][0] == "roofhand"]
-                px = max(S_.x + 0.6 * ARM_LEN[x], (max(prev) + 0.10) if prev else E_ + 0.7 * LA)
-                h["tgt"] = (px, h["tgt"][1], h["tgt"][2])
-                h["placed"] = True
-                continue
-            S_ = M[B(x, "upperarm")].translation
-            ph, _, ps = hand_on_roof(x, 0.0, 0.0, h["tgt"][2])
-            hw, off = ph.z - RZ, ps.x - ph.x                 # the wrist's height over the roof, socket ahead of it
-            dzw = S_.z - (RZ + hw)
-            px = S_.x - max(0.0, dzw) * math.tan(math.radians(15.0)) + off   # the arm leaning 15 deg forward
-            # (but at least half an arm in from the edge, beside the chest while the belly is on the edge: round
-            # 5's first try put it at the edge and the forearm cut the coping's corner; and a crawl step forward
-            # of this hand's previous palm)
-            prev = [g["tgt"][0] for g in tracks.get(x + "_hand", []) if g.get("placed") and g["spec"][0] == "roofhand"]
-            px = max(px, (max(prev) + 0.10) if prev else E_ + 0.7 * LA)
-            h["tgt"] = (px, h["tgt"][1], h["tgt"][2])
-            h["placed"] = True
-
-
-def seat_torso(D, tracks, tm, P, hz):
-    """A key that claims the belly on the coping (no knee planted): the hips' height moved so the deepest belly skin
-    goes 1 mm into the coping (the torso's patch then spans its curve)."""
-    if not any(t0 <= tm <= t1 for t0, t1 in D["torso"]) or knee_holds_at(tracks, tm):
-        return hz
-    Q = P[BODY.torso]
-    # the belly rests on the coping and on rung 17 in front of it (its top is level with the roof): the deepest of
-    # the belly's skin in either, 1 mm; skin far from both (round 5's first try: over the gap) does not seat it
-    # (round 5 dev19: seating on rung 17 as well left the belly 3 cm over the coping; seated on the coping alone,
-    # rung 17 is the score's to keep within 1 mm)
-    d = SU.depth_into(Q, "box", MEAS.roof)
-    if float(d.max()) < -0.08:
-        Q = Q[Q[:, 0] >= E_ + 0.005]
-        if not len(Q):
-            return hz
-        return hz + float((RZ - Q[:, 2]).max()) - 0.001
-    return hz + float(d.max()) - 0.001
-
-
-def lean_for_palms(D, tracks, tm, rb, zo, Mc, hx, hz, ln0):
-    """On hands and knees (both palms planted, a knee planted): the lean that puts the shoulders as high over the
-    palms as the arms reach with the elbows nearly straight (0.95 of the arm), between 60 and 115 degrees (a small
-    child's back slopes down to its shoulders on all fours: its arms are shorter than its thighs and knees)."""
-    palms = [x for x in RIG.SIDES for h in tracks.get(x + "_hand", [])
-             if h["spec"][0] == "roofhand" and h["t0"] <= tm <= h["t1"]]
-    if len(palms) < 2 or not knee_holds_at(tracks, tm):
-        return ln0
-    lo, hi = 60.0, 115.0
-    for _ in range(6):
-        mid = (lo + hi) / 2
-        M, _, _, _, _ = pose_on_knees(rb, zo, hx, hz, math.radians(mid), tracks, tm, Mc, {})
-        reach = max((M[B(x, "hand")].translation - M[B(x, "upperarm")].translation).length / ARM_LEN[x] for x in palms)
-        if reach > 0.95:
-            lo = mid                 # (the hands are at their targets only if reachable: more lean, lower shoulders)
-        else:
-            hi = mid
-    return (lo + hi) / 2
-
-
-KNEE_PRESS = 0.0015     # m: a planted knee's skin this far into the roof (1.9 mm drifted past 2 mm in between keys;
-#                         at 1.6 mm the patch was 27 mm, over the 20.6 mm minimum of a 1 mm deep contact)
-
-
-def seat_knees(tracks, tm, P):
-    """Knees that land at this key: their fixed target moved up or down so the knee's own skin goes KNEE_PRESS into
-    the roof, and the shin raised (its direction from the knee) until the shin and boot behind it are no more than
-    0.5 mm into the roof (the boot's instep stands out further than the shin: round 5's first try put it 14 mm in)."""
-    moved = {}
-    for x, h in knee_holds_at(tracks, tm).items():
-        if h.get("seated"):
-            continue
-        dmax = float(SU.depth_into(P[BODY.knee[x]], "box", MEAS.roof).max())
-        kp, d = h["tgt"]
-        kp = kp + Vector((0.0, 0.0, dmax - KNEE_PRESS))
-        lowleg = BODY.shin[x] | BODY.boot[x]
-        dl = float(SU.depth_into(P[lowleg & ~BODY.knee[x]], "box", MEAS.roof).max())
-        if dl > 0.0005:
-            ang = math.atan2(d.z, -d.x) + math.asin(min(0.5, (dl - 0.0002) / LS))
-            d = Vector((-math.cos(ang), 0.0, math.sin(ang)))
-        h["tgt"] = (kp, d)
-        moved[x] = (round(1000 * (dmax - KNEE_PRESS), 1), round(1000 * dl, 1))
-    return moved
-
-
-def solve_keys(D, tracks, base_at, Mc, p_c, body_c, name):
-    """Each key pose in time order, solved to hold on its own: its palms placed from its shoulders and its landing
-    knees seated, then (hx, hz, lean) by coordinate descent on key_score (the hips' height left to the knees when
-    any is planted). Returns the body keys [(t, hx, hz, lean)] and a report per key."""
-    body, rep = [], []
-    for i_k, (tk, nm, hx0, hz0, ln0) in enumerate(D["keys"]):
-        if hx0 is None:                                   # the cycle's own pose
-            body.append((tk, p_c.x, p_c.z, math.degrees(body_c[2])))
-            rep.append(dict(key=nm, t=tk, solved="the cycle's own pose"))
-            continue
-        rb, zo = base_at(tk)
-        if D.get("solved_body"):                          # climb_on_top: the up clip's own key poses, reversed
-            hx_s, hz_s, ln_s = D["solved_body"][i_k]
-            s, kr, M, P = key_score(D, tracks, tk, rb, zo, Mc, [hx_s, hz_s, ln_s], (hx_s, hz_s, ln_s), True)
-            body.append((tk, hx_s, kr["hips"][1] + RZ, ln_s))
-            kr.update(key=nm, t=tk, solved="climb_off_top's key pose")
-            rep.append(kr)
-            log("key pose", name, round(tk, 2), nm, {k: kr[k] for k in ("score", "hips", "lean", "com_x", "deepest_mm",
-                                                                        "miss_mm", "fails")})
-            continue
-        cur = [hx0, hz0 if hz0 is not None else RZ + 0.3, ln0]
-        guess = (hx0, hz0, ln0)
-        torso_key = any(t0 <= tk <= t1 for t0, t1 in D["torso"]) and not knee_holds_at(tracks, tk)
-        for rnd in range(2):
-            _, _, M, P = key_score(D, tracks, tk, rb, zo, Mc, cur, guess, True)
-            place_palms(D, tracks, tk, M)
-            seat_knees(tracks, tk, P)
-            for h in knee_holds_at(tracks, tk).values():
-                h["seated"] = rnd == 1
-            for _ in range(2):                         # the belly seated on the coping by the hips' height
-                if torso_key:
-                    _, _, M, P = key_score(D, tracks, tk, rb, zo, Mc, cur, guess, True)
-                    cur[1] = seat_torso(D, tracks, tk, P, cur[1])
-            fours = lean_for_palms(D, tracks, tk, rb, zo, Mc, cur[0], cur[1], None)
-            if fours is not None:                      # on all fours: the lean from the arms' reach
-                cur[2] = fours
-            s0 = key_score(D, tracks, tk, rb, zo, Mc, cur, guess)
-            for _ in range(2):
-                for j, step in enumerate((0.02, 0.02, 7.5)):
-                    if j == 1 and (hz0 is None or knee_holds_at(tracks, tk) or torso_key):
-                        continue
-                    if j == 2 and fours is not None:   # (on all fours the arms set the lean)
-                        continue
-                    for dv in (-2, -1, 1, 2):
-                        trial = list(cur)
-                        trial[j] = cur[j] + dv * step
-                        if j == 2:                     # never head-first: at most 115 degrees, the back sloping
-                            # down to the shoulders as a small child's does on all fours (short arms); the belly
-                            # lying on the edge: 88-100
-                            trial[2] = max(88.0 if torso_key else -10.0, min(110.0 if torso_key else 115.0, trial[2]))
-                        if torso_key:                  # each trial with its belly seated on the edge
-                            for _ in range(2):
-                                _, _, M, P = key_score(D, tracks, tk, rb, zo, Mc, trial, guess, True)
-                                trial[1] = seat_torso(D, tracks, tk, P, trial[1])
-                        s = key_score(D, tracks, tk, rb, zo, Mc, trial, guess)
-                        if s < s0:
-                            s0, cur = s, trial
-        s, kr, M, P = key_score(D, tracks, tk, rb, zo, Mc, cur, guess, True)
-        hz_used = kr["hips"][1] + RZ
-        body.append((tk, cur[0], hz_used, cur[2]))
-        kr.update(key=nm, t=tk)
-        rep.append(kr)
-        log("key pose", name, round(tk, 2), nm, {k: kr.get(k) for k in ("score", "hips", "lean", "roll_deg", "com_x",
-                                                                        "deepest_mm", "miss_mm", "fails",
-                                                                        "palm_tilt_deg")})
-    return body, rep
-
-
 def top_plan(name, fam, lp):
-    """A top transition (round 4, the lead's design): the climbing cycle (cycle_plan) and a designed mantle on belly
-    and knee (mantle_design), posed frame by frame from the body path and each limb's holds and the arcs between
-    them, with the hips set from the knees that kneel on the roof, every frame tested against the trellis."""
+    """Round 6: a top transition from the capture's own step-off (climb_off_top, LDR ... Ascd_LU_To_Std_Rlx) or
+    step-on (climb_on_top, its turn included), placed as round 1 placed it (its rungs on the trellis's, its landing
+    on the roof's top), fitted with its loop at the loop's highest place (the capture's own pose matching:
+    learn_source.py), the feet on the capture's stances, the hands on the rails above the roof (plan_rails)."""
     up = fam == "up"
-    cyc = cycle_plan(name, fam, lp)
-    per = cyc.n - 1
-    jf = per if up else 0                     # the cycle's frame next to the mantle
-    D = mantle_design(up, cyc)
-    nM = F(D["T"])
-    times = [(i + 1) / FPS for i in range(nM)] if up else [i / FPS for i in range(nM)]
-    raw_c, z_c = cyc.raw[jf], cyc.z_off[jf]
-    Mc = sk.world(cyc.final[jf])              # the cycle's own pose where it meets the mantle
-    body_c = body_at(cyc, jf)
-    p_c = hip_world(raw_c, z_c, body_c[0], body_c[1])
-    p_st = hip_world(STAND_RAW, STAND_ZOFF, 0.0, 0.0)
-    # each limb's targets: holds (fixed) and arcs between them
-    cyc_con = {}
-    for key in ("L_hand", "R_hand", "L_foot", "R_foot"):
-        c = cyc.active(key, jf)
-        cyc_con[key] = c
-    tracks = {}
-    for key, lst in D["holds"].items():
-        x = key[0]
-        tr = []
-        for t0, t1, spec in lst:
-            if spec[0] == "cyc":
-                c = cyc_con.get(key if not key.endswith("_knee") else x + "_foot")
-                if c is None:
-                    continue
-                spec = ("rung", c["k"]) if c["kind"] == "rung" else ("cycroof",)
-                tgt = c["tgt"]
-            elif spec[0] == "rung" and key.endswith("_foot"):
-                y_c = cyc_con[key]["tgt"][0].y if cyc_con.get(key) else hy_default(x)
-                tgt = foot_on_rung(x, spec[1], max(-sp["rail_y"] + 0.075, min(sp["rail_y"] - 0.075, y_c)),
-                                   Vector((1.0, 0.0, 0.0)))
-            elif spec[0] == "rung":
-                tgt = (spec[1], cyc_con[key]["tgt"][1])
-            elif spec[0] == "roofhand":
-                tgt = (E_ + 0.15 if spec[1] in ("auto", "ahead") else spec[1], spec[2], spec[3])   # (set by solve_keys)
-            elif spec[0] == "rooffoot":
-                tgt = foot_flat(x, Vector((spec[1], spec[2], RZ + 0.1)), Vector((1.0, 0.0, 0.0)), True)
-            elif spec[0] == "tuck":                        # a leg drawn up behind the rungs: (ankle, knee pole)
-                yy = spec[5] if len(spec) > 5 else hy_default(x)
-                tgt = (Vector((spec[1], yy, spec[2])), Vector((spec[3], yy, spec[4])))
-            else:                                          # a knee on the roof (its height seated by solve_keys)
-                kp = Vector((spec[1], spec[2], RZ + KNEE_R[x]))
-                if spec[3] == "flat":                      # the shin on the roof: the ankle at its own radius
-                    r_a = CH["side"][x]["leg_profile"]["shin"]["bins"][-1][1]
-                    ang = math.asin(max(-0.5, min(0.5, (r_a - KNEE_R[x]) / LS)))
-                else:                                      # trailing low over the edge, resting on rung 17 at
-                    ang = math.radians(3.0)                # most (round 4's shins cocked up 12 deg and more)
-                d = Vector((-math.cos(ang), 0.0, math.sin(ang)))
-                tgt = (kp, d)
-            tr.append(dict(t0=t0, t1=t1, spec=spec, tgt=tgt, key=key))
-        tracks[key] = tr
-    def base_at(tm):
-        # the raw pose under the IK: the cycle's own pose easing into the capture's standing pose over the mantle
-        w = L.smoother(min(1.0, max(0.0, (tm - 0.35 * D["T"]) / (0.6 * D["T"])))) if up else \
-            1.0 - L.smoother(min(1.0, max(0.0, tm / (0.6 * D["T"]))))
-        return {bn: L.blend_basis(raw_c[bn], STAND_RAW[bn], w) for bn in NAMES}, z_c + (STAND_ZOFF - z_c) * w
-    # round 5: the key poses first, each solved to hold on its own (solve_keys), then the in-betweens;
-    # climb_on_top takes climb_off_top's solved key poses and targets, in reverse order
-    if not up and MANTLE_UP:
-        ub = MANTLE_UP["body"]
-        D["solved_body"] = [(hx_, hz_, ln_) for _, hx_, hz_, ln_ in reversed(ub)]
-        for key, tr in tracks.items():
-            ut = dict(MANTLE_UP["targets"].get(key, []))          # by the hold's spec (the same in reverse)
-            for h in tr:
-                if h["spec"] in ut and h["spec"][0] in ("roofhand", "knee", "rooffoot"):
-                    h["tgt"], h["placed"], h["seated"] = ut[h["spec"]], True, True
-    body, key_rep = solve_keys(D, tracks, base_at, Mc, p_c, body_c, name)
-    if up:
-        MANTLE_UP.update(body=body, targets={key: [(h["spec"], h["tgt"]) for h in tr] for key, tr in tracks.items()})
-    frames, infos, worst, rows = [], [], [], []
-    prev_tw = {}
-    for i, tm in enumerate(times):
-        rb, zo = base_at(tm)
-        hx = keyed([(k, h) for k, h, _, _ in body], tm)
-        hz = keyed([(k, z) for k, _, z, _ in body], tm)
-        ln = math.radians(keyed([(k, a) for k, _, _, a in body], tm))
-        # the hips from the knees that are planted (each thigh reaches its knee's fixed target exactly)
-        M, b, info, hz_u, roll = pose_on_knees(rb, zo, hx, hz, ln, tracks, tm, Mc, prev_tw)
-        dz_k = hz_u - hz
-        for x in RIG.SIDES:
-            prev_tw[x] = info.get(x + "_tw")
-        wst, P = check_frame(M)
-        frames.append(b)
-        infos.append(info)
-        worst.append(wst)
-        if i % 3 == 0:
-            com = MASS.com(P)
-            rows.append(dict(t=round(tm, 2), hip=[round(hx, 3), round(hz + dz_k - RZ, 3)], lean=round(math.degrees(ln)),
-                             com_x=round(float(com[0]), 3), worst=[round(1000 * wst[0], 1), wst[1],
-                                                                   rg.part_of(skin.main[wst[2]]) if wst[2] >= 0 else None],
-                             gaps={k: v for k, v in info.items() if k.endswith("_gap")}))
-    # the clip: cycle then mantle (up) or mantle then cycle (down), eased together at the meeting frame
-    if up:
-        fm = correction(frames, 0, cyc.final[per], F(T_JOIN), 1)
-        allf = cyc.final + frames
-        allinfo = cyc.infos + infos
-        allw = cyc.worst + worst
-        off = per + 1
-    else:
-        fm = correction(frames, nM - 1, cyc.final[0], F(T_JOIN), -1)
-        allf = frames + cyc.final
-        allinfo = infos + cyc.infos
-        allw = worst + cyc.worst
-        off = 0
-    n = len(allf)
-    pl = Plan(name, allf, [0.0] * n, {k: [] for k in ("L_hand", "R_hand", "L_foot", "R_foot", "L_knee", "R_knee",
-                                                     "torso")}, False, 0, fam)
-    sh = 0 if up else nM
-    for key, lst in cyc.con.items():
-        for c in lst:
-            e = dict(c)
-            e["a"], e["b"] = c["a"] + sh, c["b"] + sh
-            pl.con[key].append(e)
-    fr = lambda tm: int(round(tm * FPS)) - (1 if up else 0) + off  # noqa: E731
-    for key, tr in tracks.items():
-        x = key[0]
-        for h in tr:
-            if h["spec"][0] in ("cyc", "tuck"):          # (a tuck is a pose on the way, not a support)
-                continue
-            a, b = max(0, fr(h["t0"])), min(n - 1, fr(h["t1"]))
-            kind = {"rung": "rung", "roofhand": "roof", "rooffoot": "roof", "knee": "roof", "cycroof": "roof"}[h["spec"][0]]
-            kk = key if not key.endswith("_knee") else x + "_knee"
-            if h["spec"][0] == "rung" and up and h["t0"] <= 0.0:
-                # the cycle's own hold running on: one contact
-                last = [c for c in pl.con[kk] if c["kind"] == "rung" and c.get("k") == h["spec"][1] and c["b"] >= off - 1]
-                if last:
-                    last[-1]["b"] = b
-                    last[-1].pop("keep_b", None)
-                    continue
-            if h["spec"][0] == "rung" and not up and h["t1"] >= D["T"]:
-                first = [c for c in pl.con[kk] if c["kind"] == "rung" and c.get("k") == h["spec"][1] and c["a"] <= nM]
-                if first:
-                    first[0]["a"] = a
-                    first[0].pop("keep_a", None)
-                    continue
-            e = dict(kind=kind, a=a, b=b)
-            if kind == "rung":
-                e["k"] = h["spec"][1]
-            pl.con[kk].append(e)
-    for t0, t1 in D["torso"]:
-        pl.con["torso"].append(dict(kind="roof", a=max(0, fr(t0)), b=min(n - 1, fr(t1))))
-    for key in pl.con:
-        pl.con[key].sort(key=lambda c: c["a"])
-    pl.final, pl.infos, pl.worst = allf, allinfo, allw
-    pl.dx = (cyc.dx if up else [0.0] * nM) + ([0.0] * nM if up else cyc.dx)
-    pl.dz = (cyc.dz if up else [0.0] * nM) + ([0.0] * nM if up else cyc.dz)
-    pl.lean = (cyc.lean if up else [0.0] * nM) + ([0.0] * nM if up else cyc.lean)
-    pl.head = (cyc.head if up else [0.0] * nM) + ([0.0] * nM if up else cyc.head)
-    pl.kb = (cyc.kb if up else [0.0] * nM) + ([0.0] * nM if up else cyc.kb)
-    pl.notes = cyc.notes
-    pl.join_corr = dict(cyc.join_corr, mantle=dict(largest_move_mm=round(1000 * fm, 2), frames=F(T_JOIN)))
-    kf_ = lambda t: max(0, min(n - 1, fr(t) if up else int(round(t * FPS))))  # noqa: E731
-    for kr in key_rep:
-        kr["frame"] = kf_(kr["t"])
-    pl.mantle = dict(seconds=D["T"], frames=nM, beats=[(nm, kf_(t)) for nm, t in D["beats"]],
-                     body_keys=[(k, C.r([h, z - RZ], 3), a) for k, h, z, a in body], rows=rows, key_poses=key_rep,
-                     feet_rung=D["kf"])
-    pl.beats = [dict(beat=nm, frame=f) for nm, f in pl.mantle["beats"]]
-    pl.key_poses = [dict(name=kr["key"], frame=kr["frame"]) for kr in key_rep]
-    for rw in rows:
-        log("   ", name, rw)
+    p_join = (up_last if up else dn_first) - OFF[lp.name]
+    pl = transition_plan(name, fam, lp, p_join, top=True)
+    pl.beats = top_beats(pl)
+    pl.key_poses = []
     return pl
-
-
-def hy_default(x):
-    return (1.0 if x == "L" else -1.0) * 0.08
-
-
-def track_at(tr, tm):
-    """A limb's state at mantle time tm: ("hold", h) or ("arc", h_from, h_to, u) or ("free", h) past its last hold."""
-    for h in tr:
-        if h["t0"] <= tm <= h["t1"]:
-            return ("hold", h)
-    prev = [h for h in tr if h["t1"] < tm]
-    nxt = [h for h in tr if h["t0"] > tm]
-    if prev and nxt:
-        a, b = prev[-1], nxt[0]
-        return ("arc", a, b, (tm - a["t1"]) / max(1e-6, b["t0"] - a["t1"]))
-    if prev:
-        return ("free", prev[-1])
-    if nxt:
-        return ("free", nxt[0])
-    return None
-
-
-def leg_target(x, h, dk=None):
-    """(ankle pos, foot rot, pole) of a leg's hold (dk: per side, how far the kneeling knee's target is lowered so
-    its skin sits on the roof; a tuck keeps the foot's own turn)."""
-    sp_ = h["spec"]
-    if sp_[0] == "tuck":
-        return h["tgt"][0], None, h["tgt"][1]
-    if sp_[0] == "knee":
-        kp, d = h["tgt"]
-        kp = kp + Vector((0.0, 0.0, (dk or {}).get(x, 0.0)))
-        ank = kp + d * LS
-        fh = Vector((d.x, d.y, 0.0)).normalized()
-        f_l, d_l = Vector(SOLE[x]["forward"]).normalized(), Vector(SOLE[x]["down"]).normalized()
-        d_l = (d_l - f_l * d_l.dot(f_l)).normalized()
-        A = Matrix((f_l, d_l, f_l.cross(d_l))).transposed()
-        up_ = Vector((0.0, 0.0, 1.0))
-        Bm = Matrix((fh, up_, fh.cross(up_))).transposed()
-        R = (Bm @ A.inverted()).to_quaternion().normalized()       # toes back, the sole up: the instep on the roof
-        return ank, R, kp + Vector((0.04, 0.0, -0.06))
-    pos, R = h["tgt"]
-    return pos, R, None
-
-
-def pose_mantle(rb, zo, hx, hz, lean, tracks, tm, Mc, prev_tw, dk=None, roll=0.0):
-    """One mantle frame: the body at hip (hx, hz) leaning `lean` (and rolled by `roll` about the forward axis), each
-    limb at its hold or on its arc (dk: per side, the kneeling knee's target lowered by this). Returns (M, bases,
-    info, per side the kneeling knee's skin gap over the roof minus GAP)."""
-    b = {k: v.copy() for k, v in rb.items()}
-    M = sk.world(b)
-    # round 5 (Grok S2): the vertical scale once, then the hips exactly at the designed point, then the lean; round 4
-    # called place_body twice, scaling the hips' height twice (Rafi's ZF 1.23 put them 0.5-0.7 m off the path)
-    place_body(M, b, zo, 0.0, 0.0, 0.0, 0.0)
-    p = M[rg.hips].translation.copy()
-    sk.set_world(M, b, rg.hips, Matrix.Translation(Vector((hx, p.y, hz)) - p) @ M[rg.hips])
-    place_body_lean(M, b, lean)
-    if roll:
-        piv = (M[B("L", "thigh")].translation + M[B("R", "thigh")].translation) / 2
-        sk.set_world(M, b, rg.hips, Matrix.Translation(piv) @ Matrix.Rotation(roll, 4, "X") @
-                     Matrix.Translation(-piv) @ M[rg.hips])
-        h0 = M[rg.spine[0]].translation.copy()          # the chest keeps level: half the roll back in the spine
-        sk.set_world(M, b, rg.spine[0], Matrix.Translation(h0) @ Matrix.Rotation(-0.5 * roll, 4, "X") @
-                     Matrix.Translation(-h0) @ M[rg.spine[0]])
-    info, seats = {}, {}
-    for x in RIG.SIDES:
-        # the leg's holds, knee or foot, in time order: at one, or on the arc between two
-        legtr = sorted(tracks.get(x + "_knee", []) + tracks.get(x + "_foot", []), key=lambda h: h["t0"])
-        s = track_at(legtr, tm)
-        if s is None:
-            continue
-        key = s[1]["key"]
-        hipj = M[B(x, "thigh")].translation
-
-        def rung_pole(pos_):
-            # a foot on a rung: the knee bends up and forward but stays behind the rungs' plane
-            mid = (hipj + pos_) / 2
-            return Vector((min(mid.x + 0.06, sp["rung_x"] - 0.14), mid.y, mid.z + 0.3))
-        if s[0] in ("hold", "free"):
-            pos, R, pole = leg_target(x, s[1], dk)
-            if pole is None:
-                pole = rung_pole(pos)
-            if s[0] == "hold" and s[1]["spec"][0] == "knee":
-                # round 5: the knee's pole on the line from the hip-ankle midpoint through the knee's own target, so
-                # the knee lands exactly there (round 5's first mantle: a pole off that plane left the knee 23 mm up)
-                kp = s[1]["tgt"][0]
-                pole = kp + (kp - (hipj + pos) / 2)
-        else:
-            _, ha, hb, u = s
-            pa, Ra, pla = leg_target(x, ha, dk)
-            pb, Rb, plb = leg_target(x, hb, dk)
-            Rf = L.rot_of(M[B(x, "foot")])
-            Ra, Rb = Ra or Rf, Rb or Rf
-            pla = pla if pla is not None else rung_pole(pa)
-            plb = plb if plb is not None else rung_pole(pb)
-            uu = L.smoother(u)
-            pos = pa.lerp(pb, uu)
-            # off its rung first, back from the rungs' plane, then up and over (the top rung and the coping)
-            back = 0.10 * math.sin(math.pi * min(1.0, u * 1.6))
-            lift = 0.08 * math.sin(math.pi * u)
-            pos = pos + Vector((-back, 0.0, lift))
-            if pos.x > E_ - 0.06:
-                pos.z = max(pos.z, RZ + 0.05)
-            R = Ra.slerp(Rb, uu)
-            if hb["spec"][0] == "knee":
-                # onto the roof: the knee rises first and comes forward over the top rung and the coping late
-                pole = pla.lerp(plb, L.smoothstep((u - 0.35) / 0.65)) + Vector((0.0, 0.0, 0.3 * math.sin(math.pi * u)))
-            else:
-                pole = pla.lerp(plb, uu) + Vector((0.0, 0.0, 0.18 * math.sin(math.pi * u)))
-        ratio, miss = L.solve_limb(sk, M, b, B(x, "thigh"), B(x, "calf"), B(x, "foot"), pos, R, pole)
-        info[x + "_foot"] = dict(ratio=ratio, miss=miss)
-        if key.endswith("_knee") and s[0] == "hold":
-            Q = skin.points(M, MASK_KNEE[x])
-            o = Q[:, 0] > E_
-            if o.any():
-                g = float((Q[o, 2] - RZ).min())
-                seats[x] = g - GAP_FOOT
-                info[x + "_knee_gap"] = round(1000 * g, 1)
-        wt = 1.0 if (s[0] == "hold" and not key.endswith("_knee")) else 0.0
-        if wt > 0:
-            tb = B(x, "toe")
-            b[tb] = Matrix.Translation(b[tb].translation)
-            sk.subtree(M, b, B(x, "foot"))
-    for x in RIG.SIDES:
-        key = x + "_hand"
-        s = track_at(tracks.get(key, []), tm)
-        wg = wp = 0.0
-        if s is None:
-            continue
-        nc = T_CLOSE
-        if s[0] == "free":
-            # before its first hold or after its last: the hand hangs by the side, reaching for (or leaving) the
-            # hold only in the 0.4 s next to it
-            h = s[1]
-            ph, Rh, _ = hand_target(x, h, M)
-            S_ = M[B(x, "upperarm")].translation
-            rest = S_ + Vector((0.08, 0.04 if x == "L" else -0.04, -0.85 * ARM_LEN[x]))
-            dt = (h["t0"] - tm) if tm < h["t0"] else (tm - h["t1"])
-            wv = L.smoother(max(0.0, 1.0 - dt / 0.4))
-            pos = rest.lerp(ph, wv)
-            R = (L.rot_of(M[B(x, "forearm")]) @ REL_FH[x]).normalized().slerp(Rh, wv)
-        elif s[0] == "hold":
-            h = s[1]
-            pos, R, kind = hand_target(x, h, M)
-            if kind == "rung" and h["spec"][1] == sp["rungs"]:
-                # round 5: on the top rung (its top level with the roof, 3 cm in front of the coping) the grip's roll
-                # round the rung keeps the fingers out of the coping's face (round 5's first mantle: the left fingers
-                # 4.3 mm into it); the roll nearest the last frame's that keeps the hand's skin within 1 mm
-                best_o = None
-                for o in sorted(TOP_ROLLS, key=lambda o_: abs(o_ - h.get("roll_cur", 0.0))):
-                    p_o, R_o, _ = hand_target(x, h, M, o)
-                    b2 = {kk: v.copy() for kk, v in b.items()}
-                    M2 = {kk: v.copy() for kk, v in M.items()}
-                    solve(M2, b2, x, "hand", p_o, R_o, elbow_pole(M2, x, p_o, 0.0))
-                    finger_blend(b2, x, 1.0, 0.0)
-                    sk.subtree(M2, b2, B(x, "hand"))
-                    dep = float(SU.depth_into(skin.points(M2, MASK_HAND[x]), "box", MEAS.roof).max())
-                    if best_o is None or dep < best_o[1]:
-                        best_o = (o, dep)
-                    if dep <= 0.001:
-                        best_o = (o, dep)
-                        break
-                h["roll_cur"] = best_o[0]
-                pos, R, kind = hand_target(x, h, M, best_o[0])
-            if s[0] == "hold":
-                e0 = L.smoothstep((tm - h["t0"]) / nc + 1.0) if h["t0"] > 0.0 else 1.0
-                e1 = L.smoothstep((h["t1"] - tm) / nc + 1.0) if h["t1"] < 99 else 1.0
-                wgt = min(1.0, max(0.0, min(e0, e1)))
-                if kind == "rung":
-                    wg = wgt
-                else:
-                    wp = wgt
-        else:
-            _, ha, hb, u = s
-            pa, Ra, _ = hand_target(x, ha, M, ha.get("roll_cur", 0.0))     # (a top-rung hold's own roll)
-            pb, Rb, _ = hand_target(x, hb, M, hb.get("roll_cur", 0.0))
-            uu = L.smoother(u)
-            pos = pa.lerp(pb, uu) + Vector((-0.04 * math.sin(math.pi * u), 0.0, 0.07 * math.sin(math.pi * u)))
-            if pos.x > E_ - 0.04:
-                pos.z = max(pos.z, RZ + 0.06)
-            R = Ra.slerp(Rb, uu)
-        # the elbow's swivel: the most natural wrist among a few
-        best = None
-        press = s[0] == "hold" and s[1]["spec"][0] == "roofhand"     # (a palm on the roof: its own wrist aims)
-        for phi in (-0.9, -0.45, 0.0, 0.45, 0.9):
-            b2 = {kk: v.copy() for kk, v in b.items()}
-            M2 = {kk: v.copy() for kk, v in M.items()}
-            ratio, miss = solve(M2, b2, x, "hand", pos, R, elbow_pole(M2, x, pos, phi))
-            c, _ = wrist_cost(M2, x, press)
-            c += 200.0 * miss + 0.05 * abs(phi)
-            if press:            # (round 5: a palm on the roof keeps its elbow up and out of the roof)
-                c += 50.0 * max(0.0, 1000 * float(SU.depth_into(skin.points(M2, MASK_ARM[x]), "box", MEAS.roof).max()))
-            if best is None or c < best[0]:
-                best = (c, phi)
-        ratio, miss = solve(M, b, x, "hand", pos, R, elbow_pole(M, x, pos, best[1]))
-        info[key] = dict(ratio=ratio, miss=miss)
-        if s[0] == "hold" and hand_target(x, s[1], M)[2] == "roof":
-            Q = skin.points(M, MASK_PALM[x])
-            o = Q[:, 0] > E_
-            if o.any():
-                info[x + "_palm_gap"] = round(1000 * float((Q[o, 2] - RZ).min()), 1)
-        wo = 0.0 if s[0] == "hold" else 1.0
-        for bn in rg.fingers(x):
-            v = b[bn]
-            if wo > 0 and "open" in POSES:
-                v = L.blend_basis(v, POSES["open"][bn], 0.8)
-            b[bn] = v
-        finger_blend(b, x, wg, wp)
-        sk.subtree(M, b, B(x, "hand"))
-        info[x + "_tw"] = L.share_twist(sk, M, b, rg, x, prev=prev_tw.get(x))
-        info[x + "_wrist"] = L.wrist_angles(sk, M, rg, x, HINGE[x])
-    return M, b, info, seats
-
-
-TOP_ROLLS = (0.0, -0.3, -0.6, -0.9, 0.3)     # rad: grip rolls tried on the top rung (see pose_mantle)
-
-
-def hand_target(x, h, M, d_elev=0.0):
-    sp_ = h["spec"]
-    if sp_[0] == "rung":
-        k, yb = h["tgt"]
-        S_ = M[B(x, "upperarm")].translation
-        d = Vector((sp["rung_x"], yb, L.rung_z(sp, k))) - S_
-        elev = math.atan2(d.z, max(1e-6, d.x)) + math.radians(12) + d_elev
-        p, R, _ = hand_on_rung(x, k, yb, elev)
-        return p, R, "rung"
-    px, py, yaw = h["tgt"]
-    p, R, _ = hand_on_roof(x, px, py, yaw)
-    return p, R, "roof"
 
 
 # ------------------------------------------------------------------------------------------------ self-check
@@ -2687,7 +2328,7 @@ for fam in ("up", "down"):
 for nm in (KIND["start_bottom"], KIND["end_bottom"]):
     t1 = time.time()
     fam = chain[nm]["family"]
-    PLANS[nm] = bottom_plan(nm, fam, PLANS[LOOP[fam]])
+    PLANS[nm] = transition_plan(nm, fam, PLANS[LOOP[fam]])
     log("solved", nm, "in %.1f s" % (time.time() - t1), PLANS[nm].join_corr, PLANS[nm].notes)
 for nm in (KIND["end_top"], KIND["start_top"]):
     t1 = time.time()
@@ -2744,7 +2385,8 @@ def plan_report(pl):
                 fit_self_check=dict(deepest_mm=round(1000 * w[0], 2), solid=w[1], frame=worst,
                                     part=rg.part_of(skin.main[w[2]]) if w[2] >= 0 else None),
                 joins=pl.join_corr, notes=pl.notes, contacts=con, grips=grip_report(pl),
-                mantle=getattr(pl, "mantle", None), verify=getattr(pl, "verify", None))
+                rail_holds=getattr(pl, "rail_holds", None), top=getattr(pl, "top_info", None),
+                beats=getattr(pl, "beats", None), verify=getattr(pl, "verify", None))
 
 
 for nm in ORDER:
@@ -2796,8 +2438,10 @@ for nm in ORDER:
         ex["beats_json"] = json.dumps(pl.beats)
         ex["key_poses_json"] = json.dumps(getattr(pl, "key_poses", []))
     if c["kind"] in ("end_top", "start_top"):
-        ex["built_from"] = ("cycles of %s next to the join and a designed mantle of %.2f s" %
-                            (LOOP[fam], pl.mantle["seconds"]))
+        ex["built_from"] = ("the capture's own %s (%s), its forward travel past the coping's edge scaled by %.2f, the "
+                            "hands on the rails above the roof" % ("step-off" if fam == "up" else "step-on",
+                                                                  c["source"], pl.top_info["travel_scale"]))
+        ex["rail_holds_json"] = json.dumps(pl.rail_holds)
     acts.append(L.write_action(arm, nm, pl.final, NAMES, ex))
 ad = arm.animation_data or arm.animation_data_create()
 ad.action = None

@@ -28,6 +28,7 @@ import climb_lib as L  # noqa: E402
 import rig as RIG  # noqa: E402
 
 C.setup()
+FAILED = []
 A = [a for a in C.args() if not a.startswith("--") and not a.endswith(".glb")]
 WHAT = next((a for a in A if a in ("closeups", "strips", "sheets", "keys", "videos", "all")), "all")
 log = C.Log("render_climb_" + WHAT)
@@ -216,7 +217,8 @@ def contact_depth(x, limb, c):
     body in any solid: climb_on_bottom f32 said 3.72 mm for the right foot on rung 1 while the foot was 0.5 mm clear;
     the 3.7 mm was the left arm in rung 4), with the same depth measure as the check and the referee."""
     P = (L.mesh_points(mesh) + np.array(arm.location))[limb_mask(x, limb)]
-    want = "rung.%02d" % c["rung"] if c["kind"] == "rung" else c["kind"]
+    want = ("rung.%02d" % c["rung"]) if c["kind"] == "rung" else ("rail.%s" % c["rung"]) if c["kind"] == "rail" \
+        else c["kind"]
     for nm, kind, prm in solids.items:
         if nm == want or (want == "roof" and nm.startswith("roof")):
             return float(L.Solids.depth(P, kind, prm).max())
@@ -239,17 +241,23 @@ def closeup(name, frame, key, c, path, dz=0.0, size=480):
         p = wpos(rg.spine[-1])
     else:
         p = (wpos(rg.b(x, "foot")) + wpos(rg.b(x, "toe"))) / 2
+    sg = 1.0 if x == "L" else -1.0
+    eye_off = Vector((0.0, sg * 0.9, 0.0))
     if c["kind"] == "rung":
         tgt = Vector((sp["rung_x"], p.y, L.rung_z(sp, c["rung"]) + dz))
+    elif c["kind"] == "rail":
+        # round 6: a grip on a rail, seen along the rail (from above), the rail in the curl of the fingers
+        tgt = Vector((sp["rung_x"], L.rail_y(sp, c["rung"]), p.z))
+        eye_off = Vector((0.0, 0.0, 0.9))
     elif c["kind"] == "roof":
         tgt = Vector((max(p.x, sp["roof_edge_x"]), p.y, sp["roof_z"]))
     else:
         tgt = Vector((p.x, p.y, 0.0))
-    sg = 1.0 if x == "L" else -1.0
     side = x
-    hide_near(side, True)
-    what = {"rung": "rung %s" % c.get("rung"), "roof": "the roof", "ground": "the ground"}.get(c["kind"], c["kind"])
-    aim(tgt + Vector((0.0, sg * 0.9, 0.0)), tgt, None,
+    hide_near(side, c["kind"] != "rail")
+    what = {"rung": "rung %s" % c.get("rung"), "rail": "rail %s" % c.get("rung"), "roof": "the roof",
+            "ground": "the ground"}.get(c["kind"], c["kind"])
+    aim(tgt + eye_off, tgt, None,
         "%s f%d  %s %s on %s: %s  (frame's deepest skin %.1f mm %s)" % (
             name, frame, x, limb, what, ("its skin %.1f mm %s" % (abs(1000 * own), "in" if own > 0 else "clear"))
             if own is not None else "-", abs(1000 * deep), "in" if deep > 0 else "out"), ortho=0.36)
@@ -343,7 +351,8 @@ if WHAT in ("sheets", "all"):
             for c in lst:
                 f = held_window(c, 0)[0]
                 if limb == "hand":
-                    what = "%s hand on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else "%s palm on the roof" % x
+                    what = ("%s hand on rung %s" % (x, c["rung"])) if c["kind"] == "rung" else \
+                        ("%s hand on rail %s" % (x, c["rung"])) if c["kind"] == "rail" else "%s palm on the roof" % x
                 elif limb in ("knee", "torso"):
                     what = ("%s knee on the roof" % x) if limb == "knee" else "torso on the roof"
                 else:
@@ -460,4 +469,11 @@ if WHAT in ("videos", "all"):
                             os.path.join(fd, "%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
                             "-r", "%g" % FPS, mp4], capture_output=True, text=True)
         log("video", C.rel(mp4), "ffmpeg", r.returncode, r.stderr[-400:], os.path.getsize(mp4) if os.path.exists(mp4) else None)
+        # round 6 (Grok S2): a failed encode or a missing file fails the step, so run_all.py stops there
+        if r.returncode != 0 or not os.path.exists(mp4) or os.path.getsize(mp4) == 0:
+            FAILED.append("%s: ffmpeg exit %s, file %s" % (C.rel(mp4), r.returncode,
+                                                           "missing" if not os.path.exists(mp4) else "empty or bad"))
 log.done()
+if FAILED:
+    print("render_climb: failed:", FAILED, flush=True)
+    sys.exit(1)

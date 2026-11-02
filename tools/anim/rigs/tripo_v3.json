@@ -8,6 +8,8 @@
  "hips": "Hip",
  "pelvis": "Pelvis",
  "spine": ["Waist", "Spine01", "Spine02"],
+ "spine_share": [0.30, 0.35, 0.35],
+ "spine_share_why": "the share of the spine's lean each spine bone takes, in the spine's order (round 6: read from the map; a map without it shares the lean equally among its spine bones)",
  "neck": ["NeckTwist01", "NeckTwist02"],
  "head": "Head",
  "head_parts": ["FacialBone", "L_Eye", "R_Eye"],

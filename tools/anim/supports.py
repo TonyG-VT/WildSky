@@ -6,8 +6,10 @@ climber faces +X, its left is +Y, up is +Z), from Blender's deformed mesh (the c
   nearest face inside a box), one function for the close-ups, the check and the fit.
 - patches: a support on a surface is one connected patch of skin on the face it claims (mesh edges, welded across
   the glTF seams), at least as wide as its minimum size (from the character's measures).
-- grip: the four tests of a rung grip (seated on the README's bar line, closed as built, clear, across the fist).
-- edge hook, feet (rung, ground, roof), knees, shins, torso, palms.
+- grip: the four tests of a grip on a bar, a rung or (round 6) a rail (seated on the README's bar line, closed as
+  built, clear, across the fist), with the bar's own axis, radius and length.
+- edge hook, feet (rung: round 6, a patch of sole skin across the rung; ground; roof), palms (round 6: with skin of
+  the palm itself). Round 6 removed the crawl's knee, shin and torso supports.
 - face: the face and hair against every rung and every hand, surface to surface (BVH trees of the skin's
   triangles; a crossing reads 0).
 - the rules R1 and R4 on a frame's measured supports.
@@ -24,17 +26,21 @@ NEAR = 0.003             # m: a support's skin within this of its surface touche
 INTO = 0.002             # m: and goes no more than this into it
 BAND_IN = 0.002          # m: a patch counts skin from this far inside its face ...
 BAND_OUT = 0.003         # m: ... to this far outside it
-SLIDE = 0.002            # m: a planted palm, foot or knee moves no more than this while it stays
-TORSO_PATCH = 0.06       # m: the torso's patch on the coping is at least this wide (the lead's number)
-SEAT_M = 0.003           # m: a grip is seated when the rung's axis is this close to the README's bar line ...
+SLIDE = 0.002            # m: a planted palm or foot moves no more than this while it stays
+SEAT_M = 0.003           # m: a grip is seated when the bar's axis is this close to the README's bar line ...
 SEAT_DEG = 5.0           # ... and this parallel to it
 ENC_SHARE = 0.9          # a held grip's enclosure is at least this share of the grip's own reference enclosure
 ENC_IN, ENC_OUT = 0.002, 0.005   # m: the enclosure counts a ray whose first hit is in this band round the surface
 FACE_AIM, FACE_FAIL = 0.04, 0.02  # m: the face and hair this far from every rung and hand (aim; under FAIL fails)
 FACING_DOWN = -0.5       # a sole vertex faces down when its normal's z is below this
-KNEE_DEPTH = 0.001       # m: the knee's minimum patch is the chord a contact this deep cuts on its front radius
-JOIN_M = 0.006           # m: pieces of one support's skin this close count as one patch (a boot sole's tread blocks
-#                          lie apart by their grooves: measured, the Skywright's sole in the band is 20 such pieces)
+FACING_BAR = -0.3        # a sole vertex faces a rung when its normal points this much toward the rung's axis
+JOIN_SHARE = 0.05        # pieces of one support's skin within this share of the sole's width count as one patch (a
+#                          boot sole's tread blocks lie apart by their grooves; round 5 measured the Skywright's at
+#                          6 mm, 0.05 of its 120 mm sole; round 6 takes it from each boot's own width)
+FOOT_RUNG_SHARE = 0.3    # a foot on a rung: its sole patch across the rung at least this share of the sole's width
+#                          (round 6: the loops' planted boots make 44 mm of the Skywright's 120 mm sole; a toe cap or
+#                          a heel touching the rung makes a few mm)
+PALM_SHARE = 0.5         # a palm on a surface: skin of the palm itself at least this share of the knuckle span
 
 
 def depth_into(P, kind, prm):
@@ -171,11 +177,11 @@ class Body:
         B = rg.b
         n0 = topo.normals(P_rest)
         floor = float(P_rest[:, 2].min())
-        self.hand, self.fingers, self.boot, self.sole, self.knee, self.shin, self.leg, self.arm = \
-            {}, {}, {}, {}, {}, {}, {}, {}
+        self.hand, self.palm, self.fingers, self.boot, self.sole, self.leg, self.arm = {}, {}, {}, {}, {}, {}, {}
         self.hand_tris, self.knuckle_span = {}, {}
         for x in ("L", "R"):
             self.hand[x] = wmask([B(x, "hand")] + rg.fingers(x), 0.5)
+            self.palm[x] = wmask([B(x, "hand")], 0.5)                      # the palm itself (round 6, Grok S2)
             self.fingers[x] = wmask(rg.fingers(x), 0.5)
             self.boot[x] = wmask([B(x, "foot"), B(x, "toe")], 0.5)
             # the sole: boot skin at the bottom of the boot at rest (within 8 mm of the floor), facing down
@@ -184,39 +190,32 @@ class Body:
             self.leg[x] = wmask(legb, 0.2)
             self.arm[x] = wmask([B(x, "upperarm"), B(x, "forearm"), B(x, "elbow_share")] + B(x, "upperarm_twist") +
                                 B(x, "forearm_twist"), 0.3)
-            kj, aj = np.array(J_rest[B(x, "calf")]), np.array(J_rest[B(x, "foot")])
-            r_front = ch["side"][x]["leg_profile"]["shin"]["bins"][0][1]
-            # the knee: leg skin round the knee joint (within its front radius and a quarter more)
-            self.knee[x] = wmask(legb, 0.3) & (np.linalg.norm(P_rest - kj, axis=1) <= 1.25 * r_front)
-            ax = aj - kj
-            t = (P_rest - kj) @ ax / float(ax @ ax)
-            self.shin[x] = wmask([B(x, "calf"), B(x, "knee_share")] + B(x, "calf_twist"), 0.5) & (t >= 0.25) & (t <= 0.95)
             self.hand_tris[x] = topo.tris_within(self.hand[x])
             self.knuckle_span[x] = float(np.linalg.norm(np.array(J_rest[rg.finger(x, "index")[0]]) -
                                                         np.array(J_rest[rg.finger(x, "pinky")[0]])))
-        torso_b = [rg.hips] + ([rg.pelvis] if rg.pelvis else []) + rg.spine
-        spine_x = float(np.mean([J_rest[b][0] for b in rg.spine]))
-        self.torso = wmask(torso_b, 0.5) & (P_rest[:, 0] > spine_x + 0.01)      # the front of the torso
         self.face = wmask([rg.head] + rg.head_parts, 0.5)                     # the face and hair
         self.face_tris = topo.tris_within(self.face)
-        # minimum patch sizes, from the character's measures (reported by the check)
+        # minimum patch sizes and the other lengths the measures use, from the character's measures (round 6:
+        # nothing fixed to one rig; reported by the check)
         sd = {x: ch["side"][x] for x in ("L", "R")}
-        r_knee = min(sd[x]["leg_profile"]["shin"]["bins"][0][1] for x in ("L", "R"))
+        sole_w = min(sd[x]["sole"]["width"] for x in ("L", "R"))
+        self.join_m = round(JOIN_SHARE * sole_w, 4)
+        self.knuckle_near = {x: self.knuckle_span[x] for x in ("L", "R")}
         self.min_size = dict(
-            palm=round(0.5 * min(self.knuckle_span.values()), 4),
-            knee=round(2.0 * math.sqrt(2.0 * r_knee * KNEE_DEPTH), 4),
-            shin=round(0.3 * min(sd[x]["shin"] for x in ("L", "R")), 4),
+            palm=round(PALM_SHARE * min(self.knuckle_span.values()), 4),
             foot=round(0.4 * min(sd[x]["sole"]["length"] for x in ("L", "R")), 4),
-            torso=TORSO_PATCH)
+            foot_rung=round(FOOT_RUNG_SHARE * sole_w, 4))
         self.min_size_why = dict(
-            palm="half the knuckle span (index to little-finger knuckle, %.1f mm)" % (1000 * min(self.knuckle_span.values())),
-            knee="the chord a 1 mm deep contact cuts on the knee's front radius (%.1f mm): the knee really on the "
-                 "roof (round 5: 2 mm at first, but the knee's own skin is tighter than that radius and a knee 1.9 mm "
-                 "in gave a 28 mm patch)" % (1000 * r_knee),
-            shin="0.3 of the shin's length", foot="0.4 of the sole's length", torso="the lead's 6 cm")
+            palm="skin of the palm itself (the hand bone's), at least half the knuckle span (index to little-finger "
+                 "knuckle, %.1f mm)" % (1000 * min(self.knuckle_span.values())),
+            foot="0.4 of the sole's length",
+            foot_rung="a patch of sole skin facing the rung, in the band round its surface, at least %.1f of the "
+                      "sole's width (%.1f mm) along the rung" % (FOOT_RUNG_SHARE, 1000 * sole_w),
+            join="pieces of one support's skin within %.2f of the sole's width (%.1f mm) are one patch (the boot's "
+                 "tread blocks)" % (JOIN_SHARE, 1000 * self.join_m),
+            knuckles="a grip's index and little-finger knuckles within one knuckle span of the bar's surface")
         self.counts = {k: (int(v.sum()) if isinstance(v, np.ndarray) else {x: int(m.sum()) for x, m in v.items()})
-                       for k, v in dict(hand=self.hand, sole=self.sole, knee=self.knee, shin=self.shin,
-                                        torso=self.torso, face=self.face).items()}
+                       for k, v in dict(hand=self.hand, palm=self.palm, sole=self.sole, face=self.face).items()}
 
 
 def _xr(Q):
@@ -248,7 +247,7 @@ class Measures:
         sel = inface & (P[:, 2] >= z - BAND_IN) & (P[:, 2] <= z + BAND_OUT)
         if normals is not None:
             sel &= normals[:, 2] < FACING_DOWN
-        comps = self.b.topo.components(sel, P, JOIN_M)
+        comps = self.b.topo.components(sel, P, self.b.join_m)
         big = comps[0] if comps else np.zeros(0, dtype=np.int64)
         size = diameter(P[big]) if len(big) else 0.0
         deep = float(depth_into(P[mask], "box", box).max()) if mask.any() else -1.0
@@ -265,13 +264,16 @@ class Measures:
             _xr(P[sel]), P[big]
 
     def palm_roof(self, P, x):
-        return self.top_patch(P, self.b.hand[x], self.roof, "palm")
-
-    def knee_roof(self, P, x):
-        return self.top_patch(P, self.b.knee[x], self.roof, "knee")
-
-    def shin_roof(self, P, x):
-        return self.top_patch(P, self.b.shin[x], self.roof, "shin")
+        """A palm on the roof (round 6, Grok S2): the hand's patch on the top face must include skin of the palm
+        itself (the hand bone's) at least the palm's minimum size across, not only fingertips."""
+        ok, det, xr, pts = self.top_patch(P, self.b.hand[x], self.roof, "palm")
+        lo, hi = self.roof
+        z = hi[2]
+        pm = self.b.palm[x] & (P[:, 2] >= z - BAND_IN) & (P[:, 2] <= z + BAND_OUT) & (P[:, 0] >= lo[0])
+        comps = self.b.topo.components(pm, P, self.b.join_m)
+        own = diameter(P[comps[0]]) if comps else 0.0
+        det["palm_skin_mm"] = round(1000 * own, 1)
+        return ok and own >= self.b.min_size["palm"], det, xr, pts
 
     def foot_flat(self, P, x, where, normals):
         """A foot on the ground or the roof: its sole's skin, facing down, on the top face; no boot skin more than
@@ -282,24 +284,6 @@ class Measures:
         det["boot_deepest_mm"] = round(1000 * deep, 2)
         ok = ok and deep <= INTO
         return ok, det, xr, pts
-
-    def torso_coping(self, P):
-        """The torso on the coping: one connected piece of the torso's front skin within the band round the
-        coping's top face, its front face or both across the corner, at least TORSO_PATCH across in space."""
-        lo, hi = self.roof
-        m = self.b.torso
-        d = depth_into(P, "box", self.roof)
-        on_top = (P[:, 2] >= hi[2] - BAND_IN) & (P[:, 0] >= lo[0] - BAND_OUT)
-        on_front = (P[:, 0] <= lo[0] + BAND_IN) & (P[:, 2] >= lo[2]) & (P[:, 2] <= hi[2] + BAND_OUT)
-        sel = m & (d >= -BAND_OUT) & (d <= BAND_IN) & (on_top | on_front) & (np.abs(P[:, 1]) <= hi[1])
-        comps = self.b.topo.components(sel, P, JOIN_M)
-        big = comps[0] if comps else np.zeros(0, dtype=np.int64)
-        size = diameter(P[big]) if len(big) else 0.0
-        deep = float(d[m].max())
-        ok = size >= TORSO_PATCH and deep <= INTO
-        return ok, dict(patch_mm=round(1000 * size, 1), min_mm=1000 * TORSO_PATCH, deepest_mm=round(1000 * deep, 2),
-                        points=int(len(big)), top=int(on_top[big].sum()), front=int(on_front[big].sum())), \
-            _xr(P[big]), P[big]
 
     def edge_hook(self, P, x):
         """Fingers hooked over the coping's edge: one connected piece of one hand's finger skin (mesh edges only: no
@@ -323,94 +307,134 @@ class Measures:
                         deepest_mm=round(1000 * deep, 2)), (_xr(P[hook]) if hook is not None else None), \
             (P[hook] if hook is not None else None)
 
-    # -------------------------------------------------------------------------------------------- rungs
-    def rung_gap(self, Q, k):
-        """Each point's distance to rung k's round surface (negative inside); points past the rung's ends far."""
-        zc = L.rung_z(self.sp, k)
-        d = np.hypot(Q[:, 0] - self.sp["rung_x"], Q[:, 2] - zc) - self.sp["rung_r"]
-        d[np.abs(Q[:, 1]) > self.sp["rail_y"]] = 1.0
+    # -------------------------------------------------------------------------------------------- bars
+    def bar(self, kind, which):
+        """A bar a hand or foot can hold (round 6): rung k (along Y) or the rail on side "L"/"R" (along Z, from the
+        ground to its top past the roof). dict(a: its axis's index, o: a point on its axis, ax: its direction, r,
+        lo/hi: its extent along the axis, name)."""
+        sp = self.sp
+        if kind == "rail":
+            yc = L.rail_y(sp, which)
+            return dict(a=2, o=Vector((sp["rung_x"], yc, 0.0)), ax=Vector((0.0, 0.0, 1.0)), r=sp["rail_r"],
+                        lo=0.0, hi=L.rail_top(sp), name="rail.%s" % which, inner=(sp["rail_r"], L.rail_top(sp)))
+        zc = L.rung_z(sp, which)
+        return dict(a=1, o=Vector((sp["rung_x"], 0.0, zc)), ax=Vector((0.0, 1.0, 0.0)), r=sp["rung_r"],
+                    lo=-sp["rail_y"], hi=sp["rail_y"], name="rung.%02d" % which, inner=(-self.span, self.span))
+
+    @staticmethod
+    def bar_gap(Q, bar):
+        """Each point's distance to the bar's round surface (negative inside); points past the bar's ends far."""
+        o, a = bar["o"], bar["a"]
+        b, c = [i for i in range(3) if i != a]
+        d = np.hypot(Q[:, b] - o[b], Q[:, c] - o[c]) - bar["r"]
+        d[(Q[:, a] < bar["lo"]) | (Q[:, a] > bar["hi"])] = 1.0
         return d
 
-    def foot_rung(self, P, M, foot_bone, x, k):
-        """A foot standing on rung k: boot skin within NEAR of the rung (INTO in at most), the rung under the sole
-        (between 0.35 and 0.95 of the boot from the heel)."""
+    def rung_gap(self, Q, k):
+        return self.bar_gap(Q, self.bar("rung", k))
+
+    def foot_rung(self, P, M, foot_bone, x, k, normals=None):
+        """A foot standing on rung k (round 6, Grok S2): a patch of its sole's skin across the rung: sole skin
+        facing the rung (its normal toward the rung's axis), in the band from BAND_IN inside the rung's surface to
+        BAND_OUT outside it, one connected patch at least min_size["foot_rung"] long along the rung; no boot skin
+        more than INTO into the rung; and the rung under the sole (between 0.35 and 0.95 of the boot from the heel).
+        A toe cap or a heel touching the rung is not a stance."""
+        bar = self.bar("rung", k)
         Q = P[self.b.boot[x]]
-        d = self.rung_gap(Q, k)
+        d = self.bar_gap(Q, bar)
         g = float(d.min())
         sd = self.sole[x]
         Mf = M[foot_bone]
         Ax = Vector((self.sp["rung_x"], (Mf @ Vector(sd["point"])).y, L.rung_z(self.sp, k)))
         u = (Mf.inverted() @ Ax).dot(Vector(sd["forward"]).normalized())
         frac = (u - sd["heel_u"]) / (sd["toe_u"] - sd["heel_u"])
-        ok = -INTO <= g <= NEAR and 0.35 <= frac <= 0.95
-        return ok, dict(gap_mm=round(1000 * g, 2), along_boot=round(frac, 3)), _xr(Q[d <= NEAR]), Q[d <= NEAR]
+        dall = self.bar_gap(P, bar)
+        sel = self.b.sole[x] & (dall >= -BAND_IN) & (dall <= BAND_OUT)
+        if normals is not None:
+            o = bar["o"]
+            rad = P - np.array(o)
+            rad[:, 1] = 0.0                                    # (toward the rung's axis, square to it)
+            rn = np.linalg.norm(rad, axis=1)
+            facing = (normals * rad).sum(1) / np.maximum(rn, 1e-9)
+            sel &= facing < FACING_BAR
+        comps = self.b.topo.components(sel, P, self.b.join_m)
+        big = comps[0] if comps else np.zeros(0, dtype=np.int64)
+        width = float(np.ptp(P[big][:, 1])) if len(big) else 0.0
+        need = self.b.min_size["foot_rung"]
+        ok = -INTO <= g <= NEAR and 0.35 <= frac <= 0.95 and width >= need
+        return ok, dict(gap_mm=round(1000 * g, 2), along_boot=round(frac, 3), sole_patch_mm=round(1000 * width, 1),
+                        min_mm=round(1000 * need, 1)), _xr(Q[d <= NEAR]), Q[d <= NEAR]
 
-    def grip(self, P, M, rg, x, k):
-        """A hand holding rung k, the four tests: seated (the rung's axis within SEAT_M and SEAT_DEG of the
-        README's bar line, in the PalmSocket's axes), closed as built (enclosure at least ENC_SHARE of the grip's own
-        reference), clear (no hand skin more than INTO into the rung), across the fist (the index and little
-        knuckles either side on the rung's length, near it)."""
-        sp = self.sp
-        zc = L.rung_z(sp, k)
+    def grip(self, P, M, rg, x, k, kind="rung"):
+        """A hand holding a bar (rung k, or with kind "rail" the rail on side k), the four tests: seated (the bar's
+        axis within SEAT_M and SEAT_DEG of the README's bar line, in the PalmSocket's axes), closed as built
+        (enclosure at least ENC_SHARE of the grip's own reference on a bar of this radius), clear (no hand skin more
+        than INTO into the bar), across the fist (the index and little knuckles both on the bar's length, inside the
+        rails or below the rail's top, and within one knuckle span of the bar's surface)."""
+        bar = self.bar(kind, k)
+        o, ax, a = bar["o"], bar["ax"], bar["a"]
         Ms = M[rg.b(x, "palm_socket")]
         Rs = L.rot_of(Ms)
         c_s, d_s = self.bars[x]
         c_w = Ms.translation + Rs @ Vector(c_s)
         d_w = (Rs @ Vector(d_s)).normalized()
-        seat_m = math.hypot(c_w.x - sp["rung_x"], c_w.z - zc)
-        seat_deg = math.degrees(math.acos(min(1.0, abs(d_w.y))))
+        rel = c_w - o
+        seat_m = (rel - ax * rel.dot(ax)).length
+        seat_deg = math.degrees(math.acos(min(1.0, abs(d_w.dot(ax)))))
         seated = seat_m <= SEAT_M and seat_deg <= SEAT_DEG
         ki = M[rg.finger(x, "index")[0]].translation
         kp = M[rg.finger(x, "pinky")[0]].translation
-        lo, hi = sorted((ki.y, kp.y))
-        enc = L.enclosure(P, self.b.hand_tris[x], (sp["rung_x"], 0.0, zc), (0.0, 1.0, 0.0), sp["rung_r"], lo, hi,
-                          9, 72, ENC_IN, ENC_OUT)
+        lo, hi = sorted(((ki - o).dot(ax), (kp - o).dot(ax)))
+        enc = L.enclosure(P, self.b.hand_tris[x], tuple(o), tuple(ax), bar["r"], lo, hi, 9, 72, ENC_IN, ENC_OUT)
         ref = self.ref_enc.get(x)
+        if isinstance(ref, dict):                        # (per bar radius: the reference measured on that bar)
+            ref = ref.get("%.4f" % bar["r"])
         closed = ref is not None and enc[0] >= ENC_SHARE * ref
         Q = P[self.b.hand[x]]
-        d = self.rung_gap(Q, k)
+        d = self.bar_gap(Q, bar)
         hin = float(-d.min())
         clear = hin <= INTO
-        near_k = max(math.hypot(v.x - sp["rung_x"], v.z - zc) for v in (ki, kp))
-        across = abs(lo) <= self.span and abs(hi) <= self.span and near_k < 0.07
+        near_k = max(((v - o) - ax * (v - o).dot(ax)).length for v in (ki, kp))
+        lo_in, hi_in = bar["inner"]
+        across = lo >= lo_in and hi <= hi_in and near_k < bar["r"] + self.b.knuckle_near[x]
         ok = seated and closed and clear and across
         return ok, dict(seated=seated, seat_mm=round(1000 * seat_m, 2), seat_deg=round(seat_deg, 2),
                         enclosure=round(enc[0], 3), reference=None if ref is None else round(ref, 3), closed=closed,
-                        skin_in_mm=round(1000 * hin, 2), clear=clear, across=across), _xr(Q[d <= ENC_OUT]), \
-            Q[d <= ENC_OUT]
+                        skin_in_mm=round(1000 * hin, 2), clear=clear, across=across, bar=bar["name"]), \
+            _xr(Q[d <= ENC_OUT]), Q[d <= ENC_OUT]
 
 
     def claimed(self, key, kind, rung, P, M, rg, normals):
-        """One claimed support on one frame, by its contact key (L_hand, R_foot, L_knee, R_shin, torso ...) and
-        kind (rung, edge, roof, ground): (holds, detail, x range, the point that must stay planted or None)."""
+        """One claimed support on one frame, by its contact key (L_hand, R_hand, L_foot, R_foot) and kind (rung,
+        rail, edge, roof, ground; for a rail, rung is the rail's side "L"/"R"): (holds, detail, x range, the point
+        that must stay planted or None). A grip's bar is its own seat, so it has no planted point."""
         x = key[0]
         if key.endswith("_hand"):
-            if kind == "rung":
-                ok, det, xr, _ = self.grip(P, M, rg, x, rung)
+            if kind in ("rung", "rail"):
+                ok, det, xr, _ = self.grip(P, M, rg, x, rung, kind)
                 return ok, det, xr, None
             ok, det, xr, _ = self.edge_hook(P, x) if kind == "edge" else self.palm_roof(P, x)
             return ok, det, xr, M[rg.b(x, "palm_socket")].translation.copy()
         if key.endswith("_foot"):
             fb = rg.b(x, "foot")
             if kind == "rung":
-                ok, det, xr, _ = self.foot_rung(P, M, fb, x, rung)
+                ok, det, xr, _ = self.foot_rung(P, M, fb, x, rung, normals)
                 fwd = (M[fb].to_quaternion().normalized() @ Vector(self.sole[x]["forward"])).normalized()
                 det["pitch_deg"] = round(math.degrees(math.asin(max(-1.0, min(1.0, fwd.z)))), 1)
             else:
                 ok, det, xr, _ = self.foot_flat(P, x, kind, normals)
             return ok, det, xr, M[fb].translation.copy()
-        if key.endswith("_knee"):
-            ok, det, xr, _ = self.knee_roof(P, x)
-            return ok, det, xr, M[rg.b(x, "calf")].translation.copy()
-        if key.endswith("_shin"):
-            ok, det, xr, _ = self.shin_roof(P, x)
-            return ok, det, xr, (M[rg.b(x, "calf")].translation + M[rg.b(x, "foot")].translation) / 2
-        ok, det, xr, _ = self.torso_coping(P)
-        return ok, det, xr, None
+        raise ValueError("no measure for a %s %s support (round 6 removed the crawl's knee, shin and torso)" % (key, kind))
+
+
+def contact_label(key, c):
+    """A contact's short name for the reports: 'L_hand rung 7', 'R_hand rail R', 'L_foot roof'."""
+    w = c.get("rung")
+    return "%s %s%s" % (key, c["kind"], (" %s" % w) if w is not None else "")
 
 
 # ------------------------------------------------------------------------------------------------ the rules
-PULL = ("rung", "edge")
+PULL = ("rung", "rail", "edge")
 
 
 def r1(sups, com, edge_x):
@@ -466,9 +490,10 @@ def tree_of(P, tris):
 def face_clearance(body, sp, P, places=(0.0,), hands=("L", "R")):
     """The face and hair against every rung (at every place a loop repeats) and every hand, surface to surface:
     rungs: the distance from the rung's axis to the face's triangles (sampled every 3 mm along the rung) less the
-    rung's radius; hands: crossing triangles read 0, otherwise the nearest of the hand's vertices to the face's
-    triangles and of the face's vertices to the hand's triangles. Returns dict(rung=(m, rung k, place),
-    hand={x: (m, crossing)}) (m: metres; 0.2 when nothing is that near)."""
+    rung's radius; rails (round 6) the same along each rail's axis; hands: crossing triangles read 0, otherwise the
+    nearest of the hand's vertices to the face's triangles and of the face's vertices to the hand's triangles.
+    Returns dict(rung=(m, rung k, place), rail=(m, side, place), hand={x: (m, crossing)}) (m: metres; 0.2 when
+    nothing is that near)."""
     ft, FP = tree_of(P, body.face_tris)
     lo, hi = FP.min(0), FP.max(0)
     r = sp["rung_r"]
@@ -483,7 +508,22 @@ def face_clearance(body, sp, P, places=(0.0,), hands=("L", "R")):
                 hit = ft.find_nearest(Vector((sp["rung_x"], float(y), zc)), best[0] + r)
                 if hit[0] is not None and hit[3] - r < best[0]:
                     best = (hit[3] - r, k, pi)
-    out = dict(rung=best, hand={})
+    # round 6: the rails too (their extensions above the roof stand beside the face while the child steps off), as
+    # rungs: the distance from the rail's axis (every 3 mm along it) to the face's triangles, less its radius
+    rr = sp["rail_r"]
+    best_rail = (0.2, None, None)
+    for pi, dz in enumerate(places):
+        for side in ("L", "R"):
+            yc = L.rail_y(sp, side)
+            if np.hypot(max(0.0, lo[0] - sp["rung_x"], sp["rung_x"] - hi[0]),
+                        max(0.0, lo[1] - yc, yc - hi[1])) > 0.2:
+                continue
+            z0, z1 = max(-dz, lo[2] - 0.05), min(L.rail_top(sp) - dz, hi[2] + 0.05)
+            for z in np.arange(z0, z1 + 1e-9, 0.003):
+                hit = ft.find_nearest(Vector((sp["rung_x"], yc, float(z))), best_rail[0] + rr)
+                if hit[0] is not None and hit[3] - rr < best_rail[0]:
+                    best_rail = (hit[3] - rr, side, pi)
+    out = dict(rung=best, rail=best_rail, hand={})
     for x in hands:
         ht, HP = tree_of(P, body.hand_tris[x])
         pairs = ft.overlap(ht)

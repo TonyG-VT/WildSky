@@ -1,5 +1,5 @@
 {
- "about": "The engine-test kit's test trellis: brass round rungs between two brass rails, on a stone wall up to a flat stone roof whose top is level with the top rung's top, ending at the roof's edge, with nothing to hold above the roof. Blender axes, metres: the climber faces +X, the rungs run along Y with their axes in the plane x = rung_x, up is +Z. Rung k (1..rungs) has its top at k * spacing. fit_climb.py, climb_check.py and render_climb.py read these numbers; nothing else sets them.",
+ "about": "The engine-test kit's test trellis: brass round rungs between two brass rails, on a stone wall up to a flat stone roof whose top is level with the top rung's top, ending at the roof's edge; the two side rails continue straight up past the roof's top by rail_above, as handholds for stepping off onto the roof and back on (round 6). Blender axes, metres: the climber faces +X, the rungs run along Y with their axes in the plane x = rung_x, up is +Z. Rung k (1..rungs) has its top at k * spacing. fit_climb.py, climb_check.py and render_climb.py read these numbers; nothing else sets them.",
  "spacing": 0.21064,
  "spacing_why": "MoCap Online's OSHA 12 in ladder (0.3048 m) scaled by the Skywright's leg ratio (0.6911), so its steps match the capture's; kept from round 1 so the kit's manifest number stays.",
  "rung_r": 0.015,
@@ -9,7 +9,10 @@
  "rung_x": 0.0,
  "rail_y": 0.25,
  "rail_y_why": "rails' centre lines at +-0.25 m (round 2: +-0.22): the knees and calves pass inside them with room (round 2's legs touched the rails by up to 12 mm).",
- "rail_r": 0.0125,
+ "rail_r": 0.015,
+ "rail_r_why": "30 mm round rails, like the rungs (round 6; was 0.0125): every bar a hand holds is the bar hand_grip was built for (characters README), so a grip on a rail and its 'closed as built' reference are measured on the same bar.",
+ "rail_above": 0.737,
+ "rail_above_why": "each rail continues straight up past the roof's top by this much (round 6): OSHA's fixed-ladder rule asks for side rails 42 in (1.0668 m) above the landing, scaled by the leg ratio 0.6911 as the rung spacing is (1.0668 x 0.6911 = 0.737 m), so a child has something to hold while stepping on and off the roof. Same centre line and flat ends as the rails below.",
  "wall_x": 0.16,
  "wall_x_why": "the wall face 0.16 m behind the rung axis: the boot's toe reaches about 0.04 m past the rung, the fingers wrap about 0.03 m round it.",
  "wall_t": 2.3,

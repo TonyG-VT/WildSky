@@ -8,9 +8,10 @@ transitions as a child's mantle on belly and knee, measures every support on the
 of mass), the grip's enclosure and the wrists from anatomical neutral. Round 5 (2026-11-02) holds every rung with
 the file's own `hand_grip` on the README's bar line and every roof palm with its `hand_flat_press` (both read at
 run time), shares one set of support measures between the fit and the check (`supports.py`, so the fit verifies
-its own supports on the skin), and builds the top transitions from key poses. The loops and the bottom clips hold
-(R1 to R4 all 0, every grip passes); the top transitions still don't, and a few loop frames fail on the face and
-the wrists: see Known problems.
+its own supports on the skin), and builds the top transitions from key poses. Round 6 (2026-11-02) gives the
+trellis handholds above the roof (the side rails continue 0.737 m past its top, 30 mm round like the rungs) and
+builds both top transitions from the capture's own step-off and step-on again, the hands on those rails (a hold
+planner picks each grip's height from the character's reach); the key-pose crawl is gone. See Known problems.
 
 ## What they need
 
@@ -34,7 +35,7 @@ character or one source; heights, limb lengths, frame rates and rung sizes are r
 |---|---|
 | `rigs/tripo_v3.json` | a skeleton map: which joint is the hips, each spine and neck joint, each arm, leg, finger, twist and socket joint, the hand-pose clips (`hand_grip`, `hand_flat_press`, ...). Every joint must be named in it, or the run stops |
 | `sources/mocaponline_ladder_pro.json` | a source map: the pack's actor bones, each mapped to a role or listed as unused with the reason (an unmapped bone stops the run), the six clips and how they chain, the ladder's axes, the contact thresholds. A new source (ActorCore, ~100 `CC_Base` bones at 60 frames a second) needs a file like it |
-| `specs/trellis.json` | the test trellis: rung count, spacing and thickness, rails, brackets, the wall, the roof slab and its coping, each number with its reason |
+| `specs/trellis.json` | the test trellis: rung count, spacing and thickness, rails (round 6: 30 mm, continuing `rail_above` = 0.737 m past the roof's top), brackets, the wall, the roof slab and its coping, each number with its reason |
 
 ## How to run them
 
@@ -100,9 +101,9 @@ What round 5 learned about Devin's safety check, which refuses some commands wit
 | `learn_source.py` | the pack's ladder (axes, rung numbers, spacing) and actor, each clip's contacts frame by frame, where the clips meet |
 | `retarget_arp.py` | Auto-Rig Pro's Quick Rig (Preserve, on the character's own skeleton) and Remap, baked onto the character's bones |
 | `grip_probe.py` | the file's own `hand_grip` (every finger joint as the file has it) placed on the README's bar line: its enclosure (the grip's reference enclosure), its deepest skin and each finger's gap; a search for the best bar that includes the README's line and goes 12 mm and 18 degrees round it, reported beside the README's line with whether they agree within 3 mm and 5 degrees (the README's line is used either way); `hand_flat_press` placed by the README's socket table, and the lift that keeps its skin no more than 1 mm into the surface |
-| `supports.py` | round 5: the support measures the fit and the check share: skin depth in a solid (one measure for the close-ups, the check and the fit), connected skin patches on the face a support claims (pieces within 6 mm count as one, so a boot's tread blocks make one sole), the grip's four tests, the edge hook, feet on rungs, roof and ground (the sole's skin facing down), knees, shins, the torso across the coping's corner, palms, the face and hair surface to surface (triangles, so a crossing reads 0), and R1 and R4 on a frame's measured supports |
+| `supports.py` | the support measures the fit and the check share (round 5): skin depth in a solid (one measure for the close-ups, the check and the fit), connected skin patches on the face a support claims (pieces within 0.05 of the sole's width count as one, so a boot's tread blocks make one sole), the grip's four tests on any bar (round 6: a rung or a rail, with the bar's own axis, radius and length; the knuckles within one knuckle span of it), the edge hook, a foot on a rung as a patch of sole skin facing the rung across at least 0.3 of the sole's width (round 6), feet on the roof and the ground, palms with skin of the palm itself (round 6), the face and hair against every rung, rail and hand surface to surface (triangles, so a crossing reads 0), and R1 and R4 on a frame's measured supports (a rail grip pulls, as a rung grip does). Round 6 removed the crawl's knee, shin and torso supports |
 | `climb_lib.py` | the trellis model and solids (true distances), skinning in numpy, forward kinematics, two-bone IK, the arm with an anatomical elbow hinge, the wrist's turn from the hinge's neutral (unwrapped) and bend, and how far the forearm lies out of the hinge's plane, the centre of mass, the enclosure measure (a ray counts when its first skin hit lies from 2 mm inside the rung's surface to 5 mm outside it), the README's grip and press tables read at run time, actions |
-| `fit_climb.py` | places the clips, solves the body (knees clear of the rungs, reach, lean, the face kept off the rungs and the hands), the contacts, swings, wrists (elbow swivel, grip roll and where along the rung each hand takes hold, picked against the aims) and fingers (the file's `hand_grip` and `hand_flat_press` in full on held frames); builds the top transitions from key poses (each solved for hips, lean and roll so its supports pass on the skin, then in-betweens; `climb_on_top` is `climb_off_top`'s design reversed); before it exports, verifies every planned support on the deformed skin with `supports.py` (its self-check: R1 to R4 and the deepest skin, logged per clip, with each failing support). It does not yet retime or drop a failing support by itself: in round 5 the loops and bottom clips came out of it with R1 to R4 at 0 (the Skywright's `climb_down` with skin 2.4 mm in at f36), the top clips far from it. A contact with an empty held window is dropped from the export and logged. Exports each contact with its held window and the top clips' key poses |
+| `fit_climb.py` | places the clips, solves the body (knees clear of the rungs, reach, lean, the face kept off the rungs, rails and hands, the head's tilt against the chest capped at 30 degrees past rest except where the face would otherwise come within 2.5 cm of a rung: round 6), the contacts, swings, wrists (elbow swivel, grip roll and where along the bar each hand takes hold, picked against the aims) and fingers (the file's `hand_grip` and `hand_flat_press` in full on held frames). Every transition is fitted with its loop (`transition_plan`), the top ones at the loop's highest place: round 6 builds them from the capture's own step-off and step-on (`top_plan`), the forward travel past the coping's edge scaled down so the hips end over the stance the arms' reach to the rails allows (`top_offsets`), the actor's forward lean taken back to 10 degrees, a foot's roof stances a shuffle apart merged (`merge_shuffles`), and the hands on the rails by `plan_rails` (each hand to its own rail, hand over hand, one at a time, each hold at the height that stays in the loops' reach range longest, clear of the rungs' ends). `climb_off_bottom`'s first hand steps down to a low rung until both feet are down (`bottom_step_down`). No frame is replaced by a blend (round 6); a frame with skin over 1.8 mm in is logged with its part. Before it exports, verifies every planned support on the deformed skin with `supports.py` (R1 to R4 and the deepest skin per clip, with each failing support); it does not yet retime what fails by itself. A contact with an empty held window is dropped from the export and logged. Exports each contact with its held window, the top clips' beats and their rail holds (`rail_holds_json`) |
 | `climb_check.py` | the builder's check, on the exported files (below) |
 | `clearance_check.py` | the lead's referee check, on the exported files (below); not to be edited by the builder |
 | `render_climb.py` | distance-coloured close-ups of every contact (first held frame and mid-hold, each labelled with its own limb's depth in its own solid; a grip seen along its rung), the top clips' strips every 0.1 s (side and three-quarter), contact sheets, one key-pose sheet per top clip (`render/keyposes_<clip>.png`: each key pose from the side and from three-quarters, labelled with its frame and beat), two videos; the chain of clips read from the clips' extras. One part per run if asked (`closeups`, `strips`, `sheets`, `keys`, `videos`; `all` is the default); `keys --clip C --key N` renders one key pose bigger into `work/` |
@@ -160,32 +161,35 @@ In `local/out/<character>/`:
   `keyposes_climb_on_top.png`), the videos, `run-summary[-TAG].md`, `logs/`, `work/`, `source/`, and
   `earlier-<round>/` (the previous round's untagged files, kept by `keep_outputs.py`).
 
-## Known problems (2026-11-02, round 5)
+## Known problems (2026-11-02, round 6)
 
-See the round 5 section of `local/out/REPORT.md` for the numbers. In short:
+See the round 6 section of `local/out/REPORT.md` for the numbers. In short:
 
-- **Top transitions.** Both fail. They are built from 15 key poses each (`climb_on_top` is `climb_off_top`
-  reversed), but only 7 of the Skywright's `climb_off_top` key poses hold on their own (the climb to the top
-  rungs, one palm step, the second crawl step, and the half-kneel, rise and stand) and 3 of Rafi's (the last
-  three). The belly never makes a 6 cm patch on the coping, the palms on all fours fall 2-6 cm short of the roof,
-  the legs go up to 40 mm into the roof and rung 17 (Rafi's 100 mm into the wall), and the hands miss their
-  targets by up to 266 mm. Builder's check: R1 97 and 138 frames (the Skywright), 106 and 112 (Rafi). They are
-  7.2 s each (a 1.4 s climbing cycle, then 5.8 s), longer than the 3-4 s mantle asked for.
-- **Loops and bottom clips** hold: R1 to R4 all 0 and every grip passes its four tests, for both characters. What
-  still fails there: the Skywright's face crosses the left hand in `climb_off_bottom` (f29-32; under 2 cm on 14
-  frames) and comes 18.8 mm
-  from it in `climb_on_bottom` (f17); his left fingers go 2.4 mm into a rung in `climb_down` (f36) and his right
-  wrist bends 38.8 degrees to the little-finger side there (f13, limit 35). Rafi's face crosses the right hand in
-  `climb_off_bottom` (f15), and his wrists bend to the thumb side past the 20-degree limit on 2 frames of
-  `climb_on_bottom` and 7 of `climb_up` (22.5 at most).
+- **Top transitions** come from the capture again (its step-off and step-on), the hands on the rails above the
+  roof. They still fail: the Skywright's step-off has R1 on 12 frames (its first right-hand rail hold, 0.31 m below
+  the roof's top, goes out of reach) and fingers and a leg 12-15 mm into a rail and rungs 15-16; the step-on has R1 on
+  25 frames (one-foot frames in its turn on the roof, gaps between rail and rung holds), the head 15 mm into rail L
+  and the thigh into rail R; the rail grips' wrists are far past their limits (the planner picks heights by reach
+  only). Rafi's are worse (R1 26 and 44).
+- **Loops and bottom clips:** R1 to R4 0 for both characters; the referee finds nothing in the loops at any place.
+  Left: the Skywright's left hand crosses his face in `climb_on_bottom` (f18) and `climb_off_bottom` (f19), his right
+  fingers go 3.3 mm into rung 6 (`climb_on_bottom` f44), one wrist frame (`climb_down` f13, 39 degrees ulnar); Rafi's
+  right fingers 14 mm into rung 3 in `climb_off_bottom` (f42, the step-down hold), his wrists 7 frames past 20 degrees
+  radial.
+- **The head's tilt:** capped at 30 degrees past rest, but the cap rises to 51-52 degrees on every loop frame to keep
+  the face 2.5 cm off the rungs; the body can't go further back with the hands at the reach limit.
+- **The rung stance's sole patch** minimum (0.3 of the sole's width) fails Rafi's planted boots (31.7-34.5 mm against
+  36.8 mm); about 0.25 would pass them and still reject a toe cap.
 - **The fit doesn't repair itself.** It verifies every planned support on the skin and logs what fails, but it
-  does not retime or drop a failing support by itself.
+  does not retime or drop a failing support by itself, and its hold rule (`enforce_holds`) still works on the
+  schedule's tags (Grok round 5, finding 4).
 - **The grip** is the hands team's current `hand_grip`, which hooks over the bar more than it curls round it (the
   README's known issue): its reference enclosure is 0.28-0.35, so a held grip needs 0.25-0.31. For Rafi's left
   hand, `grip_probe.py`'s best bar lies 6.3 mm and 5.0 degrees from the README's line (outside 3 mm and 5
   degrees); the README's line is used.
-- Devin's safety check refuses `run_all.py` and refused `publish_final.py ... --final` in round 5; start the steps
-  one by one (above).
+- Devin's safety check refused `run_all.py` in rounds 4 and 5; start the steps one by one (above). In round 6
+  `publish_final.py ... --final` ran.
 - No clip turns the character round on the roof. The round-1 diagnostics (`probe.py`, `diag_bound.py`,
-  `source_tables.py`, `build_trellis.py`) still use the old single-folder layout. `fit_climb.py` keeps round 4's
-  mantle design (`_old_mantle_design`) for comparison; nothing calls it.
+  `source_tables.py`, `build_trellis.py`) still use the old single-folder layout and are not run; round 6 did not
+  delete them. The key-pose crawl is deleted from `fit_climb.py` (it stays in round 5's commit). `diag_top.py`
+  (round 6) prints the capture's top clips as the fit places them; not part of the run.

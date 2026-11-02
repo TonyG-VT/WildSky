@@ -25,6 +25,10 @@ class Rig:
         self.side = {x: {k: self._expand(v, x) for k, v in s.items()} for x in SIDES}
         self.root, self.hips, self.pelvis = spec["root"], spec["hips"], spec.get("pelvis")
         self.spine, self.neck, self.head = list(spec["spine"]), list(spec["neck"]), spec["head"]
+        sh = spec.get("spine_share")
+        if not sh or len(sh) != len(self.spine):
+            sh = [1.0] * len(self.spine)
+        self.spine_share = [v / float(sum(sh)) for v in sh]        # (round 6: shares of the spine's lean, sum 1)
         self.head_parts, self.eyes = list(spec.get("head_parts", [])), list(spec.get("eyes", []))
         self.hand_poses = dict(spec.get("hand_poses", {}))
         self.extra_ok = list(spec.get("extra_ok", []))

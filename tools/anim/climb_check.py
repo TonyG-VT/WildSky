@@ -139,6 +139,7 @@ if BARS is None:
 REF_ENC = {x: GF[x]["reference_enclosure"] for x in RIG.SIDES}
 SOLE = {x: CH["side"][x]["sole"] for x in RIG.SIDES}
 MS = SU.Measures(BODY, sp, solids, BARS, REF_ENC, SOLE)
+BOOT_TRIS = {x: TOPO.tris_within(BODY.boot[x]) for x in RIG.SIDES}
 mass = L.Mass(mesh)
 sk = L.Skel(arm)
 HINGE = {x: Vector(CH["elbow_hinge"][x]["used"]) for x in RIG.SIDES}
@@ -192,7 +193,8 @@ for name in ORDER:
     ikm = json.loads(ex.get("ik_miss_json", "{}"))
     cr = dict(frames=n, fps=fps, seconds=round((n - 1) / fps, 3), loops=loops, places=len(places), inside={},
               grips={}, rules=dict(R1=[], R2=[], R3=[], R4=[]), timeline={}, how=[], wrist={}, stands={}, arms=[],
-              face={}, com=[], planted={}, misses=[], empty=[], key_poses=json.loads(ex.get("key_poses_json", "[]")))
+              face={}, com=[], planted={}, misses=[], empty=[], key_poses=json.loads(ex.get("key_poses_json", "[]")),
+              stance_first=[], rail_holds=json.loads(ex.get("rail_holds_json", "null")))
     for key, lst in con.items():
         for c in lst:
             a, b = held_window(c)
@@ -219,6 +221,8 @@ for name in ORDER:
     past_limit = []
     prev_turn = {x: None for x in RIG.SIDES}
     face_rung, face_hand, face_near = (9.0, None, None), (9.0, None, None), []
+    face_rail = (9.0, None, None)
+    cr.update(head_tilt=[], boots=[], rail_clear={})
     head_low, spine_bend = (9.0, None), (0.0, None)
     first = last = None
     planted = {}
@@ -249,16 +253,21 @@ for name in ORDER:
                     ref0 = planted.setdefault((key, ci), pos)
                     mv = (pos - ref0).length
                     det["moved_mm"] = round(1000 * mv, 2)
-                    pk = "%s %s%s f%d" % (key, c["kind"], (" %d" % c["rung"]) if c.get("rung") else "", a)
+                    pk = "%s f%d" % (SU.contact_label(key, c), a)
                     cur = cr["planted"].get(pk)
                     if cur is None or mv > cur["mm"] / 1000:
                         cr["planted"][pk] = dict(mm=round(1000 * mv, 2), frame=t)
                     if mv > SU.SLIDE:
                         ok = False
-                if key.endswith("_hand") and c["kind"] == "rung":
-                    g = cr["grips"].setdefault("%s r%d f%d" % (key[0], c["rung"], c["frames"][0]),
-                                               dict(hand=key[0], rung=c["rung"], held=[a, b], rows=[]))
+                if key.endswith("_hand") and c["kind"] in ("rung", "rail"):
+                    g = cr["grips"].setdefault("%s %s f%d" % (key[0], det.get("bar", c["rung"]), c["frames"][0]),
+                                               dict(hand=key[0], rung=c["rung"], bar=det.get("bar"), held=[a, b],
+                                                    rows=[]))
                     g["rows"].append((t, det))
+                if key.endswith("_foot") and t == a:     # (round 6: every stance on its surface from its first frame)
+                    cr["stance_first"].append(dict(contact=SU.contact_label(key, c), frame=t, holds=ok,
+                                                   **{k: v for k, v in det.items() if k in ("gap_mm", "sole_patch_mm",
+                                                                                         "patch_mm", "deepest_mm")}))
                 s = dict(key=key, kind=c["kind"], rung=c.get("rung"), ok=ok, x=xr if ok else None, det=det, ci=ci,
                          window=(a, b))
                 if not ok:
@@ -275,7 +284,7 @@ for name in ORDER:
                 cr["rules"]["R4"].append(dict(frame=t, com_x=round(float(com[0]), 4), supports_x=rng))
         FR[name].append((counted, com, sups))
         for s in counted:
-            lab = "%s %s%s" % (s["key"], s["kind"], (" %d" % s["rung"]) if s["rung"] else "")
+            lab = SU.contact_label(s["key"], s)
             cr["timeline"].setdefault(lab, []).append(t)
         # wrists (a palm on the roof: the press aim and limit for extension)
         Mk = sk.world({b.name: b.matrix_basis.copy() for b in arm.pose.bones})
@@ -303,6 +312,33 @@ for name in ORDER:
             face_rung = (fc["rung"][0], t, fc["rung"][1])
         if fc["rung"][0] < SU.FACE_AIM:
             face_near.append(dict(frame=t, what="rung %s" % fc["rung"][1], mm=round(1000 * fc["rung"][0], 1)))
+        if fc["rail"][0] < face_rail[0]:
+            face_rail = (fc["rail"][0], t, fc["rail"][1])
+        if fc["rail"][0] < SU.FACE_AIM:
+            face_near.append(dict(frame=t, what="rail %s" % fc["rail"][1], mm=round(1000 * fc["rail"][0], 1)))
+        # round 6: the head's tilt back against the chest (from its rest pose), the boots' closest distance, the
+        # skin's closest distance to each rail
+        ht = L.head_tilt(sk, Mk, rg)
+        cr["head_tilt"].append(round(ht, 1))
+        bt = SU.tree_of(P, BOOT_TRIS["R"])[0]
+        dmin = 1.0
+        QL = P[BODY.boot["L"]]
+        lo_, hi_ = P[BODY.boot["R"]].min(0) - 0.05, P[BODY.boot["R"]].max(0) + 0.05
+        cand = QL[np.all((QL > lo_) & (QL < hi_), axis=1)]
+        for v in cand[::2].tolist():
+            hit = bt.find_nearest(v, dmin)
+            if hit[0] is not None:
+                dmin = min(dmin, hit[3])
+        cr["boots"].append(round(1000 * dmin, 1))
+        for side in RIG.SIDES:
+            nm_r = "rail." + side
+            prm = next(p_ for n_, k_, p_ in solids.items if n_ == nm_r)
+            for pi, dz in enumerate(places):
+                d = -SU.depth_into(P + np.array([0.0, 0.0, dz]), "cyl", prm)
+                i = int(np.argmin(d))
+                cur = cr["rail_clear"].get(nm_r)
+                if cur is None or d[i] < cur["mm"] / 1000:
+                    cr["rail_clear"][nm_r] = dict(mm=round(1000 * float(d[i]), 2), frame=t, place=pi, part=str(PART[i]))
         for xh, (dm, crossing) in fc["hand"].items():
             if dm < face_hand[0]:
                 face_hand = (dm, t, xh)
@@ -354,7 +390,7 @@ for name in ORDER:
     for x in RIG.SIDES:
         for c in con.get(x + "_hand", []):
             a, b = held_window(c)
-            if c["kind"] != "rung" or c["frames"][0] == 0 or b < a:
+            if c["kind"] not in ("rung", "rail") or c["frames"][0] == 0 or b < a:
                 continue
             sc.frame_set(f0 + a)
             Mk = sk.world({bb.name: bb.matrix_basis.copy() for bb in arm.pose.bones})
@@ -377,8 +413,18 @@ for name in ORDER:
         for k in AIM:
             keep("wrist_%s_deg" % k, wr[x][k][0], name, wr[x][k][1], dict(hand=x))
     cr["face"] = dict(rung_mm=round(1000 * face_rung[0], 1), rung_frame=face_rung[1], rung=face_rung[2],
+                      rail_mm=round(1000 * face_rail[0], 1), rail_frame=face_rail[1], rail=face_rail[2],
                       hand_mm=round(1000 * face_hand[0], 1), hand_frame=face_hand[1], hand=face_hand[2],
                       under_aim=face_near, under_fail=[f for f in face_near if f["mm"] < 1000 * SU.FACE_FAIL])
+    ht_ = cr.pop("head_tilt")
+    cr["head_tilt_deg"] = dict(max=max(ht_), frame=int(np.argmax(ht_)), min=min(ht_),
+                               frames_over_30=[t for t, v in enumerate(ht_) if v > 30.0], per_frame=ht_)
+    bo_ = cr.pop("boots")
+    cr["boots_closest_mm"] = dict(mm=min(bo_), frame=int(np.argmin(bo_)))
+    keep("head_tilt_back_deg", cr["head_tilt_deg"]["max"], name, cr["head_tilt_deg"]["frame"])
+    keep("face_to_rail_mm", 1000 * face_rail[0], name, face_rail[1], bigger=False)
+    for k_, v_ in cr["rail_clear"].items():
+        keep("skin_to_%s_mm" % k_, v_["mm"], name, v_["frame"], dict(part=v_["part"]), bigger=False)
     keep("face_to_rung_mm", 1000 * face_rung[0], name, face_rung[1], bigger=False)
     keep("face_to_hand_mm", 1000 * face_hand[0], name, face_hand[1], dict(hand=face_hand[2]), bigger=False)
     cr["ik"] = {}
@@ -602,16 +648,40 @@ md += ["", "## (d) Grips as they take hold, and the face", "", "| Clip | Hand | 
        "Reach | Hips from rungs m | Shoulder from rungs m | Elbow out m |", "|---|---|---|---|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():
     for g in cr["arms"]:
-        md.append("| %s | %s | %d | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %.3f |" % (
+        md.append("| %s | %s | %s | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %.3f |" % (
             name, g["hand"], g["rung"], g["frame"], g["over_shoulder_m"], g["over_eyes_m"], g["reach"], g["hips_from_rungs_m"],
             g["shoulder_from_rungs_m"], g["elbow_out_m"]))
-md += ["", "| Clip | Face and hair to a rung, closest mm (frame, rung) | to a hand, closest mm (frame, hand) | "
-       "Frames under 40 mm (under 20 mm) |", "|---|---|---|---|"]
+md += ["", "| Clip | Face and hair to a rung, closest mm (frame, rung) | to a rail (frame, rail) | to a hand, closest mm "
+       "(frame, hand) | Frames under 40 mm (under 20 mm) | Head tilt back, most deg (frame; frames over 30) | Boots "
+       "apart, closest mm (frame) |", "|---|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():
     fc = cr["face"]
-    md.append("| %s | %.1f (f%s, %s) | %.1f (f%s, %s) | %d (%d) |" % (
-        name, fc["rung_mm"], fc["rung_frame"], fc["rung"], fc["hand_mm"], fc["hand_frame"], fc["hand"],
-        len(set(f["frame"] for f in fc["under_aim"])), len(set(f["frame"] for f in fc["under_fail"]))))
+    ht = cr["head_tilt_deg"]
+    md.append("| %s | %.1f (f%s, %s) | %.1f (f%s, %s) | %.1f (f%s, %s) | %d (%d) | %.1f (f%d; %d) | %.1f (f%d) |" % (
+        name, fc["rung_mm"], fc["rung_frame"], fc["rung"], fc["rail_mm"], fc["rail_frame"], fc["rail"],
+        fc["hand_mm"], fc["hand_frame"], fc["hand"],
+        len(set(f["frame"] for f in fc["under_aim"])), len(set(f["frame"] for f in fc["under_fail"])),
+        ht["max"], ht["frame"], len(ht["frames_over_30"]), cr["boots_closest_mm"]["mm"], cr["boots_closest_mm"]["frame"]))
+md += ["", "Skin's closest distance to each rail (mm; negative: inside), per clip: " + "; ".join(
+    "%s %s" % (name, ", ".join("%s %.1f (f%d, %s)" % (k, v["mm"], v["frame"], v["part"]) for k, v in cr["rail_clear"].items()))
+    for name, cr in res["clips"].items())]
+for name, cr in res["clips"].items():
+    rh = cr.get("rail_holds")
+    if rh:
+        md += ["", "### %s: the hands on the rails (height over the roof's top, frames, held frames, reach at the held "
+               "window's ends; reach limits %s)" % (name, rh["reach_limits"]), ""]
+        md += ["- %s hand: %.3f m, f%d-%d, held f%d-%d, reach %.3f .. %.3f" % (
+            h["hand"], h["height_above_roof_m"], h["frames"][0], h["frames"][1], h["held"][0], h["held"][1],
+            h["reach_at_ends"][0], h["reach_at_ends"][1]) for h in rh["holds"]]
+        md += ["- the holds end: %s; the rung holds next to them: %s" % (rh["ends"], rh["rung_holds"])]
+        md += ["- note: " + s for s in rh.get("notes", [])]
+md += ["", "### Every stance on its surface from its first held frame", ""]
+for name, cr in res["clips"].items():
+    bad = [s for s in cr["stance_first"] if not s["holds"]]
+    md.append("- %s: %d stances, %s" % (name, len(cr["stance_first"]), "all on their surface on their first frame"
+                                        if not bad else "not on it: " + "; ".join("%s f%d %s" % (
+                                            s["contact"], s["frame"], {k: v for k, v in s.items() if k.endswith("_mm")})
+                                            for s in bad)))
 for name, cr in res["clips"].items():
     if cr["face"]["under_aim"]:
         md.append("- %s, under 40 mm: %s" % (name, ", ".join("f%d %s %.1f" % (f["frame"], f["what"], f["mm"])

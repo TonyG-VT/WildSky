@@ -34,6 +34,16 @@ def rung_z(sp, k):
     return k * sp["spacing"] - sp["rung_r"]
 
 
+def rail_top(sp):
+    """The rails' top end (round 6: they continue rail_above past the roof's top)."""
+    return sp["roof_z"] + sp.get("rail_above", 0.0)
+
+
+def rail_y(sp, x):
+    """The centre line's y of the rail on side x (L: +Y, R: -Y)."""
+    return sp["rail_y"] if x == "L" else -sp["rail_y"]
+
+
 def _mat(name, rgba, metal, rough):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
@@ -102,8 +112,9 @@ def build_trellis(sp, name="TestTrellis"):
         o["rung"] = k
         objs.append(o)
     for s in (-1, 1):
-        o = _cyl("rail.%s" % ("L" if s > 0 else "R"), sp["rail_r"], sp["roof_z"],
-                 (sp["rung_x"], s * sp["rail_y"], sp["roof_z"] / 2), "Z", brass, coll)
+        top = rail_top(sp)                    # (round 6: past the roof's top by rail_above, one straight cylinder)
+        o = _cyl("rail.%s" % ("L" if s > 0 else "R"), sp["rail_r"], top,
+                 (sp["rung_x"], s * sp["rail_y"], top / 2), "Z", brass, coll)
         objs.append(o)
         for z in bracket_heights(sp):
             arm_len = sp["wall_x"] - sp["rung_x"]
@@ -132,6 +143,7 @@ def export_trellis(path, objs, sp):
     objs[0]["rung_diameter_m"] = 2 * sp["rung_r"]
     objs[0]["rungs"] = sp["rungs"]
     objs[0]["roof_top_m"] = sp["roof_z"]
+    objs[0]["rail_top_m"] = rail_top(sp)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_extras=True,
                               export_yup=True, export_apply=True, export_animations=False)
 
@@ -149,7 +161,7 @@ class Solids:
                                (1, 0, 2, sp["rung_x"], rung_z(sp, k), sp["rung_r"], -sp["rail_y"], sp["rail_y"])))
         for s in (-1, 1):
             nm = "rail.%s" % ("L" if s > 0 else "R")
-            self.items.append((nm, "cyl", (2, 0, 1, sp["rung_x"], s * sp["rail_y"], sp["rail_r"], 0.0, sp["roof_z"])))
+            self.items.append((nm, "cyl", (2, 0, 1, sp["rung_x"], s * sp["rail_y"], sp["rail_r"], 0.0, rail_top(sp))))
             for z in bracket_heights(sp):
                 self.items.append(("bracket.%s.%.2f" % (nm[-1], z), "cyl",
                                    (0, 1, 2, s * (sp["rail_y"] + sp["bracket_out"]), z, sp["bracket_r"],
@@ -399,6 +411,16 @@ def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None, info=None):
     ext = math.degrees(math.atan2(-v.dot(n_t), v.dot(fw_t)))
     side = math.degrees(math.atan2(v.dot(th_t), v.dot(fw_t)))
     return math.degrees(tw) * sgn, ext, side
+
+
+def head_tilt(sk, M, rig):
+    """The head's tilt back against the chest, in degrees from the rest pose (round 6): the head's turn relative to
+    the top spine bone, applied to the face's rest direction (+X), read as its pitch up (+: tilted back, chin up)."""
+    ch, hd = rig.spine[-1], rig.head
+    Rc = rot_of(M[ch]) @ rest_world_rot(sk, ch).inverted()
+    Rh = rot_of(M[hd]) @ rest_world_rot(sk, hd).inverted()
+    v = (Rc.inverted() @ Rh) @ Vector((1.0, 0.0, 0.0))
+    return math.degrees(math.atan2(v.z, max(1e-9, math.hypot(v.x, v.y))))
 
 
 def solve_arm(sk, M, basis, rig, x, pos, rot, pole, hinge0, soft=0.9985):

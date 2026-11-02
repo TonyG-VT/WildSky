@@ -1,23 +1,31 @@
-"""Step 5: measure the climb on the exported files, frame by frame. Anyone can rerun it.
+"""The builder's check: measures the exported climb frame by frame, on Blender's own deformed mesh. Anyone can rerun
+it; the lead's clearance_check.py is the referee for skin inside the trellis.
 
-Reads local/out/skywright-climb.glb (the six clips), local/out/test-trellis.glb (its numbers are in the trellis
-node's extras) and, for the contact timing, each clip's contacts_json extra (or local/out/climb-fit.json).
-Checks:
-  bones      82 joints, the same names, parents and rest transforms as the input skywright.glb, sockets included
-  grip       while a hand grips: PalmSocket's distance to the rung's axis, and how far hand_grip's bar line (in the
-             socket's axes) is off the rung's axis; the fingers' skin against the rung: the deepest it goes in, and
-             for each finger the nearest its last two segments come (a finger farther than 2 mm has not closed)
-  press      while a palm presses on the roof: PalmSocket's height over the roof top
-  stand      while a foot stands on a rung: the boot's nearest skin to the rung (above 0: floating, below: in it),
-             and how far the contact slides along the rung and round it (rocking on the rung moves the contact
-             round it a little; sliding moves it more); on the roof or the ground: the lowest boot point over the
-             surface and the foot's slide
-  inside     the deepest any skin vertex goes into a rung, a rail, the wall, the roof edge (the roof slab) or the
-             ground, in every frame, with climb_up and climb_down at each of their 5 places on the trellis
-  landing    the two step-off clips' last 15 frames: each foot's lowest point over the roof or the ground
-  seam       the loops: the last frame against the first moved by the rise (positions and local rotations)
-Writes local/out/climb-check.json and local/out/climb-check.md (with --tag, climb-check-TAG.*, too).
-Run: Blender -b --python-exit-code 1 --python tools/anim/climb_check.py -- [--tag r1]
+Reads <out>/<character>-climb.glb (the clips, with each clip's contacts and placement in its glTF extras),
+<out>/test-trellis.glb (its numbers in the trellis node's extras), the character's input file (its rest skeleton),
+<out>/grip_fit.json (its grip bar and press plane) and its skeleton map (tools/anim/rigs/). Checks, per clip:
+  bones     the same joints, parents and rest transforms as the input file, sockets included
+  inside    every body part's deepest skin inside every solid (rungs, rails, brackets, the wall, the roof slab,
+            the ground slab), every frame, loops at every place they repeat (the same vertex sets as the fit)
+  grip      while a hand holds a rung: the grip bar off the rung's axis and its angle to it, the fingers' skin into
+            the rung and each finger's gap (held frames: past the closing and before the opening, except where a
+            hold runs on through a loop's seam or into the next clip)
+  roof      while a palm holds the roof: its skin over the roof top (within 3 mm, not in it), behind the edge
+  held      (b) every frame with no foot or knee on the ground or the roof has a hand holding a rung or the roof;
+            a foot leaves the ground or the roof for a rung only once a hand holds
+  ik        each hand's and foot's IK miss on every frame (the fit's own, from the clip's extras) and how
+            stretched each arm and leg is on the file
+  arms      (d) per grip as it takes hold: the hand against the shoulder and the eyes, the reach, the body's
+            distance from the rungs, the elbow's distance out from the body
+  wrists    (e) each wrist's twist, extension and side bend from the rest pose, every frame
+  feet      (g) per stance on a rung: where along the boot the rung sits (heel 0 .. toe 1) and the sole's pitch,
+            at landing and through the stance; the stance's slide along, round and off the rung (worst frame)
+  top       (c) the top clips' length, the lowest the head comes relative to the hips, the most the spine bends
+  seams     the loops: last frame against the first moved by the rise; joins between clips as a game plays them,
+            each loop placed by its own extras (rise_per_cycle_m, repeats_on_test_trellis)
+Writes <out>/climb-check.json and .md, or with --tag only <out>/climb-check-TAG.json and .md, or with
+--report PREFIX the two files PREFIX.json and PREFIX.md (e.g. --report local/out/climb-check for the usual names).
+Run: Blender -b --python-exit-code 1 --python tools/anim/climb_check.py -- --character CHAR.glb [--tag T]
 """
 import json
 import math
@@ -27,473 +35,496 @@ import time
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import climb_lib as L  # noqa: E402
+import rig as RIG  # noqa: E402
 
-A = C.args()
-TAG = A[A.index("--tag") + 1] if "--tag" in A else ""
+C.setup()
+TAG = C.opt("--tag", "")
 log = C.Log("climb_check" + ("_" + TAG if TAG else ""))
 T0 = time.time()
-ORDER = ["climb_on_bottom", "climb_up", "climb_off_top", "climb_on_top", "climb_down", "climb_off_bottom"]
-FING = ("Thumb", "Index", "Mid", "Ring", "Pinky")
+CH = C.read_json(C.out("character.json"), "character measurements")
+GF = C.read_json(C.out("grip_fit.json"), "grip fit")
+CLIPS = C.opt("--clips") or C.out("%s-climb.glb" % CH["name"])
+TRELLIS = C.opt("--trellis") or C.out("test-trellis.glb")
+HELD_S = 0.15            # s: a grip's first and last this long are its fingers closing or opening
+ROOF_NEAR = 0.003        # m: a palm or boot within this of the roof top (or the ground) rests on it
+GRIP_BAR_OK = 0.003      # m: a held grip's bar line within this of the rung's axis
+FINGER_OK = 0.002        # m: each finger within this of the rung, none further in than this
+AIMS = dict(twist=60.0, extension=45.0, side=20.0)
 
-if os.path.exists(C.out("grip_fit.json")) and TAG != "r1":
-    # the bar line hand_grip really closes on, measured on the character file by grip_probe.py (round 2 uses it)
-    GF = json.load(open(C.out("grip_fit.json")))
-    for x in "LR":
-        L.GRIP_BAR[x] = (Vector(GF[x]["centre"]), Vector(GF[x]["dir"]).normalized())
-C.empty_scene(30)
-before = set(bpy.data.objects)
-bpy.ops.import_scene.gltf(filepath=C.out("test-trellis.glb"))
-tro = [o for o in bpy.data.objects if o not in before]
-sp = None
-for o in tro:
-    if "trellis_spec" in o.keys():
-        sp = json.loads(o["trellis_spec"])
-if sp is None:
-    sp = L.load_spec()
-log("trellis spec from", "test-trellis.glb" if any("trellis_spec" in o.keys() for o in tro) else "trellis.json", sp)
-for o in tro:
+sc = C.empty_scene(CH["fps"])
+objs = C.import_glb(TRELLIS)
+sp = next(json.loads(o["trellis_spec"]) for o in objs if "trellis_spec" in o.keys())
+for o in objs:
     bpy.data.objects.remove(o, do_unlink=True)
+solids = L.Solids(sp)
+s_, r_ = sp["spacing"], sp["rung_r"]
 
-# the input file's skeleton, for the bone check
-before = set(bpy.data.objects)
-bpy.ops.import_scene.gltf(filepath=C.SKYWRIGHT_GLB)
-new = [o for o in bpy.data.objects if o not in before]
-a0 = next(o for o in new if o.type == "ARMATURE")
-ref_bones = {b.name: ((b.parent.name if b.parent else None), (a0.matrix_world @ b.matrix_local)) for b in a0.data.bones}
-for o in new:
+objs = C.import_glb(C.CHAR)
+a0 = next(o for o in objs if o.type == "ARMATURE")
+ref = {b.name: ((b.parent.name if b.parent else None), a0.matrix_world @ b.matrix_local) for b in a0.data.bones}
+rg = RIG.find(list(ref), CH["rig"])
+for o in objs:
     bpy.data.objects.remove(o, do_unlink=True)
 for a in list(bpy.data.actions):
     bpy.data.actions.remove(a)
-
-before = set(bpy.data.objects)
 acts_before = set(bpy.data.actions)
-bpy.ops.import_scene.gltf(filepath=C.out("skywright-climb.glb"))
-new = [o for o in bpy.data.objects if o not in before]
-arm = next(o for o in new if o.type == "ARMATURE")
-mesh = next(o for o in new if o.type == "MESH" and len(o.vertex_groups))
+objs = C.import_glb(CLIPS)
+arm = next(o for o in objs if o.type == "ARMATURE")
+mesh = next(o for o in objs if o.type == "MESH" and len(o.vertex_groups))
 acts = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in acts_before}
-log("clips in the file", sorted(acts))
-res = dict(tag=TAG, file=C.out("skywright-climb.glb"), spec=sp, clips={}, worst={})
+if arm.animation_data:
+    for t in arm.animation_data.nla_tracks:
+        t.mute = True
+EX = C.glb_extras(CLIPS)
+ORDER = [n for n in ("climb_on_bottom", "climb_up", "climb_off_top", "climb_on_top", "climb_down", "climb_off_bottom")
+         if n in acts]
+res = dict(tag=TAG, clips_file=C.rel(CLIPS), trellis_file=C.rel(TRELLIS), character=CH["name"], spec=sp, clips={})
+B = lambda x, role: rg.b(x, role)  # noqa: E731
 
 # ------------------------------------------------------------------------------------------------ bones
-bones_out = {b.name: ((b.parent.name if b.parent else None), (arm.matrix_world @ b.matrix_local)) for b in arm.data.bones}
-missing = sorted(set(ref_bones) - set(bones_out))
-extra = sorted(set(bones_out) - set(ref_bones))
-par_diff = sorted(n for n in ref_bones if n in bones_out and ref_bones[n][0] != bones_out[n][0])
-rest_mm = max(((ref_bones[n][1].translation - bones_out[n][1].translation).length for n in ref_bones if n in bones_out),
-              default=0) * 1000
-rest_deg = max((math.degrees(ref_bones[n][1].to_quaternion().rotation_difference(bones_out[n][1].to_quaternion()).angle)
-                for n in ref_bones if n in bones_out), default=0)
-res["bones"] = dict(count=len(bones_out), input_count=len(ref_bones), missing=missing, extra=extra, parent_changed=par_diff,
-                    sockets=[n for n in bones_out if "Socket" in n], rest_max_move_mm=round(rest_mm, 3),
-                    rest_max_turn_deg=round(rest_deg, 3))
+out_b = {b.name: ((b.parent.name if b.parent else None), arm.matrix_world @ b.matrix_local) for b in arm.data.bones}
+res["bones"] = dict(count=len(out_b), input_count=len(ref), missing=sorted(set(ref) - set(out_b)),
+                    extra=sorted(set(out_b) - set(ref)),
+                    parent_changed=sorted(n for n in ref if n in out_b and ref[n][0] != out_b[n][0]),
+                    rest_max_move_mm=round(1000 * max((ref[n][1].translation - out_b[n][1].translation).length
+                                                      for n in ref if n in out_b), 3),
+                    rest_max_turn_deg=round(max(math.degrees(ref[n][1].to_quaternion().rotation_difference(
+                        out_b[n][1].to_quaternion()).angle) for n in ref if n in out_b), 3),
+                    sockets=sorted(n for n in out_b if "Socket" in n))
 log("bones", res["bones"])
 
-# ------------------------------------------------------------------------------------------------ geometry
-s, r = sp["spacing"], sp["rung_r"]
-RX = sp["rung_x"]
-P0 = L.mesh_points(mesh)
-mainb = L.vertex_bones(mesh)
-masks = {}
-for x in "LR":
-    masks[x + "_fingers"] = np.isin(mainb, L.FINGER_BONES[x])
-    for f in FING:
-        masks[x + "_" + f] = np.isin(mainb, ["%s_%s%d" % (x, f, k) for k in (2, 3)])
-    masks[x + "_boot"] = np.isin(mainb, [x + "_Foot", x + "_ToeBase"])
-    masks[x + "_handall"] = np.isin(mainb, L.FINGER_BONES[x] + [x + "_Hand"])
+# ------------------------------------------------------------------------------------------------ vertex sets
+main = L.main_bones(mesh)
+PART = np.array([rg.part_of(b) for b in main])
+PARTS = sorted(set(PART))
+M_HAND = {x: L.weight_mask(mesh, [B(x, "hand")] + rg.fingers(x), 0.5) for x in RIG.SIDES}
+M_FING = {x: L.weight_mask(mesh, rg.fingers(x), 0.5) for x in RIG.SIDES}
+M_TIP = {x: {f: L.weight_mask(mesh, rg.finger(x, f)[1:], 0.5) for f in RIG.FINGERS} for x in RIG.SIDES}
+M_PALM = {x: L.weight_mask(mesh, [B(x, "hand")], 0.5) for x in RIG.SIDES}
+M_BOOT = {x: L.weight_mask(mesh, [B(x, "foot"), B(x, "toe")], 0.5) for x in RIG.SIDES}
+M_KNEE = {x: L.weight_mask(mesh, [B(x, "calf"), B(x, "knee_share")], 0.5) for x in RIG.SIDES}
+BAR = {x: (Vector(GF[x]["centre"]), Vector(GF[x]["dir"]).normalized()) for x in RIG.SIDES}
+SOLE = {x: CH["side"][x]["sole"] for x in RIG.SIDES}
+sk = L.Skel(arm)
+ARM_LEN = {x: sk.length(B(x, "upperarm"), B(x, "forearm")) + sk.length(B(x, "forearm"), B(x, "hand")) for x in RIG.SIDES}
+LEG_LEN = {x: sk.length(B(x, "thigh"), B(x, "calf")) + sk.length(B(x, "calf"), B(x, "foot")) for x in RIG.SIDES}
+# is the rest pose a neutral wrist? the hand's long axis (wrist to middle knuckle) against the forearm's
+rest_w = {}
+for x in RIG.SIDES:
+    fa = (sk.rest[B(x, "hand")].translation - sk.rest[B(x, "forearm")].translation).normalized()
+    hd = (sk.rest[rg.finger(x, "middle")[0]].translation - sk.rest[B(x, "hand")].translation).normalized()
+    rest_w[x] = round(math.degrees(fa.angle(hd)), 1)
+res["wrist_rest_bend_deg"] = rest_w
+log("rest wrist: angle between forearm and hand", rest_w)
 
 
-def rung_depth(P, k, dz=0.0):
-    """Signed distance of points to rung k's surface (negative inside), with the rung's span in y."""
-    zc = L.rung_z(sp, k) + dz
-    d = np.sqrt((P[:, 0] - RX) ** 2 + (P[:, 2] - zc) ** 2) - r
+def rung_dist(P, k, dz=0.0):
+    """Signed distance of points to rung k's surface (negative inside); points beyond the rung's ends are far."""
+    zc = L.rung_z(sp, k) - dz
+    d = np.hypot(P[:, 0] - sp["rung_x"], P[:, 2] - zc) - r_
     d[np.abs(P[:, 1]) > sp["rail_y"]] = 1.0
     return d
 
 
-def obstacles(P, dz=0.0):
-    """Deepest point inside each obstacle: (depth m, vertex index) per kind; dz shifts the trellis (repeats)."""
-    out = {}
-    best = (0.0, -1, 0)
-    zc_all = np.array([L.rung_z(sp, k) + dz for k in range(1, sp["rungs"] + 1)])
-    inband = np.abs(P[:, 1]) <= sp["rail_y"]
-    dxz = (P[:, 0] - RX) ** 2
-    for i, zc in enumerate(zc_all):
-        near = inband & (np.abs(P[:, 2] - zc) < r)
-        if not near.any():
-            continue
-        d = r - np.sqrt(dxz[near] + (P[near, 2] - zc) ** 2)
-        j = int(np.argmax(d))
-        if d[j] > best[0]:
-            best = (float(d[j]), int(np.nonzero(near)[0][j]), i + 1)
-    out["rung"] = best
-    best = (0.0, -1)
-    for yy in (-sp["rail_y"], sp["rail_y"]):
-        d = sp["rail_r"] - np.sqrt((P[:, 0] - RX) ** 2 + (P[:, 1] - yy) ** 2)
-        d[(P[:, 2] < 0 + dz * 0) | (P[:, 2] > sp["roof_z"])] = -1
-        j = int(np.argmax(d))
-        if d[j] > best[0]:
-            best = (float(d[j]), j)
-    out["rail"] = best
-    wall_top = sp["roof_z"] - sp["roof_t"]
-    inw = (P[:, 0] > sp["wall_x"]) & (P[:, 2] < wall_top) & (np.abs(P[:, 1]) < sp["half_width"])
-    d = np.where(inw, np.minimum(P[:, 0] - sp["wall_x"], wall_top - P[:, 2]), -1)
-    j = int(np.argmax(d))
-    out["wall"] = (float(max(d[j], 0)), j)
-    inr = (P[:, 0] > sp["roof_edge_x"]) & (P[:, 2] < sp["roof_z"]) & (P[:, 2] > sp["roof_z"] - sp["roof_t"]) & \
-        (np.abs(P[:, 1]) < sp["half_width"])
-    d = np.where(inr, np.minimum.reduce([P[:, 0] - sp["roof_edge_x"], sp["roof_z"] - P[:, 2],
-                                         P[:, 2] - (sp["roof_z"] - sp["roof_t"])]), -1)
-    j = int(np.argmax(d))
-    out["roof_edge"] = (float(max(d[j], 0)), j)
-    d = -P[:, 2]
-    j = int(np.argmax(d))
-    out["ground"] = (float(max(d[j], 0)), j)
-    return out
+def on_roof_or_ground(P):
+    """How far a set of skin points is over the ground or the roof top under it (None: over neither)."""
+    over_roof = (P[:, 0] > sp["roof_edge_x"]) & (P[:, 2] > sp["roof_z"] - sp["roof_t"])
+    best = None
+    if over_roof.any():
+        best = float((P[over_roof, 2] - sp["roof_z"]).min())
+    low = float(P[:, 2].min())
+    if low < 0.2:
+        best = low if best is None else min(best, low)
+    return best
 
 
-def glb_extras(path):
-    """Each animation's extras, read straight from the GLB's JSON chunk (what an engine gets)."""
-    import struct
-    with open(path, "rb") as f:
-        head = f.read(12)
-        ln, kind = struct.unpack("<II", f.read(8))
-        js = json.loads(f.read(ln))
-    return {a.get("name"): a.get("extras", {}) for a in js.get("animations", [])}, \
-        sorted(a.get("name") for a in js.get("animations", []))
+def contacts_of(name):
+    cj = EX.get(name, {}).get("contacts_json", "{}")
+    return json.loads(cj) if isinstance(cj, str) else cj
 
 
-EXTRAS, ANIMS_IN_FILE = glb_extras(C.out("skywright-climb.glb"))
-log("animations in the GLB", ANIMS_IN_FILE)
-
-
-def contacts_of(name, act):
-    ex = EXTRAS.get(name, {})
-    if "contacts_json" in ex:
-        return json.loads(ex["contacts_json"]), "GLB extras"
-    fit = json.load(open(C.out("climb-fit.json")))
-    return {k: [dict(kind=c["kind"], frames=[c["a"], c["b"]], rung=c.get("k_t")) for c in v]
-            for k, v in fit["clips"][name]["contacts"].items()}, "climb-fit.json"
-
-
-def meta(act, key, default):
-    ex = EXTRAS.get(act.name.split(".")[0], {})
-    if key in ex:
-        return ex[key]
-    fitc = (fit.get("clips", {}) if fit else {}).get(act.name.split(".")[0], {})
-    alias = {"loops": "loop", "rise_per_cycle_m": None, "repeats_on_test_trellis": None}
-    if key == "rise_per_cycle_m" and "rise_rungs" in fitc:
-        return fitc["rise_rungs"] * sp["spacing"]
-    if key == "repeats_on_test_trellis" and fitc.get("loop"):
-        return 5
-    if alias.get(key) and alias[key] in fitc:
-        return fitc[alias[key]]
-    return default
-
-
+# ------------------------------------------------------------------------------------------------ per clip
 W = {}
 
 
-def keep_worst(key, val, clip, frame, extra=None, bigger=True):
+def keep(key, val, clip, frame, extra=None, bigger=True):
     cur = W.get(key)
     if cur is None or (val > cur["value"] if bigger else val < cur["value"]):
-        W[key] = dict(value=round(val, 2), clip=clip, frame=frame, **(extra or {}))
+        W[key] = dict(value=round(float(val), 3), clip=clip, frame=frame, **(extra or {}))
 
 
-fit = json.load(open(C.out("climb-fit.json"))) if os.path.exists(C.out("climb-fit.json")) else {}
 for name in ORDER:
-    act = acts.get(name)
-    if act is None:
-        log("MISSING clip", name)
-        continue
+    act = acts[name]
+    ex = EX.get(name, {})
     L.assign(arm, act)
     f0, f1 = (int(round(v)) for v in act.frame_range)
     n = f1 - f0 + 1
-    con, con_src = contacts_of(name, act)
-    loops = bool(meta(act, "loops", fit.get("clips", {}).get(name, {}).get("loop", False)))
-    rise = float(meta(act, "rise_per_cycle_m", 0.0))
-    reps = int(meta(act, "repeats_on_test_trellis", 1)) if loops else 1
-    shifts = [0.0]
-    if loops:   # authored at the bottom; the game repeats it 2 rungs up each time (climb_down: from the top)
-        shifts = [i * abs(rise) for i in range(reps)]
-    cr = dict(frames=n, contacts_from=con_src, loops=loops, repeats=reps, grip=[], press=[], stand=[], inside={},
-              landing=None)
-    stand_track = {}
-    anchor = {}
-    seam_data = {}
+    fps = float(ex.get("fps", CH["fps"]))
+    held_n = C.frames(HELD_S, fps)
+    con = contacts_of(name)
+    loops = bool(ex.get("loops"))
+    rise = float(ex.get("rise_per_cycle_m", 0.0))
+    reps = int(ex.get("repeats_on_test_trellis", 1)) if loops else 1
+    places = [i * abs(rise) for i in range(reps)] if loops else [0.0]
+    ikm = json.loads(ex.get("ik_miss_json", "{}"))
+    cr = dict(frames=n, fps=fps, seconds=round((n - 1) / fps, 3), loops=loops, places=len(places), inside={},
+              grip=[], roof=[], stands={}, wrist={}, held=dict(frames_unheld=0, unheld=[], foot_left_without_hold=[]),
+              ik={}, arms=[], top=None)
+    stance = {}
+    stretch = {k: (0.0, None) for k in ("L_hand", "R_hand", "L_foot", "R_foot")}
+    wr = {x: {k: (0.0, None) for k in AIMS} for x in RIG.SIDES}
+    wr_over = {x: [] for x in RIG.SIDES}
+    head_low, spine_bend = (9.0, None), (0.0, None)
+    first = last = None
     for t in range(n):
-        f = f0 + t
-        bpy.context.scene.frame_set(f)
+        sc.frame_set(f0 + t)
         P = L.mesh_points(mesh)
+        first = P if first is None else first
+        last = P
         pb = arm.pose.bones
         mw = arm.matrix_world
-        for key, lst in con.items():
-            x, limb = key.split("_")
-            for c in lst:
-                a, b = c["frames"]
-                if not (a <= t <= b):
+        Mw = {b.name: mw @ b.matrix for b in pb}
+        # every part against every solid, at every place
+        for pi, dz in enumerate(places):
+            Q = P + np.array([0.0, 0.0, dz])
+            for nm, kind, prm in solids.items:
+                d = L.Solids.depth(Q, kind, prm)
+                over = d > -0.004
+                if not over.any():
                     continue
-                if limb == "hand":
-                    Ms = mw @ pb[x + "_PalmSocket"].matrix
-                    R = Ms.to_quaternion().normalized()
-                    if c["kind"] == "rung":
-                        k = c["rung"]
-                        zc = L.rung_z(sp, k)
-                        sock = Ms.translation
-                        palm_d = math.hypot(sock.x - RX, sock.z - zc)
-                        bc, bd = L.GRIP_BAR[x]
-                        B = sock + R @ bc
-                        bar_err = math.hypot(B.x - RX, B.z - zc)
-                        bar_ang = math.degrees((R @ bd).angle(Vector((0, 1, 0)) if x == "R" else Vector((0, -1, 0))))
-                        dfing = rung_depth(P[masks[x + "_fingers"]], k)
-                        deep = float(-dfing.min())
-                        gaps = {}
-                        for fn in FING:
-                            dd = rung_depth(P[masks[x + "_" + fn]], k)
-                            gaps[fn] = float(dd.min())
-                        open_f = max(gaps.values())
-                        # held: past the fingers' closing and before their opening (3 frames each end; a loop's
-                        # contact running through the seam has no end there)
-                        held = (t - a >= 3 or (loops and a == 0)) and (b - t >= 3 or (loops and b == n - 1))
-                        cr["grip"].append(dict(hand=x, frame=t, rung=k, held=held, palm_axis_mm=1000 * palm_d,
-                                               bar_axis_mm=1000 * bar_err, bar_angle_deg=bar_ang,
-                                               finger_in_mm=1000 * deep, finger_gap_mm=1000 * open_f,
-                                               open_finger=max(gaps, key=gaps.get)))
-                        keep_worst("grip_bar_axis_mm", 1000 * bar_err, name, t, dict(hand=x))
-                        keep_worst("grip_palm_axis_mm_max", 1000 * palm_d, name, t, dict(hand=x))
-                        keep_worst("grip_palm_axis_mm_min", 1000 * palm_d, name, t, dict(hand=x), bigger=False)
-                        keep_worst("finger_into_rung_mm", 1000 * deep, name, t, dict(hand=x, held=held))
-                        if held:
-                            keep_worst("finger_into_rung_held_mm", 1000 * deep, name, t, dict(hand=x))
-                            keep_worst("finger_not_closed_held_mm", 1000 * open_f, name, t,
-                                       dict(hand=x, finger=max(gaps, key=gaps.get)))
-                    else:
-                        h = Ms.translation.z - sp["roof_z"]
-                        cr["press"].append(dict(hand=x, frame=t, socket_over_roof_mm=1000 * h,
-                                                socket_behind_edge_mm=1000 * (Ms.translation.x - sp["roof_edge_x"])))
-                        keep_worst("press_socket_off_roof_mm", abs(1000 * h), name, t, dict(hand=x))
-                else:
-                    Q = P[masks[x + "_boot"]]
-                    if c["kind"] == "rung":
-                        k = c["rung"]
-                        d = rung_depth(Q, k)
-                        zc = L.rung_z(sp, k)
-                        if (x, a) not in anchor:     # the boot vertex touching the rung when the foot lands
-                            anchor[(x, a)] = int(np.argmin(d))
-                        q = Q[anchor[(x, a)]]
-                        ang = math.atan2(q[0] - RX, q[2] - zc)
-                        dist = math.hypot(q[0] - RX, q[2] - zc)
-                        stand_track.setdefault((x, a), []).append((t, float(d.min()), q[1], ang, dist, "rung"))
-                    else:
-                        z_s = sp["roof_z"] if c["kind"] == "roof" else 0.0
-                        lo = float(Q[:, 2].min()) - z_s
-                        fpos = (mw @ pb[x + "_Foot"].matrix).translation
-                        stand_track.setdefault((x, a), []).append((t, lo, fpos.x, fpos.y, c["kind"]))
-        for si, dz in enumerate(shifts):    # each repeat: the character dz higher on the same trellis
-            ob = obstacles(P + np.array([0.0, 0.0, dz]))
-            for kind, v in ob.items():
-                depth, vi = v[0], v[1]
-                part = mainb[vi] if vi >= 0 else ""
-                cur = cr["inside"].get(kind)
-                if cur is None or depth * 1000 > cur["mm"]:
-                    cr["inside"][kind] = dict(mm=round(depth * 1000, 2), frame=t, part=part, repeat=si)
-                keep_worst("inside_" + kind + "_mm", depth * 1000, name, t, dict(part=part, repeat=si))
-        if loops and t in (0, n - 1):
-            seam_data[t] = {b.name: ((mw @ b.matrix).translation.copy(), b.matrix_basis.to_quaternion().copy())
-                            for b in pb}
-    # stands
-    for (x, a), tr in stand_track.items():
-        if len(tr[0]) == 6:
-            gaps = [g for _, g, _, _, _, _ in tr]
-            y0, a0_, d0 = tr[0][2], tr[0][3], tr[0][4]
-            along = max(abs(y - y0) for _, _, y, _, _, _ in tr)
-            around = max(abs(an - a0_) for _, _, _, an, _, _ in tr) * (r + 0.001)
-            lift = max(abs(dd - d0) for _, _, _, _, dd, _ in tr)
-            worst_t = tr[int(np.argmin(gaps))][0]
-            cr["stand"].append(dict(foot=x, on="rung", frames=[tr[0][0], tr[-1][0]], gap_mm=[1000 * min(gaps), 1000 * max(gaps)],
-                                    slide_along_mm=1000 * along, slide_round_mm=1000 * around, lift_mm=1000 * lift))
-            keep_worst("foot_into_rung_mm", -1000 * min(gaps), name, worst_t, dict(foot=x))
-            keep_worst("foot_off_rung_mm", 1000 * max(gaps), name, tr[int(np.argmax(gaps))][0], dict(foot=x))
-            keep_worst("foot_slide_along_rung_mm", 1000 * along, name, tr[0][0], dict(foot=x))
-            keep_worst("foot_slide_round_rung_mm", 1000 * around, name, tr[0][0], dict(foot=x))
-            keep_worst("foot_lift_off_rung_mm", 1000 * lift, name, tr[0][0], dict(foot=x))
-        else:
-            lows = [lo for _, lo, _, _, _ in tr]
-            x0, y0 = tr[0][2], tr[0][3]
-            slide = max(math.hypot(px - x0, py - y0) for _, _, px, py, _ in tr)
-            kind = tr[0][4]
-            cr["stand"].append(dict(foot=x, on=kind, frames=[tr[0][0], tr[-1][0]], low_mm=[1000 * min(lows), 1000 * max(lows)],
-                                    slide_mm=1000 * slide))
-            keep_worst("foot_sinks_%s_mm" % kind, -1000 * min(lows), name, tr[int(np.argmin(lows))][0], dict(foot=x))
-            keep_worst("foot_floats_%s_mm" % kind, 1000 * max(lows), name, tr[int(np.argmax(lows))][0], dict(foot=x))
-            keep_worst("foot_slide_%s_mm" % kind, 1000 * slide, name, tr[0][0], dict(foot=x))
-    # landing of the step-off clips
-    if name in ("climb_off_top", "climb_off_bottom"):
-        z_s = sp["roof_z"] if name == "climb_off_top" else 0.0
-        lows = {"L": [], "R": []}
-        for t in range(max(0, n - 15), n):
-            bpy.context.scene.frame_set(f0 + t)
-            P = L.mesh_points(mesh)
-            for x in "LR":
-                Q = P[masks[x + "_boot"]]
-                lows[x].append(float(Q[:, 2].min()) - z_s)
-                if name == "climb_off_top":
-                    lows.setdefault(x + "_x", []).append(float(Q[:, 0].min()))
-        cr["landing"] = {x: dict(low_mm=[round(1000 * min(lows[x]), 2), round(1000 * max(lows[x]), 2)],
-                                 on="roof" if name == "climb_off_top" else "ground",
-                                 boot_min_x=round(min(lows[x + "_x"]), 3) if x + "_x" in lows else None)
-                         for x in "LR"}
-    if loops and seam_data:
-        a, b = seam_data[0], seam_data[n - 1]
-        sh = Vector((0, 0, rise))
-        hip_desc = set()
-        stack = ["Hip"]
-        while stack:
-            c = stack.pop()
-            hip_desc.add(c)
-            stack.extend(ch.name for ch in arm.data.bones[c].children)
-        pos = max(((b[k][0] - sh) - a[k][0]).length for k in a if k in hip_desc)
-        rot = {k: math.degrees(a[k][1].rotation_difference(b[k][1]).angle) for k in a if k != "Hip"}
-        worst_b = max(rot, key=rot.get)
-        # the step into the seam (last two frames) against the clip's largest step elsewhere: a pop shows here
-        steps = []
-        for t in range(n - 1):
-            q1 = [arm.pose.bones[k].matrix_basis.to_quaternion() for k in ()]   # placeholder, filled below
-        prevq = None
-        maxstep, seamstep = 0.0, 0.0
-        for t in range(n):
-            bpy.context.scene.frame_set(f0 + t)
-            qs = {bb.name: bb.matrix_basis.to_quaternion().copy() for bb in arm.pose.bones}
-            if prevq is not None:
-                st_ = max(math.degrees(prevq[k].rotation_difference(qs[k]).angle) for k in qs if k != "Hip")
-                if t == n - 1:
-                    seamstep = st_
-                else:
-                    maxstep = max(maxstep, st_)
-            prevq = qs
-        cr["seam"] = dict(pos_mm=round(1000 * pos, 3), rot_deg=round(rot[worst_b], 3), worst_bone=worst_b,
-                          last_step_deg=round(seamstep, 2), largest_other_step_deg=round(maxstep, 2))
-        keep_worst("loop_last_step_over_largest", seamstep / max(maxstep, 1e-6), name, n - 1)
-        keep_worst("loop_seam_mm", 1000 * pos, name, n - 1)
-        keep_worst("loop_seam_deg", rot[worst_b], name, n - 1, dict(bone=worst_b))
-    for k in ("grip", "press", "stand"):
-        for d in cr[k]:
-            for kk, vv in list(d.items()):
-                if isinstance(vv, float):
-                    d[kk] = round(vv, 2)
-                elif isinstance(vv, list):
-                    d[kk] = [round(v, 2) if isinstance(v, float) else v for v in vv]
-    g = cr["grip"]
-    gh = [d for d in g if d["held"]]
-    cr["grip_summary"] = dict(frames=len(g), held_frames=len(gh),
-                              palm_axis_mm=[min((d["palm_axis_mm"] for d in g), default=None),
-                                            max((d["palm_axis_mm"] for d in g), default=None)],
-                              bar_axis_mm_max=max((d["bar_axis_mm"] for d in g), default=None),
-                              bar_axis_mm_max_held=max((d["bar_axis_mm"] for d in gh), default=None),
-                              finger_in_mm_max=max((d["finger_in_mm"] for d in g), default=None),
-                              finger_in_mm_max_held=max((d["finger_in_mm"] for d in gh), default=None),
-                              finger_gap_mm_max_held=max((d["finger_gap_mm"] for d in gh), default=None),
-                              held_frames_all_fingers_within_2mm=sum(1 for d in gh if d["finger_gap_mm"] <= 2.0))
+                for part in np.unique(PART[over]):
+                    dd = np.where(PART == part, d, -1.0)
+                    i = int(np.argmax(dd))
+                    kk = "%s|%s" % (part, nm.split(".")[0] if not nm.startswith("rung") else "rung")
+                    cur = cr["inside"].get(kk)
+                    if cur is None or dd[i] > cur["mm"] / 1000:
+                        cr["inside"][kk] = dict(mm=round(1000 * float(dd[i]), 2), frame=t, solid=nm, place=pi,
+                                                bone=str(main[i]))
+        # holds and supports this frame
+        holds, supports = [], []
+        for x in RIG.SIDES:
+            for c in con.get(x + "_hand", []):
+                a, b = c["frames"]
+                if not a <= t <= b:
+                    continue
+                Ms = Mw[B(x, "palm_socket")]
+                R = Ms.to_quaternion().normalized()
+                if c["kind"] == "rung":
+                    k = c["rung"]
+                    zc = L.rung_z(sp, k)
+                    bc, bd = BAR[x]
+                    Bp = Ms.translation + R @ bc
+                    bar = math.hypot(Bp.x - sp["rung_x"], Bp.z - zc)
+                    ang = math.degrees((R @ bd).angle(Vector((0, 1, 0)) if x == "R" else Vector((0, -1, 0))))
+                    din = float(-rung_dist(P[M_FING[x]], k).min())
+                    hin = float(-rung_dist(P[M_HAND[x]], k).min())
+                    gaps = {f: float(rung_dist(P[M_TIP[x][f]], k).min()) for f in RIG.FINGERS}
+                    held = (t - a >= held_n or a == 0) and (b - t >= held_n or b == n - 1)
+                    ok = bar <= GRIP_BAR_OK and max(gaps.values()) <= FINGER_OK and hin <= FINGER_OK
+                    cr["grip"].append(dict(hand=x, frame=t, rung=k, held=held, bar_mm=round(1000 * bar, 2),
+                                           bar_angle_deg=round(ang, 1), fingers_in_mm=round(1000 * din, 2),
+                                           hand_in_mm=round(1000 * hin, 2), gap_mm=round(1000 * max(gaps.values()), 2),
+                                           open_finger=max(gaps, key=gaps.get), holds=ok))
+                    if ok:
+                        holds.append((x, "rung %d" % k))
+                    if held:
+                        keep("grip_bar_off_axis_held_mm", 1000 * bar, name, t, dict(hand=x))
+                        keep("grip_finger_gap_held_mm", 1000 * max(gaps.values()), name, t, dict(hand=x))
+                        keep("grip_skin_in_held_mm", 1000 * max(din, hin), name, t, dict(hand=x))
+                        keep("grip_bar_angle_held_deg", ang, name, t, dict(hand=x))
+                elif c["kind"] == "roof":
+                    Q = P[M_PALM[x]]
+                    over = Q[:, 0] > sp["roof_edge_x"]
+                    gap = float((Q[over, 2] - sp["roof_z"]).min()) if over.any() else 9.0
+                    allh = P[M_HAND[x]]
+                    o2 = allh[:, 0] > sp["roof_edge_x"]
+                    deepest = float(-(allh[o2, 2] - sp["roof_z"]).min()) if o2.any() else -9.0
+                    behind = float(Ms.translation.x - sp["roof_edge_x"])
+                    ok = 0.0 - 0.0005 <= gap <= ROOF_NEAR and deepest <= 0.002
+                    cr["roof"].append(dict(hand=x, frame=t, palm_over_roof_mm=round(1000 * gap, 2),
+                                           deepest_in_mm=round(1000 * deepest, 2),
+                                           socket_behind_edge_mm=round(1000 * behind, 1), holds=ok))
+                    keep("roof_palm_gap_mm", 1000 * abs(gap), name, t, dict(hand=x))
+                    if ok:
+                        holds.append((x, "roof"))
+            for c in con.get(x + "_foot", []):
+                a, b = c["frames"]
+                if a <= t <= b and c["kind"] in ("roof", "ground"):
+                    g = on_roof_or_ground(P[M_BOOT[x]])
+                    if g is not None and g <= ROOF_NEAR:
+                        supports.append((x, c["kind"]))
+            g = on_roof_or_ground(P[M_KNEE[x]])
+            if g is not None and g <= ROOF_NEAR and P[M_KNEE[x]][:, 2].min() > 0.2:
+                supports.append((x, "knee on the roof"))
+        if not supports and not holds:
+            cr["held"]["frames_unheld"] += 1
+            cr["held"]["unheld"].append(t)
+        # feet leaving the ground or roof for a rung: a hand must already hold
+        for x in RIG.SIDES:
+            lst = sorted(con.get(x + "_foot", []), key=lambda c: c["frames"][0])
+            for c0, c1 in zip(lst, lst[1:]):
+                if c0["kind"] in ("roof", "ground") and c1["kind"] == "rung" and t == c0["frames"][1] + 1:
+                    if not holds:
+                        cr["held"]["foot_left_without_hold"].append(dict(foot=x, frame=t, to_rung=c1["rung"]))
+        # stances on rungs: where the rung sits along the boot, the sole's pitch, the slide
+        for x in RIG.SIDES:
+            for c in con.get(x + "_foot", []):
+                a, b = c["frames"]
+                if not (a <= t <= b and c["kind"] == "rung"):
+                    continue
+                sd = SOLE[x]
+                Mf = Mw[B(x, "foot")]
+                R = Mf.to_quaternion().normalized()
+                fwd = (R @ Vector(sd["forward"])).normalized()
+                pitch = math.degrees(math.asin(max(-1.0, min(1.0, fwd.z))))
+                Ax = Vector((sp["rung_x"], (Mf @ Vector(sd["point"])).y, L.rung_z(sp, c["rung"])))
+                Al = Mf.inverted() @ Ax
+                u = Al.dot(Vector(sd["forward"]).normalized())
+                frac = (u - sd["heel_u"]) / (sd["toe_u"] - sd["heel_u"])
+                gap = float(rung_dist(P[M_BOOT[x]], c["rung"]).min())
+                key = (x, a)
+                st = stance.setdefault(key, dict(foot=x, rung=c["rung"], frames=[a, b], rows=[]))
+                st["rows"].append((t, frac, pitch, gap, Mf.copy()))
+        # wrists
+        Mloc = {b.name: b.matrix_basis.copy() for b in pb}
+        Mk = sk.world(Mloc)
+        for x in RIG.SIDES:
+            tw, ext, side = L.wrist_angles(sk, Mk, rg, x)
+            for kk, v in (("twist", tw), ("extension", ext), ("side", side)):
+                if abs(v) > abs(wr[x][kk][0]):
+                    wr[x][kk] = (v, t)
+                if abs(v) > AIMS[kk]:
+                    wr_over[x].append((t, kk, round(v, 1)))
+        # limbs' stretch (a stretched limb is where an IK target lay past its reach)
+        for x in RIG.SIDES:
+            for limb, up_, en in (("hand", "upperarm", "hand"), ("foot", "thigh", "foot")):
+                d = (Mk[B(x, en)].translation - Mk[B(x, up_)].translation).length / (ARM_LEN[x] if limb == "hand" else LEG_LEN[x])
+                if d > stretch[x + "_" + limb][0]:
+                    stretch[x + "_" + limb] = (d, t)
+        # head against the hips, the spine's bend
+        hz = Mk[rg.head].translation.z - Mk[rg.hips].translation.z
+        if hz < head_low[0]:
+            head_low = (hz, t)
+        y0 = (Mk[rg.spine[0]].to_3x3() @ Vector((0, 1, 0))).normalized()
+        y1 = (Mk[rg.spine[-1]].to_3x3() @ Vector((0, 1, 0))).normalized()
+        bend = math.degrees(y0.angle(y1))
+        if bend > spine_bend[0]:
+            spine_bend = (bend, t)
+    # grips as they take hold: arms, shoulders, eyes, body
+    for x in RIG.SIDES:
+        for c in con.get(x + "_hand", []):
+            a, b = c["frames"]
+            if c["kind"] != "rung" or (loops and a == 0) or a == 0:
+                continue
+            t = min(a + held_n, b)
+            sc.frame_set(f0 + t)
+            Mk = sk.world({bb.name: bb.matrix_basis.copy() for bb in arm.pose.bones})
+            S_ = Mk[B(x, "upperarm")].translation
+            Ps = Mk[B(x, "palm_socket")].translation
+            eyes = rg.eyes or [rg.head]
+            eye = sum((Mk[e].translation for e in eyes), Vector()) / len(eyes)
+            cr["arms"].append(dict(hand=x, rung=c["rung"], frame=t, over_shoulder_m=round(Ps.z - S_.z, 3),
+                                   over_eyes_m=round(Ps.z - eye.z, 3),
+                                   reach=round((Mk[B(x, "hand")].translation - S_).length / ARM_LEN[x], 3),
+                                   hips_from_rungs_m=round(sp["rung_x"] - Mk[rg.hips].translation.x, 3),
+                                   shoulder_from_rungs_m=round(sp["rung_x"] - S_.x, 3),
+                                   elbow_out_m=round(abs(Mk[B(x, "forearm")].translation.y - Mk[rg.hips].translation.y), 3)))
+    # stances
+    for (x, a), st in stance.items():
+        rows = st["rows"]
+        ts = [r[0] for r in rows]
+        mid = rows[len(rows) // 2][4]
+        sd = SOLE[x]
+        # the point of the rung's surface under the sole at mid-stance, carried with the boot frame by frame (a
+        # point on the axis itself has no angle round it)
+        zr = L.rung_z(sp, st["rung"])
+        sole_w = mid @ Vector(sd["point"])
+        rad = Vector((sole_w.x - sp["rung_x"], 0.0, sole_w.z - zr))
+        rad = rad.normalized() if rad.length > 1e-6 else Vector((0.0, 0.0, 1.0))
+        Pc = mid.inverted() @ (Vector((sp["rung_x"], sole_w.y, zr)) + rad * r_)
+        pts = [(r[4] @ Pc) for r in rows]
+        along = max(abs(p.y - pts[0].y) for p in pts)
+        angs = [math.atan2(p.x - sp["rung_x"], p.z - L.rung_z(sp, st["rung"])) for p in pts]
+        dists = [math.hypot(p.x - sp["rung_x"], p.z - L.rung_z(sp, st["rung"])) for p in pts]
+        i_al = max(range(len(pts)), key=lambda i: abs(pts[i].y - pts[0].y))
+        i_ro = max(range(len(pts)), key=lambda i: abs(angs[i] - angs[0]))
+        i_of = max(range(len(pts)), key=lambda i: abs(dists[i] - dists[0]))
+        gaps = [r[3] for r in rows]
+        i_g = min(range(len(rows)), key=lambda i: gaps[i])
+        st_out = dict(foot=x, rung=st["rung"], frames=st["frames"], landing_frame=ts[0],
+                      landing_frac=round(rows[0][1], 3), landing_pitch_deg=round(rows[0][2], 1),
+                      frac=[round(min(r[1] for r in rows), 3), round(max(r[1] for r in rows), 3)],
+                      pitch_deg=[round(min(r[2] for r in rows), 1), round(max(r[2] for r in rows), 1)],
+                      gap_mm=[round(1000 * min(gaps), 2), round(1000 * max(gaps), 2)], gap_min_frame=ts[i_g],
+                      slide_along_mm=round(1000 * along, 2), slide_along_frame=ts[i_al],
+                      slide_round_mm=round(1000 * abs(angs[i_ro] - angs[0]) * (r_ + 0.001), 2), slide_round_frame=ts[i_ro],
+                      lift_mm=round(1000 * abs(dists[i_of] - dists[0]), 2), lift_frame=ts[i_of])
+        cr["stands"]["%s %d" % (x, a)] = st_out
+        keep("foot_slide_along_mm", st_out["slide_along_mm"], name, st_out["slide_along_frame"], dict(foot=x))
+        keep("foot_slide_round_mm", st_out["slide_round_mm"], name, st_out["slide_round_frame"], dict(foot=x))
+        keep("foot_lift_off_rung_mm", st_out["lift_mm"], name, st_out["lift_frame"], dict(foot=x))
+        keep("foot_gap_max_mm", 1000 * max(gaps), name, ts[gaps.index(max(gaps))], dict(foot=x))
+        keep("foot_into_rung_mm", -1000 * min(gaps), name, ts[i_g], dict(foot=x))
+    cr["wrist"] = {x: {k: dict(deg=round(v[0], 1), frame=v[1]) for k, v in wr[x].items()} for x in RIG.SIDES}
+    cr["wrist_over_aim"] = {x: dict(frames=len(set(t for t, _, _ in wr_over[x])),
+                                    first=wr_over[x][:6]) for x in RIG.SIDES}
+    for x in RIG.SIDES:
+        for k in AIMS:
+            keep("wrist_%s_deg" % k, abs(wr[x][k][0]), name, wr[x][k][1], dict(hand=x))
+    cr["ik"] = {k: dict(fit_max_miss_mm=max([m for _, m in ikm.get(k, [])] or [0.0]),
+                        fit_frames_over_1mm=sum(1 for _, m in ikm.get(k, []) if m > 1.0),
+                        stretch=round(v[0], 3), stretch_frame=v[1]) for k, v in stretch.items()}
+    for k, v in cr["ik"].items():
+        keep("ik_miss_mm", v["fit_max_miss_mm"], name, None, dict(limb=k))
+    cr["top"] = dict(seconds=cr["seconds"], head_over_hips_min_m=round(head_low[0], 3), head_low_frame=head_low[1],
+                     spine_bend_max_deg=round(spine_bend[0], 1), spine_bend_frame=spine_bend[1])
+    if loops:
+        sh = np.array([0.0, 0.0, rise])
+        cr["seam_mm"] = round(1000 * float(np.linalg.norm(last - (first + sh), axis=1).max()), 3)
+    cr["ends"] = (first, last)
+    for kk, v in cr["inside"].items():
+        keep("inside|" + kk, v["mm"], name, v["frame"], dict(solid=v["solid"], place=v["place"]))
+    keep("frames_with_no_hold", cr["held"]["frames_unheld"], name, cr["held"]["unheld"][0] if cr["held"]["unheld"] else None)
     res["clips"][name] = cr
-    log("clip", name, "grip", cr["grip_summary"], "inside", cr["inside"], "landing", cr["landing"], "seam", cr.get("seam"))
-    log("   stands", [(d["foot"], d["on"], d["frames"], d.get("gap_mm", d.get("low_mm")),
-                       d.get("slide_along_mm", d.get("slide_mm")), d.get("slide_round_mm")) for d in cr["stand"]])
+    log(name, "frames", n, "unheld", cr["held"]["frames_unheld"], "stands", len(cr["stands"]), "grips", len(cr["grip"]),
+        "roof", len(cr["roof"]), "top", cr["top"], "worst inside", sorted(((v["mm"], k) for k, v in cr["inside"].items()),
+                                                                           reverse=True)[:3])
 
-# ------------------------------------------------------------------------------------------------ chaining
-# the clips as a game plays them: each clip's last frame against the next clip's first frame, both placed on the
-# test trellis (climb_up's fifth repeat is 8 rungs up; climb_down's first repeat is 8 rungs up)
-s8 = 8 * sp["spacing"]
-res["chain"] = []
-
-
-def pose_at(name, frame_kind, dz):
-    act = acts[name]
-    L.assign(arm, act)
-    f0, f1 = (int(round(v)) for v in act.frame_range)
-    bpy.context.scene.frame_set(f0 if frame_kind == "first" else f1)
-    mw = arm.matrix_world
-    return {b.name: ((mw @ b.matrix).translation + Vector((0, 0, dz)), b.matrix_basis.to_quaternion().copy())
-            for b in arm.pose.bones}
-
-
-for a_name, a_dz, b_name, b_dz in (("climb_on_bottom", 0.0, "climb_up", 0.0), ("climb_up", s8, "climb_off_top", 0.0),
-                                   ("climb_on_top", 0.0, "climb_down", s8), ("climb_down", 0.0, "climb_off_bottom", 0.0)):
-    if a_name not in acts or b_name not in acts:
-        continue
-    pa_, pb_ = pose_at(a_name, "last", a_dz), pose_at(b_name, "first", b_dz)
-    # the body only: BoneRoot is the file's fixed origin node (a game moves the whole character instead)
-    dpos = {k: (pa_[k][0] - pb_[k][0]).length for k in pa_ if k != "BoneRoot"}
-    drot = {k: math.degrees(pa_[k][1].rotation_difference(pb_[k][1]).angle) for k in pa_ if k != "Hip"}
-    kp, kr = max(dpos, key=dpos.get), max(drot, key=drot.get)
-    res["chain"].append(dict(pair="%s -> %s" % (a_name, b_name), jump_mm=round(1000 * dpos[kp], 1), bone=kp,
-                             turn_deg=round(drot[kr], 1), turn_bone=kr))
-    keep_worst("chain_jump_mm", 1000 * dpos[kp], "%s -> %s" % (a_name, b_name), 0, dict(bone=kp))
-log("chain", res["chain"])
+# ------------------------------------------------------------------------------------------------ joins
+joins = {}
+if all(k in res["clips"] for k in ("climb_on_bottom", "climb_up", "climb_off_top", "climb_on_top", "climb_down",
+                                   "climb_off_bottom")):
+    up, dn = res["clips"]["climb_up"], res["clips"]["climb_down"]
+    eu, ed = EX["climb_up"], EX["climb_down"]
+    ru, rd = float(eu["rise_per_cycle_m"]), float(ed["rise_per_cycle_m"])
+    nu, nd = int(eu["repeats_on_test_trellis"]), int(ed["repeats_on_test_trellis"])
+    pairs = {"climb_on_bottom -> climb_up": (res["clips"]["climb_on_bottom"]["ends"][1], up["ends"][0]),
+             "climb_up -> climb_off_top": (up["ends"][1] + np.array([0, 0, (nu - 1) * abs(ru)]),
+                                           res["clips"]["climb_off_top"]["ends"][0]),
+             "climb_on_top -> climb_down": (res["clips"]["climb_on_top"]["ends"][1],
+                                            dn["ends"][0] + np.array([0, 0, (nd - 1) * abs(rd)])),
+             "climb_down -> climb_off_bottom": (dn["ends"][1], res["clips"]["climb_off_bottom"]["ends"][0])}
+    joins = {k: round(1000 * float(np.linalg.norm(a - b, axis=1).max()), 3) for k, (a, b) in pairs.items()}
+for k, v in joins.items():
+    keep("join_jump_mm", v, k, 0)
+res["joins_mm"] = joins
+for cr in res["clips"].values():
+    cr.pop("ends", None)
 res["worst"] = W
+# the verdict: what must hold (the wrist and foot numbers are aims, reported but not failed on)
+fails = []
+bo = res["bones"]
+if bo["missing"] or bo["extra"] or bo["parent_changed"] or bo["rest_max_move_mm"] > 0.01:
+    fails.append("bones changed")
+for name, cr in res["clips"].items():
+    deep = [(v["mm"], k, v["frame"]) for k, v in cr["inside"].items() if v["mm"] > 2.0]
+    if deep:
+        fails.append("%s: skin more than 2 mm inside (%s)" % (name, ", ".join("%s %.1f mm f%d" % (k, mm, f)
+                                                                          for mm, k, f in sorted(deep, reverse=True)[:4])))
+    if cr["held"]["frames_unheld"]:
+        fails.append("%s: %d frames with no hold" % (name, cr["held"]["frames_unheld"]))
+    if cr["held"]["foot_left_without_hold"]:
+        fails.append("%s: a foot left the ground or roof for a rung with no hand holding" % name)
+    bad = [g for g in cr["grip"] if g["held"] and not g["holds"]]
+    if bad:
+        fails.append("%s: %d held grip frames that don't hold by the measure (first f%d)" % (name, len(bad), bad[0]["frame"]))
+    if cr.get("seam_mm", 0) > 3.0:
+        fails.append("%s: seam jump %.1f mm" % (name, cr["seam_mm"]))
+for k, v in joins.items():
+    if v > 3.0:
+        fails.append("join %s: %.1f mm" % (k, v))
+res["fails"], res["passed"] = fails, not fails
+log("verdict", "pass" if not fails else "FAIL", fails)
 res["seconds"] = round(time.time() - T0, 1)
-for p in [C.out("climb-check.json")] + ([C.out("climb-check-%s.json" % TAG)] if TAG else []):
-    C.write_json(p, res)
+nm = "climb-check" + ("-" + TAG if TAG else "")
+REPORT = C.opt("--report")        # a path prefix for the two files instead (e.g. local/out/climb-check)
+OUTP = (REPORT if os.path.isabs(REPORT) else os.path.join(C.ROOT, REPORT)) if REPORT else C.out(nm)
+C.write_json(OUTP + ".json", res)
 
 # ------------------------------------------------------------------------------------------------ summary
-md = ["# Climb check%s" % (" (" + TAG + ")" if TAG else ""), "",
-      "Measured on `local/out/skywright-climb.glb` and `local/out/test-trellis.glb` by `tools/anim/climb_check.py`. "
-      "Millimetres; frames from 0 in each clip. Rung %d mm round, spacing %.1f mm, %d rungs, roof top %.3f m." %
-      (2000 * r, 1000 * s, sp["rungs"], sp["roof_z"]), "",
-      "Bones: %d (input %d); missing %s; extra %s; parents changed %s; rest pose moved at most %.3f mm / %.3f deg; "
-      "sockets %s." % (res["bones"]["count"], res["bones"]["input_count"], res["bones"]["missing"] or "none",
-                       res["bones"]["extra"] or "none", res["bones"]["parent_changed"] or "none",
-                       res["bones"]["rest_max_move_mm"], res["bones"]["rest_max_turn_deg"], ", ".join(res["bones"]["sockets"])),
-      "", "## Worst frame of each measure", "", "| Measure | Worst | Clip | Frame | Where |", "|---|---|---|---|---|"]
+md = ["# Climb check" + (" (" + TAG + ")" if TAG else ""), "",
+      "Measured on `%s` and `%s` by `tools/anim/climb_check.py`, on Blender's own deformed mesh. Millimetres and degrees; "
+      "frames from 0 in each clip. Rungs %d mm round, %.1f mm apart, %d of them; roof top %.3f m; coping edge %.3f m "
+      "behind the rung axis." % (C.rel(CLIPS), C.rel(TRELLIS), 2000 * r_, 1000 * s_, sp["rungs"], sp["roof_z"],
+                                 sp["roof_edge_x"]), "",
+      "Bones: %(count)d (input %(input_count)d); missing %(missing)s; extra %(extra)s; parents changed %(parent_changed)s; "
+      "rest pose moved at most %(rest_max_move_mm).3f mm / %(rest_max_turn_deg).3f deg; sockets %(sockets)s." % res["bones"],
+      "", "**Verdict: %s**" % ("pass" if res["passed"] else "FAIL"), ""] + ["- " + f for f in res["fails"]] + [
+      "", "## Worst of each measure", "", "| Measure | Worst | Clip | Frame | Where |", "|---|---|---|---|---|"]
 for k in sorted(W):
     v = W[k]
-    where = ", ".join("%s %s" % (kk, vv) for kk, vv in v.items() if kk not in ("value", "clip", "frame"))
-    md.append("| %s | %s | %s | %s | %s |" % (k, v["value"], v["clip"], v["frame"], where))
-md += ["", "## Chaining (last frame of a clip against the first of the next, both on the test trellis)", ""]
-for c in res.get("chain", []):
-    md.append("- %s: largest joint jump %.1f mm (%s), largest local turn %.1f deg (%s)" % (
-        c["pair"], c["jump_mm"], c["bone"], c["turn_deg"], c["turn_bone"]))
-md += ["", "## Per clip", ""]
-for name in ORDER:
-    cr = res["clips"].get(name)
-    if not cr:
-        continue
-    gs = cr["grip_summary"]
-    md.append("### %s (%d frames%s)" % (name, cr["frames"], ", loops, %d repeats checked" % cr["repeats"] if cr["loops"] else ""))
-    md.append("- grip: %d hand-frames (%d held, the rest closing or opening); PalmSocket %s mm from the rung axis; "
-              "hand_grip's bar line off the rung axis at most %s mm (held %s); skin into the rung at most %s mm (held %s); "
-              "held: least-closed finger at most %s mm off the rung, %d hand-frames with all five fingers within 2 mm"
-              % (gs["frames"], gs["held_frames"], gs["palm_axis_mm"], gs["bar_axis_mm_max"], gs["bar_axis_mm_max_held"],
-                 gs["finger_in_mm_max"], gs["finger_in_mm_max_held"], gs["finger_gap_mm_max_held"],
-                 gs["held_frames_all_fingers_within_2mm"]))
-    if cr["press"]:
-        hs = [d["socket_over_roof_mm"] for d in cr["press"]]
-        md.append("- roof press: %d hand-frames, PalmSocket %.1f to %.1f mm over the roof top" % (len(hs), min(hs), max(hs)))
-    for d in cr["stand"]:
-        if d["on"] == "rung":
-            md.append("- %s foot on a rung f%d-%d: nearest skin %s mm from the rung; its contact moves %s mm along the "
-                      "rung, %s mm round it, %s mm off it" % (d["foot"], d["frames"][0], d["frames"][1], d["gap_mm"],
-                                                             d["slide_along_mm"], d["slide_round_mm"], d["lift_mm"]))
-        else:
-            md.append("- %s foot on the %s f%d-%d: lowest point %s mm over it; slides %s mm" %
-                      (d["foot"], d["on"], d["frames"][0], d["frames"][1], d["low_mm"], d["slide_mm"]))
-    md.append("- deepest inside: " + "; ".join("%s %.2f mm (f%d, %s%s)" % (k, v["mm"], v["frame"], v["part"],
-                                                                         ", repeat %d" % v["repeat"] if cr["loops"] else "")
-                                               for k, v in cr["inside"].items()))
-    if cr["landing"]:
-        md.append("- landing (last 15 frames): " + "; ".join("%s foot %s mm over the %s" % (x, v["low_mm"], v["on"])
-                                                             for x, v in cr["landing"].items()))
-    if cr.get("seam"):
-        md.append("- loop seam: %.3f mm, %.3f deg (%s)" % (cr["seam"]["pos_mm"], cr["seam"]["rot_deg"], cr["seam"]["worst_bone"]))
-    md.append("")
-txt = "\n".join(md) + "\n"
-for p in [C.out("climb-check.md")] + ([C.out("climb-check-%s.md" % TAG)] if TAG else []):
-    with open(p, "w") as f:
-        f.write(txt)
-for k in sorted(W):
-    log("WORST", k, W[k]["value"], W[k]["clip"], W[k]["frame"])
+    md.append("| %s | %s | %s | %s | %s |" % (k, v["value"], v["clip"], v["frame"],
+                                            ", ".join("%s %s" % (a, b) for a, b in v.items() if a not in ("value", "clip", "frame"))))
+md += ["", "## (b) Always held", ""]
+for name, cr in res["clips"].items():
+    md.append("- %s: %d frames with no foot or knee on the ground or roof and no hand holding%s; feet leaving the ground "
+              "or roof for a rung with no hand holding: %s" % (name, cr["held"]["frames_unheld"],
+                                                               (" (%s)" % cr["held"]["unheld"][:12]) if cr["held"]["unheld"] else "",
+                                                               cr["held"]["foot_left_without_hold"] or "none"))
+md += ["", "## (c) The top clips", "", "| Clip | Seconds | Head over hips, lowest (m) | Spine bend, most (deg) |", "|---|---|---|---|"]
+for name, cr in res["clips"].items():
+    tp = cr["top"]
+    md.append("| %s | %.2f | %.3f (f%s) | %.1f (f%s) |" % (name, tp["seconds"], tp["head_over_hips_min_m"],
+                                                         tp["head_low_frame"], tp["spine_bend_max_deg"], tp["spine_bend_frame"]))
+md += ["", "## (d) Grips as they take hold", "", "| Clip | Hand | Rung | Frame | Over shoulder m | Over eyes m | Reach | "
+       "Hips from rungs m | Shoulder from rungs m | Elbow out m |", "|---|---|---|---|---|---|---|---|---|---|"]
+for name, cr in res["clips"].items():
+    for g in cr["arms"]:
+        md.append("| %s | %s | %d | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %.3f |" % (
+            name, g["hand"], g["rung"], g["frame"], g["over_shoulder_m"], g["over_eyes_m"], g["reach"], g["hips_from_rungs_m"],
+            g["shoulder_from_rungs_m"], g["elbow_out_m"]))
+md += ["", "## (e) Wrists (from the rest pose; rest wrist bend %s deg)" % rest_w, "",
+       "| Clip | Hand | Twist (frame) | Extension (frame) | Side bend (frame) | Frames over an aim |", "|---|---|---|---|---|---|"]
+for name, cr in res["clips"].items():
+    for x in RIG.SIDES:
+        w = cr["wrist"][x]
+        md.append("| %s | %s | %.1f (f%s) | %.1f (f%s) | %.1f (f%s) | %d |" % (
+            name, x, w["twist"]["deg"], w["twist"]["frame"], w["extension"]["deg"], w["extension"]["frame"],
+            w["side"]["deg"], w["side"]["frame"], cr["wrist_over_aim"][x]["frames"]))
+md += ["", "## (g) Feet on rungs (where the rung sits along the boot, heel 0 to toe 1; sole pitch, toes up +)", "",
+       "| Clip | Foot | Rung | Frames | Landing: place, pitch | Stance: place, pitch | Gap mm | Slide along / round / off mm |",
+       "|---|---|---|---|---|---|---|---|"]
+for name, cr in res["clips"].items():
+    for st in cr["stands"].values():
+        md.append("| %s | %s | %d | %d-%d | %.2f, %.1f | %.2f-%.2f, %.1f..%.1f | %.2f..%.2f | %.2f (f%d) / %.2f (f%d) / %.2f (f%d) |" % (
+            name, st["foot"], st["rung"], st["frames"][0], st["frames"][1], st["landing_frac"], st["landing_pitch_deg"],
+            st["frac"][0], st["frac"][1], st["pitch_deg"][0], st["pitch_deg"][1], st["gap_mm"][0], st["gap_mm"][1],
+            st["slide_along_mm"], st["slide_along_frame"], st["slide_round_mm"], st["slide_round_frame"], st["lift_mm"],
+            st["lift_frame"]))
+md += ["", "## Inside the trellis (deepest per body part and kind of solid, mm; loops at every place)", "",
+       "| Clip | Part and solid | Deepest | Frame | Solid | Place |", "|---|---|---|---|---|---|"]
+for name, cr in res["clips"].items():
+    for kk, v in sorted(cr["inside"].items(), key=lambda kv: -kv[1]["mm"]):
+        if v["mm"] > -2.0:
+            md.append("| %s | %s | %.2f | %d | %s | %d |" % (name, kk, v["mm"], v["frame"], v["solid"], v["place"]))
+md += ["", "## IK (the fit's own misses from the clip's extras; stretch measured on the file)", ""]
+for name, cr in res["clips"].items():
+    md.append("- %s: " % name + "; ".join("%s miss %.1f mm (%d frames over 1 mm), stretch %.3f (f%s)" % (
+        k, v["fit_max_miss_mm"], v["fit_frames_over_1mm"], v["stretch"], v["stretch_frame"]) for k, v in cr["ik"].items()))
+md += ["", "## Grips and roof holds", ""]
+for name, cr in res["clips"].items():
+    gh = [g for g in cr["grip"] if g["held"]]
+    if cr["grip"]:
+        md.append("- %s grips: %d hand-frames (%d held): held bar off the axis <= %.2f mm, bar angle <= %.1f deg, "
+                  "skin in <= %.2f mm, least-closed finger <= %.2f mm; %d held frames hold by the measure" % (
+                      name, len(cr["grip"]), len(gh), max([g["bar_mm"] for g in gh] or [0]),
+                      max([g["bar_angle_deg"] for g in gh] or [0]), max([max(g["fingers_in_mm"], g["hand_in_mm"]) for g in gh] or [0]),
+                      max([g["gap_mm"] for g in gh] or [0]), sum(1 for g in gh if g["holds"])))
+    if cr["roof"]:
+        md.append("- %s roof holds: %d hand-frames: palm skin %.2f..%.2f mm over the roof top, deepest skin in %.2f mm, "
+                  "palm socket %.0f..%.0f mm behind the edge" % (
+                      name, len(cr["roof"]), min(g["palm_over_roof_mm"] for g in cr["roof"]),
+                      max(g["palm_over_roof_mm"] for g in cr["roof"]), max(g["deepest_in_mm"] for g in cr["roof"]),
+                      min(g["socket_behind_edge_mm"] for g in cr["roof"]), max(g["socket_behind_edge_mm"] for g in cr["roof"])))
+md += ["", "## Seams and joins (largest vertex jump, mm)", ""]
+md += ["- %s seam: %s" % (k, v["seam_mm"]) for k, v in res["clips"].items() if "seam_mm" in v]
+md += ["- %s: %s" % (k, v) for k, v in joins.items()]
+with open(OUTP + ".md", "w") as f:
+    f.write("\n".join(md) + "\n")
+log("worst", {k: (v["value"], v["clip"], v["frame"]) for k, v in W.items()})
 log.done()

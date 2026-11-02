@@ -1,0 +1,57 @@
+{
+ "name": "mocaponline_ladder_pro",
+ "about": "MoCap Online's Ladder Pro pack (MotusMan skeleton, FBX, Root_Motion clips: the Root bone stays put and Hips carries the travel). Paths are inside local/inputs/. Names with {S} are per side: S is Left or Right, for the sides L and R.",
+ "root": "mocaponline/FBX_Ladder_Pro",
+ "actor": "MotusMan_v55/MotusMan_v55.fbx",
+ "pdf": "Ladder Pro - Animation List - MocapOnline.pdf",
+ "clips_dir": "Animation/Root_Motion",
+ "ladders": {"O12": "Ladders/SM_Ladder_OSHA_12_01.fbx", "I230": "Ladders/SM_Ladder_ISO_230_01.fbx", "I400": "Ladders/SM_Ladder_ISO_400_01.fbx"},
+ "size": "O12",
+ "size_why": "the OSHA 12 in ladder: scaled by the Skywright's leg ratio it gives the test trellis's 21 cm rungs (round 1's choice).",
+ "sides": {"L": "Left", "R": "Right"},
+ "bones": {
+  "hips": "Hips",
+  "spine": ["Spine", "Spine1", "Spine2"],
+  "neck": ["Neck"],
+  "head": "Head",
+  "side": {
+   "shoulder": "{S}Shoulder",
+   "upperarm": "{S}Arm",
+   "forearm": "{S}ForeArm",
+   "hand": "{S}Hand",
+   "upleg": "{S}UpLeg",
+   "leg": "{S}Leg",
+   "foot": "{S}Foot",
+   "toe": "{S}ToeBase",
+   "fingers": {
+    "thumb": ["{S}HandThumb1", "{S}HandThumb2", "{S}HandThumb3"],
+    "index": ["{S}HandIndex1", "{S}HandIndex2", "{S}HandIndex3"],
+    "middle": ["{S}HandMiddle1", "{S}HandMiddle2", "{S}HandMiddle3"],
+    "ring": ["{S}HandRing1", "{S}HandRing2", "{S}HandRing3"],
+    "pinky": ["{S}HandPinky1", "{S}HandPinky2", "{S}HandPinky3"]
+   },
+   "finger_tips": ["{S}HandThumb4", "{S}HandIndex4", "{S}HandMiddle4", "{S}HandRing4", "{S}HandPinky4"]
+  }
+ },
+ "unused_bones": ["Root", "Leaf{S}ArmRoll1", "Leaf{S}ForeArmRoll1", "Leaf{S}UpLegRoll1", "Leaf{S}LegRoll1",
+                  "{S}HandThumb4", "{S}HandIndex4", "{S}HandMiddle4", "{S}HandRing4", "{S}HandPinky4",
+                  "hand_l_wep", "hand_r_wep"],
+ "unused_why": "Root never moves in Root_Motion clips (Hips carries the travel); the Leaf...Roll1 bones are twist helpers that follow their limbs; the fourth finger bones are tip ends with no motion of their own; hand_l_wep and hand_r_wep are the actor model's weapon attachment points (not in the clips). Every other bone of the actor must be mapped, or the retarget stops.",
+ "chain": [
+  {"clip": "climb_on_bottom", "source": "LDR_{size}_Std_Rlx_To_Ascd_LU", "family": "up", "kind": "start_bottom"},
+  {"clip": "climb_up", "source": "LDR_{size}_Ascd_LU_Loop", "family": "up", "kind": "loop"},
+  {"clip": "climb_off_top", "source": "LDR_{size}_Ascd_LU_To_Std_Rlx", "family": "up", "kind": "end_top"},
+  {"clip": "climb_on_top", "source": "LDR_{size}_Std_Rlx_Rev_To_Dscd_LU", "family": "down", "kind": "start_top"},
+  {"clip": "climb_down", "source": "LDR_{size}_Dscd_LU_Loop", "family": "down", "kind": "loop"},
+  {"clip": "climb_off_bottom", "source": "LDR_{size}_Dscd_LU_To_Std_Rlx", "family": "down", "kind": "end_bottom"}
+ ],
+ "chain_why": "one full climb, left foot up: getting on at the bottom, the climbing loop, getting off at the top onto the landing, getting on at the top from the landing, the descending loop, getting off at the bottom. Each transition starts or ends in its loop's pose (learn_source.py measures how many rungs apart).",
+ "contacts": {
+  "hand_gap_m": 0.03, "hand_speed_m_s": 0.4,
+  "foot_gap_m": 0.022, "foot_speed_m_s": 0.35,
+  "floor_sole_m": 0.02, "landing_sole_m": 0.02,
+  "min_run_s": 0.12, "merge_gap_s": 0.07,
+  "palm_beyond_rungs_m": 0.06, "ball_beyond_rungs_m": 0.12,
+  "why": "in the actor's own units (metres, metres a second): a palm within 3 cm of a rung and slower than 0.4 m/s holds it; a sole within 2.2 cm and slower than 0.35 m/s stands on it; on the landing the palm or the ball of the foot must be past the rungs' plane toward the wall."
+ }
+}

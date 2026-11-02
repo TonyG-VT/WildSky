@@ -1,0 +1,43 @@
+{
+ "name": "tripo_v3",
+ "about": "Tripo rig v3.0 with the studio kit's four sockets (82 joints), as tools/art/character_kit.py builds the Skywright and Rafi. Names with {s} are per side: s is L or R. A character uses this map when every bone named here is in its file.",
+ "forward": "+X",
+ "left": "+Y",
+ "up": "+Z",
+ "root": "BoneRoot",
+ "hips": "Hip",
+ "pelvis": "Pelvis",
+ "spine": ["Waist", "Spine01", "Spine02"],
+ "neck": ["NeckTwist01", "NeckTwist02"],
+ "head": "Head",
+ "head_parts": ["FacialBone", "L_Eye", "R_Eye"],
+ "eyes": ["L_Eye", "R_Eye"],
+ "side": {
+  "clavicle": "{s}_Clavicle",
+  "upperarm": "{s}_Upperarm",
+  "upperarm_twist": ["{s}_UpperarmTwist01", "{s}_UpperarmTwist02"],
+  "forearm": "{s}_Forearm",
+  "forearm_twist": ["{s}_ForearmTwist01", "{s}_ForearmTwist02"],
+  "elbow_share": "{s}_ElbowShareBone",
+  "hand": "{s}_Hand",
+  "palm_socket": "{s}_PalmSocket",
+  "pinch_socket": "{s}_PinchSocket",
+  "thigh": "{s}_Thigh",
+  "thigh_twist": ["{s}_ThighTwist01", "{s}_ThighTwist02"],
+  "calf": "{s}_Calf",
+  "calf_twist": ["{s}_CalfTwist01", "{s}_CalfTwist02"],
+  "knee_share": "{s}_KneeShareBone",
+  "foot": "{s}_Foot",
+  "toe": "{s}_ToeBase",
+  "fingers": {
+   "thumb": ["{s}_Thumb1", "{s}_Thumb2", "{s}_Thumb3"],
+   "index": ["{s}_Index1", "{s}_Index2", "{s}_Index3"],
+   "middle": ["{s}_Mid1", "{s}_Mid2", "{s}_Mid3"],
+   "ring": ["{s}_Ring1", "{s}_Ring2", "{s}_Ring3"],
+   "pinky": ["{s}_Pinky1", "{s}_Pinky2", "{s}_Pinky3"]
+  }
+ },
+ "hand_poses": {"grip": "hand_grip", "press": "hand_flat_press", "open": "hand_open", "relaxed": "hand_relaxed"},
+ "grip_bar_diameter_m": 0.03,
+ "notes": "hand_grip closes on a bar 3 cm thick and hand_flat_press lays the palm on a flat surface (characters README). The forearm twist bones are children of the forearm; the hand's turn about the forearm is shared half and half by them."
+}

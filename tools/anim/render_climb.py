@@ -1,19 +1,20 @@
-"""Step 6: show the climb. Renders (Workbench) from the exported files: local/out/skywright-climb.glb on
-local/out/test-trellis.glb.
-  sheets   local/out/render/sheet_<clip>.png: one row per key frame (each grip, step and roof contact, a few frames in
-           so the fingers have closed), columns side / front (from behind) / three-quarter / close-up of a holding
-           hand / close-up of a standing foot. The rungs in use are coloured: gripped yellow, stood on green.
-  videos   local/out/climb-side.mp4 and local/out/climb-threequarter.mp4: the whole climb up (climb_on_bottom,
-           climb_up 5 times, climb_off_top) and back down (climb_on_top, climb_down 5 times, climb_off_bottom),
-           1280x720, 30 fps, encoded with /opt/homebrew/bin/ffmpeg. The loops are moved 2 rungs per repeat, as a
-           game would; between climb_off_top and climb_on_top (the game turns the player round on the roof) the video
-           holds each pose for a third of a second.
-Run: Blender -b --python-exit-code 1 --python tools/anim/render_climb.py -- [sheets|videos|all]
+"""Step 6: show the climb, from the exported files <out>/<character>-climb.glb on <out>/test-trellis.glb (Workbench).
+  closeups  <out>/render/closeups_<clip>.png: one close-up of every grip, stance, roof hold and landing at its first
+            held frame, looking straight along the rung (the contact in profile), orthographic, the near rail and
+            brackets hidden; the skin is coloured by its distance to the nearest solid of the trellis (red more
+            than 2 mm inside, orange up to 2 mm inside, green touching within 2 mm outside, grey clear), so contact
+            and clipping show without shadows. Also <out>/render/closeup_<clip>_<n>.png one by one.
+  sheets    <out>/render/sheet_<clip>.png: a row per key frame (side, three-quarter, the holding hand and the
+            standing foot close up, distance-coloured), the rungs in use tinted (gripped yellow, stood on green).
+  videos    <out>/climb-side.mp4 and <out>/climb-threequarter.mp4: the whole climb up (climb_on_bottom, climb_up at
+            each of its places, climb_off_top) and back down, 1280x720 at the clips' rate, encoded with
+            /opt/homebrew/bin/ffmpeg; each loop is placed by its own extras (rise_per_cycle_m and
+            repeats_on_test_trellis); between climb_off_top and climb_on_top (turning round on the roof has no clip)
+            the video holds each end for a third of a second.
+Run: Blender -b --python-exit-code 1 --python tools/anim/render_climb.py -- --character CHAR.glb [closeups|sheets|videos|all]
 """
 import json
-import math
 import os
-import struct
 import subprocess
 import sys
 
@@ -24,37 +25,38 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import climb_lib as L  # noqa: E402
+import rig as RIG  # noqa: E402
 
-A = C.args()
-WHAT = A[0] if A else "all"
+C.setup()
+A = [a for a in C.args() if not a.startswith("--") and not a.endswith(".glb")]
+WHAT = next((a for a in A if a in ("closeups", "sheets", "videos", "all")), "all")
 log = C.Log("render_climb_" + WHAT)
-RD = C.out("render", "x")[:-1]
+CH = C.read_json(C.out("character.json"), "character measurements")
+RD = C.out("render")
+os.makedirs(RD, exist_ok=True)
+CLIPS = C.out("%s-climb.glb" % CH["name"])
 ORDER = ["climb_on_bottom", "climb_up", "climb_off_top", "climb_on_top", "climb_down", "climb_off_bottom"]
+FPS = float(CH["fps"])
 
-sc = C.empty_scene(30)
-before = set(bpy.data.objects)
-bpy.ops.import_scene.gltf(filepath=C.out("test-trellis.glb"))
-tro = [o for o in bpy.data.objects if o not in before]
+sc = C.empty_scene(FPS)
+tro = C.import_glb(C.out("test-trellis.glb"))
 sp = next(json.loads(o["trellis_spec"]) for o in tro if "trellis_spec" in o.keys())
+solids = L.Solids(sp)
 acts_before = set(bpy.data.actions)
-before = set(bpy.data.objects)
-bpy.ops.import_scene.gltf(filepath=C.out("skywright-climb.glb"))
-new = [o for o in bpy.data.objects if o not in before]
+new = C.import_glb(CLIPS)
 arm = next(o for o in new if o.type == "ARMATURE")
 mesh = next(o for o in new if o.type == "MESH" and len(o.vertex_groups))
 for o in new:
     if o.type == "MESH" and o is not mesh:
         o.hide_render = True
 acts = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in acts_before}
+ORDER = [n for n in ORDER if n in acts]
 if arm.animation_data:
     for tr in arm.animation_data.nla_tracks:
         tr.mute = True
-with open(C.out("skywright-climb.glb"), "rb") as f:
-    f.read(12)
-    ln, _ = struct.unpack("<II", f.read(8))
-    gj = json.loads(f.read(ln))
-EX = {a["name"]: a.get("extras", {}) for a in gj.get("animations", [])}
-s = sp["spacing"]
+EX = C.glb_extras(CLIPS)
+rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
+s_ = sp["spacing"]
 
 # ------------------------------------------------------------------------------------------------ look
 sc.render.engine = "BLENDER_WORKBENCH"
@@ -77,21 +79,35 @@ brass = {k: list(o.data.materials) for k, o in rungs.items()}
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 sc.collection.objects.link(cam)
 sc.camera = cam
-cam.data.clip_start = 0.02
+cam.data.clip_start = 0.01
 tc = bpy.data.curves.new("label", type="FONT")
 txt = bpy.data.objects.new("label", tc)
 sc.collection.objects.link(txt)
 txt.parent = cam
 txt.data.materials.append(L._mat("label_ink", (0.02, 0.02, 0.02, 1.0), 0.0, 1.0))
+# the distance colours: a colour attribute on the character's mesh, filled per frame
+me = mesh.data
+if "contact" in me.color_attributes:
+    me.color_attributes.remove(me.color_attributes["contact"])
+CA = me.color_attributes.new("contact", "FLOAT_COLOR", "POINT")
+GREY, GREEN, ORANGE, RED = (0.62, 0.62, 0.62, 1.0), (0.10, 0.80, 0.20, 1.0), (1.0, 0.55, 0.0, 1.0), (0.95, 0.05, 0.05, 1.0)
 
 
-def aim(eye, target, lens, label):
+def aim(eye, target, lens, label, ortho=None):
     cam.location = eye
     cam.rotation_euler = (target - eye).to_track_quat("-Z", "Y").to_euler()
-    cam.data.lens = lens
-    hw = 18.0 / lens                 # half the frame's width at 1 m (36 mm sensor)
-    txt.location = (-0.96 * hw, 0.47 * hw, -1.0)
-    txt.scale = (0.045 * hw, 0.045 * hw, 0.045 * hw)
+    if ortho:
+        cam.data.type = "ORTHO"
+        cam.data.ortho_scale = ortho
+        hw = ortho / 2
+        txt.location = (-0.96 * hw, 0.47 * hw * 2 * 9 / 16 if False else 0.42 * hw, -0.5)
+        txt.scale = (0.045 * hw, 0.045 * hw, 0.045 * hw)
+    else:
+        cam.data.type = "PERSP"
+        cam.data.lens = lens
+        hw = 18.0 / lens
+        txt.location = (-0.96 * hw, 0.47 * hw, -1.0)
+        txt.scale = (0.045 * hw, 0.045 * hw, 0.045 * hw)
     tc.body = label
     bpy.context.view_layer.update()
 
@@ -112,12 +128,6 @@ def render(path, w, h):
     sc.render.resolution_percentage = 100
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
-
-
-def views(target):
-    return [("side", target + Vector((-0.25, -3.4, 0.25)), 48),
-            ("front (from behind)", target + Vector((-3.4, 0.0, 0.45)), 48),
-            ("three-quarter", target + Vector((-2.3, -2.5, 0.85)), 48)]
 
 
 def load_px(path):
@@ -142,73 +152,157 @@ def contacts(name):
     return json.loads(EX.get(name, {}).get("contacts_json", "{}"))
 
 
-# ------------------------------------------------------------------------------------------------ sheets
-if WHAT in ("sheets", "all"):
-    W1, H1 = 640, 360
+def colour_by_distance():
+    """Fills the colour attribute from the deformed skin's distance to the nearest solid (the loop's own place)."""
+    P = L.mesh_points(mesh) + np.array(arm.location)
+    d = np.full(len(P), -9.0)
+    for nm, kind, prm in solids.items:
+        d = np.maximum(d, L.Solids.depth(P, kind, prm))
+    col = np.empty((len(P), 4), dtype=np.float32)
+    col[:] = GREY
+    col[d >= -0.002] = GREEN
+    col[d > 0.0] = ORANGE
+    col[d > 0.002] = RED
+    CA.data.foreach_set("color", col.ravel())
+    me.update()
+    return float(d.max())
+
+
+def shading(mode):
+    sh.color_type = "VERTEX" if mode == "distance" else "TEXTURE"
+    if mode == "distance":
+        me.color_attributes.active_color = CA
+
+
+def hide_near(side, on):
+    """The rails and brackets: looking along the rungs, the near ones stand between the camera and the contact and
+    the far ones stand right behind it, so both go while a close-up renders."""
+    for o in bpy.data.objects:
+        if o.name.startswith(("rail.", "bracket.")):
+            o.hide_render = on
+
+
+def tint(active):
+    for k, o in rungs.items():
+        o.data.materials.clear()
+        o.data.materials.append(brass[k][0])
+    for kk, c in active.items():
+        if c["kind"] == "rung" and c.get("rung") in rungs:
+            o = rungs[c["rung"]]
+            o.data.materials.clear()
+            o.data.materials.append(hi_grip if kk.endswith("hand") else hi_foot)
+
+
+def closeup(name, frame, key, c, path, dz=0.0, size=480):
+    """A side close-up (looking along the rung) of one contact, distance-coloured."""
+    x, limb = key.split("_")
+    put(name, frame, dz)
+    deep = colour_by_distance()
+    shading("distance")
+    if limb == "hand":
+        p = wpos(rg.b(x, "palm_socket"))
+    else:
+        p = (wpos(rg.b(x, "foot")) + wpos(rg.b(x, "toe"))) / 2
+    if c["kind"] == "rung":
+        tgt = Vector((sp["rung_x"], p.y, L.rung_z(sp, c["rung"]) + dz))
+    elif c["kind"] == "roof":
+        tgt = Vector((max(p.x, sp["roof_edge_x"]), p.y, sp["roof_z"]))
+    else:
+        tgt = Vector((p.x, p.y, 0.0))
+    sg = 1.0 if x == "L" else -1.0
+    side = x
+    hide_near(side, True)
+    what = {"rung": "rung %s" % c.get("rung"), "roof": "the roof", "ground": "the ground"}[c["kind"]]
+    aim(tgt + Vector((0.0, sg * 0.9, 0.0)), tgt, None, "%s f%d  %s %s on %s  (deepest skin %.1f mm %s)" % (
+        name, frame, x, limb, what, abs(1000 * deep), "in" if deep > 0 else "out"), ortho=0.36)
+    render(path, size, size)
+    hide_near(side, False)
+    shading("texture")
+    return deep
+
+
+# ------------------------------------------------------------------------------------------------ close-ups
+def first_held(c, n):
+    a, b = c["frames"]
+    held = C.frames(0.15, FPS)          # past the fingers' closing (climb_check.py's held window)
+    return a if a == 0 else min(a + held, b)
+
+
+if WHAT in ("closeups", "all"):
+    summary = {}
     for name in ORDER:
         con = contacts(name)
         n = int(round(acts[name].frame_range[1] - acts[name].frame_range[0])) + 1
+        items = []
+        for key, lst in con.items():
+            for c in lst:
+                items.append((first_held(c, n), key, c))
+        items.sort(key=lambda it: (it[0], it[1]))
+        tiles, rows = [], []
+        for i, (f, key, c) in enumerate(items):
+            p = os.path.join(RD, "closeup_%s_%02d.png" % (name, i))
+            deep = closeup(name, f, key, c, p)
+            summary.setdefault(name, []).append(dict(frame=f, contact=key, kind=c["kind"], rung=c.get("rung"),
+                                                     deepest_mm=round(1000 * deep, 2), file=C.rel(p)))
+            tiles.append(load_px(p))
+            if len(tiles) == 6:
+                rows.append(np.concatenate(tiles, axis=1))
+                tiles = []
+        if tiles:
+            blank = np.ones_like(rows[0][:, :tiles[0].shape[1]]) if rows else None
+            while rows and len(tiles) < 6:
+                tiles.append(blank)
+            rows.append(np.concatenate(tiles, axis=1))
+        if rows:
+            save_px(np.concatenate(rows, axis=0), os.path.join(RD, "closeups_%s.png" % name))
+        log("close-ups", name, len(items))
+    C.write_json(os.path.join(RD, "closeups.json"), summary)
+
+# ------------------------------------------------------------------------------------------------ sheets
+if WHAT in ("sheets", "all"):
+    W1, H1 = 560, 400
+    for name in ORDER:
+        con = contacts(name)
         events = []
         for key, lst in con.items():
             x, limb = key.split("_")
             for c in lst:
-                a, b = c["frames"]
-                f = min(a + 3, b)
-                what = ("%s hand grips rung %s" % (x, c["rung"]) if c["kind"] == "rung" else "%s palm on the roof" % x) \
+                f = first_held(c, 0)
+                what = ("%s hand on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else "%s palm on the roof" % x) \
                     if limb == "hand" else ("%s foot on rung %s" % (x, c["rung"]) if c["kind"] == "rung" else
                                             "%s foot on the %s" % (x, c["kind"]))
                 events.append((f, what, key))
         events.sort()
         if len(events) > 8:
-            keep = [events[int(round(i * (len(events) - 1) / 7.0))] for i in range(8)]
-            events = sorted(set(keep))
+            events = sorted(set(events[int(round(i * (len(events) - 1) / 7.0))] for i in range(8)))
         rows = []
         for f, what, key in events:
             put(name, f)
-            active = {}
-            for kk, lst in con.items():
-                for c in lst:
-                    if c["frames"][0] <= f <= c["frames"][1]:
-                        active[kk] = c
-            for k, o in rungs.items():
-                o.data.materials.clear()
-                o.data.materials.append(brass[k][0])
-            for kk, c in active.items():
-                if c["kind"] == "rung" and c["rung"] in rungs:
-                    o = rungs[c["rung"]]
-                    o.data.materials.clear()
-                    o.data.materials.append(hi_grip if kk.endswith("hand") else hi_foot)
-            hip = wpos("Hip")
+            active = {kk: c for kk, lst in con.items() for c in lst if c["frames"][0] <= f <= c["frames"][1]}
+            tint(active)
+            hip = wpos(rg.hips)
             tgt = Vector((0.0, 0.0, hip.z + 0.05))
             tiles = []
-            for i, (vn, eye, lens) in enumerate(views(tgt)):
+            for vn, eye, lens in (("side", tgt + Vector((-0.25, -3.4, 0.25)), 48),
+                                  ("three-quarter", tgt + Vector((-2.3, -2.5, 0.85)), 48)):
                 aim(eye, tgt, lens, "%s  f%d  %s  [%s]" % (name, f, what, vn))
-                p = os.path.join(RD, "tile.png")
-                render(p, W1, H1)
-                tiles.append(load_px(p))
-            hk = key if key.endswith("hand") else next((k for k in active if k.endswith("hand")), "R_hand")
-            fk = key if key.endswith("foot") else next((k for k in active if k.endswith("foot")), "R_foot")
-            ps = wpos(hk[0] + "_PalmSocket")
-            sg = 1.0 if hk[0] == "L" else -1.0       # look from the hand's own side, past the body
-            aim(ps + Vector((-0.20, sg * 0.30, 0.10)), ps, 55, "%s f%d  %s close-up%s" % (
-                name, f, hk.replace("_", " "), " (holding)" if hk in active else ""))
-            render(os.path.join(RD, "tile.png"), W1, H1)
-            tiles.append(load_px(os.path.join(RD, "tile.png")))
-            fb = wpos(fk[0] + "_ToeBase")
-            sg = 1.0 if fk[0] == "L" else -1.0
-            # from behind and outside the foot, level with the ball, passing behind the rail: sole and rung in profile
-            aim(fb + Vector((-0.45, sg * 0.55, 0.02)), fb + Vector((0.0, 0.0, -0.02)), 60, "%s f%d  %s close-up%s" % (
-                name, f, fk.replace("_", " "), " (standing)" if fk in active else ""))
-            render(os.path.join(RD, "tile.png"), W1, H1)
-            tiles.append(load_px(os.path.join(RD, "tile.png")))
+                render(os.path.join(RD, "tile.png"), W1, H1)
+                tiles.append(load_px(os.path.join(RD, "tile.png")))
+            tint({})
+            for kk in (next((k for k in active if k.endswith("hand")), None), next((k for k in active if k.endswith("foot")), None)):
+                if kk is None:
+                    tiles.append(np.ones((H1, W1, 4), dtype=np.float32))
+                    continue
+                closeup(name, f, kk, active[kk], os.path.join(RD, "tile.png"), size=H1)
+                t2 = load_px(os.path.join(RD, "tile.png"))
+                pad = np.ones((H1, W1, 4), dtype=np.float32)
+                pad[:, (W1 - H1) // 2:(W1 - H1) // 2 + H1] = t2
+                tiles.append(pad)
             rows.append(np.concatenate(tiles, axis=1))
-        sheet = np.concatenate(rows, axis=0)
-        out_p = os.path.join(RD, "sheet_%s.png" % name)
-        save_px(sheet, out_p)
-        log("sheet", out_p, sheet.shape, "events", [(f, w) for f, w, _ in events])
-    for k, o in rungs.items():
-        o.data.materials.clear()
-        o.data.materials.append(brass[k][0])
+        if rows:
+            save_px(np.concatenate(rows, axis=0), os.path.join(RD, "sheet_%s.png" % name))
+        log("sheet", name, [(f, w) for f, w, _ in events])
+    tint({})
 
 # ------------------------------------------------------------------------------------------------ videos
 if WHAT in ("videos", "all"):
@@ -218,24 +312,30 @@ if WHAT in ("videos", "all"):
         n = int(round(acts[name].frame_range[1] - acts[name].frame_range[0])) + 1
         for f in range(n - (1 if drop_last else 0)):
             seq.append((name, f, dz, name))
+
+    def places(name):
+        ex = EX.get(name, {})
+        return [i * abs(float(ex.get("rise_per_cycle_m", 0.0))) for i in range(int(ex.get("repeats_on_test_trellis", 1)))]
+    hold = C.frames(1.0 / 3.0, FPS)
     add("climb_on_bottom", 0.0, True)
-    for i in range(5):
-        add("climb_up", 2 * i * s, True)
+    for dz in places("climb_up"):
+        add("climb_up", dz, True)
     add("climb_off_top", 0.0)
-    seq += [seq[-1]] * 10
+    seq += [seq[-1]] * hold
     first_on_top = len(seq)
     add("climb_on_top", 0.0, True)
-    seq[first_on_top:first_on_top] = [("climb_on_top", 0, 0.0, "climb_on_top")] * 10
-    for j in range(5):
-        add("climb_down", (8 - 2 * j) * s, True)
+    seq[first_on_top:first_on_top] = [("climb_on_top", 0, 0.0, "climb_on_top")] * hold
+    for dz in reversed(places("climb_down")):
+        add("climb_down", dz, True)
     add("climb_off_bottom", 0.0)
     zs = []
     for name, f, dz, _ in seq:
         put(name, f, dz)
-        zs.append(wpos("Hip").z)
-    k = 18
+        zs.append(wpos(rg.hips).z)
+    k = C.frames(0.6, FPS)
     zsm = [sum(zs[max(0, i - k):i + k + 1]) / len(zs[max(0, i - k):i + k + 1]) for i in range(len(zs))]
     log("video frames", len(seq), "hip z", round(min(zs), 2), round(max(zs), 2))
+    sc.display.render_aa = "5"
     for vn, off, lens in (("side", Vector((-0.35, -4.2, 0.35)), 38), ("threequarter", Vector((-2.9, -3.1, 1.0)), 38)):
         fd = os.path.join(RD, "frames_" + vn)
         os.makedirs(fd, exist_ok=True)
@@ -245,8 +345,8 @@ if WHAT in ("videos", "all"):
             aim(tgt + off, tgt, lens, "%s  frame %d" % (lab, f))
             render(os.path.join(fd, "%05d.png" % i), 1280, 720)
         mp4 = C.out("climb-%s.mp4" % vn)
-        r = subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-framerate", "30", "-i", os.path.join(fd, "%05d.png"),
-                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-r", "30", mp4],
-                           capture_output=True, text=True)
-        log("video", mp4, "ffmpeg", r.returncode, r.stderr[-400:], os.path.getsize(mp4) if os.path.exists(mp4) else None)
+        r = subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-framerate", "%g" % FPS, "-i",
+                            os.path.join(fd, "%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                            "-r", "%g" % FPS, mp4], capture_output=True, text=True)
+        log("video", C.rel(mp4), "ffmpeg", r.returncode, r.stderr[-400:], os.path.getsize(mp4) if os.path.exists(mp4) else None)
 log.done()

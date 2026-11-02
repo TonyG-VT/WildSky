@@ -24,3 +24,8 @@ local/
 .claude/settings.local.json
 .claude/guard-blocks.log
 __pycache__/
+
+# Purchased motion packs as downloaded and unpacked (the stores' accounts keep them for re-download).
+# A clip the game uses is tracked once it's fitted to our characters.
+art/anim/source/mocaponline/
+art/anim/source/actorcore/

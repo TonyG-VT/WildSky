@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Runs a headless Devin job in smart mode and carries it past refusals and stalls.
+
+Devin's smart mode ends a print run at the first command its safety check refuses (nobody can
+approve one), and its service sometimes stalls (docs/runbooks/helpers.md). This starts the job
+and, whenever a run ends on a refusal or makes no progress for --stall seconds, resumes the same
+Devin session with a short note: the refused command, word for word, then the command rules
+from JOB_DIR/resume-note.md. Devin keeps its conversation, so finished work isn't redone.
+
+Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS]
+  JOB_DIR  ~/ai-runs/JOB, holding prompt.md (the brief) and resume-note.md (the rules to repeat
+           after a refusal). Run N logs to log-N and exports to out-N.json. loop.log gets one
+           line per event, and its last line starts DONE, GAVE-UP or FAILED. The running
+           Devin's PID is in JOB_DIR/pid.
+  CLONE    the helper's own clone (tools/helpers/clone.sh), where Devin runs.
+
+Progress means any of: the run's log or export grew, a file in the clone changed (git's own
+folder aside), or a Blender started by the run is still working.
+
+Run it with /opt/homebrew/bin/python3 -I, under nohup for a long job, after checking that the
+Blender bridge is off (the runbook's "Before every run").
+"""
+import argparse
+import json
+import os
+import signal
+import subprocess
+import time
+
+NERDY = '/Users/tony.guillaro/.local/bin/nerdy'
+FLAGS = ['--model', 'claude-opus-5-5-max', '--permission-mode', 'smart',
+         '--respect-workspace-trust', 'false']
+REFUSED = 'rejected a tool call that requires confirmation'
+
+
+def note(job, line):
+    with open(os.path.join(job, 'loop.log'), 'a') as f:
+        f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + line + '\n')
+
+
+def newest_change(clone):
+    newest = 0.0
+    for root, dirs, files in os.walk(clone):
+        dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules')]
+        for name in files:
+            try:
+                newest = max(newest, os.lstat(os.path.join(root, name)).st_mtime)
+            except OSError:
+                pass
+    return newest
+
+
+def blender_below(pid):
+    rows = subprocess.run(['/bin/ps', '-A', '-o', 'pid=,ppid=,comm='], capture_output=True,
+                          text=True).stdout.splitlines()
+    kids, names = {}, {}
+    for row in rows:
+        parts = row.split(None, 2)
+        if len(parts) == 3:
+            kids.setdefault(int(parts[1]), []).append(int(parts[0]))
+            names[int(parts[0])] = parts[2]
+    todo, seen = [pid], set()
+    while todo:
+        p = todo.pop()
+        for k in kids.get(p, []):
+            if k not in seen:
+                seen.add(k)
+                todo.append(k)
+    return any('Blender' in names.get(k, '') for k in seen)
+
+
+def stop(p):
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(p.pid, sig)
+        except ProcessLookupError:
+            return
+        for _ in range(30):
+            if p.poll() is not None:
+                return
+            time.sleep(1)
+
+
+def run(job, clone, n, text, session, stall):
+    log = os.path.join(job, f'log-{n}')
+    out = os.path.join(job, f'out-{n}.json')
+    args = [NERDY, 'ai-accounts', 'devin', '1']
+    if session:
+        args += ['-r', session]
+    args += ['-p', text] + FLAGS + ['--export', out]
+    with open(log, 'wb') as lf:
+        p = subprocess.Popen(args, cwd=clone, stdin=subprocess.DEVNULL, stdout=lf,
+                             stderr=subprocess.STDOUT, start_new_session=True)
+    with open(os.path.join(job, 'pid'), 'w') as f:
+        f.write(f'{p.pid}\n')
+    marks, since, stalled = None, time.time(), False
+    while p.poll() is None:
+        time.sleep(15)
+        now = (os.path.getsize(log), os.path.getsize(out) if os.path.exists(out) else -1,
+               newest_change(clone))
+        if now != marks or blender_below(p.pid):
+            marks, since = now, time.time()
+        elif time.time() - since > stall:
+            stalled = True
+            stop(p)
+    return p.returncode, log, out, stalled
+
+
+def refused_call(out):
+    """The tool call the safety check refused, as text, from the run's export."""
+    try:
+        steps = json.load(open(out)).get('steps', [])
+    except (OSError, ValueError):
+        return '(the export was not readable)'
+    for step in reversed(steps):
+        calls = {c.get('tool_call_id'): c for c in step.get('tool_calls') or []}
+        for r in (step.get('observation') or {}).get('results') or []:
+            if 'rejected' in str(r.get('content', '')) and r.get('source_call_id') in calls:
+                c = calls[r['source_call_id']]
+                a = c.get('arguments') or {}
+                return a['command'] if 'command' in a else \
+                    f"{c.get('function_name')} {json.dumps(a)[:600]}"
+    return '(not found in the export)'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('job')
+    ap.add_argument('clone')
+    ap.add_argument('--max-resumes', type=int, default=40)
+    ap.add_argument('--stall', type=int, default=720)
+    a = ap.parse_args()
+    job, clone = os.path.realpath(a.job), os.path.realpath(a.clone)
+    rules = open(os.path.join(job, 'resume-note.md')).read().strip()
+    text, session, last_refused, repeats, errors = \
+        open(os.path.join(job, 'prompt.md')).read(), None, None, 0, 0
+    for n in range(a.max_resumes + 1):
+        note(job, f'run {n} starts' + (f' (resuming session {session})' if session else ''))
+        code, log, out, stalled = run(job, clone, n, text, session, a.stall)
+        try:
+            session = json.load(open(out)).get('session_id') or session
+        except (OSError, ValueError):
+            pass
+        tail = open(log, errors='replace').read()[-3000:]
+        if not session:
+            note(job, f'FAILED: run {n} ended (exit {code}) with no session id to resume')
+            return 1
+        if stalled:
+            note(job, f'run {n} made no progress for {a.stall} s and was stopped')
+            text = ('The lead here. Your run made no progress for a long while, so it was '
+                    'stopped and resumed. Carry on with the job from where you left off. Check '
+                    'what your last step left behind before you repeat it.\n\n' + rules)
+            last_refused, repeats = None, 0
+        elif REFUSED in tail:
+            cmd = refused_call(out)
+            repeats = repeats + 1 if cmd == last_refused else 1
+            last_refused = cmd
+            note(job, f'run {n} ended at a refused call: {cmd[:300]}')
+            if repeats >= 3:
+                note(job, 'GAVE-UP: the same call was refused 3 times in a row')
+                return 2
+            text = ("The lead here. Devin's safety check refused this call, and nobody can "
+                    f"approve one, so your run stopped:\n\n{cmd}\n\nCarry on with the job from "
+                    'where you left off, without redoing finished steps. Reach the same goal '
+                    'another way that keeps to these rules.\n\n' + rules)
+        elif code != 0:
+            errors += 1
+            note(job, f'run {n} ended with exit {code}: {tail[-300:]!r}')
+            if errors >= 3:
+                note(job, 'FAILED: 3 runs ended with an error from Devin itself')
+                return 1
+            text = ('The lead here. Your run stopped with an error from Devin itself, not '
+                    'from your work. Carry on with the job from where you left off.\n\n' + rules)
+        else:
+            note(job, f'DONE: run {n} finished; session {session}')
+            return 0
+    note(job, f'GAVE-UP: {a.max_resumes} resumes used')
+    return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

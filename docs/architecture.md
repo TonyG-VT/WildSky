@@ -30,14 +30,14 @@ Every math interaction is all-or-nothing: the world's change and the learning re
 - Memory has two budgets: what stays loaded, and the short peaks while moving between areas. A load that would overflow waits.
 - If the graphics device is lost mid-mission, the game recovers at a safe spot.
 - Downloads: physics and pathfinding load after the first frame. Every download chunk's size is measured and reported on each merge (there's no download limit: the user, 2026-10-27). Before a class session, each device pre-loads the game.
-- Busy scenes: simpler animation in the distance, shared crowd animation for Gearlings and herds, flat stand-ins far away.
-- The gate table (frame times, stability, math, network, feel) is in `docs/performance.md`. Speed is measured on this Mac (an Apple M5 Max), which is far stronger than most modern machines, so its numbers show trends, not what an average laptop gets.
+- Busy scenes: simpler animation in the distance, Gearlings built from rigid parts that code moves, and shared crowd animation for herds, flat stand-ins far away.
+- The gate table is in `docs/performance.md`. Speed is measured on this Mac (an Apple M5 Max), which is far stronger than most modern machines, so its numbers show trends, not what an average laptop gets.
 
 ## Assets
 
 - **3D:** Tripo v3.1 (top quality for characters, interactive objects and interactive buildings; scenery can be lighter, procedural or reused) → headless Blender scripts (cleanup, levels of detail, collision, attachment points, a shared skeleton) → compression for the web (glTF, meshopt, KTX2 textures). Lighter versions for the lower quality tiers come from the same Tripo source.
 - **Counted objects** (ten-frames, braces, crates, beads) are generated in code with tested exact counts, so an AI-made mesh can never show the wrong number.
-- **Animation:** Tripo presets, Blender keyframes and in-engine procedural motion only. Clockwork creatures are rigid parts that walk procedurally. Faces swap eye and mouth textures in time with the voice.
+- **Animation:** recorded motion capture from ActorCore and MoCap Online, worked on in Cascadeur and moved onto our characters with Auto-Rig Pro (the user bought these on 2026-11-01; `docs/plan.md`, Changes since your approval), alongside Tripo presets, Blender keyframes and in-engine procedural motion. Clockwork creatures are rigid parts that walk procedurally. Faces swap eye and mouth textures in time with the voice.
 - **Audio:** every sound has a stable ID in a manifest that records the prompt, voice and model version, so it can be remade or swapped without code changes. ElevenLabs makes voices, music and effects; counting chimes are generated in code.
 - **Provenance:** model versions (Tripo, ElevenLabs, image models) are pinned; every asset records where it came from; a test set is re-run after any vendor update.
 

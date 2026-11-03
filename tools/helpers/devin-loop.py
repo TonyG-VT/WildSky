@@ -7,7 +7,7 @@ and, whenever a run ends on a refusal or makes no progress for --stall seconds, 
 Devin session with a short note: the refused command, word for word, then the command rules
 from JOB_DIR/resume-note.md. Devin keeps its conversation, so finished work isn't redone.
 
-Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS] [--resume SESSION]
+Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS] [--resume SESSION [--note FILE]]
   JOB_DIR  ~/ai-runs/JOB, holding prompt.md (the brief) and resume-note.md (the rules to repeat
            after a refusal). Run N logs to log-N and exports to out-N.json, numbered on after the
            highest log-N or out-N.json already there. loop.log gets one line per event, and its
@@ -16,6 +16,14 @@ Usage: devin-loop.py JOB_DIR CLONE [--max-resumes N] [--stall SECONDS] [--resume
   CLONE    the helper's own clone (tools/helpers/clone.sh), where Devin runs.
   --resume carries on an earlier run's session by its id (`devin list` in the clone) instead
            of starting the brief afresh.
+  --note   with --resume, the lead's note to send first (then the rules), instead of the
+           stall note: a UTF-8 file that isn't empty. loop.log gets its path.
+After a refused call the note asks Devin to run the call again as it sent it when it is in a
+form the brief allows: the safety check refuses calls it allows at other times when it is slow,
+and on 2026-11-02 a note that only said "another way" left Devin writing a whole round without
+running any of it. The same call refused 3 times in a row still ends the loop (GAVE-UP). When
+the export doesn't show which call was refused, the note points Devin to its own conversation,
+and that refusal neither adds to the 3 nor starts them over.
 
 Progress means any of: the run's log or export grew, a file in the clone changed (git's own
 folder aside), or a Blender started by the run is still working. Devin writes its export only
@@ -39,6 +47,7 @@ NERDY = '/Users/tony.guillaro/.local/bin/nerdy'
 FLAGS = ['--model', 'claude-opus-5-5-max', '--permission-mode', 'smart',
          '--respect-workspace-trust', 'false']
 REFUSED = 'rejected a tool call that requires confirmation'
+REFUSAL = 'Tool execution was rejected'   # the refused call's own result in the export
 STALLED = ('The lead here. Your run made no progress for a long while, so it was stopped and '
            'resumed. Carry on with the job from where you left off. Check what your last step '
            'left behind before you repeat it. Write a long change as a few smaller edits, so '
@@ -131,21 +140,26 @@ def sessions(clone):
     return [s['id'] for s in d if isinstance(s, dict) and s.get('id')]
 
 
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read().strip()
+
+
 def refused_call(out):
-    """The tool call the safety check refused, as text, from the run's export."""
+    """The tool call the safety check refused, as text, from the run's export (a shell call's
+    command alone, any other call's tool and arguments), or None when the export doesn't show it."""
     try:
-        steps = json.load(open(out)).get('steps', [])
-    except (OSError, ValueError):
-        return '(the export was not readable)'
-    for step in reversed(steps):
-        calls = {c.get('tool_call_id'): c for c in step.get('tool_calls') or []}
-        for r in (step.get('observation') or {}).get('results') or []:
-            if 'rejected' in str(r.get('content', '')) and r.get('source_call_id') in calls:
-                c = calls[r['source_call_id']]
-                a = c.get('arguments') or {}
-                return a['command'] if 'command' in a else \
-                    f"{c.get('function_name')} {json.dumps(a)[:600]}"
-    return '(not found in the export)'
+        for step in reversed(json.loads(read(out)).get('steps') or []):
+            calls = {c.get('tool_call_id'): c for c in step.get('tool_calls') or []}
+            for r in (step.get('observation') or {}).get('results') or []:
+                if REFUSAL in str(r.get('content', '')) and r.get('source_call_id') in calls:
+                    c = calls[r['source_call_id']]
+                    a = c.get('arguments') or {}
+                    return str(a['command']) if 'command' in a else \
+                        f"{c.get('function_name')} {json.dumps(a)}"
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return None
 
 
 def main():
@@ -155,13 +169,27 @@ def main():
     ap.add_argument('--max-resumes', type=int, default=40)
     ap.add_argument('--stall', type=int, default=1800)
     ap.add_argument('--resume', metavar='SESSION')
+    ap.add_argument('--note', metavar='FILE')
     a = ap.parse_args()
+    if a.note and not a.resume:
+        ap.error('--note goes with --resume')
+    if a.note and not os.path.isfile(a.note):
+        ap.error(f'--note {a.note} is not a file')
+    try:
+        first_note = read(a.note) if a.note else None
+    except (OSError, ValueError) as e:
+        ap.error(f'--note {a.note} is not readable as UTF-8 text: {e}')
+    if a.note and not first_note:
+        ap.error(f'--note {a.note} is empty')
     job, clone = os.path.realpath(a.job), os.path.realpath(a.clone)
-    rules = open(os.path.join(job, 'resume-note.md')).read().strip()
-    text, session, last_refused, repeats, errors = \
-        open(os.path.join(job, 'prompt.md')).read(), None, None, 0, 0
+    rules = read(os.path.join(job, 'resume-note.md'))
     if a.resume:
-        text, session = STALLED + rules, a.resume
+        text, session = (first_note + '\n\n' if a.note else STALLED) + rules, a.resume
+    else:
+        text, session = read(os.path.join(job, 'prompt.md')), None
+    last_refused, repeats, errors = None, 0, 0
+    if a.note:
+        note(job, f'the first run sends the note in {os.path.realpath(a.note)}')
     used = [int(re.search(r'\d+', f).group()) for f in os.listdir(job)
             if re.fullmatch(r'log-\d+|out-\d+\.json', f)]
     first = max(used) + 1 if used else 0
@@ -170,8 +198,8 @@ def main():
         note(job, f'run {n} starts' + (f' (resuming session {session})' if session else ''))
         code, log, out, stalled = run(job, clone, n, text, session, a.stall)
         try:
-            session = json.load(open(out)).get('session_id') or session
-        except (OSError, ValueError):
+            session = json.loads(read(out)).get('session_id') or session
+        except (OSError, ValueError, AttributeError):
             pass
         if not session and known is not None:
             # only when the list before the run was read: then the one new id is this run's
@@ -190,16 +218,26 @@ def main():
             last_refused, repeats = None, 0
         elif REFUSED in tail:
             cmd = refused_call(out)
-            repeats = repeats + 1 if cmd == last_refused else 1
-            last_refused = cmd
-            note(job, f'run {n} ended at a refused call: {cmd[:300]}')
-            if repeats >= 3:
-                note(job, 'GAVE-UP: the same call was refused 3 times in a row')
-                return 2
-            text = ("The lead here. Devin's safety check refused this call, and nobody can "
-                    f"approve one, so your run stopped:\n\n{cmd}\n\nCarry on with the job from "
-                    'where you left off, without redoing finished steps. Reach the same goal '
-                    'another way that keeps to these rules.\n\n' + rules)
+            if cmd is None:
+                # nothing to compare, so this refusal neither adds to the streak nor ends it
+                note(job, f'run {n} ended at a refused call that its export does not show')
+                which, shown = 'one of your tool calls (your conversation shows which)', '.'
+            else:
+                repeats = repeats + 1 if cmd == last_refused else 1
+                last_refused = cmd
+                note(job, f'run {n} ended at a refused call: {cmd[:300]}')
+                if repeats >= 3:
+                    note(job, 'GAVE-UP: the same call was refused 3 times in a row')
+                    return 2
+                which = 'this call'
+                shown = ':\n\n' + (cmd if len(cmd) <= 600 else cmd[:600] + ' [cut short here]')
+            text = (f"The lead here. Devin's safety check refused {which}, and nobody can approve "
+                    f'one, so your run stopped{shown}\n\nThe check is a fast remote model with a '
+                    'short time limit, and when it is slow it refuses calls it allows at other '
+                    'times. If the refused call is in a form your brief allows, run it again '
+                    'exactly as you sent it; if not, reach the same goal another way that keeps '
+                    'to these rules. Carry on with the job from where you left off, without '
+                    'redoing finished steps.\n\n' + rules)
         elif code != 0:
             errors += 1
             note(job, f'run {n} ended with exit {code}: {tail[-300:]!r}')

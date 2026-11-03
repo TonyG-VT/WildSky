@@ -1,0 +1,15 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "way-before-reach",
+  "about": "before the roost is reached the way is the roost, from anywhere and needing no positions; just after it, the nearest group",
+  "covers": ["tassel.pointing_the_way.goal","roost_core.interface[askWay]"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":true},
+  "create_throws": null,
+  "steps": [
+    {"call":"askWay","args":[{"player":{"x":5000,"z":30000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0}}},
+    {"call":"askWay","args":[{"player":{"x":-23000,"z":4000,"on":"roof"},"lost":{}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0}}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"trellis"},"lost":{"gearling.04":{"x":-23000,"z":4000}}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0}}},
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":18000,"z":-6000}}}
+  ]
+}

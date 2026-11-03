@@ -50,7 +50,7 @@ cd $D && $N ai-accounts devin 1 -p "$(cat $J/prompt.md)" --model claude-opus-5-5
 
 **Kimi** runs every command without asking, so it runs only inside the studio's sandbox: `tools/sandbox/run.sh $D STATE_DIR -- ~/.kimi-code/bin/kimi -p "$(cat $J/prompt.md)" -m kimi-code/k3.1-pro --output-format stream-json`. The top of `run.sh` explains each part. After the run, check that Kimi's newest log says `thinkingEffort=max`.
 
-Reviews that change nothing use the read-only forms in the roster (Codex `-s read-only`, Gemini `--mode plan`, Grok `--permission-mode plan`), with the same connector switches.
+Reviews that change nothing use the read-only forms in the roster (Codex `-s read-only`, Gemini `--mode plan`, Grok `--permission-mode plan`), with the same connector switches. Grok's plan mode can't open web pages unless the command adds `--allow Fetch`, so add it for web research.
 
 ## Build and test runs (tested 2026-10-26)
 
@@ -77,6 +77,9 @@ cd $D && PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" ENABLE_CLAUDEAI
 - Its service can stall. Stop a run whose log hasn't grown in 12 minutes (`pkill -P PID; kill PID`) and re-run it.
 - Commands its check approves run with Devin's own sandbox off ("sandboxing disabled"), so check the Blender bridge before every run.
 - It spent 8 to 10 minutes reading `node_modules` before its first edit. Tell it not to.
+- For a long job, start it through `tools/helpers/devin-loop.py JOB_DIR CLONE` instead (run it with `/opt/homebrew/bin/python3 -I`, under `nohup`, from this repo). After a refused command or a stall, it resumes the same Devin session with the refused command and the rules in `JOB_DIR/resume-note.md`, so finished work isn't redone. `JOB_DIR/loop.log` gets one line per event, and its last line starts DONE, GAVE-UP or FAILED. On 2026-11-01 it carried the motion proof (1 h 35 min) past one refused Blender command to the end.
+  - A run counts as stalled after 30 minutes with no file change, no log growth and no Blender working (`--stall`). On 2026-11-02 the old 12-minute limit stopped a working run, probably while Devin wrote one long edit, before it had written the export that holds its session id. The wrapper now finds such a run's session through `devin list --format json` in the clone, and `--resume SESSION` carries on a session by its id (the list shows the ids). Runs number on from the last `log-N` in `JOB_DIR`.
+- In smart mode, keep the brief's commands to one fixed command form (for Blender, the one in `tools/anim/README.md`) and a plain `date` or `ls`, with Devin's file tools for everything else. Its check refused `git status`, chained commands, redirection and `bash` of a script it had just written.
 
 **Codex: edits and builds, but can't start a browser or Unity.** Codex's own sandbox, with network on:
 
@@ -90,7 +93,7 @@ $N ai-accounts codex 1 exec -m gpt-6-astra -c model_reasoning_effort=ultra "${OF
 - Unity 6.6 doesn't start at all: its asset database needs a 1 GB shared-memory block, which the sandbox refuses (exit 134, "Failed to initialise UDS client in the Editor"). Making Unity's cache and log folders writable didn't help, and no allowed switch adds either permission.
 - So a Codex team's browser tests and Unity builds have to run outside its sandbox, by the lead or a runner the lead controls. Codex's modes that switch every check off stay off.
 
-**Kimi: works for the web, on a software GPU only, and Godot web exports work since the sandbox fix.** Inside the studio sandbox, with its port range open:
+**Kimi: works for the web, on a software GPU only; Godot web exports work since the sandbox fix, and headless Blender works too.** Inside the studio sandbox, with its port range open:
 
 ```zsh
 nohup ~/Code/nerdy-games/aetherwild/tools/sandbox/run.sh --ports 41200-41219 $D ~/.kimi-code -- ~/.kimi-code/bin/kimi -p "$(cat $J/prompt.md)" -m kimi-code/k3.1-pro --output-format stream-json < /dev/null > $J/log 2>&1 & echo $! > $J/pid
@@ -102,7 +105,7 @@ nohup ~/Code/nerdy-games/aetherwild/tools/sandbox/run.sh --ports 41200-41219 $D 
 - Godot 4.7.2's web export saves `project.binary` in macOS's per-user temp folder (`/var/folders/.../T/`, which ignores `TMPDIR`), through a temporary file named `tmpproject.binary-` plus six random characters. The sandbox closes that folder, so the export used to exit 0 with an empty `project.binary` in its pack, and the game didn't start. Since 2026-10-26 `tools/sandbox/helper.sb.in` lets plain files whose names start with `tmpproject.binary` be made there (no links, no folders), and `run.sh` removes any link left under such a name after a run. A sandboxed export of the test project now starts in Chromium. The rule can't tell whose file it is, so don't export with Godot outside the sandbox while a sandboxed helper runs. If a real game's export logs another file it couldn't save there, add the narrowest rule for it the same way, with checks in `test.sh`.
 - Export folders must be checked after every export: a Godot export can exit 0 even when part of it failed. Look for `ERROR:` lines in its output.
 - Godot doesn't make the export folder: `mkdir -p` it first.
-- Blender 5.2 aborts at start inside the studio sandbox (Abort trap 6), even with `--factory-startup` and `BLENDER_USER_RESOURCES` set (found by the side chat on 2026-10-26). Until that's fixed, Blender work goes to a helper outside it, such as Devin or a Claude helper.
+- Headless Blender 5.2.3 runs inside the studio sandbox: `PYTHONDONTWRITEBYTECODE=1 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python SCRIPT -- ARGS`. On 2026-11-01 Kimi built test scenes and ran the world checker this way 43 times, and every report came out. Blender prints a traceback from `addon_utils` at start, because the sandbox closes the user's add-on folder; it's harmless. On 2026-10-26 Blender 5.2 had aborted at start there (Abort trap 6, found by the side chat), and the cause was never pinned down: if that comes back, Blender work goes to a helper outside the sandbox. For long build-and-test loops in Blender, Kimi here beats Devin, whose smart mode ends a run at its first refused command.
 
 ## What a helper does when an action needs approval
 
@@ -112,9 +115,9 @@ Nobody is there to approve anything in these runs.
 |---|---|
 | Claude | Refuses that one action and carries on. Its built-in read-only commands (such as `ls`, `git log` and `git status`) still run |
 | Codex | Runs commands inside its sandbox in the clone, so nothing needs approval |
-| Gemini | Edits. A command is refused, and the run then ends with an empty answer (seen in `--mode plan` on 2026-10-27, when a review prompt invited it to run a YAML check), so its review prompts say to read files only |
+| Gemini | Edits. A command is refused, and the run then ends with an empty answer (seen in `--mode plan` on 2026-10-27, when a review prompt invited it to run a YAML check, and on 2026-11-01, when a code review's prompt didn't mention commands at all), so its review prompts say outright to read files only and never to run a command |
 | Grok | The whole run stops ("cancelled"), even for writing a new file, unless an `--allow` rule covers it: hence the two rules for its folder |
-| Devin | The first refused action ends the run |
+| Devin | The first refused action ends the run. In smart mode on one job (2026-11-01) it refused a chained `git config` read, `bash` of a script it had just written, and a Blender call with `> log 2>&1; echo "exit $?"`, ending three runs |
 | Kimi | Never asks: it runs everything, inside the sandbox |
 
 ## The connectors each helper would load without its switches (checked 2026-10-26)

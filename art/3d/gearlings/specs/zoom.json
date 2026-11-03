@@ -628,7 +628,7 @@
     "front_wheel_radius_m": 0.01723,
     "front_turns_per_rear_turn": 1.6,
     "bounce_m": 0.0,
-    "hop_height_m": 0.0,
+    "hop_height_m": 0.062,
     "idle_style": "stops square on its three wheels, sail still, eyes eager; when a breeze ripples the grass its sail fills, it shoots ahead and swings back in a wide circle to check the child is still there (clip gust, then a circle); now and then it forgets to lower its sail and a gust rolls it backwards, looking embarrassed (clip oops)",
     "gait": "a smooth, quick roll on three wheels: the front wheel steers, the hull leans into each turn and the sail swings a little to catch the wind; the key spins with the rear wheels",
     "key_turns_per_rear_turn": 1.0,
@@ -646,16 +646,27 @@
     "check_circle_radius_m": 0.6,
     "oops_roll_back_m": 0.26,
     "embarrassed_lid_deg": 70,
-    "lap": "a leaning roll with its sail full: hull leaned 5 degrees into the turn, sail swung out 35 degrees, front wheel steered 10 degrees (clip lap, shown as a left-hand turn)",
+    "lap": "a leaning roll with its sail full: hull leaned 4.89 degrees into the turn, sail swung out 35 degrees, front wheel steered 9.78 degrees (clip lap, shown as a left-hand turn)",
     "perch": "sail swung across to its left, then mast folded back over the hull to 25 degrees above it, so the white canvas faces up and forward: it sits low, about 0.25 m tall, and holds still; it leaves the perch the other way round, mast up first, then the sail swings back",
     "carry": "Plum's bun on the deck in front of the mast",
+    "wheelbase_m": 0.192,
+    "rear_track_m": 0.1392,
+    "lap_radius_m": 1.1136,
+    "turn_rule": "to roll round a circle of radius R (the rear axle's middle), code steers the front wheel atan(wheelbase_m / R) toward the inside (up to steer_max_deg), leans the hull lean_per_steer x that (up to lean_max_deg), turns the inner rear wheel (R - rear_track_m / 2) / R and the outer (R + rear_track_m / 2) / R times as fast as on the straight, the front wheel sqrt(R^2 + wheelbase_m^2) / R times as fast (x front_turns_per_rear_turn), and the key with the rear axle's middle",
+    "run_gait": "rolling at the speed's true wheel rate with its sail swung out 30 degrees and full, the hull heeled 4 degrees toward it, the front wheel straight; the key spins with the rear wheels (clip run)",
+    "run_wheel_turns_per_s": {"rear": {"3.5": 20.2, "4.0": 23.08, "5.0": 28.85}, "front": {"3.5": 32.3, "4.0": 36.93, "5.0": 46.17}},
+    "run_lean_deg": 4,
+    "walk_to_run": "At any speed v code rolls the rear wheels v / (2 pi x 0.02758) turns a second and the front wheel 1.6 times that, spins the key with the rear wheels, swings the sail out from 8 degrees at its walk to 30 at 4.0 m/s and heels the hull from 0 to 4 degrees with it (held to 5.0); on curves turn_rule adds the steer and lean",
+    "wheel_strobe": "At 30 or 60 frames a second a part that turns more than half its repeat angle in one frame seems to turn backwards or stand still. Code shows such a part turning 0.45 x its repeat angle a frame, forward, instead (the root still moves at its true speed): for a part that looks the same every half turn, 81 degrees a frame, 6.75 turns a second at 30 fps and 13.5 at 60. Its wheels and key look much the same every half turn (a repeat of 180 degrees): at 4.0 m/s the rear wheels and key turn 277 degrees a frame at 30 fps (139 at 60) and the front wheel 443 (222), all over the limit, so at 30 and 60 fps code shows all three wheels and the key turning 0.45 x 180 degrees a frame (6.75 and 13.5 turns a second), or swaps in blurred wheels",
+    "drop_made_for_m": [0.1, 4.0],
+    "drop_fit": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.1 + sqrt(1.21 + 19.62 H)) / 9.81 s, the root rising 1.1 tau - 4.905 tau^2 m from the ledge and going 1.3 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower",
     "why": {
       "stride_m": "distance rolled in one turn of the rear wheels: 2 x pi x the 0.02758 m wheel radius. Every Gearling takes the same time to the gate and round its lap, so code sets the wheels' turns per second from that time and this stride",
       "wheel_radius_m": "the rear wheels' radius (3.447 cm drawn: Tripo's wheel, its axle in the middle of its tyre and the tyre trued round) at the game's 0.8 scale: the height of the axle; code turns them by distance / radius so they roll without sliding",
       "front_wheel_radius_m": "the remade front wheel's radius, the rear wheel's divided by 1.6 (2.154 cm drawn)",
       "front_turns_per_rear_turn": "the radii's ratio, so all three wheels roll without sliding",
       "bounce_m": "the design: it rolls smooth and quick on wheels; nothing bounces",
-      "hop_height_m": "a land sailboat never hops",
+      "hop_height_m": "it hops only to get down a drop: its three wheels leave the edge together, rising 6.2 cm (clip drop: up 1.1 m/s), the sail swung out; on the flat it rolls, never hopping",
       "idle_style": "the design's habits: the sail fills and it shoots ahead in a breeze, then swings back in a wide circle to check you're still there; sometimes it forgets to lower its sail and a gust rolls it backwards, looking embarrassed",
       "gait": "the design: it rolls smooth and quick, swinging its sail round to catch the wind and leaning into turns",
       "key_turns_per_rear_turn": "the design: its key spins faster the faster Zoom rolls; one key turn per rear wheel turn ties its speed to the roll",
@@ -667,10 +678,21 @@
       "gust_speed_peak": "the design: when a gust comes it surges ahead; the wheels' speed rises to about 1.7 times its roll and back over the gust. Style only: the total time to the gate and round the lap stays the same as every Gearling's",
       "check_circle_radius_m": "the design's 'wide circle' back to check on the child, about 2.5 hull lengths; show only",
       "oops_roll_back_m": "the design: a gust rolls it backwards; one and a half rear wheel turns",
-      "embarrassed_lid_deg": "the lids droop from their rest (30) to 70 degrees, about half closed, while it rolls backwards: 'looking embarrassed'",
-      "lap": "the design's lap at the Gearling wheel: a leaning roll with its sail full",
+      "embarrassed_lid_deg": "'looking embarrassed' (clip oops): 70 is the lids' angle on the same scale as their rest_deg (30) and the closed angle (162), where 0 is wide open; so it is neither a turn from rest nor an angle from closed: the oops clip turns the lids 40 degrees down from their rest of 30 to 70, about half closed, and back",
+      "lap": "the design's lap at the Gearling wheel: a leaning roll with its sail full; the clip's circle is chosen so all three wheels come back to where they started each loop",
       "perch": "the design: mast and sail folded back along its hull, so it sits low and never covers a neighbor; the same in a line-up at the gate. Folded flat (90 degrees), the sail would lie edge-on to the station camera and Zoom, 0.17 m tall perched, would read as a bowl with a stick, so the mast folds 65 degrees: it lies back over the hull 25 degrees above it and the sail's white face shows to the station camera about 25 degrees off edge-on (the exact angle is the lead's call). Perched it is 0.25 m tall, still the lowest of the ten. The order is in perch_pose ease_s: the sail across over 0-0.45 s, then the mast over 0.45-0.95 s; checked every 0.05 s through the clip, neither enters the hull or its rail, the wheels, the fork or the key. The sail must swing across first: folded as it stands, its clew would swing down through the hull (5.5 cm). Leaving the perch is the reverse (the root's perch_leave): the mast comes up first, then the sail swings back",
-      "carry": "the design: it carries its bun on its deck in front of the mast, like cargo"
+      "carry": "the design: it carries its bun on its deck in front of the mast, like cargo",
+      "wheelbase_m": "from the rear axle to the front wheel's axle (the built file: 0.0831 behind the root and 0.1089 ahead): what a turn's steer and radius depend on",
+      "rear_track_m": "between the rear wheels' middles (the built file: 0.0696 m either side)",
+      "lap_radius_m": "the circle the rear axle's middle rolls round in clip lap: the steer that loops cleanly, 15 inner and 17 outer rear-wheel turns and 26 front-wheel turns in the 6.4 s loop, each a whole number so every wheel comes back exactly where it started",
+      "turn_rule": "rolling on a curve without any wheel sliding: the inner wheel rolls a smaller circle than the outer, and the front wheel a bigger one than the rear axle's middle (clip lap shows it)",
+      "run_gait": "a sail-cart: it rolls faster, it never runs; its rear wheels turn 1 / (2 pi x 0.02758) = 5.77 times a second for each m/s and its front wheel 1.6 times that, so none slides",
+      "run_wheel_turns_per_s": "distance / (2 pi x radius) at 3.5, 4.0 and 5.0 m/s for its rear wheels and its front wheel (clip run rolls 20 and 32 turns in 0.866 s)",
+      "run_lean_deg": "it heels 4 degrees toward its sail at a run (gust_heel_deg), as if every stride were a gust; on curves code adds the turn's lean (turn_rule), up to lean_max_deg in all",
+      "walk_to_run": "L1: how code moves it from its walk to the kit's run (3.5 to 5.0 m/s)",
+      "wheel_strobe": "L1's check that its wheels don't seem to spin backwards at a run: at its true rate the rear wheels and key would seem to turn backwards at both 30 and 60 fps, and the front wheel slowly forwards",
+      "drop_made_for_m": "the heights clip drop is made to fit: the drops a player can make in M1's kit (kit/m1-roost.yaml): steps down of up to 0.3 m anywhere (player.movement.step_up_m), the ledges a player can mantle, 0.5 to 1.3 m (auto_mantle_ledge_m), the dock's deck edge (the kit gives no height for it yet: the props job sets it) and Plum's roof, about 3.5 m up (the trellis climbs about 3.5 m to its edge), up to the 4 m the player lands from (player.movement.drops). L14: followers hop where the player drops (gearlings.following), so the clip covers every height a player can drop; 0.1 m is the smallest step that reads as a hop for a 30 to 40 cm toy",
+      "drop_fit": "how code fits clip drop (made for a 1.0 m drop) to the drop the player made (L14); the clip's fit says the same"
     }
   },
   "perch_pose": {
@@ -688,51 +710,13 @@
     }
   },
   "clips": {
-    "move": {
-      "seconds": 2.0,
-      "channels": [
-        {
-          "node": "wheel.rear.L",
-          "rotate": "x",
-          "turns": 5
-        },
-        {
-          "node": "wheel.rear.R",
-          "rotate": "x",
-          "turns": 5
-        },
-        {
-          "node": "wheel.front",
-          "rotate": "x",
-          "turns": 8
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 5
-        },
-        {
-          "node": "fork.front",
-          "rotate": "y",
-          "deg": 8,
-          "cycles": 1
-        },
-        {
-          "node": "body",
-          "rotate": "z",
-          "deg": 4,
-          "cycles": 1,
-          "phase": 0.5
-        },
-        {
-          "node": "sail",
-          "rotate": "y",
-          "deg": 8,
-          "cycles": 1,
-          "phase": 0.25
-        }
-      ]
-    },
+    "move": {"seconds": 2.0, "channels": [
+      {"node": "wheel.rear.L", "rotate": "x", "turns": 5},
+      {"node": "wheel.rear.R", "rotate": "x", "turns": 5},
+      {"node": "wheel.front", "rotate": "x", "turns": 8},
+      {"node": "key", "rotate": "y", "turns": 5},
+      {"node": "sail", "rotate": "y", "deg": 8, "cycles": 1, "phase": 0.25}
+    ], "note": "rolling straight at its walking pace: 5 turns of the rear wheels and 8 of the front one in 2 s, rolling without sliding, the front wheel pointing straight ahead (it steers only in turns, and the hull leans only then: lean_per_steer), the sail swinging 8 degrees to catch the wind, the key spinning with the rear wheels"},
     "gust": {
       "seconds": 2.4,
       "note": "a breeze fills the sail and it surges ahead: the sail swings out, the hull heels toward it and the wheels and key speed up and settle back",
@@ -843,62 +827,23 @@
         }
       ]
     },
-    "lap": {
-      "seconds": 2.0,
-      "note": "the lap at the Gearling wheel: a leaning roll with its sail full, shown as a left-hand turn (mirror the lean, steer and sail for a right-hand turn)",
-      "channels": [
-        {
-          "node": "wheel.rear.L",
-          "rotate": "x",
-          "turns": 5
-        },
-        {
-          "node": "wheel.rear.R",
-          "rotate": "x",
-          "turns": 5
-        },
-        {
-          "node": "wheel.front",
-          "rotate": "x",
-          "turns": 8
-        },
-        {
-          "node": "key",
-          "rotate": "y",
-          "turns": 5
-        },
-        {
-          "node": "fork.front",
-          "rotate": "y",
-          "deg": 1.5,
-          "cycles": 2,
-          "offset_deg": 10
-        },
-        {
-          "node": "body",
-          "rotate": "z",
-          "deg": 0.5,
-          "cycles": 2,
-          "offset_deg": -5
-        },
-        {
-          "node": "sail",
-          "rotate": "y",
-          "deg": 3,
-          "cycles": 1,
-          "offset_deg": -35
-        }
-      ]
-    },
+    "lap": {"seconds": 6.4, "note": "the lap at the Gearling wheel: a leaning roll with its sail full, shown as a left-hand turn (mirror the lean, steer and sail for a right-hand turn): the front wheel steered 9.78 degrees, so the rear axle's middle rolls round a circle of 1.1136 m (lap_radius_m) at the move's pace; in the clip's 6.4 s the inner (left) rear wheel turns 15 times, the outer 17 and the front wheel 26 (its circle is sqrt(R^2 + wheelbase^2)): every wheel turns a whole number of times, so its spokes come back exactly where they started and the loop has no jump, and all three roll without sliding; the hull leaned 4.89 degrees into the turn, the sail out 35 degrees; the key spins with the rear axle's middle (16 turns). The steer wavers 0.05 degree only so the exporter keeps its channel", "channels": [
+      {"node": "wheel.rear.L", "rotate": "x", "turns": 15},
+      {"node": "wheel.rear.R", "rotate": "x", "turns": 17},
+      {"node": "wheel.front", "rotate": "x", "turns": 26},
+      {"node": "key", "rotate": "y", "turns": 16},
+      {"node": "fork.front", "rotate": "y", "deg": 0.05, "cycles": 4, "offset_deg": 9.78},
+      {"node": "body", "rotate": "z", "deg": 0.5, "cycles": 8, "offset_deg": -4.89},
+      {"node": "sail", "rotate": "y", "deg": 3, "cycles": 4, "offset_deg": -35}
+    ]},
     "run": {"recipe": "roll", "seconds": 0.866451, "loop": true, "speed_m_per_s": 4.0, "root_motion": {"forward_m_per_s": 4.0, "note": "code moves the root forward at forward_m_per_s along its heading, on the floor; the clip never moves the root node"}, "channels": [
       {"node": "wheel.rear.L", "rotate": "x", "turns": 20},
       {"node": "wheel.rear.R", "rotate": "x", "turns": 20},
       {"node": "wheel.front", "rotate": "x", "turns": 32},
       {"node": "key", "rotate": "y", "turns": 20},
       {"node": "body", "rotate": "z", "deg": 0.5, "cycles": 2, "offset_deg": -4.0},
-      {"node": "sail", "rotate": "y", "deg": 2, "cycles": 2, "phase": 0.25, "offset_deg": -30.0},
-      {"node": "fork.front", "rotate": "y", "deg": 1.5, "cycles": 1}
-    ], "note": "the run at 4.0 m/s, looping: its sail swung out 30 degrees and full (sail_swing_deg.gust), fluttering 2 degrees, the hull heeled 4 degrees toward it (gust_heel_deg) as if every stride were a gust, the front wheel wandering 1.5 degrees; twenty turns of the rear wheels (23.1 a second) and 32 of the front one, rolling without sliding, and the key spins with the rear wheels (one turn each). Sampled 120 times a second so no wheel turns half a turn between samples"},
+      {"node": "sail", "rotate": "y", "deg": 2, "cycles": 2, "phase": 0.25, "offset_deg": -30.0}
+    ], "note": "the run at 4.0 m/s, looping: its sail swung out 30 degrees and full (sail_swing_deg.gust), fluttering 2 degrees, the hull heeled 4 degrees toward it (gust_heel_deg) as if every stride were a gust, the front wheel pointing straight ahead; twenty turns of the rear wheels (23.1 a second) and 32 of the front one, rolling without sliding, and the key spins with the rear wheels (one turn each). Sampled 120 times a second so no wheel turns half a turn between samples"},
     "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.42, "made_for_m": [0.1, 4.0], "phases": [
       {"stance": "ready", "seconds": 1.0, "roll_m": 0.3, "stands_on": ["wheel.rear.L", "wheel.rear.R", "wheel.front"]},
       {"flight": "hop", "launch_m_per_s": [1.3, 1.1], "to_m": -1.0, "fit": true, "from": ["wheel.rear.L", "wheel.rear.R", "wheel.front"]},

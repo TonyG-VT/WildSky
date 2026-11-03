@@ -95,8 +95,7 @@ export function parseRange(header, size) {
     return { start: Math.max(0, size - suffix), end: size - 1 };
   }
   const start = Number(r[1]);
-  const end = r[2] === '' ? size - 1 : Number(r[2]);
-  if (end < start) return null; // invalid: ignored, as RFC 9110 says
-  if (start >= size) return { unsatisfiable: true };
-  return { start, end: Math.min(end, size - 1) };
+  if (r[2] !== '' && Number(r[2]) < start) return null; // invalid: ignored, as RFC 9110 says
+  if (start >= size) return { unsatisfiable: true }; // "bytes=100-" on 100 bytes included
+  return { start, end: r[2] === '' ? size - 1 : Math.min(Number(r[2]), size - 1) };
 }

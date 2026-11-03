@@ -1,0 +1,16 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "edge-extra-arguments",
+  "about": "extra arguments and extra keys in where are ignored",
+  "covers": ["roost_core.where","roost_core.interface"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[1,2],"answer":{"ok":true}},
+    {"call":"follow","args":["gearling.04","x",5],"answer":{"ok":true,"order":1}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground","y":900,"facing":"north"},"lost":{"gearling.05":{"x":-24000,"z":5000,"y":3},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}},"extra":"x"}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":18000,"z":-6000}}},
+    {"call":"advance","args":[1000,false,"extra"],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"goHome","args":[true],"answer":{"ok":true,"home":[{"gearling":"gearling.04","perch":"perch.04"}]}},
+    {"call":"say","args":["line.rafi.roost.intro",1000,"x"],"answer":{"ok":true,"starts_at":1000,"queued":0}}
+  ]
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- TEST FIXTURE ONLY: the probe unit's fake build (kit/harness/test/probe/page/). It fakes window.__m1 on a
+     kinematic stand-in of the placeholder world, so the probe's tests have a page to run on before the mock
+     build exists. It is not the mock build (kit/harness/fixtures/mock-build/) and proves nothing about a build. -->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:">
+<meta charset="utf-8">
+<script src="/m1-kit/probe.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aetherwild M1</title>
+<link rel="stylesheet" href="fake.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="label">test fixture</div>
+<div id="start" data-does="start">Tap to start</div>
+<div id="buttons">
+  <div class="btn" id="btn-jump" data-does="jump">Jump</div>
+  <div class="btn" id="btn-call" data-does="call_tassel">Call</div>
+  <div class="btn" id="btn-tassel" data-does="tap_tassel">Tassel</div>
+  <div class="btn" id="btn-skip" data-does="skip_camera_help">Skip</div>
+</div>
+<div id="caption" hidden></div>
+<script type="module" src="fake.js"></script>
+</body>
+</html>

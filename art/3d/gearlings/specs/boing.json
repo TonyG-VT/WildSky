@@ -6,7 +6,7 @@
   "height_cm": 42,
   "notes": {
     "design": "A red jumping bean on one big spring: a smooth, gently curved madder-red bean (about 28 cm) with one polished brass band round its middle, on one chunky brass coil spring with a round brass foot pad; 42 cm standing, 36 squashed, 48 at full stretch. It only hops, leaning the way it wants to go. Its key is a big plain round brass ring on a short shank in a brass collar, sticking up from the top of its head and tilted back like a cowlick; it flips a quarter-turn with a little jiggle on every landing. Rigid parts: body, spring (remade, squashed by code), foot pad, key, two eyelids (designs.json, Boing).",
-    "source": "Tripo low model (task d149b3e3, 6,735 triangles) with Tripo's smart segmentation (task bbe19c87): tripo_part_0 and tripo_part_5 (the bean and its brass band) are the body, tripo_part_3 the foot pad, tripo_part_1 the old spring, tripo_part_2, _4 and _6 the old key (ring, collar and shank) and tripo_part_7 to _10 the old eyes and lids (/Users/tony.guillaro/ai-runs/gearlings/boing/parts.md). Kept from Tripo: body (with its carved smile) and pad. Remade: the spring (the kit's spring shape: Tripo's coils are fused and lean), the key and its collar (the kit's ring key, moved to the top of the head and tilted back, as the art director asked), the eyes and eyelids (the shared face kit).",
+    "source": "Tripo low model (task d149b3e3, 6,735 triangles) with Tripo's smart segmentation (task bbe19c87): tripo_part_0 and tripo_part_5 (the bean and its brass band) are the body, tripo_part_3 the foot pad, tripo_part_1 the old spring, tripo_part_2, _4 and _6 the old key (ring, collar and shank) and tripo_part_7 to _10 the old eyes and lids (/Users/tony.guillaro/ai-runs/gearlings/boing/parts.md). Kept from Tripo: body (with its carved smile) and pad. Remade: the spring (the module's round-wire coil, boing.build_spring: Tripo's coils are fused and lean, and the kit's spring shape was thin, faceted and showed its cut end), the key and its collar (the kit's ring key, moved to the top of the head and tilted back, as the art director asked), the eyes and eyelids (the shared face kit).",
     "places": "Kit cm in the frame the source block makes: turned -17 degrees so the face looks along +z, scaled x0.512 so body, pad and the old spring span 42 cm, and stood on the floor with the pad's bottom circle (radius 6.45 cm) centred on the origin (floor_centre). Measured through the kit's own import (/Users/tony.guillaro/ai-runs/gearlings/boing/build/an/analyse-pad.json): the pad's dish floor is flat at y 3.33 inside r 4; the old spring ran from y 3.33 to 13.81; the body's bottom dome is centred over the pad; the head's crown is flat at (0, 42.0, 1.5); Tripo's eyeballs sit at (2.02, 35.73) and (-3.44, 34.57), a 12-degree slant with the head's tilt.",
     "regions": "regions[0] moves the faces of tripo_part_4 below y 25 (Tripo put the spring's top tab in the collar's part) to old-spring, so the old-key label is only the key. regions[1] takes 45 faces of the old spring's foot that stand up inside the pad's dish and removes them with the old spring; what is left of the foot, and the kit's cap over it, goes in the module's dish rebuild (boing.dish_rebuild)."
   },
@@ -91,8 +91,89 @@
       ],
       "variation": 0.5,
       "brass_colour": "#C49A52",
-      "why": "The low model's bake gives the brass roughness 0.71 and metal 0.94 and the red paint roughness 0.76 and metal 0.14, so the band and pad read as dull bronze and the paint as chalky. The art director: the kept brass band and pad get metal 1 and roughness about 0.34-0.36, the red paint metal 0. Every texel of the metal-rough map is rewritten by the face it belongs to (each face of the body is brass or paint by the majority of its texels' colours, so the paint's pale wear streaks stay paint): brass metal 1 and roughness 0.35, paint metal 0 and satin roughness 0.55 (the design's satin paint; the kit library's paint is 0.52), each keeping half of the bake's variation (the soft wear). The kept brass's colour is lifted in linear light to the kit's brass (#C49A52; the bake's is #AB8245, 70% as bright and redder), keeping its variation, so the band and pad match the remade spring, key collar and eyelids beside them."
+      "why": "The low model's bake gives the brass roughness 0.71 and metal 0.94 and the red paint roughness 0.76 and metal 0.14, so the band and pad read as dull bronze and the paint as chalky. The art director: the kept brass band and pad get metal 1 and roughness about 0.34-0.36, the red paint metal 0. Every texel of the metal-rough map is rewritten by the face it belongs to (each face of the body is brass or paint by the majority of its texels' colours): brass metal 1 and roughness 0.35, paint metal 0 and satin roughness 0.55 (the design's satin paint; the kit library's paint is 0.52), each keeping half of the bake's variation. The kept brass's colour is lifted in linear light to the kit's brass (#C49A52; the bake's is #AB8245). This pass sorts paint from brass for the hole patches (which take their texture only from clean paint); the finish (boing.paint, boing.band, boing.brass) then repaints the paint, the band and the pad on top of it."
     },
+    "band": {
+      "y_range_cm": [18.0, 32.0],
+      "slice_deg": 5.0,
+      "harmonics": 6,
+      "edge_offset_cm": 0.0,
+      "aa_cm": 0.04,
+      "why": "B-1 (Gemini): 'a slightly wavy, uneven edge on the back' of the band. Checked in close-ups: along the band's top edge a dashed line of bright and dark ticks, because the material pass sorts metal from paint face by face, so its edge zigzags along the triangles while the painted edge runs straight: brass-coloured texels came out matte and dark red ones mirror-bright. The finish fits each edge as a smooth curve round the body (in every 5-degree slice round the band's middle, the height where the texture turns from brass to red, then a Fourier series of 6 harmonics in the angle through those heights) and paints colour, metal and roughness by those curves, with a soft edge one texel wide, so both edges are clean lines all round. The texture's edge follows the band's raised step (checked: the step and the colour change agree within 0.2 cm at the front, back and sides)."
+    },
+    "brass": {
+      "colour_polished": "#D6A260",
+      "colour_aged": "#AC7E47",
+      "colour_patina": "#6E4C2E",
+      "colour_speck": "#3F2B1B",
+      "mottle_per_cm": 0.8,
+      "mottle_octaves": 2,
+      "patina_base": 0.14,
+      "patina_base_by_part": {"band": 0.3, "key": 0.56, "key-collar": 0.36, "spring": 0.26, "pad": 0.26},
+      "cavity_patina": 0.55,
+      "mottle_patina": 0.12,
+      "aged_at": 0.7,
+      "polish_clean": 0.25,
+      "patina_depth": 0.55,
+      "patina_dielectric": 0.55,
+      "dielectric_from": 0.25,
+      "speck_per_cm": 9.0,
+      "speck_from": 0.8,
+      "speck_to": 0.93,
+      "speck_depth": 0.6,
+      "speck_roughness": 0.04,
+      "speck_dielectric": 0.15,
+      "fine_roughness": 0.01,
+      "roughness": [0.46, 0.72],
+      "band_edge_cavity": 0.7,
+      "band_edge_cm": 0.22,
+      "band_polish": 0.45,
+      "ao_rays": 40,
+      "ao_reach_cm": 3.0,
+      "ao_cavity": 1.6,
+      "pad_cavity": 0.9,
+      "why": "B-2 (Gemini, and the lead: 'Aged brass on the spring, band and key'): the brass was one bright, even colour with no patina, where the reference's is antique brass: warm, satin, mottled, darker in its hollows and dotted with small dark pits. Every brass surface (the band and pad in the body's texture; the key ring, shank, knuckle, collar and eyelids in one set of their own, and the spring in another: boing.brass_parts) gets the same aged brass, made from its place in kit cm, so every build paints the same: polished brass (colour_polished) going to aged brass (colour_aged) and, where the tarnish is thick, a warm brown patina (colour_patina) that is partly not metal (patina_dielectric, from dielectric_from: tarnish is an oxide film, so in the game's sun it shows its own warm brown instead of mirroring the blue sky) and rougher. The colours lean warm and a little muted because a metal's colour multiplies the sky's blue in the game's light, which turned the old yellow brass olive. Roughness runs from 0.46 polished to 0.72 thick, a satin finish as in the reference: at 0.3 the brass mirrored the sky map's horizon in dark blotches, and the old fine roughness noise (now fine_roughness, speck_roughness, speck_dielectric) broke its highlights into speckles. How thick: each part's own base (patina_base_by_part, else patina_base) plus soft patches about a centimetre across, kept faint (mottle_per_cm, two octaves, mottle_patina; aged_at is where a patch reaches the aged colour; at twice the strength the patches went brown and read as grimy smudges on the band in shade), plus the hollows (cavity_patina x how shut in each point is: the share of 40 rays over it, within 3 cm, that meet a part, x ao_cavity, and x pad_cavity on the pad, whose dish sits under the spring and bean; on the band, its two edges, band_edge_cavity fading over band_edge_cm), less where it stays polished (polish_clean x the open, outward-facing places). The bases: the key ring is open and faces out all round, so at one shared base its polish took all the tarnish off and it stayed bright new brass (median patina 0); at 0.56 its median is 0.42. The band 0.3 (median 0.21, was 0.12), the collar 0.36 (0.43, was 0.26), the spring and pad 0.26 (0.45 and 0.16, were 0.32 and 0.04). The eyelids keep the shared 0.14 and a third of the hollows' tarnish (brass_parts patina_scale), as the design's 'polished brass eyelids'. Small dark pits about a millimetre across (speck_*) dot it, more in the tarnish, as the reference's antique brass is finely pitted. Judged in the game's light (L3) against the reference in close-ups of the spring, pad, band, key and eyelids, and at the roost's cameras."
+    },
+    "paint": {
+      "streak_blur_px": 6.0,
+      "streak_lum": 0.008,
+      "streak_hue": 0.012,
+      "edge_repaint_cm": 0.3,
+      "edge_blur_px": 8.0,
+      "grain_per_cm": [2.2, 0.12],
+      "grain": 0.04,
+      "wear": 0.55,
+      "wear_band_cm": 0.45,
+      "wear_collar_cm": 0.7,
+      "wear_crown": [39.0, 42.0, 0.25],
+      "wear_bottom": [13.0, 15.5, 0.4],
+      "wear_cylinder_cm": 6.0,
+      "wear_streak_per_cm": [2.6, 0.22],
+      "worn_paint": "#C46A4A",
+      "wood": "#B98F66",
+      "wear_roughness": 0.12,
+      "seam": 0.3,
+      "seam_cm": 0.07,
+      "chroma": 1.0,
+      "face_zone_cm": [[-7.5, 28.5, 2.0], [7.0, 39.5, 12.0]],
+      "why": "B-1 (Gemini): the reference's 'clear vertical wood grain and softly worn edges' were lost, and the lower back had 'thin, scratchy yellow-orange streaks that look like texture artifacts rather than worn wood edges' (the design: 'Madder-red satin paint over wood, softly worn at the edges'). The finish, on the body's paint: (1) each texel lighter and yellower than the clean paint round it (a soft blur over the paint, the odd texels left out) is moved back to that clean paint by how far it stands out (where the texture holds any clean paint near it), so Tripo's scratches go and the paint's own soft variation stays; (2) within 0.3 cm of the band's edges the paint is repainted from the clean paint further out (the old edge's dark and pale lines go); texels there whose neighbours in the texture hold none of that paint (thin islands along the band's raised step, packed away from the paint they meet on the body) take the far paint nearest them on the body instead: the texture blur alone left them black, a dashed dark line just above the band's top edge at the front and the back right (318 texels darker than half their neighbours on the body; none after, the paint's only dark texels left being the smile's); (3) soft wood grain shows through: long streaks along the bean, 4% brighter and darker (half that on the face, face_zone_cm), and in the roughness; (4) soft wear: paler, thinner paint (worn_paint, and on the most worn spots a little of the wood, wood) by the band's edges, round the key's collar, lightly on the crown (wear_crown: from y 39 to 42, a quarter strength) and on the bottom (wear_bottom), broken into thin streaks along the grain, never on the face, and a little rougher. The streaks come from each point carried out to an upright cylinder round the bean's middle (wear_cylinder_cm, wear_streak_per_cm), so they run up and down the sides and in to the top on the crown: noise stretched along y alone broke into round pale blots where the crown lies flat; (5) a thin shadow line where the paint meets the band's raised edge (seam). The carved smile is never touched."
+    },
+    "brass_parts": {
+      "parts": ["spring", "key", "key-collar", "eyelid.L", "eyelid.R"],
+      "px_per_cm": 24.0,
+      "name": "brass",
+      "angle_deg": 66.0,
+      "margin_px": 4,
+      "supersample": 1,
+      "patina_scale": {"eyelid": 0.35},
+      "own_layout": ["spring"],
+      "why": "B-2: the kit-made brass was one flat material with no texture, so it could carry no patina. Every texel of these parts is painted with the same aged brass as the band and pad (boing.brass), its tarnish in the hollows each part makes with its neighbours (each vertex's openness in the rest pose): the faces where the spring's coils and the pad and bean shade it, the collar's foot on the head, the shank's root and the ring's inside. The key ring, shank, knuckle, collar and eyelids share one fresh layout from the kit's rebake (at least 24 pixels per game cm, a little over the body's 21; it reaches 25.6 on a 512 px set). The spring keeps the UVs its builder made (own_layout: the wire's own strip in rows, coil.uv) and gets a set of its own at that layout's size: in a projected unwrap the strip along the wire's underside is one island that folds the coil's turns onto the same texels, which showed as blocky dark patches on the coils. The eyelids are the face kit's lids, in the Gearling's own brass as the kit allows ('the Gearling's own brass, where it has one'); the design calls them 'polished brass eyelids', so they take a third of the tarnish (patina_scale) and stay bright and crisp."
+    },
+    "refine": [
+      {"part": "body", "below_y_cm": 17.0, "bend_deg": 10.0, "rounds": 2, "min_edge_cm": 0.25},
+      {"part": "pad", "above_y_cm": 0.6, "bend_deg": 12.0, "rounds": 1, "min_edge_cm": 0.25}
+    ],
+    "refine_why": "AQ-16 (all ten: triangles moved to outlines that show facets): in close-ups the bean's bottom (round the spring's top) and the pad's rims showed corners on their outlines. The kit's refine adds points on the curve wherever neighbouring faces bend more than 10 degrees on the body below y 17 (two rounds) and 12 degrees on the pad above y 0.6 (one round: the pad's bottom stays flat on the floor; refining it too pushed the bottom 7.5 mm under the floor), never making an edge under 0.25 game cm, after every texture step; their UVs follow their edges. It adds about 1,450 triangles to the body and 390 to the pad.",
     "bottom_shade": {
       "below_y_cm": 16.5,
       "feather_cm": 1.5,
@@ -264,29 +345,24 @@
       }
     },
     "spring": {
-      "shapes": [
-        {
-          "shape": "spring",
-          "from": [
-            0.0,
-            3.33,
-            0.0
-          ],
-          "to": [
-            0.0,
-            13.81,
-            0.0
-          ],
-          "radius": 3.2,
-          "wire": 0.78,
-          "turns": 4,
-          "segments_per_turn": 24,
-          "sides": 8,
-          "flat_ends": true,
-          "material": "brass",
-          "smooth_deg": 60
-        }
-      ],
+      "build": "build_spring",
+      "coil": {
+        "from": [0.0, 3.33, 0.0],
+        "to": [0.0, 13.81, 0.0],
+        "radius_cm": 3.6,
+        "wire_cm": 1.05,
+        "turns": 3.5,
+        "flat_turns": [0.35, 0.35],
+        "ease_turns": 0.3,
+        "top_taper": {"turns": 0.2, "radius_cm": 0.3},
+        "top_end_deg": 135,
+        "segments_per_turn": 40,
+        "sides": 14,
+        "cap_rings": 4,
+        "uv": {"px_per_cm": 32.0, "size": [1024, 512], "margin_px": 6},
+        "material": "brass",
+        "why": "B-2 (Gemini): the kit's spring was '4 thinner coils' against the reference's 'thick, heavy antique brass 3.5-coil spring', its 8-sided wire showed facets, and the flat cut end of its top turn, half sunk in the bean's bottom, read as 'a vertical post dipping from the bottom of the bean into the top coil'. The module's spring (boing.build_spring) is the reference's: 3.5 turns of round wire 2.1 cm thick (14 sides, 40 segments a turn, its own exact normals) on a 7.2 cm coil, 9.3 cm across outside (the reference's spring is about 0.55 of the bean's width and its wire about 0.22 of the spring's), with gaps of about 1.2 cm between the coils, as clearly separated as the reference's. The first and last 0.35 turns lie flat and ease into the steady pitch over 0.3 turns: the bottom turn stands on the pad's flat (its wire's bottom at y 3.33, the coil's middle 3.6 cm out, inside the flat's 3.75), its end rounded, at the front left as in the reference; the top turn's top is on the body's joint plane (y 13.81) and sinks 0.3 to 1.2 cm into the bean's bottom all round, and its last 0.2 turn tapers to a 0.3 cm tip as it rises, ending at the back right (135 degrees round from Boing's left) where the bean's bottom is lowest, so the wire runs into the bean with no cut end showing. Nothing stands above the joint plane: code scales the spring along its length from the pad, so a point above the plane would sink deeper into the body as it stretches. The length, pivot, squash and stretch are unchanged. Its UVs are the wire's own strip (along it by length, round it by angle, the strip's seam on the coil's inner side, where the coil hides it), cut into rows across a texture of uv's size: two rows on 1024 x 512 at 30.7 pixels per game cm along the wire's middle (about 24 on its outer side), so no two places on the wire share texels."
+      },
       "pivot": [
         0.0,
         3.33,
@@ -374,7 +450,9 @@
   },
   "collision": {
     "shape": "cylinder",
-    "why": "A bean on a spring is close to an upright cylinder: the kit fits one round the body, spring and pad (0.081 m radius, 0.336 m tall from the floor). The thin key above the head is left out."
+    "radius_cm": 11.25,
+    "center": [0.08, 3.15],
+    "why": "A bean on a spring is close to an upright cylinder round the body, spring and pad, 0.335 m tall from the floor (the kit's fit); the thin key above the head is left out, as the kit does. G-11 (Grok): the kit's fit (0.077 m radius) covered the rest pose only. Measured relative to the root, which carries the shape, every drawn part but the key and its collar, 120 times a second through every clip and in the perch pose: the perch pose stays inside it (it squashes straight down: nothing out at the side, its top 4.8 cm under the shape's top), but on the spot the face leans out of it, the eyes and lids at the front: idle 0.3 cm, the trellis wobble 0.9 cm, the drop's wobble 1.1 cm and the big boing's 10-degree lean 3.0 cm. The shape is now the smallest upright cylinder round the rest and perch poses and every clip on the spot (idle, trellis, drop, boing, perch, key_turn), 8.82 cm in the game, plus 0.18 cm: radius 0.090 m (11.25 design cm), its axis 2.5 cm in front of the pad's centre (center, design cm). Checked after (the same sampling): every one of those stays inside, 0.17 cm or more from the side. Not widened for move and run: hopping along, the planted pad and the bean's bottom trail behind the root and the body leans into its speed, so parts stand out of the shape by up to 5.1 cm behind (move) and 9.6 cm in front (run), and a cylinder round those would need an 18.5 cm radius, two and a half times the body's, so Boing would block and take taps far from where it stands. Not taken under the floor either: in the drop the pad hangs 1.3 cm below the root only while it flies."
   },
   "sounds": {
     "chirp": "chirp.gearling.04",
@@ -403,10 +481,22 @@
     "trellis_down": "follows the child down the trellis, one bounce per rung, each bounce dropping it one rung",
     "going_home_s": 1.5,
     "perch": "squashed down on its spring (0.427, the design's 36 cm), perfectly still, as if holding its breath; the same in a line-up at the gate",
+    "wander_stretch_scale": 1.25,
+    "trellis_rung_m": 0.21,
+    "trellis_bounce": {"seconds": 1.0, "stance_s": 0.72, "squash_scale": 0.6, "wobble_deg": 5, "wobbles": 2, "rise_m": 0.02},
+    "run_gait": "a run of quick low bounces, leaning 12 degrees into the speed: the pad lands ahead of the body and stays planted while the spring swings under it like a leg and squashes, then swings forward in the air for the next landing; the key's quarter-turn flip and jiggle on every landing (clip run)",
+    "run_top_rate_cycles_per_s": 4,
+    "run_stride_grows_from_m_per_s": 0.64,
+    "run_contact_sweep_m": 0.16,
+    "run_hop": {"3.5": {"length_m": 0.875, "rise_m": 0.0512, "contact_s": 0.0457}, "4.0": {"length_m": 1.0, "rise_m": 0.0541, "contact_s": 0.04}, "5.0": {"length_m": 1.25, "rise_m": 0.0583, "contact_s": 0.032}},
+    "run_lean_deg": 12,
+    "walk_to_run": "Below 0.64 m/s code plays move, 0.16 m a bounce, its rate rising with the speed up to 4 bounces a second; every bounce rises 4 cm (bounce_m), so the pad's stance lasts 1/rate - 0.18 s. Above 0.64 m/s code plays run at 4 bounces a second, crossfading from move over 0.25 s with the two in step, and moves the root at the speed v: each bounce is v / 4 m long; up to 2.3 m/s the pad stays down 0.069 s (sweeping v x 0.069 m) and each bounce still rises 4 cm, and from 2.3 m/s the pad sweeps its full 0.16 m, down 0.16 / v s, and each bounce rises 9.81 x (0.25 - 0.16/v)^2 / 8 m, so at 3.5 m/s 0.88 m long, 5.1 cm high; at 4.0 m/s 1.00 m long, 5.4 cm high; at 5.0 m/s 1.25 m long, 5.8 cm high; code scales the clip's root rise (up_keys_m, made at 4.0 m/s) by that rise over the clip's own and plays each stance over its time, taking the time from the flight after it, so the pad plants. Below 0.64 m/s it crossfades back to move.",
+    "drop_made_for_m": [0.1, 4.0],
+    "drop_fit": "for a drop of H m (0.1 to 4.0), code plays up to the hop event as made; from hop to landing it maps the clip's flight onto the air time (1.2 + sqrt(1.44 + 19.62 H)) / 9.81 s, the root rising 1.2 tau - 4.905 tau^2 m from the ledge and going 0.6 tau m forward; from landing on it plays the rest as made, from where it landed",
     "why": {
       "stride_m": "ground covered by one small wander bounce, about half its standing height (0.16 m of 0.336 m): the design's small bounces as it wanders. Every Gearling takes the same time to walk and to run its lap (the lead), so code sets the bounces per second from that time and this stride",
       "bounce_m": "how high the pad leaves the floor on a small wander bounce (5 cm drawn): the design's 'small bounces as it wanders'",
-      "hop_height_m": "how high the pad leaves the floor on a big boing (25 cm drawn, about two thirds of its height): the design's 'big boings when it's excited' and the copycat's 'huge boing' when the child jumps",
+      "hop_height_m": "how high the pad leaves the floor on a big boing (25 cm drawn, about two thirds of its height): the design's 'big boings when it's excited' and the copycat's 'huge boing' when the child jumps; a run bounce rises 5.4 cm at 4.0 m/s (run_hop) and its hop off a drop 7.3 cm (clip drop: up 1.2 m/s)",
       "idle_style": "the design's habit: 'out and about it can't keep still and bounces on the spot while it waits, but on a perch or in a line-up it squashes down and holds its breath'",
       "gait": "the design: 'It only hops: small bounces as it wanders, big boings when it's excited, leaning the way it wants to go'; its lap at the Gearling wheel is 'a run of quick bounces'",
       "spring_rest_m": "the spring's length at rest, its bottom on the pad (y 3.33) to the body's joint (y 13.81), at game scale; the body's travel is (scale - 1) x this",
@@ -417,14 +507,26 @@
       "lean_deg": "the design's 'leaning the way it wants to go', a small forward lean about the body's local x while it hops",
       "boing_lean_deg": "a bigger lean for an excited boing",
       "key_turns_per_landing": "the design: its key 'flips a quarter-turn with a little jiggle on every landing', the only key that turns on landings instead of steps",
-      "key_jiggle_deg": "the little jiggle after each flip, a quick back-and-forth of about 6 degrees that settles within key_jiggle_s; the kit's clips can't time a settling wiggle, so the clips show the flips and code adds the jiggle",
-      "key_jiggle_s": "how long the jiggle takes to settle after a flip",
+      "key_jiggle_deg": "the little jiggle after each flip: a quick back-and-forth about the key's own axis (local Y), 6 degrees at its largest, which settles within key_jiggle_s. Every hop clip (move, boing, idle, run, trellis, drop) has it as a channel code can copy: wave jiggle, angle = 6 x (1 - s)^2 x sin(2 pi x 2 s) degrees, s = the time since the landing / 0.25 s, still from s = 1 on (two wiggles)",
+      "key_jiggle_s": "how long the jiggle takes to settle after a flip: 0.25 s (the jiggle channels' settle_s)",
       "bun_hop_m": "the design: in Plum's bun question 'the bun hops a little with each bounce and lands back' in the dip on its head (the carry-spot node)",
       "copycat": "the design's habit (Set 2 Boing's copycat habit, grafted in): only for show, reacting to the child",
       "brave_up_nervous_down": "the design: 'brave going up, nervous coming down'",
       "trellis_down": "the lead's decision and the kit (follow.roof): Boing follows the child down the trellis, one bounce per rung",
       "going_home_s": "the kit (going_home): every Gearling takes 1.5 seconds from setting off to landing on its perch, however it moves",
-      "perch": "the design's perch pose: 'squashed down on its spring and perfectly still, as if holding its breath; it does the same in a line-up at the gate'"
+      "perch": "the design's perch pose: 'squashed down on its spring and perfectly still, as if holding its breath; it does the same in a line-up at the gate'",
+      "wander_stretch_scale": "the spring's stretch in the air on a small wander bounce (clip move: stretch 1.25), against 1.573 at a big boing (spring_stretch_scale): a quarter longer than its rest length, at the top of each bounce",
+      "trellis_rung_m": "the rung spacing clip trellis is made for: the climb tools' test trellis has 17 rungs to the roof, whose edge the kit puts about 3.5 m up (3.5 / 17 = 0.206 m; tools/anim/climb_lib.py). The trellis prop sets the real spacing, and code drops Boing one rung per bounce whatever it is (root_motion down_per_cycle_m)",
+      "trellis_bounce": "each rung of its trip down (clip trellis, one bounce a rung): it lands on the rung, squashes to 0.6 and wobbles side to side twice, 5 degrees, nervous (the design: 'nervous coming down'), then springs off, rising 2 cm and dropping one rung; the key flips a quarter turn with its jiggle on each landing",
+      "run_gait": "the design's 'a run of quick bounces' (its lap), and it only hops",
+      "run_top_rate_cycles_per_s": "its top bounce rate (clip run): 4 bounces a second, 7.5 frames a bounce at 30 fps; above it the stride grows instead of the rate (L1)",
+      "run_stride_grows_from_m_per_s": "the speed where move reaches 4 bounces a second at 0.16 m a bounce (stride_m)",
+      "run_contact_sweep_m": "the pad's sweep under the body at a full run: planted 8 cm ahead of the body and left 8 cm behind (0.04 s at 4.0 m/s)",
+      "run_hop": "each bounce's length, rise and stance at 3.5, 4.0 and 5.0 m/s (walk_to_run)",
+      "run_lean_deg": "the design's 'leaning the way it wants to go', more at a run than its wander's 6 (lean_deg); code brings it from 6 at 0.64 m/s to 12 at 4.0 m/s and holds it to 5.0",
+      "walk_to_run": "L1: how code moves it at any speed from its wander to the kit's run, always hopping",
+      "drop_made_for_m": "the heights clip drop is made to fit: the drops a player can make in M1's kit (kit/m1-roost.yaml): steps down of up to 0.3 m anywhere (player.movement.step_up_m), the ledges a player can mantle, 0.5 to 1.3 m (auto_mantle_ledge_m), the dock's deck edge (the kit gives no height for it yet: the props job sets it) and Plum's roof, about 3.5 m up (the trellis climbs about 3.5 m to its edge), up to the 4 m the player lands from (player.movement.drops). L14: followers hop where the player drops (gearlings.following), so the clip covers every height a player can drop; 0.1 m is the smallest step that reads as a hop for a 30 to 40 cm toy. Its way down from the roof after the child climbs down stays the trellis (clip trellis)",
+      "drop_fit": "how code fits clip drop (made for a 1.0 m drop) to the drop the player made (L14); the clip's fit says the same"
     }
   },
   "perch_pose": {

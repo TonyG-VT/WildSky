@@ -1,107 +1,69 @@
-// G3-camera (kit/m1-roost.yaml gates.list; camera.roost_framing; kit/harness/DESIGN.md §9.3, gap 40).
+// G3-camera (kit/m1-roost.yaml gates.list[G3-camera]; kit/harness/DESIGN.md §9.3, gap 40). Runs: g2-pad
+// (the bot finishes with camera input off) and g3-skip (the framing's length, Escape during it, and a move
+// during it).
 
-import { dist, round } from '../util.mjs';
-import { FAIL, LEAD, PASS, entry, eventsOf, guarded, n, need, summarize } from './common.mjs';
+import { eventsOf } from '../inputs.mjs';
+import { check, endProblem, guard, judged, kn, missingEvidence } from '../run-tools.mjs';
+import { pick } from '../select.mjs';
 
-export const id = 'G3-camera';
 export const number = 3;
-const P = 'G3';
+export const states = false;
+export const wants = (r) => r.job === 'check' && (r.sequence === 'g2-pad' || r.sequence === 'g3-skip');
 
-const isMove = (a) => typeof a === 'string' && a.startsWith('move_');
-const isCameraTurn = (i) =>
-  (typeof i.action === 'string' && /camera/.test(i.action) && i.action !== 'skip_camera_help') ||
-  (Array.isArray(i.detail?.axes) && (Math.abs(i.detail.axes[2] ?? 0) > 0 || Math.abs(i.detail.axes[3] ?? 0) > 0)) ||
-  i.detail?.right_button === true;
-
-/** framing-start / framing-end pairs, by event order. */
-export function framings(run) {
-  const out = [];
-  let open = null;
-  for (const e of run.events) {
-    if (e.type === 'framing-start') open = e;
-    else if (e.type === 'framing-end' && open) {
-      out.push({ start: open, end: e });
-      open = null;
-    }
-  }
-  if (open) out.push({ start: open, end: null });
-  return out;
+/** The actions the kit maps (keys, pad, any, stick, touch), plus the probe's own move and touch-walk tap. None moves the camera. */
+function playActions(kit) {
+  const i = kit.inputs ?? {};
+  return new Set(['move', 'tap', 'start', ...Object.keys(i.keys ?? {}), ...Object.keys(i.pad ?? {}), ...(i.any?.keys ?? []), ...(i.any?.pad ?? []), ...Object.keys(i.stick ?? {}), ...(i.touch ?? [])]);
 }
 
-export function runChecks(run, ctx) {
-  const out = [];
-  const seq = run.sequence ?? '';
-  if (seq === 'g2-pad') {
-    out.push(...guarded(`${P}/no-camera-input`, () => {
-      const turns = run.inputs.filter(isCameraTurn);
-      const done = eventsOf(run, 'done').length > 0;
-      if (!run.inputs.length) return [entry(`${P}/no-camera-input`, LEAD, { missing: 'the run logged no inputs' })];
-      return [entry(`${P}/no-camera-input`, turns.length ? LEAD : done ? PASS : FAIL, { values: { camera_inputs: turns.length, done }, detail: turns.length ? { why: 'the probe sent camera input in a run that must have none' } : null })];
-    }));
-  }
-  if (seq === 'g2-pad' || seq === 'g3-skip') out.push(...guarded(`${P}/framing-length`, () => checkLength(run, ctx)));
-  if (seq === 'g3-skip') {
-    out.push(...guarded(`${P}/skip`, () => checkSkip(run)));
-    out.push(...guarded(`${P}/live`, () => checkLive(run, ctx)));
-  }
-  return out;
-}
+const CAMERA_WORDS = /camera|look|orbit|right_stick|stick_right|pointer_lock|mouse_move/i;
 
-function checkLength(run, ctx) {
-  const max = n(ctx, 'framing_max_ms');
-  const fs = framings(run);
-  if (!fs.length) return [entry(`${P}/framing-length`, FAIL, { values: { framings: 0 } })];
-  const lengths = [];
-  for (const f of fs) {
-    if (!f.end) return [entry(`${P}/framing-length`, FAIL, { values: { why: 'a framing never ended' } })];
-    const skipped = f.end.skipped === true;
-    const inputs = run.inputs.filter((i) => i.t >= f.start.time_ms && i.t <= f.end.time_ms);
-    if (!skipped && !inputs.length) lengths.push(round(f.end.time_ms - f.start.time_ms, 3));
-  }
-  if (!lengths.length) return [entry(`${P}/framing-length`, LEAD, { missing: 'no framing played through without input' })];
-  const worst = Math.max(...lengths);
-  return [entry(`${P}/framing-length`, worst <= max ? PASS : FAIL, { values: { lengths_ms: lengths }, threshold: { max_ms: max } })];
-}
-
-function checkSkip(run) {
-  const fs = framings(run).filter((f) => f.end && run.inputs.some((i) => i.action === 'skip_camera_help' && i.t >= f.start.time_ms && i.t <= f.end.time_ms));
-  if (!fs.length) {
-    // Was Escape sent during a framing that never ended or ended before the press? Then it didn't skip.
-    const esc = run.inputs.filter((i) => i.action === 'skip_camera_help');
-    if (!esc.length) return [entry(`${P}/skip`, LEAD, { missing: 'the probe never pressed Escape during a framing' })];
-    return [entry(`${P}/skip`, FAIL, { values: { escape_presses: esc.length, why: 'no framing ended while or after Escape was pressed in it' } })];
-  }
-  const notSkipped = fs.filter((f) => f.end.skipped !== true);
-  return [entry(`${P}/skip`, notSkipped.length ? FAIL : PASS, { values: { framings_with_escape: fs.length, not_skipped: notSkipped.length } })];
-}
-
-function checkLive(run, ctx) {
-  const move = n(ctx, 'g10_move_m');
-  if (!run.states?.length) return [entry(`${P}/live`, LEAD, { missing: 'no state stream in this run' })];
-  const fs = framings(run).filter((f) => f.end && run.inputs.some((i) => isMove(i.action) && i.t >= f.start.time_ms && i.t <= f.end.time_ms));
-  if (!fs.length) return [entry(`${P}/live`, LEAD, { missing: 'the probe never sent a move during a framing' })];
-  const results = fs.map((f) => {
-    const press = run.inputs.find((i) => isMove(i.action) && i.t >= f.start.time_ms && i.t <= f.end.time_ms);
-    const before = run.states.filter((l) => l.t <= press.t).pop();
-    const during = run.states.filter((l) => l.t > press.t && l.s.time_ms <= f.end.time_ms);
-    if (!before || !during.length) return { moved: null };
-    const moved = Math.max(...during.map((l) => dist(l.s.player.position, before.s.player.position)));
-    return { moved: round(moved, 4) };
-  });
-  if (results.some((r) => r.moved === null)) return [entry(`${P}/live`, LEAD, { missing: 'no state reads around the move to measure it' })];
-  const okLive = results.every((r) => r.moved >= move);
-  return [entry(`${P}/live`, okLive ? PASS : FAIL, { values: { moved_m: results.map((r) => r.moved) }, threshold: { at_least_m: move } })];
-}
-
-export function gate(runs) {
+export async function perRun(run, ctx) {
   const checks = [];
-  for (const sequence of ['g2-pad', 'g3-skip']) {
-    const got = need(runs, { sequence }, sequence, `${P}/runs`);
-    if (got.missing) {
-      checks.push(got.missing);
-      continue;
-    }
-    for (const r of got.runs) for (const [cid, c] of Object.entries(r.metrics?.checks ?? {})) if (cid.startsWith(`${P}/`)) checks.push({ id: cid, run: r.id, ...c });
+  if (run.sequence === 'g2-pad') {
+    checks.push(
+      ...guard('no-camera-input', run, () => {
+        const allowed = playActions(ctx.kit);
+        const fails = [];
+        const p = endProblem(run);
+        if (p) fails.push(p);
+        if (!eventsOf(run, 'done').length) fails.push('the run never reached done');
+        const camera = run.inputs.filter((x) => !allowed.has(x.action) || CAMERA_WORDS.test(Object.keys(x.detail ?? {}).join(' ')));
+        if (camera.length) fails.push(`${camera.length} input(s) that aren't the kit's play inputs, first ${JSON.stringify(camera[0]).slice(0, 200)}`);
+        return judged('no-camera-input', run, fails, { inputs: run.inputs.length });
+      }),
+    );
+  } else {
+    checks.push(
+      ...guard('framing', run, () => {
+        const maxMs = kn(ctx, 'framing_max_ms');
+        const moveM = kn(ctx, 'g10_move_m');
+        const g = run.summary?.g3;
+        const p = endProblem(run);
+        if (!g) return judged('framing', run, [p ?? 'the probe recorded no g3 summary'], {});
+        const fails = p ? [p] : [];
+        if (!g.whole?.started || !g.whole?.ended) fails.push('the framing left alone did not both start and end');
+        else {
+          if (g.whole.skipped !== false) fails.push('the framing left alone ended as skipped');
+          if (!(g.whole.ms <= maxMs)) fails.push(`framing-start to framing-end took ${g.whole.ms} ms`);
+        }
+        if (!g.escape?.started || g.escape.skipped !== true) fails.push(`Escape during the framing gave skipped ${g.escape?.skipped}`);
+        if (!g.move?.started || !(g.move.moved_m > moveM)) fails.push(`a move during the framing moved the player ${g.move?.moved_m} m`);
+        return judged('framing', run, fails, { whole_ms: g.whole?.ms ?? null, escape_skipped: g.escape?.skipped ?? null, moved_m: g.move?.moved_m ?? null }, { framing_max_ms: maxMs, move_m: moveM });
+      }),
+    );
   }
-  return summarize(checks);
+  return { checks };
 }
+
+export function judge(ctx, per) {
+  const checks = [];
+  for (const seq of ['g2-pad', 'g3-skip']) {
+    const runs = pick(ctx.chosen, { job: 'check', sequence: seq, browser: 'chrome', tier: 'top' });
+    if (!runs.length) checks.push(missingEvidence(`run ${seq}`, `no ${seq} check run in Chrome at the top tier (m1 run check --sequence ${seq})`));
+    for (const r of runs) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${seq}: ${c.id}` });
+  }
+  return { checks };
+}
+
+export { check };

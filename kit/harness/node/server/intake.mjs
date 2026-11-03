@@ -172,8 +172,9 @@ export async function intake(opts) {
   const r = await runSafeio({ python, safeio, args });
   if (r.spawnError) throw new Error(`could not run safeio.py: ${r.spawnError.message}`);
   if (r.code === 3) {
-    const why = parseJsonOr(r.stderr.trim(), { reason: cut(r.stderr.trim()) });
-    throw new IntakeRefused(cut(String(why.reason ?? why.why ?? why.error ?? 'refused')), why);
+    // safeio.py prints {"refused": why, "path": path} on stderr (DESIGN.md §10.3).
+    const why = parseJsonOr(r.stderr.trim(), { refused: cut(r.stderr.trim()) });
+    throw new IntakeRefused(cut(String(why.refused ?? why.reason ?? why.why ?? 'refused')), why);
   }
   if (r.code !== 0) throw new Error(`safeio.py copy-tree failed (exit ${r.code}): ${cut(r.stderr.trim())}`);
   const copyOut = parseJsonOr(r.stdout, null);

@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  TEST FIXTURE ONLY: the harness's mock build (kit/harness/DESIGN.md section 11). It is a hook-conformance
+  stub that the harness tests itself on, with stand-in boxes for the kit's shapes and faults that a switch
+  turns on. It is not an example of good work, not a build of the game, and nothing in it is a game decision.
+-->
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:" />
+    <meta charset="utf-8" />
+    <script src="/m1-kit/probe.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>Aetherwild M1</title>
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <!-- the corner label: its words are CSS content (mock.css), so they show from the first frame on without
+         joining the page's text, which G6 compares before and after a loss that can come before that frame -->
+    <div id="fixture-label" hidden aria-hidden="true"></div>
+    <button id="start" type="button" aria-label="Start" hidden><span id="start-tri"></span></button>
+    <div id="buttons" hidden>
+      <button class="btn" id="btn-call" type="button" data-does="call_tassel" aria-label="Call Tassel"></button>
+      <button class="btn" id="btn-jump" type="button" data-does="jump" aria-label="Jump"></button>
+      <button class="btn" id="btn-skip" type="button" data-does="skip_camera_help" aria-label="Skip" hidden></button>
+    </div>
+    <div id="tassel-area" hidden></div>
+    <div id="caption" hidden></div>
+    <div id="error-text" hidden></div>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

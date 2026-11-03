@@ -1,0 +1,9 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "create-throws-options-not-object",
+  "about": "createRoost throws a TypeError: options that are a list, not an object",
+  "covers": ["roost_core.interface[createRoost]"],
+  "create": [],
+  "create_throws": "TypeError",
+  "steps": []
+}

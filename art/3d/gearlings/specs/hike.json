@@ -362,10 +362,10 @@
     "chirp_file": "audio/game/gearlings/hike-chirp.wav"
   },
   "personality": {
-    "stride_m": 0.072,
-    "lap_stride_m": 0.047,
+    "stride_m": 0.0744,
+    "lap_stride_m": 0.0499,
     "bounce_m": 0.011,
-    "hop_height_m": 0.0,
+    "hop_height_m": 0.1,
     "idle_style": "stands still and steady on its three splayed legs, eyes wide open and curious; at a bump or a rock on the way it stops and stretches up to peer (clip stretch_peer)",
     "gait": "pivot walk: it rocks onto one front foot and swings round on it, the other front foot and the back foot lifting and swinging forward, then rocks onto the other front foot and swings back the other way; it sways left and right and always turns back to face forward",
     "pivot_turn_deg": 15,
@@ -379,11 +379,20 @@
     "look_deg": 25,
     "perch": "legs splayed 5 degrees wider, body 1.15 cm lower, perfectly still; the same in a line-up at the gate",
     "lap": "the same pivot walk, quicker and with smaller swings (clip lap), lap_stride_m a step",
+    "run_gait": "a tripod bound: it lands on its back foot, vaults over it, flies onto its two front feet, vaults over them and flies on, swinging its body 6 degrees to one side in each flight and facing ahead again to land; the key makes one full turn per landing (clip run)",
+    "run_top_rate_cycles_per_s": 2.5,
+    "run_stride_grows_from_m_per_s": 0.372,
+    "run_contact_sweep_m": 0.032,
+    "run_hop": {"3.5": {"length_m": 0.7, "rise_m": 0.0447, "contact_s": 0.0091}, "4.0": {"length_m": 0.8, "rise_m": 0.0452, "contact_s": 0.008}, "5.0": {"length_m": 1.0, "rise_m": 0.046, "contact_s": 0.0064}},
+    "run_lean_deg": 0,
+    "walk_to_run": "Below 0.372 m/s code plays move, its cycle rate rising with the speed (v / 0.1487 m a cycle) up to 2.5 cycles a second, which it reaches at 0.372 m/s. Above that the rate holds and the stride grows: code plays run at 2.5 cycles a second (5 hops a second), crossfading from move over 0.25 s with the two in step, and moves the root at the speed v. Each hop is v / 5 m long and rises 9.81 x (1/5 - 0.032/v)^2 / 8 m, so at 3.5 m/s 0.70 m long, 4.5 cm high; at 4.0 m/s 0.80 m long, 4.5 cm high; at 5.0 m/s 1.00 m long, 4.6 cm high; code scales the clip's root rise (up_keys_m, made at 4.0 m/s) by that rise over the clip's own and stretches each contact to 0.032 / v s (the ground the body covers over a planted foot (or front pair)), taking the time from the flight after it, so every contact still plants without sliding. Below 0.372 m/s it crossfades back to move.",
+    "drop_made_for_m": [0.1, 4.0],
+    "drop_fit": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1.2 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower",
     "why": {
-      "stride_m": "forward travel per step, measured on the clip: each step swings the body 15 degrees either side round the planted front foot, and that foot sweeps 7.44 to 7.50 cm back against the root over its 0.62 s on the floor (game size), so the root goes 0.072 m a step for the foot to stay put. The sweep isn't even through the step (the turn follows a cosine), so code advancing the root at a steady speed still lets the planted foot drift back and forth about 1.5 cm within a step; to keep it planted, code moves the root so the planted foot's contact stays put (README, Moving). Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
-      "lap_stride_m": "forward travel per step in the lap (clip lap), found the same way as stride_m: the lap swings the body 10 degrees either side instead of 15, so the planted front foot sweeps about 5.0 cm back over its 0.43 s on the floor, against 7.7 cm of root travel at stride_m (the foot would slide 2.7 cm a step); at 0.047 m a step the root keeps pace with the foot. Code sets the lap's steps per second from the shared lap time and this stride",
+      "stride_m": "forward travel per step, measured on the clip: each step swings the body 15 degrees either side round the planted front foot, and the clip's body moves (keyed every frame) keep that foot's contact exactly put while the root goes at a steady speed, 0.0744 m a step (game size). Every Gearling takes the same time to the gate and round its lap, so code sets the steps per second from that time and this stride",
+      "lap_stride_m": "forward travel per step in the lap (clip lap), found the same way as stride_m: the lap swings the body 10 degrees either side instead of 15, and its keyed body moves keep the planted front foot put with the root at a steady speed, 0.0499 m a step. Code sets the lap's steps per second from the shared lap time and this stride",
       "bounce_m": "the body's rise at the middle of each step: swaying 5 degrees onto the planted front foot (15.8 cm out to the side) lifts the canister 1.4 cm (design)",
-      "hop_height_m": "0: it walks; its feet never all leave the ground",
+      "hop_height_m": "its biggest hop, off a drop (clip drop: up 1.4 m/s, rising 10 cm); at a run each landing's vault rises 4.5 cm (run_hop). Its walk always keeps two feet down",
       "idle_style": "the design's habit: at every bump or rock it stops, stretches up tall, looks left and right with its eyelids wide open, then sets off a slightly different way (code picks the new way); standing still between is the plainest rest",
       "gait": "the design: it walks by pivoting on one leg and swinging the other two round, swaying left and right as it goes and always turning back to face forward: a wobbly, determined walk",
       "pivot_turn_deg": "how far each step swings it round its planted foot, either side of straight ahead; it always comes back to face forward",
@@ -396,7 +405,16 @@
       "stretch_rise_m": "how far the body rises at the full stretch, in game metres",
       "look_deg": "the habit's look left and right at the top of the stretch",
       "perch": "the design: legs splayed wide, body low and still; 5 degrees more splay drops the body 1.15 cm and keeps the perched feet inside the designs' 40 cm (0.32 m) footprint",
-      "lap": "the design: lap at the Gearling wheel, a quick three-legged walk"
+      "lap": "the design: lap at the Gearling wheel, a quick three-legged walk",
+      "run_gait": "its pivot walk sped up to five steps a second, then lifted into a bound: stiff splayed legs vaulting, a wobbly, determined explorer in a hurry",
+      "run_top_rate_cycles_per_s": "the gait cycles a second it rises to as it speeds up (clip run, rate_cycles_per_s): 5 hops a second, which still reads at 30 fps (6 frames a hop) for its size and personality; above it the stride grows instead of the rate (L1)",
+      "run_stride_grows_from_m_per_s": "the speed where move reaches the top rate: 2.5 cycles a second x 0.1487 m a cycle (move's stride); below it the gait is move, played faster",
+      "run_contact_sweep_m": "how far the body travels over one planted foot (or front pair) in the run (clip run: 8.0 ms down at 4.0 m/s); the same as move's step or near it, so the hops start from nothing at 0.372 m/s",
+      "run_hop": "each hop's length, rise (the root's, from contact to the top of the arc) and contact time at 3.5, 4.0 and 5.0 m/s, from walk_to_run's rule: length v / 5; rise 9.81 x (1/5 - 0.032/v)^2 / 8",
+      "run_lean_deg": "no lean held: it lands on its back foot nose up (12 degrees) and on its front pair nose down (10), vaulting over each with its legs stiff (clip run), the pivot walk's sway turned into a vault",
+      "walk_to_run": "L1: how code moves it at any speed from its walk to the kit's run (3.5 to 5.0 m/s), so its contacts plant and its key turns at every speed; its run's contacts sweep 3.2 cm against its walk's 7.4 cm step, so at 0.372 m/s the first hops already rise 1.4 cm and code's 0.25 s crossfade covers that",
+      "drop_made_for_m": "the heights clip drop is made to fit: the drops a player can make in M1's kit (kit/m1-roost.yaml): steps down of up to 0.3 m anywhere (player.movement.step_up_m), the ledges a player can mantle, 0.5 to 1.3 m (auto_mantle_ledge_m), the dock's deck edge (the kit gives no height for it yet: the props job sets it) and Plum's roof, about 3.5 m up (the trellis climbs about 3.5 m to its edge), up to the 4 m the player lands from (player.movement.drops). L14: followers hop where the player drops (gearlings.following), so the clip covers every height a player can drop; 0.1 m is the smallest step that reads as a hop for a 30 to 40 cm toy",
+      "drop_fit": "how code fits clip drop (made for a 1.0 m drop) to the drop the player made (L14); the clip's fit says the same"
     }
   },
   "perch_pose": {
@@ -437,12 +455,12 @@
     }
   },
   "clips": {
-    "move": {"seconds": 1.2, "note": "two steps in place: code adds stride_m of forward travel per step; the planted foot stays put; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose", "channels": [
+    "move": {"seconds": 1.2, "note": "two steps in place: code adds stride_m of forward travel per step; the planted foot stays put; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose. The body's moves are keyed every frame so the planted front foot's contact stays exactly put while the body turns and sways round it, with the root going at a steady speed: the clip's two steps carry it 0.1487 m (stride_m a step)", "channels": [
       {"node": "body", "rotate": "y", "deg": -15, "wave": "cos"},
       {"node": "body", "rotate": "z", "deg": -5},
-      {"node": "body", "move": "y", "cm": 1.38, "wave": "bounce", "cycles": 2},
-      {"node": "body", "move": "x", "cm": 2.38, "wave": "cos"},
-      {"node": "body", "move": "x", "cm": 2.18},
+      {"node": "body", "move": "x", "keys_cm": [[0.0, 2.38], [0.033333, 2.69522], [0.066667, 2.90152], [0.1, 2.99781], [0.133333, 2.98742], [0.166667, 2.87729], [0.2, 2.67714], [0.233333, 2.39874], [0.266667, 2.05519], [0.3, 1.66026], [0.333333, 1.22768], [0.366667, 0.77046], [0.4, 0.30037], [0.433333, -0.17252], [0.466667, -0.63998], [0.5, -1.09537], [0.533333, -1.53307], [0.566667, -1.94766], [0.6, -2.30981], [0.633333, -2.62502], [0.666667, -2.83133], [0.7, -2.92761], [0.733333, -2.91723], [0.766667, -2.8071], [0.8, -2.60694], [0.833333, -2.32855], [0.866667, -1.985], [0.9, -1.59007], [0.933333, -1.15748], [0.966667, -0.70027], [1.0, -0.23018], [1.033333, 0.24271], [1.066667, 0.71018], [1.1, 1.16556], [1.133333, 1.60327], [1.166667, 2.01785], [1.2, 2.38]]},
+      {"node": "body", "move": "y", "keys_cm": [[0.0, 0.0], [0.033333, 0.26942], [0.066667, 0.52511], [0.1, 0.76001], [0.133333, 0.9681], [0.166667, 1.14449], [0.2, 1.28534], [0.233333, 1.38784], [0.266667, 1.45008], [0.3, 1.47094], [0.333333, 1.45008], [0.366667, 1.38784], [0.4, 1.28534], [0.433333, 1.14449], [0.466667, 0.9681], [0.5, 0.76001], [0.533333, 0.52511], [0.566667, 0.26942], [0.6, 0.0], [0.633333, 0.26942], [0.666667, 0.52511], [0.7, 0.76001], [0.733333, 0.9681], [0.766667, 1.14449], [0.8, 1.28534], [0.833333, 1.38784], [0.866667, 1.45008], [0.9, 1.47094], [0.933333, 1.45008], [0.966667, 1.38784], [1.0, 1.28534], [1.033333, 1.14449], [1.066667, 0.9681], [1.1, 0.76001], [1.133333, 0.52512], [1.166667, 0.26942], [1.2, 0.0]]},
+      {"node": "body", "move": "z", "keys_cm": [[0.0, 0.0], [0.033333, -0.35945], [0.066667, -0.61053], [0.1, -0.76575], [0.133333, -0.83713], [0.166667, -0.83582], [0.2, -0.77213], [0.233333, -0.65592], [0.266667, -0.49721], [0.3, -0.307], [0.333333, -0.09798], [0.366667, 0.11487], [0.4, 0.31391], [0.433333, 0.47904], [0.466667, 0.58809], [0.5, 0.61775], [0.533333, 0.54477], [0.566667, 0.34731], [0.6, 0.0], [0.633333, -0.35946], [0.666667, -0.61053], [0.7, -0.76575], [0.733333, -0.83713], [0.766667, -0.83582], [0.8, -0.77214], [0.833333, -0.65592], [0.866667, -0.49722], [0.9, -0.307], [0.933333, -0.09798], [0.966667, 0.11486], [1.0, 0.31391], [1.033333, 0.47903], [1.066667, 0.58808], [1.1, 0.61775], [1.133333, 0.54477], [1.166667, 0.3473], [1.2, 0.0]]},
       {"node": "leg.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8},
       {"node": "leg.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -3},
       {"node": "leg.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -4},
@@ -455,12 +473,12 @@
       {"node": "foot.B", "rotate": "x", "deg": 4, "wave": "bounce", "cycles": 2},
       {"node": "key", "rotate": "y", "turns": 2, "steps": 2, "hold": 0.2}
     ]},
-    "lap": {"seconds": 0.8, "note": "the lap's quick three-legged walk: the same pivot walk, quicker, with smaller swings; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose", "channels": [
+    "lap": {"seconds": 0.8, "note": "the lap's quick three-legged walk: the same pivot walk, quicker, with smaller swings; each ball foot turns back by its leg's angle (the leg's channels negated), so it stays level, as in the perch pose. The body's moves are keyed every frame so the planted front foot's contact stays exactly put while the body turns and sways round it, with the root going at a steady speed: the clip's two steps carry it 0.0998 m (lap_stride_m a step)", "channels": [
       {"node": "body", "rotate": "y", "deg": -10, "wave": "cos"},
       {"node": "body", "rotate": "z", "deg": -4},
-      {"node": "body", "move": "y", "cm": 1.1, "wave": "bounce", "cycles": 2},
-      {"node": "body", "move": "x", "cm": 1.59, "wave": "cos"},
-      {"node": "body", "move": "x", "cm": 1.75},
+      {"node": "body", "move": "x", "keys_cm": [[0.0, 1.59], [0.033333, 1.96692], [0.066667, 2.18583], [0.1, 2.24038], [0.133333, 2.13662], [0.166667, 1.89046], [0.2, 1.52506], [0.233333, 1.06818], [0.266667, 0.54959], [0.3, -0.00117], [0.333333, -0.55601], [0.366667, -1.08836], [0.4, -1.54372], [0.433333, -1.92063], [0.466667, -2.13955], [0.5, -2.19409], [0.533333, -2.09033], [0.566667, -1.84417], [0.6, -1.47878], [0.633333, -1.0219], [0.666667, -0.50331], [0.7, 0.04745], [0.733333, 0.60229], [0.766667, 1.13464], [0.8, 1.59]]},
+      {"node": "body", "move": "y", "keys_cm": [[0.0, 0.0], [0.033333, 0.32059], [0.066667, 0.61189], [0.1, 0.85623], [0.133333, 1.04006], [0.166667, 1.15398], [0.2, 1.19255], [0.233333, 1.15398], [0.266667, 1.04006], [0.3, 0.85623], [0.333333, 0.61189], [0.366667, 0.32059], [0.4, 0.0], [0.433333, 0.32059], [0.466667, 0.61189], [0.5, 0.85623], [0.533333, 1.04006], [0.566667, 1.15398], [0.6, 1.19255], [0.633333, 1.15398], [0.666667, 1.04006], [0.7, 0.85623], [0.733333, 0.61189], [0.766667, 0.32059], [0.8, 0.0]]},
+      {"node": "body", "move": "z", "keys_cm": [[0.0, 0.0], [0.033333, -0.34723], [0.066667, -0.52601], [0.1, -0.56492], [0.133333, -0.49328], [0.166667, -0.3402], [0.2, -0.13562], [0.233333, 0.08754], [0.266667, 0.29133], [0.3, 0.43218], [0.333333, 0.46239], [0.366667, 0.33415], [0.4, 1e-05], [0.433333, -0.34724], [0.466667, -0.52602], [0.5, -0.56493], [0.533333, -0.49329], [0.566667, -0.3402], [0.6, -0.13562], [0.633333, 0.08753], [0.666667, 0.29133], [0.7, 0.43217], [0.733333, 0.46238], [0.766667, 0.33414], [0.8, 0.0]]},
       {"node": "leg.FR", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8},
       {"node": "leg.FR", "rotate": "x", "deg": 4, "wave": "ease", "cycles": 8, "phase": -3},
       {"node": "leg.FL", "rotate": "x", "deg": -4, "wave": "ease", "cycles": 8, "phase": -4},

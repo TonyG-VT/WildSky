@@ -5,8 +5,19 @@ library only. It reads the same number Activity Monitor calls Memory (the physic
 libproc's proc_pid_rusage with RUSAGE_INFO_V4, which works for any process of the same user.
 
   footprint.py sample PID...              -> {"PID": {"footprint": B, "lifetime_max": B, "cpu_ns": N}, ...}
-  footprint.py list --responsible PID     -> [{"pid": P, "name": "..."}]  processes PID is responsible for
-  footprint.py find --name TEXT           -> [{"pid": P, "name": "..."}]  processes whose name contains TEXT
+  footprint.py list --responsible PID     -> [{"pid": P, "name": "...", "path": "..."}]  processes PID is
+                                             responsible for
+  footprint.py find --name TEXT           -> [{"pid": P, "name": "...", "path": "..."}]  processes whose name
+                                             (or the last part of whose path) contains TEXT, ignoring case
+  footprint.py watch --every MS (--responsible PID | --path TEXT) [--relist MS]
+                                          -> NDJSON lines {"t": epoch_ms, "procs": {"PID": [cpu_ns, footprint,
+                                             lifetime_max, "name"]}} every MS, for the processes PID is
+                                             responsible for (or whose path contains TEXT), listed again every
+                                             --relist MS (default 5000); for m1 safari, which has no driver
+                                             binding (DESIGN.md §7.3, §7.8). SIGTERM ends it.
+  footprint.py map                        -> [{"pid": P, "responsible": R, "name": "..."}]  every process this
+                                             user can see, with the process responsible for it (the pause
+                                             runner's tree walk, DESIGN.md §7.10)
 
 A process that has gone, or that this user can't read, gets {"error": errno} in sample and is left out of
 list and find. Bytes are bytes; cpu_ns is user plus system CPU time in nanoseconds.
@@ -127,6 +138,64 @@ def find(text):
     return listing(sorted(hits))
 
 
+def responsible_map():
+    out = []
+    for p in all_pids():
+        name = name_of(p)
+        if name is None:
+            continue
+        r = LIB.responsibility_get_pid_responsible_for_pid(p)
+        out.append({"pid": p, "responsible": r if r > 0 else None, "name": name})
+    return out
+
+
+def watch(every_ms, relist_ms, responsible=None, path_text=None):
+    import signal
+    import time
+    stop = {"now": False}
+
+    def on_signal(signum, frame):
+        stop["now"] = True
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+
+    def listed():
+        if responsible is not None:
+            return [(p["pid"], p["name"]) for p in responsible_for(responsible)]
+        needle = path_text.lower()
+        out = []
+        for p in all_pids():
+            path = path_of(p) or ""
+            if needle in path.lower():
+                out.append((p, name_of(p) or ""))
+        return out
+
+    procs = listed()
+    last_list = time.monotonic()
+    start = time.monotonic()
+    k = 0
+    while not stop["now"]:
+        if (time.monotonic() - last_list) * 1000 >= relist_ms:
+            procs = listed()
+            last_list = time.monotonic()
+        line = {"t": round(time.time() * 1000, 3), "procs": {}}
+        for pid, name in procs:
+            s = sample(pid)
+            if "error" in s:
+                continue
+            line["procs"][str(pid)] = [s["cpu_ns"], s["footprint"], s["lifetime_max"], name]
+        try:
+            print(json.dumps(line), flush=True)
+        except BrokenPipeError:
+            break
+        k += 1
+        delay = start + k * every_ms / 1000.0 - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+    return 0
+
+
 def usage():
     sys.stderr.write(__doc__)
     return 2
@@ -145,6 +214,29 @@ def main(argv):
         return 0
     if cmd == "list" and len(rest) == 2 and rest[0] == "--responsible" and rest[1].isdigit():
         print(json.dumps(responsible_for(int(rest[1]))))
+        return 0
+    if cmd == "watch":
+        every, relist, resp, ptext = 250.0, 5000.0, None, None
+        i = 0
+        try:
+            while i < len(rest):
+                if rest[i] == "--every":
+                    every = float(rest[i + 1]); i += 2
+                elif rest[i] == "--relist":
+                    relist = float(rest[i + 1]); i += 2
+                elif rest[i] == "--responsible":
+                    resp = int(rest[i + 1]); i += 2
+                elif rest[i] == "--path":
+                    ptext = rest[i + 1]; i += 2
+                else:
+                    return usage()
+        except (ValueError, IndexError):
+            return usage()
+        if (resp is None) == (ptext is None) or every <= 0:
+            return usage()
+        return watch(every, relist, resp, ptext)
+    if cmd == "map" and not rest:
+        print(json.dumps(responsible_map()))
         return 0
     if cmd == "find" and len(rest) == 2 and rest[0] == "--name" and rest[1]:
         print(json.dumps(find(rest[1])))

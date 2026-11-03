@@ -1,0 +1,146 @@
+{
+ "format": "m1-route/1",
+ "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
+ "route": "R5-tassel",
+ "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+ "parts": [
+  {
+   "setup": "at-roost",
+   "tier": "top",
+   "ms": 20000,
+   "camera": {
+    "samples": [
+     {
+      "t_ms": 0,
+      "position": [
+       -3,
+       2.5,
+       10
+      ],
+      "target": [
+       -5,
+       1,
+       4
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 20000,
+      "position": [
+       -6,
+       3,
+       11
+      ],
+      "target": [
+       -11,
+       0.8,
+       3
+      ],
+      "fov": 50
+     }
+    ],
+    "auto": []
+   },
+   "walk": [
+    {
+     "at_ms": 0,
+     "points": [
+      [
+       -6,
+       0,
+       5
+      ]
+     ],
+     "speed": 1.5
+    },
+    {
+     "at_ms": 8000,
+     "points": [
+      [
+       -12,
+       0,
+       3
+      ]
+     ],
+     "speed": 1.2
+    }
+   ],
+   "inputs": [
+    {
+     "at_ms": 5000,
+     "action": "call_tassel",
+     "hold_ms": 100
+    }
+   ],
+   "bot": null,
+   "stills": [
+    {
+     "name": "r5-01",
+     "at_ms": 833
+    },
+    {
+     "name": "r5-02",
+     "at_ms": 2500
+    },
+    {
+     "name": "r5-03",
+     "at_ms": 4167
+    },
+    {
+     "name": "r5-04",
+     "at_ms": 5833
+    },
+    {
+     "name": "r5-05",
+     "at_ms": 7500
+    },
+    {
+     "name": "r5-06",
+     "at_ms": 9167
+    },
+    {
+     "name": "r5-07",
+     "at_ms": 10833
+    },
+    {
+     "name": "r5-08",
+     "at_ms": 12500
+    },
+    {
+     "name": "r5-09",
+     "at_ms": 14167
+    },
+    {
+     "name": "r5-10",
+     "at_ms": 15833
+    },
+    {
+     "name": "r5-11",
+     "at_ms": 17500
+    },
+    {
+     "name": "r5-12",
+     "at_ms": 19167
+    }
+   ],
+   "crops": [
+    {
+     "name": "tassel",
+     "still": "*",
+     "body": "tassel",
+     "size": [
+      300,
+      300
+     ]
+    }
+   ]
+  }
+ ],
+ "critic_stills": [
+  "r5-04",
+  "r5-09"
+ ],
+ "expected": {
+  "ask_way_goal": "roof"
+ }
+}

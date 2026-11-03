@@ -178,3 +178,175 @@ export function nearestHit(bvh, o, d, tMax = Infinity, skip) {
   }
   return best;
 }
+
+/**
+ * Every hit of the ray o + t·d (d a unit vector) with 0 < t < tMax: [{ t, object, sign }], where sign is +1 when
+ * the ray leaves through the triangle's front (its winding's normal points along d) and −1 when it enters.
+ * For a closed, consistently wound mesh the signed sum over its hits is its winding number at o (DESIGN.md
+ * gap 59), which is how inside() reads it without a full solid-angle sum.
+ */
+export function allHits(bvh, o, d, tMax = Infinity, skip) {
+  const out = [];
+  if (!bvh || !bvh.count) return out;
+  const inv = [1 / d[0], 1 / d[1], 1 / d[2]];
+  const t = bvh.tris;
+  const stack = [0];
+  while (stack.length) {
+    const node = stack.pop();
+    if (!slab(bvh, node, o, inv, tMax)) continue;
+    const r = bvh.right[node];
+    if (r === -1) {
+      const s = bvh.start[node];
+      for (let k = s; k < s + bvh.size[node]; k++) {
+        const i = bvh.order[k];
+        if (skip && skip.has(bvh.objects[i])) continue;
+        const h = hitTriangle(t, i, o, d);
+        if (h < tMax) {
+          const b = i * 9;
+          const e1x = t[b + 3] - t[b];
+          const e1y = t[b + 4] - t[b + 1];
+          const e1z = t[b + 5] - t[b + 2];
+          const e2x = t[b + 6] - t[b];
+          const e2y = t[b + 7] - t[b + 1];
+          const e2z = t[b + 8] - t[b + 2];
+          const nx = e1y * e2z - e1z * e2y;
+          const ny = e1z * e2x - e1x * e2z;
+          const nz = e1x * e2y - e1y * e2x;
+          out.push({ t: h, object: bvh.objects[i], sign: nx * d[0] + ny * d[1] + nz * d[2] > 0 ? 1 : -1 });
+        }
+      }
+    } else {
+      stack.push(r, node + 1);
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/** The nearest hit as { t, object } (object −1 and t Infinity on a miss), with the same rules as anyHit. */
+export function firstHit(bvh, o, d, tMax = Infinity, skip) {
+  if (!bvh || !bvh.count) return { t: Infinity, object: -1 };
+  const inv = [1 / d[0], 1 / d[1], 1 / d[2]];
+  let best = tMax;
+  let obj = -1;
+  const stack = [0];
+  while (stack.length) {
+    const node = stack.pop();
+    if (!slab(bvh, node, o, inv, best)) continue;
+    const r = bvh.right[node];
+    if (r === -1) {
+      const s = bvh.start[node];
+      for (let k = s; k < s + bvh.size[node]; k++) {
+        const i = bvh.order[k];
+        if (skip && skip.has(bvh.objects[i])) continue;
+        const h = hitTriangle(bvh.tris, i, o, d);
+        if (h < best) {
+          best = h;
+          obj = bvh.objects[i];
+        }
+      }
+    } else {
+      stack.push(r, node + 1);
+    }
+  }
+  return obj === -1 ? { t: Infinity, object: -1 } : { t: best, object: obj };
+}
+
+/** The distance from p to the nearest point of triangle i of tris (Ericson, Real-Time Collision Detection 5.1.5). */
+export function distToTriangle(tris, i, p) {
+  const b = i * 9;
+  const ax = tris[b], ay = tris[b + 1], az = tris[b + 2];
+  const abx = tris[b + 3] - ax, aby = tris[b + 4] - ay, abz = tris[b + 5] - az;
+  const acx = tris[b + 6] - ax, acy = tris[b + 7] - ay, acz = tris[b + 8] - az;
+  const apx = p[0] - ax, apy = p[1] - ay, apz = p[2] - az;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  const at = (qx, qy, qz) => Math.hypot(p[0] - qx, p[1] - qy, p[2] - qz);
+  if (d1 <= 0 && d2 <= 0) return at(ax, ay, az);
+  const bpx = p[0] - tris[b + 3], bpy = p[1] - tris[b + 4], bpz = p[2] - tris[b + 5];
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return at(tris[b + 3], tris[b + 4], tris[b + 5]);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const v = d1 / (d1 - d3);
+    return at(ax + abx * v, ay + aby * v, az + abz * v);
+  }
+  const cpx = p[0] - tris[b + 6], cpy = p[1] - tris[b + 7], cpz = p[2] - tris[b + 8];
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return at(tris[b + 6], tris[b + 7], tris[b + 8]);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const w = d2 / (d2 - d6);
+    return at(ax + acx * w, ay + acy * w, az + acz * w);
+  }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    const bx = tris[b + 3], by = tris[b + 4], bz = tris[b + 5];
+    return at(bx + (tris[b + 6] - bx) * w, by + (tris[b + 7] - by) * w, bz + (tris[b + 8] - bz) * w);
+  }
+  const den = 1 / (va + vb + vc);
+  const v = vb * den;
+  const w = vc * den;
+  return at(ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w);
+}
+
+function boxDist(bvh, node, p) {
+  let s = 0;
+  for (let a = 0; a < 3; a++) {
+    const lo = bvh.lo[node * 3 + a];
+    const hi = bvh.hi[node * 3 + a];
+    const v = p[a] < lo ? lo - p[a] : p[a] > hi ? p[a] - hi : 0;
+    s += v * v;
+  }
+  return Math.sqrt(s);
+}
+
+/** The distance from p to the nearest triangle (Infinity when there is none closer than maxDist). */
+export function nearestDistance(bvh, p, maxDist = Infinity) {
+  if (!bvh || !bvh.count) return Infinity;
+  let best = maxDist;
+  const stack = [0];
+  while (stack.length) {
+    const node = stack.pop();
+    if (boxDist(bvh, node, p) >= best) continue;
+    const r = bvh.right[node];
+    if (r === -1) {
+      const s = bvh.start[node];
+      for (let k = s; k < s + bvh.size[node]; k++) {
+        const dd = distToTriangle(bvh.tris, bvh.order[k], p);
+        if (dd < best) best = dd;
+      }
+    } else {
+      const l = node + 1;
+      const dl = boxDist(bvh, l, p);
+      const dr = boxDist(bvh, r, p);
+      if (dl < dr) stack.push(r, l);
+      else stack.push(l, r);
+    }
+  }
+  return best;
+}
+
+/** The solid angle triangle i subtends at p (Van Oosterom and Strackee), signed by its winding. */
+export function solidAngle(tris, i, p) {
+  const b = i * 9;
+  const ax = tris[b] - p[0], ay = tris[b + 1] - p[1], az = tris[b + 2] - p[2];
+  const bx = tris[b + 3] - p[0], by = tris[b + 4] - p[1], bz = tris[b + 5] - p[2];
+  const cx = tris[b + 6] - p[0], cy = tris[b + 7] - p[1], cz = tris[b + 8] - p[2];
+  const la = Math.hypot(ax, ay, az);
+  const lb = Math.hypot(bx, by, bz);
+  const lc = Math.hypot(cx, cy, cz);
+  const num = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+  const den = la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (ax * cx + ay * cy + az * cz) * lb + (bx * cx + by * cy + bz * cz) * la;
+  return 2 * Math.atan2(num, den);
+}
+
+/** The generalized winding number of every triangle in tris at p (Jacobson et al. 2013), as a magnitude. */
+export function windingNumber(tris, p) {
+  let w = 0;
+  const n = Math.floor(tris.length / 9);
+  for (let i = 0; i < n; i++) w += solidAngle(tris, i, p);
+  return Math.abs(w / (4 * Math.PI));
+}

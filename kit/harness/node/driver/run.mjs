@@ -1,6 +1,6 @@
 // Run folders and run.json (kit/harness/DESIGN.md §8), the console log, and waiting for the probe's end.
 import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { cut, ndjsonSink, isoNow } from '../lib/util.mjs';
@@ -103,6 +103,23 @@ export async function readStream(dir, stream) {
   return out;
 }
 
+// The probe's end line: the last line of the end stream of the last page load that posted one. Load 1's lines
+// are in probe/end.ndjson and a later load's in probe/end.load<k>.ndjson (§6.2), so a run whose page reloaded
+// (a recovery by reload, OQ-11, or a build that reloads by itself) still has its end (integration, 2026-11-03).
+export async function readEnd(dir) {
+  let names;
+  try { names = await readdir(join(dir, 'probe')); } catch { return null; }
+  const loads = names
+    .map((n) => (n === 'end.ndjson' ? 1 : Number(/^end\.load(\d+)\.ndjson$/.exec(n)?.[1] ?? NaN)))
+    .filter((k) => Number.isInteger(k) && k >= 1)
+    .sort((a, b) => b - a);
+  for (const k of loads) {
+    const lines = await readStream(dir, k === 1 ? 'end' : `end.load${k}`);
+    if (lines.length) return lines[lines.length - 1];
+  }
+  return null;
+}
+
 export function streamSize(dir, stream) {
   try { return statSync(join(dir, 'probe', `${stream}.ndjson`)).size; } catch { return 0; }
 }
@@ -120,6 +137,7 @@ export function endWatcher({ dir, page, timeout_ms, onPost = null, runIdValue })
   if (onPost) onPost((rid, stream) => { if (rid === runIdValue && stream === 'end') fire('end-stream'); });
   return {
     bindingEnd: () => fire('end-binding'),
+    streamEnd: () => fire('end-stream'),
     get crashed() { return crashed; },
     async wait() {
       const timer = new Promise((r) => setTimeout(() => r('timeout'), timeout_ms));
@@ -127,8 +145,8 @@ export function endWatcher({ dir, page, timeout_ms, onPost = null, runIdValue })
       let end = null;
       const deadline = Date.now() + (how === 'timeout' || how === 'crash' ? 2000 : 30_000);
       while (Date.now() < deadline) {
-        const lines = await readStream(dir, 'end');
-        if (lines.length) { end = lines[lines.length - 1]; break; }
+        end = await readEnd(dir);
+        if (end) break;
         await sleep(250);
       }
       if (how === 'crash') return { result: 'error', why: 'crash', end, how };
@@ -142,8 +160,10 @@ export function endWatcher({ dir, page, timeout_ms, onPost = null, runIdValue })
   };
 }
 
-// The build URL of §7.1.
-export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue, mode = null, input = null, hz = null, captureFlags = false, extra = {} }) {
+// The build URL of §7.1: <origin>/<page>?route=<seq>&tier=<tier>&seed=1&m1-run=<id>, then the probe's own
+// switches (m1-mode, m1-input, m1-hz, §5.2), and sound=mute (captures, whose sound the harness mixes) and
+// captions=hide (captures but R7's and R8's, capture_routes.recording).
+export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue, mode = null, input = null, hz = null, sound = null, captions = null, extra = {} }) {
   const u = new URL(`${origin.replace(/\/$/, '')}/${page.replace(/^\//, '')}`);
   u.searchParams.set('route', route);
   u.searchParams.set('tier', tier);
@@ -152,7 +172,8 @@ export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue,
   if (mode) u.searchParams.set('m1-mode', mode);
   if (input) u.searchParams.set('m1-input', input);
   if (hz) u.searchParams.set('m1-hz', String(hz));
-  if (captureFlags) { u.searchParams.set('captions', 'hide'); u.searchParams.set('sound', 'mute'); }
+  if (sound) u.searchParams.set('sound', sound);
+  if (captions) u.searchParams.set('captions', captions);
   for (const [k, v] of Object.entries(extra)) if (v != null) u.searchParams.set(k, String(v));
   return u.toString();
 }

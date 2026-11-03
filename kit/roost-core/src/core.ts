@@ -1,28 +1,21 @@
 // The roost's counting (follow, goHome, landed, reachRoost), the state every call works on, the checks of
-// every argument, the log and the snapshot. guide.ts holds the way, the help and the lines.
+// every argument, the log and the snapshot. guide.ts holds the way, the help, the lines and the clock.
 //
-// Rules (roost_core.rules, kit/roost-core/DESIGN.md):
-// - no clock, no randomness, whole numbers only: no Date, performance, Math.random or timers anywhere;
+// Rules (roost_core.rules; kit/roost-core/DESIGN.md, Rules):
+// - no clock, no randomness, whole numbers only: no Date, performance, Math or timers anywhere, and every
+//   number in and out is a safe integer;
 // - calls never throw (createRoost alone throws, TypeError or RangeError, for wrong options);
 // - a call that doesn't fit the state changes nothing, answers { ok: false, refused, detail? }, is counted,
-//   kept among the last REFUSALS_KEPT, and logged;
+//   is kept among the last REFUSALS_KEPT, and is logged like any other call;
 // - answers and snapshots are fresh, JSON-safe objects with their keys in a fixed order.
 //
-// Every argument is first copied, once, into plain JSON data of the shape the call expects (a value of
-// the wrong kind becomes null), and only that copy is checked and used. The log holds that copy, so
-// replaying a log gives the same answers whatever the build passed: getters, proxies, -0 or junk.
+// Every argument is first copied, once, into plain JSON data of the shape its call expects (a value of the
+// wrong kind becomes null), and only that copy is checked and used. The log holds the copy, so a log replays
+// to the same answers whatever the build passed: getters, proxies, -0, extra keys or junk.
+//
+// core.ts and guide.ts import each other's functions; neither runs the other's code while it loads.
 
-import {
-  SPEC_VERSION,
-  PERCH_COUNT,
-  GEARLING_IDS,
-  PERCH_IDS,
-  HOME_AT_START,
-  GROUPS,
-  RUNAWAY_GROUPS,
-  REFUSALS_KEPT,
-  PLAYER_PLACES,
-} from './spec-data';
+import { SPEC_VERSION, PERCH_COUNT, GEARLING_IDS, PERCH_IDS, HOME_AT_START, GROUPS, RUNAWAY_GROUPS, REFUSALS_KEPT, PLAYER_PLACES } from './spec-data';
 import type {
   Answer,
   CallName,
@@ -46,30 +39,58 @@ import { advanceCall, askWayCall, helpTargetCall, lastingLevels, nextAt, nextOff
 
 /** roost-core's own version. */
 export const VERSION = '1.0.0';
-/** Positions are whole millimetres, at most this far from anchor.roost either way (kit/roost-core/DESIGN.md). */
+/** Positions are whole mm, at most this far from anchor.roost either way (DESIGN.md, Rules). */
 export const POS_LIMIT = 10_000_000;
-/** Times and line lengths are at most this many ms (DESIGN.md, Changes during build). */
+/** Times and line lengths are whole ms, at most this many (DESIGN.md, Changes during build). */
 export const T_MAX = 1_000_000_000;
 
-export const CALL_NAMES: readonly CallName[] = [
-  'follow',
-  'goHome',
-  'landed',
-  'snapshot',
-  'reachRoost',
-  'advance',
-  'askWay',
-  'tapTassel',
-  'helpTarget',
-  'say',
-];
+export const CALL_NAMES: readonly CallName[] = ['follow', 'goHome', 'landed', 'snapshot', 'reachRoost', 'advance', 'askWay', 'tapTassel', 'helpTarget', 'say'];
+
+// --- small whole-number helpers --------------------------------------------------------------------------
+
+export function maxInt(a: number, b: number): number {
+  return a > b ? a : b;
+}
+
+export function minInt(a: number, b: number): number {
+  return a < b ? a : b;
+}
+
+/** Squared distance across the ground. Positions are at most POS_LIMIT either way, so it stays exact. */
+export function dist2(a: XZ, b: XZ): number {
+  const dx = a.x - b.x;
+  const dz = a.z - b.z;
+  return dx * dx + dz * dz;
+}
+
+export function xz(p: XZ): XZ {
+  return { x: p.x, z: p.z };
+}
+
+/** A deep copy of plain JSON data (the only kind roost-core ever builds). */
+export function clone<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(clone) as unknown as T;
+  if (v !== null && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v)) out[k] = clone((v as Record<string, unknown>)[k]);
+    return out as T;
+  }
+  return v;
+}
+
+export function refuse(reason: Reason, detail?: string | number): Refused {
+  return detail === undefined ? { ok: false, refused: reason } : { ok: false, refused: reason, detail };
+}
 
 // --- the state -----------------------------------------------------------------------------------------
 
 export interface Line {
   id: string;
   startedAt: number;
-  endsAt: number;
+  /** null while the line is paused */
+  endsAt: number | null;
+  /** set only while the line is paused */
+  remainingMs: number | null;
 }
 
 export interface Offer {
@@ -92,10 +113,10 @@ export interface State {
   gOrder: (number | null)[];
   /** the perch (its index in fill order) a Gearling is perched on or going home to */
   gPerch: (number | null)[];
-  /** per perch in fill order: the Gearling (its index) perched there or going home to it */
+  /** per perch, in fill order: the Gearling (its index) perched there or going home to it */
   perchG: (number | null)[];
   tally: number;
-  /** Gearling indices, in landing order */
+  /** Gearling indices, in the order they land */
   landing: number[];
   found: RunawayGroup[];
   level: number;
@@ -114,14 +135,14 @@ export interface State {
 
 function groupOfId(id: string): Group {
   const all: Group[] = ['home', ...RUNAWAY_GROUPS];
-  for (const g of all) if ((GROUPS[g] as readonly string[]).indexOf(id) >= 0) return g;
-  throw new Error(`roost-core: ${id} is in no group`); // spec-data guarantees this never happens
+  for (const g of all) if (GROUPS[g].indexOf(id) >= 0) return g;
+  return 'home'; // never: spec.mjs checks that the groups hold every Gearling exactly once
 }
 
 /** The group of each Gearling, in id order. */
 export const GROUP_OF: readonly Group[] = GEARLING_IDS.map(groupOfId);
 
-/** The Gearlings of a group, as indices in id order. */
+/** A group's Gearlings, as indices in id order. */
 export function membersOf(group: Group): number[] {
   const out: number[] = [];
   for (let i = 0; i < GEARLING_IDS.length; i++) if (GROUP_OF[i] === group) out.push(i);
@@ -130,34 +151,6 @@ export function membersOf(group: Group): number[] {
 
 export function isDone(S: State): boolean {
   return S.tally === PERCH_COUNT;
-}
-
-// --- answers -------------------------------------------------------------------------------------------
-
-export function refuse(reason: Reason, detail?: string | number): Refused {
-  return detail === undefined ? { ok: false, refused: reason } : { ok: false, refused: reason, detail };
-}
-
-/** A deep copy of plain JSON data (the only kind roost-core ever builds). */
-export function clone<T>(v: T): T {
-  if (Array.isArray(v)) return v.map(clone) as unknown as T;
-  if (v !== null && typeof v === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const k of Object.keys(v)) out[k] = clone((v as Record<string, unknown>)[k]);
-    return out as T;
-  }
-  return v;
-}
-
-export function xz(p: XZ): XZ {
-  return { x: p.x, z: p.z };
-}
-
-/** Squared distance across the ground. Positions are at most POS_LIMIT either way, so this stays exact. */
-export function dist2(a: XZ, b: XZ): number {
-  const dx = a.x - b.x;
-  const dz = a.z - b.z;
-  return dx * dx + dz * dz;
 }
 
 // --- arguments -----------------------------------------------------------------------------------------
@@ -186,6 +179,10 @@ export function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+function hasOwn(o: object, k: string): boolean {
+  return Object.prototype.hasOwnProperty.call(o, k);
+}
+
 /** A safe integer stays (with -0 made 0); anything else becomes null. */
 function canonInt(v: unknown): number | null {
   return typeof v === 'number' && Number.isSafeInteger(v) ? v + 0 : null;
@@ -196,9 +193,10 @@ interface CXZ {
   z: number | null;
 }
 
-export interface CWhere {
+/** where, as copied: null for anything that isn't the right kind, so the checks below refuse it. */
+interface CWhere {
   player: { x: number | null; z: number | null; on: string | null } | null;
-  lost: Record<string, CXZ | null> | null;
+  lost: { [gearling: string]: CXZ | null } | null;
 }
 
 function canonXZ(v: unknown): CXZ | null {
@@ -222,7 +220,7 @@ function canonWhere(v: unknown): CWhere | null {
   let lost: CWhere['lost'] = null;
   if (isObj(l)) {
     const keys = Object.keys(l);
-    // A key that isn't a Gearling id makes the call bad-argument; null keeps it so in the log.
+    // A key that isn't a Gearling id makes the call bad-argument; a null lost keeps it so in the log.
     if (keys.every((k) => GEARLING_IDS.indexOf(k) >= 0)) {
       lost = {};
       for (const id of GEARLING_IDS) if (keys.indexOf(id) >= 0) lost[id] = canonXZ(l[id]);
@@ -250,7 +248,7 @@ function canonArgs(name: CallName, raw: ArrayLike<unknown>): unknown[] {
   try {
     return kinds.map((k, i) => canon(k, raw[i]));
   } catch {
-    // a getter or proxy threw: every argument becomes null, which every call refuses as bad-argument
+    // a getter or a proxy threw: every argument becomes null, which every call that takes one refuses
     return kinds.map(() => null);
   }
 }
@@ -270,7 +268,7 @@ function okCoord(v: unknown): v is number {
 /** A where that passed the checks. */
 export interface VWhere {
   player: { x: number; z: number; on: On };
-  lost: Record<string, XZ>;
+  lost: { [gearling: string]: XZ };
 }
 
 export function okWhere(w: unknown): w is VWhere {
@@ -278,7 +276,7 @@ export function okWhere(w: unknown): w is VWhere {
   const c = w as unknown as CWhere;
   if (c.player === null || c.lost === null) return false;
   if (!okCoord(c.player.x) || !okCoord(c.player.z)) return false;
-  if (c.player.on === null || PLAYER_PLACES.indexOf(c.player.on) < 0) return false;
+  if (c.player.on === null || PLAYER_PLACES.indexOf(c.player.on as On) < 0) return false;
   for (const k of Object.keys(c.lost)) {
     const v = c.lost[k];
     if (v === null || v === undefined || !okCoord(v.x) || !okCoord(v.z)) return false;
@@ -286,10 +284,15 @@ export function okWhere(w: unknown): w is VWhere {
   return true;
 }
 
+/** The player's place on the ground. */
+export function playerXZ(w: VWhere): XZ {
+  return { x: w.player.x, z: w.player.z };
+}
+
 /** The first Gearling roost-core counts as lost whose position where.lost lacks, in id order. */
 export function firstMissing(S: State, w: VWhere): string | null {
   for (let i = 0; i < GEARLING_IDS.length; i++) {
-    if (S.gState[i] === 'lost' && !Object.prototype.hasOwnProperty.call(w.lost, GEARLING_IDS[i])) return GEARLING_IDS[i];
+    if (S.gState[i] === 'lost' && !hasOwn(w.lost, GEARLING_IDS[i])) return GEARLING_IDS[i];
   }
   return null;
 }
@@ -318,8 +321,9 @@ function rawXZ(v: unknown): RawXZ {
 }
 
 /**
- * TypeError when anything has the wrong type (or the options can't be read); otherwise RangeError when any
- * value is wrong. Which error comes doesn't depend on the order the options are checked in.
+ * Reads each option once. A TypeError when any option is missing or of the wrong type (or the options
+ * can't be read); otherwise a RangeError when any value is wrong. Which one comes doesn't depend on the
+ * order the options are checked in.
  */
 export function readOptions(o: unknown): { opts: CanonOptions; onCall: ((e: Entry) => void) | null } {
   let perchCount: unknown, homeAtStart: unknown, places: unknown, t: unknown, offers: unknown, onCall: unknown;
@@ -328,7 +332,7 @@ export function readOptions(o: unknown): { opts: CanonOptions; onCall: ((e: Entr
   let trellis: RawXZ = roost;
   let perches: RawXZ[] | null = null;
   try {
-    if (!isObj(o)) throw new TypeError('createRoost: options must be an object');
+    if (!isObj(o)) throw new TypeError('createRoost: the options must be an object');
     perchCount = o.perchCount;
     homeAtStart = o.homeAtStart;
     places = o.places;
@@ -354,7 +358,7 @@ export function readOptions(o: unknown): { opts: CanonOptions; onCall: ((e: Entr
   if (perches === null || !perches.every(typed)) throw new TypeError('createRoost: places.perches must be a list of { x, z }');
   if (typeof t !== 'number') throw new TypeError('createRoost: t must be a number');
   if (typeof offers !== 'boolean') throw new TypeError('createRoost: offers must be true or false');
-  if (onCall !== undefined && typeof onCall !== 'function') throw new TypeError('createRoost: onCall must be a function');
+  if (onCall !== undefined && typeof onCall !== 'function') throw new TypeError('createRoost: onCall must be a function, or left out');
 
   if (perchCount !== PERCH_COUNT) throw new RangeError(`createRoost: perchCount must be ${PERCH_COUNT}`);
   const homeList = home as string[];
@@ -363,7 +367,7 @@ export function readOptions(o: unknown): { opts: CanonOptions; onCall: ((e: Entr
   }
   const placed = (v: RawXZ): boolean => okCoord(v.x) && okCoord(v.z);
   if (!placed(roost) || !placed(trellis) || !perches.every(placed)) {
-    throw new RangeError(`createRoost: every x and z must be a whole number of millimetres, at most ${POS_LIMIT} either way`);
+    throw new RangeError(`createRoost: every x and z must be a whole number of mm, at most ${POS_LIMIT} either way`);
   }
   if (perches.length !== PERCH_COUNT) throw new RangeError(`createRoost: places.perches must hold ${PERCH_COUNT} spots`);
   if (!okTime(t)) throw new RangeError(`createRoost: t must be a whole number of ms from 0 to ${T_MAX}`);
@@ -383,6 +387,7 @@ export function readOptions(o: unknown): { opts: CanonOptions; onCall: ((e: Entr
 
 // --- making a roost ------------------------------------------------------------------------------------
 
+/** The roosts the build has made in this page, for entry.roost. */
 let pageRoosts = 0;
 
 export interface Made {
@@ -390,7 +395,10 @@ export interface Made {
   S: State;
 }
 
-/** numbered: a roost the build made, which takes the page's next roost number for its log. */
+/**
+ * numbered: a roost the build made (createRoost), which takes the page's next roost number for its log.
+ * runCase and replay make theirs unnumbered (0), so the golden route never moves the page's numbers on.
+ */
 export function newRoost(options: unknown, numbered: boolean): Made {
   const { opts, onCall } = readOptions(options);
   const roostNo = numbered ? ++pageRoosts : 0;
@@ -425,41 +433,41 @@ export function newRoost(options: unknown, numbered: boolean): Made {
     refusedCalls: 0,
     refusals: [],
   };
-  const roost = Object.freeze({
-    follow: (...a: unknown[]) => run(S, 'follow', a),
-    goHome: (...a: unknown[]) => run(S, 'goHome', a),
-    landed: (...a: unknown[]) => run(S, 'landed', a),
+  const roost: Roost = Object.freeze({
+    follow: (...a: unknown[]) => run(S, 'follow', a) as FollowAnswer | Refused,
+    goHome: (...a: unknown[]) => run(S, 'goHome', a) as GoHomeAnswer | Refused,
+    landed: (...a: unknown[]) => run(S, 'landed', a) as LandedAnswer | Refused,
     snapshot: () => snapshotOf(S),
-    reachRoost: (...a: unknown[]) => run(S, 'reachRoost', a),
-    advance: (...a: unknown[]) => run(S, 'advance', a),
-    askWay: (...a: unknown[]) => run(S, 'askWay', a),
-    tapTassel: (...a: unknown[]) => run(S, 'tapTassel', a),
-    helpTarget: (...a: unknown[]) => run(S, 'helpTarget', a),
-    say: (...a: unknown[]) => run(S, 'say', a),
+    reachRoost: (...a: unknown[]) => run(S, 'reachRoost', a) as OkAnswer | Refused,
+    advance: (...a: unknown[]) => run(S, 'advance', a) as ReturnType<Roost['advance']>,
+    askWay: (...a: unknown[]) => run(S, 'askWay', a) as ReturnType<Roost['askWay']>,
+    tapTassel: (...a: unknown[]) => run(S, 'tapTassel', a) as ReturnType<Roost['tapTassel']>,
+    helpTarget: (...a: unknown[]) => run(S, 'helpTarget', a) as ReturnType<Roost['helpTarget']>,
+    say: (...a: unknown[]) => run(S, 'say', a) as ReturnType<Roost['say']>,
     call: (name: unknown, args: unknown) => callByName(S, name, args),
-  }) as unknown as Roost;
+  });
   if (onCall !== null) {
     const entry: Entry = { roost: roostNo, seq: 0, t: opts.t, call: 'createRoost', args: [clone(opts)], answer: { ok: true } };
     try {
       onCall(entry);
     } catch {
-      // the build's logger failing never breaks the roost; the gap shows in the log's seq numbers
+      // The build's logger failing never breaks the roost.
     }
   }
   return { roost, S };
 }
 
 function callByName(S: State, name: unknown, args: unknown): Answer | Snapshot {
+  let raw: ArrayLike<unknown> = [];
+  try {
+    if (Array.isArray(args)) raw = args; // anything else counts as no arguments
+  } catch {
+    raw = []; // a revoked proxy
+  }
   if (typeof name !== 'string' || CALL_NAMES.indexOf(name as CallName) < 0) {
     const answer = refuse('bad-argument');
     record(S, typeof name === 'string' ? name : '?', [], answer);
     return answer;
-  }
-  let raw: ArrayLike<unknown> = [];
-  try {
-    if (Array.isArray(args)) raw = args;
-  } catch {
-    raw = [];
   }
   return run(S, name as CallName, raw);
 }
@@ -469,7 +477,7 @@ function run(S: State, name: CallName, raw: ArrayLike<unknown>): Answer | Snapsh
   const args = canonArgs(name, raw);
   const quietBefore = S.quiet;
   const answer = handle(S, name, args);
-  // An advance that gave no events and left quiet as it was changes nothing but the clock: not logged.
+  // An accepted advance that gave no events and left quiet as it was changes nothing but the clock: not logged.
   const silent = name === 'advance' && answer.ok && (answer as { events: unknown[] }).events.length === 0 && S.quiet === quietBefore;
   if (!silent) record(S, name, args, answer);
   return answer;
@@ -537,10 +545,19 @@ function goHome(S: State): GoHomeAnswer | Refused {
   const followers: number[] = [];
   for (let i = 0; i < GEARLING_IDS.length; i++) if (S.gState[i] === 'following') followers.push(i);
   if (followers.length === 0) return refuse('no-followers');
-  followers.sort((a, b) => (S.gOrder[a] as number) - (S.gOrder[b] as number));
+  // in follow order (the orders are distinct, so a simple insertion sort is exact and stable)
+  for (let a = 1; a < followers.length; a++) {
+    const g = followers[a];
+    let b = a - 1;
+    while (b >= 0 && (S.gOrder[followers[b]] as number) > (S.gOrder[g] as number)) {
+      followers[b + 1] = followers[b];
+      b -= 1;
+    }
+    followers[b + 1] = g;
+  }
   const home: { gearling: string; perch: string }[] = [];
   for (const g of followers) {
-    const p = S.perchG.indexOf(null); // the next free perch in fill order; there is always one per follower
+    const p = S.perchG.indexOf(null); // the next free perch in fill order; there is one for every runaway
     S.perchG[p] = g;
     S.gPerch[g] = p;
     S.gState[g] = 'going-home';
@@ -567,7 +584,7 @@ function landed(S: State, g: unknown): LandedAnswer | Refused {
     S.found.push(group);
   }
   const done = isDone(S);
-  if (done) S.offer = null; // an open offer closes with no event; offers stop and the lasting levels end
+  if (done) S.offer = null; // at done an open offer closes with no event; offers stop and the lasting levels end
   return { ok: true, tally: S.tally, done, found };
 }
 
@@ -611,7 +628,7 @@ export function snapshotOf(S: State): Snapshot {
       last_tap_at: S.lastTapAt,
       last_offer_taken_at: S.lastOfferTakenAt,
     },
-    line: S.line === null ? null : { id: S.line.id, started_at: S.line.startedAt, ends_at: S.line.endsAt },
+    line: S.line === null ? null : { id: S.line.id, started_at: S.line.startedAt, ends_at: S.line.endsAt, remaining_ms: S.line.remainingMs },
     line_queue: S.lineQueue.map((q) => ({ id: q.id, length_ms: q.lengthMs })),
     quiet: S.quiet,
     next_at: nextAt(S),

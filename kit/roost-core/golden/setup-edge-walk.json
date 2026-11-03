@@ -1,0 +1,13 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "setup-edge-walk",
+  "about": "setup edge-walk: the roost reached, nobody following, offers off; from the ground the roof group’s goal is the trellis’s foot",
+  "covers": ["test_hook.setups.list[edge-walk]"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"advance","args":[300000,false],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"askWay","args":[{"player":{"x":-15000,"z":9000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":true,"goal":"roof","point":"anchor.trellis_bottom","at":{"x":-21000,"z":3000}}}
+  ]
+}

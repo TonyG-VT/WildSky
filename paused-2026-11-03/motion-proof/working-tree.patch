@@ -1,0 +1,311 @@
+diff --git a/tools/anim/fit_climb.py b/tools/anim/fit_climb.py
+index f34d2b8..d683a9d 100644
+--- a/tools/anim/fit_climb.py
++++ b/tools/anim/fit_climb.py
+@@ -1417,6 +1417,8 @@ def swing_path(plan, key, t):
+     roof_b = cb["kind"] == "roof" or ca["kind"] == "roof"
+     long_rise = limb == "foot" and (roof_b or abs(pB.z - pA.z) > 2.5 * s_)   # (a loop's step is 2 rungs)
+     back = (BACK_FOOT + LONG_BACK if long_rise else BACK_FOOT) if limb == "foot" else BACK_HAND
++    if limb == "foot" and ca["kind"] == "roof" and cb["kind"] == "rung":
++        back = BACK_FOOT
+     lift_ = LIFT if limb == "foot" else LIFT_HAND          # (round 8: each limb's own)
+     x_back = min(pA.x, pB.x) - back
+     if limb == "foot" and cb["kind"] == "roof":
+@@ -1570,19 +1572,34 @@ def solve_frame(plan, t, push=None):
+         wp = finger_weight(plan, x, t, "roof")
+         off = (push or {}).get(x)
+         if c is not None and c["kind"] in GRIPS:
+-            best = None
+-            # the elbow's swivel and the grip's roll round its bar (a rung), or its turn about the rail (round 6),
+-            # picked for the most natural wrist (turn from neutral, extension, flexion, side bend against their aims)
+-            cands = []
+-            for phi in (-1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4):
+-                for elev in (-0.6, -0.3, 0.0, 0.3, 0.6):
+-                    b2 = {kk: v.copy() for kk, v in b.items()}
+-                    M2 = {kk: v.copy() for kk, v in M.items()}
+-                    pos, rot = grip_target(x, c, M, elev, off, t=t)
+-                    ratio, miss = solve(M2, b2, x, "hand", pos, rot, elbow_pole(M2, x, pos, phi))
+-                    cost, ang = wrist_cost(M2, x)
+-                    cost += 200.0 * miss + 0.05 * abs(phi) + 0.1 * abs(elev)
+-                    cands.append((cost, phi, elev, ratio, miss, ang, M2))
++            def grip_candidates(phis, elevs):
++                out = []
++                for phi in phis:
++                    for elev in elevs:
++                        b2 = {kk: v.copy() for kk, v in b.items()}
++                        M2 = {kk: v.copy() for kk, v in M.items()}
++                        pos, rot = grip_target(x, c, M, elev, off, t=t)
++                        ratio, miss = solve(M2, b2, x, "hand", pos, rot, elbow_pole(M2, x, pos, phi))
++                        cost, ang = wrist_cost(M2, x)
++                        cost += 200.0 * miss + 0.05 * abs(phi) + 0.1 * abs(elev)
++                        out.append((cost, phi, elev, ratio, miss, ang, M2))
++                return out
++
++            def grip_ok(M2):
++                bar_ax = Vector((0.0, 0.0, 1.0)) if c["kind"] == "rail" else Vector((0.0, 1.0, 0.0))
++                return not wrist_past(M2, x) and SU.forearm_angle(M2, rg, x, bar_ax) >= SU.FOREARM_MIN_DEG + 0.2
++
++            # Keep the old search and its rhythm wherever it already gives a legal grip. Only a frame with no legal
++            # candidate gets the wider roll and full elbow-swivel search; validity is a constraint, not just a cost.
++            cands = grip_candidates((-1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4),
++                                    (-0.6, -0.3, 0.0, 0.3, 0.6))
++            legal = [cand for cand in cands if grip_ok(cand[-1])]
++            rescued = not legal
++            if rescued:
++                cands = grip_candidates((-3.1, -2.3, -1.55, -0.8, 0.0, 0.8, 1.55, 2.3, 3.1),
++                                        (-1.2, -0.9, -0.6, -0.3, 0.0, 0.3, 0.6, 0.9, 1.2))
++                legal = [cand for cand in cands if grip_ok(cand[-1])]
++            cands = legal or cands
+             # round 5: the arm's own skin kept off the rungs (climb_on_bottom's left forearm went 6.5 mm into rung 4
+             # with round 4's hinge elbow): the few most natural wrists, the one whose arm is clearest wins
+             cands.sort(key=lambda c_: c_[0])
+@@ -1593,6 +1610,11 @@ def solve_frame(plan, t, push=None):
+                 if best is None or cost < best[0]:
+                     best = (cost, phi, elev, ratio, miss, ang)
+             _, phi, elev, ratio, miss, ang = best
++            if rescued:
++                rescues = getattr(plan, "wrist_rescues", {})
++                rescues["%s f%d" % (x, t)] = dict(phi=round(phi, 3), roll=round(elev, 3),
++                                                  wrist=[round(v, 2) for v in ang], legal=grip_ok(cands[0][-1]))
++                plan.wrist_rescues = rescues
+             plan.wrist_pick.setdefault(x, {})[t] = (phi, elev)
+             phi0, elev0 = phi, elev
+             phi, elev = plan.wrist_smooth.get(x, {}).get(t, (phi, elev))
+@@ -1600,9 +1622,8 @@ def solve_frame(plan, t, push=None):
+                 if (phi, elev) != (phi0, elev0) else (None, None)
+             pos, rot = grip_target(x, c, M, elev, off, t=t)
+             ratio, miss = solve(M, b, x, "hand", pos, rot, elbow_pole(M, x, pos, phi))
+-            if keep_b is not None and wrist_past(M, x):
+-                # (round 7, the loops' wrist frames: the smoothed swivel and roll put the wrist past a limit where
+-                # the frame's own pick doesn't, e.g. r7dev5's climb_down f36 at 35.1 deg ulnar: the frame's own pick)
++            if keep_b is not None and not grip_ok(M):
++                # A smoothed pick must obey the same wrist and forearm constraints as the frame's own pick.
+                 b.clear()
+                 b.update(keep_b)
+                 M.clear()
+@@ -1692,6 +1713,89 @@ def smooth_wrists(plan):
+         plan.wrist_smooth[x] = out
+ 
+ 
++WRIST_Y_STEP = by_arm(0.01, "WRIST_Y_STEP")   # a fixed grip-place search, toward the middle only when the wrists need it
++
++
++def grip_group_legal(plan, x, tests):
++    """Whether one fixed along-rung place gives a legal wrist, forearm and reach on every held frame in a hold."""
++    for c, frames in tests:
++        for t in frames:
++            M, b = plan.base(t)
++            legal = False
++            for phi in (-1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4):
++                for elev in (-0.6, -0.3, 0.0, 0.3, 0.6):
++                    b2 = {kk: v.copy() for kk, v in b.items()}
++                    M2 = {kk: v.copy() for kk, v in M.items()}
++                    pos, rot = grip_target(x, c, M, elev, t=t)
++                    ratio, miss = solve(M2, b2, x, "hand", pos, rot, elbow_pole(M2, x, pos, phi))
++                    if miss <= 0.001 and not wrist_past(M2, x) and \
++                            SU.forearm_angle(M2, rg, x, Vector((0.0, 1.0, 0.0))) >= SU.FOREARM_MIN_DEG + 0.2:
++                        legal = True
++                        break
++                if legal:
++                    break
++            if not legal:
++                return False
++    return True
++
++
++def tune_rung_targets(plan):
++    """Move only a hold whose ordinary placement cannot keep its wrist legal, by the smallest fixed amount toward the
++    middle that makes every held frame legal. A loop's two pieces through its seam move as one; holds linked to an
++    already solved loop keep that loop's target, so this cannot introduce a join correction."""
++    plan.wrist_target_moves = []
++    for x in RIG.SIDES:
++        key = x + "_hand"
++        groups, seen = [], set()
++        for c in plan.con[key]:
++            if c["kind"] != "rung" or id(c) in seen:
++                continue
++            group = [c] + [d for d in (c.get("seam_of"), c.get("seam_from")) if d is not None]
++            seen.update(id(d) for d in group)
++            groups.append(group)
++        for group in groups:
++            linked = plan.loop or any(c["a"] <= 0 or c["b"] >= plan.n - 1 for c in group)
++            tests = []
++            for c in group:
++                a, b = held_of(plan, key, c)
++                frames = list(range(max(0, a), min(plan.n - 1, b) + 1))
++                if frames:
++                    tests.append((c, frames))
++            if not tests:
++                continue
++            y0 = group[0]["tgt"][1]
++            if grip_group_legal(plan, x, tests):
++                for c in group:
++                    c["wrist_locked"] = linked
++                continue
++            if linked and not plan.loop:
++                for c in group:
++                    c["wrist_locked"] = True
++                continue
++            found = None
++            sgn = 1.0 if x == "L" else -1.0
++            for n in range(1, 7):
++                y1 = y0 - sgn * n * WRIST_Y_STEP
++                for c in group:
++                    c["tgt"] = (c["tgt"][0], y1)
++                if grip_group_legal(plan, x, tests):
++                    found = y1
++                    break
++            if found is None:
++                for c in group:
++                    c["tgt"] = (c["tgt"][0], y0)
++                plan.wrist_target_moves.append(dict(hand=x, rung=group[0]["k"], before_m=round(y0, 5),
++                                                    after_m=round(y0, 5), legal=False))
++            else:
++                for c in group:
++                    c["wrist_locked"] = linked
++                plan.wrist_target_moves.append(dict(hand=x, rung=group[0]["k"], before_m=round(y0, 5),
++                                                    after_m=round(found, 5), inward_mm=round(1000 * abs(found - y0), 2),
++                                                    legal=True))
++    for row in plan.wrist_target_moves:
++        log(plan.name, "fixed wrist placement", row)
++
++
+ def check_frame(M, dz_places=(0.0,)):
+     P = skin.points(M)
+     worst = (-1.0, None, -1, 0.0)
+@@ -1785,6 +1889,10 @@ def hand_pushes(plan, M, P, t, places):
+ def solve_plan(plan, places=(0.0,)):
+     """All frames: the wrists picked, smoothed and solved again; hands pushed off rungs while their fingers move;
+     a test of every frame against the trellis."""
++    if (plan.loop or chain.get(plan.name, {}).get("kind") in ("start_bottom", "end_bottom")) and \
++            not getattr(plan, "wrist_targets_tuned", False):
++        tune_rung_targets(plan)
++        plan.wrist_targets_tuned = True
+     plan.wrist_pick, plan.wrist_smooth = {}, {}
+     plan.prev_tw = {}
+     for t in range(plan.n):
+@@ -2170,8 +2278,7 @@ def bottom_nod(pl):
+     climb_down's nod at its first frame, easing out over its first 0.4 s, at most what its own frames allow."""
+     if chain[pl.name]["kind"] != "end_bottom" or not NOD.get("down"):
+         return
+-    J = min(pl.n, F(0.4))        # (r8dev10: over 0.8 s the face's near pass at f14 held the nod to less than the
+-    #                              loop's, and the join with climb_down measured 31.5 mm on the mesh)
++    J = min(pl.n, F(0.4))
+     nod, with_, without = nod_down(pl, list(range(J)), [L.smoother(1.0 - t / float(J)) for t in range(J)],
+                                    most=NOD["down"])
+     pl.nod = dict(deg=nod, of=NOD["down"], frames=J, face_mm=with_, face_mm_without=without)
+@@ -2189,6 +2296,22 @@ def loop_plan(fam):
+     body_solve(pl)
+     places = [i * abs(pl.rise) * s_ for i in range(REPEATS[fam])]
+     solve_plan(pl, places)
++    for _ in range(2):
++        v = verify_plan(pl, places)
++        extended = []
++        for t in v["R1"]:
++            for x in RIG.SIDES:
++                for c in pl.con[x + "_hand"]:
++                    a, b = held_of(pl, x + "_hand", c)
++                    if b == t - 1 and can_hold(pl, t, x, c):
++                        c["b"] += 1
++                        extended.append("%s f%d" % (x, t))
++        if not extended:
++            break
++        pl.notes.append("%s: a hand holds one frame longer across the measured support gap at %s" % (
++            pl.name, ", ".join(extended)))
++        log(pl.name, "extends a hold across one-frame support gaps", extended)
++        solve_plan(pl, places)
+     close_loop(pl)
+     pl.places = places
+     if fam == "down":
+@@ -2347,8 +2470,6 @@ def transition_plan(name, fam, lp, p_join=0, top=False):
+     solve_plan(pl)
+     bottom_nod(pl)
+     if getattr(pl, "nod", None) and NOD["down"] - pl.nod["deg"] > 3:
+-        # (r8dev11: Rafi's climb_down nodded 15 degrees but climb_off_bottom's first frames could follow it only 2, and
+-        # their join measured 27.6 mm: the loop's nod comes down to 3 degrees more than the clip after it can take)
+         ex_ = NOD["down"] - pl.nod["deg"] - 3
+         for t in range(lp.n):
+             b_ = {k: v.copy() for k, v in lp.final[t].items()}
+@@ -2371,6 +2492,8 @@ def transition_plan(name, fam, lp, p_join=0, top=False):
+ 
+     def finish():
+         # (the repair pass's re-solve: every frame, then the join with the loop as above)
++        if chain[name]["kind"] == "end_bottom":
++            pl.wrist_targets_tuned = False
+         solve_plan(pl)
+         bottom_nod(pl)
+         save_prejoin(pl, lp, jt, step)
+@@ -3611,14 +3734,13 @@ def key_rebuild(pl, key_frames, kf, z_default):
+ 
+ def key_moves(pl, heights):
+     """Round 8: each foot move's own key poses, on the clip's own swings: the body searched (key_search) with the moving
+-    foot where its swing puts it a third and two thirds of the way (behind the rungs, lifting or dropping), its leg and
+-    boot held clear like the rest, the other limbs on their holds there, the rails' heights near their slides'."""
++    foot where its swing puts it a third, a half and two thirds of the way (behind the rungs, lifting or dropping), its
++    leg and boot held clear like the rest, the other limbs on their holds there, the rails' heights near their slides'."""
+     mids = []
+     for key in ("L_foot", "R_foot"):
+         lst = sorted(pl.con[key], key=lambda c: c["a"])
+-        for c0, c1, share in [(c0, c1, s) for c0, c1 in zip(lst, lst[1:]) for s in (0.33, 0.67)]:
+-            # (r8dev13: a third of the way was not enough for Rafi's step-off, whose left knee rose 12.6 mm into rung 17
+-            # as the foot came up onto 16: a second key two thirds of the way, where the knee passes the rung above)
++        for c0, c1, share in [(c0, c1, s) for c0, c1 in zip(lst, lst[1:]) for s in (0.33, 0.5, 0.67)]:
++            # The middle key covers the interval between the one-third and two-thirds poses (lead8's Skywright f148).
+             if c1["a"] - c0["b"] < 6:
+                 continue
+             t_m = c0["b"] + int(round(share * (c1["a"] - c0["b"])))
+@@ -3795,13 +3917,13 @@ def repair_plan(pl, finish, places=(0.0,)):
+ 
+     def snapshot():
+         return dict(con={k: [dict(c) for c in v] for k, v in pl.con.items()}, dx=list(pl.dx), dz=list(pl.dz),
+-                    lean=list(pl.lean), final=list(pl.final), infos=list(pl.infos), worst=list(pl.worst),
++                    lean=list(pl.lean), head=list(pl.head), final=list(pl.final), infos=list(pl.infos), worst=list(pl.worst),
+                     join=dict(pl.join_corr), prejoin=getattr(pl, "prejoin", None))
+ 
+     def restore(s):
+         pl.con = {k: [dict(c) for c in v] for k, v in s["con"].items()}
+         pl.dx, pl.final, pl.infos, pl.worst = list(s["dx"]), list(s["final"]), list(s["infos"]), list(s["worst"])
+-        pl.dz, pl.lean = list(s["dz"]), list(s["lean"])
++        pl.dz, pl.lean, pl.head = list(s["dz"]), list(s["lean"]), list(s["head"])
+         pl.join_corr = dict(s["join"])
+         pl.prejoin = s["prejoin"]
+ 
+@@ -3817,7 +3939,8 @@ def repair_plan(pl, finish, places=(0.0,)):
+         changed = False
+         passes = p + 1
+         # (round 8: the top clips' holds come from their key poses: the repair adds and lengthens none there)
+-        for step in ("skin", "lower", "grips", "face") if top else ("skin", "lower", "grips", "gaps", "face", "chest"):
++        for step in (("skin", "lower", "grips", "face") if top else
++                     ("skin", "lower", "grips", "gaps", "face", "chest", "head_back", "head_forward")):
+             s0 = snapshot()
+             what, extended = [], []
+             try:
+@@ -3843,6 +3966,17 @@ def repair_plan(pl, finish, places=(0.0,)):
+                     if ts:
+                         what.append("the chest 2 deg less curled round f%s" % C.runs([t in set(ts) for t in
+                                                                                       range(pl.n)])[:6])
++                elif step in ("head_back", "head_forward"):
++                    ts = [t for t, w in v.get("other", {}).items() if any(e.startswith("face") for e in w)]
++                    sign = 1.0 if step == "head_back" else -1.0
++                    for t in ts:
++                        for u in range(max(0, t - F(0.1)), min(pl.n, t + F(0.1) + 1)):
++                            if u not in pl.fixed:
++                                pl.head[u] += sign * math.radians(2.0) * L.smoothstep(
++                                    1.0 - abs(u - t) / float(F(0.1) + 1))
++                    if ts:
++                        what.append("head 2 deg %s round f%s" % ("back" if sign > 0 else "forward", C.runs(
++                            [t in set(ts) for t in range(pl.n)])[:6]))
+                 elif step in ("skin", "face"):
+                     ts = [t for t, w in v.get("other", {}).items()
+                           if any(e.startswith("skin" if step == "skin" else "face") for e in w)]
+@@ -4030,7 +4164,9 @@ def plan_report(pl):
+                 joins=pl.join_corr, notes=pl.notes, contacts=con, grips=grip_report(pl),
+                 rail_holds=getattr(pl, "rail_holds", None), top=getattr(pl, "top_info", None),
+                 beats=getattr(pl, "beats", None), verify=getattr(pl, "verify", None),
+-                repair=getattr(pl, "repair", None), capture_head_tilt=getattr(pl, "cap_tilt", None))
++                repair=getattr(pl, "repair", None), capture_head_tilt=getattr(pl, "cap_tilt", None),
++                wrist_target_moves=getattr(pl, "wrist_target_moves", None),
++                wrist_rescues=getattr(pl, "wrist_rescues", None))
+ 
+ 
+ for nm in ORDER:

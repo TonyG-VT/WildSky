@@ -1,0 +1,9 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "create-throws-type-before-range",
+  "about": "createRoost throws a TypeError: perchCount 9 (a wrong value) with offers \"yes\" (a wrong type): the TypeError wins",
+  "covers": ["roost_core.interface[createRoost]"],
+  "create": {"perchCount":9,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":"yes"},
+  "create_throws": "TypeError",
+  "steps": []
+}

@@ -1,0 +1,161 @@
+{
+ "format": "m1-route/1",
+ "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
+ "route": "R4-edge",
+ "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+ "parts": [
+  {
+   "setup": "edge-walk",
+   "tier": "top",
+   "ms": 20000,
+   "camera": {
+    "samples": [
+     {
+      "t_ms": 0,
+      "position": [
+       24,
+       -0.5,
+       6
+      ],
+      "target": [
+       21.5,
+       0,
+       0
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 7000,
+      "position": [
+       24.5,
+       -1.5,
+       -2
+      ],
+      "target": [
+       21.5,
+       -0.5,
+       -8
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 14000,
+      "position": [
+       26,
+       -4,
+       -10
+      ],
+      "target": [
+       36,
+       -12,
+       -20
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 20000,
+      "position": [
+       18,
+       2,
+       -10
+      ],
+      "target": [
+       17,
+       -1.5,
+       -20
+      ],
+      "fov": 50
+     }
+    ],
+    "auto": []
+   },
+   "walk": [
+    {
+     "at_ms": 0,
+     "points": [
+      [
+       21.5,
+       0,
+       -4
+      ],
+      [
+       21.5,
+       -2.9,
+       -14
+      ]
+     ],
+     "speed": 0.95
+    }
+   ],
+   "inputs": [],
+   "bot": null,
+   "stills": [
+    {
+     "name": "r4-01",
+     "at_ms": 833
+    },
+    {
+     "name": "r4-02",
+     "at_ms": 2500
+    },
+    {
+     "name": "r4-03",
+     "at_ms": 4167
+    },
+    {
+     "name": "r4-04",
+     "at_ms": 5833
+    },
+    {
+     "name": "r4-05",
+     "at_ms": 7500
+    },
+    {
+     "name": "r4-06",
+     "at_ms": 9167
+    },
+    {
+     "name": "r4-07",
+     "at_ms": 10833
+    },
+    {
+     "name": "r4-08",
+     "at_ms": 12500
+    },
+    {
+     "name": "r4-09",
+     "at_ms": 14167
+    },
+    {
+     "name": "r4-10",
+     "at_ms": 15833
+    },
+    {
+     "name": "r4-11",
+     "at_ms": 17500
+    },
+    {
+     "name": "r4-12",
+     "at_ms": 19167
+    }
+   ],
+   "crops": [
+    {
+     "name": "edge",
+     "still": "r4-04",
+     "rect": [
+      0,
+      300,
+      640,
+      360
+     ]
+    }
+   ]
+  }
+ ],
+ "critic_stills": [
+  "r4-04",
+  "r4-10"
+ ],
+ "expected": {}
+}

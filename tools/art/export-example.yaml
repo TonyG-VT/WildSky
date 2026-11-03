@@ -4,7 +4,9 @@
 #   node tools/art/export_web.mjs tools/art/export-example.yaml --cache ~/ai-runs/kit-assets/cache
 # To try it without touching kit/assets/, point the output somewhere else:
 #   node tools/art/export_web.mjs tools/art/export-example.yaml --out ~/ai-runs/kit-assets/try --cache ~/ai-runs/kit-assets/cache
-# Add --browser-check to decode every sound's .m4a, MP3 and Ogg copies in Chrome, Firefox and WebKit as well.
+# Add --browser-check to decode every sound's .m4a, MP3 and Ogg copies in Chrome (or Playwright's Chromium where
+# Chrome isn't installed), Firefox and WebKit as well: each of the three must give a completed result for every
+# sound, or the sounds fail.
 #
 # For each entry it writes into out_dir:
 #   models    <id>.glb   KTX2 textures (KHR_texture_basisu) and meshopt geometry (EXT_meshopt_compression,
@@ -43,8 +45,10 @@
 #                     the tool's DEFAULT_TEXEL_RATIO says how they were calibrated)
 #   mipmaps (true), mipmap_filter (lanczos4)
 #   drop: true        remove the slot; the texture's average moves into the material's factors
-#   drop: if_flat     remove it only when the texture is one flat value (the factors then carry it exactly);
-#                     otherwise encode it with the other settings
+#   drop: if_flat     remove it only when the texture is one flat value (the factors then carry it exactly): in
+#                     every channel its slots use, its highest and lowest texel at the source's full resolution
+#                     at most 4 levels apart (of 255), so any mark keeps it; otherwise encode it with the other
+#                     settings
 #   drop: false       keep it, clearing a drop an earlier layer (a preset, say) set
 # A texture shared by several slots uses the settings of its most demanding slot (normal, then baseColor,
 # metallicRoughness, emissive, occlusion, other).
@@ -89,7 +93,10 @@
 #   only the four sides at seen_from_m are rendered and judged. The web copy must keep luma SSIM >= 0.97 and
 #   PSNR >= 35 dB against the source over the model's own pixels in every judged view. render_check: close (the
 #   default) judges every view, full only the whole views from the four sides, none nothing (the renders are
-#   still made, for looking).
+#   still made, for looking). Two detail_views names that give their renders one file name (characters other
+#   than letters, digits and . _ - become _, and the Mac ignores case: "left hand" and "left_hand", "Head" and
+#   "head") are refused. A judged view in which neither the source's render nor the web copy's shows a pixel
+#   flags the model: it judges nothing, and no texture size changes that.
 # The renders decide the texture sizes (models). The model is first made at the sizes max_size gives (auto's
 #   picks, or a number) and judged from every judged view against a margin above the floor (luma SSIM 0.975 and
 #   36 dB). The step-up: where a judged view is below the margin, every texture that can grow is doubled, never
@@ -104,13 +111,15 @@
 #   that texture at half size and judged from every judged view against a margin above the floor (luma SSIM 0.975
 #   and 36 dB), and the half is kept only if every judged view keeps it and the halved copy passes every other
 #   check. A texture whose source reaches the target is never tried below auto's size: quality comes first and
-#   there is no download limit, and the judged views are still frames under one light, so they can't show every
-#   light and motion in the game; a map at its texel target keeps the density auto's arithmetic gives. Every
-#   step-up round and every trial is in the report (per model: stepUp, with its rounds and halvingBack, and
-#   belowTarget; per texture: sizeDecision, what set its size), with its scores and, for each measure, the judged
-#   view nearest the margin and how far it is from it, and on the console.
-# Mip levels: levels 1-3 of every KTX2 are decoded and checked twice, against an uncompressed KTX2 made with the
-#   same chain (the codec alone) and that against an independent downscale (the chain itself).
+#   there is no download limit, and the judged views are still frames under one fixed lighting setup (the HDRI
+#   and the sun), so they can't show every light and motion in the game; a map at its texel target keeps the
+#   density auto's arithmetic gives. Every step-up round and every trial is in the report (per model: stepUp,
+#   with its rounds and halvingBack, and belowTarget; per texture: sizeDecision, what set its size), with its
+#   scores and, for each measure, the judged view nearest the margin and how far it is from it, and on the
+#   console.
+# Mip levels: every level of every KTX2, down to 1 x 1, is decoded and checked twice, against an uncompressed
+#   KTX2 made with the same chain (the codec alone) and that against an independent lanczos3 chain made with the
+#   texture's own wrap mode (the chain itself, judged with the lanczos3, lanczos4 and kaiser filters).
 # Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
 #   standalone color textures unless their entry says alpha_bleed: false), fully transparent texels take the
 #   nearest visible color before encoding, so the mip chain and bilinear filtering can't darken visible edges.
@@ -128,9 +137,8 @@
 # "near". Since 2026-11-02 (fix-4) the renders pick the sizes (the step-up and the halving trials, above; a
 # numeric max_size is a cap they keep to), and the sizes the example config set by hand for the chalk board, the
 # barrel, the dock, the bakery, the far islands and (since fix-5) Tassel's base color and metal-rough maps are
-# history. The distances marked "estimate" are the lead's to
-# settle: the kit leaves the camera to each team. A size set on an entry was measured on that entry's source:
-# measure again when the source changes.
+# history. The distances marked "estimate" are the lead's to settle: the kit leaves the camera to each team. A
+# size set on an entry was measured on that entry's source: measure again when the source changes.
 #   - Characters, 2 m (estimate: a close third-person view of a 1.1-1.25 m character). UASTC with max_size auto
 #     gave base color 4096 px, normal 2048 and metal-rough 1024 for Rafi (0.9925 / 40.5, 19.9 MB) and the
 #     Skywright (0.9758 / 36.8 at its left hand, 18.8 MB). An ETC1S base color halved the bytes and passed on
@@ -156,9 +164,13 @@
 #     (0.9704), so every Gearling keeps both. Four sides, with 1024 px base colors: worst 0.9902 / 37.8 (Nugget's
 #     eye from the right); near (0.75 m) 0.9894 or better. Three base colors' 1024 px sources are below their texel
 #     target, so the tool tries half: Cubby's (gearling.01) kept the margin in every view at 512 px (worst 0.979 /
-#     40.5; it looked the same at actual size) and is halved, 2.15 MB, so the ten come to 29.5 MB; Nugget's half
-#     failed every view (0.918-0.971) and Wag's passed the renders but lost its mip level 3 (27.7 dB), so both
-#     keep 1024.
+#     40.5; it looked the same at actual size) and is halved, 2.15 MB; Wag's (gearling.08) kept it too (worst
+#     0.986 / 37.9, its eye from the right) and is halved, 2.25 MB, so the ten come to 28.8 MB. Until 2026-11-03
+#     Wag kept 1024 for its half's 64 px mip level (27.7 dB from the codec, under the guard of 28 then); every
+#     level is judged now, the 1024 px copy has the same loss at 64 px, and the codec's guard below level 0 is
+#     26 dB (the tool's QUALITY_WHY.mip). Wag's half looked the same at actual size; enlarged three times, the thin
+#     painted rim around its eye is a little lighter and softer than the source's. Nugget's half failed every
+#     view (0.918-0.971), so it keeps 1024.
 #   - Tassel, 1.5 m (the kit has it fly 1 to 3 m from the child, BOC-20): its own entry, below.
 #   - Hero props, 3 m (estimate: walked up to; the station camera frames the 3.4 m roost). UASTC with auto: the
 #     roost frame 4096 / 2048 / 1024 px (19.1 MB), the chalk board and barrel 2048 / 1024 / 512 (5.4 MB each) and
@@ -194,12 +206,14 @@
 #     texels per metre against 144.9), so auto keeps its 4096 px, the dock keeps the margin with it, and no half
 #     is tried (at 2048 px, measured in fix-4, every judged view kept the margin, worst 0.9818 / 40.3, 7.9 MB
 #     less): quality comes first and there is no download limit, and the judged views are still frames under one
-#     light, so they can't show every light and motion in the game; a map at its texel target keeps the density
-#     auto's arithmetic gives. The bakery: 8192 / 2048 / 2048, 0.987 / 39.8 from the four sides, near 0.989 /
-#     39.8, 55.1 MB (73.5 MB with the 4096 px maps). The dock: 8192 / 4096 / 4096, 0.982 / 41.15 from the four
-#     sides, near 0.9844 / 40.4, 71.7 MB; enlarged twice its planks' grain is a little softer than the source's. From
-#     2026-11-01 to 2026-11-02 the example config set both metal-rough maps to 2048 px (critic-budget/r3, BUD3-01:
-#     at 2048 both passed with margin from one camera and looked the same at actual size), the dock at 63.8 MB.
+#     fixed lighting setup (the HDRI and the sun), so they can't show every light and motion in the game; a map
+#     at its texel target keeps the density auto's arithmetic gives. The bakery: 8192 / 2048 / 2048, 0.987 / 39.8
+#     from the four sides, near 0.989 / 39.8, 55.1 MB (73.5 MB with the 4096 px maps). The dock: 8192 / 4096 /
+#     4096, 0.982 / 41.15 from the four sides, near 0.9844 / 40.4, 71.7 MB; enlarged twice its planks' grain is a
+#     little softer than the source's.
+#     From 2026-11-01 to 2026-11-02 the example config set both metal-rough maps to 2048 px (critic-budget/r3,
+#     BUD3-01: at 2048 both passed with margin from one camera and looked the same at actual size), the dock at
+#     63.8 MB.
 #   - The bakery is judged as a hero prop: the kit's bakery is for now its outside, its roof, the trellis and its
 #     yard (piece.waiting), and players climb onto its roof, where two runaways wait. Its earlier 20 m sizes
 #     judged at 3 m failed (0.861 / 31.7: the stone coping and the brick lose their grain). Even its full base
@@ -362,9 +376,11 @@ models:
     before_first_play: true
     note: 2048 px sources; base color with alpha (the glass lenses). Seen from 1.5 m, its eye and body close up.
       Its normal map keeps the source's own 2048 px, a size named here for a measured reason. On the earlier
-      Tassel, at 1.75 normal-map texels per screen pixel, the shiny brass's highlights moved, which still views
-      can't judge. Its base color and metal-rough maps have no size set here, so auto, the step-up and the
-      halving trials decide them.
+      Tassel, at 1.75 normal-map texels per screen pixel, the shiny brass's highlights moved (34.6 dB from one
+      camera); on this Tassel the still views pass a 1024 px normal map (0.9883 / 40.94 dB, fix-4's run with no
+      sizes set), but they show one fixed lighting setup (the HDRI and the sun) and no motion, so they can't judge
+      how the highlights move. Its base color and metal-rough maps have no size set here, so auto, the step-up and
+      the halving trials decide them.
     seen_from_m: 1.5
     detail_views: [eye.L, body]
     expect_nodes: [eye.L, eye.R, eyelid.L, eyelid.R, tail.root, "tail.{01..20}"]   # what code moves (kit assets.characters)

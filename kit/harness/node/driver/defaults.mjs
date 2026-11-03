@@ -16,13 +16,13 @@ export const TOOLS = Object.freeze({
   xcrun: '/usr/bin/xcrun',
   devToolsSecurity: '/usr/sbin/DevToolsSecurity',
   security: '/usr/bin/security',
-  dseditgroup: '/usr/sbin/dseditgroup',
   pmset: '/usr/bin/pmset',
   systemProfiler: '/usr/sbin/system_profiler',
   ps: '/bin/ps',
+  cc: '/usr/bin/cc',
   footprint: join(MACOS_DIR, 'footprint.py'),
   gpustat: join(MACOS_DIR, 'gpustat.py'),
-  xctraceParse: join(MACOS_DIR, 'xctrace.py'),
+  disclaimSource: join(MACOS_DIR, 'disclaim.c'),
 });
 
 export const GAPS = Object.freeze({
@@ -68,14 +68,14 @@ export const FIREFOX_PROXY_PREFS = (host, port) => ({
   'security.enterprise_roots.enabled': true,
 });
 
-// §7.5: Chrome trace categories. The design's four, plus the ones the driver needs to read the result:
-// toplevel (each thread's tasks, for the GPU process's task time), disabled-by-default-devtools.timeline
-// (GPUTask, attributed to a renderer), blink.user_timing (the driver's sync marks, which tie trace time to
-// page time). Frames come from PipelineReporter, in disabled-by-default-devtools.timeline.frame.
+// §7.5: Chrome trace categories. The design's four, plus the two the driver needs to read the result:
+// toplevel (each thread's tasks, for the GPU process's task time) and blink.user_timing (the driver's sync
+// marks, which tie trace time to page time). Frames come from PipelineReporter, in
+// disabled-by-default-devtools.timeline.frame.
 export const TRACE = Object.freeze({
   frames: ['disabled-by-default-devtools.timeline.frame', 'blink.user_timing'],
   gpu: ['gpu', 'disabled-by-default-gpu.service', 'viz', 'disabled-by-default-devtools.timeline.frame',
-    'toplevel', 'disabled-by-default-devtools.timeline', 'blink.user_timing'],
+    'toplevel', 'blink.user_timing'],
   // GPU-process threads that only carry messages or the tracer itself, left out of its task time.
   quietThreads: [/^Chrome_ChildIOThread$/, /^PerfettoTrace$/, /^HangWatcher$/, /^StackSamplingProfiler$/],
 });

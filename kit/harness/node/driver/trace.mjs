@@ -9,8 +9,8 @@
 // (STATE_PRESENTED_ALL or STATE_PRESENTED_PARTIAL). Each starts at its frame's begin time, which is the
 // rAF timestamp the probe records for that frame (within a few microseconds, checked on this Mac at 60 Hz
 // headless and 120 Hz headed on 2026-10-27).
-import { gunzipSync } from 'node:zlib';
-import { writeFile } from 'node:fs/promises';
+import { createGunzip } from 'node:zlib';
+import { createWriteStream } from 'node:fs';
 import { WAITS, TRACE } from './defaults.mjs';
 
 let syncCounter = 0;
@@ -24,19 +24,84 @@ async function mark(cdp, name) {
   return r.result.value;
 }
 
-async function readStream(cdp, handle) {
-  const parts = [];
-  for (;;) {
-    const r = await cdp.send('IO.read', { handle, size: 1 << 22 });
-    if (r.data) parts.push(Buffer.from(r.data, r.base64Encoded ? 'base64' : 'utf8'));
-    if (r.eof) break;
+// Reads the trace stream (gzip-compressed JSON, one event per line, as Chrome writes it) chunk by chunk:
+// the compressed bytes go to gzPath as they come, and only the events `keep` wants are parsed, so a trace of
+// hundreds of MB never becomes one string. keep(line) sees each raw event line first; the pids of the GPU
+// process (from the metadata lines, which Chrome writes first) narrow the tasks kept to that process.
+async function readTrace(cdp, handle, { gzPath = null, keepLine = defaultKeep } = {}) {
+  const out = gzPath ? createWriteStream(gzPath) : null;
+  const outDone = out ? new Promise((resolve, reject) => { out.on('finish', resolve); out.on('error', reject); }) : null;
+  const gunzip = createGunzip();
+  gunzip.setEncoding('utf8');
+  const events = [];
+  const gpuPids = new Set();
+  let rest = '', lines = 0, kept = 0, bytes = 0, failed = null;
+  const onLine = (raw) => {
+    let line = raw.trim();
+    if (!line.startsWith('{"')) return;
+    lines++;
+    if (line.endsWith(',')) line = line.slice(0, -1);
+    if (!keepLine(line, gpuPids)) return;
+    let e;
+    try { e = JSON.parse(line); } catch { return; }
+    if (e.ph === 'M' && e.name === 'process_name' && /^GPU Process$/i.test(e.args?.name || '')) gpuPids.add(e.pid);
+    events.push(e);
+    kept++;
+  };
+  gunzip.on('data', (chunk) => {
+    if (failed) return;
+    rest += chunk;
+    let i;
+    while ((i = rest.indexOf('\n')) >= 0) {
+      onLine(rest.slice(0, i));
+      rest = rest.slice(i + 1);
+    }
+    if (rest.length > 64 * 1024 * 1024) { failed = new Error('the trace stream has no line breaks'); rest = ''; }
+  });
+  const ended = new Promise((resolve, reject) => { gunzip.on('end', resolve); gunzip.on('error', reject); });
+  try {
+    for (;;) {
+      const r = await cdp.send('IO.read', { handle, size: 1 << 22 });
+      if (r.data) {
+        const buf = Buffer.from(r.data, r.base64Encoded ? 'base64' : 'utf8');
+        bytes += buf.length;
+        if (out) out.write(buf);
+        if (!gunzip.write(buf)) await new Promise((resolve) => gunzip.once('drain', resolve));
+      }
+      if (r.eof) break;
+    }
+    gunzip.end();
+    await ended;
+    if (failed) throw failed;
+    if (rest) onLine(rest);
+  } finally {
+    if (out) out.end();
+    await cdp.send('IO.close', { handle }).catch(() => {});
   }
-  await cdp.send('IO.close', { handle }).catch(() => {});
-  return Buffer.concat(parts);
+  if (outDone) await outDone;
+  return { events, lines, kept, gz_bytes: bytes };
 }
 
-// Starts a trace over the whole browser. Returns { stop(): Promise<Trace> } where Trace is
-// { events, sync: { start: {name, page_ms}, end: {name, page_ms} }, data_loss, gz: Buffer }.
+// The events the driver reads: metadata, the sync marks, PipelineReporter (frames) and the GPU process's
+// top-level tasks (every process's while the GPU process isn't known yet).
+const TASK_NAMES = ['"name":"ThreadControllerImpl::RunTask"', '"name":"ThreadPool_RunTask"'];
+export function defaultKeep(line, gpuPids) {
+  if (line.includes('"ph":"M"')) return true;
+  if (line.includes('m1:driver-sync:')) return true;
+  if (line.includes('"name":"PipelineReporter"')) return line.includes('"ph":"b"');
+  if (TASK_NAMES.some((n) => line.includes(n))) {
+    if (!gpuPids.size) return true;
+    const m = /"pid":(\d+)/.exec(line);
+    return m ? gpuPids.has(Number(m[1])) : false;
+  }
+  return false;
+}
+
+// Starts a trace over the whole browser. Returns:
+//   end(): sends the end mark and Tracing.end and waits for tracingComplete (the traced window is then
+//     closed), resolving { sync, data_loss, read(gzPath) } where read streams the trace in (readTrace) and
+//     resolves the Trace { events, sync, data_loss, lines, kept, gz_bytes, gz_path }
+//   stop(gzPath): end() then read(gzPath)
 export async function startTrace(context, page, { categories, bufferKb = 1 << 20 } = {}) {
   const cdp = await context.newCDPSession(page);
   const k = ++syncCounter;
@@ -46,23 +111,36 @@ export async function startTrace(context, page, { categories, bufferKb = 1 << 20
   });
   const start = { name: `m1:driver-sync:${process.pid}:${k}:start`, page_ms: null };
   start.page_ms = await mark(cdp, start.name);
-  return {
-    async stop() {
+  const t = {
+    async end() {
       const end = { name: `m1:driver-sync:${process.pid}:${k}:end`, page_ms: null };
       try { end.page_ms = await mark(cdp, end.name); } catch { end.page_ms = null; }
       const complete = new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('trace never completed')), WAITS.trace_end_ms);
-        cdp.once('Tracing.tracingComplete', (e) => { clearTimeout(t); resolve(e); });
+        const timer = setTimeout(() => reject(new Error('trace never completed')), WAITS.trace_end_ms);
+        cdp.once('Tracing.tracingComplete', (e) => { clearTimeout(timer); resolve(e); });
       });
       await cdp.send('Tracing.end');
       const done = await complete;
-      const gz = done.stream ? await readStream(cdp, done.stream) : Buffer.alloc(0);
-      await cdp.detach().catch(() => {});
-      const parsed = gz.length ? JSON.parse(gunzipSync(gz).toString('utf8')) : { traceEvents: [] };
-      const events = Array.isArray(parsed) ? parsed : parsed.traceEvents || [];
-      return { events, sync: { start, end }, data_loss: Boolean(done.dataLossOccurred), gz };
+      const sync = { start, end };
+      return {
+        sync,
+        data_loss: Boolean(done.dataLossOccurred),
+        async read(gzPath = null) {
+          try {
+            const r = done.stream ? await readTrace(cdp, done.stream, { gzPath }) : { events: [], lines: 0, kept: 0, gz_bytes: 0 };
+            return { ...r, sync, data_loss: Boolean(done.dataLossOccurred), gz_path: gzPath };
+          } finally {
+            await cdp.detach().catch(() => {});
+          }
+        },
+      };
+    },
+    async stop(gzPath = null) {
+      const e = await t.end();
+      return e.read(gzPath);
     },
   };
+  return t;
 }
 
 // Process and thread names from the trace's metadata events.
@@ -85,12 +163,21 @@ export function alignment(trace) {
 }
 
 // Presented frames of the build's renderer, as page ms of their begin times, inside [from, to].
+// A frame can have two reporters, the second FORKED off the first with the same frame_sequence (seen with
+// Chrome 156 on 2026-11-02: every frame of the mock had one STATE_PRESENTED_ALL and one FORKED
+// STATE_PRESENTED_PARTIAL reporter at the same time), so frames are counted once per layer tree and
+// frame_sequence (once per begin time when a reporter has no sequence).
 export function presentedFrames(trace, align, from = -Infinity, to = Infinity) {
+  const seen = new Set();
   const out = [];
   for (const e of trace.events) {
     if (e.name !== 'PipelineReporter' || e.ph !== 'b' || e.pid !== align.renderer_pid) continue;
-    const st = e.args?.frame_reporter?.state || e.args?.chrome_frame_reporter?.state;
+    const fr = e.args?.frame_reporter || e.args?.chrome_frame_reporter || {};
+    const st = fr.state;
     if (st !== 'STATE_PRESENTED_ALL' && st !== 'STATE_PRESENTED_PARTIAL') continue;
+    const key = fr.frame_sequence != null ? `${fr.layer_tree_host_id ?? ''}:${fr.frame_source ?? ''}:${fr.frame_sequence}` : `ts:${e.ts}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const t = e.ts / 1000 - align.offset_ms;
     if (t >= from && t <= to) out.push(t);
   }
@@ -118,6 +205,4 @@ export function gpuProcessTasks(trace, align, { byRenderer = null } = {}) {
   return out.sort((a, b) => a[0] - b[0]);
 }
 
-export async function saveGz(path, trace) {
-  await writeFile(path, trace.gz);
-}
+

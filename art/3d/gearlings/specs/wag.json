@@ -689,10 +689,66 @@
    "overjoyed": 8.0
   },
   "perch": "sits on its haunches, tail key still, blinking only",
+  "run_gait": "a bound: the back legs land together and push off into a short flight onto the front legs, which land and push off into a long one; front legs reach forward in the air while the back legs trail, ears flapping up twice a bound, the tail key spinning (clip run)",
+  "run_top_rate_cycles_per_s": 3,
+  "run_stride_grows_from_m_per_s": 0.48,
+  "run_contact_sweep_m": {
+   "back_pair": 0.078,
+   "front_pair": 0.08
+  },
+  "run_hop": {
+   "3.5": {
+    "length_m": 1.1667,
+    "rise_m": 0.0385,
+    "back_to_front": {
+     "length_m": 0.4667,
+     "rise_m": 0.0151
+    },
+    "front_to_back": {
+     "length_m": 0.7,
+     "rise_m": 0.0385
+    },
+    "contact_s": 0.0229
+   },
+   "4.0": {
+    "length_m": 1.3333,
+    "rise_m": 0.0397,
+    "back_to_front": {
+     "length_m": 0.5333,
+     "rise_m": 0.0159
+    },
+    "front_to_back": {
+     "length_m": 0.8,
+     "rise_m": 0.0397
+    },
+    "contact_s": 0.02
+   },
+   "5.0": {
+    "length_m": 1.6667,
+    "rise_m": 0.0415,
+    "back_to_front": {
+     "length_m": 0.6667,
+     "rise_m": 0.017
+    },
+    "front_to_back": {
+     "length_m": 1.0,
+     "rise_m": 0.0415
+    },
+    "contact_s": 0.016
+   }
+  },
+  "run_lean_deg": 0,
+  "walk_to_run": "Below 0.48 m/s code plays move, its trot rising with the speed (v / 0.16 m a cycle) up to 3 cycles a second, which it reaches at 0.48 m/s. Above that the rate holds and the stride grows: code plays run at 3 bounds a second, crossfading from move over 0.25 s with the two in step, and moves the root at the speed v. Each bound is v / 3 m long: the back pair's flight lasts 0.4/3 - 0.078/v s and the front pair's 0.6/3 - 0.08/v s, each rising 9.81 x t^2 / 8 m, so at 3.5 m/s 1.17 m a bound, rising 1.5 and 3.9 cm; at 4.0 m/s 1.33 m a bound, rising 1.6 and 4.0 cm; at 5.0 m/s 1.67 m a bound, rising 1.7 and 4.2 cm; code scales the clip's root rise (up_keys_m, made at 4.0 m/s) by each flight's rise over the clip's own and stretches each pair's contact to 0.078 / v or 0.08 / v s, taking the time from the flight after it, so the paws still plant. Below 0.48 m/s it crossfades back to move.",
+  "drop_made_for_m": [
+   0.1,
+   4.0
+  ],
+  "drop_fit": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower; the tail key keeps spinning at its happy rate (4 turns a second) through the air",
+  "tail_spin_strobe": "At 30 or 60 frames a second a part that turns more than half its repeat angle in one frame seems to turn backwards or stand still. Code shows such a part turning 0.45 x its repeat angle a frame, forward, instead (the root still moves at its true speed): for a part that looks the same every half turn, 81 degrees a frame, 6.75 turns a second at 30 fps and 13.5 at 60; at 8 turns a second (overjoyed) its bone-shaped tail key turns 96 degrees a frame at 30 fps, over that limit, so at 30 fps code shows 6.75 turns a second (or a blurred key); at 60 fps (48 degrees a frame) it shows the true rate",
   "why": {
    "stride_m": "ground covered by one full trot cycle at game scale. Each paw is planted for 0.15 s of every 0.5 s cycle, sweeping back from 6.5 degrees forward to 21 back while the root goes 0.16 m a cycle, so a planted paw moves under 2.5 mm along the floor. Every Gearling takes the same time to the gate and round its lap, so code sets the cycles per second from that time and this stride",
    "bounce_m": "the trot's bob, top to bottom, at game scale: the body rides 0.2 to 1.4 cm above its standing height, highest between steps, when all four paws are off the floor (a little over a third of the time), and lowest mid-step, when the planted pair stands straight under it. The legs are rigid and the paws long, so a planted paw rolling from heel to toe lifts the body; the bob is fitted to that (three body channels, cycles 2, 4 and 6), and each leg slides at most 1.2 mm in its socket (one move y channel a leg), so no paw sinks into the floor, a paw is down only while it sweeps back, and every swinging paw clears the floor (by up to 1.45 cm). No side-to-side roll: rolling lifts one paw of a diagonal pair off the floor",
-   "hop_height_m": "the bound in long grass: 0.08 m up lifts the ear pins to about 0.36 m with the ears flapped out, above the 0.19-0.24 m long grass, as the design and the lineup ask (its ears pop up above the grass)",
+   "hop_height_m": "the bound in long grass: 0.08 m up lifts the ear pins to about 0.36 m with the ears flapped out, above the 0.19-0.24 m long grass, as the design and the lineup ask (its ears pop up above the grass); its hop off a drop rises 0.10 m (clip drop: up 1.4 m/s) and its run's two flights 1.6 and 4.0 cm (run_hop)",
    "idle_style": "the design's habits that react to the child (the lead kept them): it sniffs the child's shoes, tilts its head when the child stops and follows anyone who comes near",
    "gait": "the design: it trots on four short one-piece legs that swing from its hips and shoulders, like an old wind-up toy dog, ears flapping and head nodding; in long grass it bounds",
    "trot_cycles_per_s": "the reference move clip's pace (0.5 s a cycle); code scales it to the shared travel time with stride_m",
@@ -703,7 +759,17 @@
    "ear_pop_forward_deg": "with ear_pop_deg: the forward swing of the bound's pop (glTF x, negative), so the ears rise out and forward rather than into the head",
    "head_tilt_deg": "the design's habit: it tilts its head when the child stops; 18 degrees reads clearly as a curious tilt without the ear touching the shoulder",
    "tail_spin_turns_per_s": "the design: the key is its tail and spins fast when it's happy, slow when it isn't sure, and a blur when it's overjoyed; 8 turns a second is about 48 degrees a frame at 60 fps, which reads as a blur",
-   "perch": "the design's perch pose: sitting on its haunches, tail key still; the same in a line-up at the gate (the lead: a perched Gearling holds its pose with the key still and blinks only). perch_pose was solved on the built file: the body tips back 25.5 degrees and drops 3.56 cm (moving 0.7 cm forward) so its rump touches the floor while the front legs turn 21 degrees back, to 4.5 degrees forward of straight down, keeping their paws on the floor; the hind legs fold 50.6 degrees forward (76 from upright) and splay 6 degrees out, so their paws lie on the floor under the belly, beside and behind the front paws (measured at the game's size: each hind paw's toe touches the front leg, 0.18 cm in, and the belly rests 0.8 cm into the tucked hind legs; with the front legs straight down and the hind legs not splayed, the toe would sink 0.64 cm into the front leg). The hind legs' two turns apply in the order perch_pose lists them, x then z, as clip channels do (the other order sinks the folded paws 0.37 cm into the front paws); the head turns 15.5 degrees down, leaving the face tipped 10 degrees up toward the game's raised cameras. Every part stays at or above the floor in the pose; footprint 0.27 x 0.31 m with the key. The perch clip stages the sit (each node's ease_s): the hind legs fold over the first 0.35 s while the body tips back and drops from 0.1 to 0.6 s with the front legs turning under it, and the head dips from 0 to 0.6 s. Eased all together, the folding hind paws' toes would go 1.7 cm under the floor a quarter of the way in; staged, the lowest point of the clip is 0.5 mm under it"
+   "perch": "the design's perch pose: sitting on its haunches, tail key still; the same in a line-up at the gate (the lead: a perched Gearling holds its pose with the key still and blinks only). perch_pose was solved on the built file: the body tips back 25.5 degrees and drops 3.56 cm (moving 0.7 cm forward) so its rump touches the floor while the front legs turn 21 degrees back, to 4.5 degrees forward of straight down, keeping their paws on the floor; the hind legs fold 50.6 degrees forward (76 from upright) and splay 6 degrees out, so their paws lie on the floor under the belly, beside and behind the front paws (measured at the game's size: each hind paw's toe touches the front leg, 0.18 cm in, and the belly rests 0.8 cm into the tucked hind legs; with the front legs straight down and the hind legs not splayed, the toe would sink 0.64 cm into the front leg). The hind legs' two turns apply in the order perch_pose lists them, x then z, as clip channels do (the other order sinks the folded paws 0.37 cm into the front paws); the head turns 15.5 degrees down, leaving the face tipped 10 degrees up toward the game's raised cameras. Every part stays at or above the floor in the pose; footprint 0.27 x 0.31 m with the key. The perch clip stages the sit (each node's ease_s): the hind legs fold over the first 0.35 s while the body tips back and drops from 0.1 to 0.6 s with the front legs turning under it, and the head dips from 0 to 0.6 s. Eased all together, the folding hind paws' toes would go 1.7 cm under the floor a quarter of the way in; staged, the lowest point of the clip is 0.5 mm under it",
+   "run_gait": "its trot sped up to three cycles a second and then stretched into bounds: an eager wind-up puppy at full tilt",
+   "run_top_rate_cycles_per_s": "the trot's top rate (clip run, rate_cycles_per_s): 3 cycles a second, 10 frames a cycle at 30 fps, still a clear four-legged rhythm for a 40 cm puppy; above it the stride grows instead (L1)",
+   "run_stride_grows_from_m_per_s": "the speed where move reaches the top rate: 3 cycles a second x 0.16 m a cycle (stride_m)",
+   "run_contact_sweep_m": "how far the body travels over each planted pair in the run (19.5 and 20 ms down at 4.0 m/s): half a trot cycle's 0.16 m each, so the bounds start from nothing at 0.48 m/s",
+   "run_hop": "each bound's length and the rise of its two flights at 3.5, 4.0 and 5.0 m/s (walk_to_run)",
+   "run_lean_deg": "no lean held: its back stays level like a running dog's, rocking 5 degrees with each push (clip run)",
+   "walk_to_run": "L1: how code moves it at any speed from its trot to the kit's run (3.5 to 5.0 m/s)",
+   "drop_made_for_m": "the heights clip drop is made to fit: the drops a player can make in M1's kit (kit/m1-roost.yaml): steps down of up to 0.3 m anywhere (player.movement.step_up_m), the ledges a player can mantle, 0.5 to 1.3 m (auto_mantle_ledge_m), the dock's deck edge (the kit gives no height for it yet: the props job sets it) and Plum's roof, about 3.5 m up (the trellis climbs about 3.5 m to its edge), up to the 4 m the player lands from (player.movement.drops). L14: followers hop where the player drops (gearlings.following), so the clip covers every height a player can drop; 0.1 m is the smallest step that reads as a hop for a 30 to 40 cm toy",
+   "drop_fit": "how code fits clip drop (made for a 1.0 m drop) to the drop the player made (L14); the clip's fit says the same",
+   "tail_spin_strobe": "L1's check that nothing seems to spin backwards: its key looks the same every half turn (4 mm off), so its repeat angle is 180 degrees"
   }
  },
  "perch_pose": {"body": {"rotate_deg": {"x": -25.49}, "move_cm": {"y": -3.56, "z": 0.7}, "ease_s": [0.1, 0.6]}, "head": {"rotate_deg": {"x": 15.49}, "ease_s": [0.0, 0.6]}, "leg.FL": {"rotate_deg": {"x": 21.0}, "ease_s": [0.1, 0.6]}, "leg.FR": {"rotate_deg": {"x": 21.0}, "ease_s": [0.1, 0.6]}, "leg.BL": {"rotate_deg": {"x": -50.6, "z": 6}, "ease_s": [0.0, 0.35]}, "leg.BR": {"rotate_deg": {"x": -50.6, "z": -6}, "ease_s": [0.0, 0.35]}},
@@ -910,80 +976,91 @@
    ]
   },
   "bound": {
-   "seconds": 0.625,
+   "seconds": 1.25,
    "channels": [
     {
      "node": "body",
      "move": "y",
      "cm": 10,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "body",
      "rotate": "x",
-     "deg": -8
+     "deg": -8,
+     "cycles": 2
     },
     {
      "node": "leg.FL",
      "rotate": "x",
      "deg": -28,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "leg.FR",
      "rotate": "x",
      "deg": -28,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "leg.BL",
      "rotate": "x",
      "deg": 30,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "leg.BR",
      "rotate": "x",
      "deg": 30,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "head",
      "rotate": "x",
      "deg": -6,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "ear.L",
      "rotate": "z",
      "deg": 40,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "ear.L",
      "rotate": "x",
      "deg": -40,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "ear.R",
      "rotate": "z",
      "deg": -40,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "ear.R",
      "rotate": "x",
      "deg": -40,
-     "wave": "bounce"
+     "wave": "bounce",
+     "cycles": 2
     },
     {
      "node": "key",
      "rotate": "y",
-     "turns": 2.5
+     "turns": 5
     }
    ],
-   "note": "one bound through long grass, ears popping up; the tail key spins at its happy rate, 4 turns a second (tail_spin_turns_per_s.happy): 2.5 turns in 0.625 s, ending on a half turn, which looks the same as where it started (the bone-shaped key repeats every half turn)"
+   "note": "two bounds through long grass, ears popping up; the tail key spins at its happy rate, 4 turns a second (tail_spin_turns_per_s.happy): 5 whole turns in 1.25 s, so the loop has no jump"
   },
   "tilt": {
    "seconds": 1.2,
@@ -2240,6 +2317,43 @@
     "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower; the tail key keeps spinning at its happy rate (4 turns a second) through the air"
    },
    "note": "its own way down a drop where the player dropped, a puppy's leap: it rears up on its back legs (nose up 9 degrees, front paws reaching), springs off them (rising 10 cm), ears popping up, front legs reaching forward and back legs trailing; it lands on its front paws, nose down, rocks onto them (10 degrees) and its back paws come down, then a little nod while its ears flop and flap back; every paw stays planted while it is down, and its tail key spins at its happy rate (4 turns a second, tail_spin_turns_per_s.happy), slowing to a stop at the end (7 turns in all). Made for a 1.0 m drop; fit says how code fits it to another height"
+  },
+  "perch": {
+   "note": "the hind paws lift 1 cm as their legs swing forward under the body (lifting by 0.08 s, down again from 0.48 to 0.6 s as the body settles), so they step to their sitting place instead of sliding over the floor; the front paws stay planted and carry it meanwhile",
+   "channels": [
+    {
+     "node": "leg.BL",
+     "move": "y",
+     "cm": 1.0,
+     "wave": "ease",
+     "cycles": 12.5,
+     "phase": 0.0
+    },
+    {
+     "node": "leg.BL",
+     "move": "y",
+     "cm": -1.0,
+     "wave": "ease",
+     "cycles": 8.333333,
+     "phase": -4.0
+    },
+    {
+     "node": "leg.BR",
+     "move": "y",
+     "cm": 1.0,
+     "wave": "ease",
+     "cycles": 12.5,
+     "phase": 0.0
+    },
+    {
+     "node": "leg.BR",
+     "move": "y",
+     "cm": -1.0,
+     "wave": "ease",
+     "cycles": 8.333333,
+     "phase": -4.0
+    }
+   ]
   }
  }
 }

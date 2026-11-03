@@ -5,6 +5,8 @@ yet; the tests switch to the real one as soon as it is there. Never use it to ta
 
 copy-tree --root ROOT --rel DIR --dest DIR [--max-files N] [--max-bytes N] [--refuse-top NAME]
 
+Both caps are off unless set, and 0 also turns a cap off, as in the real safeio.py (DESIGN.md §10.3).
+
 Every path part is opened with openat(..., O_NOFOLLOW) from the root's descriptor. Regular files with one
 link are copied (O_CREAT|O_EXCL|O_NOFOLLOW on a temporary name, then renameat); links, special files, extra
 hard links, bad names and too-deep paths are skipped and named in "refused". A top-level entry named by
@@ -40,8 +42,8 @@ def main():
     c.add_argument('--root', required=True)
     c.add_argument('--rel', required=True)
     c.add_argument('--dest', required=True)
-    c.add_argument('--max-files', type=int, default=50000)
-    c.add_argument('--max-bytes', type=int, default=4_000_000_000)
+    c.add_argument('--max-files', type=int, default=0)  # 0: no cap
+    c.add_argument('--max-bytes', type=int, default=0)  # 0: no cap
     c.add_argument('--refuse-top', action='append', default=[])
     a = ap.parse_args()
 
@@ -104,9 +106,9 @@ def main():
                             continue
                         counts['files'] += 1
                         counts['bytes'] += fst.st_size
-                        if counts['files'] > a.max_files:
+                        if a.max_files and counts['files'] > a.max_files:
                             raise Refused('more than %d files' % a.max_files)
-                        if counts['bytes'] > a.max_bytes:
+                        if a.max_bytes and counts['bytes'] > a.max_bytes:
                             raise Refused('more than %d bytes' % a.max_bytes)
                         tmp = '.safeio-tmp-' + name[:200]
                         wfd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=tfd)

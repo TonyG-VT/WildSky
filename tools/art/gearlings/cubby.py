@@ -1,37 +1,49 @@
 """Cubby (gearling.01): its own steps for tools/art/gearling_kit.py (the kit loads this file; it is not run alone).
 
-after_tripo, on the kept Tripo body and its one texture set:
-  1. Rebuilds the front face round both eye sockets and the back face round the old key collar. The shared face
-     kit and the kit key replace Tripo's eyes, eyelids and collar, but the holes they leave have rims that are
-     not flat (the kit's flat caps over them come out crumpled and one flat colour), and the shell texels round
-     them still carry the old lids' brass crescents and the old collar's brass ring. Each region (the caps and
-     the shell faces inside an outline round the hole) is replaced by a patch that follows the face's own gentle
-     curve (a quadratic fitted to the shell round it), triangulated inside the hole's rim (constrained
-     Delaunay), mapped into the same UV island as the shell round it (its UVs continue the island's), and its
-     texels repainted with clean verdigris from elsewhere on the shell by Poisson blending: the donor's texture
-     detail, matched to the colours along the rim, in base colour, roughness and normal map, so no seam shows.
-     Small UV islands of other parts that Tripo's packer set inside those texels (a sliver of the smile, a bit
-     of brass) first move, texels and padding with them, to free texels. The patch takes the curve's normals,
-     eased into the shell's own along the rim; the rest of the body keeps Tripo's normals exactly.
-  2. Material pass on the metal-rough map, by Tripo part (the art director's notes): verdigris shell and the
-     smile metal 0 (the bake has about 0.25) with their matte roughness kept; copper corner caps metal 1 with
-     satin roughness about 0.38; brass axle bushings metal 1 with roughness about 0.34 and their base colour
-     brightened toward the kit's brass, so they match the lids, the key collar and the hubs. Half of the bake's
-     roughness variation is kept on the metals (their soft wear).
-  3. Paints the new wheels' texels into the atlas rings the removed Tripo wheels used: smooth slate (#62666D, so the
-     stone averages about #5A5E63: DC-16 found the art director's #6E737A read as pale grey felt beside the
-     reference's dark stone) with soft mottling, faint fine grain and lighter worn edges, no sparkle, made from 3D
-     noise at each texel's place on the wheel so it has no seams; and Tripo's own worn brass (the old hub plates'
-     texels, which nothing else uses now) for the hub plates and domes, set to metal 1 and satin roughness.
-build_wheel: one round stone wheel on the axle: a disc with rounded edges and a brass hub plate with a domed
-  boss, mapped onto the texels after_tripo paints, with exact lathe normals. Both wheels share Tripo's material,
-  so Cubby keeps one texture set. Faces nothing can see (the disc's face under the plate, the plate's back) are
-  left out.
-after_parts: checks the wheels are round about their pivots, so they roll true.
-CUBBY_DEBUG=DIR (environment) saves the repaint's masks and the atlas before and after into DIR.
+after_tripo: Cubby's block, remade clean at the size of Tripo's. Tripo's block was lumpy (its faces bulged and dipped
+  by up to 0.4 cm), its corner caps were uneven (one dented into a heart shape) with stepped outlines where its mesh
+  was coarse, and its texture was soft. The part keeps Tripo's material (the texture set below starts from it); its
+  mesh becomes, in kit cm (parts.body):
+    block     a rounded block, |x/a|^n + |y/b|^n + |z/c|^n = 1 about centre_cm with half_cm (a, b, c) and exponent n:
+              flat faces that curve softly into the edges, with no seam or crease anywhere (the design's "softly
+              rounded edges, no lid, door or seam"); a cube grid pushed onto it, face_steps squares across each flat
+              middle and even steps of the surface's turn round the edges (edge_steps to 45 degrees), with its exact
+              normals
+    caps      eight copper caps, one on each corner: everything on the block within reach_cm of the sharp corner (a
+              rounded triangle on each face), lifted thick_cm, dome_cm more at the corner, with a rounded lip of
+              edge_cm (a soft pad); each is a closed shell whose back sits sink_cm inside the block
+    bushings  the two brass axle bushings: a turned sleeve about the axle from from_x_cm (inside the block) to
+              to_x_cm (inside the wheel), with a half-round bead where it leaves the block
+build_wheel: one round wheel, revolved about its axle as one closed shell with exact normals: a stone disc with rounded
+  rims and, on its outer face, a turned brass hub (a plate with a rounded rim, a step and a domed boss), so the wheel
+  draws single-sided and none of it is hidden inside another piece.
+after_parts:
+  1. checks the wheels are round about their pivots, so they roll true;
+  2. the eyes: the shared face kit's eye and lid, rebuilt from the kit's own shapes at half its steps (EYE_STEPS,
+     LID_STEPS; every point of the kit's coarser mesh is checked to be on the finer one), so the eye's outline stays
+     round and the lid reads as a rounded shell in a close-up (AQ-16), then scaled together about the eye's middle
+     to face.eyes.radius_cm and set in by the kit's share (EYE_PROUD), so the lid, its blink and its angles stay the
+     family's;
+  3. the key and its collar, rebuilt in the kit's key frame from the spec's key values (key.cubby has the shapes):
+     a turned brass collar (a flange on the back, a sleeve with one groove and a rounded lip); a thick round shank
+     that flares into the bow; a chunky rounded-square bow (an outer and an inner rounded square, a softly rounded
+     section), its near edge where the kit puts it;
+  4. one texture set for body, wheels and key: kit.rebake makes the set (TEXTURE_PX, the kit's largest), then the
+     parts take the UV layout this module gives each piece by its shape, packed by Blender's packer: each face of
+     the block laid flat by its own arc lengths, each cap and each side of a wheel unrolled round its middle, the
+     rims, sleeves and the key's loop as strips; the faces a camera sees most get more of the texture (LAYOUT_SCALE)
+     and the faces no camera sees (inside the block or a wheel) little (HIDDEN). Then the paint, made from 3D noise
+     at each texel's place so it has no seams: crisp sage verdigris on the block (mottles about a centimetre
+     across, fine light and dark grain, pale crust spots, dark pits and ragged warm bronze flecks where it has worn
+     through to the metal, more of them on the worn edges and none close round the smile), clean satin copper caps,
+     antique brass on the bushings and hubs, the smile engraved in dark paint, speckled slate on the wheels (a fine
+     grain, faint bedding and chips knocked off the rims), and worn pewter on the key (brighter where hands rub it,
+     darker in its pits); each texel's normal comes from the paint's own height, in its UVs' tangent frame. The
+     verdigris's finest grain and pits are a texel or two across (two on the front face, where the layout is
+     densest).
+CUBBY_DEBUG=DIR (environment) saves the paint's maps into DIR.
 
-Lengths are kit cm (x = Cubby's left, y = up, z = forward) at the design's scale; texel places are pixels of the
-1024 px atlas with v up (Blender's pixel rows).
+Lengths are kit cm (x = Cubby's left, y = up, z = forward) at the design's scale.
 """
 import math
 import os
@@ -39,102 +51,32 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
-from mathutils.geometry import delaunay_2d_cdt
+from mathutils import Matrix, Vector
 
-# ------------------------------------------------------------------------------------------- face classes
-SHELL, COPPER, BRASS, SMILE, CAP, PATCH = 0, 1, 2, 3, 4, 5
-PART_CLASS = {"tripo_part_0": SHELL, "tripo_part_19": SMILE, "tripo_part_9": BRASS, "tripo_part_12": BRASS}
-for _n in (14, 15, 16, 17, 24, 25, 26, 27):
-    PART_CLASS[f"tripo_part_{_n}"] = COPPER
-
-# ------------------------------------------------------------------------------------------ rebuilt regions
-# Outline of each region (an ellipse in the face's plane, kit x and y): it holds the old eye or collar hole, the
-# old lid's or collar's footprint on the shell texels and a margin; it stays clear of the smile and the caps.
-REGIONS = (
-    {"name": "eye.L", "side": 1.0, "centre": (7.15, 25.2), "radii": (4.1, 4.4)},
-    {"name": "eye.R", "side": 1.0, "centre": (-6.05, 25.2), "radii": (4.1, 4.4)},
-    {"name": "collar", "side": -1.0, "centre": (-0.2, 20.4), "radii": (5.6, 5.6)},
-)
-CAP_MARGIN_CM = 0.8        # shell faces this near a removed part's cap go too (the old part's shading on them)
-MARGIN_GROW_CM = 1.0       # ... but only inside the outline grown by this much
-SMALL_ISLAND = 40          # a UV island of at most this many faces is a small one set into the face's island
-PATCH_GRID_CM = 1.5        # spacing of the patch's inner vertices (the face is nearly flat there)
-FIT_RING_CM = 2.6          # shell vertices this far round a region shape its surface
-
-# ------------------------------------------------------------------------------------------- material pass
-COPPER_ROUGH, COPPER_RANGE = 0.38, (0.30, 0.48)
-BRASS_ROUGH, BRASS_RANGE = 0.34, (0.28, 0.44)
-METAL_VARIATION = 0.5      # share of the bake's roughness variation kept on the metals
-BRASS_BRIGHTEN = 1.3       # the bushings' baked brass is darker than the kit's brass (#C49A52)
-DILATE_PX = 3
-
-# ------------------------------------------------------------------------------------------------ wheels
-# Atlas rings of the removed Tripo wheels (centre px; nothing kept uses radii 80-150 px of them) and the old hub
-# plates' brass annuli (radii 37-74 px): wheel.L's outer face, its tread and inner face, its hub; then wheel.R's.
-WHEEL_ATLAS = {
-    "wheel.L": {"face": (161.2, 622.7), "rim": (391.2, 388.9), "hub": (86.9, 953.4)},
-    "wheel.R": {"face": (161.2, 165.3), "rim": (615.0, 618.7), "hub": (942.5, 652.1)},
-}
-FACE_BAND = (83.0, 147.0)      # outer face, from under the hub plate to the edge's rounding
-TREAD_BAND = (118.0, 147.0)    # both rounded edges and the tread
-INNER_BAND = (84.0, 114.0)     # inner face (its middle is inside the axle bushing)
-HUB_FACE_BAND = (41.0, 68.0)   # the hub plate's front, dome foot to rim
-HUB_EDGE_BAND = (68.0, 71.5)   # its rounded rim
-DOME_AT, DOME_PX = (54.5, 0.0), 13.0   # the boss: a disc of 13 px at radius 54.5 px, angle 0, of the hub annulus
-SLATE = "#62666D"         # DC-16: darker, cool slate (the stone reads about #5A5E63 on average)
-SLATE_ROUGH = 0.78
+# face tags (a temporary face attribute, gone before export)
+SHELL, CAP, BUSHING = 0, 1, 2
+DISC, HUB = 10, 11
+KEY = 20
+TAG = "cubby_tag"
+UV_KEEP = "cubby-uv"       # the module's layout, kept through kit.rebake's own unwrap
+TEXTURE_PX = 1024          # one set for body, wheels and key: the kit's largest texture
+PX_PER_CM = 10.0           # the least it must reach where the layout's scale is 1, in pixels per game cm
+MARGIN_PX = 5              # space round each island
+HIDDEN = 0.12              # the layout's scale for faces no camera sees (inside the block or a wheel)
+# the layout's scale for each piece (1 = the even density): the face and the key, which cameras come close to, get
+# more; the block's sides (behind the wheels but for a thin gap), its bottom and the wheels' inner faces less
+LAYOUT_SCALE = {"front": 1.3, "back": 1.0, "top": 1.0, "bottom": 0.5, "side": 0.7, "cap": 1.0, "sleeve": 1.0,
+                "wheel_inner": 0.55, "wheel_rim": 1.0, "wheel_outer": 1.0, "key": 1.3}
 
 
 # ============================================================================================== helpers
-def _images(obj):
-    out = {}
-    for m in obj.data.materials:
-        if m is None or m.get("kit_material") or not m.node_tree:
-            continue
-        for node in m.node_tree.nodes:
-            if node.type != "TEX_IMAGE" or node.image is None:
-                continue
-            for lk in node.outputs["Color"].links:
-                to = lk.to_node
-                if to.type == "BSDF_PRINCIPLED" and lk.to_socket.name == "Base Color":
-                    out["bc"] = node.image
-                elif to.type == "NORMAL_MAP":
-                    out["nm"] = node.image
-                elif to.type in ("SEPARATE_COLOR", "SEPRGB", "SEPARATE_RGB"):
-                    out["mr"] = node.image
-    return out
-
-
-def _check_mr_wiring(kit, obj):
-    """The glTF metal-rough map: green feeds roughness, blue feeds metallic."""
-    for m in obj.data.materials:
-        if m is None or m.get("kit_material") or not m.node_tree:
-            continue
-        bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if bsdf is None:
-            raise kit.SpecError(f"cubby: material {m.name} has no Principled BSDF")
-        for sock, want in (("Roughness", "Green"), ("Metallic", "Blue")):
-            links = bsdf.inputs[sock].links
-            if not links or links[0].from_socket.name not in (want, want[0]):
-                raise kit.SpecError(f"cubby: {sock} isn't fed by the metal-rough map's {want} channel")
-
-
-def _read(img):
-    w, h = img.size
-    a = np.empty(w * h * 4, dtype=np.float32)
-    img.pixels.foreach_get(a)
-    return a.reshape(h, w, 4).astype(np.float64)
-
-
-def _write(kit, img, arr):
-    img.pixels.foreach_set(np.clip(arr, 0.0, 1.0).astype(np.float32).ravel())
-    kit._repack_png(img)
-
-
 def _srgb(h):
     h = h.lstrip("#")
     return np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)])
+
+
+def _blender(p, cm):
+    return Vector((p[0] * cm, -p[2] * cm, p[1] * cm))
 
 
 def _kit_np(co, cm):
@@ -142,944 +84,910 @@ def _kit_np(co, cm):
     return np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1) / cm
 
 
-def _blender(p, cm):
-    return Vector((p[0] * cm, -p[2] * cm, p[1] * cm))
+def _kit_dir(v):
+    return np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
 
 
-def _blender_dir(n):
-    return Vector((n[0], -n[2], n[1]))
+def _smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
 
 
-def _raster(tris, H, W, pad=0.0, ids=None, out=None):
-    """Texels whose centres lie inside each triangle (grown by pad px). tris (N, 3, 2) in px (x right, y up =
-    the pixel row). Writes True into a new mask, or ids[i] into out."""
-    if out is None:
-        out = np.zeros((H, W), dtype=bool)
-    for i in range(len(tris)):
-        a, b, c = tris[i]
-        x0 = max(0, int(math.floor(min(a[0], b[0], c[0]) - pad - 1)))
-        x1 = min(W - 1, int(math.ceil(max(a[0], b[0], c[0]) + pad + 1)))
-        y0 = max(0, int(math.floor(min(a[1], b[1], c[1]) - pad - 1)))
-        y1 = min(H - 1, int(math.ceil(max(a[1], b[1], c[1]) + pad + 1)))
-        if x1 < x0 or y1 < y0:
-            continue
-        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
-        if abs(d) < 1e-9:
-            continue
-        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
-        l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / d
-        l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / d
-        l3 = 1.0 - l1 - l2
-        if pad > 0:
-            ha = abs(d) / max(math.hypot(b[0] - c[0], b[1] - c[1]), 1e-9)
-            hb = abs(d) / max(math.hypot(c[0] - a[0], c[1] - a[1]), 1e-9)
-            hc = abs(d) / max(math.hypot(a[0] - b[0], a[1] - b[1]), 1e-9)
-            m = (l1 >= -pad / ha) & (l2 >= -pad / hb) & (l3 >= -pad / hc)
-        else:
-            m = (l1 >= 0) & (l2 >= 0) & (l3 >= 0)
-        if ids is None:
-            out[y0:y1 + 1, x0:x1 + 1][m] = True
-        else:
-            out[y0:y1 + 1, x0:x1 + 1][m] = ids[i]
-    return out
+def _mix(a, b, t):
+    t = np.asarray(t, dtype=np.float64)
+    if t.ndim == 1:
+        t = t[:, None]
+    return a + (b - a) * t
 
 
-def _dilate(mask, n):
-    m = mask.copy()
-    for _ in range(n):
-        g = m.copy()
-        g[1:, :] |= m[:-1, :]
-        g[:-1, :] |= m[1:, :]
-        g[:, 1:] |= m[:, :-1]
-        g[:, :-1] |= m[:, 1:]
-        m = g
-    return m
+class _Mesh:
+    """Vertices (kit cm, or key-local cm); faces with a normal and a UV at each corner (or None) and a tag."""
+
+    def __init__(self):
+        self.V = []
+        self.F = []
+        self.FN = []
+        self.FU = []
+        self.FT = []
+
+    def verts(self, P):
+        i0 = len(self.V)
+        self.V.extend(tuple(float(x) for x in p) for p in P)
+        return i0
+
+    def face(self, ids, normals, tag, want=None, uvs=None):
+        P = [np.array(self.V[i]) for i in ids]
+        g = np.zeros(3)
+        for k in range(1, len(P) - 1):
+            g += np.cross(P[k] - P[0], P[k + 1] - P[0])
+        w = np.asarray(want if want is not None else np.mean(np.asarray(normals), 0))
+        ids = list(ids)
+        if float(np.dot(g, w)) < 0:
+            ids = ids[::-1]
+            normals = None if normals is None else list(normals)[::-1]
+            uvs = None if uvs is None else list(uvs)[::-1]
+        self.F.append([int(i) for i in ids])
+        self.FN.append(None if normals is None else [tuple(float(x) for x in n) for n in normals])
+        self.FU.append(None if uvs is None else [(float(u), float(v)) for u, v in uvs])
+        self.FT.append(int(tag))
 
 
-def _erode(mask, n):
-    return ~_dilate(~mask, n)
-
-
-def _mesh_tris(me, size):
-    """Every polygon fanned into triangles: (face index per triangle, UV px (N, 3, 2))."""
-    nl = len(me.loops)
-    uv = np.empty(nl * 2)
-    me.uv_layers.active.data.foreach_get("uv", uv)
-    uv = uv.reshape(-1, 2) * np.array(size, dtype=np.float64)
-    fidx, tris = [], []
-    for p in me.polygons:
-        s, t = p.loop_start, p.loop_total
-        for k in range(1, t - 1):
-            fidx.append(p.index)
-            tris.append((uv[s], uv[s + k], uv[s + k + 1]))
-    return np.array(fidx, dtype=np.int64), np.array(tris, dtype=np.float64).reshape(-1, 3, 2)
-
-
-# ===================================================================================== face classes
-def _body_classes(kit, ctx, me):
-    """Each body face's class from its Tripo part. The split keeps the body's own faces in the low model's
-    order; the caps it adds (one texel each, so no texture area) can sit anywhere among them."""
-    src = ctx.spec["source"]
-    labmap = src.get("labels") or {}
-    unlisted = src.get("unlisted", "body")
-    raw = np.asarray(ctx.tripo_raw).astype(str)
-    rb = raw[np.array([labmap.get(r, unlisted) == "body" for r in raw])]
-    nf = len(me.polygons)
-    uv = np.empty(len(me.loops) * 2)
-    me.uv_layers.active.data.foreach_get("uv", uv)
-    uv = uv.reshape(-1, 2)
-    area = np.zeros(nf)
-    for p in me.polygons:
-        s, t = p.loop_start, p.loop_total
-        q = uv[s:s + t]
-        for k in range(1, t - 1):
-            area[p.index] += 0.5 * abs((q[k][0] - q[0][0]) * (q[k + 1][1] - q[0][1]) -
-                                       (q[k + 1][0] - q[0][0]) * (q[k][1] - q[0][1]))
-    cap = area < 1e-12
-    kept = np.nonzero(~cap)[0]
-    if len(rb) != len(kept):
-        raise kit.SpecError(f"cubby: {len(rb)} low faces are labelled body but the body keeps {len(kept)} "
-                            f"textured faces")
-    cls = np.full(nf, CAP, dtype=np.int64)
-    cls[kept] = [PART_CLASS.get(r, SHELL) for r in rb]
-    # check: every kept face lies in its Tripo part's box
-    cen = _kit_np(kit.face_centres(ctx.parts["body"]), kit.CM)
-    bad = 0
-    for i, r in zip(kept, rb):
-        lo, hi = ctx.raw_boxes[r]
-        if np.any(cen[i] < np.asarray(lo) - 0.02) or np.any(cen[i] > np.asarray(hi) + 0.02):
-            bad += 1
-    if bad:
-        raise kit.SpecError(f"cubby: {bad} body faces lie outside their Tripo part's box; the face order "
-                            f"assumption failed")
-    return cls
-
-
-# ================================================================================ rebuilding regions
-def _fit_quadratic(P, cx, cy):
-    dx, dy = P[:, 0] - cx, P[:, 1] - cy
-    A = np.stack([np.ones_like(dx), dx, dy, dx * dx, dx * dy, dy * dy], 1)
-    c, *_ = np.linalg.lstsq(A, P[:, 2], rcond=None)
-    res = A @ c - P[:, 2]
-    return c, res
-
-
-def _quad_eval(c, cx, cy, x, y):
-    dx, dy = x - cx, y - cy
-    z = c[0] + c[1] * dx + c[2] * dy + c[3] * dx * dx + c[4] * dx * dy + c[5] * dy * dy
-    zx = c[1] + 2 * c[3] * dx + c[4] * dy
-    zy = c[2] + c[4] * dx + 2 * c[5] * dy
-    return z, zx, zy
-
-
-def _inside_polygon(px, py, poly):
-    """Even-odd test of points (arrays) against a polygon [(x, y), ...]."""
-    inside = np.zeros(px.shape, dtype=bool)
-    n = len(poly)
-    for i in range(n):
-        x1, y1 = poly[i]
-        x2, y2 = poly[(i + 1) % n]
-        cond = (y1 > py) != (y2 > py)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            xint = x1 + (py - y1) * (x2 - x1) / (y2 - y1)
-        inside ^= cond & (px < xint)
-    return inside
-
-
-def _seg_distance(px, py, poly):
-    d = np.full(px.shape, np.inf)
-    n = len(poly)
-    for i in range(n):
-        ax, ay = poly[i]
-        bx, by = poly[(i + 1) % n]
-        vx, vy = bx - ax, by - ay
-        L2 = vx * vx + vy * vy
-        t = np.clip(((px - ax) * vx + (py - ay) * vy) / max(L2, 1e-12), 0.0, 1.0)
-        d = np.minimum(d, np.hypot(px - ax - t * vx, py - ay - t * vy))
-    return d
-
-
-def _rebuild_regions(kit, ctx, body, cls):
-    """Replace each region's faces with a patch. Returns per-loop normals for the whole new mesh and the
-    patches' info."""
-    CM = kit.CM
-    me = body.data
-    if any(abs(body.matrix_world[i][j] - (1.0 if i == j else 0.0)) > 1e-9 for i in range(4) for j in range(4)):
-        raise kit.SpecError("cubby: the body is expected untransformed after the split")
-    # Tripo's normals, keyed by corner (vertex place, the face's vertex places), to give back after the edit
-    nl = len(me.loops)
-    cn = np.empty(nl * 3)
-    me.corner_normals.foreach_get("vector", cn)
-    cn = cn.reshape(-1, 3)
-    co = np.empty(len(me.vertices) * 3)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    loops_v = np.empty(nl, dtype=np.int64)
-    me.loops.foreach_get("vertex_index", loops_v)
-    orig_n = {}
-    for p in me.polygons:
-        vs = [tuple(co[loops_v[li]]) for li in range(p.loop_start, p.loop_start + p.loop_total)]
-        fk = tuple(sorted(vs))
-        for k, li in enumerate(range(p.loop_start, p.loop_start + p.loop_total)):
-            orig_n[(vs[k], fk)] = tuple(cn[li])
-
+def _to_mesh(me, M, point, rot=None):
+    """Write M into the mesh datablock me (its materials stay): the UV layers (UVMap, and the module's layout in
+    UV_KEEP), the tag attribute and, when every face has them, the corner normals. point maps M's points to the
+    mesh's local coordinates; rot its normals."""
     bm = bmesh.new()
-    bm.from_mesh(me)
-    uvl = bm.loops.layers.uv.active
-    cl = bm.faces.layers.int.new("cubby_class")
-    pl = bm.faces.layers.int.new("cubby_patch")
-    il = bm.faces.layers.int.new("cubby_island")
-    bm.faces.ensure_lookup_table()
-    for f in bm.faces:
-        f[cl] = int(cls[f.index])
-        f[pl] = 0
-    # UV islands: Tripo's mesh is split along its UV seams, so faces that share a vertex share an island
-    parent = list(range(len(bm.faces)))
-
-    def find(a):
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
-
-    for v in bm.verts:
-        fs = [f.index for f in v.link_faces]
-        for f2 in fs[1:]:
-            ra, rb = find(fs[0]), find(f2)
-            if ra != rb:
-                parent[ra] = rb
-    isl_size = {}
-    for f in bm.faces:
-        r = find(f.index)
-        f[il] = r
-        isl_size[r] = isl_size.get(r, 0) + 1
-
-    def kit_of(v):
-        return np.array((v.x / CM, v.z / CM, -v.y / CM))
-
-    def kit_n(n):
-        return np.array((n.x, n.z, -n.y))
-
-    patches = []
-    patch_normals = {}      # (vertex place, face vertex places) -> normal, for the patch's corners
-    for ri, reg in enumerate(REGIONS, start=1):
-        side = reg["side"]
-        cx, cy = reg["centre"]
-        ax, ay = reg["radii"]
-
-        def in_ellipse(x, y, grow=0.0):
-            return ((x - cx) / (ax + grow)) ** 2 + ((y - cy) / (ay + grow)) ** 2 <= 1.0
-
-        bm.faces.ensure_lookup_table()
-        # the region's own UV island: the one most of the shell faces inside its outline belong to
-        votes = {}
-        for f in bm.faces:
-            c = kit_of(f.calc_center_median())
-            if f[cl] == SHELL and c[2] * side > 8.0 and in_ellipse(c[0], c[1]):
-                votes[f[il]] = votes.get(f[il], 0) + 1
-        main = max(votes, key=votes.get)
-
-        def ours(f):
-            """A face of the region's island, or of a small island set into it."""
-            return f[il] == main or isl_size.get(f[il], 1 << 30) <= SMALL_ISLAND
-
-        caps, sel = [], set()
-        for f in bm.faces:
-            c = kit_of(f.calc_center_median())
-            if c[2] * side < 8.0:
-                continue
-            if f[cl] == CAP and in_ellipse(c[0], c[1], 1.5):
-                caps.append(f)
-                sel.add(f)
-            elif (f[cl] == SHELL and ours(f) and kit_n(f.normal)[2] * side > 0.5 and c[2] * side > 10.0
-                  and in_ellipse(c[0], c[1])):
-                sel.add(f)
-        if not caps:
-            ctx.problems.warn(f"cubby: no caps found for region {reg['name']}")
-        cap_pts = np.array([kit_of(v.co) for f in caps for v in f.verts]) if caps else np.zeros((0, 3))
-        if len(cap_pts):
-            for f in bm.faces:
-                if f in sel or f[cl] != SHELL or not ours(f) or kit_n(f.normal)[2] * side < 0.3:
-                    continue
-                vp = np.array([kit_of(v.co) for v in f.verts])
-                if vp[:, 2].mean() * side < 8.0 or not in_ellipse(vp[:, 0].mean(), vp[:, 1].mean(), MARGIN_GROW_CM):
-                    continue
-                d = np.min(np.linalg.norm(vp[:, None, :] - cap_pts[None, :, :], axis=2))
-                if d < CAP_MARGIN_CM:
-                    sel.add(f)
-        # small islands: all of one or none of it, so the hole's rim runs through the region's own island
-        small = {}
-        for f in bm.faces:
-            if f[il] != main and isl_size.get(f[il], 1 << 30) <= SMALL_ISLAND:
-                small.setdefault(f[il], []).append(f)
-        for r, fs in small.items():
-            if all(f[cl] == CAP for f in fs) or not any(f in sel for f in fs) or all(f in sel for f in fs):
-                continue
-            cs = np.array([kit_of(f.calc_center_median()) for f in fs])
-            whole = (all(f[cl] in (SHELL, CAP) for f in fs) and np.all(cs[:, 2] * side > 8.0)
-                     and all(in_ellipse(c[0], c[1], MARGIN_GROW_CM) for c in cs))
-            for f in fs:
-                if whole:
-                    sel.add(f)
-                elif f[cl] != CAP:
-                    sel.discard(f)
-        # never take a face of another part: refuse a region that would
-        for f in sel:
-            if f[cl] not in (SHELL, CAP):
-                raise kit.SpecError(f"cubby: region {reg['name']} takes a face of class {f[cl]}")
-        sel_list = list(sel)
-        xs = np.array([kit_of(v.co) for f in sel_list for v in f.verts])
-        bb_lo, bb_hi = xs.min(0) - 0.5, xs.max(0) + 0.5
-        removed = len(sel_list)
-        bmesh.ops.delete(bm, geom=sel_list, context="FACES")
-        loose = [v for v in bm.verts if not v.link_faces]
-        if loose:
-            bmesh.ops.delete(bm, geom=loose, context="VERTS")
-
-        # the hole's rim: boundary edges with no twin at the same place, inside the region's box
-        def vkey(v):
-            return (round(v.co.x / 1e-6), round(v.co.y / 1e-6), round(v.co.z / 1e-6))
-
-        def rims():
-            bnd = [e for e in bm.edges if e.is_boundary]
-            count = {}
-            for e in bnd:
-                k = frozenset((vkey(e.verts[0]), vkey(e.verts[1])))
-                count[k] = count.get(k, 0) + 1
-            nxt, info = {}, {}
-            for e in bnd:
-                k = frozenset((vkey(e.verts[0]), vkey(e.verts[1])))
-                if count[k] != 1:
-                    continue
-                m = kit_of((e.verts[0].co + e.verts[1].co) * 0.5)
-                if np.any(m < bb_lo) or np.any(m > bb_hi):
-                    continue
-                f = e.link_faces[0]
-                lp = next(l for l in f.loops if l.edge == e)
-                a, b = lp.vert, lp.link_loop_next.vert
-                ka, kb = vkey(a), vkey(b)
-                nxt.setdefault(ka, []).append(kb)
-                info.setdefault(ka, (a, tuple(lp[uvl].uv), f))
-                info.setdefault(kb, (b, tuple(lp.link_loop_next[uvl].uv), f))
-            loops = []
-            seen = set()
-            for start in list(nxt):
-                if start in seen:
-                    continue
-                loop = [start]
-                seen.add(start)
-                k = start
-                ok = True
-                while True:
-                    outs = nxt.get(k, [])
-                    if len(outs) != 1:
-                        ok = False
-                        break
-                    k = outs[0]
-                    if k == start:
-                        break
-                    if k in seen:
-                        ok = False
-                        break
-                    loop.append(k)
-                    seen.add(k)
-                if ok and len(loop) >= 3:
-                    loops.append(loop)
-            return loops, info, nxt, seen
-
-        loops, info, nxt, seen = rims()
-        for _ in range(3):
-            if len(loops) < 2:
-                break
-            # faces left inside the outer rim (islands the outline missed): take them too, if they are shell
-            def span(lp_):
-                pp = np.array([kit_of(info[k][0].co) for k in lp_])
-                return np.prod(pp.max(0)[:2] - pp.min(0)[:2])
-            outer = max(loops, key=span)
-            opoly = [tuple(kit_of(info[k][0].co)[:2]) for k in outer]
-            inner = []
-            for f in bm.faces:
-                c = kit_of(f.calc_center_median())
-                if c[2] * side < 8.0 or not _inside_polygon(np.array([c[0]]), np.array([c[1]]), opoly)[0]:
-                    continue
-                if f[cl] not in (SHELL, CAP):
-                    raise kit.SpecError(f"cubby: region {reg['name']} encloses a face of class {f[cl]} at "
-                                        f"{np.round(c, 2).tolist()}")
-                inner.append(f)
-            if not inner:
-                break
-            removed += len(inner)
-            bmesh.ops.delete(bm, geom=inner, context="FACES")
-            loose = [v for v in bm.verts if not v.link_faces]
-            if loose:
-                bmesh.ops.delete(bm, geom=loose, context="VERTS")
-            kit.log(f"cubby: region {reg['name']}: also took {len(inner)} faces left inside its rim")
-            loops, info, nxt, seen = rims()
-        if len(loops) != 1:
-            desc = []
-            for lp_ in loops:
-                pp = np.array([kit_of(info[k][0].co) for k in lp_])
-                desc.append(f"{len(lp_)} vertices from {np.round(pp.min(0), 2).tolist()} to "
-                            f"{np.round(pp.max(0), 2).tolist()}")
-            raise kit.SpecError(f"cubby: region {reg['name']} leaves {len(loops)} rims (want one): "
-                                + "; ".join(desc) + f"; {len(nxt)} rim keys, {len(seen)} walked")
-        loop = loops[0]
-        P_b = np.array([kit_of(info[k][0].co) for k in loop])
-        poly = [(p[0], p[1]) for p in P_b]
-        area = 0.5 * sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
-                         for i in range(len(poly)))
-        if area < 0:
-            loop = loop[::-1]
-            P_b = P_b[::-1]
-            poly = poly[::-1]
-        # every copy of each rim vertex (the mesh is split along its UV seams)
-        rim_keys = set(loop)
-        copies = {}
-        for v in bm.verts:
-            if v.link_faces:
-                k = vkey(v)
-                if k in rim_keys:
-                    copies.setdefault(k, []).append(v)
-        # the face's curve, from the shell round the region (and the rim)
-        ring = []
-        uvfit = []
-        for f in bm.faces:
-            if f[cl] != SHELL or f[il] != main or kit_n(f.normal)[2] * side < 0.9:
-                continue
-            vp = np.array([kit_of(v.co) for v in f.verts])
-            if vp[:, 2].mean() * side < 8.0:
-                continue
-            dmin = _seg_distance(vp[:, 0], vp[:, 1], poly).min()
-            if dmin > FIT_RING_CM:
-                continue
-            ring.extend(vp.tolist())
-            for l in f.loops:
-                uvfit.append((*kit_of(l.vert.co)[:2], *l[uvl].uv))
-        ring = np.array(ring + P_b.tolist())
-        c, res = _fit_quadratic(ring, cx, cy)
-        zb, _, _ = _quad_eval(c, cx, cy, P_b[:, 0], P_b[:, 1])
-        rim_dev = np.abs(zb - P_b[:, 2])
-        # inner vertices on a grid, clear of the rim
-        gx = np.arange(cx - ax - 1.0, cx + ax + 1.0, PATCH_GRID_CM)
-        gy = np.arange(cy - ay - 1.0, cy + ay + 1.0, PATCH_GRID_CM * math.sqrt(3) / 2)
-        pts = []
-        for j, y in enumerate(gy):
-            off = PATCH_GRID_CM / 2 if j % 2 else 0.0
-            for x in gx:
-                pts.append((x + off, y))
-        pts = np.array(pts)
-        keep = _inside_polygon(pts[:, 0], pts[:, 1], poly)
-        keep &= _seg_distance(pts[:, 0], pts[:, 1], poly) > 0.45 * PATCH_GRID_CM
-        pts = pts[keep]
-        nb = len(poly)
-        verts2 = [Vector(p) for p in poly] + [Vector(tuple(p)) for p in pts]
-        vo, eo, fo, ov, oe, of_ = delaunay_2d_cdt(verts2, [], [list(range(nb))], 1, 1e-6, True)
-        # UVs: the island's affine map near the region (fitted robustly), corrected to the rim's own UVs
-        U = np.array(uvfit)
-        A = np.stack([U[:, 0], U[:, 1], np.ones(len(U))], 1)
-        keep_fit = np.ones(len(U), dtype=bool)
-        for _ in range(5):
-            M, *_ = np.linalg.lstsq(A[keep_fit], U[keep_fit, 2:4], rcond=None)
-            err = np.linalg.norm(A @ M - U[:, 2:4], axis=1) * 1024
-            new_keep = err < max(6.0, 4.0 * float(np.median(err)))
-            if (new_keep == keep_fit).all():
-                break
-            keep_fit = new_keep
-        fit_err_px = float(np.median(err[keep_fit]))
-        pred_b = np.stack([P_b[:, 0], P_b[:, 1], np.ones(nb)], 1) @ M
-        # each rim vertex: its copy and UV in the region's island (where the rim meets a small island of its
-        # own, the island's map carries on there)
-        rim_v, uv_b, seam = [], [], 0
-        for i, k in enumerate(loop):
-            best, best_d = None, None
-            for v in copies[k]:
-                for l in v.link_loops:
-                    if l.face[il] != main:
-                        continue
-                    d = float(np.linalg.norm(np.array(l[uvl].uv) - pred_b[i])) * 1024
-                    if best_d is None or d < best_d:
-                        best, best_d = (v, tuple(l[uvl].uv)), d
-            if best is None or best_d > 12.0:
-                seam += 1
-                rim_v.append(copies[k][0])
-                uv_b.append(tuple(pred_b[i]))
-            else:
-                rim_v.append(best[0])
-                uv_b.append(best[1])
-        uv_b = np.array(uv_b)
-        res_uv = uv_b - pred_b
-        uv_res_px = float(np.abs(res_uv).max() * 1024)
-
-        # normals along the rim: the shell's own (Tripo's) at each rim vertex, over all its copies
-        n_b = []
-        for i, k in enumerate(loop):
-            ns = []
-            for v in copies[k]:
-                for f in v.link_faces:
-                    fk = tuple(sorted(tuple(x.co) for x in f.verts))
-                    n = orig_n.get((tuple(v.co), fk))
-                    if n is not None:
-                        ns.append(n)
-            if ns:
-                n = np.mean(np.array(ns), 0)
-                n_b.append(kit_n(Vector(n / max(np.linalg.norm(n), 1e-9))))
-            else:
-                n_b.append(kit_n(rim_v[i].normal))
-        n_b = np.array(n_b)
-        _, zxb, zyb = _quad_eval(c, cx, cy, P_b[:, 0], P_b[:, 1])
-        nfit_b = np.stack([-zxb * side, -zyb * side, np.full(nb, side)], 1)
-        nfit_b /= np.linalg.norm(nfit_b, axis=1, keepdims=True)
-        dn_b = n_b - nfit_b
-
-        new_v = {}
-        made = []
-        for tri in fo:
-            ids = []
-            for oi in tri:
-                src = ov[oi]
-                if not src:
-                    raise kit.SpecError(f"cubby: region {reg['name']}: the triangulation made a new vertex")
-                ids.append(src[0])
-            if len(set(ids)) < 3:
-                continue
-            P3 = []
-            for i in ids:
-                if i < nb:
-                    P3.append(P_b[i])
-                else:
-                    x, y = pts[i - nb]
-                    z, _, _ = _quad_eval(c, cx, cy, x, y)
-                    P3.append(np.array((x, y, z)))
-            nrm = np.cross(P3[1] - P3[0], P3[2] - P3[0])
-            if nrm[2] * side < 0:
-                ids = ids[::-1]
-            bv = []
-            for i in ids:
-                if i < nb:
-                    bv.append(rim_v[i])
-                else:
-                    if i not in new_v:
-                        x, y = pts[i - nb]
-                        z, _, _ = _quad_eval(c, cx, cy, x, y)
-                        new_v[i] = bm.verts.new(_blender((x, y, z), CM))
-                    bv.append(new_v[i])
-            try:
-                f = bm.faces.new(bv)
-            except ValueError:
-                continue
-            f.smooth = True
-            f.material_index = 0
-            f[cl] = SHELL
-            f[pl] = ri
-            f[il] = -ri
-            made.append((f, ids))
-        bm.verts.index_update()
-        # UVs and normals of the patch's corners
-        for f, ids in made:
-            fk = tuple(sorted(tuple(v.co) for v in f.verts))
-            for l, i in zip(f.loops, ids):
-                if i < nb:
-                    l[uvl].uv = uv_b[i]
-                    n = n_b[i]
-                else:
-                    x, y = pts[i - nb]
-                    d2 = (P_b[:, 0] - x) ** 2 + (P_b[:, 1] - y) ** 2
-                    w = 1.0 / (d2 + 0.01)
-                    w /= w.sum()
-                    uv = np.array((x, y, 1.0)) @ M + w @ res_uv
-                    l[uvl].uv = (float(uv[0]), float(uv[1]))
-                    _, zx, zy = _quad_eval(c, cx, cy, x, y)
-                    nf_ = np.array((-zx * side, -zy * side, side))
-                    nf_ /= np.linalg.norm(nf_)
-                    fall = math.exp(-(math.sqrt(d2.min()) / 1.2) ** 2)
-                    n = nf_ + fall * (w @ dn_b)
-                    n /= np.linalg.norm(n)
-                patch_normals[(tuple(l.vert.co), fk)] = tuple(_blender_dir(n))
-        info_out = {"name": reg["name"], "faces": len(made), "rim_vertices": nb, "inner_vertices": len(new_v),
-                    "removed_faces": removed, "caps": len(caps),
-                    "fit_rms_cm": float(np.sqrt(np.mean(res ** 2))), "rim_off_curve_max_cm": float(rim_dev.max()),
-                    "uv_correction_max_px": uv_res_px, "uv_map_fit_px": fit_err_px, "rim_vertices_off_island": seam}
-        kit.log(f"cubby: rebuilt {reg['name']}: removed {removed} faces ({len(caps)} caps), patch "
-                f"{len(made)} triangles on {nb} rim and {len(new_v)} inner vertices; the face's curve fits the "
-                f"shell to {info_out['fit_rms_cm']:.3f} cm rms (rim off it at most {rim_dev.max():.2f} cm); the "
-                f"island's map fits to {fit_err_px:.2f} px and is corrected to the rim by at most {uv_res_px:.1f} px; "
-                f"{seam} rim vertices have no corner in the island")
-        patches.append(info_out)
-
+    vs = [bm.verts.new(point(p)) for p in M.V]
+    bm.loops.layers.uv.new("UVMap")
+    keep = bm.loops.layers.uv.new(UV_KEEP)
+    tl = bm.faces.layers.int.new(TAG)
+    for ids, tag, uvs in zip(M.F, M.FT, M.FU):
+        f = bm.faces.new([vs[i] for i in ids])
+        f.smooth = True
+        f.material_index = 0
+        f[tl] = tag
+        if uvs is not None:
+            for loop, uv in zip(f.loops, uvs):
+                loop[keep].uv = uv
     bm.to_mesh(me)
     bm.free()
+    me.uv_layers.active = me.uv_layers["UVMap"]
+    me.uv_layers["UVMap"].active_render = True
+    if all(fn is not None for fn in M.FN):
+        loop_n = [tuple(rot(n).normalized()) for fn in M.FN for n in fn]
+        if len(loop_n) != len(me.loops):
+            raise RuntimeError(f"cubby: {len(loop_n)} corner normals for {len(me.loops)} corners")
+        me.normals_split_custom_set(loop_n)
     me.update()
-    # normals: Tripo's on every kept corner, the patches' own on theirs
-    co = np.empty(len(me.vertices) * 3)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    nl = len(me.loops)
-    loops_v = np.empty(nl, dtype=np.int64)
-    me.loops.foreach_get("vertex_index", loops_v)
-    normals = [None] * nl
-    missing = 0
-    for p in me.polygons:
-        vs = [tuple(co[loops_v[li]]) for li in range(p.loop_start, p.loop_start + p.loop_total)]
-        fk = tuple(sorted(vs))
-        for k, li in enumerate(range(p.loop_start, p.loop_start + p.loop_total)):
-            n = orig_n.get((vs[k], fk)) or patch_normals.get((vs[k], fk))
-            if n is None:
-                missing += 1
-                n = tuple(p.normal)
-            normals[li] = n
-    if missing:
-        ctx.problems.warn(f"cubby: {missing} body corners kept no normal through the rebuild")
-    me.normals_split_custom_set(normals)
-    me.update()
-    return patches
 
 
-# ========================================================================================= texture work
-def _poisson(target, donor, omega, known, iters=1500, tol=1e-6):
-    """Seamless clone: lap(f) = lap(donor) inside omega, f = target on known texels next to it (other
-    neighbours are left free). target and donor are (H, W, C) arrays on the same pixel grid."""
-    H, W = omega.shape
-    ys, xs = np.nonzero(omega)
-    N = len(ys)
-    if N == 0:
-        return 0
-    C = target.shape[2]
-    index = -np.ones((H, W), dtype=np.int64)
-    index[ys, xs] = np.arange(N)
-    diag = np.zeros(N)
-    rhs = np.zeros((N, C))
-    links = []
-    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        qy, qx = ys + dy, xs + dx
-        inb = (qy >= 0) & (qy < H) & (qx >= 0) & (qx < W)
-        qy, qx = np.clip(qy, 0, H - 1), np.clip(qx, 0, W - 1)
-        in_om = inb & omega[qy, qx]
-        is_kn = inb & ~in_om & known[qy, qx]
-        valid = in_om | is_kn
-        diag += valid
-        g = donor[ys, xs] - donor[qy, qx]
-        rhs += np.where(valid[:, None], g, 0.0)
-        rhs += np.where(is_kn[:, None], target[qy, qx], 0.0)
-        rows = np.nonzero(in_om)[0]
-        links.append((rows, index[qy[rows], qx[rows]]))
-    eps = 1e-3
-    diag = diag + eps
-    rhs += eps * donor[ys, xs]
-
-    def A(x):
-        y = diag[:, None] * x
-        for rows, cols in links:
-            y[rows] -= x[cols]
-        return y
-
-    x = donor[ys, xs].copy()
-    r = rhs - A(x)
-    p = r.copy()
-    rs = (r * r).sum(0)
-    it = 0
-    for it in range(iters):
-        Ap = A(p)
-        alpha = rs / np.maximum((p * Ap).sum(0), 1e-30)
-        x += alpha * p
-        r -= alpha * Ap
-        rs_new = (r * r).sum(0)
-        if math.sqrt(rs_new.max() / N) < tol:
-            break
-        p = r + (rs_new / np.maximum(rs, 1e-30)) * p
-        rs = rs_new
-    target[ys, xs] = x
-    return it + 1
+def _write_world(kit, me, M):
+    """M in kit cm -> the mesh of an untransformed object."""
+    _to_mesh(me, M, lambda p: _blender(p, kit.CM), lambda n: Vector((n[0], -n[2], n[1])))
 
 
-def _corr(A, K):
-    """Correlation of an image A (H, W) with a kernel K (h, w): C[y, x] = sum of K[i, j] A[y + i, x + j], for the
-    offsets that keep K inside A."""
-    H, W = A.shape
-    h, w = K.shape
-    Kp = np.zeros((H, W))
-    Kp[:h, :w] = K
-    C = np.fft.irfft2(np.fft.rfft2(A) * np.conj(np.fft.rfft2(Kp)), s=(H, W))
-    return C[:H - h + 1, :W - w + 1]
+# =============================================================================================== the block
+def _se(blk):
+    c = np.array(blk.get("centre_cm", (0.0, 21.26, 0.7)), dtype=np.float64)
+    a = np.array(blk.get("half_cm", (12.6, 12.7, 13.0)), dtype=np.float64)
+    n = float(blk.get("exponent", 10.0))
+    return c, a, n
 
 
-def _find_donor(bad, om, rgb, ring_mean, ring_std, taken):
-    """Where to copy a patch's texels from: the offset (dy, dx) that puts the patch's own shape (and the texels
-    round it) on clean shell texels whose colour is nearest the rim's. None if there is no such place."""
-    H, W = om.shape
-    ys, xs = np.nonzero(om)
-    y0, y1 = max(int(ys.min()) - 1, 0), min(int(ys.max()) + 2, H)
-    x0, x1 = max(int(xs.min()) - 1, 0), min(int(xs.max()) + 2, W)
-    K = _dilate(om, 1)[y0:y1, x0:x1].astype(np.float64)
-    n = K.sum()
-    nbad = _corr((bad | taken).astype(np.float64), K)
-    ok = nbad < 0.5
-    if not ok.any():
-        return None
-    score = np.zeros(ok.shape)
-    for ch in range(3):
-        m = _corr(rgb[..., ch], K) / n
-        sq = _corr(rgb[..., ch] ** 2, K) / n
-        sd = np.sqrt(np.maximum(sq - m * m, 0.0))
-        score += (m - ring_mean[ch]) ** 2 + 0.5 * (sd - ring_std[ch]) ** 2
-    score[~ok] = np.inf
-    ty, tx = np.unravel_index(np.argmin(score), score.shape)
-    return int(ty) - y0, int(tx) - x0, float(score[ty, tx])
+def _se_proj(D, a, n):
+    """Points of the block (offsets from its centre) along directions D (m, 3) from the centre."""
+    t = np.sum(np.abs(D / a) ** n, axis=1) ** (-1.0 / n)
+    return D * t[:, None]
 
 
-def _wheel_texels(ctx, H, W):
-    """Texels the new wheels will be painted on (with a margin)."""
-    yy, xx = np.mgrid[0:H, 0:W]
-    out = np.zeros((H, W), dtype=bool)
-    for name, lay in WHEEL_ATLAS.items():
-        part = ctx.spec["parts"].get(name)
-        if not part or part.get("build") != "build_wheel":
-            continue
-        for key, lo, hi in (("face", FACE_BAND[0] - 5, FACE_BAND[1] + 5),
-                            ("rim", INNER_BAND[0] - 5, TREAD_BAND[1] + 5),
-                            ("hub", HUB_FACE_BAND[0] - 6, HUB_EDGE_BAND[1] + 4)):
-            cx, cy = lay[key]
-            rho = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)
-            out |= (rho >= lo) & (rho <= hi)
+def _se_normal(Q, a, n):
+    """The block's outward normals at its points Q (offsets from its centre)."""
+    g = np.sign(Q) * np.abs(Q / a) ** (n - 1.0) / a
+    return g / np.linalg.norm(g, axis=1, keepdims=True)
+
+
+def _grid_t(blk):
+    """The cube grid's coordinates along one side of a face (-1..1): face_steps across the flat middle, then even
+    steps of the surface's turn round the rounded edge (its normal's angle from the face, to 45 degrees)."""
+    _, _, n = _se(blk)
+    k = int(blk.get("edge_steps", 6))
+    m = int(blk.get("face_steps", 3))
+    edge = [math.tan(math.radians(45.0 * i / k)) ** (1.0 / (n - 1.0)) for i in range(1, k + 1)]
+    edge[-1] = 1.0
+    half = [edge[0] * i / m for i in range(m)] + edge
+    return np.array([-x for x in half[:0:-1]] + half)
+
+
+def _arc_lengths(P):
+    """Cumulative lengths along a polyline (m, 3), zero at its middle point."""
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    return s - s[len(s) // 2]
+
+
+FACE_NAMES = {(0, 1.0): "side", (0, -1.0): "side", (1, 1.0): "top", (1, -1.0): "bottom", (2, 1.0): "front",
+              (2, -1.0): "back"}
+
+
+def _block(M, blk):
+    c, a, n = _se(blk)
+    t = _grid_t(blk)
+    N = len(t) - 1
+    keys, Q, quads = {}, [], []
+
+    def vid(q):
+        k = (round(q[0], 9), round(q[1], 9), round(q[2], 9))
+        i = keys.get(k)
+        if i is None:
+            i = keys[k] = len(Q)
+            Q.append(q)
+        return i
+    for ax in range(3):
+        u, v = [k for k in range(3) if k != ax]
+        for sg in (1.0, -1.0):
+            # each face of the block is one island, laid flat by the arc lengths along its two middle lines
+            sc = LAYOUT_SCALE[FACE_NAMES[(ax, sg)]]
+            line_u = np.zeros((N + 1, 3))
+            line_u[:, ax], line_u[:, u] = sg, t
+            line_v = np.zeros((N + 1, 3))
+            line_v[:, ax], line_v[:, v] = sg, t
+            su = sc * _arc_lengths(_se_proj(line_u * a, a, n))
+            sv = sc * _arc_lengths(_se_proj(line_v * a, a, n))
+            grid = np.empty((N + 1, N + 1), dtype=np.int64)
+            for i in range(N + 1):
+                for j in range(N + 1):
+                    q = [0.0, 0.0, 0.0]
+                    q[ax], q[u], q[v] = sg, float(t[i]), float(t[j])
+                    grid[i, j] = vid(q)
+            for i in range(N):
+                for j in range(N):
+                    quads.append(((grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]),
+                                  ((su[i], sv[j]), (su[i + 1], sv[j]), (su[i + 1], sv[j + 1]), (su[i], sv[j + 1]))))
+    P = _se_proj(np.array(Q) * a, a, n)
+    Nn = _se_normal(P, a, n)
+    i0 = M.verts(c + P)
+    for qd, uvs in quads:
+        M.face([i0 + k for k in qd], [Nn[k] for k in qd], SHELL, uvs=uvs)
+    return len(quads)
+
+
+def _corners(blk):
+    """Each corner's sharp corner K (kit cm), its sign vector."""
+    c, a, _ = _se(blk)
+    out = []
+    for sx in (1.0, -1.0):
+        for sy in (1.0, -1.0):
+            for sz in (1.0, -1.0):
+                s = np.array((sx, sy, sz))
+                out.append((c + s * a, s))
     return out
 
 
-def _mesh_islands(me):
-    """Each face's UV island: faces that share a vertex (the mesh is split along its UV seams)."""
-    nf = len(me.polygons)
-    parent = list(range(nf))
+def _caps(M, blk, cfg):
+    c, a, n = _se(blk)
+    R = float(cfg.get("reach_cm", 5.3))
+    T = float(cfg.get("thick_cm", 0.3))
+    dome = float(cfg.get("dome_cm", 0.1))
+    q = float(cfg.get("edge_cm", 0.2))
+    w = float(cfg.get("sink_cm", 0.3))
+    S = int(cfg.get("spokes", 24))
+    tops = [float(x) for x in cfg.get("rings", (0.38, 0.7, 1.0))]
+    steps = int(cfg.get("edge_steps", 3))
+    sc = LAYOUT_SCALE["cap"]
+    phi = 2 * math.pi * np.arange(S) / S
+    cph, sph = np.cos(phi), np.sin(phi)
+    faces = 0
+    for Kw, s in _corners(blk):
+        K = Kw - c
+        D = K / np.linalg.norm(K)
+        ref = np.array((0.0, 1.0, 0.0)) if abs(D[1]) < 0.9 else np.array((1.0, 0.0, 0.0))
+        e1 = np.cross(D, ref)
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(D, e1)
+        U = cph[:, None] * e1 + sph[:, None] * e2
 
-    def find(a):
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
+        def surf(beta):
+            dirs = np.cos(beta)[:, None] * D + np.sin(beta)[:, None] * U
+            return _se_proj(dirs, a, n)
 
-    loops_v = np.empty(len(me.loops), dtype=np.int64)
-    me.loops.foreach_get("vertex_index", loops_v)
-    first = {}
-    for p in me.polygons:
-        for li in range(p.loop_start, p.loop_start + p.loop_total):
-            v = int(loops_v[li])
-            if v in first:
-                ra, rb = find(p.index), find(first[v])
-                if ra != rb:
-                    parent[ra] = rb
-            else:
-                first[v] = p.index
-    return np.array([find(i) for i in range(nf)], dtype=np.int64)
+        def beta_for(d):
+            lo, hi = np.zeros(S), np.full(S, 1.45)
+            for _ in range(50):
+                mid = 0.5 * (lo + hi)
+                far = np.linalg.norm(surf(mid) - K, axis=1) > d
+                hi = np.where(far, mid, hi)
+                lo = np.where(far, lo, mid)
+            return 0.5 * (lo + hi)
+        A = _se_proj(D[None, :], a, n)[0]
+        NA = _se_normal(A[None, :], a, n)[0]
+        dA = float(np.linalg.norm(A - K))
 
+        def thick(d):
+            f = np.clip((d - dA) / (R - dA), 0.0, 1.0)
+            return T + dome * (1.0 - f * f), -2.0 * dome * f / (R - dA)
 
-def _relocate_guests(kit, ctx, me, patch_face, bc, mr, nm):
-    """Tripo's packer set small UV islands of other parts (a sliver of the smile, a bit of brass) inside the face's
-    island where the old eyes and collar were, so they lie under the patches' texels. Move each such island, its
-    texels and the padding round them, to free texels; then each patch has texels of its own."""
-    H, W = bc.shape[:2]
-    isl = _mesh_islands(me)
-    fidx, tris = _mesh_tris(me, (W, H))
-    e1, e2 = tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
-    area = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) * 0.5
-    pt = patch_face[fidx]
-    kept = (pt == 0) & (area > 1e-6)
+        def ring(d):
+            b = beta_for(d)
+            Ps = surf(b)
+            Ns = _se_normal(Ps, a, n)
+            tau = surf(b + 1e-4) - surf(b - 1e-4)
+            tau -= (tau * Ns).sum(1, keepdims=True) * Ns
+            tau /= np.linalg.norm(tau, axis=1, keepdims=True)
+            return Ps, Ns, tau
+        rings = []          # (points, normals)
+        d_edge = R - q
+        for f in tops:
+            d = dA + (d_edge - dA) * f
+            Ps, Ns, tau = ring(d)
+            h, dh = thick(d)
+            nt = Ns - dh * tau
+            nt /= np.linalg.norm(nt, axis=1, keepdims=True)
+            rings.append((Ps + h * Ns, nt))
+        h_e, dh_e = thick(d_edge)
+        _, Ne, te = ring(d_edge)
+        n_top_e = Ne - dh_e * te
+        n_top_e /= np.linalg.norm(n_top_e, axis=1, keepdims=True)
+        for k in range(1, steps + 1):
+            th = 0.5 * math.pi * k / steps
+            Ps, Ns, tau = ring(d_edge + q * math.sin(th))
+            off = h_e - q + q * math.cos(th)
+            nn = math.cos(th) * n_top_e + math.sin(th) * tau
+            nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+            rings.append((Ps + off * Ns, nn))
+        Pw, Nw, tw = ring(R)
+        rings.append((Pw - w * Nw, tw))
+        h0, _ = thick(dA)
+        apex_p = A + h0 * NA
+        # the layout: unrolled round the apex, each ring at its mean distance along the spokes
+        prev = np.repeat(apex_p[None, :], S, 0)
+        rho, acc = [], 0.0
+        for P, _ in rings:
+            acc += float(np.linalg.norm(P - prev, axis=1).mean())
+            rho.append(sc * acc)
+            prev = P
+        apex = M.verts([c + apex_p])
+        ids = [M.verts(c + P) for P, _ in rings]
+        nw = len(rings) - 1
 
-    def under_patches():
-        facemap = np.full((H, W), -1, dtype=np.int64)
-        _raster(tris[kept], H, W, pad=0.0, ids=fidx[kept], out=facemap)
-        found = {}
-        for ri, reg in enumerate(REGIONS, start=1):
-            mine = pt == ri
-            if not mine.any():
-                continue
-            home = set(isl[fidx[mine]].tolist())
-            cover = _raster(tris[mine], H, W, pad=1.5)
-            hit = facemap[cover]
-            hit = hit[hit >= 0]
-            for g in set(isl[hit].tolist()) - home:
-                found.setdefault(g, []).append(reg["name"])
-        return found, facemap
-
-    guests, facemap = under_patches()
-    if not guests:
-        return []
-    used = _dilate(facemap >= 0, 3) | _wheel_texels(ctx, H, W)
-    for ri in range(1, len(REGIONS) + 1):
-        if (pt == ri).any():
-            used |= _raster(tris[pt == ri], H, W, pad=4.0)
-    used[:3, :] = used[-3:, :] = True
-    used[:, :3] = used[:, -3:] = True
-    uv = np.empty(len(me.loops) * 2)
-    me.uv_layers.active.data.foreach_get("uv", uv)
-    uv = uv.reshape(-1, 2)
-    moved = []
-    for g, regs in sorted(guests.items()):
-        gt = (isl[fidx] == g) & (area > 1e-6)
-        foot = _raster(tris[gt], H, W, pad=3.0)
-        ys, xs = np.nonzero(foot)
-        y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
-        K = foot[y0:y1, x0:x1].astype(np.float64)
-        ok = _corr(used.astype(np.float64), K) < 0.5
-        if not ok.any():
-            ctx.problems.error(f"cubby: no free texels for the island under patch {regs[0]}")
-            continue
-        ty, tx = np.nonzero(ok)
-        k = int(np.argmin((ty - y0) ** 2 + (tx - x0) ** 2))
-        dy, dx = int(ty[k]) - y0, int(tx[k]) - x0
-        for arr in (bc, mr, nm):
-            arr[ys + dy, xs + dx] = arr[ys, xs]
-        faces = np.unique(fidx[isl[fidx] == g])
-        for f in faces:
-            p = me.polygons[int(f)]
-            uv[p.loop_start:p.loop_start + p.loop_total] += (dx / W, dy / H)
-        dst = np.zeros((H, W), dtype=bool)
-        dst[ys + dy, xs + dx] = True
-        used |= _dilate(dst, 3)
-        moved.append({"faces": int(len(faces)), "under": regs, "texels": int(foot.sum()), "moved_px": [dx, dy]})
-        kit.log(f"cubby: moved a UV island of {len(faces)} faces from under patch {', '.join(regs)} by "
-                f"({dx:+d}, {dy:+d}) px, {int(foot.sum())} texels with its padding")
-    me.uv_layers.active.data.foreach_set("uv", uv.ravel())
-    me.update()
-    # check: no kept island of another part is left under a patch
-    fidx, tris = _mesh_tris(me, (W, H))
-    left, _ = under_patches()
-    if left:
-        ctx.problems.error(f"cubby: {len(left)} UV islands still lie under the patches")
-    return moved
+        def uv(k, j):
+            return (rho[k] * cph[j], rho[k] * sph[j])
+        r0 = rings[0][1]
+        for j in range(S):
+            j1 = (j + 1) % S
+            M.face([apex, ids[0] + j, ids[0] + j1], [NA, r0[j], r0[j1]], CAP, want=NA,
+                   uvs=[(0.0, 0.0), uv(0, j), uv(0, j1)])
+            faces += 1
+        for r in range(nw):
+            Na, Nb = rings[r][1], rings[r + 1][1]
+            for j in range(S):
+                j1 = (j + 1) % S
+                if r + 1 == nw:        # the lip turns straight down into the block: its outward normals
+                    nrm = [tw[j], tw[j1], Nb[j1], Nb[j]]
+                else:
+                    nrm = [Na[j], Na[j1], Nb[j1], Nb[j]]
+                M.face([ids[r] + j, ids[r] + j1, ids[r + 1] + j1, ids[r + 1] + j], nrm, CAP, want=np.mean(nrm, 0),
+                       uvs=[uv(r, j), uv(r, j1), uv(r + 1, j1), uv(r + 1, j)])
+                faces += 1
+        bot = M.verts([c + A - w * NA])
+        last = ids[-1]
+        hb = HIDDEN * rho[nw]
+        for j in range(S):           # the back, inside the block: its own small island
+            j1 = (j + 1) % S
+            M.face([bot, last + j1, last + j], [-NA, -NA, -NA], CAP, want=-NA,
+                   uvs=[(0.0, 0.0), (hb * cph[j1], hb * sph[j1]), (hb * cph[j], hb * sph[j])])
+            faces += 1
+    return faces
 
 
-def _repaint_patches(kit, ctx, me, cls_face, patch_face, bc, mr, nm):
-    """Poisson-repaint each patch's texels from a clean donor window of verdigris shell."""
-    H, W = bc.shape[:2]
-    fidx, tris = _mesh_tris(me, (W, H))
-    patch_of_tri = patch_face[fidx]
-    cls_of_tri = cls_face[fidx]
-    kept = patch_of_tri == 0
-    known = _raster(tris[kept], H, W, pad=0.0)
-    known_shell = _raster(tris[kept & (cls_of_tri == SHELL)], H, W, pad=0.0)
-    omegas = []
-    for ri, reg in enumerate(REGIONS, start=1):
-        cover = _raster(tris[patch_of_tri == ri], H, W, pad=1.5)
-        omegas.append(cover & ~known)
-    om_all = np.zeros((H, W), dtype=bool)
-    for o in omegas:
-        om_all |= o
-    # clean donor texels: shell texels away from other parts, island edges, the patches and odd colours
-    rgb = bc[..., :3]
-    before = rgb.copy()
-    sh = rgb[known_shell]
-    lum = rgb.mean(-1)
-    med_l = float(np.median(sh.mean(-1)))
-    mad_l = float(np.median(np.abs(sh.mean(-1) - med_l))) * 1.4826
-    odd = (lum < med_l - 6.0 * mad_l) | (lum > med_l + 6.0 * mad_l) | (rgb[..., 0] > rgb[..., 1] + 0.06)
-    clean = _erode(known_shell, 3) & ~_dilate(om_all, 6) & ~_dilate(odd & known_shell, 2)
-    bad = ~clean
-    taken = {}
-    nm_xy = nm[..., :2] * 2.0 - 1.0
+def _arc(cr, ca, rad, t0, t1, steps, concave=False):
+    """Profile points round an arc (degrees, 0 = +r, 90 = +a) with their outward normals (toward the centre when
+    concave)."""
     out = []
-    for ri, (reg, om) in enumerate(zip(REGIONS, omegas), start=1):
-        if not om.any():
-            ctx.problems.error(f"cubby: patch {reg['name']} covers no texels")
-            continue
-        rim = _dilate(om, 2) & ~om & known_shell
-        ring_mean, ring_std = rgb[rim].mean(0), rgb[rim].std(0)
-        # patches on the same face of Cubby (seen together) take different donors; front and back may share
-        tk = taken.setdefault(reg["side"], np.zeros((H, W), dtype=bool))
-        found = _find_donor(bad, om, rgb, ring_mean, ring_std, tk)
-        if found is None:
-            ctx.problems.error(f"cubby: no clean donor place for patch {reg['name']} ({int(om.sum())} texels)")
-            continue
-        oy, ox, score = found
-        foot = _dilate(om, 4)
-        tk |= np.roll(np.roll(foot, oy, axis=0), ox, axis=1)
-        bad |= foot        # no later donor from this patch's place
-
-        def shifted(a):
-            return np.roll(np.roll(a, -oy, axis=0), -ox, axis=1)
-
-        # the rim: shell texels only (copper, smile and island edges are left free)
-        it1 = _poisson(rgb, shifted(rgb), om, known_shell)
-        mr_rg = mr[..., :2].copy()
-        it2 = _poisson(mr_rg, shifted(mr_rg), om, known_shell)
-        mr[..., :2] = mr_rg
-        xy = nm_xy.copy()
-        it3 = _poisson(xy, shifted(xy), om, known_shell)
-        nm_xy[om] = xy[om]
-        out.append({"name": reg["name"], "texels": int(om.sum()), "donor_offset_px": [ox, oy],
-                    "colour_score": score, "cg_iterations": [it1, it2, it3]})
-        kit.log(f"cubby: repainted patch {reg['name']}: {int(om.sum())} texels from clean shell {ox:+d}, {oy:+d} px "
-                f"away (colour score {score:.5f}; CG {it1}/{it2}/{it3} iterations)")
-    dbg = os.environ.get("CUBBY_DEBUG")
-    if dbg:
-        os.makedirs(dbg, exist_ok=True)
-        m = np.zeros((H, W, 3))
-        m[..., 1] = clean * 0.8
-        m[..., 2] = known_shell * 0.35
-        m[om_all] = (1.0, 0.1, 0.1)
-        for tk in taken.values():
-            m[tk & ~om_all] = (1.0, 0.2, 1.0)
-        kit.save_png(m[::-1], os.path.join(dbg, "masks.png"))
-        kit.save_png(np.concatenate([before, rgb], 1)[::-1], os.path.join(dbg, "repaint.png"))
-    bc[..., :3] = np.clip(rgb, 0, 1)
-    xy = np.clip(nm_xy, -1, 1)
-    z = np.sqrt(np.clip(1.0 - (xy ** 2).sum(-1), 0.0, 1.0))
-    nm[..., 0] = xy[..., 0] * 0.5 + 0.5
-    nm[..., 1] = xy[..., 1] * 0.5 + 0.5
-    nm[..., 2] = z * 0.5 + 0.5
-    return out, known
+    for i in range(steps + 1):
+        t = math.radians(t0 + (t1 - t0) * i / steps)
+        nr, na = math.cos(t), math.sin(t)
+        if concave:
+            nr, na = -nr, -na
+        out.append((cr + rad * math.cos(t), ca + rad * math.sin(t), nr, na))
+    return out
 
 
-def _material_pass(kit, ctx, me, cls_face, bc, mr):
-    H, W = bc.shape[:2]
-    fidx, tris = _mesh_tris(me, (W, H))
-    cf = cls_face[fidx].copy()
-    cf[cf == PATCH] = SHELL
-    keep = cf != CAP
-    cmap = np.zeros((H, W), dtype=np.int64)
-    _raster(tris[keep], H, W, pad=0.0, ids=cf[keep] + 1, out=cmap)
-    cmap -= 1                  # -1: no face
-    # grow every class a few texels into unused texels (filtering at the islands' edges)
-    for _ in range(DILATE_PX):
-        grown = cmap.copy()
-        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            sh = np.roll(np.roll(cmap, dy, 0), dx, 1)
-            fill = (grown < 0) & (sh >= 0)
-            grown[fill] = sh[fill]
-        cmap = grown
-    rough, metal = mr[..., 1], mr[..., 2]
-    stats = {}
-    for c, name in ((SHELL, "shell"), (SMILE, "smile"), (COPPER, "copper"), (BRASS, "brass")):
-        m = cmap == c
-        if not m.any():
-            continue
-        r0, m0 = float(np.median(rough[m])), float(metal[m].mean())
-        if c in (SHELL, SMILE):
-            metal[m] = 0.0
-        elif c == COPPER:
-            rough[m] = np.clip(COPPER_ROUGH + METAL_VARIATION * (rough[m] - r0), *COPPER_RANGE)
-            metal[m] = 1.0
+def _revolve(M, segments, xc, yc, zc, sgn, n, tags, layout):
+    """Turn profile segments [[(r, a, nr, na), ...], ...] about the axis through (xc, yc, zc) along x (a runs along
+    sgn x) into M, as one shell: segments that meet share their ring, with a hard edge there by the corners' normals.
+    tags: one tag per segment. layout: one entry per segment, (island, kind, scale, extra):
+      kind "polar": the island unrolled round the axis, each ring at scale x its distance along the profile from
+                    the island's end on the axis (or its first point)
+      kind "strip": the island unrolled into a strip, along the profile (each step weighted by extra(a) at its
+                    middle) by round the axis at the island's largest radius, all at scale, cut into extra2 pieces
+                    round the axis; extra is (weight function, pieces)"""
+    th = [2 * math.pi * j / n for j in range(n)]
+    rings = {}
+
+    def ring(r, a):
+        key = (round(r, 7), round(a, 7))
+        if key not in rings:
+            if r < 1e-9:
+                rings[key] = [M.verts([(xc + sgn * a, yc, zc)])] * n
+            else:
+                i0 = M.verts([(xc + sgn * a, yc + r * math.sin(t), zc + r * math.cos(t)) for t in th])
+                rings[key] = [i0 + j for j in range(n)]
+        return rings[key]
+    # each island's profile points in order, and each point's distance along it
+    islands = {}
+    for si, pts in enumerate(segments):
+        lst = islands.setdefault(layout[si][0], [])
+        for p in pts:
+            if not lst or (abs(lst[-1][0] - p[0]) > 1e-9 or abs(lst[-1][1] - p[1]) > 1e-9):
+                lst.append((p[0], p[1]))
+    dist = {}
+    for isl, lst in islands.items():
+        entry = next(l for l in layout if l[0] == isl)
+        weight = entry[3][0] if entry[1] == "strip" else None
+        d = [0.0]
+        for (r0, a0), (r1, a1) in zip(lst[:-1], lst[1:]):
+            wgt = weight(0.5 * (a0 + a1)) if weight else 1.0
+            d.append(d[-1] + wgt * math.hypot(r1 - r0, a1 - a0))
+        if entry[1] == "polar" and lst[-1][0] < 1e-9 and lst[0][0] > 1e-9:
+            d = [d[-1] - x for x in d]            # measured from the end on the axis
+        dist[isl] = ({(round(r, 7), round(a, 7)): x for (r, a), x in zip(lst, d)}, max(r for r, _ in lst))
+    faces = 0
+    for si, pts in enumerate(segments):
+        isl, kind, scale, extra = layout[si]
+        dmap, rmax = dist[isl]
+        piece = n // int(extra[1]) if kind == "strip" else n
+
+        def nrm(k, t):
+            v = np.array((sgn * pts[k][3], pts[k][2] * math.sin(t), pts[k][2] * math.cos(t)))
+            return v / np.linalg.norm(v)
+
+        def uv(k, j, wrap_end):
+            s = dmap[(round(pts[k][0], 7), round(pts[k][1], 7))]
+            if kind == "polar":
+                return (scale * s * math.cos(th[j]), scale * s * math.sin(th[j]))
+            jj = piece if wrap_end else j % piece
+            return (scale * s, scale * rmax * 2 * math.pi * jj / n)
+        for k in range(len(pts) - 1):
+            ra, rb = ring(pts[k][0], pts[k][1]), ring(pts[k + 1][0], pts[k + 1][1])
+            for j in range(n):
+                j1 = (j + 1) % n
+                end = kind == "strip" and j1 % piece == 0
+                tm = th[j] + math.pi / n
+                ids, ns, uvs = [], [], []
+                for (kk, jj, rr) in ((k, j, ra), (k, j1, ra), (k + 1, j1, rb), (k + 1, j, rb)):
+                    v = rr[jj]
+                    if v in ids:
+                        continue
+                    ids.append(v)
+                    on_axis = pts[kk][0] < 1e-9
+                    ns.append(nrm(kk, tm if on_axis else th[jj]))
+                    if on_axis and kind == "polar":
+                        uvs.append((0.0, 0.0))
+                    else:
+                        uvs.append(uv(kk, jj, end and jj == j1))
+                if len(ids) < 3:
+                    continue
+                M.face(ids, ns, tags[si], want=np.mean(ns, 0), uvs=uvs)
+                faces += 1
+    return faces
+
+
+def _bushings(M, cfg, x_body, x_wheel):
+    r = float(cfg.get("radius_cm", 5.6))
+    x0 = float(cfg.get("from_x_cm", 11.0))
+    x1 = float(cfg.get("to_x_cm", 15.0))
+    xb = float(cfg.get("bead_x_cm", 12.55))
+    rb = float(cfg.get("bead_cm", 0.2))
+    seg = int(cfg.get("segments", 48))
+    yc, zc = float(cfg.get("axle_y_cm", 20.0)), float(cfg.get("axle_z_cm", 0.0))
+    ch = 0.15
+    prof = [
+        [(0.0, x0, 0.0, -1.0), (r, x0, 0.0, -1.0)],
+        [(r, x0, 1.0, 0.0), (r, xb, 1.0, 0.0)],
+        _arc(r, xb + rb, rb, -90, 90, 4),
+        [(r, xb + 2 * rb, 1.0, 0.0), (r, x1 - ch, 1.0, 0.0)],
+        [(r, x1 - ch, 0.7071, 0.7071), (r - ch, x1, 0.7071, 0.7071)],
+        [(r - ch, x1, 0.0, 1.0), (0.0, x1, 0.0, 1.0)],
+    ]
+
+    def seen(a):          # only the sleeve between the block and the wheel shows
+        return 1.0 if x_body - 0.3 < a < x_wheel + 0.3 else HIDDEN
+    sl = LAYOUT_SCALE["sleeve"]
+    lay = ([("in", "polar", HIDDEN, None)] + [("sleeve", "strip", sl, (seen, 2))] * 4 +
+           [("out", "polar", HIDDEN, None)])
+    f = 0
+    for side in (1.0, -1.0):
+        f += _revolve(M, prof, 0.0, yc, zc, side, seg, [BUSHING] * 6, lay)
+    return f
+
+
+# ============================================================================================== wheels
+def _wheel_geom(name, part):
+    w = part.get("wheel") or {}
+    side = 1.0 if name.endswith(".L") else -1.0
+    R = float(w.get("radius_cm", 20.0))
+    x_in = float(w.get("inner_x_cm", 13.8))
+    T = float(w.get("thickness_cm", 4.4))
+    g = {
+        "side": side, "R": R, "T": T, "b": float(w.get("edge_cm", 0.7)), "x_in": x_in,
+        "xc": side * (x_in + T / 2), "yc": float(w.get("axle_y_cm", 20.0)), "zc": float(w.get("axle_z_cm", 0.0)),
+        "hub_r": float(w.get("hub_radius_cm", 8.9)), "hub_t": float(w.get("hub_thickness_cm", 0.55)),
+        "hub_rim": float(w.get("hub_rim_cm", 0.25)),
+        "step_r": float(w.get("hub_step_radius_cm", 0.0)), "step_h": float(w.get("hub_step_cm", 0.0)),
+        "dome_r": float(w.get("dome_radius_cm", 3.6)), "dome_h": float(w.get("dome_height_cm", 1.15)),
+        "dome_side": float(w.get("dome_side_cm", 0.3)), "dome_round": float(w.get("dome_round_cm", 0.5)),
+        "segments": int(w.get("segments", 60)), "edge_steps": int(w.get("edge_steps", 3)),
+    }
+    g["a_out"], g["a_in"] = T / 2, -T / 2
+    g["top"] = g["a_out"] + g["hub_t"]
+    g["step_top"] = g["top"] + (g["step_h"] if g["step_r"] > 0 else 0.0)
+    return g
+
+
+def _wheel_profiles(g):
+    """One closed outline from the axle on the inner face round the rim, across the outer face and over the brass
+    hub to the boss's tip: segments [(r, a, nr, na), ...] (a along the axle, outward), their tags and layout."""
+    R, b, a_out, a_in = g["R"], g["b"], g["a_out"], g["a_in"]
+    st = g["edge_steps"]
+    hr, ht, rr = g["hub_r"], g["hub_t"], g["hub_rim"]
+    segs = [
+        [(0.0, a_in, 0.0, -1.0), (R - b, a_in, 0.0, -1.0)],
+        _arc(R - b, a_in + b, b, -90, 0, st) + _arc(R - b, a_out - b, b, 0, 90, st),
+        [(R - b, a_out, 0.0, 1.0), (hr, a_out, 0.0, 1.0)],
+    ]
+    tags = [DISC, DISC, DISC]
+    top = a_out + ht
+    segs.append([(hr, a_out, 1.0, 0.0), (hr, top - rr, 1.0, 0.0)] + _arc(hr - rr, top - rr, rr, 0, 90, 2)[1:])
+    sr, sh = g["step_r"], g["step_h"]
+    dr = g["dome_r"]
+    if sr > dr + 0.3 and sh > 0:
+        sq = min(0.08, 0.5 * sh)
+        segs.append([(hr - rr, top, 0.0, 1.0), (sr, top, 0.0, 1.0)])
+        segs.append([(sr, top, 1.0, 0.0), (sr, top + sh - sq, 1.0, 0.0), (sr - sq, top + sh, 0.7071, 0.7071)])
+        top += sh
+        segs.append([(sr - sq, top, 0.0, 1.0), (dr, top, 0.0, 1.0)])
+    else:
+        segs.append([(hr - rr, top, 0.0, 1.0), (dr, top, 0.0, 1.0)])
+    # the boss: a short side, a rounded shoulder, then a shallow spherical dome through its tip that meets the
+    # shoulder tangentially
+    side_h, rho = g["dome_side"], g["dome_round"]
+    tip = top + g["dome_h"]
+    rc, h0 = dr - rho, top + side_h
+    zc = (rc * rc + h0 * h0 - (tip - rho) ** 2) / (2.0 * (h0 - tip + rho))
+    Rs = tip - zc
+    t0 = math.degrees(math.atan2(h0 - zc, rc))
+    boss = [(dr, top, 1.0, 0.0), (dr, h0, 1.0, 0.0)]
+    boss += _arc(rc, h0, rho, 0, t0, 3)[1:]
+    boss += _arc(0.0, zc, Rs, t0, 90, 3)[1:]
+    boss[-1] = (0.0, tip, 0.0, 1.0)
+    segs.append(boss)
+    tags += [HUB] * (len(segs) - 3)
+    layout = ([("inner", "polar", LAYOUT_SCALE["wheel_inner"], None),
+               ("rim", "strip", LAYOUT_SCALE["wheel_rim"], (lambda a: 1.0, 4))] +
+              [("outer", "polar", LAYOUT_SCALE["wheel_outer"], None)] * (len(segs) - 2))
+    return segs, tags, layout
+
+
+def build_wheel(kit, ctx, name, part):
+    """A round stone wheel on the axle with a turned brass hub (see the module's notes)."""
+    g = _wheel_geom(name, part)
+    segs, tags, layout = _wheel_profiles(g)
+    M = _Mesh()
+    _revolve(M, segs, g["xc"], g["yc"], g["zc"], g["side"], g["segments"], tags, layout)
+    me = bpy.data.meshes.new(name)
+    me.materials.append(ctx.parts["body"].data.materials[0])
+    _write_world(kit, me, M)
+    o = kit.link(bpy.data.objects.new(name, me))
+    kc = _kit_np(kit.mesh_np(o), kit.CM)
+    rad = np.hypot(kc[:, 1] - g["yc"], kc[:, 2] - g["zc"])
+    kit.log(f"cubby: {name}: {len(me.polygons)} faces, radius {rad.max():.3f} cm round its axle at "
+            f"x {g['xc']:.2f} cm, from x {kc[:, 0].min():.2f} to {kc[:, 0].max():.2f} cm")
+    return [o]
+
+
+# ================================================================================================ key
+def _key_values(ks):
+    lc = float(ks.get("collar_cm", 1.0))
+    shank = float(ks.get("shank_cm", 2.4))
+    size = float(ks.get("size_cm", 7.0))
+    cfg = ks.get("cubby") or {}
+    rc = float(ks.get("collar_radius_cm", 1.3))
+    return {
+        "lc": lc, "rc": rc, "shank": shank, "rs": float(ks.get("shank_radius_cm", 0.5)), "size": size,
+        "thick": float(ks.get("thickness_cm", 0.16 * size)),
+        "band": float((ks.get("params") or {}).get("band", 0.2)) * size,
+        "base": lc * 0.35 + shank - 0.15,      # the bow's near edge, where the kit puts it
+        "rf": float(cfg.get("flange_radius_cm", rc + 0.4)),
+        "lf": float(cfg.get("flange_cm", 0.4)),
+    }
+
+
+def _squircle_r(h, p, phi):
+    c, s = np.abs(np.cos(phi)), np.abs(np.sin(phi))
+    return h / (c ** p + s ** p) ** (1.0 / p)
+
+
+def _strip_uvs(P, closed_rows, closed_cols, row_scale=None):
+    """UVs for a grid of points P (rows, cols, 3) laid out as a strip: u along the rows (each step at the smaller
+    of its two rows' row_scale), v round each row (at its row_scale); returns uv(i, j, i_end, j_end) for the
+    corner at row i, column j (the *_end flags mark the far side of a closing seam)."""
+    rows, cols = P.shape[:2]
+    rs = np.ones(rows) if row_scale is None else np.asarray(row_scale, dtype=np.float64)
+    cen = P.mean(1)
+    if closed_rows:
+        du = np.linalg.norm(np.diff(np.vstack([cen, cen[:1]]), axis=0), axis=1)
+        du = du * np.minimum(rs, np.roll(rs, -1))
+    else:
+        du = np.linalg.norm(np.diff(cen, axis=0), axis=1) * np.minimum(rs[1:], rs[:-1])
+    U = np.concatenate([[0.0], np.cumsum(du)])
+    Pc = np.concatenate([P, P[:, :1]], 1) if closed_cols else P
+    dv = np.linalg.norm(np.diff(Pc, axis=1), axis=2)
+    V = np.concatenate([np.zeros((rows, 1)), np.cumsum(dv, 1)], 1) * rs[:, None]
+
+    def uv(i, j, i_end=False, j_end=False):
+        ii = rows if i_end else i
+        jj = cols if j_end else j
+        return (U[ii], V[i % rows, jj])
+    return uv
+
+
+def _key_mesh(kv, cfg):
+    """The key (shank, flare and bow) in key-local cm, as points (u, v, w): u across, v along the shank out of the
+    body, w the bow's normal."""
+    M = _Mesh()
+    rs, base, band, thick, size = kv["rs"], kv["base"], kv["band"], kv["thick"], kv["size"]
+    sc = LAYOUT_SCALE["key"]
+    # the bow: between an outer and an inner rounded square (|u|^p + |v|^p = h^p), matched along rays from its
+    # middle, with a softly rounded section (a superellipse across the band and through the thickness)
+    ho, hi = size / 2, size / 2 - band
+    po, pi_ = float(cfg.get("bow_outer_p", 4.5)), float(cfg.get("bow_inner_p", 4.5))
+    n = int(cfg.get("bow_steps", 72))
+    kp = int(cfg.get("bow_section_steps", 14))
+    ps = float(cfg.get("bow_section_p", 2.6))
+    vc = base + ho
+    fine = np.linspace(0.0, 2 * np.pi, 8001)
+    ro = _squircle_r(ho, po, fine)
+    xy = np.stack([ro * np.cos(fine), ro * np.sin(fine)], 1)
+    L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
+    phis = np.interp(np.linspace(0.0, L[-1], n + 1)[:-1], L, fine) - 0.5 * np.pi    # from the near side
+    th = np.pi + 2 * np.pi * np.arange(kp) / kp           # the section from its inner side (the seam, in the hole)
+    cs, sn = np.cos(th), np.sin(th)
+    sx = np.sign(cs) * np.abs(cs) ** (2.0 / ps)
+    sy = np.sign(sn) * np.abs(sn) ** (2.0 / ps)
+    grid, dirs = [], []
+    for ph in phis:
+        d = np.array((math.cos(ph), math.sin(ph)))
+        r_o, r_i = float(_squircle_r(ho, po, ph)), float(_squircle_r(hi, pi_, ph))
+        mid, half = 0.5 * (r_o + r_i), 0.5 * (r_o - r_i)
+        rr = mid + half * sx
+        grid.append(np.stack([d[0] * rr, vc + d[1] * rr, 0.5 * thick * sy], 1))
+        dirs.append(d)
+    grid = np.array(grid)
+    uvf = _strip_uvs(grid, True, True, np.full(n, sc))
+    rings = [M.verts(g) for g in grid]
+    for i in range(n):
+        i1 = (i + 1) % n
+        a, b = rings[i], rings[i1]
+        dm = dirs[i] + dirs[i1]
+        dm /= np.linalg.norm(dm)
+        for j in range(kp):
+            j1 = (j + 1) % kp
+            tm = th[j] + math.pi / kp
+            want = (math.cos(tm) * dm[0], math.cos(tm) * dm[1], math.sin(tm))
+            ie, je = i1 == 0, j1 == 0
+            M.face([a + j, a + j1, b + j1, b + j], None, KEY, want=want,
+                   uvs=[uvf(i, j), uvf(i, j1, False, je), uvf(i1, j1, ie, je), uvf(i1, j, ie, False)])
+    # the shank: round, then flaring into a rounded oblong that ends inside the bow's near side
+    k = int(cfg.get("segments", 24))
+    v0 = -0.3 * kv["lc"]
+    v_in = 0.65 * kv["lc"] - 0.2                      # just inside the collar's end: the shank shows from here
+    fl0 = base - float(cfg.get("flare_cm", 1.3))
+    v1 = base + 0.45 * band
+    a1 = float(cfg.get("flare_width_cm", 1.35))
+    b1 = 0.5 * thick - 0.06
+    vs = [v0] + ([v_in] if v_in < fl0 - 0.1 else []) + \
+         [fl0] + [fl0 + (v1 - fl0) * t for t in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0)]
+    tk = 2 * np.pi * np.arange(k) / k
+    secs = []
+    for v in vs:
+        t = float(np.clip((v - fl0) / (v1 - fl0), 0.0, 1.0))
+        a_ = rs + (a1 - rs) * t * t
+        b_ = rs + (b1 - rs) * t * t * (3 - 2 * t)
+        p = 2.0 + 0.8 * t
+        c_, s_ = np.cos(tk), np.sin(tk)
+        secs.append(np.stack([a_ * np.sign(c_) * np.abs(c_) ** (2.0 / p), np.full(k, v),
+                              b_ * np.sign(s_) * np.abs(s_) ** (2.0 / p)], 1))
+    secs = np.array(secs)
+    # the shank inside the collar and the body is never seen: it takes little of the texture
+    shown = np.array([sc if v >= v_in - 1e-6 else HIDDEN for v in vs])
+    uvk = _strip_uvs(secs, False, True, shown)
+    ids = [M.verts(s_) for s_ in secs]
+    for r in range(len(vs) - 1):
+        for j in range(k):
+            j1 = (j + 1) % k
+            tm = tk[j] + math.pi / k
+            je = j1 == 0
+            M.face([ids[r] + j, ids[r] + j1, ids[r + 1] + j1, ids[r + 1] + j], None, KEY,
+                   want=(math.cos(tm), 0.0, math.sin(tm)),
+                   uvs=[uvk(r, j), uvk(r, j1, False, je), uvk(r + 1, j1, False, je), uvk(r + 1, j)])
+    for end, sgn in ((0, -1.0), (len(vs) - 1, 1.0)):
+        cen = M.verts([(0.0, vs[end], 0.0)])
+        cap_uv = [(HIDDEN * float(np.cos(t)), HIDDEN * float(np.sin(t))) for t in tk]
+        for j in range(k):
+            j1 = (j + 1) % k
+            M.face([cen, ids[end] + j, ids[end] + j1], None, KEY, want=(0.0, sgn, 0.0),
+                   uvs=[(0.0, 0.0), cap_uv[j], cap_uv[j1]])
+    return M
+
+
+def _collar_mesh(kv, cfg):
+    """The brass collar in key-local cm (u, v, w), turned about v: a flange on the back, a sleeve with one groove,
+    a rounded lip; from 0.35 lc inside the surface to 0.65 lc out. Plain brass: no layout."""
+    lc, rc, rf, lf = kv["lc"], kv["rc"], kv["rf"], kv["lf"]
+    v0, v1 = -0.35 * lc, 0.65 * lc
+    qf, qc = min(0.18, 0.4 * lf), 0.15
+    lip = min(0.3, 0.3 * rc)
+    g_at = v1 - float(cfg.get("groove_from_end_cm", 1.0))
+    g_d, g_w = 0.08, 0.1
+    n1 = np.array((g_w, g_d)) / math.hypot(g_w, g_d)
+    prof = [
+        [(0.0, v0, 0.0, -1.0), (rf, v0, 0.0, -1.0)],
+        [(rf, v0, 1.0, 0.0), (rf, lf - qf, 1.0, 0.0)] + _arc(rf - qf, lf - qf, qf, 0, 90, 2)[1:],
+        [(rf - qf, lf, 0.0, 1.0), (rc + qc, lf, 0.0, 1.0)] + _arc(rc + qc, lf + qc, qc, -90, -180, 2, True)[1:],
+        [(rc, lf + qc, 1.0, 0.0), (rc, g_at - g_w, 1.0, 0.0)],
+        [(rc, g_at - g_w, n1[0], n1[1]), (rc - g_d, g_at, n1[0], n1[1])],
+        [(rc - g_d, g_at, n1[0], -n1[1]), (rc, g_at + g_w, n1[0], -n1[1])],
+        [(rc, g_at + g_w, 1.0, 0.0), (rc, v1 - lip, 1.0, 0.0)] + _arc(rc - lip, v1 - lip, lip, 0, 90, 3)[1:],
+        [(rc - lip, v1, 0.0, 1.0), (0.0, v1, 0.0, 1.0)],
+    ]
+    tmp = _Mesh()
+    _revolve(tmp, prof, 0.0, 0.0, 0.0, 1.0, int(cfg.get("collar_segments", 40)), [KEY] * len(prof),
+             [("c", "polar", 1.0, None)] * len(prof))
+    # the revolve turns about x: swap x and y so it turns about v; a swap mirrors, so the faces turn back round
+    M = _Mesh()
+    M.V = [(p[1], p[0], p[2]) for p in tmp.V]
+    M.F = [f[::-1] for f in tmp.F]
+    M.FN = [[(nn[1], nn[0], nn[2]) for nn in fn][::-1] for fn in tmp.FN]
+    M.FU = [None for _ in tmp.F]
+    M.FT = tmp.FT
+    return M
+
+
+def _rebuild_key(kit, ctx):
+    ks = ctx.spec["key"]
+    cfg = ks.get("cubby") or {}
+    kv = _key_values(ks)
+    loc = kit.KIT_TO_BLENDER_LOCAL
+    rot = loc.to_3x3()
+    for name, M in (("key", _key_mesh(kv, cfg)), ("key-collar", _collar_mesh(kv, cfg))):
+        me = ctx.parts[name].data
+        _to_mesh(me, M, lambda p: loc @ Vector(p), lambda nn: rot @ Vector(nn))
+        if name == "key":
+            kit.set_smooth(me, 70.0)
         else:
-            rough[m] = np.clip(BRASS_ROUGH + METAL_VARIATION * (rough[m] - r0), *BRASS_RANGE)
-            metal[m] = 1.0
-            bc[m, :3] = np.clip(bc[m, :3] * BRASS_BRIGHTEN, 0, 1)
-        stats[name] = {"texels": int(m.sum()), "metal": [round(m0, 3), float(metal[m].mean())],
-                       "roughness": [round(r0, 3), round(float(np.median(rough[m])), 3)]}
-    kit.log("cubby: material pass " + "; ".join(f"{k} metal {v['metal'][0]:.2f} -> {v['metal'][1]:.0f}, roughness "
-                                                f"{v['roughness'][0]:.2f} -> {v['roughness'][1]:.2f}"
-                                                for k, v in stats.items()))
-    return stats
+            me.uv_layers.remove(me.uv_layers[UV_KEEP])
+        kit.log(f"cubby: rebuilt {name}: {len(me.polygons)} faces")
+    return kv
 
 
-# ---------------------------------------------------------------------------------------------- noise
-_ROT = None
+# =============================================================================================== eyes
+EYE_STEPS = (2, 2)      # the kit's eye (16 round its forward axis, 9 pole to pole) with each step halved: its
+                        # outline stays round in a close-up
+LID_STEPS = (2, 2)      # the kit's lid (10 round the hinge, 7 from the front edge back) with each step halved: at
+                        # the kit's steps the strip of lid in front of the face is one or two facets deep
 
 
+def _fine_eye(kit, k_seg, k_ring):
+    """The kit's eye (eye_pieces) with its steps divided by k_seg and k_ring: the same sphere, every vertex of the
+    kit's eye among its vertices."""
+    r = kit.EYE_RADIUS_CM
+    rings = 9 * k_ring
+    prof = [(r * math.sin(math.pi * i / rings), -r * math.cos(math.pi * i / rings)) for i in range(rings + 1)]
+    v, f = kit.lathe_pieces(prof, 16 * k_seg)
+    return [(x, z, -y) for x, y, z in v], f
+
+
+def _fine_lid(kit, k_b, k_a):
+    """The kit's lid (lid_pieces: a shell round the eye from the front edge back over the top, with a rounded lip)
+    with its steps divided by k_b (round the hinge) and k_a (front to back): the same shell, every vertex of the
+    kit's lid among its vertices."""
+    r_in = kit.EYE_RADIUS_CM + kit.LID_GAP_CM
+    r_out = r_in + kit.LID_THICK_CM
+    nb, na = 10 * k_b, 7 * k_a
+    b0, b1 = math.radians(3), math.radians(177)
+    a0 = math.radians(kit.LID_OPEN_EDGE_DEG)
+    a1 = a0 + math.radians(kit.LID_SPAN_DEG)
+
+    def P(r, a, b):
+        return (r * math.cos(b), r * math.sin(b) * math.sin(a), r * math.sin(b) * math.cos(a))
+
+    verts, faces, grid = [], [], {}
+    for layer, r in (("o", r_out), ("i", r_in)):
+        for ia in range(na + 1):
+            a = a0 + (a1 - a0) * ia / na
+            for ib in range(nb + 1):
+                b = b0 + (b1 - b0) * ib / nb
+                grid[(layer, ia, ib)] = len(verts)
+                verts.append(P(r, a, b))
+    r_mid = (r_in + r_out) / 2
+    lip = math.atan2(kit.LID_THICK_CM * 0.55, r_mid)
+    for ib in range(nb + 1):
+        b = b0 + (b1 - b0) * ib / nb
+        grid[("lip", ib)] = len(verts)
+        verts.append(P(r_mid, a0 - lip, b))
+    for ia in range(na):
+        for ib in range(nb):
+            faces.append((grid[("o", ia, ib)], grid[("o", ia + 1, ib)], grid[("o", ia + 1, ib + 1)],
+                          grid[("o", ia, ib + 1)]))
+            faces.append((grid[("i", ia, ib)], grid[("i", ia, ib + 1)], grid[("i", ia + 1, ib + 1)],
+                          grid[("i", ia + 1, ib)]))
+    for ib in range(nb):
+        faces.append((grid[("lip", ib)], grid[("o", 0, ib)], grid[("o", 0, ib + 1)], grid[("lip", ib + 1)]))
+        faces.append((grid[("i", 0, ib)], grid[("lip", ib)], grid[("lip", ib + 1)], grid[("i", 0, ib + 1)]))
+        faces.append((grid[("o", na, ib + 1)], grid[("o", na, ib)], grid[("i", na, ib)], grid[("i", na, ib + 1)]))
+    for ia in range(na):
+        for ib, flip in ((0, False), (nb, True)):
+            q = (grid[("o", ia, ib)], grid[("i", ia, ib)], grid[("i", ia + 1, ib)], grid[("o", ia + 1, ib)])
+            faces.append(q[::-1] if flip else q)
+    for ib, flip in ((0, False), (nb, True)):
+        t = (grid[("lip", ib)], grid[("i", 0, ib)], grid[("o", 0, ib)])
+        faces.append(t[::-1] if flip else t)
+    return verts, faces
+
+
+def _refine_face_part(kit, o, fine, coarse, smooth_deg):
+    """Give o (an eye or a lid, still the kit's size, in its own frame) the finer mesh, after checking that every
+    vertex of the kit's mesh is one of its vertices (so it is the same shape), with o's materials and the kit's
+    smoothing angle."""
+    fv = np.array(fine[0])
+    for p in coarse[0]:
+        if np.min(np.linalg.norm(fv - np.array(p), axis=1)) > 1e-6:
+            raise kit.SpecError(f"cubby: the finer {o.name} is not the kit's shape (the kit's vertex {p} is not on it)")
+    me = bpy.data.meshes.new(o.data.name)
+    bm = bmesh.new()
+    vs = [bm.verts.new(kit.KIT_TO_BLENDER_LOCAL @ Vector(v)) for v in fine[0]]
+    for f in fine[1]:
+        try:
+            bm.faces.new([vs[i] for i in f])
+        except ValueError:
+            pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    for m in o.data.materials:
+        me.materials.append(m)
+    kit.set_smooth(me, smooth_deg)
+    old = o.data
+    o.data = me
+    bpy.data.meshes.remove(old)
+    return len(me.polygons)
+
+
+def _scale_eyes(kit, ctx):
+    f = ctx.spec["face"]
+    e = f.get("eyes", {})
+    R0 = kit.EYE_RADIUS_CM
+    R1 = float(e.get("radius_cm", R0))
+    s = R1 / R0
+    out = {}
+    on = f.get("on", "body")
+    lo, _ = kit.world_box([ctx.parts[on]])
+    zfront = kit.K(Vector((0, lo[1], 0)))[2] + 10.0
+    eye_fine, eye_kit = _fine_eye(kit, *EYE_STEPS), kit.eye_pieces()
+    lid_fine, lid_kit = _fine_lid(kit, *LID_STEPS), kit.lid_pieces()
+    for side, sg in (("L", 1.0), ("R", -1.0)):
+        eye, lid = ctx.parts[f"eye.{side}"], ctx.parts[f"eyelid.{side}"]
+        ne = _refine_face_part(kit, eye, eye_fine, eye_kit, 80)
+        nl = _refine_face_part(kit, lid, lid_fine, lid_kit, 55)
+        hit = ctx.snap(Vector((sg * float(e["x"]), float(e["y"]), float(zfront))), Vector((0, 0, -1)), on)
+        if hit is None:
+            raise kit.SpecError(f"cubby: eye.{side}'s ray missed the body")
+        point, normal = Vector(hit[0]), Vector(hit[1])
+        centre = point + normal * (R1 * (2 * kit.EYE_PROUD - 1))
+        for o in (eye, lid):
+            if abs(s - 1.0) > 1e-9:
+                o.data.transform(Matrix.Scale(s, 4))
+            Mw = o.matrix_world.copy()
+            Mw.translation = kit.B(list(centre))
+            o.matrix_world = Mw
+        out[side] = {"centre": np.array(centre), "normal": np.array(normal), "radius": R1}
+    kit.log(f"cubby: eyes {R1:.2f} cm in radius (the kit's {R0:.2f} x {s:.3f}), at "
+            + ", ".join(f"{k} {np.round(v['centre'], 2).tolist()}" for k, v in out.items())
+            + f"; each eye {ne} faces and each lid {nl}, the kit's shapes at half its steps")
+    return out
+
+
+# ============================================================================================ the layout
+def _uv_area(me, layer=None):
+    me.calc_loop_triangles()
+    lt = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("loops", lt)
+    uv = np.empty(len(me.loops) * 2)
+    (me.uv_layers[layer] if layer else me.uv_layers.active).data.foreach_get("uv", uv)
+    t = uv.reshape(-1, 2)[lt].reshape(-1, 3, 2)
+    d1, d2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+    return float(0.5 * np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum())
+
+
+def _layout(kit, ctx, objs):
+    """Give the parts the module's layout (kept in UV_KEEP through kit.rebake's unwrap), fitted into the unit
+    square, and pack it with Blender's packer; returns the texels per design cm where the layout's scale is 1."""
+    raw = {}
+    for o in objs:
+        me = o.data
+        a = np.empty(len(me.loops) * 2)
+        me.uv_layers[UV_KEEP].data.foreach_get("uv", a)
+        raw[o] = a.reshape(-1, 2)
+    lo = np.min([a.min(0) for a in raw.values()], 0)
+    span = float(np.max([a.max(0) for a in raw.values()], 0).max() - lo.min()) * 1.001
+    area0 = 0.0
+    for o, a in raw.items():
+        me = o.data
+        me.uv_layers.active.data.foreach_set("uv", ((a - lo) / span).ravel())
+        me.uv_layers.remove(me.uv_layers[UV_KEEP])
+        me.update()
+        area0 += _uv_area(me) * span * span            # in the raw layout's units (design cm2 at scale 1)
+    if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in objs:
+        o.hide_set(False)
+        o.select_set(True)
+    prev = bpy.context.view_layer.objects.active
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", scale=True, merge_overlap=False,
+                            margin_method="FRACTION", margin=MARGIN_PX / TEXTURE_PX, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in objs:
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = prev
+    # the packer works in whole tiles: bring the layout into the first one, and check it fits there
+    allv = []
+    for o in objs:
+        a = np.empty(len(o.data.loops) * 2)
+        o.data.uv_layers.active.data.foreach_get("uv", a)
+        allv.append(a.reshape(-1, 2))
+    shift = np.floor(np.min([a.min(0) for a in allv], 0))
+    if np.any(shift != 0):
+        for o, a in zip(objs, allv):
+            o.data.uv_layers.active.data.foreach_set("uv", (a - shift).ravel())
+            o.data.update()
+        allv = [a - shift for a in allv]
+    hi = np.max([a.max(0) for a in allv], 0)
+    if np.any(hi > 1.0 + 1e-6):
+        ctx.problems.error(f"cubby: the packed layout reaches {np.round(hi, 4).tolist()}, outside the texture")
+    area1 = sum(_uv_area(o.data) for o in objs)
+    used = area1
+    per_cm = math.sqrt(area1 / area0) * TEXTURE_PX        # texels per design cm where the layout's scale is 1
+    game = per_cm / (kit._game_cm(ctx) * kit.CM)           # per game cm
+    by_part = {o.name: round(kit.texel_density(ctx, [o], TEXTURE_PX), 1) for o in objs}
+    reb = (ctx.meta.get("rebaked") or [{}])[-1]
+    reb["px_per_cm"] = round(game, 2)
+    reb["target_px_per_cm"] = PX_PER_CM
+    reb["layout"] = ("cubby.py: each piece unrolled by its shape (scales " +
+                     ", ".join(f"{k} {v:g}" for k, v in LAYOUT_SCALE.items()) + f", hidden {HIDDEN:g}), packed")
+    kit.log(f"cubby: the layout by shape, packed by Blender into {used * 100:.1f}% of the texture: {game:.1f} px per "
+            f"game cm where its scale is 1 ({per_cm:.1f} per design cm); over each part as a whole "
+            + ", ".join(f"{k} {v}" for k, v in by_part.items()))
+    if game < PX_PER_CM * 0.98:
+        ctx.problems.warn(f"cubby: the texture reaches {game:.1f} px per game cm, short of {PX_PER_CM}")
+    return per_cm
+
+
+# ============================================================================================== noise
 def _rot():
-    global _ROT
-    if _ROT is None:
-        a, b, c = 0.61, 1.13, 0.37
-        Rx = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
-        Ry = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
-        Rz = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
-        _ROT = Rz @ Ry @ Rx
-    return _ROT
+    a, b, c = 0.61, 1.13, 0.37
+    Rx = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    Ry = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
+    Rz = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
+    return Rz @ Ry @ Rx
+
+
+_R = _rot()
 
 
 def _hash(ix, iy, iz, seed):
@@ -1094,6 +1002,7 @@ def _hash(ix, iy, iz, seed):
 
 
 def _vnoise(P, seed):
+    """Value noise in -1..1 at points P (n, 3)."""
     Pf = np.floor(P)
     f = P - Pf
     i = Pf.astype(np.int64)
@@ -1109,424 +1018,529 @@ def _vnoise(P, seed):
     return out * 2.0 - 1.0
 
 
-def _fbm(P, octaves, seed):
+def _fbm(P, octaves, seed, gain=0.5):
     total = np.zeros(len(P))
     amp, norm = 1.0, 0.0
     Q = P
-    R = _rot()
     for o in range(octaves):
         total += amp * _vnoise(Q, seed + 101 * o)
         norm += amp
-        Q = (Q @ R.T) * 2.0
-        amp *= 0.5
+        Q = (Q @ _R.T) * 2.03
+        amp *= gain
     return total / norm
 
 
-def _slate(P, wear, seed):
-    """Slate at kit points P (cm): (sRGB colour (n, 3), roughness (n,), height (n,))."""
-    M = _fbm(P / 6.5, 3, seed)
-    m = _fbm(P / 1.7, 3, seed + 7)
-    g = _vnoise(P / 0.3, seed + 13)
-    hue = _fbm(P / 9.0 + 17.3, 2, seed + 19)
-    lum = 1.0 + 0.10 * M + 0.045 * m + 0.022 * g + 0.075 * wear
-    col = _srgb(SLATE)[None, :] * lum[:, None]
-    col += np.stack([0.010 * hue, 0.002 * hue, -0.012 * hue], 1)
-    rough = np.clip(SLATE_ROUGH - 0.05 * m - 0.035 * M + 0.025 * g - 0.10 * wear, 0.6, 0.9)
-    height = 0.7 * m + 0.3 * g
-    return np.clip(col, 0, 1), rough, height
+def _cells(P, seed):
+    """Worley noise, one random point per unit cell: the distances to the nearest and the second nearest point,
+    and the nearest point's random id (0..1)."""
+    Pf = np.floor(P).astype(np.int64)
+    f1 = np.full(len(P), 9.0)
+    f2 = np.full(len(P), 9.0)
+    bid = np.zeros(len(P))
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                ix, iy, iz = Pf[:, 0] + dx, Pf[:, 1] + dy, Pf[:, 2] + dz
+                d = np.sqrt((P[:, 0] - ix - _hash(ix, iy, iz, seed)) ** 2 +
+                            (P[:, 1] - iy - _hash(ix, iy, iz, seed + 1)) ** 2 +
+                            (P[:, 2] - iz - _hash(ix, iy, iz, seed + 2)) ** 2)
+                nearer = d < f1
+                f2 = np.where(nearer, f1, np.minimum(f2, d))
+                bid = np.where(nearer, _hash(ix, iy, iz, seed + 3), bid)
+                f1 = np.where(nearer, d, f1)
+    return f1, f2, bid
 
 
-def _slate_height(P, seed):
-    return 0.7 * _fbm(P / 1.7, 3, seed + 7) + 0.3 * _vnoise(P / 0.3, seed + 13)
-
-
-# ------------------------------------------------------------------------------------------- the wheel
-def _wheel_geom(name, part):
-    w = part.get("wheel") or {}
-    side = 1.0 if name.endswith(".L") else -1.0
-    R = float(w.get("radius_cm", 20.0))
-    x_in = float(w.get("inner_x_cm", 13.8))
-    T = float(w.get("thickness_cm", 4.4))
-    g = {
-        "side": side, "R": R, "T": T, "b": float(w.get("edge_cm", 1.0)),
-        "xc": side * (x_in + T / 2), "yc": float(w.get("axle_y_cm", 20.0)), "zc": float(w.get("axle_z_cm", 0.0)),
-        "r_hole": float(w.get("face_hole_cm", 8.4)), "r_inner": float(w.get("inner_hole_cm", 5.0)),
-        "hub_r": float(w.get("hub_radius_cm", 8.9)), "dome_r": float(w.get("dome_radius_cm", 3.6)),
-        "hub_t": float(w.get("hub_thickness_cm", 0.55)), "dome_h": float(w.get("dome_height_cm", 1.15)),
-        "segments": int(w.get("segments", 60)), "hub_segments": int(w.get("hub_segments", 40)),
-    }
-    g["a_out"], g["a_in"] = T / 2, -T / 2
-    g["S"] = math.pi * g["b"] + (T - 2 * g["b"])
-    return g
-
-
-def _rim_profile(g, s):
-    """Along the rounded edges and the tread, by arc length s from where the outer face ends: (r, a, nr, na,
-    dr/ds, da/ds, wear)."""
-    b, R, a_out, a_in = g["b"], g["R"], g["a_out"], g["a_in"]
-    q = math.pi * b / 2
-    Lt = g["T"] - 2 * b
-    s = np.asarray(s, dtype=np.float64)
-    r = np.empty_like(s)
-    a = np.empty_like(s)
-    nr = np.empty_like(s)
-    na = np.empty_like(s)
-    tr = np.empty_like(s)
-    ta = np.empty_like(s)
-    m1 = s <= q
-    t = s[m1] / b
-    r[m1], a[m1] = R - b + b * np.sin(t), a_out - b + b * np.cos(t)
-    nr[m1], na[m1] = np.sin(t), np.cos(t)
-    tr[m1], ta[m1] = np.cos(t), -np.sin(t)
-    m2 = (s > q) & (s <= q + Lt)
-    r[m2], a[m2] = R, a_out - b - (s[m2] - q)
-    nr[m2], na[m2] = 1.0, 0.0
-    tr[m2], ta[m2] = 0.0, -1.0
-    m3 = s > q + Lt
-    t = (s[m3] - q - Lt) / b
-    r[m3], a[m3] = R - b + b * np.cos(t), a_in + b - b * np.sin(t)
-    nr[m3], na[m3] = np.cos(t), -np.sin(t)
-    tr[m3], ta[m3] = -np.sin(t), -np.cos(t)
-    sw = 0.35 * q
-    wear = np.maximum(np.exp(-((s - q / 2) / sw) ** 2), np.exp(-((s - (q + Lt + q / 2)) / sw) ** 2))
-    return r, a, nr, na, tr, ta, wear
-
-
-def _arc(cr, ca, rad, t0, t1, steps):
-    """Profile points round an arc (angles in degrees, 0 = +r, 90 = +a) with their outward normals."""
-    out = []
-    for i in range(steps + 1):
-        t = math.radians(t0 + (t1 - t0) * i / steps)
-        out.append((cr + rad * math.cos(t), ca + rad * math.sin(t), math.cos(t), math.sin(t)))
-    return out
-
-
-def _profiles(g, lay):
-    """The disc's and the hub's profiles: lists of segments, each (points [(r, a, nr, na)], ("polar", texel
-    centre, radius function of (r, a, arc length)), exact arc lengths or None)."""
-    R, b, a_out, a_in = g["R"], g["b"], g["a_out"], g["a_in"]
-    rh, ri = g["r_hole"], g["r_inner"]
-    face_c, rim_c, hub_c = lay["face"], lay["rim"], lay["hub"]
-    fo0, fo1 = FACE_BAND
-    t0, t1 = TREAD_BAND
-    i0, i1 = INNER_BAND
-
-    def face_rho(r, a, s):
-        return fo0 + (fo1 - fo0) * (max(r, rh) - rh) / (R - b - rh)
-
-    def rim_rho(r, a, s):
-        return t1 - (t1 - t0) * s / g["S"]
-
-    def inner_rho(r, a, s):
-        return i0 + (i1 - i0) * (max(r, ri) - ri) / (R - b - ri)
-
-    disc = []
-    # the outer face starts at r_hole: the hub plate (which sinks 0.05 cm into the disc) covers the middle
-    disc.append(([(rh, a_out, 0.0, 1.0), (R - b, a_out, 0.0, 1.0)], ("polar", face_c, face_rho), None))
-    edge = _arc(R - b, a_out - b, b, 90, 0, 3) + _arc(R - b, a_in + b, b, 0, -90, 3)
-    q, Lt = math.pi * b / 2, g["T"] - 2 * b
-    edge_s = [q * k / 3 for k in range(4)] + [q + Lt + q * k / 3 for k in range(4)]   # exact arc lengths
-    disc.append((edge, ("polar", rim_c, rim_rho), edge_s))
-    disc.append(([(R - b, a_in, 0.0, -1.0), (ri, a_in, 0.0, -1.0), (0.0, a_in, 0.0, -1.0)],
-                 ("polar", rim_c, inner_rho), None))
-
-    hr, dr, ht, dh = g["hub_r"], g["dome_r"], g["hub_t"], g["dome_h"]
-    h0 = a_out - 0.05
-    e0, e1 = HUB_EDGE_BAND
-    f0, f1 = HUB_FACE_BAND
-    rr = 0.25          # the plate's rounded rim
-
-    def hub_edge_rho(r, a, s):
-        return e0 + (e1 - e0) * min(s / max(edge_len, 1e-9), 1.0)
-
-    def hub_face_rho(r, a, s):
-        return f0 + (f1 - f0) * (r - dr) / (hr - rr - dr)
-
-    hub = []
-    # no back face: it lies inside the disc, where nothing can see it
-    # a small chamfer at the back, a short upright rim and a rounded front edge
-    rim_pts = [(hr - rr, h0, 0.7071, -0.7071), (hr, h0 + rr * 0.8, 1.0, 0.0)]
-    rim_pts += _arc(hr - rr, h0 + ht - rr, rr, 0, 90, 2)
-    edge_len = (math.hypot(rr, rr * 0.8) + (ht - rr - rr * 0.8) + math.pi * rr / 2)
-    hub.append((rim_pts, ("polar", hub_c, hub_edge_rho), None))
-    hub.append(([(hr - rr, h0 + ht, 0.0, 1.0), (dr, h0 + ht, 0.0, 1.0)], ("polar", hub_c, hub_face_rho), None))
-    # the boss: a short upright side, a rounded shoulder and a shallow domed top
-    side_h = 0.3
-    sh_r = 0.5
-    top = h0 + ht + dh
-    shoulder_top = h0 + ht + side_h + sh_r
-    rc = dr - sh_r
-    # the domed top: a sphere through (rc, shoulder_top) and (0, top) with its centre on the axis
-    zc = (rc * rc + shoulder_top ** 2 - top ** 2) / (2 * (shoulder_top - top))
-    Rs = top - zc
-    boss = [(dr, h0 + ht, 1.0, 0.0), (dr, h0 + ht + side_h, 1.0, 0.0)]
-    boss += _arc(rc, h0 + ht + side_h, sh_r, 0, 90, 3)[1:]
-    t_top0 = math.degrees(math.atan2(shoulder_top - zc, rc))
-    cap = _arc(0.0, zc, Rs, t_top0, 90, 3)
-    boss[-1] = (boss[-1][0], boss[-1][1], (boss[-1][2] + cap[0][2]) / 2, (boss[-1][3] + cap[0][3]) / 2)
-    boss += cap[1:]
-    boss[-1] = (0.0, top, 0.0, 1.0)
-    s_tot = sum(math.hypot(boss[i][0] - boss[i - 1][0], boss[i][1] - boss[i - 1][1]) for i in range(1, len(boss)))
-    dome_c = (hub_c[0] + DOME_AT[0] * math.cos(math.radians(DOME_AT[1])),
-              hub_c[1] + DOME_AT[0] * math.sin(math.radians(DOME_AT[1])))
-
-    def dome_rho(r, a, s):
-        return DOME_PX * (s_tot - s) / s_tot     # by arc length to the top, so the upright side has texels too
-
-    hub.append((boss, ("polar", dome_c, dome_rho), None))
-    return disc, hub
-
-
-def _lathe(kit, bm, uvl, g, segments, n, normals_out, size):
-    """Revolve profile segments about the wheel's axle into bm, with per-corner normals and UVs."""
-    CM = kit.CM
-    sgn, xc, yc, zc = g["side"], g["xc"], g["yc"], g["zc"]
-    th = [2 * math.pi * j / n for j in range(n + 1)]
-    W, H = size
-
-    def pos(r, a, t):
-        return _blender((xc + sgn * a, yc + r * math.sin(t), zc + r * math.cos(t)), CM)
-
-    def nrm(nr, na, t):
-        v = np.array((sgn * na, nr * math.sin(t), nr * math.cos(t)))
-        return tuple(_blender_dir(v / np.linalg.norm(v)))
-
-    for pts, mapper, s_exact in segments:
-        # arc length along this segment's points (exact where the profile gives it)
-        s = [0.0]
-        for i in range(1, len(pts)):
-            s.append(s[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
-        if s_exact is not None:
-            s = list(s_exact)
-        ring = []
-        for (r, a, _, _) in pts:
-            if r < 1e-9:
-                ring.append([bm.verts.new(pos(0.0, a, 0.0))] * n)
-            else:
-                vs = [bm.verts.new(pos(r, a, th[j])) for j in range(n)]
-                ring.append(vs)
-
-        def uv_at(i, t):
-            """Polar texel place: the mapper's centre, at the angle round the axle and its own radius."""
-            c, fn = mapper[1], mapper[2]
-            rho = fn(pts[i][0], pts[i][1], s[i])
-            return ((c[0] + rho * math.cos(t)) / W, (c[1] + rho * math.sin(t)) / H)
-
-        flip = None
-        for i in range(len(pts) - 1):
-            for j in range(n):
-                j1 = (j + 1) % n
-                corner = [(i, j, th[j]), (i, j1, th[j + 1]), (i + 1, j1, th[j + 1]), (i + 1, j, th[j])]
-                verts, use = [], []
-                for (pi, pj, t) in corner:
-                    v = ring[pi][pj]
-                    if v in verts:
-                        continue
-                    verts.append(v)
-                    use.append((pi, t))
-                if len(verts) < 3:
-                    continue
-                if flip is None:
-                    p0, p1, p2 = (np.array(v.co) for v in verts[:3])
-                    gn = np.cross(p1 - p0, p2 - p0)
-                    pi, t = use[0]
-                    want = np.array(nrm(pts[pi][2], pts[pi][3], t))
-                    if np.linalg.norm(gn) < 1e-12:
-                        continue
-                    flip = float(np.dot(gn, want)) < 0
-                if flip:
-                    verts, use = verts[::-1], use[::-1]
-                f = bm.faces.new(verts)
-                f.smooth = True
-                fn_ = []
-                for l, (pi, t) in zip(f.loops, use):
-                    r = pts[pi][0]
-                    tt = t
-                    if r < 1e-9:      # a centre: its corner takes the middle of the face's angles
-                        tt = (th[j] + th[j + 1]) / 2
-                    l[uvl].uv = uv_at(pi, tt)
-                    fn_.append(nrm(pts[pi][2], pts[pi][3], tt))
-                normals_out.append(fn_)
-
-
-def build_wheel(kit, ctx, name, part):
-    """A round stone wheel on the axle with a brass hub plate and domed boss (see the module's notes)."""
-    g = _wheel_geom(name, part)
-    lay = WHEEL_ATLAS[name]
-    body = ctx.parts["body"]
-    mat = body.data.materials[0]
-    img = _images(body).get("bc")
-    size = tuple(img.size) if img is not None else (1024, 1024)
-    disc, hub = _profiles(g, lay)
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    uvl = bm.loops.layers.uv.new("UVMap")
-    face_normals = []
-    _lathe(kit, bm, uvl, g, disc, g["segments"], face_normals, size)
-    _lathe(kit, bm, uvl, g, hub, g["hub_segments"], face_normals, size)
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(mat)
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-    if len(face_normals) != len(me.polygons):
-        raise kit.SpecError(f"cubby: {name}: {len(face_normals)} face normal lists for {len(me.polygons)} faces")
-    loop_n = [None] * len(me.loops)
-    for p, fl in zip(me.polygons, face_normals):
-        for k in range(p.loop_total):
-            loop_n[p.loop_start + k] = fl[k]
-    me.normals_split_custom_set(loop_n)
-    me.update()
-    o = kit.link(bpy.data.objects.new(name, me))
-    co = kit.mesh_np(o)
-    kc = _kit_np(co, kit.CM)
-    rad = np.hypot(kc[:, 1] - g["yc"], kc[:, 2] - g["zc"])
-    kit.log(f"cubby: {name}: {len(me.polygons)} faces, radius {rad.max():.3f} cm round its axle at "
-            f"x {g['xc']:.2f} cm, from x {kc[:, 0].min():.2f} to {kc[:, 0].max():.2f} cm")
-    return [o]
-
-
-# --------------------------------------------------------------------------------------- wheel texels
-def _paint_wheels(kit, ctx, bc, mr, nm, known):
-    H, W = bc.shape[:2]
-    yy, xx = np.mgrid[0:H, 0:W]
-    painted = {}
-    for wi, name in enumerate(("wheel.L", "wheel.R")):
-        part = ctx.spec["parts"].get(name)
-        if not part or part.get("build") != "build_wheel":
+# ============================================================================================= texels
+def _texels(obj, W, H, pad=0.75):
+    """Every texel whose centre lies within pad px of one of obj's UV triangles: (rows, cols, loop triangle,
+    barycentrics (n, 3), the loop triangles' loops)."""
+    me = obj.data
+    me.calc_loop_triangles()
+    nt = len(me.loop_triangles)
+    lt = np.empty(nt * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("loops", lt)
+    lt = lt.reshape(-1, 3)
+    uv = np.empty(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * np.array((W, H), dtype=np.float64)
+    T = uv[lt]
+    R, C, I, Bc = [], [], [], []
+    for i in range(nt):
+        a, b, c = T[i]
+        den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(den) < 1e-10:
             continue
-        g = _wheel_geom(name, part)
-        lay = WHEEL_ATLAS[name]
-        sgn, R, b = g["side"], g["R"], g["b"]
-        seed = 1000 + 37 * wi
-        jobs = []
-        # outer face
-        cx, cy = lay["face"]
-        rho = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)
-        m = (rho >= FACE_BAND[0] - 3) & (rho <= FACE_BAND[1] + 3) & ~known
-        jobs.append(("face", cx, cy, m))
-        cx, cy = lay["rim"]
-        rho = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)
-        mid = (TREAD_BAND[0] + INNER_BAND[1]) / 2
-        jobs.append(("tread", cx, cy, (rho >= mid) & (rho <= TREAD_BAND[1] + 3) & ~known))
-        jobs.append(("inner", cx, cy, (rho >= INNER_BAND[0] - 3) & (rho < mid) & ~known))
-        for kind, cx, cy, m in jobs:
-            ys, xs = np.nonzero(m)
-            px, py = xs + 0.5 - cx, ys + 0.5 - cy
-            rho = np.hypot(px, py)
-            phi = np.arctan2(py, px)
-            st, ct = np.sin(phi), np.cos(phi)
-            wear = np.zeros(len(ys))
-            if kind == "face":
-                lo, hi = FACE_BAND
-                rc = np.clip(rho, lo, hi)
-                r = g["r_hole"] + (rc - lo) / (hi - lo) * (R - b - g["r_hole"])
-                drdrho = (R - b - g["r_hole"]) / (hi - lo)
-                a = np.full(len(ys), g["a_out"])
-                nr_, na_ = np.zeros(len(ys)), np.ones(len(ys))
-                tr_, ta_ = np.ones(len(ys)) * drdrho, np.zeros(len(ys))
-            elif kind == "inner":
-                lo, hi = INNER_BAND
-                rc = np.clip(rho, lo, hi)
-                r = g["r_inner"] + (rc - lo) / (hi - lo) * (R - b - g["r_inner"])
-                drdrho = (R - b - g["r_inner"]) / (hi - lo)
-                a = np.full(len(ys), g["a_in"])
-                nr_, na_ = np.zeros(len(ys)), -np.ones(len(ys))
-                tr_, ta_ = np.ones(len(ys)) * drdrho, np.zeros(len(ys))
-            else:
-                lo, hi = TREAD_BAND
-                rc = np.clip(rho, lo, hi)
-                s = (hi - rc) / (hi - lo) * g["S"]
-                dsdrho = -g["S"] / (hi - lo)
-                r, a, nr_, na_, tr, ta, wear = _rim_profile(g, s)
-                tr_, ta_ = tr * dsdrho, ta * dsdrho
-            # the texel's place on the wheel (kit cm), its normal and its UV directions on the surface
-            P = np.stack([g["xc"] + sgn * a, g["yc"] + r * st, g["zc"] + r * ct], 1)
-            N = np.stack([sgn * na_, nr_ * st, nr_ * ct], 1)
-            dP_drho = np.stack([sgn * ta_, tr_ * st, tr_ * ct], 1)
-            dP_dphi = np.stack([np.zeros(len(ys)), r * ct, -r * st], 1)
-            dP_dx = dP_drho * ct[:, None] - dP_dphi * (st / rho)[:, None]
-            dP_dy = dP_drho * st[:, None] + dP_dphi * (ct / rho)[:, None]
-            col, rough, hgt = _slate(P, wear, seed)
-            # surface gradient of the height, by central differences in 3D
-            eps = 0.03
-            grad = np.zeros((len(ys), 3))
-            for k in range(3):
-                d = np.zeros(3)
-                d[k] = eps
-                grad[:, k] = (_slate_height(P + d, seed) - _slate_height(P - d, seed)) / (2 * eps)
-            grad -= (grad * N).sum(1, keepdims=True) * N
-            T = dP_dx - (dP_dx * N).sum(1, keepdims=True) * N
-            T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
-            Bt = np.cross(N, T)
-            sign = np.sign((Bt * dP_dy).sum(1, keepdims=True))
-            sign[sign == 0] = 1
-            Bt *= sign
-            k_h = 0.022
-            nx = -k_h * (grad * T).sum(1)
-            ny = -k_h * (grad * Bt).sum(1)
-            nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1))
-            bc[ys, xs, :3] = col
-            mr[ys, xs, 1] = rough
-            mr[ys, xs, 2] = 0.0
-            nm[ys, xs, 0] = nx * 0.5 + 0.5
-            nm[ys, xs, 1] = ny * 0.5 + 0.5
-            nm[ys, xs, 2] = nz * 0.5 + 0.5
-            painted[f"{name}.{kind}"] = int(len(ys))
-        # the hub plate and boss: Tripo's old hub brass, as metal with satin roughness and flat normals
-        cx, cy = lay["hub"]
-        rho = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)
-        m = (rho >= HUB_FACE_BAND[0] - 4) & (rho <= HUB_EDGE_BAND[1] + 2) & ~known
-        r0 = float(np.median(mr[m, 1]))
-        mr[m, 1] = np.clip(BRASS_ROUGH + METAL_VARIATION * (mr[m, 1] - r0), *BRASS_RANGE)
-        mr[m, 2] = 1.0
-        nm[m, 0], nm[m, 1], nm[m, 2] = 0.5, 0.5, 1.0
-        painted[f"{name}.hub"] = int(m.sum())
-    kit.log("cubby: painted wheel texels " + ", ".join(f"{k} {v}" for k, v in painted.items()))
-    return painted
+        x0 = max(int(math.floor(min(a[0], b[0], c[0]) - pad - 0.5)), 0)
+        x1 = min(int(math.ceil(max(a[0], b[0], c[0]) + pad + 0.5)), W - 1)
+        y0 = max(int(math.floor(min(a[1], b[1], c[1]) - pad - 0.5)), 0)
+        y1 = min(int(math.ceil(max(a[1], b[1], c[1]) + pad + 0.5)), H - 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / den
+        l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / den
+        l3 = 1.0 - l1 - l2
+        e = np.array([math.hypot(b[0] - c[0], b[1] - c[1]), math.hypot(c[0] - a[0], c[1] - a[1]),
+                      math.hypot(a[0] - b[0], a[1] - b[1])])
+        hts = abs(den) / np.maximum(e, 1e-9)
+        outside = np.maximum.reduce([-l1 * hts[0], -l2 * hts[1], -l3 * hts[2], np.zeros_like(l1)])
+        ys, xs = np.nonzero(outside <= pad)
+        if not len(ys):
+            continue
+        L = np.clip(np.stack([l1[ys, xs], l2[ys, xs], l3[ys, xs]], 1), 0.0, 1.0)
+        L /= L.sum(1, keepdims=True)
+        R.append(ys + y0)
+        C.append(xs + x0)
+        I.append(np.full(len(ys), i, dtype=np.int64))
+        Bc.append(L)
+    if not R:
+        return None
+    return np.concatenate(R), np.concatenate(C), np.concatenate(I), np.concatenate(Bc), lt
+
+
+def _texel_frames(kit, obj, tx):
+    """Per texel: point (kit cm), normal, tangent and bitangent (the UV directions on the surface, as a
+    MikkTSpace-style frame), and the face's tag."""
+    rows, cols, tri, bary, lt = tx
+    me = obj.data
+    nl = len(me.loops)
+    lv = np.empty(nl, dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    mw = np.array(obj.matrix_world)
+    kc = _kit_np(co @ mw[:3, :3].T + mw[:3, 3], kit.CM)
+    cn = np.empty(nl * 3)
+    me.corner_normals.foreach_get("vector", cn)
+    cn = _kit_dir(cn.reshape(-1, 3) @ mw[:3, :3].T)
+    cn /= np.linalg.norm(cn, axis=1, keepdims=True)
+    uv = np.empty(nl * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    tp = np.empty(len(me.loop_triangles), dtype=np.int64)
+    me.loop_triangles.foreach_get("polygon_index", tp)
+    tags = np.zeros(len(me.polygons), dtype=np.int64)
+    if TAG in me.attributes:
+        me.attributes[TAG].data.foreach_get("value", tags)
+    L = lt[tri]
+    P = (kc[lv[L]] * bary[:, :, None]).sum(1)
+    N = (cn[L] * bary[:, :, None]).sum(1)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    p0, p1, p2 = kc[lv[lt[:, 0]]], kc[lv[lt[:, 1]]], kc[lv[lt[:, 2]]]
+    u0, u1, u2 = uv[lt[:, 0]], uv[lt[:, 1]], uv[lt[:, 2]]
+    e1, e2 = p1 - p0, p2 - p0
+    d1, d2 = u1 - u0, u2 - u0
+    det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+    Tt = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / det[:, None]
+    Bt = (e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) / det[:, None]
+    Tx, Bx = Tt[tri], Bt[tri]
+    Tx = Tx - (Tx * N).sum(1, keepdims=True) * N
+    Tx /= np.maximum(np.linalg.norm(Tx, axis=1, keepdims=True), 1e-12)
+    sgn = np.sign((np.cross(N, Tx) * Bx).sum(1))
+    sgn[sgn == 0] = 1.0
+    Bx = np.cross(N, Tx) * sgn[:, None]
+    return P, N, Tx, Bx, tags[tp[tri]]
+
+
+def _bump(P, N, T, B, hfun, eps=0.03):
+    """Tangent-space normals from a height field hfun (cm) at points P: its gradient by central differences in 3D,
+    on the surface."""
+    g = np.zeros_like(P)
+    for k in range(3):
+        d = np.zeros(3)
+        d[k] = eps
+        g[:, k] = (hfun(P + d) - hfun(P - d)) / (2 * eps)
+    g -= (g * N).sum(1, keepdims=True) * N
+    n = N - g
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return np.stack([(n * T).sum(1), (n * B).sum(1), (n * N).sum(1)], 1)
+
+
+# ============================================================================================== paint
+# colours are sRGB; no detail finer than about three texels, so nothing shimmers
+VERD = {"base": "#7A8A73", "olive": "#6E7356", "light": "#8FA391", "dark": "#5B6650", "pale": "#A6B6A1",
+        "speck": "#5C5238", "bronze": "#927652", "rust": "#7A6446", "worn": "#86704C", "fleck": "#A88457"}
+COPPER = {"base": "#D69676", "tarnish": "#A0664A"}
+BRASS = "#CDA265"
+SLATE = {"base": "#6E6864", "light": "#B4ACA5", "dark": "#47423F", "chip": "#8C847E"}
+PEWTER = {"base": "#8D8073", "edge": "#B9AC9C", "dark": "#5F564D"}
+SMILE = "#2A1D16"
+
+
+def _block_edge(P, blk):
+    """0 on the middle of a face, rising toward 1 on the block's edges and corners."""
+    c, a, n = _se(blk)
+    q = np.abs((P - c) / a) ** n
+    return np.clip((q.sum(1) - q.max(1)) * 1.6, 0.0, 1.0)
+
+
+def _smile_field(P, sm):
+    """Distance (cm) from the engraved smile line's edge (negative inside it), and its half width there."""
+    w = float(sm.get("width_cm", 5.4))
+    y_end = float(sm.get("y_cm", 20.8))
+    drop = float(sm.get("drop_cm", 1.0))
+    th = float(sm.get("thick_cm", 0.4))
+    taper = float(sm.get("taper", 0.45))
+    x, y = P[:, 0] - float(sm.get("x_cm", 0.0)), P[:, 1]
+    half = w / 2
+    u = np.clip(x / half, -1.0, 1.0)
+    for _ in range(6):         # the nearest point of the curve x = u half, y = y_end - drop (1 - u^2)
+        cx, cy = u * half, y_end - drop * (1 - u * u)
+        f = (cx - x) * half + (cy - y) * 2 * drop * u
+        fp = half * half + (2 * drop * u) ** 2 + (cy - y) * 2 * drop
+        u = np.clip(u - f / np.where(np.abs(fp) < 1e-9, 1e-9, fp), -1.0, 1.0)
+    cx, cy = u * half, y_end - drop * (1 - u * u)
+    hw = th / 2 * (1 - taper * u * u)
+    return np.hypot(x - cx, y - cy) - hw, hw
+
+
+def _verd_wear(P, blk):
+    """0 to 1: how worn the patina is, most on the block's edges and corners."""
+    return np.clip(_block_edge(P, blk) * 1.1 + 0.4 * _fbm(P / 2.2 + 5.5, 3, 61) - 0.45, 0.0, 1.0)
+
+
+def _verd_fields(P, blk, sm=None):
+    """The verdigris' patterns at points P, as the reference's crisp patina: light and dark mottles about a
+    centimetre across with clean edges, fine light and dark grain, small pale crust spots, ragged bronze flecks
+    where the patina has worn through to the metal (gathered in places, more on the worn edges) with brighter metal
+    in their middles, and small dark pits. With the smile sm, no flecks or pits within about 0.9 cm of it, so it
+    reads cleanly from the roost's cameras."""
+    warp = np.stack([_fbm(P / 2.0, 2, 301), _fbm(P / 2.0 + 11.0, 2, 307), _fbm(P / 2.0 + 23.0, 2, 311)], 1)
+    Pw = P + 0.6 * warp
+    mott = _fbm(Pw / 0.8, 2, 23)
+    light = _smooth(-0.05, 0.2, mott)
+    dark = _smooth(-0.02, 0.2, -mott - 0.12 * _fbm(Pw / 0.55 + 3.3, 2, 29))
+    mid = _fbm(Pw / 0.45 + 13.0, 2, 59)
+    grain = _vnoise(P / 0.26 + 17.0, 63)
+    fine_l = np.maximum(_smooth(0.12, 0.22, mid), _smooth(0.42, 0.55, grain))
+    fine_d = np.maximum(_smooth(0.12, 0.22, -mid), _smooth(0.42, 0.55, -grain))
+    pale = _smooth(0.27, 0.35, _fbm(Pw / 0.5 + 5.0, 2, 31))
+    flk = _fbm(Pw / 0.32 + 9.0, 2, 47, gain=0.4)
+    gather = _smooth(-0.25, 0.35, _fbm(P / 3.5 + 2.0, 2, 53))
+    wear = _verd_wear(P, blk)
+    t = 0.34 - 0.08 * gather - 0.12 * wear
+    bronze = _smooth(t, t + 0.04, flk)
+    core = _smooth(t + 0.1, t + 0.14, flk)
+    f1, _, sid = _cells((P + 0.25 * warp) / 0.6 + 1.7, 71)
+    pit = (1 - _smooth(0.24, 0.31, f1)) * (sid < 0.3) * (1 - bronze)
+    if sm:
+        c, a, _ = _se(blk)
+        d_s, _ = _smile_field(P, sm)
+        quiet = 1 - (1 - _smooth(0.25, 0.9, d_s)) * _smooth(c[2] + a[2] - 1.5, c[2] + a[2] - 0.8, P[:, 2])
+        bronze, core, pit = bronze * quiet, core * quiet, pit * quiet
+    return light, dark, fine_l, fine_d, pale, bronze, core, pit, wear
+
+
+def _shell_height(Q, blk, sm=None):
+    light, dark, fine_l, fine_d, pale, bronze, core, pit, wear = _verd_fields(Q, blk, sm)
+    return (0.005 * light + 0.004 * fine_l + 0.008 * pale - 0.004 * dark - 0.003 * fine_d - 0.008 * bronze
+            - 0.005 * pit + 0.003 * _fbm(Q / 0.8, 2, 41))
+
+
+def _paint_shell(P, N, T, B, blk, look):
+    n = len(P)
+    tone = _fbm(P / 6.0, 3, 11)
+    tone2 = _fbm(P / 4.0 + 3.0, 2, 13)
+    sm = look.get("smile")
+    light, dark, fine_l, fine_d, pale, bronze, core, pit, wear = _verd_fields(P, blk, sm)
+    stip = _vnoise(P / 0.4, 43)
+    streak = _fbm(P * np.array((1 / 0.5, 1 / 2.6, 1 / 0.5)) + 7.0, 2, 37)
+    rub = _smooth(0.45, 0.7, wear + 0.2 * _fbm(P / 0.9, 2, 83))
+    col = _srgb(VERD["base"])[None, :] * (1.0 + 0.05 * tone)[:, None]
+    col = _mix(col, _srgb(VERD["olive"]), 0.3 * _smooth(-0.05, 0.45, tone2))
+    col = _mix(col, _srgb(VERD["light"]), 0.3 * light)
+    col = _mix(col, _srgb(VERD["dark"]), 0.3 * dark)
+    col = _mix(col, _srgb(VERD["pale"]), 0.3 * fine_l)
+    col = _mix(col, _srgb(VERD["dark"]), 0.35 * fine_d)
+    col = _mix(col, _srgb(VERD["pale"]), 0.3 * pale)
+    col = col * (1.0 + 0.05 * stip + 0.03 * streak)[:, None]
+    # dark pits; worn edges warm toward bronze; ragged bronze flecks with brighter metal in their middles
+    col = _mix(col, _srgb(VERD["speck"]), 0.6 * pit)
+    col = _mix(col, _srgb(VERD["worn"]), 0.35 * rub * (1 - bronze))
+    tint = _smooth(-0.3, 0.3, _fbm(P / 1.1 + 6.0, 2, 79))
+    bcol = _mix(np.broadcast_to(_srgb(VERD["rust"]), (n, 3)), _srgb(VERD["bronze"]), tint)
+    col = _mix(col, bcol, 0.6 * bronze)
+    col = _mix(col, _srgb(VERD["fleck"]), 0.3 * core)
+    rough = 0.86 + 0.03 * light + 0.02 * fine_l + 0.04 * pale - 0.03 * dark - 0.02 * fine_d - 0.06 * rub
+    rough = rough * (1 - bronze) + (0.62 - 0.1 * core) * bronze
+    metal = bronze * (0.1 + 0.18 * core)
+    nts = _bump(P, N, T, B, lambda Q: _shell_height(Q, blk, sm))
+    if sm:
+        d, hw = _smile_field(P, sm)
+        front = _smooth(0.6, 0.8, N[:, 2])
+        inside = (1 - _smooth(-0.05, 0.05, d)) * front
+        col = _mix(col, _srgb(SMILE), inside)
+        rough = rough * (1 - inside) + 0.7 * inside
+        metal = metal * (1 - inside)
+        near = (d < 0.3) & (front > 0)
+        if near.any():
+            depth = float(sm.get("depth_cm", 0.05))
+
+            def groove(Q):
+                dd, hh = _smile_field(Q, sm)
+                x = np.clip(1 + dd / np.maximum(hh, 1e-6), 0.0, 1.0)     # 0 in the line's middle, 1 at its edge
+                return _shell_height(Q, blk, sm) - depth * 0.5 * (1 + np.cos(math.pi * x)) * (dd < 0)
+            nts[near] = _bump(P[near], N[near], T[near], B[near], groove, eps=0.015)
+    # crisp contact shadows where other parts meet the block
+    ao = np.zeros(n)
+    for K, R in look["caps"]:
+        dc = np.linalg.norm(P - K, axis=1) - R
+        ao = np.maximum(ao, np.exp(-(np.maximum(dc, 0) / 0.22) ** 2) * (dc > -0.05))
+    for ec, er in look["eyes"]:
+        rc = er * math.sqrt(max(1 - (1 - 2 * look["eye_proud"]) ** 2, 0.0))
+        de = np.linalg.norm(P - ec, axis=1) - rc
+        ao = np.maximum(ao, 1.1 * np.exp(-(np.maximum(de, 0) / 0.22) ** 2) * (de > -0.1))
+    bx, br = look["bushing"]
+    db = np.hypot(P[:, 1] - bx[1], P[:, 2] - bx[2]) - br
+    ao = np.maximum(ao, 0.8 * np.exp(-(np.maximum(db, 0) / 0.35) ** 2) * (np.abs(P[:, 0]) > bx[0] - 0.3)
+                    * (db > -0.1))
+    kcen, krad = look["collar"]
+    dk = np.linalg.norm(P - kcen, axis=1) - krad
+    ao = np.maximum(ao, 0.9 * np.exp(-(np.maximum(dk, 0) / 0.3) ** 2) * (dk > -0.1))
+    col = col * (1 - 0.3 * np.minimum(ao, 1.3))[:, None]
+    rough = rough + 0.04 * ao
+    return np.clip(col, 0, 1), np.clip(rough, 0.05, 1), np.clip(metal, 0, 1), nts
+
+
+def _paint_caps(P, N, T, B, look):
+    K_all = np.array([k for k, _ in look["caps"]])
+    R = look["caps"][0][1]
+    rho = np.linalg.norm(P[:, None, :] - K_all[None, :, :], axis=2).min(1)
+    m1 = _fbm(P / 2.0, 3, 131)
+    m2 = _fbm(P / 0.7, 2, 137)
+    rim = _smooth(R - 0.6, R - 0.05, rho)
+    tarn = _smooth(0.2, 0.55, _fbm(P / 1.3 + 4.0, 3, 139))
+    col = _srgb(COPPER["base"])[None, :] * (1.0 + 0.05 * m1 + 0.03 * m2)[:, None]
+    col = _mix(col, _srgb(COPPER["tarnish"]), np.clip(0.22 * tarn + 0.3 * rim, 0, 1))
+    rough = 0.36 + 0.05 * m1 + 0.03 * m2 + 0.06 * rim + 0.06 * tarn
+    nts = _bump(P, N, T, B, lambda Q: 0.002 * _fbm(Q / 0.8, 2, 141))
+    return np.clip(col, 0, 1), np.clip(rough, 0.05, 1), np.ones(len(P)), nts
+
+
+def _paint_brass(P, N, T, B, ring_fn, dark=None):
+    """Antique turned brass: the lathe's fine rings along ring_fn (cm, every 0.5 cm: four texels or more) in its
+    sheen and tone, a broad turning tone, a little tarnish."""
+    rc = ring_fn(P)
+    fine = np.sin(rc * (2 * math.pi / 0.5) + 0.8 * _fbm(P / 2.0, 2, 153))
+    rings = 0.6 * np.sin(rc * (2 * math.pi / 1.7)) + 0.4 * np.sin(rc * (2 * math.pi / 3.1) + 1.3)
+    m1 = _fbm(P / 1.8, 3, 151)
+    col = _srgb(BRASS)[None, :] * (1.0 + 0.02 * fine + 0.025 * rings + 0.04 * m1)[:, None]
+    tarn = _smooth(0.25, 0.6, _fbm(P / 1.6 + 2.0, 3, 159)) * 0.25
+    col = _mix(col, col * np.array((0.74, 0.66, 0.6)), tarn)
+    rough = 0.22 + 0.05 * fine + 0.02 * rings + 0.04 * m1 + 0.12 * tarn
+    if dark is not None:
+        col = col * (1 - 0.3 * dark)[:, None]
+        rough = rough + 0.08 * dark
+    nts = _bump(P, N, T, B, lambda Q: 0.0015 * np.sin(ring_fn(Q) * (2 * math.pi / 0.5)) +
+                0.0015 * _fbm(Q / 0.9, 2, 157))
+    return np.clip(col, 0, 1), np.clip(rough, 0.05, 1), np.ones(len(P)), nts
+
+
+def _stone_parts(Q, g, seed):
+    """The wheel's stone at points Q, as the reference's slate: its place on the wheel; its grain (pale specks,
+    and a close fine grain of light and dark flecks, each a few millimetres, warped so they lie in short
+    streaks); and the chips knocked off its rims (inside a chip, and how far in from the chip's edge)."""
+    sgn, R, Tk = g["side"], g["R"], g["T"]
+    a = (Q[:, 0] - g["xc"]) * sgn
+    r = np.hypot(Q[:, 1] - g["yc"], Q[:, 2] - g["zc"])
+    de = np.maximum(R - r, 0.0) + np.maximum(Tk / 2 - np.abs(a), 0.0)       # 0.29 b on the rim's middle
+    s1, _, sid = _cells(Q / 0.55, seed + 7)
+    light = (1 - _smooth(0.16, 0.25, s1)) * (sid < 0.26)
+    dark = (1 - _smooth(0.15, 0.24, s1)) * (sid > 0.86)
+    Qs = Q + 0.35 * np.stack([_vnoise(Q / 0.9 + 1.3, seed + 31), _vnoise(Q / 0.9 + 4.1, seed + 37),
+                              _vnoise(Q / 0.9 + 8.9, seed + 41)], 1)
+    fl = _vnoise(Qs / 0.4 + 3.0, seed + 21)
+    fd = _vnoise(Qs / 0.38 + 5.0, seed + 23)
+    light = np.maximum(light, 0.4 * _smooth(0.32, 0.5, fl))
+    dark = np.maximum(dark, 0.5 * _smooth(0.3, 0.48, fd))
+    c1, c2, cid = _cells(np.stack([a * 1.2, Q[:, 1], Q[:, 2]], 1) / 0.9 + seed * 0.37, seed + 11)
+    reach = 0.4 + 0.5 * (0.5 + 0.5 * _vnoise(Q / 1.0 + 7.7, seed + 13))
+    inside = (cid < 0.2) * (1 - _smooth(reach - 0.08, reach, de))
+    wall = _smooth(0.0, 0.1, 0.5 * (c2 - c1))
+    return a, r, de, light, dark, inside, wall
+
+
+def _paint_slate(P, N, T, B, g, seed):
+    a, r, de, light, dark, inside, wall = _stone_parts(P, g, seed)
+    m1 = _fbm(P / 4.5, 3, seed)
+    m2 = _fbm(P / 1.2, 3, seed + 3)
+    g1 = _vnoise(P / 0.45, seed + 5)
+    bed = _fbm(P * np.array((1 / 0.35, 1 / 1.8, 1 / 0.35)) + seed * 0.11, 2, seed + 45)   # the slate's bedding
+    col = _srgb(SLATE["base"])[None, :] * (1.0 + 0.06 * m1 + 0.07 * m2 + 0.05 * g1 + 0.08 * bed)[:, None]
+    col = _mix(col, _srgb(SLATE["light"]), 0.6 * light)
+    col = _mix(col, _srgb(SLATE["dark"]), 0.55 * dark)
+    chip = inside * wall
+    col = _mix(col, _srgb(SLATE["chip"]) * (1 + 0.04 * g1)[:, None], 0.5 * chip)
+    col = col * (1 - 0.2 * inside * (1 - wall))[:, None]       # the chip's broken edge in its own shadow
+    tread = (np.abs(a) < g["T"] / 2 - g["b"]) & (r > g["R"] - 0.05)
+    col[tread] *= 0.94
+    rough = 0.86 + 0.04 * m2 + 0.03 * g1 - 0.08 * light + 0.04 * chip
+    rough[tread] -= 0.06
+
+    def height(Q):
+        _, _, _, li, _, ins, wa = _stone_parts(Q, g, seed)
+        h = 0.005 * _vnoise(Q / 0.45, seed + 5) + 0.006 * _fbm(Q / 1.2, 2, seed + 3) + 0.004 * li
+        return h - 0.05 * ins * wa
+    nts = _bump(P, N, T, B, height)
+    return np.clip(col, 0, 1), np.clip(rough, 0.05, 1), np.zeros(len(P)), nts
+
+
+def _paint_pewter(P, N, T, B, key_obj, kit, kv):
+    Mi = np.array(key_obj.matrix_world.inverted())
+    Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1) * kit.CM
+    v = (Pb @ Mi[:3, :3].T + Mi[:3, 3])[:, 2] / kit.CM        # key-local v (along the shank)
+    Wd = np.array(key_obj.matrix_world.to_3x3() @ Vector((0, -1, 0)))     # key-local w (the bow's normal)
+    Wk = np.array((Wd[0], Wd[2], -Wd[1]))
+    Wk /= np.linalg.norm(Wk)
+    flat = np.abs((N * Wk).sum(1))
+    bowish = _smooth(kv["base"] - 0.6, kv["base"] + 0.2, v)
+    edge = (1 - _smooth(0.35, 0.85, flat)) * bowish
+    m1 = _fbm(P / 1.4, 3, 171)
+    m2 = _fbm(P / 0.6, 2, 173)
+    p1, _, pid = _cells(P / 0.45, 177)
+    pit = (1 - _smooth(0.17, 0.28, p1)) * (pid < 0.3)
+    col = _srgb(PEWTER["base"])[None, :] * (1.0 + 0.07 * m1 + 0.04 * m2)[:, None]
+    col = _mix(col, _srgb(PEWTER["edge"]), 0.75 * edge)
+    neck = (1 - bowish) * _smooth(0.0, -2.0, v - kv["base"])        # darker down the shank, toward the collar
+    col = _mix(col, _srgb(PEWTER["dark"]), np.clip(0.5 * pit + 0.4 * neck, 0, 1))
+    rough = 0.52 + 0.05 * m1 - 0.2 * edge + 0.06 * pit
+
+    def height(Q):
+        q1, _, qid = _cells(Q / 0.45, 177)
+        return -0.009 * (1 - _smooth(0.17, 0.28, q1)) * (qid < 0.3) + 0.003 * _fbm(Q / 0.6, 2, 173)
+    nts = _bump(P, N, T, B, height, eps=0.02)
+    return np.clip(col, 0, 1), np.clip(rough, 0.05, 1), np.ones(len(P)), nts
+
+
+def _fill_empty(arrs, filled, iters=24):
+    """Grow the painted texels outward into the empty ones (the islands' margins), then fill the rest flat."""
+    f = filled.copy()
+    shifts = (((slice(1, None), slice(None)), (slice(None, -1), slice(None))),
+              ((slice(None, -1), slice(None)), (slice(1, None), slice(None))),
+              ((slice(None), slice(1, None)), (slice(None), slice(None, -1))),
+              ((slice(None), slice(None, -1)), (slice(None), slice(1, None))))
+    for _ in range(iters):
+        cnt = np.zeros(f.shape)
+        acc = [np.zeros_like(a) for a in arrs]
+        for dst, src in shifts:
+            m = f[src].astype(np.float64)
+            cnt[dst] += m
+            for k, a in enumerate(arrs):
+                acc[k][dst] += a[src] * m[..., None]
+        new = (~f) & (cnt > 0)
+        if not new.any():
+            break
+        for k, a in enumerate(arrs):
+            a[new] = acc[k][new] / cnt[new][:, None]
+        f |= new
+    for a in arrs:
+        a[~f] = a[f].mean(0)
+
+
+def _paint(kit, ctx, objs, imgs, look):
+    W, H = imgs["basecolor"].size
+    bc = np.zeros((H, W, 3))
+    mr = np.zeros((H, W, 3))
+    nm = np.zeros((H, W, 3))
+    filled = np.zeros((H, W), dtype=bool)
+    blk = ctx.spec["parts"]["body"].get("block") or {}
+    counts = {}
+    for o in objs:
+        tx = _texels(o, W, H)
+        if tx is None:
+            continue
+        rows, cols = tx[0], tx[1]
+        P, N, T, B, tags = _texel_frames(kit, o, tx)
+        for tag in sorted(set(tags.tolist())):
+            idx = np.nonzero(tags == tag)[0]
+            for s in range(0, len(idx), 300000):
+                sl = idx[s:s + 300000]
+                args = (P[sl], N[sl], T[sl], B[sl])
+                if tag == SHELL:
+                    out = _paint_shell(*args, blk, look)
+                elif tag == CAP:
+                    out = _paint_caps(*args, look)
+                elif tag == BUSHING:
+                    out = _paint_brass(*args, lambda Q: np.abs(Q[:, 0]))
+                elif tag == DISC:
+                    out = _paint_slate(*args, look["wheels"][o.name], 1000 + (37 if o.name.endswith(".R") else 0))
+                elif tag == HUB:
+                    g = look["wheels"][o.name]
+                    rr = np.hypot(args[0][:, 1] - g["yc"], args[0][:, 2] - g["zc"])
+                    aa = (args[0][:, 0] - g["xc"]) * g["side"]
+                    dark = np.exp(-((rr - g["dome_r"]) / 0.18) ** 2) * (aa < g["step_top"] + 0.1)
+                    if g["step_r"] > 0:
+                        dark = np.maximum(dark, np.exp(-((rr - g["step_r"]) / 0.18) ** 2) * (aa < g["top"] + 0.08))
+                    dark = np.maximum(dark, np.exp(-((rr - g["hub_r"]) / 0.22) ** 2) * (aa < g["a_out"] + 0.08))
+                    radial = (lambda gg: (lambda Q: np.hypot(Q[:, 1] - gg["yc"], Q[:, 2] - gg["zc"])))(g)
+                    out = _paint_brass(*args, radial, dark=dark)
+                elif tag == KEY:
+                    out = _paint_pewter(*args, o, kit, look["key"])
+                else:
+                    continue
+                col, rough, metal, nts = out
+                r_, c_ = rows[sl], cols[sl]
+                bc[r_, c_] = col
+                mr[r_, c_, 0] = 1.0
+                mr[r_, c_, 1] = rough
+                mr[r_, c_, 2] = metal
+                nm[r_, c_] = nts
+                filled[r_, c_] = True
+                counts[tag] = counts.get(tag, 0) + len(sl)
+    _fill_empty([bc, mr, nm], filled)
+    nm /= np.maximum(np.linalg.norm(nm, axis=2, keepdims=True), 1e-9)
+    out_n = nm * 0.5 + 0.5
+    for role, arr in (("basecolor", bc), ("metallic-roughness", mr), ("normal", out_n)):
+        img = imgs[role]
+        px = np.ones((H, W, 4), dtype=np.float32)
+        px[..., :3] = np.clip(arr, 0.0, 1.0)
+        img.pixels.foreach_set(px.ravel())
+        img.update()
+        kit._repack_png(img)
+    dbg = os.environ.get("CUBBY_DEBUG")
+    if dbg:
+        os.makedirs(dbg, exist_ok=True)
+        kit.save_png(bc[::-1], os.path.join(dbg, "basecolor.png"))
+        kit.save_png(mr[::-1], os.path.join(dbg, "mr.png"))
+        kit.save_png(out_n[::-1], os.path.join(dbg, "normal.png"))
+    names = {SHELL: "shell", CAP: "caps", BUSHING: "bushings", DISC: "stone", HUB: "hubs", KEY: "key"}
+    kit.log("cubby: painted " + ", ".join(f"{names.get(k, k)} {v} texels" for k, v in sorted(counts.items()))
+            + f"; {int(filled.sum())} of {W * H} texels under faces")
+    return {names.get(k, str(k)): v for k, v in sorted(counts.items())}
 
 
 # =============================================================================================== hooks
 def after_tripo(kit, ctx):
     body = ctx.parts["body"]
+    if any(abs(body.matrix_world[i][j] - (1.0 if i == j else 0.0)) > 1e-9 for i in range(4) for j in range(4)):
+        raise kit.SpecError("cubby: the body is expected untransformed after the split")
+    ps = ctx.spec["parts"]["body"]
+    blk = ps.get("block") or {}
+    c, a, n = _se(blk)
+    x_wheel = float((ctx.spec["parts"].get("wheel.L") or {}).get("wheel", {}).get("inner_x_cm", 13.8))
+    M = _Mesh()
+    nb = _block(M, blk)
+    nc = _caps(M, blk, ps.get("caps") or {})
+    nbu = _bushings(M, ps.get("bushings") or {}, float(c[0] + a[0]), x_wheel)
     me = body.data
-    _check_mr_wiring(kit, body)
-    imgs = _images(body)
-    for k in ("bc", "mr", "nm"):
-        if k not in imgs:
-            raise kit.SpecError(f"cubby: the Tripo material has no {k} map")
-    sizes = {tuple(imgs[k].size) for k in imgs}
-    if len(sizes) != 1:
-        raise kit.SpecError(f"cubby: the Tripo maps differ in size: {sizes}")
-    cls = _body_classes(kit, ctx, me)
-    patches = _rebuild_regions(kit, ctx, body, cls)
-    # classes and patches after the rebuild (face attributes the rebuild wrote)
-    cls_face = np.empty(len(me.polygons), dtype=np.int64)
-    me.attributes["cubby_class"].data.foreach_get("value", cls_face)
-    patch_face = np.empty(len(me.polygons), dtype=np.int64)
-    me.attributes["cubby_patch"].data.foreach_get("value", patch_face)
-    for a in ("cubby_class", "cubby_patch", "cubby_island"):
-        me.attributes.remove(me.attributes[a])
-    bc, mr, nm = _read(imgs["bc"]), _read(imgs["mr"]), _read(imgs["nm"])
-    guests = _relocate_guests(kit, ctx, me, patch_face, bc, mr, nm)
-    repaint, known = _repaint_patches(kit, ctx, me, cls_face, patch_face, bc, mr, nm)
-    stats = _material_pass(kit, ctx, me, cls_face, bc, mr)
-    painted = _paint_wheels(kit, ctx, bc, mr, nm, known)
-    _write(kit, imgs["bc"], bc)
-    _write(kit, imgs["mr"], mr)
-    _write(kit, imgs["nm"], nm)
-    ctx.meta["cubby"] = {"patches": patches, "moved_islands": guests, "repaint": repaint, "material_pass": stats,
-                         "wheel_texels": painted}
+    while len(me.materials) > 1:
+        me.materials.pop()
+    _write_world(kit, me, M)
+    ctx.kinds["body"] = "module"
+    kit.log(f"cubby: the block: {nb} quads round {np.round(c, 2).tolist()}, half {np.round(a, 2).tolist()} cm, "
+            f"exponent {n:g}; caps {nc} faces; bushings {nbu} faces; {len(me.polygons)} faces in all")
 
 
 def after_parts(kit, ctx):
-    """Check the wheels are round about their pivots, so they roll true."""
+    # 1. the wheels roll true
     for name in ("wheel.L", "wheel.R"):
         o = ctx.parts.get(name)
         if o is None:
             continue
-        co = kit.mesh_np(o)
-        piv = np.array(o.matrix_world.translation)
-        kc = _kit_np(co - piv, kit.CM)
+        kc = _kit_np(kit.mesh_np(o) - np.array(o.matrix_world.translation), kit.CM)
         rad = np.hypot(kc[:, 1], kc[:, 2])
         disc = np.abs(kc[:, 0]) < 2.3
         rmax = rad[disc].max()
@@ -1536,3 +1550,36 @@ def after_parts(kit, ctx):
                 f"{rim.sum()} rim vertices round {np.ptp(ang):.0f} deg)")
         if np.ptp(rad[rim]) > 0.01:
             ctx.problems.error(f"cubby: {name} is not round about its pivot")
+    # 2. the eyes
+    eyes = _scale_eyes(kit, ctx)
+    # 3. the key
+    kv = _rebuild_key(kit, ctx)
+    # 4. one texture set: kit.rebake makes it, the module lays it out and paints it
+    parts = ["body", "wheel.L", "wheel.R", "key"]
+    kit.rebake(ctx, parts, px_per_cm=1.0, size=TEXTURE_PX, name="paint", angle_deg=66.0, margin_px=MARGIN_PX,
+               supersample=1)
+    objs = [ctx.parts[p] for p in parts]
+    _layout(kit, ctx, objs)
+    ps = ctx.spec["parts"]["body"]
+    blk = ps.get("block") or {}
+    R_cap = float((ps.get("caps") or {}).get("reach_cm", 5.3))
+    bu = ps.get("bushings") or {}
+    collar = ctx.parts["key-collar"]
+    look = {
+        "caps": [(K, R_cap) for K, _ in _corners(blk)],
+        "eyes": [(v["centre"], v["radius"]) for v in eyes.values()],
+        "eye_proud": kit.EYE_PROUD,
+        "bushing": (np.array((float(bu.get("bead_x_cm", 12.55)), float(bu.get("axle_y_cm", 20.0)),
+                              float(bu.get("axle_z_cm", 0.0)))),
+                    float(bu.get("radius_cm", 5.6)) + float(bu.get("bead_cm", 0.2))),
+        "collar": (np.array(kit.K(collar.matrix_world.translation)), kv["rf"]),
+        "smile": ps.get("smile"),
+        "wheels": {n: _wheel_geom(n, ctx.spec["parts"][n]) for n in ("wheel.L", "wheel.R")},
+        "key": kv,
+    }
+    imgs = kit.part_images(ctx.parts["body"])
+    counts = _paint(kit, ctx, objs, imgs, look)
+    for o in objs + [collar]:
+        if TAG in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes[TAG])
+    ctx.meta["cubby"] = {"eye_radius_cm": round(float(eyes["L"]["radius"]), 3), "painted_texels": counts}

@@ -1,0 +1,15 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "lines-rafi-through-quiet",
+  "about": "a Rafi line never pauses: it plays on through quiet and ends while quiet, and the Tassel line behind it waits until quiet clears",
+  "covers": ["tassel.quiet_during.paused_line","tassel.quiet_during.held_by"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"say","args":["line.rafi.roost.intro",5000],"answer":{"ok":true,"starts_at":0,"queued":0}},
+    {"call":"advance","args":[1000,true],"answer":{"ok":true,"events":[],"next_at":5000}},
+    {"call":"say","args":["line.tassel.roost.attention",1800],"answer":{"ok":true,"starts_at":null,"queued":1}},
+    {"call":"advance","args":[6000,true],"answer":{"ok":true,"events":[{"at":5000,"type":"line-end","line":"line.rafi.roost.intro"}],"next_at":null}},
+    {"call":"advance","args":[7000,false],"answer":{"ok":true,"events":[{"at":7000,"type":"line-start","line":"line.tassel.roost.attention"}],"next_at":8800}}
+  ]
+}

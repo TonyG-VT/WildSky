@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 harness: window check</title>
+<!-- kit/harness/pages/window.html, made by the probe unit (kit/harness/DESIGN.md §1, §5.4, §7.8). Served as
+     /m1-kit/pages/window.html. For Safari's setup: resize the window until this page says OK. It makes the
+     probe's own window check by hand: the page's width, height and pixel ratio must equal kit data's window,
+     and the requestAnimationFrame callback rate over 2 s must be within 3% of m1-hz (?m1-hz=60 or 120;
+     120 when absent). It fetches only /m1-kit/kit-data.json from its own origin. -->
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: #f4f1ea; color: #1d2733; font: 18px/1.4 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 26px; margin: 0 0 16px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  td { padding: 8px 10px; border-bottom: 1px solid #d5cfc2; }
+  td.ok { color: #1f6b35; font-weight: 600; }
+  td.no { color: #a3271c; font-weight: 600; }
+  #verdict { font-size: 64px; font-weight: 700; margin: 24px 0 8px; }
+  #verdict.ok { color: #1f6b35; }
+  #verdict.no { color: #a3271c; }
+  p.small { font-size: 15px; color: #4b5563; }
+</style>
+</head>
+<body>
+<main>
+  <h1>M1 window check</h1>
+  <div id="verdict" class="no" role="status" aria-live="polite">WAIT</div>
+  <table>
+    <tbody>
+      <tr><td>Page size (CSS px)</td><td id="size"></td><td id="size-want"></td><td id="size-ok"></td></tr>
+      <tr><td>Pixel ratio</td><td id="dpr"></td><td id="dpr-want"></td><td id="dpr-ok"></td></tr>
+      <tr><td>Frame callbacks</td><td id="hz"></td><td id="hz-want"></td><td id="hz-ok"></td></tr>
+    </tbody>
+  </table>
+  <p class="small" id="note">Reading kit data…</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var TOLERANCE = 0.03; // kit/harness/DESIGN.md §5.4: within ±3% of m1-hz
+  var SPAN_MS = 2000;   // over 2 s
+  var q = new URLSearchParams(location.search);
+  var hzWant = Number(q.get('m1-hz')) > 0 ? Number(q.get('m1-hz')) : 120;
+  var want = null;
+  var lastHz = null;
+  function $(id) { return document.getElementById(id); }
+  function mark(id, ok) { var el = $(id); el.textContent = ok ? 'OK' : 'not yet'; el.className = ok ? 'ok' : 'no'; }
+  function render() {
+    var w = window.innerWidth, h = window.innerHeight, dpr = window.devicePixelRatio;
+    $('size').textContent = w + ' × ' + h;
+    $('dpr').textContent = String(dpr);
+    $('hz').textContent = lastHz === null ? 'measuring…' : lastHz.toFixed(1) + ' a second';
+    $('hz-want').textContent = 'want ' + hzWant + ' ± ' + Math.round(TOLERANCE * 100) + '%';
+    if (!want) return;
+    $('size-want').textContent = 'want ' + want.w + ' × ' + want.h;
+    $('dpr-want').textContent = 'want ' + want.dpr;
+    var sizeOk = w === want.w && h === want.h;
+    var dprOk = dpr === want.dpr;
+    var hzOk = lastHz !== null && Math.abs(lastHz - hzWant) <= hzWant * TOLERANCE;
+    mark('size-ok', sizeOk); mark('dpr-ok', dprOk); mark('hz-ok', hzOk);
+    var all = sizeOk && dprOk && hzOk && document.visibilityState === 'visible';
+    $('verdict').textContent = all ? 'OK' : 'NOT YET';
+    $('verdict').className = all ? 'ok' : 'no';
+    document.title = (all ? 'OK' : 'not yet') + ' · M1 window check';
+  }
+  // the rate as the probe takes it: callbacks after the first, over the time between the first and last timestamps
+  var first = null, count = 0;
+  function tick(ts) {
+    if (first === null) { first = ts; count = 0; }
+    count++;
+    if (ts - first >= SPAN_MS) {
+      lastHz = count > 1 ? ((count - 1) * 1000) / (ts - first) : null;
+      first = null;
+      render();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.addEventListener('resize', render);
+  document.addEventListener('visibilitychange', function () { first = null; render(); });
+  fetch('/m1-kit/kit-data.json', { cache: 'no-store', credentials: 'same-origin' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (kit) {
+      if (!kit || !kit.window || typeof kit.window.w !== 'number') throw new Error('kit data has no window');
+      want = { w: kit.window.w, h: kit.window.h, dpr: kit.window.dpr };
+      $('note').textContent = 'Kit data ' + (kit.hook_version || '') + (kit.placeholder ? ' (placeholder)' : '') + '. m1-hz is ' + hzWant + (q.get('m1-hz') ? '' : ' (the default)') + '. Keep the window fully on the main display, with nothing covering it.';
+      render();
+    })
+    .catch(function (err) {
+      $('note').textContent = 'Kit data could not be read (' + err.message + '). Serve this page from the harness server.';
+    });
+  render();
+})();
+</script>
+</body>
+</html>

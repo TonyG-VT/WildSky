@@ -1,0 +1,30 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "help-target-steps",
+  "about": "at steps (5) the target follows askWay’s goal as groups follow, then the roost",
+  "covers": ["tassel.help.levels[steps].next_group"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"tapTassel","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":2,"merged":false,"took_offer":false,"climbed":true,"perch":"perch.08"}},
+    {"call":"advance","args":[4000,false],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"tapTassel","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":3,"merged":false,"took_offer":false,"climbed":true,"perch":null}},
+    {"call":"advance","args":[8000,false],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"tapTassel","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":4,"merged":false,"took_offer":false,"climbed":true,"perch":null}},
+    {"call":"advance","args":[12000,false],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"tapTassel","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":5,"merged":false,"took_offer":false,"climbed":true,"perch":null}},
+    {"call":"snapshot","args":[],"answer":{"core":"1.0.0","spec":"0.12.0","t":12000,"perch_count":10,"offers_on":false,"begun":true,"begun_at":0,"done":false,"tally":3,"follow_count":0,"gearlings":[{"id":"gearling.01","group":"home","state":"perched","order":null,"perch":"perch.01"},{"id":"gearling.02","group":"home","state":"perched","order":null,"perch":"perch.02"},{"id":"gearling.03","group":"home","state":"perched","order":null,"perch":"perch.03"},{"id":"gearling.04","group":"roof","state":"lost","order":null,"perch":null},{"id":"gearling.05","group":"roof","state":"lost","order":null,"perch":null},{"id":"gearling.06","group":"barrel","state":"lost","order":null,"perch":null},{"id":"gearling.07","group":"long-grass","state":"lost","order":null,"perch":null},{"id":"gearling.08","group":"long-grass","state":"lost","order":null,"perch":null},{"id":"gearling.09","group":"long-grass","state":"lost","order":null,"perch":null},{"id":"gearling.10","group":"long-grass","state":"lost","order":null,"perch":null}],"perches":[{"id":"perch.01","full":true,"gearling":"gearling.01"},{"id":"perch.02","full":true,"gearling":"gearling.02"},{"id":"perch.03","full":true,"gearling":"gearling.03"},{"id":"perch.04","full":false,"gearling":null},{"id":"perch.05","full":false,"gearling":null},{"id":"perch.06","full":false,"gearling":null},{"id":"perch.07","full":false,"gearling":null},{"id":"perch.08","full":false,"gearling":null},{"id":"perch.09","full":false,"gearling":null},{"id":"perch.10","full":false,"gearling":null}],"landing_queue":[],"found":[],"help":{"level":5,"lasting":[4,5],"offer":null,"no_offer_until":null,"next_offer_at":null,"last_progress_at":null,"last_tap_at":12000,"last_offer_taken_at":null},"line":null,"line_queue":[],"quiet":false,"next_at":null,"refused_calls":0,"refusals":[]}},
+    {"call":"helpTarget","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":true,"level":5,"target":{"goal":"barrel","point":"gearling.06","at":{"x":18000,"z":-6000},"gearling":null}}},
+    {"call":"follow","args":["gearling.06"],"answer":{"ok":true,"order":1}},
+    {"call":"helpTarget","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":true,"level":5,"target":{"goal":"long-grass","point":"gearling.07","at":{"x":6000,"z":24000},"gearling":null}}},
+    {"call":"follow","args":["gearling.07"],"answer":{"ok":true,"order":2}},
+    {"call":"follow","args":["gearling.08"],"answer":{"ok":true,"order":3}},
+    {"call":"follow","args":["gearling.09"],"answer":{"ok":true,"order":4}},
+    {"call":"follow","args":["gearling.10"],"answer":{"ok":true,"order":5}},
+    {"call":"helpTarget","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000}}}],"answer":{"ok":true,"level":5,"target":{"goal":"roof","point":"anchor.trellis_bottom","at":{"x":-21000,"z":3000},"gearling":null}}},
+    {"call":"follow","args":["gearling.04"],"answer":{"ok":true,"order":6}},
+    {"call":"follow","args":["gearling.05"],"answer":{"ok":true,"order":7}},
+    {"call":"helpTarget","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":5,"target":{"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0},"gearling":null}}}
+  ]
+}

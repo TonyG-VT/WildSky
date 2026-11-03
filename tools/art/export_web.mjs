@@ -18,10 +18,9 @@
 //     rounded; the report gives each decision's distance from its threshold), and so could the side a copy's
 //     near view comes from, with any decision that view settles, where the copy's two lowest sides' luma SSIM
 //     are 0.0002 apart or less (each score can move by one in its last digit, and a tie goes to the lower PSNR),
-//     as in the example config's gearling.04 start copy (0.9980 and 0.9981)). Apple's
-//     encoder has given two different encodes of the same input, so an .m4a is byte-identical from run to run
-//     only with --cache, which keeps each encode (keyed by the encoder's input, its arguments and the macOS
-//     build) for later runs;
+//     as in the example config's gearling.04 start copy (0.9980 and 0.9981)). Apple's encoder has given two
+//     different encodes of the same input, so an .m4a is byte-identical from run to run only with --cache, which
+//     keeps each encode (keyed by the encoder's input, its arguments and the macOS build) for later runs;
 //   - the plain copy, in <plain_dir>/: <id>.glb with PNG textures at the same sizes and untouched float
 //     geometry (binary glTF: one self-contained file per model that every importer reads), <id>.png, or the
 //     source WAV byte for byte with <id>.mp3 (LAME, constant bitrate, gapless through its LAME tag) and <id>.ogg
@@ -37,28 +36,41 @@
 //     run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
 //     second run's manifest.json can differ in a render score, which Blender's few pixels can move by one in its
 //     last digit (two runs of the example config on 2026-11-02 differed in one of their 446: 43.58 against 43.59
-//     dB), in the side of a near view, and with them in its own size and the totals that count it. There is no
-//     size limit (the user dropped every download limit on 2026-10-27): sizes are reported, never judged.
+//     dB), in the side of a near view, and in its own size and the totals that count it, which depend on every
+//     byte of it, the run's time included (its Brotli size, and the padding with which it states that exactly).
+//     There is no size limit (the user dropped every download limit on 2026-10-27): sizes are reported, never
+//     judged.
 // It proves every model's structure survived, from the files' own JSON and through gltf-transform (node names,
 // parents, children, exact transforms, empty marker nodes, extras, meshes, materials and the image each of their
 // texture slots shows, texture and sampler names and extras, skins, animations, morph targets, cameras, lights,
 // extension values; an entry's expect_markers must be empty nodes with unique names, in the source and in every
-// copy), checks the geometry vertex by vertex, every channel of every animation and every vertex attribute, runs
-// gltf-transform validate
-// on every copy, measures every texture against its resized source (PSNR and SSIM with ffmpeg, normal angles,
-// color blotches in smooth regions, roughness and metalness per texel, alpha, and the KTX2's own mip levels 1 to
-// 3 with their alpha, each against an uncompressed copy of the same mip chain and that chain against an
-// independent downscale),
+// copy), checks the geometry vertex by vertex (each source vertex matched one to one with a copy vertex at the same
+// place, and triangle strips and fans and line strips and loops compared as the triangles and segments they draw),
+// every channel of every animation, every vertex attribute and every skin's inverse bind matrices, runs
+// gltf-transform validate on every copy, measures every texture against its resized source (PSNR and SSIM with
+// ffmpeg, normal angles, color blotches in smooth regions, roughness and metalness per texel, alpha, and every mip
+// level the KTX2 holds, down to 1 x 1, with its alpha, each against an uncompressed copy of the same mip chain and
+// that chain against an independent lanczos3 chain made with the texture's own wrap mode; a metric that comes back
+// missing or not a number fails the asset, and so do mips short of the full chain). An image or mip level under
+// 8 px on a side is too small for ffmpeg's SSIM (its 8x8 windows), so it gets SSIM in one window over the whole
+// image: ffmpeg's own formula (x264's, from the sums over the window's N texels, with c1 = (0.01 x 255)^2 x N and
+// c2 = (0.03 x 255)^2 x N x (N - 1), each rounded), on R, G and B as ffmpeg's gbrp conversion gives them (their mean
+// is the "all" score) and on luma as its yuv444p conversion gives it, which at 8 x 8 is ffmpeg's score; one texel
+// gets the luminance term alone. Such a score carries ssimWindow: "whole image" in the report. The tool also
 // renders every model in Blender with the source, plain and decoded KTX2 textures from four sides (front, back,
 // left and right: the whole model, plus a close view and views of named nodes such as a character's head and
-// hands, at the game's magnification at its closest view, seen_from_m), plus one near view at half seen_from_m
-// from the side that scored lowest (unless near_view is false), and judges the web copy's renders against the
-// source's in every view, and
-// checks that every sound's .m4a, MP3 and Ogg copies decode to its exact length, keep its level (within 0.1 dB:
-// LAME's own gain is measured and undone) and its high frequencies, that libvorbis kept the Ogg copy's bitrate
-// (read back from the file: outside what it keeps at a sample rate it falls back to another, which fails), and
-// that loops have no gap or click at the seam (with --browser-check, in Chrome, Firefox and WebKit too: judged for
-// the .m4a, reported for the MP3 and Ogg copies). A model texture's size starts at its max_size: a number of
+// hands, at the game's magnification at its closest view, seen_from_m; two such nodes whose names give one file
+// name are refused), plus one near view at half seen_from_m from the side that scored lowest (unless near_view is
+// false), and judges the web copy's renders against the source's in every view (a judged view in which neither
+// render shows a pixel flags the model, whatever the texture sizes), and
+// checks that every sound's .m4a, MP3 and Ogg copies decode to its exact length, are not silent where it has sound
+// (every sample 0, or 20 dB under it), keep its level (within 0.1 dB: LAME's own gain is measured and undone), its
+// spectrum (a clip shorter than the 2048-sample window zero-padded to one window; frames where the WAV is digital
+// silence left out of the spectral distance and judged by the energy decoded there) and its high frequencies, that
+// libvorbis kept the Ogg copy's bitrate (read back from the file: outside what it keeps at a sample rate it falls
+// back to another, which fails), and that loops have no gap or click at the seam (with --browser-check, in Chrome,
+// or Playwright's Chromium where Chrome isn't installed, Firefox and WebKit too, each of which must give a
+// completed result for every sound, or the sounds fail: judged for the .m4a, reported for the MP3 and Ogg copies). A model texture's size starts at its max_size: a number of
 // pixels, or auto, the smallest halving of its source whose average texels per metre of surface reach
 // texel_ratio texels per screen pixel at seen_from_m. Then the renders decide it: where a judged view is below
 // the margin (luma SSIM 0.975 and 36 dB against the source, above the pass mark of 0.97 and 35), the step-up
@@ -67,12 +79,24 @@
 // view keeps the margin and the copy passes every other check; where auto keeps a source that is itself below
 // its texel target, one halving is tried the same way. A texture whose source reaches its texel target is never
 // tried below auto's size: quality comes first and there is no download limit, and the judged views are still
-// frames under one light, so they can't show every light and motion in the game; a map at its texel target
-// keeps the density auto's arithmetic gives. The report lists every step-up round and trial with its
-// scores and how far the views nearest the margin are from it. Where a texture's alpha is transparency, fully
-// transparent texels take the nearest visible color before encoding (alpha bleeding), so mip chains and bilinear
-// filtering can't darken visible edges. Nothing is written to out_dir unless every asset passed and no quality
-// check flagged it; nothing in out_dir is ever deleted.
+// frames under one fixed lighting setup (the HDRI and the sun), so they can't show every light and motion in the
+// game; a map at its texel target keeps the density auto's arithmetic gives. The report lists every step-up round
+// and trial with its scores and how far the views nearest the margin are from it. Each Blender render job renders
+// into a fresh folder of its own in the run's temporary folder, and only a job that finished (Blender's exit status
+// 0, RENDER-DONE on its output, and its report and every render the report lists in that folder) is measured and
+// copied into the evidence folder, so no render or report an earlier run left can stand in for this run's. Where a
+// texture's alpha is transparency, fully transparent texels take the nearest visible color before encoding (alpha
+// bleeding), so mip chains and bilinear filtering can't darken visible edges.
+// Publishing: nothing is written to out_dir unless every asset passed, no quality check flagged it (an entry --only
+// keeps from the manifest counts with its flags) and every folder a file goes into is inside out_dir once links are
+// followed. Then every file, the manifest included, is first written under a temporary name beside its place, and
+// only when all of them are there are they renamed over their places, the manifest last. A run that stops before
+// the renames (an error, Ctrl-C, SIGTERM or SIGHUP) removes its temporary files and leaves out_dir as it was; the
+// renames take a moment, and a stop during them can leave some files new under the old manifest. Nothing else in
+// out_dir is ever deleted. One export at a time per out folder: a run takes <out_dir>/.export-lock (made
+// exclusively, holding its PID and start time) before it reads anything there, and holds it to its end; a second
+// run into the same folder stops with a usage error naming the lock and its PID, and a lock whose PID no longer
+// runs is taken over with a warning. A run that made out_dir for its lock and wrote nothing removes it again.
 //
 // Usage:
 //   node tools/art/export_web.mjs CONFIG.yaml [options]
@@ -83,12 +107,17 @@
 //   node tools/art/export_web.mjs --selftest                 the tool's own tests (no files needed)
 // Options:
 //   --only id,id       export only these ids and merge them into out_dir's manifest.json (the other entries are
-//                      kept after checking that their files on disk still match it)
+//                      kept after checking that their files on disk still match it and that each is still what
+//                      the config makes: its settings, its source's bytes and, for a .gltf, the bytes of every
+//                      separate file it loads; a kept entry's quality flags count as a fresh asset's do)
 //   --out DIR          override out_dir                 --evidence DIR   override evidence_dir
+//                      (the evidence folder and --cache may not be out_dir, be inside it or contain it)
 //   --jobs N           assets processed at once (default 2; KTX threads are shared out)
-//   --cache DIR        keep resized source textures between runs (keyed by source hash, slot kind, size and
-//                      the resize method's version) and Apple's AAC encodes (keyed by the sha256 of the WAV
-//                      afconvert reads, its arguments and the macOS build), so .m4a files repeat byte for byte
+//   --cache DIR        keep resized source textures between runs (keyed by the sha256 of the image's own bytes,
+//                      its texture index, slot kind, size, alpha bleeding and the resize method's version) and
+//                      Apple's AAC encodes (keyed by the sha256 of the WAV afconvert reads, its arguments and the
+//                      macOS build; the first encode of a key is kept and never replaced), so .m4a files repeat
+//                      byte for byte
 //   --no-renders       skip the Blender renders (and so the render check, the step-up and the halving trial:
 //                      every texture keeps the size auto or the config gives)
 //   --no-crops         skip the texture crops
@@ -97,15 +126,20 @@
 //                      are judged at this size, so it can change texture sizes
 //   --keep-textures    also copy every resized PNG, KTX2 and decoded KTX2 into the evidence folder
 //   --keep-temp        keep the temporary work folder
-//   --browser-check    decode every .m4a, MP3 and Ogg copy in Chrome, Firefox and WebKit (Playwright) and check
-//                      length and seam (judged for the .m4a; the MP3 and Ogg results are reported)
+//   --browser-check    decode every .m4a, MP3 and Ogg copy in Chrome (or Playwright's Chromium where Chrome isn't
+//                      installed), Firefox and WebKit (Playwright) and check length, lag, silence, waveform and
+//                      seam (judged for the .m4a; the MP3 and Ogg results are reported); each of the three engines
+//                      must give a completed result for every sound, or the sounds fail (exit 1)
 //   --allow-quality-flags  write out_dir even when a quality check flags an asset (for trying settings)
 //   --brotli-quality N Brotli quality for the reported Brotli sizes (default 11)
 //   --structure-only   with --compare: structure only, no values      --tolerance X   with --compare: allowed
 //                      absolute difference of values (default 0)
-// Exit codes: 0 ok; 1 an asset failed (structure, validation, encode or decode check); 4 a quality check flagged
-//             an asset (nothing written unless --allow-quality-flags); 64 bad usage or config. Sizes never fail
-//             a run.
+// Exit codes: 0 ok; 1 an asset failed (structure, validation, encode or decode check, a metric that came back
+//             missing, or a --browser-check engine that gave no completed result), or the --only merge or the
+//             publishing failed (a folder in out_dir that came to lead out of it during the run, say); 4 a quality
+//             check flagged an asset (nothing written unless --allow-quality-flags); 64 bad usage or config, a
+//             folder in out_dir that already leads out of it, or another export holds out_dir's lock. Sizes never
+//             fail a run.
 // Tools it calls: ktx (KTX-Software 4.4+), ffmpeg/ffprobe, afconvert (macOS), lame (the MP3 copies), Blender (the
 // renders, and the Ogg Vorbis copies with its bundled libvorbis), node_modules/.bin/gltf-transform (validate). Node packages: @gltf-transform/*, meshoptimizer, sharp, yaml,
 // property-graph (comes with @gltf-transform/core), playwright (only for --browser-check).
@@ -166,9 +200,9 @@ const QUALITY = {
   normal: { meanDeg: 5, p99Deg: 18 },
   data: { psnr: 18, roughnessOffPct: 5, metalFlipPct: 1 },
   alpha: { psnr: 32 },
-  mip: { codecColorPsnr: 28, codecColorSsimY: 0.93, codecNormalMeanDeg: 8, codecDataPsnr: 18, chainColorPsnr: 31, chainNormalP99Deg: 10, chainDataPsnr: 30, codecAlphaPsnr: 32, chainAlphaPsnr: 32 },
+  mip: { codecColorPsnr: 26, codecColorSsimY: 0.93, codecColorSsimYSmall: 0.8, codecNormalMeanDeg: 8, codecDataPsnr: 18, chainColorPsnr: 31, chainNormalP99Deg: 10, chainDataPsnr: 30, codecAlphaPsnr: 32, chainAlphaPsnr: 27 },
   render: { ssimY: 0.97, psnr: 35, halveSsimY: 0.975, halvePsnr: 36 },
-  sound: { lsdMeanDb: 1.0, lsdP95Db: 3.0, hfLossDb: 6, levelDb: 0.1 },
+  sound: { lsdMeanDb: 1.0, lsdP95Db: 3.0, hfLossDb: 6, levelDb: 0.1, silentBandDb: -60 },
   seam: { clickRatioMax: 2.0, sourceFactor: 1.25, gapDbMin: -3, edgeErrorDb: 6, edgeFloorDb: -45, edgeWaveformDb: -30 },
 };
 // How close the game's camera comes, in the units the render check and max_size: auto work in: screen pixels per
@@ -192,13 +226,13 @@ const DEFAULT_TEXEL_RATIO = { baseColor: 0.85, emissive: 0.85, normal: 0.4, meta
 // roost frame, the bakery, the three far islands, two Gearling test files, two Tripo atlases and two tiling
 // textures at every codec setting, and every chime, bell, wind bed, two voices and the critics' test loops.
 const QUALITY_WHY = {
-  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest (near_view: false leaves it out). In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. The renders also decide every model\'s texture sizes, against a margin above that floor, 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01): where a judged view is below the margin at the sizes max_size gives, the step-up doubles every texture below its cap (its source\'s size, or a numeric max_size in the config), round after round, until every judged view is at or above the margin, and each doubled texture is then halved back as far as every judged view keeps the margin and the halved copy passes every other check; a texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried on the same terms. A texture whose source reaches its texel target is never tried below auto\'s size: quality comes first and there is no download limit, and the judged views are still frames under one light, so they can\'t show every light and motion in the game; a map at its texel target keeps the density auto\'s arithmetic gives. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides); the example config set those sizes by hand until 2026-11-02. Measured 2026-11-02 with the step-up and the halving trials deciding (~/ai-runs/export-test/fix-4/): the characters, at auto\'s 4096 / 2048 / 1024 px (base color / normal / metal-rough), are under the margin near (Rafi 0.9726, the Skywright 0.9713) and step up once to 8192 / 4096 / 2048 (0.9934 and 0.9949), and halving back keeps their normal maps at 4096 (at 2048 near 0.9728 and 0.9716) and takes the others back (near 0.9772 and 0.9751); the chalk board and the barrel step up once from auto\'s sizes and halve back to the sizes picked by hand on 2026-11-01; the bakery\'s normal and metal-rough maps, below their texel target, halve to 2048 px (0.9874 and 0.9873); the dock keeps auto\'s sizes (its normal map at 2048: near 0.9698; its 4096 px metal-rough map reaches its texel target, so no half is tried); the roost frame (near 0.975047), the trellis, Tassel and the Gearlings keep their start sizes, but for the one Gearling base color halved before; and the far islands, with no near view (near_view: false: the kit puts them 400 m to 3 km away), keep auto\'s sizes at 0.9879 or better from the four sides.',
+  render: 'The renders judge each model where it is seen. Blender renders the source, the plain copy and the web copy (its KTX2 textures decoded) with the same cameras and light at the game\'s own magnification: screen pixels per metre at the asset\'s closest distance (seen_from_m) for the kit\'s 1800-pixel-high capture at a 45-degree vertical field of view (the render block), so a texel is as big as it will be on screen. Views, from each of four sides (front, left, back and right: the three-quarter view from above turned a quarter at a time): the whole model (enlarged to that magnification when it is small), a close view at that magnification when the whole one is smaller, and every detail_views node at that magnification; then one near view at twice that magnification (the camera at half seen_from_m), from the side whose views scored lowest (near_view: false leaves it out). In every judged view, on the model\'s own pixels, the web copy must keep luma SSIM >= 0.97 and PSNR >= 35 dB against the source. The renders also decide every model\'s texture sizes, against a margin above that floor, 0.975 and 36 dB (halveSsimY and halvePsnr: the margin with which sizes between the halvings were picked on 2026-11-01): where a judged view is below the margin at the sizes max_size gives, the step-up doubles every texture below its cap (its source\'s size, or a numeric max_size in the config), round after round, until every judged view is at or above the margin, and each doubled texture is then halved back as far as every judged view keeps the margin and the halved copy passes every other check; a texture that max_size auto keeps at its source\'s size although the source is below the texel target gets one halving tried on the same terms. A texture whose source reaches its texel target is never tried below auto\'s size: quality comes first and there is no download limit, and the judged views are still frames under one fixed lighting setup (the HDRI and the sun), so they can\'t show every light and motion in the game; a map at its texel target keeps the density auto\'s arithmetic gives. Measured 2026-10-31 from one camera (the view now called front) at those magnifications (Rafi and the Skywright at 2 m, five roost props at 3 m, the bakery at 20 m, three far islands at 400 m, Tassel and two Gearling test files at 1.5 m) and looked at side by side: the settings that looked the same as the source at actual size passed (Rafi 0.9937 and 41.0 dB in its worst view, the Skywright\'s left hand 0.9786 and 37.2, the props 0.989-0.994 and 38.5-44.9, the bakery 0.985 and 40.1, Tassel\'s eye 0.9928 and 38.6, a Gearling\'s eye 0.9838 and 35.5), and these that looked different failed: an ETC1S base color on the Skywright (0.940, 32.2 dB: its knit sleeve\'s colors shift), half the texture size on the far islands (0.883-0.945, 31.3-34.1 dB: visibly blurred) and the earlier Tassel\'s normal map at 1024 px (34.6 dB: its brass highlights move). Passing is necessary, not enough: ETC1S base colors on the dock and the chalk board passed (0.974 and 37.9 dB, 0.983 and 35.4) but show color blotches and softer wood grain when enlarged, and the bakery with a 1024 px normal map passed (0.976, 37.3 dB) but looked softer at actual size, so the example config\'s presets were picked by looking as well. Measured 2026-11-01 from the four sides and the near view on the example config\'s 22 models (~/ai-runs/export-test/fix-3/): where the textures are the ones exported before, the front views score exactly as the one camera did; the other sides\' worst views pass (the Skywright\'s right hand from behind 0.9747, the dock\'s close view from the right 0.9722 with 2048 px normal and metal-rough maps); the near views pass where the textures have detail to spare (the characters 0.9713-0.9897, the Gearlings 0.9894 or better, the roost frame 0.975, the trellis 0.976, the bakery 0.989) and fail where a size was picked for seen_from_m and the resize shows at twice the magnification: the chalk board 0.948 and the barrel 0.906 at auto\'s 2048 / 1024 / 512 px (with a 4096 px base color and a 2048 px normal map the chalk board measured 0.9914 near and 0.9955 or better from the four sides, and with a 4096 px base color alone the barrel 0.9842 near and 0.9913 or better), the dock with 2048 px normal and metal-rough maps 0.9697 (with its normal map at 4096 px and metal-rough at 2048: 0.9843 near, 0.9818 or better from the four sides), and the far islands 0.897-0.922 at 200 m (with their base colors at 8192, 4096 and 8192 px: 0.9827-0.9907 near and 0.9924 or better from the four sides); the example config set those sizes by hand until 2026-11-02. Measured 2026-11-02 with the step-up and the halving trials deciding (~/ai-runs/export-test/fix-4/): the characters, at auto\'s 4096 / 2048 / 1024 px (base color / normal / metal-rough), are under the margin near (Rafi 0.9726, the Skywright 0.9713) and step up once to 8192 / 4096 / 2048 (0.9934 and 0.9949), and halving back keeps their normal maps at 4096 (at 2048 near 0.9728 and 0.9716) and takes the others back (near 0.9772 and 0.9751); the chalk board and the barrel step up once from auto\'s sizes and halve back to the sizes picked by hand on 2026-11-01; the bakery\'s normal and metal-rough maps, below their texel target, halve to 2048 px (0.9874 and 0.9873); the dock keeps auto\'s sizes (its normal map at 2048: near 0.9698; its 4096 px metal-rough map reaches its texel target, so no half is tried); the roost frame (near 0.975047), the trellis, Tassel and the Gearlings keep their start sizes, but for the one Gearling base color halved before; and the far islands, with no near view (near_view: false: the kit puts them 400 m to 3 km away), keep auto\'s sizes at 0.9879 or better from the four sides.',
   color: 'Base color and emissive, against the resized source: PSNR >= 28 dB (RGB) and luma SSIM >= 0.93, a guard against broken encodes (ETC1S at quality 64-255 measured 27.6-33.7 dB and 0.907-0.976 on two Tripo atlases and two tiling textures at 2048 px; UASTC 39.3-42.0 dB and 0.994-0.996). The blotch checks over smooth areas (chroma shift <= 1.5, worst 4x4 block error <= 12) tell the codecs apart rather than their settings: ETC1S measured a chroma shift of 2.35-3.34 at every quality from 64 to 255, UASTC 0.46-1.16. They flag standalone textures and models with render_check none; for a model whose renders are judged they are reported, and the renders judge that error where it is seen.',
   normal: 'Normal maps, against the resized source: mean angle error <= 5 degrees and 99th percentile <= 18 degrees. UASTC measured 0.7-3.4 degrees mean (p99 6-13.5) at 512-4096 px on the Tripo maps and Tassel; ETC1S measured 6-12 degrees mean (p99 31-43) on 2026-10-27, blocky in the crops, so normal maps are never ETC1S.',
   data: 'Metal-rough, against the resized source: at most 5% of texels with roughness off by more than 0.1 and at most 1% flipped between metal and non-metal; occlusion and any other data map PSNR >= 18 dB per used channel (a broken-encode guard). UASTC measured 0-0.22% and 0.04-0.84% at 512-4096 px; ETC1S at quality 192 measured 13-28% and 0.75-5.1%.',
-  mip: 'Mip levels 1 to 3 of every KTX2: what an engine samples once a texture is minified (the renders build their own mips from level 0, so they cannot show them). Two checks at each level. The codec: the decoded level against the same level of an uncompressed KTX2 that ktx create makes with the same chain settings (format, transfer function, filter, wrap), so the codec alone. Measured 2026-10-31 at levels 1-3 on the bakery, island A, Rafi and Tassel (both versions): UASTC level 2 with RDO lambda 1 kept color at 32.3 dB and luma SSIM 0.993 or better and data at 28.6 dB or better (with lambda 2 on base color, the example config\'s setting since 2026-11-01, color measured 33.2 dB and luma SSIM 0.983 or better on all twelve example models), while its normal-map error grows with each level (smaller levels hold more detail per block): a mean of up to 5.1 degrees at level 3, and a 99th percentile up to 32.7 on Tassel\'s current normal map, at every UASTC setting (quality 3 without RDO still 4.8 degrees mean on the bakery). Guards: color PSNR >= 28 dB and luma SSIM >= 0.93 and data PSNR >= 18 dB in the lowest used channel (the level-0 guards), normal maps mean <= 8 degrees (ETC1S measured 9.6-15.1 on the bakery; its normal maps are caught at level 0 in any case); the percentiles are reported. The chain: that uncompressed level against an independent lanczos3 downscale of the encoded PNG (in linear light for sRGB color, as stored for data, renormalized for normal maps). Correct chains measured 34.1-44.6 dB for color, a normal 99th percentile of 6.1 degrees or less and data 34.5 dB or better; deliberately broken ones (color filtered in its stored sRGB values, a normal map filtered as sRGB) measured 23.4-28.4 dB for color at level 3 and a normal 99th percentile of 12.1-19.0 degrees at level 3. Guards: color PSNR >= 31 dB, normal maps 99th percentile <= 10 degrees, data PSNR >= 30 dB: every broken chain fails at level 3 and every correct one passes (luma SSIM is reported: a correct chain on Tassel\'s sparse glow map measured 0.984, near the broken ones\' 0.953-0.975). ktx filters RGB without weighting it by alpha, so the reference does the same, and where the alpha is transparency (a base color used only by BLEND or MASK materials, and standalone color textures unless alpha_bleed is false) transparent texels first take the nearest visible color (bleedAlpha), so that filtering cannot pull their usually black color into visible edges. Alpha, where a texture has it, is checked at each level on its own: the codec at >= 32 dB (the level-0 alpha guard), and the chain against a lanczos3 downscale of the alpha alone at >= 32 dB: correct chains on the four alpha test textures (chalk digits, chalk stroke, grass blade, key outline) measured 35.1 dB or better, point-sampled ones 28.5 dB or worse at level 1 and 21.0 or worse at level 3. The chain guards were measured on every mipmap filter the config accepts (2026-10-31; the bakery, Rafi and Tassel maps above, brass, wood and the alpha textures): lanczos3, lanczos4 (the default), lanczos6, kaiser and catmullrom passed every guard (color 32.7 dB or better, data 33.9, normal 99th percentile 5.9 degrees or less, alpha 35.1), while box, tent, bell, b-spline and mitchell are softer than the reference by design (color down to 21.6 dB, a normal 99th percentile up to 33.2 degrees), so with them the chain is measured and reported but not judged (mipChainJudged in the report); the codec check is judged whatever the filter.',
+  mip: 'Every mip level of every KTX2, from level 1 down to 1 x 1 (the level count its header gives, every one of which ktx extract must give): what an engine samples once a texture is minified (the renders build their own mips from level 0, so they cannot show them). Two checks at each level. The codec: the decoded level against the same level of an uncompressed KTX2 that ktx create makes with the same chain settings (format, transfer function, filter, wrap), so the codec alone. The chain: that uncompressed level against the same level of an independent lanczos3 chain of the encoded PNG (mipReference: each level from the one above in floating point, in linear light for sRGB color, as stored for data, renormalized for normal maps, alpha on its own, with the encode\'s own wrap mode at the edges, as ktx create\'s --mipmap-wrap reads them). A level under 8 px on a side, too small for ffmpeg\'s SSIM, gets SSIM in one window over the whole level (windowSsim: ffmpeg\'s own formula). Until 2026-11-02 only levels 1 to 3 were checked, and the chain against a sharp lanczos3 downscale; at every level that reference drifts from every correct chain, because sharp clamps the edges where these textures wrap (and shrinks with a box filter first at factors of 4 and more): correct chains measured down to 22.6 dB for color and 23.2 dB for data at 2-4 px against it. Measured 2026-11-03 at every level of the example config\'s 71 textures (740 levels, 213 of them under 8 px on a side, 75 of those in color textures, where luma SSIM is taken in one window; ~/ai-runs/export-test/fix-6/writer-2/scratch/mips-all/). The codec: UASTC\'s loss grows as the levels shrink toward 32-128 px (each 4x4 block holds more of the image) and eases below that: color 27.71 dB or better (Wag\'s base color at 64 px, UASTC level 2 without RDO; 28.97 at level 3 and 29.25 at level 4), luma SSIM 0.9676 or better where ffmpeg measures it and 0.834 or better in one window over a level under 8 px (Tassel\'s base color at 4 x 4, one block holding alpha: 0.828 at UASTC level 4 and 0.826 at level 0, so no setting does better), data 23.74 dB or better, normal maps a mean of 5.35 degrees or less (99th percentile up to 18.5, reported) and alpha 38.69 dB or better; ETC1S at every quality from 64 to 255 measured 17.99-24.51 dB at its worst level on Wag\'s, the Skywright\'s, Cubby\'s and Tassel\'s base colors, and UASTC level 0 24.57-28.12. Guards: color PSNR >= 26 dB (the level-0 guard is 28, which UASTC level 2 meets down to 128 px and misses by 0.3 dB at Wag\'s 64 px level), luma SSIM >= 0.93 where ffmpeg measures it (the level-0 guard) and >= 0.8 in one window over a level under 8 px, data PSNR >= 18 dB in the lowest used channel (the level-0 guard), normal maps a mean <= 8 degrees (ETC1S measured 9.6-15.1 on the bakery on 2026-10-31; its normal maps are caught at level 0 in any case) and alpha >= 32 dB (the level-0 alpha guard; the chalk stroke test texture at RDO 2 measured 29.8 dB at 16 x 4, which flags, and 34.1 at RDO 1). While only levels 1 to 3 were judged, Wag\'s halved base color (512 px) was kept at 1024 for its 64 px level (27.7 dB, level 3 at 512), which the 1024 px copy holds as its level 4 with the same loss. With every level judged, a guard of 28 flags that 1024 px copy too; at 26 both pass, and the renders decide Wag\'s base color as they decide every other texture\'s: its half keeps the margin in every judged view (worst 0.9857 / 37.91 dB, its eye from the right) and is kept, 2,251,788 bytes for the model against 2,970,068 (2026-11-03). The chain, against the reference above: correct chains measured 34.2 dB or better for color (Wag\'s base color at 64 px), a normal 99th percentile of 2.48 degrees or less, data 32.05 dB or better (Yawn\'s metal-rough map at 8 px) and alpha 45.7 dB or better (Tassel), and on the four alpha test textures (chalk digits, chalk stroke, grass blade and key outline, ~/ai-runs/export-test/fix-1/mipfilter/) alpha 28.8 dB or better at every level, the lowest where a side has reached 1 or 2 px. Deliberately broken chains fail at some level: color filtered in its stored sRGB values 17.5-25.3 dB at its worst level (Tassel\'s base color 36.4 dB at level 3 and 29.9 at level 6, so levels 1 to 3 alone passed it), a normal map filtered as sRGB a 99th percentile of 13.7-28.4 degrees, data filtered as sRGB 11.4-23.2 dB, a point-sampled alpha chain 23.2-28.5 dB at level 1 and 23.6 dB or worse at level 2 on the test textures and 22.9 dB at 4 x 4 on Tassel, and a chain that clamps where the texture wraps 20.0-23.9 dB for color and data at 2-4 px (a clamped normal map measured a 99th percentile of 5.0 degrees, within its guard). Guards: color PSNR >= 31 dB, normal maps 99th percentile <= 10 degrees, data PSNR >= 30 dB and alpha >= 27 dB (32 while only levels 1 to 3 were judged, where the test textures\' correct chains measured 35.1 dB or better); luma SSIM is reported. ktx filters RGB without weighting it by alpha, so the reference does the same, and where the alpha is transparency (a base color used only by BLEND or MASK materials, and standalone color textures unless alpha_bleed is false) transparent texels first take the nearest visible color (bleedAlpha), so that filtering cannot pull their usually black color into visible edges. Every mipmap filter the config accepts, against the reference at every level (2026-11-03: 22 of the example\'s textures and the alpha test textures): lanczos3, lanczos4 (the default) and kaiser pass every chain guard (color 33.9 dB or better, data 32.1, normal 99th percentile 2.5 degrees or less, alpha 28.8), so their chains are judged; lanczos6 (color down to 30.8 dB, data 30.3, on the Skywright\'s base color and Yawn\'s metal-rough) and catmullrom (29.5 and 27.4 dB) part from lanczos3 at the smaller levels, and box, tent, bell, b-spline and mitchell are softer by design (color down to 20.0 dB, a normal 99th percentile up to 33.9 degrees), so with them the chain is measured and reported but not judged (mipChainJudged in the report); the codec check is judged whatever the filter. A metric that comes back missing or not a number fails the asset (metricProblems), and so does a KTX2 whose levels are not the full chain down to 1 x 1.',
   alpha: 'Alpha, where a texture has it: PSNR >= 32 dB over the alpha channel. Tassel\'s base color (its glass lenses are alpha-blended) measured 60.7-61.0 dB with ETC1S and UASTC at 2048 px.',
-  sound: 'Sounds, against the WAV: log-spectral distance over audible frame-bands up to 20 kHz, mean <= 1 dB and 95th percentile <= 3 dB, no 1 kHz band above 12 kHz losing more than 6 dB where the source has energy (within 40 dB of its loudest third-octave band), and the level within 0.1 dB: the least-squares gain of the decoded copy against the WAV at lag 0, or, where the copy keeps less than 20 dB of the waveform (noise, such as the wind beds: the codecs keep how noise sounds, not its waveform), the ratio of their rms (above 20 dB the two agree within 0.05 dB). Apple AAC CBR measured: the chimes and the bell at 96 kbps mono 0.01-0.28 dB mean (p95 0.04-1.16), with nothing above 12 kHz to lose, and more error at 64, 80 and 128 kbps (up to 0.56, 0.43 and 0.43 dB mean); the stereo wind beds lose 62-86 dB above 16 kHz at 96 kbps (3.0-3.6 dB mean), up to 43-74 dB above 17-18 kHz at 128, up to 12 dB at 18-19 kHz and 54-67 dB at 19-20 kHz at 160, and at most 2.8-5.5 dB at 192 kbps (0.11-0.26 dB mean); two ElevenLabs voices (mono) 0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80, 0.22-0.26 at 96 and 0.12-0.14 at 128; the twelve Gearling chirp drafts (mono, with energy up to 20 kHz) at 96 kbps lose 7.5-40.5 dB at 18-20 kHz in three of them, and at 128 kbps at most 0.7 dB (0.09-0.24 dB mean, p95 0.31-0.82); its level (2026-11-01, the example config\'s copies): the chimes and the bell -0.006 to 0.000 dB, the wind beds at 192 kbps -0.046 to -0.090 (rms). Waveform SNR is reported but not judged: AAC keeps how noise sounds, not its waveform. The MP3 (LAME -q 0, constant bitrate) and Ogg Vorbis (libvorbis) copies get the same checks against the WAV. LAME scales what it encodes by a gain of its own, the same in every band: on first encodes of the chimes 01, 05, 06 and 10, the bell, the twelve Gearling drafts (ten chirps, a boom and a snore), two voices and the three wind beds (2026-11-01), -0.34 to -0.74 dB from 64 to 160 kbps (-0.44 to -0.45 on the chimes and the bell), -0.24 to -0.30 at 192, -0.16 to -0.22 at 224 and at most 0.04 from 256; until then that gain was most of what the MP3s\' log-spectral distance measured (the example config\'s ten chimes and the bell at 96 kbps: 0.44-0.52 dB mean with it, 0.02-0.21 without). So the MP3 is encoded twice, the second time with --scale undoing the gain measured on the first; on those sounds every copy then decoded within 0.02 dB of its WAV at the presets\' bitrates, and within 0.1 dB at every bitrate from 64 to 320 kbps except Cubby\'s noisy chirp at 64 and 80 (-0.15 and -0.19 dB by rms). With the gain undone: MP3 at 96 kbps for the chimes and the bell (0.02-0.21 dB mean, p95 0.07-1.33; with the gain p95 was 0.50-1.17) and the voices (0.40-0.52 dB mean, p95 1.47-1.84), at 192 kbps for the chirps (0.01-0.15 dB mean, p95 0.04-0.48, at most 2.4 dB lost, Zoom\'s at 19-20 kHz; at 128 kbps all twelve pass as well, 0.10-0.85 dB mean, p95 0.36-2.42, at most 4.0 dB lost) and at 192 kbps with LAME\'s low-pass moved to 22 kHz for the wind beds (0.18-0.25 dB mean, p95 0.50-0.74, nothing lost; LAME\'s own low-pass at that bitrate loses 35-45 dB at 19-20 kHz); Ogg Vorbis at 96 kbps for the chimes, the bell and the voices (0.07-0.55 dB mean, p95 0.11-2.24 with all ten chimes; at 64 the bell and one chime fail p95 with 3.1-4.9 dB), at 128 kbps for the chirps (0.10-0.38 dB mean, p95 0.35-1.42, close to the AAC\'s; at 96 they pass with up to 2.7 dB lost at 18-20 kHz, and at 64-80 three of them lose 44-60 dB above 16 kHz) and at 192 kbps or more for the wind beds (at 192: 0.39-0.43 dB mean, at most 0.6 dB lost; at 128 they lose 8-12 dB at 19-20 kHz). Ogg Vorbis keeps the level of the chimes and the bell (+0.015 to +0.084 dB), but at 192 kbps the wind beds lose energy from 1 kHz up, a change of spectrum that no gain undoes: by rms -0.09 dB (meadow), -0.12 (gusts) and -0.27 (edge), so at 192 kbps the gusts and edge copies are flagged. More bitrate keeps more of it: gusts -0.114 dB at 224 kbps, -0.096 at 240 and -0.085 at 256 (by rms), and edge -0.27 at 320 (by rms), -0.108 at 400 (by the least-squares gain, which the check uses there, so still flagged), -0.076 at 416 and -0.004 at 500; the example config gives gusts 256 kbps and edge 416. libvorbis keeps at most 240 kbps for one channel and 500 kbps for two at 44.1 and 48 kHz (240001 and 500002 held, 240002 and 500004 fell back, 2026-11-02; above those it falls back to a lower setting: smaller files with more error; at 502 kbps and up the edge bed came out at 371,036 bytes against 1,353,606 at 500, and its level at -0.35 dB), so ogg_bitrate goes up to 500000 and a mono one above 240000 is refused. Those tops hold at 44.1 and 48 kHz, and 32 kHz and below keep less (2026-11-02, 4 s of noise through this tool; what held, and in parentheses the next bitrate tried, which fell back): two channels 500 kbps at 44.1 kHz, 380 at 32 kHz (384), 176 at 22.05 kHz (192) and 192 at 16 kHz (256); one channel 240 at 44.1 kHz (241), 190 at 32 kHz (192), 86 at 22.05 kHz (96) and 96 at 16 kHz. Below a floor it falls back as well, to a higher setting: two channels under 45 kbps at 44.1 and 48 kHz (nominal 128000) and under 36 kbps at 32 kHz (120000), while one channel at 48 kHz and two channels at 22.05 and 16 kHz kept 32 kbps (2026-11-02). libvorbis raises no error when it falls back, and the two-channel copies that fell back at 32 kHz passed every other check, so each Ogg copy\'s nominal bitrate is read back from its identification header, and any other than ogg_bitrate fails the copy.',
+  sound: 'Sounds, against the WAV: log-spectral distance over audible frame-bands up to 20 kHz, mean <= 1 dB and 95th percentile <= 3 dB, no 1 kHz band above 12 kHz losing more than 6 dB where the source has energy (within 40 dB of its loudest third-octave band), and the level within 0.1 dB: the least-squares gain of the decoded copy against the WAV at lag 0, or, where the copy keeps less than 20 dB of the waveform (noise, such as the wind beds: the codecs keep how noise sounds, not its waveform), the ratio of their rms (above 20 dB the two agree within 0.05 dB). Apple AAC CBR measured: the chimes and the bell at 96 kbps mono 0.01-0.28 dB mean (p95 0.04-1.16), with nothing above 12 kHz to lose, and more error at 64, 80 and 128 kbps (up to 0.56, 0.43 and 0.43 dB mean); the stereo wind beds lose 62-86 dB above 16 kHz at 96 kbps (3.0-3.6 dB mean), up to 43-74 dB above 17-18 kHz at 128, up to 12 dB at 18-19 kHz and 54-67 dB at 19-20 kHz at 160, and at most 2.8-5.5 dB at 192 kbps (0.11-0.26 dB mean); two ElevenLabs voices (mono) 0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80, 0.22-0.26 at 96 and 0.12-0.14 at 128; the twelve Gearling chirp drafts (mono, with energy up to 20 kHz) at 96 kbps lose 7.5-40.5 dB at 18-20 kHz in three of them, and at 128 kbps at most 0.7 dB (0.09-0.24 dB mean, p95 0.31-0.82); its level (2026-11-01, the example config\'s copies): the chimes and the bell -0.006 to 0.000 dB, the wind beds at 192 kbps -0.046 to -0.090 (rms). Waveform SNR is reported but not judged: AAC keeps how noise sounds, not its waveform. The MP3 (LAME -q 0, constant bitrate) and Ogg Vorbis (libvorbis) copies get the same checks against the WAV. LAME scales what it encodes by a gain of its own, the same in every band: on first encodes of the chimes 01, 05, 06 and 10, the bell, the twelve Gearling drafts (ten chirps, a boom and a snore), two voices and the three wind beds (2026-11-01), -0.34 to -0.74 dB from 64 to 160 kbps (-0.44 to -0.45 on the chimes and the bell), -0.24 to -0.30 at 192, -0.16 to -0.22 at 224 and at most 0.04 from 256; until then that gain was most of what the MP3s\' log-spectral distance measured (the example config\'s ten chimes and the bell at 96 kbps: 0.44-0.52 dB mean with it, 0.02-0.21 without). So the MP3 is encoded twice, the second time with --scale undoing the gain measured on the first; on those sounds every copy then decoded within 0.02 dB of its WAV at the presets\' bitrates, and within 0.1 dB at every bitrate from 64 to 320 kbps except Cubby\'s noisy chirp at 64 and 80 (-0.15 and -0.19 dB by rms). With the gain undone: MP3 at 96 kbps for the chimes and the bell (0.02-0.21 dB mean, p95 0.07-1.33; with the gain p95 was 0.50-1.17) and the voices (0.40-0.52 dB mean, p95 1.47-1.84), at 192 kbps for the chirps (0.01-0.15 dB mean, p95 0.04-0.48, at most 2.4 dB lost, Zoom\'s at 19-20 kHz; at 128 kbps all twelve pass as well, 0.10-0.85 dB mean, p95 0.36-2.42, at most 4.0 dB lost) and at 192 kbps with LAME\'s low-pass moved to 22 kHz for the wind beds (0.18-0.25 dB mean, p95 0.50-0.74, nothing lost; LAME\'s own low-pass at that bitrate loses 35-45 dB at 19-20 kHz); Ogg Vorbis at 96 kbps for the chimes, the bell and the voices (0.07-0.55 dB mean, p95 0.11-2.24 with all ten chimes; at 64 the bell and one chime fail p95 with 3.1-4.9 dB), at 128 kbps for the chirps (0.10-0.38 dB mean, p95 0.35-1.42, close to the AAC\'s; at 96 they pass with up to 2.7 dB lost at 18-20 kHz, and at 64-80 three of them lose 44-60 dB above 16 kHz) and at 192 kbps or more for the wind beds (at 192: 0.39-0.43 dB mean, at most 0.6 dB lost; at 128 they lose 8-12 dB at 19-20 kHz). Ogg Vorbis keeps the level of the chimes and the bell (+0.015 to +0.084 dB), but at 192 kbps the wind beds lose energy from 1 kHz up, a change of spectrum that no gain undoes: by rms -0.09 dB (meadow), -0.12 (gusts) and -0.27 (edge), so at 192 kbps the gusts and edge copies are flagged. More bitrate keeps more of it: gusts -0.114 dB at 224 kbps, -0.096 at 240 and -0.085 at 256 (by rms), and edge -0.27 at 320 (by rms), -0.108 at 400 (by the least-squares gain, which the check uses there, so still flagged), -0.076 at 416 and -0.004 at 500; the example config gives gusts 256 kbps and edge 416. libvorbis keeps at most 240 kbps for one channel and 500 kbps for two at 44.1 and 48 kHz (240001 and 500002 held, 240002 and 500004 fell back, 2026-11-02; above those it falls back to a lower setting: smaller files with more error; at 502 kbps and up the edge bed came out at 371,036 bytes against 1,353,606 at 500, and its level at -0.35 dB), so ogg_bitrate goes up to 500000 and a mono one above 240000 is refused. Those tops hold at 44.1 and 48 kHz, and 32 kHz and below keep less (2026-11-02, 4 s of noise through this tool; what held, and in parentheses the next bitrate tried, which fell back): two channels 500 kbps at 44.1 kHz, 380 at 32 kHz (384), 176 at 22.05 kHz (192) and 192 at 16 kHz (256); one channel 240 at 44.1 kHz (241), 190 at 32 kHz (192), 86 at 22.05 kHz (96) and 96 at 16 kHz. Below a floor it falls back as well, to a higher setting: two channels under 45 kbps at 44.1 and 48 kHz (nominal 128000) and under 36 kbps at 32 kHz (120000), while one channel at 48 kHz and two channels at 22.05 and 16 kHz kept 32 kbps (2026-11-02). libvorbis raises no error when it falls back, and the two-channel copies that fell back at 32 kHz passed every other check, so each Ogg copy\'s nominal bitrate is read back from its identification header, and any other than ogg_bitrate fails the copy. Silence (2026-11-03, ~/ai-runs/export-test/fix-6/writer-2/scratch/codec-floor/ and silent-band/). A copy that is silent where its WAV is not fails, channel by channel (silentCopyErrors, and with --browser-check on each browser\'s own decode as well): silent is every decoded sample 0, or an rms more than 20 dB under the WAV channel\'s. The codecs\' noise floor where nothing was encoded is exactly 0: digital silence, mono and stereo, decoded to exact zeros from Apple\'s AAC, LAME and libvorbis, so any decoded sample other than 0 carries something. The largest level drop a working copy showed is far inside 20 dB: noise at -60 to -120 dBFS (mono and stereo) lost at most 2.07 dB as AAC, under 0.04 dB as MP3 and 2.65 dB as Ogg Vorbis down to -110 dBFS, with -6.24 and -8.146 dB for the Ogg copies at -120 dBFS (a level no game sound plays at); tones at the same levels lost at most 0.51 dB, and the example config\'s copies keep their level within 0.09 dB; a copy 20 dB down has lost nine tenths of its amplitude, which only a broken encode or trim gives. A clip shorter than the spectral window (2048 samples) is zero-padded to one window, so every clip gets the spectral comparison: a 480-sample click (10 ms at 48 kHz) is one frame. Where the WAV has no power in a frame-band (a frame of digital silence: a silent channel, the silence after a cut or before a start), there is no level to compare, so the band is left out of the log-spectral distance (it would divide by zero: a stereo tone with a silent right channel measured an infinite distance against itself until 2026-11-03), and the decoded power in such bands is judged on its own: at most -60 dB against the loudest frame-band of the WAV (silentBandDb). What the codecs leave there was measured on sounds cut to digital silence: noise cut hard to silence leaves at most -71.8 dB as AAC (its post-echo, the worst case found; the other channel -73.0), and MP3 and Ogg Vorbis exact zeros; a chime\'s tail cut to silence leaves -93.5 dB as AAC, -100.4 as MP3 and -95.5 as Ogg; a silent channel beside a tone or noise decodes to exact zeros from all three. -60 dB is 11.8 dB above the worst of those, and far below a copy that puts sound where the source has none (a channel swapped or a wrong trim: decoded power at the level of the sound itself, 0 to -30 dB). The example config\'s sounds have no frame of digital silence (0 such frame-bands in every copy, 2026-11-03), so this check doesn\'t change their scores.',
   seam: 'Loops, decoded by ffmpeg and (with --browser-check) by Chrome, Firefox and WebKit at the WAV\'s rate and at 44.1 and 48 kHz: the step across the seam (second difference over 1 ms) at most max(2x the file\'s median 1 ms window, 1.25x the source\'s own seam), no level dip deeper than 3 dB (or the source\'s own) in the 10 ms either side, and the decoded length exactly the WAV\'s. The encoder is fed 2048 samples of the loop\'s end before its start and of its start after its end; with that, the critics\' test loops measured 1.015 (source 1.014) for a tone, 1.069 (1.065) for an odd-length tone, and for a pad 3.716 at 96 kbps (2.541: refused) and 2.587 at 192 kbps; the wind beds at 192 kbps 3.44 (3.06), 0.73 (0.64) and 1.50 (1.50). The coding error over a loop\'s first and last 256 samples is flagged more than 6 dB above the file\'s median where it can be heard: the codec keeps the waveform (median error at most -30 dB) and the error is above -45 dB. On the wind beds (noise, median error -11 to -23 dB) the ends sit at their file\'s 97-99.8th percentile at every bitrate from 96 to 256 kbps, because AAC does not keep the waveform of noise; their seams are judged by the click and gap checks. The seam\'s percentile among the file\'s windows is reported but not judged: on a steady tone every window measures nearly the same. A loop\'s MP3 and Ogg copies get the same seam, gap and edge checks from ffmpeg\'s decode.',
 };
 
@@ -216,6 +250,20 @@ function realPathish(p) {
   const rest = [];
   for (let q = path.resolve(p); ;) {
     try { return path.join(fs.realpathSync(q), ...rest); } catch { const d = path.dirname(q); if (d === q) return path.resolve(p); rest.unshift(path.basename(q)); q = d; }
+  }
+}
+// child is parent or inside it (two resolved paths; ".." alone or as the first part leads out, a name like "..x"
+// doesn't)
+function isInside(child, parent) {
+  const r = path.relative(parent, child);
+  return r === '' || (r !== '..' && !r.startsWith(`..${path.sep}`) && !path.isAbsolute(r));
+}
+// Removes the folders a recursive mkdir made (first: what it returned, the outermost it made), from dir up, each only
+// while it is empty.
+function removeMadeDirsSync(dir, first) {
+  for (let d = path.resolve(dir); ; d = path.dirname(d)) {
+    try { fs.rmdirSync(d); } catch { return; }
+    if (d === path.resolve(first) || d === path.dirname(d)) return;
   }
 }
 function relRepo(p) { const r = path.relative(REPO_ROOT, p); return r.startsWith('..') || path.isAbsolute(r) ? p : r; }
@@ -385,6 +433,23 @@ function checkMergedSetting(s, where) {
   for (const k of ['max_size', ...CODEC_FIELDS[s.codec].filter((f) => f !== 'rdo')]) if (s[k] == null) throw new UsageError(`${where}: ${k} is missing after layering`);
 }
 
+// The part of a detail view's file name that its node name gives, as the render script (BLENDER_SCRIPT) writes it:
+// letters and digits of any script (Python's str.isalnum) and . _ - kept, anything else _.
+export function viewFileName(name) { return [...String(name)].map((c) => (/[\p{L}\p{N}]/u.test(c) || c === '.' || c === '_' || c === '-' ? c : '_')).join(''); }
+
+// Two detail views whose names give the same file name, compared as the Mac's file system compares names (case and
+// Unicode normalization ignored), would write over each other's renders: the config is refused.
+export function checkViewNames(names, where) {
+  const seen = new Map();
+  for (const n of names) {
+    const k = viewFileName(n).normalize('NFC').toUpperCase().toLowerCase();
+    const was = seen.get(k);
+    if (was != null) throw new UsageError(`${where}: "${was}" and "${n}" give their renders the same file name (${[...new Set([viewFileName(was), viewFileName(n)])].join(' and ')}, one name to the Mac's file system), so one view's renders would replace the other's: rename one of the nodes or list one of them`);
+    seen.set(k, n);
+  }
+  return names;
+}
+
 // "vis.{00..31}" -> vis.00 ... vis.31 (zero-padded like the first number); "corner.{1..4}"; "{a,b}.x" -> a.x, b.x
 export function expandNames(list, where = 'expect_nodes') {
   if (list == null) return [];
@@ -533,7 +598,7 @@ async function loadConfig(file, cli) {
       manifestExtras: m.manifest_extras || 'all',
       quality: qualityOf(p, m, where),
       renderCheck: m.render_check ?? p?.renderCheck ?? 'close',
-      detailViews: expandNames(m.detail_views ?? p?.detailViews ?? [], `${where}.detail_views`),
+      detailViews: checkViewNames(expandNames(m.detail_views ?? p?.detailViews ?? [], `${where}.detail_views`), m.detail_views != null ? `${where}.detail_views` : `${where}: its preset's detail_views`),
       seenFromM: m.seen_from_m ?? p?.seenFromM ?? DEFAULT_SEEN_FROM_M,
       nearView: m.near_view ?? p?.nearView ?? true,
       sizeM: m.size_m ?? null,
@@ -592,12 +657,14 @@ async function loadConfig(file, cli) {
   }
   // Every file the run can write into out_dir, for the whole config (not just --only's ids): two that land on the
   // same path (macOS folders ignore case) would overwrite each other while the manifest lists both.
-  const outputs = new Map();
-  const claimPath = (p, what) => {
+  const outputs = new Map(), outputRels = [];
+  const claimPath = (p, what, output = true) => {
     const k = p.toLowerCase();
     if (outputs.has(k)) throw new UsageError(`two outputs would be written to ${p} in out_dir: ${outputs.get(k)} and ${what}`);
     outputs.set(k, what);
+    if (output) outputRels.push(p);
   };
+  claimPath(LOCK_NAME, 'the export lock (takeLock)', false);
   claimPath(cfg.manifestName, 'the manifest');
   for (const m of cfg.models) {
     claimPath(`${m.id}.glb`, `model ${m.id} (web copy)`);
@@ -614,16 +681,31 @@ async function loadConfig(file, cli) {
   // a file can't sit where a folder has to be (plain/, the KTX2 + float folder, or any other file's parent folder)
   const folders = new Set([...outputs.keys()].flatMap((p) => p.split('/').slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join('/'))));
   for (const [k, what] of outputs) if (folders.has(k)) throw new UsageError(`${what} would be written to ${k}, which has to be a folder`);
+  cfg.outputRels = outputRels;
   // A source the run would overwrite is refused: the copy would replace it while the manifest names it as the
-  // source with its old hash. Model, texture and sound sources may not be anywhere inside out_dir; a data file's
-  // source may (a hand-made file kept there), but not at a path another output takes.
+  // source with its old hash. Model, texture and sound sources may not be anywhere inside out_dir, and neither may a
+  // .gltf model's separate files (its buffers and images); a data file's source may (a hand-made file kept there),
+  // but not at a path another output takes.
   const outReal = realPathish(cfg.outDir).toLowerCase();
-  const relOut = (p) => path.relative(outReal, realPathish(p).toLowerCase());
-  const insideOut = (r) => r === '' || (!r.startsWith('..') && !path.isAbsolute(r));
-  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds]]) for (const a of list) if (insideOut(relOut(a.source))) throw new UsageError(`${kind} ${a.id}: its source ${a.source} is inside out_dir (${cfg.outDir}), which the run writes into; keep sources outside it`);
+  const realLower = (p) => realPathish(p).toLowerCase();
+  const inOut = (p) => isInside(realLower(p), outReal);
+  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds]]) for (const a of list) if (inOut(a.source)) throw new UsageError(`${kind} ${a.id}: its source ${a.source} is inside out_dir (${cfg.outDir}), which the run writes into; keep sources outside it`);
+  for (const m of cfg.models) {
+    let files;
+    try { files = await gltfResourceFiles(m.source); } catch { continue; } // a source that can't be read fails its asset later
+    for (const f of files) if (inOut(f)) throw new UsageError(`model ${m.id}: its source's separate file ${f} is inside out_dir (${cfg.outDir}), which the run writes into; keep sources outside it`);
+  }
   for (const f of cfg.files) {
-    const r = relOut(f.source).split(path.sep).join('/');
-    if (insideOut(r) && outputs.has(r) && r !== f.path.toLowerCase()) throw new UsageError(`file ${f.id}: its source ${f.source} is where the run writes ${outputs.get(r)}`);
+    const real = realLower(f.source), r = path.relative(outReal, real).split(path.sep).join('/');
+    if (isInside(real, outReal) && outputs.has(r) && r !== f.path.toLowerCase()) throw new UsageError(`file ${f.id}: its source ${f.source} is where the run writes ${outputs.get(r)}`);
+  }
+  // The evidence folder and the --cache folder are written while the run works: neither may be out_dir, be inside it
+  // or contain it (by real path), or a report or a cached file could land among the outputs or on one of them.
+  for (const [what, dir] of [['evidence_dir (or --evidence)', cfg.evidenceDir], ['--cache', cli.cache]]) {
+    if (!dir) continue;
+    const d = realLower(dir);
+    const how = d === outReal ? 'is' : isInside(d, outReal) ? 'is inside' : isInside(outReal, d) ? 'contains' : null;
+    if (how) throw new UsageError(`${what} ${dir} ${how} out_dir (${cfg.outDir}): keep the evidence and the cache apart from the out folder`);
   }
   cfg.allIds = [...ids];
   // What each entry's files depend on in the config (everything but before_first_play, notes and preset names):
@@ -782,23 +864,51 @@ async function resolutionLoss(imageBytes, resizedPng, meta, kind) {
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 }
 
-// Mean of each channel, as 0..1. Color channels are averaged in linear light (for factors that replace a
-// dropped color texture); data channels as stored. Also the standard deviation (0..255) of each channel.
+// Each channel's mean, as 0..1 (color channels also averaged in linear light, for the factors that replace a
+// dropped color texture; data channels as stored), and its standard deviation (0..255), over a 512 x 512 copy: the
+// factors a dropped texture leaves (dropTextureSlots) and the report (whether it is flat: channelRanges). Channels
+// are R, G, B and A where it has alpha: a grey source's one channel stands for R, G and B, as a GPU samples it.
 async function channelStats(imageBytes, kind) {
   const { data, info } = await sharp(Buffer.from(imageBytes), { limitInputPixels: false, unlimited: true })
     .resize(512, 512, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer({ resolveWithObject: true });
   const ch = info.channels, n = data.length / ch;
+  const grey = ch <= 2, out = grey ? ch + 2 : ch; // grey: R, G, B from its one channel, then its alpha
   const toLin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const mean = new Array(ch).fill(0), sq = new Array(ch).fill(0), lin = new Array(ch).fill(0);
-  for (let i = 0; i < data.length; i += ch) for (let c = 0; c < ch; c++) { const v = data[i + c]; mean[c] += v; sq[c] += v * v; lin[c] += c < 3 ? toLin(v) : v / 255; }
+  const logical = (c) => (grey ? (c === 0 ? 0 : 3) : c); // the first logical channel each raw one stands for
+  for (let i = 0; i < data.length; i += ch) for (let c = 0; c < ch; c++) { const v = data[i + c]; mean[c] += v; sq[c] += v * v; lin[c] += logical(c) < 3 ? toLin(v) : v / 255; }
+  const pick = (a) => (grey ? [a[0], a[0], a[0], ...(ch > 1 ? [a[1]] : [])] : a);
   return {
-    mean: mean.map((m) => m / n / 255),
-    meanLinear: lin.map((m) => m / n),
-    std: mean.map((m, c) => Math.sqrt(Math.max(0, sq[c] / n - (m / n) ** 2))),
-    channels: ch,
+    mean: pick(mean.map((m) => m / n / 255)),
+    meanLinear: pick(lin.map((m) => m / n)),
+    std: pick(mean.map((m, c) => Math.sqrt(Math.max(0, sq[c] / n - (m / n) ** 2)))),
+    channels: out,
     kind,
   };
 }
+
+// Each channel's lowest and highest value over every texel of the source at its full resolution, in 8-bit levels
+// (a 16-bit source's values over 257), as [R, G, B, A] (A null without alpha; a grey source's one channel stands for
+// R, G and B): what drop if_flat decides from (FLAT_LEVELS). Kept by the image's sha256 for the run, since every
+// trial copy of a model reads the same source images.
+const rangeMemo = new Map();
+function channelRanges(imageBytes) {
+  const key = sha256(imageBytes);
+  if (!rangeMemo.has(key)) rangeMemo.set(key, (async () => {
+    const open = () => sharp(Buffer.from(imageBytes), { limitInputPixels: false, unlimited: true });
+    const [meta, st] = await Promise.all([open().metadata(), open().stats()]);
+    const scale = meta.depth === 'ushort' ? 257 : 1;
+    const ch = st.channels.map((c) => ({ min: round(c.min / scale, 2), max: round(c.max / scale, 2) }));
+    const grey = ch.length <= 2;
+    return (grey ? [ch[0], ch[0], ch[0], ch[1] ?? null] : [ch[0], ch[1], ch[2], ch[3] ?? null]).map((c) => (c ? { ...c, range: round(c.max - c.min, 2) } : null));
+  })().catch((e) => { rangeMemo.delete(key); throw e; }));
+  return rangeMemo.get(key);
+}
+
+// drop: if_flat drops a texture only when every channel its slots use holds one value: its highest and lowest texel
+// at most this many 8-bit levels apart (a little encoding noise). A texture with any mark on it keeps its texels,
+// however small the mark (a 4 x 4 decal on 512 x 512 moves a 512 px copy's standard deviation by under 2 levels).
+const FLAT_LEVELS = 4;
 
 function ktxEnv() { return { ...process.env, PATH: `${path.join(HOME, '.local/bin')}:${process.env.PATH}` }; }
 
@@ -842,12 +952,44 @@ function parseMetricLine(text, tag) {
     const i = line.indexOf(`] ${tag} `);
     if (i < 0) continue;
     const vals = {};
-    for (const m of line.slice(i + tag.length + 3).matchAll(/([A-Za-z]+):(inf|[-\d.]+)/g)) vals[m[1]] = m[2] === 'inf' ? Infinity : +m[2];
+    for (const m of line.slice(i + tag.length + 3).matchAll(/([A-Za-z]+):(inf|-?nan|[-\d.]+)/g)) vals[m[1]] = m[2] === 'inf' ? Infinity : /nan/.test(m[2]) ? NaN : +m[2];
     out.push(vals);
   }
   return out;
 }
 
+// ffmpeg's SSIM works on 8x8 windows (4 px apart), so it needs an image at least 8 px on each side: below that it
+// prints nan or 0 (measured 2026-11-03, ffmpeg 9.0.2: 1-7 px on a side gives nan or 0.000000, 8x8 and up a score).
+const SSIM_MIN_SIDE = 8;
+
+// SSIM in one window over the whole image, for an image under SSIM_MIN_SIDE on a side: ffmpeg's own formula (its
+// ssim filter, from x264: sums over the window's N pixels, c1 = (0.01 x 255)^2 x N and c2 = (0.03 x 255)^2 x N x
+// (N - 1), each rounded to a whole number as ffmpeg rounds them for its N = 64), so at 8 x 8, one window, it gives
+// ffmpeg's score. One pixel has no contrast or structure, so there it is the luminance term alone.
+export function windowSsim(a, b) {
+  const N = a.length;
+  let s1 = 0, s2 = 0, ss = 0, s12 = 0;
+  for (let i = 0; i < N; i++) { s1 += a[i]; s2 += b[i]; ss += a[i] * a[i] + b[i] * b[i]; s12 += a[i] * b[i]; }
+  const c1 = Math.round(0.01 * 0.01 * 255 * 255 * N), c2 = Math.round(0.03 * 0.03 * 255 * 255 * N * (N - 1));
+  const lum = (2 * s1 * s2 + c1) / (s1 * s1 + s2 * s2 + c1);
+  if (N === 1) return lum;
+  const vars = ss * N - s1 * s1 - s2 * s2, covar = s12 * N - s1 * s2;
+  return (lum * (2 * covar + c2)) / (vars + c2);
+}
+
+// The planes ffmpeg's metrics see: R, G and B as its gbrp conversion gives them, and luma as its yuv444p conversion
+// gives it (8 bits each).
+async function ffmpegPlanes(file) {
+  const raw = async (fmt) => (await run(TOOLS.ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=${fmt}`, '-frames:v', '1', '-f', 'rawvideo', '-'], { encoding: 'buffer' })).stdout;
+  const [gbr, yuv] = await Promise.all([raw('gbrp'), raw('yuv444p')]);
+  const n = gbr.length / 3;
+  return { g: gbr.subarray(0, n), b: gbr.subarray(n, 2 * n), r: gbr.subarray(2 * n), y: yuv.subarray(0, n) };
+}
+
+// PSNR (ffmpeg, per channel and averaged) and SSIM (ffmpeg: per channel, their mean and luma) of a decoded image
+// against its reference. An image under SSIM_MIN_SIDE on a side gets its SSIM from windowSsim on the planes ffmpeg's
+// own conversions give, marked ssimWindow: 'whole image'. A metric that ffmpeg doesn't give comes back undefined (or
+// NaN), which metricProblems turns into a failure.
 async function imageMetrics(refPng, decPng) {
   const fc = '[0:v]split=3[a1][a2][a3];[1:v]split=3[b1][b2][b3];[a1]format=gbrp[ag1];[b1]format=gbrp[bg1];[ag1][bg1]psnr;'
     + '[a2]format=gbrp[ag2];[b2]format=gbrp[bg2];[ag2][bg2]ssim;[a3]format=yuv444p[ay];[b3]format=yuv444p[by];[ay][by]ssim';
@@ -856,10 +998,19 @@ async function imageMetrics(refPng, decPng) {
   const ssims = parseMetricLine(stderr, 'SSIM');
   const rgb = ssims.find((s) => 'R' in s || 'G' in s) || {};
   const yuv = ssims.find((s) => 'Y' in s) || {};
-  return {
+  const out = {
     psnr: { r: round(psnr.r, 2), g: round(psnr.g, 2), b: round(psnr.b, 2), average: round(psnr.average, 2) },
     ssim: { r: round(rgb.R, 4), g: round(rgb.G, 4), b: round(rgb.B, 4), all: round(rgb.All, 4), y: round(yuv.Y, 4) },
   };
+  const meta = await sharp(refPng).metadata();
+  if (Math.min(meta.width, meta.height) < SSIM_MIN_SIDE) {
+    const [A, B] = await Promise.all([ffmpegPlanes(refPng), ffmpegPlanes(decPng)]);
+    if (A.y.length !== B.y.length || A.y.length !== meta.width * meta.height) throw new AssetError(`${path.basename(decPng)}: ${B.y.length} texels against ${A.y.length}`);
+    const [r, g, b, y] = ['r', 'g', 'b', 'y'].map((k) => windowSsim(A[k], B[k]));
+    out.ssim = { r: round(r, 4), g: round(g, 4), b: round(b, 4), all: round((r + g + b) / 3, 4), y: round(y, 4) };
+    out.ssimWindow = 'whole image';
+  }
+  return out;
 }
 
 async function rawRGB(file) {
@@ -881,89 +1032,170 @@ function normalAngles(ref, dec) {
   return { meanDeg: round(sum / n, 3), p95Deg: round(sorted[Math.floor(n * 0.95)], 2), p99Deg: round(sorted[Math.floor(n * 0.99)], 2), maxDeg: round(sorted[n - 1], 2) };
 }
 
-// The KTX2's own mip levels 1 to 3: what an engine samples once the texture is minified (the renders can't show
-// them: Blender builds its own mips from level 0). Two measurements at each level (QUALITY_WHY.mip). The codec:
-// the decoded level against the same level of an uncompressed KTX2 made with the encode's own chain settings (its
-// ktx create arguments up to the codec), so the codec alone. The chain: that uncompressed level against an
-// independent lanczos3 downscale of the encoded PNG (linear light for color, renormalized for normal maps, data as
-// stored; RGB without weighting by alpha, as ktx filters it). PSNR and luma SSIM for color, angle error for normal
-// maps, PSNR per used channel for data.
-export async function mipMetrics(ktxFile, refPng, kind, used, work, encArgs, levels = 3) {
-  const meta = await sharp(refPng).metadata();
-  let top = 0;
-  while (top < levels && Math.min(meta.width >> (top + 1), meta.height >> (top + 1)) >= 16) top++;
-  if (!top) return [];
+// The chain's reference: every level from level 0 by repeated lanczos3 halving (one level from the one above), in
+// floating point, one channel at a time, so nothing but the filter and the edges stands between it and the
+// texels: sRGB color channels filtered in linear light, everything else as stored, normal maps renormalized at
+// each level's output, alpha on its own and RGB never weighted by it (as ktx filters). At the edges it reads the
+// texture as its sampler does, with the encode's own --mipmap-wrap: wrap (repeat), reflect (mirror, the edge
+// texel repeated) or clamp. Each output texel's center maps to (i + 0.5) x factor - 0.5 in the level above, and
+// the kernel is stretched by the factor (2, or less where a side reaches 1).
+const SRGB_TO_LINEAR = Float32Array.from({ length: 256 }, (_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+function linearToSrgb8(v) { v = v <= 0 ? 0 : v >= 1 ? 1 : v; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); }
+function lanczos3(x) { if (x === 0) return 1; if (Math.abs(x) >= 3) return 0; const p = Math.PI * x; return (3 * Math.sin(p) * Math.sin(p / 3)) / (p * p); }
+function edgeTexel(j, n, wrap) {
+  if (wrap === 'wrap') return ((j % n) + n) % n;
+  if (wrap === 'reflect') { const p = 2 * n, k = ((j % p) + p) % p; return k < n ? k : p - 1 - k; }
+  return j < 0 ? 0 : j >= n ? n - 1 : j;
+}
+function axisWeights(n, m, wrap) {
+  const f = n / m, s = Math.max(1, f), sup = 3 * s, idx = [], wt = [], first = new Int32Array(m), count = new Int32Array(m);
+  for (let i = 0; i < m; i++) {
+    const c = (i + 0.5) * f - 0.5;
+    first[i] = idx.length;
+    let sum = 0;
+    for (let j = Math.ceil(c - sup); j <= Math.floor(c + sup); j++) { const w = lanczos3((j - c) / s); if (w === 0) continue; idx.push(edgeTexel(j, n, wrap)); wt.push(w); sum += w; }
+    count[i] = idx.length - first[i];
+    for (let t = first[i]; t < idx.length; t++) wt[t] /= sum;
+  }
+  return { idx: Int32Array.from(idx), wt: Float64Array.from(wt), first, count };
+}
+function resamplePlane(src, W, H, w, h, wrap) {
+  const ax = axisWeights(W, w, wrap), ay = axisWeights(H, h, wrap), tmp = new Float32Array(w * H), out = new Float32Array(w * h);
+  for (let y = 0; y < H; y++) for (let i = 0; i < w; i++) {
+    let s = 0;
+    for (let t = ax.first[i], e = t + ax.count[i]; t < e; t++) s += ax.wt[t] * src[y * W + ax.idx[t]];
+    tmp[y * w + i] = s;
+  }
+  for (let j = 0; j < h; j++) for (let t = ay.first[j], e = t + ay.count[j]; t < e; t++) {
+    const wv = ay.wt[t], r = ay.idx[t] * w, o = j * w;
+    for (let i = 0; i < w; i++) out[o + i] += wv * tmp[r + i];
+  }
+  return out;
+}
+// levels 1 to levels - 1 of an 8-bit image (ch channels, 3 or 4), each as a Buffer of ch channels
+export function mipReference(data, W, H, ch, levels, { wrap = 'clamp', srgb = false, normal = false } = {}) {
+  const out = [], sizes = [];
+  for (let l = 1; l < levels; l++) { sizes.push([Math.max(1, W >> l), Math.max(1, H >> l)]); out.push(Buffer.alloc(sizes[l - 1][0] * sizes[l - 1][1] * ch)); }
+  const normals = [];
+  for (let c = 0; c < ch; c++) {
+    const lin = srgb && c < 3;
+    let cur = new Float32Array(W * H), cw = W, chh = H;
+    for (let p = 0; p < W * H; p++) cur[p] = lin ? SRGB_TO_LINEAR[data[p * ch + c]] : data[p * ch + c] / 255;
+    for (let l = 1; l < levels; l++) {
+      const [w, h] = sizes[l - 1];
+      cur = resamplePlane(cur, cw, chh, w, h, wrap); cw = w; chh = h;
+      if (normal && c < 3) { (normals[l] ||= [])[c] = cur; continue; }
+      const o = out[l - 1];
+      for (let p = 0; p < w * h; p++) o[p * ch + c] = lin ? linearToSrgb8(cur[p]) : Math.max(0, Math.min(255, Math.round(cur[p] * 255)));
+    }
+  }
+  if (normal) for (let l = 1; l < levels; l++) {
+    const [x, y, z] = normals[l], o = out[l - 1];
+    for (let p = 0; p < x.length; p++) {
+      const a = x[p] * 2 - 1, b = y[p] * 2 - 1, d = z[p] * 2 - 1, len = Math.hypot(a, b, d) || 1;
+      o[p * ch] = Math.round((a / len + 1) * 127.5); o[p * ch + 1] = Math.round((b / len + 1) * 127.5); o[p * ch + 2] = Math.round((d / len + 1) * 127.5);
+    }
+  }
+  return out;
+}
+
+// The KTX2's own mip levels, every one it holds below level 0 (down to 1 x 1): what an engine samples once the
+// texture is minified (the renders can't show them: Blender builds its own mips from level 0). Two measurements at
+// each level (QUALITY_WHY.mip). The codec: the decoded level against the same level of an uncompressed KTX2 made with
+// the encode's own chain settings (its ktx create arguments up to the codec), so the codec alone. The chain: that
+// uncompressed level against the same level of an independent lanczos3 chain of the encoded PNG (mipReference).
+// PSNR and luma SSIM for color (a level under 8 px on a side gets windowSsim, as imageMetrics gives it), angle error
+// for normal maps, PSNR per used channel for data, and alpha on its own where the texture has it. The levels are
+// read from the KTX2 itself (its header's level count, and every level ktx extract gives), so none is left out.
+export function ktx2LevelCount(header) {
+  if (header.length < 44 || header.toString('latin1', 1, 7) !== 'KTX 20') throw new AssetError('not a KTX2 file');
+  return Math.max(1, header.readUInt32LE(40));
+}
+export async function mipMetrics(ktxFile, refPng, kind, used, work, encArgs) {
+  const fh = await fsp.open(ktxFile, 'r');
+  let header;
+  try { header = Buffer.alloc(48); await fh.read(header, 0, 48, 0); } finally { await fh.close(); }
+  const levels = ktx2LevelCount(header);
+  if (levels < 2) return [];
   const tag = path.basename(ktxFile, '.ktx2');
-  const codecAt = encArgs.indexOf('--encode');
-  if (encArgs[1] !== 'create' || codecAt < 0) throw new Error(`mip check: unexpected ktx arguments ${encArgs.join(' ')}`);
+  const codecAt = encArgs.indexOf('--encode'), fmtAt = encArgs.indexOf('--format'), wrapAt = encArgs.indexOf('--mipmap-wrap');
+  if (encArgs[1] !== 'create' || codecAt < 0 || fmtAt < 0) throw new Error(`mip check: unexpected ktx arguments ${encArgs.join(' ')}`);
+  const wrap = wrapAt >= 0 ? encArgs[wrapAt + 1] : 'clamp';
+  const plainCh = /A8_/.test(encArgs[fmtAt + 1]) ? 4 : 3; // the uncompressed KTX2's texels, as its --format stores them
   const plainKtx = path.join(work, `${tag}.mips-plain.ktx2`);
-  await run(TOOLS.ktx, [...encArgs.slice(1, codecAt), '--levels', String(top + 1), refPng, plainKtx], { env: ktxEnv() });
+  const decDir = path.join(work, `${tag}.mips-dec`), plainDir = path.join(work, `${tag}.mips-plain`);
+  await run(TOOLS.ktx, [...encArgs.slice(1, codecAt), '--levels', String(levels), refPng, plainKtx], { env: ktxEnv() });
   const measure = async (a, b) => {
     if (kind === 'normal') return { normal: normalAngles(await rawRGB(a), await rawRGB(b)) };
     const im = await imageMetrics(a, b);
-    if (kind === 'color') return { psnr: im.psnr.average, ssimY: im.ssim.y };
+    const w = im.ssimWindow ? { ssimWindow: im.ssimWindow } : {};
+    if (kind === 'color') return { psnr: im.psnr.average, ssimY: im.ssim.y, ...w };
     const byChannel = [im.psnr.r, im.psnr.g, im.psnr.b];
     return { psnrByChannel: byChannel, psnr: Math.min(...[...used].filter((c) => c < 3).map((c) => byChannel[c])) };
   };
-  const rgbOnly = await sharp(refPng).removeAlpha().png({ compressionLevel: 1 }).toBuffer();
-  // alpha, where the texture has it, on its own: its own downscale (a separate image, so nothing weights it)
-  const alphaOnly = meta.hasAlpha ? await sharp(refPng).extractChannel(3).png({ compressionLevel: 1 }).toBuffer() : null;
+  const src = await sharp(refPng, { limitInputPixels: false }).raw().toBuffer({ resolveWithObject: true });
+  const W = src.info.width, H = src.info.height, ch = src.info.channels;
+  if (ch !== 3 && ch !== 4) throw new AssetError(`${path.basename(refPng)}: ${ch} channels, expected RGB or RGBA`);
+  const refs = mipReference(src.data, W, H, ch, levels, { wrap, srgb: kind === 'color', normal: kind === 'normal' });
   const out = [];
   try {
-    for (let l = 1; l <= top; l++) {
-      const w = Math.max(1, meta.width >> l), h = Math.max(1, meta.height >> l);
+    // every level of both files at once, as raw texels: the decoded KTX2 as RGBA, the uncompressed one as stored
+    await run(TOOLS.ktx, ['extract', '--level', 'all', '--transcode', 'rgba8', '--raw', ktxFile, decDir], { env: ktxEnv() });
+    await run(TOOLS.ktx, ['extract', '--level', 'all', '--raw', plainKtx, plainDir], { env: ktxEnv() });
+    const levelFile = (dir, l) => path.join(dir, `output_level${l}.raw`);
+    for (const [dir, what] of [[decDir, path.basename(ktxFile)], [plainDir, 'the uncompressed chain']]) {
+      const have = (await fsp.readdir(dir)).filter((f) => /^output_level\d+\.raw$/.test(f)).length;
+      if (have !== levels) throw new AssetError(`${what}: ktx extract gave ${have} levels, the KTX2 holds ${levels}`);
+    }
+    for (let l = 1; l < levels; l++) {
+      const w = Math.max(1, W >> l), h = Math.max(1, H >> l);
       const dec = path.join(work, `${tag}.mip${l}.png`), plain = path.join(work, `${tag}.mip${l}-plain.png`), ref = path.join(work, `${tag}.mip${l}-ref.png`);
-      await run(TOOLS.ktx, ['extract', '--level', String(l), '--transcode', 'rgba8', ktxFile, dec], { env: ktxEnv() });
-      await run(TOOLS.ktx, ['extract', '--level', String(l), plainKtx, plain], { env: ktxEnv() });
-      // RGB filtered on its own, as ktx does (sharp would weight it by alpha if the alpha were still there)
-      const resize = { width: w, height: h, fit: 'fill', kernel: 'lanczos3' };
-      let pipe = sharp(rgbOnly);
-      pipe = kind === 'color' ? pipe.pipelineColourspace('scrgb').resize(resize).toColourspace('srgb') : pipe.resize(resize);
-      if (kind === 'normal') {
-        const { data, info } = await pipe.raw().toBuffer({ resolveWithObject: true });
-        for (let i = 0; i < data.length; i += info.channels) {
-          const x = data[i] / 127.5 - 1, y = data[i + 1] / 127.5 - 1, z = data[i + 2] / 127.5 - 1, len = Math.hypot(x, y, z) || 1;
-          data[i] = Math.round((x / len + 1) * 127.5); data[i + 1] = Math.round((y / len + 1) * 127.5); data[i + 2] = Math.round((z / len + 1) * 127.5);
-        }
-        await sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).png({ compressionLevel: 1 }).toFile(ref);
-      } else await pipe.png({ compressionLevel: 1 }).toFile(ref);
-      for (const f of [dec, plain]) {
-        const dm = await sharp(f).metadata();
-        if (dm.width !== w || dm.height !== h) throw new AssetError(`${path.basename(ktxFile)} mip level ${l} is ${dm.width}x${dm.height}, expected ${w}x${h}`);
+      for (const [file, png, c, what] of [[levelFile(decDir, l), dec, 4, path.basename(ktxFile)], [levelFile(plainDir, l), plain, plainCh, 'the uncompressed chain']]) {
+        const raw = await fsp.readFile(file);
+        if (raw.length !== w * h * c) throw new AssetError(`${what} mip level ${l}: ${raw.length} bytes, expected ${w}x${h}x${c}`);
+        await sharp(raw, { raw: { width: w, height: h, channels: c } }).png({ compressionLevel: 1 }).toFile(png);
       }
+      let refPipe = sharp(refs[l - 1], { raw: { width: w, height: h, channels: ch } });
+      if (ch === 4) refPipe = refPipe.removeAlpha();
+      await refPipe.png({ compressionLevel: 1 }).toFile(ref);
       const lv = { level: l, size: [w, h], codec: await measure(plain, dec), chain: await measure(ref, plain) };
-      if (alphaOnly) {
-        const refA = await sharp(alphaOnly).resize(resize).extractChannel(0).raw().toBuffer();
+      if (ch === 4) {
+        const refA = Buffer.alloc(w * h);
+        for (let p = 0; p < w * h; p++) refA[p] = refs[l - 1][p * 4 + 3];
         const plainA = await alphaChannel(plain);
         lv.codec.alpha = alphaCompare(plainA, await alphaChannel(dec));
         lv.chain.alpha = alphaCompare(refA, plainA);
       }
       out.push(lv);
+      refs[l - 1] = null;
+      await Promise.all([dec, plain, ref].map((f) => fsp.rm(f, { force: true })));
     }
   } finally {
-    await fsp.rm(plainKtx, { force: true });
+    await Promise.all([plainKtx, decDir, plainDir].map((f) => fsp.rm(f, { recursive: true, force: true })));
   }
   return out;
 }
 
-// Mip filters whose chains the lanczos3 reference is measured to match within the chain guards (QUALITY_WHY.mip).
-// The softer ones (box, tent, bell, b-spline, mitchell) blur more than lanczos3 by design, so their chains are
-// measured and reported but not judged; the codec check is judged whatever the filter.
-const CHAIN_JUDGED_FILTERS = ['lanczos3', 'lanczos4', 'lanczos6', 'kaiser', 'catmullrom'];
+// Mip filters whose chains the lanczos3 reference (mipReference) is measured to match within the chain guards at
+// every level (QUALITY_WHY.mip). The others differ from lanczos3 by design: box, tent, bell, b-spline and mitchell
+// blur more, catmullrom less at the smaller levels, lanczos6 sharpens more; their chains are measured and reported
+// but not judged. The codec check is judged whatever the filter.
+const CHAIN_JUDGED_FILTERS = ['lanczos3', 'lanczos4', 'kaiser'];
 
 // The mip levels against their guards (QUALITY_WHY.mip): the codec's own loss at each level, and the
-// uncompressed chain against an independent downscale (a broken chain: wrong color space, filter or wrap)
+// uncompressed chain against an independent lanczos3 chain (a broken chain: wrong color space, filter or wrap)
 export function judgeMips(kind, mips, q = QUALITY, filter = 'lanczos4') {
   const flags = [], g = q.mip, judgeChain = CHAIN_JUDGED_FILTERS.includes(filter);
   for (const m of mips || []) {
     const at = `mip level ${m.level} (${m.size[0]}x${m.size[1]})`, c = m.codec, h = m.chain;
-    const chain = '(its uncompressed level against an independent downscale: the mip chain)';
+    const chain = '(its uncompressed level against an independent lanczos3 chain: the mip chain)';
     if (kind === 'normal') {
       if (c.normal.meanDeg > g.codecNormalMeanDeg) flags.push(`${at}: mean normal error ${c.normal.meanDeg} deg > ${g.codecNormalMeanDeg} (the codec)`);
       if (judgeChain && h.normal.p99Deg > g.chainNormalP99Deg) flags.push(`${at}: p99 normal error ${h.normal.p99Deg} deg > ${g.chainNormalP99Deg} ${chain}`);
     } else if (kind === 'color') {
       if (c.psnr < g.codecColorPsnr) flags.push(`${at}: PSNR ${c.psnr} dB < ${g.codecColorPsnr} (the codec)`);
-      if (c.ssimY < g.codecColorSsimY) flags.push(`${at}: luma SSIM ${c.ssimY} < ${g.codecColorSsimY} (the codec)`);
+      const ssimGuard = c.ssimWindow ? g.codecColorSsimYSmall : g.codecColorSsimY;
+      if (c.ssimY < ssimGuard) flags.push(`${at}: luma SSIM ${c.ssimY}${c.ssimWindow ? ' (one window over the whole level)' : ''} < ${ssimGuard} (the codec)`);
       if (judgeChain && h.psnr < g.chainColorPsnr) flags.push(`${at}: PSNR ${h.psnr} dB < ${g.chainColorPsnr} ${chain}`);
     } else {
       if (c.psnr < g.codecDataPsnr) flags.push(`${at}: PSNR ${c.psnr} dB < ${g.codecDataPsnr} in the lowest used channel (the codec)`);
@@ -1112,6 +1344,45 @@ function judgeTexture(kind, slots, m, q = QUALITY, { rendersJudge = false } = {}
   }
   if (m.alpha && m.alpha.psnr < q.alpha.psnr) flags.push(`alpha PSNR ${m.alpha.psnr} dB < ${q.alpha.psnr}`);
   return flags;
+}
+
+// Every metric judgeTexture and judgeMips compare, which must have come back as a number: a comparison with a
+// missing value or NaN is false, so it would pass. Each one missing is an error that fails the asset (Infinity is a
+// number: the PSNR of identical images). With mipmaps on, the mips must cover the full chain ktx create makes, every
+// level down to 1 x 1 (mipMetrics reads them from the KTX2 itself).
+export function metricProblems(kind, slots, m, { rendersJudge = false, filter = 'lanczos4', hasAlpha = false, size = null, mipmaps = true } = {}) {
+  const out = [];
+  const need = (v, what) => { if (typeof v !== 'number' || Number.isNaN(v)) out.push(`${what} came back ${v === undefined || v === null ? 'missing' : String(v)}, and a metric that is missing or not a number never counts as a pass`); };
+  if (kind === 'color') {
+    need(m.psnr?.average, 'PSNR'); need(m.ssim?.y, 'luma SSIM');
+    if (!rendersJudge && m.smooth && m.smooth.texels >= 1000) { need(m.smooth.chroma, 'smooth-area color shift'); need(m.smooth.blockRmsP999, 'smooth-area block error'); }
+  } else if (kind === 'normal') {
+    need(m.normal?.meanDeg, 'mean normal error'); need(m.normal?.p99Deg, 'p99 normal error');
+  } else {
+    const used = [];
+    if (slots.includes('metallicRoughnessTexture')) used.push('g', 'b');
+    if (slots.includes('occlusionTexture')) used.push('r');
+    if (!used.length) used.push('r', 'g', 'b');
+    for (const c of used) need(m.psnr?.[c], `PSNR ${c.toUpperCase()}`);
+    if (slots.includes('metallicRoughnessTexture')) { need(m.texels?.roughnessOffPct, 'roughness texels off'); need(m.texels?.metalFlipPct, 'metal texels flipped'); }
+  }
+  if (hasAlpha) need(m.alpha?.psnr, 'alpha PSNR');
+  if (!mipmaps) return out;
+  if (!Array.isArray(m.mips)) { out.push('the mip levels were not measured'); return out; }
+  const full = size ? Math.floor(Math.log2(Math.max(size[0], size[1], 1))) : null;
+  if (full != null && m.mips.length !== full) out.push(`${m.mips.length} mip levels measured below level 0, where the full chain of a ${size[0]}x${size[1]} texture has ${full}`);
+  const judgeChain = CHAIN_JUDGED_FILTERS.includes(filter);
+  for (const lv of m.mips) {
+    const at = `mip level ${lv.level} (${lv.size?.[0]}x${lv.size?.[1]})`;
+    for (const [part, x, judged] of [['codec', lv.codec, true], ['chain', lv.chain, judgeChain]]) {
+      if (!judged) continue;
+      if (kind === 'normal') need(part === 'codec' ? x?.normal?.meanDeg : x?.normal?.p99Deg, `${at} ${part} ${part === 'codec' ? 'mean' : 'p99'} normal error`);
+      else need(x?.psnr, `${at} ${part} PSNR`);
+      if (kind === 'color' && part === 'codec') need(x?.ssimY, `${at} codec luma SSIM`);
+      if (hasAlpha) need(x?.alpha?.psnr, `${at} ${part} alpha PSNR`);
+    }
+  }
+  return out;
 }
 
 /* ----------------------------------------------------------------------------------------------------- */
@@ -1705,14 +1976,70 @@ function skinMap(sets, i) {
 }
 function skinError(a, b) { let e = 0; for (const jt of new Set([...a.keys(), ...b.keys()])) e = Math.max(e, Math.abs((a.get(jt) || 0) - (b.get(jt) || 0))); return e; }
 
+// A primitive's index list as glTF draws it: its triangles, line segments or points, each as a list of indices in
+// drawing order. A triangle strip's odd triangles take their second and third corners in swapped order (so every
+// triangle keeps the strip's winding), a fan's triangles all end at its first vertex, and a line loop gets its
+// closing segment, from its last vertex back to its first.
+export function primitiveElements(mode, idx) {
+  const out = [], n = idx.length, M = Primitive.Mode;
+  if (mode === M.TRIANGLES) for (let i = 0; i + 3 <= n; i += 3) out.push([idx[i], idx[i + 1], idx[i + 2]]);
+  else if (mode === M.TRIANGLE_STRIP) for (let i = 0; i + 2 < n; i++) out.push(i % 2 ? [idx[i], idx[i + 2], idx[i + 1]] : [idx[i], idx[i + 1], idx[i + 2]]);
+  else if (mode === M.TRIANGLE_FAN) for (let i = 1; i + 1 < n; i++) out.push([idx[i], idx[i + 1], idx[0]]);
+  else if (mode === M.LINES) for (let i = 0; i + 2 <= n; i += 2) out.push([idx[i], idx[i + 1]]);
+  else if (mode === M.LINE_STRIP || mode === M.LINE_LOOP) {
+    for (let i = 0; i + 1 < n; i++) out.push([idx[i], idx[i + 1]]);
+    if (mode === M.LINE_LOOP && n > 1) out.push([idx[n - 1], idx[0]]);
+  } else for (let i = 0; i < n; i++) out.push([idx[i]]);
+  return out;
+}
+
+// Matching within one group of vertices that share a key: source vertices `as` against copy vertices `bs`, one to
+// one, by cost(a, b). The pairing with the smallest total cost over every pairing when the larger side has at most
+// 6 vertices (at most 720 pairings), else greedily: the cheapest remaining pair first (ties in index order). With
+// sides of different sizes the smaller one is matched completely. Returns [[a, b], ...].
+export function matchGroup(as, bs, cost) {
+  if (as.length === 1 && bs.length === 1) return [[as[0], bs[0]]];
+  const swap = as.length > bs.length, S = swap ? bs : as, L = swap ? as : bs;
+  const c = S.map((x) => L.map((y) => (swap ? cost(y, x) : cost(x, y))));
+  const pairs = (pick) => pick.map((li, si) => (swap ? [L[li], S[si]] : [S[si], L[li]]));
+  if (L.length <= 6) {
+    let best = null, bestCost = Infinity;
+    const used = new Array(L.length).fill(false), pick = [];
+    const walk = (si, sum) => {
+      if (si === S.length) { if (best === null || sum < bestCost) { best = pick.slice(); bestCost = sum; } return; }
+      for (let li = 0; li < L.length; li++) {
+        if (used[li]) continue;
+        used[li] = true; pick.push(li);
+        walk(si + 1, sum + c[si][li]);
+        pick.pop(); used[li] = false;
+      }
+    };
+    walk(0, 0);
+    return pairs(best);
+  }
+  const all = [];
+  for (let si = 0; si < S.length; si++) for (let li = 0; li < L.length; li++) all.push([c[si][li], si, li]);
+  all.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1] || x[2] - y[2]));
+  const sDone = new Array(S.length).fill(false), lDone = new Array(L.length).fill(false), pick = new Array(S.length);
+  let left = S.length;
+  for (const [, si, li] of all) { if (sDone[si] || lDone[li]) continue; sDone[si] = lDone[li] = true; pick[si] = li; if (!--left) break; }
+  return pairs(pick);
+}
+
 // The web copy is reordered and quantized, so vertices are matched by key: position on the snapping grid plus
-// texture coordinates on the quantization grid. The multiset of vertex keys and of triangles (as key triples, in
-// their winding order) must be identical; normals, tangents, colors, every other texture coordinate set, skin
-// weights (over every set) and morph deltas are compared per matched vertex.
+// texture coordinates on the quantization grid. The multiset of vertex keys and of triangles, line segments or
+// points (as key lists in their drawing order, winding included: primitiveElements) must be identical. Within each
+// group of vertices that share a key, source and copy vertices are matched one to one (matchGroup: the pairing with
+// the smallest total error, each attribute's error divided by its limit below, and exact attributes weighing more
+// than any of those), and normals, tangents, colors, every other texture coordinate set, skin weights (over every
+// set), morph deltas and the other attributes are measured on that matching. The skins' inverse bind matrices must
+// be the source's exactly, as in the plain copy (POSITION is snapped, not quantized, so they don't change).
 export function checkWebValues(srcDoc, outDoc, steps, geometry) {
   const diffs = [], stats = { maxNormalDeg: 0, maxTangentDeg: 0, maxWeightError: 0, maxColorError: 0, maxTexcoordError: 0, maxMorphError: 0, maxOtherAttributeError: 0, maxPositionErrorM: 0, vertices: 0, triangles: 0 };
   const sm = srcDoc.getRoot().listMeshes(), om = outDoc.getRoot().listMeshes();
   const uvQ = geometry.texcoord_bits ? 2 ** geometry.texcoord_bits - 1 : 0;
+  // limits: texture coordinates within one quantization step (exact when they were left as floats)
+  const uvLimit = uvQ ? 1 / uvQ : 1e-6;
   sm.forEach((m, mi) => m.listPrimitives().forEach((p, pj) => {
     const q = om[mi]?.listPrimitives()[pj];
     if (!q) return;
@@ -1745,11 +2072,9 @@ export function checkWebValues(srcDoc, outDoc, steps, geometry) {
     if (vertexDiff) diffs.push(`${where}: ${vertexDiff} vertex keys differ between source and web copy`);
     const tris = (prim, keys) => {
       const idx = prim.getIndices() ? readAll(prim.getIndices()).a : Float64Array.from({ length: keys.length }, (_, i) => i);
-      const per = prim.getMode() === Primitive.Mode.TRIANGLES ? 3 : prim.getMode() === Primitive.Mode.LINES ? 2 : 1;
       const out = new Map();
-      for (let i = 0; i + per <= idx.length; i += per) {
-        const t = []; for (let c = 0; c < per; c++) t.push(keys[idx[i + c]]);
-        const kk = canonicalPolygon(t);
+      for (const el of primitiveElements(prim.getMode(), idx)) {
+        const kk = canonicalPolygon(el.map((v) => keys[v]));
         out.set(kk, (out.get(kk) || 0) + 1);
       }
       return out;
@@ -1760,9 +2085,10 @@ export function checkWebValues(srcDoc, outDoc, steps, geometry) {
     for (const [k, v] of tb) if (ta.get(k) !== v) triDiff++;
     if (triDiff) diffs.push(`${where}: ${triDiff} triangles differ between source and web copy (winding included)`);
     stats.triangles += [...tb.values()].reduce((s, v) => s + v, 0);
-    // per matched vertex attributes
-    const byKey = new Map();
+    // per matched vertex attributes: source and copy vertices matched one to one within each key's group
+    const byKey = new Map(), byKeyB = new Map();
     A.keys.forEach((k, i) => { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(i); });
+    B.keys.forEach((k, j) => { if (!byKeyB.has(k)) byKeyB.set(k, []); byKeyB.get(k).push(j); });
     const sa = {}, sb = {};
     for (const s of p.listSemantics()) sa[s] = readAll(p.getAttribute(s));
     for (const s of q.listSemantics()) sb[s] = readAll(q.getAttribute(s));
@@ -1779,25 +2105,40 @@ export function checkWebValues(srcDoc, outDoc, steps, geometry) {
     // every other attribute (custom ones such as _ID): neither quantized nor filtered, so exact
     const otherAttrs = Object.keys(sa).filter((s) => !/^(POSITION|NORMAL|TANGENT|(TEXCOORD|COLOR|JOINTS|WEIGHTS)_\d+)$/.test(s));
     for (const s of otherAttrs) if (!sb[s]) diffs.push(`${where}: attribute ${s} is missing from the web copy`);
-    for (let j = 0; j < B.keys.length; j++) {
-      const cands = byKey.get(B.keys[j]); if (!cands) continue;
-      const pe = Math.max(...[0, 1, 2].map((c) => Math.abs(B.pos.a[j * 3 + c] - A.pos.a[cands[0] * 3 + c])));
-      stats.maxPositionErrorM = Math.max(stats.maxPositionErrorM, pe);
-      if (sa.NORMAL && sb.NORMAL) stats.maxNormalDeg = Math.max(stats.maxNormalDeg, Math.min(...cands.map((i) => angle(sa.NORMAL, i, sb.NORMAL, j))));
-      if (sa.TANGENT && sb.TANGENT) stats.maxTangentDeg = Math.max(stats.maxTangentDeg, Math.min(...cands.map((i) => angle(sa.TANGENT, i, sb.TANGENT, j) + (Math.sign(sa.TANGENT.a[i * 4 + 3]) === Math.sign(sb.TANGENT.a[j * 4 + 3]) ? 0 : 180))));
-      for (const s of Object.keys(sa)) if (s.startsWith('COLOR_') && sb[s]) stats.maxColorError = Math.max(stats.maxColorError, Math.min(...cands.map((i) => maxAbs(sa[s], i, sb[s], j))));
-      for (const s of otherUv) stats.maxTexcoordError = Math.max(stats.maxTexcoordError, Math.min(...cands.map((i) => maxAbs(sa[s], i, sb[s], j))));
-      for (const s of otherAttrs) if (sb[s]) stats.maxOtherAttributeError = Math.max(stats.maxOtherAttributeError, Math.min(...cands.map((i) => (sa[s].k === sb[s].k ? maxAbs(sa[s], i, sb[s], j) : Infinity))));
-      if (skA.length && skB.length) {
-        const wb = skinMap(skB, j);
-        stats.maxWeightError = Math.max(stats.maxWeightError, Math.min(...cands.map((i) => skinError(skinMap(skA, i), wb))));
+    const colorSets = Object.keys(sa).filter((s) => s.startsWith('COLOR_') && sb[s]);
+    // every attribute's error between source vertex i and copy vertex j
+    const errorsOf = (i, j) => {
+      const e = { normal: 0, tangent: 0, color: 0, texcoord: 0, other: 0, weight: 0, morph: 0 };
+      if (sa.NORMAL && sb.NORMAL) e.normal = angle(sa.NORMAL, i, sb.NORMAL, j);
+      if (sa.TANGENT && sb.TANGENT) e.tangent = angle(sa.TANGENT, i, sb.TANGENT, j) + (Math.sign(sa.TANGENT.a[i * 4 + 3]) === Math.sign(sb.TANGENT.a[j * 4 + 3]) ? 0 : 180);
+      for (const s of colorSets) e.color = Math.max(e.color, maxAbs(sa[s], i, sb[s], j));
+      for (const s of otherUv) e.texcoord = Math.max(e.texcoord, maxAbs(sa[s], i, sb[s], j));
+      for (const s of otherAttrs) if (sb[s]) e.other = Math.max(e.other, sa[s].k === sb[s].k ? maxAbs(sa[s], i, sb[s], j) : Infinity);
+      if (skA.length && skB.length) e.weight = skinError(skinMap(skA, i), skinMap(skB, j));
+      tgA.forEach((ta2, t) => { for (const s of Object.keys(ta2)) { const y = tgB[t]?.[s]; if (y) e.morph = Math.max(e.morph, maxAbs(ta2[s], i, y, j)); } });
+      return e;
+    };
+    // a pairing's cost: each error over its limit (the limits below), plus 1e9 for any difference in an attribute
+    // that must be exact, so a pairing that keeps those is always preferred
+    const costOf = (e) => e.normal / 3 + e.tangent / 3 + e.color / 0.01 + e.texcoord / uvLimit + e.weight / 0.02 + e.morph / 1e-6 + (e.other > 0 ? 1e9 * (1 + Math.min(e.other, 1e9)) : 0);
+    for (const [k, js] of byKeyB) {
+      const is = byKey.get(k); if (!is) continue;
+      const memo = new Map(), errOf = (i, j) => { const kk = `${i}/${j}`; if (!memo.has(kk)) memo.set(kk, errorsOf(i, j)); return memo.get(kk); };
+      for (const [i, j] of matchGroup(is, js, (i2, j2) => costOf(errOf(i2, j2)))) {
+        const e = errOf(i, j);
+        const pe = Math.max(...[0, 1, 2].map((c) => Math.abs(B.pos.a[j * 3 + c] - A.pos.a[i * 3 + c])));
+        stats.maxPositionErrorM = Math.max(stats.maxPositionErrorM, pe);
+        stats.maxNormalDeg = Math.max(stats.maxNormalDeg, e.normal);
+        stats.maxTangentDeg = Math.max(stats.maxTangentDeg, e.tangent);
+        stats.maxColorError = Math.max(stats.maxColorError, e.color);
+        stats.maxTexcoordError = Math.max(stats.maxTexcoordError, e.texcoord);
+        stats.maxOtherAttributeError = Math.max(stats.maxOtherAttributeError, e.other);
+        stats.maxWeightError = Math.max(stats.maxWeightError, e.weight);
+        stats.maxMorphError = Math.max(stats.maxMorphError, e.morph);
       }
-      tgA.forEach((ta2, t) => { for (const s of Object.keys(ta2)) { const x = ta2[s], y = tgB[t]?.[s]; if (!y) continue; stats.maxMorphError = Math.max(stats.maxMorphError, Math.min(...cands.map((i) => maxAbs(x, i, y, j)))); } });
     }
     if (skA.length !== skB.length && (skA.length === 0 || skB.length === 0)) diffs.push(`${where}: skin weight sets ${skA.length} -> ${skB.length}`);
   }));
-  // limits: texture coordinates within one quantization step (exact when they were left as floats)
-  const uvLimit = uvQ ? 1 / uvQ : 1e-6;
   if (stats.maxNormalDeg > 3) diffs.push(`normals off by up to ${round(stats.maxNormalDeg, 2)} deg (limit 3)`);
   if (stats.maxTangentDeg > 3) diffs.push(`tangents off by up to ${round(stats.maxTangentDeg, 2)} deg (limit 3)`);
   if (stats.maxWeightError > 0.02) diffs.push(`skin weights off by up to ${round(stats.maxWeightError, 4)} (limit 0.02)`);
@@ -1805,6 +2146,8 @@ export function checkWebValues(srcDoc, outDoc, steps, geometry) {
   if (stats.maxTexcoordError > uvLimit) diffs.push(`texture coordinates (sets 1 and up) off by up to ${stats.maxTexcoordError} (limit ${round(uvLimit, 8)})`);
   if (stats.maxMorphError > 1e-6) diffs.push(`morph target deltas off by up to ${stats.maxMorphError} (they are not quantized; limit 1e-6)`);
   if (stats.maxOtherAttributeError > 0) diffs.push(`other vertex attributes (such as custom _ attributes) off by up to ${stats.maxOtherAttributeError} (they are kept exactly)`);
+  // the skins' inverse bind matrices, value for value, as the plain copy's are compared (checkPlainValues)
+  srcDoc.getRoot().listSkins().forEach((s, i) => { if (!sameValues(readAll(s.getInverseBindMatrices()), readAll(outDoc.getRoot().listSkins()[i]?.getInverseBindMatrices()))) diffs.push(`skin ${i} inverse bind matrices differ`); });
   for (const k of Object.keys(stats)) stats[k] = round(stats[k], 6);
   return { diffs, stats };
 }
@@ -1885,14 +2228,37 @@ function textureKind(slots, colorSpace) {
   return colorSpace === 'srgb' ? 'color' : 'data';
 }
 
-function wrapOf(doc, texture) {
-  // the wrap mode KTX uses at the borders while making mips: the sampler's, from the first texture info found
-  for (const m of doc.getRoot().listMaterials()) {
-    for (const [get, info] of [[m.getBaseColorTexture(), m.getBaseColorTextureInfo()], [m.getNormalTexture(), m.getNormalTextureInfo()], [m.getMetallicRoughnessTexture(), m.getMetallicRoughnessTextureInfo()], [m.getOcclusionTexture(), m.getOcclusionTextureInfo()], [m.getEmissiveTexture(), m.getEmissiveTextureInfo()]]) {
-      if (get === texture && info) return { 33071: 'clamp', 33648: 'reflect', 10497: 'wrap' }[info.getWrapS()] || 'wrap';
-    }
+// Every use of a texture: each slot that draws it, in a material or in one of its extensions (clearcoat, sheen,
+// ...), with that slot's texture info (its texCoord, its sampler's wrap modes, its KHR_texture_transform) and the
+// material it belongs to, in the order the file's graph lists them.
+export function textureUses(doc, texture) {
+  const graph = doc.getGraph(), root = doc.getRoot(), out = [];
+  for (const e of graph.listParentEdges(texture)) {
+    const holder = e.getParent();
+    if (holder === root) continue;
+    let info = null;
+    for (const ce of graph.listChildEdges(holder)) if (ce.getName() === `${e.getName()}Info`) { info = ce.getChild(); break; }
+    let material = holder.propertyType === 'Material' ? holder : null;
+    if (!material) for (const pe of graph.listParentEdges(holder)) if (pe.getParent().propertyType === 'Material') { material = pe.getParent(); break; }
+    out.push({ material, slot: e.getName(), info });
   }
-  return 'wrap';
+  return out;
+}
+
+// The wrap mode KTX uses at the borders while making mips (ktx create --mipmap-wrap, one mode for both axes): the
+// sampler's wrap S and wrap T from every use of the texture (textureUses). Where they all agree, that mode; where
+// they disagree (S against T, or one use against another), wrap if any of them repeats, else reflect if any mirrors,
+// else clamp: a seam at a repeat shows across a whole tiled surface, while an edge blended with the opposite edge on
+// a clamped axis shows only past the texture's border at small mips. Returns { wrap, modes, mixed }: modes lists
+// each use's slot and its S and T modes, for the warning a mixed texture gets.
+const WRAP_MODES = { 33071: 'clamp', 33648: 'reflect', 10497: 'wrap' };
+export function wrapOf(doc, texture) {
+  const uses = textureUses(doc, texture).filter((u) => u.info);
+  if (!uses.length) return { wrap: 'wrap', modes: [], mixed: false };
+  const modes = uses.map((u) => ({ slot: u.slot, material: u.material?.getName() ?? null, s: WRAP_MODES[u.info.getWrapS()] || 'wrap', t: WRAP_MODES[u.info.getWrapT()] || 'wrap' }));
+  const all = new Set(modes.flatMap((m) => [m.s, m.t]));
+  const wrap = all.size === 1 ? [...all][0] : all.has('wrap') ? 'wrap' : all.has('reflect') ? 'reflect' : 'clamp';
+  return { wrap, modes, mixed: all.size > 1 };
 }
 
 // Remove `texture` from the given slots of every material, and replace what it carried by factors.
@@ -2054,32 +2420,19 @@ export function modelExtent(doc) {
 }
 
 // For every texture: the surface it covers (m2, at scale real metres per file unit) and its UV area (in units of
-// the whole image, through each slot's own texCoord and KHR_texture_transform scale; a repeat or an overlap
-// counts each time it is drawn), over every drawn primitive whose material uses it. Its average density at a
-// size of W x H texels is then sqrt(uvArea x W x H / area) texels per metre.
+// the whole image, through each slot's own UV set, KHR_texture_transform's texCoord where it sets one and the
+// slot's texCoord otherwise, and the transform's scale; a repeat or an overlap counts each time it is drawn), over
+// every drawn primitive whose material uses it, in any slot (textureUses: material extensions' slots too). Its
+// average density at a size of W x H texels is then sqrt(uvArea x W x H / area) texels per metre.
 export function textureCoverage(doc, scale = 1) {
   const uses = new Map(); // texture -> [{ material, texCoord, uvScale }]
-  const add = (tex, material, info) => {
-    if (!tex) return;
-    const tt = info?.getExtension?.('KHR_texture_transform');
-    const sc = tt ? tt.getScale() : [1, 1];
-    if (!uses.has(tex)) uses.set(tex, []);
-    uses.get(tex).push({ material, texCoord: info ? info.getTexCoord() : 0, uvScale: Math.abs(sc[0] * sc[1]) });
-  };
-  for (const m of doc.getRoot().listMaterials()) {
-    add(m.getBaseColorTexture(), m, m.getBaseColorTextureInfo());
-    add(m.getNormalTexture(), m, m.getNormalTextureInfo());
-    add(m.getMetallicRoughnessTexture(), m, m.getMetallicRoughnessTextureInfo());
-    add(m.getOcclusionTexture(), m, m.getOcclusionTextureInfo());
-    add(m.getEmissiveTexture(), m, m.getEmissiveTextureInfo());
-  }
-  // a texture only a material extension uses (clearcoat, sheen, ...): through the material holding it, TEXCOORD_0
-  const graph = doc.getGraph();
-  for (const t of doc.getRoot().listTextures()) {
-    if (uses.has(t)) continue;
-    for (const e of graph.listParentEdges(t)) for (const pe of graph.listParentEdges(e.getParent())) {
-      const mat = pe.getParent();
-      if (mat.propertyType === 'Material') add(t, mat, null);
+  for (const tex of doc.getRoot().listTextures()) {
+    for (const u of textureUses(doc, tex)) {
+      if (!u.material) continue;
+      const tt = u.info?.getExtension?.('KHR_texture_transform');
+      const sc = tt ? tt.getScale() : [1, 1];
+      if (!uses.has(tex)) uses.set(tex, []);
+      uses.get(tex).push({ material: u.material, texCoord: tt?.getTexCoord() ?? u.info?.getTexCoord() ?? 0, uvScale: Math.abs(sc[0] * sc[1]) });
     }
   }
   const byMaterial = new Map();
@@ -2132,18 +2485,27 @@ export function autoSize(srcLong, densityAtSource, target) {
 
 const KNOWN_EXTENSIONS = new Set(ALL_EXTENSIONS.map((E) => E.EXTENSION_NAME));
 
+// The separate files a .gltf loads (its buffers' and images' URIs, other than data: URIs, from its own folder), as
+// absolute paths; none for a .glb. bytes: the file's bytes when they are already read (otherwise only a .gltf is read
+// whole).
+async function gltfResourceFiles(file, bytes = null) {
+  if (!bytes) {
+    const fh = await fsp.open(file, 'r');
+    try { const head = Buffer.alloc(4), { bytesRead } = await fh.read(head, 0, 4, 0); if (bytesRead === 4 && head.toString('latin1') === 'glTF') return []; } finally { await fh.close(); }
+    bytes = await fsp.readFile(file);
+  } else if (bytes.length >= 4 && Buffer.from(bytes.buffer, bytes.byteOffset, 4).toString('latin1') === 'glTF') return [];
+  const json = gltfJson(bytes);
+  return [...(json.buffers || []), ...(json.images || [])].filter((r) => r.uri && !r.uri.startsWith('data:')).map((r) => path.resolve(path.dirname(file), decodeURIComponent(r.uri)));
+}
+
 // The source's bytes and provenance. A .glb is one file; a .gltf also lists every buffer and image it loads.
 async function readSource(file) {
   const bytes = await fsp.readFile(file);
   const json = gltfJson(bytes);
   const resources = [];
-  if (!(bytes.length >= 4 && bytes.toString('latin1', 0, 4) === 'glTF')) {
-    for (const r of [...(json.buffers || []), ...(json.images || [])]) {
-      if (!r.uri || r.uri.startsWith('data:')) continue;
-      const f = path.resolve(path.dirname(file), decodeURIComponent(r.uri));
-      const b = await fsp.readFile(f);
-      resources.push({ path: relRepo(f), bytes: b.length, sha256: sha256(b) });
-    }
+  for (const f of await gltfResourceFiles(file, bytes)) {
+    const b = await fsp.readFile(f);
+    resources.push({ path: relRepo(f), bytes: b.length, sha256: sha256(b) });
   }
   return { bytes, json, sha: sha256(bytes), resources, isGlb: resources.length === 0 && bytes.toString('latin1', 0, 4) === 'glTF' };
 }
@@ -2162,8 +2524,10 @@ async function processModel(asset, ctx) {
   const srcBytes = src.bytes;
   const srcSha = src.sha;
   // the bytes read here are the source for everything below, the source render included (a .gltf with separate
-  // files is rendered from disk, and main checks after the run that none of its files changed)
-  const sourceCopy = src.isGlb ? path.join(work, 'source.glb') : null;
+  // files is rendered from disk, and main checks after the run that none of its files changed). The snapshot is
+  // named .source.glb: an asset id starts with a letter or digit, so none of the model's own files (<id>.glb and the
+  // rest) can take that name, as a model whose id is source would take source.glb with its web copy.
+  const sourceCopy = src.isGlb ? path.join(work, '.source.glb') : null;
   if (sourceCopy) await fsp.writeFile(sourceCopy, srcBytes);
   // Every extension the source uses must be one gltf-transform reads; anything else would be dropped silently.
   const unknown = [...new Set([...(src.json.extensionsUsed || []), ...(src.json.extensionsRequired || [])])].filter((e) => !KNOWN_EXTENSIONS.has(e));
@@ -2228,7 +2592,7 @@ async function processModel(asset, ctx) {
     const colorSpace = getTextureColorSpace(t) === 'srgb' ? 'srgb' : 'linear';
     const kind = textureKind(slots, colorSpace);
     const image = t.getImage();
-    const stats = await channelStats(image, kind);
+    const stats = await channelStats(image, kind), ranges = await channelRanges(image);
     // the channels its slots read: metal-rough G and B, occlusion R, colors RGB (and A for base color)
     const used = new Set();
     for (const sl of slots) {
@@ -2237,7 +2601,8 @@ async function processModel(asset, ctx) {
       else { used.add(0); used.add(1); used.add(2); if (sl === 'baseColorTexture' && stats.channels > 3) used.add(3); }
     }
     if (!used.size) [0, 1, 2].forEach((c) => used.add(c));
-    const flat = [...used].every((c) => stats.std[c] < 3);
+    // flat: one value in every used channel at the source's full resolution (FLAT_LEVELS)
+    const flat = [...used].every((c) => ranges[c] != null && ranges[c].range <= FLAT_LEVELS);
     // Flat and droppable without changing the look: factors can carry a flat color, emissive or metal-rough
     // value exactly, but a normal map only when it is the flat "straight up" normal, and occlusion only when
     // it is about 1 (no occlusion), since glTF has no factor for either.
@@ -2247,7 +2612,7 @@ async function processModel(asset, ctx) {
     const eff = (k) => { const d = asset.textures[k].drop; return d === 'if_flat' ? droppable : !!d; };
     const dropIt = eff(keys[0]);
     if (dropIt && keys.some((k) => !eff(k))) throw new AssetError(`texture "${t.getName()}" is shared by ${keys.join(', ')}: ${keys[0]} drops it but ${keys.filter((k) => !eff(k)).join(', ')} does not`);
-    const tinfo = { index: ti, name: t.getName(), slots, kind, colorSpace, sourceBytes: image.byteLength, sourceMime: t.getMimeType(), channelMean: stats.mean.map((v) => round(v * 255, 1)), channelStd: stats.std.map((v) => round(v, 1)), flat, droppable };
+    const tinfo = { index: ti, name: t.getName(), slots, kind, colorSpace, sourceBytes: image.byteLength, sourceMime: t.getMimeType(), channelMean: stats.mean.map((v) => round(v * 255, 1)), channelStd: stats.std.map((v) => round(v, 1)), channelRange: ranges.map((c) => (c ? [c.min, c.max] : null)), flat, droppable };
     if (dropIt) {
       const drop = s.drop === true || s.drop === 'if_flat' ? {} : s.drop;
       dropTextureSlots(plainDoc, plainTex[ti], slots, stats, drop, result.drops);
@@ -2271,7 +2636,10 @@ async function processModel(asset, ctx) {
     // holds the long sides being tried, and the ones kept, by texture index
     const trialSize = asset.sizes?.[ti] ?? null;
     if (trialSize != null) maxSize = trialSize;
-    const cacheKey = `${srcSha.slice(0, 16)}-t${ti}-${kind}-${maxSize}`;
+    // the resize's cache key: the sha256 of this image's own bytes (a .gltf's separate image can change while its
+    // JSON stays the same), the texture's index and kind and the size; resizeTexture adds the resize method's
+    // version and the alpha bleeding
+    const cacheKey = `${sha256(image).slice(0, 16)}-t${ti}-${kind}-${maxSize}`;
     // alpha bleeding (bleedAlpha) only where the alpha is transparency wherever the texture is used: base color
     // alone, in materials that blend or cut out (an OPAQUE material ignores alpha and shows the color under it)
     const bleed = slots.length > 0 && slots.every((sl) => sl === 'baseColorTexture')
@@ -2280,14 +2648,17 @@ async function processModel(asset, ctx) {
     const base = `${asset.id}-t${ti}-${keys.join('+')}`;
     const pngFile = path.join(work, `${base}.png`), ktxFile = path.join(work, `${base}.ktx2`), decFile = path.join(work, `${base}.decoded.png`);
     await fsp.writeFile(pngFile, r.png);
-    const enc = await encodeKtx2(pngFile, ktxFile, s, { colorSpace, channels: r.channels, wrap: wrapOf(srcDoc, t), threads, isNormal: kind === 'normal' });
+    const wr = wrapOf(srcDoc, t);
+    if (wr.mixed) result.warnings.push(`texture ${ti} "${t.getName()}": its samplers wrap differently (${wr.modes.map((m) => `${m.slot}${m.material != null ? ` of material "${m.material}"` : ''}: S ${m.s}, T ${m.t}`).join('; ')}); ktx create --mipmap-wrap takes one mode for both axes, so its mips are made with ${wr.wrap}`);
+    const enc = await encodeKtx2(pngFile, ktxFile, s, { colorSpace, channels: r.channels, wrap: wr.wrap, threads, isNormal: kind === 'normal' });
     const ktx = await fsp.readFile(ktxFile);
     await decodeKtx2(ktxFile, decFile);
     plainTex[ti].setImage(new Uint8Array(r.png)).setMimeType('image/png').setURI(`${asset.id}-${keys.join('+')}.png`);
     webTex[ti].setImage(new Uint8Array(ktx)).setMimeType('image/ktx2').setURI(`${asset.id}-${keys.join('+')}.ktx2`);
     decodedImages.push({ index: ti, file: decFile, png: pngFile });
-    // quality: the codec against the resized source (and, reported apart, what the resize itself lost)
-    const metrics = await imageMetrics(pngFile, decFile);
+    // quality: the codec against the resized source (and, reported apart, what the resize itself lost);
+    // ctx.imageMetrics stands in for imageMetrics in the self-test
+    const metrics = await (ctx.imageMetrics || imageMetrics)(pngFile, decFile);
     const ref = await rawRGB(pngFile), dec = await rawRGB(decFile);
     if (ref.width !== dec.width || ref.height !== dec.height) throw new AssetError(`texture "${t.getName()}": KTX2 is ${dec.width}x${dec.height}, PNG is ${ref.width}x${ref.height}`);
     if (kind === 'normal') metrics.normal = normalAngles(ref, dec);
@@ -2300,6 +2671,7 @@ async function processModel(asset, ctx) {
       metrics.mipChainJudged = CHAIN_JUDGED_FILTERS.includes(s.mipmap_filter || 'lanczos4');
     }
     const flags = [...judgeTexture(kind, slots, metrics, q, { rendersJudge: asset.renderCheck !== 'none' }), ...judgeMips(kind, metrics.mips, q, s.mipmap_filter || 'lanczos4')];
+    for (const p of metricProblems(kind, slots, metrics, { rendersJudge: asset.renderCheck !== 'none', filter: s.mipmap_filter || 'lanczos4', hasAlpha: r.hasAlpha, size: [r.width, r.height], mipmaps: s.mipmaps !== false })) result.errors.push(`texture ${ti} (${keys.join('+')}): ${p}`);
     let crops = [];
     if (ev && ctx.crops) crops = await makeCrops(ref, dec, path.join(ev, `crop-t${ti}-${keys.join('+')}`), `${keys.join('+')} ${r.width}x${r.height}`);
     if (ev && ctx.keepTextures) { await fsp.copyFile(pngFile, path.join(ev, `${base}.png`)); await fsp.copyFile(decFile, path.join(ev, `${base}.decoded.png`)); await fsp.copyFile(ktxFile, path.join(ev, `${base}.ktx2`)); }
@@ -2915,17 +3287,27 @@ export function toThreshold(metrics, threshold) {
   return { ssimY: lowest('ssimY', 4), psnr: lowest('psnr', 2) };
 }
 
+// The flag a judged view gets when neither the source's render nor the web copy's shows a pixel (compareRenders
+// gives no score), and the test for it: the size trials leave these flags out of their decisions, since no texture
+// size can change them, and the model keeps them.
+const emptyViewFlag = (view) => `render ${view}: the view shows nothing (neither the source's render nor the web copy's has a visible pixel, so it judges nothing; check the view's node or framing)`;
+const isEmptyViewFlag = (f) => /^render \S+: the view shows nothing /.test(f);
+
 // Blender in the background on one render job (BLENDER_SCRIPT); ctx.renderJob stands in for it in the self-test.
+// --python-exit-code 1, before --python, makes Blender exit with 1 when the script raises: without it Blender exits
+// 0 whatever the script did. Resolves with Blender's output ({ stdout, stderr }).
 async function runRenderJob(script, job, ctx) {
   if (ctx.renderJob) return ctx.renderJob(job);
-  return run(TOOLS.blender, ['-b', '--factory-startup', '--python', script, '--', job], { timeout: 30 * 60 * 1000 });
+  return run(TOOLS.blender, ['-b', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', job], { timeout: 30 * 60 * 1000 });
 }
+
+// The three files every view is rendered from, in the render job's order: the source, the plain copy and the web copy
+// with its KTX2 textures decoded.
+const RENDER_LABELS = ['source', 'plain', 'ktx2'];
 
 async function renderModel(result, asset, ctx) {
   if (!TOOLS.blender && !ctx.renderJob) throw new Error('Blender not found');
   const ev = ctx.evidenceDir ? path.join(ctx.evidenceDir, asset.id, ctx.evidenceSub || '') : null;
-  const dir = ev ? path.join(ev, 'renders') : path.join(result.work, 'renders');
-  await fsp.mkdir(dir, { recursive: true });
   // The web copy as Blender can import it: its own geometry (meshopt decoded, quantized attributes turned
   // back into floats) with every KTX2 texture replaced by the PNG it decodes to.
   const io = await getIO();
@@ -2947,31 +3329,52 @@ async function renderModel(result, asset, ctx) {
   await fsp.writeFile(script, BLENDER_SCRIPT);
   const size = ctx.renderSize; // the largest view; the views of a small model, and detail views, are smaller
   const hdri = findHdri();
-  const base = { out_dir: dir, size, hdri, hdri_strength: 1.0, sun: 2.0, details: asset.detailViews, px_per_unit: result.view.pxPerUnit, metres_per_unit: result.view.pxPerUnit / screenPxPerM(ctx.render, asset.seenFromM), sides: RENDER_SIDES, jobs: [['source', result.sourceCopy || asset.source], ['plain', result.files.plain], ['ktx2', decGlb]] };
+  const base = { size, hdri, hdri_strength: 1.0, sun: 2.0, details: asset.detailViews, px_per_unit: result.view.pxPerUnit, metres_per_unit: result.view.pxPerUnit / screenPxPerM(ctx.render, asset.seenFromM), sides: RENDER_SIDES, jobs: [[RENDER_LABELS[0], result.sourceCopy || asset.source], [RENDER_LABELS[1], result.files.plain], [RENDER_LABELS[2], decGlb]] };
+  // Each render job renders into a fresh folder of its own in the model's work folder (inside the run's temporary
+  // folder), and only that folder is read. A job counts only once it finished: Blender's exit status 0 (runRenderJob),
+  // RENDER-DONE on its output, and its report and every render the report lists in its folder; only then are its
+  // files copied into the evidence folder (renders/). So no report or render an earlier run left (in a persistent
+  // evidence folder, say) can stand in for this run's: a job that fails fails the render check.
   const blender = async (name, extra) => {
+    const out = await fsp.mkdtemp(path.join(result.work, `render-${name}-`));
     const job = path.join(result.work, `render-${name}.json`), report = `render-report-${name}.json`;
-    await fsp.writeFile(job, JSON.stringify({ ...base, ...extra, report }));
-    await runRenderJob(script, job, ctx);
-    return JSON.parse(await fsp.readFile(path.join(dir, report), 'utf8'));
+    await fsp.writeFile(job, JSON.stringify({ ...base, ...extra, out_dir: out, report }));
+    const ran = await runRenderJob(script, job, ctx);
+    if (!/^RENDER-DONE$/m.test(String(ran?.stdout ?? ''))) throw new Error(`render job ${name}: Blender's output has no RENDER-DONE, so the render script did not finish`);
+    let rep;
+    try { rep = JSON.parse(await fsp.readFile(path.join(out, report), 'utf8')); } catch (e) { throw new Error(`render job ${name}: no readable report in its folder (${e.code || e.message})`); }
+    const views = rep?.jobs?.source?.views;
+    if (!Array.isArray(views) || !views.length) throw new Error(`render job ${name}: its report lists no views`);
+    const missing = RENDER_LABELS.flatMap((l) => views.map((v) => `${l}-${v}.png`)).filter((f) => !fs.existsSync(path.join(out, f)));
+    if (missing.length) throw new Error(`render job ${name}: ${missing.length} of the renders its report lists are not in its folder (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', ...' : ''})`);
+    if (ev) {
+      const keep = path.join(ev, 'renders');
+      await fsp.mkdir(keep, { recursive: true });
+      for (const f of await fsp.readdir(out)) await fsp.copyFile(path.join(out, f), path.join(keep, f), fs.constants.COPYFILE_FICLONE);
+    }
+    return { rep, out };
   };
   // the four sides at seen_from_m, then (unless near_view is false) the near view, at half seen_from_m, from the
   // side that scored lowest
-  const rr = await blender('sides', {});
+  const sides = await blender('sides', {}), rr = sides.rep;
   for (const [name, d] of Object.entries(rr.details || {})) if (!d.verts) result.errors.push(`detail view "${name}": ${d.how === 'missing' ? 'Blender found no bone or node with that name' : 'nothing to frame (no vertices under it)'}`);
   const q = asset.quality || QUALITY;
   const sheets = [];
   result.renderMetrics = {};
   const geometry = {};
-  const measure = async (rep) => {
+  const measure = async ({ rep, out: dir }) => {
     const views = rep.jobs.source.views;
     const judged = new Set(judgedViews(asset.renderCheck, views));
     Object.assign(geometry, rep.views);
     for (const view of views) {
-      const files = ['source', 'plain', 'ktx2'].map((l) => path.join(dir, `${l}-${view}.png`));
+      const files = RENDER_LABELS.map((l) => path.join(dir, `${l}-${view}.png`));
       const [S, P, K] = await Promise.all(files.map(rgbaOf));
       const vinfo = rep.views?.[view] || {};
       const m = { sourceVsWeb: compareRenders(S, K), sourceVsPlain: compareRenders(S, P), plainVsWeb: compareRenders(P, K), judged: judged.has(view), pxPerM: round(vinfo.px_per_m, 1), resolution: S.width };
       result.renderMetrics[view] = m;
+      // a judged view in which neither the source nor the web copy shows a pixel judges nothing: it is flagged, and
+      // since no texture size can change it, the size trials neither react to it nor drop it (sizeByRenders)
+      if (m.judged && m.sourceVsWeb.ssimY == null) result.flags.push(emptyViewFlag(view));
       if (m.judged && m.sourceVsWeb.ssimY != null) {
         const sw = m.sourceVsWeb, at = `at ${m.pxPerM} px/m`;
         if (sw.ssimY < q.render.ssimY) result.flags.push(`render ${view} (${at}): web copy vs source, luma SSIM ${sw.ssimY} < ${q.render.ssimY} (the resize alone: ${m.sourceVsPlain.ssimY}; the codec alone: ${m.plainVsWeb.ssimY})`);
@@ -2998,7 +3401,7 @@ async function renderModel(result, asset, ctx) {
     }
     return views;
   };
-  const sideViews = await measure(rr);
+  const sideViews = await measure(sides);
   const near = worstSide(result.renderMetrics);
   const nearView = asset.nearView !== false;
   const nearViews = nearView ? await measure(await blender('near', { near: { side: near.side, factor: NEAR_FACTOR } })) : [];
@@ -3025,8 +3428,9 @@ async function renderModel(result, asset, ctx) {
 //     is kept only when every judged view stays at or above the margin and the halved copy passes every other
 //     check, and each is tried on top of the sizes kept before it.
 // A texture whose source reaches its texel target is never tried below auto's size: quality comes first and there
-// is no download limit, and the judged views are still frames under one light, so they can't show every light and
-// motion in the game; a map at its texel target keeps the density auto's arithmetic gives.
+// is no download limit, and the judged views are still frames under one fixed lighting setup (the HDRI and the sun),
+// so they can't show every light and motion in the game; a map at its texel target keeps the density auto's
+// arithmetic gives.
 // A model's trials run one after another on its own renders, so nothing here depends on --jobs. Every round and
 // trial is in the result (stepUp, with its rounds and halvingBack, and belowTarget) with its scores and, for each
 // measure, the judged view nearest the margin and its distance from it (toMargin: toThreshold); each texture says
@@ -3108,7 +3512,8 @@ async function sizeByRenders(m, asset, ctx, hooks = {}) {
         Object.assign(rec, { views: tr.views, worst: tr.worst, toMargin: tr.toMargin, bytes: { web: tr.trial.web.bytes, webBefore: cur.web.bytes } });
         if (!tr.judged) { keep('no view is judged'); break; }
         if (tr.below.length) { keep(`${tr.below.length} of ${tr.judged} views below the margin, ${listViews(tr.below)}`); break; }
-        if (tr.trial.flags.length) { keep(`the halved copy has quality flags: ${tr.trial.flags.slice(0, 3).join('; ')}`); break; }
+        const flagsB = tr.trial.flags.filter((f) => !isEmptyViewFlag(f));
+        if (flagsB.length) { keep(`the halved copy has quality flags: ${flagsB.slice(0, 3).join('; ')}`); break; }
         rec.result = 'halved'; sizes = { ...sizes, [ti]: to }; cur = tr.trial;
       }
     }
@@ -3131,7 +3536,7 @@ async function sizeByRenders(m, asset, ctx, hooks = {}) {
     Object.assign(rec, { views: tr.views, worst: tr.worst, toMargin: tr.toMargin, bytes: { web: tr.trial.web.bytes, webAtSourceSize: cur.web.bytes } });
     if (!tr.judged) keep('no view is judged');
     else if (tr.below.length) keep(`${tr.below.length} of ${tr.judged} views below the margin, ${listViews(tr.below)}`);
-    else if (tr.trial.flags.length) keep(`the halved copy has quality flags: ${tr.trial.flags.slice(0, 3).join('; ')}`);
+    else if (tr.trial.flags.some((f) => !isEmptyViewFlag(f))) keep(`the halved copy has quality flags: ${tr.trial.flags.filter((f) => !isEmptyViewFlag(f)).slice(0, 3).join('; ')}`);
     else { rec.result = 'halved'; sizes = { ...sizes, [index]: to }; cur = tr.trial; }
   }
   // what set each texture's size: the start's auto or config, or the step-up (larger) or a halving (smaller)
@@ -3168,7 +3573,7 @@ async function processTexture(asset, ctx) {
   await fsp.writeFile(pngFile, r.png);
   const enc = await encodeKtx2(pngFile, ktxFile, s, { colorSpace: asset.colorSpace, channels: r.channels, wrap: { repeat: 'wrap', clamp: 'clamp', mirror: 'reflect' }[asset.wrap], threads: Math.max(1, Math.floor(NCPU / ctx.jobs)), isNormal: false });
   await decodeKtx2(ktxFile, decFile);
-  const metrics = await imageMetrics(pngFile, decFile);
+  const metrics = await (ctx.imageMetrics || imageMetrics)(pngFile, decFile); // ctx.imageMetrics: the self-test's stand-in
   const ref = await rawRGB(pngFile), dec = await rawRGB(decFile);
   if (kind === 'color') metrics.smooth = smoothRegionMetrics(ref, dec);
   if (r.hasAlpha) metrics.alpha = await alphaMetrics(pngFile, decFile);
@@ -3178,12 +3583,13 @@ async function processTexture(asset, ctx) {
     metrics.mipChainJudged = CHAIN_JUDGED_FILTERS.includes(s.mipmap_filter || 'lanczos4');
   }
   const flags = [...judgeTexture(kind, [], metrics, asset.quality || QUALITY), ...judgeMips(kind, metrics.mips, asset.quality || QUALITY, s.mipmap_filter || 'lanczos4')];
+  const errors = metricProblems(kind, [], metrics, { filter: s.mipmap_filter || 'lanczos4', hasAlpha: r.hasAlpha, size: [r.width, r.height], mipmaps: s.mipmaps !== false });
   let crops = [];
   if (ev && ctx.crops) crops = await makeCrops(ref, dec, path.join(ev, 'crop'), `${r.width}x${r.height}`);
   const ktx = await fsp.readFile(ktxFile);
   const gpu = gpuBytes(r.width, r.height, { mipmaps: s.mipmaps !== false, codec: s.codec, alpha: r.hasAlpha });
   return {
-    id: asset.id, kind: 'texture', ok: true, errors: [], warnings: [], flags,
+    id: asset.id, kind: 'texture', ok: errors.length === 0, errors, warnings: [], flags,
     source: { path: asset.source, bytes: srcBytes.length, sha256: srcSha },
     web: { bytes: ktx.length, sha256: sha256(ktx) }, plain: { bytes: r.png.length, sha256: sha256(r.png) },
     gpu: { compressed: gpu.compressed, bc1_bc3: gpu.bc1_bc3, rgba8: gpu.rgba8 }, alpha: r.hasAlpha, alphaBleedTexels: r.bled ?? 0,
@@ -3388,10 +3794,16 @@ function fftInPlace(re, im) {
 
 // Objective comparison with the source: waveform SNR, and over 1/3-octave bands of 2048-sample frames (50 Hz up
 // to 20 kHz or half the sample rate) the log-spectral distance (LSD, how far the spectrum's level moves) and
-// noise-to-signal ratio, counting only frame-bands within 60 dB of that band's loudest frame. Above 12 kHz the
-// level of every 1 kHz band over the whole file is compared too: a band the source has real energy in (within
-// 40 dB of its loudest 1/3-octave band) must not lose more than hfLossDb (an encoder's low-pass shows up here;
-// LSD alone hides it, because such bands are few and quiet next to the rest).
+// noise-to-signal ratio, counting only frame-bands within 60 dB of that band's loudest frame. A clip shorter than
+// one frame is zero-padded to one, so every clip gets the comparison. A frame-band where the source has no power at
+// all (digital silence: a silent channel, a sound's silent tail) has no level to compare, so it is left out of the
+// LSD and the decoded power there is measured on its own instead: silentBandDb, the loudest such decoded
+// frame-band in dB under the file's loudest source frame-band (any channel; -Infinity where the copy decodes
+// exact zeros there, null where the source has no such frame-band), judged against the codecs' measured noise
+// there (QUALITY_WHY.sound). Above 12 kHz the level of every 1 kHz band over the whole file is compared
+// too: a band the source has real energy in (within 40 dB of its loudest 1/3-octave band) must not lose more than
+// hfLossDb (an encoder's low-pass shows up here; LSD alone hides it, because such bands are few and quiet next to
+// the rest).
 export function audioQuality(src, dec, sr) {
   const N = 2048, HOP = 1024, win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
   const top = Math.min(20000, sr / 2);
@@ -3412,14 +3824,18 @@ export function audioQuality(src, dec, sr) {
   const sumBins = (p, [k0, k1]) => { let s2 = 0; for (let k = k0; k < k1 && k < p.length; k++) s2 += p[k]; return s2; };
   let sig = 0, err = 0; const lsd = [], nsr = [];
   const hf = hfBins.map((_, b) => ({ fromHz: hfEdges[b], toHz: hfEdges[b + 1], src: 0, dec: 0 }));
-  let loudestThird = 0;
+  let loudestThird = 0, loudestBand = 0, silentBands = 0, silentMax = 0;
+  const perChannel = [];
   for (let c = 0; c < src.length; c++) {
     const x = src[c], y = dec[Math.min(c, dec.length - 1)], n = Math.min(x.length, y.length);
     const e = new Float32Array(n);
     for (let i = 0; i < n; i++) { e[i] = y[i] - x[i]; sig += x[i] * x[i]; err += e[i] * e[i]; }
     const frames = [];
     const thirdTotal = new Float64Array(bandBins.length);
-    for (let s = 0; s + N <= n; s += HOP) {
+    // frame starts: every hop while a whole frame fits, and one zero-padded frame for a clip shorter than a frame
+    const starts = []; for (let s = 0; s + N <= n; s += HOP) starts.push(s);
+    if (!starts.length && n > 0) starts.push(0);
+    for (const s of starts) {
       const sx = spectrum(x, s), sy = spectrum(y, s), se = spectrum(e, s);
       const px = bandBins.map((r) => sumBins(sx, r)), py = bandBins.map((r) => sumBins(sy, r)), pe = bandBins.map((r) => sumBins(se, r));
       frames.push([px, py, pe]);
@@ -3428,10 +3844,16 @@ export function audioQuality(src, dec, sr) {
     }
     loudestThird = Math.max(loudestThird, ...thirdTotal);
     const maxB = new Float64Array(bandBins.length); for (const [px] of frames) for (let b = 0; b < px.length; b++) maxB[b] = Math.max(maxB[b], px[b]);
+    loudestBand = Math.max(loudestBand, ...maxB);
+    perChannel.push({ frames, maxB });
+  }
+  for (const { frames, maxB } of perChannel) {
     const gmax = Math.max(...maxB);
     for (const [px, py, pe] of frames) {
       const fmax = Math.max(...px);
       for (let b = 0; b < px.length; b++) {
+        // a source band with no power has no level to compare: its decoded power is measured apart
+        if (!(px[b] > 0)) { silentBands++; silentMax = Math.max(silentMax, py[b]); continue; }
         // audible frame-bands only: within 50 dB of the frame's loudest band, 60 dB of the band's loudest frame
         // and 70 dB of the loudest band anywhere (a pure tone's window leakage would otherwise dominate)
         if (px[b] < fmax * 1e-5 || px[b] < maxB[b] * 1e-6 || px[b] < gmax * 1e-7) continue;
@@ -3439,6 +3861,9 @@ export function audioQuality(src, dec, sr) {
       }
     }
   }
+  // the silent bands' decoded power against the loudest source frame-band (a full-scale sine's, (N/4)^2 in its
+  // peak bin, where the whole source is silent)
+  const silentRef = loudestBand > 0 ? loudestBand : (N / 4) ** 2;
   lsd.sort((a, b) => a - b); nsr.sort((a, b) => a - b);
   const q = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN;
   const hfBands = hf.map((h) => {
@@ -3451,6 +3876,8 @@ export function audioQuality(src, dec, sr) {
     bandsTopHz: Math.round(top),
     hfLossDb: judgedHf.length ? Math.max(...judgedHf.map((h) => h.lossDb)) : null,
     hfBands,
+    frames: perChannel.reduce((a, c) => a + c.frames.length, 0), lsdFrameBands: lsd.length,
+    silentBands, silentBandDb: silentBands ? (silentMax > 0 ? round(10 * Math.log10(silentMax / silentRef), 1) : -Infinity) : null,
   };
 }
 
@@ -3788,17 +4215,39 @@ async function prepareSounds(assets, ctx) {
   return prep;
 }
 
-// The decode checks every encoded form gets against the WAV: ffmpeg decodes exactly the WAV's samples, aligned,
-// at the WAV's level (levelOf), close to it (LSD and high frequencies) and, for a loop, with a seam no worse than
-// the source's.
-async function checkDecoded(file, w, src, s, qa, result, label) {
-  const dec = await decodeToFloat(file);
+// A copy that is silent while its source is not fails, channel by channel (QUALITY_WHY.sound): every decoded sample
+// 0, the codecs' measured noise floor (AAC, MP3 and Vorbis all decode digital silence to exact zeros), or a level
+// more than SILENT_COPY_DB under the source channel's (rms). A source channel with no sample other than 0 is silent
+// itself and is not judged here.
+const SILENT_COPY_DB = 20;
+export function silentCopyErrors(src, dec, label = '') {
+  const out = [];
+  for (let c = 0; c < src.length; c++) {
+    const x = src[c], y = dec[c] || new Float32Array(0);
+    let sx = 0, sy = 0;
+    for (let i = 0; i < x.length; i++) sx += x[i] * x[i];
+    if (!(sx > 0)) continue;
+    for (let i = 0; i < y.length; i++) sy += y[i] * y[i];
+    const ch = src.length > 1 ? ` (channel ${c + 1})` : '';
+    if (!(sy > 0)) { out.push(`${label}the copy is silent${ch}: every sample decodes to 0 where the WAV has sound`); continue; }
+    const db = 10 * Math.log10((sy / Math.max(1, y.length)) / (sx / x.length));
+    if (db < -SILENT_COPY_DB) out.push(`${label}the copy is silent${ch}: its level is ${round(db, 1)} dB against the WAV's (rms), more than ${SILENT_COPY_DB} dB under it`);
+  }
+  return out;
+}
+
+// The decode checks every encoded form gets against the WAV, from ffmpeg's decode: exactly the WAV's samples,
+// aligned, not silent where the WAV has sound (silentCopyErrors), at the WAV's level (levelOf), close to it (LSD,
+// high frequencies, no decoded energy above the codecs' noise where the WAV is silent) and, for a loop, with a seam
+// no worse than the source's. The .m4a, MP3 and Ogg copies all go through it.
+function decodedChecks(dec, w, src, s, qa, label = '') {
   const N = w.frames, errors = [], flags = [];
   if (dec.sr !== w.sampleRate) errors.push(`${label}decoded sample rate ${dec.sr} != ${w.sampleRate}`);
   if (dec.ch !== w.channels) errors.push(`${label}decoded channels ${dec.ch} != ${w.channels}`);
   if (dec.n !== N) errors.push(`${label}decoded length ${dec.n} samples != WAV ${N}`);
   const lag = alignmentLag(src[0], dec.chans[0]);
   if (lag !== 0) errors.push(`${label}decoded audio is shifted by ${lag} samples`);
+  errors.push(...silentCopyErrors(src, dec.chans, label));
   const level = levelOf(src, dec.chans);
   flags.push(...levelFlag(level, qa, label));
   const quality = audioQuality(src, dec.chans, w.sampleRate);
@@ -3808,6 +4257,7 @@ async function checkDecoded(file, w, src, s, qa, result, label) {
     const bad = quality.hfBands.filter((h) => h.judged && h.lossDb > qa.sound.hfLossDb);
     flags.push(`${label}high frequencies lost: ${bad.map((h) => `${h.fromHz / 1000}-${h.toHz / 1000} kHz ${h.lossDb} dB`).join(', ')} (limit ${qa.sound.hfLossDb} dB where the source has energy; a higher bitrate keeps them)`);
   }
+  if (quality.silentBandDb != null && quality.silentBandDb > qa.sound.silentBandDb) flags.push(`${label}decoded energy where the WAV is silent: ${quality.silentBandDb} dB against the loudest frame-band (limit ${qa.sound.silentBandDb} dB; the codecs' own noise there measured -71.8 dB or less)`);
   let seam = null, edge = null;
   if (s.loop) {
     seam = { source: seamMetrics(src, w.sampleRate), decoded: seamMetrics(dec.chans, w.sampleRate) };
@@ -3815,8 +4265,13 @@ async function checkDecoded(file, w, src, s, qa, result, label) {
     const [errs, fl] = judgeSeam(seam, edge, qa.seam, label);
     errors.push(...errs); flags.push(...fl);
   }
-  result.errors.push(...errors); result.flags.push(...flags);
-  return { ffmpegFrames: dec.n, lag, level, quality, seam, edgeError: edge };
+  return { errors, flags, checks: { ffmpegFrames: dec.n, lag, level, quality, seam, edgeError: edge } };
+}
+
+async function checkDecoded(file, w, src, s, qa, result, label) {
+  const r = decodedChecks(await decodeToFloat(file), w, src, s, qa, label);
+  result.errors.push(...r.errors); result.flags.push(...r.flags);
+  return r.checks;
 }
 
 // LAME scales what it encodes by a gain of its own, the same in every band (measured 2026-11-01 on first encodes:
@@ -3870,25 +4325,39 @@ async function encodeOgg(asset, prep, w, src, qa, result) {
 // with --cache every encode is kept under a key made from the sha256 of the WAV afconvert reads, its arguments and
 // the macOS build, and later runs read it back instead of encoding again. Without --cache, or when the build can't
 // be read, afconvert runs every time and an .m4a can differ from run to run in its AAC frames (every copy is still
-// checked the same way).
+// checked the same way). An encode goes into the cache only where its key isn't there yet, and never replaces one
+// (cacheInstall): where two sounds of one run have the same input, both miss the empty cache and Apple's encoder can
+// give them two encodes, the one the cache keeps first is the one both use, as every later run does.
 const AAC_CACHE_VERSION = 'a1';
 export function aacCacheKey(inputSha256, args, osBuild) {
   return sha256(Buffer.from(JSON.stringify(['afconvert', AAC_CACHE_VERSION, inputSha256, args, osBuild]))).slice(0, 32);
 }
+// Puts buf in the cache as file unless file is there already: written whole under a temporary name, then linked to
+// file, which fails when file exists, so a cached file is never replaced and never seen half-written. Returns the
+// bytes the cache holds for file (buf, or those already there) and whether buf went in.
+async function cacheInstall(file, buf) {
+  await fsp.mkdir(path.dirname(file), { recursive: true });
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`);
+  await fsp.writeFile(tmp, buf);
+  try {
+    await fsp.link(tmp, file);
+    return { buf, installed: true };
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    return { buf: await fsp.readFile(file), installed: false };
+  } finally { await fsp.rm(tmp, { force: true }); }
+}
+// ctx.aacEncode(args, input, out) stands in for afconvert in the self-test.
 async function afconvertCached(input, args, out, ctx) {
   const key = ctx.cacheDir && ctx.osBuild ? aacCacheKey(sha256(await fsp.readFile(input)), args, ctx.osBuild) : null;
   const file = key && path.join(ctx.cacheDir, `aac-${key}.m4a`);
   if (file && fs.existsSync(file)) return { buf: await fsp.readFile(file), cache: { key, reused: true, macosBuild: ctx.osBuild } };
-  await run(TOOLS.afconvert, [...args, input, out]);
+  await (ctx.aacEncode ? ctx.aacEncode(args, input, out) : run(TOOLS.afconvert, [...args, input, out]));
   const buf = await fsp.readFile(out);
-  if (file) {
-    // written under a temporary name and renamed, so another run never reads a half-written file
-    await fsp.mkdir(ctx.cacheDir, { recursive: true });
-    const tmp = path.join(ctx.cacheDir, `.aac-${key}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`);
-    await fsp.writeFile(tmp, buf);
-    await fsp.rename(tmp, file);
-  }
-  return { buf, cache: key ? { key, reused: false, macosBuild: ctx.osBuild } : null };
+  if (!file) return { buf, cache: null };
+  const got = await cacheInstall(file, buf);
+  // raced: another sound of this run with the same input put its encode in the cache first, and its bytes are used
+  return { buf: got.buf, cache: got.installed ? { key, reused: false, macosBuild: ctx.osBuild } : { key, reused: true, raced: true, macosBuild: ctx.osBuild } };
 }
 
 async function encodeSound(asset, ctx) {
@@ -3942,30 +4411,10 @@ async function encodeSound(asset, ctx) {
   const g = mp4Gapless(encoded, { skip: smpb.priming + lead, frames: N });
   const outFile = path.join(work, `${asset.id}.m4a`);
   await fsp.writeFile(outFile, g.buf);
-  // verify: ffmpeg decodes exactly the WAV's samples, aligned, and close to it
+  // verify: ffmpeg decodes exactly the WAV's samples, aligned, and close to it (decodedChecks)
   const src = wavToFloat(w);
-  const dec = await decodeToFloat(outFile);
-  if (dec.sr !== w.sampleRate) result.errors.push(`decoded sample rate ${dec.sr} != ${w.sampleRate}`);
-  if (dec.ch !== w.channels) result.errors.push(`decoded channels ${dec.ch} != ${w.channels}`);
-  if (dec.n !== N) result.errors.push(`decoded length ${dec.n} samples != WAV ${N}`);
-  const lag = alignmentLag(src[0], dec.chans[0]);
-  if (lag !== 0) result.errors.push(`decoded audio is shifted by ${lag} samples`);
-  const level = levelOf(src, dec.chans);
-  result.flags.push(...levelFlag(level, qa));
-  const quality = audioQuality(src, dec.chans, w.sampleRate);
-  if (quality.lsdMeanDb > qa.sound.lsdMeanDb) result.flags.push(`LSD mean ${quality.lsdMeanDb} dB > ${qa.sound.lsdMeanDb}`);
-  if (quality.lsdP95Db > qa.sound.lsdP95Db) result.flags.push(`LSD p95 ${quality.lsdP95Db} dB > ${qa.sound.lsdP95Db}`);
-  if (quality.hfLossDb != null && quality.hfLossDb > qa.sound.hfLossDb) {
-    const bad = quality.hfBands.filter((h) => h.judged && h.lossDb > qa.sound.hfLossDb);
-    result.flags.push(`high frequencies lost: ${bad.map((h) => `${h.fromHz / 1000}-${h.toHz / 1000} kHz ${h.lossDb} dB`).join(', ')} (limit ${qa.sound.hfLossDb} dB where the source has energy; a higher bitrate keeps them)`);
-  }
-  let seam = null, edge = null;
-  if (s.loop) {
-    seam = { source: seamMetrics(src, w.sampleRate), decoded: seamMetrics(dec.chans, w.sampleRate) };
-    edge = edgeError(src, dec.chans);
-    const [errs, flags] = judgeSeam(seam, edge, qa.seam);
-    result.errors.push(...errs); result.flags.push(...flags);
-  }
+  const m4a = decodedChecks(await decodeToFloat(outFile), w, src, s, qa);
+  result.errors.push(...m4a.errors); result.flags.push(...m4a.flags);
   const out = g.buf;
   // the plain MP3 and Ogg Vorbis copies (kit BOC-53), from the same copy of the source, checked the same way
   const forms = {};
@@ -3981,7 +4430,7 @@ async function encodeSound(asset, ctx) {
     ogg: forms.ogg ? { bytes: forms.ogg.bytes, sha256: forms.ogg.sha256, settings: forms.ogg.settings } : undefined,
     frames: N, sampleRate: w.sampleRate, channels: w.channels, durationS: round(N / w.sampleRate, 6),
     loop: !!s.loop, gapless: { priming: smpb.priming, leadIn: lead, tail, editListSkip: smpb.priming + lead, endPadding: tail ? 0 : smpb.padding, aacFrames: keepFrames },
-    checks: { ffmpegFrames: dec.n, lag, level, quality, seam, edgeError: edge, mp3: forms.mp3?.checks, ogg: forms.ogg?.checks },
+    checks: { ...m4a.checks, mp3: forms.mp3?.checks, ogg: forms.ogg?.checks },
     settings: { ...s, encoder: 'afconvert (Apple AAC-LC)' },
     quality: qa,
     files: { web: outFile, plain: prep.copy, mp3: forms.mp3?.file, ogg: forms.ogg?.file }, work,
@@ -3995,14 +4444,15 @@ async function encodeSound(asset, ctx) {
 /* Browser decode check (Playwright): Chrome, Firefox, WebKit                                             */
 /* ----------------------------------------------------------------------------------------------------- */
 
-// Every .m4a and its WAV are decoded by each browser's own decodeAudioData. Length, lag and waveform SNR are
+// Every .m4a and its WAV are decoded by each browser's own decodeAudioData. Length, lag, waveform SNR and each
+// channel's level against the WAV's (silent: all zeros or 20 dB under it, silentCopyErrors' rule) are
 // checked in a context at the WAV's own sample rate (decodeAudioData resamples to the context's rate, so a
 // 44.1 kHz file would otherwise come back longer). A loop's seam is also checked at 44.1 and 48 kHz, the two
 // rates a game's audio context runs at on most devices: there the browser resamples both files, so the .m4a's
 // seam is judged against the WAV's seam after the same resampling.
-async function browserCheck(sounds) {
-  let pw;
-  try { pw = requireRepo('playwright'); } catch { throw new Error('--browser-check needs the playwright package (it comes with @playwright/test)'); }
+async function browserCheck(sounds, standIn = null) {
+  let pw = standIn; // standIn: a stand-in for Playwright in the self-test
+  if (!pw) try { pw = requireRepo('playwright'); } catch { throw new Error('--browser-check needs the playwright package (it comes with @playwright/test)'); }
   const http = await import('node:http');
   const files = new Map();
   const FORMS = ['m4a', 'mp3', 'ogg'];
@@ -4019,14 +4469,14 @@ async function browserCheck(sounds) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const results = {};
-  const launchers = [['chrome', pw.chromium, { channel: 'chrome' }], ['chromium', pw.chromium, {}], ['firefox', pw.firefox, {}], ['webkit', pw.webkit, {}]];
-  let haveChrome = false;
-  for (const [label, type, opts] of launchers) {
-    if (label === 'chromium' && haveChrome) continue;
+  // The three engines, each of which must give a completed result (browserEngineErrors): Chromium (Google Chrome,
+  // or Playwright's Chromium where Chrome isn't installed), Firefox and WebKit.
+  const engines = [['Chromium', [['chrome', pw.chromium, { channel: 'chrome' }], ['chromium', pw.chromium, {}]]], ['Firefox', [['firefox', pw.firefox, {}]]], ['WebKit', [['webkit', pw.webkit, {}]]]];
+  const ran = {};
+  for (const [engine, tries] of engines) for (const [label, type, opts] of tries) {
     let browser;
     try {
       browser = await type.launch({ headless: true, ...opts });
-      if (label === 'chrome') haveChrome = true;
       const page = await browser.newPage();
       await page.goto(base + '/');
       // the page runs the same lag and seam functions as this tool
@@ -4058,17 +4508,21 @@ async function browserCheck(sounds) {
                   seams[rate] = { wav: seamMetrics(chans(w2), rate), m4a: seamMetrics(chans(m2), rate), wavLength: w2.length, m4aLength: m2.length };
                 }
               }
-              one.forms[f] = { length: m.length, channels: m.numberOfChannels, lag, snrDb: 10 * Math.log10(sig / Math.max(err, 1e-30)), seams, sampleRate: m.sampleRate };
+              const ms = (X) => X.map((x) => { let e = 0; for (let k = 0; k < x.length; k++) e += x[k] * x[k]; return e / Math.max(1, x.length); });
+              one.forms[f] = { length: m.length, channels: m.numberOfChannels, lag, snrDb: 10 * Math.log10(sig / Math.max(err, 1e-30)), seams, sampleRate: m.sampleRate, msWav: ms(W), msCopy: ms(M) };
             } catch (e) { one.forms[f] = { error: String(e) }; }
           }
           out.push(one);
         }
         return out;
       }, { base, list: sounds.map((s, i) => ({ i, sr: s.sampleRate, loop: s.loop, forms: FORMS.filter((f) => fileOf(s, f)) })) });
-      results[label] = { version: browser.version(), results: r };
+      results[label] = { engine, version: browser.version(), results: r };
+      ran[engine] = label;
     } catch (e) {
-      results[label] = { error: String(e).split('\n')[0] };
+      results[label] = { engine, error: String(e).split('\n')[0] };
     } finally { if (browser) await browser.close(); }
+    // Chromium is tried only where Chrome isn't installed (Playwright: "Chromium distribution 'chrome' is not found")
+    if (ran[engine] || !(label === 'chrome' && /distribution 'chrome' is not found/i.test(results[label].error))) break;
   }
   server.close();
   // attach to each sound. The .m4a is the web copy: every browser must decode it exactly (an error otherwise). The
@@ -4095,10 +4549,17 @@ async function browserCheck(sounds) {
           else notes.push(`${label} ${r.version}: can't decode the ${name} copy (${y.error.split('\n')[0]})`);
           continue;
         }
-        b[f] = { sampleRate: y.sampleRate, length: y.length, lengthDiff: y.length - s.frames, channels: y.channels, lag: y.lag, snrDb: round(y.snrDb, 2), seams: y.seams };
+        b[f] = { sampleRate: y.sampleRate, length: y.length, lengthDiff: y.length - s.frames, channels: y.channels, lag: y.lag, snrDb: round(y.snrDb, 2), seams: y.seams, levelDb: (y.msWav || []).map((mw, c) => (mw > 0 && y.msCopy?.[c] > 0 ? round(10 * Math.log10(y.msCopy[c] / mw), 3) : null)) };
         if (y.length !== s.frames) sink.push(`${label}: the ${name} copy decodes to ${y.length} samples at ${y.sampleRate} Hz, WAV has ${s.frames}`);
         if (y.channels !== s.channels) sink.push(`${label}: the ${name} copy decodes to ${y.channels} channels, WAV has ${s.channels}`);
         if (y.lag !== 0) sink.push(`${label}: the ${name} copy's decoded audio is shifted by ${y.lag} samples`);
+        // silent where the WAV has sound (silentCopyErrors' rule, on this browser's own decode of both)
+        (y.msWav || []).forEach((mw, c) => {
+          if (!(mw > 0)) return;
+          const mc = y.msCopy?.[c], ch = s.channels > 1 ? ` (channel ${c + 1})` : '';
+          if (!(mc > 0)) sink.push(`${label}: the ${name} copy decodes to silence${ch} where the WAV has sound`);
+          else if (10 * Math.log10(mc / mw) < -SILENT_COPY_DB) sink.push(`${label}: the ${name} copy decodes ${round(10 * Math.log10(mc / mw), 1)} dB under the WAV${ch} (rms), more than ${SILENT_COPY_DB} dB: silent`);
+        });
         // the browser's decoder may differ from ffmpeg's, but not by much: a trim or gain mistake costs far more
         const ff = f === 'm4a' ? s.checks.quality.snrDb : s.checks[f]?.quality.snrDb;
         if (ff != null && y.snrDb < ff - 3) sink.push(`${label}: the ${name} copy's waveform SNR ${round(y.snrDb, 1)} dB, ffmpeg's decode ${ff} dB`);
@@ -4115,9 +4576,28 @@ async function browserCheck(sounds) {
       s.checks.browsers[label] = b;
       s.ok = s.errors.length === 0;
     }
-    if (r.error) for (const s of sounds) s.warnings.push(`${label}: not checked (${r.error})`);
+  }
+  for (const s of sounds) {
+    for (const e of browserEngineErrors(results, sounds.indexOf(s))) s.errors.push(e);
+    if (ran.Chromium === 'chromium') s.warnings.push(`Chrome is not installed, so Playwright's Chromium ${results.chromium.version} decoded the copies for Chromium`);
+    s.ok = s.errors.length === 0;
   }
   return results;
+}
+
+// --browser-check asks for three engines, and each must give a completed result for every sound: Chromium (Chrome,
+// or Chromium where Chrome isn't installed), Firefox and WebKit. An engine that didn't launch, or whose page stopped
+// before it had decoded every sound, fails the sound check (exit 1), whatever the others found.
+export function browserEngineErrors(results, index) {
+  const out = [];
+  for (const engine of ['Chromium', 'Firefox', 'WebKit']) {
+    const tried = Object.entries(results).filter(([, r]) => r.engine === engine);
+    const done = tried.find(([, r]) => !r.error && Array.isArray(r.results) && r.results.some((x) => x.i === index));
+    if (done) continue;
+    const why = tried.length ? tried.map(([label, r]) => `${label}: ${r.error || 'no result for this sound'}`).join('; ') : 'not run';
+    out.push(`browser check: ${engine} gave no completed result (${why}); --browser-check needs Chrome or Chromium, Firefox and WebKit to decode every copy`);
+  }
+  return out;
 }
 
 /* ----------------------------------------------------------------------------------------------------- */
@@ -4332,9 +4812,9 @@ async function selftest() {
   { const px = Uint8Array.from([0, 0, 0, 0, 200, 100, 50, 255, 0, 0, 0, 0, 0, 0, 0, 0, 10, 20, 30, 128, 0, 0, 0, 0]);
     const nb = bleedAlpha(px, 3, 2);
     ok(nb === 4 && px[0] === 200 && px[9] === 100 && px[12] === 10 && px[22] === 30 && px[3] === 0 && px[23] === 0 && px[4] === 200 && px[16] === 10, 'bleedAlpha'); }
-  // mip guards, with numbers measured on 2026-10-31 (QUALITY_WHY.mip): UASTC passes at every level; ETC1S normal
-  // maps and deliberately broken chains are flagged
-  const lvl = (level, codec, chain) => ({ level, size: [1024 >> level, 1024 >> level], codec, chain });
+  // mip guards, with numbers measured on 2026-10-31 and 2026-11-03 (QUALITY_WHY.mip): UASTC passes at every level;
+  // ETC1S, ETC1S normal maps and deliberately broken chains are flagged
+  const lvl = (level, codec, chain) => ({ level, size: [Math.max(1, 1024 >> level), Math.max(1, 1024 >> level)], codec, chain });
   ok(judgeMips('color', [lvl(1, { psnr: 38.4, ssimY: 0.9946 }, { psnr: 38.5, ssimY: 0.9972 }), lvl(3, { psnr: 32.3, ssimY: 0.9931 }, { psnr: 34.1, ssimY: 0.9940 })]).length === 0
     && judgeMips('color', [lvl(3, { psnr: 32.3, ssimY: 0.9931 }, { psnr: 23.4, ssimY: 0.953 })]).length === 1
     && judgeMips('color', [lvl(3, { psnr: 41.97, ssimY: 0.9948 }, { psnr: 34.57, ssimY: 0.984 })]).length === 0
@@ -4345,9 +4825,22 @@ async function selftest() {
     // a soft filter's chain is reported, not judged (b-spline on the bakery measured 22.3 dB at level 3); the codec still is
     && judgeMips('color', [lvl(3, { psnr: 32.3, ssimY: 0.9931 }, { psnr: 22.3, ssimY: 0.95 })], QUALITY, 'b-spline').length === 0
     && judgeMips('color', [lvl(3, { psnr: 22.3, ssimY: 0.9931 }, { psnr: 22.3, ssimY: 0.95 })], QUALITY, 'box').length === 1
-    // alpha: a correct chain (catmullrom on the chalk digits, 35.1 dB) passes, a point-sampled one (28.5) and a codec at 31 dB don't
-    && judgeMips('color', [lvl(3, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 35.1 } })], QUALITY, 'catmullrom').length === 0
-    && judgeMips('color', [lvl(1, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 28.48 } })]).length === 1
+    // and so are catmullrom's and lanczos6's at every level (the Skywright's base color at level 5: 29.5 and 30.8 dB)
+    && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 29.5, ssimY: 0.99 })], QUALITY, 'catmullrom').length === 0
+    && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 30.8, ssimY: 0.99 })], QUALITY, 'lanczos6').length === 0
+    && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 30.8, ssimY: 0.99 })], QUALITY, 'lanczos4').length === 1
+    // every level: UASTC's own loss at 64 px (gearling.08's base color, 27.71 dB) passes, ETC1S's worst levels (21.5 dB
+    // at quality 255) don't; one window over a 4 x 4 level (Tassel's base color, 0.8344) passes its own guard and
+    // would not pass the windowed one
+    && judgeMips('color', [lvl(4, { psnr: 27.71, ssimY: 0.9807 }, { psnr: 34.2, ssimY: 0.99 })]).length === 0
+    && judgeMips('color', [lvl(4, { psnr: 21.48, ssimY: 0.9707 }, { psnr: 34.2, ssimY: 0.99 })]).length === 1
+    && judgeMips('color', [lvl(8, { psnr: 29.69, ssimY: 0.8344, ssimWindow: 'whole image' }, { psnr: 45.7, ssimY: 0.99, ssimWindow: 'whole image' })]).length === 0
+    && judgeMips('color', [lvl(8, { psnr: 29.69, ssimY: 0.79, ssimWindow: 'whole image' }, { psnr: 45.7, ssimY: 0.99, ssimWindow: 'whole image' })]).length === 1
+    && judgeMips('color', [lvl(7, { psnr: 29.69, ssimY: 0.8344 }, { psnr: 45.7, ssimY: 0.99 })]).length === 1
+    // alpha: a correct chain (lanczos4 on the grass blade at 1 x 1, 29.05 dB) passes, a point-sampled one (25.4 dB at
+    // level 1) and a codec at 31 dB don't
+    && judgeMips('color', [lvl(9, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 29.05 } })]).length === 0
+    && judgeMips('color', [lvl(1, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 25.4 } })]).length === 1
     && judgeMips('color', [lvl(1, { psnr: 40, ssimY: 0.99, alpha: { psnr: 31 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } })]).length === 1, 'judgeMips');
   throwsUsage(() => normTextureSetting({ max_size: 'big' }, 't'), 'max_size big');
   throwsUsage(() => normTextureSetting({ texel_ratio: 0 }, 't'), 'texel_ratio 0');
@@ -4474,6 +4967,11 @@ async function selftest() {
       const asset = { id: 'clip-test', source: path.join(dir, 'clip.glb'), textures: DEFAULT_TEXTURE, geometry: DEFAULT_GEOMETRY, expectNodes: [], expectMarkers: [], detailViews: [], manifestExtras: 'all', quality: QUALITY, renderCheck: 'close', seenFromM: DEFAULT_SEEN_FROM_M, sizeM: null };
       const r = await processModel(asset, { jobs: 1, tmpDir: dir, cacheDir: null, evidenceDir: null, crops: false, keepTextures: false, renderSize: 1024, ktx2Float: false, render: DEFAULT_RENDER });
       ok(r.ok && deepEqual(r.extras['(clip walk)'], { loop: true, chalk: 'cross' }) && r.clips.includes('walk'), `processModel: the clip's extras in the result the manifest repeats (${r.errors.slice(0, 2).join('; ')} ${JSON.stringify(r.extras)})`);
+      // the source snapshot (X8): a model whose id is source keeps its own reference, the source's bytes, apart from
+      // its web copy (source.glb)
+      const rs = await processModel({ ...asset, id: 'source' }, { jobs: 1, tmpDir: dir, cacheDir: null, evidenceDir: null, crops: false, keepTextures: false, renderSize: 1024, ktx2Float: false, render: DEFAULT_RENDER });
+      const snapSha = rs.sourceCopy ? sha256(await fsp.readFile(rs.sourceCopy)) : null;
+      ok(rs.ok && path.basename(rs.files.web) === 'source.glb' && path.resolve(rs.sourceCopy) !== path.resolve(rs.files.web) && snapSha === sha256(glb), `processModel: a model whose id is source keeps the source's bytes as its render reference (${rs.sourceCopy} ${snapSha === sha256(glb) ? 'holds the source' : 'does not hold the source'}; web copy ${rs.files.web})`);
     } catch (e) { fails.push(`processModel on the clip test file: ${e.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
   // a decoded copy's level against its WAV (Q4a): least-squares gain where the waveform is kept, rms ratio for noise;
@@ -4697,15 +5195,18 @@ async function selftest() {
       await fsp.writeFile(f, 'schema: aetherwild-web-export/1\nout_dir: out\nmodels:\n  - { id: quad, source: quad.glb, before_first_play: true, seen_from_m: 20, textures: { baseColor: { rdo: false } } }\n');
       const asset = (await loadConfig(f, {})).models[0];
       // the stand-in for Blender: each view of each copy, from its base color as the tool resizes a color texture
-      const jobsRun = [];
-      const renderJob = async (jobFile) => {
+      const jobsRun = [], jobDirs = [];
+      let blank = null; // a view every copy renders empty (X9)
+      const writeRenders = async (jobFile, mark = null) => {
         const job = JSON.parse(await fsp.readFile(jobFile, 'utf8'));
         jobsRun.push(job.near ? 'near' : 'sides');
+        jobDirs.push({ dir: job.out_dir, empty: (await fsp.readdir(job.out_dir)).length === 0 });
         const views = job.near ? [`${job.near.side}-near`] : RENDER_SIDES.map(([sd]) => `${sd}-full`);
         for (const [label, file] of job.jobs) {
           const img = Buffer.from((await (await getIO()).read(file)).getRoot().listMaterials()[0].getBaseColorTexture().getImage());
           const { width: w, height: h } = await sharp(img).metadata();
           for (const view of views) {
+            if (view === blank) { await sharp({ create: { width: job.size, height: job.size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toFile(path.join(job.out_dir, `${label}-${view}.png`)); continue; }
             let pipe = sharp(img).removeAlpha();
             if (job.near) pipe = pipe.extract({ left: w / 4, top: h / 4, width: w / 2, height: h / 2 });
             const same = (job.near ? w / 2 : w) === job.size;
@@ -4713,8 +5214,10 @@ async function selftest() {
             await out.ensureAlpha().png().toFile(path.join(job.out_dir, `${label}-${view}.png`));
           }
         }
-        await fsp.writeFile(path.join(job.out_dir, job.report), JSON.stringify({ jobs: Object.fromEntries(job.jobs.map(([l]) => [l, { views }])), views: Object.fromEntries(views.map((v) => [v, { px_per_m: 100 }])), details: {} }));
+        await fsp.writeFile(path.join(job.out_dir, job.report), JSON.stringify({ jobs: Object.fromEntries(job.jobs.map(([l]) => [l, { views }])), views: Object.fromEntries(views.map((v) => [v, { px_per_m: 100 }])), details: {}, mark }));
       };
+      // what Blender prints when the render script ran to its end
+      const renderJob = async (jobFile) => { await writeRenders(jobFile); return { stdout: 'Blender quit\nRENDER-DONE\n', stderr: '' }; };
       const ctxOf = (jobs) => ({ jobs, tmpDir: dir, cacheDir: null, evidenceDir: null, crops: false, keepTextures: false, renderSize: 256, ktx2Float: false, render: DEFAULT_RENDER, renderJob });
       const first = async (a, ctx) => { const m = await processModel(a, ctx); if (!m.ok) throw new Error(m.errors.slice(0, 2).join('; ')); await renderModel(m, a, ctx); m.ok = m.errors.length === 0; return m; };
       // near_view false: one render job, the four sides only, no near view judged
@@ -4745,12 +5248,56 @@ async function selftest() {
       // near_view false: the four sides alone pass at 256 px, so the step-up stops there
       const nf = await decide(1, { ...asset, nearView: false }, off);
       ok(nf.r.stepUp.result === 'reached the margin in round 1' && nf.fin.baseColorTexture === '256 step-up' && nf.fin.normalTexture === '64 auto' && nf.trials.join() === 'round 1 0:128->256 1:64->128: every judged view at or above the margin,back 0:256->128 kept,back 1:128->64 halved' && !Object.keys(nf.r.renderMetrics).some((v) => viewKind(v) === 'near'), `the quad's step-up without the near view: base color 128 -> 256 px (${nf.r.stepUp.result}; ${JSON.stringify(nf.fin)}; ${nf.trials.join(' | ')})`);
+      // stale renders (X1): every render job renders into a fresh, empty folder of its own in the run's temporary
+      // folder, and its files reach the evidence folder only once it finished; a job that fails fails the renders,
+      // however many renders and reports an earlier run left in the evidence folder under the names a job writes
+      const evDir = path.join(dir, 'evidence'), keptDir = path.join(evDir, 'quad', 'renders');
+      jobDirs.length = 0;
+      const good = await first(asset, { ...ctxOf(1), evidenceDir: evDir });
+      const freshDirs = jobDirs.length === 2 && jobDirs.every((j) => j.empty && isInside(path.resolve(j.dir), path.resolve(dir)) && !isInside(path.resolve(j.dir), path.resolve(evDir))) && jobDirs[0].dir !== jobDirs[1].dir;
+      const keptOf = async () => Object.fromEntries(await Promise.all((await fsp.readdir(keptDir)).map(async (f) => [f, sha256(await fsp.readFile(path.join(keptDir, f)))])));
+      const kept0 = await keptOf();
+      ok(good.ok && freshDirs && 'render-report-sides.json' in kept0 && 'ktx2-front-full.png' in kept0 && 'source-front-near.png' in kept0, `render jobs: each in a fresh, empty folder inside the run's temporary folder, copied to the evidence folder once it finished (${JSON.stringify(jobDirs)}; evidence: ${Object.keys(kept0).length} files)`);
+      const m0 = await processModel(asset, { ...ctxOf(1), evidenceDir: evDir });
+      const failing = {
+        'writes nothing and says nothing (Blender exited 0 without running the script to its end)': async () => ({ stdout: 'Blender quit\n', stderr: '' }),
+        'exits with an error (the script raised, with --python-exit-code 1)': async () => { throw new Error('Blender ... failed (1): RuntimeError: stand-in'); },
+        'says RENDER-DONE but writes nothing': async () => ({ stdout: 'RENDER-DONE\n', stderr: '' }),
+        'writes every render and its report but never says RENDER-DONE': async (jobFile) => { await writeRenders(jobFile, 'no RENDER-DONE'); return { stdout: 'Blender quit\n', stderr: '' }; },
+      };
+      for (const [what, job] of Object.entries(failing)) {
+        let why = null;
+        try { await renderModel(m0, asset, { ...ctxOf(1), evidenceDir: evDir, renderJob: job }); } catch (x) { why = x.message.split('\n')[0]; }
+        const kept1 = await keptOf();
+        ok(why && m0.renderMetrics === undefined && JSON.stringify(kept1) === JSON.stringify(kept0), `a render job that ${what} fails the renders, and no earlier report or render is read or replaced (${why ?? `passed: scores ${JSON.stringify(m0.renderMetrics)}`}; evidence ${JSON.stringify(kept1) === JSON.stringify(kept0) ? 'unchanged' : 'changed'})`);
+      }
+      // a judged view in which neither the source's render nor the web copy's shows a pixel (X9): flagged; the step-up and
+      // the halvings decide as without it, and the model keeps the flag
+      blank = 'left-full';
+      const e9 = await decide(1, asset);
+      blank = null;
+      const empty = e9.r.flags.filter((f) => isEmptyViewFlag(f));
+      ok(empty.length === 1 && empty[0].startsWith('render left-full: the view shows nothing') && e9.r.flags.length === 1 && JSON.stringify(e9.fin) === JSON.stringify(j1.fin) && e9.r.stepUp.result === j1.r.stepUp.result && e9.r.stepUp.start.judged === 4 && !('left-full' in e9.r.stepUp.start.views), `an empty judged view: flagged, and the trials decide as without it and keep the flag (${e9.r.flags.join(' | ')}; ${e9.r.stepUp.result}; ${JSON.stringify(e9.fin)})`);
+      // and the below-target trial (X9): seen from 2 m the quad's 512 px base color is below its texel target, so auto
+      // keeps the source's size and one halving is tried; with the near view off, the four sides keep the margin at
+      // 256 px, so it is halved, with the empty view as without it, and the model keeps that view's flag
+      const below = { ...asset, seenFromM: 2, nearView: false };
+      const bt0 = await decide(1, below);
+      blank = 'left-full';
+      const bt9 = await decide(1, below);
+      blank = null;
+      const btOf = (x) => x.r.belowTarget?.find((b) => b.slots.includes('baseColorTexture'));
+      const [b0, b9] = [btOf(bt0), btOf(bt9)], empty9 = bt9.r.flags.filter((f) => isEmptyViewFlag(f));
+      ok(b0?.result === 'halved' && b0.tried === 256 && bt0.fin.baseColorTexture === '256 halving' && !bt0.r.flags.length && b9?.result === 'halved' && JSON.stringify(bt9.fin) === JSON.stringify(bt0.fin) && empty9.length === 1 && empty9[0].startsWith('render left-full: the view shows nothing') && bt9.r.flags.length === 1, `below target with an empty judged view: halved as without it, and the flag kept (without: ${b0 ? `${b0.result}${b0.why ? ` (${b0.why})` : ''}` : 'no trial'}, ${JSON.stringify(bt0.fin)}; with: ${b9 ? `${b9.result}${b9.why ? ` (${b9.why})` : ''}` : 'no trial'}, ${JSON.stringify(bt9.fin)}; flags ${bt9.r.flags.join(' | ') || 'none'})`);
     } catch (x) { fails.push(`the step-up through processModel and renderModel: ${x.stack?.split('\n').slice(0, 3).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
   // the manifest's own size (OBS-1): stated exactly where its byte count crosses from four digits to five on the
-  // way (the text stating zeros is 9,995 bytes); with a stand-in for Brotli whose two sizes take turns below 100
-  // spaces of padding it settles at 100 (the earlier search stopped at 64); where nothing settles the statement
-  // says it is approximate, and its byte count is still exact
+  // way (the text stating zeros is 9,995 bytes), and where a stand-in Brotli size does (9,997, 10,000 and then
+  // 10,001 B as the size it states has one, four and five digits), and where it crosses on the very try that the
+  // stated Brotli size settles (a stand-in that always gives 1,234 B: 10,002 B, which a single fitting step misses);
+  // with a stand-in for Brotli whose two sizes take turns below 100 spaces of padding it settles at 100 (the
+  // earlier search stopped at 64); where nothing settles the statement says it is approximate, and its byte count
+  // is still exact
   {
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `asset.${i}`, bytes: (i * 2654435761) % 1000003, sha256: sha256(Buffer.from(`row ${i}`)) }));
     const buildOf = (files, fill = '') => (m) => ({
@@ -4765,26 +5312,612 @@ async function selftest() {
     const r = await manifestBytes(build, 11), t = JSON.parse(r.text).totals;
     const realBrotli = await brotliSize(Buffer.from(r.text), 11);
     ok(zeros(build) === 9995 && r.exact && r.bytes >= 10000 && r.bytes === Buffer.byteLength(r.text) && t.manifest.bytes === r.bytes && t.manifest.brotli_bytes === r.brotli && r.brotli === realBrotli && t.before_first_play.bytes === 376712357 + r.bytes && t.before_first_play.served_bytes === 372868587 + r.brotli, `manifestBytes: the size settles across a digit boundary (from ${zeros(build)} B stating zeros: ${r.bytes} B, Brotli ${r.brotli} B stated, ${realBrotli} B real, padding ${r.pad}, exact ${r.exact})`);
+    const once = await manifestBytes(build, 11, async () => 1234), ot = JSON.parse(once.text).totals;
+    ok(once.exact && once.pad === 0 && once.bytes === 10002 && once.bytes === Buffer.byteLength(once.text) && ot.manifest.bytes === once.bytes && ot.before_first_play.bytes === 376712357 + once.bytes, `manifestBytes: the byte count crosses from four digits to five on the try the stated Brotli size settles (${once.bytes} B stated, ${Buffer.byteLength(once.text)} B real, padding ${once.pad})`);
     const turns = (from) => async (buf) => { const s = JSON.parse(buf.toString()).totals.manifest; return (s.padding?.length ?? 0) >= from ? 5000 : s.brotli_bytes === 5000 ? 5001 : 5000; };
     const small = buildOf(rows(3));
+    const digits = async (buf) => 9996 + String(JSON.parse(buf.toString()).totals.manifest.brotli_bytes).length;
+    const cross = await manifestBytes(small, 11, digits), cs = JSON.parse(cross.text).totals;
+    ok(cross.exact && cross.pad === 0 && cross.brotli === 10001 && cs.manifest.brotli_bytes === 10001 && cs.manifest.bytes === cross.bytes && cross.bytes === Buffer.byteLength(cross.text) && cs.before_first_play.brotli_bytes === 372868587 + 10001, `manifestBytes: a Brotli size that crosses from four digits to five settles (${JSON.stringify(cs.manifest)}; ${cross.bytes} B, padding ${cross.pad}, exact ${cross.exact})`);
     const late = await manifestBytes(small, 11, turns(100)), never = await manifestBytes(small, 11, turns(Infinity)), ns = JSON.parse(never.text).totals.manifest;
     ok(late.exact && late.pad === 100 && late.brotli === 5000 && late.bytes === Buffer.byteLength(late.text) && JSON.parse(late.text).totals.manifest.brotli_bytes === 5000, `manifestBytes: a size that settles only past 64 spaces of padding is found (padding ${late.pad}, exact ${late.exact})`);
     ok(!never.exact && never.pad === 0 && ns.exact === false && ns.padding === undefined && ns.bytes === Buffer.byteLength(never.text) && never.bytes === ns.bytes, `manifestBytes: no settled size leaves the statement approximate, with its byte count exact (${JSON.stringify(ns)}; ${never.bytes} B)`);
+  }
+  // the run's own manifest (X20): manifestBuilder, which the run uses, through manifestBytes, with node names that
+  // aren't ASCII (rêve, Flügel: more bytes than characters) and with real Brotli, then with a stand-in Brotli that
+  // never settles and whose last size, measured once the text says exact: false, has two more digits than the ones
+  // before; both times the raw, Brotli and served totals of web and before_first_play are the entries' sums plus the
+  // manifest's own stated sizes, and the stated byte count is the text's
+  {
+    const gpu = (c) => ({ compressed: c, bc1_bc3: c / 2, rgba8: c * 4 });
+    const files = [
+      { id: 'reve', kind: 'model', path: 'reve.glb', bytes: 81234, brotli_bytes: 80011, served_bytes: 80011, sha256: 'a'.repeat(64), before_first_play: true, plain: { path: 'plain/reve.glb', bytes: 200111, brotli_bytes: 150222, served_bytes: 150222, sha256: 'b'.repeat(64) }, gpu_bytes: gpu(1398128), nodes: ['rêve', 'Flügel', 'Tür'], source: { path: 'art/rêve.glb', sha256: 'c'.repeat(64), bytes: 300000 } },
+      { id: 'chime', kind: 'sound', path: 'chime.m4a', bytes: 12000, brotli_bytes: 12100, served_bytes: 12000, sha256: 'd'.repeat(64), before_first_play: false, plain: { path: 'plain/chime.wav', bytes: 96044, brotli_bytes: 80000, served_bytes: 80000, sha256: 'e'.repeat(64) }, mp3: { path: 'plain/chime.mp3', bytes: 9000, brotli_bytes: 8990, served_bytes: 8990, sha256: 'f'.repeat(64) } },
+      { id: 'routes', kind: 'file', path: 'routes.json', bytes: 5000, brotli_bytes: 900, served_bytes: 900, sha256: '1'.repeat(64), before_first_play: true },
+    ];
+    const build = manifestBuilder({ files, missing: [], generated: '2026-11-02T12:00:00.000Z', toolSha: '2'.repeat(64), versions: { node: process.version }, config: { path: 'tools/art/export-example.yaml', sha256: '3'.repeat(64) }, bq: 11, ktx2FloatDir: null });
+    const sums = (list) => ({ bytes: list.reduce((s, e) => s + e.bytes, 0), brotli: list.reduce((s, e) => s + e.brotli_bytes, 0), served: list.reduce((s, e) => s + e.served_bytes, 0) });
+    const totalsOk = (text) => {
+      const j = JSON.parse(text), t = j.totals, m = t.manifest, out = [];
+      if (m.bytes !== Buffer.byteLength(text)) out.push(`stated ${m.bytes} B, the text is ${Buffer.byteLength(text)} B`);
+      for (const [g, list] of [['web', files], ['before_first_play', files.filter((e) => e.before_first_play)]]) {
+        const s = sums(list), x = t[g];
+        if (x.bytes !== s.bytes + m.bytes || x.brotli_bytes !== s.brotli + m.brotli_bytes || x.served_bytes !== s.served + Math.min(m.bytes, m.brotli_bytes) || x.files !== list.length + 1) out.push(`${g}: ${JSON.stringify(x)}`);
+      }
+      return out;
+    };
+    const r = await manifestBytes(build, 11), realBrotli = await brotliSize(Buffer.from(r.text), 11), rt = JSON.parse(r.text).totals;
+    const bad = totalsOk(r.text);
+    ok(r.text.length < r.bytes && r.exact && r.bytes === Buffer.byteLength(r.text) && rt.manifest.brotli_bytes === realBrotli && r.brotli === realBrotli && !bad.length && rt.web.gpu_bytes.compressed === 1398128 && rt.before_first_play.files === 3 && rt.sound_copies.mp3.bytes === 9000, `manifestBuilder through manifestBytes: names that aren't ASCII, real Brotli (${r.bytes} B for ${r.text.length} characters, Brotli ${r.brotli} B stated, ${realBrotli} B real; ${bad.join('; ') || 'totals add up'})`);
+    const longLast = async (buf) => { const s = JSON.parse(buf.toString()).totals.manifest; return s.exact === false ? 123456 : s.brotli_bytes === 5000 ? 5001 : 5000; };
+    const ap = await manifestBytes(build, 11, longLast), at = JSON.parse(ap.text).totals, badAp = totalsOk(ap.text);
+    ok(!ap.exact && at.manifest.exact === false && at.manifest.brotli_bytes === 123456 && ap.bytes === Buffer.byteLength(ap.text) && !badAp.length, `manifestBuilder through manifestBytes: a last Brotli size with more digits once exact is false is stated, and the byte count still fits it (${JSON.stringify({ bytes: at.manifest.bytes, brotli_bytes: at.manifest.brotli_bytes, exact: at.manifest.exact })}, text ${Buffer.byteLength(ap.text)} B; ${badAp.join('; ') || 'totals add up'})`);
+  }
+  // Blender's exit status (X1): with the arguments runRenderJob gives it, a render script that raises makes Blender
+  // exit with an error (without --python-exit-code 1 it exits 0)
+  if (TOOLS.blender) {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const py = path.join(dir, 'raises.py'), job = path.join(dir, 'job.json');
+      await fsp.writeFile(py, 'import bpy\nraise RuntimeError("selftest: the render script raised")\n');
+      await fsp.writeFile(job, '{}');
+      let why = null;
+      try { await runRenderJob(py, job, {}); } catch (x) { why = x.message; }
+      ok(why && why.includes('failed (1)'), `runRenderJob: a render script that raises makes Blender exit with an error (${why ? why.split('\n').slice(-2).join(' ').slice(0, 160) : 'Blender exited 0'})`);
+    } catch (x) { fails.push(`Blender's exit status: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // the resize cache (X2): two .gltf sources with the same JSON whose separate image differs get different keys, so
+  // each gets its own resize
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const io = await getIO(), W = 64;
+      const checker = async (rgb) => {
+        const raw = Buffer.alloc(W * W * 3);
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const on = ((x >> 3) + (y >> 3)) & 1, i = (y * W + x) * 3; for (let c = 0; c < 3; c++) raw[i + c] = on ? rgb[c] : 255; }
+        return sharp(raw, { raw: { width: W, height: W, channels: 3 } }).png().toBuffer();
+      };
+      const gltfWith = async (sub, rgb) => {
+        const d = new Document(); const b = d.createBuffer().setURI('quad.bin');
+        const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+        const tex = d.createTexture('cloth').setImage(new Uint8Array(await checker(rgb))).setMimeType('image/png').setURI('cloth.png');
+        const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]))).setIndices(acc('SCALAR', new Uint16Array([0, 1, 2, 0, 2, 3]))).setMaterial(d.createMaterial('m').setBaseColorTexture(tex));
+        d.createScene('s').addChild(d.createNode('quad').setMesh(d.createMesh('quad').addPrimitive(prim)));
+        const f = path.join(dir, sub, 'hero.gltf');
+        await fsp.mkdir(path.dirname(f), { recursive: true });
+        await io.write(f, d);
+        return f;
+      };
+      const red = await gltfWith('a', [220, 30, 30]), blue = await gltfWith('b', [30, 30, 220]);
+      const sameJson = sha256(await fsp.readFile(red)) === sha256(await fsp.readFile(blue)) && !(await fsp.readFile(path.join(dir, 'a', 'cloth.png'))).equals(await fsp.readFile(path.join(dir, 'b', 'cloth.png')));
+      const cacheDir = path.join(dir, 'cache');
+      const assetOf = (source) => ({ id: 'hero', source, textures: DEFAULT_TEXTURE, geometry: DEFAULT_GEOMETRY, expectNodes: [], expectMarkers: [], detailViews: [], manifestExtras: 'all', quality: QUALITY, renderCheck: 'close', seenFromM: DEFAULT_SEEN_FROM_M, sizeM: null });
+      const ctx = { jobs: 1, tmpDir: dir, cacheDir, evidenceDir: null, crops: false, keepTextures: false, renderSize: 256, ktx2Float: false, render: DEFAULT_RENDER };
+      const ra = await processModel(assetOf(red), ctx), rb = await processModel(assetOf(blue), ctx);
+      // blue minus red in the plain copy's texture: the resize each copy was made from
+      const tint = async (r) => { const st = await sharp(Buffer.from((await io.read(r.files.plain)).getRoot().listTextures()[0].getImage())).stats(); return round(st.channels[2].mean - st.channels[0].mean, 1); };
+      const resizes = (await fsp.readdir(cacheDir)).filter((f) => f.endsWith('.png'));
+      const [ta, tb] = [await tint(ra), await tint(rb)];
+      ok(sameJson && ra.ok && rb.ok && resizes.length === 2 && ta < -50 && tb > 50, `resize cache: two .gltf sources with the same JSON and different image bytes get different keys (same JSON, different images: ${sameJson}; ${resizes.length} resizes cached; blue minus red ${ta} and ${tb}; ${[...ra.errors, ...rb.errors].slice(0, 2).join('; ')})`);
+    } catch (x) { fails.push(`the resize cache with .gltf images: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // publishing (X3): every file under a temporary name beside its place, then each renamed, the manifest last
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const out = path.join(dir, 'out'), src = path.join(dir, 'src');
+      await fsp.mkdir(path.join(out, 'plain'), { recursive: true }); await fsp.mkdir(src);
+      for (const [rel, text] of [['a.glb', 'old a'], ['plain/a.glb', 'old plain a'], ['manifest.json', '{"old":true}\n'], ['notes.txt', 'not the export\'s']]) await fsp.writeFile(path.join(out, rel), text);
+      for (const n of ['a', 'pa', 'b']) await fsp.writeFile(path.join(src, n), `new ${n}`);
+      // every name in out_dir (dot names included), with its bytes' sha256, a folder as dir, a link as its target
+      const listing = async () => {
+        const o = {};
+        const walk = async (d, rel = '') => {
+          for (const e of (await fsp.readdir(d, { withFileTypes: true })).sort((x, y) => (x.name < y.name ? -1 : 1))) {
+            const r = rel ? `${rel}/${e.name}` : e.name, p = path.join(d, e.name);
+            if (e.isSymbolicLink()) o[r] = `link to ${await fsp.readlink(p)}`;
+            else if (e.isDirectory()) { o[`${r}/`] = 'dir'; await walk(p, r); } else o[r] = sha256(await fsp.readFile(p));
+          }
+        };
+        await walk(out);
+        return o;
+      };
+      const items = (manifest = 'manifest.json') => [{ rel: 'a.glb', from: path.join(src, 'a') }, { rel: 'plain/a.glb', from: path.join(src, 'pa') }, { rel: 'sub/b.glb', from: path.join(src, 'b') }, { rel: manifest, text: '{"new":true}\n' }];
+      const before = JSON.stringify(await listing());
+      // a copy that fails on the third file (the disk is full, say): out_dir as it was, nothing left behind
+      let e1 = null;
+      try { await publish(out, items(), { copy: async (from, to) => { if (from.endsWith(`${path.sep}b`)) throw new Error('ENOSPC: no space left on device (stand-in)'); await fsp.copyFile(from, to); } }); } catch (x) { e1 = x; }
+      const after1 = JSON.stringify(await listing());
+      ok(e1?.publishPhase === 'staging' && e1.renamed === 0 && after1 === before, `publish: a copy that fails leaves out_dir byte for byte as it was, with no temporary file or folder left (${e1 ? `${e1.publishPhase}, ${e1.message}` : 'no error'}; ${after1 === before ? 'unchanged' : `${before} -> ${after1}`})`);
+      // a stop (Ctrl-C) while the files are written: what onStop runs removes the temporary files at once
+      let e2 = null, atStop = null;
+      try {
+        await publish(out, items(), { copy: async (from, to) => { await fsp.copyFile(from, to); if (from.endsWith(`${path.sep}pa`)) { for (const f of [...onStop].reverse()) f(); atStop = JSON.stringify(await listing()); throw new Error('stopped (stand-in)'); } } });
+      } catch (x) { e2 = x; }
+      ok(e2?.publishPhase === 'staging' && atStop === before && JSON.stringify(await listing()) === before, `publish: a stop while the files are written leaves out_dir as it was (${atStop === before ? 'unchanged at the stop' : `at the stop: ${atStop}`})`);
+      // a stop between the renames (here the second fails): the files renamed so far are new, the manifest, renamed
+      // last, is still the old one, and no temporary file is left
+      let e3 = null, n = 0;
+      try { await publish(out, items(), { rename: async (a, b) => { if (++n === 2) throw new Error('stopped (stand-in)'); await fsp.rename(a, b); } }); } catch (x) { e3 = x; }
+      const after3 = await listing();
+      ok(e3?.publishPhase === 'renaming' && e3.renamed === 1 && after3['a.glb'] === sha256('new a') && after3['plain/a.glb'] === sha256('old plain a') && after3['manifest.json'] === sha256('{"old":true}\n') && !('sub/' in after3) && !Object.keys(after3).some((k) => k.includes('.export-tmp-')), `publish: a stop between the renames leaves the files renamed so far new under the old manifest, and no temporary file (${JSON.stringify(after3)})`);
+      // a manifest in a folder of its own that isn't there yet: made, and everything published
+      let done = null, e4 = null;
+      try { done = await publish(out, items('metadata/manifest.json')); } catch (x) { e4 = x; }
+      const after4 = await listing();
+      ok(!e4 && done?.files === 4 && after4['a.glb'] === sha256('new a') && after4['plain/a.glb'] === sha256('new pa') && after4['sub/b.glb'] === sha256('new b') && after4['metadata/manifest.json'] === sha256('{"new":true}\n') && after4['notes.txt'] === sha256('not the export\'s') && !Object.keys(after4).some((k) => k.includes('.export-tmp-')), `publish: a manifest in a new folder is published with the rest, and other files are left alone (${e4 ? `failed: ${e4.message}` : JSON.stringify(after4)})`);
+      // a folder in out_dir that is a link to a folder elsewhere (X5): nothing is written, there or in out_dir
+      const elsewhere = path.join(dir, 'elsewhere');
+      await fsp.mkdir(elsewhere);
+      await fsp.rm(path.join(out, 'plain'), { recursive: true });
+      await fsp.symlink(elsewhere, path.join(out, 'plain'));
+      const before5 = JSON.stringify(await listing());
+      let e5 = null;
+      try { await publish(out, items()); } catch (x) { e5 = x; }
+      const de = destinationErrors(out, ['a.glb', 'plain/a.glb', 'plain/deeper/c.glb', 'sub/b.glb']);
+      ok(e5?.publishPhase === 'checking' && e5.pathErrors?.length === 1 && e5.pathErrors[0].startsWith('plain/') && e5.pathErrors[0].includes(realPathish(elsewhere)) && (await fsp.readdir(elsewhere)).length === 0 && JSON.stringify(await listing()) === before5 && de.length === 2 && de.every((x) => x.startsWith('plain/')), `publish: a folder that links out of out_dir is refused before anything is written (${e5 ? e5.message : 'published'}; ${de.join(' | ')})`);
+      // a folder where a file goes: refused before anything is written, not left to fail among the renames
+      await fsp.mkdir(path.join(out, 'sub', 'c.glb'));
+      const fe = destinationErrors(out, ['sub/b.glb', 'sub/c.glb']);
+      ok(fe.length === 1 && fe[0] === 'sub/c.glb is a folder, where a file goes', `destinationErrors: a folder where a file goes (${fe.join(' | ')})`);
+    } catch (x) { fails.push(`publishing: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // out_dir's lock (X3): made exclusively with the run's PID and start time; a second run is refused, naming the lock
+  // and the PID; a lock whose process has ended is taken over with a warning
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const lockFile = path.join(dir, LOCK_NAME);
+      const l1 = await takeLock(dir, { config: 'selftest.yaml' });
+      const held = JSON.parse(await fsp.readFile(lockFile, 'utf8'));
+      let why = 'taken';
+      try { await takeLock(dir); } catch (x) { why = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      ok(held.pid === process.pid && Date.parse(held.started) > 0 && held.config === 'selftest.yaml' && why.includes(lockFile) && why.includes(`process ${process.pid}`), `takeLock: a second export into the same folder is refused, naming the lock and its PID (${why})`);
+      await releaseLock(l1);
+      const gone = !fs.existsSync(lockFile);
+      // a lock left by a process that has ended
+      const ended = await new Promise((res, rej) => { const c = execFile(process.execPath, ['-e', ''], (err) => (err ? rej(err) : res(c.pid))); });
+      await fsp.writeFile(lockFile, `${JSON.stringify({ pid: ended, started: '2026-11-02T08:00:00.000Z', config: 'old.yaml' })}\n`);
+      const warned = [];
+      let l2 = null, e6 = null;
+      try { l2 = await takeLock(dir, {}, (m) => warned.push(m)); } catch (x) { e6 = x; }
+      const now = JSON.parse(await fsp.readFile(lockFile, 'utf8'));
+      ok(!e6 && gone && !pidRunning(ended) && warned.length === 1 && warned[0].includes('took over') && warned[0].includes(`process ${ended}`) && now.pid === process.pid && (await fsp.readdir(dir)).join() === LOCK_NAME, `takeLock: a lock whose process has ended is taken over with a warning (${e6 ? `refused: ${e6.message}` : `${warned.join(' | ') || 'no warning'}; now held by ${now.pid}`}; ${(await fsp.readdir(dir)).join(', ')})`);
+      await releaseLock(l2);
+      await fsp.rm(lockFile, { force: true });
+      // the lock's name is the export's own: no output may take it
+      const f = path.join(dir, 'lock.yaml');
+      await fsp.writeFile(f, `schema: aetherwild-web-export/1\nout_dir: out\nfiles:\n  - { id: l, source: l.json, path: ${LOCK_NAME}, before_first_play: false }\n`);
+      let why2 = 'taken';
+      try { await loadConfig(f, {}); } catch (x) { why2 = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      ok(!fs.existsSync(lockFile) && why2.includes(LOCK_NAME) && why2.includes('the export lock'), `loadConfig: no output may be written where the lock goes (${why2})`);
+    } catch (x) { fails.push(`out_dir's lock: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // the evidence folder and --cache apart from out_dir (X4), and a .gltf's separate files outside it (X5), by real path
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const conf = async (name, extra) => { const f = path.join(dir, `${name}.yaml`); await fsp.writeFile(f, `schema: aetherwild-web-export/1\nout_dir: out\n${extra}`); return f; };
+      const tryLoad = async (f, cli = {}) => { try { await loadConfig(f, cli); return 'taken'; } catch (x) { return x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; } };
+      await fsp.mkdir(path.join(dir, 'out'), { recursive: true }); await fsp.mkdir(path.join(dir, 'elsewhere'));
+      await fsp.symlink(path.join(dir, 'out'), path.join(dir, 'link-to-out'));
+      const same = await tryLoad(await conf('same', 'evidence_dir: out\n'));
+      const inside = await tryLoad(await conf('inside', 'evidence_dir: out/evidence\n'));
+      const contains = await tryLoad(await conf('contains', 'evidence_dir: .\n'));
+      const linked = await tryLoad(await conf('linked', 'evidence_dir: link-to-out/evidence\n'));
+      const flag = await tryLoad(await conf('flag', ''), { evidence: path.join(dir, 'out', 'ev') });
+      const cacheIn = await tryLoad(await conf('cache-in', 'evidence_dir: elsewhere\n'), { cache: path.join(dir, 'out', 'cache') });
+      const cacheAbove = await tryLoad(await conf('cache-above', 'evidence_dir: elsewhere\n'), { cache: dir });
+      const apart = await tryLoad(await conf('apart', 'evidence_dir: elsewhere\n'), { cache: path.join(dir, 'cache') });
+      ok(same.startsWith('evidence_dir') && same.includes(' is out_dir') && inside.includes(' is inside out_dir') && contains.includes(' contains out_dir') && linked.includes(' is inside out_dir') && flag.includes(' is inside out_dir') && cacheIn.startsWith('--cache') && cacheIn.includes(' is inside out_dir') && cacheAbove.startsWith('--cache') && cacheAbove.includes(' contains out_dir') && apart === 'taken', `loadConfig: an evidence folder or --cache that is out_dir, is inside it or contains it is refused, by real path (${[same, inside, contains, linked, flag, cacheIn, cacheAbove, apart].join(' | ')})`);
+      // a .gltf whose buffer, or whose image, is inside out_dir
+      await fsp.mkdir(path.join(dir, 'src'));
+      await fsp.writeFile(path.join(dir, 'out', 'hero.bin'), Buffer.alloc(36));
+      await fsp.writeFile(path.join(dir, 'out', 'cloth.png'), await sharp({ create: { width: 4, height: 4, channels: 3, background: '#808080' } }).png().toBuffer());
+      const gltf = async (name, j) => { await fsp.writeFile(path.join(dir, 'src', `${name}.gltf`), JSON.stringify({ asset: { version: '2.0' }, ...j })); return `models:\n  - { id: ${name}, source: src/${name}.gltf, before_first_play: true }\n`; };
+      const buf = await tryLoad(await conf('gltf-bin', await gltf('hero', { buffers: [{ uri: '../out/hero.bin', byteLength: 36 }] })));
+      const img = await tryLoad(await conf('gltf-png', await gltf('cape', { images: [{ uri: '../out/cloth.png' }] })));
+      const fine = await tryLoad(await conf('gltf-ok', await gltf('cloak', { images: [{ uri: 'data:image/png;base64,iVBORw0KGgo=' }] })));
+      ok(buf.includes('model hero') && buf.includes(`${path.sep}hero.bin is inside out_dir`) && img.includes('model cape') && img.includes(`${path.sep}cloth.png is inside out_dir`) && fine === 'taken', `loadConfig: a .gltf's separate buffer or image inside out_dir is refused (${buf} | ${img} | ${fine})`);
+    } catch (x) { fails.push(`folders apart from out_dir: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // --only (X6, X7): a kept .gltf entry whose separate file changed is a merge error, and a kept entry's quality flags
+  // count in the publish decision and the summary
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const out = path.join(dir, 'out'), src = path.join(dir, 'src');
+      await fsp.mkdir(path.join(out, 'plain'), { recursive: true }); await fsp.mkdir(src);
+      const gltfText = JSON.stringify({ asset: { version: '2.0' }, buffers: [{ uri: 'hero.bin', byteLength: 8 }], images: [{ uri: 'cloth.png' }] });
+      await fsp.writeFile(path.join(src, 'hero.gltf'), gltfText);
+      await fsp.writeFile(path.join(src, 'hero.bin'), Buffer.from('12345678'));
+      await fsp.writeFile(path.join(src, 'cloth.png'), Buffer.from('a png, as far as this test cares'));
+      await fsp.writeFile(path.join(out, 'hero.glb'), 'web hero');
+      await fsp.writeFile(path.join(out, 'plain', 'hero.glb'), 'plain hero');
+      const fileEntry = async (rel) => { const b = await fsp.readFile(path.join(out, rel)); return { path: rel, bytes: b.length, brotli_bytes: b.length, served_bytes: b.length, sha256: sha256(b) }; };
+      const resource = async (n) => { const b = await fsp.readFile(path.join(src, n)); return { path: path.join(src, n), bytes: b.length, sha256: sha256(b) }; };
+      const entry = async (flags) => ({ id: 'hero', kind: 'model', ...(await fileEntry('hero.glb')), plain: await fileEntry('plain/hero.glb'), before_first_play: true, source: { path: path.join(src, 'hero.gltf'), sha256: sha256(Buffer.from(gltfText)), bytes: gltfText.length, resources: [await resource('hero.bin'), await resource('cloth.png')] }, quality_flags: flags, exported: { settings_sha256: 's1' } });
+      const oldOf = async (flags) => ({ schema: 'aetherwild-asset-manifest/1', totals: { brotli_quality: 11 }, files: [await entry(flags)] });
+      const cfg = { outDir: out, manifestName: 'manifest.json', allAssets: new Map([['hero', { kind: 'model', source: path.join(src, 'hero.gltf'), beforeFirstPlay: true, settingsSha256: 's1' }], ['bell', { kind: 'sound', source: path.join(src, 'bell.wav'), beforeFirstPlay: false, settingsSha256: 's2' }]]) };
+      const fresh = new Set(['bell']);
+      const m1 = await mergeKept(await oldOf(undefined), fresh, cfg, 11);
+      const old2 = await oldOf(undefined);
+      await fsp.writeFile(path.join(src, 'hero.bin'), Buffer.from('87654321'));
+      const m2 = await mergeKept(old2, fresh, cfg, 11);
+      await fsp.writeFile(path.join(src, 'hero.bin'), Buffer.from('12345678'));
+      const old3 = await oldOf(undefined);
+      await fsp.rm(path.join(src, 'cloth.png'));
+      const m3 = await mergeKept(old3, fresh, cfg, 11);
+      await fsp.writeFile(path.join(src, 'cloth.png'), Buffer.from('a png, as far as this test cares'));
+      const old4 = await oldOf(undefined);
+      delete old4.files[0].source.resources;
+      const m4 = await mergeKept(old4, fresh, cfg, 11);
+      ok(m1.kept.length === 1 && !m1.errors.length && m2.kept.length === 0 && m2.errors.length === 1 && m2.errors[0].startsWith('hero:') && m2.errors[0].includes('hero.bin changed') && m2.errors[0].includes('add it to --only') && m3.errors[0]?.includes('cloth.png is missing') && m4.errors[0]?.includes('not recorded'), `mergeKept: a kept .gltf entry whose separate file changed, went missing or was never recorded is a merge error (${[...m1.errors, ...m2.errors, ...m3.errors, ...m4.errors].join(' | ') || 'no errors'})`);
+      // the kept entry's flags
+      const flags = ['render front-near (at 1448 px/m): web copy vs source, luma SSIM 0.9601 < 0.97'];
+      const kf = await mergeKept(await oldOf(flags), fresh, cfg, 11);
+      const freshBell = { id: 'bell', ok: true, flags: [] };
+      const strict = publishGate({ failed: [], mergeErrors: kf.errors, flagged: [], kept: kf.kept, allowQualityFlags: false });
+      const waived = publishGate({ failed: [], mergeErrors: kf.errors, flagged: [], kept: kf.kept, allowQualityFlags: true });
+      const clean = publishGate({ failed: [], mergeErrors: m1.errors, flagged: [], kept: m1.kept, allowQualityFlags: false });
+      const lines = flagLines({ flagged: [freshBell].filter((r) => r.flags.length), gate: strict, failed: [], published: false, outDir: out });
+      ok(kf.kept.length === 1 && !strict.publish && strict.blockedByFlags && strict.keptFlagged.map((e) => e.id).join() === 'hero' && waived.publish && !waived.blockedByFlags && clean.publish && lines.some((l) => l.includes('kept from the manifest') && l.includes('hero') && l.includes('0.9601')) && lines.some((l) => l.startsWith('FLAGGED: nothing written') && l.includes('add hero to --only')), `publishGate: a kept entry's quality flags stop a run without --allow-quality-flags, and the summary lists them (${JSON.stringify({ strict: strict.publish, waived: waived.publish, clean: clean.publish })}; ${lines.join(' | ')})`);
+    } catch (x) { fails.push(`--only and kept entries: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // the AAC cache (X19): two sounds of one run with the same input both miss the empty cache and get two different
+  // encodes (a stand-in for afconvert): the one the cache keeps first is the one both use, and a later run reads it
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const wavFile = path.join(dir, 'in.wav');
+      await fsp.writeFile(wavFile, writeWav({ format: 1, channels: 1, sampleRate: 48000, blockAlign: 2, bits: 16 }, Buffer.alloc(960)));
+      const a = ['-f', 'm4af', '-d', 'aac@48000', '-b', '96000'];
+      const c = { cacheDir: path.join(dir, 'cache'), osBuild: 'selftest' };
+      const keyFile = path.join(c.cacheDir, `aac-${aacCacheKey(sha256(await fsp.readFile(wavFile)), a, c.osBuild)}.m4a`);
+      // both encodes start only once both calls have missed the cache; the second finishes once the first is cached
+      let started = 0, release;
+      const both = new Promise((res) => { release = res; });
+      const encoder = (bytes, afterFirst) => async (args, input, out) => {
+        if (++started === 2) release();
+        await both;
+        if (afterFirst) for (let k = 0; k < 500 && !fs.existsSync(keyFile); k++) await new Promise((res) => setTimeout(res, 10));
+        await fsp.writeFile(out, bytes);
+      };
+      const [x, y] = await Promise.all([afconvertCached(wavFile, a, path.join(dir, 'x.m4a'), { ...c, aacEncode: encoder('encode one', false) }), afconvertCached(wavFile, a, path.join(dir, 'y.m4a'), { ...c, aacEncode: encoder('encode two', true) })]);
+      const later = await afconvertCached(wavFile, a, path.join(dir, 'z.m4a'), { ...c, aacEncode: encoder('encode three', false) });
+      const cached = (await fsp.readdir(c.cacheDir)).filter((f) => f.endsWith('.m4a'));
+      ok(String(x.buf) === 'encode one' && String(y.buf) === 'encode one' && y.cache?.raced === true && x.cache?.reused === false && String(later.buf) === 'encode one' && later.cache?.reused === true && cached.length === 1 && String(await fsp.readFile(path.join(c.cacheDir, cached[0]))) === 'encode one' && !(await fsp.readdir(c.cacheDir)).some((f) => f.endsWith('.tmp')), `afconvertCached: two encodes of one input in one run: the first kept is used by both and by a later run, and never replaced (${[x, y, later].map((e) => `${e.buf} ${JSON.stringify(e.cache)}`).join(' | ')}; cache ${cached.length})`);
+    } catch (x) { fails.push(`the AAC cache with two encodes: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // strips, fans and loops (X12): compared as the triangles and segments they draw, winding included
+  {
+    const M = Primitive.Mode, els = (mode, idx) => JSON.stringify(primitiveElements(mode, idx));
+    ok(els(M.TRIANGLE_STRIP, [0, 1, 2, 3]) === '[[0,1,2],[1,3,2]]' && els(M.TRIANGLE_FAN, [0, 1, 2, 3]) === '[[1,2,0],[2,3,0]]' && els(M.LINE_LOOP, [0, 1, 2]) === '[[0,1],[1,2],[2,0]]' && els(M.LINE_STRIP, [0, 1, 2]) === '[[0,1],[1,2]]' && els(M.TRIANGLES, [0, 1, 2, 3, 4, 5]) === '[[0,1,2],[3,4,5]]' && els(M.LINES, [0, 1, 2, 3]) === '[[0,1],[2,3]]' && els(M.POINTS, [0, 1]) === '[[0],[1]]', `primitiveElements: strip ${els(M.TRIANGLE_STRIP, [0, 1, 2, 3])}, fan ${els(M.TRIANGLE_FAN, [0, 1, 2, 3])}, loop ${els(M.LINE_LOOP, [0, 1, 2])}`);
+    const P4 = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0];
+    const moded = (mode, idx) => { const d = doc(P4, idx); d.getRoot().listMeshes()[0].listPrimitives()[0].setMode(mode); return d; };
+    const cmp = (mode, a, b) => checkWebValues(moded(mode, a), moded(mode, b), steps, g16).diffs;
+    const strip = cmp(M.TRIANGLE_STRIP, [0, 1, 2, 3], [0, 2, 1, 3]), fan = cmp(M.TRIANGLE_FAN, [0, 1, 2, 3], [0, 2, 1, 3]);
+    const lineStrip = cmp(M.LINE_STRIP, [0, 1, 2, 3], [0, 2, 1, 3]), loop = cmp(M.LINE_LOOP, [0, 1, 2, 3], [0, 2, 1, 3]);
+    ok(strip.some((d) => d.includes('triangles differ')) && fan.some((d) => d.includes('triangles differ')) && lineStrip.some((d) => d.includes('triangles differ')) && loop.some((d) => d.includes('triangles differ')), `checkWebValues: the strip [0,1,2,3] against [0,2,1,3], and the same fan, line strip and loop, must fail (${[strip, fan, lineStrip, loop].map((x) => x.join('; ') || 'passed').join(' | ')})`);
+    const same = [cmp(M.TRIANGLE_STRIP, [0, 1, 2, 3], [0, 1, 2, 3]), cmp(M.TRIANGLE_FAN, [0, 1, 2, 3], [0, 1, 2, 3]), cmp(M.LINE_LOOP, [0, 1, 2, 3], [1, 2, 3, 0]), cmp(M.LINE_STRIP, [0, 1, 2, 3], [3, 2, 1, 0])];
+    ok(same.every((x) => x.length === 0), `checkWebValues: the same strip and fan, a loop started at another vertex and a line strip drawn backwards must pass (${same.map((x) => x.join('; ') || 'passed').join(' | ')})`);
+  }
+  // one-to-one vertex matching (X13): within a group of vertices that share a key, each source vertex pairs with one
+  // copy vertex, the pairing with the smallest total error (every pairing up to 6, greedy above)
+  {
+    const tbl = { '0/10': 0, '0/11': 1, '1/10': 0, '1/11': 5 };
+    const best = matchGroup([0, 1], [10, 11], (a, b) => tbl[`${a}/${b}`]);
+    const greedy = matchGroup([0, 1, 2, 3, 4, 5, 6], [16, 15, 14, 13, 12, 11, 10], (a, b) => Math.abs(a - (b - 10)));
+    const uneven = matchGroup([0, 1, 2], [10], (a) => Math.abs(a - 1));
+    ok(JSON.stringify(best) === '[[0,11],[1,10]]' && greedy.length === 7 && greedy.every(([a, b]) => b - 10 === a) && JSON.stringify(uneven) === '[[1,10]]', `matchGroup: the cheapest whole pairing (${JSON.stringify(best)}), greedy above 6 (${JSON.stringify(greedy)}), the smaller side matched completely (${JSON.stringify(uneven)})`);
+    // two split vertices (2 and 3) with the same position and no UV, red and blue
+    const P5 = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0], white = [1, 1, 1], red = [1, 0, 0], blue = [0, 0, 1];
+    const colored = (cols, idx = [0, 1, 2, 1, 0, 3], pos = P5) => doc(pos, idx, { COLOR_0: ['VEC3', new Float32Array(cols.flat())] });
+    const src5 = () => colored([white, white, red, blue]);
+    const bothRed = checkWebValues(src5(), colored([white, white, red, red]), steps, g16);
+    // the same mesh with its vertices in reverse order, as meshopt's reorder can leave it
+    const reversed = checkWebValues(src5(), colored([blue, red, white, white], [3, 2, 1, 2, 3, 0], [3, 2, 1, 0].flatMap((v) => P5.slice(v * 3, v * 3 + 3))), steps, g16);
+    ok(bothRed.diffs.some((d) => d.includes('vertex colors off')) && bothRed.stats.maxColorError === 1 && reversed.diffs.length === 0 && reversed.stats.maxColorError === 0, `checkWebValues: split red and blue vertices made both red must fail, and the same vertices reordered must pass (${bothRed.diffs.join('; ') || 'passed'} | ${reversed.diffs.join('; ') || 'passed'})`);
+    // seven split vertices at one place (the greedy matching): their colors in another order pass, one color repeated fails
+    const P9 = [0, 0, 0, 1, 0, 0, ...Array.from({ length: 7 }, () => [0, 1, 0]).flat()], idx9 = Array.from({ length: 7 }, (_, k) => [0, 1, k + 2]).flat();
+    const c7 = Array.from({ length: 7 }, (_, k) => [k / 10, 0.5, 1 - k / 10]);
+    const g9 = (cols) => doc(P9, idx9, { COLOR_0: ['VEC3', new Float32Array([white, white, ...cols].flat())] });
+    const shuffled = checkWebValues(g9(c7), g9([...c7].reverse()), steps, g16), repeated = checkWebValues(g9(c7), g9([...c7.slice(0, 6), c7[5]]), steps, g16);
+    ok(shuffled.diffs.length === 0 && repeated.diffs.some((d) => d.includes('vertex colors off')) && Math.abs(repeated.stats.maxColorError - 0.1) < 1e-6, `checkWebValues: seven split vertices reordered pass, one color repeated fails (${shuffled.diffs.join('; ') || 'passed'} | ${repeated.diffs.join('; ') || 'passed'})`);
+  }
+  // the web copy's inverse bind matrices (X14): a joint's bind translation moved must fail, as in the plain copy
+  {
+    const rigged = (tx) => {
+      const d = doc(P2, [0, 1, 2]);
+      d.createSkin('rig').addJoint(d.createNode('bone')).setInverseBindMatrices(d.createAccessor().setType('MAT4').setArray(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, 0, 0, 1])).setBuffer(d.getRoot().listBuffers()[0]));
+      return d;
+    };
+    const same = checkWebValues(rigged(0.25), rigged(0.25), steps, g16).diffs, moved = checkWebValues(rigged(0.25), rigged(0.5), steps, g16).diffs;
+    ok(same.length === 0 && moved.some((d) => d === 'skin 0 inverse bind matrices differ'), `checkWebValues: a changed inverse bind matrix must fail the web check (${moved.join('; ') || 'passed'})`);
+  }
+  // the UV set (X10): KHR_texture_transform's texCoord wins over the slot's own: a 1 m quad whose TEXCOORD_0 covers
+  // the whole image and whose TEXCOORD_1 a quarter of each side, at 1024 px: 1024 texels per metre through set 0, 256
+  // through set 1
+  {
+    const d = new Document(); const b = d.createBuffer();
+    const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+    const TT = d.createExtension(ALL_EXTENSIONS.find((E) => E.EXTENSION_NAME === 'KHR_texture_transform'));
+    const tex = d.createTexture('bc').setMimeType('image/png').setImage(new Uint8Array(8));
+    const mat = d.createMaterial('m').setBaseColorTexture(tex);
+    const info = mat.getBaseColorTextureInfo().setTexCoord(0).setExtension('KHR_texture_transform', TT.createTransform().setTexCoord(1));
+    const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]))).setAttribute('TEXCOORD_1', acc('VEC2', new Float32Array([0, 0, 0.25, 0, 0.25, 0.25, 0, 0.25]))).setIndices(acc('SCALAR', new Uint32Array([0, 1, 2, 0, 2, 3]))).setMaterial(mat);
+    d.createScene('s').addChild(d.createNode('q').setMesh(d.createMesh('q').addPrimitive(prim)));
+    const density = () => texelsPerM(textureCoverage(d).get(tex), 1024, 1024);
+    const viaTransform = density();
+    info.getExtension('KHR_texture_transform').setTexCoord(null);
+    const transformWithout = density();
+    info.setExtension('KHR_texture_transform', null);
+    const slotOnly = density();
+    info.setTexCoord(1);
+    const slotSet1 = density();
+    ok(Math.abs(viaTransform - 256) < 1e-6 && Math.abs(transformWithout - 1024) < 1e-6 && Math.abs(slotOnly - 1024) < 1e-6 && Math.abs(slotSet1 - 256) < 1e-6, `textureCoverage: KHR_texture_transform's texCoord over the slot's (${viaTransform}, transform without its own ${transformWithout}, slot set 0 ${slotOnly}, slot set 1 ${slotSet1})`);
+  }
+  // wrap modes for mips (X22): wrap S and wrap T of every use; where they differ, wrap if any repeats, else reflect if
+  // any mirrors, else clamp
+  {
+    const d = new Document(), img = new Uint8Array(8);
+    const t1 = d.createTexture('t1').setMimeType('image/png').setImage(img), t2 = d.createTexture('t2').setMimeType('image/png').setImage(img), t3 = d.createTexture('t3').setMimeType('image/png').setImage(img);
+    d.createMaterial('a').setBaseColorTexture(t1).getBaseColorTextureInfo().setWrapS(33071).setWrapT(10497);
+    d.createMaterial('b').setEmissiveTexture(t2).getEmissiveTextureInfo().setWrapS(33071).setWrapT(33071);
+    d.createMaterial('c').setBaseColorTexture(t2).getBaseColorTextureInfo().setWrapS(33648).setWrapT(33071);
+    const m3 = d.createMaterial('e').setBaseColorTexture(t3).setOcclusionTexture(t3);
+    m3.getBaseColorTextureInfo().setWrapS(33071).setWrapT(33071); m3.getOcclusionTextureInfo().setWrapS(33071).setWrapT(33071);
+    const w1 = wrapOf(d, t1), w2 = wrapOf(d, t2), w3 = wrapOf(d, t3);
+    ok(w1.wrap === 'wrap' && w1.mixed && w1.modes.length === 1 && w1.modes[0].s === 'clamp' && w1.modes[0].t === 'wrap' && w2.wrap === 'reflect' && w2.mixed && w2.modes.length === 2 && w3.wrap === 'clamp' && !w3.mixed && w3.modes.length === 2, `wrapOf: clamp S and repeat T -> ${w1.wrap}; clamp and mirror across two materials -> ${w2.wrap}; clamp everywhere -> ${w3.wrap} (${JSON.stringify([w1, w2, w3])})`);
+  }
+  // views (X9): detail views whose renders would share one file name are refused
+  throwsUsage(() => checkViewNames(['left hand', 'left_hand'], 'models[0].detail_views'), 'checkViewNames: "left hand" and "left_hand"');
+  throwsUsage(() => checkViewNames(['Head', 'head'], 'models[0].detail_views'), 'checkViewNames: "Head" and "head"');
+  ok(checkViewNames(['Head', 'hand.L', 'hand.R', 'hand-L'], 'models[0].detail_views').length === 4, 'checkViewNames: views with their own file names pass');
+  // through processModel (X11, X22, X15): a white 512 px base color with a black 4 x 4 mark is kept under drop if_flat;
+  // the same white with noise of 2 levels is dropped; a sampler that clamps S and repeats T makes the mips with wrap,
+  // with a warning; every mip level down to 1 x 1 is measured. And a 64 x 4 standalone texture: level 0 and its six
+  // levels down to 1 x 1, each under 8 px on a side, measured with the whole-image SSIM. And the view-name refusal at
+  // config load (X9).
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const io = await getIO(), W = 512;
+      const quadWith = async (name, raw, wrapS, wrapT) => {
+        const d = new Document(); const b = d.createBuffer();
+        const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+        const png = new Uint8Array(await sharp(raw, { raw: { width: W, height: W, channels: 3 } }).png().toBuffer());
+        const mat = d.createMaterial('m').setBaseColorTexture(d.createTexture('bc').setImage(png).setMimeType('image/png'));
+        mat.getBaseColorTextureInfo().setWrapS(wrapS).setWrapT(wrapT);
+        const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]))).setIndices(acc('SCALAR', new Uint16Array([0, 1, 2, 0, 2, 3]))).setMaterial(mat);
+        d.createScene('s').addChild(d.createNode('quad').setMesh(d.createMesh('quad').addPrimitive(prim)));
+        const f = path.join(dir, `${name}.glb`);
+        await fsp.writeFile(f, await io.writeBinary(d));
+        return f;
+      };
+      const white = Buffer.alloc(W * W * 3, 255), marked = Buffer.from(white), noisy = Buffer.from(white);
+      for (let y = 100; y < 104; y++) marked.fill(0, (y * W + 200) * 3, (y * W + 204) * 3);
+      for (let p = 0; p < W * W; p++) for (let c = 0; c < 3; c++) noisy[p * 3 + c] = 255 - ((p * 7 + c * 5) % 3);
+      const textures = { ...DEFAULT_TEXTURE, baseColor: { max_size: 64, codec: 'uastc', level: 2, rdo: false, zstd: 20, drop: 'if_flat' } };
+      const assetOf = (id, source) => ({ id, source, textures, geometry: DEFAULT_GEOMETRY, expectNodes: [], expectMarkers: [], detailViews: [], manifestExtras: 'all', quality: QUALITY, renderCheck: 'close', seenFromM: DEFAULT_SEEN_FROM_M, sizeM: null });
+      const ctx = { jobs: 1, tmpDir: dir, cacheDir: null, evidenceDir: null, crops: false, keepTextures: false, renderSize: 256, ktx2Float: false, render: DEFAULT_RENDER };
+      const rm = await processModel(assetOf('marked', await quadWith('marked', marked, 33071, 10497)), ctx);
+      const rf = await processModel(assetOf('flat', await quadWith('flat', noisy, 10497, 10497)), ctx);
+      const tm = rm.textures[0], tf = rf.textures[0];
+      ok(rm.ok && !tm.dropped && tm.flat === false && JSON.stringify(tm.channelRange) === '[[0,255],[0,255],[0,255],null]' && rf.ok && tf.dropped === true && tf.flat === true && JSON.stringify(tf.channelRange) === '[[253,255],[253,255],[253,255],null]', `drop if_flat: a white 512 px map with a black 4 x 4 mark is kept, white with 2 levels of noise is dropped (marked: dropped ${tm.dropped}, ranges ${JSON.stringify(tm.channelRange)}; noisy: dropped ${tf.dropped}, ranges ${JSON.stringify(tf.channelRange)}; ${[...rm.errors, ...rf.errors].slice(0, 2).join('; ')})`);
+      const warned = rm.warnings.find((w) => w.includes('wrap differently'));
+      ok(warned && warned.includes('"bc"') && warned.includes('S clamp, T wrap') && warned.includes('made with wrap') && / --mipmap-wrap wrap /.test(` ${tm.ktxArgs} `) && rf.warnings.every((w) => !w.includes('wrap differently')), `wrap modes: a sampler that clamps S and repeats T makes the mips with wrap and warns (${warned || 'no warning'}; ${tm.ktxArgs})`);
+      const levels = (tm.metrics?.mips || []).map((l) => `${l.size[0]}x${l.size[1]}${l.codec.ssimWindow ? '*' : ''}`).join(',');
+      ok(levels === '32x32,16x16,8x8,4x4*,2x2*,1x1*' && metricProblems('color', tm.slots, tm.metrics || {}, { rendersJudge: true, size: tm.size }).length === 0, `mips: every level of a 64 px texture down to 1 x 1, those under 8 px with the whole-image SSIM (${levels})`);
+      // a 64 x 4 standalone texture
+      const thin = Buffer.alloc(64 * 4 * 3);
+      for (let x = 0; x < 64; x++) for (let y = 0; y < 4; y++) { const i = (y * 64 + x) * 3; thin[i] = (x * 4) & 255; thin[i + 1] = Math.round(128 + 60 * Math.sin(x / 3)); thin[i + 2] = y * 60; }
+      const thinFile = path.join(dir, 'thin.png');
+      await sharp(thin, { raw: { width: 64, height: 4, channels: 3 } }).png().toFile(thinFile);
+      const rt = await processTexture({ id: 'thin', source: thinFile, settings: { max_size: 64, codec: 'uastc', level: 2, rdo: false, zstd: 20 }, colorSpace: 'srgb', wrap: 'repeat', alphaBleed: false, quality: QUALITY }, ctx);
+      const thinLevels = (rt.metrics.mips || []).map((l) => `${l.size[0]}x${l.size[1]}${l.codec.ssimWindow ? '*' : ''}`).join(',');
+      ok(rt.ok && rt.metrics.ssimWindow === 'whole image' && typeof rt.metrics.ssim.y === 'number' && !Number.isNaN(rt.metrics.ssim.y) && thinLevels === '32x2*,16x1*,8x1*,4x1*,2x1*,1x1*' && rt.metrics.mips.every((l) => typeof l.codec.ssimY === 'number' && !Number.isNaN(l.codec.ssimY) && typeof l.chain.psnr === 'number'), `a 64 x 4 texture: level 0 and all six mip levels measured (${thinLevels}; level 0 SSIM ${rt.metrics.ssim.y} ${rt.metrics.ssimWindow}; ${rt.errors.join('; ')}${rt.flags.length ? `; flags: ${rt.flags.join('; ')}` : ''})`);
+      // a metric that comes back NaN or missing fails the asset, through processModel and processTexture (X15): a
+      // stand-in for the metric step (ctx.imageMetrics) spoils one value the real measurement gave
+      const spoil = (f) => async (a, b) => { const m = await imageMetrics(a, b); f(m); return m; };
+      const rn = await processModel(assetOf('marked', path.join(dir, 'marked.glb')), { ...ctx, imageMetrics: spoil((m) => { m.psnr.average = NaN; }) });
+      const tn = await processTexture({ id: 'thin', source: thinFile, settings: { max_size: 64, codec: 'uastc', level: 2, rdo: false, zstd: 20 }, colorSpace: 'srgb', wrap: 'repeat', alphaBleed: false, quality: QUALITY }, { ...ctx, imageMetrics: spoil((m) => { delete m.ssim.y; }) });
+      ok(!rn.ok && rn.errors.some((e) => e.startsWith('texture 0 (baseColor): PSNR came back NaN')) && !tn.ok && tn.errors.some((e) => e.startsWith('luma SSIM came back missing')), `processModel and processTexture: a metric that comes back NaN or missing fails the asset (model: ${rn.ok ? 'passed' : rn.errors.slice(0, 2).join('; ')}; texture: ${tn.ok ? 'passed' : tn.errors.slice(0, 2).join('; ')})`);
+      // the view names at config load
+      const f = path.join(dir, 'views.yaml');
+      await fsp.writeFile(f, 'schema: aetherwild-web-export/1\nout_dir: out\nmodels:\n  - { id: v, source: marked.glb, before_first_play: true, detail_views: ["left hand", "left_hand"] }\n');
+      let why = 'taken';
+      try { await loadConfig(f, {}); } catch (x) { why = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      ok(why.includes('"left hand" and "left_hand"') && why.includes('same file name'), `loadConfig: two detail views whose renders share a file name are refused (${why})`);
+    } catch (x) { fails.push(`drop if_flat, wrap modes and mips through processModel: ${x.stack?.split('\n').slice(0, 3).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
+  // small images (X15): under 8 px on a side, SSIM in one window over the whole image; at 8 x 8 that window is
+  // ffmpeg's own; one texel is the luminance term alone; a missing or NaN metric never counts as a pass
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const img = async (name, w, h, fn) => {
+        const raw = Buffer.alloc(w * h * 3);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) raw[(y * w + x) * 3 + c] = fn(x, y, c) & 255;
+        const p = path.join(dir, `${name}.png`);
+        await sharp(raw, { raw: { width: w, height: h, channels: 3 } }).png().toFile(p);
+        return p;
+      };
+      const pat = (x, y, c) => x * 29 + y * 17 + c * 50, near = (x, y, c) => pat(x, y, c) + ((x ^ y) % 4) * 3;
+      const a8 = await img('a8', 8, 8, pat), b8 = await img('b8', 8, 8, near), a4 = await img('a4', 4, 16, pat), b4 = await img('b4', 4, 16, near);
+      const m8 = await imageMetrics(a8, b8), [A, B] = await Promise.all([ffmpegPlanes(a8), ffmpegPlanes(b8)]);
+      const own8 = windowSsim(A.y, B.y), m4 = await imageMetrics(a4, b4), same4 = await imageMetrics(a4, a4);
+      ok(!m8.ssimWindow && Math.abs(m8.ssim.y - own8) <= 1e-4 && m4.ssimWindow === 'whole image' && [m4.ssim.y, m4.ssim.all, m4.ssim.r, m4.psnr.average].every((v) => typeof v === 'number' && Number.isFinite(v)) && m4.ssim.y < 1 && same4.ssim.y === 1 && same4.psnr.average === Infinity, `imageMetrics: 8 x 8 by ffmpeg ${m8.ssim.y} and by the whole-image window ${round(own8, 6)}; 4 x 16 ${JSON.stringify(m4.ssim)} (${m4.ssimWindow}); identical ${same4.ssim.y} / ${same4.psnr.average} dB`);
+      ok(windowSsim([100], [100]) === 1 && Math.abs(windowSsim([100], [110]) - 22007 / 22107) < 1e-12, `windowSsim: one texel, the luminance term (${windowSsim([100], [110])})`);
+    } catch (x) { fails.push(`small images: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+    const lv = (l, w, h, codec, chain) => ({ level: l, size: [w, h], codec, chain });
+    const full = [lv(1, 2, 2, { psnr: 40, ssimY: 0.99 }, { psnr: 40, ssimY: 0.99 }), lv(2, 1, 1, { psnr: Infinity, ssimY: 1 }, { psnr: 40, ssimY: 1 })];
+    const color = (extra) => ({ psnr: { average: 40 }, ssim: { y: 0.99 }, ...extra });
+    const probs = {
+      nan: metricProblems('color', [], { psnr: { average: NaN }, ssim: { y: 0.99 } }, { mipmaps: false }),
+      missing: metricProblems('color', [], { psnr: { average: 40 }, ssim: {} }, { mipmaps: false }),
+      inf: metricProblems('color', [], { psnr: { average: Infinity }, ssim: { y: 1 } }, { mipmaps: false }),
+      whole: metricProblems('color', [], color({ mips: full }), { size: [4, 4] }),
+      short: metricProblems('color', [], color({ mips: full.slice(0, 1) }), { size: [4, 4] }),
+      nanLevel: metricProblems('color', [], color({ mips: [full[0], lv(2, 1, 1, { psnr: 40, ssimY: NaN }, { psnr: 40 })] }), { size: [4, 4] }),
+      noMips: metricProblems('color', [], color({}), { size: [4, 4] }),
+      notJudged: metricProblems('color', [], color({ mips: [full[0], lv(2, 1, 1, { psnr: 40, ssimY: 1 }, { psnr: NaN })] }), { size: [4, 4], filter: 'box' }),
+      data: metricProblems('data', ['metallicRoughnessTexture'], { psnr: { g: 40, b: undefined }, texels: { roughnessOffPct: 0, metalFlipPct: 0 } }, { mipmaps: false }),
+      normal: metricProblems('normal', ['normalTexture'], { normal: { meanDeg: 1 } }, { mipmaps: false }),
+      alpha: metricProblems('color', [], color({ mips: full }), { size: [4, 4], hasAlpha: true }),
+    };
+    ok(probs.nan.length === 1 && probs.nan[0].startsWith('PSNR came back NaN') && probs.missing.length === 1 && probs.missing[0].includes('missing') && !probs.inf.length && !probs.whole.length && probs.short.some((p) => p.includes('the full chain of a 4x4 texture has 2')) && probs.nanLevel.length === 1 && probs.nanLevel[0].includes('mip level 2 (1x1) codec luma SSIM') && probs.noMips.length === 1 && !probs.notJudged.length && probs.data.length === 1 && probs.data[0].startsWith('PSNR B') && probs.normal.length === 1 && probs.normal[0].startsWith('p99') && probs.alpha.length === 5, `metricProblems: a missing or NaN metric is an error, Infinity is not, mips short of the full chain are (${JSON.stringify(probs)})`);
+    // the chain's reference: wrap reads across the edge, clamp and reflect don't; sRGB is filtered in linear light; a flat
+    // image stays flat at every level
+    const edge = Buffer.from([255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const [ew1, ew2] = mipReference(edge, 4, 1, 3, 3, { wrap: 'wrap' }), [ec1, ec2] = mipReference(edge, 4, 1, 3, 3, { wrap: 'clamp' }), [er1] = mipReference(edge, 4, 1, 3, 3, { wrap: 'reflect' });
+    const checker = Buffer.from([0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0]);
+    const flatRgba = Buffer.alloc(16 * 8 * 4, 77);
+    const flatOk = ['wrap', 'clamp', 'reflect'].every((wrap) => mipReference(flatRgba, 16, 8, 4, 5, { wrap, srgb: true }).every((buf, l) => buf.length === Math.max(1, 16 >> (l + 1)) * Math.max(1, 8 >> (l + 1)) * 4 && buf.every((v) => v === 77)));
+    ok(ew1[3] === 19 && ec1[3] === 0 && er1[3] === 0 && ew2[0] === 64 && ec2[0] === 53 && mipReference(checker, 2, 2, 3, 2, { srgb: true })[0][0] === 188 && mipReference(checker, 2, 2, 3, 2, {})[0][0] === 128 && flatOk, `mipReference: across the edge only with wrap (${ew1[3]} / ${ec1[3]} / ${er1[3]}; 1 x 1: ${ew2[0]} / ${ec2[0]}), sRGB in linear light (188), flat stays flat (${flatOk})`);
+  }
+  // short sounds (X16): a 480-sample click against silence fails, and gets the spectral comparison (one zero-padded
+  // frame); a copy more than 20 dB under its source is silent too
+  {
+    const sr = 48000, click = Float32Array.from({ length: 480 }, (_, i) => 0.5 * Math.exp(-i / 80) * Math.sin((2 * Math.PI * 3000 * i) / sr)), quiet = new Float32Array(480);
+    const vsSilence = silentCopyErrors([click], [quiet]), q0 = audioQuality([click], [quiet], sr), q1 = audioQuality([click], [click], sr);
+    const down26 = silentCopyErrors([click], [click.map((v) => v * 0.05)]), down14 = silentCopyErrors([click], [click.map((v) => v * 0.2)]);
+    ok(vsSilence.length === 1 && vsSilence[0].includes('every sample decodes to 0') && down26.length === 1 && down26[0].includes('-26 dB') && !down14.length && !silentCopyErrors([quiet], [quiet]).length && q0.frames === 1 && q0.lsdFrameBands > 0 && q0.lsdMeanDb > 100 && q1.frames === 1 && q1.lsdMeanDb === 0 && q1.lsdP95Db === 0, `a 480-sample click: silence fails (${vsSilence.join('; ')}), 26 dB down fails (${down26.join('; ')}), 14 dB down passes; one zero-padded frame (${q0.frames} frame, LSD ${q0.lsdMeanDb} dB against silence, ${q1.lsdMeanDb} against itself)`);
+    // silent bands (X17): a stereo tone, left, with a silent right channel against itself passes; energy decoded where
+    // the right channel is silent is measured apart
+    const tone = Float32Array.from({ length: sr }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 440 * i) / sr)), right = new Float32Array(sr);
+    const hiss = Float32Array.from({ length: sr }, (_, i) => 0.003 * Math.sin(i * 1.7));
+    const st = audioQuality([tone, right], [tone, right], sr), leak = audioQuality([tone, right], [tone, hiss], sr);
+    ok(st.lsdMeanDb === 0 && st.lsdP95Db === 0 && st.silentBands > 0 && st.silentBandDb === -Infinity && !silentCopyErrors([tone, right], [tone, right]).length && Number.isFinite(leak.lsdMeanDb) && leak.silentBandDb > QUALITY.sound.silentBandDb, `a stereo tone with a silent right channel against itself: LSD ${st.lsdMeanDb} / ${st.lsdP95Db} dB, ${st.silentBands} silent frame-bands, decoded there ${st.silentBandDb}; with hiss there ${leak.silentBandDb} dB (limit ${QUALITY.sound.silentBandDb})`);
+    // both through decodedChecks, which every .m4a, MP3 and Ogg copy goes through (X16, X17): a silent copy of the click
+    // and one 26 dB down are errors, the click itself passes; hiss decoded where the WAV's right channel is silent is
+    // flagged, the clean stereo tone is not
+    const decOf = (chans) => ({ sr, ch: chans.length, n: chans[0].length, chans }), one = { loop: false };
+    const dSilent = decodedChecks(decOf([quiet]), { frames: 480, sampleRate: sr, channels: 1 }, [click], one, QUALITY);
+    const dDown = decodedChecks(decOf([click.map((v) => v * 0.05)]), { frames: 480, sampleRate: sr, channels: 1 }, [click], one, QUALITY);
+    const dSame = decodedChecks(decOf([click]), { frames: 480, sampleRate: sr, channels: 1 }, [click], one, QUALITY);
+    ok(dSilent.errors.some((e) => e.startsWith('the copy is silent: every sample decodes to 0')) && dDown.errors.some((e) => e.startsWith('the copy is silent') && e.includes('-26 dB')) && !dSame.errors.length, `decodedChecks: a silent copy and one 26 dB down fail, the click itself passes (silent: ${dSilent.errors.join('; ') || 'passed'} | 26 dB down: ${dDown.errors.join('; ') || 'passed'} | itself: ${dSame.errors.join('; ') || 'passed'})`);
+    const band = (r) => r.flags.filter((f) => f.startsWith('decoded energy where the WAV is silent'));
+    const dLeak = decodedChecks(decOf([tone, hiss]), { frames: sr, sampleRate: sr, channels: 2 }, [tone, right], one, QUALITY);
+    const dClean = decodedChecks(decOf([tone, right]), { frames: sr, sampleRate: sr, channels: 2 }, [tone, right], one, QUALITY);
+    ok(band(dLeak).length === 1 && !band(dClean).length && !dClean.errors.length && !dClean.flags.length, `decodedChecks: hiss where the WAV is silent is flagged, the clean stereo tone is not (hiss: ${dLeak.flags.join('; ') || 'no flag'} | clean: ${[...dClean.errors, ...dClean.flags].join('; ') || 'nothing'})`);
+  }
+  // --browser-check (X18): each engine must give a completed result for every sound: Chromium (Chrome, or Chromium
+  // where Chrome isn't installed), Firefox and WebKit. A stand-in for Playwright: Chrome not installed, Chromium and
+  // Firefox decode, WebKit doesn't launch
+  {
+    const done = (engine, n = 2) => ({ engine, version: '1', results: Array.from({ length: n }, (_, i) => ({ i, forms: {} })) });
+    const all = { chrome: done('Chromium'), firefox: done('Firefox'), webkit: done('WebKit') };
+    const noChrome = { chrome: { engine: 'Chromium', error: "browserType.launch: Chromium distribution 'chrome' is not found at /x" }, chromium: done('Chromium'), firefox: done('Firefox'), webkit: done('WebKit') };
+    const noWebkit = { ...all, webkit: { engine: 'WebKit', error: "browserType.launch: Executable doesn't exist" } };
+    const shortFox = { ...all, firefox: done('Firefox', 1) };
+    const e1 = browserEngineErrors(noWebkit, 0), e2 = browserEngineErrors(shortFox, 1), e3 = browserEngineErrors({}, 0);
+    ok(!browserEngineErrors(all, 1).length && !browserEngineErrors(noChrome, 0).length && e1.length === 1 && e1[0].includes('WebKit gave no completed result') && e1[0].includes("Executable doesn't exist") && !browserEngineErrors(shortFox, 0).length && e2.length === 1 && e2[0].includes('Firefox') && e2[0].includes('no result for this sound') && e3.length === 3, `browserEngineErrors: ${[...e1, ...e2, ...e3].join(' | ')}`);
+    const N = 4800, launched = [];
+    const page = (label) => ({
+      goto: async () => {}, addScriptTag: async () => {},
+      evaluate: async (fn, { list }) => list.map(({ i, forms }) => ({ i, wavLength: N, forms: Object.fromEntries(forms.map((f) => [f, { length: N, channels: 1, lag: 0, snrDb: 40, seams: {}, sampleRate: 48000, msWav: [0.01], msCopy: [i === 1 && f === 'm4a' && label === 'firefox' ? 0 : 0.01] }])) })),
+    });
+    const type = (label) => ({
+      launch: async (opts) => {
+        const name = opts.channel === 'chrome' ? 'chrome' : label;
+        launched.push(name);
+        if (name === 'chrome') throw new Error("browserType.launch: Chromium distribution 'chrome' is not found at /Applications/Google Chrome.app\nRun npx playwright install chrome");
+        if (name === 'webkit') throw new Error("browserType.launch: Executable doesn't exist at /x/webkit");
+        return { version: () => `${name} stand-in`, newPage: async () => page(name), close: async () => {} };
+      },
+    });
+    const soundOf = (id) => ({ id, ok: true, errors: [], warnings: [], flags: [], frames: N, channels: 1, sampleRate: 48000, loop: false, files: { web: `/nowhere/${id}.m4a`, plain: `/nowhere/${id}.wav` }, checks: { quality: { snrDb: 40 } } });
+    const sounds = [soundOf('a'), soundOf('b')];
+    const res = await browserCheck(sounds, { chromium: type('chromium'), firefox: type('firefox'), webkit: type('webkit') });
+    const [a, b] = sounds;
+    ok(launched.join() === 'chrome,chromium,firefox,webkit' && res.chrome.error && res.chromium.version === 'chromium stand-in' && res.webkit.error && !a.ok && !b.ok && a.errors.length === 1 && a.errors[0].includes('WebKit gave no completed result') && b.errors.some((e) => e.includes('firefox: the .m4a copy decodes to silence')) && b.errors.some((e) => e.includes('WebKit')) && a.warnings.some((w) => w.includes('Chrome is not installed')), `browserCheck: Chromium stands in where Chrome isn't installed, an engine that doesn't launch fails every sound, a copy a browser decodes to silence fails (launched ${launched}; a: ${a.errors.join(' | ')}; b: ${b.errors.join(' | ')}; ${a.warnings.join(' | ')})`);
+  }
+  // the run itself (X3, X7, X18), through main on small configs with --no-renders: out_dir's lock is held while the
+  // files are renamed into place and let go at the end, and the manifest is renamed last; an export into a folder
+  // whose lock a running process holds exits 64 on the command line, naming the lock and the PID, and leaves the
+  // folder as it was; with --only, an entry kept from the manifest with quality flags stops the run (exit 4, nothing
+  // written); and a browser check that can't run at all fails every checked sound (exit 1, nothing written)
+  if (Object.entries(TOOLS).every(([k, v]) => v || k === 'blender')) {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    // what a run prints goes to said, not into the self-test's own output
+    const said = [], put = process.stderr.write, say = console.log;
+    const hush = async (fn) => {
+      said.length = 0;
+      process.stderr.write = (s) => { said.push(String(s)); return true; };
+      console.log = (...x) => { said.push(`${x.join(' ')}\n`); };
+      try { return await fn(); } finally { process.stderr.write = put; console.log = say; }
+    };
+    // every name in a folder (dot names included) with its bytes' sha256, a folder as dir
+    const listing = (d) => {
+      const o = {};
+      const walk = (p, rel) => { for (const e of fs.readdirSync(p, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1))) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) { o[`${r}/`] = 'dir'; walk(path.join(p, e.name), r); } else o[r] = sha256(fs.readFileSync(path.join(p, e.name))); } };
+      if (fs.existsSync(d)) walk(d, '');
+      return JSON.stringify(o);
+    };
+    try {
+      await fsp.mkdir(path.join(dir, 'src'));
+      await fsp.writeFile(path.join(dir, 'src', 'a.json'), '{"a":1}\n');
+      await fsp.writeFile(path.join(dir, 'src', 'b.json'), '{"b":2}\n');
+      const conf = async (name, outDir, body) => { const f = path.join(dir, `${name}.yaml`); await fsp.writeFile(f, `schema: aetherwild-web-export/1\nout_dir: ${outDir}\n${body}`); return f; };
+      const filesBody = 'files:\n  - { id: a, source: src/a.json, path: a.json, before_first_play: true }\n  - { id: b, source: src/b.json, path: data/b.json, before_first_play: false }\n';
+      const cfgA = await conf('files', 'out', filesBody), out = path.join(dir, 'out');
+      // a whole run: the renames in their order, and which process holds out_dir's lock while they happen
+      const renamed = [];
+      let holder = null;
+      const rename = async (from, to) => {
+        if (holder === null) { try { holder = JSON.parse(fs.readFileSync(path.join(out, LOCK_NAME), 'utf8')).pid; } catch { holder = 'nobody'; } }
+        renamed.push(path.relative(out, to));
+        await fsp.rename(from, to);
+      };
+      const c1 = await hush(() => main([cfgA, '--no-renders'], { publish: { rename } }));
+      const left = fs.readdirSync(out).filter((f) => f.startsWith(LOCK_NAME));
+      ok(c1 === 0 && renamed.join() === 'a.json,data/b.json,manifest.json' && holder === process.pid && !left.length, `main: out_dir's lock held through the renames and let go at the end, the manifest renamed last (exit ${c1}; renamed ${renamed.join(', ')}; lock held by ${holder}; left behind: ${left.join(', ') || 'nothing'})`);
+      // the command line, into a folder whose lock a running process (this one) holds
+      const held = path.join(dir, 'held');
+      await fsp.mkdir(held);
+      await fsp.writeFile(path.join(held, LOCK_NAME), `${JSON.stringify({ pid: process.pid, started: '2026-11-03T00:00:00.000Z', config: 'another.yaml' })}\n`);
+      const heldBefore = listing(held), cfgHeld = await conf('held', 'held', filesBody);
+      const child = await new Promise((res) => { execFile(process.execPath, [TOOL_FILE, cfgHeld, '--no-renders'], { cwd: dir }, (err, stdout, stderr) => res({ code: err ? err.code : 0, stdout, stderr })); });
+      ok(child.code === 64 && child.stderr.includes(path.join(held, LOCK_NAME)) && child.stderr.includes(`process ${process.pid}`) && listing(held) === heldBefore, `the command line: an export into a folder whose lock a running process holds exits 64, naming the lock and its PID, and leaves the folder as it was (exit ${child.code}; ${child.stderr.trim().split('\n').pop()}; ${listing(held) === heldBefore ? 'unchanged' : 'changed'})`);
+      // --only b, while the manifest's entry a has quality flags: a is kept, its flags stop the run (exit 4), nothing is
+      // written, and the summary names a
+      const manFile = path.join(out, 'manifest.json'), man = JSON.parse(await fsp.readFile(manFile, 'utf8'));
+      man.files.find((e) => e.id === 'a').quality_flags = ['render front-near (at 1448 px/m): web copy vs source, luma SSIM 0.9601 < 0.97 (a stand-in flag)'];
+      await fsp.writeFile(manFile, `${JSON.stringify(man, null, 2)}\n`);
+      const outBefore = listing(out);
+      const c2 = await hush(() => main([cfgA, '--only', 'b', '--no-renders']));
+      const text2 = said.join(''), same2 = listing(out) === outBefore;
+      ok(c2 === 4 && same2 && text2.includes('quality flags of entries kept from the manifest (--only): a [render front-near') && text2.includes('add a to --only'), `main: with --only, an entry kept from the manifest with quality flags stops the run (exit ${c2}; out_dir ${same2 ? 'unchanged' : 'changed'}; ${text2.split('\n').filter((l) => l.includes('quality flags') || l.startsWith('FLAGGED')).join(' | ') || 'no flag lines'})`);
+      // two sounds, and a browser check that can't run at all: every checked sound fails (exit 1), nothing is written
+      if (TOOLS.afconvert) {
+        for (const [n, f] of [['s1', 0.1], ['s2', 0.13]]) {
+          const pcm = Buffer.alloc(9600);
+          for (let i = 0; i < 4800; i++) pcm.writeInt16LE(Math.round(8000 * Math.sin(i * f)), i * 2);
+          await fsp.writeFile(path.join(dir, 'src', `${n}.wav`), writeWav({ format: 1, channels: 1, sampleRate: 48000, blockAlign: 2, bits: 16 }, pcm));
+        }
+        // .m4a copies only (mp3_bitrate and ogg_bitrate false): the browser check's stand-in throws before reading any
+        const cfgS = await conf('sounds', 'out-sounds', 'sounds:\n  - { id: s1, source: src/s1.wav, before_first_play: true, mp3_bitrate: false, ogg_bitrate: false }\n  - { id: s2, source: src/s2.wav, before_first_play: false, mp3_bitrate: false, ogg_bitrate: false }\n');
+        const c3 = await hush(() => main([cfgS, '--no-renders', '--browser-check'], { browserCheck: async () => { throw new Error('stand-in: no browser could start'); } }));
+        const text3 = said.join('');
+        ok(c3 === 1 && !fs.existsSync(path.join(dir, 'out-sounds')) && text3.includes('browser check failed: stand-in: no browser could start') && text3.includes('FAILED: s1, s2'), `main: a browser check that can't run fails every checked sound (exit ${c3}; ${text3.split('\n').filter((l) => l.startsWith('FAILED') || l.includes('browser check')).join(' | ') || 'no such lines'})`);
+      }
+    } catch (x) { fails.push(`the run through main: ${x.stack?.split('\n').slice(0, 3).join(' ') || x.message}`); } finally { process.stderr.write = put; console.log = say; await fsp.rm(dir, { recursive: true, force: true }); }
   }
   return fails;
 }
 
 // The manifest's own size is part of its totals: written, measured and written again until the numbers it
-// states are the numbers it has. Its byte count settles without compressing, since only the count of its digits
-// moves the length. Its Brotli size is another matter: one stated digit more or less changes Brotli's choices
-// through the whole file, by tens of bytes either way (on the example config's manifests, 2026-11-02: 43,918 to
-// 44,163 B for one file), so a stated size may never come back, or two may take turns forever. So each padding,
-// from none to MANIFEST_PAD_MAX spaces in a field of their own, gets up to 8 tries, each stating the Brotli size
-// the one before measured, until one states its own; a padding changes the whole file's compression, so each is
-// a fresh draw. On seven of those manifests this settled after 20 to 126 compressions (2 to 16 paddings), where
-// the earlier search, to 64 spaces, once found none in 269. If none settles, the manifest states its exact byte
-// count and a Brotli size measured just before (exact: false: approximate), and the run warns. sizeOf stands in
-// for brotliSize in the self-test.
+// states are the numbers it has. Its byte count settles without compressing, since only the count of digits in
+// the numbers it states moves its length. Its Brotli size is another matter: a different stated number changes
+// Brotli's choices through the whole file, by up to 160 bytes either way on the example config's manifests (seven
+// of about 496 KB from 2026-11-02; one measured from 43,931 to 44,163 B), so a stated size may never come back, or
+// two may take turns forever. So each padding, from none to MANIFEST_PAD_MAX spaces in a field of their own, gets
+// up to 8 tries, each stating the Brotli size the one before measured, until one states its own; a padding
+// changes the whole file's compression, so each is a fresh draw. On those seven manifests this settled at 2 to 16
+// spaces, after 20 to 126 compressions, where the earlier search, to 64 spaces, once found none in 269. If none
+// settles, the manifest states its exact byte count and a Brotli size measured just before (exact: false:
+// approximate), and the run warns. sizeOf stands in for brotliSize in the self-test.
 const MANIFEST_PAD_MAX = 1024;
 async function manifestBytes(build, quality, sizeOf = (buf) => brotliSize(buf, quality)) {
   const textOf = (m) => JSON.stringify(build(m), null, 2) + '\n';
@@ -4812,8 +5945,232 @@ async function manifestBytes(build, quality, sizeOf = (buf) => brotliSize(buf, q
   return { text, bytes: b.length, brotli: await sizeOf(b), pad: 0, exact: false };
 }
 
-async function main() {
-  const cli = parseArgs(process.argv.slice(2));
+// The manifest as a function of what it states about its own size (m: bytes, brotli, pad, exact), for
+// manifestBytes: the totals of before_first_play and web count the manifest itself once. The run and the self-test
+// both build it here.
+export function manifestBuilder({ files, missing, generated, toolSha, versions, config, bq, ktx2FloatDir }) {
+  const sum = (list, f) => list.reduce((s, e) => s + (f(e) || 0), 0);
+  const totalsFor = (list, m) => ({
+    files: list.length + 1,
+    bytes: sum(list, (e) => e.bytes) + m.bytes,
+    brotli_bytes: sum(list, (e) => e.brotli_bytes) + m.brotli,
+    served_bytes: sum(list, (e) => e.served_bytes) + Math.min(m.bytes, m.brotli),
+    gpu_bytes: { compressed: sum(list, (e) => e.gpu_bytes?.compressed), bc1_bc3: sum(list, (e) => e.gpu_bytes?.bc1_bc3), rgba8: sum(list, (e) => e.gpu_bytes?.rgba8) },
+  });
+  const bfpList = files.filter((e) => e.before_first_play);
+  return (m) => ({
+    schema: 'aetherwild-asset-manifest/1',
+    generated,
+    generated_by: { tool: relRepo(TOOL_FILE), tool_sha256: toolSha, versions, what: 'this run; each entry\'s exported block says which run, tool and config made its files (--only keeps entries from earlier runs)' },
+    config,
+    complete: missing.length === 0,
+    missing_ids: missing.length ? missing : undefined,
+    totals: {
+      what: 'Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.',
+      brotli_quality: bq,
+      before_first_play: totalsFor(bfpList, m),
+      web: totalsFor(files, m),
+      plain: { files: files.filter((e) => e.plain || e.kind === 'file').length, bytes: sum(files, (e) => e.plain?.bytes ?? (e.kind === 'file' ? e.bytes : 0)), brotli_bytes: sum(files, (e) => e.plain?.brotli_bytes ?? (e.kind === 'file' ? e.brotli_bytes : 0)), served_bytes: sum(files, (e) => e.plain?.served_bytes ?? (e.kind === 'file' ? e.served_bytes : 0)), what: 'the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form' },
+      sound_copies: files.some((e) => e.kind === 'sound') ? Object.fromEntries([['m4a', (e) => e], ['wav', (e) => e.plain], ['mp3', (e) => e.mp3], ['ogg', (e) => e.ogg]].map(([k, g]) => { const l = files.filter((e) => e.kind === 'sound' && g(e)).map(g); return [k, { files: l.length, bytes: sum(l, (x) => x.bytes), brotli_bytes: sum(l, (x) => x.brotli_bytes), served_bytes: sum(l, (x) => x.served_bytes) }]; })) : undefined,
+      ktx2_float: ktx2FloatDir ? { files: files.filter((e) => e.ktx2_float).length, models_bytes: sum(files, (e) => e.ktx2_float?.bytes), models_brotli_bytes: sum(files, (e) => e.ktx2_float?.brotli_bytes), models_served_bytes: sum(files, (e) => e.ktx2_float?.served_bytes), what: 'the KTX2 + float copies of the models only; with them an engine also loads the web copies of the textures, sounds and data files' } : undefined,
+      manifest: { bytes: m.bytes, brotli_bytes: m.brotli, exact: m.exact ? undefined : false, padding: m.pad ? ' '.repeat(m.pad) : undefined, what: m.pad ? 'padding: spaces that let this file state its own Brotli size exactly' : m.exact ? undefined : 'approximate: the Brotli size this file states did not settle (its byte count is exact)' },
+    },
+    files,
+  });
+}
+
+/* ----------------------------------------------------------------------------------------------------- */
+/* Publishing: out_dir's lock, the --only merge, the publish decision and the renames                      */
+/* ----------------------------------------------------------------------------------------------------- */
+
+// One export at a time per out folder: <out_dir>/.export-lock, holding the run's PID and start time. It is made
+// exclusively: written whole under a name of this run's own and linked to .export-lock, which fails when a lock is
+// there, so a lock never appears half-written. A lock whose PID no longer runs is taken over with a warning: moved
+// aside under a name of this run's own and dropped only if what was moved is the lock that was read (otherwise
+// another run took it over first, and it goes back), so two runs that find one stale lock can't both take it. A
+// lock whose PID runs stops the run with a usage error naming the lock and its PID.
+const LOCK_NAME = '.export-lock';
+function pidRunning(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+}
+async function takeLock(outDir, info = {}, warn = log) {
+  const file = path.join(outDir, LOCK_NAME), tag = () => `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+  const body = `${JSON.stringify({ pid: process.pid, started: new Date().toISOString(), ...info })}\n`;
+  const mine = path.join(outDir, `${LOCK_NAME}.new-${tag()}`);
+  await fsp.writeFile(mine, body);
+  try {
+    let tookOver = null;
+    for (let k = 0; k < 8; k++) {
+      try {
+        await fsp.link(mine, file);
+        if (tookOver) warn(`  warning: took over ${file}: the export that held it (process ${tookOver.pid ?? 'unknown: the lock recorded none'}${tookOver.started ? `, started ${tookOver.started}` : ''}) is no longer running`);
+        return { file, body, released: false };
+      } catch (e) { if (e.code !== 'EEXIST') throw e; }
+      let text;
+      try { text = await fsp.readFile(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+      let held = null;
+      try { held = JSON.parse(text); } catch { /* not a lock this tool wrote: nothing runs it */ }
+      if (pidRunning(held?.pid)) throw new UsageError(`out_dir is in use: ${file} is held by process ${held.pid}${held.started ? ` (started ${held.started})` : ''}, another export into ${outDir}; wait for it to finish (if process ${held.pid} is not an export, delete the lock)`);
+      const aside = path.join(outDir, `${LOCK_NAME}.stale-${tag()}`);
+      try { await fsp.rename(file, aside); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+      if ((await fsp.readFile(aside, 'utf8').catch(() => null)) !== text) { await fsp.link(aside, file).catch(() => {}); await fsp.rm(aside, { force: true }); continue; }
+      await fsp.rm(aside, { force: true });
+      tookOver = held || {};
+    }
+    throw new UsageError(`out_dir: ${file} could not be taken (other exports took it each time)`);
+  } finally { await fsp.rm(mine, { force: true }); }
+}
+// Lets go of a lock takeLock gave: the file is deleted only while it is still this run's.
+async function releaseLock(lock) {
+  if (!lock || lock.released) return;
+  lock.released = true;
+  try { if ((await fsp.readFile(lock.file, 'utf8')) === lock.body) await fsp.unlink(lock.file); } catch { /* gone already */ }
+}
+function releaseLockSync(lock) {
+  if (!lock || lock.released) return;
+  lock.released = true;
+  try { if (fs.readFileSync(lock.file, 'utf8') === lock.body) fs.unlinkSync(lock.file); } catch { /* gone already */ }
+}
+
+// A run stopped by Ctrl-C, SIGTERM or SIGHUP runs what onStop holds, newest first (the publishing's cleanup, then
+// main's: the lock, the temporary folder and an out_dir made for the lock), and exits with 128 plus the signal's
+// number.
+const onStop = new Set();
+let stopArmed = false;
+function armStopHandlers() {
+  if (stopArmed) return;
+  stopArmed = true;
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+    process.on(sig, () => {
+      for (const f of [...onStop].reverse()) { try { f(); } catch { /* the next one still runs */ } }
+      log(`export_web: stopped by ${sig}`);
+      process.exit(code);
+    });
+  }
+}
+
+// What stops files from being published into out_dir, one line each: a folder they go into that is not inside
+// out_dir once links are followed (by real path, case ignored as macOS folders do), where a link would make the run
+// write elsewhere, and a destination that is a folder.
+function destinationErrors(outDir, rels) {
+  const outReal = realPathish(outDir).toLowerCase(), errors = [], seen = new Set();
+  for (const rel of rels) {
+    const dest = path.join(outDir, rel), dir = path.dirname(dest);
+    if (!seen.has(dir)) {
+      seen.add(dir);
+      const real = realPathish(dir);
+      if (!isInside(real.toLowerCase(), outReal)) errors.push(`${path.relative(outDir, dir) || '.'}/ (for ${rel}) leads out of out_dir, to ${real}`);
+    }
+    try { if (fs.lstatSync(dest).isDirectory()) errors.push(`${rel} is a folder, where a file goes`); } catch { /* not there yet */ }
+  }
+  return errors;
+}
+
+// Publishing. Every file, the manifest last, is first written under a temporary name beside its place
+// (.NAME.export-tmp-PID, which the list of files not in the manifest skips), and only once all of them are there is
+// each renamed over its place, in order, so the manifest is renamed last. A failure or a stop before the renames
+// removes the temporary files and any folder made for them, and leaves out_dir as it was. The renames take a
+// moment, and a stop during them can leave some files new under the old manifest (the temporary files not renamed
+// yet are still removed). items: { rel, from } (a file to copy) or { rel, text }, the manifest last. copy and
+// rename stand in for the file system in the self-test. A failure is thrown with publishPhase (checking, staging or
+// renaming), renamed (how many files were renamed into place) and, from the check, pathErrors.
+async function publish(outDir, items, { copy = (from, to) => fsp.copyFile(from, to, fs.constants.COPYFILE_FICLONE), rename = fsp.rename } = {}) {
+  const staged = [], made = [];
+  let renamed = 0, phase = 'checking';
+  // the temporary files not renamed yet, then the folders made for them that are empty again
+  const cleanup = () => {
+    for (const s of staged) if (!s.done) { try { fs.unlinkSync(s.tmp); } catch { /* not made yet, or gone */ } }
+    for (const [dir, first] of [...made].reverse()) removeMadeDirsSync(dir, first);
+  };
+  onStop.add(cleanup);
+  try {
+    const away = destinationErrors(outDir, items.map((it) => it.rel));
+    if (away.length) throw Object.assign(new Error(`not published: ${away.join('; ')}`), { pathErrors: away });
+    phase = 'staging';
+    for (const it of items) {
+      const dest = path.join(outDir, it.rel), dir = path.dirname(dest);
+      const first = await fsp.mkdir(dir, { recursive: true });
+      if (first) made.push([dir, first]);
+      const s = { tmp: path.join(dir, `.${path.basename(dest)}.export-tmp-${process.pid}`), dest, done: false };
+      staged.push(s);
+      if (it.text != null) await fsp.writeFile(s.tmp, it.text);
+      else await copy(it.from, s.tmp);
+    }
+    phase = 'renaming';
+    for (const s of staged) { await rename(s.tmp, s.dest); s.done = true; renamed++; }
+    return { files: staged.length };
+  } catch (e) {
+    cleanup();
+    throw Object.assign(e, { publishPhase: phase, renamed, total: items.length });
+  } finally { onStop.delete(cleanup); }
+}
+
+// --only: the entries of out_dir's manifest that this run doesn't export (freshIds) are kept only while each is
+// still what the config makes (listed, the same kind and settings, the same source bytes and, for a .gltf, the same
+// bytes in every separate file it loads, as its entry recorded them) and its files in out_dir still match it.
+// before_first_play, which changes no file, is taken from the config. Returns { kept, errors, bfpChanged }.
+async function mergeKept(old, freshIds, cfg, bq) {
+  const kept = [], errors = [], bfpChanged = [];
+  if (old?.schema !== 'aetherwild-asset-manifest/1' || !Array.isArray(old.files)) return { kept, errors: [`out_dir's ${cfg.manifestName} is not an aetherwild-asset-manifest/1 file; run the whole config`], bfpChanged };
+  const abs = (p) => (path.isAbsolute(p) ? p : path.join(REPO_ROOT, p));
+  const shaOf = async (p) => { try { return await sha256File(p); } catch { return null; } };
+  for (const e of old.files) {
+    if (freshIds.has(e.id)) continue;
+    const now = cfg.allAssets.get(e.id);
+    if (!now) { errors.push(`${e.id}: in ${cfg.manifestName} but no longer in the config (a whole run writes a manifest without it)`); continue; }
+    if (now.kind !== e.kind) { errors.push(`${e.id}: a ${e.kind} in ${cfg.manifestName}, a ${now.kind} in the config: add it to --only`); continue; }
+    if (!e.exported) e.exported = { at: old.generated, tool_sha256: old.generated_by?.tool_sha256, config: old.config, settings_sha256: null };
+    if (e.exported.settings_sha256 !== now.settingsSha256) { errors.push(`${e.id}: its settings in the config are not the ones it was exported with${e.exported.settings_sha256 ? '' : ' (its entry records none)'}: add it to --only`); continue; }
+    const srcSha = await shaOf(now.source);
+    if (srcSha !== e.source?.sha256) { errors.push(`${e.id}: its source ${relRepo(now.source)} ${srcSha ? 'changed' : 'is missing'} since it was exported: add it to --only`); continue; }
+    // a .gltf's separate files: every one its entry recorded must have the same bytes, and the source may load no
+    // other (an entry from before they were recorded records none)
+    const changed = [];
+    const recorded = new Map((e.source?.resources || []).map((x) => [path.resolve(abs(x.path)), x]));
+    for (const [p, x] of recorded) { const s = await shaOf(p); if (s !== x.sha256) changed.push(`${x.path} ${s ? 'changed' : 'is missing'}`); }
+    if (now.kind === 'model') {
+      let files = [];
+      try { files = await gltfResourceFiles(now.source); } catch (x) { changed.push(`its separate files can't be read (${x.message.split('\n')[0]})`); }
+      for (const f of files) if (!recorded.has(path.resolve(f))) changed.push(`${relRepo(f)} is not recorded in its entry`);
+    }
+    if (changed.length) { errors.push(`${e.id}: its source's separate files differ from the ones it was exported from (${changed.join('; ')}): add it to --only`); continue; }
+    if (e.before_first_play !== now.beforeFirstPlay) { bfpChanged.push(`${e.id}: before_first_play ${e.before_first_play} -> ${now.beforeFirstPlay}`); e.before_first_play = now.beforeFirstPlay; }
+    for (const f of [e, e.plain, e.ktx2_float, e.mp3, e.ogg].filter(Boolean)) {
+      const p = path.join(cfg.outDir, f.path);
+      let b = null; try { b = await fsp.readFile(p); } catch { /* missing */ }
+      if (!b) errors.push(`${e.id}: ${f.path} is listed in ${cfg.manifestName} but missing from out_dir`);
+      else if (b.length !== f.bytes || sha256(b) !== f.sha256) errors.push(`${e.id}: ${f.path} no longer matches ${cfg.manifestName} (${b.length} B on disk, ${f.bytes} B listed)`);
+      else if (f.brotli_bytes == null || old.totals?.brotli_quality !== bq) { f.brotli_bytes = await brotliSize(b, bq); f.served_bytes = Math.min(f.bytes, f.brotli_bytes); }
+    }
+    kept.push(e);
+  }
+  return { kept, errors, bfpChanged };
+}
+
+// The publish decision: nothing is published while an asset failed or the --only merge has errors, nor, without
+// --allow-quality-flags, while any entry the manifest would hold has quality flags: a fresh asset's (flagged) or an
+// entry --only keeps from the manifest (kept), whose flags came from the run that exported it.
+function publishGate({ failed, mergeErrors, flagged, kept, allowQualityFlags }) {
+  const keptFlagged = kept.filter((e) => e.quality_flags?.length);
+  const blockedByFlags = flagged.length + keptFlagged.length > 0 && !allowQualityFlags;
+  return { keptFlagged, blockedByFlags, publish: !failed.length && !mergeErrors.length && !blockedByFlags };
+}
+// The summary's lines about quality flags: the fresh assets', the kept entries', and what became of the run.
+function flagLines({ flagged, gate, failed, published, outDir }) {
+  const lines = [];
+  if (flagged.length) lines.push(`quality flags: ${flagged.map((r) => `${r.id} [${r.flags.join('; ')}]`).join(' | ')}`);
+  if (gate.keptFlagged.length) lines.push(`quality flags of entries kept from the manifest (--only): ${gate.keptFlagged.map((e) => `${e.id} [${e.quality_flags.join('; ')}]`).join(' | ')}`);
+  if ((flagged.length || gate.keptFlagged.length) && !failed.length) {
+    if (gate.blockedByFlags) lines.push(`FLAGGED: nothing written to ${outDir} (fix the settings, waive per asset with render_check or quality_thresholds in the config, or try settings with --allow-quality-flags${gate.keptFlagged.length ? `; a kept entry's flags are its last export's: add ${gate.keptFlagged.map((e) => e.id).join(', ')} to --only to export it again` : ''})`);
+    else if (published) lines.push('written anyway (--allow-quality-flags): the manifest lists the flags');
+  }
+  return lines;
+}
+
+// argv: the command line's arguments; hooks: stand-ins for parts of the run in the self-test (runExport)
+async function main(argv = process.argv.slice(2), hooks = {}) {
+  const cli = parseArgs(argv);
   if (cli.help || (!cli.config && !cli.compare && !cli.selftest)) {
     const lines = fs.readFileSync(TOOL_FILE, 'utf8').split('\n').slice(1);
     const head = lines.slice(0, lines.findIndex((l) => !l.startsWith('//')));
@@ -4828,7 +6185,39 @@ async function main() {
   if (cli.compare) return compareFiles(...cli.compare, { structureOnly: cli.structureOnly, tolerance: cli.tolerance });
   const cfg = await loadConfig(cli.config, cli);
   for (const [k, v] of Object.entries(TOOLS)) if (!v && !(k === 'blender' && !cli.renders)) throw new UsageError(`required tool not found: ${k}`);
+  // The out folder's lock (takeLock) is taken here, before anything in the folder is read, and held to the end of the
+  // run. The folder is made for it if it isn't there, and removed again at the end if nothing was written into it.
+  // A stopped run (armStopHandlers) lets go of its lock, its temporary folder and the folder it made.
+  const madeOut = await fsp.mkdir(cfg.outDir, { recursive: true });
+  const state = { lock: null, tmpDir: null, published: false };
+  const stop = () => {
+    if (state.lock) releaseLockSync(state.lock);
+    if (state.tmpDir && !cli.keepTemp) fs.rmSync(state.tmpDir, { recursive: true, force: true });
+    if (madeOut && !state.published) removeMadeDirsSync(cfg.outDir, madeOut);
+  };
+  armStopHandlers();
+  onStop.add(stop);
+  try {
+    state.lock = await takeLock(cfg.outDir, { config: relRepo(cfg.path) }, log);
+    // every folder in out_dir that the config's files go into must stay inside it once links are followed: checked
+    // here, so a run that could never publish stops at once, and again just before publishing
+    const away = destinationErrors(cfg.outDir, cfg.outputRels);
+    if (away.length) throw new UsageError(`out_dir: ${away.join('; ')}; files written there would land outside out_dir`);
+    return await runExport(cfg, cli, state, hooks);
+  } finally {
+    onStop.delete(stop);
+    await releaseLock(state.lock);
+    if (state.tmpDir) { if (!cli.keepTemp) await fsp.rm(state.tmpDir, { recursive: true, force: true }); else log(`  temporary files kept in ${state.tmpDir}`); }
+    if (madeOut && !state.published) removeMadeDirsSync(cfg.outDir, madeOut);
+  }
+}
+
+// One export run, between taking out_dir's lock and letting it go (main): returns the exit code. state.tmpDir: its
+// temporary folder, which main removes; state.published: whether it wrote out_dir. hooks.browserCheck stands in for
+// browserCheck, and hooks.publish for publish's file system calls (copy, rename), in the self-test.
+async function runExport(cfg, cli, state, hooks = {}) {
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-'));
+  state.tmpDir = tmpDir;
   const ctx = { jobs: cli.jobs, tmpDir, cacheDir: cli.cache, evidenceDir: cfg.evidenceDir, crops: cli.crops && !!cfg.evidenceDir, keepTextures: cli.keepTextures, renderSize: cli.renderSize, ktx2Float: !!cfg.ktx2FloatDir, render: cfg.render };
   // the macOS build: part of every cached AAC encode's key (afconvertCached)
   if (ctx.cacheDir) { try { ctx.osBuild = (await run('/usr/bin/sw_vers', ['-buildVersion'])).stdout.trim() || null; } catch { ctx.osBuild = null; } }
@@ -4858,7 +6247,14 @@ async function main() {
   let browsers = null;
   if (cli.browserCheck && sounds.some((s) => s.files)) {
     log('  browser check: decoding every .m4a, MP3 and Ogg copy in Chrome, Firefox and WebKit');
-    browsers = await browserCheck(sounds.filter((s) => s.files));
+    const checked = sounds.filter((s) => s.files);
+    try { browsers = await (hooks.browserCheck || browserCheck)(checked); } catch (e) {
+      // no engine could run at all (Playwright missing, the page server failing): every sound's check fails
+      browsers = { error: e.message.split('\n')[0] };
+      for (const s of checked) { s.errors.push(`browser check: ${browsers.error}`); s.ok = false; }
+    }
+    if (browsers.error) log(`  browser check failed: ${browsers.error}`);
+    else log(`  browser check: ${Object.entries(browsers).map(([label, r]) => (r.error ? `${label} failed (${r.error})` : `${label} ${r.version} (${r.results.length} sounds)`)).join(', ')}`);
   }
   // the render check: every model with files, judged by its render_check (none: rendered only if renders are on)
   const assetOf = (id) => cfg.models.find((a) => a.id === id);
@@ -4972,98 +6368,48 @@ async function main() {
     e.exported = exported;
     entries.push(e);
   }
-  // --only: the other entries come from out_dir's manifest.json, after checking that their files on disk still
-  // match it (bytes and sha256), so the merged manifest describes exactly the files in out_dir.
+  // --only: the other entries come from out_dir's manifest.json (mergeKept), after checking that each is still what
+  // the config makes and that its files on disk still match it, so the merged manifest describes exactly the files
+  // in out_dir.
   const manifestPath = path.join(cfg.outDir, cfg.manifestName);
-  const mergeErrors = [], bfpChanged = [];
-  let kept = [];
+  let mergeErrors = [], bfpChanged = [], kept = [];
   if (cfg.partial && !failed.length) {
     let old = null;
     try { old = JSON.parse(await fsp.readFile(manifestPath, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') mergeErrors.push(`out_dir's ${cfg.manifestName} can't be read (${e.message}); run the whole config`); }
-    if (old) {
-      if (old.schema !== 'aetherwild-asset-manifest/1' || !Array.isArray(old.files)) mergeErrors.push(`out_dir's ${cfg.manifestName} is not an aetherwild-asset-manifest/1 file; run the whole config`);
-      else {
-        const fresh = new Set(entries.map((e) => e.id));
-        for (const e of old.files) {
-          if (fresh.has(e.id)) continue;
-          // a kept entry must still be what the current config would make: listed, with the same settings and
-          // the same source bytes; before_first_play, which changes no file, is taken from the config
-          const now = cfg.allAssets.get(e.id);
-          if (!now) { mergeErrors.push(`${e.id}: in ${cfg.manifestName} but no longer in the config (a whole run writes a manifest without it)`); continue; }
-          if (now.kind !== e.kind) { mergeErrors.push(`${e.id}: a ${e.kind} in ${cfg.manifestName}, a ${now.kind} in the config: add it to --only`); continue; }
-          if (!e.exported) e.exported = { at: old.generated, tool_sha256: old.generated_by?.tool_sha256, config: old.config, settings_sha256: null };
-          if (e.exported.settings_sha256 !== now.settingsSha256) { mergeErrors.push(`${e.id}: its settings in the config are not the ones it was exported with${e.exported.settings_sha256 ? '' : ' (its entry records none)'}: add it to --only`); continue; }
-          let srcSha = null; try { srcSha = await sha256File(now.source); } catch { /* missing */ }
-          if (srcSha !== e.source?.sha256) { mergeErrors.push(`${e.id}: its source ${relRepo(now.source)} ${srcSha ? 'changed' : 'is missing'} since it was exported: add it to --only`); continue; }
-          if (e.before_first_play !== now.beforeFirstPlay) { bfpChanged.push(`${e.id}: before_first_play ${e.before_first_play} -> ${now.beforeFirstPlay}`); e.before_first_play = now.beforeFirstPlay; }
-          for (const f of [e, e.plain, e.ktx2_float, e.mp3, e.ogg].filter(Boolean)) {
-            const p = path.join(cfg.outDir, f.path);
-            let b = null; try { b = await fsp.readFile(p); } catch { /* missing */ }
-            if (!b) mergeErrors.push(`${e.id}: ${f.path} is listed in ${cfg.manifestName} but missing from out_dir`);
-            else if (b.length !== f.bytes || sha256(b) !== f.sha256) mergeErrors.push(`${e.id}: ${f.path} no longer matches ${cfg.manifestName} (${b.length} B on disk, ${f.bytes} B listed)`);
-            else if (f.brotli_bytes == null || old.totals?.brotli_quality !== bq) { f.brotli_bytes = await brotliSize(b, bq); f.served_bytes = Math.min(f.bytes, f.brotli_bytes); }
-          }
-          kept.push(e);
-        }
-      }
-    }
+    if (old) ({ kept, errors: mergeErrors, bfpChanged } = await mergeKept(old, new Set(entries.map((e) => e.id)), cfg, bq));
     if (mergeErrors.length) mergeErrors.push('--only merges into the manifest only when every other file still matches it: run the whole config (or use --out for a separate folder)');
   }
   const order = new Map(cfg.allIds.map((id, i) => [id, i]));
   const files = [...entries, ...kept].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9) || (a.id < b.id ? -1 : 1));
   const missing = cfg.allIds.filter((id) => !files.some((e) => e.id === id));
-  const sum = (list, f) => list.reduce((s, e) => s + (f(e) || 0), 0);
-  const totalsFor = (list, m) => ({
-    files: list.length + 1,
-    bytes: sum(list, (e) => e.bytes) + m.bytes,
-    brotli_bytes: sum(list, (e) => e.brotli_bytes) + m.brotli,
-    served_bytes: sum(list, (e) => e.served_bytes) + Math.min(m.bytes, m.brotli),
-    gpu_bytes: { compressed: sum(list, (e) => e.gpu_bytes?.compressed), bc1_bc3: sum(list, (e) => e.gpu_bytes?.bc1_bc3), rgba8: sum(list, (e) => e.gpu_bytes?.rgba8) },
-  });
-  const bfpList = files.filter((e) => e.before_first_play);
-  const build = (m) => ({
-    schema: 'aetherwild-asset-manifest/1',
-    generated: new Date(started).toISOString(),
-    generated_by: { tool: relRepo(TOOL_FILE), tool_sha256: toolSha, versions, what: 'this run; each entry\'s exported block says which run, tool and config made its files (--only keeps entries from earlier runs)' },
-    config: { path: relRepo(cfg.path), sha256: cfg.sha256 },
-    complete: missing.length === 0,
-    missing_ids: missing.length ? missing : undefined,
-    totals: {
-      what: 'Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.',
-      brotli_quality: bq,
-      before_first_play: totalsFor(bfpList, m),
-      web: totalsFor(files, m),
-      plain: { files: files.filter((e) => e.plain || e.kind === 'file').length, bytes: sum(files, (e) => e.plain?.bytes ?? (e.kind === 'file' ? e.bytes : 0)), brotli_bytes: sum(files, (e) => e.plain?.brotli_bytes ?? (e.kind === 'file' ? e.brotli_bytes : 0)), served_bytes: sum(files, (e) => e.plain?.served_bytes ?? (e.kind === 'file' ? e.served_bytes : 0)), what: 'the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form' },
-      sound_copies: files.some((e) => e.kind === 'sound') ? Object.fromEntries([['m4a', (e) => e], ['wav', (e) => e.plain], ['mp3', (e) => e.mp3], ['ogg', (e) => e.ogg]].map(([k, g]) => { const l = files.filter((e) => e.kind === 'sound' && g(e)).map(g); return [k, { files: l.length, bytes: sum(l, (x) => x.bytes), brotli_bytes: sum(l, (x) => x.brotli_bytes), served_bytes: sum(l, (x) => x.served_bytes) }]; })) : undefined,
-      ktx2_float: cfg.ktx2FloatDir ? { files: files.filter((e) => e.ktx2_float).length, models_bytes: sum(files, (e) => e.ktx2_float?.bytes), models_brotli_bytes: sum(files, (e) => e.ktx2_float?.brotli_bytes), models_served_bytes: sum(files, (e) => e.ktx2_float?.served_bytes), what: 'the KTX2 + float copies of the models only; with them an engine also loads the web copies of the textures, sounds and data files' } : undefined,
-      manifest: { bytes: m.bytes, brotli_bytes: m.brotli, exact: m.exact ? undefined : false, padding: m.pad ? ' '.repeat(m.pad) : undefined, what: m.pad ? 'padding: spaces that let this file state its own Brotli size exactly' : m.exact ? undefined : 'approximate: the Brotli size this file states did not settle (its byte count is exact)' },
-    },
-    files,
-  });
+  const build = manifestBuilder({ files, missing, generated: new Date(started).toISOString(), toolSha, versions, config: { path: relRepo(cfg.path), sha256: cfg.sha256 }, bq, ktx2FloatDir: cfg.ktx2FloatDir });
   const man = await manifestBytes(build, bq);
   const manifest = JSON.parse(man.text);
   if (!man.exact) log(`  warning: ${cfg.manifestName} states its own Brotli size only approximately (it is ${man.brotli} B; its ${man.bytes} B are stated exactly): no padding up to ${MANIFEST_PAD_MAX} spaces settled it`);
-  // Files go into place only when every asset passed and no quality check flagged one (unless
-  // --allow-quality-flags), so the out folder never mixes new files with an old manifest. A run that stops
-  // leaves the out folder as it was.
-  const blockedByFlags = flagged.length > 0 && !cli.allowQualityFlags;
-  const write = !failed.length && !mergeErrors.length && !blockedByFlags;
-  let stray = [];
-  if (write) {
-    await fsp.mkdir(path.join(cfg.outDir, cfg.plainDir), { recursive: true });
+  // Files go into place only when every asset passed, the --only merge had no errors and no entry the manifest
+  // holds has quality flags, a kept entry's included (publishGate; --allow-quality-flags lets flagged entries
+  // through), and every folder they go into is inside out_dir once links are followed (publish checks it). Every
+  // file, the manifest last, is first written under a temporary name beside its place, and only when all of them
+  // are there are they renamed over their places, the manifest last (publish): a run that stops before the renames
+  // removes its temporary files and leaves the out folder as it was; the renames take a moment, and a stop during
+  // them can leave some files new under the old manifest.
+  const gate = publishGate({ failed, mergeErrors, flagged, kept, allowQualityFlags: cli.allowQualityFlags });
+  let stray = [], pathErrors = [], publishError = null;
+  if (gate.publish) {
+    const items = [];
     for (const r of all) {
-      if (!r.files) continue;
-      const e = entries.find((x) => x.id === r.id);
-      const put = async (from, rel) => { const dest = path.join(cfg.outDir, rel); await fsp.mkdir(path.dirname(dest), { recursive: true }); if (path.resolve(from) !== path.resolve(dest)) await fsp.copyFile(from, dest); };
-      await put(r.files.web, e.path);
-      if (e.plain) await put(r.files.plain, e.plain.path);
-      if (e.ktx2_float) await put(r.files.ktx2Float, e.ktx2_float.path);
-      if (e.mp3) await put(r.files.mp3, e.mp3.path);
-      if (e.ogg) await put(r.files.ogg, e.ogg.path);
+      const e = r.files && entries.find((x) => x.id === r.id);
+      if (!e) continue;
+      items.push({ rel: e.path, from: r.files.web });
+      if (e.plain) items.push({ rel: e.plain.path, from: r.files.plain });
+      if (e.ktx2_float) items.push({ rel: e.ktx2_float.path, from: r.files.ktx2Float });
+      if (e.mp3) items.push({ rel: e.mp3.path, from: r.files.mp3 });
+      if (e.ogg) items.push({ rel: e.ogg.path, from: r.files.ogg });
     }
-    const tmpManifest = `${manifestPath}.tmp-${process.pid}`;
-    await fsp.writeFile(tmpManifest, man.text);
-    await fsp.rename(tmpManifest, manifestPath);
+    items.push({ rel: cfg.manifestName, text: man.text });
+    try { await publish(cfg.outDir, items, hooks.publish); state.published = true; } catch (e) { if (e.pathErrors) pathErrors = e.pathErrors; else publishError = e; }
+  }
+  if (state.published) {
     // anything else in the out folder: listed, never deleted
     const known = new Set([cfg.manifestName, ...files.flatMap((e) => [e.path, e.plain?.path, e.ktx2_float?.path, e.mp3?.path, e.ogg?.path].filter(Boolean))]);
     const walk = async (dir, rel = '') => {
@@ -5078,13 +6424,16 @@ async function main() {
   // report
   const report = {
     finished: new Date().toISOString(), seconds: round((Date.now() - started) / 1000, 1), config: cfg.path, config_sha256: cfg.sha256, outDir: cfg.outDir,
-    written: write, partial: !!cfg.partial, tool_sha256: toolSha, tools: versions, quality_thresholds: cfg.quality, quality_why: QUALITY_WHY, totals: manifest.totals, browsers,
-    merge_errors: mergeErrors, files_not_in_manifest: stray,
+    written: state.published, partial: !!cfg.partial, tool_sha256: toolSha, tools: versions, quality_thresholds: cfg.quality, quality_why: QUALITY_WHY, totals: manifest.totals, browsers,
+    merge_errors: mergeErrors, kept_quality_flags: gate.keptFlagged.length ? gate.keptFlagged.map((e) => ({ id: e.id, quality_flags: e.quality_flags })) : undefined,
+    path_errors: pathErrors.length ? pathErrors : undefined,
+    publish_error: publishError ? { message: publishError.message, phase: publishError.publishPhase, renamed: publishError.renamed, files: publishError.total } : undefined,
+    files_not_in_manifest: stray,
     assets: all.map((r) => { const { work, decodedImages, files: _f, sourceCopy: _s, ...rest } = r; return rest; }),
   };
-  if (cfg.evidenceDir) await fsp.writeFile(path.join(cfg.evidenceDir, 'report.json'), JSON.stringify(report, null, 1));
-  if (!cli.keepTemp) await fsp.rm(tmpDir, { recursive: true, force: true });
-  else log(`  temporary files kept in ${tmpDir}`);
+  // JSON has no infinity: a PSNR of identical images (a 1 x 1 mip level, say) is written as the string "Infinity",
+  // so that null in the report always means a value that was not there
+  if (cfg.evidenceDir) await fsp.writeFile(path.join(cfg.evidenceDir, 'report.json'), JSON.stringify(report, (k, v) => (v === Infinity ? 'Infinity' : v === -Infinity ? '-Infinity' : v), 1));
   // summary
   const lines = [''];
   const num = (v) => (v == null ? '-' : v.toLocaleString('en-US'));
@@ -5099,15 +6448,14 @@ async function main() {
   if (cfg.partial) lines.push(`--only: ${entries.length} exported, ${kept.length} kept from the existing manifest${missing.length ? `; not in the manifest yet: ${missing.join(', ')}` : ''}`);
   for (const b of bfpChanged) lines.push(`--only: kept entry's ${b} (from the config; its files are unchanged)`);
   for (const m of mergeErrors) lines.push(`MERGE: ${m}`);
+  for (const p of pathErrors) lines.push(`PATH: ${p} (nothing written to ${cfg.outDir})`);
+  if (publishError) lines.push(`PUBLISH FAILED while ${publishError.publishPhase}: ${publishError.message.split('\n')[0]}; ${publishError.renamed ? `${publishError.renamed} of ${publishError.total} files had been renamed into place, so some files in ${cfg.outDir} are new while its manifest is the old one: run it again` : `${cfg.outDir} is as it was (the temporary files were removed)`}`);
   if (failed.length) lines.push(`FAILED: ${failed.map((r) => r.id).join(', ')} (nothing written to ${cfg.outDir}; see ${cfg.evidenceDir ? path.join(cfg.evidenceDir, 'report.json') : 'the errors above'})`);
-  if (flagged.length) {
-    lines.push(`quality flags: ${flagged.map((r) => `${r.id} [${r.flags.join('; ')}]`).join(' | ')}`);
-    if (!failed.length) lines.push(blockedByFlags ? `FLAGGED: nothing written to ${cfg.outDir} (fix the settings, waive per asset with render_check or quality_thresholds in the config, or try settings with --allow-quality-flags)` : 'written anyway (--allow-quality-flags): the manifest lists the flags');
-  }
+  lines.push(...flagLines({ flagged, gate, failed, published: state.published, outDir: cfg.outDir }));
   if (stray.length) lines.push(`not in the manifest (left alone): ${stray.slice(0, 12).join(', ')}${stray.length > 12 ? ` and ${stray.length - 12} more` : ''}`);
   console.log(lines.join('\n'));
-  if (failed.length || mergeErrors.length) return 1;
-  if (flagged.length && !cli.allowQualityFlags) return 4;
+  if (failed.length || mergeErrors.length || pathErrors.length || publishError) return 1;
+  if (gate.blockedByFlags) return 4;
   return 0;
 }
 

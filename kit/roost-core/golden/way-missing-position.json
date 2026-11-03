@@ -1,0 +1,19 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "way-missing-position",
+  "about": "askWay after reachRoost needs every lost runaway’s position, and names the first missing in id order; positions for Gearlings that aren’t lost are ignored",
+  "covers": ["roost_core.where","roost_core.interface[askWay]"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0}}},
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":false,"refused":"missing-position","detail":"gearling.06"}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.05":{"x":-24000,"z":5000},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":false,"refused":"missing-position","detail":"gearling.04"}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.04":{"x":-23000,"z":4000},"gearling.05":{"x":-24000,"z":5000},"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000},"gearling.01":{"x":0,"z":3999}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":18000,"z":-6000}}},
+    {"call":"follow","args":["gearling.04"],"answer":{"ok":true,"order":1}},
+    {"call":"follow","args":["gearling.05"],"answer":{"ok":true,"order":2}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{"gearling.06":{"x":18000,"z":-6000},"gearling.07":{"x":6000,"z":24000},"gearling.08":{"x":7000,"z":26000},"gearling.09":{"x":5000,"z":27000},"gearling.10":{"x":8000,"z":25000}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":18000,"z":-6000}}},
+    {"call":"helpTarget","args":[{"player":{"x":0,"z":4000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"level":0,"target":null}}
+  ]
+}

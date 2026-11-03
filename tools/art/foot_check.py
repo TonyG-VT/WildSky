@@ -181,7 +181,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.5"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+TOOL_VERSION = "1.6"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
 # --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
 # the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
 # folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
@@ -206,7 +206,15 @@ TOOL_VERSION = "1.5"  # 1.1 (2026-10-31): with a part map, the crease can be the
 # contacts follow the source's own skid: read, not judged), and a sliding contact's frames are not a swing (a turn's
 # skid read as a swing with no toe clearance); the class "seated" comes from the motion JSON's kind; a hard
 # part's cloth drift is read in the piece's own best rigid frame (the same as its bone's for a piece on one bone;
-# a piece on a blend of bones, such as a buckle that follows the hips and thighs, has no one bone frame)
+# a piece on a blend of bones, such as a buckle that follows the hips and thighs, has no one bone frame).
+# 1.6 (2026-11-02, fix round 4): weight_slide, a sliding contact's travel and speed while its boot bears the weight
+# (S2 past 100 mm or 0.5 m/s: ruling R1); moves are read in the world, so a turn whose glide is root motion
+# (travel_curve_m) reads its boots as they move over the floor; the source clip's boot centres are read with the
+# source's constant foot rotation removed (as feet.py reads the source), so a build that copies the corrected
+# source no longer reads 1.5x its speed at a takeoff; a pivot frame splits a stance's flat-spin reading; a jump's
+# rebound is read on its middle fifth without its last frame; the push lands flat or heel first
+# (push_strike_pitch_deg, ruling R3); a standing boot's heel raise with its ball on the floor is allowed (ruling R6),
+# its first and last frames too (the heel 1.5 mm or more above the ball and the toes bent by the sole's own tilt)
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -235,7 +243,9 @@ SPEC = {
     "run_land_ahead_pct": ((-2.0, 15.0), "tool"),  # spec: "the foot landing under or slightly ahead of the body"
     "run_pushoff_toe_deg": ((25.0, 45.0), "spec"),
     "push_stance_pct_min": (60.0, "tool"),    # spec: "longer stance" (than the walk's ~60%)
-    "push_strike_pitch_deg": ((10.0, 20.0), "tool"),  # the walk's (the spec gives the push no strike pitch)
+    "push_strike_pitch_deg": ((-3.0, 20.0), "tool"),  # 1.6: the push lands flat (review-4 decision 6, ruling R3):
+    #                                                 flat (within 3 deg, any part of the sole first) or heel first
+    #                                                 up to the walk's 20 (the spec gives the push no strike pitch)
     "push_pushoff_toe_deg": ((25.0, 45.0), "tool"),  # spec: "strong toe push-off" (the run's strong push-off)
     "jump_takeoff_heel_mm": (5.0, "tool"),    # spec: "heels up" at takeoff
     "jump_takeoff_toe_deg": (5.0, "tool"),    # spec: "ToeBase bent" at takeoff
@@ -265,6 +275,8 @@ SPEC = {
     "half_frame_penetration_mm": (-3.0, "tool"),  # the spec's -3 mm, read between keys as an engine interpolates
     "half_frame_drift_mm": (5.0, "tool"),     # the spec's drift limit, read between keys
     "slide_upright_mm": (5.0, "spec"),        # a sliding contact's travel while the hips still stand ("no skating")
+    "weight_slide_mm": (100.0, "spec"),       # 1.6: a sliding contact's travel while its boot bears weight ...
+    "weight_slide_mps": (0.5, "spec"),        # ... and its speed then (the lead's ruling R1, fix round 4: S2 past either)
     "fast_near_floor_x": (1.5, "spec"),       # 1.5: a boot off its contact near the floor, against the source clip
     "hard_sink_share": (0.10, "tool"),        # spec: hard parts "move rigidly"; cloth "keeps smooth weights"
 }
@@ -272,14 +284,18 @@ SPEC_NOTES = {
     "walk_stance_pct": "about 60% of the cycle", "run_stance_pct": "about 35-40% of the cycle",
     "flat_reach_frac": "the foot rolls flat quickly", "swing_ankle_deg": "the ankle near neutral, never "
     "pointing down like a dancer's", "push_stance_pct_min": "longer stance", "push_pushoff_toe_deg":
-    "strong toe push-off", "push_strike_pitch_deg": "a slowed walk (read as: the walk's heel strike, 10-20 deg "
-    "toe-up; the spec gives the push no strike pitch of its own)", "jump_takeoff_heel_mm": "heels up", "jump_takeoff_toe_deg": "ToeBase bent",
+    "strong toe push-off", "push_strike_pitch_deg": "a slowed walk (read as: flat, within 3 deg and any part of "
+    "the sole first, as the push lands (review-4 decision 6), or the walk's heel strike up to 20 deg toe-up; the "
+    "spec gives the push no strike pitch of its own)", "jump_takeoff_heel_mm": "heels up", "jump_takeoff_toe_deg": "ToeBase bent",
     "fall_upright_deg": "planted upright on the floor (read as: the shin within this of vertical and the boot "
     "within this of level, so it stands on its sole)", "swing_boot_clear_mm": "in swing the foot clears the floor", "knee_straight_deg": "never past straight",
     "run_land_ahead_pct": "the foot landing under or slightly ahead of the body (read as: at the first planted frame "
     "the contact patch lies between 2% of the height behind the Hip joint and 15% of the height ahead of it)",
     "knee_pop_dps2": "never past straight or popping straight (read as: within 10 degrees of straight, the knee's "
     "straightening never stops or turns back by more than this, in deg/s2)",
+    "weight_slide_mm": "no weight-bearing foot slides (the lead's ruling R1, fix round 4: a sliding contact's "
+    "travel while its boot bears the weight, S2 above this)", "weight_slide_mps": "no weight-bearing foot slides "
+    "(its speed then, S2 above this)",
     "knee_side_deg": "never bending sideways", "boot_dev_mm": "a stiff shell that moves only with the Foot "
     "bone", "crease_band_frac": "the toe cap bends only at the ball crease, in a narrow band", "seam_mm":
     "first and last frames match", "seam_deg": "first and last frames match", "hard_dev_mm": "hard parts move "
@@ -1128,6 +1144,7 @@ MESH_SOURCE = [None]  # the part map's source mesh file (repo-relative): its cli
 SOURCES = []  # more source clip files (--source): clips the mesh source lacks are looked up in these, in order
 SRC_USED = {}  # action name: the source clip file it was compared with (filled by source_stretch)
 SRC_BOOT = {}  # 1.5: action name: {side: the source clip's boot centre per frame (m, the build's size and frames)}
+SRC_FOOT = {}  # 1.6: action name: {side: (the source's Foot bone world rotation per frame (T, 3, 3), its head (T, 3))}
 
 
 def parse_studio_map(js):
@@ -1765,6 +1782,7 @@ def source_stretch(stretch, P0, root, names, arm, sinks=None, boot=None):
     boot centres per frame (1.5)."""
     SRC_USED.clear()
     SRC_BOOT.clear()
+    SRC_FOOT.clear()
     paths = []
     for q in SOURCES:
         q = os.path.abspath(q)
@@ -1853,8 +1871,15 @@ def source_clips(stretch, P0, path, names, sinks, boot=None):
             series = {nm: np.ones(len(frames)) for nm in stretch}
             sser = {nm: np.zeros(len(frames)) for nm in sinks}
             bser = {sd: np.zeros((len(frames), 3)) for sd in bj}
+            fbn = {sd: f"{sd}_Foot" for sd in bj if f"{sd}_Foot" in sarm.pose.bones}
+            frot = {sd: np.zeros((len(frames), 3, 3)) for sd in fbn}
+            fhead = {sd: np.zeros((len(frames), 3)) for sd in fbn}
             for t_, f in enumerate(frames):
                 scene.frame_set(f + off)
+                for sd, bn in fbn.items():
+                    Mw = np.array(sarm.matrix_world @ sarm.pose.bones[bn].matrix)
+                    frot[sd][t_] = Mw[:3, :3] / np.maximum(np.linalg.norm(Mw[:3, :3], axis=0), 1e-12)
+                    fhead[sd][t_] = Mw[:3, 3] * k
                 dg = bpy.context.evaluated_depsgraph_get()
                 ev = sm.evaluated_get(dg)
                 me = ev.to_mesh()
@@ -1878,6 +1903,8 @@ def source_clips(stretch, P0, path, names, sinks, boot=None):
             out[name] = series
             if bj:
                 SRC_BOOT[name] = bser
+            if fbn:
+                SRC_FOOT[name] = {sd: (frot[sd], fhead[sd]) for sd in fbn}
             if sinks:
                 out_sink[name] = {nm: {"share": sser[nm], "share0": sink0[nm]} for nm in sinks}
     finally:
@@ -2299,12 +2326,22 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
             smask |= (fnum >= r0_) & (fnum <= r1_)
         rep["feet"][s] = analyze_foot(s, feet[s], series[s], contact[s], ground[s], floating[s], vs, cls, frames, fps,
                                       T, contact, wrap, hts[s], pos[s], psub, sub, slide=smask if smask.any() else None)
-        rep["feet"][s]["slide_contacts"] = slide_readings(series[s], sl_json.get(s) or [], frames, hip_z, fps)
+        o = "R" if s == "L" else "L"
+        rep["feet"][s]["slide_contacts"] = slide_readings(series[s], sl_json.get(s) or [], frames, hip_z, fps,
+                                                          own_h=hts[s], other_h=hts[o], other_planted=contact[o])
         src_c = (SRC_BOOT.get(name) or {}).get(s)
-        fast = fast_near_floor(pos[s], src_c, contact[s], hts[s], smask, frames, fps, cls)
+        src_f = (SRC_FOOT.get(name) or {}).get(s)
+        if src_c is not None and src_f is not None and len(src_c) == T:
+            src_c, k_deg = corrected_source_centres(src_c, src_f, mats[rig.leg[s]["Foot"]], contact[s])
+            if k_deg is not None:
+                rep["feet"][s]["source_boot_turn_deg"] = r1(k_deg)
+        world = vstep if (vstep is not None and vmode and str(vmode).startswith("curve") and cls != "climb") else None
+        fast = fast_near_floor(pos[s], src_c, contact[s], hts[s], smask, frames, fps, cls, travel=world)
         if fast is not None:
+            if world is not None:
+                fast["read_in"] = "world (clip plus the motion JSON's travel curve)"
             rep["feet"][s]["fast_near_floor"] = fast
-            slide_vs_source(rep["feet"][s]["slide_contacts"], pos[s], src_c, frames, fps)
+            slide_vs_source(rep["feet"][s]["slide_contacts"], pos[s], src_c, frames, fps, travel=world)
     # hard parts
     if hard:
         rep["hard_parts"] = {nm: {"bone": hard_parts[nm]["bone"], "max_nonrigid_mm": r1(mm * hard[nm].max()),
@@ -2688,9 +2725,33 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
         # turning on the floor: the boot's heading change over the stance, and while it lies flat
         yw = S["yaw"][ix]
         st["yaw_change_deg"] = r1(float(np.abs(wrap180(yw - yw[0])).max()))
-        if len(fl) >= 2:
-            fli = ix[fl]
-            sp_ = float(np.abs(wrap180(S["yaw"][fli] - S["yaw"][fli[0]])).max())
+        # 1.6: the turn made while the boot lies flat. A pivot frame (one end of the sole on the floor, the other
+        # more than the touch band up: turning on the ball or the heel) splits the stance, and the flat frames
+        # are read within each piece, so a boot that turns on its ball between two flat spells is not a flat
+        # spin (1.5 read a turn's planted pivot as the flat boot turning 100 deg on the floor)
+        piv = (((S["ball"][ix] <= 0.005) & (S["heel"][ix] > 0.005)) |
+               ((S["heel"][ix] <= 0.005) & (S["ball"][ix] > 0.005))) & ~flat[ix]
+        sp_, pv_ = None, 0.0
+        k0 = 0
+        while k0 < n:
+            k1 = k0
+            while k1 < n and not piv[k1]:
+                k1 += 1
+            seg = [k for k in fl if k0 <= k < k1]
+            if len(seg) >= 2:
+                fli = ix[seg]
+                v = float(np.abs(wrap180(S["yaw"][fli] - S["yaw"][fli[0]])).max())
+                sp_ = v if sp_ is None else max(sp_, v)
+            k2 = k1
+            while k2 < n and piv[k2]:
+                k2 += 1
+            if k2 > k1:
+                a_ = ix[max(k1 - 1, 0)]
+                b_ = ix[min(k2, n - 1)]
+                pv_ = max(pv_, float(abs(wrap180(S["yaw"][b_] - S["yaw"][a_]))))
+            k0 = k2
+        st["pivot_turn_deg"] = r1(pv_) if pv_ > 0.0 else None
+        if sp_ is not None:
             st["flat_spin_deg"] = r1(sp_)
             st["flat_spin_mm"] = r1(mm * math.radians(sp_) * foot.L / 2)
         else:
@@ -2795,10 +2856,14 @@ def analyze_foot(s, foot, S, contact, ground, floating, vs, cls, frames, fps, T,
     return out
 
 
-def slide_readings(S, runs, frames, hip_z, fps):
+def slide_readings(S, runs, frames, hip_z, fps, own_h=None, other_h=None, other_planted=None):
     """The motion JSON's sliding contacts of one foot: the contact patch's travel from the frame before each
     to its last frame, and the part of it made while the hips still stand (above SLIDE_HIP_FRAC of their highest
-    so far, from the clip's first frame)."""
+    so far, from the clip's first frame). 1.6: and the part made while the boot bears weight (bearing_*): on its
+    floor (its lowest point within CONTACT_H) on both frames of the move while the other boot is off its floor
+    (it bears the whole weight) or on it but not planted (both boots slide); a boot that slides beside a planted
+    one is not counted (the weight can stand on the planted boot). Moves are in the world (the patch's slip plus
+    the clip's travel), so a turn whose glide is root motion reads its boots as they move over the floor."""
     out = []
     if not runs or "slip" not in S:
         return out
@@ -2811,41 +2876,92 @@ def slide_readings(S, runs, frames, hip_z, fps):
             continue
         a, b = max(0, int(ii[0]) - 1), int(ii[-1])
         tot, up, up_f = 0.0, 0.0, []
+        bear, bear_f, bear_v = 0.0, [], 0.0
         for i in range(a, min(b, len(e))):
             d = float(np.linalg.norm(e[i]))
             tot += d
             if hmax is not None and hip_z[i + 1] >= SLIDE_HIP_FRAC * hmax[i + 1]:
                 up += d
                 up_f.append(int(i + 1))
-        out.append({"frames": [int(r0_), int(r1_)], "travel_mm": r1(1000.0 * tot),
-                    "upright_travel_mm": r1(1000.0 * up),
-                    "upright_frames": frame_runs(frames, np.array(up_f, int)) if up_f else [],
-                    "speed_max_mps": r1(max((float(np.linalg.norm(e[i])) * fps for i in range(a, min(b, len(e)))),
-                                            default=0.0), 2)})
+            if own_h is not None and other_h is not None:
+                on = own_h[i] <= CONTACT_H and own_h[i + 1] <= CONTACT_H
+                o_off = other_h[i + 1] > CONTACT_H
+                o_free = other_planted is None or not other_planted[i + 1]
+                if on and (o_off or o_free):
+                    bear += d
+                    bear_f.append(int(i + 1))
+                    bear_v = max(bear_v, d * fps)
+        rec = {"frames": [int(r0_), int(r1_)], "travel_mm": r1(1000.0 * tot),
+               "upright_travel_mm": r1(1000.0 * up),
+               "upright_frames": frame_runs(frames, np.array(up_f, int)) if up_f else [],
+               "speed_max_mps": r1(max((float(np.linalg.norm(e[i])) * fps for i in range(a, min(b, len(e)))),
+                                       default=0.0), 2)}
+        if own_h is not None and other_h is not None:
+            rec["bearing_travel_mm"] = r1(1000.0 * bear)
+            rec["bearing_speed_max_mps"] = r1(bear_v, 2)
+            rec["bearing_frames"] = frame_runs(frames, np.array(bear_f, int)) if bear_f else []
+        out.append(rec)
     return out
 
 
-def _speeds(P, src_c, fps):
+def corrected_source_centres(src_c, src_f, Mb, planted):
+    """1.6: the source clip's boot centres with the source's constant foot rotation removed, as feet.py reads the
+    source (a Tripo bind puts the planted boot about 28 deg toe up and 15 deg onto its edge; the build's boot is the
+    source corrected by that constant turn). The turn K (in the Foot bone's own frame) is the mean of the build's
+    Foot rotation against the source's over the build's planted frames (the build stands where the corrected
+    source does); each frame's source centre is turned about the source's ankle by R_s K^-1 R_s^-1. Read against
+    the raw boot, a takeoff whose boot pitched 21 deg in a frame moved the source's centre 23.6 mm against the
+    corrected boot's 35.4, so a build that copied the corrected source read 1.5x the source's speed. Returns
+    (centres, K's angle in degrees), or (src_c, None) with fewer than 3 planted frames."""
+    Rs, As = src_f
+    T = len(src_c)
+    idx = [t for t in range(T) if planted[t]]
+    if len(idx) < 3 or len(Rs) != T:
+        return src_c, None
+    Msum = np.zeros((3, 3))
+    for t in idx:
+        Rb = Mb[t][:3, :3] / np.maximum(np.linalg.norm(Mb[t][:3, :3], axis=0), 1e-12)
+        Msum += Rb.T @ Rs[t]
+    U, _, Vt = np.linalg.svd(Msum)
+    if np.linalg.det(U @ Vt) < 0:
+        U[:, -1] *= -1.0
+    K = U @ Vt
+    out = np.empty_like(np.asarray(src_c, float))
+    for t in range(T):
+        Q = Rs[t] @ K.T @ Rs[t].T
+        out[t] = As[t] + Q @ (np.asarray(src_c[t], float) - As[t])
+    ang = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(K)) - 1.0) / 2.0))))
+    return out, ang
+
+
+def _speeds(P, src_c, fps, travel=None):
     """Boot-centre speed into each frame (m/s, index t = the move from t - 1; t = 0 is 0), of the build and of the
-    source clip's same boot."""
+    source clip's same boot. travel: the clip's root motion from each frame to the next ((T-1, 2) m), added to the
+    build's moves (1.6: a turn whose glide is root motion is read in the world, as the source clip is, with no
+    root motion of its own)"""
     c = np.asarray(P, float).mean(axis=1)
-    vb = np.r_[0.0, np.linalg.norm(np.diff(c, axis=0), axis=1) * fps]
+    d = np.diff(c, axis=0)
+    if travel is not None and len(travel) == len(d):
+        d = d.copy()
+        d[:, :2] += np.asarray(travel, float)
+    vb = np.r_[0.0, np.linalg.norm(d, axis=1) * fps]
     vs = np.r_[0.0, np.linalg.norm(np.diff(np.asarray(src_c, float), axis=0), axis=1) * fps]
     return vb, vs
 
 
-def fast_near_floor(P, src_c, planted, hts, slide, frames, fps, cls):
+def fast_near_floor(P, src_c, planted, hts, slide, frames, fps, cls, travel=None):
     """1.5: a boot off its contact near the floor moving faster than the same boot in the source clip (review-3
     ground-20: a fall's boots closed a 175-192 mm gap to the source's at twice its speed 4-30 mm above the floor,
     and no rule saw it). Read per frame, on the move from the frame before, where the boot is not planted, not in a
     sliding contact of the motion JSON (those follow the source and are read by slide_vs_source) and its lowest
     point is within FAST_FLOOR_H of its floor; flagged where the boot centre is over the limit's times the
     source's speed and FAST_MIN_EXCESS faster. None without a source clip, and in a climb (its travel is root
-    motion, so its boots are not where the source's are)."""
+    motion, so its boots are not where the source's are). travel: a turn's root motion (the motion JSON's curve):
+    the build's boots are read in the world (1.6)."""
     T = len(frames)
     if src_c is None or cls == "climb" or T < 2 or len(src_c) != T:
         return None
-    vb, vs = _speeds(P, src_c, fps)
+    vb, vs = _speeds(P, src_c, fps, travel)
     h = np.asarray(hts, float)
     lim = SPEC["fast_near_floor_x"][0]
     read = (~np.asarray(planted, bool)) & (h < FAST_FLOOR_H)
@@ -2875,12 +2991,12 @@ def fast_near_floor(P, src_c, planted, hts, slide, frames, fps, cls):
             "per_frame_note": "per_frame rows: frame, boot-centre move into it (mm), the source's (mm), lowest point (mm)"}
 
 
-def slide_vs_source(slides, P, src_c, frames, fps):
+def slide_vs_source(slides, P, src_c, frames, fps, travel=None):
     """1.5: each sliding contact's boot-centre speed against the source clip's same boot (read, not judged): the
     largest ratio where the boot moves faster than 0.1 m/s, its frame and both speeds."""
     if not slides or src_c is None or len(src_c) != len(frames):
         return
-    vb, vs = _speeds(P, src_c, fps)
+    vb, vs = _speeds(P, src_c, fps, travel)
     fnum = np.asarray(frames, int)
     for sc in slides:
         ii = np.where((fnum >= sc["frames"][0]) & (fnum <= sc["frames"][1]))[0]
@@ -3294,6 +3410,18 @@ def spec_check(rep):
                     if cls == "turn":  # pivoting on the ball is allowed
                         pivot = (ball[ww] * 1000 >= tch[0]) & (ball[ww] * 1000 <= tch[1]) & (heel[ww] * 1000 > tch[1])
                         ww = ww[~pivot]
+                    if cls == "standing":
+                        # 1.6 (review-4 decision 4, ruling R6): a heel raised with the ball on the floor (a resting
+                        # leg, as the source stands) is allowed; the ball's stillness is the stance's skating rule.
+                        # Its first and last frames count too: the heel 1.5 mm or more above the ball, toe down,
+                        # and the toes bent up by the sole's own tilt within 1.5 deg (they lie on the floor). Rafi
+                        # v1.0's cheer f1 (heel 2.3 mm, pitch -2.4, toes +3.1) and idle f152 (4.1 mm, -2.6, +3.2)
+                        # read as bent toes on a flat boot without this.
+                        on_ball = (ball[ww] * 1000 >= tch[0]) & (ball[ww] * 1000 <= tch[1])
+                        onset = ((heel[ww] - ball[ww]) * 1000 >= 1.5) & (pitch[ww] < 0) & (
+                            np.abs(toe_b[ww] + pitch[ww]) <= 1.5)
+                        raise_ = on_ball & ((heel[ww] * 1000 > tch[1]) | (pitch[ww] < -fl_p) | onset)
+                        ww = ww[~raise_]
                     if cls == "jump":  # crouch (before the flight) and settle (after it) are judged below
                         continue
                     win.extend(ww.tolist())
@@ -3332,6 +3460,17 @@ def spec_check(rep):
                         st["flat_spin_mm"] - drift, f"the flat boot turns {st['flat_spin_deg']} deg on the floor "
                         f"(shown as the slide at its heel and toe)")
             for sc in fr.get("slide_contacts", []):
+                lim_v, lim_d = SPEC["weight_slide_mps"][0], SPEC["weight_slide_mm"][0]
+                if (cls not in ("fall", "climb", "seated") and sc.get("bearing_frames")
+                        and (sc["bearing_speed_max_mps"] > lim_v or sc["bearing_travel_mm"] > lim_d)):
+                    # 1.6: no weight-bearing foot slides (review-4 ground-26: a turn's boots skated 0.2-0.6 m at
+                    # up to 2.6 m/s while they bore the weight, read and never judged)
+                    add(name, s, "weight_slide", sc["bearing_frames"], sc["bearing_travel_mm"],
+                        f"<= {lim_d:.0f} mm and {lim_v:g} m/s", "mm", "weight_slide_mm",
+                        max(sc["bearing_travel_mm"] - lim_d, 1000.0 * (sc["bearing_speed_max_mps"] - lim_v) / 30.0),
+                        f"the motion JSON's sliding contact {sc['frames'][0]}-{sc['frames'][1]} slides "
+                        f"{sc['bearing_travel_mm']} mm over the floor while its boot bears weight (the other boot "
+                        f"off the floor or sliding too), up to {sc['bearing_speed_max_mps']} m/s", sev="S2")
                 lim = SPEC["slide_upright_mm"][0]
                 if cls != "fall":
                     continue  # 1.5: a turn's sliding contacts follow the source's own skid (read, not judged)
@@ -3715,7 +3854,8 @@ def _cycle_rules(add, name, s, cls, ar, fr, frames, fidx, H=None):
             if not (lo <= p <= hi):
                 add(name, s, rule, [[st["frames"][0], st["frames"][0]]], p, f"{lo:+.0f} to {hi:+.0f}", "deg", key,
                     max(lo - p, p - hi), f"first planted frame; lowest point at the {st['strike_region']}")
-            if cls != "run" and st["strike_region"] != "heel":
+            flat_land = cls == "push" and abs(p) <= SPEC["flat_pitch_deg"][0]  # 1.6: a push may land flat
+            if cls != "run" and st["strike_region"] != "heel" and not flat_land:
                 add(name, s, "heel_first", [[st["frames"][0], st["frames"][0]]], st["strike_region"], "heel", "",
                     "walk_strike_pitch_deg", 0, "the first planted frame should touch with the heel")
             if st["flat_reached_frac"] is None:
@@ -3774,8 +3914,9 @@ def jump_windows(ar, s, fidx, frames, pitch, heel, ball, toe_b, add, name, fr):
             hi = (a + max(1, int(0.7 * n)) - 1) if takeoff else b - (0 if b == T - 1 else 2)
         elif not later:  # settling after the last flight
             lo, hi = a + int(0.6 * n), b - (0 if b == T - 1 else 2)
-        else:  # a rebound between two flights
-            lo, hi = (a + int(0.4 * n), a + int(0.6 * n)) if n >= 5 else (b + 1, b)
+        else:  # a rebound between two flights: its middle fifth (1.6: [0.4n, 0.6n), the last frame excluded; a
+            # 5-frame stance read its 4th frame too, where a source's heel already rises into the next takeoff)
+            lo, hi = (a + int(0.4 * n), a + max(int(0.4 * n), int(math.ceil(0.6 * n)) - 1)) if n >= 5 else (b + 1, b)
         win += list(range(lo, hi + 1))
         if takeoff:
             hz = 1000 * heel[b] - 1000 * ball[b]

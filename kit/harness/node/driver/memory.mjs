@@ -8,8 +8,10 @@
 //   --responsible). Playwright's WebKit stands in for it in tests; its XPC services belong to whatever app
 //   started the shell, so they are found by their path in Playwright's cache instead.
 // - Each round is one line of memory.ndjson: { t, phase, procs: [{ pid, type, role, footprint,
-//   lifetime_max, cpu_ns }] }. Resident is the tab's and the GPU process's footprint in the last round at
-//   the end of the measured routes; peak is the highest lifetime_max seen (gap 27). MB = 10^6 bytes.
+//   lifetime_max, cpu_ns }], tab, gpu }, where tab and gpu are { pid, footprint, lifetime_max } of the
+//   process in that role (null until it is known), the short form the report reads. Resident is the tab's
+//   and the GPU process's footprint in the last round at the end of the measured routes; peak is the
+//   highest lifetime_max seen (gap 27). MB = 10^6 bytes.
 import { footprint } from './proc.mjs';
 import { chromeProcesses } from './launch.mjs';
 import { ndjsonSink } from '../lib/util.mjs';
@@ -90,6 +92,13 @@ export function sampler({ listProcs, every_ms, out, log = () => {} }) {
           footprint: f.footprint ?? null, lifetime_max: f.lifetime_max ?? null, cpu_ns: f.cpu_ns ?? null, error: f.error ?? undefined };
       }),
     };
+    // the tab (once the burst has found it) and the GPU process, on their own
+    const short = (role) => {
+      const x = line.procs.find((q) => q.role === role && q.footprint != null);
+      return x ? { pid: x.pid, footprint: x.footprint, lifetime_max: x.lifetime_max } : null;
+    };
+    line.tab = short('tab');
+    line.gpu = short('gpu');
     rounds.push(line);
     sink(line);
     return line;

@@ -1,0 +1,93 @@
+{
+ "format": "m1-route/1",
+ "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
+ "route": "R3-homecoming",
+ "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+ "parts": [
+  {
+   "setup": "seven-at-roost",
+   "tier": "top",
+   "ms": null,
+   "camera": {
+    "samples": [
+     {
+      "t_ms": 0,
+      "position": [
+       -5,
+       2.2,
+       7
+      ],
+      "target": [
+       0,
+       1,
+       0
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 20000,
+      "position": [
+       0,
+       2,
+       6.5
+      ],
+      "target": [
+       0.8,
+       0.9,
+       0
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 40000,
+      "position": [
+       5,
+       2.2,
+       6
+      ],
+      "target": [
+       1.8,
+       1,
+       0
+      ],
+      "fov": 50
+     }
+    ],
+    "auto": []
+   },
+   "walk": [
+    {
+     "at_ms": 0,
+     "points": [
+      [
+       0,
+       0,
+       2
+      ]
+     ],
+     "speed": 1
+    }
+   ],
+   "inputs": [],
+   "bot": null,
+   "stills": "r3-events",
+   "crops": [
+    {
+     "name": "chalk-board",
+     "still": "*",
+     "anchor": "anchor.chalk_board",
+     "size": [
+      480,
+      270
+     ]
+    }
+   ]
+  }
+ ],
+ "critic_stills": [
+  "perch-7",
+  "chime-10",
+  "after-cheer"
+ ],
+ "expected": {}
+}

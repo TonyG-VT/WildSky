@@ -1,135 +1,145 @@
-// G8-math (kit/m1-roost.yaml gates.list, BOC-69; roost_core; DESIGN.md §9.3, §7.7).
+// G8-math (kit/m1-roost.yaml gates.list[G8-math]; kit/harness/DESIGN.md §9.3, §7.7). Runs: golden in Chrome,
+// WebKit and Firefox, and the replay runs pages/replay.html makes of the same job in each (sequence replay);
+// the logs of the warm runs' R7 phases (Chrome and Safari) and of the g1-* runs. The build's logs reach the
+// engines only through a job m1 golden-job makes (with FILE.expected.json beside it) and m1 run golden
+// --job-file runs; without one, those two checks need the lead and say so.
 
-import { compareGolden, jobFilesFor, logsCount, readGoldenCases, runLogs } from '../golden-job.mjs';
-import { FAIL, LEAD, PASS, entry, guarded, matching, missingText, ok, summarize } from './common.mjs';
+import { SEQUENCES } from '../../driver/sequences.mjs';
+import { compareGolden, goldenExpected, goldenResultOf, jobFilesFor, logsCount, readGoldenCases, runLogs } from '../golden-job.mjs';
+import { eventsOf } from '../inputs.mjs';
+import { FAIL, LEAD, PASS, check, endProblem, guard, judged, missingEvidence, pieces } from '../run-tools.mjs';
+import { pick } from '../select.mjs';
 
-export const id = 'G8-math';
 export const number = 8;
-const P = 'G8';
-export const ENGINES = ['chrome', 'webkit', 'firefox'];
+export const states = false;
+export const wants = (r) => r.job === 'golden' || logsCount(r);
 
-export function runChecks(run, ctx) {
-  const out = [];
-  if (run.sequence === 'golden' || run.sequence === 'replay') out.push(...guarded(`${P}/${run.sequence}`, () => checkGolden(run)));
-  if (logsCount(run)) {
-    const logs = runLogs(run);
-    if (logs.length) {
-      out.push(...guarded(`${P}/replay-node`, () => checkReplayNode(run, ctx, logs)));
-      out.push(...guarded(`${P}/events-match`, () => checkEventsMatch(run, logs)));
-    }
-  }
-  return out;
-}
-
-function checkGolden(run) {
-  const cid = `${P}/${run.sequence}`;
-  const result = run.golden.length ? run.golden[run.golden.length - 1] : null;
-  if (!result) return [entry(cid, FAIL, { values: { why: run.sequence === 'golden' ? 'the build posted no golden result' : 'the replay page posted no result' } })];
+function expectedFor(run, ctx) {
   const files = jobFilesFor(run);
-  if (!files) return [entry(cid, LEAD, { missing: 'the run folder has no golden-job.json, and run.json names no job_file' })];
-  if (!files.expected) return [entry(cid, LEAD, { missing: `no expected answers next to ${files.jobPath}` })];
-  const cmp = compareGolden(result, files.expected);
-  const logNames = files.expected.cases.filter((c) => c.source === 'log').map((c) => c.name);
-  const goldenNames = files.expected.cases.filter((c) => c.source === 'golden').map((c) => c.name);
-  return [
-    entry(cid, cmp.ok ? PASS : FAIL, {
-      values: { job: files.expected.job, impl: result.impl ?? null, compared: cmp.compared, mismatch_count: cmp.mismatch_count, mismatches: cmp.mismatches, missing_cases: cmp.missing, job_logs: logNames, job_golden: goldenNames },
-    }),
-  ];
+  if (files?.expected) return { expected: files.expected, source: files.expectedPath, hasLogs: files.expected.cases.some((c) => c.source === 'log') };
+  const { cases, why } = readGoldenCases(ctx.goldenDir);
+  return { expected: goldenExpected(cases), source: cases.length ? 'kit/roost-core/golden/' : null, why, hasLogs: false, jobFileMissing: files ? null : run.meta?.job_file ?? null };
 }
 
-function checkReplayNode(run, ctx, logs) {
-  const core = ctx.roostCore?.core;
-  if (!core) return [entry(`${P}/replay-node`, LEAD, { missing: ctx.roostCore?.why ?? 'roost-core isn’t loaded' })];
-  const bad = [];
-  for (const log of logs) {
-    let r;
-    try {
-      r = core.replay(log.entries);
-    } catch (err) {
-      r = { ok: false, mismatches: [{ why: `replay threw: ${String(err?.message ?? err).slice(0, 200)}` }] };
-    }
-    if (!r.ok) bad.push({ log: log.name, mismatches: (r.mismatches ?? []).slice(0, 10) });
-  }
-  return [entry(`${P}/replay-node`, bad.length ? FAIL : PASS, { values: { logs: logs.map((l) => l.name), failing: bad } })];
-}
+const mismatchWhy = (c) => [
+  ...(c.mismatches ?? []).slice(0, 6).map((m) => (m.why ? m.why : `${m.case} step ${m.step}: ${JSON.stringify(m.actual).slice(0, 160)} is not ${JSON.stringify(m.expected).slice(0, 160)}`)),
+  ...(c.missing?.length ? [`no answer for ${c.missing_count} case(s), first ${c.missing.slice(0, 3).join(', ')}`] : []),
+];
 
-/** The hook's perch and tally events against roost-core's goHome and landed answers, roost by roost. */
-export function checkEventsMatch(run, logs) {
-  const wanted = new Set(logs.map((l) => l.roost));
-  const segments = [];
-  let cur = null;
-  for (const e of run.events) {
-    if (e.type === 'roost-core-call' && e.call === 'createRoost') {
-      cur = { roost: e.roost, home: Array.isArray(e.args?.[0]?.homeAtStart) ? e.args[0].homeAtStart.length : null, assigned: new Map(), landed: [], perch: [], tally: [] };
-      segments.push(cur);
-      continue;
-    }
-    if (!cur) continue;
-    if (e.type === 'roost-core-call' && e.answer?.ok === true) {
-      if (e.call === 'goHome') for (const h of e.answer.home ?? []) cur.assigned.set(h.gearling, h.perch);
-      if (e.call === 'landed') cur.landed.push({ gearling: e.args?.[0], tally: e.answer.tally });
-    } else if (e.type === 'perch') cur.perch.push({ gearling: e.gearling, perch: e.perch });
-    else if (e.type === 'tally') cur.tally.push({ marks: e.marks, number: e.number });
-  }
-  const problems = [];
-  let comparedLandings = 0;
-  for (const s of segments) {
-    if (!wanted.has(s.roost)) continue;
-    const wantPerch = s.landed.map((l) => ({ gearling: l.gearling, perch: s.assigned.get(l.gearling) ?? null }));
-    comparedLandings += s.landed.length;
-    if (JSON.stringify(wantPerch) !== JSON.stringify(s.perch)) problems.push({ roost: s.roost, what: 'perch events', expected: wantPerch, actual: s.perch });
-    let last = s.home;
-    const steps = s.tally.filter((t) => {
-      const keep = t.marks !== last;
-      last = t.marks;
-      return keep;
-    });
-    const wantTally = s.landed.map((l) => ({ marks: l.tally, number: l.tally }));
-    if (JSON.stringify(wantTally) !== JSON.stringify(steps)) problems.push({ roost: s.roost, what: 'tally events', expected: wantTally, actual: steps });
-  }
-  if (!comparedLandings) return [entry(`${P}/events-match`, LEAD, { missing: 'the logs hold no accepted landed call to compare the perch and tally events with' })];
-  return [entry(`${P}/events-match`, problems.length ? FAIL : PASS, { values: { landings: comparedLandings, problems: problems.slice(0, 20) } })];
-}
-
-export function gate(runs, ctx) {
+function goldenRun(run, ctx) {
   const checks = [];
-  const neededLogs = new Set();
-  const logRuns = runs.filter((r) => ok(r) && ((r.sequence === 'warm-measure' && ['chrome', 'safari'].includes(r.browser)) || /^g1-/.test(r.sequence ?? '')));
-  for (const r of logRuns) for (const name of r.metrics?.checks?.[`${P}/replay-node`]?.values?.logs ?? []) neededLogs.add(name);
-  // The build's own math (?route=golden) and roost-core itself (replay.html), in each engine.
-  for (const sequence of ['golden', 'replay']) {
-    for (const browser of ENGINES) {
-      const all = matching(runs, { sequence, browser });
-      const counted = all.filter(ok);
-      if (!counted.length) {
-        checks.push(entry(`${P}/runs`, LEAD, { missing: missingText(`${sequence} in ${browser}`, all) }));
-        continue;
-      }
-      for (const r of counted) {
-        const c = r.metrics?.checks?.[`${P}/${sequence}`];
-        if (!c) continue;
-        checks.push({ id: `${P}/${sequence}`, run: r.id, ...c });
-        const inJob = new Set(c.values?.job_logs ?? []);
-        const lacking = [...neededLogs].filter((x) => !inJob.has(x));
-        if (lacking.length) checks.push(entry(`${P}/job-covers-logs`, LEAD, { missing: `job ${c.values?.job ?? '?'} lacks ${lacking.length} log(s) from the warm R7 and G1 runs (${lacking.slice(0, 5).join(', ')}${lacking.length > 5 ? ', …' : ''}): run m1 golden-job again, then the golden runs` }));
-        const golden = readGoldenCases(ctx.goldenDir).cases.map((g) => g.name);
-        const inGolden = new Set(c.values?.job_golden ?? []);
-        const lackingGolden = golden.filter((x) => !inGolden.has(x));
-        if (lackingGolden.length) checks.push(entry(`${P}/job-covers-golden`, LEAD, { missing: `job ${c.values?.job ?? '?'} lacks ${lackingGolden.length} golden case(s): ${lackingGolden.slice(0, 5).join(', ')}` }));
-      }
-    }
+  const result = goldenResultOf(run);
+  const e = expectedFor(run, ctx);
+  const p = endProblem(run);
+  checks.push(
+    ...guard('golden', run, () => {
+      if (!e.expected.cases.length) return check('golden', run, LEAD, {}, null, `no golden cases to compare with: ${e.why}`);
+      const c = compareGolden(result, e.expected, { only: (x) => x.source === 'golden' });
+      return judged('golden', run, [...(p ? [p] : []), ...(result ? [] : ['the build posted no golden result']), ...(c.ok ? [] : mismatchWhy(c))], { compared: c.compared, mismatches: c.mismatch_count, expected: e.source });
+    }),
+  );
+  if (e.hasLogs) {
+    checks.push(
+      ...guard('build-logs', run, () => {
+        const c = compareGolden(result, e.expected, { only: (x) => x.source === 'log' });
+        return judged('build-logs', run, c.ok ? [] : mismatchWhy(c), { compared: c.compared, mismatches: c.mismatch_count, expected: e.source });
+      }),
+    );
   }
-  for (const browser of ['chrome', 'safari']) {
-    const all = matching(runs, { sequence: 'warm-measure', browser });
-    if (!all.some(ok)) checks.push(entry(`${P}/runs`, LEAD, { missing: `${missingText(`warm-measure in ${browser}`, all)}, so its R7 logs can't be replayed` }));
-  }
-  if (!logRuns.some((r) => /^g1-/.test(r.sequence ?? ''))) checks.push(entry(`${P}/runs`, LEAD, { missing: 'no counted G1 run, so its logs can’t be replayed' }));
-  for (const r of logRuns) {
-    for (const cid of [`${P}/replay-node`, `${P}/events-match`]) {
-      const c = r.metrics?.checks?.[cid];
-      if (c) checks.push({ id: cid, run: r.id, ...c });
-    }
-  }
-  return summarize(checks);
+  return { checks, browser: run.browser, hasLogs: e.hasLogs, job: result?.job ?? null };
 }
+
+function replayRun(run, ctx) {
+  const result = goldenResultOf(run);
+  const e = expectedFor(run, ctx);
+  const p = endProblem(run);
+  const checks = guard('replay', run, () => {
+    if (!e.expected.cases.length) return check('replay', run, LEAD, {}, null, `no expected answers for the replay: ${e.why}`);
+    const c = compareGolden(result, e.expected);
+    const impl = result?.impl?.name ?? null;
+    const fails = [...(p ? [p] : []), ...(result ? [] : ['the replay page posted no golden result']), ...(impl && impl !== 'roost-core' ? [`the replay ran ${impl}, not roost-core`] : []), ...(c.ok ? [] : mismatchWhy(c))];
+    return judged('replay', run, fails, { compared: c.compared, mismatches: c.mismatch_count, expected: e.source, impl });
+  });
+  return { checks, browser: run.browser, hasLogs: e.hasLogs };
+}
+
+function logRun(run, ctx) {
+  const checks = [];
+  const logs = runLogs(run);
+  checks.push(
+    ...guard('node-replay', run, () => {
+      const core = ctx.roostCore?.core;
+      if (!core) return check('node-replay', run, LEAD, {}, null, `roost-core can't run in Node: ${ctx.roostCore?.why ?? 'not loaded'}`);
+      if (!logs.length) return judged('node-replay', run, [run.job === 'warm' ? 'no roost-core-call events during the R7 phases' : 'no roost-core-call events'], {});
+      const fails = [];
+      let steps = 0;
+      for (const l of logs) {
+        const r = core.replay(l.entries);
+        steps += r.steps;
+        if (!r.ok) fails.push(`load ${l.load} roost ${l.roost}: ${r.mismatches.length} mismatch(es), first ${JSON.stringify(r.mismatches[0]).slice(0, 300)}`);
+      }
+      return judged('node-replay', run, fails, { roosts: logs.length, steps });
+    }),
+  );
+  checks.push(
+    ...guard('events-match', run, () => {
+      const fails = [];
+      let perched = 0;
+      for (const evs of pieces(run)) {
+        const calls = evs.filter((e) => e.type === 'roost-core-call');
+        const homes = new Map();
+        const landed = [];
+        for (const c of calls) {
+          if (c.call === 'goHome' && c.answer?.ok && Array.isArray(c.answer.home)) for (const h of c.answer.home) homes.set(h.gearling, h.perch);
+          if (c.call === 'landed' && c.answer?.ok) landed.push(c);
+        }
+        const perchEv = evs.filter((e) => e.type === 'perch');
+        const tallyEv = evs.filter((e) => e.type === 'tally');
+        perched += perchEv.length;
+        perchEv.forEach((p, i) => {
+          const l = landed[i];
+          if (!l || l.args?.[0] !== p.gearling) fails.push(`perch event ${i + 1} (${p.gearling}) doesn't match landed call ${i + 1} (${l?.args?.[0] ?? 'none'})`);
+          if (homes.get(p.gearling) !== p.perch) fails.push(`perch event ${p.gearling} → ${p.perch} doesn't match goHome's perch ${homes.get(p.gearling) ?? 'none'}`);
+        });
+        if (landed.length !== perchEv.length) fails.push(`${landed.length} landed answers and ${perchEv.length} perch events in one roost`);
+        tallyEv.forEach((t, i) => {
+          const l = landed[i];
+          if (!l || l.answer.tally !== t.marks || l.answer.tally !== t.number) fails.push(`tally event ${i + 1} (${t.marks}/${t.number}) doesn't match landed's tally ${l?.answer?.tally ?? 'none'}`);
+        });
+        if (tallyEv.length !== landed.length) fails.push(`${landed.length} landed answers and ${tallyEv.length} tally events in one roost`);
+      }
+      if (!eventsOf(run, 'roost-core-call').length) fails.push('no roost-core-call events');
+      return judged('events-match', run, fails, { perch_events: perched });
+    }),
+  );
+  return { checks, logs: logs.length };
+}
+
+export async function perRun(run, ctx) {
+  if (run.job === 'golden') return run.sequence === 'replay' || run.replayOf ? replayRun(run, ctx) : goldenRun(run, ctx);
+  return logRun(run, ctx);
+}
+
+export function judge(ctx, per) {
+  const checks = [];
+  const browsers = SEQUENCES.find((s) => s.id === 'golden')?.browsers ?? ['chrome', 'webkit', 'firefox'];
+  for (const b of browsers) {
+    const golden = pick(ctx.chosen, { job: 'golden', sequence: 'golden', browser: b });
+    if (!golden.length) checks.push(missingEvidence(`${b}: golden`, `no golden run in ${b} (m1 run golden --browser ${b})`));
+    for (const r of golden) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${b} golden: ${c.id}` });
+    if (golden.length && !golden.some((r) => per.get(r.id)?.hasLogs)) checks.push(missingEvidence(`${b}: the build's answers to its logs`, `no golden run in ${b} with a job holding the build's logs: m1 golden-job --build ${ctx.build} --runs … --out FILE, then m1 run golden --job-file FILE`));
+    const replays = pick(ctx.chosen, { job: 'golden', sequence: 'replay', browser: b });
+    if (!replays.length) checks.push(missingEvidence(`${b}: replay`, `no replay run in ${b}: m1 run golden runs pages/replay.html after each golden run`));
+    for (const r of replays) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${b} replay: ${c.id}` });
+    if (replays.length && !replays.some((r) => per.get(r.id)?.hasLogs)) checks.push(missingEvidence(`${b}: the logs replayed in the engine`, `the replay in ${b} ran no job holding the build's logs: m1 golden-job, then m1 run golden --job-file FILE`));
+  }
+  const logRuns = ctx.chosen.filter((r) => logsCount(r));
+  for (const want of [{ job: 'warm', browser: 'chrome' }, { job: 'warm', browser: 'safari' }]) {
+    if (!pick(logRuns, want).length) checks.push(missingEvidence(`${want.browser} warm logs`, `no warm run in ${want.browser}, whose R7 logs G8 replays`));
+  }
+  if (!logRuns.some((r) => /^g1-/.test(r.sequence ?? ''))) checks.push(missingEvidence('g1 logs', 'no g1-* check run, whose logs G8 replays'));
+  for (const r of logRuns) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${r.sequence} ${r.browser}${r.tier && r.tier !== 'top' ? ` ${r.tier}` : ''}: ${c.id}` });
+  return { checks };
+}
+
+export { FAIL, PASS };

@@ -1,40 +1,57 @@
-// What the probe installs at load, before any build script, when a route is set (DESIGN.md §5.3 steps 1–3):
-// the rAF, getContext and WebGPU wrappers, the page listeners and the performance observer, and the load count.
+// What the probe installs at load, before any build script, when a route is set (DESIGN.md §5.3 steps 1 to
+// 4): the requestAnimationFrame, getContext, WebGPU, transferControlToOffscreen and attachShadow wrappers,
+// the graphics path and the device moment, the page listeners, the performance observer, and the dialog
+// wrappers of §5.7 (answered at once, every call logged).
 
+import { KIT_BASE } from './kit.ts';
 import { cut, errText, nowMs, round3 } from './util.ts';
 
-export interface WebGpuNote {
-  adapter: boolean | string | null; // false: requestAdapter gave null; a string: its vendor and architecture
-  device: boolean;
-  configured: boolean;
-  format: string | null;
-}
+export type GraphicsKind = 'context' | 'adapter' | 'device' | 'configure' | 'transfer';
+export type PathName = 'webgpu' | 'webgl2' | 'worker';
 
 export interface Page {
   /** The rAF timestamp of the frame being run, or null outside rAF callbacks (and their microtasks). */
   rafTs(): number | null;
-  rafFrames: number; // distinct rAF timestamps seen by the build's callbacks
-  contexts: string[];
-  webgpu: WebGpuNote;
-  firstDeviceAt: number | null;
-  deviceLosses: { t: number; reason: string; message: string }[];
+  rafFrames: number; // distinct rAF timestamps the build's callbacks ran at
+  origRaf: (cb: FrameRequestCallback) => number;
+  path(): PathName | null;
+  /** The device moment (§5.3 step 3) for a path: when the probe saw the page get its graphics device. */
+  deviceMoment(path: PathName): number | null;
+  onDevice(path: PathName, fn: () => void): void;
+  shadowRoots: { host: Element; root: ShadowRoot }[];
   marks: Map<string, number>;
   onMark(name: string, fn: (t: number) => void): void;
-  hidden: boolean; // visibilityState was hidden at some point
   visibility(): string;
-  cspViolations: number;
+  dialogs: number;
   errors: number;
-  origRaf: (cb: FrameRequestCallback) => number;
+  cspViolations: number;
 }
 
-export type Emit = (level: string, msg: unknown, t?: number) => void;
+export interface Emitters {
+  graphics(kind: GraphicsKind, detail: unknown): void;
+  log(level: string, msg: unknown): void;
+  visibility(state: string): void;
+  pagehide(persisted: boolean): void;
+  pageshow(persisted: boolean): void;
+}
+
+const POST_PATH = `${KIT_BASE}api/post`;
+
+/** The probe's own posts: a resource line for one would be posted in turn, and that post logged, without end. */
+function ownPost(url: string): boolean {
+  try {
+    return new URL(url, location.href).pathname === POST_PATH;
+  } catch {
+    return false;
+  }
+}
 
 function describe(target: unknown): string {
   try {
     if (target && typeof target === 'object' && 'tagName' in target) {
       const el = target as Element;
       const src = (el as HTMLScriptElement).src || (el as HTMLLinkElement).href || '';
-      return cut(`${el.tagName.toLowerCase()}${src ? ` ${src}` : ''}`, 500);
+      return cut(`${String(el.tagName).toLowerCase()}${src ? ` ${src}` : ''}`, 500);
     }
   } catch {
     /* hostile */
@@ -42,7 +59,7 @@ function describe(target: unknown): string {
   return '';
 }
 
-export function installPage(emit: Emit): Page {
+export function installPage(emit: Emitters): Page {
   const w = window as unknown as Record<string, unknown>;
   const origRaf: (cb: FrameRequestCallback) => number = window.requestAnimationFrame.bind(window);
   let current: number | null = null;
@@ -54,24 +71,43 @@ export function installPage(emit: Emit): Page {
     current = null;
   };
 
+  let gpuConfigured = false;
+  let webgl2Given = false;
+  let transferred = false;
+  const moments: Record<PathName, number | null> = { webgpu: null, webgl2: null, worker: null };
+  const deviceFns: Record<PathName, (() => void)[]> = { webgpu: [], webgl2: [], worker: [] };
+  const seeDevice = (path: PathName): void => {
+    if (moments[path] !== null) return;
+    moments[path] = nowMs();
+    for (const fn of deviceFns[path].splice(0)) {
+      try {
+        fn();
+      } catch {
+        /* the waiter's own error shows elsewhere */
+      }
+    }
+  };
+
   const page: Page = {
     rafTs: () => current,
     rafFrames: 0,
-    contexts: [],
-    webgpu: { adapter: null, device: false, configured: false, format: null },
-    firstDeviceAt: null,
-    deviceLosses: [],
+    origRaf,
+    path: () => (gpuConfigured ? 'webgpu' : transferred ? 'worker' : webgl2Given ? 'webgl2' : null),
+    deviceMoment: (p) => moments[p],
+    onDevice: (p, fn) => {
+      if (moments[p] !== null) fn();
+      else deviceFns[p].push(fn);
+    },
+    shadowRoots: [],
     marks: new Map(),
     onMark: () => {},
-    hidden: false,
     visibility: () => document.visibilityState,
-    cspViolations: 0,
+    dialogs: 0,
     errors: 0,
-    origRaf,
+    cspViolations: 0,
   };
-
-  // 1. requestAnimationFrame: note each callback's timestamp. It stays the frame's timestamp until a task after
-  // the rendering step, so a drawn() in a callback's microtasks still counts as inside it.
+  // 1a. requestAnimationFrame: notes each callback's timestamp. It stays the frame's timestamp until a task
+  // after the rendering step, so a drawn() in a callback's microtasks still counts as inside it.
   const wrappedRaf = function requestAnimationFrame(this: unknown, cb: FrameRequestCallback): number {
     if (typeof cb !== 'function') return origRaf(cb);
     return origRaf((ts: number) => {
@@ -87,37 +123,60 @@ export function installPage(emit: Emit): Page {
       cb(ts);
     });
   };
-  window.requestAnimationFrame = wrappedRaf as typeof window.requestAnimationFrame;
+  try {
+    window.requestAnimationFrame = wrappedRaf as typeof window.requestAnimationFrame;
+  } catch (err) {
+    emit.log('probe', `requestAnimationFrame not wrapped: ${errText(err)}`);
+  }
 
-  // getContext on both canvas kinds: which context types the page asks for.
-  const noteContext = (type: unknown): void => {
-    const t = cut(String(type), 40);
-    if (!page.contexts.includes(t)) page.contexts.push(t);
-  };
-  for (const ctor of [w.HTMLCanvasElement, w.OffscreenCanvas] as { prototype: { getContext: (...a: unknown[]) => unknown } }[]) {
+  // 1b. getContext on both canvas kinds: the context types asked for and given.
+  const seenContexts = new WeakMap<object, Set<string>>();
+  for (const [kind, ctor] of [
+    ['html', w.HTMLCanvasElement],
+    ['offscreen', w.OffscreenCanvas],
+  ] as [string, { prototype: { getContext: (...a: unknown[]) => unknown } } | undefined][]) {
     if (!ctor || !ctor.prototype || typeof ctor.prototype.getContext !== 'function') continue;
     const orig = ctor.prototype.getContext;
-    ctor.prototype.getContext = function getContext(this: unknown, type: unknown, ...rest: unknown[]) {
-      noteContext(type);
-      return orig.call(this, type, ...rest);
+    ctor.prototype.getContext = function getContext(this: object, type: unknown, ...rest: unknown[]) {
+      const ctx = orig.call(this, type, ...rest);
+      try {
+        const ty = cut(String(type), 40);
+        const key = `${ty}:${ctx ? 1 : 0}`;
+        let seen = seenContexts.get(this);
+        if (!seen) {
+          seen = new Set();
+          seenContexts.set(this, seen);
+        }
+        if (!seen.has(key)) {
+          seen.add(key);
+          emit.graphics('context', { canvas: kind, type: ty, given: !!ctx });
+        }
+        if (ctx && ty === 'webgl2' && !webgl2Given) {
+          webgl2Given = true;
+          seeDevice('webgl2');
+        }
+      } catch {
+        /* hostile */
+      }
+      return ctx;
     };
   }
 
-  // WebGPU: requestAdapter, requestDevice and configure (G4's proof that the page drew through WebGPU).
+  // 1c. WebGPU: requestAdapter, requestDevice and configure.
   const gpuCtor = w.GPU as { prototype?: { requestAdapter?: (...a: unknown[]) => Promise<unknown> } } | undefined;
   if (gpuCtor?.prototype?.requestAdapter) {
     const orig = gpuCtor.prototype.requestAdapter;
     gpuCtor.prototype.requestAdapter = async function requestAdapter(this: unknown, ...a: unknown[]) {
       const adapter = await orig.apply(this, a);
       try {
-        if (!adapter) {
-          if (page.webgpu.adapter === null) page.webgpu.adapter = false;
-        } else {
-          const info = (adapter as { info?: { vendor?: string; architecture?: string } }).info;
-          page.webgpu.adapter = info ? cut(`${info.vendor ?? ''} ${info.architecture ?? ''}`.trim() || 'adapter', 200) : true;
-        }
+        const info = adapter ? (adapter as { info?: { vendor?: string; architecture?: string; device?: string } }).info : null;
+        emit.graphics('adapter', {
+          given: !!adapter,
+          vendor: info ? cut(String(info.vendor ?? ''), 100) : null,
+          architecture: info ? cut(String(info.architecture ?? ''), 100) : null,
+        });
       } catch {
-        page.webgpu.adapter = true;
+        /* hostile */
       }
       return adapter;
     };
@@ -127,23 +186,17 @@ export function installPage(emit: Emit): Page {
     const orig = adapterCtor.prototype.requestDevice;
     adapterCtor.prototype.requestDevice = async function requestDevice(this: unknown, ...a: unknown[]) {
       const device = await orig.apply(this, a);
-      if (device) {
-        page.webgpu.device = true;
-        if (page.webgpu.adapter === null || page.webgpu.adapter === false) page.webgpu.adapter = true;
-        if (page.firstDeviceAt === null) page.firstDeviceAt = nowMs();
-        emit('webgpu', { device: true });
-        try {
+      try {
+        emit.graphics('device', { given: !!device });
+        if (device) {
+          seeDevice('webgpu');
           const lost = (device as { lost?: Promise<{ reason?: string; message?: string }> }).lost;
           if (lost && typeof lost.then === 'function') {
-            void lost.then((info) => {
-              const note = { t: round3(nowMs()), reason: cut(String(info?.reason ?? ''), 100), message: cut(String(info?.message ?? ''), 500) };
-              page.deviceLosses.push(note);
-              emit('webgpu-device-lost', note);
-            });
+            void lost.then((info) => emit.log('device-lost', { reason: cut(String(info?.reason ?? ''), 100), message: cut(String(info?.message ?? ''), 500) }));
           }
-        } catch {
-          /* hostile */
         }
+      } catch {
+        /* hostile */
       }
       return device;
     };
@@ -153,10 +206,11 @@ export function installPage(emit: Emit): Page {
     const orig = ctxCtor.prototype.configure;
     ctxCtor.prototype.configure = function configure(this: unknown, ...a: unknown[]) {
       const out = orig.apply(this, a);
-      page.webgpu.configured = true;
       try {
-        const fmt = (a[0] as { format?: unknown } | undefined)?.format;
-        if (typeof fmt === 'string') page.webgpu.format = cut(fmt, 60);
+        const cfg = a[0] as { format?: unknown; device?: unknown; alphaMode?: unknown } | undefined;
+        const withDevice = !!(cfg && cfg.device);
+        emit.graphics('configure', { format: typeof cfg?.format === 'string' ? cut(cfg.format, 60) : null, device: withDevice });
+        if (withDevice) gpuConfigured = true;
       } catch {
         /* hostile */
       }
@@ -164,12 +218,54 @@ export function installPage(emit: Emit): Page {
     };
   }
 
-  // 2. Listeners.
+  // 1d. transferControlToOffscreen: a canvas handed to a worker, which the probe can't see into (gap 53).
+  const canvasCtor = w.HTMLCanvasElement as { prototype?: { transferControlToOffscreen?: (...a: unknown[]) => unknown } } | undefined;
+  if (canvasCtor?.prototype?.transferControlToOffscreen) {
+    const orig = canvasCtor.prototype.transferControlToOffscreen;
+    canvasCtor.prototype.transferControlToOffscreen = function transferControlToOffscreen(this: unknown, ...a: unknown[]) {
+      const out = orig.apply(this, a);
+      transferred = true;
+      emit.graphics('transfer', {});
+      return out;
+    };
+  }
+
+  // 1e. attachShadow: every shadow root the page makes, closed ones included, for the caption search (§9.5).
+  const elCtor = w.Element as { prototype?: { attachShadow?: (init: ShadowRootInit) => ShadowRoot } } | undefined;
+  if (elCtor?.prototype?.attachShadow) {
+    const orig = elCtor.prototype.attachShadow;
+    elCtor.prototype.attachShadow = function attachShadow(this: Element, init: ShadowRootInit) {
+      const root = orig.call(this, init);
+      try {
+        page.shadowRoots.push({ host: this, root });
+      } catch {
+        /* hostile */
+      }
+      return root;
+    };
+  }
+
+  // §5.7 step 5: alert, confirm and prompt are answered at once, as dismissed, and every call is logged.
+  const dialog = (name: 'alert' | 'confirm' | 'prompt', answer: unknown) =>
+    function (this: unknown, message?: unknown): unknown {
+      page.dialogs++;
+      emit.log('dialog', { call: name, message: cut(String(message ?? ''), 500) });
+      return answer;
+    };
+  try {
+    window.alert = dialog('alert', undefined) as typeof window.alert;
+    window.confirm = dialog('confirm', false) as typeof window.confirm;
+    window.prompt = dialog('prompt', null) as typeof window.prompt;
+  } catch (err) {
+    emit.log('probe', `dialogs not wrapped: ${errText(err)}`);
+  }
+
+  // 4. Listeners.
   window.addEventListener(
     'securitypolicyviolation',
     (e: SecurityPolicyViolationEvent) => {
       page.cspViolations++;
-      emit('csp', {
+      emit.log('csp', {
         blocked: cut(e.blockedURI ?? '', 500),
         directive: cut(e.effectiveDirective || e.violatedDirective || '', 100),
         disposition: e.disposition,
@@ -185,43 +281,42 @@ export function installPage(emit: Emit): Page {
     (e: Event) => {
       page.errors++;
       if (e instanceof ErrorEvent) {
-        emit('error', { message: cut(e.message ?? '', 1000), file: cut(e.filename ?? '', 300), line: e.lineno ?? null, col: e.colno ?? null });
+        emit.log('error', { message: cut(e.message ?? '', 1000), file: cut(e.filename ?? '', 300), line: e.lineno ?? null, col: e.colno ?? null });
       } else {
-        emit('error', { resource: describe(e.target) || 'unknown' });
+        emit.log('error', { resource: describe(e.target) || 'unknown' });
       }
     },
     true,
   );
   window.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
     page.errors++;
-    emit('unhandledrejection', { reason: errText(e.reason) });
+    emit.log('unhandledrejection', { reason: errText(e.reason) });
   });
-  document.addEventListener('visibilitychange', () => {
-    const v = document.visibilityState;
-    if (v === 'hidden') page.hidden = true;
-    emit('visibility', v);
+  document.addEventListener('visibilitychange', () => emit.visibility(document.visibilityState));
+  window.addEventListener('pagehide', (e: PageTransitionEvent) => emit.pagehide(!!e.persisted));
+  window.addEventListener('pageshow', (e: PageTransitionEvent) => {
+    if (e.persisted) emit.pageshow(true);
   });
-  if (document.visibilityState === 'hidden') page.hidden = true;
 
-  // The performance observer: marks (m1:first-interactive-frame and the rest) and resources.
+  // The performance observer: marks (m1:first-interactive-frame, m1:first-play) and resources.
   const markFns = new Map<string, ((t: number) => void)[]>();
   page.onMark = (name, fn): void => {
-    const t = page.marks.get(name);
-    if (t !== undefined) {
-      fn(t);
+    const at = page.marks.get(name);
+    if (at !== undefined) {
+      fn(at);
       return;
     }
     const list = markFns.get(name) ?? [];
     list.push(fn);
     markFns.set(name, list);
   };
-  const seeMark = (name: string, t: number): void => {
+  const seeMark = (name: string, at: number): void => {
     if (page.marks.has(name)) return;
-    page.marks.set(name, t);
-    emit('mark', name, t);
+    page.marks.set(name, at);
+    emit.log('mark', { name, t: round3(at) });
     for (const fn of markFns.get(name) ?? []) {
       try {
-        fn(t);
+        fn(at);
       } catch {
         /* a sequence's own error shows elsewhere */
       }
@@ -234,7 +329,8 @@ export function installPage(emit: Emit): Page {
         if (entry.entryType === 'mark') seeMark(cut(entry.name, 200), entry.startTime);
         else if (entry.entryType === 'resource') {
           const r = entry as PerformanceResourceTiming;
-          emit('resource', {
+          if (ownPost(r.name)) continue;
+          emit.log('resource', {
             name: cut(r.name, 500),
             type: r.initiatorType,
             start: round3(r.startTime),
@@ -255,9 +351,9 @@ export function installPage(emit: Emit): Page {
       po.observe({ entryTypes: ['mark', 'resource'] });
     }
   } catch (err) {
-    emit('probe', `no PerformanceObserver: ${errText(err)}`);
+    emit.log('probe', `no PerformanceObserver: ${errText(err)}`);
   }
-  // Marks set before the observer existed, and a safety poll for engines whose marks the observer misses.
+  // Marks set before the observer existed, and a safety poll for engines whose observer misses some.
   const pollMarks = (): void => {
     try {
       for (const m of performance.getEntriesByType('mark')) seeMark(cut(m.name, 200), m.startTime);
@@ -266,7 +362,6 @@ export function installPage(emit: Emit): Page {
     }
   };
   pollMarks();
-  page.onMark('m1:first-play', () => {});
   const markTimer = setInterval(() => {
     pollMarks();
     if (page.marks.has('m1:first-play') && page.marks.has('m1:first-interactive-frame')) clearInterval(markTimer);
@@ -275,15 +370,47 @@ export function installPage(emit: Emit): Page {
   return page;
 }
 
-/** The load counter (§5.3 step 3): this page's load number within the run, kept in sessionStorage. */
-export function countLoad(run: string | null): number {
-  if (!run) return 1;
+/** The load counter (§5.3 step 5): this page's load number within the run, kept in sessionStorage. */
+export function countLoad(run: string | null): { load: number; stored: boolean } {
+  if (!run) return { load: 1, stored: false };
   try {
     const key = `m1probe.loads.${run}`;
     const n = (Number(sessionStorage.getItem(key)) || 0) + 1;
     sessionStorage.setItem(key, String(n));
-    return n;
+    return { load: n, stored: true };
   } catch {
-    return 1;
+    return { load: 1, stored: false };
+  }
+}
+
+/** The run's position (§5.3 step 5), written before every device loss and read by a later load. */
+export function readPosition(run: string | null): Record<string, unknown> | null {
+  if (!run) return null;
+  try {
+    const raw = sessionStorage.getItem(`m1probe.pos.${run}`);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writePosition(run: string | null, pos: Record<string, unknown>): boolean {
+  if (!run) return false;
+  try {
+    sessionStorage.setItem(`m1probe.pos.${run}`, JSON.stringify(pos));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function navType(): string | null {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return nav ? String(nav.type) : null;
+  } catch {
+    return null;
   }
 }

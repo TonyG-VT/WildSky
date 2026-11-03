@@ -28,6 +28,7 @@ Every length is in kit cm (x = Boing's left, y = up, z = forward), at the design
 import math
 
 import bmesh
+import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
@@ -196,6 +197,12 @@ def _box_blur(a, r):
 
 def _soft_blur(a, mask, sigma):
     """Blur of (h, w, c) over the texels in mask only (normalised), about a Gaussian of sigma px."""
+    return _soft_blur_w(a, mask, sigma)[0]
+
+
+def _soft_blur_w(a, mask, sigma):
+    """_soft_blur and its weight: the share of the blur's footprint that is in mask (0 where none of it is, and
+    there the blur is black, so callers that can meet such texels check it)."""
     r = max(1, int(round(sigma * 0.9)))
     m = mask.astype(np.float64)
     num = a * m[..., None]
@@ -203,7 +210,30 @@ def _soft_blur(a, mask, sigma):
     for _ in range(3):
         num = _box_blur(num, r)
         den = _box_blur(den, r)
-    return num / np.maximum(den, 1e-9)[..., None]
+    return num / np.maximum(den, 1e-9)[..., None], den
+
+
+def _nearest_on_body(Pq, pos, mask, maps, k=12, step=2):
+    """For kit-cm points Pq (n, 3): the mean of each map in maps ((h, w, c) arrays) over the k texels of mask
+    nearest each point on the body (pos: each texel's kit-cm point), weighted by inverse distance; every step-th
+    mask texel is searched. For texels whose neighbours in the texture are not their neighbours on the body."""
+    from mathutils import kdtree
+    my, mx = np.nonzero(mask)
+    my, mx = my[::step], mx[::step]
+    pts = pos[my, mx].astype(np.float64)
+    tree = kdtree.KDTree(len(pts))
+    for i, p in enumerate(pts):
+        tree.insert(p, i)
+    tree.balance()
+    outs = [np.zeros((len(Pq), m.shape[2])) for m in maps]
+    for qi, q in enumerate(Pq):
+        hits = tree.find_n(q, k)
+        idx = np.array([hh[1] for hh in hits], dtype=np.int64)
+        wgt = 1.0 / (np.array([hh[2] for hh in hits]) + 0.05)
+        wgt /= wgt.sum()
+        for o, m in zip(outs, maps):
+            o[qi] = (m[my[idx], mx[idx]] * wgt[:, None]).sum(0)
+    return outs
 
 
 def _spread(cls, steps):
@@ -1780,6 +1810,731 @@ def lift_bottom_shade(kit, ctx, R):
     return info
 
 
+# ==================================================================================== polish round (2026-11-03)
+# Deterministic noise in kit cm: an integer hash of the lattice, smooth value noise and fBm. The same point always
+# gives the same value, so every build paints the same texels.
+_M32 = np.uint64(0xFFFFFFFF)
+
+
+def _hash3(ix, iy, iz, seed):
+    x = (((ix % 4294967296).astype(np.uint64) * np.uint64(0x8DA6B343)) ^
+         ((iy % 4294967296).astype(np.uint64) * np.uint64(0xD8163841)) ^
+         ((iz % 4294967296).astype(np.uint64) * np.uint64(0xCB1AB31F)) ^
+         np.uint64((seed * 0x9E3779B1) & 0xFFFFFFFF)) & _M32
+    x = (((x >> np.uint64(16)) ^ x) * np.uint64(0x45D9F3B)) & _M32
+    x = (((x >> np.uint64(16)) ^ x) * np.uint64(0x45D9F3B)) & _M32
+    x = (x >> np.uint64(16)) ^ x
+    return x.astype(np.float64) / 4294967296.0
+
+
+def _vnoise3(P, seed=0):
+    """Smooth value noise in [0, 1) at points P (..., 3), one lattice cell per unit."""
+    P = np.asarray(P, dtype=np.float64)
+    fl = np.floor(P)
+    f = P - fl
+    i = fl.astype(np.int64)
+    u = f * f * (3.0 - 2.0 * f)
+    out = np.zeros(P.shape[:-1])
+    for dx in (0, 1):
+        wx = u[..., 0] if dx else 1.0 - u[..., 0]
+        for dy in (0, 1):
+            wy = u[..., 1] if dy else 1.0 - u[..., 1]
+            for dz in (0, 1):
+                wz = u[..., 2] if dz else 1.0 - u[..., 2]
+                out += wx * wy * wz * _hash3(i[..., 0] + dx, i[..., 1] + dy, i[..., 2] + dz, seed)
+    return out
+
+
+def _fbm3(P, octaves=4, seed=0, gain=0.5):
+    P = np.asarray(P, dtype=np.float64)
+    tot = np.zeros(P.shape[:-1])
+    amp, norm = 1.0, 0.0
+    for k in range(octaves):
+        tot += amp * _vnoise3(P * (2.0 ** k) + 7.31 * k, seed + 101 * k)
+        norm += amp
+        amp *= gain
+    return tot / norm
+
+
+def _z(v, sd=0.12):
+    """fBm (mean 0.5) as a rough standard score, clipped to +-2.5."""
+    return np.clip((v - 0.5) / sd, -2.5, 2.5)
+
+
+def _patina_base(cb, part):
+    """How tarnished a brass part is before its hollows and polish: boing.brass patina_base_by_part for that part
+    (its own name, then its name without the .L/.R side), else patina_base."""
+    by = cb.get("patina_base_by_part") or {}
+    v = by.get(part, by.get(part.split(".")[0]))
+    return float(cb.get("patina_base", 0.22) if v is None else v)
+
+
+def aged_brass(P, cav, polish, cfg, seed=11, base=None):
+    """Aged, polished brass at kit-cm points P (n, 3): cav (0..1) where tarnish collects (crevices, seams, the
+    sides that face another part), polish (0..1) where wear and hands keep it bright, base the part's own
+    tarnish before those (default patina_base). The patina is mottled (soft patches a few cm across), darker
+    and browner where it is thick, partly not metal there (tarnish is an oxide film, so it shows its own warm
+    colour in the sun instead of mirroring the sky), rougher, and dotted with a few small dark specks. Returns
+    sRGB colour (n, 3), metal (n,), roughness (n,)."""
+    lin = _srgb_to_lin
+    c_pol = lin(_hex_srgb(cfg.get("colour_polished", "#CFA75C")))
+    c_mid = lin(_hex_srgb(cfg.get("colour_aged", "#A9843F")))
+    c_pat = lin(_hex_srgb(cfg.get("colour_patina", "#5C4A2A")))
+    c_spk = lin(_hex_srgb(cfg.get("colour_speck", "#3A2D1C")))
+    fm = float(cfg.get("mottle_per_cm", 0.6))
+    mot = _z(_fbm3(P * fm, int(cfg.get("mottle_octaves", 4)), seed))
+    fine = _z(_fbm3(P * fm * 5.0, 3, seed + 7))
+    A = ((float(cfg.get("patina_base", 0.22)) if base is None else float(base))
+         + float(cfg.get("cavity_patina", 0.75)) * cav
+         + float(cfg.get("mottle_patina", 0.14)) * mot - float(cfg.get("polish_clean", 0.3)) * polish + 0.03 * fine)
+    A = np.clip(A, 0.0, 1.0)
+    sp = _vnoise3(P * float(cfg.get("speck_per_cm", 7.0)), seed + 31)
+    spk = _smoothstep(float(cfg.get("speck_from", 0.87)), float(cfg.get("speck_to", 0.95)), sp) * (0.35 + 0.65 * A)
+    t1 = _smoothstep(0.0, float(cfg.get("aged_at", 0.55)), A)[:, None]
+    t2 = (_smoothstep(0.45, 1.0, A) * float(cfg.get("patina_depth", 0.8)))[:, None]
+    c = c_pol * (1 - t1) + c_mid * t1
+    c = c * (1 - t2) + c_pat * t2
+    k = float(cfg.get("speck_depth", 0.65)) * spk[:, None]
+    c = c * (1 - k) + c_spk * k
+    metal = (1.0 - float(cfg.get("patina_dielectric", 0.45)) * _smoothstep(float(cfg.get("dielectric_from", 0.4)), 1.0, A)
+             - float(cfg.get("speck_dielectric", 0.3)) * spk)
+    r0, r1 = cfg.get("roughness", [0.3, 0.62])
+    rough = (r0 + (r1 - r0) * A + float(cfg.get("fine_roughness", 0.035)) * fine
+             + float(cfg.get("speck_roughness", 0.12)) * spk)
+    return _lin_to_srgb(c), np.clip(metal, 0.0, 1.0), np.clip(rough, 0.05, 1.0), A
+
+
+def _fib_dirs(n):
+    """n directions over the hemisphere about +z, cosine-spread (Fibonacci spiral), fixed."""
+    i = np.arange(n) + 0.5
+    z = np.sqrt(1.0 - i / n)
+    r = np.sqrt(np.maximum(1.0 - z * z, 0.0))
+    phi = i * math.pi * (3.0 - math.sqrt(5.0))
+    return np.stack([r * np.cos(phi), r * np.sin(phi), z], 1)
+
+
+def vertex_ao(kit, occluders, obj, rays=40, reach_cm=3.0):
+    """How open each vertex of obj is (1 = nothing within reach_cm over it): the share of rays from it,
+    spread over its hemisphere by cosine, that miss every occluder."""
+    tree, _ = kit.bvh_of(occluders)
+    me = obj.data
+    mw = obj.matrix_world
+    nm = mw.to_3x3().inverted().transposed()
+    D = _fib_dirs(rays)
+    reach = reach_cm * kit.CM
+    eps = 0.02 * kit.CM
+    out = np.empty(len(me.vertices))
+    for v in me.vertices:
+        p = mw @ v.co
+        n = (nm @ v.normal).normalized()
+        t = n.orthogonal().normalized()
+        b = n.cross(t)
+        q = p + n * eps
+        free = 0
+        for dx, dy, dz in D:
+            if tree.ray_cast(q, t * dx + b * dy + n * dz, reach)[0] is None:
+                free += 1
+        out[v.index] = free / len(D)
+    return out
+
+
+def _texel_geometry(kit, obj, w, h, vert_vals=()):
+    """Each texel of obj (its active UV layer): its face, its point in kit cm, its normal (kit axes, from the
+    corner normals) and, for each per-vertex array in vert_vals, the value interpolated there."""
+    ex = {}
+    face, pos = texel_raster(kit, obj, w, h, ex)
+    me = obj.data
+    lt_all = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("loops", lt_all)
+    lt_all = lt_all.reshape(-1, 3)
+    lv = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    cn = np.empty(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", cn)
+    rot = np.array(obj.matrix_world.to_3x3().inverted().transposed())
+    cn = _b_to_kit(cn.reshape(-1, 3) @ rot.T)
+    ys, xs = np.nonzero(face >= 0)
+    lt = ex["lt"][ys, xs]
+    bw = ex["bary"][ys, xs].astype(np.float64)
+    corners = lt_all[lt]
+    N = (cn[corners] * bw[..., None]).sum(1)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    vals = [(np.asarray(v)[lv[corners]] * bw).sum(1) for v in vert_vals]
+    return ys, xs, face, pos[ys, xs].astype(np.float64), N, vals
+
+
+def _fourier(th, K):
+    cols = [np.ones_like(th)]
+    for k in range(1, K + 1):
+        cols += [np.cos(k * th), np.sin(k * th)]
+    return np.stack(cols, -1)
+
+
+def fit_band(kit, ctx, R):
+    """The brass band's two edges as smooth curves round the body: for each 5-degree slice round the band's
+    middle, the height where the texture turns from brass to red (the threshold that best splits the slice's
+    brass-coloured texels from its red ones), at the band's top and at its bottom, then a Fourier series in the
+    angle through those heights. The texture's own edge follows the band's raised step; the face-by-face split
+    the material pass makes zigzags along the triangles."""
+    cfg = _cfg(ctx, "band", {})
+    col = R["bc"][..., :3]
+    hue, sat, _val = _hsv(col)
+    pos = R["body_pos"]
+    has = R["body_face"] >= 0
+    yy = np.nan_to_num(pos[..., 1].astype(np.float64), nan=-1e6)
+    y0, y1 = cfg.get("y_range_cm", [18.0, 32.0])
+    zone = has & (yy > y0) & (yy < y1)
+    brassy = (hue > 0.055) & (hue < 0.17) & (sat > 0.3)
+    core = zone & (R["cls"] == 2) & brassy
+    cx, cz = float(np.mean(pos[core][:, 0])), float(np.mean(pos[core][:, 2]))
+    th = np.arctan2(-(pos[..., 2].astype(np.float64) - cz), pos[..., 0].astype(np.float64) - cx)
+    step = math.radians(float(cfg.get("slice_deg", 5.0)))
+    nb = int(round(2 * math.pi / step))
+    bins = np.clip(((th + math.pi) / step).astype(np.int64), 0, nb - 1)
+    tops, bots = [], []
+    for k in range(nb):
+        m = zone & (bins == k)
+        c = m & core
+        if c.sum() < 30:
+            continue
+        lo, hi = np.percentile(yy[c], [2, 98])
+        tc = -math.pi + (k + 0.5) * step
+        for which, centre, out in (("top", hi, tops), ("bot", lo, bots)):
+            s = m & (np.abs(yy - centre) < 0.9)
+            y = yy[s]
+            b = brassy[s]
+            o = np.argsort(y)
+            y, b = y[o], b[o]
+            if which == "top":    # brass below, red above
+                score = np.cumsum(b) - np.cumsum(~b)
+            else:                 # red below, brass above
+                score = np.cumsum(~b) - np.cumsum(b)
+            i = int(np.argmax(score))
+            if 0 < i < len(y) - 1:
+                out.append((tc, 0.5 * (y[i] + y[i + 1]), float(len(y))))
+    K = int(cfg.get("harmonics", 6))
+    fit = {}
+    for which, pts in (("top", tops), ("bot", bots)):
+        P = np.array(pts)
+        F = _fourier(P[:, 0], K)
+        sw = np.sqrt(P[:, 2])
+        coef = np.linalg.lstsq(F * sw[:, None], P[:, 1] * sw, rcond=None)[0]
+        res = P[:, 1] - F @ coef
+        fit[which] = coef
+        fit[which + "_resid_cm"] = [round(float(np.sqrt(np.mean(res ** 2))), 3), round(float(np.abs(res).max()), 3)]
+        fit[which + "_slices"] = len(pts)
+    band = {"cx": cx, "cz": cz, "K": K, "top": fit["top"], "bot": fit["bot"],
+            "offset_cm": float(cfg.get("edge_offset_cm", 0.0)), "aa_cm": float(cfg.get("aa_cm", 0.04))}
+    info = {"centre_cm": [round(cx, 2), round(cz, 2)], "harmonics": K,
+            "top_slices": fit["top_slices"], "bottom_slices": fit["bot_slices"],
+            "top_fit_rms_and_max_cm": fit["top_resid_cm"], "bottom_fit_rms_and_max_cm": fit["bot_resid_cm"]}
+    return band, info
+
+
+def band_edges(band, P):
+    """At kit-cm points P (n, 3): the band's weight (1 on the brass, 0 on the paint, a texel-wide soft edge), and
+    each point's height above the band's top edge and below its bottom edge (negative inside)."""
+    th = np.arctan2(-(P[:, 2] - band["cz"]), P[:, 0] - band["cx"])
+    F = _fourier(th, band["K"])
+    yt = F @ band["top"] + band["offset_cm"]
+    yb = F @ band["bot"] - band["offset_cm"]
+    e = band["aa_cm"]
+    y = P[:, 1]
+    wgt = _smoothstep(yb - e, yb + e, y) * (1.0 - _smoothstep(yt - e, yt + e, y))
+    return wgt, y - yt, yb - y
+
+
+def _streak_clean(col, mask, cfg):
+    """Tripo's paint has thin pale yellow-orange scratches (lighter and yellower than the red round them); each
+    such texel is moved back to the clean paint's local colour by how far it stands out, so the scratches go
+    and the paint's own soft variation stays. Returns the cleaned colour and the local clean paint."""
+    sig = float(cfg.get("streak_blur_px", 6.0))
+    ref = _soft_blur(col, mask, sig)
+    lum, rl = col @ LUM, ref @ LUM
+    hue, _s, _v = _hsv(col)
+    rh, _rs, _rv = _hsv(ref)
+    odd = mask & ((lum - rl > 0.03) | (hue - rh > 0.01) | (rl - lum > 0.08))
+    ref, wref = _soft_blur_w(col, mask & ~odd, sig)
+    rl = ref @ LUM
+    rh, _rs, _rv = _hsv(ref)
+    s = np.clip((lum - rl - float(cfg.get("streak_lum", 0.008))) / 0.035, 0.0, 1.0)
+    s *= np.clip((hue - rh + 0.004) / float(cfg.get("streak_hue", 0.012)), 0.0, 1.0)
+    s *= _smoothstep(0.002, 0.02, wref)   # no clean paint near it in the texture: nothing to clean it toward
+    grow = s.copy()
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        grow = np.maximum(grow, 0.6 * np.roll(s, (dy, dx), (0, 1)))
+    s = np.where(mask, grow, 0.0)
+    out = col + s[..., None] * (ref - col)
+    return out, ref, s
+
+
+def finish_atlas(kit, ctx):
+    """The body's and the pad's look, finished on the maps the hole patches left (boing.paint and boing.brass):
+    the band's edges made crisp along its fitted curves (B-1), the paint's scratches taken out and soft wood
+    grain and edge wear put in (B-1), and the band and the pad turned to aged brass (B-2)."""
+    R = getattr(ctx, "_boing_R", None)
+    if R is None:
+        return
+    cp, cb = _cfg(ctx, "paint", {}), _cfg(ctx, "brass", {})
+    band, binfo = fit_band(kit, ctx, R)
+    bfr, pfr = R["body_fr"], R["pad_fr"]
+    h, w = R["bc"].shape[:2]
+    col = R["bc"][..., :3].copy()
+    mr = R["mr"]
+    # ---- the body: band weight, paint clean-up
+    ys, xs = np.nonzero(bfr.face >= 0)
+    P = bfr.pos[ys, xs].astype(np.float64)
+    wb, above, below = band_edges(band, P)
+    d_out = np.where(above > 0, above, np.where(below > 0, below, 0.0))     # paint side: distance to the edge
+    d_in = np.where(wb > 0.5, np.minimum(-above, -below), 0.0)             # brass side
+    paint = np.zeros((h, w), dtype=bool)
+    paint[ys, xs] = wb < 0.5
+    sb = _cfg(ctx, "smile_box")
+    face_zone = np.zeros(len(ys), dtype=bool)
+    if sb:
+        fz = cp.get("face_zone_cm", [[-7.5, 28.5, 2.0], [7.0, 39.5, 12.0]])
+        face_zone = np.all((P >= np.array(fz[0])) & (P <= np.array(fz[1])), axis=1)
+    clean, ref, streak = _streak_clean(col, paint, cp)
+    far = paint.copy()
+    far[ys, xs] &= d_out > float(cp.get("edge_repaint_cm", 0.3)) + 0.05
+    ref_far, w_far = _soft_blur_w(clean, far, float(cp.get("edge_blur_px", 8.0)))
+    r_far, w_rfar = _soft_blur_w(mr[..., :3], far, 6.0)
+    rf = ref_far[ys, xs]
+    r_ref = r_far[ys, xs, 1]
+    c_p = clean[ys, xs]
+    k = (1.0 - _smoothstep(0.6 * float(cp.get("edge_repaint_cm", 0.3)), float(cp.get("edge_repaint_cm", 0.3)),
+                           d_out))[:, None]
+    # texels by the band whose neighbours in the texture hold no far paint (thin islands along the band's raised
+    # step, packed away from the paint they meet on the body) take the far paint nearest them on the body: the
+    # texture blur alone left them black, a dashed dark line along the band's top edge
+    f_c = _smoothstep(0.02, 0.2, w_far[ys, xs])
+    f_r = _smoothstep(0.02, 0.2, w_rfar[ys, xs])
+    lone = (np.minimum(f_c, f_r) < 1.0) & (k[:, 0] > 0) & (wb < 1.0)
+    if lone.any():
+        cn, rn = _nearest_on_body(P[lone], bfr.pos, far, [clean, mr[..., :3]])
+        rf[lone] = rf[lone] * f_c[lone, None] + cn * (1.0 - f_c[lone, None])
+        r_ref[lone] = r_ref[lone] * f_r[lone] + rn[:, 1] * (1.0 - f_r[lone])
+    c_p = c_p * (1 - k) + rf * k
+    lin = _srgb_to_lin(c_p)
+    # soft wood grain under the paint: long streaks along the bean (a straight blank's grain is vertical)
+    ga = cp.get("grain_per_cm", [2.2, 0.12])
+    g = _z(_fbm3(P * np.array([ga[0], ga[1], ga[0]]), 3, 23))
+    gf = _z(_fbm3(P * np.array([ga[0] * 3.0, ga[1] * 2.0, ga[0] * 3.0]), 2, 29))
+    gamp = float(cp.get("grain", 0.04)) * np.where(face_zone, 0.5, 1.0)
+    lin *= (1.0 + gamp * (0.75 * g + 0.25 * gf))[:, None]
+    # soft wear: paler, thinner paint by the band's edges, round the key's collar, on the crown and the
+    # bottom, broken into streaks along the grain
+    kat = np.array(ctx.spec["key"]["at"], dtype=np.float64)
+    dk = np.linalg.norm(P - kat, axis=1)
+    e_band = np.exp(-np.maximum(d_out, 0.0) / float(cp.get("wear_band_cm", 0.45))) * (wb < 0.5)
+    e_key = np.exp(-np.maximum(dk - float(ctx.spec["key"].get("collar_radius_cm", 1.9)), 0.0)
+                   / float(cp.get("wear_collar_cm", 0.7)))
+    yv = P[:, 1]
+    wc = cp.get("wear_crown", [39.0, 42.0, 0.25])
+    wbt = cp.get("wear_bottom", [13.0, 15.5, 0.4])
+    e_dome = (float(wc[2]) * _smoothstep(float(wc[0]), float(wc[1]), yv)
+              + float(wbt[2]) * (1.0 - _smoothstep(float(wbt[0]), float(wbt[1]), yv)))
+    # streaks along the grain, from each point carried out to an upright cylinder round the bean's middle: on
+    # the sides they run up and down the bean, and on the crown they run in to the top instead of breaking into
+    # round blots (the old noise, stretched along y, turned to blots where the surface lies flat)
+    ax, az = float(np.median(P[:, 0])), float(np.median(P[:, 2]))
+    rad = np.maximum(np.hypot(P[:, 0] - ax, P[:, 2] - az), 1e-6)
+    r_cyl = float(cp.get("wear_cylinder_cm", 6.0))
+    Pc = np.stack([(P[:, 0] - ax) / rad * r_cyl, P[:, 1], (P[:, 2] - az) / rad * r_cyl], 1)
+    sf = cp.get("wear_streak_per_cm", [2.6, 0.22])
+    st = _smoothstep(0.42, 0.72, _fbm3(Pc * np.array([float(sf[0]), float(sf[1]), float(sf[0])]), 3, 41))
+    wear = np.clip(np.maximum(np.maximum(0.9 * e_band, 0.8 * e_key), e_dome) * st * 1.5, 0.0, 1.0)
+    wear = _smoothstep(0.25, 0.85, wear) * float(cp.get("wear", 0.55)) * (~face_zone)
+    worn = _srgb_to_lin(_hex_srgb(cp.get("worn_paint", "#C46A4A")))
+    wood = _srgb_to_lin(_hex_srgb(cp.get("wood", "#B98F66")))
+    t1 = (0.75 * wear)[:, None]
+    lin = lin * (1 - t1) + worn * t1
+    t2 = (0.5 * _smoothstep(0.6, 1.0, wear))[:, None]
+    lin = lin * (1 - t2) + wood * t2
+    # a thin shadow line where the paint meets the band's raised edge
+    seam = float(cp.get("seam", 0.3)) * np.exp(-(d_out / float(cp.get("seam_cm", 0.07))) ** 2) * (wb < 0.999)
+    lin *= (1.0 - seam)[:, None]
+    ch = float(cp.get("chroma", 1.0))
+    if abs(ch - 1.0) > 1e-6:
+        L = (lin @ LUM)[:, None]
+        lin = L + ch * (lin - L)
+    c_paint = _lin_to_srgb(lin)
+    r_paint = mr[ys, xs, 1].astype(np.float64)
+    r_paint = r_paint * (1 - k[:, 0]) + r_ref * k[:, 0]
+    r_paint = np.clip(r_paint + 0.025 * g + float(cp.get("wear_roughness", 0.12)) * wear, 0.4, 0.8)
+    # ---- the band: aged brass, its tarnish thickest along its edges
+    cav_b = float(cb.get("band_edge_cavity", 0.7)) * np.exp(-np.maximum(d_in, 0.0) / float(cb.get("band_edge_cm", 0.22)))
+    pol_b = np.full(len(ys), float(cb.get("band_polish", 0.45)))
+    c_b, m_b, r_b, A_b = aged_brass(P, cav_b, pol_b, cb, base=_patina_base(cb, "band"))
+    wbc = wb[:, None]
+    col[ys, xs] = c_b * wbc + c_paint * (1 - wbc)
+    mr[ys, xs, 2] = m_b * wb
+    mr[ys, xs, 1] = r_b * wb + r_paint * (1 - wb)
+    # ---- the pad: aged brass, tarnish where the spring and the body shade it, bright on its rims
+    occ = [ctx.parts[n] for n in ("pad", "spring", "body") if n in ctx.parts]
+    ao_v = vertex_ao(kit, occ, ctx.parts["pad"], int(cb.get("ao_rays", 40)), float(cb.get("ao_reach_cm", 3.0)))
+    pys, pxs = np.nonzero(pfr.face >= 0)
+    ok, Np, _T, _s = pfr.at(pys, pxs)
+    me = ctx.parts["pad"].data
+    lv = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    lt = pfr.lt[pys, pxs]
+    bw = pfr.bary[pys, pxs].astype(np.float64)
+    ao = (ao_v[lv[pfr.lt_all[lt]]] * bw).sum(1)
+    Pp = pfr.pos[pys, pxs].astype(np.float64)
+    rr = np.hypot(Pp[:, 0], Pp[:, 2])
+    nr = (Np[:, 0] * Pp[:, 0] + Np[:, 2] * Pp[:, 2]) / np.maximum(rr, 1e-6)
+    rim = np.clip(4.0 * np.clip(Np[:, 1], 0, 1) * np.clip(nr, 0, 1), 0.0, 1.0)
+    cav_p = np.clip((1.0 - ao) * float(cb.get("pad_cavity", cb.get("ao_cavity", 1.6))), 0.0, 1.0)
+    pol_p = np.clip(0.35 + 0.65 * rim, 0.0, 1.0) * np.clip(ao * 1.2, 0.0, 1.0)
+    c_pp, m_p, r_p, A_p = aged_brass(Pp, cav_p, pol_p, cb, base=_patina_base(cb, "pad"))
+    col[pys, pxs] = c_pp
+    mr[pys, pxs, 2] = m_p
+    mr[pys, pxs, 1] = r_p
+    R["bc"][..., :3] = col
+    written = np.zeros((h, w), dtype=bool)
+    written[ys, xs] = True
+    written[pys, pxs] = True
+    filled = _gutters(R, written, written, int(_cfg(ctx, "gutter_px", 4)))
+    imgs = _images(ctx.parts["body"])
+    _store(kit, imgs["basecolor"], R["bc"])
+    _store(kit, imgs["metallic-roughness"], R["mr"])
+    _store(kit, imgs["normal"], R["nm"])
+    info = {"band": binfo,
+            "paint_texels": int((wb < 0.5).sum()), "band_texels": int((wb >= 0.5).sum()), "pad_texels": int(len(pys)),
+            "streak_texels_cleaned": int((streak > 0.25).sum()),
+            "edge_texels_from_body": int(lone.sum()),
+            "worn_texels": int((wear > 0.2).sum()), "worn_share": round(float((wear > 0.2).mean()), 4),
+            "pad_ao_p5_p50": [round(float(np.percentile(ao, 5)), 3), round(float(np.median(ao)), 3)],
+            "band_patina_p50_p90": [round(float(np.median(A_b[wb >= 0.5])), 2),
+                                    round(float(np.percentile(A_b[wb >= 0.5], 90)), 2)],
+            "pad_patina_p50_p90": [round(float(np.median(A_p)), 2), round(float(np.percentile(A_p, 90)), 2)],
+            "gutter_texels": filled}
+    ctx.meta["finish_atlas"] = info
+    kit.log("boing finish (paint, band, pad):", info)
+    delattr(ctx, "_boing_R")
+
+
+def _strip_rows(bands, circ_cm, size, margin, ppcm, scale):
+    """Lay a strip (bands in order along its length, each (start, end) in design cm) out in rows across a
+    texture of size (w, h) px: a band never splits, a row ends where the next band would pass its end, rows are
+    stacked from the bottom, margin px round each. The density starts at ppcm (pixels per game cm) and comes
+    down 2% at a time until the rows fit. Returns (density, row of each band, each row's start in cm, row
+    height in px)."""
+    W, H = size
+    d = float(ppcm)
+    for _ in range(200):
+        cap = W - 2 * margin
+        rh = int(math.ceil(circ_cm * scale * d)) + 2 * margin
+        rows, starts = [], []
+        for lo, hi in bands:
+            if not starts or (hi - starts[-1]) * scale * d > cap:
+                starts.append(lo)
+            rows.append(len(starts) - 1)
+        if len(starts) * rh <= H:
+            return d, rows, starts, rh
+        d *= 0.98
+    raise ValueError("spring strip: no density fits the texture")
+
+
+def build_spring(kit, ctx, name, ps):
+    """The spring, remade (B-2): one round brass wire coiled round the spring's axis, as chunky as the
+    reference's. Its first and last turns lie flat (the bottom one on the pad, the top one with its top on the
+    body's joint plane, pressed into the bean's bottom), easing into the steady pitch between, so it stands and
+    carries like a real closed-end spring. The bottom end is rounded; the top end tapers as it rises into the
+    bean, its top staying on the joint plane, so no cut end shows and nothing stands above the plane (code scales
+    the spring along its length from the pad: a point above the plane would sink deeper into the body as it
+    stretches). Smooth, exact normals (the wire's own round), so no facet shows. Its UVs are the wire's own
+    strip (along the wire by arc length, round it by angle, the strip's seam on the coil's inner side), cut
+    into rows across coil.uv's texture, so no two parts of the wire share texels (a projected unwrap folds a
+    coil's turns onto each other)."""
+    c = ps["coil"]
+    a = np.array(c["from"], dtype=np.float64)
+    L = float(c["to"][1] - c["from"][1])
+    Rc, w = float(c["radius_cm"]), float(c["wire_cm"])
+    T = float(c["turns"])
+    f0, f1 = (float(x) for x in c.get("flat_turns", [0.35, 0.35]))
+    ease = float(c.get("ease_turns", 0.3))
+    tap = c.get("top_taper") or {}
+    tap_t, r_end = float(tap.get("turns", 0.0)), float(tap.get("radius_cm", w))
+    spt, sides = int(c.get("segments_per_turn", 48)), int(c.get("sides", 16))
+    K = int(c.get("cap_rings", 4))
+    Th = 2.0 * math.pi * T
+    n = int(round(T * spt))
+    th = np.linspace(0.0, Th, n + 1)
+    E = 2.0 * math.pi * ease
+    t0, t1 = 2.0 * math.pi * f0, Th - 2.0 * math.pi * f1
+    win = _smoothstep(t0, t0 + E, th) * (1.0 - _smoothstep(t1 - E, t1, th))
+    rise = np.concatenate([[0.0], np.cumsum((win[1:] + win[:-1]) * 0.5 * np.diff(th))])
+    rise = rise / rise[-1] * (L - 2.0 * w)
+    if tap_t > 0:
+        rr = w - (w - r_end) * _smoothstep(Th - 2.0 * math.pi * tap_t, Th, th)
+    else:
+        rr = np.full_like(th, w)
+    hgt = w + rise + (w - rr)
+    ang = th + math.radians(float(c.get("top_end_deg", 135.0))) - Th
+    C = np.stack([a[0] + Rc * np.cos(ang), a[1] + hgt, a[2] - Rc * np.sin(ang)], 1)
+    dh = np.gradient(hgt, th)
+    Tn = np.stack([-Rc * np.sin(ang), dh, -Rc * np.cos(ang)], 1)
+    sp = np.linalg.norm(Tn, axis=1)
+    Tn /= sp[:, None]
+    E1 = np.stack([np.cos(ang), np.zeros_like(ang), -np.sin(ang)], 1)
+    E2 = np.cross(Tn, E1)
+    E2 /= np.linalg.norm(E2, axis=1, keepdims=True)
+    slope = np.gradient(rr, th) / sp
+    psi = 2.0 * math.pi * np.arange(sides) / sides
+    cs, sn = np.cos(psi), np.sin(psi)
+    ring_dir = cs[None, :, None] * E1[:, None, :] + sn[None, :, None] * E2[:, None, :]
+    V = C[:, None, :] + rr[:, None, None] * ring_dir
+    NV = ring_dir - slope[:, None, None] * Tn[:, None, :]
+    NV /= np.linalg.norm(NV, axis=2, keepdims=True)
+    verts = list(V.reshape(-1, 3))
+    norms = list(NV.reshape(-1, 3))
+    # the strip's coordinates: s along the wire's middle (design cm, from the bottom cap's tip), and round it
+    # the share of a turn from the coil's inner side (psi = 180 degrees), so the strip's seam faces the axis
+    s_ring = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]) + 0.5 * math.pi * rr[0]
+    half = sides // 2
+
+    def ph(j):      # round the wire at the face from corner j to corner j + 1
+        a0 = (j + half) % sides
+        return a0 / sides, (a0 + 1) / sides
+
+    faces, corners, bands, band_of = [], [], [], []
+    for i in range(n):
+        bands.append((s_ring[i], s_ring[i + 1]))
+        for j in range(sides):
+            j1 = (j + 1) % sides
+            p0, p1 = ph(j)
+            faces.append((i * sides + j, i * sides + j1, (i + 1) * sides + j1, (i + 1) * sides + j))
+            corners.append([(s_ring[i], p0), (s_ring[i], p1), (s_ring[i + 1], p1), (s_ring[i + 1], p0)])
+            band_of.append(len(bands) - 1)
+
+    def cap(i, sgn):
+        ctr, t, r = C[i], Tn[i] * sgn, rr[i]
+        prev = [i * sides + j for j in range(sides)]
+        s_prev = s_ring[i]
+        for k in range(1, K + 1):
+            al = 0.5 * math.pi * k / K
+            s_cur = s_ring[i] + sgn * r * al
+            bands.append((min(s_prev, s_cur), max(s_prev, s_cur)))
+            if k < K:
+                cur = []
+                for j in range(sides):
+                    d = ring_dir[i, j] * math.cos(al) + t * math.sin(al)
+                    verts.append(ctr + r * d)
+                    norms.append(d)
+                    cur.append(len(verts) - 1)
+                for j in range(sides):
+                    j1 = (j + 1) % sides
+                    p0, p1 = ph(j)
+                    f = (prev[j], prev[j1], cur[j1], cur[j])
+                    cn = [(s_prev, p0), (s_prev, p1), (s_cur, p1), (s_cur, p0)]
+                    faces.append(f if sgn > 0 else f[::-1])
+                    corners.append(cn if sgn > 0 else cn[::-1])
+                    band_of.append(len(bands) - 1)
+                prev, s_prev = cur, s_cur
+            else:
+                verts.append(ctr + r * t)
+                norms.append(t)
+                pole = len(verts) - 1
+                for j in range(sides):
+                    j1 = (j + 1) % sides
+                    p0, p1 = ph(j)
+                    f = (prev[j], prev[j1], pole)
+                    cn = [(s_prev, p0), (s_prev, p1), (s_cur, 0.5 * (p0 + p1))]
+                    faces.append(f if sgn > 0 else f[::-1])
+                    corners.append(cn if sgn > 0 else cn[::-1])
+                    band_of.append(len(bands) - 1)
+
+    cap(n, 1.0)
+    cap(0, -1.0)
+    # rows: the bands in order along the wire (the bottom cap's from its tip, then the tube, then the top cap)
+    order = sorted(range(len(bands)), key=lambda b: (bands[b][0], bands[b][1]))
+    u = c.get("uv") or {}
+    size = [int(x) for x in u.get("size", [1024, 512])]
+    margin = int(u.get("margin_px", 6))
+    dens, rows_sorted, starts, rh = _strip_rows([bands[b] for b in order], 2.0 * math.pi * w, size, margin,
+                                                float(u.get("px_per_cm", 32.0)), kit.GAME_SCALE)
+    row_of = {b: rows_sorted[k] for k, b in enumerate(order)}
+    W, H = size
+    uv = []
+    for fi, cn in enumerate(corners):
+        rw = row_of[band_of[fi]]
+        for s, p in cn:
+            uv.append(((margin + (s - starts[rw]) * kit.GAME_SCALE * dens) / W,
+                       (rw * rh + margin + p * (rh - 2 * margin)) / H))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(kit.B(v)) for v in verts], [], faces)
+    uvl = me.uv_layers.new(name="UVMap")
+    uvl.data.foreach_set("uv", np.array(uv, dtype=np.float64).ravel())
+    me.update()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    me.materials.append(kit.material(c.get("material", "brass")))
+    me.normals_split_custom_set_from_vertices([tuple(kit.Bd(nv)) for nv in norms])
+    me.update()
+    obj = kit.link(bpy.data.objects.new(name, me))
+    steady_turns = float(np.sum((win[1:] + win[:-1]) * 0.5 * np.diff(th))) / (2.0 * math.pi)
+    pitch = (L - 2.0 * w) / max(1e-6, steady_turns)
+    ctx.meta["spring_built"] = {"turns": T, "coil_radius_cm": Rc, "wire_radius_cm": w,
+                                "outer_diameter_cm": round(2 * (Rc + w), 2), "steady_pitch_cm": round(pitch, 2),
+                                "gap_between_coils_cm": round(pitch - 2 * w, 2), "triangles": int(
+                                    sum(len(f) - 2 for f in faces)), "top_end_deg": float(c.get("top_end_deg", 135.0)),
+                                "uv": {"size": size, "margin_px": margin, "rows": len(starts), "px_per_game_cm": round(dens, 2),
+                                       "wire_length_cm": round(float(s_ring[-1] + 0.5 * math.pi * rr[-1]), 2)}}
+    kit.log("boing spring:", ctx.meta["spring_built"])
+    return [obj]
+
+
+def _fill_gutters(maps, have, steps):
+    """Spread painted texels (have) into the empty ones round them, one texel a step, each new texel the mean of
+    its painted neighbours, in every map of maps (h, w, c), so filtering never picks up the empty space."""
+    have = have.copy()
+    h, w = have.shape
+    for _ in range(steps):
+        cnt = np.zeros((h, w))
+        acc = [np.zeros_like(m) for m in maps]
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sh = np.roll(have, (dy, dx), (0, 1))
+            cnt += sh
+            for a, m in zip(acc, maps):
+                a += np.roll(m, (dy, dx), (0, 1)) * sh[..., None]
+        grow = (~have) & (cnt > 0)
+        if not grow.any():
+            break
+        for a, m in zip(acc, maps):
+            m[grow] = a[grow] / cnt[grow][:, None]
+        have |= grow
+    return have
+
+
+def _paint_brass(kit, objs, w, h, ao_v, cb, scale, bc, mr, used, stats):
+    """Paint each part's texels (its active UV layer, at w x h) with aged brass, its tarnish where the parts shade
+    each other (each vertex's openness)."""
+    for n, o in objs:
+        ys, xs, _f, P, _N, (ao,) = _texel_geometry(kit, o, w, h, [ao_v[n]])
+        cav = np.clip((1.0 - ao) * float(cb.get("ao_cavity", 1.6)), 0.0, 1.0)
+        pol = np.clip((ao - 0.55) / 0.45, 0.0, 1.0)
+        sc = scale.get(n.split(".")[0], 1.0)
+        cav = cav * sc
+        pol = 1.0 - (1.0 - pol) * sc
+        c, m, r, A = aged_brass(P, cav, pol, cb, seed=11, base=_patina_base(cb, n))
+        bc[ys, xs, :3] = c
+        mr[ys, xs, 1] = r
+        mr[ys, xs, 2] = m
+        used[ys, xs] = True
+        stats[n] = {"texels": int(len(ys)), "patina_p50_p90": [round(float(np.median(A)), 2),
+                                                               round(float(np.percentile(A, 90)), 2)],
+                    "open_p10_p50": [round(float(np.percentile(ao, 10)), 2), round(float(np.median(ao)), 2)]}
+
+
+def brass_parts(kit, ctx):
+    """The kit-made brass (spring, key ring, shank, knuckle, collar and eyelids) gets aged-brass textures of its
+    own (B-2): every texel painted with the same aged brass as the band and pad, its tarnish where the parts
+    shade each other (each vertex's openness, rest pose). The key, collar and eyelids share one set on a fresh
+    layout from the kit's rebake; the parts in own_layout (the spring) keep the UVs their builder made and get a
+    set of that layout's size (a projected unwrap folds a coil's turns onto each other, so turns would share
+    texels)."""
+    cfg = _cfg(ctx, "brass_parts")
+    if not cfg:
+        return
+    cb = _cfg(ctx, "brass", {})
+    names = [n for n in cfg["parts"] if n in ctx.parts]
+    own = [n for n in (cfg.get("own_layout") or []) if n in names]
+    shared = [n for n in names if n not in own]
+    objs = [ctx.parts[n] for n in names]
+    occ = objs + [ctx.parts[n] for n in ("body", "pad", "eye.L", "eye.R") if n in ctx.parts]
+    ao_v = {n: vertex_ao(kit, occ, ctx.parts[n], int(cb.get("ao_rays", 40)), float(cb.get("ao_reach_cm", 3.0)))
+            for n in names}
+    scale = {n: float(s) for n, s in (cfg.get("patina_scale") or {}).items()}
+    margin = int(cfg.get("margin_px", 4))
+    stats = {}
+    info = kit.rebake(ctx, shared, px_per_cm=float(cfg.get("px_per_cm", 24.0)), name=cfg.get("name", "brass"),
+                      angle_deg=float(cfg.get("angle_deg", 66.0)), margin_px=margin,
+                      supersample=int(cfg.get("supersample", 1)))
+    mat = bpy.data.materials[info["material"]]
+    bc_img = bpy.data.images[info["images"][0]]
+    w, h = bc_img.size
+    bc = np.ones((h, w, 4))
+    bc[..., :3] = _pixels(bc_img)[..., :3]
+    mr = np.ones((h, w, 4))
+    used = np.zeros((h, w), dtype=bool)
+    _paint_brass(kit, [(n, ctx.parts[n]) for n in shared], w, h, ao_v, cb, scale, bc, mr, used, stats)
+    _fill_gutters([bc, mr], used, margin + 2)
+    _store(kit, bc_img, bc)
+    mr_img = bpy.data.images.new(f"{ctx.slug}-{cfg.get('name', 'brass')}-metallic-roughness", w, h, alpha=False)
+    mr_img.colorspace_settings.name = "Non-Color"
+    _store(kit, mr_img, mr)
+    nt = mat.node_tree
+    bsdf = next(nd for nd in nt.nodes if nd.type == "BSDF_PRINCIPLED")
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = mr_img
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+    own_info = {}
+    for n in own:
+        o = ctx.parts[n]
+        lay = (ctx.meta.get(f"{n}_built") or {}).get("uv") or {}
+        if "size" not in lay:
+            raise kit.SpecError(f"brass_parts: {n} is in own_layout but its builder made no UV layout")
+        W, H = lay["size"]
+        m2 = mat.copy()
+        m2.name = f"{ctx.slug}-{n}"
+        bc2 = bpy.data.images.new(f"{ctx.slug}-{n}-basecolor", W, H, alpha=False)
+        mr2 = bpy.data.images.new(f"{ctx.slug}-{n}-metallic-roughness", W, H, alpha=False)
+        mr2.colorspace_settings.name = "Non-Color"
+        for nd in m2.node_tree.nodes:
+            if nd.type == "TEX_IMAGE" and nd.image == bc_img:
+                nd.image = bc2
+            elif nd.type == "TEX_IMAGE" and nd.image == mr_img:
+                nd.image = mr2
+        o.data.materials.clear()
+        o.data.materials.append(m2)
+        b2 = np.ones((H, W, 4))
+        r2 = np.ones((H, W, 4))
+        u2 = np.zeros((H, W), dtype=bool)
+        _paint_brass(kit, [(n, o)], W, H, ao_v, cb, scale, b2, r2, u2, stats)
+        _fill_gutters([b2, r2], u2, int(lay.get("margin_px", 6)) + 2)
+        _store(kit, bc2, b2)
+        _store(kit, mr2, r2)
+        own_info[n] = {"material": m2.name, **lay}
+    ctx.meta["brass_parts"] = {"rebake": {k: info[k] for k in ("parts", "side", "px_per_cm", "material")},
+                               "own_layout": own_info, "parts": stats}
+    kit.log("boing brass parts:", ctx.meta["brass_parts"])
+
+
+def refine_outlines(kit, ctx):
+    """AQ-16: more triangles where the body's bottom and the pad's rims bend sharply enough to show as corners
+    on the outline (the kit's refine), after every texture step (the new points take their UVs from their
+    edges)."""
+    out = []
+    for r in _cfg(ctx, "refine", []) or []:
+        o = ctx.parts[r["part"]]
+        tri0 = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        split = 0
+        for _ in range(int(r.get("rounds", 2))):     # one round at a time: the face mask is per round
+            faces = None
+            if "below_y_cm" in r or "above_y_cm" in r:
+                fc = kit.face_centres(o)
+                ky = fc[:, 2] / kit.CM
+                faces = (ky < float(r.get("below_y_cm", 1e9))) & (ky > float(r.get("above_y_cm", -1e9)))
+            res = kit.refine(ctx, r["part"], bend_deg=float(r.get("bend_deg", 10.0)), rounds=1, faces=faces,
+                             min_edge_cm=float(r.get("min_edge_cm", 0.3)), shape=float(r.get("shape", 0.75)))
+            split += res["split"]
+            if not res["split"]:
+                break
+        out.append({"part": r["part"], "triangles": [tri0, sum(len(p.vertices) - 2 for p in o.data.polygons)],
+                    "split": split})
+    if out:
+        ctx.meta["refined"] = out
+
+
 def after_tripo(kit, ctx):
     body, pad = ctx.parts["body"], ctx.parts["pad"]
     _check_mr_wiring(kit, body)
@@ -1818,6 +2573,7 @@ def after_tripo(kit, ctx):
     _store(kit, bc_img, R["bc"])
     _store(kit, mr_img, R["mr"])
     _store(kit, nm_img, R["nm"])
+    ctx._boing_R = R        # finish_atlas (after_parts) finishes the paint and brass once the spring stands
 
 
 # ================================================================================================ face, key
@@ -1873,3 +2629,6 @@ def add_knuckle(kit, ctx):
 def after_parts(kit, ctx):
     place_face(kit, ctx)
     add_knuckle(kit, ctx)
+    finish_atlas(kit, ctx)
+    brass_parts(kit, ctx)
+    refine_outlines(kit, ctx)

@@ -1,0 +1,3435 @@
+diff --git a/tools/world/check_expectations.py b/tools/world/check_expectations.py
+index 3614e12..e725add 100644
+--- a/tools/world/check_expectations.py
++++ b/tools/world/check_expectations.py
+@@ -7,10 +7,12 @@ non-zero on any mismatch. Run by test_world_check.sh in Blender's own Python:
+ RUNS_DIR/<case>/report.json and RUNS_DIR/<case>/exit_code come from one checker run per case:
+ "clean" and "clean_glb" (which must pass every check, exit 0) and one per mutation in
+ index.json (which must fail on the expected checks with the planted values, exit 2). The
+-expectation format is described in mutations.py. Null expectations match only null, strings and
+-booleans match exactly, and numbers use their stated tolerance. An expectation's reason field also
+-requires an exact finding.details.reason match. Reports are strict JSON: non-finite numbers are
+-rejected. Clean reports additionally assert the exact finding count of every top-level check family.
++expectation format is described in mutations.py. An objects list is the exact ordered list of distinct
++primary objects across the matching findings; "with" requires additional objects on each finding. Null
++expectations match only present null values (including detail keys), strings and booleans match exactly,
++and numbers use their stated tolerance. An expectation's reason field also requires an exact
++finding.details.reason match. Reports are strict JSON: non-finite numbers are rejected. Clean reports
++additionally assert the exact finding count of every top-level check family.
+ """
+ import argparse
+ import json
+@@ -19,7 +21,7 @@ import os
+ import sys
+ import time
+ 
+-CLEAN_FINDING_COUNTS = {"support": 112, "overlap": 96, "seam": 34, "mesh": 30,
++CLEAN_FINDING_COUNTS = {"support": 120, "overlap": 96, "seam": 34, "mesh": 30,
+                         "size": 30, "walk": 12, "door": 7, "window": 1}
+ CLEAN = [dict(name="clean", planted="golden fixture (.blend): every check passes", expect=[], allow=[],
+               family_counts=dict(CLEAN_FINDING_COUNTS)),
+@@ -41,6 +43,9 @@ def finite_number(value):
+             (not isinstance(value, float) or math.isfinite(value)))
+ 
+ 
++MISSING = object()
++
++
+ def matches(f, e):
+     d = f["details"]
+     if f["check"] != e["check"] or f["status"] != e.get("status", "fail"):
+@@ -49,24 +54,32 @@ def matches(f, e):
+         return False
+     if any(o not in f["objects"] for o in e.get("with", [])):
+         return False
+-    if "seams" in e and d.get("seam") not in e["seams"]:
++    if "seams" in e and ("seam" not in d or d["seam"] not in e["seams"]):
+         return False
+-    if "destinations" in e and d.get("destination") not in e["destinations"]:
++    if "destinations" in e and ("destination" not in d or d["destination"] not in e["destinations"]):
+         return False
+-    if "profiles" in e and d.get("profile") not in e["profiles"]:
++    if "profiles" in e and ("profile" not in d or d["profile"] not in e["profiles"]):
+         return False
+     if "point_index" in e:
+         want = e["point_index"] if isinstance(e["point_index"], list) else [e["point_index"]]
+-        if d.get("point_index") not in want:
++        if "point_index" not in d or d["point_index"] not in want:
+             return False
+-    if "reason" in e and d.get("reason") != e["reason"]:
++    if "reason" in e and ("reason" not in d or d["reason"] != e["reason"]):
++        return False
++    if e.get("key") == "derived_support_limit" and d.get("derived_support_limit") is not True:
+         return False
+     return True
+ 
+ 
++def covered_objects(findings):
++    return list(dict.fromkeys(f["objects"][0] for f in findings))
++
++
+ def value_of(f, e):
+     key = e.get("key", "measured")
+-    return f["measured"] if key == "measured" else f["details"].get(key)
++    if key == "measured":
++        return f["measured"]
++    return f["details"][key] if key in f["details"] else MISSING
+ 
+ 
+ def tolerance(e):
+@@ -97,6 +110,8 @@ def flat(vals):
+ 
+ 
+ def scalar_text(value):
++    if value is MISSING:
++        return "<missing>"
+     if value is None:
+         return "null"
+     if isinstance(value, bool):
+@@ -118,9 +133,10 @@ def show(vals, unit):
+     return f"{text} {unit}".strip() + (f" (x{len(vals)})" if len(vals) > 1 else "")
+ 
+ 
+-GLB_VALUE_TOLERANCES = {"mm": 0.5, "m": 0.0005, "m3": 1e-5, "cm2": 0.01,
++GLB_POSITION_TOLERANCE_M = 0.0005
++GLB_VALUE_TOLERANCES = {"mm": 0.5, "m": GLB_POSITION_TOLERANCE_M, "m3": 1e-5, "cm2": 0.01,
+                         "ratio": 1e-5, "factor": 1e-6, "mm2": 0.001, None: 0.0}
+-GLB_IDENTITY_DETAILS = ("point_index", "seam", "destination", "profile", "component")
++GLB_IDENTITY_DETAILS = ("seam", "destination", "profile", "component", "door", "window", "declaration_id")
+ 
+ 
+ def glb_value_close(a, b, unit):
+@@ -135,6 +151,12 @@ def glb_value_close(a, b, unit):
+     return type(a) is type(b) and a == b
+ 
+ 
++def glb_position_close(a, b):
++    return (isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and
++            all(finite_number(x) and finite_number(y) and
++                abs(x - y) <= GLB_POSITION_TOLERANCE_M + 1e-12 for x, y in zip(a, b)))
++
++
+ def freeze_identity(value):
+     if isinstance(value, list):
+         return tuple(freeze_identity(v) for v in value)
+@@ -144,15 +166,38 @@ def freeze_identity(value):
+ 
+ 
+ def glb_signature(f):
++    """Coarse static identity; local positions join only in tolerance-aware candidate edges."""
+     details = f["details"]
+-    identity = tuple((key, freeze_identity(details[key])) for key in GLB_IDENTITY_DETAILS if key in details)
+-    return f["check"], tuple(f["objects"]), f["status"], f["unit"], identity
++    identity = [(key, freeze_identity(details[key])) for key in GLB_IDENTITY_DETAILS if key in details]
++    derived = details.get("derived") is True or "derived_key" in details
++    if derived:
++        identity.append(("derived", True))
++        if "derived_key" in details:
++            identity.append(("derived_key", freeze_identity(details["derived_key"])))
++        else:
++            support = details.get("support", f["objects"][1] if len(f["objects"]) > 1 else None)
++            identity.append(("support", freeze_identity(support)))
++    elif "point_index" in details:
++        identity.append(("point_index", freeze_identity(details["point_index"])))
++    return f["check"], tuple(f["objects"]), f["status"], f["unit"], tuple(identity)
++
++
++def glb_identity_close(a, b):
++    a_details, b_details = a["details"], b["details"]
++    if ("local" in a_details) != ("local" in b_details):
++        return False
++    return "local" not in a_details or glb_position_close(a_details["local"], b_details["local"])
++
++
++def glb_edges(a, b):
++    return [[j for j, other in enumerate(b)
++             if glb_identity_close(finding, other) and
++             glb_value_close(finding["measured"], other["measured"], finding["unit"])]
++            for finding in a]
+ 
+ 
+ def glb_assignment(a, b):
+-    edges = [[j for j, other in enumerate(b)
+-              if glb_value_close(finding["measured"], other["measured"], finding["unit"])]
+-             for finding in a]
++    edges = glb_edges(a, b)
+     right = [-1] * len(b)
+ 
+     def augment(i, seen):
+@@ -189,31 +234,120 @@ def glb_differences(clean, imported):
+         assignment = glb_assignment(a, b)
+         for finding, hit in zip(a, assignment):
+             if hit == -1:
+-                problems.append(f"GLB measured value differs for {signature}: {finding['measured']!r}")
++                problems.append(f"GLB identity or measured value differs for {signature}: {finding['measured']!r}")
+     return problems
+ 
+ 
+ def self_test():
+-    def finding(value, point_index=None):
+-        details = {} if point_index is None else {"point_index": point_index}
+-        return dict(check="support.contact", objects=["table", "floor"], status="pass", unit="mm",
++    def require(condition, message):
++        if not condition:
++            raise RuntimeError("Comparator self-test failed: " + message)
++
++    def finding(value, point_index=None, local=None, derived=False, derived_key=None, objects=None, extra=None):
++        details = {}
++        if point_index is not None:
++            details["point_index"] = point_index
++        if local is not None:
++            details["local"] = local
++        if derived:
++            details["derived"] = True
++        if derived_key is not None:
++            details["derived_key"] = derived_key
++        details.update(extra or {})
++        return dict(check="support.contact", objects=objects or ["table", "floor"], status="pass", unit="mm",
+                     measured=value, details=details)
+ 
+-    blend = {"findings": [finding(0.0), finding(0.8)]}
+-    imported = {"findings": [finding(0.4), finding(-0.4)]}
++    def report(rows):
++        return {"findings": rows}
++
++    def hits(rows, expectation):
++        return [f for f in rows if matches(f, expectation)]
++
++    object_expectation = dict(check="support.contact", status="pass", objects=["a", "b", "c"])
++    rows = [finding(0.0, objects=[name]) for name in ("a", "b", "c")]
++    require(covered_objects(hits(rows, object_expectation)) == object_expectation["objects"],
++            "exact ordered object list did not pass")
++    repeated = [finding(0.0, objects=["a"]) for _ in range(3)]
++    require(covered_objects(hits(repeated, object_expectation)) != object_expectation["objects"],
++            "three findings on one object satisfied a three-object expectation")
++    reordered = dict(object_expectation, objects=["b", "a", "c"])
++    require(covered_objects(hits(rows, reordered)) != reordered["objects"],
++            "object list order was ignored")
++    with_expectation = dict(check="support.contact", status="pass", objects=["a"], **{"with": ["host"]})
++    require(matches(finding(0.0, objects=["a", "host"]), with_expectation),
++            "additional required object did not pass")
++    require(not matches(finding(0.0, objects=["a", "other"]), with_expectation),
++            "additional required object was ignored")
++
++    null_expectation = dict(check="support.contact", status="pass", key="nearest_object", value=None)
++    require(close(value_of(finding(None, extra={"nearest_object": None}), null_expectation), null_expectation),
++            "present null detail did not pass")
++    require(not close(value_of(finding(None), null_expectation), null_expectation),
++            "missing detail matched expected null")
++    null_reason = dict(check="support.contact", status="pass", reason=None)
++    require(matches(finding(None, extra={"reason": None}), null_reason), "present null reason did not pass")
++    require(not matches(finding(None), null_reason), "missing reason matched expected null")
++    flag_expectation = dict(check="support.contact", status="pass", key="derived_support_limit", value=1)
++    flagged = finding(None, derived=True, extra={"derived_support_limit": True})
++    require(matches(flagged, flag_expectation) and close(value_of(flagged, flag_expectation), flag_expectation),
++            "explicit derived-support limit did not pass")
++    require(not matches(finding(None, derived=True), flag_expectation),
++            "ordinary derived finding matched derived-support limit")
++    require(not matches(finding(None, derived=True, extra={"derived_support_limit": False}), flag_expectation),
++            "false derived-support limit matched")
++
++    blend = report([finding(0.0), finding(0.8)])
++    imported = report([finding(0.4), finding(-0.4)])
+     problems = glb_differences(blend, imported)
+-    if problems:
+-        raise RuntimeError("GLB comparator self-test failed: optimal pairing did not pass: " + "; ".join(problems))
+-
+-    blend = {"findings": [finding(0.0, 0), finding(0.8, 1)]}
+-    aligned = {"findings": [finding(-0.4, 0), finding(0.4, 1)]}
++    require(not problems, "optimal pairing did not pass: " + "; ".join(problems))
++
++    greedy_blend = [finding(value) for value in (-0.426886, -1.046897, 0.722301, 0.094695)]
++    greedy_imported = [finding(value) for value in (-0.127778, 0.517309, -0.909404, -1.150247)]
++    edges = glb_edges(greedy_blend, greedy_imported)
++    greedy_right = [-1] * len(greedy_imported)
++    greedy_count = 0
++    for i in sorted(range(len(greedy_blend)), key=lambda k: (len(edges[k]), k)):
++        for j in edges[i]:
++            if greedy_right[j] == -1:
++                greedy_right[j] = i
++                greedy_count += 1
++                break
++    require(greedy_count != len(greedy_blend), "degree-sorted greedy matcher unexpectedly passed")
++    problems = glb_differences(report(greedy_blend), report(greedy_imported))
++    require(not problems, "augmenting assignment failed the greedy counterexample: " + "; ".join(problems))
++
++    blend = report([finding(0.0, 0), finding(0.8, 1)])
++    aligned = report([finding(-0.4, 0), finding(0.4, 1)])
++    problems = glb_differences(blend, aligned)
++    require(not problems, "point_index baseline did not pass: " + "; ".join(problems))
++    swapped = report([finding(0.4, 0), finding(-0.4, 1)])
++    require(glb_differences(blend, swapped), "swapped point_index values passed")
++
++    blend = report([finding(0.0, local=[0.0, 0.0, 0.0])])
++    drifted = report([finding(0.0, local=[0.0004, -0.0004, 0.0002])])
++    problems = glb_differences(blend, drifted)
++    require(not problems, "local-position tolerance did not pass: " + "; ".join(problems))
++    moved = report([finding(0.0, local=[0.0006, 0.0, 0.0])])
++    require(glb_differences(blend, moved), "local-position change beyond tolerance passed")
++
++    blend = report([finding(0.0, 0, local=[0.0, 0.0, 0.0], derived=True),
++                    finding(0.8, 1, local=[1.0, 0.0, 0.0], derived=True)])
++    aligned = report([finding(0.4, 0, local=[1.0004, 0.0, 0.0], derived=True),
++                      finding(-0.4, 1, local=[0.0004, 0.0, 0.0], derived=True)])
+     problems = glb_differences(blend, aligned)
+-    if problems:
+-        raise RuntimeError("GLB comparator self-test failed: point_index baseline did not pass: " +
+-                           "; ".join(problems))
+-    swapped = {"findings": [finding(0.4, 0), finding(-0.4, 1)]}
+-    if not glb_differences(blend, swapped):
+-        raise RuntimeError("GLB comparator self-test failed: swapped point_index values passed")
++    require(not problems, "derived support/local identities did not survive reindexing: " + "; ".join(problems))
++    swapped = report([finding(0.4, 0, local=[0.0, 0.0, 0.0], derived=True),
++                      finding(-0.4, 1, local=[1.0, 0.0, 0.0], derived=True)])
++    require(glb_differences(blend, swapped), "swapped derived identities passed")
++
++    keyed = report([finding(0.0, 9, local=[0.0, 0.0, 0.0], derived=True, derived_key="foot-a"),
++                    finding(0.8, 3, local=[1.0, 0.0, 0.0], derived=True, derived_key="foot-b")])
++    keyed_imported = report([finding(0.4, 0, local=[1.0, 0.0, 0.0], derived=True, derived_key="foot-b"),
++                             finding(-0.4, 1, local=[0.0, 0.0, 0.0], derived=True, derived_key="foot-a")])
++    problems = glb_differences(keyed, keyed_imported)
++    require(not problems, "derived_key identities did not pass: " + "; ".join(problems))
++    require(glb_signature(finding(0.0, extra={"door": "door-a"})) !=
++            glb_signature(finding(0.0, extra={"door": "door-b"})), "declaration id was not signed")
+ 
+ 
+ def expectation_text(e, unit):
+@@ -246,6 +380,11 @@ def evaluate(case, run):
+         unit = "deg" if key.endswith("_deg") else "mm" if key.endswith("_mm") else (hit[0]["unit"] or "") if hit else ""
+         if len(hit) != e["count"]:
+             problems.append(f"{e['check']}: {len(hit)} matching finding(s), expected {e['count']}")
++        if "objects" in e:
++            actual_objects = covered_objects(hit)
++            if actual_objects != e["objects"]:
++                problems.append(f"{e['check']}: matching objects {actual_objects}, "
++                                f"expected exact ordered list {e['objects']}")
+         bad = [] if "value" not in e else [v for v in vals if not close(v, e)]
+         if bad:
+             problems.append(f"{e['check']}: measured {show(bad, unit)}, planted {expectation_text(e, unit)}")
+diff --git a/tools/world/mutations.py b/tools/world/mutations.py
+index 52b257b..87f781d 100644
+--- a/tools/world/mutations.py
++++ b/tools/world/mutations.py
+@@ -1963,7 +1963,7 @@ MUTATIONS = [
+                  dict(check="door.passage", objects=["door_leaf"], profiles=["adult"], value=-480.0,
+                       tol=0.5, count=1)], allow=[]),
+     dict(name="building_x100", apply=building_x100, planted="whole building scaled 100 times (a cm/m mix-up)",
+-         expect=[dict(check="size.nominal", objects=SCALED, value=100.0, rel_tol=0.02, count=len(SCALED))],
++         expect=[dict(check="size.nominal", objects=sorted(SCALED), value=100.0, rel_tol=0.02, count=len(SCALED))],
+          allow=["*"], allow_reason="the uniform 100x unit error breaks every physical declaration and most families"),
+     dict(name="leaf_wide", apply=leaf_wide, planted="door leaf 20 mm too wide for its opening (latch side)",
+          expect=[dict(check="door.fit", objects=["door_leaf"], key="width_excess_mm", value=20.0, tol=0.5, count=1),
+@@ -2128,7 +2128,7 @@ MUTATIONS = [
+          expect=[dict(check="door.fit", objects=["door_leaf"], count=1, status="pass"),
+                  dict(check="door.hinge", objects=["HINGE_door"], value=0.0, tol=0.5, count=1, status="pass"),
+                  dict(check="door.hinge", objects=["HINGE_door"], key="distance_upper_bound_mm",
+-                      value=1.0, tol=0.001, count=1, status="pass"),
++                      value=0.0, tol=0.001, count=1, status="pass"),
+                  dict(check="door.hinge", objects=["HINGE_door"], key="shortcut_used",
+                       value=1, count=1, status="pass")], allow=[], exit=0),
+     dict(name="door_moulding_depth", apply=door_moulding_depth,
+@@ -2413,13 +2413,13 @@ MUTATIONS = [
+                  dict(check="support.stability", objects=["concave_shells"], value=None, count=1)],
+          allow=[]),
+     dict(name="door_v_reveal", apply=door_v_reveal,
+-         planted="V-shaped latch recess reaches a 7 mm reveal without a parallel recessed plane",
++         planted="20 mm V recess has a true 6.50 mm leaf-side maximum, 1.50 mm over the limit",
+          expect=[dict(check="door.fit", objects=["door_leaf"], key="worst_reveal_deviation_mm",
+-                      value=2.0, tol=0.5, count=1)], allow=[]),
++                      value=1.50, tol=0.05, count=1)], allow=[]),
+     dict(name="door_narrow_reveal_refinement", apply=door_narrow_reveal_refinement,
+-         planted="1.5 mm-high V recess distinguishes 1 mm refinement from a 2 mm-only sample grid",
+-         expect=[dict(check="door.fit", objects=["door_leaf"], key="worst_reveal_deviation_mm",
+-                      value=2.0, tol=0.5, count=1)], allow=[]),
++         planted="1.5 mm-high V recess is bounded by its lips at 3.092 mm and passes",
++         expect=[dict(check="door.fit", objects=["door_leaf"], key="latch_reveal_max_mm",
++                      value=3.092, tol=0.05, count=1, status="pass")], allow=[], exit=0),
+     dict(name="derived_thick_bench", apply=derived_thick_bench,
+          planted="120 mm bench top is not a leg; four actual legs all rest on the ground",
+          expect=[dict(check="support.contact", objects=["thick_bench"], value=0.0, tol=0.5,
+@@ -2538,6 +2538,16 @@ MUTATIONS = [
+                  dict(check="door.passage", objects=["door_leaf"], value=-167.0, tol=0.5, count=1)], allow=[]),
+ ]
+ 
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import round7_cases
++import round7_door_cases
++import real_props
++round7_cases.configure(globals())
++round7_door_cases.configure(globals())
++MUTATIONS.extend(round7_cases.CASES)
++MUTATIONS.extend(round7_door_cases.CASES)
++MUTATIONS.extend(real_props.CASES)
++
+ 
+ def parse_args():
+     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+@@ -2572,11 +2582,16 @@ def main():
+             fh.write("\n")
+         expect = [{("with" if k == "with_" else k): v for k, v in e.items()} for e in m["expect"]]
+         family = {"seam": "seams", "overlap": "overlap", "support": "support",
+-                  "door": "doors", "window": "doors", "walk": "walk", "size": "size"}
++                  "door": "doors", "window": "doors", "passage": "doors", "walk": "walk", "size": "size"}
+         checks = sorted({family[e["check"].split(".")[0]] for e in expect if e["check"].split(".")[0] in family})
++        if m.get("config"):
++            with open(os.path.join(out, f"{m['name']}.config.json"), "w") as fh:
++                json.dump({"thresholds": m["config"]}, fh, indent=1)
++                fh.write("\n")
+         index.append({"name": m["name"], "planted": m["planted"], "expect": expect, "allow": m["allow"],
+                       "allow_reason": m.get("allow_reason"), "exit": m.get("exit", 2), "scene": scene,
+-                      "manifest": f"{m['name']}.manifest.json", "checks": checks})
++                      "manifest": f"{m['name']}.manifest.json", "checks": checks,
++                      "config": f"{m['name']}.config.json" if m.get("config") else None})
+         print(f"[mutations] wrote {scene}: {m['planted']}")
+     with open(os.path.join(out, "index.json"), "w") as fh:
+         json.dump({"mutations": index}, fh, indent=1)
+diff --git a/tools/world/test_world_check.sh b/tools/world/test_world_check.sh
+index e37c178..f8c3dde 100755
+--- a/tools/world/test_world_check.sh
++++ b/tools/world/test_world_check.sh
+@@ -44,10 +44,14 @@ echo "[test] built the fixture, its GLB and $(wc -l < "$out/mutations/names.txt"
+ # check NAME SCENE MANIFEST [CHECKS]: one checker run; clean cases exercise every family.
+ check() {
+   mkdir -p "$out/runs/$1"
++  local extra=()
++  if [ -f "$out/mutations/$1.config.json" ]; then
++    extra=(--config "$out/mutations/$1.config.json")
++  fi
+   if [ "$#" -ge 4 ]; then
+-    run "check_$1" world_check.py --scene "$2" --manifest "$3" --out "$out/runs/$1" --checks "$4"
++    run "check_$1" world_check.py --scene "$2" --manifest "$3" --out "$out/runs/$1" --checks "$4" ${extra[@]+"${extra[@]}"}
+   else
+-    run "check_$1" world_check.py --scene "$2" --manifest "$3" --out "$out/runs/$1"
++    run "check_$1" world_check.py --scene "$2" --manifest "$3" --out "$out/runs/$1" ${extra[@]+"${extra[@]}"}
+   fi
+   local code=$?
+   echo "$code" > "$out/runs/$1/exit_code"
+diff --git a/tools/world/thresholds.json b/tools/world/thresholds.json
+index 0dd0625..aa4d520 100644
+--- a/tools/world/thresholds.json
++++ b/tools/world/thresholds.json
+@@ -16,6 +16,7 @@
+     "overlap_depth_mm": {"value": 1.0, "source": "gate", "note": "no object passes into another unless it is meant to: forbidden contact deeper than 1 mm fails, including soft objects"},
+     "mesh_min_volume_m3": {"value": 1e-12, "source": "provisional", "note": "a consistently wound manifold mesh must have more than this signed volume to be measured as a solid"},
+     "geometry_contact_epsilon_mm": {"value": 0.001, "source": "provisional", "note": "float64 triangle contact tolerance for round-off only; not a physical overlap allowance"},
++    "resolution_mm": {"value": 0.01, "source": "brief", "note": "length searches stop at this resolution; a result still straddling its exact limit fails as undecided within resolution"},
+     "ray_skip_min_epsilon_mm": {"value": 0.0001, "source": "provisional", "note": "minimum advance after a back-facing ray hit; prevents repeating a surface"},
+     "ray_skip_relative_epsilon": {"value": 1e-7, "source": "provisional", "note": "additional back-facing ray advance per metre of mesh extent, above float32 spacing on large meshes"},
+     "overlap_depth_tolerance_mm": {"value": 0.05, "source": "provisional", "note": "minimum adaptive float64 depth refinement error bound; never added to a contact limit"},
+@@ -36,6 +37,7 @@
+     "derive_band_m": {"value": 0.02, "source": "brief", "note": "low vertices retained on each downward patch; higher patches are also tested as possible short feet"},
+     "derive_cluster_m": {"value": 0.05, "source": "provisional", "note": "a derived sole must start within this XY distance of its seed; membership never chains"},
+     "derive_sole_mm": {"value": 2.0, "source": "provisional", "note": "sole vertices are within 2 mm of their lowest point and within 2 mm vertically of their cluster seed"},
++    "derive_down_normal": {"value": 0.5, "source": "provisional", "note": "derived sole patches must face downward with normal.z below -0.5; near-vertical decorative faces are not bearing soles"},
+     "stability_margin_m": {"value": 0.0, "source": "brief", "note": "the full resultant of an object's own weight and every resting, attached or hung load must fall inside that object's support polygon"},
+     "stability_min_hull_area_mm2": {"value": 1.0, "source": "provisional", "note": "a support hull with less area cannot judge stability and fails"},
+ 
+diff --git a/tools/world/worldcheck/doors.py b/tools/world/worldcheck/doors.py
+index 345615d..8da8e3c 100644
+--- a/tools/world/worldcheck/doors.py
++++ b/tools/world/worldcheck/doors.py
+@@ -7,9 +7,9 @@ import time
+ 
+ import numpy as np
+ 
+-from .geom import (UP, MeshData, clip_polygon_aabb, closest_on_triangles, contact_interior, on_triangle,
+-                   penetration_detail, rotation_about_axis, sampled_penetration,
+-                   triangle_contacts, triangle_distance, unit)
++from .geom import (UP, MeshData, area_2d, clip_convex_2d, clip_polygon_aabb, closest_on_triangles, contact_interior,
++                   on_triangle, penetration_detail, rotation_about_axis, sampled_penetration, segment_triangle_distances,
++                   triangle_contacts, triangle_distance, triangle_distances, unit)
+ 
+ 
+ def frame_axes(world, oid, axes):
+@@ -122,7 +122,7 @@ def exact_side_minimum(subject, subject_tri, target):
+     return best
+ 
+ 
+-def measure_side_surface(subject, subject_tri, target, solid, cfg, limits=None):
++def measure_side_surface(subject, subject_tri, target, solid, cfg, limits=None, deadline=None):
+     """Measure complete triangles with Lipschitz upper bounds; an unresolved bound is a failure."""
+     result = {"min": (math.inf, None), "max": (-math.inf, None), "samples": 0,
+               "evaluations": 0, "unresolved": False, "lower_bound": False, "stop": False}
+@@ -225,7 +225,147 @@ def measure_side_surface(subject, subject_tri, target, solid, cfg, limits=None):
+     return result
+ 
+ 
+-def measure_reveals(subject, targets, solids, W, U, D, cfg, ranges=None):
++def measure_side_surface(subject, subject_tri, target, solid, cfg, limits=None, deadline=None):
++    """Leaf-side extrema with certified bounds, exact limits and explicit stopping reasons."""
++    result = {"min": (math.inf, None), "max": (-math.inf, None), "upper_bound": -math.inf,
++              "samples": 0, "evaluations": 0, "unresolved": False, "lower_bound": False,
++              "stop": False, "stop_reason": None, "interval_mm": None}
++    resolution = cfg["resolution_mm"] / 1000.0
++    reporting = cfg["hinge_measure_tolerance_mm"] / 1000.0
++    epsilon = cfg["geometry_contact_epsilon_mm"] / 1000.0
++    target_triangles = target.V[target.T]
++
++    def update(P, values):
++        result["samples"] += len(P)
++        for p, value in zip(P, values):
++            if not math.isfinite(value):
++                continue
++            if value < result["min"][0]:
++                result["min"] = (float(value), p.copy())
++            if value > result["max"][0]:
++                result["max"] = (float(value), p.copy())
++
++    def planar_union_bound(tri, values, nearest, centre_index):
++        normal = target.N[nearest[centre_index]]
++        origin = tri.mean(axis=0)
++        offsets = np.einsum("ijk,k->ij", target_triangles - origin, normal)
++        plane_offset = float(np.dot(target_triangles[nearest[centre_index], 0] - origin, normal))
++        candidates = np.nonzero((np.linalg.norm(target.N - normal, axis=1) < 1e-9) &
++                                (np.max(np.abs(offsets - plane_offset), axis=1) <= epsilon))[0]
++        if not len(candidates):
++            return None
++        helper = np.array([1.0, 0.0, 0.0]) if abs(normal[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
++        u = unit(np.cross(normal, helper)); v = np.cross(normal, u)
++        projected_target = [np.column_stack(((target_triangles[i] - origin) @ u,
++                                             (target_triangles[i] - origin) @ v)) for i in candidates]
++        projected = np.column_stack(((tri - origin) @ u, (tri - origin) @ v))
++        cell_area = area_2d(projected)
++        if cell_area <= 1e-20:
++            return None
++        for i, first in enumerate(projected_target):
++            for second in projected_target[i + 1:]:
++                if area_2d(clip_convex_2d(first, second)) > max(epsilon ** 2, cell_area * 1e-9):
++                    return None
++        covered = sum(area_2d(clip_convex_2d(projected, polygon)) for polygon in projected_target)
++        if abs(covered - cell_area) > max(epsilon ** 2, cell_area * 1e-7):
++            return None
++        # Non-overlapping coplanar triangles cover exactly the projected cell's area;
++        # their union therefore covers every point, not merely its vertices.
++        return float(np.max(np.abs((tri - origin) @ normal - plane_offset)))
++
++    def visit(tri, depth=0):
++        if result["stop"]:
++            return
++        result["evaluations"] += 1
++        if deadline is not None and time.monotonic() > deadline:
++            result["unresolved"] = True
++            result["stop_reason"] = "door_swing_time_s"
++            result["stop"] = True
++            return
++        P = np.concatenate([tri, tri.mean(axis=0, keepdims=True)])
++        found, _Q, distances, _side, nearest = target.query(P)
++        values = distances.copy(); values[~found] = math.inf
++        update(P, values)
++        centre = tri.mean(axis=0)
++        radius = float(np.linalg.norm(tri - centre, axis=1).max())
++        vertex_upper = []
++        for k in range(3):
++            longest = max(float(np.linalg.norm(tri[k] - tri[(k + 1) % 3])),
++                          float(np.linalg.norm(tri[k] - tri[(k + 2) % 3])))
++            vertex_upper.append(float(values[k]) + longest)
++        upper = min(float(values[3]) + radius, min(vertex_upper))
++        for index in np.unique(nearest):
++            if index < 0:
++                continue
++            target_tri = np.repeat(target_triangles[index][None, :, :], 3, axis=0)
++            q, _region = closest_on_triangles(tri, target_tri[:, 0], target_tri[:, 1], target_tri[:, 2])
++            upper = min(upper, float(np.max(np.linalg.norm(tri - q, axis=1))))
++        planar = planar_union_bound(tri, values, nearest, 3)
++        if planar is not None:
++            upper = min(upper, planar)
++        local_max = float(np.max(values[:3]))
++        hi = limits[1] / 1000.0 if limits is not None else None
++
++        def leaf(reason=None, unresolved=False):
++            result["upper_bound"] = max(result["upper_bound"], upper)
++            if unresolved:
++                result["unresolved"] = True
++                if result["stop_reason"] is None:
++                    result["stop_reason"] = reason
++                result["interval_mm"] = [local_max * 1000.0, upper * 1000.0]
++
++        if hi is not None and upper <= hi + epsilon and (planar is not None or upper - local_max <= reporting):
++            leaf()
++            return
++        if hi is not None and upper - local_max <= resolution and depth > 0:
++            if local_max > hi + epsilon:
++                leaf("measured_over_limit")
++            else:
++                leaf("undecided_within_resolution", True)
++            return
++        if hi is not None and upper <= local_max + reporting and (
++                upper < hi - resolution or local_max > hi + resolution):
++            leaf("measured_over_limit" if local_max > hi + epsilon else None)
++            return
++        if hi is None and radius <= cfg["reveal_sample_mm"] / 1000.0:
++            leaf()
++            return
++        if result["evaluations"] > int(cfg["reveal_max_refinement_evaluations"]):
++            known = hi is not None and result["max"][0] > hi + epsilon
++            result["lower_bound"] = result["lower_bound"] or known
++            leaf("reveal_max_refinement_evaluations", not known)
++            result["stop"] = True
++            return
++        if hi is not None and result["evaluations"] > int(cfg["reveal_lower_bound_evaluations"]) and \
++                result["max"][0] > hi + epsilon:
++            result["lower_bound"] = True
++            leaf("reveal_lower_bound_evaluations")
++            result["stop"] = True
++            return
++        if depth >= int(cfg["reveal_max_refinement_depth"]) or radius <= 1e-12:
++            known = hi is not None and result["max"][0] > hi + epsilon
++            result["lower_bound"] = result["lower_bound"] or known
++            leaf("reveal_max_refinement_depth", not known)
++            return
++        a, b, c = tri
++        ab, bc, ca = (a + b) / 2.0, (b + c) / 2.0, (c + a) / 2.0
++        for child in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)):
++            visit(np.asarray(child), depth + 1)
++
++    for ti in subject_tri:
++        visit(subject.V[subject.T[ti]])
++    exact = exact_side_minimum(subject, subject_tri, target)
++    if exact < result["min"][0]:
++        point = result["min"][1]
++        if point is None:
++            point = subject.V[subject.T[subject_tri[0]]].mean(axis=0)
++        result["min"] = (exact, point)
++    if not math.isfinite(result["upper_bound"]):
++        result["upper_bound"] = result["max"][0]
++    return result
++
++
++def measure_reveals(subject, targets, solids, W, U, D, cfg, ranges=None, deadline=None):
+     sides = side_triangles(subject, W, U, D)
+     measured = {}
+     for side, triangles in sides.items():
+@@ -233,7 +373,7 @@ def measure_reveals(subject, targets, solids, W, U, D, cfg, ranges=None):
+             measured[side] = None
+             continue
+         limits = ranges.get(side) if ranges else None
+-        measured[side] = measure_side_surface(subject, triangles, targets[side], solids[side], cfg, limits)
++        measured[side] = measure_side_surface(subject, triangles, targets[side], solids[side], cfg, limits, deadline)
+     done = set()
+     for side in sides:
+         solid = solids[side]
+@@ -296,13 +436,16 @@ def judge_reveals(table, ranges, epsilon_mm):
+                 dev = 0.0
+             else:
+                 ok = False
+-            if worst_pt is None or dev > worst:
++            if (worst_pt is None and not math.isinf(worst)) or dev > worst:
+                 worst, worst_pt = dev, pt
+     return ok, worst, worst_pt, summary
+ 
+ 
+ def check_doors(world):
+     for door in world.manifest.get("doors", []):
++        started = time.monotonic()
++        world._door_started = {door["id"]: started}
++        world._door_deadline = {door["id"]: started + world.cfg["door_swing_time_s"]}
+         needed = [door["leaf"], door["hinge"], door.get("lining", door["frame"][0])]
+         if any(n not in world.matrix for n in needed) or door["leaf"] not in world.mesh:
+             world.findings.add("door.fit", "fail", needed, None, None, None, None, None,
+@@ -314,6 +457,8 @@ def check_doors(world):
+         door_passage(world, door)
+     for win in world.manifest.get("windows", []):
+         window_fit(world, win)
++    for passage in world.manifest.get("passages", []):
++        stationary_passage(world, passage)
+ 
+ 
+ def door_fit(world, door):
+@@ -334,7 +479,8 @@ def door_fit(world, door):
+              "+u": "head", "-u": "floor"}
+     targets, solids = opening_targets(world.mesh[lining], W, U, D, floor)
+     side_ranges = {side: door["reveal_mm"][name] for side, name in names.items()}
+-    measured_reveals = measure_reveals(leaf, targets, solids, W, U, D, cfg, side_ranges)
++    measured_reveals = measure_reveals(leaf, targets, solids, W, U, D, cfg, side_ranges,
++                                       getattr(world, "_door_deadline", {}).get(door["id"]))
+     table = reveal_table(measured_reveals, names)
+     declared_sides = []
+     declaration = world.contact(leaf_id, lining)
+@@ -362,6 +508,13 @@ def door_fit(world, door):
+             "dir": D, "up": U, "show": [leaf_id] + [f for f in door["frame"] if f in world.mesh],
+             "width": max(1.2, (w1 - w0) * 1.4), "xray": False}
+     mid = [res[s][0] for s in ("-w", "+w", "-u", "+u")]
++    if mid[2] is None:
++        ctl = world.manifest.get("controller", {})
++        probe_step = ctl.get("step_m", cfg["walk_default_step_m"])
++        q = W * ((w0 + w1) / 2.0) + U * u0 + D * ((d0 + d1) / 2.0)
++        floor_hit = declared_footprint_floor(md, q, 0.2, probe_step, set(target_ids), u0 + probe_step)
++        if floor_hit is not None:
++            mid[2] = (floor_hit[0], np.array([q[0], q[1], floor_hit[0]]))
+     if any(m is None for m in mid):
+         F.add("door.fit", "fail", [leaf_id, lining], None, "mm", door["reveal_mm"], "manifest", leaf.V.mean(axis=0),
+               f"door {door['id']}: no frame found round the closed leaf centre lines", view=view, reveals_mm=summary)
+@@ -403,12 +556,28 @@ def door_fit(world, door):
+         msg += "; " + "; ".join(problems)
+     if lower_bound_sides:
+         msg += "; lower-bound reveal measurements: " + ", ".join(lower_bound_sides)
+-    F.add("door.fit", "fail" if problems else "pass", [leaf_id, lining], round(measured, 3), "mm",
++    deadline = getattr(world, "_door_deadline", {}).get(door["id"])
++    expired = deadline is not None and time.monotonic() > deadline
++    if expired:
++        problems.append("door_swing_time_s")
++        worst = math.inf
++    stop_reasons = {names[side]: (m.get("stop_reason") or "proved_within_limit")
++                    for side, m in measured_reveals.items() if m is not None}
++    first_stop = "door_swing_time_s" if expired else next((m.get("stop_reason") for m in measured_reveals.values()
++                       if m is not None and m.get("stop_reason")), None)
++    upper_bounds = {names[side]: round(m["upper_bound"] * 1000.0, 6)
++                    for side, m in measured_reveals.items() if m is not None and math.isfinite(m["upper_bound"])}
++    F.add("door.fit", "fail" if problems else "pass", [leaf_id, lining],
++          None if math.isinf(worst) else round(measured, 3), "mm",
+           door["reveal_mm"], "manifest", view["point"], msg, view=view, reveals_mm=summary,
+           clear_opening_mm=[round(open_w, 3), round(open_h, 3)], width_excess_mm=round(width_excess, 3),
+           height_excess_mm=round(height_excess, 3), depth_excess_mm=round(depth_excess, 3) if math.isfinite(depth_excess) else None,
+           worst_reveal_deviation_mm=round(worst, 3) if math.isfinite(worst) else None,
+-          reveal_lower_bound_sides=lower_bound_sides,
++          latch_reveal_max_mm=summary.get("latch", [None, None])[1] if summary.get("latch") else None,
++          reveal_lower_bound_sides=lower_bound_sides, reveal_stop_reason=first_stop,
++          reveal_stop_reasons=stop_reasons, reveal_upper_bounds_mm=upper_bounds,
++          resolution_mm=cfg["resolution_mm"], declaration_id=door["id"],
++          method="leaf_edge_clearance_with_coplanar_union_and_adaptive_bounds",
+           reveal_samples=sum(m["samples"] for m in measured_reveals.values() if m is not None))
+ 
+ 
+@@ -418,7 +587,7 @@ def hinge_axis(world, door):
+     return M[:3, 3].copy(), unit(M[:3, :3] @ local)
+ 
+ 
+-def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluations=None):
++def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluations=None, resolution=1e-5):
+     if not len(md.T):
+         return math.inf, p0
+     start, end = p0 + axis * span[0], p0 + axis * span[1]
+@@ -434,14 +603,17 @@ def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluat
+     edges, _tri = md.edge_faces()
+     segments = md.V[edges]
+     intervals = []
++    certified_upper = 0.0
+     for a, b in segments:
+         direction = b - a
+         length = float(np.linalg.norm(direction))
+         if length <= 1e-12 or float(np.linalg.norm(np.cross(direction, axis))) > 1e-8 * length:
+             continue
+-        distance = float(np.linalg.norm(np.cross(a - p0, axis)))
++        distance = max(float(np.linalg.norm(np.cross(a - p0, axis))),
++                       float(np.linalg.norm(np.cross(b - p0, axis))))
+         if distance > limit:
+             continue
++        certified_upper = max(certified_upper, distance)
+         ta, tb = float((a - p0) @ axis), float((b - p0) @ axis)
+         lo, hi = max(span[0], min(ta, tb)), min(span[1], max(ta, tb))
+         if lo <= hi:
+@@ -449,7 +621,7 @@ def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluat
+     intervals.sort()
+     covered = []
+     for lo, hi in intervals:
+-        if covered and lo <= covered[-1][1] + 1e-9:
++        if covered and lo <= covered[-1][1]:
+             covered[-1] = (covered[-1][0], max(covered[-1][1], hi))
+         else:
+             covered.append((lo, hi))
+@@ -468,7 +640,7 @@ def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluat
+             if distance > best:
+                 best, worst_pt = distance, point
+         if bound is not None:
+-            bound.update(distance_is_bound=True, distance_upper_bound_mm=limit * 1000.0,
++            bound.update(distance_is_bound=True, distance_upper_bound_mm=certified_upper * 1000.0,
+                          shortcut_used=True)
+         return best, worst_pt
+ 
+@@ -498,6 +670,11 @@ def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluat
+         upper = max((dl + dm + half) / 2.0, (dm + dr + half) / 2.0)
+         if upper <= limit:
+             continue
++        if length <= 2.0 * resolution:
++            if bound is not None:
++                bound.update(distance_unmeasurable=True, distance_lower_bound_mm=best * 1000.0,
++                             distance_upper_bound_mm=upper * 1000.0, stop_reason="undecided_within_resolution")
++            return best, worst_pt
+         for a, b, da, db, ta, tb, qa, qb in ((left, mid, dl, dm, tl, tm, ql, qm),
+                                              (mid, right, dm, dr, tm, tr, qm, qr)):
+             counter += 1
+@@ -505,10 +682,13 @@ def hinge_distance(md, p0, axis, span, limit, tolerance, bound=None, max_evaluat
+             heapq.heappush(heap, (-heap_bound, counter, a, b, da, db, ta, tb, qa, qb))
+         if max_evaluations is not None and counter > max_evaluations:
+             if bound is not None:
+-                bound.update(distance_unmeasurable=True, distance_upper_bound_mm=None)
++                bound.update(distance_unmeasurable=True, distance_lower_bound_mm=best * 1000.0,
++                             distance_upper_bound_mm=max((-item[0] for item in heap), default=best) * 1000.0,
++                             stop_reason="hinge_span_max_evaluations")
+             return best, worst_pt
+     if bound is not None:
+-        bound.update(distance_upper_bound_mm=limit * 1000.0)
++        bound.update(distance_is_bound=True, distance_upper_bound_mm=limit * 1000.0,
++                     stop_reason="proved_within_limit")
+     return best, worst_pt
+ 
+ 
+@@ -526,16 +706,19 @@ def door_hinge(world, door):
+              "distance_is_lower_bound": False, "distance_unmeasurable": False, "shortcut_used": False}
+     worst, worst_pt = hinge_distance(md, p0, a, span, cfg["hinge_edge_mm"] / 1000.0,
+                                      cfg["hinge_measure_tolerance_mm"] / 1000.0, bound,
+-                                     int(cfg["hinge_span_max_evaluations"]))
++                                     int(cfg["hinge_span_max_evaluations"]), cfg["resolution_mm"] / 1000.0)
++    deadline = getattr(world, "_door_deadline", {}).get(door["id"])
++    if deadline is not None and time.monotonic() > deadline:
++        bound.update(distance_unmeasurable=True, stop_reason="door_swing_time_s")
+     upper = bound["distance_upper_bound_mm"]
+     ok = (math.isfinite(worst) and worst * 1000.0 <= cfg["hinge_edge_mm"] and
+           upper is not None and upper <= cfg["hinge_edge_mm"] + 0.001 and not bound["distance_unmeasurable"])
+-    value = round(worst * 1000.0, 3) if math.isfinite(worst) else None
++    value = round(worst * 1000.0, 3) if math.isfinite(worst) and not bound["distance_unmeasurable"] else None
+     message = (f"door {door['id']}: hinge pin is {worst * 1000:.2f} mm from the nearest frame surface "
+                f"over its declared {span[0]:.3f}..{span[1]:.3f} m span")
+     if bound["distance_is_bound"]:
+-        message += ("; sampled lower bound, with covering parallel edges certifying at most "
+-                    f"{bound['distance_upper_bound_mm']:.2f} mm")
++        method = "covering parallel edges" if bound["shortcut_used"] else "adaptive interval proof"
++        message += f"; sampled lower bound, with {method} certifying at most {bound['distance_upper_bound_mm']:.6f} mm"
+     elif bound["distance_is_lower_bound"]:
+         message += "; early measured violation is a lower bound"
+     if bound["distance_unmeasurable"]:
+@@ -570,10 +753,15 @@ def mesh_distance(A, B):
+         lo, hi = tri.min(axis=0), tri.max(axis=0)
+         gaps = np.maximum(0.0, np.maximum(blo - hi, lo - bhi))
+         lower = np.linalg.norm(gaps, axis=1)
+-        for j in np.argsort(lower):
+-            if lower[j] >= best:
++        candidates = np.argsort(lower)
++        for start in range(0, len(candidates), 512):
++            group = candidates[start:start + 512]
++            group = group[lower[group] < best]
++            if not len(group):
+                 break
+-            best = min(best, triangle_distance(tri, tb[j]))
++            repeated = np.repeat(tri[None, :, :], len(group), axis=0)
++            distances = triangle_distances(repeated, tb[group])
++            best = min(best, float(np.min(distances)))
+     return best
+ 
+ 
+@@ -606,8 +794,22 @@ def witness_part(sample):
+     return (depth, point), np.asarray([point]), np.asarray([depth])
+ 
+ 
++def radial_zone_indices(md, p0, axis, radius, near):
++    radii = np.linalg.norm(np.cross(md.V - p0, axis), axis=1)
++    if not near:
++        return np.nonzero(np.any(radii[md.T] > radius, axis=1))[0]
++    inside = np.any(radii[md.T] <= radius, axis=1)
++    if np.all(inside):
++        return np.arange(len(md.T))
++    projection = (md.V - p0) @ axis
++    lo, hi = float(projection.min()), float(projection.max())
++    distances = segment_triangle_distances(p0 + axis * lo, p0 + axis * hi, md.V[md.T])
++    return np.nonzero(inside | (distances <= radius + 1e-12))[0]
++
++
+ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=False,
+-                               tolerance=5e-5, decision_limit=None, max_evaluations=None, budget=None):
++                               tolerance=5e-5, decision_limit=None, max_evaluations=None, budget=None,
++                               resolution=1e-5, stop=None):
+     """Refine one radial zone without letting a witness in the other zone stop its search."""
+     if not X.measurable_volume or not Y.measurable_volume:
+         return (0.0, None), np.zeros((0, 3)), np.zeros(0)
+@@ -624,7 +826,7 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+     region = np.nonzero(np.all((X.V >= lo) & (X.V <= hi), axis=1))[0]
+     region = region[in_zone(X.V[region])]
+     found, _Q, dist, side, _tri = Y.query(X.V[region])
+-    signed = dist * np.where(side * Y.orientation < 0.0, -1.0, 1.0)
++    signed = dist * np.where(Y.contains_points(X.V[region]), -1.0, 1.0)
+     local_inside = found & (signed < -1e-6)
+     inside = np.zeros(len(X.V), dtype=bool)
+     inside[region[local_inside]] = True
+@@ -641,9 +843,6 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+             continue
+         ti = ib if swap else ia
+         tj = ia if swap else ib
+-        possible = (np.any(in_zone(X.V[X.T[ti]])) or np.any(in_zone(Y.V[Y.T[tj]])))
+-        if not possible:
+-            continue
+         proper.add(ti)
+         evidence = contact_interior(X, Y, X.V[X.T[ti]], Y.V[Y.T[tj]])
+         if evidence is not None and in_zone(evidence[0])[0]:
+@@ -652,7 +851,7 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+             if evidence[1] > best:
+                 best, point = evidence[1], evidence[0]
+     candidates = proper | set(np.nonzero(np.any(inside[X.T], axis=1))[0])
+-    heap, counter = [], 0
++    heap, counter = [], len(contacts) + len(region)
+ 
+     def evaluate_many(triangles):
+         nonlocal best, point, counter
+@@ -661,18 +860,18 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+         triangles = np.asarray(triangles).reshape(-1, 3, 3)
+         centres = triangles.mean(axis=1)
+         found, _Q, distances, sides, nearest = Y.query(centres)
+-        sd = distances * np.where(sides * Y.orientation < 0.0, -1.0, 1.0)
+-        allowed = in_zone(centres)
+-        skip = ~found | ~allowed
++        sd = distances * np.where(Y.contains_points(centres), -1.0, 1.0)
++        skip = ~found
+         near_zero = (~skip) & (np.abs(sd) <= 1e-6)
+         if np.any(near_zero):
+             f, _Q, d, _s, _t = Y.query(triangles[near_zero])
+             skip[near_zero] = np.all(f.reshape(-1, 3) & (np.abs(d.reshape(-1, 3)) <= 1e-6), axis=1)
+         depth = np.where(skip, 0.0, np.maximum(0.0, -sd))
+-        if np.any(depth > 0.0):
+-            P.extend(centres[depth > 0.0].tolist())
+-            D.extend(depth[depth > 0.0].tolist())
+-            k = int(np.argmax(depth))
++        witnesses = np.nonzero((depth > 0.0) & in_zone(centres))[0]
++        if len(witnesses):
++            P.extend(centres[witnesses].tolist())
++            D.extend(depth[witnesses].tolist())
++            k = witnesses[int(np.argmax(depth[witnesses]))]
+             if depth[k] > best:
+                 best, point = float(depth[k]), centres[k].copy()
+         radii = np.linalg.norm(triangles - centres[:, None, :], axis=2).max(axis=1)
+@@ -696,12 +895,21 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+         if budget is not None:
+             budget()
+         if max_evaluations is not None and counter >= max_evaluations:
+-            if decision_limit is not None and best > decision_limit:
+-                break
++            if decision_limit is not None and P:
++                best, point = region_depth(np.asarray(P), np.asarray(D), np.ones(len(P), dtype=bool))
++            if stop is not None:
++                stop.update(reason="door_max_refinement_evaluations", lower=best, upper=-heap[0][0],
++                            direction="reverse" if swap else "forward")
++            if decision_limit is not None and best > decision_limit + 1e-9:
++                return (best, point), np.asarray(P).reshape(-1, 3), np.asarray(D)
+             return (math.inf, None), np.asarray(P).reshape(-1, 3), np.asarray(D)
+         upper = -heap[0][0]
+-        if decision_limit is not None and (best > decision_limit or upper <= decision_limit):
++        if decision_limit is not None and (best > decision_limit + 1e-9 or upper <= decision_limit + 1e-9):
+             break
++        if decision_limit is not None and upper > decision_limit + 1e-9 and upper - best <= resolution:
++            if stop is not None:
++                stop.update(reason="undecided_within_resolution", lower=best, upper=upper)
++            return (math.inf, None), np.asarray(P).reshape(-1, 3), np.asarray(D)
+         if upper <= best + tolerance:
+             break
+         _priority, _count, tri = heapq.heappop(heap)
+@@ -712,11 +920,11 @@ def zone_penetration_direction(X, Y, contacts, p0, axis, radius, near, swap=Fals
+ 
+ 
+ def zone_penetration_detail(A, B, contacts, p0, axis, radius, near, tolerance, decision_limit,
+-                            max_evaluations, budget=None):
++                            max_evaluations, budget=None, resolution=1e-5, stop=None):
+     ab = zone_penetration_direction(A, B, contacts, p0, axis, radius, near, False, tolerance,
+-                                    decision_limit, max_evaluations, budget)
++                                    decision_limit, max_evaluations, budget, resolution, stop)
+     ba = zone_penetration_direction(B, A, contacts, p0, axis, radius, near, True, tolerance,
+-                                    decision_limit, max_evaluations, budget)
++                                    decision_limit, max_evaluations, budget, resolution, stop)
+     return ab, ba, contacts
+ 
+ 
+@@ -1046,16 +1254,250 @@ def door_swing(world, door):
+           colliding_angles_deg=sorted({h[0] for h in hits}), depth_is_lower_bound=True, **telemetry())
+ 
+ 
++def door_swing(world, door):
++    cfg, F = world.cfg, world.findings
++    started = getattr(world, "_door_started", {}).get(door["id"], time.monotonic())
++    leaf_id = door["leaf"]
++    named = world.entry(leaf_id).get("collider", "self")
++    moving = [leaf_id] + ([named] if named not in ("self", "none", leaf_id) and named in world.mesh else [])
++    p0, axis = hinge_axis(world, door)
++    gate = cfg["door_penetration_mm"] / 1000.0
++    hinge_radius = cfg["hinge_contact_radius_m"]
++    closed = door["angle_limits_deg"][0]
++    obstacles = [oid for oid in world.overlap_ids() if oid not in moving]
++    poses, cache, hits = {}, {}, []
++    distance_cache = {}
++    unmeasurable = []
++    proof_count = [0]
++    refine_counts = {}
++
++    class BudgetExceeded(Exception):
++        def __init__(self, budget):
++            self.budget = budget
++
++    def check_budget():
++        if time.monotonic() - started > cfg["door_swing_time_s"]:
++            raise BudgetExceeded("door_swing_time_s")
++
++    def telemetry():
++        return {"evaluated_poses": len(poses), "swing_time_s": round(time.monotonic() - started, 6)}
++
++    if any(not world.mesh[oid].measurable_volume for oid in moving):
++        F.add("door.swing", "fail", [leaf_id], None, "mm", gate * 1000.0, cfg.source("door_penetration_mm"), p0,
++              f"door {door['id']}: leaf or proxy has no measurable solid", first_angle_deg=None, **telemetry())
++        return
++    swing_radius = max(float(np.max(np.linalg.norm(np.cross(world.mesh[oid].V - p0, axis), axis=1))) for oid in moving)
++
++    def pose(angle, oid=None):
++        key = round(float(angle), 12)
++        if key not in poses:
++            if len(poses) >= int(cfg["door_swing_max_poses"]):
++                raise BudgetExceeded("door_swing_max_poses")
++            check_budget()
++            transform = rotation_about_axis(p0, axis, math.radians(key))
++            poses[key] = {moving_id: world.mesh[moving_id].transformed(transform) for moving_id in moving}
++        return poses[key][oid or moving[0]]
++
++    def zone_indices(md, near):
++        return radial_zone_indices(md, p0, axis, hinge_radius, near)
++
++    def depth_from_detail(detail, near=None):
++        P = np.concatenate([detail[direction][1] for direction in (0, 1)])
++        D = np.concatenate([detail[direction][2] for direction in (0, 1)])
++        if not len(D):
++            return 0.0, None
++        if near is not None:
++            inside = np.linalg.norm(np.cross(P - p0, axis), axis=1) <= hinge_radius
++            keep = inside if near else ~inside
++            P, D = P[keep], D[keep]
++        return region_depth(P, D, np.ones(len(D), dtype=bool))
++
++    def evaluate(angle, oid, moving_id, zones=None):
++        key = (round(float(angle), 12), oid, moving_id, None if zones is None else tuple(zones))
++        if key in cache:
++            return cache[key]
++        check_budget()
++        L, O = pose(angle, moving_id), world.mesh[oid]
++        gap = aabb_gap(L, O)
++        result = {"gap": gap, "clearance": gap, "contacts": False, "depths": {}, "limits": {},
++                  "offending": False, "unmeasurable": False}
++        if gap > cfg["geometry_contact_epsilon_mm"] / 1000.0:
++            cache[key] = result
++            return result
++        contacts = triangle_contacts(L, O, cfg["geometry_contact_epsilon_mm"] / 1000.0)
++        check_budget()
++        result["contacts"] = bool(contacts)
++        if not O.measurable_volume:
++            result["unmeasurable"] = True
++            result["stop_reason"] = "invalid_solid"
++            cache[key] = result
++            unmeasurable.append((angle, oid, "invalid_solid"))
++            return result
++        extent = max(float(np.max(L.hi - L.lo)), float(np.max(O.hi - O.lo)))
++        tolerance = max(cfg["overlap_depth_tolerance_mm"] / 1000.0,
++                        min(cfg["overlap_depth_max_tolerance_mm"] / 1000.0,
++                            cfg["overlap_depth_relative_tolerance"] * extent))
++        declaration = world.contact(leaf_id, oid)
++        kind, contact = (declaration[1]["kind"], declaration[1]) if declaration else (None, None)
++        result["kind"] = kind
++        declared = contact.get("max_depth_mm", 0.0) / 1000.0 if contact else 0.0
++        offenders = []
++
++        def solve(near=None):
++            limit = declared if near is True or (kind == "door_rebate_ok" and abs(angle - closed) < 1e-9) else gate
++            stop = {}
++            if kind == "hinge_ok":
++                zone_a, zone_b = set(zone_indices(L, near)), set(zone_indices(O, near))
++                zone_contacts = [(ia, ib, crosses) for ia, ib, crosses in contacts if ia in zone_a or ib in zone_b]
++                if not zone_a or not zone_b:
++                    depth, point = 0.0, None
++                else:
++                    detail = zone_penetration_detail(L, O, zone_contacts, p0, axis, hinge_radius, near,
++                                                     tolerance, limit, int(cfg["door_max_refinement_evaluations"]),
++                                                     check_budget, cfg["resolution_mm"] / 1000.0, stop)
++                    depth, point = depth_from_detail(detail, near)
++            else:
++                detail = penetration_detail(L, O, contacts, tolerance, decision_limit=limit,
++                                            max_evaluations=int(cfg["door_max_refinement_evaluations"]),
++                                            resolution=cfg["resolution_mm"] / 1000.0, stop=stop)
++                depth, point = depth_from_detail(detail)
++                if any(math.isinf(detail[direction][0][0]) for direction in (0, 1)):
++                    stop["reason"] = "door_max_refinement_evaluations"
++            result["depths"][near] = depth
++            result["limits"][near] = limit
++            if stop.get("reason") not in (None, "measured_over_limit") or \
++                    (kind != "hinge_ok" and any(math.isinf(detail[direction][0][0]) for direction in (0, 1))):
++                result["unmeasurable"] = True
++                result["stop_reason"] = stop.get("reason", "door_max_refinement_evaluations")
++                result["stop_bounds_mm"] = [stop.get("lower", 0.0) * 1000.0, stop.get("upper", 0.0) * 1000.0]
++                unmeasurable.append((angle, oid, result["stop_reason"]))
++            elif depth > limit + 1e-9 and point is not None:
++                offenders.append((depth, point, limit, near))
++
++        if kind == "hinge_ok":
++            for near in (True, False) if zones is None else zones:
++                solve(near)
++                if offenders or result["unmeasurable"]:
++                    break
++        else:
++            solve()
++        check_budget()
++        if offenders:
++            result["offending"] = True
++            depth, point, limit, near = max(offenders, key=lambda item: item[0])
++            hits.append((float(angle), oid, moving_id, depth, point, limit, near))
++        result["offending"] = result["offending"] or result["unmeasurable"]
++        cache[key] = result
++        return result
++
++    def clearance(angle, result, oid, moving_id):
++        key = (round(float(angle), 12), oid, moving_id)
++        if key not in distance_cache:
++            if result.get("clearance", 0.0) <= swing_radius:
++                check_budget()
++                distance_cache[key] = mesh_distance(pose(angle, moving_id), world.mesh[oid])
++                check_budget()
++            else:
++                distance_cache[key] = result["clearance"]
++        return distance_cache[key]
++
++    def refine(lo, hi, left, right, oid, moving_id, near=None):
++        stack = [(lo, hi, left, right)]
++        while stack:
++            lo, hi, left, right = stack.pop()
++            key = (moving_id, oid, near)
++            refine_counts[key] = refine_counts.get(key, 0) + 1
++            check_budget()
++            if left.get("offending") or right.get("offending"):
++                continue
++            radius = hinge_radius if near is True else swing_radius
++            motion = 2.0 * radius * math.sin(math.radians(hi - lo) / 4.0)
++            if not left["contacts"] and not right["contacts"] and \
++                    min(clearance(lo, left, oid, moving_id), clearance(hi, right, oid, moving_id)) > motion:
++                continue
++            if left["contacts"] or right["contacts"]:
++                left_limit = left["limits"].get(near, gate)
++                right_limit = right["limits"].get(near, gate)
++                if left.get("kind") == "door_rebate_ok" and hi > closed:
++                    left_limit = gate
++                if right.get("kind") == "door_rebate_ok" and hi > closed:
++                    right_limit = gate
++                left_remaining = left_limit - left["depths"].get(near, 0.0) if left["contacts"] else \
++                    gate + clearance(lo, left, oid, moving_id)
++                right_remaining = right_limit - right["depths"].get(near, 0.0) if right["contacts"] else \
++                    gate + clearance(hi, right, oid, moving_id)
++                if min(left_remaining, right_remaining) > motion:
++                    proof_count[0] += 1
++                    continue
++            mid = (lo + hi) / 2.0
++            middle = evaluate(mid, oid, moving_id, None if near is None else [near])
++            if middle.get("offending"):
++                continue
++            stack.append((mid, hi, middle, right))
++            stack.append((lo, mid, left, middle))
++
++    try:
++        angles = swing_angles(world, door)
++        for angle in angles:
++            for moving_id in moving:
++                for oid in obstacles:
++                    evaluate(angle, oid, moving_id)
++        for moving_id in moving:
++            for oid in obstacles:
++                declaration = world.contact(leaf_id, oid)
++                zones = (True, False) if declaration is not None and declaration[1]["kind"] == "hinge_ok" else (None,)
++                for near in zones:
++                    for lo, hi in zip(angles, angles[1:]):
++                        refine(lo, hi, evaluate(lo, oid, moving_id, None if near is None else [near]),
++                               evaluate(hi, oid, moving_id, None if near is None else [near]), oid, moving_id, near)
++        check_budget()
++    except BudgetExceeded as exc:
++        F.add("door.swing", "fail", [leaf_id], None, "mm", gate * 1000.0, cfg.source("door_penetration_mm"), p0,
++              f"door {door['id']}: swing measurement exceeds {exc.budget}", first_angle_deg=None,
++              swing_budget_exceeded=True, stop_budget=exc.budget,
++              interval_work=sorted((count, key) for key, count in refine_counts.items())[-12:], **telemetry())
++        return
++    if unmeasurable:
++        angle, oid, reason = min(unmeasurable, key=lambda item: item[0])
++        F.add("door.swing", "fail", [leaf_id, oid], None, "mm", gate * 1000.0,
++              cfg.source("door_penetration_mm"), p0,
++              f"door {door['id']}: swing is unresolved against {oid}: {reason}", first_angle_deg=angle,
++              first_hits=[oid], stop_budget=reason, stop_reason=reason, **telemetry())
++        return
++    if not hits:
++        lo, hi = door["angle_limits_deg"]
++        F.add("door.swing", "pass", [leaf_id], 0.0, "mm", gate * 1000.0, cfg.source("door_penetration_mm"), p0,
++              f"door {door['id']}: leaf and proxy swing {lo:g} to {hi:g} deg with interval proofs "
++              f"({len(poses)} poses)", first_angle_deg=None, contact_interval_proofs=proof_count[0], **telemetry())
++        return
++    first = min(hit[0] for hit in hits)
++    worst = max(hits, key=lambda hit: hit[3])
++    at_first = max((hit for hit in hits if hit[0] == first), key=lambda hit: hit[3])
++    obs = sorted({hit[1] for hit in hits})
++    component = "latch" if worst[2] == leaf_id and len(moving) > 1 else "visible_leaf" if worst[2] == leaf_id else "collision_proxy"
++    view = {"kind": "swing", "angle": first, "hinge": door["hinge"], "axis": (p0, axis), "point": at_first[4],
++            "show": [leaf_id] + sorted({hit[1] for hit in hits if hit[0] == first}),
++            "section_z": float(at_first[4][2])}
++    F.add("door.swing", "fail", [leaf_id] + obs, round(worst[3] * 1000.0, 3), "mm",
++          worst[5] * 1000.0, "manifest" if world.contact(leaf_id, worst[1]) else cfg.source("door_penetration_mm"),
++          worst[4], f"door {door['id']}: leaf hits {', '.join(obs)} from {first:g} deg "
++          f"(worst at least {worst[3] * 1000:.1f} mm into {worst[1]} at {worst[0]:g} deg)",
++          view=view, first_angle_deg=first, worst_angle_deg=worst[0],
++          first_hits=sorted({hit[1] for hit in hits if hit[0] == first}), first_depth_mm=round(at_first[3] * 1000.0, 3),
++          colliding_angles_deg=sorted({hit[0] for hit in hits}), depth_is_lower_bound=True,
++          applied_limit_mm=worst[5] * 1000.0, offending_component=component,
++          contact_interval_proofs=proof_count[0], **telemetry())
++
++
+ def physics_with_leaf(world, door, angle_deg):
+     leaf_id = door["leaf"]
+     collider = world.entry(leaf_id).get("collider", "self")
+-    collider_id = collider if collider not in ("self", "none") and collider in world.mesh else leaf_id
++    moving = [leaf_id] + ([collider] if collider not in ("self", "none", leaf_id) and collider in world.mesh else [])
+     ids = world.physics_ids()
+-    if collider_id not in ids:
+-        return world.combined(ids, key="physics")
+     p0, a = hinge_axis(world, door)
+-    moved = world.mesh[collider_id].transformed(rotation_about_axis(p0, a, math.radians(angle_deg)))
+-    return world.combined(ids, replace={collider_id: moved})
++    transform = rotation_about_axis(p0, a, math.radians(angle_deg))
++    replace = {oid: world.mesh[oid].transformed(transform) for oid in moving if oid in ids}
++    return world.combined(ids, replace=replace) if replace else world.combined(ids, key="physics")
+ 
+ 
+ def capsule_clearance(md, x, y, floor, radius, height, headroom, axis_step):
+@@ -1222,6 +1664,148 @@ def sweep_capsule(md, P0, P1, radius, height, floor_probe_step, headroom, step,
+     return worst[0], worst[1], worst[2], worst[3], False, worst[4]
+ 
+ 
++def measure_capsule_sweep(md, P0, P1, radius, height, floor_probe_step, headroom, step,
++                          clearance_cap, resolution, floor_ids=(), budget=None):
++    """Exact capsule distance and interval proofs against each intact owner solid."""
++    P0, P1 = np.asarray(P0, float), np.asarray(P1, float)
++    n = max(1, int(math.ceil(np.linalg.norm(P1 - P0) / step)))
++    owners = getattr(md, "_passage_owners", None)
++    if owners is None:
++        owners = {}
++        for owner in dict.fromkeys(md.tri_owner.tolist() if md.tri_owner is not None else [md.owner]):
++            indices = np.nonzero(md.tri_owner == owner)[0] if md.tri_owner is not None else np.arange(len(md.T))
++            owners[owner] = subset_triangles(md, indices)
++        md._passage_owners = owners
++    blockers = set()
++
++    def sample(q):
++        from .walk import triangle_disc_height
++        if budget is not None and budget():
++            return {"unresolved": True, "stop_budget": "door_swing_time_s", "at": q.copy(),
++                    "c": None, "by": None, "where": None}
++        ceiling = max(P0[2], P1[2])
++        candidates = footprint_floor_triangles(md, q, radius, floor_probe_step, ceiling)
++        best = None
++        for triangle in candidates:
++            z = triangle_disc_height(md.V[md.T[triangle]], md.N[triangle], q[:2], radius,
++                                     q[2] - floor_probe_step - 1e-6, q[2] + floor_probe_step + 1e-6)
++            if z is not None and z <= ceiling + 1e-6 and (best is None or z > best):
++                best = z
++        if best is None:
++            return {"missing": True, "at": q.copy(), "c": None, "where": None, "by": None}
++        floor = best
++        ignore = set()
++        for triangle in candidates:
++            z = triangle_disc_height(md.V[md.T[triangle]], md.N[triangle], q[:2], radius,
++                                     q[2] - floor_probe_step - 1e-6, q[2] + floor_probe_step + 1e-6)
++            if z is not None and abs(z - floor) <= 1e-7:
++                ignore.add(int(triangle))
++        support_vertices = set(md.T[list(ignore)].reshape(-1).tolist()) if ignore else set()
++        for triangle, vertices in enumerate(md.T):
++            shared = support_vertices.intersection(vertices.tolist())
++            if len(shared) >= 2 and float(md.V[vertices, 2].max()) <= floor + 1e-7:
++                ignore.add(triangle)
++        z0, z1 = floor + radius, max(floor + radius, floor + height + headroom - radius)
++        a = np.array([q[0], q[1], z0]); b = np.array([q[0], q[1], z1])
++        worst = None
++        for owner, intact in owners.items():
++            if not len(intact.T):
++                continue
++            inside = intact.contains_points(np.array([a, b]))
++            all_triangles = intact.V[intact.T]
++            if np.any(inside):
++                distances = segment_triangle_distances(a, b, all_triangles)
++                k = int(np.argmin(distances))
++                where = closest_on_triangles(a[None, :], all_triangles[k:k+1, 0], all_triangles[k:k+1, 1],
++                                             all_triangles[k:k+1, 2])[0][0]
++                candidate = {"c": -float(distances[k]) - radius, "where": where, "by": owner,
++                             "at": np.array([q[0], q[1], floor]), "inside_solid": True, "lower": False}
++                blockers.add(owner)
++                if worst is None or candidate["c"] < worst["c"]:
++                    worst = candidate
++                continue
++            selected = []
++            owner_indices = np.nonzero(md.tri_owner == owner)[0] if md.tri_owner is not None else np.arange(len(md.T))
++            for k, tri in enumerate(all_triangles):
++                global_index = int(owner_indices[k])
++                if global_index not in ignore:
++                    selected.append(k)
++            triangles = all_triangles[selected] if selected else np.zeros((0, 3, 3))
++            if not len(triangles):
++                continue
++            lo = np.minimum(a, b) - (radius + clearance_cap)
++            hi = np.maximum(a, b) + (radius + clearance_cap)
++            candidates = np.nonzero(np.all(triangles.max(axis=1) >= lo, axis=1) &
++                                    np.all(triangles.min(axis=1) <= hi, axis=1))[0]
++            if not len(candidates):
++                candidate = {"c": clearance_cap, "where": None, "by": owner,
++                             "at": np.array([q[0], q[1], floor]), "lower": True}
++            else:
++                distances = segment_triangle_distances(a, b, triangles[candidates])
++                k = candidates[int(np.argmin(distances))]
++                distance = float(np.min(distances))
++                tri = triangles[k]
++                qa, _ = closest_on_triangles(a[None, :], tri[0:1], tri[1:2], tri[2:3])
++                qb, _ = closest_on_triangles(b[None, :], tri[0:1], tri[1:2], tri[2:3])
++                where = qa[0] if np.linalg.norm(a - qa[0]) <= np.linalg.norm(b - qb[0]) else qb[0]
++                raw = distance - radius
++                candidate = {"c": min(raw, clearance_cap), "where": where, "by": owner,
++                             "at": np.array([q[0], q[1], floor]), "lower": raw > clearance_cap}
++            if candidate["c"] < 0.0:
++                blockers.add(owner)
++            if worst is None or candidate["c"] < worst["c"]:
++                worst = candidate
++        if worst is None:
++            worst = {"c": clearance_cap, "where": None, "by": None,
++                     "at": np.array([q[0], q[1], floor]), "lower": True}
++        worst["missing"] = False
++        return worst
++
++    samples = {k / n: sample(P0 + (P1 - P0) * (k / n)) for k in range(n + 1)}
++    failures = []
++
++    def prove(t0, t1, left, right, depth=0):
++        if budget is not None and budget():
++            failures.append({"unresolved": True, "stop_budget": "door_swing_time_s",
++                             "at": (left["at"] + right["at"]) / 2.0, "c": None, "by": None, "where": None})
++            return
++        if left.get("missing") or right.get("missing"):
++            failures.append(left if left.get("missing") else right)
++            return
++        if left["c"] is None or right["c"] is None:
++            failures.append(left)
++            return
++        if min(left["c"], right["c"]) < 0.0:
++            failures.append(left if left["c"] <= right["c"] else right)
++            return
++        motion = float(np.linalg.norm((P1 - P0) * (t1 - t0)) / 2.0)
++        if min(left["c"], right["c"]) > motion:
++            return
++        if depth >= 24 or motion <= resolution / 2.0:
++            failures.append({"unresolved": True, "at": (left["at"] + right["at"]) / 2.0,
++                             "c": None, "by": left.get("by") or right.get("by"), "where": None,
++                             "left_by": left.get("by"), "right_by": right.get("by"),
++                             "left_c": left.get("c"), "right_c": right.get("c"),
++                             "bounds_mm": [min(left["c"], right["c"]) * 1000.0, motion * 1000.0]})
++            return
++        tm = (t0 + t1) / 2.0
++        if tm not in samples:
++            samples[tm] = sample(P0 + (P1 - P0) * tm)
++        middle = samples[tm]
++        prove(t0, tm, left, middle, depth + 1)
++        prove(tm, t1, middle, right, depth + 1)
++
++    for k in range(n):
++        prove(k / n, (k + 1) / n, samples[k / n], samples[(k + 1) / n])
++    if failures:
++        failures[0]["blockers"] = set(blockers)
++        return failures[0]
++    worst = min(samples.values(), key=lambda value: value["c"])
++    worst["unresolved"] = False
++    worst["blockers"] = set(blockers)
++    return worst
++
++
+ def passage_path(world, door, profiles):
+     lining_id = door.get("lining", door["frame"][0])
+     if "passage_path_m" in door:
+@@ -1316,6 +1900,130 @@ def door_passage(world, door):
+           clearance_is_lower_bound=worst[5])
+ 
+ 
++def door_passage(world, door):
++    cfg, F = world.cfg, world.findings
++    lo, hi = door["angle_limits_deg"]
++    open_deg = min(max(cfg["door_passage_open_deg"], lo), hi)
++    ctl = world.manifest.get("controller", {})
++    floor_probe_step = ctl.get("step_m", cfg["walk_default_step_m"])
++    headroom = cfg["walk_headroom_extra_m"]
++    clearance_cap = cfg["passage_clearance_max_mm"] / 1000.0
++    profiles = [p for p in world.manifest.get("profiles", []) if p["id"] in door.get("profiles", [p["id"]])]
++    if not profiles:
++        for check in ("door.passage", "door.closed_blocks"):
++            F.add(check, "fail", [door["leaf"]], None, "mm", 0.0, "manifest", None,
++                  f"door {door['id']}: no player profiles are declared; passage is not checkable",
++                  declaration_id=door["id"])
++        return
++    P0, P1, derived = passage_path(world, door, profiles)
++    phys_open = physics_with_leaf(world, door, open_deg)
++    phys_closed = physics_with_leaf(world, door, lo)
++    collider = world.entry(door["leaf"]).get("collider", "self")
++    moving = {door["leaf"]} | ({collider} if collider not in ("self", "none", door["leaf"]) else set())
++    deadline = getattr(world, "_door_deadline", {}).get(door["id"])
++    budget = (lambda: deadline is not None and time.monotonic() > deadline) if deadline is not None else None
++    closed_records = []
++    for prof in profiles:
++        r, h = prof["radius_m"], prof["height_m"]
++        source = "provisional" if prof.get("radius_provisional") else "manifest"
++        result = measure_capsule_sweep(phys_open, P0, P1, r, h, floor_probe_step, headroom,
++                                       cfg["passage_step_m"], clearance_cap, cfg["resolution_mm"] / 1000.0,
++                                       floor_ids=[door.get("floor")], budget=budget)
++        open_ok = not result.get("missing") and not result.get("unresolved") and result.get("c") is not None \
++            and result["c"] >= 0.0
++        at = result.get("at")
++        where = result.get("where")
++        view = {"kind": "passage", "point": where if where is not None else at,
++                "capsule": (at, r, h, 0.0), "door": door, "angle": open_deg,
++                "show": ([result.get("by")] if result.get("by") else []) + [door["leaf"]] + door["frame"],
++                "section_z": float(at[2] + h / 2.0) if at is not None else 0.0}
++        if result.get("missing"):
++            message = f"door {door['id']} open {open_deg:g} deg: {prof['id']} capsule has no floor at this sample"
++        elif result.get("unresolved"):
++            message = f"door {door['id']}: {prof['id']} passage interval is unresolved"
++        elif open_ok:
++            message = (f"door {door['id']} open {open_deg:g} deg: {prof['id']} capsule passes with "
++                       f"{'at least ' if result.get('lower') else ''}{result['c'] * 1000:.1f} mm to spare "
++                       f"(tightest at {result.get('by')})")
++        else:
++            message = (f"door {door['id']} open {open_deg:g} deg: {prof['id']} capsule is blocked by "
++                       f"{result.get('by')}: {abs(result['c']) * 1000:.1f} mm overlap")
++        F.add("door.passage", "pass" if open_ok else "fail",
++              [door["leaf"]] + ([result["by"]] if result.get("by") else []),
++              None if result.get("missing") or result.get("unresolved") else round(result["c"] * 1000.0, 3),
++              "mm", 0.0, source, at, message, view=view, profile=prof["id"], open_angle_deg=open_deg,
++              nearest_object=result.get("by"), derived_path=derived, floor_missing=bool(result.get("missing")),
++              clearance_is_lower_bound=bool(result.get("lower")), inside_solid=bool(result.get("inside_solid")),
++              unresolved=bool(result.get("unresolved")), declaration_id=door["id"])
++        closed = measure_capsule_sweep(phys_closed, P0, P1, r, h, floor_probe_step, headroom,
++                                       cfg["passage_step_m"], clearance_cap, cfg["resolution_mm"] / 1000.0,
++                                       floor_ids=[door.get("floor")], budget=budget)
++        if closed.get("missing") or closed.get("unresolved"):
++            F.add("door.closed_blocks", "fail", [door["leaf"], door.get("floor")], None, "mm",
++                  cfg["door_closed_clearance_mm"], cfg.source("door_closed_clearance_mm"), closed.get("at"),
++                  f"door {door['id']} closed: floor or interval is unresolved for {prof['id']}",
++                  derived_path=derived, floor_missing=bool(closed.get("missing")), nearest_object=None,
++                  profile=prof["id"], declaration_id=door["id"])
++            continue
++        closed_records.append((closed, open_ok, prof["id"]))
++    if not closed_records:
++        return
++    worst, _open_ok, profile = max(closed_records, key=lambda item: item[0]["c"])
++    ok = all(open_ok and result["c"] < cfg["door_closed_clearance_mm"] / 1000.0 and
++             result.get("blockers", set()) & moving for result, open_ok, _profile in closed_records)
++    lining = door.get("lining", door["frame"][0])
++    W, U, D = frame_axes(world, lining, door["axes"])
++    F.add("door.closed_blocks", "pass" if ok else "fail", [door["leaf"]], round(worst["c"] * 1000.0, 3), "mm",
++          cfg["door_closed_clearance_mm"], cfg.source("door_closed_clearance_mm"),
++          worst.get("where") if worst.get("where") is not None else worst.get("at"),
++          f"door {door['id']} closed: " + ("leaf or proxy blocks every profile with the open passage clear"
++                                          if ok else "closed-door blocking is not proved"),
++          view={"kind": "door", "point": world.mesh[door["leaf"]].V.mean(axis=0),
++                "show": [door["leaf"]] + door["frame"], "dir": D, "up": U, "width": 1.5},
++          derived_path=derived, view_direction=D.tolist(), nearest_object=worst.get("by"),
++          clearance_is_lower_bound=bool(worst.get("lower")), profile=profile,
++          blockers=sorted(worst.get("blockers", set())), declaration_id=door["id"])
++
++
++def stationary_passage(world, passage):
++    cfg, F = world.cfg, world.findings
++    ctl = world.manifest.get("controller", {})
++    step = ctl.get("step_m", cfg["walk_default_step_m"])
++    headroom = cfg["walk_headroom_extra_m"]
++    cap = cfg["passage_clearance_max_mm"] / 1000.0
++    if "frame" in passage:
++        P0, P1 = (world.to_world(passage["frame"], point) for point in passage["path_m"])
++    else:
++        P0, P1 = (np.asarray(point, dtype=float) for point in passage["path_m"])
++    physics = world.combined(world.physics_ids(), key="physics")
++    for prof in world.manifest.get("profiles", []):
++        if prof["id"] not in passage["profiles"]:
++            continue
++        result = measure_capsule_sweep(physics, P0, P1, prof["radius_m"], prof["height_m"], step,
++                                       headroom, cfg["passage_step_m"], cap,
++                                       cfg["resolution_mm"] / 1000.0, passage["floor"])
++        ok = not result.get("missing") and not result.get("unresolved") and result.get("c") is not None \
++            and result["c"] >= 0.0
++        value = None if result.get("missing") or result.get("unresolved") else round(result["c"] * 1000.0, 3)
++        message = f"passage {passage['id']}: {prof['id']} "
++        if result.get("missing"):
++            message += "has no valid floor"
++        elif result.get("unresolved"):
++            message += "has an unresolved path interval"
++        elif ok:
++            message += f"passes with {'at least ' if result.get('lower') else ''}{result['c'] * 1000:.1f} mm to spare"
++        else:
++            message += f"is blocked by {result.get('by')}: {abs(result['c']) * 1000:.1f} mm overlap"
++        F.add("passage.clearance", "pass" if ok else "fail",
++              [passage["id"]] + ([result["by"]] if result.get("by") else []), value, "mm", 0.0,
++              "provisional" if prof.get("radius_provisional") else "manifest", result.get("at"), message,
++              view={"kind": "overlap", "point": result.get("where") if result.get("where") is not None else result.get("at"),
++                    "show": [result["by"]] if result.get("by") else [], "xray": True},
++              profile=prof["id"], nearest_object=result.get("by"), floor_missing=bool(result.get("missing")),
++              clearance_is_lower_bound=bool(result.get("lower")), inside_solid=bool(result.get("inside_solid")),
++              unresolved=bool(result.get("unresolved")), declaration_id=passage["id"])
++
++
+ def window_fit(world, win):
+     F = world.findings
+     cfg = world.cfg
+diff --git a/tools/world/worldcheck/evidence.py b/tools/world/worldcheck/evidence.py
+index 65b5924..b457351 100644
+--- a/tools/world/worldcheck/evidence.py
++++ b/tools/world/worldcheck/evidence.py
+@@ -349,10 +349,17 @@ class Renderer:
+         self._mark(None if mark is None else np.asarray(mark, float) - [0.0, 0.0, 0.02], width)
+         self._render(path, label + f"  [plan section at z = {section_z:.2f} m]", False)
+ 
+-    def _leaf_at(self, door, angle):
++    def _leaf_at(self, door, angle, oid=None):
+         from .doors import hinge_axis
+         p0, axis = hinge_axis(self.world, door)
+-        return self.world.mesh[door["leaf"]].transformed(rotation_about_axis(p0, axis, math.radians(angle)))
++        oid = oid or door["leaf"]
++        return self.world.mesh[oid].transformed(rotation_about_axis(p0, axis, math.radians(angle)))
++
++    def _moving_replace(self, door, angle):
++        collider = self.world.entry(door["leaf"]).get("collider", "self")
++        moving = [door["leaf"]] + ([collider] if collider not in ("self", "none", door["leaf"]) and
++                                  collider in self.world.mesh else [])
++        return {oid: self._leaf_at(door, angle, oid) for oid in moving}
+ 
+     def _shot_swing(self, v, path, label):
+         world = self.world
+@@ -360,9 +367,10 @@ class Renderer:
+         leaf = world.mesh[door["leaf"]]
+         z = float(np.clip(v["section_z"], leaf.lo[2] + 0.005, leaf.hi[2] - 0.005))
+         width = max(1.6, float(np.max(leaf.hi[:2] - leaf.lo[:2])) * 2.0)
++        replace = self._moving_replace(door, v["angle"])
+         self._plan(path, label + f"  (leaf shown at {v['angle']:g} deg)", (leaf.lo + leaf.hi) / 2.0, width, z,
+                    [s for s in v["show"] if s in world.mesh], v["point"],
+-                   replace={door["leaf"]: self._leaf_at(door, v["angle"])}, front=[door["leaf"]])
++                   replace=replace, front=list(replace))
+ 
+     def _shot_passage(self, v, path, label):
+         from .geom import MeshData
+@@ -373,7 +381,7 @@ class Renderer:
+         point = np.asarray(v["point"] if v["point"] is not None else at, float)
+         self._plan(path, label + "  (cyan disc: player capsule at its tightest spot)", at, 2.4, v["section_z"],
+                    [s for s in v["show"] if s in self.world.mesh], point,
+-                   replace={v["door"]["leaf"]: self._leaf_at(v["door"], v["angle"])},
++                   replace=self._moving_replace(v["door"], v["angle"]),
+                    extra=[(capsule, (0.1, 0.9, 0.95, 1.0))])
+ 
+     def _shot_size(self, v, path, label):
+diff --git a/tools/world/worldcheck/geom.py b/tools/world/worldcheck/geom.py
+index dca3ebf..473ff58 100644
+--- a/tools/world/worldcheck/geom.py
++++ b/tools/world/worldcheck/geom.py
+@@ -283,20 +283,24 @@ class MeshData:
+         if (not validity["manifold"] or not validity["consistent_winding"] or
+                 abs(validity["signed_volume_m3"]) <= 1e-12):
+             return out
+-        a = self._bvh_vertices[self.T[:, 0]]
+-        e1 = self._bvh_vertices[self.T[:, 1]] - a
+-        e2 = self._bvh_vertices[self.T[:, 2]] - a
+-        directions = (unit([1.0, 0.371, 0.193]), unit([0.217, 1.0, 0.413]),
+-                      unit([0.319, 0.271, 1.0]))
+-        for k, point in enumerate(P):
+-            p = point - self.origin
+-            odd_votes = 0
++        if getattr(self, "_containment_data", None) is None:
++            a = self._bvh_vertices[self.T[:, 0]]
++            e1 = self._bvh_vertices[self.T[:, 1]] - a
++            e2 = self._bvh_vertices[self.T[:, 2]] - a
++            directions = (unit([1.0, 0.371, 0.193]), unit([0.217, 1.0, 0.413]),
++                          unit([0.319, 0.271, 1.0]))
++            data = []
+             for direction in directions:
+                 h = np.cross(direction, e2)
+                 det = np.einsum("ij,ij->i", e1, h)
+                 valid = np.abs(det) > 1e-14
+-                inv = np.zeros(len(det))
+-                inv[valid] = 1.0 / det[valid]
++                inv = np.zeros(len(det)); inv[valid] = 1.0 / det[valid]
++                data.append((a, e1, e2, direction, h, valid, inv))
++            self._containment_data = data
++        for k, point in enumerate(P):
++            p = point - self.origin
++            odd_votes = 0
++            for a, e1, e2, direction, h, valid, inv in self._containment_data:
+                 s = p - a
+                 u = np.einsum("ij,ij->i", s, h) * inv
+                 q = np.cross(s, e1)
+@@ -305,9 +309,17 @@ class MeshData:
+                 hits = np.sort(t[valid & (u >= 0.0) & (u <= 1.0) & (v >= 0.0) &
+                                    (u + v <= 1.0) & (t > 1e-9)])
+                 if len(hits):
++                    ambiguous = bool(np.any(np.diff(hits) <= 1e-7))
+                     hits = hits[np.concatenate([[True], np.diff(hits) > 1e-7])]
+-                odd_votes += len(hits) % 2
+-            out[k] = odd_votes >= 2
++                else:
++                    ambiguous = False
++                odd = len(hits) % 2
++                odd_votes += odd
++                if not ambiguous:
++                    out[k] = bool(odd)
++                    break
++            else:
++                out[k] = odd_votes >= 2
+         return out
+ 
+     def signed_distance(self, p, max_dist=None):
+@@ -537,6 +549,69 @@ def triangle_distance(ta, tb):
+     return best
+ 
+ 
++def segment_segment_witness(p1, q1, p2, q2):
++    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
++    a, e, f = float(np.dot(d1, d1)), float(np.dot(d2, d2)), float(np.dot(d2, r))
++    if a <= 1e-30 and e <= 1e-30:
++        s = t = 0.0
++    elif a <= 1e-30:
++        s = 0.0; t = float(np.clip(f / e, 0.0, 1.0))
++    else:
++        c = float(np.dot(d1, r))
++        if e <= 1e-30:
++            t = 0.0; s = float(np.clip(-c / a, 0.0, 1.0))
++        else:
++            b = float(np.dot(d1, d2)); den = a * e - b * b
++            s = float(np.clip((b * f - c * e) / den, 0.0, 1.0)) if den > 1e-30 else 0.0
++            t = (b * s + f) / e
++            if t < 0.0:
++                t, s = 0.0, float(np.clip(-c / a, 0.0, 1.0))
++            elif t > 1.0:
++                t, s = 1.0, float(np.clip((b - c) / a, 0.0, 1.0))
++    return float(np.linalg.norm(p1 + d1 * s - (p2 + d2 * t))), p1 + d1 * s, p2 + d2 * t
++
++
++def triangle_distance_witness(ta, tb):
++    best = (math.inf, None, None)
++    for P, tri, subject_first in ((ta, tb, True), (tb, ta, False)):
++        a = np.tile(tri[0], (3, 1)); b = np.tile(tri[1], (3, 1)); c = np.tile(tri[2], (3, 1))
++        q, _ = closest_on_triangles(P, a, b, c)
++        distances = np.linalg.norm(P - q, axis=1)
++        for k in np.argsort(distances):
++            if distances[k] < best[0]:
++                best = (float(distances[k]), P[k].copy(), q[k].copy()) if subject_first else \
++                       (float(distances[k]), q[k].copy(), P[k].copy())
++    for a, b in ((ta[0], ta[1]), (ta[1], ta[2]), (ta[2], ta[0])):
++        for c, d in ((tb[0], tb[1]), (tb[1], tb[2]), (tb[2], tb[0])):
++            distance, p, q = segment_segment_witness(a, b, c, d)
++            if distance < best[0]:
++                best = (distance, p, q)
++    return best
++
++
++def mesh_distance_witness(A, B):
++    """Exact minimum triangle distance and its points on A and B."""
++    ta, tb = A.V[A.T], B.V[B.T]
++    blo, bhi = tb.min(axis=1), tb.max(axis=1)
++    best = (math.inf, None, None)
++    for tri in ta:
++        lo, hi = tri.min(axis=0), tri.max(axis=0)
++        gaps = np.maximum(0.0, np.maximum(blo - hi, lo - bhi))
++        lower = np.linalg.norm(gaps, axis=1)
++        candidates = np.argsort(lower)
++        for start in range(0, len(candidates), 512):
++            group = candidates[start:start + 512]
++            group = group[lower[group] < best[0]]
++            if not len(group):
++                break
++            repeated = np.repeat(tri[None, :, :], len(group), axis=0)
++            distances = triangle_distances(repeated, tb[group])
++            k = int(np.argmin(distances))
++            if distances[k] < best[0]:
++                best = triangle_distance_witness(tri, tb[group[k]])
++    return best
++
++
+ def segment_segment_distances(p1, q1, p2, q2):
+     d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+     dot = lambda u, v: np.einsum("ij,ij->i", u, v)  # noqa: E731
+@@ -597,6 +672,24 @@ def segment_triangle_crossings(p, q, tri):
+             (np.abs(determinant) >= 1e-30) & (v >= -1e-9) & (w >= -1e-9) & (v + w <= 1.0 + 1e-9))
+ 
+ 
++def segment_triangle_distances(p, q, triangles):
++    """Exact float64 distances from one segment to each triangle in (n, 3, 3)."""
++    triangles = np.asarray(triangles, dtype=float).reshape(-1, 3, 3)
++    count = len(triangles)
++    p = np.broadcast_to(np.asarray(p, dtype=float), (count, 3))
++    q = np.broadcast_to(np.asarray(q, dtype=float), (count, 3))
++    a, b, c = triangles[:, 0], triangles[:, 1], triangles[:, 2]
++    best = np.full(count, math.inf)
++    for point in (p, q):
++        closest, _region = closest_on_triangles(point, a, b, c)
++        best = np.minimum(best, np.linalg.norm(point - closest, axis=1))
++    for i, j in ((0, 1), (1, 2), (2, 0)):
++        best = np.minimum(best, segment_segment_distances(p, q, triangles[:, i], triangles[:, j]))
++    crossings = segment_triangle_crossings(p, q, triangles)
++    best[crossings] = 0.0
++    return best
++
++
+ def triangle_contacts(A, B, eps=1e-6):
+     """Float64 triangle broad/narrow phase. Returns (A index, B index, proper crossing)."""
+     ta, tb = A.V[A.T], B.V[B.T]
+@@ -648,7 +741,7 @@ def sampled_penetration(A, B, margin=None, target=6000, max_steps=80):
+             out.append((0.0, None))
+             continue
+         found, _Q, dist, side, _t = Y.query(P, margin=margin)
+-        inside = found & (side * Y.orientation < -1e-6)
++        inside = found & Y.contains_points(P)
+         out.append(deepest(P[inside], dist[inside]))
+     return out[0], out[1]
+ 
+@@ -726,7 +819,7 @@ def contact_interior(X, Y, ta, tb, deep=False):
+ 
+ 
+ def penetration_direction(X, Y, contacts=(), swap=False, tolerance=5e-5, decision_limit=None,
+-                          max_evaluations=None, deep_witnesses=False):
++                          max_evaluations=None, deep_witnesses=False, resolution=1e-5, stop=None):
+     """Adaptive signed-distance maximum with a Lipschitz bound; a caller's evaluation cap
+     returns infinity when it cannot resolve the decision rather than silently passing."""
+     if not X.measurable_volume or not Y.measurable_volume:
+@@ -734,7 +827,7 @@ def penetration_direction(X, Y, contacts=(), swap=False, tolerance=5e-5, decisio
+     lo, hi = overlap_region(X, Y, 0.0)
+     region = np.nonzero(np.all((X.V >= lo) & (X.V <= hi), axis=1))[0]
+     found, _Q, dist, side, _tri = Y.query(X.V[region])
+-    signed = dist * np.where(side * Y.orientation < 0.0, -1.0, 1.0)
++    signed = dist * np.where(Y.contains_points(X.V[region]), -1.0, 1.0)
+     local_inside = found & (signed < -1e-6)
+     inside = np.zeros(len(X.V), dtype=bool)
+     inside[region[local_inside]] = True
+@@ -759,14 +852,14 @@ def penetration_direction(X, Y, contacts=(), swap=False, tolerance=5e-5, decisio
+             if evidence[1] > best:
+                 best, point = evidence[1], evidence[0]
+     candidates = proper | set(np.nonzero(np.any(inside[X.T], axis=1))[0])
+-    heap, counter = [], 0
++    heap, counter = [], len(contacts) + len(region)
+ 
+     def evaluate_many(triangles):
+         nonlocal best, point, counter
+         triangles = np.asarray(triangles).reshape(-1, 3, 3)
+         centres = triangles.mean(axis=1)
+         found, _Q, distances, sides, nearest = Y.query(centres)
+-        sd = distances * np.where(sides * Y.orientation < 0.0, -1.0, 1.0)
++        sd = distances * np.where(Y.contains_points(centres), -1.0, 1.0)
+         skip = ~found
+         near_zero = (~skip) & (np.abs(sd) <= 1e-6)
+         if np.any(near_zero):
+@@ -801,12 +894,21 @@ def penetration_direction(X, Y, contacts=(), swap=False, tolerance=5e-5, decisio
+             evaluate(np.array([poly[0], poly[k], poly[k + 1]]))
+     while heap:
+         if max_evaluations is not None and counter >= max_evaluations:
+-            if decision_limit is not None and best > decision_limit:
+-                break
++            if decision_limit is not None and P:
++                k = int(np.argmax(D)); best, point = float(D[k]), P[k]
++            if stop is not None:
++                stop.update(reason="door_max_refinement_evaluations", lower=best, upper=-heap[0][0],
++                            direction="reverse" if swap else "forward")
++            if decision_limit is not None and best > decision_limit + 1e-9:
++                return (best, point), np.asarray(P).reshape(-1, 3), np.asarray(D)
+             return (math.inf, None), np.asarray(P).reshape(-1, 3), np.asarray(D)
+         upper = -heap[0][0]
+-        if decision_limit is not None and (best > decision_limit or upper <= decision_limit):
++        if decision_limit is not None and (best > decision_limit + 1e-9 or upper <= decision_limit + 1e-9):
+             break
++        if decision_limit is not None and upper > decision_limit + 1e-9 and upper - best <= resolution:
++            if stop is not None:
++                stop.update(reason="undecided_within_resolution", lower=best, upper=upper)
++            return (math.inf, None), np.asarray(P).reshape(-1, 3), np.asarray(D)
+         if upper <= best + tolerance:
+             break
+         _priority, _count, tri = heapq.heappop(heap)
+@@ -817,12 +919,14 @@ def penetration_direction(X, Y, contacts=(), swap=False, tolerance=5e-5, decisio
+ 
+ 
+ def penetration_detail(A, B, contacts=None, tolerance=5e-5, decision_limit=None, max_evaluations=None,
+-                       deep_witnesses=False):
++                       deep_witnesses=False, resolution=1e-5, stop=None):
+     """Both penetration directions, their evaluated interior points, and their triangle contacts."""
+     if contacts is None:
+         contacts = triangle_contacts(A, B)
+-    ab = penetration_direction(A, B, contacts, False, tolerance, decision_limit, max_evaluations, deep_witnesses)
+-    ba = penetration_direction(B, A, contacts, True, tolerance, decision_limit, max_evaluations, deep_witnesses)
++    ab = penetration_direction(A, B, contacts, False, tolerance, decision_limit, max_evaluations, deep_witnesses,
++                             resolution, stop)
++    ba = penetration_direction(B, A, contacts, True, tolerance, decision_limit, max_evaluations, deep_witnesses,
++                             resolution, stop)
+     return ab, ba, contacts
+ 
+ 
+diff --git a/tools/world/worldcheck/overlap.py b/tools/world/worldcheck/overlap.py
+index e443e92..2c58b0e 100644
+--- a/tools/world/worldcheck/overlap.py
++++ b/tools/world/worldcheck/overlap.py
+@@ -4,8 +4,8 @@ import math
+ 
+ import numpy as np
+ 
+-from .geom import (aabb_inside, aabb_overlap, area_2d, clip_convex_2d, deepest, penetration_detail,
+-                   triangle_contacts, unit)
++from .geom import (aabb_inside, aabb_overlap, area_2d, clip_convex_2d, deepest, mesh_distance_witness,
++                   penetration_detail, triangle_contacts, unit)
+ 
+ 
+ def allowed_depth(world, a, b, decl):
+@@ -78,15 +78,6 @@ def check_overlap(world):
+                     not aabb_overlap(A, B, eps)):
+                 continue
+             decl = world.contact(a, b)
+-            invalid = [oid for oid, md in ((a, A), (b, B)) if not md.validity["nesting_valid"]]
+-            if invalid:
+-                point = (np.maximum(A.lo, B.lo) + np.minimum(A.hi, B.hi)) / 2.0
+-                F.add("overlap.depth", "fail", [a, b], None, "mm", cfg["overlap_depth_mm"],
+-                      cfg.source("overlap_depth_mm"), point,
+-                      f"{a} / {b}: overlap is unmeasurable because shell nesting is invalid: "
+-                      f"{', '.join(invalid)}", view={"kind": "overlap", "point": point, "show": [a, b], "xray": True},
+-                      unmeasurable=True, invalid_nesting=invalid, reason=decl[1].get("reason") if decl else None)
+-                continue
+             contacts = triangle_contacts(A, B, eps)
+             if not contacts:
+                 containment(world, a, b, decl)
+@@ -95,23 +86,58 @@ def check_overlap(world):
+             tolerance = max(cfg["overlap_depth_tolerance_mm"] / 1000.0,
+                             min(cfg["overlap_depth_max_tolerance_mm"] / 1000.0,
+                                 cfg["overlap_depth_relative_tolerance"] * extent))
+-            ab, ba, _contacts = penetration_detail(A, B, contacts, tolerance, deep_witnesses=True)
+-            (dab, pab), Pab, Dab = ab
+-            (dba, pba), Pba, Dba = ba
+             lo, hi, why = allowed_depth(world, a, b, decl)
+             kind = decl[1]["kind"] if decl else "undeclared"
+             away = None
+             reverse = None
+-            if why == "embed_ok":
+-                depth, pt = (dab, pab) if decl[0] == a else (dba, pba)
+-                reverse = embed_reverse(world, a, b, decl, ab, ba)
+-            elif why == "hinge_ok":
+-                P, D = np.concatenate([Pab, Pba]), np.concatenate([Dab, Dba])
+-                near = hinge_zone(world, a, b, P)
+-                depth, pt = deepest(P, D, near)
+-                away = deepest(P, D, ~near)
++            near_value = None
++            if why == "hinge_ok":
++                from .doors import hinge_axis, radial_zone_indices, zone_penetration_detail
++                door = next(d for d in world.manifest.get("doors", []) if d.get("leaf") in (a, b))
++                p0, axis = hinge_axis(world, door)
++                radius = cfg["hinge_contact_radius_m"]
++                near_stop, away_stop = {}, {}
++
++                def zone_detail(near, limit, stop):
++                    if not len(radial_zone_indices(A, p0, axis, radius, near)) or \
++                            not len(radial_zone_indices(B, p0, axis, radius, near)):
++                        return ((0.0, None), np.zeros((0, 3)), np.zeros(0)), \
++                               ((0.0, None), np.zeros((0, 3)), np.zeros(0)), []
++                    return zone_penetration_detail(A, B, contacts, p0, axis, radius, near, tolerance, limit,
++                                                    int(cfg["door_max_refinement_evaluations"]),
++                                                    resolution=cfg["resolution_mm"] / 1000.0, stop=stop)
++
++                near_detail = zone_detail(True, hi, near_stop)
++                away_detail = zone_detail(False, cfg["overlap_depth_mm"] / 1000.0, away_stop)
++                P = np.concatenate([near_detail[d][1] for d in (0, 1)])
++                D = np.concatenate([near_detail[d][2] for d in (0, 1)])
++                depth, pt = deepest(P, D)
++                near_value = depth
++                P = np.concatenate([away_detail[d][1] for d in (0, 1)])
++                D = np.concatenate([away_detail[d][2] for d in (0, 1)])
++                away = deepest(P, D)
++                unresolved = near_stop.get("reason") not in (None, "measured_over_limit") or \
++                    away_stop.get("reason") not in (None, "measured_over_limit")
++                if unresolved and away[0] <= cfg["overlap_depth_mm"] / 1000.0 + 1e-9:
++                    point = (np.maximum(A.lo, B.lo) + np.minimum(A.hi, B.hi)) / 2.0
++                    reason = near_stop.get("reason") or away_stop.get("reason")
++                    F.add("overlap.depth", "fail", [a, b], None, "mm", [0.0, hi * 1000.0], "manifest", point,
++                          f"{a} / {b}: hinge-zone depth is unresolved: {reason}",
++                          view={"kind": "overlap", "point": point, "show": [a, b], "xray": True},
++                          stop_reason=reason, stop_bounds_mm=[near_stop.get("lower", 0.0) * 1000.0,
++                                                             near_stop.get("upper", 0.0) * 1000.0])
++                    continue
++                dab = max(near_detail[0][0][0], away_detail[0][0][0])
++                dba = max(near_detail[1][0][0], away_detail[1][0][0])
+             else:
+-                depth, pt = (dab, pab) if dab >= dba else (dba, pba)
++                ab, ba, _contacts = penetration_detail(A, B, contacts, tolerance, deep_witnesses=True)
++                (dab, pab), Pab, Dab = ab
++                (dba, pba), Pba, Dba = ba
++                if why == "embed_ok":
++                    depth, pt = (dab, pab) if decl[0] == a else (dba, pba)
++                    reverse = embed_reverse(world, a, b, decl, ab, ba)
++                else:
++                    depth, pt = (dab, pab) if dab >= dba else (dba, pba)
+             ok = lo - 1e-9 <= depth <= hi + 1e-9
+             source = "manifest" if decl else cfg.source(why)
+             thr = [round(lo * 1000, 3), round(hi * 1000, 3)]
+@@ -140,6 +166,8 @@ def check_overlap(world):
+             F.add("overlap.depth", "pass" if ok else "fail", [a, b], round(depth * 1000.0, 3), "mm",
+                   thr, source, pt, msg, view=view, contact=kind,
+                   depth_a_into_b_mm=round(dab * 1000, 3), depth_b_into_a_mm=round(dba * 1000, 3),
++                  near_depth_mm=None if near_value is None else round(near_value * 1000, 3),
++                  away_depth_mm=None if away is None else round(away[0] * 1000, 3),
+                   reverse_embed_mm=None if reverse is None else round(reverse[0] * 1000, 3),
+                   reason=decl[1].get("reason") if decl else None)
+     check_coplanar(world, world.render_ids())
+@@ -156,8 +184,7 @@ def containment(world, a, b, decl):
+         inside = Y.contains_points(X.V)
+         if not np.all(found) or not np.all(inside & (dist > 1e-5)):
+             continue
+-        k = int(np.argmin(dist))
+-        clearance, pt = float(dist[k]), X.V[k]
++        clearance, pt, _outer_point = mesh_distance_witness(X, Y)
+         lo, hi, kind = allowed_depth(world, inner, outer, decl)
+         ok = decl is not None and lo - 1e-9 <= clearance <= hi + 1e-9
+         view = {"kind": "overlap", "point": (X.lo + X.hi) / 2.0, "show": [outer, inner], "xray": True,
+diff --git a/tools/world/worldcheck/scene.py b/tools/world/worldcheck/scene.py
+index 12d42ee..b55c57a 100644
+--- a/tools/world/worldcheck/scene.py
++++ b/tools/world/worldcheck/scene.py
+@@ -7,6 +7,7 @@ import bpy
+ import numpy as np
+ 
+ from .geom import MeshData, combine
++from .solid import SolidError, solid_from_arrays
+ 
+ CLASSES = {"hard", "soft", "ground"}
+ ROLES = {"render", "collision"}
+@@ -49,6 +50,61 @@ def mesh_from_object(ob, depsgraph):
+     return world, tris, local, M
+ 
+ 
++def raw_mesh_details(md):
++    from .geom import triangle_contacts
++    edges, triangle_indices = md.edge_faces()
++    unique, counts = np.unique(edges, axis=0, return_counts=True)
++    boundary = [tuple(map(int, edge)) for edge, count in zip(unique, counts) if count == 1]
++    overfull = [tuple(map(int, edge)) for edge, count in zip(unique, counts) if count > 2]
++    neighbours = {}
++    for a, b in boundary:
++        neighbours.setdefault(a, set()).add(b)
++        neighbours.setdefault(b, set()).add(a)
++    holes = []
++    unused = set(boundary)
++    while unused:
++        a, b = next(iter(unused)); unused.remove((a, b))
++        loop = [a, b]
++        while b != a and b in neighbours:
++            following = next((v for v in neighbours[b] if (min(b, v), max(b, v)) in unused), None)
++            if following is None:
++                break
++            unused.remove((min(b, following), max(b, following)))
++            loop.append(following)
++            b = following
++        if b == a and len(loop) >= 3:
++            points = md.V[loop]
++            perimeter = float(np.sum(np.linalg.norm(points - np.roll(points, 1, axis=0), axis=1)))
++            diameter = float(np.max(points.max(axis=0) - points.min(axis=0)))
++            holes.append({"vertices": len(loop), "boundary_edges": len(loop),
++                          "perimeter_mm": round(perimeter * 1000.0, 6), "diameter_mm": round(diameter * 1000.0, 6),
++                          "position": [round(float(v), 9) for v in points.mean(axis=0)]})
++    holes.sort(key=lambda hole: -hole["diameter_mm"])
++    pieces = []
++    for index, shell in enumerate(md.shell_meshes()):
++        pieces.append({"component": index, "triangles": len(shell.T), "volume_m3": shell.signed_volume(),
++                       "area_mm2": round(float(np.sum(shell.A)) * 1e6, 6),
++                       "position": [round(float(v), 9) for v in (shell.lo + shell.hi) / 2.0]})
++    crossings, cavity_crossings = [], []
++    shells = md.shell_meshes()
++    for i, first in enumerate(shells):
++        for second in shells[i + 1:]:
++            contacts = triangle_contacts(first, second, 1e-9)
++            if not any(proper for _a, _b, proper in contacts):
++                continue
++            crossings.append([i, shells.index(second)])
++            if first.signed_volume() * second.signed_volume() < 0.0:
++                negative, positive = (first, second) if first.signed_volume() < 0.0 else (second, first)
++                if (np.all(positive.lo <= negative.lo + 1e-9) and np.all(positive.hi >= negative.hi - 1e-9)):
++                    cavity_crossings.append([i, shells.index(second)])
++    return {"raw_vertices": len(md.V), "raw_triangles": len(md.T),
++            "boundary_edges": len(boundary), "nonmanifold_edges": len(overfull),
++            "nonmanifold_edge_positions": [[round(float(v), 9) for v in (md.V[a] + md.V[b]) / 2.0]
++                                           for a, b in overfull[:64]],
++            "holes": holes, "loose_pieces": pieces, "crossing_shells": crossings,
++            "cavity_crossings": cavity_crossings}
++
++
+ class World:
+     """The scene as the checks see it: manifest entries, Blender objects and world meshes."""
+ 
+@@ -59,6 +115,8 @@ class World:
+         self.entries = {}
+         self.objects = {}
+         self.mesh = {}
++        self.raw_mesh = {}
++        self.solid_errors = {}
+         self.local = {}
+         self.matrix = {}
+         self.unlisted = []
+@@ -353,9 +411,13 @@ class World:
+             return False
+         width = np.asarray(axes["width"], dtype=float)
+         up = np.asarray(axes["up"], dtype=float)
++        through = np.asarray(axes["through"], dtype=float)
+         width /= np.linalg.norm(width)
+         up /= np.linalg.norm(up)
+-        return float(np.linalg.norm(np.cross(width, up))) > 1e-10
++        through /= np.linalg.norm(through)
++        return (float(np.linalg.norm(np.cross(width, up))) > 1e-10 and
++                float(np.linalg.norm(np.cross(width, through))) > 1e-10 and
++                float(np.linalg.norm(np.cross(up, through))) > 1e-10)
+ 
+     def _validate_profiles(self, m):
+         profiles = []
+@@ -386,7 +448,7 @@ class World:
+         seen = set()
+         profile_ids = {p["id"] for p in m["profiles"]}
+         for door in self._declarations(m, "doors"):
+-            did = door.get("id", "unnamed door")
++            did = door.get("id")
+             leaf = door.get("leaf")
+             hinge = door.get("hinge")
+             ids = [x for x in (leaf, hinge) if self._identifier(x)]
+@@ -429,6 +491,9 @@ class World:
+                 if not self._range(door.get(field)):
+                     self.problem(f"{did}: {field} must be an ordered finite [min, max] range for the {label}", ids)
+                     valid = False
++            if self._range(door.get("angle_limits_deg")) and door["angle_limits_deg"][1] - door["angle_limits_deg"][0] > 360:
++                self.problem(f"{did}: angle_limits_deg spans more than a full turn", ids)
++                valid = False
+             reveal = door.get("reveal_mm")
+             reveal_names = ("hinge", "latch", "head", "floor")
+             if not isinstance(reveal, dict) or any(not self._range(reveal.get(name)) for name in reveal_names):
+@@ -450,20 +515,57 @@ class World:
+                     valid = False
+             if "profiles" in door:
+                 selected = door["profiles"]
+-                if (not isinstance(selected, list) or any(not self._identifier(pid) for pid in selected) or
++                if (not isinstance(selected, list) or not selected or any(not self._identifier(pid) for pid in selected) or
+                         any(pid not in profile_ids for pid in selected)):
+-                    self.problem(f"{did}: profiles must be a list of declared profile ids", ids)
++                    self.problem(f"{did}: profiles must be a non-empty list of declared profile ids", ids)
+                     valid = False
+             if valid:
+                 seen.add(did)
+                 doors.append(door)
+         m["doors"] = doors
+ 
++    def _validate_passages(self, m):
++        passages = []
++        seen = set()
++        profile_ids = {p["id"] for p in m["profiles"]}
++        for passage in self._declarations(m, "passages"):
++            pid = passage.get("id")
++            valid = True
++            if not self._identifier(pid):
++                self.problem("passage id must be non-empty text; the passage is skipped")
++                valid = False
++            elif pid in seen:
++                self.problem(f"duplicate passage id {pid}; the duplicate is skipped", [pid])
++                valid = False
++            path = passage.get("path_m")
++            if not isinstance(path, list) or len(path) != 2 or any(not self._numbers(p, 3) for p in path):
++                self.problem(f"{pid or 'unnamed passage'}: path_m must contain two finite three-number points",
++                             [pid] if self._identifier(pid) else [])
++                valid = False
++            floor = passage.get("floor")
++            if (not isinstance(floor, list) or not floor or
++                    any(not self._identifier(oid) or oid not in self.entries for oid in floor)):
++                self.problem(f"{pid or 'unnamed passage'}: floor must be a non-empty list of manifest object ids",
++                             [pid] if self._identifier(pid) else [])
++                valid = False
++            selected = passage.get("profiles", [p["id"] for p in m["profiles"]])
++            if (not isinstance(selected, list) or not selected or any(pid not in profile_ids for pid in selected)):
++                self.problem(f"{pid or 'unnamed passage'}: profiles must be a non-empty list of declared profile ids",
++                             [pid] if self._identifier(pid) else [])
++                valid = False
++            if "frame" in passage and (not self._identifier(passage["frame"]) or passage["frame"] not in self.entries):
++                self.problem(f"{pid}: frame names unknown object {passage['frame']}", [pid])
++                valid = False
++            if valid:
++                seen.add(pid)
++                passages.append(passage)
++        m["passages"] = passages
++
+     def _validate_windows(self, m):
+         windows = []
+         seen = set()
+         for window in self._declarations(m, "windows"):
+-            wid = window.get("id", "unnamed window")
++            wid = window.get("id")
+             fid = window.get("frame")
+             ids = [fid] if self._identifier(fid) else []
+             valid = True
+@@ -625,9 +727,9 @@ class World:
+                 valid = False
+             if "profiles" in destination:
+                 selected = destination["profiles"]
+-                if (not isinstance(selected, list) or any(not self._identifier(pid) for pid in selected) or
++                if (not isinstance(selected, list) or not selected or any(not self._identifier(pid) for pid in selected) or
+                         any(pid not in profile_ids for pid in selected)):
+-                    self.problem(f"{did or 'unnamed destination'}: profiles must be a list of declared profile ids", ids)
++                    self.problem(f"{did or 'unnamed destination'}: profiles must be a non-empty list of declared profile ids", ids)
+                     valid = False
+             if valid:
+                 seen_destinations.add(did)
+@@ -704,12 +806,13 @@ class World:
+                 seen_contacts[pair] = e["id"]
+                 contacts.append(c)
+             e["contacts"] = contacts
+-        self._validate_mass_stacks()
++        self.mass_stack_errors = {}
+         self._validate_profiles(m)
+         self._validate_controller(m)
+         self._validate_openings(m)
+         self._validate_seams(m)
+         self._validate_doors(m)
++        self._validate_passages(m)
+         self._validate_windows(m)
+         self._validate_portals(m)
+         self._validate_walkable(m)
+@@ -776,6 +879,9 @@ class World:
+ 
+     def validate_scene_declarations(self):
+         for oid, e in self.entries.items():
++            owner = self.objects.get(oid)
++            if owner is not None and owner.type != "MESH":
++                self.problem(f"{oid}: manifest prop resolves to {owner.type}, not MESH", [oid])
+             collider = e.get("collider", "self")
+             if collider in ("self", "none"):
+                 continue
+@@ -813,7 +919,7 @@ class World:
+             md = MeshData(world, tris, owner=oid, query_max_margin=self.cfg["query_max_margin_mm"] / 1000.0,
+                           ray_skip_min_epsilon=self.cfg["ray_skip_min_epsilon_mm"] / 1000.0,
+                           ray_skip_relative_epsilon=self.cfg["ray_skip_relative_epsilon"])
+-            self.mesh[oid] = md
++            self.raw_mesh[oid] = md
+             self.local[oid] = local
+             v = md.validity
+             problems = []
+@@ -825,14 +931,37 @@ class World:
+                 problems.append("volume is not positive")
+             if not v["nesting_valid"]:
+                 problems.append(v["nesting_problem"])
++            raw = raw_mesh_details(md)
++            if raw["cavity_crossings"]:
++                problems.append("a cavity crosses its outer wall")
+             ok = not problems
+             msg = (f"{oid}: closed, consistently wound, positive-volume mesh with valid shell nesting" if ok else
+                    f"{oid}: invalid mesh: " + "; ".join(problems))
+-            self.findings.add("mesh.validity", "pass" if ok else "fail", [oid], v["signed_volume_m3"], "m3",
++            finding = self.findings.add("mesh.validity", "pass" if ok else "fail", [oid], v["signed_volume_m3"], "m3",
+                               self.cfg["mesh_min_volume_m3"], self.cfg.source("mesh_min_volume_m3"),
+                               (md.lo + md.hi) / 2.0, msg,
+                               view={"kind": "overlap", "point": (md.lo + md.hi) / 2.0, "show": [oid], "xray": True},
+-                              **v)
++                              **{**v, **raw})
++            try:
++                solid = solid_from_arrays(world, tris, owner=oid, cfg=self.cfg)
++                if not len(solid.T):
++                    raise SolidError(f"{oid}: generalized winding has no positive solid region")
++                self.mesh[oid] = solid
++                mass = solid.mass_props()
++                if mass is not None:
++                    finding["details"]["solid_volume_m3"] = mass[0]
++                    finding["details"]["solid_com_m"] = mass[1].tolist()
++            except SolidError as exc:
++                self.solid_errors[oid] = str(exc)
++                self.mesh[oid] = MeshData(np.zeros((0, 3)), np.zeros((0, 3), dtype=np.int64), owner=oid,
++                                          query_max_margin=self.cfg["query_max_margin_mm"] / 1000.0,
++                                          ray_skip_min_epsilon=self.cfg["ray_skip_min_epsilon_mm"] / 1000.0,
++                                          ray_skip_relative_epsilon=self.cfg["ray_skip_relative_epsilon"])
++                self.findings.add("mesh.solid", "fail", [oid], None, "m3",
++                                  self.cfg["mesh_min_volume_m3"], self.cfg.source("mesh_min_volume_m3"),
++                                  (md.lo + md.hi) / 2.0, str(exc),
++                                  view={"kind": "overlap", "point": (md.lo + md.hi) / 2.0,
++                                        "show": [oid], "xray": True}, reason="empty_or_unresolved_solid")
+ 
+     # -- lookups -------------------------------------------------------------------------
+     def entry(self, oid):
+@@ -850,9 +979,10 @@ class World:
+ 
+     def physics_ids(self):
+         out = []
++        named = {e.get("collider") for e in self.entries.values()} - {"self", "none", None}
+         for oid in self.mesh:
+             e = self.entry(oid)
+-            if e.get("role", "render") == "collision" or e.get("collider", "self") == "self":
++            if e.get("role", "render") == "collision" or e.get("collider", "self") == "self" or oid in named:
+                 out.append(oid)
+         return out
+ 
+diff --git a/tools/world/worldcheck/size.py b/tools/world/worldcheck/size.py
+index 105206e..aca2f88 100644
+--- a/tools/world/worldcheck/size.py
++++ b/tools/world/worldcheck/size.py
+@@ -52,12 +52,17 @@ def minimum_area_rectangle(points):
+     return best
+ 
+ 
+-def minimum_rectangle_measurement(points, nominal):
++def minimum_rectangle_measurement(points, nominal, tolerance):
+     _area, dimensions, _axes = minimum_area_rectangle(points)
+     height = float(points[:, 2].max() - points[:, 2].min())
+     candidates = [np.array([dimensions[0], dimensions[1], height]),
+                   np.array([dimensions[1], dimensions[0], height])]
+-    return min(candidates, key=lambda value: measurement_score(value, nominal)), "min_area_rect"
++
++    def score(value):
++        relative = np.abs(value[:2] - nominal[:2]) / tolerance[:2]
++        return bool(np.any(relative > 1.0 + 1e-9)), float(np.max(relative)), float(np.sum(relative))
++
++    return min(candidates, key=score), "min_area_rect"
+ 
+ 
+ def convex_hull_data(points):
+@@ -123,7 +128,7 @@ def quadratic_roots(a, b, c):
+     return [(-b - root) / (2.0 * a), (-b + root) / (2.0 * a)]
+ 
+ 
+-def minimum_volume_measurement(points, nominal):
++def minimum_volume_measurement(points, nominal, tolerance):
+     hull, face_normals, supports = convex_hull_data(points - points.mean(axis=0))
+     best = None
+     seen = set()
+@@ -137,7 +142,7 @@ def minimum_volume_measurement(points, nominal):
+         axes = axes / lengths[:, None]
+         if np.max(np.abs(axes @ axes.T - np.eye(3))) > 1e-6:
+             return
+-        key = tuple(sorted(tuple(round(abs(float(v)), 8) for v in axis) for axis in axes))
++        key = tuple(tuple(round(float(v), 8) for v in axis) for axis in axes)
+         if key in seen:
+             return
+         seen.add(key)
+@@ -231,17 +236,20 @@ def minimum_volume_measurement(points, nominal):
+     if best is None:
+         raise ValueError("minimum-volume box found no valid orientation")
+     dimensions = best[1]
+-    measured = min((dimensions[list(order)] for order in itertools.permutations(range(3))),
+-                   key=lambda value: measurement_score(value, nominal))
++    def score(value):
++        relative = np.abs(value - nominal) / tolerance
++        return bool(np.any(relative > 1.0 + 1e-9)), float(np.max(relative)), float(np.sum(relative))
++
++    measured = min((dimensions[list(order)] for order in itertools.permutations(range(3))), key=score)
+     return measured, "min_volume_box"
+ 
+ 
+-def intrinsic_measurement(points, nominal, upright):
++def intrinsic_measurement(points, nominal, upright, tolerance):
+     if not len(points) or not np.all(np.isfinite(points)):
+         raise ValueError("nominal size requires finite geometry")
+     if upright:
+-        return minimum_rectangle_measurement(points, nominal)
+-    return minimum_volume_measurement(points, nominal)
++        return minimum_rectangle_measurement(points, nominal, tolerance)
++    return minimum_volume_measurement(points, nominal, tolerance)
+ 
+ 
+ def check_size(world):
+@@ -263,7 +271,7 @@ def check_size(world):
+                   determinant=round(det, 6))
+         if oid not in world.mesh:
+             continue
+-        md, local = world.mesh[oid], world.local[oid]
++        md = world.mesh[oid]
+         if world.role(oid) == "render":
+             height = float(md.hi[2] - md.lo[2])
+             table.append({"id": oid, "height_m": round(height, 4), "x_skywright": round(height / sky, 3),
+@@ -273,8 +281,16 @@ def check_size(world):
+             continue
+         nominal = np.asarray(nominal, float)
+         tol = np.maximum(cfg["size_abs_mm"] / 1000.0, cfg["size_rel"] * nominal)
+-        points = local @ R.T
+-        measured, method = intrinsic_measurement(points, nominal, world.entry(oid).get("upright", True))
++        points = md.V - M[:3, 3]
++        try:
++            measured, method = intrinsic_measurement(points, nominal, world.entry(oid).get("upright", True), tol)
++        except (ValueError, np.linalg.LinAlgError) as exc:
++            F.add("size.nominal", "fail", [oid], None, "ratio",
++                  {"abs_mm": cfg["size_abs_mm"], "rel": cfg["size_rel"]}, cfg.source("size_abs_mm"),
++                  (md.lo + md.hi) / 2.0, f"{oid}: size is unmeasurable: {exc}",
++                  view={"kind": "size", "point": (md.lo + md.hi) / 2.0, "show": [oid]},
++                  reason="degenerate_geometry", nominal_m=nominal.tolist())
++            continue
+         diff = measured - nominal
+         ratio = measured / nominal
+         k = int(np.argmax(np.abs(diff) - tol))
+diff --git a/tools/world/worldcheck/support.py b/tools/world/worldcheck/support.py
+index cbb8334..e38a122 100644
+--- a/tools/world/worldcheck/support.py
++++ b/tools/world/worldcheck/support.py
+@@ -1,4 +1,6 @@
+ """Support contact, intentional embed/attachment, and static load stability."""
++import math
++
+ import numpy as np
+ 
+ from .geom import UP, area_2d, closest_on_triangles, hull_2d, hull_margin
+@@ -6,13 +8,17 @@ from .geom import UP, area_2d, closest_on_triangles, hull_2d, hull_margin
+ GROUND_MODES = ("grounded", "feet")
+ ATTACH_MODES = ("socket", "attached", "hung")
+ SNAP_EPS = 1e-5
+-DERIVED_METHOD = "direct_base_or_body_connected_member"
+-DERIVED_NOTE = "conservative geometry derivation; declared support.points are authoritative"
++DERIVED_METHOD = "lowest_non_body_downward_patches"
++DERIVED_NOTE = "body undersides containing lower soles are excluded; declared support.points are authoritative"
++
++
++def measured_mesh(world, oid):
++    solids = getattr(world, "solid", None)
++    return solids.get(oid, world.mesh[oid]) if solids is not None else world.mesh[oid]
+ 
+ 
+ def snap_to_mesh(world, oid, p, mode):
+-    """Measure authored declarations on the evaluated surface."""
+-    md = world.mesh[oid]
++    md = measured_mesh(world, oid)
+     r = md.nearest(p)
+     if r is None or r[2] <= SNAP_EPS:
+         return p, 0.0
+@@ -25,8 +31,8 @@ def snap_to_mesh(world, oid, p, mode):
+     return q, float(np.linalg.norm(q - p))
+ 
+ 
+-def downward_patch_data(md):
+-    downward = set(np.nonzero(md.N @ UP < -0.05)[0].tolist())
++def downward_patch_data(md, min_normal=0.5):
++    downward = set(np.nonzero(md.N @ UP < -min_normal)[0].tolist())
+     parent = {t: t for t in downward}
+ 
+     def root(t):
+@@ -53,14 +59,29 @@ def downward_patch_data(md):
+         yield {"vertices": md.V[sorted(group["vertices"])], "triangles": group["triangles"]}
+ 
+ 
+-def downward_patches(md):
+-    """Connected downward-facing triangle patches, as arrays of their vertices."""
+-    for patch in downward_patch_data(md):
+-        yield patch["vertices"]
++def triangle_roots(md):
++    parent = list(range(len(md.T)))
++
++    def root(t):
++        while parent[t] != t:
++            parent[t] = parent[parent[t]]
++            t = parent[t]
++        return t
++
++    at_vertex = {}
++    for t in range(len(md.T)):
++        for v in md.T[t]:
++            if v in at_vertex:
++                a, b = root(t), root(at_vertex[v])
++                if a != b:
++                    parent[b] = a
++            else:
++                at_vertex[v] = t
++    return np.array([root(t) for t in range(len(md.T))])
+ 
+ 
+ def member_body_connection(md, patch, patches, roots, sole):
+-    """Return a touching body patch only for a shaped member's upper end."""
++    """A higher sole needs a shaped vertical member connected to a body patch."""
+     triangles = np.flatnonzero(roots == roots[patch["triangles"][0]])
+     vertices = np.unique(md.T[triangles].reshape(-1))
+     V = md.V[vertices]
+@@ -73,7 +94,7 @@ def member_body_connection(md, patch, patches, roots, sole):
+         return None
+     upper = V[V[:, 2] >= float(V[:, 2].max()) - sole]
+     for k, body in enumerate(patches):
+-        if roots[body["triangles"][0]] == roots[patch["triangles"][0]]:
++        if body is patch:
+             continue
+         T = np.asarray(body["triangles"], dtype=int)
+         a, b, c = md.V[md.T[T, 0]], md.V[md.T[T, 1]], md.V[md.T[T, 2]]
+@@ -89,10 +110,20 @@ def patch_has_rest(world, patch, targets):
+     return any(probe_rest(world, p, targets) is not None for p in samples)
+ 
+ 
++def body_underside(patch, lower_patches):
++    if len(patch["vertices"]) < 3 or not lower_patches:
++        return False
++    hull = hull_2d(patch["vertices"])
++    if len(hull) < 3 or area_2d(hull) <= 1e-12:
++        return False
++    centres = [p["vertices"].mean(axis=0) for p in lower_patches]
++    return all(hull_margin(centre, hull) >= -1e-8 for centre in centres)
++
++
+ def derive_points(world, oid, targets, mode):
+-    """Conservatively derive direct bases and member soles, never tabletop guesses."""
++    """Find soles, including short legs, without mistaking a seat or tabletop for a foot."""
+     cfg = world.cfg
+-    md = world.mesh[oid]
++    md = measured_mesh(world, oid)
+     if not len(md.V):
+         return [], []
+     band, link, sole = cfg["derive_band_m"], cfg["derive_cluster_m"], cfg["derive_sole_mm"] / 1000.0
+@@ -101,25 +132,24 @@ def derive_points(world, oid, targets, mode):
+     if mode not in GROUND_MODES:
+         candidates = [md.V[z <= z.min() + band]]
+     else:
+-        patches = list(downward_patch_data(md))
+-        _areas, roots = support_component_areas(md)
++        patches = sorted(downward_patch_data(md, cfg["derive_down_normal"]), key=lambda p: float(p["vertices"][:, 2].min()))
++        roots = triangle_roots(md)
+         connections = [member_body_connection(md, patch, patches, roots, sole) for patch in patches]
+         bodies = {k for k in connections if k is not None}
+         candidates = []
+         for k, patch in enumerate(patches):
+-            if k in bodies:
+-                continue
+             low = patch["vertices"][patch["vertices"][:, 2] <= patch["vertices"][:, 2].min() + band]
+-            if not len(low):
++            if not len(low) or k in bodies or body_underside(patch, patches[:k]):
+                 continue
+-            if connections[k] is not None or patch_has_rest(world, low, targets):
++            direct = patch_has_rest(world, low, targets)
++            if direct or connections[k] is not None:
+                 candidates.append(low)
+-            else:
+-                limitations.append(patch["vertices"].mean(axis=0))
++            elif k == 0:
++                limitations.append(low.mean(axis=0))
+     cand = np.concatenate([p for p in candidates if len(p)]).reshape(-1, 3) if candidates else np.zeros((0, 3))
+     if not len(cand):
+         return [], limitations
+-    order = np.lexsort((cand[:, 0], cand[:, 1], cand[:, 2]))
++    order = np.lexsort((np.round(cand[:, 0], 7), np.round(cand[:, 1], 7), np.round(cand[:, 2], 7)))
+     clusters = []
+     for p in cand[order]:
+         for cluster in clusters:
+@@ -157,79 +187,18 @@ def above_box(p, md, eps=1e-3):
+     return bool(md.lo[0] - eps <= p[0] <= md.hi[0] + eps and md.lo[1] - eps <= p[1] <= md.hi[1] + eps)
+ 
+ 
+-def support_component_areas(md):
+-    cached = getattr(md, "_support_component_areas", None)
+-    if cached is not None:
+-        return cached
+-    parent = list(range(len(md.T)))
+-
+-    def root(t):
+-        while parent[t] != t:
+-            parent[t] = parent[parent[t]]
+-            t = parent[t]
+-        return t
+-
+-    at_vertex = {}
+-    for t in range(len(md.T)):
+-        for v in md.T[t]:
+-            if v in at_vertex:
+-                a, b = root(t), root(at_vertex[v])
+-                if a != b:
+-                    parent[b] = a
+-            else:
+-                at_vertex[v] = t
+-    roots = np.array([root(t) for t in range(len(md.T))])
+-    totals = {}
+-    for t, area in enumerate(md.A):
+-        key = int(roots[t])
+-        totals[key] = totals.get(key, 0.0) + float(area)
+-    areas = np.array([totals[int(r)] for r in roots])
+-    md._support_component_areas = (areas, roots)
+-    return md._support_component_areas
+-
+-
+ def support_hit(world, md, origin, direction, length, facing):
+-    min_area = world.cfg["support_min_face_area_mm2"] / 1e6
+-    component_limit = world.cfg["support_min_component_area_mm2"] / 1e6
+-    areas, roots = support_component_areas(md)
+-    direction = np.asarray(direction, float)
+-    origin = np.asarray(origin, float)
+-    travelled = 0.0
+-    while travelled < length:
+-        hit = md.first_hit(origin + direction * travelled, direction, length - travelled, facing=facing)
+-        if hit is None:
+-            return None
+-        distance, point, triangle = hit
+-        component = int(roots[triangle])
+-        whole_object = bool(np.all(roots == component))
+-        if not whole_object and areas[triangle] < component_limit:
+-            key = (md.owner, component)
+-            reported = getattr(world, "_support_component_reports", None)
+-            if reported is None:
+-                reported = world._support_component_reports = set()
+-            if key not in reported:
+-                reported.add(key)
+-                world.findings.add(
+-                    "mesh.support_component", "fail", [md.owner], round(areas[triangle] * 1e6, 6), "mm2",
+-                    world.cfg["support_min_component_area_mm2"], world.cfg.source("support_min_component_area_mm2"),
+-                    point, f"{md.owner}: disconnected component of {areas[triangle] * 1e6:.3f} mm² is too small "
+-                    "to be a support; ignored and continued the support ray",
+-                    view=_view(md.owner, None, point, True), component=component)
+-        elif md.A[triangle] >= min_area:
+-            return travelled + distance, point, triangle
+-        epsilon = max(md.ray_skip_min_epsilon, float(np.max(md.hi - md.lo)) * md.ray_skip_relative_epsilon)
+-        travelled += max(distance + epsilon, epsilon)
+-    return None
++    """A declared host bears through its whole solid surface, with no face/component size cutoff."""
++    return md.first_hit(origin, direction, length, facing=facing)
+ 
+ 
+ def probe_rest(world, p, targets):
+-    """Signed offset from the first substantial declared surface: + floats, - sinks."""
+     cfg = world.cfg
+     top, down = cfg["support_probe_up_m"], cfg["support_probe_down_m"]
+     origin = p + UP * top
+     best = None
+     for s in targets:
+-        md = world.mesh[s]
++        md = measured_mesh(world, s)
+         if not above_box(p, md) or md.hi[2] < p[2] - down or md.lo[2] > origin[2]:
+             continue
+         h = support_hit(world, md, origin, -UP, top + down, UP)
+@@ -247,7 +216,7 @@ def probe_embed(world, p, targets, max_depth):
+     origin = p + UP * (max_depth + top)
+     best = None
+     for s in targets:
+-        md = world.mesh[s]
++        md = measured_mesh(world, s)
+         if not above_box(p, md):
+             continue
+         h = support_hit(world, md, origin, -UP, max_depth + top + down, UP)
+@@ -265,7 +234,7 @@ def probe_hung(world, p, targets):
+     origin = p - UP * top
+     best = None
+     for s in targets:
+-        md = world.mesh[s]
++        md = measured_mesh(world, s)
+         h = md.first_hit(origin, UP, top + down, facing=-UP)
+         if h and (best is None or h[0] < best[0]):
+             best = (h[0], s, h[1])
+@@ -278,7 +247,7 @@ def probe_hung(world, p, targets):
+ def probe_attach(world, p, targets):
+     best = None
+     for s in targets:
+-        r = world.mesh[s].signed_distance(p)
++        r = measured_mesh(world, s).signed_distance(p)
+         if r is not None and (best is None or abs(r[0]) < abs(best[1]) - 1e-6):
+             best = (s, r[0], r[1])
+     if best is None:
+@@ -289,8 +258,7 @@ def probe_attach(world, p, targets):
+ 
+ def sink_limit(world, support_id):
+     cfg = world.cfg
+-    cls = world.cls(support_id)
+-    key = {"hard": "support_sink_mm", "ground": "ground_sink_mm", "soft": "soft_sink_mm"}[cls]
++    key = {"hard": "support_sink_mm", "ground": "ground_sink_mm", "soft": "soft_sink_mm"}[world.cls(support_id)]
+     return cfg[key] / 1000.0, key
+ 
+ 
+@@ -307,11 +275,10 @@ def no_points(world, oid, mode):
+     derived = "points" not in sup and mode in GROUND_MODES + ("embedded",)
+     details = dict(mode=mode, derived=derived)
+     if derived:
+-        details.update(derived_support_limit=True, derived_support_method=DERIVED_METHOD,
+-                       derived_support_note=DERIVED_NOTE)
+-    world.findings.add(check, "fail", [oid], None, "mm", threshold, source, world.mesh[oid].origin,
++        details.update(derived_support_limit=True, derived_support_method=DERIVED_METHOD, derived_support_note=DERIVED_NOTE)
++    world.findings.add(check, "fail", [oid], None, "mm", threshold, source, measured_mesh(world, oid).origin,
+                        f"{oid}: no usable support points; declare support.points for this mesh",
+-                       view=_view(oid, None, world.mesh[oid].origin, True), **details)
++                       view=_view(oid, None, measured_mesh(world, oid).origin, True), **details)
+ 
+ 
+ def check_support(world):
+@@ -334,19 +301,18 @@ def check_support(world):
+         else:
+             pts = []
+         for p in limitations:
+-            F.add("support.contact", "fail", [oid], None, "mm", cfg["support_float_mm"],
+-                  cfg.source("support_float_mm"), p,
+-                  f"{oid}: downward patch cannot be conservatively classified as a direct base or a member "
+-                  "connected to a body; declare support.points instead of guessing", mode=mode, derived=True,
+-                  derived_support_limit=True, derived_support_method=DERIVED_METHOD,
+-                  derived_support_note=DERIVED_NOTE, state="unclassifiable",
+-                  local=list(world.to_local(oid, p)), view=_view(oid, None, p, True))
++            F.add("support.contact", "fail", [oid], None, "mm", cfg["support_float_mm"], cfg.source("support_float_mm"), p,
++                  f"{oid}: downward patch cannot be conservatively classified as a sole; declare support.points",
++                  mode=mode, derived=True, derived_support_limit=True, derived_support_method=DERIVED_METHOD,
++                  derived_support_note=DERIVED_NOTE, state="unclassifiable", local=list(world.to_local(oid, p)),
++                  view=_view(oid, None, p, True))
+         if not pts:
+             if not limitations:
+                 no_points(world, oid, mode)
+-            if mode in ATTACH_MODES:
+-                load_errors[oid] = "attached or hung load has no authored application point"
++            load_errors[oid] = "no accepted measured support"
+             continue
++        accepted = 0
++        failed_attachment = False
+         for k, (p, derived) in enumerate(pts):
+             label = f"{oid} point {k}" + (" (derived)" if derived else "")
+             authored = None if derived else list(world.to_local(oid, p))
+@@ -359,8 +325,7 @@ def check_support(world):
+             common = dict(point_index=k, derived=derived, mode=mode, local=list(world.to_local(oid, p)),
+                           authored_local=authored, authored_off_mesh_mm=round(off_mesh * 1000.0, 3))
+             if derived:
+-                common.update(derived_support_limit=True, derived_support_method=DERIVED_METHOD,
+-                              derived_support_note=DERIVED_NOTE)
++                common.update(derived_support_method=DERIVED_METHOD, derived_support_note=DERIVED_NOTE)
+             if mode in GROUND_MODES:
+                 r = probe_rest(world, p, targets)
+                 if r is None:
+@@ -379,6 +344,7 @@ def check_support(world):
+                 else:
+                     status, state, thr, src = "pass", "rests", cfg["support_float_mm"], cfg.source("support_float_mm")
+                     contacts.setdefault(oid, []).append((p, r["support"]))
++                    accepted += 1
+                 msg = (f"{label} {state} {abs(off) * 1000:.2f} mm {'above' if off > 0 else 'into'} {r['support']}"
+                        if state != "rests" else f"{label} rests on {r['support']} ({off * 1000:+.2f} mm)") + note
+                 F.add("support.contact", status, [oid, r["support"]], round(off * 1000.0, 3), "mm", thr, src, p, msg,
+@@ -388,6 +354,12 @@ def check_support(world):
+                 r = probe_embed(world, p, targets, hi)
+                 depth = None if r is None else r["depth"]
+                 ok = depth is not None and lo - 1e-9 <= depth <= hi + 1e-9
++                if ok:
++                    attachments.setdefault(oid, []).append(
++                        {"host": r["support"], "point": application, "point_index": k, "mode": mode})
++                    accepted += 1
++                else:
++                    failed_attachment = True
+                 msg = (f"{label}: no declared host surface found above it" if depth is None else
+                        f"{label} is set {depth * 1000:.1f} mm into {r['support']} "
+                        f"(declared {lo * 1000:.0f}-{hi * 1000:.0f} mm)") + note
+@@ -397,20 +369,20 @@ def check_support(world):
+                                                      r["surface"] if r else None), **common)
+             else:
+                 r = probe_hung(world, p, targets) if mode == "hung" else probe_attach(world, p, targets)
+-                host = r["support"] if r else targets[0] if len(targets) == 1 else None
+-                if host is not None:
+-                    attachments.setdefault(oid, []).append(
+-                        {"host": host, "point": application, "point_index": k, "mode": mode})
+-                else:
+-                    load_errors[oid] = f"attachment point {k} has no measurable declared host"
+                 off = None if r is None else r["offset"]
+                 gap = sup.get("gap_mm")
+                 if gap:
+                     thr, src = [float(gap[0]), float(gap[1])], "manifest"
+-                    ok = off is not None and thr[0] - 1e-6 <= off * 1000.0 <= thr[1] + 1e-6
++                    ok = off is not None and thr[0] - 1e-9 <= off * 1000.0 <= thr[1] + 1e-9
+                 else:
+                     thr, src = cfg["attach_gap_mm"], cfg.source("attach_gap_mm")
+-                    ok = off is not None and abs(off) <= attach_tol
++                    ok = off is not None and abs(off) <= attach_tol + 1e-9
++                if ok:
++                    attachments.setdefault(oid, []).append(
++                        {"host": r["support"], "point": application, "point_index": k, "mode": mode})
++                    accepted += 1
++                else:
++                    failed_attachment = True
+                 if r is None:
+                     msg = f"{label}: no declared host found"
+                 elif abs(off) < 5e-6:
+@@ -423,6 +395,8 @@ def check_support(world):
+                 F.add("support.attach", "pass" if ok else "fail", [oid] + ([r["support"]] if r else []),
+                       None if off is None else round(off * 1000.0, 3), "mm", thr, src, p, msg,
+                       view=_view(oid, r["support"] if r else None, p, True, r["surface"] if r else None), **common)
++        if not accepted or (failed_attachment and mode in ATTACH_MODES + ("embedded",)):
++            load_errors[oid] = "not held by the declared, accepted contacts"
+     check_stability(world, contacts, attachments, load_errors)
+ 
+ 
+@@ -440,252 +414,480 @@ def contact_groups(pts):
+     for point, support in pts:
+         groups.setdefault(support, []).append(point)
+     supports = sorted(groups)
+-    centroids = [np.mean(np.asarray(groups[s]), axis=0) for s in supports]
+-    return supports, centroids
++    return supports, groups
++
++
++def polygon_centroid(points):
++    hull = hull_2d(points)
++    if len(hull) < 3:
++        return np.mean(np.asarray(points)[:, :2], axis=0)
++    twice_area = cx = cy = 0.0
++    for k, a in enumerate(hull):
++        b = hull[(k + 1) % len(hull)]
++        cross = a[0] * b[1] - b[0] * a[1]
++        twice_area += cross
++        cx += (a[0] + b[0]) * cross
++        cy += (a[1] + b[1]) * cross
++    if abs(twice_area) <= 1e-20:
++        return np.mean(hull, axis=0)
++    return np.array([cx / (3 * twice_area), cy / (3 * twice_area)])
++
++
++def feasible_point_weights(points, resultant):
++    points = np.asarray(points)
++    if len(points) == 1:
++        if np.linalg.norm(points[0, :2] - resultant[:2]) <= 1e-9:
++            return np.ones(1)
++        raise SupportSplitError("resultant is outside the contact patch")
++    hull = hull_2d(points)
++    if len(hull) == 2 and float(np.linalg.norm(hull[1] - hull[0])) <= 1e-20:
++        hull = hull[:1]
++    if len(hull) == 1:
++        if np.linalg.norm(hull[0] - resultant[:2]) > 1e-8:
++            raise SupportSplitError("resultant is outside the contact patch")
++        weights = np.zeros(len(points))
++        weights[int(np.argmin(np.linalg.norm(points[:, :2] - hull[0], axis=1)))] = 1.0
++        return weights
++    if len(hull) == 2:
++        a, b = hull
++        delta = b - a
++        den = float(np.dot(delta, delta))
++        t = float(np.clip(np.dot(resultant[:2] - a, delta) / den, 0.0, 1.0))
++        if np.linalg.norm(a + t * delta - resultant[:2]) > 1e-8:
++            raise SupportSplitError("resultant is outside the contact hull")
++        weights = np.zeros(len(points))
++        for target, value in ((a, 1 - t), (b, t)):
++            k = int(np.argmin(np.linalg.norm(points[:, :2] - target, axis=1)))
++            weights[k] += value
++        return weights
++    if len(hull) < 2:
++        raise SupportSplitError("contact patch has no balancing point")
++    for k in range(1, len(hull) - 1):
++        tri = np.array([hull[0], hull[k], hull[k + 1]])
++        matrix = np.column_stack((tri[1] - tri[0], tri[2] - tri[0]))
++        if abs(np.linalg.det(matrix)) <= 1e-20:
++            continue
++        uv = np.linalg.solve(matrix, resultant[:2] - tri[0])
++        w = np.array([1 - uv.sum(), uv[0], uv[1]])
++        if w.min() < -1e-9:
++            continue
++        weights = np.zeros(len(points))
++        for target, value in zip(tri, w):
++            j = int(np.argmin(np.linalg.norm(points[:, :2] - target, axis=1)))
++            weights[j] += max(0.0, value)
++        return weights
++    raise SupportSplitError("resultant is outside the contact hull")
+ 
+ 
+-def minimum_norm_split(centroids, resultant):
+-    """Project onto all non-negative balancing splits, with no active-support cap."""
+-    if len(centroids) == 1:
+-        return np.ones(1)
+-    A = np.vstack([np.ones(len(centroids)), np.asarray(centroids)[:, 0], np.asarray(centroids)[:, 1]])
+-    b = np.array([1.0, resultant[0], resultant[1]])
+-    pinv = np.linalg.pinv(A)
+-    initial = pinv @ b
+-    tolerance = 1e-9 * max(1.0, float(np.linalg.norm(b)))
+-    if np.all(initial >= -1e-10) and np.linalg.norm(A @ initial - b) <= tolerance:
+-        initial[np.abs(initial) < 1e-12] = 0.0
+-        return np.maximum(initial, 0.0)
+-
+-    def refined(candidate):
+-        active = np.flatnonzero(candidate > 1e-10)
+-        if not len(active):
+-            return None
+-        weights = np.zeros(len(candidate))
+-        weights[active] = np.linalg.pinv(A[:, active]) @ b
+-        if np.any(weights < -1e-9) or np.linalg.norm(A @ weights - b) > tolerance:
+-            return None
+-        weights[np.abs(weights) < 1e-12] = 0.0
+-        return np.maximum(weights, 0.0)
+-
+-    x = initial.copy()
+-    p, q = np.zeros_like(x), np.zeros_like(x)
+-    for iteration in range(10000):
+-        previous = x.copy()
+-        y = x + p
+-        y = y + pinv @ (b - A @ y)
+-        p = x + p - y
+-        x = np.maximum(y + q, 0.0)
+-        q = y + q - x
+-        if iteration % 10 == 0 and np.linalg.norm(x - previous) <= 1e-12 and \
+-                np.linalg.norm(A @ x - b) <= tolerance:
+-            weights = refined(x)
+-            if weights is not None:
+-                return weights
+-    raise SupportSplitError("no non-negative minimum-norm split balances the full resultant over all supports")
++def solve_kkt(matrix, rhs):
++    try:
++        return np.linalg.solve(matrix, rhs)
++    except np.linalg.LinAlgError:
++        return np.linalg.lstsq(matrix, rhs, rcond=1e-14)[0]
++
++
++def active_nonnegative_qp(Q, A, b, x, working):
++    """Active-set solution of min .5 x'Qx subject to Ax=b and x>=0."""
++    n = len(x)
++    working = set(working)
++    for _iteration in range(max(32, 16 * n * n)):
++        W = sorted(working)
++        if not W:
++            raise SupportSplitError("no active support remains in the exact split")
++        K = np.block([[Q[np.ix_(W, W)], A[:, W].T], [A[:, W], np.zeros((len(b), len(b)))]])
++        rhs = np.concatenate([np.zeros(len(W)), b])
++        solution = solve_kkt(K, rhs)
++        if np.linalg.norm(K @ solution - rhs) > 1e-8 * max(1.0, np.linalg.norm(b)):
++            raise SupportSplitError("exact support KKT system is singular")
++        candidate = np.zeros(n)
++        candidate[W] = solution[:len(W)]
++        dual_eq = solution[len(W):]
++        if candidate[W].min() < -1e-9:
++            alpha = 1.0
++            for i in W:
++                if candidate[i] < -1e-12 and x[i] - candidate[i] > 1e-18:
++                    alpha = min(alpha, x[i] / (x[i] - candidate[i]))
++            x = x + alpha * (candidate - x)
++            x[np.abs(x) < 1e-12] = 0.0
++            working = {i for i in working if x[i] > 1e-10}
++            continue
++        x = candidate
++        inactive = [i for i in range(n) if i not in working]
++        if inactive:
++            dual = Q @ x + A.T @ dual_eq
++            worst = min(inactive, key=lambda i: dual[i])
++            if dual[worst] < -1e-9:
++                working.add(worst)
++                continue
++        x[np.abs(x) < 1e-12] = 0.0
++        if np.linalg.norm(A @ x - b) > 1e-8 * max(1.0, np.linalg.norm(b)):
++            raise SupportSplitError("exact support split did not balance")
++        return x
++    raise SupportSplitError("exact support active-set solver did not finish; measurement unresolved")
+ 
+ 
+ def contact_reaction_split(pts, resultant):
+-    """Split over every resting contact, then aggregate reactions in support-id order."""
+-    supports, fallback_centroids = contact_groups(pts)
++    """Minimum-norm support totals, then centre-nearest feasible reaction positions."""
++    supports, groups = contact_groups(pts)
+     if not supports:
+         return supports, [], np.zeros(0), None
+-    support_index = {support: k for k, support in enumerate(supports)}
+-    points = []
+-    point_supports = []
+-    for support in supports:
+-        for point, target in pts:
+-            if target == support:
+-                points.append(point)
+-                point_supports.append(support_index[support])
++    points, point_support = [], []
++    for k, support in enumerate(supports):
++        for point in groups[support]:
++            points.append(point)
++            point_support.append(k)
+     points = np.asarray(points)
+-    point_supports = np.asarray(point_supports, dtype=int)
+-    try:
+-        if len(supports) == 1:
+-            hull = hull_2d(points)
+-            if len(hull) >= 3 and hull_margin(resultant, hull) < -1e-9:
+-                raise SupportSplitError("resultant is outside a single support's contact polygon")
+-        point_weights = minimum_norm_split(points, resultant)
+-        weights = np.zeros(len(supports))
+-        np.add.at(weights, point_supports, point_weights)
+-        centroids = []
+-        for k, fallback in enumerate(fallback_centroids):
+-            selected = point_supports == k
+-            centroids.append(np.average(points[selected], axis=0, weights=point_weights[selected])
+-                             if weights[k] > 1e-12 else fallback)
+-        A = np.vstack([np.ones(len(points)), points[:, 0], points[:, 1]])
+-        residual = float(np.linalg.norm(A @ point_weights - np.array([1.0, resultant[0], resultant[1]])))
+-        return supports, centroids, weights, residual
+-    except SupportSplitError:
+-        if len(supports) > 1:
+-            raise
+-        A = np.vstack([np.ones(1), np.asarray(fallback_centroids)[:, 0], np.asarray(fallback_centroids)[:, 1]])
+-        residual = float(np.linalg.norm(A @ np.ones(1) - np.array([1.0, resultant[0], resultant[1]])))
+-        return supports, fallback_centroids, np.ones(1), residual
++    point_support = np.asarray(point_support)
++    initial = feasible_point_weights(points, resultant)
++    B = np.zeros((len(supports), len(points)))
++    B[point_support, np.arange(len(points))] = 1.0
++    Q = B.T @ B
++    A = np.vstack([np.ones(len(points)), points[:, 0], points[:, 1]])
++    b = np.array([1.0, resultant[0], resultant[1]])
++    point_weights = active_nonnegative_qp(Q, A, b, initial, np.nonzero(initial > 1e-12)[0])
++    totals = B @ point_weights
++    active = [k for k in range(len(supports)) if totals[k] > 1e-12]
++    initial_positions = []
++    centres = []
++    for k in active:
++        selected = point_support == k
++        initial_positions.append(np.average(points[selected, :2], axis=0, weights=point_weights[selected]))
++        centres.append(polygon_centroid(points[selected]))
++    positions = place_reactions([groups[supports[k]] for k in active], totals[active], resultant,
++                                initial_positions, centres)
++    all_positions = []
++    for k, support in enumerate(supports):
++        if k in active:
++            all_positions.append(np.r_[positions[active.index(k)], np.mean(groups[support], axis=0)[2]])
++        else:
++            all_positions.append(np.r_[polygon_centroid(groups[support]), np.mean(groups[support], axis=0)[2]])
++    residual = float(np.linalg.norm(A @ point_weights - b))
++    return supports, all_positions, totals, residual
++
++
++def place_reactions(patches, totals, resultant, initial, centres):
++    """Exact convex QP over patch half-planes, minimizing share-weighted squared centre distance."""
++    count = len(patches)
++    if not count:
++        return []
++    Q = np.zeros((2 * count, 2 * count))
++    M = np.zeros((2, 2 * count))
++    target = np.asarray(resultant[:2])
++    for k, total in enumerate(totals):
++        Q[2*k:2*k+2, 2*k:2*k+2] = 2 * total * np.eye(2)
++        M[:, 2*k:2*k+2] = total * np.eye(2)
++    inequalities = []
++    for k, patch in enumerate(patches):
++        hull = hull_2d(patch)
++        signed_area = sum(hull[i][0] * hull[(i+1) % len(hull)][1] - hull[(i+1) % len(hull)][0] * hull[i][1]
++                          for i in range(len(hull))) if len(hull) >= 3 else 0.0
++        orient = 1.0 if signed_area >= 0 else -1.0
++        for i, a in enumerate(hull):
++            b = hull[(i + 1) % len(hull)]
++            edge = b - a
++            normal = orient * np.array([edge[1], -edge[0]])
++            row = np.zeros(2 * count); row[2*k:2*k+2] = normal
++            inequalities.append((row, float(np.dot(normal, a)), k, i))
++    x = np.asarray(initial).reshape(-1)
++    active = set()
++    c = np.asarray(centres).reshape(-1)
++    for _iteration in range(max(32, 16 * (len(inequalities) + 1) ** 2)):
++        Aeq = [M]; beq = [target]
++        if active:
++            Aeq.append(np.array([inequalities[i][0] for i in sorted(active)]))
++            beq.append(np.array([inequalities[i][1] for i in sorted(active)]))
++        Aeq = np.concatenate(Aeq, axis=0); beq = np.concatenate(beq)
++        K = np.block([[Q, Aeq.T], [Aeq, np.zeros((len(beq), len(beq)))]])
++        rhs = np.concatenate([Q @ c, beq])
++        sol = np.linalg.lstsq(K, rhs, rcond=1e-12)[0]
++        if np.linalg.norm(K @ sol - rhs) > 1e-8:
++            raise SupportSplitError("exact reaction-placement KKT system is singular")
++        candidate = sol[:2*count]
++        violations = [(g @ candidate - h, i) for i, (g, h, _k, _e) in enumerate(inequalities) if i not in active]
++        violations = [(v, i) for v, i in violations if v > 1e-9]
++        if violations:
++            alpha = 1.0; blocking = None
++            direction = candidate - x
++            for _v, i in violations:
++                g, h = inequalities[i][:2]
++                den = g @ direction
++                if den > 1e-18:
++                    ratio = (h - g @ x) / den
++                    if ratio < alpha:
++                        alpha, blocking = max(0.0, ratio), i
++            if blocking is None:
++                raise SupportSplitError("reaction placement could not find a feasible step")
++            x = x + alpha * direction
++            active.add(blocking)
++            continue
++        x = candidate
++        dual = sol[2*count+2:]
++        if active:
++            values = [(dual[j], i) for j, i in enumerate(sorted(active))]
++            worst, remove = min(values, key=lambda pair: pair[0])
++            if worst < -1e-9:
++                active.remove(remove)
++                continue
++        if np.linalg.norm(M @ x - target) > 1e-8:
++            raise SupportSplitError("placed reactions do not balance the resultant")
++        return [x[2*k:2*k+2] for k in range(count)]
++    raise SupportSplitError("exact reaction-placement solver did not finish; measurement unresolved")
+ 
+ 
+ def contact_load_shares(world, oid, pts, resultant=None):
+     if resultant is None:
+-        mass = world.mesh[oid].mass_props()
++        mass = measured_mesh(world, oid).mass_props()
+         if mass is None:
+-            raise ValueError(f"centre of mass cannot be measured from invalid mesh volume: {oid}; "
+-                             "a bounding-box centre is not a substitute")
++            raise ValueError(f"centre of mass cannot be measured from invalid mesh volume: {oid}")
+         resultant = mass[1]
+-    supports, centroids, weights, _residual = contact_reaction_split(pts, resultant)
+-    return [(support, float(weights[k]), centroids[k]) for k, support in enumerate(supports)
+-            if weights[k] > 1e-12]
++    supports, positions, weights, _ = contact_reaction_split(pts, resultant)
++    return [(support, float(weights[k]), positions[k]) for k, support in enumerate(supports) if weights[k] > 1e-12]
+ 
+ 
+ def object_mass(world, oid, props):
+     declared = world.entry(oid).get("mass_kg")
+-    if isinstance(declared, (int, float)) and not isinstance(declared, bool) and \
+-            np.isfinite(declared) and declared > 0:
+-        return float(declared)
+-    return float(props[0])
++    if isinstance(declared, (int, float)) and not isinstance(declared, bool) and np.isfinite(declared) and declared > 0:
++        return float(declared), "declared_mass_kg"
++    return float(props[0]), "uniform_density_volume_m3"
+ 
+ 
+ def rounded_point(point):
+-    return [round(float(v), 9) for v in point]
++    return [round(float(v), 9) for v in np.asarray(point).reshape(-1)]
++
++
++def fixed_root(world, oid):
++    support = world.entry(oid).get("support") or {}
++    return support.get("mode") == "ground"
++
++
++def measure_mass_stacks(world, children):
++    adjacency = {oid: set() for oid in world.entries if not fixed_root(world, oid)}
++    for child, hosts in children.items():
++        if child not in adjacency:
++            continue
++        for host in hosts:
++            if host in adjacency:
++                adjacency[child].add(host); adjacency[host].add(child)
++    errors = {}
++    unseen = set(adjacency)
++    while unseen:
++        seed = min(unseen); unseen.remove(seed)
++        component = {seed}; queue = [seed]
++        while queue:
++            oid = queue.pop()
++            for other in adjacency[oid]:
++                if other in unseen:
++                    unseen.remove(other); component.add(other); queue.append(other)
++        if not any("mass_kg" in world.entries[oid] for oid in component):
++            continue
++        missing = sorted(oid for oid in component if "mass_kg" not in world.entries[oid])
++        if not missing:
++            continue
++        message = "measured support stack mixes stated and implicit masses; missing mass_kg: " + ", ".join(missing)
++        world.findings.add("manifest.valid", "fail", missing, None, None, None, None, None, message,
++                           mixed_mass=True, missing_mass_ids=missing, support_stack=sorted(component))
++        for oid in component:
++            errors[oid] = message
++    return errors
++
++
++def attachment_split(declarations, resultant, rigid):
++    points = np.asarray([d["point"] for d in declarations])
++    try:
++        initial = feasible_point_weights(points, resultant)
++        A = np.vstack([np.ones(len(points)), points[:, 0], points[:, 1]])
++        b = np.array([1.0, resultant[0], resultant[1]])
++        weights = active_nonnegative_qp(np.eye(len(points)), A, b, initial, np.nonzero(initial > 1e-12)[0])
++        return list(weights), list(points), [np.zeros(2) for _ in declarations], None
++    except SupportSplitError as exc:
++        if not rigid:
++            return None, None, None, str(exc)
++    weights = np.full(len(declarations), 1.0 / len(declarations))
++    residual = np.asarray(resultant[:2]) - np.sum(weights[:, None] * points[:, :2], axis=0)
++    return list(weights), list(points), [residual / len(declarations) for _ in declarations], None
+ 
+ 
+ def check_stability(world, contacts, attachments=None, load_errors=None):
+-    """Carry full resultants through resting and attachment reactions at their application points."""
++    """Measure accepted-contact load paths, including rigid-fixing moments and unknown descendants."""
+     cfg, F = world.cfg, world.findings
+     attachments = attachments or {}
+     load_errors = load_errors or {}
+-    mixed_mass_errors = getattr(world, "mass_stack_errors", {}) or {}
+     children = {}
+     for child, pts in contacts.items():
+         for _point, support in pts:
+-            children.setdefault(support, set()).add(child)
++            children.setdefault(child, set()).add(support)
+     for child, declarations in attachments.items():
+         for declaration in declarations:
+-            children.setdefault(declaration["host"], set()).add(child)
++            children.setdefault(child, set()).add(declaration["host"])
++    dependents = {}
++    for child, hosts in children.items():
++        for host in hosts:
++            dependents.setdefault(host, set()).add(child)
++    mixed_errors = measure_mass_stacks(world, children)
+     records = {}
+ 
+     def compute(oid, stack):
+         if oid in records:
+             return records[oid]
+         if oid in stack:
+-            raise ValueError("support cycle through " + " -> ".join(stack + (oid,)))
+-        if oid in mixed_mass_errors:
+-            raise ValueError(str(mixed_mass_errors[oid]))
++            cycle = stack[stack.index(oid):] + (oid,)
++            error = "support cycle through " + " -> ".join(cycle)
++            for member in cycle[:-1]:
++                records[member] = {"fatal": error, "reason": "support_cycle"}
++            return {"fatal": error, "reason": "support_cycle"}
++        if fixed_root(world, oid):
++            return {"fixed": True}
+         if oid in load_errors:
+-            raise ValueError(load_errors[oid])
+-        props = world.mesh[oid].mass_props()
++            record = {"fatal": load_errors[oid], "reason": "unknown_load"}
++            records[oid] = record; return record
++        if oid in mixed_errors:
++            record = {"fatal": mixed_errors[oid], "reason": "mixed_mass"}
++            records[oid] = record; return record
++        props = measured_mesh(world, oid).mass_props()
+         if props is None:
+-            raise ValueError(f"centre of mass cannot be measured from invalid mesh volume: {oid}; "
+-                             "a bounding-box centre is not a substitute")
+-        own_mass = object_mass(world, oid, props)
++            record = {"fatal": f"centre of mass cannot be measured from an empty or invalid solid: {oid}",
++                      "reason": "unknown_load"}
++            records[oid] = record; return record
++        own_mass, mass_mode = object_mass(world, oid, props)
+         if not np.isfinite(own_mass) or own_mass <= 0:
+-            raise ValueError(f"mass cannot be measured for {oid}")
++            record = {"fatal": f"mass cannot be measured for {oid}", "reason": "unknown_load"}
++            records[oid] = record; return record
+         total_mass = own_mass
+-        moment = own_mass * props[1]
+-        weights = {oid: own_mass}
+-        contributions = {oid: own_mass}
++        moment = own_mass * np.asarray(props[1][:2])
++        moment_z = own_mass * float(props[1][2])
++        weights = {oid: own_mass}; contributions = {oid: own_mass}
+         incoming = []
+-        for child in sorted(children.get(oid, set())):
+-            child_record = compute(child, stack + (oid,))
+-            if child_record["split_error"]:
+-                raise ValueError(f"{child}: {child_record['split_error']}")
+-            for reaction in child_record["outgoing"].get(oid, []):
++        for host in sorted(dependents.get(oid, ())):
++            child_record = compute(host, stack + (oid,))
++            if child_record.get("fatal") or child_record.get("split_error"):
++                record = {"fatal": f"can't be judged: {host} above it doesn't balance",
++                          "reason": child_record.get("reason", "unknown_load"), "unknown_above": host}
++                records[oid] = record; return record
++            for reaction in child_record.get("outgoing", {}).get(oid, []):
+                 fraction = reaction["fraction"]
+                 reaction_mass = child_record["total_mass"] * fraction
+                 if reaction_mass <= 1e-15:
+                     continue
+                 total_mass += reaction_mass
+-                moment += reaction_mass * reaction["point"]
++                moment += reaction_mass * np.asarray(reaction["point"][:2])
++                moment_z += reaction_mass * float(reaction["point"][2])
++                moment += child_record["total_mass"] * np.asarray(reaction.get("couple", np.zeros(2)))
+                 for member, full_weight in child_record["weights"].items():
+                     weights[member] = full_weight
+                 for member, contribution in child_record["contributions"].items():
+                     contributions[member] = contributions.get(member, 0.0) + fraction * contribution
+-                incoming.append(dict(load=child, mode=reaction["mode"], fraction=fraction,
++                incoming.append(dict(load=host, mode=reaction["mode"], fraction=fraction,
+                                      reaction_mass=reaction_mass, point=reaction["point"],
+                                      child_resultant=child_record["resultant"]))
+-        if not np.isfinite(total_mass) or total_mass <= 0 or not np.all(np.isfinite(moment)):
+-            raise ValueError(f"full resultant cannot be measured for {oid}")
+-        resultant = moment / total_mass
+-        outgoing = {}
+-        support_ids, centroids = contact_groups(contacts.get(oid, []))
+-        support_split = np.zeros(0)
+-        split_error = None
+-        balance_residual = None
+-        if support_ids:
++        resultant = np.r_[moment / total_mass, moment_z / total_mass]
++        record = dict(total_mass=total_mass, resultant=resultant, weights=weights, contributions=contributions,
++                      incoming=incoming, outgoing={}, mass_mode=mass_mode, support_ids=[], support_split=np.zeros(0),
++                      support_contact_centroids={}, split_error=None, balance_residual=0.0)
++        if contacts.get(oid):
++            support_ids, groups = contact_groups(contacts[oid])
+             try:
+-                support_ids, centroids, support_split, balance_residual = contact_reaction_split(
+-                    contacts[oid], resultant)
+-                for support, share, centroid in zip(support_ids, support_split, centroids):
++                support_ids, positions, split, residual = contact_reaction_split(contacts[oid], resultant)
++                record.update(support_ids=support_ids, support_split=split, balance_residual=residual)
++                record["support_contact_centroids"] = {s: p for s, p in zip(support_ids, positions)}
++                for support, share, point in zip(support_ids, split, positions):
+                     if share > 1e-12:
+-                        outgoing.setdefault(support, []).append(
+-                            {"mode": "resting", "fraction": float(share), "point": centroid})
++                        record["outgoing"].setdefault(support, []).append(
++                            {"mode": "resting", "fraction": float(share), "point": point, "couple": np.zeros(2)})
+             except SupportSplitError as exc:
+-                split_error = str(exc)
+-        declarations = sorted(attachments.get(oid, []), key=lambda d: (d["host"], d["point_index"]))
+-        attachment_split = np.full(len(declarations), 1.0 / len(declarations)) if declarations else np.zeros(0)
+-        for declaration, share in zip(declarations, attachment_split):
+-            outgoing.setdefault(declaration["host"], []).append(
+-                {"mode": declaration["mode"], "fraction": float(share), "point": declaration["point"]})
+-        record = dict(total_mass=total_mass, resultant=resultant, weights=weights,
+-                      contributions=contributions, incoming=incoming, outgoing=outgoing,
+-                      support_ids=support_ids, centroids=centroids, support_split=support_split,
+-                      balance_residual=balance_residual, split_error=split_error,
+-                      declarations=declarations, attachment_split=attachment_split)
++                record["support_ids"] = support_ids
++                record["split_error"] = str(exc)
++        elif attachments.get(oid):
++            declarations = sorted(attachments[oid], key=lambda d: (d["host"], d["point_index"]))
++            rigid = world.entry(oid)["support"]["mode"] != "hung"
++            shares, positions, couples, error = attachment_split(declarations, resultant, rigid)
++            record["support_ids"] = sorted({d["host"] for d in declarations})
++            record["support_split"] = np.asarray(shares) if shares is not None else np.zeros(0)
++            record["split_error"] = error
++            if shares is not None:
++                for declaration, share, point, couple in zip(declarations, shares, positions, couples):
++                    if share > 1e-12:
++                        record["outgoing"].setdefault(declaration["host"], []).append(
++                            {"mode": declaration["mode"], "fraction": float(share), "point": point, "couple": couple})
++        else:
++            record["fatal"] = "no accepted measured support"
++            record["reason"] = "unknown_load"
+         records[oid] = record
+         return record
+ 
+-    for oid, pts in sorted(contacts.items()):
+-        if world.entry(oid).get("support", {}).get("mode") not in GROUND_MODES:
++    for oid in sorted(world.entries):
++        if oid not in world.mesh or fixed_root(world, oid) or world.role(oid) != "render":
++            continue
++        if not world.entry(oid).get("support"):
++            continue
++        compute(oid, ())
++
++    for oid in sorted(records):
++        record = records[oid]
++        if record.get("fixed"):
+             continue
+-        try:
+-            record = compute(oid, ())
+-        except ValueError as exc:
+-            F.add("support.stability", "fail", [oid], None, "mm", None, None, world.mesh[oid].origin,
+-                  f"{oid}: support load cannot be measured: {exc}", load=[oid], unmeasurable=True)
++        view = {"kind": "support", "point": measured_mesh(world, oid).origin, "show": [oid], "xray": True}
++        if record.get("fatal"):
++            F.add("support.stability", "fail", [oid], None, "mm", None, None, measured_mesh(world, oid).origin,
++                  f"{oid}: {record['fatal']}", view=view, reason=record.get("reason", "unknown_load"),
++                  unmeasurable=True, unknown_above=record.get("unknown_above"))
+             continue
+         members = sorted(record["weights"])
+-        subjects = [oid] + [m for m in members if m != oid]
+-        resultant = record["resultant"]
+-        hull = hull_2d([p for p, _s in pts])
+-        margin = hull_margin(resultant, hull)
+-        area = area_2d([tuple(h) for h in hull])
+-        min_area = cfg["stability_min_hull_area_mm2"] / 1e6
+-        need = cfg["stability_margin_m"]
+-        at = [resultant[0], resultant[1], min(p[2] for p, _ in pts)]
+-        shares = {m: record["contributions"][m] / record["weights"][m] for m in members}
+-        reaction_details = [dict(load=d["load"], mode=d["mode"], share=round(d["fraction"], 9),
+-                                 reaction_kg=round(d["reaction_mass"], 9),
+-                                 application_point=rounded_point(d["point"]),
+-                                 child_resultant_point=rounded_point(d["child_resultant"]))
+-                            for d in record["incoming"]]
+-        details = dict(
+-            load=members, load_shares={m: round(shares[m], 6) for m in members},
+-            load_weights={m: round(record["weights"][m], 9) for m in members},
+-            load_application="own_volume_com_plus_resting_and_attachment_points",
+-            mass_weighting="mass_kg_else_volume", resultant_mass_kg=round(record["total_mass"], 9),
+-            resultant_point=rounded_point(resultant), reactions=reaction_details,
+-            support_ids=record["support_ids"],
+-            support_split=[round(float(w), 9) for w in record["support_split"]],
+-            support_split_balanced=bool(record["split_error"] is None and
+-                                        (record["balance_residual"] or 0.0) <= 1e-8),
+-            support_split_residual=record["balance_residual"],
+-            support_contact_centroids={s: rounded_point(c) for s, c in
+-                                       zip(record["support_ids"], record["centroids"])},
+-            support_reactions={s: round(record["total_mass"] * float(w), 9) for s, w in
+-                               zip(record["support_ids"], record["support_split"])},
+-            hull=[list(map(float, h)) for h in hull], hull_area_mm2=round(area * 1e6, 3))
++        mass_mode = record["mass_mode"]
++        details = dict(load=members,
++                       load_shares={m: round(record["contributions"][m] / record["weights"][m], 6) for m in members},
++                       load_weights={m: round(record["weights"][m], 9) for m in members},
++                       mass_weighting=mass_mode, resultant_point=rounded_point(record["resultant"]),
++                       support_ids=record["support_ids"], support_split=[round(float(w), 9) for w in record["support_split"]],
++                       support_split_balanced=record["split_error"] is None,
++                       support_split_residual=record["balance_residual"],
++                       support_contact_centroids={s: rounded_point(p) for s, p in record["support_contact_centroids"].items()})
++        weight_name = "resultant_mass_kg" if mass_mode == "declared_mass_kg" else "resultant_volume_m3"
++        details[weight_name] = round(record["total_mass"], 9)
++        details["support_reactions"] = {s: round(record["total_mass"] * float(w), 9)
++                                        for s, w in zip(record["support_ids"], record["support_split"])}
++        details["reactions"] = [dict(load=d["load"], mode=d["mode"], share=round(d["fraction"], 9),
++                                     reaction_mass_kg=round(d["reaction_mass"], 9) if mass_mode == "declared_mass_kg" else None,
++                                     reaction_volume_m3=round(d["reaction_mass"], 9) if mass_mode != "declared_mass_kg" else None,
++                                     application_point=rounded_point(d["point"]),
++                                     child_resultant_point=rounded_point(d["child_resultant"]))
++                                for d in record["incoming"]]
++        outgoing_force = sum((d["fraction"] for reactions in record["outgoing"].values() for d in reactions), 0.0)
++        details["load_conservation_error"] = 0.0 if record["split_error"] is None and abs(outgoing_force - 1.0) <= 1e-8 \
++            else abs(outgoing_force - 1.0)
++        leaf_offsets = [abs(float(d["child_resultant"][0] - d["point"][0])) * 1000.0
++                        for d in record["incoming"] if "leaf" in d["load"]]
++        if leaf_offsets:
++            details["leaf_moment_mm"] = round(max(leaf_offsets), 6)
+         if record["split_error"]:
+             details["support_split_error"] = record["split_error"]
+-        view = {"kind": "support", "point": resultant, "show": subjects, "xray": True}
+-        if len(hull) < 3 or area < min_area:
+-            F.add("support.stability", "fail", subjects, round(margin * 1000.0, 3), "mm", need * 1000.0,
+-                  cfg.source("stability_margin_m"), at,
+-                  f"{oid}: support hull has no usable area ({area * 1e6:.3f} mm²; "
+-                  f"minimum {cfg['stability_min_hull_area_mm2']:g} mm²)", view=view, **details)
+-            continue
+-        ok = margin >= need - 1e-6 and record["split_error"] is None
+-        msg = (f"{oid}: full load resultant of {len(members)} object(s) is {abs(margin) * 1000:.1f} mm "
+-               f"{'inside' if margin >= 0 else 'outside'} its support polygon")
+-        if record["split_error"]:
+-            msg += "; " + record["split_error"]
+-        F.add("support.stability", "pass" if ok else "fail", subjects, round(margin * 1000.0, 3), "mm",
+-              need * 1000.0, cfg.source("stability_margin_m"), at, msg, view=view, **details)
++        if contacts.get(oid):
++            pts = contacts[oid]
++            resultant = record["resultant"]
++            hull = hull_2d([p for p, _s in pts])
++            margin = hull_margin(resultant, hull)
++            area = area_2d([tuple(h) for h in hull])
++            min_area = cfg["stability_min_hull_area_mm2"] / 1e6
++            need = cfg["stability_margin_m"]
++            at = [resultant[0], resultant[1], min(p[2] for p, _s in pts)]
++            details.update(hull=[list(map(float, h)) for h in hull], hull_area_mm2=round(area * 1e6, 3))
++            view = {"kind": "support", "point": resultant, "show": [oid] + [m for m in members if m != oid], "xray": True}
++            if len(hull) < 3 or area < min_area:
++                F.add("support.stability", "fail", [oid] + [m for m in members if m != oid], round(margin * 1000.0, 3),
++                      "mm", need * 1000.0, cfg.source("stability_margin_m"), at,
++                      f"{oid}: support hull has no usable area ({area * 1e6:.3f} mm²)", view=view, **details)
++                continue
++            ok = margin >= need - 1e-9 and record["split_error"] is None
++            msg = f"{oid}: full load resultant of {len(members)} object(s) is {abs(margin) * 1000:.1f} mm " \
++                  f"{'inside' if margin >= 0 else 'outside'} its support polygon"
++            if record["split_error"]:
++                msg += "; " + record["split_error"]
++            F.add("support.stability", "pass" if ok else "fail", [oid] + [m for m in members if m != oid],
++                  round(margin * 1000.0, 3), "mm", need * 1000.0, cfg.source("stability_margin_m"), at, msg,
++                  view=view, **details)
++        else:
++            ok = record["split_error"] is None
++            msg = f"{oid}: held by accepted {world.entry(oid)['support']['mode']} contacts; full resultant transmitted"
++            if not ok:
++                msg += "; " + record["split_error"]
++            F.add("support.stability", "pass" if ok else "fail", [oid], None, "mm", None, None,
++                  record["resultant"], msg, view=view, **details)
+diff --git a/tools/world/worldcheck/walk.py b/tools/world/worldcheck/walk.py
+index 1f9fe4e..693eda9 100644
+--- a/tools/world/worldcheck/walk.py
++++ b/tools/world/worldcheck/walk.py
+@@ -17,13 +17,15 @@ def physics_doors_open(world):
+     for door in world.manifest.get("doors", []):
+         leaf = door.get("leaf")
+         collider = world.entry(leaf).get("collider", "self")
+-        physical_leaf = leaf if leaf in physics else collider
+-        if physical_leaf in physics and door.get("hinge") in world.matrix:
++        moving = [leaf] + ([collider] if collider not in ("self", "none", leaf) else [])
++        if door.get("hinge") in world.matrix:
+             lo, hi = door["angle_limits_deg"]
+             ang = min(max(world.cfg["door_passage_open_deg"], lo), hi)
+             p0, a = hinge_axis(world, door)
+-            replace[physical_leaf] = world.mesh[physical_leaf].transformed(
+-                rotation_about_axis(p0, a, math.radians(ang)))
++            transform = rotation_about_axis(p0, a, math.radians(ang))
++            for oid in moving:
++                if oid in physics:
++                    replace[oid] = world.mesh[oid].transformed(transform)
+     return world.combined(ids, replace=replace) if replace else world.combined(ids, key="physics")
+ 
+ 
+@@ -218,9 +220,9 @@ def check_walk(world):
+     for source in wk.get("areas", []):
+         area = dict(source)
+         local_polygon = source["polygon_m"]
+-        poly = [world_point([p[0], p[1], 0.0])[:2] for p in local_polygon]
+-        area["world_polygon"] = [np.asarray(p, float) for p in poly]
+         z_lo, z_hi = sorted(source["floor_z_m"])
++        poly = [world_point([p[0], p[1], z_lo])[:2] for p in local_polygon]
++        area["world_polygon"] = [np.asarray(p, float) for p in poly]
+         area["world_floor_low"] = np.array([
+             world_point([p[0], p[1], z_lo])[2] for p in local_polygon])
+         area["world_floor_high"] = np.array([
+@@ -290,7 +292,7 @@ def check_walk(world):
+             if z_lo - floor_tolerance <= z <= z_hi + floor_tolerance:
+                 if float(np.dot(phys.N[h[2]], UP)) < cos_slope:
+                     return ("too steep" if np.dot(phys.N[h[2]], UP) > 0 else "blocked"), z
+-                found = z if found is None else min(found, z)
++                return "floor", z
+             elif not (z_hi + floor_tolerance < z <= z_hi + step + floor_tolerance):
+                 return "floor outside declared height", z
+             top = z - 1e-7
+@@ -346,8 +348,10 @@ def check_walk(world):
+             stand = standing_surface(phys, x, y, fz, r, step, cos_slope)
+             lift = step if stepped or stand > fz + floor_tolerance else 0.0
+             if metrics is not None:
+-                metrics["headroom_top_z"] = max(metrics.get("headroom_top_z", -math.inf),
+-                                                stand + ht + headroom)
++                needed = stand + ht + headroom
++                hit = phys.first_hit((x, y, stand + epsilon), UP, 20.0, facing=-UP)
++                available = float(hit[1][2]) if hit is not None else math.inf
++                metrics.setdefault("samples", []).append((available, needed, (x, y, stand)))
+             if not capsule_free(phys, x, y, fz, r, ht, lift, headroom, epsilon, stand):
+                 return False
+             previous = fz
+@@ -376,15 +380,13 @@ def check_walk(world):
+     for prof in profiles:
+         r, ht = prof["radius_m"], prof["height_m"]
+         state = {}
+-        crossing_metrics = {}
+-        cell_headroom = {}
++        routes = {}
+         for key, (kind, fz) in floors.items():
+             if kind != "floor":
+                 state[key] = kind
+             else:
+                 x, y = coords[key]
+                 stand = standing_surface(phys, x, y, fz, r, step, cos_slope)
+-                cell_headroom[key] = stand + ht + headroom
+                 state[key] = "open" if capsule_free(phys, x, y, fz, r, ht, step, headroom, epsilon, stand) \
+                     else "no headroom"
+         reached = set()
+@@ -405,9 +407,11 @@ def check_walk(world):
+             if kind == "floor":
+                 for d, key in sorted(candidates):
+                     x, y = coords[key]
++                    metrics = {}
+                     if path_clear((portal[0], portal[1], portal_floor), (x, y, floors[key][1]), prof,
+-                                  area_hint=cell_area[key], allow_outside=True, metrics=crossing_metrics):
++                                  area_hint=cell_area[key], allow_outside=True, metrics=metrics):
+                         start, start_distance = key, d
++                        routes[start] = metrics.get("samples", [])
+                         break
+         if start is not None:
+             reached.add(start)
+@@ -418,16 +422,15 @@ def check_walk(world):
+                     if other in reached:
+                         continue
+                     if state.get(other) != "open":
+-                        if state.get(other) == "no headroom":
+-                            crossing_metrics["headroom_top_z"] = max(
+-                                crossing_metrics.get("headroom_top_z", -math.inf), cell_headroom[other])
+                         continue
+                     if abs(floors[other][1] - floors[current][1]) > step + floor_tolerance:
+                         continue
+                     p0 = (*coords[current], floors[current][1])
+                     p1 = (*coords[other], floors[other][1])
+-                    if path_clear(p0, p1, prof, force_step=True, metrics=crossing_metrics):
++                    metrics = {}
++                    if path_clear(p0, p1, prof, force_step=True, metrics=metrics):
+                         reached.add(other)
++                        routes[other] = routes.get(current, []) + metrics.get("samples", [])
+                         queue.append(other)
+         grid_view = {"grid": grid, "state": state, "floors": {k: v[1] for k, v in floors.items()},
+                      "reached": reached, "portal": portal, "profile": prof["id"],
+@@ -448,10 +451,11 @@ def check_walk(world):
+             height_ok = kind == "floor" and abs(dest_floor - pos[2]) <= step + dest_height_margin
+             dest_stand = standing_surface(phys, pos[0], pos[1], dest_floor, r, step, cos_slope) \
+                 if height_ok else None
+-            metrics = dict(crossing_metrics)
++            final_metrics = []
+             if height_ok:
+-                metrics["headroom_top_z"] = max(metrics.get("headroom_top_z", -math.inf),
+-                                                dest_stand + ht + headroom)
++                hit = phys.first_hit((pos[0], pos[1], dest_stand + epsilon), UP, 20.0, facing=-UP)
++                available = float(hit[1][2]) if hit is not None else math.inf
++                final_metrics = [(available, dest_stand + ht + headroom, tuple(pos))]
+             dest_lift = step if height_ok and dest_stand > dest_floor + floor_tolerance else 0.0
+             dest_open = bool(height_ok and capsule_free(phys, pos[0], pos[1], dest_floor, r, ht,
+                                                        dest_lift, headroom, epsilon, dest_stand))
+@@ -467,10 +471,18 @@ def check_walk(world):
+                     if d > dest["radius_m"]:
+                         break
+                     p0 = (*coords[key], floors[key][1])
++                    metrics = {"samples": routes.get(key, [])}
+                     if path_clear(p0, (pos[0], pos[1], dest_floor), prof, metrics=metrics):
+                         path_found = True
++                    final_metrics = metrics.get("samples", final_metrics)
++                    if path_found:
+                         break
+             ok = dest_open and path_found and dmin <= dest["radius_m"]
++            if final_metrics:
++                available, needed, _at = min(final_metrics, key=lambda row: row[0] - row[1])
++                spare = available - needed
++            else:
++                available = needed = spare = None
+             F.add("walk.reach", "pass" if ok else "fail", [dest["id"], prof["id"]],
+                   None if math.isinf(dmin) else round(dmin, 3), "m", dest["radius_m"], "manifest", pos,
+                   f"{prof['id']}: {dest['id']} " + (f"reachable by a clear capsule path ({dmin:.2f} m)" if ok
+@@ -480,4 +492,7 @@ def check_walk(world):
+                   slope_limit_deg=slope_deg, step_limit_m=step, controller_source=ctl_src,
+                   controller_default=has_controller is False, destination_open=dest_open,
+                   destination_floor_z=dest_floor, path_clear=path_found,
+-                  headroom_top_z=round(metrics["headroom_top_z"], 6) if "headroom_top_z" in metrics else None)
++                  headroom_top_z=round(needed, 6) if needed is not None else None,
++                  headroom_available_m=round(available, 6) if available is not None and math.isfinite(available) else None,
++                  headroom_needed_m=round(needed, 6) if needed is not None else None,
++                  headroom_spare_m=round(spare, 6) if spare is not None and math.isfinite(spare) else None)

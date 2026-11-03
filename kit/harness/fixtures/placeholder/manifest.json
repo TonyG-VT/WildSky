@@ -1,0 +1,31 @@
+{
+  "schema": "aetherwild-asset-manifest/1",
+  "about": "TEST VALUES ONLY. A stand-in for the sound entries of kit/assets/manifest.json (tools/art/export_web.mjs writes the real one: each sound's id, path and duration_s), used by m1 kit-data only while kit/assets/ or kit/routes/ is missing (placeholder: true). The lengths are made up and no sound file exists.",
+  "files": [
+    {"id": "chime.count.01", "kind": "sound", "path": "chime.count.01.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.02", "kind": "sound", "path": "chime.count.02.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.03", "kind": "sound", "path": "chime.count.03.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.04", "kind": "sound", "path": "chime.count.04.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.05", "kind": "sound", "path": "chime.count.05.m4a", "duration_s": 1.8, "loop": false},
+    {"id": "chime.count.06", "kind": "sound", "path": "chime.count.06.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.07", "kind": "sound", "path": "chime.count.07.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.08", "kind": "sound", "path": "chime.count.08.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.09", "kind": "sound", "path": "chime.count.09.m4a", "duration_s": 1.2, "loop": false},
+    {"id": "chime.count.10", "kind": "sound", "path": "chime.count.10.m4a", "duration_s": 1.8, "loop": false},
+    {"id": "bell.ten", "kind": "sound", "path": "bell.ten.m4a", "duration_s": 2.6, "loop": false},
+    {"id": "chime.tassel.offer", "kind": "sound", "path": "chime.tassel.offer.m4a", "duration_s": 0.9, "loop": false},
+    {"id": "chirp.gearling.01", "kind": "sound", "path": "chirp.gearling.01.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.02", "kind": "sound", "path": "chirp.gearling.02.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.03", "kind": "sound", "path": "chirp.gearling.03.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.04", "kind": "sound", "path": "chirp.gearling.04.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.05", "kind": "sound", "path": "chirp.gearling.05.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.06", "kind": "sound", "path": "chirp.gearling.06.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.07", "kind": "sound", "path": "chirp.gearling.07.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.08", "kind": "sound", "path": "chirp.gearling.08.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.09", "kind": "sound", "path": "chirp.gearling.09.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "chirp.gearling.10", "kind": "sound", "path": "chirp.gearling.10.m4a", "duration_s": 0.5, "loop": false},
+    {"id": "amb.wind.meadow", "kind": "sound", "path": "amb.wind.meadow.m4a", "duration_s": 24, "loop": true},
+    {"id": "amb.wind.gusts", "kind": "sound", "path": "amb.wind.gusts.m4a", "duration_s": 24, "loop": true},
+    {"id": "amb.wind.edge", "kind": "sound", "path": "amb.wind.edge.m4a", "duration_s": 24, "loop": true}
+  ]
+}

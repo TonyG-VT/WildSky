@@ -11,7 +11,9 @@ fives, with the number underneath". These actions move Rafi only; the marks on t
 - chalk_write: a small numeral written underneath (traced as a "3"; pass numerals="0123456789" to also get
   chalk_write_0 ... chalk_write_9, each tracing its own digit; "10" is "1" then "0").
 
-Rafi draws right-handed. That is a working choice made for this module: nobody has said which hand he uses.
+Rafi draws right-handed (the lead's ruling H10, 2026-11-02: "He stays right-handed"). The chalk comes from a
+small tray along the bottom of the board and goes back to it: at the start of each action his right hand takes it
+out of the tray, and at the end puts it back (ruling H10).
 
 Each action starts and ends exactly on the first frame of his idle, so an engine can blend in and out of it.
 His feet stay where the idle puts them (IK holds them, within 0.05 mm, while his weight shifts). His hips
@@ -65,16 +67,19 @@ up to 14 mm through the slate while he draws.
 
 height is the standing height character_kit.py scales the armature to (1.1 for Rafi). The board below is given
 in metres at that final size; the armature may be scaled already or not. Each action carries its timing as
-custom properties (chalk_touch_s, chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_seconds,
-chalk_board_anchor_m); the glTF export writes them as the animation's "extras" only when export_extras=True is
-passed to it. The hand holds the chalk from chalk_show_s to chalk_hide_s (seconds from the clip's start): the
-game shows the stick in R_PinchSocket over that time, which starts as the pads close on it, a little before the
-pinch is fully closed, and ends just after the hand starts to open (TIMING show_early, hide_late).
-chalk_pinch_s = [close starts, closed, opening starts,
-open]: hands.apply closes the right hand from the idle's first-frame shape into the pinch over the first two
-(during the reach, index first, little finger last, the thumb closing over) and opens it again over the last
-two (on the way back), so the fingers, like the body, start and end exactly on the idle's first frame. Where
-the chalk comes from and goes (a pocket, the board's ledge) is not decided here.
+custom properties (chalk_touch_s, chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_tray_s,
+chalk_tray_m, chalk_seconds, chalk_board_anchor_m); the glTF export writes them as the animation's "extras" only
+when export_extras=True is passed to it. chalk_tray_s = [the hand reaches the chalk standing in the tray, lifts
+it out, has put it back, leaves it] (seconds from the clip's start); chalk_tray_m is where the chalk stands in
+the tray (its centre, metres from the root, Blender axes, as chalk_board_anchor_m). The hand holds the chalk
+from chalk_show_s to chalk_hide_s: the game shows the stick in R_PinchSocket over that time, and the stick
+standing in the tray the rest of the time. It moves into the hand while the hand holds still at the tray, just
+before the pinch is fully closed (the thumb, index and middle pads are then within a millimetre of it; TIMING
+show_early), and back into the tray the moment the hand has put it back (chalk_hide_s is chalk_tray_s's third
+time). chalk_pinch_s = [close starts, closed, opening starts, open]: hands.apply closes the right hand from the
+idle's first-frame shape into the pinch over the first two (as it comes down onto the chalk in the tray, index
+first, little finger last, the thumb closing over) and opens it again over the last two (at the tray, then on
+the way back), so the fingers, like the body, start and end exactly on the idle's first frame.
 
 THE BOARD (the default; pass board={...} with any of these keys to change it)
 
@@ -93,13 +98,20 @@ the exported glTF, forward stays +X, up is +Y and his left is -Z).
   vertical line drawn top to bottom through the anchor (from 4.5 cm above to 4.5 cm below); marks in a group
   sit 3.2 cm apart (four marks span 9.6 cm); the cross runs from 6 cm left and 3.5 cm up to 6 cm right and
   3.5 cm down; the numeral is 7 cm tall and 5 cm wide, its centre 10.5 cm below the anchor.
-- The test renders used a slate 0.56 m wide and 0.40 m tall, centred left-right on the anchor with its top
-  0.12 m above it (so it spans 0.52 m to 0.92 m above the ground). Drawing anywhere other than the anchor
-  needs the engine's IK to move the hand by the same offset.
+- The chalk tray (ruling H10) runs along the slate's foot: its top is 0.20 m below the anchor (0.60 m above the
+  ground), and it stands 0.07 m out from the slate's face toward Rafi. The chalk stands upright in a hole in
+  it, tip down, 1.2 cm of it in the hole, 6 cm to the right of the anchor and 5 cm out from the slate: its
+  centre at x = 0.241, y = +0.003, z = 0.618 m from the root on today's files (0.25 m in front of his hips and
+  0.13 m to the right of their centre line). resolve_board() returns tray_top_height and chalk_in_tray.
+- The test renders used a slate 0.56 m wide, centred left-right on the anchor, from the tray's top up to 0.12 m
+  above the anchor (0.60 m to 0.92 m above the ground). Drawing anywhere other than the anchor needs the
+  engine's IK to move the hand by the same offset.
 
 Board keys: relative_to ("stance" or "root"), forward, right, height (metres), turn (degrees; positive turns
 the slate's face toward Rafi's left), tilt (degrees; positive leans the top away from him), mark_height,
-mark_gap, cross_from, cross_to, numeral_center, numeral_size (metres, on the slate from the anchor), numeral.
+mark_gap, cross_from, cross_to, numeral_center, numeral_size (metres, on the slate from the anchor), numeral,
+tray_top (metres on the slate from the anchor, up), tray_depth (metres out from the slate), chalk_spot (metres:
+right of the anchor, out from the slate) and chalk_sunk (metres of the chalk in its hole).
 
 OTHER BOARDS. With the default board none of the following changes anything. On a board a caller moves:
 - the hand keeps the default's way of holding the chalk where it can, but the wrist is eased back so it
@@ -154,20 +166,40 @@ index and middle fingertips, with its back end resting toward the web of the thu
 the same in R_Hand's bone space (armature units); a chalk prop parented to the hand goes there.
 
 TIMING. Every phase is a whole number of frames at 30 fps; the keys are written at the scene's frame rate
-(character_kit.py's scene runs at 24 fps) and the glTF export writes seconds. In order: the head starts to
-turn (2 frames), the hand rises to the board (18 frames; it is already turned when the chalk lands), the chalk
-rests a frame, draws, rests a frame, lifts and follows through (6 frames), Rafi looks at the result (about
-8 frames), the arm comes back down (16.5 frames) and settles into the idle's own pose (3 frames). With the
-default board (seconds, and frames at 30 fps):
+(character_kit.py's scene runs at 30 fps for the game's files) and the glTF export writes seconds. In order
+(TIMING, 2026-11-02): the head starts to turn (2 frames), the hand comes down onto the chalk standing in the
+tray (16 frames), holds still while the fingers close on it (9 frames), lifts it out and rises to the board
+(16 frames; it is already turned when the chalk lands), the chalk rests on the slate 3 frames, draws (a tally
+mark 9 frames, the cross 12, a numeral at about 0.20 m a second, slowing into each corner and stopping there
+3 frames), rests 2 frames; between two strokes of one numeral it lifts over to the next and stops just above
+it (10 frames in all: a child's small pause between strokes); then it lifts and follows through (6 frames),
+Rafi looks at the result (7.5 frames, plus whatever brings the end to a whole frame at both 24 and 30 fps),
+the hand takes the chalk down into its hole in the tray (15 frames), holds still while the fingers let go
+(8 frames), goes back to the idle (15 frames) and settles into the idle's own pose (3 frames). The four moves
+between the idle, the tray and the board peak in speed 40 % of the way through, as a child's reach does. With
+the default board (seconds, and frames at 30 fps), the hand reaches the chalk in the tray at 0.600 (18) and
+lifts it out at 0.900 (27) in every action, and every stroke's chalk first touches the slate at 1.433 (43):
 
-- chalk_mark: 2.167 s (65 frames); the chalk touches at 0.667 (20) and leaves at 1.033 (31).
-- chalk_cross: 2.333 s (70 frames); touches at 0.667 (20), leaves at 1.133 (34).
-- chalk_write ("3"): 2.833 s (85 frames); touches at 0.667 (20), leaves at 1.600 (48).
-- chalk_write_0 ... _9 (numerals="0123456789"): all touch at 0.667 (20). They leave at 0: 1.667 (50);
-  1: 1.200 (36); 2, 3 and 9: 1.600 (48); 6: 1.700 (51); 7: 1.367 (41); 8: 1.867 (56); and they last 2.833 s
-  (85 frames), except 1 (2.333 s, 70), 7 (2.500 s, 75) and 8 (3.000 s, 90). 4 and 5 take two strokes: 4
-  touches at 0.667 and 1.533 (20, 46), leaves at 1.267 and 1.867 (38, 56) and lasts 3.000 s (90); 5 touches
-  at 0.667 and 1.700 (20, 51), leaves at 1.433 and 1.967 (43, 59) and lasts 3.167 s (95).
+- chalk_mark: 3.833 s (115 frames); the chalk leaves the slate at 1.900 (57); back in the tray at 2.967 (89),
+  the hand off it at 3.233 (97).
+- chalk_cross: 3.833 s (115 frames); leaves at 2.000 (60); tray 2.967 (89) and 3.233 (97).
+- chalk_write ("3"): 5.167 s (155 frames); leaves at 3.267 (98); tray 4.300 (129) and 4.567 (137).
+- chalk_write_0 ... _9 (numerals="0123456789"): they leave at 0: 2.900 (87); 1: 2.400 (72); 2: 2.967 (89);
+  3: 3.267 (98); 6: 3.000 (90); 7: 2.533 (76); 8: 3.400 (102); 9: 3.067 (92); and last 0, 2 and 6: 4.833 s
+  (145 frames); 1: 4.333 (130); 3: 5.167 (155); 7: 4.500 (135); 8: 5.333 (160); 9: 5.000 (150). 4 and 5 take
+  two strokes: 4 touches at 1.433 and 2.800 (43, 84), leaves at 2.467 and 3.233 (74, 97) and lasts 5.167 s
+  (155); 5 touches at 1.433 and 3.200 (43, 96), leaves at 2.867 and 3.567 (86, 107) and lasts 5.500 s (165).
+  In every action the chalk is back in the tray 0.967 to 1.100 s (29 to 33 frames) after it leaves the
+  slate (the look at the result takes up the rounding of the end), and the hand leaves it 0.267 s (8 frames)
+  later.
+
+CHANGES 2026-11-02 (hands fix round 4, the lead's ruling H10; contact-r3-6, motion2-13, motion2-14,
+motion3-10): the chalk tray at the board's foot (DEFAULT_BOARD's tray keys, _tray, resolve_board's
+tray_top_height and chalk_in_tray); the hand takes the chalk out of it on the way up and puts it back on the
+way down (PATH tray_above and tray_rise, PICK_WRIST, PICK_CLEAR, PICK_TURN_COST, PICK_REACH, TRAY_BEND,
+PICK_TURNED_M, CHALK_CLEAR); strokes timed as a child draws (TIMING land, settle and between, HOP_PAUSE,
+CORNER_DWELL_S 0.10 s, the moves' early speed peak, _early_peak); the chalk's leaning end kept off the slate
+(CHALK_RIM_GAP); the chalk_tray_s and chalk_tray_m properties, and chalk_show_s and chalk_hide_s at the tray.
 """
 
 import math
@@ -191,6 +223,13 @@ DEFAULT_BOARD = {
     "numeral_center": (0.0, -0.105),
     "numeral_size": (0.05, 0.07),
     "numeral": "3",
+    # the tray along the slate's foot (2026-11-02, ruling H10): its top on the slate from the anchor (metres, up),
+    # how far it stands out from the slate's face, where the chalk stands in it (right of the anchor, out from
+    # the slate's face) and how deep its hole holds the chalk, tip down
+    "tray_top": -0.20,
+    "tray_depth": 0.07,
+    "chalk_spot": (0.06, 0.05),
+    "chalk_sunk": 0.012,
 }
 
 # The chalk in Rafi's right hand, at 1.1 m, in the joint-built hand frame described in the docstring. These are
@@ -202,6 +241,10 @@ CHALK = {
     "axis": (0.62, -0.35, 0.70),  # from the chalk's back end toward its tip
     "length": 0.06,
 }
+CHALK_RADIUS = 0.005     # metres: the stick is 1 cm thick (the hand system's pinch holds one that size)
+CHALK_RIM_GAP = 0.0002   # metres the rim of the chalk's end stays off the slate while it draws (2026-11-02,
+                         # contact-r3-6: with the tip point itself on the slate, the rim of the leaning end went
+                         # 1.3-2.1 mm into it)
 
 # How the drawing hand sits at the board: fingers pointing into the slate, tipped up and toward Rafi's left
 # (degrees), palm turned down toward the slate, plus a roll of the palm about the fingers' direction (positive
@@ -221,28 +264,55 @@ PATH = {
     "return_late": 0.33,  # second control point: this share of the way back from the idle hand...
     "return_forward": 0.06,  # ...plus this much further forward
     "out": 0.08,  # both control points near the idle hand also sit this far out to his right (off his thigh)
+    "tray_above": 0.08,  # the hand comes down onto the chalk in the tray, and lifts off it, from this far above
+    "tray_rise": 0.03,  # on the way to the tray the first control point sits this much higher instead of forward
 }
 
-TIMING = {  # seconds; each phase is a whole number of frames at 30 fps
+# Taking the chalk from the tray (2026-11-02, ruling H10). The chalk stands upright in its hole, tip down, and the
+# hand pinches it from above, turned about it to whichever side keeps the wrist within these (degrees; as
+# WRIST_LIMITS) and its knuckle joints PICK_CLEAR (metres) off the slate and above the tray; of those, the one with
+# the least turn on the way up to the board (PICK_TURN_COST per degree squared).
+PICK_WRIST = {"flexion": 35.0, "radial": 15.0, "ulnar": 25.0, "pronation": 75.0, "supination": 30.0}
+PICK_CLEAR = 0.02
+PICK_TURN_COST = 0.004
+PICK_REACH = 0.92        # the wrist taking the chalk from the tray is at most this share of the arm's length from
+                         # the shoulder: where it would be further, he bends toward the tray (TRAY_BEND)
+TRAY_BEND = (24.0, 0.03)  # at most this many degrees more forward at the hips and this many metres lower at the
+                          # knees, each only as far as the tray needs (the default board needs a little of the first)
+PICK_TURNED_M = 0.035    # the hand has made its turn while still this far above the chalk (its pads come down
+                         # alongside the standing chalk only after), and makes the next only once this far off it
+CHALK_CLEAR = 0.01       # the chalk comes this far up out of its hole before the hand turns toward the board
+# The chalk's hop between two strokes of a numeral: over toward the next stroke for the first share of the time,
+# reaching this share of the way (just above the next stroke's start, about 5 mm off the slate), a short stop there
+# until the second share, then down onto it: a child's small pause between strokes (ruling H10, motion3-10).
+HOP_PAUSE = (0.55, 0.80, 0.82)
+
+TIMING = {  # seconds; each phase is a whole number of frames at 30 fps (2026-11-02, ruling H10: the tray)
     "reach_start": 2 / 30,  # the head starts to turn first, then the arm sets off
-    "reach": 18 / 30,  # from the idle to the chalk on the board
-    "settle": 1 / 30,  # chalk on the board before the stroke moves, and again before it leaves
+    "to_tray": 16 / 30,  # from the idle down onto the chalk standing in the tray
+    "pick": 9 / 30,  # the hand holds still there while the fingers close on the chalk
+    "up": 16 / 30,  # from the tray up to the chalk on the board
+    "land": 3 / 30,  # chalk on the board before the stroke moves (a child's small pause)
+    "settle": 2 / 30,  # and again before it leaves
     "mark": 9 / 30,  # one tally mark
     "cross": 12 / 30,  # the cross through four marks
     "numeral_speed": 0.20,  # mean speed along a numeral, metres per second (rounded up to whole frames)
-    "between": 8 / 30,  # chalk lifted between two strokes of one numeral
+    "between": 10 / 30,  # chalk lifted between two strokes of one numeral, with a short stop above the next
     "lift": 6 / 30,  # chalk leaves the board and follows through
     "hold": 7.5 / 30,  # a look at the result (it also takes up the rounding of the end to whole frames)
-    "return": 16.5 / 30,  # back down to the idle
+    "down": 15 / 30,  # from the board down to the tray, the chalk going back into its hole
+    "put": 8 / 30,  # the hand holds still there while the fingers let go
+    "back": 15 / 30,  # from the tray back to the idle
     "release": 3 / 30,  # the hand is back where the idle has it; the arm settles into the idle's own pose
-    "pinch_from": 3 / 30,  # the right hand starts closing on the chalk this long after the clip starts...
-    "pinch_lead": 2 / 30,  # ...and holds it this long before the chalk first touches the board
-    "open_by": 2 / 30,  # on the way back it opens from the start of the return to this long before the end
-    # the stick shows this long before the pinch is closed (the thumb, index and middle pads are then within a
-    # millimetre of it; they close on it in ripple order, the thumb last) and hides this long after the hand
-    # starts to open (before the pads leave it), so it is in the hand while the hand is closed round it
+    # the right hand starts closing on the chalk this long before it reaches the tray (negative) and is closed
+    # this long after; it starts opening this long after the chalk is back in its hole, and is open this long
+    # after (the fingers end in the idle's own shape on the way back)
+    "pinch_close": (-5 / 30, 7 / 30),
+    "pinch_open": (1 / 30, 16 / 30),
+    # the stick in the hand shows (and the one standing in the tray hides) this long before the pinch is closed,
+    # while the hand holds still at the tray (the thumb, index and middle pads are then within a millimetre of
+    # it); it goes back to standing in the tray the moment the hand has put it back
     "show_early": 4 / 30,
-    "hide_late": 1.5 / 30,
 }
 
 # If the arm would turn faster than the first number (degrees per second) on the way up or down (a board far
@@ -328,6 +398,13 @@ def _smooth01(x):
 def _minjerk(x):
     x = min(1.0, max(0.0, x))
     return x * x * x * (10.0 + x * (-15.0 + 6.0 * x))
+
+
+def _early_peak(x):
+    """0..1 over x = 0..1 with its speed peaking at x = 0.4 (a Beta(3, 4) profile, speed x^2 (1 - x)^3: a longer
+    slowing-down than speeding-up, as a reach does; motion2-13). Speed and acceleration start and end at zero."""
+    x = min(1.0, max(0.0, x))
+    return x ** 3 * (20.0 + x * (-45.0 + x * (36.0 - 10.0 * x)))
 
 
 def _ramp(t, t0, t1):
@@ -419,7 +496,8 @@ def _catmull(points, per_span=14):
 
 CORNER_ZONE_M = 0.012   # metres of a stroke either side of a corner or cusp over which the chalk slows down
 CORNER_SLOW = 0.06      # share of its speed the chalk keeps at the corner itself
-CORNER_DWELL_S = 0.05   # seconds the chalk stops at a corner before setting off the new way (1-2 frames)
+CORNER_DWELL_S = 0.10   # seconds the chalk stops at a corner before setting off the new way (3 frames; 2026-11-02,
+                        # ruling H10: was 0.05, a child's short hesitation where a numeral turns)
 STROKE_UNEVEN = 0.10    # share by which a child's stroke speed wavers along the path
 
 
@@ -865,6 +943,8 @@ def resolve_board(arm, board=None, height=1.1, idle="idle"):
         "up": tuple(round(c, 4) for c in b["u"]),
         "right": tuple(round(c, 4) for c in b["r"]),
         "stance": tuple(round(c * k, 4) for c in rig.stance),
+        "tray_top_height": round(_tray(b)["top"].z * k, 4),
+        "chalk_in_tray": tuple(round(c * k, 4) for c in _tray(b)["centre"]),
         "spec": b["spec"],
     }
 
@@ -900,10 +980,25 @@ def _on_board(b, p2, off=0.0):
     return b["anchor"] + (b["r"] * p2[0] + b["u"] * p2[1] + b["n"] * off) / k
 
 
+def _tray(b):
+    """The chalk standing in the tray, pose space: where it comes out of the tray's top, its tip (the bottom of
+    its hole), its centre and the top's height. The chalk stands upright, tip down."""
+    spec, k = b["spec"], b["k"]
+    x, out = spec["chalk_spot"]
+    top = _on_board(b, (x, spec["tray_top"]), out)
+    tip = top - Vector((0.0, 0.0, spec["chalk_sunk"] / k))
+    centre = tip + Vector((0.0, 0.0, 0.5 * CHALK["length"] / k))
+    return {"top": top, "tip": tip, "centre": centre, "top_z": top.z}
+
+
 # ---------------------------------------------------------------------------------------------- the timeline
 
 class _Plan:
-    """Everything that moves in one action, as functions of time (seconds)."""
+    """Everything that moves in one action, as functions of time (seconds).
+
+    2026-11-02 (ruling H10): the hand takes the chalk out of the tray at the slate's foot on the way up and
+    puts it back on the way down. Its four moves (idle -> tray, tray -> board, board -> tray, tray -> idle)
+    follow smooth paths at a speed that peaks 40 % of the way through each (_early_peak), not halfway."""
 
     def __init__(self, rig, b, name, strokes, look_at, reach_scale=1.0, return_scale=1.0):
         self.rig, self.b, self.name, self.strokes = rig, b, name, strokes
@@ -912,17 +1007,20 @@ class _Plan:
         self.k = k
         self.anchor_pose = b["anchor"]
         self.scales = (reach_scale, return_scale)
-        # a longer way up or down (a board far from the idle hand) takes whole frames longer (at 30 fps)
-        reach = math.ceil(T["reach"] * reach_scale * 30.0 - 1e-6) / 30.0 if reach_scale > 1.0 else T["reach"]
-        back = T["return"] * return_scale if return_scale > 1.0 else T["return"]
-        self.touch, self.lift = [], []
-        t = T["reach_start"] + reach
+
+        def whole(s, scale):  # a longer way (a board far from the idle hand) takes whole frames longer (30 fps)
+            return math.ceil(s * scale * 30.0 - 1e-6) / 30.0 if scale > 1.0 else s
+
         self.t_reach0 = T["reach_start"]
+        self.t_tray0 = self.t_reach0 + whole(T["to_tray"], reach_scale)   # the hand reaches the chalk in the tray
+        self.t_up0 = self.t_tray0 + T["pick"]                              # and lifts it out
+        t = self.t_up0 + whole(T["up"], reach_scale)
         self.t_touch0 = t
+        self.touch, self.lift = [], []
         self.segments = []  # (t0, t1, kind, data)
         for i, s in enumerate(strokes):
             self.touch.append(t)
-            t0 = t + T["settle"]
+            t0 = t + T["land"]
             self.segments.append((t, t0, "rest", s.start))
             self.segments.append((t0, t0 + s.duration, "stroke", s))
             t = t0 + s.duration + T["settle"]
@@ -933,10 +1031,13 @@ class _Plan:
                 t += T["between"]
         self.t_lift = t
         self.t_hold = t + T["lift"]
-        end = self.t_hold + T["hold"] + back + T["release"]
+        down, back = whole(T["down"], return_scale), whole(T["back"], return_scale)
+        end = self.t_hold + T["hold"] + down + T["put"] + back + T["release"]
         step = 1.0 / 6.0  # whole frames at both 24 and 30 fps
         end_r = math.ceil(end / step - 1e-6) * step
-        self.t_return = self.t_hold + T["hold"] + (end_r - end)
+        self.t_return = self.t_hold + T["hold"] + (end_r - end)   # the hand sets off down to the tray
+        self.t_tray1 = self.t_return + down                        # the chalk is back in its hole
+        self.t_back0 = self.t_tray1 + T["put"]                     # the hand leaves it
         self.t_end = end_r
         self.t_release = end_r - T["release"]
         self.look_at = look_at
@@ -952,6 +1053,8 @@ class _Plan:
         self.lift_tip = _on_board(b, (last.end.x + 0.015 * d2.x, last.end.y + 0.015 * d2.y), 0.035)
         self.hold_tip = _on_board(b, (last.end.x + 0.02 * d2.x, last.end.y + 0.02 * d2.y), 0.045)
         self.first_tip = _on_board(b, strokes[0].start)
+        tray = _tray(b)
+        self.tray_tip, self.tray_centre, self.tray_top_z = tray["tip"], tray["centre"], tray["top_z"]
         # a board out of easy reach: lean in further (far or low), bend the knees (low) or lift the shoulder
         # (high); too close: stand up straighter. Each step must also keep his head clear of the slate. The
         # default board needs none of it.
@@ -985,6 +1088,9 @@ class _Plan:
         self._shoulders = {}
         self.wrist_eased = 0.0
         self.rot_first = self.writing_rot(strokes[0].start, self.t_touch0)
+        # the chalk's end is a disc: its rim, not its centre, meets the slate (contact-r3-6)
+        self.first_tip = _on_board(b, strokes[0].start, self.rim_off(self.rot_first))
+        self.end_off = self.rim_off(self.writing_rot(last.end, self.t_lift))
         self.rot_hold = self.after_rot(self.t_return)  # the turn the hand comes back down from
         self.q_first = self.rot_first.to_quaternion()
         if self.q_first.dot(self.q0) < 0:
@@ -994,21 +1100,37 @@ class _Plan:
             self.q_last = -self.q_last
         self.contact_wrist = rig.wrist_for_tip(self.first_tip, self.rot_first)
         self.hold_wrist = rig.wrist_for_tip(self.hold_tip, self.rot_hold)
-        fwd = Vector((1, 0, 0))
-        out = Vector((0, -1, 0)) * (PATH["out"] / k)  # his right: the drawing hand comes up off his thigh
-        d = self.contact_wrist - self.wrist0
-        self.reach_c1 = self.wrist0 + d * PATH["reach_early"] + fwd * (PATH["reach_forward"] / k) + out
-        self.reach_c2 = self.contact_wrist + b["n"] * (PATH["reach_approach"] / k)
-        d = self.wrist0 - self.hold_wrist
-        self.return_c1 = self.hold_wrist + b["n"] * (PATH["return_leave"] / k)
-        self.return_c2 = self.wrist0 - d * PATH["return_late"] + fwd * (PATH["return_forward"] / k) + out
-        # the arm's angles at both ends of the way up and the way down (kept exactly; see move_hand)
-        q0m, qfm, qlm = self.q0.to_matrix(), self.q_first.to_matrix(), self.q_last.to_matrix()
-        self.reach_ends = [self._angles_at(self.t_reach0, self.wrist0, q0m, 0.0),
-                           self._angles_at(self.t_touch0, self.contact_wrist, qfm, 1.0)]
-        self.return_ends = [self._angles_at(self.t_return, self.hold_wrist, qlm, 1.0),
-                            self._angles_at(self.t_release, self.wrist0, q0m, 0.0)]
+        # a tray out of easy reach: he bends toward it at the hips and knees, only as far as needed, keeping his
+        # upright head HEAD_CLEARANCE's first number off the slate (the knees take over where the hips would
+        # bring it nearer); with none enough, the one nearest to it
+        self.tray_bend = self.tray_crouch = 0.0
+        best = None
+        for crouch in (0.0, 0.01, 0.02, TRAY_BEND[1]):
+            for bend in range(0, int(TRAY_BEND[0]) + 1, 2):
+                self.tray_bend, self.tray_crouch = float(bend), crouch
+                self._shoulders = {}
+                reach = self._pick_turn()[1]["reach"]
+                head = min(self.head_upright_at(self.t_tray0), self.head_upright_at(self.t_tray1))
+                short = max(0.0, reach - PICK_REACH) * 10.0 + max(0.0, HEAD_CLEARANCE[0] - head) * 100.0
+                effort = (bend / TRAY_BEND[0]) ** 2 + (crouch / TRAY_BEND[1]) ** 2
+                key = (short > 1e-9, short, effort)
+                if best is None or key < best[0]:
+                    best = (key, (float(bend), crouch))
+        self.tray_bend, self.tray_crouch = best[1]
+        self._shoulders = {}
+        self.rot_pick, self.pick_check = self._pick_turn()
+        self.q_pick = self.rot_pick.to_quaternion()
+        if self.q_pick.dot(self.q0) < 0:
+            self.q_pick = -self.q_pick
+        self.pick_wrist = rig.wrist_for_tip(self.tray_tip, self.rot_pick)
+        self._make_moves()
         self.path_push = self._clear_paths()
+
+    def rim_off(self, rot):
+        """How far in front of the slate the chalk's tip point stays so its end's rim just meets the surface
+        (the end is a disc CHALK_RADIUS across, the chalk leaning off square), metres at final size."""
+        a = self.rig.chalk_dir(rot).angle(-self.b["n"], 0.0)
+        return CHALK_RADIUS * math.sin(min(a, 0.5 * math.pi)) + CHALK_RIM_GAP
 
     def bend_dir(self, pole):
         """Where the elbow bends at pole progress 0 (the idle's way) to 1 (ELBOW_DIRECTION), as the bake's pole."""
@@ -1020,27 +1142,155 @@ class _Plan:
         sh = self.shoulder_at(t)
         return rig.arm_angles(sh, rig.elbow_for(sh, wrist, self.bend_dir(pole)), wrist, rot)
 
-    def move_hand(self, reach, x):
-        """Wrist, hand turn and elbow-pole progress at fraction x of the way up (reach) or back down. The turn
-        is a blend between its two ends, eased (about the wrist) inside WRIST_LIMITS where the blend would bend
-        the wrist further than both ends do."""
-        if reach:
-            t = self.t_reach0 + x * (self.t_touch0 - self.t_reach0)
-            w = _bezier(self.wrist0, self.reach_c1, self.reach_c2, self.contact_wrist, _minjerk(x))
-            rot = self.q0.slerp(self.q_first, _minjerk(x / 0.85)).to_matrix()  # turned before it lands
-            pole = _minjerk(x / 0.8)
-            ends = self.reach_ends
+    def _pick_turn(self):
+        """The hand's turn while it takes the chalk out of the tray and puts it back: the chalk upright in its
+        hole, tip down, and the hand turned about it to whichever side keeps the wrist easiest (PICK_WRIST),
+        the knuckle joints PICK_CLEAR off the slate and above the tray, and the turn up to the first stroke
+        small. Returns (turn, dict of what it gives)."""
+        rig, b, k = self.rig, self.b, self.k
+        down = Vector((0.0, 0.0, -1.0))
+        r1 = self.rot_first
+        base = rig.chalk_dir(r1).rotation_difference(down).to_matrix() @ r1
+        sh = self.shoulder_at(self.t_tray0)
+        bend = self.bend_dir(1.0)
+        arm_len = rig.upper_len + rig.fore_len
+        lim = PICK_WRIST
+        best = None
+        for deg in range(-180, 180, 2):
+            R = Matrix.Rotation(math.radians(deg), 3, "Z") @ base
+            wr = rig.wrist_for_tip(self.tray_tip, R)
+            el = rig.elbow_for(sh, wr, bend)
+            elbow, flex, dev, pron = rig.arm_angles(sh, el, wr, R)
+            cost = max(0.0, abs(flex) - lim["flexion"]) ** 2
+            cost += max(0.0, dev - lim["radial"]) ** 2 + max(0.0, -dev - lim["ulnar"]) ** 2
+            if pron is not None:
+                cost += max(0.0, pron - lim["pronation"]) ** 2 + max(0.0, -pron - lim["supination"]) ** 2
+            reach = (wr - sh).length / arm_len
+            cost += 1.0e5 * max(0.0, reach - 0.95) ** 2
+            kn = [wr + R @ p for p in rig.knuckles_local]
+            gap_slate = min((p - b["anchor"]).dot(b["n"]) for p in kn) * k
+            gap_tray = (min(p.z for p in kn) - self.tray_top_z) * k
+            cost += 1.0e6 * (max(0.0, PICK_CLEAR - gap_slate) ** 2 + max(0.0, PICK_CLEAR - gap_tray) ** 2)
+            turn = _angle_deg(R.to_quaternion(), self.q_first)
+            cost += PICK_TURN_COST * turn * turn
+            if best is None or cost < best[0]:
+                best = (cost, R, dict(about=deg, flexion=flex, deviation=dev, pronation=pron, elbow=elbow,
+                                      reach=reach, slate_mm=gap_slate * 1000, tray_mm=gap_tray * 1000,
+                                      turn_up=turn))
+        return best[1], best[2]
+
+    # -- the four moves of the hand: to the tray, up to the board, down to the tray, back to the idle
+    def _make_moves(self):
+        b, k = self.b, self.k
+        fwd = Vector((1, 0, 0))
+        upz = Vector((0, 0, 1))
+        out = Vector((0, -1, 0)) * (PATH["out"] / k)  # his right: the hand comes up off his thigh
+        above = self.pick_wrist + upz * (PATH["tray_above"] / k)
+        d = self.pick_wrist - self.wrist0
+        M = {}
+        # (no forward swing on the way to the low tray: it would bring the hand in under the tray's front)
+        M["to_tray"] = dict(t=(self.t_reach0, self.t_tray0), q=(self.q0, self.q_pick), pole=(0.0, 1.0),
+                            pts=[self.wrist0, self.wrist0 + d * PATH["reach_early"] + upz * (PATH["tray_rise"] / k)
+                                 + out, above, self.pick_wrist])
+        M["up"] = dict(t=(self.t_up0, self.t_touch0), q=(self.q_pick, self.q_first), pole=(1.0, 1.0),
+                       pts=[self.pick_wrist, above, self.contact_wrist + b["n"] * (PATH["reach_approach"] / k),
+                            self.contact_wrist])
+        M["down"] = dict(t=(self.t_return, self.t_tray1), q=(self.q_last, self.q_pick), pole=(1.0, 1.0),
+                         pts=[self.hold_wrist, self.hold_wrist + b["n"] * (PATH["return_leave"] / k), above,
+                              self.pick_wrist])
+        d = self.wrist0 - self.pick_wrist
+        M["back"] = dict(t=(self.t_back0, self.t_release), q=(self.q_pick, self.q0), pole=(1.0, 0.0),
+                         pts=[self.pick_wrist, above, self.wrist0 - d * PATH["return_late"]
+                              + fwd * (PATH["return_forward"] / k) + out, self.wrist0])
+        self.moves = M
+        for name in M:
+            self._fit_move(name)
+
+    def _fit_move(self, name):
+        """Arc-length table of a move's path, the stretch of it over which the hand turns (held still while the
+        chalk is in or near its hole, or the pads round it), and its angles at both ends."""
+        m = self.moves[name]
+        p0, p1, p2, p3 = m["pts"]
+        n = 96
+        pts = [_bezier(p0, p1, p2, p3, i / n) for i in range(n + 1)]
+        cum = [0.0]
+        for i in range(n):
+            cum.append(cum[-1] + (pts[i + 1] - pts[i]).length)
+        m["cum"] = cum
+        k = self.k
+        out_m = self.b["spec"]["chalk_sunk"] + CHALK_CLEAR   # the wrist this far off its place at the tray: the
+                                                             # chalk is out of its hole
+
+        def scan(cond, rev=False):
+            xs = [i / 200.0 for i in range(201)]
+            for x in (reversed(xs) if rev else xs):
+                if cond(x):
+                    return x
+            return 0.0 if not rev else 1.0
+
+        if name == "to_tray":
+            # turned well before the pads come down alongside the standing chalk
+            x1 = scan(lambda x: (self._path_at(name, x) - self.pick_wrist).length * k < PICK_TURNED_M)
+            m["turn"], m["pole_x"] = (0.0, max(0.3, 0.8 * x1)), (0.0, max(0.3, 0.8 * x1))
+            m["held"] = (x1, 1.0)
+        elif name == "up":
+            # the chalk comes straight up out of its hole before the hand turns toward the board
+            x0 = scan(lambda x: (self._path_at(name, x) - self.pick_wrist).length * k > out_m)
+            m["turn"], m["pole_x"] = (x0, x0 + 0.85 * (1.0 - x0)), (0.0, 1.0)
+            m["held"] = (0.0, x0)
+        elif name == "down":
+            # turned upright before the chalk comes down near the tray, and held so while it goes into its hole
+            x1 = scan(lambda x: (self._path_at(name, x) - self.pick_wrist).length * k < PICK_TURNED_M)
+            m["turn"], m["pole_x"] = (0.0, max(0.3, 0.9 * x1)), (0.0, 1.0)
+            m["held"] = (scan(lambda x: (self._path_at(name, x) - self.pick_wrist).length * k >= out_m, rev=True), 1.0)
         else:
-            t = self.t_return + x * (self.t_release - self.t_return)
-            w = _bezier(self.hold_wrist, self.return_c1, self.return_c2, self.wrist0, _minjerk(x))
-            rot = self.q_last.slerp(self.q0, _minjerk((x - 0.1) / 0.9)).to_matrix()  # leaves, then relaxes
-            pole = 1.0 - _minjerk((x - 0.15) / 0.85)
-            ends = self.return_ends
-        if 0.0 < x < 1.0:
+            # the hand rises off the chalk (its pads slide up and off it) before it turns
+            x0 = scan(lambda x: (self._path_at(name, x) - self.pick_wrist).length * k > PICK_TURNED_M)
+            m["turn"], m["pole_x"] = (x0, 1.0), (x0, 1.0)
+            m["held"] = (0.0, x0)
+        qa, qb = m["q"]
+        t0, t1 = m["t"]
+        m["ends"] = [self._angles_at(t0, p0, qa.to_matrix(), m["pole"][0]),
+                     self._angles_at(t1, p3, qb.to_matrix(), m["pole"][1])]
+
+    def _path_at(self, name, x):
+        """The wrist at fraction x of a move's time: along its path at a speed that peaks 40 % of the way."""
+        m = self.moves[name]
+        cum = m["cum"]
+        L = _early_peak(x) * cum[-1]
+        n = len(cum) - 1
+        lo, hi = 0, n
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if cum[mid] <= L:
+                lo = mid
+            else:
+                hi = mid
+        span = cum[hi] - cum[lo]
+        u = (lo + (0.0 if span <= 0 else (L - cum[lo]) / span)) / n
+        p0, p1, p2, p3 = m["pts"]
+        return _bezier(p0, p1, p2, p3, min(1.0, max(0.0, u)))
+
+    def move_hand(self, name, x):
+        """Wrist, hand turn and elbow-pole progress at fraction x of a move. The turn is a blend between its two
+        ends, eased (about the wrist) inside WRIST_LIMITS where the blend would bend the wrist further than both
+        ends do; it is held exactly while the chalk is in or near the tray's hole."""
+        m = self.moves[name]
+        w = self._path_at(name, x)
+        qa, qb = m["q"]
+        x0, x1 = m["turn"]
+        f = _minjerk((x - x0) / (x1 - x0)) if x1 > x0 else (1.0 if x >= x1 else 0.0)
+        rot = qa.slerp(qb, f).to_matrix()
+        pa, pb = m["pole"]
+        px0, px1 = m["pole_x"]
+        pole = pa + (pb - pa) * _minjerk((x - px0) / max(1e-6, px1 - px0))
+        h0, h1 = m["held"]
+        if 0.0 < x < 1.0 and not (h0 <= x <= h1):
             rig = self.rig
+            t = m["t"][0] + x * (m["t"][1] - m["t"][0])
             sh = self.shoulder_at(t)
             el = rig.elbow_for(sh, w, self.bend_dir(pole))
-            rot = rig.ease_turn(rot, sh, el, w, _widened(ends, x))
+            rot = rig.ease_turn(rot, sh, el, w, _widened(m["ends"], x))
         return w, rot, pole
 
     # the writing hand's orientation for a chalk tip at slate point p2 (and small wrist changes with it)
@@ -1115,27 +1365,39 @@ class _Plan:
 
     def tip_and_rot(self, t, with_rot=True):
         """Chalk tip (pose space), hand rotation (None unless with_rot) and whether the chalk is on the board,
-        for the drawing phases (t_touch0..t_lift)."""
+        for the drawing phases (t_touch0..t_lift). On the board the tip point stays rim_off in front of the
+        slate, so the rim of the chalk's end, not its centre, touches it."""
         for (t0, t1, kind, data) in self.segments:
             if t0 - 1e-9 <= t <= t1 + 1e-9:
-                if kind == "rest":
-                    return _on_board(self.b, data), (self.writing_rot(data, t) if with_rot else None), True
-                if kind == "stroke":
-                    p2 = data.at(t - t0)
-                    return _on_board(self.b, p2), (self.writing_rot(p2, t) if with_rot else None), True
+                if kind in ("rest", "stroke"):
+                    p2 = data if kind == "rest" else data.at(t - t0)
+                    if not with_rot:
+                        return _on_board(self.b, p2), None, True
+                    rot = self.writing_rot(p2, t)
+                    return _on_board(self.b, p2, self.rim_off(rot)), rot, True
                 if kind == "hop":
                     a, c = data
-                    s = _minjerk((t - t0) / (t1 - t0))
-                    pa, pc = _on_board(self.b, a), _on_board(self.b, c)
+                    u = (t - t0) / (t1 - t0)
+                    # over toward the next stroke, a short stop just above its start, then down onto it
+                    p_a, p_b, s_b = HOP_PAUSE
+                    if u < p_a:
+                        s = s_b * _minjerk(u / p_a)
+                    elif u < p_b:
+                        s = s_b
+                    else:
+                        s = s_b + (1.0 - s_b) * _minjerk((u - p_b) / (1.0 - p_b))
+                    ra = self.writing_rot(a, t0) if with_rot else None
+                    rc = self.writing_rot(c, t1) if with_rot else None
+                    pa = _on_board(self.b, a, self.rim_off(ra) if with_rot else 0.0)
+                    pc = _on_board(self.b, c, self.rim_off(rc) if with_rot else 0.0)
                     lift = 0.012 / self.k
                     p = _bezier(pa, pa + self.b["n"] * lift, pc + self.b["n"] * lift, pc, s)
                     rot = None
                     if with_rot:
-                        ra = self.writing_rot(a, t0).to_quaternion()
-                        rc = self.writing_rot(c, t1).to_quaternion()
-                        if rc.dot(ra) < 0:
-                            rc = -rc
-                        rot = ra.slerp(rc, s).to_matrix()
+                        qa, qc = ra.to_quaternion(), rc.to_quaternion()
+                        if qc.dot(qa) < 0:
+                            qc = -qc
+                        rot = qa.slerp(qc, s).to_matrix()
                     return p, rot, (s <= 0.0 or s >= 1.0)
         return None, None, False
 
@@ -1145,19 +1407,20 @@ class _Plan:
         b, k = self.b, self.k
         if t <= self.t_hold:
             s = _minjerk((t - self.t_lift) / (self.t_hold - self.t_lift))
-            p_end = _on_board(b, self.strokes[-1].end)
+            p_end = _on_board(b, self.strokes[-1].end, getattr(self, "end_off", 0.0))
             return _bezier(p_end, p_end + b["n"] * (0.02 / k), self.lift_tip - b["n"] * (0.005 / k), self.lift_tip, s)
         s = _smooth01((t - self.t_hold) / max(1e-6, self.t_return - self.t_hold))
         return self.lift_tip.lerp(self.hold_tip, s)
 
     def body_state(self, t):
         """What the body follows at time t: how far the arm is raised toward the board (0 at the idle, 1
-        drawing), where the head looks, the weights of the body, head and legs, and the drawing effort."""
+        drawing), where the head looks (the chalk in the tray while he takes it and puts it back), the
+        weights of the body, head and legs, and the drawing effort."""
         st = {}
         if t < self.t_touch0:
             x = max(0.0, (t - self.t_reach0) / (self.t_touch0 - self.t_reach0))
             st["arm"] = _minjerk(x)
-            st["look"] = self.first_tip
+            st["look"] = self.tray_centre if t < self.t_up0 + 0.05 else self.first_tip
         elif t <= self.t_lift:
             st["arm"] = 1.0
             st["look"] = self.tip_and_rot(t, with_rot=False)[0]
@@ -1170,9 +1433,15 @@ class _Plan:
         else:
             x = min(1.0, (t - self.t_return) / max(1e-6, self.t_release - self.t_return))
             st["arm"] = 1.0 - _minjerk(x)
-            st["look"] = self.look_at
-        st["w_body"] = _ramp(t, 0.0, self.t_touch0 + 0.05) * (1.0 - _ramp(t, self.t_return + 0.05, self.t_end))
-        st["w_head"] = _ramp(t, 0.0, self.t_touch0 - 0.12) * (1.0 - _ramp(t, self.t_return + 0.15, self.t_end))
+            st["look"] = self.tray_centre if t < self.t_back0 else self.look_at
+        st["w_body"] = _ramp(t, 0.0, self.t_tray0 + 0.05) * (1.0 - _ramp(t, self.t_back0, self.t_end))
+        st["w_head"] = _ramp(t, 0.0, self.t_tray0 - 0.12) * (1.0 - _ramp(t, self.t_back0 + 0.15, self.t_end))
+        # bent toward the tray while the hand takes the chalk and puts it back, eased in and out over the moves
+        a0, a1 = self.t_reach0 + 0.35 * (self.t_tray0 - self.t_reach0), self.t_tray0
+        b0, b1 = self.t_up0, self.t_up0 + 0.6 * (self.t_touch0 - self.t_up0)
+        c0, c1 = self.t_return + 0.35 * (self.t_tray1 - self.t_return), self.t_tray1
+        d0, d1 = self.t_back0, self.t_back0 + 0.6 * (self.t_release - self.t_back0)
+        st["w_tray"] = max(_ramp(t, a0, a1) * (1.0 - _ramp(t, b0, b1)), _ramp(t, c0, c1) * (1.0 - _ramp(t, d0, d1)))
         # the legs' IK takes over from the idle's own leg pose (which it matches within 0.05 mm) within the first
         # frame, before the hips have moved a tenth of a millimetre, and hands back in the last one, so the feet
         # stay put while the body moves
@@ -1185,14 +1454,23 @@ class _Plan:
     def state(self, t):
         """Targets and weights at time t. The IK holds the hand from the first frame to the last; it fades in
         and out only while its target sits exactly where the idle has the hand, so it adds no motion of its
-        own. The hand's path, its turn and the elbow's direction each follow their own smooth timing."""
+        own. The hand's path, its turn and the elbow's direction each follow their own smooth timing; at the
+        tray the hand holds still, the chalk upright in its hole, while the fingers close on it or let go."""
         rig = self.rig
         st = self.body_state(t)
-        if t < self.t_touch0:
-            x = max(0.0, (t - self.t_reach0) / (self.t_touch0 - self.t_reach0))
-            st["wrist"], st["rot"], st["pole"] = self.move_hand(True, x)
-            st["tip"] = None
-            st["contact"] = False
+        st["tip"], st["contact"], st["tray"] = None, False, False
+
+        def move(name, t0, t1):
+            x = min(1.0, max(0.0, (t - t0) / max(1e-6, t1 - t0)))
+            st["wrist"], st["rot"], st["pole"] = self.move_hand(name, x)
+
+        if t < self.t_tray0:
+            move("to_tray", self.t_reach0, self.t_tray0)
+        elif t < self.t_up0 or self.t_tray1 <= t < self.t_back0:
+            st["wrist"], st["rot"], st["pole"] = self.pick_wrist, self.rot_pick, 1.0
+            st["tip"], st["tray"] = self.tray_tip, True
+        elif t < self.t_touch0:
+            move("up", self.t_up0, self.t_touch0)
         elif t <= self.t_lift:
             tip, rot, contact = self.tip_and_rot(t)
             st["tip"], st["rot"], st["contact"] = tip, rot, contact
@@ -1201,49 +1479,66 @@ class _Plan:
         elif t <= self.t_return:
             tip = self.after_tip(t)
             rot = self.after_rot(t, tip)
-            st["tip"], st["rot"], st["contact"] = tip, rot, False
+            st["tip"], st["rot"] = tip, rot
             st["wrist"] = rig.wrist_for_tip(tip, rot)
             st["pole"] = 1.0
+        elif t < self.t_tray1:
+            move("down", self.t_return, self.t_tray1)
         else:
-            x = min(1.0, (t - self.t_return) / max(1e-6, self.t_release - self.t_return))
-            st["wrist"], st["rot"], st["pole"] = self.move_hand(False, x)
-            st["tip"] = None
-            st["contact"] = False
+            move("back", self.t_back0, self.t_release)
         st["w_ik"] = _ramp(t, 0.0, self.t_reach0) * (1.0 - _ramp(t, self.t_release, self.t_end))
         st["w_hand"] = 1.0  # the hand's turn is always the target's (its target starts and ends on the idle's)
         return st
 
-    def path_clearance(self, reach):
-        """On the way up (reach) or back down: the chalk tip's and the knuckles' least distance in front of the
-        slate's surface, metres (the knuckles away from the board end of the path, the last or first tenth)."""
+    def path_clearance(self, name):
+        """Over a move: the chalk tip's and the knuckles' least distance in front of the slate's surface,
+        metres (the knuckles away from the board end of the way up and down, its last or first tenth), and
+        the most the tip and knuckles go below the tray's top while over it (the tip in its hole excepted)."""
         rig, b, k = self.rig, self.b, self.k
         tip_l, knuckles = rig.chalk_tip_local, rig.knuckles_local
+        depth = b["spec"]["tray_depth"]
         d_tip = d_kn = math.inf
-        for i in range(1, 60):
-            x = i / 60.0
-            w, m, _ = self.move_hand(reach, x)
-            d_tip = min(d_tip, (w + m @ tip_l - b["anchor"]).dot(b["n"]) * k)
-            if (x <= 0.9) if reach else (x >= 0.1):
-                d_kn = min(d_kn, min((w + m @ p - b["anchor"]).dot(b["n"]) for p in knuckles) * k)
-        return d_tip, d_kn
+        sunk = 0.0
+        for i in range(1, 80):
+            x = i / 80.0
+            w, m, _ = self.move_hand(name, x)
+            tip = w + m @ tip_l
+            d_tip = min(d_tip, (tip - b["anchor"]).dot(b["n"]) * k)
+            board_end = (name == "up" and x > 0.9) or (name == "down" and x < 0.1)
+            tray_end = (w - self.pick_wrist).length * k < PICK_TURNED_M + 0.01
+            kns = [w + m @ p for p in knuckles]
+            if not (board_end or tray_end):
+                d_kn = min(d_kn, min((p - b["anchor"]).dot(b["n"]) for p in kns) * k)
+            if tray_end:
+                continue
+            pts = kns + ([] if (tip - self.tray_tip).length * k < 0.03 else [tip])
+            for p in pts:
+                if (p - b["anchor"]).dot(b["n"]) * k < depth + 0.01:
+                    sunk = max(sunk, (self.tray_top_z - p.z) * k + 0.01)
+        return d_tip, d_kn, sunk
 
     def _clear_paths(self, knuckle_gap=0.02):
-        """Push the way up and the way back down out from the slate (along its normal) if the chalk tip would
-        pass behind its surface or the knuckle joints come within knuckle_gap of it. The default board needs no
-        push; a board a caller moves might. Returns the push of each path, metres."""
-        pushed = [0.0, 0.0]
-        for i, reach in ((0, True), (1, False)):
+        """Push the way up and down out from the slate (along its normal) if the chalk tip would pass behind
+        its surface or the knuckle joints come within knuckle_gap of it, and the moves to and from the tray up
+        where the hand would dip into it. The default board needs none of it. Returns the pushes, metres."""
+        pushed = {}
+        for name in ("to_tray", "up", "down", "back"):
+            pushed[name] = 0.0
+            m = self.moves[name]
             for _ in range(15):
-                d_tip, d_kn = self.path_clearance(reach)
-                deficit = max(-d_tip, knuckle_gap - d_kn)
-                if deficit <= 0.0005:
-                    break
-                step = self.b["n"] * ((deficit + 0.005) / self.k)
-                if reach:
-                    self.reach_c1, self.reach_c2 = self.reach_c1 + step, self.reach_c2 + step
+                d_tip, d_kn, sunk = self.path_clearance(name)
+                deficit = max(-d_tip, knuckle_gap - d_kn) if name in ("up", "down") else 0.0
+                if deficit > 0.0005:
+                    step = self.b["n"] * ((deficit + 0.005) / self.k)
+                    m["pts"][1], m["pts"][2] = m["pts"][1] + step, m["pts"][2] + step
+                    pushed[name] += deficit + 0.005
+                elif sunk > 0.0005:
+                    step = Vector((0.0, 0.0, (sunk + 0.005) / self.k))
+                    m["pts"][1], m["pts"][2] = m["pts"][1] + step, m["pts"][2] + step
+                    pushed[name] += sunk + 0.005
                 else:
-                    self.return_c1, self.return_c2 = self.return_c1 + step, self.return_c2 + step
-                pushed[i] += deficit + 0.005
+                    break
+                self._fit_move(name)
         return pushed
 
 
@@ -1458,7 +1753,8 @@ def _body(rig, plan, st, t, with_head=True):
     toward.normalize()
     side = Vector((b["r"].x, b["r"].y, 0.0)).normalized()
     # the knees soften a little more when he leans in further, and bend when the board is low (plan.crouch)
-    sink = 0.005 + 0.001 * max(0.0, plan.lean_extra) + plan.crouch
+    wt = st.get("w_tray", 0.0)   # bending toward the tray (ruling H10), as far as plan.tray_bend says
+    sink = 0.005 + 0.001 * max(0.0, plan.lean_extra) + plan.crouch + getattr(plan, "tray_crouch", 0.0) * wt
     shift = (toward * 0.012 + side * 0.008 + Vector((0, 0, -sink))) * (wb / k)
     rig.set_pose(basis, pose, "Hip", Matrix.Translation(shift) @ pose["Hip"])
     # turn toward the work (and a little toward the way the slate faces, if it is turned) and lean in
@@ -1468,6 +1764,9 @@ def _body(rig, plan, st, t, with_head=True):
     yaw_face = math.atan2(-b["n"].y, -b["n"].x) if (b["n"].x ** 2 + b["n"].y ** 2) > 1e-8 else 0.0
     yaw = max(-math.radians(14), min(math.radians(14), 0.45 * yaw_to + 0.3 * yaw_face)) * wb
     rig.rotate(basis, pose, "Hip", Quaternion((0, 0, 1), 0.3 * yaw))
+    if getattr(plan, "tray_bend", 0.0) > 0.0 and wt > 0.0:
+        # a tray out of easy reach: he bends forward at the hips to take the chalk and put it back
+        rig.rotate(basis, pose, "Hip", Quaternion((0, 1, 0), math.radians(plan.tray_bend) * wt * wb))
     if plan.lean_extra > 0.0:
         # a far or low board: he bends forward at the hips (the legs' IK keeps the feet where they are)
         rig.rotate(basis, pose, "Hip", Quaternion((0, 1, 0), math.radians(plan.lean_extra) * wb))
@@ -1617,7 +1916,7 @@ def _bake(rig, sess, plan):
     check = {"flexion": 0.0, "extension": 0.0, "radial": 0.0, "ulnar": 0.0, "pronation": 0.0, "supination": 0.0,
              "elbow_model_mm": 0.0, "tip_behind_mm": 0.0, "knuckles_mm": math.inf, "chalk_off_square": 0.0,
              "elbow_max": 0.0, "arm_speed": 0.0, "reach_speed": 0.0, "return_speed": 0.0,
-             "head_mm": math.inf, "head_eased": 0.0}
+             "head_mm": math.inf, "head_eased": 0.0, "tray_mm": 0.0}
     worst_t = {}
     prev_q = None
 
@@ -1649,6 +1948,8 @@ def _bake(rig, sess, plan):
         tip_now = (hand_m @ rig.chalk_tip_local.to_4d()).to_3d()
         if st["contact"] and st["tip"] is not None:
             reach_err = max(reach_err, (tip_now - st["tip"]).length * rig.k)
+        if st.get("tray"):
+            check["tray_mm"] = max(check["tray_mm"], (tip_now - st["tip"]).length * rig.k * 1000)
         sh, el, wr = (P[n].matrix.translation.copy() for n in ("R_Upperarm", "R_Forearm", "R_Hand"))
         hand_rot = hand_m.to_3x3().normalized()
         quats = [P[n].matrix.to_quaternion() for n in ("R_Upperarm", "R_Forearm", "R_Hand")]
@@ -1716,6 +2017,13 @@ def _warnings(name, plan, reach_err, check):
     if reach_err > 0.002:
         out.append("the chalk misses its stroke by up to %.0f mm: the board is out of Rafi's reach" % (
             reach_err * 1000))
+    if check["tray_mm"] > 2.0:
+        out.append("the hand misses the chalk in the tray by up to %.0f mm: the tray is out of Rafi's reach" %
+                   check["tray_mm"])
+    pc = plan.pick_check
+    if pc["slate_mm"] < PICK_CLEAR * 1000 - 1.0 or pc["tray_mm"] < PICK_CLEAR * 1000 - 1.0:
+        out.append("taking the chalk from the tray, the knuckle joints come within %.0f mm of the slate and %.0f mm "
+                   "of the tray" % (pc["slate_mm"], pc["tray_mm"]))
     if check["tip_behind_mm"] > 0.5:
         out.append("the chalk tip goes %.0f mm behind the slate's surface off the strokes at %.2f s" % (
             check["tip_behind_mm"], check["worst_t"]["tip_behind_mm"]))
@@ -1767,14 +2075,16 @@ def _write_action(rig, name, frames, samples, plan):
                     key.interpolation = "LINEAR"
                 fc.update()
     fps = rig.fps
+    T = TIMING
     act["chalk_touch_s"] = [round(x, 4) for x in plan.touch]
     act["chalk_lift_s"] = [round(x, 4) for x in plan.lift]
-    shown = plan.t_touch0 - TIMING["pinch_lead"]
-    hidden = plan.t_return
-    act["chalk_show_s"] = round(shown - TIMING["show_early"], 4)
-    act["chalk_hide_s"] = round(hidden + TIMING["hide_late"], 4)
-    act["chalk_pinch_s"] = [round(TIMING["pinch_from"], 4), round(shown, 4), round(hidden, 4),
-                            round(plan.t_end - TIMING["open_by"], 4)]
+    closed = plan.t_tray0 + T["pinch_close"][1]
+    act["chalk_show_s"] = round(closed - T["show_early"], 4)   # from the tray into the hand
+    act["chalk_hide_s"] = round(plan.t_tray1, 4)                # back into the tray
+    act["chalk_pinch_s"] = [round(plan.t_tray0 + T["pinch_close"][0], 4), round(closed, 4),
+                            round(plan.t_tray1 + T["pinch_open"][0], 4), round(plan.t_tray1 + T["pinch_open"][1], 4)]
+    act["chalk_tray_s"] = [round(plan.t_tray0, 4), round(plan.t_up0, 4), round(plan.t_tray1, 4), round(plan.t_back0, 4)]
+    act["chalk_tray_m"] = [round(c * rig.k, 4) for c in plan.tray_centre]
     act["chalk_seconds"] = round(frames[-1] / fps, 4)
     act["chalk_board_anchor_m"] = [round(c * rig.k, 4) for c in plan.b["anchor"]]
     ad.action = prev[0]
@@ -1836,6 +2146,17 @@ def make_chalk_actions(arm, board=None, height=1.1, idle="idle", numerals=None, 
                           ", ".join("%.3f (%g)" % (x, round(x * 30, 2)) for x in plan.touch),
                           ", ".join("%.3f (%g)" % (x, round(x * 30, 2)) for x in plan.lift),
                           check["chalk_off_square"], err * 1000))
+                pc = plan.pick_check
+                print("      tray: bent %.0f deg more at the hips and %.0f mm at the knees to reach it" % (
+                    plan.tray_bend, plan.tray_crouch * 1000))
+                print("      tray: the hand at the chalk %.3f-%.3f s and %.3f-%.3f s, the tip within %.1f mm of it; "
+                      "hand turned %.0f deg about the chalk, wrist %.0f toward the palm, %.0f toward the thumb, "
+                      "forearm %s palm-down, elbow %.0f, reach %.0f %% of the arm; knuckle joints %.0f mm off the "
+                      "slate and %.0f mm above the tray; turn up to the board %.0f deg" % (
+                          plan.t_tray0, plan.t_up0, plan.t_tray1, plan.t_back0, check["tray_mm"], pc["about"],
+                          pc["flexion"], pc["deviation"],
+                          "%.0f" % pc["pronation"] if pc["pronation"] is not None else "?", pc["elbow"],
+                          pc["reach"] * 100, pc["slate_mm"], pc["tray_mm"], pc["turn_up"]))
                 print("      wrist at most: %.0f toward the palm, %.0f back, %.0f toward the thumb, %.0f toward the "
                       "little finger; forearm %.0f palm-down, %.0f palm-up; elbow up to %.0f; knuckle joints "
                       "%.0f mm or more off the slate; wrist limits turned the hand %.1f deg; paths pushed off the "
@@ -1844,7 +2165,8 @@ def make_chalk_actions(arm, board=None, height=1.1, idle="idle", numerals=None, 
                       "as long; head %.0f mm or more off the slate's plane (its bow eased by up to %.0f %%)" % (
                           check["flexion"], check["extension"], check["radial"], check["ulnar"],
                           check["pronation"], check["supination"], check["elbow_max"], check["knuckles_mm"],
-                          plan.wrist_eased, plan.path_push[0] * 1000, plan.path_push[1] * 1000,
+                          plan.wrist_eased, max(plan.path_push["to_tray"], plan.path_push["up"]) * 1000,
+                          max(plan.path_push["down"], plan.path_push["back"]) * 1000,
                           check["elbow_model_mm"], plan.lean_extra, plan.clav_extra, plan.crouch * 1000,
                           check["arm_speed"], plan.scales[0], plan.scales[1], check["head_mm"],
                           check["head_eased"] * 100))

@@ -92,8 +92,69 @@ gestures.py documents):
     hands.check_twin_weights(arm, meshes)          # before export
 Tripo's keys are 30 frames a second apart; set the scene to 30 fps (scene.render.fps = 30, fps_base = 1)
 before importing, or the exporter's whole-frame samples miss each loop's last key and loops pop at the seam.
+
+Changes 2026-11-02 (hands fix round 4: the lead's rulings H1-H14 on the round-4 critics' findings):
+  H1, the climb's release (anat-r4-1, motion4-1): a palm planted on the ledge lets go over LEDGE_RELEASE_F
+    frames from the pose it has reached, instead of holding on and snapping off; as it lifts, the knuckles bend
+    back a little and peel off last, the index first (PEEL_MCP_DEG, PEEL_MCP_MIN, _peel_weights); while a hand
+    lets go, every finger bone turns at most RELEASE_STEP_MAX a frame (_release_slew, _finger_groups,
+    RELEASE_TAIL_F). The clap's fingers flatten over CLAP_LEAD_S before the palms meet (_lead, the first clap's
+    wrapping round the loop's seam) and open over CLAP_RELEASE_S. New check: finger_motion_check (every finger
+    bone, thumbs included: steps over FINGER_STEP_MAX, lone pops, second differences over FINGER_JERK_MAX, the
+    release window RELEASE_CHECK_F).
+  H2, the fall's planted left arm (anat-r3-5, contact-r4-4, contact-r4-5, motion4-2): each way a hand lies on
+    the ground has its own wrist range (GROUND_WRIST; the lim argument of _wrist_goal, _wrist_cost,
+    _best_swivel and _plan_excess, weighed by PLANT_LIM_WEIGHT); a held arm's elbow swing is one eased path, one
+    way, at most GROUND_HELD_RATE a frame (_swivel_path_held, HELD_SWIVEL_EASE, with an approach ramp before the
+    hold); the plan models every arm skin vertex with the forearm's twist (ARM_SKIN_STEP 1, _arm_skin_at's tw)
+    and lays a forearm that rests on the ground at GROUND_ARM_REST_M (GROUND_REST_WAYS, ARM_REST_COST,
+    ARM_FLOOR_HARD, GROUND_ARM_ROOM_M 0.4 mm); last, _ground_forearm_rest measures the real forearm skin and
+    nudges the elbow (GROUND_FORE_*) so it rests in GROUND_FORE_BAND, without the swing turning back more than
+    GROUND_FORE_BACK, counting the forearm as down from the first held frame within GROUND_FORE_LAND of the
+    band's top (every frame handed to _arm_pass, the frames it does not nudge kept as they are: given only the
+    nudged ones, it had left the fall's left arm unkeyed and still over f0-f41); a falling hand's bend against
+    its forearm goes smoothly from where it starts turning to the way it lands to where it is over its spot
+    (_ground_approach_wrist: the turn in world space and the elbow's swing had not kept step, the left wrist
+    bending up to 78 deg toward the palm at f46-f47), only as far as keeps the landing shape's skin
+    GROUND_APPROACH_ROOM_M above the ground (turned about the wrist without that, the left hand went 28.8 mm
+    into it the frame before it landed); the head turns off the planted arms at the neck (_ground_head_clear, _turn_neck,
+    GROUND_HEAD_ARM_M, GROUND_HEAD_ARM_MAX); the plant search tests the arm's skin against the hair counted
+    solid (PLANT_ARM_HAIR_SOLID), and in a fall the head and collarbone passes after the planting test the
+    whole arm that way too, shoulder cap included (clear_body's arm_solid; the bracing right arm swung past the
+    head at f42-f49, its cap up to 12 mm in the hair, S3 deform-r3-3). New
+    check: hand_hair_check(parts="arm") (ARM_HAIR_MAX_MM).
+  H3, full-skin contact (contact-r4-1, -2, -3): the keep-out tests every hand vertex and the forearm's last
+    CLEAR_FOREARM_M against the body, clothes and props as the contact critic's full-skin probe does
+    (_keep_model, _surface_topo, _depths with a confirming ray), keeping CLEAR_PAD_M of room (CLEAR_TOL_M,
+    CLEAR_ARM_W 0.5, CLEAR_MAX_DEG 35, _keep_dk). A falling hand's way down onto its spot bows out from the
+    waist by the least that keeps its sleeve's end within PLANT_BODY_TOL_M of the body (GROUND_BULGE_M,
+    GROUND_BULGE_BONE, _plan_body_depth with _body_surfaces, _arm_cuff_mask and PLANT_BODY_*): the keep-out
+    leaves a planting hand's frames alone, and straight, the fall's bracing right arm laid its sleeve 27-30 mm
+    into the coat at f50. New check: hand_body_check (HAND_BODY_MAX_MM 3 and HAND_BODY_NEAR_M, HAND_BODY_RAY_M).
+  H4, the idle (motion4-3): a calm clip's keep-out (behaviour clear_slow) is one way per hand for the whole clip
+    and changes slowly (CLEAR_SLOW_S, CLEAR_SLOW_RATE_M, _slow_sizes). New check: idle_arm_check
+    (IDLE_STEP_MAX_DEG, IDLE_SPEED_RATIO).
+  H5, Rafi's wrists (deform-r4-1): the wrist blend is two-sided, a hand share too far below its cap is raised
+    to it (WRIST_BLEND_RAISE_TOL), over a wider zone (WRIST_BLEND_WIDTH_M 0.015).
+  H7, the climb's legs (motion3-2): one ease per foot plant on the ledge top, no plant within LEDGE_EVENT_GAP_F
+    frames of another (_space_stands), and between its stands each leg bone's acceleration is held to
+    LEG_ACC_RATIO times the clip's plus LEG_ACC_FLOOR (_leg_accel_limit, _rotvec, LEG_ACC_ITERS).
+  H8, the push (contact-r4-12): the elbows open to WALL_ELBOW (WALL_ELBOW_COST), the face aims WALL_FACE_M behind
+    the wall (WALL_FACE_COST, WALL_SEARCH_STEPS; a goal the push's lean does not let it meet); only the arms
+    and hands change.
+  H13, the fall's settle: each boot keeps the clip's own height near the ground (GROUND_BOOT_NEAR_M,
+    GROUND_BOOT_STEP_M) and the knees stay hinges (_limb_mats_hinge, _arm_pass's hinge). New check: knee_check
+    (KNEE_SIDE_MAX, KNEE_JOLT_MAX, and the boots' drops).
+  H14, the S3s: the run's two wrists swing alike about the same bend (BEHAVIORS["run"]'s wrist_even,
+    _damp_wrist_flex's even; Tripo's run holds the right wrist bent back about 20 deg more than the left,
+    anat-r2-4); a looping clip's body seam is spread over 0.4 of the clip, 8 to 20 frames (_close_body_loop; the
+    run's 10-frame spread doubled its bones' acceleration at the seam, motion4-5).
+  character_kit.py runs the new checks on every clip and prints them (README, Rebuild). H6 (the grip), H10 (the
+  chalk tray, gestures.py), H11 (the glove repaint, character_kit.py) and H12 (the climb's height) change
+  nothing here.
 """
 import collections
+import itertools
 import math
 import zlib
 
@@ -178,8 +239,8 @@ GROUND_LEAD_S = 0.25   # seconds: a hand coming down onto the ground is flat thi
 BEHAVIORS = {
     # Skywright (Tripo presets) and Rafi's v3.0 clips
     "walk": dict(L="relaxed", R="relaxed", sec=1.0, alive=0.6, cyclic=True),
-    "run": dict(L="soft_fist", R="soft_fist", sec=0.6, alive=0.3, cyclic=True, swivel=15.0),
-    "idle": dict(L="mocap", R="mocap", sec=0.6, alive=0.0, cyclic=True, keep=1.0),
+    "run": dict(L="soft_fist", R="soft_fist", sec=0.6, alive=0.3, cyclic=True, swivel=15.0, wrist_even=(-5.0, 6.0)),
+    "idle": dict(L="mocap", R="mocap", sec=0.6, alive=0.0, cyclic=True, keep=1.0, clear_slow=1.0),
     "turn": dict(L="relaxed", R="relaxed", sec=1.0, alive=0.5, cyclic=False),
     "jump": dict(L="auto", R="auto", sec=0.9, alive=0.3, cyclic=False, swivel=15.0, wrist_damp=(0.5, 7.5)),
     "fall": dict(L="ground", R="ground", sec=0.8, alive=0.4, cyclic=False, contact="ground"),
@@ -225,7 +286,11 @@ CLAP_KEEP_S = 0.6    # seconds: claps closer than this keep the hands turned tow
 CLAP_TURN_EASE_S = 0.2   # seconds over which that turn eases in before the first clap and out after the last
 CLAP_RAMP = (0.6, 1.3)   # palm-to-palm distances (hand thicknesses) over which clapping fingers go from their
                          # open shape to the clap shape: they soften as soon as the palms part
-CLAP_RELEASE_S = 0.06    # seconds the clap shape takes to fade after the palms part (3-4 frames at 30 fps)
+CLAP_RELEASE_S = 0.1     # seconds the clap shape takes to fade after the palms part (2026-11-02: was 0.06, the
+                         # fingers opened at 8-10 deg a frame and stopped dead)
+CLAP_LEAD_S = 0.15       # seconds before the palms meet over which the fingers start to flatten, the first clap's
+                         # wrapping round the loop's seam (ruling H1: a 4-6 frame ease-in; the clip's first frames
+                         # flattened the fingers in two)
 CLAP_HAND_LAG_S = 0.034  # the right hand's fingers follow the left's this much later
 CLAP_FLOOR = dict(mcp=3.0, pip=8.0, dip=4.0)   # the natural bend a clapping hand keeps at the clap itself
 CLAP_VARY = 3.0          # degrees each finger's bend at a clap may differ (per hand, per finger)
@@ -3056,6 +3121,7 @@ def _mode_weights(rig, side, mode, motion, times, cyclic, other_motion=None):
         # the fingers flatten quickly as the palms come together and soften more slowly after they part
         # (a decay over CLAP_RELEASE_S), and the right hand's a frame behind the left's: no two hands alike
         w = _release(w, times, fps, CLAP_RELEASE_S, cyclic)
+        w = _lead(w, times, fps, CLAP_LEAD_S, cyclic)
         w = _low_pass(w, times, fps, 0.02, cyclic)
         if side == "R":
             w = _shift(w, times, fps, CLAP_HAND_LAG_S, cyclic)
@@ -3292,6 +3358,33 @@ def _release_weights(times, planted, fps, cyclic):
     return r, rk
 
 
+def _peel_weights(planted, cyclic):
+    """For a hand that lets go of a contact (planted: its per key time contact weight, 0..1): per key time,
+    4w(1-w) where the weight w falls from held (above 0.98) to free (below 0.02), the bump its knuckles peel
+    back by (PEEL_MCP_DEG); 0 elsewhere, and on the way onto a contact. None when it never lets go."""
+    if planted is None:
+        return None
+    n = len(planted)
+    if n < 3 or max(planted) < 0.98 or min(planted) > 0.02:
+        return None
+    N = n - 1 if cyclic else n
+    ext = [planted[k % N] for k in range(-N, 2 * N)] if cyclic else list(planted)
+    off = N if cyclic else 0
+    out = [0.0] * n
+    for i in range(n):
+        j = i + off
+        w = ext[j]
+        if w >= 0.98 or w <= 0.02:
+            continue
+        b = next((k for k in range(j - 1, -1, -1) if ext[k] >= 0.98 or ext[k] <= 0.02), None)
+        f = next((k for k in range(j + 1, len(ext)) if ext[k] >= 0.98 or ext[k] <= 0.02), None)
+        if b is not None and f is not None and ext[b] >= 0.98 and ext[f] <= 0.02:
+            out[i] = 4.0 * w * (1.0 - w)
+    if cyclic:
+        out[-1] = out[0]
+    return out if max(out) > 0.0 else None
+
+
 def _mocap_grip(rig, side, moc, motion, times, keep, planted, fps, cyclic):
     """The clip's own grip timing (how far its fingers close at each moment) on clean shapes: open when the
     clip opens the hand; closed into the bar grip only while the hand is at a hold (raised above the shoulder
@@ -3403,9 +3496,10 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         return f"{action.name}: no keys"
     fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
     rig.cache.pop(f"contact_{action.name}", None)
-    # the clip's own wrist bends, for a behaviour that damps a free wrist's flapping (wrist_damp)
-    damp_src = ((list(times), _flex_series(arm, action, times))
-                if beh.get("wrist_damp") and not beh.get("contact") else None)
+    if beh.get("clear_slow"):   # the arms as the clip has them, for idle_arm_check
+        rig.cache[f"src_arms_{action.name}"] = _arm_snapshot(arm, rig, action)
+    if beh.get("contact") == "ground":   # the legs as the clip has them, for knee_check
+        rig.cache[f"src_legs_{action.name}"] = _leg_snapshot(arm, rig, action)
     pre = []
     cyclic = beh.get("cyclic")
     if cyclic:
@@ -3413,6 +3507,10 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         if note:
             pre.append(note)
             times = _key_times(action)
+    # the clip's own wrist bends (a cyclic clip's after its loop is closed, so the seam stays closed), for a
+    # behaviour that damps a free wrist's flapping (wrist_damp) or evens the two wrists out (wrist_even)
+    damp_src = ((list(times), _flex_series(arm, action, times))
+                if (beh.get("wrist_damp") or beh.get("wrist_even")) and not beh.get("contact") else None)
     motion = _sample_motion(arm, rig, action, times)
     seam = _body_seam(motion)
     if cyclic is None:
@@ -3489,6 +3587,21 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
                 f"{s} upper arm up to {a:.0f} deg; it was up to {d:.1f} cm inside" for s, (a, d, *_) in
                 sorted(pre_head.items())) + ")")
         pre.append(_ground_contact(arm, rig, action, times, beh))
+        # the falling hands' bend against the forearm, from where they turn to the way they land to where they
+        # are over their spots, goes smoothly (the turn in world space and the elbow's swing did not keep step)
+        aw = _ground_approach_wrist(arm, rig, action, times)
+        if aw:
+            pre.append("wrists on the way down bent smoothly from the clip's to the landing's (" + ", ".join(
+                f"{s} up to {a:.0f} deg toward the palm and {c:.0f} sideways before, {b:.0f} and {d:.0f} after"
+                + (f", held back near the ground f{hb[0]:g}-f{hb[1]:g}" if hb else "")
+                for s, (a, b, c, d, hb) in sorted(aw.items())) + ")")
+        # the planted arms may still lie in the head and hair (Skywright's left upper arm in his hair from f64, where
+        # no swing of the arm keeps its forearm on the ground too): the head turns off them at the neck
+        hc = _ground_head_clear(arm, rig, action, times)
+        if hc:
+            pre.append(f"head turned up to {hc[0]:.0f} deg at the neck, rolling on the ground, off the planted arms"
+                       f" (their skin was {-hc[1]:.1f} cm inside the head or hair at the deepest; now"
+                       f" {hc[2]:.1f} cm off it, {GROUND_HEAD_ARM_M * 1000:.0f} mm asked)")
     clap = beh.get("meet", all(beh.get(s) == "clap" for s in SIDES))
     clap_w = None
     if clap:
@@ -3531,18 +3644,22 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         # free wrists that flap with every arm pump (Tripo's jump swings them 83-91 deg, about every 0.4 s):
         # half the clip's own swing, about a slightly palm-ward rest, after the wrist pass (whose elbow swings
         # for the sideways bend would otherwise carry them further back)
-        dn = _damp_wrist_flex(arm, rig, action, times, *beh["wrist_damp"], src=damp_src)
+        if beh.get("wrist_even"):
+            dn = _damp_wrist_flex(arm, rig, action, times, 1.0, 0.0, src=damp_src, even=beh["wrist_even"])
+        else:
+            dn = _damp_wrist_flex(arm, rig, action, times, *beh["wrist_damp"], src=damp_src)
         if dn:
             changed = True
             notes.append(dn)
     cleared = {}
     if beh.get("clear", CLEAR_BODY):
         # hands that would sink into the character's own body, clothes or props: turn the arm out of them
-        cleared = clear_body(arm, action, rig, cyclic=cyclic, skip=frozen)
+        slow = beh.get("clear_slow", 0.0)
+        cleared = clear_body(arm, action, rig, cyclic=cyclic, skip=frozen, slow=slow, verbose=verbose)
         if cleared:
             # clothes that carry a little of the arm's weight (a jacket's hem) move with the turned arm, which
             # the turn takes as still: measured again on the turned arm, what is left is turned out the same way
-            again = clear_body(arm, action, rig, cyclic=cyclic, skip=frozen)
+            again = clear_body(arm, action, rig, cyclic=cyclic, skip=frozen, slow=slow, verbose=verbose)
             for s_, (a2, d2, left2, *rest2) in again.items():
                 a1, d1, *_ = cleared.get(s_, (0.0, d2, left2))
                 cleared[s_] = (a1 + a2, d1, left2, *rest2)
@@ -3557,15 +3674,20 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         # (a ground contact tilted the head before it planted the hands, which kept the arms out of the head as
         # it then was: the neck is not turned twice)
         neck = clear_body(arm, action, rig, cyclic=cyclic, kind="neck") if contact != "ground" else {}
-        shoulder = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen)
-        head = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen)
+        # (a fall's arms, swinging past the head as the body goes over, are kept out of the hair counted solid
+        # along their whole length, shoulder cap included, as its planted arms are: arm_solid)
+        shoulder = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen,
+                              arm_solid=contact == "ground")
+        head = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen, arm_solid=contact == "ground")
         if head:
-            sh2 = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen)
+            sh2 = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen,
+                             arm_solid=contact == "ground")
             for s_, (a2, d2, left2, *rest2) in sh2.items():
                 a1, d1, *_ = shoulder.get(s_, (0.0, d2, left2))
                 shoulder[s_] = (a1 + a2, d1, left2, *rest2)
             if sh2:
-                again = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen)
+                again = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen,
+                                   arm_solid=contact == "ground")
                 for s_, (a2, d2, left2, *rest2) in again.items():
                     a1, d1, *_ = head.get(s_, (0.0, d2, left2))
                     head[s_] = (a1 + a2, d1, left2, *rest2)
@@ -3612,7 +3734,8 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         # jump, a fraction of a degree further round, read 1.5 cm in): the keep-out runs once more, on the
         # fingers as they now are, for each side the bake left deeper than the keep-out did
         back = {s: left[s] for s in cleared if left[s] > cleared[s][2] + CLEAR_TOL_M * 100}
-        more = clear_body(arm, action, rig, cyclic=cyclic, sides=sorted(back), skip=frozen) if back else {}
+        more = (clear_body(arm, action, rig, cyclic=cyclic, sides=sorted(back), skip=frozen,
+                           slow=beh.get("clear_slow", 0.0), verbose=verbose) if back else {})
         for s_, (a2, d2, left2, *rest2) in more.items():
             a1, d1, *_ = cleared[s_]
             cleared[s_] = (a1 + a2, d1, left2, *rest2)
@@ -3627,6 +3750,18 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
     if any([_twist_ready(arm, rig, s) for s in SIDES]):
         _bake_wrist_twist(arm, rig, action, times, {s: [m["hand_q"] for m in motion[s]] for s in SIDES})
         notes.append("wrist twist shared along the forearms")
+    if contact == "ground":
+        # last: a forearm lying on the ground brought to rest 0-1 mm on it, on its real skin (ruling H2)
+        fr = _ground_forearm_rest(arm, rig, action, times)
+        if fr:
+            motion = _sample_motion(arm, rig, action, times)
+            if any([_twist_ready(arm, rig, s) for s in SIDES]):
+                _bake_wrist_twist(arm, rig, action, times, {s: [m["hand_q"] for m in motion[s]] for s in SIDES})
+            notes.append("forearm rested on the ground: " + ", ".join(
+                f"{s} elbow swung by up to {v[4]:.1f} deg (its forearm's lowest skin was {v[0]:+.1f} to"
+                f" {v[2]:+.1f} mm above the ground once down; {v[1]:+.1f} to {v[3]:+.1f} mm by the"
+                f" plan's model, {GROUND_FORE_BAND[0]:g}-{GROUND_FORE_BAND[1]:g} mm asked)"
+                for s, v in sorted(fr.items())))
     msg = f"{action.name}: {len(times)} keys, {'cyclic' if cyclic else 'one-shot'}, " + " ".join(notes)
     seam = _body_seam(motion)
     if cyclic and seam > 0.01 * rig.height_units:
@@ -3662,7 +3797,10 @@ def _bake_fingers(arm, rig, action, beh, behavior, times, motion, cyclic, fps, f
             cw = None
         if cw is not None:   # the fingers come into and out of a contact's shape smoothly (PRESS_EASE_S)
             cw = _dilate(cw, times, fps, PRESS_EASE_S, cyclic)
+        cw_contact = list(cw) if cw is not None else None
         clap_c = clapped if mode == "clap" and clapped is not None and len(clapped) == n else None
+        if clap_c is not None:   # the fingers flatten ahead of the meeting (CLAP_LEAD_S)
+            clap_c = _lead(clap_c, times, fps, CLAP_LEAD_S, cyclic)
         if clap_c is not None:
             cw = [max(a, b) for a, b in zip(cw, clap_c)] if cw is not None else list(clap_c)
             clap_pose = _clap_pose(rig, s)
@@ -3705,6 +3843,14 @@ def _bake_fingers(arm, rig, action, beh, behavior, times, motion, cyclic, fps, f
         alive = _alive(s, times, beh.get("alive", 0.5), fps)
         held = HOLDING.get(mode, ())   # digits closed on a held object barely move against it
         pulse = beh.get("pulse")       # (pulses over the clip, degrees): planted fingers press and ease
+        # a hand letting go of a surface peels off it: the knuckles bend back a little more as the palm lifts,
+        # in the ripple (ruling H1)
+        peel = _peel_weights(planted.get(s) if planted.get(s) is not None and len(planted.get(s)) == n else None,
+                             cyclic)
+        peel_d = None
+        if peel is not None:
+            peel_d = {d: _shift(peel, times, fps, _ripple(s, d) * max(scale, PRESS_RIPPLE_MIN), cyclic)
+                      for d in FINGERS}
         frames = []
         for i in range(n):
             p = {d: list(v) for d, v in base[i].items()}
@@ -3726,7 +3872,16 @@ def _bake_fingers(arm, rig, action, beh, behavior, times, motion, cyclic, fps, f
             if heel is not None and heel[i] > 0.0:
                 for d in FINGERS:
                     q[d][0] = max(HEEL_MCP_MIN, q[d][0] - heel[i])
+            if peel_d is not None:
+                for d in FINGERS:
+                    b = peel_d[d][i]
+                    if b > 0.0:
+                        q[d][0] = max(min(q[d][0], PEEL_MCP_MIN), q[d][0] - PEEL_MCP_DEG * b)
             frames.append(q)
+        if cw_contact is not None:
+            # a hand letting go of a contact: its fingers ease into their free shape no faster than
+            # RELEASE_STEP_MAX a frame (ruling H1)
+            frames = _release_slew(frames, cw_contact)
         if cyclic:
             frames[-1] = {d: list(v) for d, v in frames[0].items()}
         quats = {b: [] for d in DIGITS for b in h.digits[d].bones}
@@ -4024,16 +4179,27 @@ def _wrist_angles(f, a, r, n):
     return ang * u.dot(n) * s_n, ang * u.dot(r) * s_r
 
 
-def _wrist_goal(dev, flex, press, radial=None, ext=None):
+def _wrist_goal(dev, flex, press, radial=None, ext=None, lim=None):
+    """The nearest (deviation, flexion) inside the wrist's range. lim: a narrower range for one use, any of
+    radial, ulnar, flex (the most toward the palm), flex_min (the least: a bend the palm keeps) and radial_min
+    (the least deviation toward the thumb the hand keeps: a hand planted on its little-finger edge, ruling H2)."""
     if ext is None:
         ext = WRIST_LIM["ext_press"] if press else WRIST_LIM["ext"]
     rad = WRIST_LIM["radial"] if radial is None else radial
-    return _clamp(dev, -WRIST_LIM["ulnar"], rad), _clamp(flex, -ext, WRIST_LIM["flex"])
+    uln, f_hi, f_lo = WRIST_LIM["ulnar"], WRIST_LIM["flex"], -ext
+    if lim:
+        rad = lim.get("radial", rad)
+        uln = lim.get("ulnar", uln)
+        f_hi = lim.get("flex", f_hi)
+        f_lo = max(f_lo, lim.get("flex_min", f_lo))
+        if "radial_min" in lim:
+            uln = -lim["radial_min"]
+    return _clamp(dev, -uln, rad), _clamp(flex, f_lo, f_hi)
 
 
-def _wrist_cost(f, a, r, n, press, radial=None, ext=None):
+def _wrist_cost(f, a, r, n, press, radial=None, ext=None, lim=None):
     dev, flex = _wrist_angles(f, a, r, n)
-    gd, gf = _wrist_goal(dev, flex, press, radial, ext)
+    gd, gf = _wrist_goal(dev, flex, press, radial, ext, lim)
     return (dev - gd) ** 2 + (flex - gf) ** 2
 
 
@@ -4100,17 +4266,18 @@ def _elbow(S, T, E0, L1, L2, swivel=0.0, soft=True, hint=None, soft_w=1.0):
     return S + axis * a + pole * hgt, S + axis * reach
 
 
-def _best_swivel(S, E0, T, Rb, h, L1, L2, press, soft, limit=SWIVEL_MAX, step=4.0, radial=None, ext=None):
+def _best_swivel(S, E0, T, Rb, h, L1, L2, press, soft, limit=SWIVEL_MAX, step=4.0, radial=None, ext=None,
+                 lim=None):
     """The swivel (degrees, within +-limit) whose forearm direction leaves the hand's bend least beyond
     WRIST_LIM (ties go to the smallest swing), and that bend's cost. ext: the backward bend counted as in
-    range instead of WRIST_LIM's."""
+    range instead of WRIST_LIM's; lim: _wrist_goal's."""
     a, r, n = _hand_axes(Rb, h)
     best = None
     k = 0.0
     while k <= limit + 1e-9:
         for psi in ((0.0,) if k == 0.0 else (k, -k)):
             E, Wc = _elbow(S, T, E0, L1, L2, math.radians(psi), soft)
-            c = _wrist_cost((Wc - E).normalized(), a, r, n, press, radial, ext)
+            c = _wrist_cost((Wc - E).normalized(), a, r, n, press, radial, ext, lim)
             tot = c + 0.01 * psi * psi
             if best is None or tot < best[0]:
                 best = (tot, psi, c)
@@ -4121,19 +4288,30 @@ def _best_swivel(S, E0, T, Rb, h, L1, L2, press, soft, limit=SWIVEL_MAX, step=4.
 SWIVEL_RATE = 3.0      # degrees per frame an elbow's swing about the shoulder-to-wrist line changes at most
 SWIVEL_SMOOTH = 0.6    # cost of changing it, per (degree per frame) squared
 SWIVEL_STEP = 1.0      # degrees between the swivels tried
+HELD_SWIVEL_EASE = 1.5  # frames (a Gaussian's sigma) the swing of an arm whose hand is held is eased over, so each
+                        # change starts and stops softly (_swivel_path with held)
 
 
 def _swivel_path(cost_at, n, limit, cyclic, fixed=None, step=SWIVEL_STEP, rate=SWIVEL_RATE,
-                 smooth=SWIVEL_SMOOTH, wrap=False, with_cost=False):
+                 smooth=SWIVEL_SMOOTH, wrap=False, with_cost=False, held=None, held_rate=None, approach=None):
     """Elbow swivels (degrees) for n frames in a row, chosen all at once (dynamic programming): each within
     +-limit on a grid of `step` degrees, minimising the frames' own costs cost_at(k, psi) plus `smooth` x the
     change from one frame to the next squared, with no change bigger than `rate` per frame, so an elbow
     never flaps out and back from one frame to the next. fixed: {k: psi} frames whose swivel is given (0: a
     frame left alone). A cyclic clip (whose last frame is its first) is solved round its loop. wrap: the
     swivels go round the whole circle (limit is ignored), so a path may pass from +180 to -180. with_cost:
-    returns (swivels, the path's total cost)."""
+    returns (swivels, the path's total cost). held (one-shot clips): the frames k whose change from frame k-1
+    belongs to a stretch the hand is held still on: there it changes by at most held_rate a frame and only
+    one way over each such stretch (no reversal), and the stretch is eased afterwards (HELD_SWIVEL_EASE):
+    ruling H2, the fall's planted left elbow jumped 16 and 10 deg in single frames with a 30 deg a frame rate.
+    approach (with held): {k: degrees} a lower rate for frames k before a held stretch (the hand easing onto its
+    spot), so the swing has slowed by the time the hand is down (2026-11-02, ruling H2: it still turned 9, 5 and
+    3 deg a frame over the plant's first frames)."""
     if n == 0:
         return []
+    if held and held_rate is not None and not cyclic:
+        return _swivel_path_held(cost_at, n, limit, fixed, step, rate, smooth, wrap, with_cost, set(held),
+                                 held_rate, approach)
     G = np.arange(-180.0, 180.0 - 0.5 * step, step) if wrap else np.arange(-limit, limit + 0.5 * step, step)
     m = len(G)
     period = n - 1 if cyclic and n > 2 else n
@@ -4190,6 +4368,119 @@ def _swivel_path(cost_at, n, limit, cyclic, fixed=None, step=SWIVEL_STEP, rate=S
     return (psi, total) if with_cost else psi
 
 
+def _swivel_path_held(cost_at, n, limit, fixed, step, rate, smooth, wrap, with_cost, held, held_rate, approach=None):
+    """_swivel_path for a one-shot clip with held frames: the dynamic programme keeps, per swivel, the way the
+    path last moved on the current held stretch (none, up, down), so a held stretch never reverses."""
+    G = np.arange(-180.0, 180.0 - 0.5 * step, step) if wrap else np.arange(-limit, limit + 0.5 * step, step)
+    m = len(G)
+    C = np.zeros((n, m))
+    for k in range(n):
+        if fixed and k in fixed:
+            row = np.full(m, 1e12)
+            dg = G - fixed[k]
+            if wrap:
+                dg = (dg + 180.0) % 360.0 - 180.0
+            row[int(np.argmin(np.abs(dg)))] = 0.0
+        else:
+            row = np.array([cost_at(k, float(g)) for g in G])
+        C[k] = row
+    R = max(1, int(math.floor(rate / step + 1e-9)))
+    Rh = max(1, int(math.floor(held_rate / step + 1e-9)))
+    INF = np.inf
+    acc = np.full((3, m), INF)   # 0: no move yet on this held stretch, 1: moved up, 2: moved down
+    acc[0] = C[0]
+    back = []
+
+    def shifted(a, d):
+        if wrap:
+            return np.roll(a, d, axis=-1)
+        out = np.full(a.shape, INF)
+        if d > 0:
+            out[..., d:] = a[..., :m - d]
+        elif d < 0:
+            out[..., :m + d] = a[..., -d:]
+        else:
+            out = a.copy()
+        return out
+
+    for k in range(1, n):
+        hk = k in held
+        best = np.full((3, m), INF)
+        arg_j = np.zeros((3, m), dtype=np.int64)
+        arg_s = np.zeros((3, m), dtype=np.int64)
+        RR = Rh if hk else (max(1, int(math.floor(approach[k] / step + 1e-9))) if approach and k in approach else R)
+        for d in range(-RR, RR + 1):
+            pen = smooth * (d * step) ** 2
+            src = shifted(acc, d)          # src[st, j] = acc[st, j - d]
+            jj = (np.arange(m) - d) % m
+            if not hk:
+                st = np.argmin(src, axis=0)
+                v = src[st, np.arange(m)] + pen
+                better = v < best[0]
+                best[0][better] = v[better]
+                arg_j[0][better] = jj[better]
+                arg_s[0][better] = st[better]
+                continue
+            if d == 0:
+                for st in range(3):
+                    v = src[st] + pen
+                    better = v < best[st]
+                    best[st][better] = v[better]
+                    arg_j[st][better] = jj[better]
+                    arg_s[st][better] = st
+            else:
+                to = 1 if d > 0 else 2
+                ok = (0, to)
+                stack = np.stack([src[o] for o in ok])
+                pick = np.argmin(stack, axis=0)
+                v = stack[pick, np.arange(m)] + pen
+                better = v < best[to]
+                best[to][better] = v[better]
+                arg_j[to][better] = jj[better]
+                arg_s[to][better] = np.array(ok)[pick][better]
+        acc = best + C[k][None, :]
+        back.append((arg_j, arg_s))
+    st, j = np.unravel_index(int(np.argmin(acc)), acc.shape)
+    total = float(acc[st, j])
+    path = [int(j)]
+    for arg_j, arg_s in reversed(back):
+        j, st = int(arg_j[st, j]), int(arg_s[st, j])
+        path.append(j)
+    path.reverse()
+    psi = [float(G[j]) for j in path]
+    # ease each held stretch (and the two frames before it) with a short Gaussian, on the unwrapped angles
+    un = [psi[0]]
+    for v in psi[1:]:
+        d = v - un[-1]
+        if wrap:
+            d = (d + 180.0) % 360.0 - 180.0
+        un.append(un[-1] + d)
+    runs, k0 = [], None
+    for k in range(1, n + 1):
+        if k < n and k in held:
+            if k0 is None:
+                k0 = k - 1
+        elif k0 is not None:
+            runs.append((k0, k - 1))
+            k0 = None
+    sig = HELD_SWIVEL_EASE
+    rad = int(math.ceil(3 * sig))
+    out = list(un)
+    for a, b in runs:
+        a2 = max(0, a - 2)
+        for k in range(a2, b + 1):
+            acc_w = acc_v = 0.0
+            for j in range(k - rad, k + rad + 1):
+                jj = min(b, max(a2, j))   # held at the stretch's ends
+                w = math.exp(-0.5 * ((j - k) / sig) ** 2)
+                acc_w += w
+                acc_v += w * un[jj]
+            out[k] = acc_v / acc_w
+    if wrap:
+        out = [(v + 180.0) % 360.0 - 180.0 for v in out]
+    return (out, total) if with_cost else out
+
+
 def _arm_mats(Mu, Ml, Mh, E, Wc, Rb):
     """Armature-space matrices of the upper arm turned about the shoulder so the elbow is at E, the forearm
     turned so the wrist is at Wc, and the hand at Wc with rotation Rb."""
@@ -4199,6 +4490,36 @@ def _arm_mats(Mu, Ml, Mh, E, Wc, Rb):
     r2 = (W1 - E).rotation_difference(Wc - E)
     return (Matrix.LocRotScale(S, r1 @ Mu.to_quaternion(), None),
             Matrix.LocRotScale(E, r2 @ r1 @ Ml.to_quaternion(), None),
+            Matrix.LocRotScale(Wc, Rb.to_quaternion(), None))
+
+
+def _limb_mats_hinge(Mu, Ml, Mh, E, Wc, Rb):
+    """_arm_mats for a limb whose middle joint is a hinge (a knee): the upper bone is aimed at E and turned about
+    its own axis so the old bend plane's normal (the hinge) lands on the new plane's, then the lower bone turns
+    with it and about that hinge alone onto Wc, so its rotation against the upper bone stays a bend about the
+    hinge (ruling H13: aimed by the shortest turn, Skywright's lying right calf bent 13-23 deg sideways). A limb
+    straight before or after falls back to _arm_mats."""
+    S, E0, W0 = Mu.translation, Ml.translation, Mh.translation
+    u0, l0, u1, l1 = E0 - S, W0 - E0, E - S, Wc - E
+    n0, n1 = u0.cross(l0), u1.cross(l1)
+    if (n0.length < 0.02 * u0.length * l0.length or n1.length < 0.02 * u1.length * l1.length
+            or u1.length < 1e-9 or l1.length < 1e-9):
+        return _arm_mats(Mu, Ml, Mh, E, Wc, Rb)
+    r1 = u0.rotation_difference(u1)
+    ax = u1.normalized()
+    m = r1 @ n0
+    m_p, n_p = m - ax * m.dot(ax), n1 - ax * n1.dot(ax)
+    if m_p.length < 1e-9 or n_p.length < 1e-9:
+        return _arm_mats(Mu, Ml, Mh, E, Wc, Rb)
+    m_p.normalize()
+    n_p.normalize()
+    ru = Quaternion(ax, math.atan2(ax.dot(m_p.cross(n_p)), m_p.dot(n_p))) @ r1
+    hn = n1.normalized()
+    lc = ru @ l0
+    a_c, b_c = lc - hn * lc.dot(hn), l1 - hn * l1.dot(hn)
+    r2 = Quaternion(hn, math.atan2(hn.dot(a_c.cross(b_c)), a_c.dot(b_c)))
+    return (Matrix.LocRotScale(S, ru @ Mu.to_quaternion(), None),
+            Matrix.LocRotScale(E, r2 @ ru @ Ml.to_quaternion(), None),
             Matrix.LocRotScale(Wc, Rb.to_quaternion(), None))
 
 
@@ -4213,11 +4534,12 @@ def _whole_frames(times):
     return sorted(set(times) | {float(f) for f in range(math.ceil(times[0]), math.floor(times[-1]) + 1)})
 
 
-def _arm_pass(arm, act, T, solve, sides=SIDES, names=None):
+def _arm_pass(arm, act, T, solve, sides=SIDES, names=None, hinge=False):
     """Re-pose the arms at the times T. solve(k, side, Mu, Ml, Mh) gets the armature-space matrices of the
     upper arm, forearm and hand at T[k] and returns None (leave them) or (elbow, wrist, hand rotation 3x3).
     Writes their rotation keys at T. Returns the sides it changed. names: side -> the three bones (default
-    _arm_names; _leg_names re-poses the legs the same way: thigh, calf and foot)."""
+    _arm_names; _leg_names re-poses the legs the same way: thigh, calf and foot). hinge: the middle joint is
+    kept a hinge (_limb_mats_hinge), for knees."""
     names = names or _arm_names
     cb = _ensure_channelbag(arm, act)
     new = {}
@@ -4236,7 +4558,7 @@ def _arm_pass(arm, act, T, solve, sides=SIDES, names=None):
                 res = solve(k, s, Mu, Ml, Mh)
                 if res is None:
                     continue
-                Mu2, Ml2, Mh2 = _arm_mats(Mu, Ml, Mh, *res)
+                Mu2, Ml2, Mh2 = (_limb_mats_hinge if hinge else _arm_mats)(Mu, Ml, Mh, *res)
                 new[s][0][k] = _local_q(arm, up, Mu2, pbs[up].parent.matrix)
                 new[s][1][k] = _local_q(arm, lo, Ml2, Mu2)
                 new[s][2][k] = _local_q(arm, hd, Mh2, Ml2)
@@ -4332,7 +4654,9 @@ def _capsule_low(caps, S, E, W):
     return low
 
 
-ARM_SKIN_STEP = 3   # every this many of an arm's skin vertices stand in for it in _arm_skin_split
+ARM_SKIN_STEP = 1   # every this many of an arm's skin vertices stand in for it in _arm_skin_split (2026-11-02,
+                    # ruling H2: with every third, the plan missed the forearm's lowest skin by up to 5 mm and
+                    # laid it in the ground where its model said 0-2 mm above)
 
 
 def _arm_skin_split(arm, rig, act, T, ks, side, step=ARM_SKIN_STEP):
@@ -4340,16 +4664,25 @@ def _arm_skin_split(arm, rig, act, T, ks, side, step=ARM_SKIN_STEP):
     `step`th welded vertex mostly on the side's upper arm or forearm (sleeves included), posed by the clip at
     each frame index k in ks and split by the bones its weights move with (the upper arm with its twist bones,
     the forearm with its twist and elbow bones, the hand and fingers, the rest of the body) as weighted sums.
-    Returns ({k: (rest, upper, w_upper, fore, w_fore, hand, w_hand)}, far): far marks the vertices from a third
-    of the way down the upper arm on (the shoulder's cap always lies against the neck and head)."""
+    Returns ({k: (rest, upper, w_upper, fore, w_fore, hand, w_hand, twist1, w_twist1, twist2, w_twist2)},
+    far): far marks the vertices from a third of the way down the upper arm on (the shoulder's cap always lies
+    against the neck and head). The forearm's twist bones (a chain on the forearm, _twist_chain) are taken
+    with no turn of their own against the forearm: _arm_skin_at gives them the share of the hand's turn
+    _bake_wrist_twist will key (2026-11-02, ruling H2: taken as the clip had them, the forearm's skin under
+    the planted hand came out up to 1.4 cm lower than the plan modelled once the twist was keyed)."""
     sm = _skin_model(arm, rig)
     g = _skin_groups(arm, rig)
     pos = np.nonzero(g["upper" + side] | g["fore" + side])[0][::step]
     idx = g["idx"][pos]
     fingers = [n for d in DIGITS for n in rig.hands[side].digits[d].bones]
+    tw = _twist_chain(arm, side)
     chains = ([f"{side}_Upperarm", f"{side}_UpperarmTwist01", f"{side}_UpperarmTwist02"],
-              [f"{side}_Forearm", f"{side}_ForearmTwist01", f"{side}_ForearmTwist02", f"{side}_ElbowShareBone"],
-              [f"{side}_Hand"] + fingers)
+              [f"{side}_Forearm", f"{side}_ElbowShareBone"] + ([] if tw else [f"{side}_ForearmTwist01",
+                                                                             f"{side}_ForearmTwist02"]),
+              [f"{side}_Hand"] + fingers,
+              [f"{side}_ForearmTwist01"] if tw else [],
+              [f"{side}_ForearmTwist02"] if tw else [])
+    nc = len(chains) + 1
     which = np.zeros(len(sm.names), dtype=np.int64)
     for c, names in enumerate(chains, 1):
         for n in names:
@@ -4360,28 +4693,41 @@ def _arm_skin_split(arm, rig, act, T, ks, side, step=ARM_SKIN_STEP):
     S0, E0 = (np.array(B[f"{side}_{n}"].head_local) for n in ("Upperarm", "Forearm"))
     u = ((P - S0) @ (E0 - S0)) / max(float((E0 - S0) @ (E0 - S0)), 1e-12)
     far = (u >= 0.33) | g["fore" + side][pos]
+    t_ix = [sm.names.index(n) if n in sm.names else None for n in (tw[1:3] if tw else ())]
     out = {}
+    pbs = arm.pose.bones
     with _Sampler(arm, act) as Sm:
         for k in ks:
             Sm.at(T[k])
             mats = _skin_mats(arm, sm)
-            parts = [np.zeros((len(idx), 3)) for _ in range(4)]
-            wts = [np.zeros(len(idx)) for _ in range(4)]
+            if tw:
+                # the twist bones with no turn against the forearm (their rest offsets on the posed forearm)
+                Mp = pbs[tw[0]].matrix
+                for bn, ix in zip(tw[1:3], t_ix):
+                    bb = B[bn]
+                    Mp = Mp @ bb.parent.matrix_local.inverted() @ bb.matrix_local
+                    if ix is not None:
+                        mats[ix] = np.array(Mp @ sm.ml_inv[ix])[:3, :]
+            parts = [np.zeros((len(idx), 3)) for _ in range(nc)]
+            wts = [np.zeros(len(idx)) for _ in range(nc)]
             for j in range(4):
                 A = mats[I[:, j]]
                 x = W[:, j, None] * (np.einsum("nij,nj->ni", A[:, :, :3], P) + A[:, :, 3])
                 c = which[I[:, j]]
-                for ci in range(4):
+                for ci in range(nc):
                     m = c == ci
                     parts[ci][m] += x[m]
                     wts[ci][m] += W[m, j]
-            out[k] = (parts[0], parts[1], wts[1], parts[2], wts[2], parts[3], wts[3])
+            out[k] = (parts[0], parts[1], wts[1], parts[2], wts[2], parts[3], wts[3], parts[4], wts[4], parts[5],
+                      wts[5])
     return out, far
 
 
-def _arm_skin_at(sp, row, E, Wc, Rb):
+def _arm_skin_at(sp, row, E, Wc, Rb, tw=0.0):
     """The arm skin of one frame of _arm_skin_split (sp) re-posed the way _arm_mats poses the arm: the elbow at
-    E, the wrist at Wc and the hand turned to Rb (row: that frame's _arm_state). An (n, 3) array."""
+    E, the wrist at Wc and the hand turned to Rb (row: that frame's _arm_state), the forearm's twist bones
+    turned about the forearm by half and all of tw (degrees: the hand's turn about the forearm, _hand_twist),
+    as _bake_wrist_twist keys them. An (n, 3) array."""
     S, E0, W0 = row["S"], row["E"], row["W"]
     r1 = (E0 - S).rotation_difference(E - S)
     W1 = S + r1 @ (W0 - S)
@@ -4389,11 +4735,20 @@ def _arm_skin_at(sp, row, E, Wc, Rb):
     R1 = np.array(r1.to_matrix())
     R2 = np.array((r2 @ r1).to_matrix())
     Rh = np.array(Rb @ row["Rb"].inverted())
-    rest, up, wu, fo, wf, hd, wh = sp
+    rest, up, wu, fo, wf, hd, wh = sp[:7]
     s_, e0, e_, w0, wc = (np.array(v) for v in (S, E0, E, W0, Wc))
-    return (rest + (up - wu[:, None] * s_) @ R1.T + wu[:, None] * s_
-            + (fo - wf[:, None] * e0) @ R2.T + wf[:, None] * e_
-            + (hd - wh[:, None] * w0) @ Rh.T + wh[:, None] * wc)
+    out = (rest + (up - wu[:, None] * s_) @ R1.T + wu[:, None] * s_
+           + (fo - wf[:, None] * e0) @ R2.T + wf[:, None] * e_
+           + (hd - wh[:, None] * w0) @ Rh.T + wh[:, None] * wc)
+    if len(sp) > 7:
+        ax = Wc - E
+        ax = ax.normalized() if ax.length > 1e-12 else Vector((1.0, 0.0, 0.0))
+        for tp, wt, share in ((sp[7], sp[8], 0.5), (sp[9], sp[10], 1.0)):
+            if not wt.any():
+                continue
+            Rt = np.array(Matrix.Rotation(math.radians(share * tw), 3, ax)) @ R2
+            out = out + (tp - wt[:, None] * e0) @ Rt.T + wt[:, None] * e_
+    return out
 
 
 def _head_columns(arm, rig, act, T, ks, cell=0.02):
@@ -4592,6 +4947,88 @@ def _clap_open(P):
     return _blend(P["open"], P["relaxed"], CLAP_SOFT)
 
 
+RELEASE_STEP_MAX = 4.0   # degrees a frame a finger bone turns at most while a hand lets go of a contact and its
+                         # fingers go over into their free shape (ruling H1: no finger bone over 5 deg a frame in
+                         # the climb's release; Skywright's thumbs turned 11-13 deg a frame as the palms lifted):
+                         # a big change of shape takes as many frames as it needs
+RELEASE_TAIL_F = 30      # frames after the contact's weight reaches nothing the fingers may still be catching up
+
+
+def _finger_groups(d, n):
+    """The decoded values of digit d that turn one bone: the thumb's cf, ca, cr (its first bone), mcp and ip;
+    a finger's mcp and spread (its first bone), pip and dip."""
+    G = ((0, 1, 2), (3,), (4,)) if d == "Thumb" else ((0, 1), (2,), (3,))
+    return [tuple(i for i in g if i < n) for g in G if any(i < n for i in g)]
+
+
+def _release_slew(frames, cw, lim=RELEASE_STEP_MAX):
+    """Decoded finger frames (_quats_to_pose's values per digit) with every release of a contact slowed: from
+    the frame the contact weight cw (per frame) starts to fall from above 0.5, each bone's values (_finger_groups)
+    move toward the frames' own by at most lim degrees a frame (their step's length), until the weight is gone
+    and they have caught up (or RELEASE_TAIL_F frames after). Elsewhere the frames are left as they are."""
+    n = len(frames)
+    if cw is None or n < 3 or len(cw) != n:
+        return frames
+    out = [{d: list(v) for d, v in f.items()} for f in frames]
+    k = 1
+    while k < n:
+        if not (cw[k] < cw[k - 1] - 1e-4 and cw[k - 1] > 0.5):
+            k += 1
+            continue
+        y = {d: list(v) for d, v in out[k - 1].items()}
+        gone = None
+        j = k
+        while j < n:
+            x = frames[j]
+            caught = True
+            for d in x:
+                for G in _finger_groups(d, len(x[d])):
+                    v = [x[d][i] - y[d][i] for i in G]
+                    nrm = math.sqrt(sum(t * t for t in v))
+                    if nrm > lim:
+                        for i, t in zip(G, v):
+                            y[d][i] += t * lim / nrm
+                        caught = False
+                    else:
+                        for i in G:
+                            y[d][i] = x[d][i]
+            out[j] = {d: list(v) for d, v in y.items()}
+            if gone is None and cw[j] <= 1e-3:
+                gone = j
+            if caught and gone is not None:
+                break
+            if gone is not None and j - gone >= RELEASE_TAIL_F:
+                break
+            j += 1
+        k = j + 1
+    return out
+
+
+def _lead(vals, times, fps, lead_s, cyclic):
+    """vals reached ahead of time: each value eases in over the lead_s seconds before it (a raised cosine) and
+    the result is never below the value itself (a one-sided _dilate, wrapped round a cyclic clip)."""
+    n = len(vals)
+    e = lead_s * fps
+    if n < 3 or e <= 0.0:
+        return list(vals)
+    T = times[-1] - times[0]
+    out = []
+    for t in times:
+        best = 0.0
+        for tj, v in zip(times, vals):
+            if v <= best:
+                continue
+            d = tj - t
+            if cyclic and T > 0:
+                d = d % T
+            if 0.0 <= d < e + 1.0:
+                best = max(best, v * (0.5 + 0.5 * math.cos(math.pi * d / (e + 1.0))))
+        out.append(best)
+    if cyclic:
+        out[-1] = out[0]
+    return out
+
+
 def _release(vals, times, fps, tau, cyclic):
     """vals followed at once where they rise and with an exponential decay of `tau` seconds where they fall
     (a peak hold): run twice round a cyclic clip so the wrap carries over."""
@@ -4676,16 +5113,104 @@ def _up_pole(S, T, E0):
 UP_SWIVEL_STEP = 2.0   # degrees between the swings tried round the whole circle (_pin with full=True)
 
 
+PLANT_BODY_TOL_M = 0.002   # metres a planting arm's sleeve end (forearm skin within CLEAR_FOREARM_M of the wrist)
+                           # may go into the rest of the character on the way down before the way bows out
+                           # (_plan_body_depth, GROUND_BULGE_M; the build's hand_body_check allows 3 mm)
+PLANT_BODY_AFTER_F = 3     # frames after the hand is fully over its spot that are still measured
+PLANT_BODY_NEAR_M = 0.04   # metres: sleeve skin further than this from the body's surface is not tested
+PLANT_BODY_EVERY = 2       # every this many sleeve-end vertices stand in for it
+
+
+def _body_surfaces(arm, rig, act, T, ks):
+    """Per frame index k in ks: the rest of the character's surface (body, clothes and props, as hand_body_check
+    takes it: _keep_model) as the action poses it at T[k] (_surface_tree), for _plan_body_depth."""
+    sm = _skin_model(arm, rig)
+    km = _keep_model(arm, rig)
+    out = {}
+    lo, hi = np.full(3, -np.inf), np.full(3, np.inf)
+    with _Sampler(arm, act) as Sm:
+        for k in ks:
+            Sm.at(T[k])
+            out[k] = _surface_tree(km, _skin_pos(km, _skin_mats(arm, sm), km.ov), lo, hi)
+    return out
+
+
+def _arm_cuff_mask(arm, rig, side, step=ARM_SKIN_STEP):
+    """Which of _arm_skin_split's vertices (the same `step`) are the sleeve's end: mostly on the forearm and
+    within CLEAR_FOREARM_M of the wrist along it (as _skin_model's cuff_v), every PLANT_BODY_EVERY-th of them."""
+    sm = _skin_model(arm, rig)
+    g = _skin_groups(arm, rig)
+    pos = np.nonzero(g["upper" + side] | g["fore" + side])[0][::step]
+    P = sm.P[g["idx"][pos]]
+    B = arm.data.bones
+    e, w_ = (np.array(B[f"{side}_{n}"].head_local) for n in ("Forearm", "Hand"))
+    ab = w_ - e
+    ln = max(float(np.linalg.norm(ab)), 1e-12)
+    u = ((P - e) @ ab) / (ln * ln)
+    m = g["fore" + side][pos] & ((1.0 - u) * ln * rig.m_per_unit <= CLEAR_FOREARM_M)
+    keep = np.zeros(len(m), dtype=bool)
+    keep[np.nonzero(m)[0][::PLANT_BODY_EVERY]] = True
+    return keep
+
+
+def _plan_body_depth(arm, rig, act, T, rows, s, tg, plan, soft, pre=None):
+    """How deep (metres) a full _pin_plan's arm (plan, for targets tg) puts its sleeve's end into the rest of the
+    character while the hand eases onto its spot and PLANT_BODY_AFTER_F frames after: the arm's real skin
+    (_arm_skin_split, with the forearm's twist as _bake_wrist_twist keys it) on the plan's own elbow swing,
+    against the body, clothes and props as hand_body_check takes them. Returns (deepest, its frame index or
+    None). pre: _pin_plan's cache (the skin and the body surfaces are kept in it)."""
+    sm, out, bws, _pws, poles, _total = plan
+    ks_t = [k for k, o in enumerate(out) if o is not None]
+    wpos = [g[0] if g is not None else 0.0 for g in tg]
+    ks = [k for k in ks_t if wpos[k] < 0.999 or any(0 <= k - j < len(wpos) and wpos[k - j] < 0.999
+                                                     for j in range(1, PLANT_BODY_AFTER_F + 1))]
+    if not ks:
+        return 0.0, None
+    key = (s, tuple(ks_t), True)
+    if pre is not None and key in pre:
+        skin = pre[key][0]
+    else:
+        skin = _arm_skin_split(arm, rig, act, T, ks_t, s)[0]
+    key_b = (s, "body", tuple(ks))
+    if pre is not None and key_b in pre:
+        bsrf, cuffm = pre[key_b]
+    else:
+        bsrf, cuffm = _body_surfaces(arm, rig, act, T, ks), _arm_cuff_mask(arm, rig, s)
+        if pre is not None:
+            pre[key_b] = (bsrf, cuffm)
+    if not cuffm.any():
+        return 0.0, None
+    near = PLANT_BODY_NEAR_M / rig.m_per_unit
+    ray = HAND_BODY_RAY_M / rig.m_per_unit
+    worst = (0.0, None)
+    for k in ks:
+        row = rows[s][k]
+        Tw, Rb = out[k]
+        E, Wc = _elbow(row["S"], Tw, poles[k][0], row["L1"], row["L2"], math.radians(sm[k]), soft,
+                       soft_w=_smoothstep(0.0, 1.0, bws[k]))
+        X = _arm_skin_at(skin[k], row, E, Wc, Rb, _hand_twist(arm, s, row, E, Wc, Rb))
+        d = float(_depths(bsrf[k], X[cuffm], near, -math.inf, ray=ray).max(initial=0.0)) * rig.m_per_unit
+        if d > worst[0]:
+            worst = (d, k)
+    return worst
+
+
 def _pin_plan(arm, rig, act, T, rows, s, tg, press, soft, swivel=SWIVEL_MAX, floor=None, ext=None, cyclic=False,
               arm_floor=None, twist_arm=None, ledge=None, arm_skin=False, rate=SWIVEL_RATE, full=False, head=False,
-              pre=None):
+              pre=None, held_rate=None, lim=None, arm_rest=None):
     """One side of _pin, worked out without changing the clip: (swivels, per-frame (wrist target, hand
     rotation) or None, ease weights, planted weights, swivel references, the swivel path's total cost).
     rows: _measure_arms over T; tg: that side's targets; pre: a dict that keeps the arm's skin and the head
-    columns between calls for the same frames (_ground_contact tries several plantings with it)."""
+    columns between calls for the same frames (_ground_contact tries several plantings with it).
+    held_rate: on frames the hand is fully on its target (and the frame before), the swing changes by at most
+    this much a frame and one way only (_swivel_path's held). lim: the wrist's range for this hand
+    (_wrist_goal). arm_rest: {side: height} the arm's lowest skin comes down to (it rests there, arm_floor
+    keeping it out of what is below). 2026-11-02 (ruling H2): those three, the forearm's twist in the arm's
+    skin, and the ground held hard at the floor."""
     h = rig.hands[s]
     psis, out = [], []
     bws, pws = [], []
+    w_pos = []
     for k, row in enumerate(rows[s]):
         g = tg[k]
         if g is None or max(g[0], g[4] if len(g) > 4 else 0.0) <= 1e-4:
@@ -4693,6 +5218,7 @@ def _pin_plan(arm, rig, act, T, rows, s, tg, press, soft, swivel=SWIVEL_MAX, flo
             out.append(None)
             bws.append(0.0)
             pws.append(0.0)
+            w_pos.append(0.0)
             continue
         w, pc, n_t, a_t = g[:4]
         wr = g[4] if len(g) > 4 else w
@@ -4732,6 +5258,7 @@ def _pin_plan(arm, rig, act, T, rows, s, tg, press, soft, swivel=SWIVEL_MAX, flo
                 Tw = Tw2
         bws.append(max(w, wr))
         pws.append(w * (1.0 - _smoothstep(0.003, 0.02, short)))
+        w_pos.append(w)
         psis.append(None)
         out.append((Tw, Rb))
     caps = _arm_capsules(arm, rig, s) if (arm_floor and s in arm_floor) or ledge else None
@@ -4764,32 +5291,52 @@ def _pin_plan(arm, rig, act, T, rows, s, tg, press, soft, swivel=SWIVEL_MAX, flo
         else:
             E, Wc = _elbow(row["S"], Tw, E0, row["L1"], row["L2"], math.radians(psi), soft)
         dpsi = (psi - psi0 + 180.0) % 360.0 - 180.0
-        c = _wrist_cost((Wc - E).normalized(), a, r, n, press, None, ext) + 0.01 * dpsi * dpsi
+        c = _wrist_cost((Wc - E).normalized(), a, r, n, press, None, ext, lim) + 0.01 * dpsi * dpsi
         hold = 1.0 if full else bws[k]
+        tw_s = _hand_twist(twist_arm, s, row, E, Wc, Rb) if twist_arm is not None else 0.0
         if caps is not None and arm_floor and s in arm_floor:
             if skin is not None and k in skin:
-                X = _arm_skin_at(skin[k], row, E, Wc, Rb)
+                X = _arm_skin_at(skin[k], row, E, Wc, Rb, tw_s)
                 low = float(X[:, 2].min())
                 if cols is not None and k in cols:
                     hd = _column_depth(cols[k], X[far], PLANT_HEAD_ROOM_M / rig.m_per_unit)
                     c += 300.0 * (hd * rig.m_per_unit / 0.01) ** 2 * hold
             else:
                 low = _capsule_low(caps, row["S"], E, Wc)
-            c += 400.0 * (max(0.0, arm_floor[s] - low) * rig.m_per_unit / 0.01) ** 2 * hold
+            x = max(0.0, arm_floor[s] - low) * rig.m_per_unit / 0.01
+            c += (400.0 * x * x + (ARM_FLOOR_HARD * x if arm_rest is not None else 0.0)) * hold
+            if arm_rest and s in arm_rest and w_pos[k] >= 0.999:
+                xr = max(0.0, low - arm_rest[s]) * rig.m_per_unit / 0.01
+                c += (ARM_REST_COST[0] * xr * xr + ARM_REST_COST[1] * xr) * hold
         if caps is not None and ledge:
             c += 400.0 * (_ledge_depth(caps, row["S"], E, Wc, ledge) * rig.m_per_unit / 0.01) ** 2 * hold
         if twist_arm is not None:
-            tw = abs(_hand_twist(twist_arm, s, row, E, Wc, Rb))
+            tw = abs(tw_s)
             c += (0.2 * max(0.0, tw - 30.0) ** 2 + 50.0 * max(0.0, tw - PLANT_TWIST_MAX) ** 2) * hold
         return c
 
     fixed = {k: poles[k][1] for k, o in enumerate(out) if o is None}
+    held = ({k for k in range(1, len(T)) if w_pos[k] >= 0.999 and w_pos[k - 1] >= 0.999}
+            if held_rate is not None else None)
+    # while the hand eases onto its spot the swing slows toward the held rate (by the square of the weight still
+    # to come), so it has nearly stopped by the time the hand is down (ruling H2)
+    approach = ({k: held_rate + (rate - held_rate) * (1.0 - min(1.0, 0.5 * (w_pos[k] + w_pos[k - 1]))) ** 2
+                 for k in range(1, len(T)) if k not in held and w_pos[k] + w_pos[k - 1] > 0.0 and rate > held_rate}
+                if held_rate is not None else None)
     if full:
         sm, total = _swivel_path(cost_at, len(T), 180.0, cyclic, fixed=fixed, rate=rate, step=UP_SWIVEL_STEP,
-                                 wrap=True, with_cost=True)
+                                 wrap=True, with_cost=True, held=held, held_rate=held_rate, approach=approach)
     else:
-        sm, total = _swivel_path(cost_at, len(T), swivel, cyclic, fixed=fixed, rate=rate, with_cost=True)
+        sm, total = _swivel_path(cost_at, len(T), swivel, cyclic, fixed=fixed, rate=rate, with_cost=True,
+                                 held=held, held_rate=held_rate, approach=approach)
     return sm, out, bws, pws, poles, total
+
+
+ARM_FLOOR_HARD = 2000.0   # _pin_plan: on top of 400 per cm squared, this much per cm the arm's modelled skin goes
+                          # under arm_floor (with arm_rest): a millimetre costs about as much as 14 deg of wrist
+                          # beyond its range, so the arm is not traded into the ground for the wrist (ruling H2)
+ARM_REST_COST = (20.0, 50.0)   # _pin_plan with arm_rest: per cm squared and per cm the held arm's lowest skin
+                               # floats above its rest height (it lies on the ground, ruling H2)
 
 
 PRESS_HEEL_EXT = 72.0   # degrees: a hand pressed flat whose wrist would bend back further than this rolls up onto
@@ -4800,6 +5347,10 @@ PRESS_HEEL_EXT = 72.0   # degrees: a hand pressed flat whose wrist would bend ba
 HEEL_MCP_MIN = -30.0    # degrees: how far the knuckles of a hand rolled up onto its fingers (_heel_lift) bend back
                         # to keep the fingers lying on the surface (the free hand's limit is LIM's -15; under
                         # the body's weight the knuckles give further)
+PEEL_MCP_DEG = 6.0      # degrees a hand letting go of a surface bends its knuckles back at most, on top of the
+                        # pressed shape, as the palm lifts and the fingers peel off it last: 4w(1-w) of the hold's
+                        # weight w as it falls, the index first and the little finger last (ruling H1)
+PEEL_MCP_MIN = -12.0    # degrees: the peel never bends a knuckle back further than this (it aims at about -10)
 HEEL_REACH_MAX = 25.0   # degrees a hand held down on a ledge may roll up onto its fingers when the arm, pressing
                         # out as the body rises, can no longer reach its wrist (_heel_lift with reach)
 
@@ -4865,7 +5416,7 @@ def _heel_note(rig, act):
             ", ".join(f"{s} heel lifted up to {a:.0f} deg" for s, a in sorted(lifts.items())))
 
 
-def _plan_excess(rig, rows, s, plan, press, soft, ext=None):
+def _plan_excess(rig, rows, s, plan, press, soft, ext=None, lim=None):
     """Per frame a full _pin_plan (swing measured from straight up) plants: the wrist's bend beyond its range
     there (degrees), with the plan's own elbow swing."""
     sm, out, bws, _pws, poles, _total = plan
@@ -4879,13 +5430,13 @@ def _plan_excess(rig, rows, s, plan, press, soft, ext=None):
         E, Wc = _elbow(row["S"], Tw, poles[k][0], row["L1"], row["L2"], math.radians(sm[k]), soft,
                        soft_w=_smoothstep(0.0, 1.0, bws[k]))
         a, r, n = _hand_axes(Rb, h)
-        res.append(math.sqrt(_wrist_cost((Wc - E).normalized(), a, r, n, press, None, ext)))
+        res.append(math.sqrt(_wrist_cost((Wc - E).normalized(), a, r, n, press, None, ext, lim)))
     return res
 
 
 def _pin(arm, rig, act, T, targets, press, soft, swivel=SWIVEL_MAX, floor=None, ext=None, cyclic=False,
          arm_floor=None, twist_arm=None, ledge=None, arm_skin=False, rate=SWIVEL_RATE, full=False, head=False,
-         pre=None, heel_reach=False):
+         pre=None, heel_reach=False, held_rate=None, lim=None, arm_rest=None):
     """Plant hands: targets[side][k] is None or (weight, palm centre, palm normal, long axis[, turn weight]),
     all in armature space. Each frame's arm is solved so the palm centre goes that share of the way to the
     target and the hand's axes the turn weight's share (the same weight when none is given), eased in and out
@@ -4908,14 +5459,16 @@ def _pin(arm, rig, act, T, targets, press, soft, swivel=SWIVEL_MAX, floor=None, 
     on: a falling clip's own elbow can roll through the ground as the body lands, and a swing measured from
     it would roll with it, faster than the rate lets the path follow. head (with arm_skin): the arm's skin
     from a third of the way down the upper arm also keeps PLANT_HEAD_ROOM_M off the head, hair and hat where
-    they lie low beside it (_head_columns), as the plant search keeps it."""
+    they lie low beside it (_head_columns), as the plant search keeps it. held_rate, lim ({side: wrist range})
+    and arm_rest: _pin_plan's."""
     rows = _measure_arms(arm, rig, act, T)
     plan = {}
     planted = {}
     for s, tg in targets.items():
         plan[s] = _pin_plan(arm, rig, act, T, rows, s, tg, press, soft, swivel=swivel, floor=floor, ext=ext,
                             cyclic=cyclic, arm_floor=arm_floor, twist_arm=twist_arm, ledge=ledge, arm_skin=arm_skin,
-                            rate=rate, full=full, head=head, pre=pre)[:5]
+                            rate=rate, full=full, head=head, pre=pre, held_rate=held_rate,
+                            lim=(lim or {}).get(s), arm_rest=arm_rest)[:5]
         planted[s] = [0.0] * len(T)
     heel = {s: 0.0 for s in plan}
     heel_k = {s: [0.0] * len(T) for s in plan}   # per frame: degrees the heel was lifted (_bake_fingers)
@@ -4968,6 +5521,16 @@ WALL_CLEAR_M = 0.025     # metres the body (head, hair, feet and shins) stays be
                          # its best wall 5 mm nearer, at 0.304 m, his head 2.0 cm from it at f56; with 2.5 cm
                          # the wall stays at 0.309 m, where the README puts it, his head 2.5 cm off it)
 WALL_REACH = (0.72, 0.92)   # shoulder-to-wrist share of the arm's length pushing hands keep within (bent elbows)
+WALL_FACE_M = 0.10       # metres the face (head, hair) aims to stay behind the pushed surface at its closest
+                         # (2026-11-02, ruling H8: with the body's own clearance alone Skywright's face came 2.5 cm
+                         # off it). A goal, not a limit: make_push's lean puts his face 20-23 cm in front of the
+                         # shoulders and his arm is 26 cm long, so with the elbows in WALL_ELBOW it cannot be met
+                         # without moving the body, which this pass leaves alone
+WALL_FACE_COST = 1.0     # per cm squared the face stands closer to the surface than WALL_FACE_M
+WALL_ELBOW = (100.0, 120.0)   # degrees the pushing elbows open to (their inside angle), the arms reaching for the
+                              # surface (ruling H8)
+WALL_ELBOW_COST = 2.0    # per degree squared an elbow opens outside WALL_ELBOW on its worst frame
+WALL_SEARCH_STEPS = 41   # distances tried, 5 mm apart, from the nearest the body and face allow
 WALL_EXT_GOAL = 65.0     # degrees of wrist extension a pushing hand stays below where it can (the limit is
                          # WRIST_LIM["ext_press"]; past about 65 the back of the wrist folds)
 
@@ -4978,7 +5541,9 @@ def _wall_contact(arm, rig, act, times, beh):
     up and a little out. The surface stands WALL_CLEAR_M in front of the character's own body (head, hair,
     feet and shins: everything but the arms) in every frame; of the distances and hand heights that allows,
     the one kept keeps the shoulder-to-wrist distance inside WALL_REACH of the arm's length in every frame,
-    the wrists' extension below WALL_EXT_GOAL where it can, and the hands near shoulder height."""
+    the wrists' extension below WALL_EXT_GOAL where it can, and the hands near shoulder height. 2026-11-02
+    (ruling H8): the elbows open to WALL_ELBOW, and of the distances that allows the surface goes as far from
+    the face as it can toward WALL_FACE_M (only the arms and hands change: the body keeps make_push's lean)."""
     T = _whole_frames(times)
     sm = _skin_model(arm, rig)
     rows = _measure_arms(arm, rig, act, T)
@@ -4993,6 +5558,15 @@ def _wall_contact(arm, rig, act, times, beh):
                 if Q[i, 0] > x_body:
                     x_body, front = float(Q[i, 0]), (float(Q[i, 2]), t)
     x_lo = x_body + beh.get("wall_clear", WALL_CLEAR_M) / mpu
+    hm = _head_model(arm, rig)
+    x_face = -1e9
+    if len(hm.ov):
+        with _Sampler(arm, act) as Sm:
+            for t in T:
+                Sm.at(t)
+                Q = _skin_pos(hm, _skin_mats(arm, hm), hm.ov)
+                x_face = max(x_face, float(Q[:, 0].max()))
+    face_m = beh.get("wall_face", WALL_FACE_M)
     zs = sum(row["S"].z for s in SIDES for row in rows[s]) / (2 * len(T))
     ys = {s: sum(row["pc"].y for row in rows[s]) / len(T) for s in SIDES}
     tilt = beh.get("finger_tilt", 0.25)
@@ -5012,6 +5586,7 @@ def _wall_contact(arm, rig, act, times, beh):
         Tw = _wrist_from_palm(h, Rt, pc)
         ha, hr, hn = _hand_axes(Rt, h)
         worst, ext_max, r_lo, r_hi = 0.0, 0.0, 9.0, 0.0
+        el_lo, el_hi = 180.0, 0.0
         for k in ks:
             row = rows[s][k]
             frac = (Tw - row["S"]).length / (row["L1"] + row["L2"])
@@ -5020,17 +5595,22 @@ def _wall_contact(arm, rig, act, times, beh):
             E, Wc = _elbow(row["S"], Tw, row["E"], row["L1"], row["L2"], math.radians(psi), False)
             _, flex = _wrist_angles((Wc - E).normalized(), ha, hr, hn)
             ext_max = max(ext_max, -flex)
+            el = math.degrees((row["S"] - E).angle(Wc - E, 0.0))
+            el_lo, el_hi = min(el_lo, el), max(el_hi, el)
             cost = (c + 0.3 * max(0.0, -flex - WALL_EXT_GOAL) ** 2 + 2.0e4 * max(0.0, frac - hi_r) ** 2
-                    + 2.0e4 * max(0.0, lo_r - frac) ** 2)
+                    + 2.0e4 * max(0.0, lo_r - frac) ** 2
+                    + WALL_ELBOW_COST * (max(0.0, WALL_ELBOW[0] - el) ** 2 + max(0.0, el - WALL_ELBOW[1]) ** 2))
             worst = max(worst, cost)
-        return worst, ext_max, r_lo, r_hi
+        return worst, ext_max, r_lo, r_hi, el_lo, el_hi
 
     best = None
-    for i in range(0, 25):
+    for i in range(0, WALL_SEARCH_STEPS):
         X = x_lo + 0.005 * i / mpu
         for j in range(-10, 9):
             z = zs + 0.01 * j / mpu
             score = ((z - (zs - 0.01 / mpu)) * mpu / 0.02) ** 2
+            if x_face > -1e8:
+                score += WALL_FACE_COST * (max(0.0, face_m - (X - x_face) * mpu) * 100.0) ** 2
             for s in SIDES:
                 score += judge(s, *plant(s, X, z), sub)[0]
             if best is None or score < best[0]:
@@ -5040,14 +5620,15 @@ def _wall_contact(arm, rig, act, times, beh):
     for s in SIDES:
         pc, a_h, n_h = plant(s, X0, z0)
         targets[s] = [(1.0, pc, n_h, a_h)] * len(T)
-        _, ext_max, r_lo, r_hi = judge(s, pc, a_h, n_h, range(len(T)))
+        _, ext_max, r_lo, r_hi, el_lo, el_hi = judge(s, pc, a_h, n_h, range(len(T)))
         report.append(f"{s} wrist extension up to {ext_max:.0f} deg, shoulder to wrist {r_lo * 100:.0f}-{r_hi * 100:.0f}%"
-                      f" of the arm")
+                      f" of the arm, elbow open {el_lo:.0f}-{el_hi:.0f} deg")
     planted = _pin(arm, rig, act, T, targets, press=True, soft=False)
     _set_planted(rig, act, T, times, planted)
+    face = (f", the face {(X0 - x_face) * mpu * 100:.1f} cm behind it at its closest" if x_face > -1e8 else "")
     return (f"palms planted on an upright surface {X0 * mpu:.3f} m in front, {(z0 - rig.ground_z) * mpu:.2f} m up"
             f" (the body's front, {(front[0] - rig.ground_z) * mpu:.2f} m up at f{front[1]:g}, at most"
-            f" {x_body * mpu:.3f} m); " + "; ".join(report))
+            f" {x_body * mpu:.3f} m{face}); " + "; ".join(report))
 
 
 def _head_sphere(arm, rig):
@@ -5118,7 +5699,7 @@ PLANT_TWIST_MAX = 90.0      # degrees a planted hand may turn about its forearm 
 def _plant_search(rig, s, rows, ks, cands, normal, press, soft, p_src, near_m=0.03, reach_cap=None, heads=None,
                   bodies=None, score=False, flat=False, head_trees=None, hand_pts=None, arm_floor=None,
                   twist_arm=None, arm_skin=None, head_cols=None, swivel=SWIVEL_MAX, swivel_step=8, ext=None,
-                  hand_room=None):
+                  hand_room=None, lim=None):
     """Of the candidate plantings cands [(palm centre, long axis)], the one whose hand (palm normal `normal`)
     the arm reaches over the frames ks with the wrist least beyond its range (each frame with its own best
     elbow swivel), staying near p_src (moving near_m costs as much as 10 degrees of wrist), with reach_cap the
@@ -5140,7 +5721,9 @@ def _plant_search(rig, s, rows, ks, cands, normal, press, soft, p_src, near_m=0.
     the elbow's swing about the shoulder-to-wrist line is tried at (degrees, in steps of swivel_step). ext: the
     backward wrist bend counted as in range (default WRIST_LIM's). hand_room: metres the hand's skin keeps off
     the head and hair in the head test, the hair counted solid (tested from its outer side, as a hand pressed
-    into a mass of hair is in it), instead of PLANT_HEAD_ROOM_M by ray parity; it then costs more."""
+    into a mass of hair is in it), instead of PLANT_HEAD_ROOM_M by ray parity; it then costs more, and the
+    arm's skin is tested the same way, with PLANT_HEAD_ROOM_M (2026-11-02, ruling H2: by ray parity the
+    fall's left upper arm lay 1-2 cm into the hair). lim: the wrist's range for this hand (_wrist_goal)."""
     h = rig.hands[s]
     mpu = rig.m_per_unit
     thick = h.palm_level - h.back_level
@@ -5176,17 +5759,18 @@ def _plant_search(rig, s, rows, ks, cands, normal, press, soft, p_src, near_m=0.
                 break
             if not floor_test:
                 psi, c = _best_swivel(row["S"], row["E"], Tw, Rt, h, row["L1"], row["L2"], press, soft, step=8.0,
-                                      ext=ext)
+                                      ext=ext, lim=lim)
             else:
                 # the swing that leaves the wrist least beyond its range with the arm's skin off the ground (and,
                 # with head_cols, out of the head)
                 bst = None
                 for g in range(-int(swivel), int(swivel) + 1, swivel_step):
                     E_, W_ = _elbow(row["S"], Tw, row["E"], row["L1"], row["L2"], math.radians(g), soft)
-                    c_ = _wrist_cost((W_ - E_).normalized(), *ax_h, press, None, ext)
+                    c_ = _wrist_cost((W_ - E_).normalized(), *ax_h, press, None, ext, lim)
                     hd_ = 0.0
                     if arm_skin is not None:
-                        X_ = _arm_skin_at(arm_skin[0][k], row, E_, W_, Rt)
+                        tw_ = _hand_twist(twist_arm, s, row, E_, W_, Rt) if twist_arm is not None else 0.0
+                        X_ = _arm_skin_at(arm_skin[0][k], row, E_, W_, Rt, tw_)
                         low_z = float(X_[:, 2].min())
                         if head_cols is not None and k in head_cols:
                             hd_ = _column_depth(head_cols[k], X_[arm_skin[1]], room_h) * mpu / 0.01
@@ -5215,6 +5799,8 @@ def _plant_search(rig, s, rows, ks, cands, normal, press, soft, p_src, near_m=0.
             if bodies is not None and bodies.get(k) is not None:
                 pts = np.array([core, core + along * (0.45 * h.hand_len), Wc, (E + Wc) * 0.5, E * 0.75 + Wc * 0.25])
                 sunk = max(sunk, float(_depths(bodies[k], pts, reach, -1e9).max(initial=0.0)) * mpu / 0.01)
+        if lim:   # a narrower range for this use (ruling H2) is held harder than the wrist's own
+            worst *= PLANT_LIM_WEIGHT
         sc = (worst + 100.0 * ((pc - p_src).length * mpu / near_m) ** 2 + 100.0 * pen ** 2 + 300.0 * sunk ** 2
               + 400.0 * low ** 2 + 300.0 * hcol ** 2)
         if twist_arm is not None:
@@ -5245,23 +5831,34 @@ def _plant_search(rig, s, rows, ks, cands, normal, press, soft, p_src, near_m=0.
                 psi = swiv.get(k)
                 if psi is None:
                     psi, _ = _best_swivel(row["S"], row["E"], Tw, Rt, h, row["L1"], row["L2"], press, soft, step=8.0,
-                                          ext=ext)
+                                          ext=ext, lim=lim)
                 E, Wc = _elbow(row["S"], Tw, row["E"], row["L1"], row["L2"], math.radians(psi), soft)
                 deep_h = max(deep_h, float(_depths(tree, X, reach, -1e9, pad=h_room, parity=h_par).max(initial=0.0)))
                 if arm_skin is not None and k in arm_skin[0]:
-                    # the arm's own skin from a third of the way down the upper arm on
-                    A_ = _arm_skin_at(arm_skin[0][k], row, E, Wc, Rt)[arm_skin[1]][::2]
-                    deep = max(deep, float(_depths(tree, A_, reach, -1e9, pad=room, parity=True).max(initial=0.0)))
+                    # the arm's own skin from a third of the way down the upper arm on (the hair counted solid
+                    # with hand_room, as for the hand)
+                    tw_ = _hand_twist(twist_arm, s, row, E, Wc, Rt) if twist_arm is not None else 0.0
+                    A_ = _arm_skin_at(arm_skin[0][k], row, E, Wc, Rt, tw_)[arm_skin[1]][::2]
+                    deep = max(deep, float(_depths(tree, A_, reach, -1e9, pad=room,
+                                                   parity=h_par or not PLANT_ARM_HAIR_SOLID).max(initial=0.0)))
                     continue
                 fore = np.array([Wc.lerp(E, t) for t in (0.15, 0.4, 0.65, 0.9)])
                 upper = np.array([E.lerp(row["S"], t) for t in (0.15, 0.35, 0.55)])
                 deep = max(deep, float(_depths(tree, fore, reach, -1e9, pad=arm_r, parity=True).max(initial=0.0)),
                            float(_depths(tree, upper, reach, -1e9, pad=1.3 * arm_r, parity=True).max(initial=0.0)))
-            sc2 = sc + 300.0 * (deep * mpu / 0.01) ** 2 + h_w * (deep_h * mpu / 0.01) ** 2
+            sc2 = sc + h_w * (deep * mpu / 0.01) ** 2 + h_w * (deep_h * mpu / 0.01) ** 2
             if best is None or sc2 < best[0]:
                 best = (sc2, pc, a, worst, over)
-    res = (best[1], best[2], math.sqrt(best[3]), best[4])
+    res = (best[1], best[2], math.sqrt(best[3] / (PLANT_LIM_WEIGHT if lim else 1.0)), best[4])
     return res + (best[0],) if score else res
+
+
+PLANT_LIM_WEIGHT = 30.0      # _plant_search: a wrist beyond a range narrowed for its use (lim) costs this many times
+                             # as much as one beyond its own range (ruling H2: the fall's palm-up left hand lay
+                             # 40 deg toward the little finger, past the 25 deg the ruling allows, the search
+                             # trading it for a spot nearer the clip's)
+PLANT_ARM_HAIR_SOLID = True   # _plant_search with hand_room: the arm's skin is tested against the head with the hair
+                              # counted solid, as the hand's is (ruling H2)
 
 
 def _seg_point(p, q, c):
@@ -5337,6 +5934,10 @@ LEDGE_TURN_F = 16        # frames over which a foot coming onto its first stand 
 LEDGE_LAND_GAP_M = 0.08  # a foot lands early (LEDGE_LAND_M) only once the clip's own ankle is this near the
                          # place it will stand on: it is not pulled forward far ahead of the clip to stand
 LEDGE_HOLD_EASE_S = 0.34 # seconds over which the hips' held-back rise (_support_drop) eases in and out
+LEDGE_RELEASE_F = 6      # frames over which a palm planted on the ledge lets go: its hold eases from 1 to 0 over
+                         # the last frames of the stretch it is held for, from the pose it has reached, instead of
+                         # holding on until the arm can no longer reach and snapping off (ruling H1; Skywright's
+                         # right palm rolled up 13 deg onto its fingers at f65 and let go in one frame)
 
 
 def _leg_names(side):
@@ -5546,6 +6147,8 @@ def _mantle(arm, rig, act, times, beh):
     n = len(T)
     mpu = rig.m_per_unit
     fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
+    cb_ref = _ensure_channelbag(arm, act)
+    leg_ref = {nm: _read_quats(cb_ref, nm, T) for s_ in SIDES for nm in _leg_names(s_) + (f"{s_}_ToeBase",)}
     top = rig.ground_z + beh.get("ledge", 1.335) / mpu
     face_m = LEDGE_FACE_M / mpu
     deep = LEDGE_DEEP_M / mpu
@@ -5730,15 +6333,20 @@ def _mantle(arm, rig, act, times, beh):
         flags = {s: list(v) for s, v in rig.cache[key_fl].items()}
     else:
         rig.cache[key_fl] = {s: list(v) for s, v in flags.items()}
+    merged_all = {}
     for s in SIDES:
-        fr = rest[s]
-        runs = _contact_runs(flags[s], 4)
         merged = []
-        for a, b in runs:   # runs a frame or two apart are one stand
+        for a, b in _contact_runs(flags[s], 4):   # runs a frame or two apart are one stand
             if merged and a - merged[-1][1] <= 3:
                 merged[-1] = (merged[-1][0], b)
             else:
                 merged.append((a, b))
+        merged_all[s] = merged
+    # no foot comes onto the top or leaves it within LEDGE_EVENT_GAP_F frames of the other doing so (ruling H7)
+    merged_all, spaced = _space_stands(merged_all, n, LEDGE_EVENT_GAP_F, tail=w)
+    for s in SIDES:
+        fr = rest[s]
+        merged = merged_all[s]
         # each stand: the foot flat on the top (its rest shape turned to the clip's heading) at one place; a
         # looping clip's last stand, if the clip's own last pose stands on the top, is that pose (the last frame
         # then is the clip's own, which is its first: the loop stays closed)
@@ -5971,15 +6579,164 @@ def _mantle(arm, rig, act, times, beh):
             continue
         wt = _ease_weights(n, flat, ease=w)
         _write_quat_keys(cb, nm, T, [q.slerp(Quaternion(), x) for q, x in zip(q0, wt)])
+    # the legs between their stands on the top: no bone speeds up or slows down faster than the clip's own allows
+    # (ruling H7), from a few frames before the first foot comes onto the top
+    k_top = min([st[0][0] for st in stands.values() if st] or [n])
+    free = {s: {k for k in range(max(1, k_top - 2 * w), n - 1) if plans[s][4][k] < 1.0} for s in SIDES}
+    acc = _leg_accel_limit(arm, act, T, leg_ref, free)
     rig.cache[f"ledge_{act.name}"] = (lip, top)
     rig.cache[f"ledge_stands_{act.name}"] = {s: list(stands[s]) for s in SIDES}
     travel_m = x_off[-1] * mpu
     st = "; ".join(f"{s} foot stands on it " + ", ".join(f"f{T[a]:g}-{T[b]:g}" for a, b in stands[s])
                    for s in SIDES if stands[s])
+    if spaced:
+        st += " (" + "; ".join(spaced) + ")"
+    if acc:
+        st += ("; the legs between their stands kept within " + f"{LEG_ACC_RATIO:g}x the clip's own acceleration + "
+               f"{LEG_ACC_FLOOR:g} deg/frame^2 (largest excess " + ", ".join(
+                   f"{s_} {a:.1f} before, {b:.1f} after" for s_, (a, b) in sorted(acc.items())) + ")")
     return (f"mantle: the ledge's face is {lip * mpu:.3f} m in front of the clip's start and its top"
             f" {beh.get('ledge', 1.335):.3f} m up; the hips travel {travel_m:.2f} m forward from f{T[kr]:g}"
             f" ({x_off[kb] * mpu:.2f} m by f{T[kb]:g}, when the body is up); {st or 'no foot stands on it'};"
             f" feet moved up to " + ", ".join(f"{s} {moved[s] * 100:.1f} cm" for s in SIDES)), x_off
+
+
+LEDGE_EVENT_GAP_F = 3    # frames: no foot comes onto the ledge top or leaves it within this many frames of the other
+                         # foot doing so (2026-11-02, ruling H7: the left foot left the top at f89 as the right came
+                         # onto it at f90, and the right left at f97 as the left came down at f98)
+LEG_ACC_RATIO = 1.5      # a leg bone between its stands on the top speeds up or slows down at most this many times
+LEG_ACC_FLOOR = 3.0      # as fast as the clip's own does at that frame, plus this many deg/frame^2 (ruling H7)
+LEG_ACC_ITERS = 400      # rounds of _leg_accel_limit at most
+
+
+def _space_stands(runs, n, gap, tail=0, shift=4, min_len=4):
+    """{side: [(first, last frame)]} stands on the ledge top retimed so that no foot comes onto the top or leaves
+    it within `gap` frames of the other foot doing so (both feet carry the body over each change instead of
+    passing it from one to the other in a frame), each stand and each swing between two stands of a foot at
+    least min_len frames long, and the last foot to leave the top leaving at least `tail` frames before the
+    clip's end: of the retimings that move each landing and lift-off by at most `shift` frames, the one that moves
+    them least (the sum of the squared moves). Asking also for one foot to stand from `gap` frames before each
+    lift-off of the other (a walk) was tried on Skywright's climb: it brought the right foot down early, through the
+    lip, so it is not asked; there both feet are off the top for 3 frames at each step instead. Returns (runs,
+    notes)."""
+    ev = []   # (frame, side, stand index, 0 = comes onto it / 1 = leaves it)
+    for s_ in SIDES:
+        for i, (a, b) in enumerate(runs.get(s_, [])):
+            if a > 0:
+                ev.append([a, s_, i, 0])
+            if b < n - 1:
+                ev.append([b + 1, s_, i, 1])
+    ev.sort()
+
+
+    def ok(x):
+        for i in range(len(ev)):
+            for j in range(i + 1, len(ev)):
+                if ev[i][1] != ev[j][1] and abs(x[i] - x[j]) < gap:
+                    return False
+        for s_ in SIDES:   # each foot's own events in order, with room between
+            seq = sorted((ev[i][2], ev[i][3], x[i]) for i in range(len(ev)) if ev[i][1] == s_)
+            for (i1, k1, f1), (i2, k2, f2) in zip(seq, seq[1:]):
+                if f2 - f1 < min_len:
+                    return False
+        last = max((x[i] for i in range(len(ev)) if ev[i][3] == 1), default=None)
+        if last is not None and last > n - 1 - tail:
+            return False
+        return all(0 < xi < n for xi in x)
+
+    base = [e[0] for e in ev]
+    if not ev or ok(base) or len(ev) > 6:
+        return {s_: list(v) for s_, v in runs.items()}, []
+    best = None
+    for d in itertools.product(range(-shift, shift + 1), repeat=len(ev)):
+        c = sum(v * v for v in d)
+        if best is not None and c >= best[0]:
+            continue
+        x = [b_ + v for b_, v in zip(base, d)]
+        if ok(x):
+            best = (c, x)
+    if best is None:
+        return {s_: list(v) for s_, v in runs.items()}, ["no retiming found"]
+    out = {s_: [list(r) for r in v] for s_, v in runs.items()}
+    notes = []
+    for (f0, s_, i, kind), f1 in zip(ev, best[1]):
+        if f1 == f0:
+            continue
+        if kind == 0:
+            out[s_][i][0] = f1
+            notes.append(f"{s_} foot comes onto it at f{f1} (was f{f0})")
+        else:
+            out[s_][i][1] = f1 - 1
+            notes.append(f"{s_} foot leaves it at f{f1} (was f{f0})")
+    return {s_: [tuple(r) for r in v] for s_, v in out.items()}, notes
+
+
+def _rotvec(q):
+    """A quaternion's turn as a vector (degrees, about its axis), the short way round."""
+    if q.w < 0.0:
+        q = -q
+    ang = 2.0 * math.degrees(math.acos(max(-1.0, min(1.0, q.w))))
+    sn = math.sqrt(max(0.0, 1.0 - q.w * q.w))
+    if sn < 1e-9:
+        return Vector((0.0, 0.0, 0.0))
+    return Vector((q.x, q.y, q.z)) / sn * ang
+
+
+def _leg_accel_limit(arm, act, T, ref, free):
+    """Each leg bone's rotation keys (thigh, calf, foot and toes) where, on the frames in free ({side: frame
+    indices}, those of a foot off the ledge top), its angular acceleration (the change of its local turn from
+    one frame to the next) is over LEG_ACC_RATIO x the clip's own there (ref: {bone: quaternions before the
+    mantle}) + LEG_ACC_FLOOR deg/frame^2: those frames are drawn halfway to the middle of their neighbours,
+    round after round (LEG_ACC_ITERS at most), until none is over. The other frames stay as they are. Returns
+    {side: (largest excess before, after)} in deg/frame^2 for the sides that had any."""
+    cb = _ensure_channelbag(arm, act)
+    n = len(T)
+    res = {}
+
+    def accel(Q):
+        w = [_rotvec(Q[k + 1] @ Q[k].inverted()) for k in range(n - 1)]
+        return [0.0] + [(w[k] - w[k - 1]).length for k in range(1, n - 1)] + [0.0]
+
+    for s in SIDES:
+        fr_ = free.get(s) or set()
+        if not fr_:
+            continue
+        worst0 = worst1 = 0.0
+        for nm in _leg_names(s) + (f"{s}_ToeBase",):
+            Q = _read_quats(cb, nm, T)
+            Q0 = ref.get(nm)
+            if Q is None or Q0 is None or len(Q0) != n:
+                continue
+            Q = [q.copy() for q in Q]
+            for k in range(1, n):
+                if Q[k].dot(Q[k - 1]) < 0.0:
+                    Q[k].negate()
+            a0 = accel(Q0)
+            lim = [LEG_ACC_RATIO * a + LEG_ACC_FLOOR for a in a0]
+
+            def over(Q):
+                a = accel(Q)
+                return [k for k in fr_ if 0 < k < n - 1 and a[k] > lim[k] + 1e-6], a
+
+            bad, a = over(Q)
+            ex0 = max((a[k] - lim[k] for k in bad), default=0.0)
+            if not bad:
+                continue
+            for _ in range(LEG_ACC_ITERS):
+                for k in sorted(bad):
+                    mid = Q[k - 1].slerp(Q[k + 1], 0.5)
+                    if mid.dot(Q[k]) < 0.0:
+                        mid.negate()
+                    Q[k] = Q[k].slerp(mid, 0.5)
+                bad, a = over(Q)
+                if not bad:
+                    break
+            ex1 = max((a[k] - lim[k] for k in bad), default=0.0)
+            worst0, worst1 = max(worst0, ex0), max(worst1, ex1)
+            _write_quat_keys(cb, nm, T, Q)
+        if worst0 > 0.0:
+            res[s] = (worst0, worst1)
+    return res
 
 
 def ledge_check(arm, action, rig=None):
@@ -6249,6 +7006,14 @@ def _ledge_contact(arm, rig, act, times, beh):
         if led:
             plants[s] = (k0, k1, Tw_p, pc_pick, a_pick)
         w = _ease_weights(len(T), [(k0, k1)], ease=beh.get("ease", 6))
+        rel = beh.get("release_f", LEDGE_RELEASE_F) if led else 0
+        if rel and k1 - k0 > rel + 2 and k1 < len(T) - 1:
+            # the release: held to kr, then a raised cosine down to nothing at k1 + 1, the arm still reaching
+            # the point all the way (it was held on to k1), so the hand leaves from the pose it reached
+            kr = k1 + 1 - rel
+            for k in range(kr, len(T)):
+                w[k] = 0.5 + 0.5 * math.cos(math.pi * (k - kr) / rel) if k <= k1 + 1 else 0.0
+            notes.append(f"{s} lets go over f{T[kr]:g}-{T[k1 + 1]:g}")
         tg = [((w[k], pc, n_t, a_t, w[k]) if w[k] > 0 else None) for k in range(len(T))]
         if led and ka is not None and k0 > ka:
             # reaching over the lip from the arrival: up from where the palm arrives, over the edge and down
@@ -6324,11 +7089,24 @@ def _ledge_contact(arm, rig, act, times, beh):
 
 
 GROUND_TOUCH_M = 0.03     # metres: a falling hand's palm this near the ground has touched down
-GROUND_ARM_ROOM_M = 0.008  # metres the arm's skin keeps above the ground while a hand is planted on it, as the
-                           # plan models that skin (carried by the arm's two bones): the real skin, which the
-                           # twist and elbow bones also move, came out up to 0.8 cm lower than the model at the
-                           # fall's landing, so with this room it stays at or above the ground on every frame
-                           # (with 2 mm the forearm went 1.3 cm under at the landing)
+GROUND_ARM_ROOM_M = 0.0004  # metres the arm's skin keeps above the ground while a hand is planted on it, as the
+                            # plan models that skin (2026-11-02, ruling H2: with the forearm's twist modelled,
+                            # _arm_skin_at, and every skin vertex, ARM_SKIN_STEP; was 0.008, and the forearm still lay
+                            # 2-5.7 mm in the ground)
+GROUND_REST_WAYS = ("back", "edge")   # the ways a planted hand's forearm lies on the ground too (arm_rest); palm
+                                      # down, the forearm rises from the hand to the elbow
+GROUND_ARM_REST_M = 0.0008  # metres: the held arm's modelled lowest skin comes down to this where its forearm lies
+                            # on the ground (GROUND_REST_WAYS; ruling H2 asks for 0-1 mm; the model is the real skin
+                            # to a fraction of a millimetre at its lowest point, ARM_SKIN_STEP)
+GROUND_HELD_RATE = 2.0      # degrees a frame a planted arm's elbow swing changes by at most once the hand is on the
+                            # ground, one way only and eased (ruling H2)
+GROUND_WRIST = {"back": dict(ulnar=25.0, flex=25.0, flex_min=15.0), "edge": dict(ulnar=25.0), "down": {}}
+                            # the wrist's range for a hand planted each way (ruling H2: palm up, at most 25 deg
+                            # toward the little finger and 15-25 deg of flexion; Skywright's left wrist lay 39-43
+                            # deg toward the little finger, past the joint's range. On its little-finger edge the
+                            # ruling's 5-17 deg toward the thumb as a range, radial_min=5, made the plan trade the
+                            # forearm's rest and the plant spot for it, 2026-11-02: with the forearm on the ground
+                            # the edge-planted wrist comes out 3-6 deg toward the thumb by itself)
 GROUND_REACH_CAP = 0.97    # share of its length a planted arm may stretch to (its elbow stays a little bent)
 GROUND_SWIVEL = 80.0       # degrees a planted arm's elbow may swing about the shoulder-to-wrist line, up out of
                            # the ground and the head
@@ -6336,6 +7114,13 @@ GROUND_SWIVEL_RATE = 30.0  # degrees a frame that swing may change by (a falling
 GROUND_LAND_M = (0.004, 0.009, 0.016, 0.025)   # metres above its planted spot the spot a falling palm eases
                            # toward is 1, 2, 3 and 4 frames before it lands: it comes down onto it
 GROUND_SETTLE = 2          # frames before touchdown a falling hand is over its spot (then it only comes down)
+GROUND_BULGE_M = (0.015, 0.03, 0.045, 0.06, 0.08, 0.1)   # metres a falling hand's way onto its spot may bow out
+                           # from the body at its middle (4w(1-w) of it at ease weight w, level, away from the
+                           # waist: GROUND_BULGE_BONE), tried in turn until the arm's sleeve end stays within PLANT_BODY_TOL_M
+                           # of the rest of the character (2026-11-02, ruling H3: straight, the fall's bracing right
+                           # arm laid its sleeve 27-30 mm into the coat at f50, frames the keep-out leaves alone
+                           # because the hand is planting)
+GROUND_BULGE_BONE = "Waist"   # the bone whose head the bow points away from
 GROUND_SEARCH = (7, 0.04)  # the plant search's first grid: this many steps either way of where the clip brings
                            # the hand down, this many metres apart
 GROUND_YAWS = (-135, -90, -45, 0, 45, 90, 135, 180)   # degrees the hand is tried turned on the ground by first
@@ -6354,11 +7139,21 @@ GROUND_PATH_EXCESS = (20.0, 100.0)   # a tried planting whose path bends the wri
 # and his head hanging beside his arm, for the second its last pose is held
 GROUND_SETTLE_M = 0.003    # metres the lowest skin of the body (hips, jacket, bag) lies above the ground once settled
 GROUND_SETTLE_S = 0.33     # seconds over which it settles, from the later hand's touchdown
+GROUND_HEAD_ARM_M = 0.004  # metres a planted arm's skin keeps off the head and hair (counted solid) once the hands are
+                           # down: the head turns away from it at the neck (_ground_head_clear; ruling H2: at least 3 mm)
+GROUND_HEAD_ARM_MAX = 25.0  # degrees that turn goes to at most (40 found no more room than 24 does)
 GROUND_HEAD_M = 0.003      # metres the head's lowest skin (the hair) keeps above the ground: it rests on it, tilted
 GROUND_HEAD_MAX = 25.0     # at the neck (NECK_BONES) by at most this many degrees
 GROUND_LEG_M = 0.002       # metres the legs' skin keeps above the ground as the hips come down: a foot that would go
                            # under keeps its place (the leg bends to it) and a knee swings up about the hip-to-ankle
 GROUND_KNEE_SWING = 45.0   # line by at most this many degrees
+GROUND_BOOT_NEAR_M = 0.003  # metres: a boot this near the ground as the body settles (ruling H13) comes down by at
+GROUND_BOOT_STEP_M = 0.002  # most this much a frame; above it each boot keeps the clip's own height (the leg bends
+                            # to it), so it reaches the ground no sooner and no faster than the clip's (with the
+                            # boot carried down with the hips, Skywright's right boot dropped 64 mm in one frame
+                            # and landed five frames before the clip's, the knee bending 9 deg in that frame)
+KNEE_SIDE_MAX = 3.0        # knee_check: degrees a calf may bend sideways (off the knee's hinge) beyond the clip's own
+KNEE_JOLT_MAX = 3.0        # knee_check: degrees a frame squared a knee's bend may jolt beyond the clip's own largest
 PLANT_EXTENSION_MAX = 72.0  # degrees a hand planted flat on the ground bends back at most (WRIST_LIM's ext_press is
                             # 85): the right glove's cuff weights neck the forearm under a wrist bent back further,
                             # so the elbow bends and swings instead (the planted plan's wrist range, _plant_search)
@@ -6516,9 +7311,23 @@ def _ground_head(arm, rig, act, times, k_from=0, floors=None):
             near_k = min((j for j in range(n) if sm_axes[j] is not None), key=lambda j: abs(j - k), default=None)
             if near_k is not None:
                 W[k] = sm_axes[near_k] * min(size[k], max_a)
+    _turn_neck(arm, act, T, W)
+    after = _settle_rows(arm, rig, act, T, head=True)
+    low1 = [float(r["head"][:, 2].min()) for r in after]
+    cm = mpu * 100
+    ks = [k for k in range(n) if k >= k_from]
+    return (math.degrees(max(w.length for w in W)), (min(low0[k] for k in ks) - g) * cm,
+            (min(low1[k] for k in ks) - g) * cm)
+
+
+def _turn_neck(arm, act, T, W):
+    """Turn the head at the neck at the whole frames T: W[k] is a rotation vector (armature space, radians), shared
+    by NECK_BONES (each turns its share about its own head, written after the one above it, so it turns about its
+    own place on the turned neck)."""
+    pbs = arm.pose.bones
     cb = _ensure_channelbag(arm, act)
     share = 1.0 / len(NECK_BONES)
-    for name in NECK_BONES:   # each written after the one above it: it turns about its own place on the turned neck
+    for name in NECK_BONES:
         old = _read_quats(cb, name, T)
         if old is None:
             old = [pbs[name].rotation_quaternion.copy() for _ in T]
@@ -6534,12 +7343,399 @@ def _ground_head(arm, rig, act, times, k_from=0, floors=None):
                 Mn = Matrix.Translation(hd) @ Matrix.Rotation(w.length, 4, w.normalized()) @ Matrix.Translation(-hd) @ pb.matrix
                 new[m] = arm.convert_space(pose_bone=pb, matrix=Mn, from_space="POSE", to_space="LOCAL").to_quaternion()
         _write_quat_keys(cb, name, T, new)
-    after = _settle_rows(arm, rig, act, T, head=True)
-    low1 = [float(r["head"][:, 2].min()) for r in after]
+
+
+def _ground_head_clear(arm, rig, act, times):
+    """Fall, once the hands are planted (2026-11-02, ruling H2 and contact-r4-5: from f64 no swing of Skywright's
+    planted left arm keeps both its forearm on the ground and its upper arm out of his hair): where a planted arm's
+    skin (head_check's arm vertices) is inside the head or hair (closed by head_check's ray parity, so the hair
+    counts as solid) or nearer it than GROUND_HEAD_ARM_M, the head turns away from it at the neck (shared by
+    NECK_BONES, _turn_neck) about the upright through NECK_PIVOT, so it rolls on the ground (every point keeps its
+    height) instead of lifting off it or sinking in. One way for the whole clip (the one that needs the least
+    turning), at each frame by the least that clears every planted arm (or, where nothing up to
+    GROUND_HEAD_ARM_MAX does, the turn that leaves the least depth), eased in and out (_ease_sizes over
+    CLEAR_EASE_S) so no frame gets less than it needs. Returns (largest turn in degrees, the arms' least room
+    before and after in cm, negative inside) or None when nothing needed it."""
+    pbs = arm.pose.bones
+    planted = rig.cache.get(f"contact_{act.name}", {})
+    if not planted or any(nm not in pbs for nm in NECK_BONES + (NECK_PIVOT,)):
+        return None
+    T = _whole_frames(times)
+    n = len(T)
+    mpu = rig.m_per_unit
+    sm = _skin_model(arm, rig)
+    hv, htri, armv, _dom = _head_check_model(arm, rig)
+    if not len(htri):
+        return None
+    pad = GROUND_HEAD_ARM_M / mpu
+    near = 0.06 / mpu
+    far = 0.5 / mpu
+    dirs = [Vector(d).normalized() for d in HEAD_CHECK_RAYS]
+    tk = [round(t, 4) for t in times]
+    on = {s: [dict(zip(tk, planted[s])).get(round(t, 4), 0.0) > 0.5 for t in T] for s in planted if s in armv}
+
+    def crossings(bvh, p, d):
+        c, o = 0, p.copy()
+        for _ in range(40):
+            hit = bvh.ray_cast(o, d, far)
+            if hit[0] is None:
+                break
+            c += 1
+            o = hit[0] + d * (1e-5 / mpu)
+        return c
+
+    rows = [None] * n
+    with _Sampler(arm, act) as S:
+        for k, t in enumerate(T):
+            sides = [s for s in on if on[s][k] and len(armv[s])]
+            if not sides:
+                continue
+            S.at(t)
+            mats = _skin_mats(arm, sm)
+            Hd = _skin_pos(sm, mats, hv)
+            A = np.concatenate([_skin_pos(sm, mats, armv[s]) for s in sides])
+            lo, hi = Hd.min(axis=0) - near, Hd.max(axis=0) + near
+            A = A[np.all((A > lo) & (A < hi), axis=1)]
+            if not len(A):
+                continue
+            bvh = BVHTree.FromPolygons(Hd.tolist(), htri.tolist(), all_triangles=True)
+            rows[k] = (bvh, A, np.array(pbs[NECK_PIVOT].head))
+
+    def room(k, a):
+        """The least room (units; negative: inside) of the planted arms' skin from the head turned by a (radians)
+        about the upright through the pivot (the arm turned back by a instead)."""
+        bvh, A, piv = rows[k]
+        c, s_ = math.cos(-a), math.sin(-a)
+        Rz = np.array([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]])
+        X = (A - piv) @ Rz.T + piv
+        best = math.inf
+        for p in X:
+            pv = Vector(p)
+            hit = bvh.find_nearest(pv, pad + near)
+            if hit[0] is None:
+                continue
+            d = hit[3]
+            if d < pad + 1e-9 or d < best:
+                inside = sum(crossings(bvh, pv, dv) % 2 for dv in dirs) >= 4
+                best = min(best, -d if inside else d)
+        return best
+
+    ks = [k for k in range(n) if rows[k] is not None]
+    if not ks:
+        return None
+    before = {k: room(k, 0.0) for k in ks}
+    sink = [k for k in ks if before[k] < pad]
+    if not sink:
+        return None
+    max_a = math.radians(GROUND_HEAD_ARM_MAX)
+    steps = [math.radians(x) for x in np.arange(1.0, GROUND_HEAD_ARM_MAX + 0.5, 1.0)]
+
+    def least(k, sign):
+        best_a, best_r = 0.0, before[k]
+        for a in steps:
+            r = room(k, sign * a)
+            if r >= pad:
+                lo_, hi_ = a - math.radians(1.0), a
+                for _ in range(4):
+                    mid = 0.5 * (lo_ + hi_)
+                    if room(k, sign * mid) >= pad:
+                        hi_ = mid
+                    else:
+                        lo_ = mid
+                return hi_, True
+            if r > best_r + 1e-9:
+                best_a, best_r = a, r
+        return best_a, False
+
+    plans = {}
+    for sign in (1.0, -1.0):
+        res = {k: least(k, sign) for k in sink}
+        plans[sign] = (sum(1 for a, ok in res.values() if not ok), sum(a for a, _ in res.values()), res)
+    sign = min(plans, key=lambda sg: plans[sg][:2])
+    res = plans[sign][2]
+    need = [res[k][0] if k in res else 0.0 for k in range(n)]
+    if max(need) < math.radians(0.2):
+        return None
+    fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
+    win = max(1.0, CLEAR_EASE_S * fps)
+    size = _ease_sizes(T, need, win, 0.0)
+    up = Vector((0.0, 0.0, sign))
+    W = [up * min(size[k], max_a) if size[k] > 1e-6 else Vector() for k in range(n)]
+    _turn_neck(arm, act, T, W)
+    after = min(room(k, sign * min(size[k], max_a)) for k in ks)
     cm = mpu * 100
-    ks = [k for k in range(n) if k >= k_from]
-    return (math.degrees(max(w.length for w in W)), (min(low0[k] for k in ks) - g) * cm,
-            (min(low1[k] for k in ks) - g) * cm)
+    return math.degrees(max(min(sz, max_a) for sz in size)), min(before.values()) * cm, after * cm
+
+
+GROUND_APPROACH_ROOM_M = 0.01   # metres the landing shape's lowest skin of a hand turned by _ground_approach_wrist
+                                # keeps above the ground (or as high as the landing's own turn has it, where that is
+                                # lower): the fingers, baked afterwards, move a few millimetres from that shape
+GROUND_APPROACH_T_STEP = 0.34   # the most the share of the smooth bend changes in a frame where the ground holds it
+                                # back (from all of it to none over 3 frames)
+
+
+def _ground_approach_wrist(arm, rig, act, times):
+    """Fall, right after the planting (2026-11-02, ruling H2; a fault found in review set 5). A falling hand turns
+    to the way it lands over the frames before it is over its spot (_ground_contact's landing: one turn in world
+    space, from the way the clip holds it GROUND_TURN_LEAD_S before it comes near the ground), while its elbow
+    swings round to the side it is planted on; the two did not keep step, so the wrist bent far in between
+    (Skywright's left, landing on its little-finger edge: up to 78 deg toward the palm at f46-f47 by the kit's
+    measure, 82 by the anatomy critic's; review 4 59, the clip 8). Over those frames the hand's bend against
+    its forearm (its rotation in the forearm's frame, twist included) now goes smoothly (smoothstep, as the
+    turn) from the bend where the turn starts to ease in (the clip's own) to the one it is over its spot with,
+    the hand turning about the wrist (the elbow and wrist stay where they are; touchdown and the planted frames
+    are not touched). The plan placed each wrist so the landing shape's skin stays out of the ground with the
+    landing's own turn, so turned about the wrist the hand could go into it in the last frames before it lands
+    (Skywright's left, 28.8 mm deep at f50 before this check): each frame takes the smooth bend only as far from
+    the landing's turn (a share 0..1) as keeps that shape's lowest skin GROUND_APPROACH_ROOM_M above the ground,
+    or as high as the landing's turn has it where that is lower, the share changing by at most
+    GROUND_APPROACH_T_STEP a frame. Returns {side: (most toward the palm before, after, most sideways before,
+    after, the frames the ground held the bend back or None)} in degrees over those frames (_wrist_angles) or
+    None."""
+    win = rig.cache.get(f"ground_turn_{act.name}") or {}
+    if not win:
+        return None
+    floors = rig.cache.get(f"ground_floor_{act.name}") or {}
+    T = _whole_frames(times)
+    rows = _measure_arms(arm, rig, act, T)
+    room = GROUND_APPROACH_ROOM_M / rig.m_per_unit
+    plan, out = {}, {}
+    for s_, (ka, kb, _kt) in sorted(win.items()):
+        if kb - ka < 2 or ka < 0 or kb >= len(T):
+            continue
+        h = rig.hands[s_]
+        ra, rb = rows[s_][ka], rows[s_][kb]
+        qa = (ra["Rl"].normalized().transposed() @ ra["Rb"].normalized()).to_quaternion()
+        qb = (rb["Rl"].normalized().transposed() @ rb["Rb"].normalized()).to_quaternion()
+        if qa.dot(qb) < 0.0:
+            qb.negate()
+        fl = floors.get(s_)
+        b_inv = h.B.to_3x3().inverted()
+        rel = (np.asarray(fl[1], dtype=float) - np.array(h.palm_centre)) if fl is not None else None
+
+        def low(q, W, _rel=rel, _b=b_inv, _h=h):
+            # the landing shape's lowest skin with the hand turned q at wrist W (as _pin_plan's floor measures it)
+            M3 = q.to_matrix() @ _b
+            pc = W + M3 @ (_h.palm_centre - _h.origin)
+            return pc.z + float((_rel @ np.array(M3)[2]).min())
+
+        smooth, orig, share = {}, {}, {}
+        for k in range(ka + 1, kb):
+            r = rows[s_][k]
+            q_o = r["Rb"].normalized().to_quaternion()
+            q_s = (r["Rl"].normalized() @ qa.slerp(qb, _smoothstep(float(ka), float(kb), float(k))).to_matrix()
+                   ).to_quaternion()
+            if q_o.dot(q_s) < 0.0:
+                q_s.negate()
+            smooth[k], orig[k] = q_s, q_o
+            t = 1.0
+            if rel is not None and len(rel):
+                need = min(low(q_o, r["W"]), fl[0] + room)
+                if low(q_s, r["W"]) < need:
+                    lo_t, hi_t = 0.0, 1.0
+                    for _ in range(12):
+                        mid = 0.5 * (lo_t + hi_t)
+                        if low(q_o.slerp(q_s, mid), r["W"]) >= need:
+                            lo_t = mid
+                        else:
+                            hi_t = mid
+                    t = lo_t
+            share[k] = t
+        # the share as the most each frame allows, changing by at most GROUND_APPROACH_T_STEP a frame (the
+        # window's two ends, where the smooth bend and the landing's are one, count as 1)
+        lim_t = dict(share)
+        lim_t[ka] = lim_t[kb] = 1.0
+        share = {k: min(lim_t[j] + abs(k - j) * GROUND_APPROACH_T_STEP for j in lim_t) for k in share}
+        held = [k for k in sorted(share) if share[k] < 1.0 - 1e-6]
+        new = {}
+        f0 = f1 = d0 = d1 = 0.0
+        for k in range(ka + 1, kb):
+            r = rows[s_][k]
+            R = orig[k].slerp(smooth[k], share[k]).to_matrix()
+            new[k] = R
+            f = (r["W"] - r["E"]).normalized()
+            dv0, fl0 = _wrist_angles(f, r["a"], r["r"], r["n"])
+            dv1, fl1 = _wrist_angles(f, *_hand_axes(R, h))
+            f0, f1 = max(f0, fl0), max(f1, fl1)
+            d0, d1 = max(d0, abs(dv0)), max(d1, abs(dv1))
+        if new:
+            plan[s_] = new
+            out[s_] = (f0, f1, d0, d1, (T[held[0]], T[held[-1]]) if held else None)
+
+    def solve(k, side, Mu, Ml, Mh):
+        R = plan.get(side, {}).get(k)
+        if R is None:
+            return None
+        return Ml.translation.copy(), Mh.translation.copy(), R
+
+    if plan:
+        _arm_pass(arm, act, T, solve, sides=sorted(plan))   # every frame: _arm_pass keys exactly the times it is given
+    return out or None
+
+
+GROUND_FORE_BAND = (0.2, 1.0)  # millimetres above the ground the resting forearm's lowest skin is kept between, last
+                               # (_ground_forearm_rest; ruling H2: it rests 0-1 mm on the ground, never in it)
+GROUND_FORE_GRID = 0.1         # degrees: the grid that pass plans the elbow's nudge on
+GROUND_FORE_REACH = 3.0        # degrees the nudge goes to at most, either way
+GROUND_FORE_STEP = 0.5         # degrees a frame the nudge changes by at most
+GROUND_FORE_BACK = 1.0         # degrees the whole swing may turn back against its own way (ruling H2: no reversal
+                               # over 1 deg)
+GROUND_FORE_EASE = 8           # frames before the hand is held over which the nudge may ease in
+GROUND_FORE_LAND = 3.0         # millimetres: the forearm counts as down (kept from floating above the band) from the
+                               # first held frame its lowest skin comes within this of the band's top; before that it
+                               # is still coming down onto the ground and is only kept out of it
+
+
+def _ground_forearm_rest(arm, rig, act, times):
+    """Fall, last (2026-11-02, ruling H2: the forearm rests 0-1 mm on the ground, never in it). The plan
+    (_pin_plan) models the arm's skin, but the swing it can follow is limited (GROUND_HELD_RATE, one way only),
+    and the twist keyed after it moves the forearm's skin by up to a few millimetres: once everything else is
+    keyed, a planted arm whose forearm lies on the ground (the ways in GROUND_REST_WAYS) is measured on its real
+    skin (every forearm vertex) at every frame its hand is held, and its elbow is swung about the
+    shoulder-to-wrist line by a small nudge (the hand and wrist stay where they are) so that skin's lowest point
+    comes into GROUND_FORE_BAND: never below it first, then as little above it as the swing allows. The nudges
+    are planned as one path (a dynamic programme on a GROUND_FORE_GRID grid, within GROUND_FORE_REACH, easing in
+    over the GROUND_FORE_EASE frames before the hold): a nudge changes by at most GROUND_FORE_STEP a frame, the
+    whole swing (the plan's and the nudge) by at most GROUND_HELD_RATE a frame (or the plan's own change, where
+    that is more), and the whole swing turns back against its own way by at most GROUND_FORE_BACK. Each frame's
+    lowest point at each nudge comes from the arm's skin model (_arm_skin_split and _arm_skin_at, the twist
+    re-modelled with _hand_twist), corrected by the model's error against the real skin at that frame. The
+    caller keys the twist again afterwards. Returns {side: (lowest before, lowest after the plan's model,
+    highest before, highest after it, in mm, over the held frames from the first one the forearm is down,
+    GROUND_FORE_LAND; largest nudge in degrees)} or None."""
+    planted = rig.cache.get(f"contact_{act.name}", {})
+    sides = [s_ for s_ in rig.cache.get(f"ground_rest_{act.name}", []) if s_ in planted]
+    if not sides:
+        return None
+    T = _whole_frames(times)
+    n = len(T)
+    mpu = rig.m_per_unit
+    g = rig.ground_z
+    tk = [round(t, 4) for t in times]
+    sm = _skin_model(arm, rig)
+    grp = _skin_groups(arm, rig)
+    grid = np.arange(-GROUND_FORE_REACH, GROUND_FORE_REACH + 1e-9, GROUND_FORE_GRID)
+    nd = len(grid)
+    nb = int(round(GROUND_FORE_BACK / GROUND_FORE_GRID)) + 1
+    dstep = int(round(GROUND_FORE_STEP / GROUND_FORE_GRID))
+    out = {}
+    for s_ in sides:
+        share = dict(zip(tk, planted[s_]))
+        held = [share.get(round(t, 4), 0.0) > 0.5 for t in T]
+        if not any(held):
+            continue
+        k0 = max(0, held.index(True) - GROUND_FORE_EASE)
+        k1 = n - 1 - held[::-1].index(True)
+        ks = list(range(k0, k1 + 1))
+        pos = np.nonzero(grp["upper" + s_] | grp["fore" + s_])[0][::ARM_SKIN_STEP]
+        fore = grp["fore" + s_][pos]
+        idx_f = grp["idx"][np.nonzero(grp["fore" + s_])[0]]
+        if not fore.any() or not len(idx_f):
+            continue
+        sp, _far = _arm_skin_split(arm, rig, act, T, ks, s_)
+        rows, real, psi = {}, {}, {}
+        with _Sampler(arm, act) as Sm:
+            for k in ks:
+                Sm.at(T[k])
+                rows[k] = _arm_state(arm, rig, s_)
+                A = _skin_pos(sm, _skin_mats(arm, sm), idx_f)
+                real[k] = float((A[:, 2].min() - g) * mpu * 1000)
+                r = rows[k]
+                ax = (r["W"] - r["S"]).normalized()
+                ref = Vector((0.0, 0.0, 1.0))
+                ref = (ref - ax * ref.dot(ax)).normalized()
+                v = r["E"] - r["S"]
+                v = v - ax * v.dot(ax)
+                psi[k] = math.degrees(math.atan2(v.dot(ax.cross(ref)), v.dot(ref)))
+        low = {}
+        for k in ks:
+            r = rows[k]
+            ax = (r["W"] - r["S"]).normalized()
+            vals = np.empty(nd)
+            for j, d in enumerate(grid):
+                E2 = r["S"] + Matrix.Rotation(math.radians(float(d)), 3, ax) @ (r["E"] - r["S"])
+                tw = _hand_twist(arm, s_, r, E2, r["W"], r["Rb"])
+                X = _arm_skin_at(sp[k], r, E2, r["W"], r["Rb"], tw)
+                vals[j] = (X[fore, 2].min() - g) * mpu * 1000
+            low[k] = vals + (real[k] - vals[nd // 2])
+        dpsi = {}
+        for a, b in zip(ks[:-1], ks[1:]):
+            x = psi[b] - psi[a]
+            dpsi[b] = (x + 180.0) % 360.0 - 180.0
+        way = 1.0 if sum(dpsi.values()) >= 0.0 else -1.0   # the swing's own way (each step taken the short way round)
+        lo_b, hi_b = GROUND_FORE_BAND
+        down = next((k for k in ks if held[k] and real[k] <= hi_b + GROUND_FORE_LAND), ks[-1] + 1)
+
+        def band(k, j):
+            if not held[k]:
+                return 0.0
+            x = low[k][j]
+            under = 1000.0 * max(0.0, lo_b - x) ** 2 + 300.0 * max(0.0, lo_b - x)
+            if k < down:   # still coming down onto the ground: only kept out of it
+                return under
+            return under + 10.0 * max(0.0, x - hi_b) ** 2 + 2.0 * max(0.0, x - hi_b)
+
+        # the dynamic programme: state (nudge j, how far the swing has turned back b), the first frame at no nudge
+        INF = float("inf")
+        cost = np.full((nd, nb), INF)
+        cost[nd // 2, 0] = band(ks[0], nd // 2)
+        back = []
+        for k in ks[1:]:
+            new = np.full((nd, nb), INF)
+            arg = np.zeros((nd, nb, 2), dtype=np.int64)
+            # held: the whole swing changes by at most the held rate (or the plan's own change, where more); easing
+            # in, before the hand is held, by the plan's own change and the nudge's step
+            lim = (max(GROUND_HELD_RATE, abs(dpsi[k])) if held[k] else abs(dpsi[k]) + GROUND_FORE_STEP)
+            bc = np.array([band(k, j) for j in range(nd)])
+            for j0, b0 in zip(*np.nonzero(np.isfinite(cost))):
+                c0 = cost[j0, b0]
+                for j in range(max(0, j0 - dstep), min(nd, j0 + dstep + 1)):
+                    dd = float(grid[j] - grid[j0])
+                    tot = dpsi[k] + dd
+                    if abs(tot) > lim + 1e-9:
+                        continue
+                    prog = way * tot
+                    b = b0 * GROUND_FORE_GRID - prog
+                    bi = 0 if b <= 1e-9 else int(math.ceil(b / GROUND_FORE_GRID - 1e-9))
+                    if bi >= nb:
+                        continue
+                    c = c0 + bc[j] + 2.0 * dd * dd + 0.05 * float(grid[j]) ** 2
+                    if c < new[j, bi]:
+                        new[j, bi] = c
+                        arg[j, bi] = (j0, b0)
+            cost = new
+            back.append(arg)
+        if not np.isfinite(cost).any():
+            continue
+        j, b = np.unravel_index(int(np.argmin(cost)), cost.shape)
+        path = [int(j)]
+        for arg in reversed(back):
+            j, b = arg[j, b]
+            path.append(int(j))
+        path.reverse()
+        nudge = {k: float(grid[j]) for k, j in zip(ks, path)}
+        if max(abs(v) for v in nudge.values()) < 1e-6:
+            continue
+        # every frame goes to _arm_pass, which writes the arm's keys at exactly the times it is given: handed
+        # only the nudged frames, it left the arm unkeyed before the first of them (the fall's left arm stood still
+        # f0-f41, then swung into the brace); the frames without a nudge keep their pose (solve returns None)
+        def solve(i, side, Mu, Ml, Mh, _s=s_, _nudge=nudge):
+            d = _nudge.get(i, 0.0)
+            if side != _s or abs(d) <= 1e-6:
+                return None
+            S, E, W = Mu.translation, Ml.translation, Mh.translation
+            ax = (W - S).normalized()
+            E2 = S + Matrix.Rotation(math.radians(d), 3, ax) @ (E - S)
+            return E2, W.copy(), Mh.to_3x3()
+
+        _arm_pass(arm, act, T, solve, sides=(s_,))
+        hk = [k for k in ks if held[k] and k >= down]
+        if not hk:
+            continue
+        after = [float(low[k][j]) for k, j in zip(ks, path) if held[k] and k >= down]
+        out[s_] = (min(real[k] for k in hk), min(after), max(real[k] for k in hk), max(after),
+                   max(abs(v) for v in nudge.values()))
+    return out or None
 
 
 def _ground_settle(arm, rig, act, times, beh):
@@ -6549,7 +7745,10 @@ def _ground_settle(arm, rig, act, times, beh):
     end. The legs come down with it: a foot whose skin would go under the ground keeps its place there (the leg
     bends to it, the foot keeping its turn) and a knee whose skin would go under swings up about the
     hip-to-ankle line (_swivel_path, by at most GROUND_KNEE_SWING); the head comes to rest on the ground
-    (_ground_head). The hands are planted afterwards, on the settled body. Returns a note or None."""
+    (_ground_head). The hands are planted afterwards, on the settled body. Returns a note or None.
+    2026-11-02 (ruling H13): each boot keeps the clip's own height (it comes down onto the ground no sooner and
+    no faster than the clip's, at most GROUND_BOOT_STEP_M a frame within GROUND_BOOT_NEAR_M of it) and each knee
+    stays a hinge (_limb_mats_hinge)."""
     T = _whole_frames(times)
     n = len(T)
     if n < 4:
@@ -6598,11 +7797,20 @@ def _ground_settle(arm, rig, act, times, beh):
         L1 = (arm.data.bones[f"{s}_Calf"].head_local - arm.data.bones[f"{s}_Thigh"].head_local).length
         L2 = (arm.data.bones[f"{s}_Foot"].head_local - arm.data.bones[f"{s}_Calf"].head_local).length
         lift, low0 = [0.0] * n, [0.0] * n
+        # each boot keeps the clip's own height (its lowest skin, before the hips came down, never under
+        # floor_l), the leg bending to it: it reaches the ground no sooner and no faster than the clip's, and
+        # within GROUND_BOOT_NEAR_M of the ground it comes down by at most GROUND_BOOT_STEP_M a frame
+        near_z = g + GROUND_BOOT_NEAR_M / mpu
+        step_z = GROUND_BOOT_STEP_M / mpu
+        zt_prev = None
         for k in range(n):
+            zt = max(floor_l, rows[k]["foot" + s])
+            if zt_prev is not None and zt < near_z:
+                zt = max(zt, min(near_z, zt_prev - step_z))
+            zt_prev = zt
             if d[k] <= 0.0:
                 continue
-            ff = min(floor_l, rows[k]["foot" + s])   # the clip's own foot, before the hips came down
-            lift[k] = max(0.0, ff - legs[k]["foot" + s])
+            lift[k] = max(0.0, zt - legs[k]["foot" + s])
             H0, K0, A0 = rows[k]["joints" + s]
             low0[k] = min(floor_l, _caps_low(caps, H0, K0, A0, LEDGE_THIGH_T))
 
@@ -6631,7 +7839,7 @@ def _ground_settle(arm, rig, act, times, beh):
         moved[s][1] = max(moved[s][1], abs(psis[k]))
         return K, Ac, Mh.to_3x3()
 
-    _arm_pass(arm, act, T, solve, sides=list(SIDES), names=_leg_names)
+    _arm_pass(arm, act, T, solve, sides=list(SIDES), names=_leg_names, hinge=True)
     after = _settle_rows(arm, rig, act, T)
     cm = mpu * 100
     k_end = range(max(0, n - 20), n)
@@ -6684,7 +7892,11 @@ def _ground_contact(arm, rig, act, times, beh):
     near = beh.get("ground_near", 0.15) / mpu
     n_T = len(T)
     targets, notes, floor = {}, [], {}
+    lims = {}
+    rests = {}
     pre_cache = {}
+    turn_win = {}   # side -> (the first frame the turn eases in, the frame it is over its spot, touchdown), for
+    #                 _ground_approach_wrist
     for s in SIDES:
         h = rig.hands[s]
         thick = (h.palm_level - h.back_level)
@@ -6746,7 +7958,8 @@ def _ground_contact(arm, rig, act, times, beh):
                 z = g + (0.0 if way == "down" else back)
                 orients = [(n_t, ax, z) for ax in _yawed(a, n_t, GROUND_YAWS)]
             kw = dict(near_m=0.05, reach_cap=GROUND_REACH_CAP, bodies=bodies, flat=way == "down", arm_floor=arm_z,
-                      twist_arm=arm, head_cols=hcols, swivel=GROUND_SWIVEL, ext=PLANT_EXTENSION_MAX)
+                      twist_arm=arm, head_cols=hcols, swivel=GROUND_SWIVEL, ext=PLANT_EXTENSION_MAX,
+                      lim=GROUND_WRIST.get(way) or None)
             coarse = []
             for n_t in {tuple(o[0]) for o in orients}:
                 grp = [(a_t, z) for n_o, a_t, z in orients if tuple(n_o) == n_t]
@@ -6788,9 +8001,17 @@ def _ground_contact(arm, rig, act, times, beh):
         k1 = k_in
         ka = max(0, k0 - int(round(GROUND_TURN_LEAD_S * fps)))
         q0 = rows[s][ka]["Rb"].to_quaternion()
+        waist = {}   # the waist's place on the eased frames, for the bow of the way down (GROUND_BULGE_M)
+        if GROUND_BULGE_BONE in arm.pose.bones:
+            with _Sampler(arm, act) as Sm:
+                for k in range(n_T):
+                    if 0.0 < w[k] < 1.0:
+                        Sm.at(T[k])
+                        waist[k] = arm.pose.bones[GROUND_BULGE_BONE].head.copy()
 
-        def landing(cand):
-            """A candidate planting's (targets, floor, way, palm centre, long axis, palm normal)."""
+        def landing(cand, bulge=0.0):
+            """A candidate planting's (targets, floor, way, palm centre, long axis, palm normal); bulge: metres the
+            way onto the spot bows out from the body at its middle (GROUND_BULGE_M)."""
             _, way, n_t, pc, a_t = cand[:5]
             down = way == "down"
             if down:
@@ -6809,7 +8030,15 @@ def _ground_contact(arm, rig, act, times, beh):
                     tg.append(None)
                     continue
                 a_k, _, n_k = _hand_axes(q.to_matrix(), h)
-                tg.append((w[k], pc + Vector((0.0, 0.0, lift[k])), n_k, a_k, wr))
+                pk = pc + Vector((0.0, 0.0, lift[k]))
+                if bulge > 0.0 and 0.0 < w[k] < 1.0 and k in waist:
+                    # level, away from the waist: _pin_plan takes the clip's palm w of the way to this spot, so
+                    # the hand passes 4w(1-w) x bulge out from the straight way
+                    out_d = rows[s][k]["pc"].lerp(pk, w[k]) - waist[k]
+                    out_d.z = 0.0
+                    if out_d.length > 1e-9:
+                        pk = pk + out_d.normalized() * (bulge / mpu * 4.0 * (1.0 - w[k]))
+                tg.append((w[k], pk, n_k, a_k, wr))
             # the skin it lands with (fingers flat palm down, relaxed on its back or edge) stays out of the
             # ground while it eases on; palm down, the soft middle of the palm may flatten into it as
             # _press_pose allows
@@ -6828,29 +8057,63 @@ def _ground_contact(arm, rig, act, times, beh):
             first = next((r for r in ranked if r[1] == wy), None)
             if first is not None and all(first is not r for r in tried):
                 tried.append(first)
-        for cand in tried:
-            tg, fl, *_ = landing(cand)
+        def try_plan(cand, bulge=0.0):
+            tg, fl, *_ = landing(cand, bulge)
+            lim_c = GROUND_WRIST.get(cand[1]) or None
+            rest_c = {s: g + GROUND_ARM_REST_M / mpu} if cand[1] in GROUND_REST_WAYS else {}
             plan = _pin_plan(arm, rig, act, T, rows, s, tg, True, True, floor={s: fl}, swivel=GROUND_SWIVEL,
                              arm_floor={s: arm_z}, twist_arm=arm, arm_skin=True, rate=GROUND_SWIVEL_RATE,
-                             full=True, head=True, pre=pre_cache, ext=PLANT_EXTENSION_MAX)
-            ex = max(_plan_excess(rig, rows, s, plan, True, True, PLANT_EXTENSION_MAX), default=0.0)
+                             full=True, head=True, pre=pre_cache, ext=PLANT_EXTENSION_MAX,
+                             held_rate=GROUND_HELD_RATE, lim=lim_c, arm_rest=rest_c)
+            return tg, plan, lim_c
+
+        for cand in tried:
+            tg, plan, lim_c = try_plan(cand)
+            ex = max(_plan_excess(rig, rows, s, plan, True, True, PLANT_EXTENSION_MAX, lim_c), default=0.0)
             tot = cand[0] + plan[5] + GROUND_PATH_EXCESS[1] * max(0.0, ex - GROUND_PATH_EXCESS[0]) ** 2
             if best_c is None or tot < best_c[0]:
-                best_c = (tot, cand)
+                best_c = (tot, cand, tg, plan)
         cand = best_c[1]
         worst, ratio = cand[5], cand[6]
-        tg, floor[s], way, pc, a_t, n_t = landing(cand)
+        # the way down onto the spot bows out from the body by the least that keeps the sleeve's end out of it
+        # (the keep-out passes leave a planting hand's frames alone)
+        bulge = 0.0
+        d0, k_d = _plan_body_depth(arm, rig, act, T, rows, s, best_c[2], best_c[3], True, pre=pre_cache)
+        d_b = d0
+        if d0 > PLANT_BODY_TOL_M:
+            best_b = (d0, 0.0)
+            for b in GROUND_BULGE_M:
+                tg_b, plan_b, _ = try_plan(cand, b)
+                d_b, _k = _plan_body_depth(arm, rig, act, T, rows, s, tg_b, plan_b, True, pre=pre_cache)
+                if d_b < best_b[0] - 1e-9:
+                    best_b = (d_b, b)
+                if d_b <= PLANT_BODY_TOL_M:
+                    break
+            d_b, bulge = best_b
+        tg, floor[s], way, pc, a_t, n_t = landing(cand, bulge)
         targets[s] = tg
+        turn_win[s] = (max(0, ka - 4), k1, kt)   # from the first frame landing() eases the turn in over
+        lims[s] = GROUND_WRIST.get(way) or None
+        if way in GROUND_REST_WAYS:
+            rests[s] = g + GROUND_ARM_REST_M / mpu
         moved = (pc - Vector((x, y, pc.z))).length * mpu * 100
+        bow = (f"; on the way down its sleeve's end went {d0 * 1000:.1f} mm into the body at f{T[k_d]:g},"
+               f" so the way bows out {bulge * 100:.1f} cm ({d_b * 1000:.1f} mm left)" if bulge > 0.0 else
+               (f"; on the way down its sleeve's end goes {d0 * 1000:.1f} mm into the body at f{T[k_d]:g}"
+                if d0 > PLANT_BODY_TOL_M else ""))
         notes.append(f"{s} lands at f{T[kt]:g} {GROUND_WAYS[way]}, {moved:.0f} cm from where"
                      f" the clip brings it down (arm at most {ratio * 100:.0f}% of its length, wrist up to"
-                     f" {worst:.0f} deg beyond its range)")
+                     f" {worst:.0f} deg beyond its range{bow})")
     if not targets:
         return "no ground contact found"
     planted = _pin(arm, rig, act, T, targets, press=True, soft=True, floor=floor, swivel=GROUND_SWIVEL,
                    arm_floor={s: g + GROUND_ARM_ROOM_M / mpu for s in targets}, twist_arm=arm, arm_skin=True,
-                   rate=GROUND_SWIVEL_RATE, full=True, head=True, pre=pre_cache, ext=PLANT_EXTENSION_MAX)
+                   rate=GROUND_SWIVEL_RATE, full=True, head=True, pre=pre_cache, ext=PLANT_EXTENSION_MAX,
+                   held_rate=GROUND_HELD_RATE, lim=lims, arm_rest=rests)
     _set_planted(rig, act, T, times, planted)
+    rig.cache[f"ground_rest_{act.name}"] = sorted(rests)   # for _ground_forearm_rest
+    rig.cache[f"ground_turn_{act.name}"] = turn_win        # for _ground_approach_wrist
+    rig.cache[f"ground_floor_{act.name}"] = {s_: floor[s_] for s_ in turn_win if s_ in floor}   # and the shape it lands
     held = {s: sum(1 for v in planted[s] if v > 0.5) for s in planted}
     return ("hands planted on the ground (" + "; ".join(notes) + "; frames really on it: "
             + ", ".join(f"{s} {c}" for s, c in sorted(held.items())) + _heel_note(rig, act) + ")")
@@ -7123,13 +8386,17 @@ def _flex_series(arm, act, times):
     return out
 
 
-def _damp_wrist_flex(arm, rig, act, times, share, neutral, src=None):
+def _damp_wrist_flex(arm, rig, act, times, share, neutral, src=None, even=None):
     """Free wrists flapping in a clip (a jump's arm pumps): each hand's bend toward the palm or the back of the
     hand (as _bend_back takes it, from its rest bend) is brought to neutral + share x (the clip's own bend -
     neutral) degrees at every key time (src: (times, _flex_series) of the clip as it came; default its bend
     now), the hand turning about the axis across its knuckles through the wrist: the swing keeps its timing
     (the hand still trails the forearm) at `share` of its size, about a slightly palm-ward rest. Returns a
-    note or None."""
+    note or None.
+    even=(mean, half) (2026-11-02, anat-r2-4: Tripo's run holds the right wrist bent back about 20 deg more than
+    the left, both characters): instead, each wrist's own swing is moved to centre on `mean` degrees and scaled
+    down, where it is wider, to `half` degrees either way of it, so the two wrists swing alike about the same
+    bend, keeping their own timing."""
     cb = _ensure_channelbag(arm, act)
     notes = []
     for s in SIDES:
@@ -7144,6 +8411,11 @@ def _damp_wrist_flex(arm, rig, act, times, share, neutral, src=None):
             old = [arm.pose.bones[hn].rotation_quaternion.copy() for _ in times]
         new = list(old)
         seen = []
+        if even is not None and src is not None:
+            ser = np.array(src[1][s], dtype=float)
+            mid = 0.5 * (float(ser.max()) + float(ser.min()))
+            half = 0.5 * (float(ser.max()) - float(ser.min()))
+            sh_e = 1.0 if half <= even[1] else even[1] / half
         with _Sampler(arm, act) as S:
             for m, t in enumerate(times):
                 S.at(t)
@@ -7162,7 +8434,10 @@ def _damp_wrist_flex(arm, rig, act, times, share, neutral, src=None):
 
                 f0 = flex_of(Matrix.Identity(3))
                 own = float(np.interp(t, src[0], src[1][s])) if src is not None else f0
-                goal = neutral + share * (own - neutral)
+                if even is not None and src is not None:
+                    goal = even[0] + sh_e * (own - mid)
+                else:
+                    goal = neutral + share * (own - neutral)
                 d = math.radians(goal - f0)
                 R = min((Matrix.Rotation(d, 3, across), Matrix.Rotation(-d, 3, across)),
                         key=lambda R_: abs(flex_of(R_) - goal))
@@ -7177,6 +8452,9 @@ def _damp_wrist_flex(arm, rig, act, times, share, neutral, src=None):
                      f" -> {lo[2]:+.0f}..{hi[2]:+.0f}")
     if not notes:
         return None
+    if even is not None:
+        return (f"free wrists' swing centred on {even[0]:+g} deg, at most {even[1]:g} deg either way (bend toward"
+                f" the palm from rest, deg: " + ", ".join(notes) + ")")
     return (f"free wrists' flap scaled to {share:g} of the clip's own about a {neutral:g} deg palm-ward rest (bend"
             f" toward the palm from rest, deg: " + ", ".join(notes) + ")")
 
@@ -7186,12 +8464,14 @@ def _close_body_loop(arm, rig, act, times):
     every body bone's rotation (and the hip's position, unless it travels: root motion) is bent over the
     first and last LOOP_EASE frames so the last frame equals the first and the motion runs on through the seam
     at the speed of both sides' average (a C1 Hermite blend of the gap, half at each end). Returns a note,
-    or None when the clip already loops."""
+    or None when the clip already loops. The blend spans 0.4 of the clip at each end, 8 to 20 frames
+    (2026-11-02, motion4-5: at 0.27, 10 frames of the 37-frame run, the elbows' opening stopped short at the
+    seam; 15 spreads it)."""
     cb = _channelbag(act)
     if cb is None or len(times) < 10:
         return None
     N = len(times) - 1
-    K = int(round(_clamp(0.27 * N, 8, 20)))
+    K = int(round(_clamp(0.4 * N, 8, 20)))
     skip = {n for s in SIDES for d in DIGITS for n in rig.hands[s].digits[d].bones}
     bones = []
     for fc in cb.fcurves:
@@ -7286,18 +8566,36 @@ def _close_body_loop(arm, rig, act, times):
 # about the shoulder by the least that clears them: the arm then rests against the bag instead of passing
 # through it. The two arms are not obstacles to each other (claps and folded hands touch on purpose).
 CLEAR_BODY = True        # apply() runs clear_body unless the behaviour says clear=False
-CLEAR_TOL_M = 0.002      # metres of skin overlap allowed (skin and cloth give a little)
-CLEAR_MAX_DEG = 25.0     # the most the upper arm is turned
+CLEAR_TOL_M = 0.001      # metres a hand may come inside the room kept round the body (CLEAR_PAD_M) before it is
+                         # turned out: the skin then stays at least CLEAR_PAD_M - CLEAR_TOL_M off it
+CLEAR_PAD_M = 0.0025     # metres of room kept between the hand (and the end of the forearm) and the rest of the
+                         # character: 2-3 mm off the coat, the thighs, the satchel and the pocket tools (ruling H3)
+CLEAR_ARM_W = 0.5        # skin carrying less than this of both arms' weight together is an obstacle to the hands
+                         # (the body, clothes and props, as the contact critics' full-skin check takes them; the
+                         # chest and armpit skin that follows the upper arm a little is one); the rest moves with
+                         # the arms (2026-11-02: was 0.2, which left the chest beside the arm out)
+CLEAR_RAY_M = 0.4        # metres the inside test's confirming ray reaches, from a point that reads inside on
+                         # through the far side of what it is in (a thigh, the satchel, the chest); the whole
+                         # surface is measured, not a box round the hand that can cut the far side off
+CLEAR_MAX_DEG = 35.0     # the most the upper arm is turned (2026-11-02, ruling H3: was 25, at which Skywright's
+                         # hands in the jump stayed in his jacket's hem; at 35 the full-skin check finds none)
 CLEAR_EASE_S = 0.15      # seconds over which a correction eases in and out
 CLEAR_SAMPLES = 120      # at most this many moments of a clip are measured; the rest are interpolated
 CLEAR_REACH_M = 0.08     # metres: the deepest a hand can be inside the character and still be pushed out
 PLANT_FREE_W = 0.5       # a hand whose contact weight is above this is left to the contact by the keep-out passes
-CLEAR_FOREARM_FROM = 2.0 # forearm skin this far from elbow (0) to wrist (1) is kept out too; above 1: none
+CLEAR_FOREARM_M = 0.06   # metres of forearm skin before the wrist (along the forearm) kept out too: the glove's
+                         # cuff and the sleeve's end (ruling H3)
 CLEAR_SMOOTH_S = 0.5     # seconds round a frame whose eased turn was cut back over which the turn's size is chosen
                          # again, for all those frames at once (_smooth_sizes)
 CLEAR_GRID_DEG = 0.25    # degrees between the turn sizes _smooth_sizes tries
 CLEAR_RATE_DEG = 0.6     # degrees a frame by which the turn's change may differ from the eased plan's own change
                          # before it costs much more (_smooth_sizes)
+CLEAR_SLOW_S = 1.0       # a calm clip's keep-out (behaviour clear_slow, the idle): one way per hand for the whole
+                         # clip and a slowly varying turn, the most any frame within this many seconds needs, eased
+                         # over the same time, so a hand stays on one side of each pocket tool (ruling H4)
+CLEAR_SLOW_RATE_M = 0.003   # metres a frame the slow keep-out may add to the hand's movement at most (ruling H4)
+IDLE_STEP_MAX_DEG = 1.0  # idle_arm_check: degrees a frame an upper arm may turn beyond the source clip's own step
+IDLE_SPEED_RATIO = 2.0   # idle_arm_check: the hand's top speed (against the hips) at most this times the source's
 
 
 class _Skin:
@@ -7362,29 +8660,57 @@ def _skin_model(arm, rig):
     rep = first[np.asarray(winv).reshape(-1)]
     is_rep = rep == np.arange(len(sm.P))
     moving = np.zeros(len(sm.P), dtype=bool)
-    sm.test = {}
+    armw = np.zeros(len(sm.P))
+    sm.test, sm.hand_v, sm.cuff_v = {}, {}, {}
     for s in SIDES:
         fingers = [n for d in DIGITS for n in rig.hands[s].digits[d].bones]
-        upper = [f"{s}_{b}" for b in ("Upperarm", "UpperarmTwist01", "UpperarmTwist02")]
+        upper = [f"{s}_{b}" for b in ("Upperarm", "UpperarmTwist01", "UpperarmTwist02", "ElbowShareBone")]
         fore = [f"{s}_{b}" for b in ("Forearm", "ForearmTwist01", "ForearmTwist02")]
-        moving |= wsum(upper + fore + [f"{s}_Hand"] + fingers) >= 0.2   # moves noticeably with the arm
+        on_arm = wsum(upper + fore + [f"{s}_Hand"] + fingers)
+        moving |= on_arm >= 0.2   # moves noticeably with the arm
+        armw += on_arm
         hand = wsum([f"{s}_Hand"] + fingers) >= 0.5
         lower = wsum(fore + [f"{s}_Hand"] + fingers) >= 0.5
         e, w_ = (np.array(bones[n].head_local) for n in (f"{s}_Forearm", f"{s}_Hand"))
         ab = w_ - e
-        u = ((sm.P - e) @ ab) / max(float(ab @ ab), 1e-12)
-        sm.test[s] = np.nonzero(is_rep & (hand | (lower & (u >= CLEAR_FOREARM_FROM))))[0]
+        ln = max(float(np.linalg.norm(ab)), 1e-12)
+        u = ((sm.P - e) @ ab) / (ln * ln)
+        # the end of the forearm: skin mostly on the forearm and hand, within CLEAR_FOREARM_M of the wrist along
+        # the forearm (the glove's cuff, the sleeve's end)
+        cuff = lower & ~hand & ((1.0 - u) * ln * rig.m_per_unit <= CLEAR_FOREARM_M)
+        sm.test[s] = np.nonzero(is_rep & (hand | cuff))[0]
+        sm.hand_v[s] = np.nonzero(hand)[0]   # every vertex, welded copies too (hand_body_check)
+        sm.cuff_v[s] = np.nonzero(cuff)[0]
     if len(T):
         Tw = rep[T]
-        keep = (~moving[T].any(axis=1) & (Tw[:, 0] != Tw[:, 1]) & (Tw[:, 1] != Tw[:, 2])
-                & (Tw[:, 0] != Tw[:, 2]))
-        obst = Tw[keep]
+        distinct = (Tw[:, 0] != Tw[:, 1]) & (Tw[:, 1] != Tw[:, 2]) & (Tw[:, 0] != Tw[:, 2])
+        obst = Tw[~moving[T].any(axis=1) & distinct]
+        # the keep-out's obstacles (CLEAR_ARM_W): the chest and armpit skin beside the arm too
+        kobst = Tw[(armw[Tw] < CLEAR_ARM_W).all(axis=1) & distinct]
     else:
-        obst = T
+        obst = kobst = T
     sm.ov, inv_idx = np.unique(obst, return_inverse=True)
     sm.otri = np.asarray(inv_idx).reshape(-1, 3)
+    sm.kov, inv_idx = np.unique(kobst, return_inverse=True)
+    sm.kotri = np.asarray(inv_idx).reshape(-1, 3)
+    sm.armw = armw
     sm.T, sm.rep, sm.is_rep, sm.wsum = T, rep, is_rep, wsum
     rig.cache["skin_model"] = sm
+    return sm
+
+
+def _keep_model(arm, rig):
+    """_skin_model with the keep-out's obstacles (ruling H3): every surface triangle (on welded vertices) whose
+    three corners each carry less than CLEAR_ARM_W of both arms' weight together, the chest and armpit skin
+    beside the arms among them; the points tested are each hand's skin and the forearm's within CLEAR_FOREARM_M
+    of the wrist (sm.test). Cached; fix_weights clears it."""
+    if "keep_model" in rig.cache:
+        return rig.cache["keep_model"]
+    base = _skin_model(arm, rig)
+    sm = _Skin()
+    sm.__dict__.update(base.__dict__)
+    sm.ov, sm.otri = base.kov, base.kotri
+    rig.cache["keep_model"] = sm
     return sm
 
 
@@ -7479,16 +8805,35 @@ class _Surface:
     as deep inside."""
 
 
+def _surface_topo(otri, sel=None):
+    """The triangles otri[sel] on their own vertices (used: the indices into the posed positions; tri), and each
+    triangle's three edges as indices into the unique edges (eid, nuniq)."""
+    used, loc = np.unique(otri if sel is None else otri[sel], return_inverse=True)
+    tri = np.asarray(loc).reshape(-1, 3)
+    # edge k of a triangle is the one opposite its corner k
+    edges = np.stack([np.sort(tri[:, [1, 2]], axis=1), np.sort(tri[:, [2, 0]], axis=1),
+                      np.sort(tri[:, [0, 1]], axis=1)], axis=1).reshape(-1, 2)
+    uniq, eid = np.unique(edges, axis=0, return_inverse=True)
+    return used, tri, np.asarray(eid).reshape(-1), len(uniq)
+
+
 def _surface_tree(sm, Q, lo, hi):
-    """The character's surface (Q: posed positions of sm.ov) within the box lo..hi, or None."""
+    """The character's surface (Q: posed positions of sm.ov) within the box lo..hi, or None. With an endless
+    box (the whole surface) the triangles' connections are worked out once and kept on sm."""
     if not len(sm.otri):
         return None
-    inside = np.all((Q >= lo) & (Q <= hi), axis=1)
-    sel = inside[sm.otri].any(axis=1)
-    if not sel.any():
-        return None
-    used, loc = np.unique(sm.otri[sel], return_inverse=True)
-    tri = loc.reshape(-1, 3)
+    if np.all(np.isinf(lo)) and np.all(np.isinf(hi)):
+        topo = getattr(sm, "_topo_all", None)
+        if topo is None or topo[0] is not sm.otri:
+            topo = (sm.otri, _surface_topo(sm.otri))
+            sm._topo_all = topo
+        used, tri, eid, nuniq = topo[1]
+    else:
+        inside = np.all((Q >= lo) & (Q <= hi), axis=1)
+        sel = inside[sm.otri].any(axis=1)
+        if not sel.any():
+            return None
+        used, tri, eid, nuniq = _surface_topo(sm.otri, sel)
     V = Q[used]
     srf = _Surface()
     srf.bvh = BVHTree.FromPolygons(V.tolist(), tri.tolist(), all_triangles=True)
@@ -7501,18 +8846,14 @@ def _surface_tree(sm, Q, lo, hi):
         e2 = V[tri[:, (k + 2) % 3]] - V[tri[:, k]]
         c = np.einsum("ij,ij->i", e1, e2) / np.maximum(np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1), 1e-20)
         np.add.at(vn, tri[:, k], fn * np.arccos(np.clip(c, -1.0, 1.0))[:, None])
-    # edge k of a triangle is the one opposite its corner k; its normal is the sum of its faces' normals
-    edges = np.stack([np.sort(tri[:, [1, 2]], axis=1), np.sort(tri[:, [2, 0]], axis=1),
-                      np.sort(tri[:, [0, 1]], axis=1)], axis=1).reshape(-1, 2)
-    uniq, eid = np.unique(edges, axis=0, return_inverse=True)
-    eid = np.asarray(eid).reshape(-1)
-    en = np.zeros((len(uniq), 3))
+    # an edge's normal is the sum of its faces' normals
+    en = np.zeros((nuniq, 3))
     np.add.at(en, eid, np.repeat(fn, 3, axis=0))
     srf.V, srf.tri, srf.fn, srf.vn, srf.en = V, tri, fn, vn, en[eid].reshape(-1, 3, 3)
     return srf
 
 
-def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_reach=None):
+def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_reach=None, ray=None):
     """How deep (units, >= 0) each point is inside the surface (distance to the nearest surface point, for
     points on its inner side by that point's pseudo-normal, confirmed by a ray) or below the ground.
     solid: per point, True where the inner side of the nearest triangle by its own normal settles it (no
@@ -7522,7 +8863,8 @@ def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_re
     outside closer than pad is pad minus its distance deep. parity: an inside point is confirmed as head_check
     takes it (an odd number of surface crossings along most of HEAD_CHECK_RAYS, which all lead up, so a
     surface open below, the head cut off at the neck, reads right) instead of by the one ray away from the
-    nearest point, which can miss the far side of a wide part such as a big head."""
+    nearest point, which can miss the far side of a wide part such as a big head. ray: how far (units) the
+    confirming ray reaches (by default twice reach)."""
     n = len(pts)
     out = np.zeros(n)
     if srf is not None and n:
@@ -7559,7 +8901,8 @@ def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_re
             cand = np.nonzero(((D * N).sum(axis=1) < 0.0) & (dist > 1e-9))[0]
             # confirm each: from a point inside, the way away from the nearest surface leads out through the
             # surface's back (a thin strap's rim can fool the normals, never this)
-            ray = srf.bvh.ray_cast
+            cast = ray_ = srf.bvh.ray_cast
+            ray_len = 2.0 * reach if ray is None else ray
             res = np.zeros(len(f))
             inside = np.zeros(len(f), dtype=bool)
             sol = np.asarray(solid, dtype=bool)[ok] if solid is not None else None
@@ -7575,7 +8918,7 @@ def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_re
                     for d in _HEAD_RAY_DIRS:
                         o, k = Vector(P[c]), 0
                         while k < 40:
-                            hit = ray(o, d)[0]
+                            hit = ray_(o, d)[0]
                             if hit is None:
                                 break
                             k += 1
@@ -7584,7 +8927,7 @@ def _depths(srf, pts, reach, ground, pad=0.0, parity=False, solid=None, solid_re
                     inside[c] = votes >= 4
                 else:
                     dvec = Vector(D[c] / dist[c])
-                    hit, hn, _, _ = ray(Vector(P[c]), dvec, 2.0 * reach)
+                    hit, hn, _, _ = cast(Vector(P[c]), dvec, ray_len)
                     inside[c] = hit is not None and hn.dot(dvec) > 0.0
             res[inside] = dist[inside] + pad
             if pad > 0.0:
@@ -7681,6 +9024,26 @@ def _ease_sizes(fs, need, win, period):
         out.append(acc / wsum if wsum > 0 else 0.0)
     return out
 
+
+
+def _slow_sizes(fs, need, win, period, rate):
+    """_ease_sizes over win frames (never below any frame's need), then raised where needed so that it changes
+    by at most `rate` from one frame to the next (raising never lowers a frame below its need). Cyclic when
+    period: the last frame is the first."""
+    size = list(_ease_sizes(fs, need, win, period))
+    n = len(size)
+    ring = bool(period) and n > 2
+    N = n - 1 if ring else n
+    for _ in range(3 if ring else 1):
+        for k in range(1, N + (1 if ring else 0)):
+            i, j = k % N, (k - 1) % N
+            size[i] = max(size[i], size[j] - rate)
+        for k in range(N - 2, -1 if not ring else -2, -1):
+            i, j = k % N, (k + 1) % N
+            size[i] = max(size[i], size[j] - rate)
+    if ring:
+        size[n - 1] = size[0]
+    return size
 
 
 def _least_along(srf, P0, piv, u, ground, tol, reach, max_ang, guess, stride=4, dk=None):
@@ -7801,10 +9164,11 @@ def _clear_measure(arm, rig, action, ts, sides=SIDES, margin_ang=0.0, kind="body
     against the head, face, hair and hat (_head_model); kind "shoulder": the shoulder cap against them, the
     pivot the collarbone's head; kind "neck" (side "N"): both whole arms and shoulder caps against them, the
     pivot the middle of the neck (NECK_PIVOT), the outward direction the character's left."""
-    sm = _head_model(arm, rig) if kind in ("head", "shoulder", "neck") else _skin_model(arm, rig)
+    sm = _head_model(arm, rig) if kind in ("head", "shoulder", "neck") else _keep_model(arm, rig)
     reach = CLEAR_REACH_M / rig.m_per_unit
     pbs = arm.pose.bones
     rows = {s: [] for s in sides}
+    trees = {}
     if kind == "neck":
         both = np.concatenate([sm.test[x] for x in SIDES] + [sm.test_sh[x] for x in SIDES])
     with _Sampler(arm, action) as S:
@@ -7823,11 +9187,11 @@ def _clear_measure(arm, rig, action, ts, sides=SIDES, margin_ang=0.0, kind="body
                     pts = _skin_pos(sm, mats, sm.test_sh[s] if kind == "shoulder" else sm.test[s])
                     piv = pbs[f"{s}_Clavicle"].head.copy() if kind == "shoulder" else heads[s]
                     wrist = pbs[f"{s}_Hand"].head.copy()
-                m = reach + float(np.linalg.norm(pts - np.array(piv), axis=1).max()) * margin_ang
-                if kind in ("head", "shoulder", "neck"):   # all of the head: the inside test crosses all of it
-                    tree = _surface_tree(sm, Q, np.full(3, -np.inf), np.full(3, np.inf))
-                else:
-                    tree = _surface_tree(sm, Q, pts.min(axis=0) - m, pts.max(axis=0) + m)
+                # the whole surface: the inside test's ray crosses all of what a point is in (a box round the
+                # hand cut the far side of the thigh off, and hands 1.2 cm inside it read as outside)
+                tree = trees.get(t)
+                if tree is None:
+                    tree = trees[t] = _surface_tree(sm, Q, np.full(3, -np.inf), np.full(3, np.inf))
                 out = None if lat is None else (lat if s in ("L", "N") else -lat)
                 rows[s].append((pts, piv, tree, out, wrist))
     return rows
@@ -7863,7 +9227,8 @@ HEAD_DROP_L = 0.2        # arm lengths a raised wrist drops under a turn of the 
                          # much as the largest turn: the pass keeps a raised hand up and turns the arm out instead
 
 
-def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, kind="body", skip=None):
+def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, kind="body", skip=None, slow=0.0,
+               arm_solid=False):
     """Keep each hand outside the rest of the character (body, clothes, bags, pocketed props, hair, a raised
     knee) and above the ground, by turning the arm about the shoulder by the least that clears it (at most
     CLEAR_MAX_DEG), eased in and out over CLEAR_EASE_S: the arm then rests against the bag or the hip instead
@@ -7889,7 +9254,14 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
     eased over NECK_EASE_S; apply runs it first, so a raised hand keeps its place beside the head and the arm
     passes only turn what the tilt leaves (the head pass also counts how far a turn drops a raised wrist,
     HEAD_DROP_L). skip: {side: set of whole frames (numbers)} left alone, such as frames where a hand is
-    planted on something."""
+    planted on something. slow (seconds, kind "body"): a calm clip's keep-out (ruling H4): one way for each hand
+    over the whole clip (the way whose turns, made slow, add up least), and the turn's size the most any frame
+    within `slow` seconds needs, eased over the same time and changing by at most CLEAR_SLOW_RATE_M of hand
+    movement a frame (_slow_sizes), with no cut-backs: the hand keeps to one side of each pocket tool instead
+    of flipping past it with a per-frame push. arm_solid (kinds "head" and "shoulder"; 2026-11-02, ruling H2,
+    S3 deform-r3-3): the whole arm's points, not only the hand's, are tested against the hair counted solid
+    (HEAD_HAND_SOLID's test, within HAND_HAIR_REACH_M), as hand_hair_check(parts="arm") measures them; with the
+    shoulder kind, the shoulder cap's (test_sh)."""
     rig = rig or analyze(arm, verbose=False)
     if kind == "neck":
         pbs_ = arm.pose.bones
@@ -7929,8 +9301,8 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
     win = max((NECK_EASE_S if kind == "neck" else CLEAR_EASE_S) * fps, 1.0)
     headish = kind in ("head", "shoulder", "neck")
     tol = (0.001 if headish else CLEAR_TOL_M) / rig.m_per_unit
-    reach = (CLEAR_REACH_M + (HEAD_PAD_M if headish else 0.0)) / rig.m_per_unit
-    dk = dict(pad=HEAD_PAD_M / rig.m_per_unit, parity=True) if headish else {}
+    reach = (CLEAR_REACH_M + (HEAD_PAD_M if headish else CLEAR_PAD_M)) / rig.m_per_unit
+    dk = dict(pad=HEAD_PAD_M / rig.m_per_unit, parity=True) if headish else _keep_dk(rig)
     max_ang = math.radians(SHOULDER_MAX_DEG if kind == "shoulder" else HEAD_MAX_DEG if kind == "head"
                            else NECK_MAX_DEG if kind == "neck" else CLEAR_MAX_DEG)
     rows = _clear_measure(arm, rig, action, F, sides, margin_ang=max_ang, kind=kind)
@@ -7939,9 +9311,14 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
     result = {}
     dk_all = dk
     for s in sides:
-        # the head kind keeps the hand and fingers out of the hair counted as solid (HEAD_HAND_SOLID)
-        dk = (dict(dk_all, solid=_head_model(arm, rig).test_hand[s], solid_reach=HAND_HAIR_REACH_M / rig.m_per_unit)
-              if kind == "head" and HEAD_HAND_SOLID else dk_all)
+        # the head kind keeps the hand and fingers out of the hair counted as solid (HEAD_HAND_SOLID), and with
+        # arm_solid the whole arm; the shoulder kind with arm_solid, the shoulder cap
+        hm_s = _head_model(arm, rig) if kind in ("head", "shoulder") else None
+        solid = (np.ones(len(hm_s.test[s]), dtype=bool) if arm_solid else hm_s.test_hand[s]
+                 if HEAD_HAND_SOLID else None) if kind == "head" else (
+            np.ones(len(hm_s.test_sh[s]), dtype=bool) if kind == "shoulder" and arm_solid else None)
+        dk = (dict(dk_all, solid=solid, solid_reach=HAND_HAIR_REACH_M / rig.m_per_unit) if solid is not None
+              else dk_all)
         # the ground: the head pass may not push an arm any deeper into it than the clip already has it
         # (the neck pass turns the head, not the arms: no ground)
         grounds = [rig.ground_z if kind == "body" else -math.inf if kind == "neck"
@@ -7997,22 +9374,45 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
             if explicit[k] != explicit[j]:   # an axis and a way to move toward: unlike things
                 return 0.5
             return 0.5 * (1.0 - E[0][k].dot(E[0][j]))
-        acc = [cost[0][:]]
-        back = []
-        for i in range(1, n):
-            row, bk = [], []
+        slow_mode = slow > 0.0 and kind == "body"
+        if slow_mode:
+            # a calm clip: one way for the whole clip, the one whose slow turns add up least (and leave least)
+            arm_m = float(np.mean([r.length for r in R])) * rig.m_per_unit
+            rate = CLEAR_SLOW_RATE_M / max(arm_m, 0.05)
+            swin = max(slow * fps, 1.0)
+            sink_set = set(sink)
+            best_k, slow_costs = None, {}
             for k in range(nw):
-                j = min(range(nw), key=lambda j: acc[-1][j] + change(j, k))
-                row.append(acc[-1][j] + change(j, k) + cost[i][k])
-                bk.append(j)
-            acc.append(row)
-            back.append(bk)
-        k = min(range(nw), key=lambda j: acc[-1][j])
-        pick = [k]
-        for bk in reversed(back):
-            k = bk[k]
-            pick.append(k)
-        pick.reverse()
+                if explicit[k] or any(cost[i][k] == math.inf for i in sink):
+                    continue
+                nk = [need_w[(i, k)][0] if i in sink_set else 0.0 for i in range(n)]
+                lk = max((need_w[(i, k)][1] for i in sink), default=0.0)
+                env = _slow_sizes(F, nk, swin, period, rate)
+                c = sum(env) / n / max_ang + ways[k][1] + 4.0 * (lk * rig.m_per_unit / 0.01) ** 2
+                slow_costs[way_names[k]] = round(c, 4)
+                if best_k is None or c < slow_costs[way_names[best_k]]:
+                    best_k = k
+            if best_k is None:
+                slow_mode = False
+            else:
+                pick = [best_k] * n
+        if not slow_mode:
+            acc = [cost[0][:]]
+            back = []
+            for i in range(1, n):
+                row, bk = [], []
+                for k in range(nw):
+                    j = min(range(nw), key=lambda j: acc[-1][j] + change(j, k))
+                    row.append(acc[-1][j] + change(j, k) + cost[i][k])
+                    bk.append(j)
+                acc.append(row)
+                back.append(bk)
+            k = min(range(nw), key=lambda j: acc[-1][j])
+            pick = [k]
+            for bk in reversed(back):
+                k = bk[k]
+                pick.append(k)
+            pick.reverse()
         # 3. blend the picked ways into one smooth way, 4. the least turn that way, eased in and out
         dwin = 2.0 * win
         axes, need = [None] * n, [0.0] * n
@@ -8046,7 +9446,7 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
                                                dk=dk)
         if max(need) < math.radians(0.2):
             continue
-        size = _ease_sizes(F, need, win, period)
+        size = _slow_sizes(F, need, swin, period, rate) if slow_mode else _ease_sizes(F, need, win, period)
         # toward frames left alone (a planted hand), the turn tapers to nothing over the same ease, instead of
         # stopping dead at the first of them
         if frozen:
@@ -8075,7 +9475,7 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
                 # sinking deeper than its own least turn leaves it
                 allow = max(tol, left_at[i])
                 wl = wf[i].length
-                if d > allow + 0.5 * tol and wl > 1e-7:
+                if d > allow + 0.5 * tol and wl > 1e-7 and not slow_mode:
                     lo_s, hi_s = min(1.0, need[i] / wl), 1.0
                     if deep_at(wf[i] * lo_s) <= allow + 0.5 * tol:
                         for _ in range(7):
@@ -8088,7 +9488,7 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
                         cut[i] = wf[i].length
                         d = deep_at(wf[i])
                 d_at[i] = d
-        if cut:
+        if cut and not slow_mode:
             # a frame cut back below its neighbours' turn pops in one frame: Skywright's idle right glove on the
             # satchel is cleared by a narrow gap about 13 deg out at some frames and only by the wide clearance
             # from about 17 deg at others, and the eased turn between the two sinks. Round the cut frames
@@ -8166,26 +9566,37 @@ def clear_body(arm, action, rig=None, cyclic=False, sides=SIDES, verbose=False, 
         used = collections.Counter(pick[i] for i in sink)
         result[s] = (math.degrees(max(w.length for w in wf)), max(before) * cm, after * cm,
                      {way_names[k]: c for k, c in used.items()})
+        if slow_mode and verbose:
+            print("HANDS clear_body slow", action.name, s, "ways", slow_costs, "picked", way_names[pick[0]])
     if verbose and result:
         print("HANDS clear_body", action.name, result)
     return result
 
 
+def _keep_dk(rig):
+    """The keep-out's inside-test options for _depths: the room kept (CLEAR_PAD_M) and the confirming ray's
+    reach (CLEAR_RAY_M)."""
+    return dict(pad=CLEAR_PAD_M / rig.m_per_unit, ray=CLEAR_RAY_M / rig.m_per_unit)
+
+
 def body_sinking(arm, action, rig=None, sides=SIDES, step=None):
-    """{side: deepest sinking of the hand and outer forearm into the rest of the character or the ground, cm},
-    measured at whole frames (every `step` frames; by default at most CLEAR_SAMPLES moments)."""
+    """{side: deepest sinking of the hand and the end of the forearm into the room the keep-out keeps round the
+    rest of the character (CLEAR_PAD_M), or below the ground, cm}, measured as clear_body measures it, at whole
+    frames (every `step` frames; by default at most CLEAR_SAMPLES moments). hand_body_check gives the skin's
+    own depth inside, with no room."""
     rig = rig or analyze(arm, verbose=False)
     f0, f1 = action.frame_range
     n = int(math.floor(f1 - f0)) + 1
     st = step or max(1, math.ceil(n / CLEAR_SAMPLES))
     ts = [f0 + i for i in range(0, n, st)]
     rows = _clear_measure(arm, rig, action, ts, sides)
-    reach = CLEAR_REACH_M / rig.m_per_unit
+    reach = (CLEAR_REACH_M + CLEAR_PAD_M) / rig.m_per_unit
+    dk = _keep_dk(rig)
     out = {}
     for s in sides:
         worst = 0.0
         for row in rows[s]:
-            worst = max(worst, float(_depths(row[2], row[0], reach, rig.ground_z).max(initial=0.0)))
+            worst = max(worst, float(_depths(row[2], row[0], reach, rig.ground_z, **dk).max(initial=0.0)))
         out[s] = worst * rig.m_per_unit * 100
     return out
 
@@ -8272,14 +9683,18 @@ def head_check(arm, action, rig=None, step=1):
 
 HAND_HAIR_MAX_MM = 2.0   # millimetres of hand or finger skin inside the head, face or hair (counted solid) the
                          # build lets pass (hand_hair_check)
+ARM_HAIR_MAX_MM = 0.0    # hand_hair_check(parts="arm"): upper-arm and forearm skin deeper than this in the head and
+                         # hair (counted solid) is counted (ruling H2: the arms at least 3 mm off it; reported)
 
 
-def hand_hair_check(arm, action, rig=None, step=1):
+def hand_hair_check(arm, action, rig=None, step=1, parts="hand", limit_mm=None):
     """Hand and finger skin inside the head, face and hair at whole frames of `action` (every `step`), the hair
     counted solid: a vertex is inside by the side of the nearest head surface alone, as the deformation critics'
     contact check takes it (head_check's ray parity lets a hand through a head of open hair cards), deeper than
-    the same vertex at rest. {side: (vertices more than HAND_HAIR_MAX_MM inside at the worst frame, that frame,
-    deepest in mm, frames with any)}, for the sides with any."""
+    the same vertex at rest. parts="arm": the upper arm's and the forearm's skin instead (their twist bones
+    with them; ruling H2, 2026-11-02: the fall's lying upper arm in the hair), counted from limit_mm
+    (ARM_HAIR_MAX_MM). {side: (vertices more than the limit inside at the worst frame, that frame, deepest in mm,
+    frames with any)}, for the sides with any."""
     rig = rig or analyze(arm, verbose=False)
     sm = _skin_model(arm, rig)
     hv, htri, _armv, dom = _head_check_model(arm, rig)
@@ -8287,10 +9702,15 @@ def hand_hair_check(arm, action, rig=None, step=1):
         return {}
     handv = {}
     for s_ in SIDES:
-        names = {f"{s_}_Hand"} | {f"{s_}_{d}{i}" for d in DIGITS for i in (1, 2, 3)}
+        if parts == "arm":
+            names = {f"{s_}_{b}" for b in ("Upperarm", "UpperarmTwist01", "UpperarmTwist02", "Forearm",
+                                           "ForearmTwist01", "ForearmTwist02")}
+        else:
+            names = {f"{s_}_Hand"} | {f"{s_}_{d}{i}" for d in DIGITS for i in (1, 2, 3)}
         handv[s_] = np.array([i for i, n in enumerate(dom) if n in names], dtype=np.int64)
     near = HAND_HAIR_REACH_M / rig.m_per_unit
-    lim = HAND_HAIR_MAX_MM * 0.001 / rig.m_per_unit
+    lim_mm = limit_mm if limit_mm is not None else (ARM_HAIR_MAX_MM if parts == "arm" else HAND_HAIR_MAX_MM)
+    lim = lim_mm * 0.001 / rig.m_per_unit
 
     def depth(bvh, A):
         d = np.zeros(len(A))
@@ -8328,6 +9748,384 @@ def hand_hair_check(arm, action, rig=None, step=1):
                     if cnt > c0:
                         c0, f_w = cnt, f
                     out[s_] = (c0, f_w, max(d0, float(e.max()) * rig.m_per_unit * 1000), nf + 1)
+    return out
+
+
+HAND_BODY_MAX_MM = 3.0   # millimetres of hand skin, or forearm skin within CLEAR_FOREARM_M of the wrist, inside
+                         # the rest of the character (body, clothes, props) a build lets pass (hand_body_check,
+                         # ruling H3)
+HAND_BODY_NEAR_M = 0.04  # metres: skin further than this from the body's surface is not tested (as the critics do)
+HAND_BODY_RAY_M = 0.3    # metres the confirming ray reaches (as the critics' full-skin probe)
+
+
+def _hand_body_model(arm, rig):
+    """hand_body_check's sets, as the contact critics' full-skin probe takes them: the body is every triangle
+    of the mesh (its own vertices, not welded) whose three corners each carry less than CLEAR_ARM_W of both
+    arms' weight together; per side, every hand vertex (at least half on the hand and fingers) and every
+    forearm vertex within CLEAR_FOREARM_M of the wrist (_skin_model). Cached."""
+    if "hand_body" in rig.cache:
+        return rig.cache["hand_body"]
+    sm = _skin_model(arm, rig)
+    T = sm.T
+    tri = T[(sm.armw[T] < CLEAR_ARM_W).all(axis=1)] if len(T) else T
+    used, loc = np.unique(tri, return_inverse=True)
+    res = (used, np.asarray(loc).reshape(-1, 3))
+    rig.cache["hand_body"] = res
+    return res
+
+
+def hand_body_check(arm, action, rig=None, step=1):
+    """How deep the hand's skin, and the forearm's within CLEAR_FOREARM_M of the wrist, goes inside the rest of
+    the character (body, clothes, props: the other arm and the ground are not counted) at whole frames of
+    `action` (every `step`). Two measures, both from the contact critics' full-skin probe (a vertex within
+    HAND_BODY_NEAR_M of the body on the inner side of its nearest point, confirmed by a ray from it away from
+    that point that leaves through the back of a triangle within HAND_BODY_RAY_M): "raw" takes the inner side
+    by the nearest triangle's own normal on the mesh as it is, exactly as the critics do; the checked measure
+    takes it by the angle-weighted normal at the nearest point (an edge's or a corner's, on welded vertices,
+    _depths), which a face normal gets wrong beside a crease (Rafi's idle cuff read 38 mm "in" his thigh
+    where 14 rays out of 14 cross the body an even number of times: outside). The build checks the second.
+    {side: dict(hand=(deepest mm, frame, frames over HAND_BODY_MAX_MM), cuff=(the same for the forearm skin),
+    raw_hand=(deepest mm, frame), raw_cuff=(deepest mm, frame))} for every side with skin to test."""
+    rig = rig or analyze(arm, verbose=False)
+    sm = _skin_model(arm, rig)
+    km = _keep_model(arm, rig)
+    used, tri = _hand_body_model(arm, rig)
+    if not len(tri):
+        return {}
+    near = HAND_BODY_NEAR_M / rig.m_per_unit
+    far = HAND_BODY_RAY_M / rig.m_per_unit
+    mm = rig.m_per_unit * 1000
+    sets = {s_: {"hand": sm.hand_v[s_], "cuff": sm.cuff_v[s_]} for s_ in SIDES if s_ in sm.hand_v}
+    out = {s_: {k: [0.0, None, 0] for k in ("hand", "cuff", "raw_hand", "raw_cuff")} for s_ in sets}
+    f0, f1 = action.frame_range
+    frames = [float(f) for f in range(int(math.ceil(f0)), int(math.floor(f1)) + 1, max(1, int(step)))]
+    with _Sampler(arm, action) as S:
+        for f in frames:
+            S.at(f)
+            mats = _skin_mats(arm, sm)
+            V = _skin_pos(sm, mats, used)
+            lo, hi = V.min(axis=0) - near, V.max(axis=0) + near
+            bvh = srf = None
+            for s_, kinds in sets.items():
+                for k, idx in kinds.items():
+                    if not len(idx):
+                        continue
+                    A = _skin_pos(sm, mats, idx)
+                    box = np.all((A > lo) & (A < hi), axis=1)
+                    if not box.any():
+                        continue
+                    if bvh is None:
+                        bvh = BVHTree.FromPolygons(V.tolist(), tri.tolist(), all_triangles=True)
+                        srf = _surface_tree(km, _skin_pos(km, mats, km.ov), np.full(3, -np.inf), np.full(3, np.inf))
+                    raw = 0.0
+                    for p in A[box]:
+                        pv = Vector(p)
+                        loc, nrm, _fi, d = bvh.find_nearest(pv, near)
+                        if loc is None or d < 1e-9:
+                            continue
+                        D = pv - loc
+                        if D.dot(nrm) >= 0.0:
+                            continue
+                        dv = D.normalized()
+                        hit, hn, _, _ = bvh.ray_cast(pv, dv, far)
+                        if hit is not None and hn.dot(dv) > 0.0:
+                            raw = max(raw, d)
+                    dep = float(_depths(srf, A[box], near, -math.inf, ray=far).max(initial=0.0))
+                    for key, val in ((k, dep * mm), ("raw_" + k, raw * mm)):
+                        rec = out[s_][key]
+                        if val > rec[0]:
+                            rec[0], rec[1] = val, f
+                        if val > HAND_BODY_MAX_MM:
+                            rec[2] += 1
+    return {s_: {k: (tuple(v) if not k.startswith("raw_") else tuple(v[:2])) for k, v in kinds.items()}
+            for s_, kinds in out.items()}
+
+
+def _leg_snapshot(arm, rig, action):
+    """At every whole frame of `action`: each calf's local rotation and each boot's lowest skin point
+    (armature space)."""
+    frames = _whole_frames(_key_times(action))
+    pbs = arm.pose.bones
+    sm = _skin_model(arm, rig)
+    parts = _settle_parts(arm, rig)
+    out = {"frames": frames}
+    for s_ in SIDES:
+        out[s_] = {"q": [], "boot": []}
+    with _Sampler(arm, action) as S:
+        for f in frames:
+            S.at(f)
+            mats = _skin_mats(arm, sm)
+            for s_ in SIDES:
+                out[s_]["q"].append(pbs[f"{s_}_Calf"].rotation_quaternion.copy())
+                ix = parts["feet"][s_]
+                P = _skin_pos(sm, mats, ix) if len(ix) else np.zeros((1, 3))
+                out[s_]["boot"].append(Vector(P[int(np.argmin(P[:, 2]))]))
+    return out
+
+
+def _knee_axis(arm, s_, fallback):
+    """The knee's hinge in the calf's local axes, as the gait critics take it: the mean of the calf's rotation
+    vectors over the walk (the clip's own `fallback` rotations when there is no walk)."""
+    acc = Vector()
+    walk = bpy.data.actions.get("walk")
+    qs = []
+    if walk is not None:
+        cb = _channelbag(walk)
+        tw = _key_times(walk)
+        q = _read_quats(cb, f"{s_}_Calf", tw) if cb is not None else None
+        if q:
+            qs = q
+    if not qs:
+        qs = fallback
+    for q in qs:
+        q = q.copy()
+        if q.w < 0:
+            q.negate()
+        ang = q.angle
+        if ang > 1e-9:
+            acc += q.axis * math.degrees(ang)
+    return acc.normalized() if acc.length > 1e-9 else Vector((1.0, 0.0, 0.0))
+
+
+def knee_check(arm, action, rig=None):
+    """A clip whose body settles onto the ground (apply snapshots its legs first): per side, the calf's sideways
+    bend off the knee's hinge (degrees: its rotation vector's part square to the hinge and to the bone,
+    _knee_axis) at its largest and the clip's own largest; the knee's bend jolt (its second difference,
+    degrees a frame squared) at its largest and the clip's own; each boot's first frame within
+    GROUND_BOOT_NEAR_M of the ground over the settle and the clip's own, and the most it moves in one frame while
+    that near (and the clip's own over the same frames). {side: dict(side=(deg, frame, clip deg), jolt=(deg,
+    frame, clip deg), boot=(first frame, clip's first frame, most mm a frame while near, frame, clip's mm))},
+    or None for other clips. Ruling H13."""
+    rig = rig or analyze(arm, verbose=False)
+    src = rig.cache.get(f"src_legs_{action.name}")
+    if not src:
+        return None
+    now = _leg_snapshot(arm, rig, action)
+    if now["frames"] != src["frames"]:
+        return None
+    frames = src["frames"]
+    g = rig.ground_z
+    near = GROUND_BOOT_NEAR_M / rig.m_per_unit
+    mm = rig.m_per_unit * 1000
+    out = {}
+    for s_ in SIDES:
+        H = _knee_axis(arm, s_, src[s_]["q"])
+        Y = Vector((0.0, 1.0, 0.0))
+        Yp = (Y - H * Y.dot(H)).normalized()
+        Sd = H.cross(Yp)
+
+        def split(q):
+            q = q.copy()
+            if q.w < 0:
+                q.negate()
+            ang = q.angle
+            r = q.axis * math.degrees(ang) if ang > 1e-9 else Vector()
+            return r.dot(H), r.dot(Sd)
+
+        b0, s0 = zip(*[split(q) for q in src[s_]["q"]])
+        b1, s1 = zip(*[split(q) for q in now[s_]["q"]])
+        k_side = max(range(len(s1)), key=lambda k: abs(s1[k]))
+        side = (abs(s1[k_side]), frames[k_side], max(abs(x) for x in s0))
+
+        def jolts(b):
+            return [abs(b[k + 1] - 2 * b[k] + b[k - 1]) for k in range(1, len(b) - 1)] or [0.0]
+
+        j0, j1 = jolts(b0), jolts(b1)
+        k_j = max(range(len(j1)), key=lambda k: j1[k])
+        jolt = (j1[k_j], frames[k_j + 1], max(j0))
+        z0 = [p.z - g for p in src[s_]["boot"]]
+        z1 = [p.z - g for p in now[s_]["boot"]]
+        # the boots over the settle only (from the frame the body starts to settle, _ground_settle): the frame
+        # each first comes within GROUND_BOOT_NEAR_M of the ground (and the clip's own), and the most it moves
+        # in one frame while that near (and the clip's own most over the same frames)
+        k0 = rig.cache.get(f"settle_{action.name}") or 0
+        first0 = next((frames[k] for k in range(k0, len(z0)) if z0[k] < near), None)
+        first1 = next((frames[k] for k in range(k0, len(z1)) if z1[k] < near), None)
+        step, step0 = (0.0, None), 0.0
+        P, P0 = now[s_]["boot"], src[s_]["boot"]
+        for k in range(max(1, k0), len(P)):
+            if z1[k] < near or z1[k - 1] < near:
+                dmm = (P[k] - P[k - 1]).length * mm
+                if dmm > step[0]:
+                    step = (dmm, frames[k])
+                step0 = max(step0, (P0[k] - P0[k - 1]).length * mm)
+        out[s_] = dict(side=side, jolt=jolt, boot=(first1, first0, step[0], step[1], step0))
+    return out
+
+
+def _arm_snapshot(arm, rig, action):
+    """At every whole frame of `action`: each upper arm's local rotation and each wrist's place against the hips
+    (metres, armature axes)."""
+    frames = _whole_frames(_key_times(action))
+    pbs = arm.pose.bones
+    out = {"frames": frames}
+    for s_ in SIDES:
+        out[s_] = {"q": [], "p": []}
+    hip = "Hip" if "Hip" in pbs else None
+    with _Sampler(arm, action) as S:
+        for f in frames:
+            S.at(f)
+            base = pbs[hip].head if hip else Vector()
+            for s_ in SIDES:
+                if f"{s_}_Upperarm" not in pbs:
+                    continue
+                out[s_]["q"].append(pbs[f"{s_}_Upperarm"].rotation_quaternion.copy())
+                out[s_]["p"].append((pbs[f"{s_}_Hand"].head - base) * rig.m_per_unit)
+    return out
+
+
+def idle_arm_check(arm, action, rig=None):
+    """A calm clip's arms against the clip's own (apply snapshots them for behaviours with clear_slow): per side,
+    the most an upper arm turns in one frame beyond the source's own turn that frame (degrees, frame), the hand's
+    top speed against the hips and the source's (cm a frame, frame), and the most the hands step adds to the
+    hand's movement in one frame (cm, frame). None for other clips. Ruling H4: no upper-arm step over
+    IDLE_STEP_MAX_DEG beyond the source's, hand speed within IDLE_SPEED_RATIO of the source's, the keep-out adding
+    about CLEAR_SLOW_RATE_M a frame at most."""
+    rig = rig or analyze(arm, verbose=False)
+    src = rig.cache.get(f"src_arms_{action.name}")
+    if not src:
+        return None
+    now = _arm_snapshot(arm, rig, action)
+    if now["frames"] != src["frames"]:
+        return None
+    out = {}
+    for s_ in SIDES:
+        q0, q1, p0, p1 = src[s_]["q"], now[s_]["q"], src[s_]["p"], now[s_]["p"]
+        if len(q0) < 2 or len(q1) != len(q0):
+            continue
+        step = (0.0, None)
+        speed1 = speed0 = 0.0
+        f_sp = None
+        added = (0.0, None)
+        for k in range(len(q0) - 1):
+            a0 = math.degrees(q0[k].rotation_difference(q0[k + 1]).angle)
+            a1 = math.degrees(q1[k].rotation_difference(q1[k + 1]).angle)
+            a0 = min(a0, 360.0 - a0)
+            a1 = min(a1, 360.0 - a1)
+            if a1 - a0 > step[0]:
+                step = (a1 - a0, src["frames"][k + 1])
+            v0 = (p0[k + 1] - p0[k]).length * 100
+            v1 = (p1[k + 1] - p1[k]).length * 100
+            speed0 = max(speed0, v0)
+            if v1 > speed1:
+                speed1, f_sp = v1, src["frames"][k + 1]
+            ad = ((p1[k + 1] - p0[k + 1]) - (p1[k] - p0[k])).length * 100
+            if ad > added[0]:
+                added = (ad, src["frames"][k + 1])
+        out[s_] = dict(step=step, speed=(speed1, speed0, f_sp), added=added)
+    return out
+
+
+FINGER_JERK_MAX = 4.0   # degrees: finger_motion_check fails a decoded finger value whose second difference
+                        # |x[k] - (x[k-1] + x[k+1]) / 2| is over this (out-and-back spikes; ruling H1)
+RELEASE_CHECK_F = 15    # finger_motion_check: frames after a contact's weight reaches nothing that still count
+                        # as the release (the climb's test window, f58-f75, runs 9 frames past the right palm's)
+FINGER_STEP_MAX = 5.0   # degrees: finger_motion_check counts a finger bone turning more than this in one frame
+                        # (every finger bone, thumbs included), and the lone ones (fingerpops: more than 2.5 times
+                        # every other step within 3 frames)
+
+
+def finger_motion_check(arm, action, rig=None):
+    """Both hands' finger motion over the whole frames of `action`: per side, the largest second difference of
+    any decoded finger value (_quats_to_pose: the thumb's cf, ca, cr, mcp, ip and each finger's mcp, spread,
+    pip, dip; wrapped round a looping clip whose last frame is its first), with its frame, name and how many
+    values are over FINGER_JERK_MAX; and the largest one-frame turn of any finger bone (the angle between its
+    rotations), with its frame and bone, how many steps are over FINGER_STEP_MAX and how many of those are lone
+    jumps; and the largest one-frame turn of any finger bone while the hand lets go of a contact (from the frame
+    its contact weight falls below 1 until RELEASE_CHECK_F frames after it reaches nothing), with its frame and
+    bone and how many are over FINGER_STEP_MAX (ruling H1's test, climb f58-f75). {side: dict(jerk=(deg, frame,
+    name, count), step=(deg, frame, bone, count, lone), release=(deg, frame, bone, count))}."""
+    rig = rig or analyze(arm, verbose=False)
+    times = _key_times(action)
+    frames = _whole_frames(times)
+    if len(frames) < 3:
+        return {}
+    contact = rig.cache.get(f"contact_{action.name}", {})
+    rel_win = {}
+    for s_, vals in contact.items():
+        if vals is None or len(vals) != len(times):
+            continue
+        wf = dict(zip([round(t, 3) for t in times], vals))
+        w = [wf.get(round(f, 3), 0.0) for f in frames]
+        win = [False] * len(frames)
+        for k in range(1, len(frames)):
+            if w[k - 1] >= 0.999 and w[k] < 0.999:
+                g = next((j for j in range(k, len(frames)) if w[j] <= 1e-3), len(frames) - 1)
+                for j in range(k - 1, min(len(frames), g + RELEASE_CHECK_F + 1)):
+                    win[j] = True
+        rel_win[s_] = win
+    pbs = arm.pose.bones
+    labels = {"Thumb": ("cf", "ca", "cr", "mcp", "ip")}
+    vals = {s_: [] for s_ in SIDES}
+    rots = {s_: {} for s_ in SIDES}
+    with _Sampler(arm, action) as S:
+        for f in frames:
+            S.at(f)
+            for s_ in SIDES:
+                h = rig.hands.get(s_)
+                if h is None:
+                    continue
+                q = {b: pbs[b].rotation_quaternion.copy() for d in DIGITS for b in h.digits[d].bones}
+                vals[s_].append(_quats_to_pose(rig, s_, q))
+                for b, qq in q.items():
+                    rots[s_].setdefault(b, []).append(qq)
+    out = {}
+    for s_ in SIDES:
+        V = vals[s_]
+        if not V:
+            continue
+        n = len(V)
+        cyc = all(abs(a - b) < 1e-3 for d in DIGITS for a, b in zip(V[0][d], V[-1][d]))
+        jerk = (0.0, None, "", 0)
+        cnt = 0
+        for d in DIGITS:
+            labs = labels.get(d, ("mcp", "spread", "pip", "dip"))
+            for j, lab in enumerate(labs):
+                x = [v[d][j] for v in V]
+                for k in range(n):
+                    if 0 < k < n - 1:
+                        a, b = x[k - 1], x[k + 1]
+                    elif cyc and n > 3:
+                        a, b = (x[n - 2], x[1]) if k == 0 else (x[n - 2], x[1])
+                    else:
+                        continue
+                    sd = abs(x[k] - 0.5 * (a + b))
+                    if sd > FINGER_JERK_MAX:
+                        cnt += 1
+                    if sd > jerk[0]:
+                        jerk = (sd, frames[k], f"{d}.{lab}", 0)
+        jerk = (jerk[0], jerk[1], jerk[2], cnt)
+        step = (0.0, None, "", 0, 0)
+        cnt = lone = 0
+        for b, qs in rots[s_].items():
+            st = []
+            for k in range(n - 1):
+                a = math.degrees(qs[k].rotation_difference(qs[k + 1]).angle)
+                st.append(min(a, 360.0 - a))
+            for k, a in enumerate(st):
+                if a > FINGER_STEP_MAX:
+                    cnt += 1
+                    nb = [st[m] for m in range(max(0, k - 3), min(len(st), k + 4)) if m != k]
+                    if a > 2.5 * max(nb + [0.2]):
+                        lone += 1
+                if a > step[0]:
+                    step = (a, frames[k + 1], b, 0, 0)
+        rel = (0.0, None, "", 0)
+        win = rel_win.get(s_)
+        if win and any(win):
+            c_r = 0
+            for b, qs in rots[s_].items():
+                for k in range(n - 1):
+                    if not (win[k] and win[k + 1]):
+                        continue
+                    a = math.degrees(qs[k].rotation_difference(qs[k + 1]).angle)
+                    a = min(a, 360.0 - a)
+                    if a > FINGER_STEP_MAX:
+                        c_r += 1
+                    if a > rel[0]:
+                        rel = (a, frames[k + 1], b, 0)
+            rel = (rel[0], rel[1], rel[2], c_r)
+        out[s_] = dict(jerk=jerk, step=(step[0], step[1], step[2], cnt, lone), release=rel)
     return out
 
 
@@ -9115,6 +10913,8 @@ def fix_weights(arm, rig=None, meshes=None, verbose=True, wrist_twist=True):
     n_cap, dropped = _cap_influences(arm, meshes)
     rig.cache.pop("skin", None)
     rig.cache.pop("skin_model", None)
+    rig.cache.pop("keep_model", None)
+    rig.cache.pop("hand_body", None)
     rig.cache.pop("head_model", None)
     rig.cache.pop("head_sphere", None)
     rig.cache.pop("head_check", None)
@@ -9253,23 +11053,39 @@ def _wrist_twist_weights(arm, rig, meshes):
 # 0.69, 0.89 per centimetre band before the joint, against the left's 0.28, 0.41, 0.65), so a wrist bent well
 # back swung the forearm's skin under the cuff in toward the bone: a narrow neck where the bare forearm enters
 # the cuff and the cuff's rim folded down over it like a lid. Weight above the cap goes to the forearm (then
-# spread over its twist bones by _wrist_twist_weights).
+# spread over its twist bones by _wrist_twist_weights). 2026-11-02 (ruling H5): the step is wider on the forearm's
+# side (WRIST_BLEND_WIDTH_M 0.015, was 0.009: about 0.13 four centimetres before the joint, 0.37 two before, 0.69
+# at it) and past the joint rises smoothly to the whole hand by the zone's end (so the palm keeps its own weight
+# and no crease forms where the cap stops); with the narrower step Rafi's wrists bent back squashed their inner
+# skin to 0.51 and 0.58 of its length (greet_01 f59 right, wave_goodbye_01 f108 left; 0.61 and 0.64 with it).
 WRIST_BLEND_MID_M = -0.012
-WRIST_BLEND_WIDTH_M = 0.009
+WRIST_BLEND_WIDTH_M = 0.015
 WRIST_BLEND_ZONE_M = (-0.06, 0.02)   # the stretch of the forearm axis (from the wrist joint) the cap applies on
 WRIST_BLEND_RADIUS_M = 0.06          # and how far from the axis
+WRIST_BLEND_RAISE_TOL = 0.1          # a hand share more than this below the cap is raised to it (2026-11-02, ruling
+                                     # H5): Rafi's wrists from Tripo have one ring 16-24 mm before the joint at a
+                                     # hand share of 0.12-0.16 and the next 0-8 mm past it at 0.84-0.88, so a wrist
+                                     # bent back hinged at one hard corner on one edge loop; lowering alone never
+                                     # touched them
 
 
 def _wrist_blend_cap(t_m):
-    """The hand's largest share of a skin point t_m metres along the forearm from the wrist joint."""
+    """The hand's largest share of a skin point t_m metres along the forearm from the wrist joint: the logistic
+    step, rising past the joint smoothly to 1 at the zone's end (WRIST_BLEND_ZONE_M)."""
     x = (t_m - WRIST_BLEND_MID_M) / WRIST_BLEND_WIDTH_M
-    return 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, x))))
+    c = 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, x))))
+    if t_m > 0.0:
+        u = min(1.0, t_m / WRIST_BLEND_ZONE_M[1])
+        c += (1.0 - c) * u * u * (3.0 - 2.0 * u)
+    return c
 
 
 def _wrist_blend_weights(arm, rig, meshes):
     """Cap the hand's share of the wrist's skin at _wrist_blend_cap (see WRIST_BLEND_MID_M), the rest going to
     the forearm (in proportion to the forearm, ForearmTwist01 and ForearmTwist02 weights it has, else to the
-    forearm). Coincident vertices get one answer. Returns a note."""
+    forearm); and raise a share more than WRIST_BLEND_RAISE_TOL below the cap up to it, the weight taken from
+    the forearm, ForearmTwist01 and ForearmTwist02 in proportion (2026-11-02, ruling H5: two-sided). Coincident
+    vertices get one answer. Returns a note."""
     inv = arm.matrix_world.inverted()
     B = arm.data.bones
     mpu = rig.m_per_unit
@@ -9283,7 +11099,7 @@ def _wrist_blend_weights(arm, rig, meshes):
         chain = [n for n in (fa_n, f"{s}_ForearmTwist01", f"{s}_ForearmTwist02") if n in B]
         w0 = B[hd_n].head_local
         ax = (w0 - B[fa_n].head_local).normalized()
-        n_v, worst = 0, 0.0
+        n_v, worst, n_up, raised = 0, 0.0, 0, 0.0
         for o in meshes:
             if hd_n not in o.vertex_groups:
                 continue
@@ -9312,25 +11128,37 @@ def _wrist_blend_weights(arm, rig, meshes):
                     continue
                 tot = sum(ws.values())
                 cap = _wrist_blend_cap(t_m)
-                if hw / tot <= cap + 1e-4:
-                    continue
-                k = cap * tot / hw
-                moved = hw * (1.0 - k)
-                new = dict(ws)
-                for n in ws:
-                    if n in hand_set:
-                        new[n] = ws[n] * k
                 fc = {n: ws[n] for n in chain if n in ws}
                 fs = sum(fc.values())
-                if fs > 1e-6:
+                new = dict(ws)
+                grp = twin_of.get(v.index, [v.index])
+                if hw / tot > cap + 1e-4:
+                    k = cap * tot / hw
+                    moved = hw * (1.0 - k)
+                    for n in ws:
+                        if n in hand_set:
+                            new[n] = ws[n] * k
+                    if fs > 1e-6:
+                        for n, w in fc.items():
+                            new[n] = ws[n] + moved * w / fs
+                    else:
+                        new[fa_n] = new.get(fa_n, 0.0) + moved
+                    worst = max(worst, hw / tot - cap)
+                elif hw / tot < cap - WRIST_BLEND_RAISE_TOL and fs > 1e-6:
+                    # the other side: raised to the cap, the weight taken from the forearm chain in proportion
+                    moved = min(cap * tot - hw, fs)
+                    for n in ws:
+                        if n in hand_set:
+                            new[n] = ws[n] * (hw + moved) / hw
                     for n, w in fc.items():
-                        new[n] = ws[n] + moved * w / fs
+                        new[n] = w - moved * w / fs
+                    raised = max(raised, cap - hw / tot)
+                    n_up += len(grp)
                 else:
-                    new[fa_n] = new.get(fa_n, 0.0) + moved
+                    continue
                 for n in new:
                     if n not in groups:
                         groups[n] = o.vertex_groups.new(name=n)
-                grp = twin_of.get(v.index, [v.index])
                 for m in grp:
                     for n, w in new.items():
                         if w > 1e-6:
@@ -9339,11 +11167,11 @@ def _wrist_blend_weights(arm, rig, meshes):
                             groups[n].remove([m])
                     done.add(m)
                 n_v += len(grp)
-                worst = max(worst, hw / tot - cap)
         if n_v:
-            notes.append(f"{s} {n_v} vertices (hand's share lowered by up to {worst:.2f})")
-    return ("wrist blend: the hand's share of the wrist's skin capped to a gradual step ("
-            + (", ".join(notes) if notes else "nothing above it") + ")")
+            notes.append(f"{s} {n_v} vertices (hand's share lowered by up to {worst:.2f}"
+                         + (f"; raised on {n_up} by up to {raised:.2f}" if n_up else "") + ")")
+    return ("wrist blend: the hand's share of the wrist's skin fitted to a gradual step ("
+            + (", ".join(notes) if notes else "nothing off it") + ")")
 
 
 def _twist_ready(arm, rig, side):

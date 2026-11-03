@@ -1,0 +1,29 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "way-ties",
+  "about": "equal distances: roof, then barrel, then long grass, and the lower id within a group; a group stays a goal until its last Gearling follows; positions given for Gearlings that aren’t lost are ignored; with every runaway following, the roost",
+  "covers": ["tassel.pointing_the_way.nearest","tassel.pointing_the_way.goal","roost_core.where"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":-8000},"trellis_bottom":{"x":-5000,"z":0},"perches":[{"x":-1280,"z":-8000},{"x":-640,"z":-8000},{"x":0,"z":-8000},{"x":640,"z":-8000},{"x":1280,"z":-8000},{"x":-1280,"z":-8000},{"x":-640,"z":-8000},{"x":0,"z":-8000},{"x":640,"z":-8000},{"x":1280,"z":-8000}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.06":{"x":5000,"z":0},"gearling.07":{"x":0,"z":5000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"roof","point":"anchor.trellis_bottom","at":{"x":-5000,"z":0}}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"trellis"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.06":{"x":5000,"z":0},"gearling.07":{"x":0,"z":5000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":5000,"z":0}}},
+    {"call":"follow","args":["gearling.06"],"answer":{"ok":true,"order":1}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"trellis"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.06":{"x":0,"z":0},"gearling.07":{"x":0,"z":5000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.07","at":{"x":0,"z":5000}}},
+    {"call":"follow","args":["gearling.07"],"answer":{"ok":true,"order":2}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"trellis"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.08","at":{"x":0,"z":-5000}}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"roof","point":"anchor.trellis_bottom","at":{"x":-5000,"z":0}}},
+    {"call":"follow","args":["gearling.08"],"answer":{"ok":true,"order":3}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"roof","point":"anchor.trellis_bottom","at":{"x":-5000,"z":0}}},
+    {"call":"follow","args":["gearling.04"],"answer":{"ok":true,"order":4}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"roof"},"lost":{"gearling.05":{"x":-6000,"z":-1000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.09","at":{"x":3000,"z":4000}}},
+    {"call":"follow","args":["gearling.05"],"answer":{"ok":true,"order":5}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.09","at":{"x":3000,"z":4000}}},
+    {"call":"follow","args":["gearling.09"],"answer":{"ok":true,"order":6}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.10","at":{"x":4000,"z":-3000}}},
+    {"call":"follow","args":["gearling.10"],"answer":{"ok":true,"order":7}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":-8000}}},
+    {"call":"askWay","args":[{"player":{"x":0,"z":0,"on":"ground"},"lost":{"gearling.04":{"x":-6000,"z":1000},"gearling.05":{"x":-6000,"z":-1000},"gearling.06":{"x":5000,"z":0},"gearling.07":{"x":0,"z":5000},"gearling.08":{"x":0,"z":-5000},"gearling.09":{"x":3000,"z":4000},"gearling.10":{"x":4000,"z":-3000}}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":-8000}}}
+  ]
+}

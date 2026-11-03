@@ -1,0 +1,9 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "create-throws-perches-missing",
+  "about": "createRoost throws a TypeError: places without perches",
+  "covers": ["roost_core.interface[createRoost]"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000}},"t":0,"offers":true},
+  "create_throws": "TypeError",
+  "steps": []
+}

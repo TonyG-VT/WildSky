@@ -38,7 +38,7 @@ export async function loadKit(path, { overrides = null } = {}) {
   const sha256 = createHash('sha256').update(text).digest('hex');
   if (overrides) kit = merge(kit, overrides);
   Object.defineProperty(kit, 'sha256', { value: sha256, enumerable: false });
-  Object.defineProperty(kit, 'path', { value: path, enumerable: false });
+  Object.defineProperty(kit, 'path', { value: path, enumerable: false, configurable: true, writable: true });
   Object.defineProperty(kit, 'test', { value: Boolean(kit.placeholder || overrides), enumerable: false });
   return kit;
 }

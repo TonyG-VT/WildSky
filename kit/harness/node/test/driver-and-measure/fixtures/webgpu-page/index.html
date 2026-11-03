@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebGPU test page</title>
+<!-- The driver-and-measure tests' own WebGPU page (kit/harness/DESIGN.md §14): a turning triangle drawn every
+     frame on a blue ground, with each requestAnimationFrame timestamp kept in window.__frames, so Chrome's
+     trace frames and stills can be checked against what the page itself saw. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+const frames = [];
+window.__frames = frames;
+window.__status = 'starting';
+const canvas = document.getElementById('c');
+canvas.width = Math.round(innerWidth * devicePixelRatio);
+canvas.height = Math.round(innerHeight * devicePixelRatio);
+try {
+  if (!navigator.gpu) throw new Error('no navigator.gpu');
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error('no adapter');
+  const device = await adapter.requestDevice();
+  const ctx = canvas.getContext('webgpu');
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device, format, alphaMode: 'opaque' });
+  const module = device.createShaderModule({ code: `
+    struct U { t: f32 };
+    @group(0) @binding(0) var<uniform> u: U;
+    @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+      let a = u.t + f32(i) * 2.0943951;
+      return vec4f(0.7 * cos(a), 0.7 * sin(a), 0.0, 1.0);
+    }
+    @fragment fn fs() -> @location(0) vec4f { return vec4f(0.9, 0.6, 0.2, 1.0); }
+  ` });
+  const pipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: { module, entryPoint: 'vs' },
+    fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+    primitive: { topology: 'triangle-list' },
+  });
+  const ubuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const bind = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubuf } }] });
+  window.__status = 'running';
+  const draw = (ts) => {
+    frames.push(ts);
+    device.queue.writeBuffer(ubuf, 0, new Float32Array([ts / 1000, 0, 0, 0]));
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.1, g: 0.2, b: 0.4, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, bind);
+    pass.draw(3);
+    pass.end();
+    device.queue.submit([enc.finish()]);
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+} catch (err) {
+  window.__status = `error: ${err && err.message}`;
+}
+</script>
+</body>
+</html>

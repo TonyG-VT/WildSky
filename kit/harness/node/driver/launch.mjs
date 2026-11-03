@@ -32,9 +32,12 @@ function freshProfile(profilesDir, runId) {
   return dir;
 }
 
-function chromeArgs({ headed, crashable, proxy, extraArgs }) {
+function chromeArgs({ headed, crashable, proxy, extraArgs, w }) {
   const args = [...CHROME.always];
-  if (!headed) args.push(...CHROME.headless);
+  // Headless Chrome's window must be the viewport's size: without --window-size its composited area settles
+  // at 1600 x 813 while the page is told 1600 x 900 (seen 2026-11-02 with Chrome 156: innerHeight went from 900
+  // to 813 after the first navigation, and screenshots lost the page's bottom 87 px).
+  if (!headed) args.push(...CHROME.headless, `--window-size=${w.w},${w.h}`);
   if (crashable) args.push(...CHROME.crashable);
   if (proxy) args.push(...CHROME.proxy(proxy.url));
   if (headed) args.push('--window-position=0,40');
@@ -49,10 +52,12 @@ function chromeArgs({ headed, crashable, proxy, extraArgs }) {
 //   crashable: G6's switches, for runs that crash the GPU process
 //   proxy: null or { url: 'http://127.0.0.1:9440', allow: ['localhost:9442', '127.0.0.1:9441'] }
 //   hasTouch: Playwright's touch emulation (touch runs)
+//   userAgent: the user agent for every page (headless Chrome's, with "HeadlessChrome/" read as "Chrome/",
+//     so the probe takes it for Chrome and loses the device through the driver's crash-gpu, §5.7)
 //   extraArgs: more Chrome switches (tests only)
 export async function launch(opts) {
   const { browser = 'chrome', runId, profilesDir, kit, headed = false, measured = false, crashable = false,
-    proxy = null, hasTouch = false, extraArgs = [], log = () => {} } = opts;
+    proxy = null, hasTouch = false, userAgent = null, extraArgs = [], log = () => {} } = opts;
   if (!ENGINES[browser]) throw new LaunchError(`unknown browser ${browser}`, 'usage');
   if (!runId || !profilesDir) throw new LaunchError('launch needs runId and profilesDir', 'usage');
   const w = win(kit);
@@ -61,6 +66,7 @@ export async function launch(opts) {
     headless: !headed,
     timeout: WAITS.launch_ms,
     hasTouch,
+    ...(userAgent ? { userAgent } : {}),
     viewport: headed ? null : { width: w.w, height: w.h },
     ...(headed ? {} : { deviceScaleFactor: w.dpr }),
   };
@@ -69,7 +75,7 @@ export async function launch(opts) {
     if (browser === 'chrome' || browser === 'chromium') {
       const launchOpts = {
         ...common,
-        args: chromeArgs({ headed, crashable, proxy, extraArgs }),
+        args: chromeArgs({ headed, crashable, proxy, extraArgs, w }),
         ignoreDefaultArgs: measured ? [...CHROME.measuredDrop] : [],
       };
       if (browser === 'chrome') {
@@ -211,6 +217,36 @@ export async function windowsOf(handle, pages) {
     try { ids.push((await cdp.send('Browser.getWindowForTarget')).windowId); } finally { await cdp.detach().catch(() => {}); }
   }
   return ids;
+}
+
+// Headless Chrome's user agent with "HeadlessChrome/" read as "Chrome/" (the probe takes a browser for Chrome
+// by /\bChrome\/\d/, probe/src/index.ts), read once per channel from a throwaway headless browser with no
+// profile of its own.
+const uaCache = new Map();
+export async function headlessChromeUserAgent(channel = 'chrome') {
+  if (uaCache.has(channel)) return uaCache.get(channel);
+  const b = await chromium.launch({ channel, headless: true, args: ['--no-first-run', '--no-default-browser-check', '--disable-background-networking'] });
+  try {
+    const c = await b.newContext();
+    const p = await c.newPage();
+    const ua = (await p.evaluate(() => navigator.userAgent)).replace('HeadlessChrome/', 'Chrome/');
+    uaCache.set(channel, ua);
+    return ua;
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+// G6 in Chrome (§5.7): crashes the GPU process through the browser target. Resolves { ok, wall_ms, why }.
+export async function crashGpuProcess(handle) {
+  const wall_ms = Date.now();
+  if (!handle.browserSession) return { ok: false, wall_ms, why: 'no browser CDP session' };
+  try {
+    await handle.browserSession.send('Browser.crashGpuProcess');
+    return { ok: true, wall_ms, why: null };
+  } catch (err) {
+    return { ok: false, wall_ms, why: String(err && err.message || err).slice(0, 300) };
+  }
 }
 
 // Chrome's process list (SystemInfo.getProcessInfo, browser target only): [{ type, pid, cpu_s }].

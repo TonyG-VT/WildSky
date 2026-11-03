@@ -1,205 +1,252 @@
-// Reads one run folder (kit/harness/DESIGN.md §8) into a plain object. Every assumption about a raw file's
-// shape lives here, so a change in what the probe, the server or the driver writes changes only this file.
+// Reads one run folder (kit/harness/DESIGN.md §8) into a plain object. Every assumption about a raw file's shape
+// lives here, so a change in what the probe, the server or the driver writes changes only this file.
 //
-// Shapes read (§5.9, §8; where §8 leaves a file's lines open, the shape below is the one this unit reads;
-// DESIGN.md "Changes during build" lists them):
-//   run.json, kit-data.json                       §8, §3
-//   probe/env|frames|phases|events|state|inputs|golden|log|end.ndjson   §5.9
-//   marks         phases lines whose name starts with "m1:" ({ t: mark startTime, name, edge: 'mark' }), else
-//                 log lines { t, level: 'mark', msg: name }, else end.summary.marks { name: t }, else run.json marks
-//   memory.ndjson { t, tab: { pid, footprint, lifetime_max }, gpu: { pid, footprint, lifetime_max } }, or
-//                 { t, pids: { tab, gpu }, sample: { "<pid>": { footprint, lifetime_max } } } (footprint.py's output)
-//   network.ndjson one line per request: { url, method, status, type, from_cache, failed, error_text,
-//                 blocked_reason, start_ms, end_ms, encoded_bytes, chunks: [[t_ms, bytes], …] } (page times)
-//   console.ndjson { t, level, text, url }      proxy.ndjson { t, host, port, allowed, status }
-//   conditions.json { date, power, low_power_mode | energy_mode, displays, browser: { name, version },
-//                 idle: { cpu, gpu, waited_s }, tabs_open, safari_60fps }
-//   gpu.json      { method, phases: { "<phase>": { tier, median, p95, n } | { tier, per_frame_ms: [] } }, cross_check }
-//   page.json     { title, text, attrs: [] } (G11: the page's title and text, recorded by the driver)
-//   screens/index.ndjson { file, t } (G11: screencast frames before the first interactive frame), else <t_ms>.png names
-//   page.html     a copy of the page source (G9), else the staged build's own file
+//   run.json                     §8 and Driver-and-measure item 6; a folder without one (the mock build's e2e
+//                                runs) gets a made-up meta, marked test and synthesized
+//   probe/<stream>.ndjson        load 1 of the page; probe/<stream>.load<k>.ndjson load k (the server's
+//                                streamFile), each line tagged here with its load. state lines are
+//                                { n, t, s }, s carrying roost_core only when it changed (§5.9), so it is
+//                                carried forward within a load; frames lines are [n, raf_ts|null, call_ts]
+//   conditions.json memory.json gpu.json download.json page.json page.html loss.json capture.json
+//   screens/index.ndjson capture/frames.ndjson network.ndjson proxy.ndjson console.ndjson
+//                                Driver-and-measure item 7
+//
+// Strings from a build are data: every value read here is cut to 2 KB before it reaches a result (§2).
 
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { cut, isDir, isFile, readJsonIf, readNdjson, sha256File } from './util.mjs';
+import { cutDeep } from '../lib/util.mjs';
+import { isDir, isFile, readJsonIf, readNdjson, sha256File } from './util.mjs';
 
-export const STREAMS = ['env', 'frames', 'phases', 'events', 'state', 'inputs', 'golden', 'log', 'end'];
+export const STREAMS = ['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'captions', 'golden', 'log', 'end'];
 
-/** Expands --runs arguments: a run folder (it has run.json), or a folder of run folders. */
+/** Expands --runs arguments: a run folder (it has run.json or probe/), or a folder of run folders, recursively one level. */
 export function expandRunDirs(dirs) {
   const out = [];
+  const isRun = (d) => isFile(join(d, 'run.json')) || isDir(join(d, 'probe'));
   for (const d of dirs) {
     const dir = resolve(d);
-    if (isFile(join(dir, 'run.json'))) {
+    if (isRun(dir)) {
       out.push(dir);
       continue;
     }
     if (!isDir(dir)) continue;
     for (const name of readdirSync(dir).sort()) {
       const sub = join(dir, name);
-      if (isFile(join(sub, 'run.json'))) out.push(sub);
+      if (isRun(sub)) out.push(sub);
     }
   }
   return [...new Set(out)];
 }
 
-function probePath(dir, stream) {
-  const plain = join(dir, 'probe', `${stream}.ndjson`);
-  if (isFile(plain)) return plain;
-  const gz = `${plain}.gz`;
-  return isFile(gz) ? gz : plain;
+/** The page loads a run's probe folder has files for (1, 2, …). */
+function loadsOf(dir) {
+  const probe = join(dir, 'probe');
+  const seen = new Set([1]);
+  if (isDir(probe)) {
+    for (const f of readdirSync(probe)) {
+      const m = /\.load(\d+)\.ndjson(\.gz)?$/.exec(f);
+      if (m) seen.add(Number(m[1]));
+    }
+  }
+  return [...seen].sort((a, b) => a - b);
 }
 
-/** Reads run.json and the small files only: enough to pick runs and to fill the report. */
-export function loadRunMeta(dir) {
-  const meta = readJsonIf(join(dir, 'run.json')) ?? {};
+function streamPath(dir, stream, load) {
+  const base = join(dir, 'probe', load === 1 ? `${stream}.ndjson` : `${stream}.load${load}.ndjson`);
+  if (isFile(base)) return base;
+  return isFile(`${base}.gz`) ? `${base}.gz` : base;
+}
+
+const browserFromUa = (ua) => {
+  if (typeof ua !== 'string') return null;
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/\b(Headless)?Chrome\/\d/.test(ua)) return 'chrome';
+  if (/AppleWebKit\//.test(ua)) return 'webkit';
+  return null;
+};
+
+/** A made-up run.json for a folder without one (the e2e runs): what the probe's own lines say. */
+async function synthesizeMeta(dir) {
+  const env = (await readNdjson(streamPath(dir, 'env', 1))) ?? [];
+  const end = (await readNdjson(streamPath(dir, 'end', 1))) ?? [];
+  const e = end[end.length - 1] ?? null;
+  const url = env[0]?.url ?? null;
+  let route = null;
+  try {
+    route = url ? new URL(url).searchParams.get('route') : null;
+  } catch {
+    route = null;
+  }
+  const sequence = e?.summary?.sequence ?? route;
+  const job = !sequence ? null : sequence === 'warm-measure' ? 'warm' : /^gpu-/.test(sequence) ? 'gpu' : sequence === 'download' ? 'download' : sequence === 'load-check' ? 'load-check' : sequence === 'golden' || sequence === 'replay' ? 'golden' : 'check';
+  return {
+    format: 'm1-run/1',
+    id: basename(dir),
+    build: { name: null },
+    job,
+    sequence,
+    browser: { name: browserFromUa(env[0]?.ua), version: null },
+    tier: e?.summary?.tier ?? null,
+    input: e?.summary?.device ?? null,
+    url,
+    started: null,
+    test: true,
+    synthesized: true,
+    result: !e ? 'error' : e.void ? 'void' : e.error || !e.ok ? 'error' : 'ok',
+    why: e?.void ?? e?.error ?? null,
+  };
+}
+
+/** Reads run.json (or makes one up) and the facts every part of the report picks runs by. */
+export async function loadRunMeta(dir) {
+  const read = readJsonIf(join(dir, 'run.json'));
+  const meta = read && !read.__unreadable ? cutDeep(read) : await synthesizeMeta(dir);
   const kitPath = join(dir, 'kit-data.json');
   return {
     dir,
     id: typeof meta.id === 'string' ? meta.id : basename(dir),
     meta,
+    build: meta.build?.name ?? null,
     job: meta.job ?? null,
     sequence: meta.sequence ?? null,
-    browser: meta.browser?.name ?? meta.browser ?? null,
+    browser: meta.browser?.name ?? (typeof meta.browser === 'string' ? meta.browser : null),
     browserVersion: meta.browser?.version ?? null,
     tier: meta.tier ?? null,
-    mode: meta.mode ?? null,
     input: meta.input ?? null,
+    mode: meta.mode ?? null,
+    speed: meta.speed ?? null,
+    rep: meta.rep ?? null,
+    round: meta.round ?? null,
+    rerunOf: meta.rerun_of ?? null,
+    retryOf: meta.retry_of ?? null,
+    replayOf: meta.replay_of ?? null,
     result: meta.result ?? null,
     why: meta.why ?? null,
     test: meta.test === true,
+    synthesized: meta.synthesized === true,
     started: meta.started ?? null,
-    round: meta.round ?? null,
-    rerunOf: meta.rerun_of ?? null,
     kitSha: isFile(kitPath) ? sha256File(kitPath) : null,
     kitPath: isFile(kitPath) ? kitPath : null,
   };
 }
 
-function marksFrom({ phases, log, end, meta }) {
-  const marks = {};
-  for (const p of phases ?? []) {
-    if (typeof p?.name === 'string' && p.name.startsWith('m1:') && typeof p.t === 'number' && !(p.name in marks)) marks[p.name] = p.t;
-  }
-  for (const l of log ?? []) {
-    if (l?.level === 'mark' && typeof l.msg === 'string' && typeof l.t === 'number' && !(l.msg in marks)) marks[l.msg] = l.t;
-  }
-  for (const src of [end?.summary?.marks, meta?.marks]) {
-    if (src && typeof src === 'object') {
-      for (const [k, v] of Object.entries(src)) if (typeof v === 'number' && !(k in marks)) marks[k] = v;
-    }
-  }
-  return marks;
-}
-
-function screensFrom(dir) {
-  const sdir = join(dir, 'screens');
-  if (!isDir(sdir)) return null;
-  return { dir: sdir, indexPath: join(sdir, 'index.ndjson') };
-}
-
 /**
- * Reads a whole run. With { states: false } the per-frame state stream is skipped.
- * State lines carry roost_core forward when the probe left it out because it hadn't changed (§5.9).
+ * Reads a whole run: every stream of every page load, and the driver's files. With { states: false } the
+ * state and captions streams are skipped (the measured runs' reports never need them).
  */
 export async function loadRun(dir, { states = true } = {}) {
-  const run = loadRunMeta(dir);
-  const read = (s) => readNdjson(probePath(dir, s));
-  const [env, frames, phases, events, inputs, golden, log, end] = await Promise.all(
-    ['env', 'frames', 'phases', 'events', 'inputs', 'golden', 'log', 'end'].map(read),
-  );
-  let state = null;
-  if (states) {
-    let lastCore;
-    state = await readNdjson(probePath(dir, 'state'), {
-      onLine: (line) => {
-        if (!line || typeof line !== 'object' || !line.s || typeof line.s !== 'object') return undefined;
-        if ('roost_core' in line.s) lastCore = line.s.roost_core;
-        else if (lastCore !== undefined) line.s.roost_core = lastCore;
-        return line;
-      },
-    });
+  const run = await loadRunMeta(dir);
+  run.loads = loadsOf(dir);
+  for (const s of STREAMS) {
+    run[s] = [];
+    if (!states && (s === 'state' || s === 'captions')) continue;
+    for (const L of run.loads) {
+      let core;
+      const lines = await readNdjson(streamPath(dir, s, L), {
+        onLine: (line) => {
+          if (s === 'frames') {
+            if (!Array.isArray(line) || line.length < 3) return undefined;
+            return { n: line[0], raf: typeof line[1] === 'number' ? line[1] : null, call: line[2], load: L };
+          }
+          if (!line || typeof line !== 'object' || Array.isArray(line)) return undefined;
+          if (s === 'state') {
+            if (!line.s || typeof line.s !== 'object') return undefined;
+            if ('roost_core' in line.s && line.s.roost_core !== undefined) core = line.s.roost_core;
+            else if (core !== undefined) line.s.roost_core = core;
+          }
+          line.load = L;
+          return line;
+        },
+      });
+      if (lines) run[s].push(...lines);
+    }
   }
-  const [memory, network, consoleLines, proxy, screensIndex] = await Promise.all([
-    readNdjson(join(dir, 'memory.ndjson')),
-    readNdjson(join(dir, 'network.ndjson')),
-    readNdjson(join(dir, 'console.ndjson')),
-    readNdjson(join(dir, 'proxy.ndjson')),
-    readNdjson(join(dir, 'screens', 'index.ndjson')),
-  ]);
-  const endLine = Array.isArray(end) && end.length ? end[end.length - 1] : null;
-  run.streams = { env, frames, phases, events, state, inputs, golden, log, end };
-  run.env = Array.isArray(env) && env.length ? env : [];
-  run.lastEnv = run.env.length ? run.env[run.env.length - 1] : null;
-  run.end = endLine;
-  run.frames = Array.isArray(frames) ? frames.filter((f) => Array.isArray(f) && f.length >= 3) : null;
-  run.phases = Array.isArray(phases) ? phases.filter((p) => p && typeof p.name === 'string') : [];
-  run.events = Array.isArray(events) ? events.filter((e) => e && typeof e.type === 'string') : [];
-  run.states = state;
-  run.inputs = Array.isArray(inputs) ? inputs : [];
-  run.golden = Array.isArray(golden) ? golden : [];
-  run.log = Array.isArray(log) ? log : [];
-  run.memory = memory;
-  run.network = network;
-  run.console = consoleLines;
-  run.proxy = proxy;
-  run.conditions = readJsonIf(join(dir, 'conditions.json'));
-  run.gpu = readJsonIf(join(dir, 'gpu.json'));
-  run.page = readJsonIf(join(dir, 'page.json'));
-  run.screens = screensFrom(dir);
-  run.screensIndex = screensIndex;
-  run.marks = marksFrom({ phases: run.phases, log: run.log, end: endLine, meta: run.meta });
-  run.badLines = Object.fromEntries(
-    Object.entries(run.streams)
-      .filter(([, v]) => v && v.badLines)
-      .map(([k, v]) => [k, v.badLines]),
-  );
+  run.events = run.events.filter((e) => typeof e.type === 'string');
+  run.phases = run.phases.filter((p) => typeof p.name === 'string');
+  run.endLine = run.end.length ? run.end[run.end.length - 1] : null;
+  run.summary = run.endLine?.summary ?? {};
+  run.byFrame = new Map();
+  run.byN = new Map();
+  for (const x of run.state) {
+    if (typeof x.s.frame === 'number') run.byFrame.set(`${x.load}:${x.s.frame}`, x);
+    if (typeof x.n === 'number') run.byN.set(`${x.load}:${x.n}`, x);
+  }
+  const f = (name) => join(dir, name);
+  run.files = {
+    conditions: readJsonIf(f('conditions.json')),
+    memory: readJsonIf(f('memory.json')),
+    gpu: readJsonIf(f('gpu.json')),
+    download: readJsonIf(f('download.json')),
+    page: readJsonIf(f('page.json')),
+    pageHtml: isFile(f('page.html')) ? f('page.html') : null,
+    loss: readJsonIf(f('loss.json')),
+    capture: readJsonIf(f('capture.json')),
+  };
+  run.screens = (await readNdjson(f(join('screens', 'index.ndjson')))) ?? [];
+  run.captureFrames = (await readNdjson(f(join('capture', 'frames.ndjson')))) ?? [];
+  run.network = (await readNdjson(f('network.ndjson'))) ?? null;
+  run.proxy = (await readNdjson(f('proxy.ndjson'))) ?? null;
+  run.console = (await readNdjson(f('console.ndjson'))) ?? null;
   return run;
 }
 
-/** The page's URL path, for finding the page source: run.json url, else env url, else index.html. */
-export function pagePath(run) {
-  for (const u of [run.meta?.url, run.lastEnv?.url]) {
-    if (typeof u === 'string') {
-      try {
-        const p = new URL(u).pathname.replace(/^\/+/, '');
-        return p || 'index.html';
-      } catch {
-        /* not a URL */
-      }
-    }
-  }
-  return 'index.html';
+/**
+ * The browser a run is read as under `alias` (tests only: { chromium: 'chrome' } from --chromium-as-chrome,
+ * { webkit: 'safari' } from --webkit-as-safari), or null to read it as the one it ran in. WebKit is read as
+ * Safari only for the runs of m1 safari --stand-in webkit (run.json stand_in_for 'safari'), never for the check
+ * and golden runs that are WebKit's own (integration, 2026-11-03). m: loadRunMeta's or loadRun's object.
+ */
+export function aliasOf(m, alias) {
+  const as = alias?.[m.browser] ?? null;
+  if (as === 'safari' && m.meta?.stand_in_for !== 'safari') return null;
+  return as;
 }
 
-/** The build's origin, from run.json url, else env url. */
-export function buildOrigin(run) {
-  for (const u of [run.meta?.url, run.lastEnv?.url]) {
-    if (typeof u === 'string') {
-      try {
-        return new URL(u).origin;
-      } catch {
-        /* not a URL */
-      }
+export const stateAt = (run, load, frame) => run.byFrame.get(`${load}:${frame}`)?.s ?? null;
+export const stateLineAt = (run, load, frame) => run.byFrame.get(`${load}:${frame}`) ?? null;
+export const eventsOf = (run, type) => run.events.filter((e) => e.type === type);
+
+/** How many times the run's page loaded: the highest load any line or the end summary names (Probe unit, §5.3). */
+export function pageLoads(run) {
+  return Math.max(1, ...run.loads, ...run.env.map((e) => (typeof e.load === 'number' ? e.load : 1)), typeof run.summary?.load === 'number' ? run.summary.load : 1);
+}
+
+/** The graphics path the probe recorded (§5.3): the last `path` line of the graphics stream. */
+export function graphicsPath(run) {
+  const p = [...run.graphics].reverse().find((g) => g.kind === 'path');
+  return p ? p.path ?? null : null;
+}
+
+/** The page's origin, from run.json's url or the env line. */
+export function runOrigin(run) {
+  for (const u of [run.meta?.url, run.env[0]?.url]) {
+    if (typeof u !== 'string') continue;
+    try {
+      return new URL(u).origin;
+    } catch {
+      /* not a URL */
     }
   }
   return null;
 }
 
-/** Whether the run's tab crashed (G6): the driver's run.json, or the probe's end summary. */
-export function crashed(run) {
-  const m = run.meta ?? {};
-  return m.crashed === true || (typeof m.why === 'string' && /crash/i.test(m.why)) || run.end?.summary?.crashed === true;
-}
-
-/** The highest page-load count the probe saw (§5.3 load counter). */
-export function loads(run) {
-  const vals = [];
-  for (const e of run.env ?? []) if (typeof e?.loads === 'number') vals.push(e.loads);
-  if (typeof run.end?.summary?.loads === 'number') vals.push(run.end.summary.loads);
-  return vals.length ? Math.max(...vals) : null;
+/** Whether the run is a check run that records state() every frame (§9.3 G14, G15): mode check, with state lines. */
+export function everyFrame(run) {
+  return run.job === 'check' && run.state.length > 0 && run.summary?.mode !== 'measure';
 }
 
 export function describeRun(r) {
-  return `${r.id} (${[r.job, r.sequence, r.browser, r.tier].filter(Boolean).join(', ')}${r.result && r.result !== 'ok' ? `; ${r.result}${r.why ? ` '${cut(String(r.why), 200)}'` : ''}` : ''})`;
+  const parts = [r.job, r.sequence, r.browser, r.tier, r.input, r.speed].filter(Boolean).join(', ');
+  return `${r.id} (${parts}${r.result && r.result !== 'ok' ? `; ${r.result}${r.why ? ` '${String(r.why).slice(0, 200)}'` : ''}` : ''})`;
 }
+
+export function fileSize(path) {
+  try {
+    return statSync(path).size;
+  } catch {
+    return null;
+  }
+}
+
+export { existsSync };

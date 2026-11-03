@@ -27,10 +27,13 @@
 #   --fix-straps        a strap modelled as a ridge in a jacket's surface whose texture shows jacket patches on it
 #                       (Skywright's crossbody strap across the back): the patches inside the strap's faces
 #                       repainted leather in the base-colour texture (fix_straps; the mesh is not changed).
+#   --fix-gloves        a fingerless glove whose texture shows bare skin on its palm (Skywright's right palm, a
+#                       small spot on the left): those texels repainted leather in the base-colour texture, its
+#                       scuffs kept (fix_gloves; the mesh is not changed).
 #   --only a,b,c        test builds only: keep just these animations (and the idle with --chalk); the hand pose
 #                       clips and chalk gestures still come, and HEAD_CHECK, HELD_WRIST_CHECK and GROUND_CHECK
 #                       report instead of stopping.
-# Order: import, retarget, straps, push, hands (fix_pivots: the finger joints where the skin bends; analyze; the hand
+# Order: import, retarget, straps, gloves, push, hands (fix_pivots: the finger joints where the skin bends; analyze; the hand
 # weight fix; hands on every clip), HEAD_CHECK (a carried-over clip with arm skin inside the head stops the
 # build), LEDGE_CHECK (a climb given a ledge: skin past its lip and inside it, where the feet end), HAND_HAIR_CHECK
 # (hand and finger skin in the head and hair, reported), HELD_WRIST_CHECK and GROUND_CHECK (a held wrist bent back
@@ -39,9 +42,17 @@
 # (stops the build if coincident skin vertices carry different weights), scale, export.
 #
 # Run: Blender -b --factory-startup --python tools/art/character_kit.py -- \
-#        --height METRES --out OUT.glb [--push] [--fps 30] [--start-at-zero] [--fix-straps] [--hands] [--chalk] \
+#        --height METRES --out OUT.glb [--push] [--fps 30] [--start-at-zero] [--fix-straps] [--fix-gloves] \
+#        [--hands] [--chalk] \
 #        [--retarget SRC.glb ... [--retarget-actions a,b,c]] [--only a,b,c] FIRST.glb [MORE.glb ...]
 # art/3d/characters/README.md has the exact commands for the game's character files.
+#
+# Changes 2026-11-02 (hands fix round 4, the lead's rulings H1-H14):
+# - The round-4 checks after the hands and chalk (HAND_BODY_CHECK, FINGER_MOTION_CHECK, IDLE_ARM_CHECK and
+#   KNEE_CHECK stop a full build; ARM_HAIR_CHECK reports), from hands.py (rulings H1, H2, H3, H4, H13).
+# - --fix-gloves (ruling H11): the bare skin Tripo baked into the Skywright's glove palms painted leather
+#   (fix_gloves). fix_straps and fix_gloves now only repaint; store_repainted stores each repainted texture
+#   once (JPEG) and packs it, after both.
 import argparse
 import math
 import os
@@ -72,6 +83,9 @@ p.add_argument("--knuckles", default="", metavar="SHARE,MAX_MM",
 p.add_argument("--fix-straps", action="store_true",
                help="jacket-coloured patches inside a strap's faces on the back repainted leather in the "
                     "base-colour texture (fix_straps)")
+p.add_argument("--fix-gloves", action="store_true",
+               help="skin-coloured texels on a fingerless glove's palm repainted leather in the base-colour texture "
+                    "(fix_gloves)")
 p.add_argument("--only", default="", metavar="a,b,c",
                help="for test builds: keep only these animations (the hand pose clips and chalk gestures still come)")
 p.add_argument("sources", nargs="+")
@@ -165,9 +179,8 @@ def fix_straps():
     STRAP_NEAR_M of it, and at least STRAP_SHARE of their texels leather-coloured, and the faces there baked all
     jacket that share two or more edges with those. Every other texel in those faces is repainted with the
     median colour of the STRAP_FILL_N nearest leather texels on them (nearest on the body, leaving out those
-    within STRAP_RIM_M of a patch, whose bake is dark), and the texture is stored again (JPEG, STRAP_JPEG_Q). The mesh and its weights are not changed. Returns a report line."""
-    import shutil
-    import tempfile
+    within STRAP_RIM_M of a patch, whose bake is dark); store_repainted stores the texture again (JPEG,
+    STRAP_JPEG_Q). The mesh and its weights are not changed. Returns a report line."""
     import numpy as np
     from mathutils.kdtree import KDTree
     mpu = args.height / rest_height()
@@ -312,7 +325,24 @@ def fix_straps():
             px[TY[j], TX[j], :3] = np.median(px[TY[near], TX[near], :3], axis=0)
         img.pixels.foreach_set(px.ravel())
         img.update()
-        # the exporter writes a packed image's own bytes: the repainted one is stored again and packed in its place
+        if img not in REPAINTED:
+            REPAINTED.append(img)
+        notes.append(f"{o.name}: strap {int(on.sum())} + {int(held.sum())} of {len(faces)} ridge faces on the back; "
+                     f"{len(bad)} of their {len(src) + len(bad)} texels repainted leather")
+    msg = "FIX_STRAPS " + ("; ".join(notes) if notes else "no strap found")
+    print(msg)
+    return msg
+
+
+REPAINTED = []   # base-colour images fix_straps and fix_gloves repainted, for store_repainted
+
+
+def store_repainted():
+    """Each repainted base-colour image stored again (JPEG, STRAP_JPEG_Q) and packed in its place, once after
+    every texture fix: the exporter writes a packed image's own bytes, not its edited pixels."""
+    import shutil
+    import tempfile
+    for img in REPAINTED:
         name = img.name
         tmp = tempfile.mkdtemp()
         path = os.path.join(tmp, f"{name}.jpg")
@@ -325,9 +355,175 @@ def fix_straps():
         bpy.data.images.remove(img)
         new_img.name = name
         shutil.rmtree(tmp, ignore_errors=True)
-        notes.append(f"{o.name}: strap {int(on.sum())} + {int(held.sum())} of {len(faces)} ridge faces on the back; "
-                     f"{len(bad)} of their {len(src) + len(bad)} texels repainted leather")
-    msg = "FIX_STRAPS " + ("; ".join(notes) if notes else "no strap found")
+    REPAINTED.clear()
+
+
+def face_texels(me, uv, W, H, P, polys):
+    """The texels of a W x H texture that the faces `polys` of mesh me cover (uv: its loops' UVs), with the
+    point on the faces each one maps to (P: the vertices' positions): (x, y, position, face index) arrays."""
+    import numpy as np
+    TX, TY, TP, TF = [], [], [], []
+    for poly in polys:
+        pv = list(poly.vertices)
+        li = list(poly.loop_indices)
+        for k in range(1, len(pv) - 1):
+            tri = (0, k, k + 1)
+            q = np.array([[uv[li[j], 0] * W, uv[li[j], 1] * H] for j in tri])
+            x0, y0 = np.floor(q.min(axis=0)).astype(int)
+            x1, y1 = np.ceil(q.max(axis=0)).astype(int)
+            if x1 - x0 > 3000 or y1 - y0 > 3000:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+            gx, gy = gx.ravel(), gy.ravel()
+            v0, v1 = q[1] - q[0], q[2] - q[0]
+            den = v0[0] * v1[1] - v0[1] * v1[0]
+            if abs(den) < 1e-9:
+                continue
+            r = np.stack([gx + 0.5, gy + 0.5], axis=1) - q[0]
+            l1 = (r[:, 0] * v1[1] - r[:, 1] * v1[0]) / den
+            l2 = (v0[0] * r[:, 1] - v0[1] * r[:, 0]) / den
+            bc = np.stack([1.0 - l1 - l2, l1, l2], axis=1)
+            size = max(np.linalg.norm(v0), np.linalg.norm(v1), 1.0)
+            keep = (bc.min(axis=1) >= -0.5 / size) & (gx >= 0) & (gx < W) & (gy >= 0) & (gy < H)
+            if not keep.any():
+                continue
+            bc = np.clip(bc[keep], 0.0, None)
+            bc /= bc.sum(axis=1, keepdims=True)
+            TX.append(gx[keep])
+            TY.append(gy[keep])
+            TP.append(bc @ P[[pv[j] for j in tri]])
+            TF.append(np.full(int(keep.sum()), poly.index))
+    if not TX:
+        return None
+    return tuple(np.concatenate(x) for x in (TX, TY, TP, TF))
+
+
+GLOVE_SKIN_LUMA = 0.40   # base-colour luma (sRGB, Rec. 601) at or above which a texel of a glove is bare skin
+GLOVE_SPOT_LUMA = 0.34   # ... or at or above this with skin's hue (green at least GLOVE_SPOT_GR of red): a small spot
+GLOVE_SPOT_GR = 0.56     # (the leather's lightest scuffs are browner: green about half of red)
+GLOVE_LEATHER = 0.6      # share of a hand's own texels that must be leather for it to be a gloved hand
+GLOVE_LINK_M = 0.001     # metres between skin texels that count as one patch
+GLOVE_FILL_N = 24        # leather texels whose median colour fills each skin texel
+GLOVE_RIM_M = 0.0015     # metres from the skin that leather texels are not used to fill it (the bake blends there)
+GLOVE_BONES = ("Hand", "Thumb1", "Index1", "Mid1", "Ring1", "Pinky1")   # the bones the glove covers (in part)
+
+
+def fix_gloves():
+    """Skin showing through a fingerless glove painted leather (ruling H11, 2026-11-02: Tripo baked bare skin
+    into the Skywright's right glove palm, a streak from the index finger's base toward the web of the thumb,
+    and a small spot into the left one, at rest and in every clip; it reads as a texture fault, not wear). On
+    each side, the faces whose corners are all mostly on the bones the glove covers (GLOVE_BONES: the hand and
+    each digit's first bone) are found in the base-colour texture (face_texels). Where at least GLOVE_LEATHER of
+    their texels are leather (a gloved hand), the ones lighter than GLOVE_SKIN_LUMA, or than GLOVE_SPOT_LUMA with
+    skin's hue (GLOVE_SPOT_GR), are skin. Skin joined (texels within GLOVE_LINK_M of each other, on the body) to
+    the skin of the faces beyond the glove (the bare fingers, the thumb's end and the wrist below the cuff) is
+    bare by design and stays; every other patch is repainted with the median colour of the GLOVE_FILL_N
+    nearest leather texels on the glove (nearest on the body, leaving out those within GLOVE_RIM_M of the patch,
+    where the bake blends into it). Every leather texel, its lighter scuffs included, stays as it was;
+    store_repainted stores the texture. The mesh and its weights are not changed. Returns a report line."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    mpu = args.height / rest_height()
+    notes = []
+    for o in meshes:
+        me = o.data
+        nv = len(me.vertices)
+        img = None
+        for mat in me.materials:
+            for n in (mat.node_tree.nodes if mat and mat.node_tree else ()):
+                if n.type == "TEX_IMAGE" and n.image is not None and any(
+                        lk.to_socket.name == "Base Color" for lk in n.outputs["Color"].links):
+                    img = n.image
+        if img is None or nv == 0 or me.uv_layers.active is None:
+            continue
+        W, H = img.size
+        px = np.empty(W * H * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(H, W, 4)
+        uv = np.empty(len(me.loops) * 2)
+        me.uv_layers.active.data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2)
+        co = np.empty(nv * 3)
+        me.vertices.foreach_get("co", co)
+        M = np.array(o.matrix_world)
+        P = (co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]) * mpu
+        gname = {g.index: g.name for g in o.vertex_groups}
+        dom = [max(((g.weight, gname.get(g.group, "")) for g in v.groups), default=(0, ""))[1] for v in me.vertices]
+
+        def skin_of(c):
+            luma = c @ np.array([0.299, 0.587, 0.114])
+            gr = c[:, 1] / np.maximum(c[:, 0], 1e-6)
+            return (luma >= GLOVE_SKIN_LUMA) | ((luma >= GLOVE_SPOT_LUMA) & (gr >= GLOVE_SPOT_GR))
+
+        changed = False
+        for side in "LR":
+            glove = {f"{side}_{b}" for b in GLOVE_BONES}
+            limb = (f"{side}_Hand", f"{side}_Thumb", f"{side}_Index", f"{side}_Mid", f"{side}_Ring", f"{side}_Pinky",
+                    f"{side}_Forearm")
+            inner = [poly for poly in me.polygons if all(dom[v] in glove for v in poly.vertices)]
+            beyond = [poly for poly in me.polygons if not all(dom[v] in glove for v in poly.vertices)
+                      and any(dom[v] in glove for v in poly.vertices) or (
+                          any(dom[v].startswith(limb) and dom[v] not in glove for v in poly.vertices)
+                          and not all(dom[v] in glove for v in poly.vertices))]
+            ft = face_texels(me, uv, W, H, P, inner) if inner else None
+            fb = face_texels(me, uv, W, H, P, beyond) if beyond else None
+            if ft is None or fb is None:
+                continue
+            TX, TY, TP, _TF = ft
+            _, first = np.unique(TY.astype(np.int64) * W + TX, return_index=True)   # each texel once
+            TX, TY, TP = TX[first], TY[first], TP[first]
+            skin = skin_of(px[TY, TX, :3])
+            if (~skin).mean() < GLOVE_LEATHER or not skin.any():
+                continue
+            BX, BY, BP, _BF = fb
+            bare = BP[skin_of(px[BY, BX, :3])][::2]
+            sk = np.nonzero(skin)[0]
+            ks = KDTree(len(sk))
+            for k, j in enumerate(sk):
+                ks.insert(TP[j], k)
+            ks.balance()
+            kept = np.zeros(len(sk), dtype=bool)
+            front = set()
+            for p in bare:       # skin beside the bare parts: the seeds of what stays
+                for _, k, _ in ks.find_range(p, GLOVE_LINK_M):
+                    if not kept[k]:
+                        kept[k] = True
+                        front.add(k)
+            while front:         # and all skin joined to it
+                nxt = set()
+                for k in front:
+                    for _, k2, _ in ks.find_range(TP[sk[k]], GLOVE_LINK_M):
+                        if not kept[k2]:
+                            kept[k2] = True
+                            nxt.add(k2)
+                front = nxt
+            bad = sk[~kept]
+            if not len(bad):
+                continue
+            src = np.nonzero(~skin)[0]
+            kb = KDTree(len(bad))
+            for k, j in enumerate(bad):
+                kb.insert(TP[j], k)
+            kb.balance()
+            far = np.array([kb.find(TP[j])[2] >= GLOVE_RIM_M for j in src], dtype=bool)
+            if far.sum() >= 100:
+                src = src[far]
+            kt = KDTree(len(src))
+            for k, j in enumerate(src):
+                kt.insert(TP[j], k)
+            kt.balance()
+            for j in bad:
+                near = [src[k] for _, k, _ in kt.find_n(TP[j], GLOVE_FILL_N)]
+                px[TY[j], TX[j], :3] = np.median(px[TY[near], TX[near], :3], axis=0)
+            changed = True
+            notes.append(f"{o.name} {side}: {len(bad)} skin texels inside the glove repainted leather (of"
+                         f" {len(sk)} skin and {len(TX)} in all on the glove's faces; the rest joins the bare skin)")
+        if changed:
+            img.pixels.foreach_set(px.ravel())
+            img.update()
+            if img not in REPAINTED:
+                REPAINTED.append(img)
+    msg = "FIX_GLOVES " + ("; ".join(notes) if notes else "no skin inside a glove found")
     print(msg)
     return msg
 
@@ -475,6 +671,8 @@ def make_push(walk, slow=1.35):
 
 
 strap_note = fix_straps() if args.fix_straps else ""
+glove_note = fix_gloves() if args.fix_gloves else ""
+store_repainted()
 if not arm.animation_data:
     arm.animation_data_create()
 for pb in arm.pose.bones:
@@ -563,6 +761,80 @@ if args.chalk:
     for act in chalk:
         hands.apply(arm, act, behavior=dict(hands.behavior_for(act.name), clear=False), rig=rig)
     actions += chalk
+
+# The round-4 checks (2026-11-02), on every clip the hand system wrote, the chalk gestures included. A full
+# build stops on a failure (a test build with --only reports it and goes on):
+# HAND_BODY_CHECK (ruling H3): hand skin, and forearm skin within hands.CLEAR_FOREARM_M of the wrist, inside the
+#   rest of the character (body, clothes, props) deeper than hands.HAND_BODY_MAX_MM.
+# FINGER_MOTION_CHECK (ruling H1): a decoded finger value whose second difference is over hands.FINGER_JERK_MAX
+#   (an out-and-back spike), a lone one-frame jump of a finger bone over hands.FINGER_STEP_MAX (fingerpops, every
+#   finger bone, thumbs included), or a finger bone turning more than that in one frame while a hand lets go of
+#   a contact (the climb's f58-f75).
+# IDLE_ARM_CHECK (ruling H4): in a calm clip whose keep-out moves slowly (idle), an upper arm turning more than
+#   hands.IDLE_STEP_MAX_DEG a frame beyond the source clip's own turn, or the hand faster than
+#   hands.IDLE_SPEED_RATIO times the source's top speed.
+# KNEE_CHECK (ruling H13): in a clip whose body settles onto the ground (fall), a knee bending sideways more than
+#   hands.KNEE_SIDE_MAX beyond the source's own, a knee's bend jolting more than hands.KNEE_JOLT_MAX beyond the
+#   source's own, a boot reaching the ground sooner than the source's, or moving more than
+#   hands.GROUND_BOOT_STEP_M a frame (or the source's own, if more) within hands.GROUND_BOOT_NEAR_M of it.
+# ARM_HAIR_CHECK (ruling H2): upper-arm and forearm skin in the head and hair, the hair counted solid: reported.
+if args.hands:
+    def _f(fr):
+        return "-" if fr is None else f"f{fr:g}"
+
+    bad = []
+    for act in actions:
+        res = hands.hand_body_check(arm, act, rig)
+        if res:
+            print("HAND_BODY_CHECK", act.name, {
+                s: f"hand {v['hand'][0]:.1f} mm at {_f(v['hand'][1])} ({v['hand'][2]} frames over "
+                   f"{hands.HAND_BODY_MAX_MM:g}), forearm {v['cuff'][0]:.1f} mm at {_f(v['cuff'][1])} ({v['cuff'][2]}); "
+                   f"face-normal measure {v['raw_hand'][0]:.1f} / {v['raw_cuff'][0]:.1f}" for s, v in sorted(res.items())})
+            if any(max(v["hand"][0], v["cuff"][0]) > hands.HAND_BODY_MAX_MM for v in res.values()):
+                bad.append(f"{act.name} (hand skin in the body, HAND_BODY_CHECK)")
+        res = hands.finger_motion_check(arm, act, rig)
+        if res:
+            print("FINGER_MOTION_CHECK", act.name, {
+                s: f"second difference {v['jerk'][0]:.2f} deg at {_f(v['jerk'][1])} {v['jerk'][2]} ({v['jerk'][3]} over "
+                   f"{hands.FINGER_JERK_MAX:g}); one-frame step {v['step'][0]:.1f} deg at {_f(v['step'][1])} "
+                   f"{v['step'][2]} ({v['step'][3]} over {hands.FINGER_STEP_MAX:g}, {v['step'][4]} lone); letting go "
+                   f"{v['release'][0]:.1f} deg at {_f(v['release'][1])} ({v['release'][3]} over)"
+                for s, v in sorted(res.items())})
+            if any(v["jerk"][3] or v["step"][4] or v["release"][3] for v in res.values()):
+                bad.append(f"{act.name} (finger motion, FINGER_MOTION_CHECK)")
+        res = hands.idle_arm_check(arm, act, rig)
+        if res:
+            print("IDLE_ARM_CHECK", act.name, {
+                s: f"upper arm {v['step'][0]:.2f} deg a frame beyond the source's at {_f(v['step'][1])}; hand "
+                   f"{v['speed'][0]:.2f} cm a frame at {_f(v['speed'][2])} (source {v['speed'][1]:.2f}); keep-out "
+                   f"adds {v['added'][0]:.2f} cm a frame at most ({_f(v['added'][1])})" for s, v in sorted(res.items())})
+            if any(v["step"][0] > hands.IDLE_STEP_MAX_DEG or v["speed"][0] > hands.IDLE_SPEED_RATIO * v["speed"][1]
+                   for v in res.values()):
+                bad.append(f"{act.name} (idle arms, IDLE_ARM_CHECK)")
+        res = hands.knee_check(arm, act, rig)
+        if res:
+            print("KNEE_CHECK", act.name, {
+                s: f"sideways {v['side'][0]:.1f} deg at {_f(v['side'][1])} (source {v['side'][2]:.1f}); jolt "
+                   f"{v['jolt'][0]:.1f} deg/frame^2 at {_f(v['jolt'][1])} (source {v['jolt'][2]:.1f}); boot on the ground "
+                   f"from {_f(v['boot'][0])} (source {_f(v['boot'][1])}), {v['boot'][2]:.1f} mm a frame at most while "
+                   f"within {hands.GROUND_BOOT_NEAR_M * 1000:g} mm of it (source {v['boot'][4]:.1f})"
+                for s, v in sorted(res.items())})
+            for v in res.values():
+                (sd, _, sd0), (jo, _, jo0), (b1, b0, st, _, st0) = v["side"], v["jolt"], v["boot"]
+                if (sd > sd0 + hands.KNEE_SIDE_MAX or jo > jo0 + hands.KNEE_JOLT_MAX
+                        or (b1 is not None and (b0 is None or b1 < b0 - 1))
+                        or st > max(hands.GROUND_BOOT_STEP_M * 1000, st0) + 0.5):
+                    bad.append(f"{act.name} (knees and boots on the ground, KNEE_CHECK)")
+                    break
+        res = hands.hand_hair_check(arm, act, rig, parts="arm")
+        if res:
+            print("ARM_HAIR_CHECK", act.name, {s: f"{c} vertices in at {_f(f)}, {d:.1f} mm deep, {n} frames"
+                                               for s, (c, f, d, n) in sorted(res.items())})
+    if bad and args.only:
+        print(f"ROUND4_CHECKS: {bad}; a full build would stop here")
+    elif bad:
+        raise SystemExit(f"stopped: {bad} (HAND_BODY_CHECK, FINGER_MOTION_CHECK, IDLE_ARM_CHECK and KNEE_CHECK lines "
+                         f"above)")
 
 if args.hands:
     actions += hands.add_pose_actions(arm, rig)

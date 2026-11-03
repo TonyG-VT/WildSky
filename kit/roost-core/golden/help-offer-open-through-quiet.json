@@ -1,0 +1,15 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "help-offer-open-through-quiet",
+  "about": "an open offer keeps its 10 s while quiet and is declined during it; the 90 s count from its close",
+  "covers": ["tassel.quiet_during.held_by","tassel.help.offers.declined"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":true},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"advance","args":[20000,false],"answer":{"ok":true,"events":[{"at":20000,"type":"help-offer","level":2}],"next_at":30000}},
+    {"call":"advance","args":[25000,true],"answer":{"ok":true,"events":[],"next_at":30000}},
+    {"call":"advance","args":[31000,true],"answer":{"ok":true,"events":[{"at":30000,"type":"offer-declined","level":2}],"next_at":null}},
+    {"call":"advance","args":[32000,false],"answer":{"ok":true,"events":[],"next_at":120000}}
+  ]
+}

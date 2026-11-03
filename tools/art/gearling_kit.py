@@ -219,7 +219,9 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
   perch_pose           {part: {"rotate_deg": {"x": deg}, "move_cm": {"y": cm}, "scale": {"y": f},
                        "ease_s": [t0, t1]}}, relative to the rest pose; written to the extras in metres and shown
                        as the 1 s "perch" clip, where each node eases (smoothstep) into its pose from t0 to t1 s
-                       (default 0 to 0.5) and holds; staggered times give the order. Turns about two or more
+                       (default 0 to 0.5) and holds; staggered times give the order (clips.perch may add
+                       {"channels": [...], "note": "..."}: extra channels on the way in, such as a paw lifted while
+                       it swings to its perch place, each back at rest by the clip's end). Turns about two or more
                        axes apply in the order listed (each about the local axis the one before left), and the
                        extras repeat that order as the list rotate_order
   perch_leave_note     optional: how the Gearling leaves its perch (default: the eases run backwards)
@@ -227,13 +229,25 @@ SPEC FILE (art/3d/gearlings/specs/<slug>.json)
                        or "tripo", "name": n, "size": px, "angle_deg": a, "margin_px": m, "supersample": s}, ...]:
                        gives those parts a fresh, even UV layout of their own and bakes their look into it (see
                        rebake; runs after the module's before_export)
-  clips                optional overrides of the reference clips: {"move": CLIP, "key_turn": CLIP}. A CLIP is
-                       {"seconds": s, "channels": [CHANNEL, ...]}; a CHANNEL is {"node": part, and one of
-                       "rotate": axis (about the node's own axis) with "turns": n (steady, or "steps": k with
-                       "hold": f) or "deg": amplitude; "move": axis (along the parent's axis) with "cm";
-                       "scale": axis with "amount" (0.2 = 20% longer), plus "wave": sin | bounce | pulse,
-                       "cycles": n, "phase": 0..1}. Several channels on one node apply in list order, each
-                       turn about the node's local axis after the turns before it
+  clips                optional: the reference clips, {"move": CLIP, "key_turn": CLIP, "run": CLIP, ...}; any
+                       name is added as its own clip (move and key_turn replace the kit's defaults; "perch" only
+                       adds channels to the perch clip, see perch_pose). A CLIP is {"seconds": s, "channels":
+                       [CHANNEL, ...], "note": text} and may carry "loop", "root_motion" (how code moves the root:
+                       forward_m_per_s or forward_keys_m, up_keys_m, yaw_keys_deg, ... in metres), "contacts",
+                       "sample_fps" (default 30) and the other CLIP_EXTRAS, copied to the extras. A CHANNEL is
+                       {"node": part, and one of "rotate": axis (about the node's own axis) with "turns": n
+                       (steady; or "steps": k with "hold": f; or "wave": "pulse" with "cycles") or "deg":
+                       amplitude; "move": axis (along the parent's axis) with "cm"; "scale": axis with "amount"
+                       (0.2 = 20% longer); plus "wave": sin | cos | bounce (|sin|) | ease (0 to 1 and hold) |
+                       jiggle ("settle_s", "wiggles": a dying wobble), "cycles": n, "phase" (in cycles; keep it
+                       when doubling cycles), "offset_deg" / "offset_cm"}; or keyed: "keys_deg" / "keys_cm" /
+                       "keys_factor": [[s, value], ...] with the kind's axis (straight lines between keys, or an
+                       ease in and out between each pair with "ease": true; the end values held). Several
+                       channels on one node apply in list order, each turn about the node's local axis after
+                       the turns before it. A CLIP with "recipe" (bound, pogo, roll, drop) is worked out by that
+                       recipe function from its own fields, whose descriptions say what they take, and sampled
+                       at RECIPE_FPS. personality.loop_cycles {clip: n} says how many gait cycles a looping
+                       clip holds, so code that moves the root a stride per cycle moves it n strides per loop
   module               optional path of the Gearling's module (default tools/art/gearlings/<slug>.py if it
                        exists). Hooks, all optional: after_tripo(kit, ctx), after_parts(kit, ctx),
                        before_export(kit, ctx), and the build functions parts name. kit is this tool (use its
@@ -4765,6 +4779,23 @@ def clip_defs(ctx):
                 chans.append(dict({"node": node, "scale": ax, "amount": float(f) - 1.0}, **ease))
         note = ("eases from rest into the perch pose and holds: each node eases (smoothstep) over its perch_pose "
                 "ease_s" + (", in the order those times give" if staged else f" ({PERCH_EASE_S[0]}-{PERCH_EASE_S[1]} s)"))
+        extra = user.get("perch") or {}
+        ends = {}
+        for ch in extra.get("channels") or []:
+            # extra channels on the way into the perch (a paw lifted while it swings to its perch place): together
+            # they are back at rest by the clip's end, so the clip still ends exactly in the perch pose
+            kind, axis, val = channel_value(ch, 1.0, PERCH_SECONDS)
+            k = (ch["node"], kind, axis)
+            ends[k] = ends.get(k, 1.0 if kind == "scale" else 0.0)
+            ends[k] = ends[k] * val if kind == "scale" else ends[k] + val
+            chans.append(ch)
+        for (node, kind, axis), val in ends.items():
+            if abs(val - (1.0 if kind == "scale" else 0.0)) > 1e-6:
+                raise SpecError(f"clips.perch: {node}'s extra {kind} {axis} is not back at rest at the clip's end "
+                                f"({val:g}): extra perch channels must end where they started, so the clip ends in "
+                                f"the perch pose")
+        if extra.get("note"):
+            note += "; " + extra["note"]
         clips["perch"] = {"seconds": PERCH_SECONDS, "channels": chans, "note": note}
     for name, c in user.items():
         if name not in clips:
@@ -6287,35 +6318,68 @@ def fix_tangents(js, binc):
 
 
 def fix_clip_times(js, binc, clips_meta):
-    """Put each clip's keys at their own times. The clips are keyed on whole frames, frame i holding clip
-    fraction i / n with n = round(seconds x FPS), so a clip whose length isn't a whole number of frames (Nugget's
-    0.55 s happy is 16.5) would end a little early. Each of its time accessors is scaled by seconds / (n / FPS),
-    which puts every key at fraction x seconds and the last one at the clip's declared end. Returns the clips
-    changed."""
+    """Put each clip's keys at their own times. The clips are keyed on whole frames of the scene's FPS, frame i
+    holding clip fraction i / n with n = round(seconds x the clip's own sampling rate), so a clip whose length
+    isn't a whole number of frames (Nugget's 0.55 s happy is 16.5) would end a little early, and a clip sampled
+    faster than FPS (recipe clips, sample_fps) would be stretched. Each of its time accessors is scaled by
+    seconds / (n / FPS), which puts every key at fraction x seconds and the last one at the clip's declared end.
+    The exporter shares one time accessor between clips with the same number of keys, so a shared accessor that
+    clips need scaled differently is copied first (appended to binc, a bytearray) and each clip scales its own.
+    Returns the clips changed."""
     changed = []
-    owner = {}
+    need = {}       # time accessor -> {factor: [sampler, ...]}
     for a in js.get("animations", []):
         meta = clips_meta.get(a.get("name"), {})
         seconds = meta.get("seconds")
-        if not seconds:
-            continue
-        n = max(2, int(round(float(seconds) * clip_fps(meta))))
-        f = float(seconds) / (n / FPS)
+        f = 1.0
+        if seconds:
+            n = max(2, int(round(float(seconds) * clip_fps(meta))))
+            f = float(seconds) / (n / FPS)
         if abs(f - 1.0) < 1e-6:
-            continue
+            f = 1.0
+        else:
+            changed.append((a.get("name"), round(n / FPS, 4), float(seconds)))
         for smp in a.get("samplers", []):
-            ai = smp["input"]
-            if ai in owner:
-                if abs(owner[ai] - f) > 1e-9:
-                    raise RuntimeError(f"clip {a.get('name')} shares a time accessor with a clip of another length")
-                continue
-            owner[ai] = f
-            T = _float_accessor(js, binc, ai)
-            T[:] = T * f
-            acc = js["accessors"][ai]
-            acc["min"], acc["max"] = [float(T.min())], [float(T.max())]
-        changed.append((a.get("name"), round(n / FPS, 4), float(seconds)))
+            need.setdefault(smp["input"], {}).setdefault(round(f, 12), []).append(smp)
+    scale = []
+    for ai in sorted(need):
+        by_f = need[ai]
+        keep = 1.0 if 1.0 in by_f else min(by_f)
+        for f in sorted(by_f):
+            target = ai
+            if f != keep:
+                target = _copy_accessor(js, binc, ai)
+                for smp in by_f[f]:
+                    smp["input"] = target
+            if f != 1.0:
+                scale.append((target, f))
+    for target, f in scale:
+        T = _float_accessor(js, binc, target)
+        T[:] = T * f
+        acc = js["accessors"][target]
+        acc["min"], acc["max"] = [float(T.min())], [float(T.max())]
+        del T
     return changed
+
+
+def _copy_accessor(js, binc, ai):
+    """A copy of float accessor ai in its own new buffer view at the end of binc (a bytearray, extended in
+    place; the buffer's byteLength follows). Returns the new accessor's index."""
+    a = js["accessors"][ai]
+    bv = js["bufferViews"][a["bufferView"]]
+    k = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+    stride = bv.get("byteStride", 4 * k)
+    off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    blob = b"".join(bytes(binc[off + i * stride:off + i * stride + 4 * k]) for i in range(a["count"]))
+    binc.extend(b"\x00" * ((4 - len(binc) % 4) % 4))
+    nb = {"buffer": bv.get("buffer", 0), "byteOffset": len(binc), "byteLength": len(blob)}
+    binc.extend(blob)
+    js["bufferViews"].append(nb)
+    na = {key: val for key, val in a.items() if key not in ("bufferView", "byteOffset")}
+    na["bufferView"] = len(js["bufferViews"]) - 1
+    js["accessors"].append(na)
+    js["buffers"][nb["buffer"]]["byteLength"] = len(binc)
+    return len(js["accessors"]) - 1
 
 
 def _material_has_texture(mat):

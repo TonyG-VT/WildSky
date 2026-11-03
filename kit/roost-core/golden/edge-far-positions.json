@@ -1,0 +1,15 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "edge-far-positions",
+  "about": "positions at the limits, 10,000,000 mm either way: squared distances up to 8 × 10^14 stay exact; ties between the barrel and the long grass at the far corner go to the barrel",
+  "covers": ["roost_core.numbers","tassel.pointing_the_way.nearest"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-10000000,"z":-10000000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"reachRoost","args":[],"answer":{"ok":true}},
+    {"call":"askWay","args":[{"player":{"x":10000000,"z":10000000,"on":"ground"},"lost":{"gearling.04":{"x":-10000000,"z":-10000000},"gearling.05":{"x":-10000000,"z":-10000000},"gearling.06":{"x":10000000,"z":-10000000},"gearling.07":{"x":-10000000,"z":10000000},"gearling.08":{"x":-10000000,"z":10000000},"gearling.09":{"x":-10000000,"z":10000000},"gearling.10":{"x":-10000000,"z":10000000}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":10000000,"z":-10000000}}},
+    {"call":"askWay","args":[{"player":{"x":-10000000,"z":10000000,"on":"roof"},"lost":{"gearling.04":{"x":-10000000,"z":-10000000},"gearling.05":{"x":-10000000,"z":-10000000},"gearling.06":{"x":10000000,"z":-10000000},"gearling.07":{"x":-10000000,"z":10000000},"gearling.08":{"x":-10000000,"z":10000000},"gearling.09":{"x":-10000000,"z":10000000},"gearling.10":{"x":-10000000,"z":10000000}}}],"answer":{"ok":true,"goal":"long-grass","point":"gearling.07","at":{"x":-10000000,"z":10000000}}},
+    {"call":"askWay","args":[{"player":{"x":10000000,"z":-10000000,"on":"trellis"},"lost":{"gearling.04":{"x":-10000000,"z":-10000000},"gearling.05":{"x":-10000000,"z":-10000000},"gearling.06":{"x":10000000,"z":-10000000},"gearling.07":{"x":-10000000,"z":10000000},"gearling.08":{"x":-10000000,"z":10000000},"gearling.09":{"x":-10000000,"z":10000000},"gearling.10":{"x":-10000000,"z":10000000}}}],"answer":{"ok":true,"goal":"barrel","point":"gearling.06","at":{"x":10000000,"z":-10000000}}},
+    {"call":"askWay","args":[{"player":{"x":-10000000,"z":-10000000,"on":"trellis"},"lost":{"gearling.04":{"x":-10000000,"z":-10000000},"gearling.05":{"x":-10000000,"z":-10000000},"gearling.06":{"x":10000000,"z":-10000000},"gearling.07":{"x":-10000000,"z":10000000},"gearling.08":{"x":-10000000,"z":10000000},"gearling.09":{"x":-10000000,"z":10000000},"gearling.10":{"x":-10000000,"z":10000000}}}],"answer":{"ok":true,"goal":"roof","point":"gearling.04","at":{"x":-10000000,"z":-10000000}}}
+  ]
+}

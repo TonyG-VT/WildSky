@@ -8,10 +8,12 @@ symbolic link, and nothing read here is ever run.
 
   safeio.py take          --root CLONE --rel local/m1-check/request.json --to NAME [--max-bytes 65536]
                           renames the request to NAME in the same folder, then prints its bytes on stdout
-  safeio.py copy-tree     --root ROOT --rel DIR --dest DIR [--max-files 50000] [--max-bytes 4000000000]
-                          [--refuse-top m1-kit]
+                          (the request's cap, 64 KiB unless set, is always on)
+  safeio.py copy-tree     --root ROOT --rel DIR --dest DIR [--max-files N] [--max-bytes N] [--refuse-top m1-kit]
                           copies the regular files and folders under ROOT/DIR into DEST (a new folder) and
-                          prints a JSON list of what it copied and what it refused
+                          prints a JSON list of what it copied and what it refused. Both caps are off unless
+                          set, and 0 also turns a cap off: nothing in the build-off sets them, so no size limit
+                          applies to any build (DESIGN.md sections 6.4, 10.1 and 10.3)
   safeio.py write-results --root CLONE --rel local/m1-check/results/ID --from DIR
                           writes each regular file of DIR into ROOT/REL, making missing folders; result.json
                           is written last, so its arrival means the rest is in place
@@ -174,6 +176,8 @@ def cmd_take(a):
             fd = os.open(a.to, READ_FLAGS, dir_fd=d)
         except OSError as e:
             kind = lkind(d, a.to) or 'something that vanished'
+            if kind == 'file':
+                raise Refused('the request cannot be opened (%s)' % e.strerror, a.rel)
             raise Refused('the request is a %s, not a regular file' % kind, a.rel)
         try:
             st = os.fstat(fd)
@@ -215,7 +219,7 @@ class Copy:
 
     def counted(self, path):
         self.count += 1
-        if self.count > self.a.max_files:
+        if self.a.max_files and self.count > self.a.max_files:
             raise Refused('more than %d files and folders' % self.a.max_files, path)
 
     def copy_file(self, sfd, dfd, name, rel, lst):
@@ -243,7 +247,7 @@ class Copy:
                     if not chunk:
                         break
                     n += len(chunk)
-                    if self.bytes + n > self.a.max_bytes:
+                    if self.a.max_bytes and self.bytes + n > self.a.max_bytes:
                         raise Refused('more than %d bytes in all' % self.a.max_bytes, rel)
                     h.update(chunk)
                     view = memoryview(chunk)
@@ -402,20 +406,47 @@ def cmd_write_results(a):
 
 # ------------------------------------------------------------------------------------------------ main
 
+def whole(text):
+    """A whole number, 0 or more (argparse type)."""
+    try:
+        n = int(text, 10)
+    except ValueError:
+        raise argparse.ArgumentTypeError('not a whole number: %r' % text)
+    if n < 0:
+        raise argparse.ArgumentTypeError('must be 0 or more, not %d' % n)
+    return n
+
+
+def positive(text):
+    """A whole number, 1 or more (argparse type): take's cap is always on."""
+    n = whole(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError('must be 1 or more, not %d' % n)
+    return n
+
+
+class Parser(argparse.ArgumentParser):
+    """Wrong usage exits 1 (an error), never 2, which means "nothing to take"."""
+
+    def error(self, message):
+        sys.stderr.write(json.dumps({'error': 'usage: %s' % message}) + '\n')
+        sys.exit(1)
+
+
 def main(argv):
-    p = argparse.ArgumentParser(prog='safeio.py', description=__doc__.split('\n\n')[0])
+    p = Parser(prog='safeio.py', description=__doc__.split('\n\n')[0])
     sub = p.add_subparsers(dest='cmd', required=True)
     t = sub.add_parser('take')
     t.add_argument('--root', required=True)
     t.add_argument('--rel', required=True)
     t.add_argument('--to', required=True)
-    t.add_argument('--max-bytes', type=int, default=65536)
+    t.add_argument('--max-bytes', type=positive, default=65536)  # the request's own cap, which stays on
     c = sub.add_parser('copy-tree')
     c.add_argument('--root', required=True)
     c.add_argument('--rel', required=True)
     c.add_argument('--dest', required=True)
-    c.add_argument('--max-files', type=int, default=50000)
-    c.add_argument('--max-bytes', type=int, default=4000000000)
+    c.add_argument('--max-files', type=whole, default=0)  # 0: no cap
+    c.add_argument('--max-bytes', type=whole, default=0)  # 0: no cap
     c.add_argument('--refuse-top', default=None)
     w = sub.add_parser('write-results')
     w.add_argument('--root', required=True)

@@ -9,6 +9,11 @@
 //   afterwards: a request that finished by the mark counts its loadingFinished.encodedDataLength, one still
 //   loading counts the dataReceived.encodedDataLength that arrived by the mark. /m1-kit/ requests are left
 //   out of the counts (they are the harness's, not the build's).
+//   Chrome 156 reports encodedDataLength 0 in every dataReceived over HTTP/2 (seen 2026-11-02 on every chunk
+//   of the mock's download runs), which would count nothing for a request still loading at a mark. So when a
+//   request's chunks carry no encoded bytes, its loadingFinished.encodedDataLength is shared out over its
+//   chunks by their decoded bytes (dataLength); a request that never finished counts its decoded bytes.
+//   network.ndjson says which with chunk_bytes: 'encoded', 'shared' or 'decoded'.
 // - Times: CDP timestamps map to page time through the navigation request's wallTime and
 //   performance.timeOrigin.
 import { createWriteStream } from 'node:fs';
@@ -136,16 +141,40 @@ export function networkLog(requests, { timeOrigin, origin }) {
   const r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
   return requests.map((r) => {
     const p = pathOf(r.url || '', origin);
+    const { bytes, how } = chunkBytes(r);
     return {
       id: r.id, url: cut(r.url || '', 2048), path: p.path ? cut(p.path, 1024) : null, origin: p.origin, same_origin: p.same,
       harness: Boolean(p.same && p.path && p.path.startsWith('/m1-kit/')),
       method: r.method, type: r.type, from: r.from, status: r.status, protocol: r.protocol, mime: r.mime ? cut(r.mime, 200) : null,
-      cached: r.cached, redirects: r.redirects, failed: r.failed,
+      cached: r.cached, from_cache: r.cached, redirects: r.redirects, failed: r.failed,
+      error_text: r.failed?.error ?? null, blocked_reason: r.failed?.blocked ?? null,
       start_ms: r3(map(r.t_start)), end_ms: r3(map(r.t_end)), encoded_bytes: r.encoded,
-      received_bytes: r.chunks.reduce((s, c) => s + c[1], 0),
-      chunks: r.chunks.map((c) => [r3(map(c[0])), c[1]]),
+      received_bytes: bytes.reduce((s, b) => s + b, 0),
+      chunk_bytes: how,
+      chunks: r.chunks.map((c, i) => [r3(map(c[0])), bytes[i]]),
     };
   });
+}
+
+// The network bytes of each chunk of a request: [encoded bytes per chunk], and how they were found (see the
+// top of this file). Chunks are [timestamp, encodedDataLength, dataLength].
+export function chunkBytes(r) {
+  const enc = r.chunks.map((c) => c[1] || 0);
+  const dec = r.chunks.map((c) => c[2] || 0);
+  const encSum = enc.reduce((s, b) => s + b, 0), decSum = dec.reduce((s, b) => s + b, 0);
+  if (encSum > 0 || decSum === 0) return { bytes: enc, how: 'encoded' };
+  if (typeof r.encoded === 'number' && r.encoded > 0) {
+    let acc = 0, given = 0;
+    const bytes = dec.map((d) => {
+      acc += d;
+      const upto = Math.round((r.encoded * acc) / decSum);
+      const b = upto - given;
+      given = upto;
+      return b;
+    });
+    return { bytes, how: 'shared' };
+  }
+  return { bytes: dec, how: 'decoded' };
 }
 
 // Bytes received over the network before a mark (page ms), counting only the build's own requests.

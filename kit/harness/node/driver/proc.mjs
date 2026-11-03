@@ -5,7 +5,7 @@ import { TOOLS } from './defaults.mjs';
 
 // Runs a command and resolves { code, stdout, stderr }. It never throws for a non-zero exit; it rejects
 // only when the command can't start or runs past timeout_ms (then it is killed).
-export function run(cmd, args, { timeout_ms = 60_000, input = null, env = null, cwd = undefined } = {}) {
+export function run(cmd, args, { timeout_ms = 60_000, input = null, env = null, cwd = undefined, binary = false } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: env ? { ...process.env, ...env } : process.env, cwd });
     const out = [], err = [];
@@ -23,7 +23,8 @@ export function run(cmd, args, { timeout_ms = 60_000, input = null, env = null, 
       if (done) return;
       done = true;
       clearTimeout(timer);
-      resolve({ code: code ?? (signal ? 128 : 1), signal, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') });
+      const buf = Buffer.concat(out);
+      resolve({ code: code ?? (signal ? 128 : 1), signal, stdout: binary ? '' : buf.toString('utf8'), stdoutBuffer: buf, stderr: Buffer.concat(err).toString('utf8') });
     });
     if (input != null) child.stdin.end(input); else child.stdin.end();
   });

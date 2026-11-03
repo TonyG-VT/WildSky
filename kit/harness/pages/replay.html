@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 harness: replay</title>
+<!-- kit/harness/pages/replay.html, made by the report-and-gates unit (kit/harness/DESIGN.md §1, §7.7; gates,
+     G8-math). Served as /m1-kit/pages/replay.html?m1-run=<id>; m1 run golden opens it after each golden run, in
+     the same browser, as a run of its own (sequence replay). It runs the golden job the server holds for the run
+     (/m1-kit/golden-job?run=<id>: the job m1 run golden set, or else every golden case) through roost-core itself
+     (/m1-kit/roost-core.mjs, runJob), and posts what it got the way the probe posts (POST /m1-kit/api/post, load
+     1: env at seq 0, the m1-golden-result/1 on the golden stream, then the end line), so the run ends like any
+     other. The report compares the result with the job's expected answers (G8's replay check). It fetches only
+     from its own origin and loads no build. -->
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: #f4f1ea; color: #1d2733; font: 18px/1.4 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 26px; margin: 0 0 16px; }
+  #status { font-size: 22px; font-weight: 600; }
+  #status.ok { color: #1f6b35; }
+  #status.no { color: #a3271c; }
+  p.small { font-size: 15px; color: #4b5563; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>M1 replay</h1>
+  <p id="status" role="status" aria-live="polite">Running the golden job through roost-core…</p>
+  <p class="small" id="detail"></p>
+</main>
+<script type="module">
+const MAX = 2048; // strings this page posts are cut to 2 KB (DESIGN.md §2)
+const statusEl = document.getElementById('status');
+const detailEl = document.getElementById('detail');
+const run = new URLSearchParams(location.search).get('m1-run');
+let seq = 0;
+
+const cut = (s, n = MAX) => {
+  const t = String(s);
+  return t.length > n ? `${t.slice(0, n)}…[cut ${t.length - n}]` : t;
+};
+const show = (text, ok, detail = '') => {
+  statusEl.textContent = text;
+  statusEl.className = ok === null ? '' : ok ? 'ok' : 'no';
+  detailEl.textContent = detail;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** NDJSON, gzipped where the browser can (as the probe's posts are). */
+async function bodyOf(lines) {
+  const text = `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`;
+  if (typeof CompressionStream !== 'function') return { data: text, gzip: false };
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return { data: new Uint8Array(await new Response(stream).arrayBuffer()), gzip: true };
+}
+
+/**
+ * One post (§5.9): the same seq and the same lines again after a network error or a 5xx, which the server
+ * takes once; anything else it refuses ends the page's work.
+ */
+async function post(stream, lines) {
+  const { data, gzip } = await bodyOf(lines);
+  const url = `/m1-kit/api/post?run=${encodeURIComponent(run)}&load=1&stream=${stream}&seq=${seq}`;
+  let last = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await sleep(250 * attempt);
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: gzip ? { 'content-type': 'application/x-ndjson', 'content-encoding': 'gzip' } : { 'content-type': 'application/x-ndjson' },
+        body: data,
+      });
+    } catch (err) {
+      last = `post ${stream}: ${cut(err?.message ?? err, 300)}`;
+      continue;
+    }
+    if (res.ok) {
+      seq += 1;
+      return;
+    }
+    let answer = '';
+    try {
+      answer = cut(await res.text(), 300);
+    } catch {
+      answer = '';
+    }
+    last = `post ${stream} seq ${seq}: HTTP ${res.status} ${answer}`;
+    if (res.status < 500) break;
+  }
+  throw new Error(last ?? `post ${stream} failed`);
+}
+
+function navType() {
+  try {
+    return performance.getEntriesByType('navigation')[0]?.type ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  if (!run) {
+    show('No m1-run in the address: m1 run golden opens this page for a run.', false);
+    return;
+  }
+  const t0 = performance.now();
+  await post('env', [{
+    ua: cut(navigator.userAgent, 500),
+    url: cut(location.href),
+    inner: [window.innerWidth, window.innerHeight],
+    dpr: window.devicePixelRatio,
+    load: 1,
+    nav_type: navType(),
+    visibility: document.visibilityState,
+    page: 'replay',
+    probe: null,
+    hook_version: null,
+    kit_sha256: null,
+  }]);
+
+  let job = null;
+  let result = null;
+  let voidWhy = null; // the harness's own fault: the run is void and runs again (§7.9)
+  let error = null;
+  try {
+    const res = await fetch(`/m1-kit/golden-job?run=${encodeURIComponent(run)}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`/m1-kit/golden-job: HTTP ${res.status}`);
+    job = await res.json();
+    if (!job || job.format !== 'm1-golden-job/1' || !Array.isArray(job.cases)) throw new Error("the server's job isn't an m1-golden-job/1 job");
+  } catch (err) {
+    voidWhy = `harness: replay.html couldn't get the job: ${cut(err?.message ?? err, 500)}`;
+  }
+  let core = null;
+  if (!voidWhy) {
+    try {
+      core = await import('/m1-kit/roost-core.mjs');
+      if (typeof core.runJob !== 'function') throw new Error('roost-core.mjs has no runJob');
+    } catch (err) {
+      voidWhy = `harness: replay.html couldn't load roost-core: ${cut(err?.message ?? err, 500)}`;
+    }
+  }
+  if (!voidWhy) {
+    try {
+      result = core.runJob(job);
+    } catch (err) {
+      // roost-core reads its input defensively and isn't meant to throw: the lead looks at this
+      error = `replay: roost-core's runJob threw ${cut(err?.name ?? 'an error', 60)}: ${cut(err?.message ?? err, 500)}`;
+    }
+  }
+  if (result) await post('golden', [result]);
+  const cases = Array.isArray(result?.cases) ? result.cases.length : null;
+  await post('end', [{
+    ok: !voidWhy && !error,
+    void: voidWhy,
+    error,
+    summary: {
+      sequence: 'replay',
+      golden: { job: result?.job ?? job?.id ?? null, cases },
+      impl: result?.impl ?? null,
+      ms: Math.round(performance.now() - t0),
+    },
+  }]);
+  if (voidWhy || error) show('The replay didn\'t run.', false, voidWhy ?? error);
+  else show(`Done: ${cases} case(s) of job ${result.job} through roost-core ${result.impl?.version ?? ''}.`, true);
+  window.__m1replay = { ok: !voidWhy && !error, cases, job: result?.job ?? null };
+}
+
+main().catch((err) => {
+  const why = cut(err?.message ?? err, 500);
+  show('The replay page stopped.', false, why);
+  window.__m1replay = { ok: false, error: why };
+  // a last try at an end line, so the driver doesn't wait for its time limit
+  post('end', [{ ok: false, void: `harness: replay.html: ${why}`, error: null, summary: { sequence: 'replay' } }]).catch(() => {});
+});
+</script>
+</body>
+</html>

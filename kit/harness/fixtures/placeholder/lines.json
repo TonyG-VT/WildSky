@@ -1,0 +1,20 @@
+{
+  "about": "TEST VALUES ONLY. A stand-in for kit/assets/lines.json (each line's id, speaker, caption text, variants, files and length in whole milliseconds: kit/m1-roost.yaml assets.list.data[lines]), used by m1 kit-data only while kit/assets/ or kit/routes/ is missing (placeholder: true). The captions are the kit's own words where assets.list.lines gives them and placeholder words where the lead writes them; the lengths are made up and no sound file exists. line.tassel.roost.attention has two variants so that taking turns (audio.lines.variants) can be tested.",
+  "lines": [
+    { "id": "line.rafi.roost.intro", "speaker": "rafi", "variants": [
+      { "file": "line.rafi.roost.intro.m4a", "length_ms": 3200, "caption": "Some of my Gearlings made it home. Can you find the rest?" } ] },
+    { "id": "line.rafi.roost.found-roof", "speaker": "rafi", "variants": [
+      { "file": "line.rafi.roost.found-roof.m4a", "length_ms": 2400, "caption": "Placeholder: Rafi names Plum's roof." } ] },
+    { "id": "line.rafi.roost.found-barrel", "speaker": "rafi", "variants": [
+      { "file": "line.rafi.roost.found-barrel.m4a", "length_ms": 2200, "caption": "You found my Gearling in the barrel!" } ] },
+    { "id": "line.rafi.roost.found-grass", "speaker": "rafi", "variants": [
+      { "file": "line.rafi.roost.found-grass.m4a", "length_ms": 2400, "caption": "Placeholder: Rafi names the long grass." } ] },
+    { "id": "line.rafi.roost.cheer", "speaker": "rafi", "variants": [
+      { "file": "line.rafi.roost.cheer.m4a", "length_ms": 2600, "caption": "Placeholder: Rafi cheers." } ] },
+    { "id": "line.tassel.roost.attention", "speaker": "tassel", "variants": [
+      { "file": "line.tassel.roost.attention.1.m4a", "length_ms": 1800, "caption": "Placeholder: look over here." },
+      { "file": "line.tassel.roost.attention.2.m4a", "length_ms": 1600, "caption": "Placeholder: this way, friend." } ] },
+    { "id": "line.tassel.roost.strategy", "speaker": "tassel", "variants": [
+      { "file": "line.tassel.roost.strategy.m4a", "length_ms": 1500, "caption": "How many are still out?" } ] }
+  ]
+}

@@ -52,7 +52,7 @@
     "collar_radius_cm": 1.6,
     "collar_cm": 1.0,
     "params": {"band": 0.21},
-    "turn": {"seconds": 1.6, "turns": 0.5, "steps": 4, "hold": 0.5}
+    "turn": {"seconds": 3.2, "turns": 1, "steps": 8, "hold": 0.5}
   },
   "face": {
     "on": "body",
@@ -71,7 +71,7 @@
   "personality": {
     "stride_m": 0.03,
     "bounce_m": 0.0,
-    "hop_height_m": 0.0,
+    "hop_height_m": 0.086,
     "idle_style": "settles upright and still on its round bottom; now and then a small slow rock on the spot, the key ticking round with it (clip idle); on a perch or in a line-up it sits settled, not rocking (perch_pose)",
     "gait": "rocks from side to side on its round bottom, rolling, not sliding, and scoots forward a little with each rock; the key turns a little on each rock and pauses between rocks (clip move); rocks harder and faster when happy (clip happy); its lap at the Gearling wheel is a happy rock-and-scoot",
     "rock_deg": 10,
@@ -93,10 +93,20 @@
     "shy_peek": "when it feels shy it rocks round behind the child's legs and peeks out: a slow lean out to one side and back (clip peek)",
     "first_play": "starts inside the barrel by the dock, now and then rocking it so the barrel wobbles on its own; when the child pushes the barrel over, it rolls out on its round bottom, rocks upright and giggles",
     "perch": "settled into its perch, upright and still, not rocking; the same in a line-up at the gate",
+    "loop_cycles": {"move": 4, "happy": 4, "idle": 4},
+    "run_gait": "its rock-and-scoot become a rolling skip: it lands rocked over on one side of its round bottom, rolls forward over it 3 cm (rolling, not sliding) and skips off, rocking across in the air to land on the other side; the key clicks an eighth of a turn on each skip (clip run)",
+    "run_top_rate_cycles_per_s": 2.5,
+    "run_stride_grows_from_m_per_s": 0.15,
+    "run_contact_sweep_m": 0.0292,
+    "run_hop": {"3.5": {"length_m": 0.7, "rise_m": 0.045, "contact_s": 0.0083}, "4.0": {"length_m": 0.8, "rise_m": 0.0455, "contact_s": 0.0073}, "5.0": {"length_m": 1.0, "rise_m": 0.0462, "contact_s": 0.0058}},
+    "run_lean_deg": 0,
+    "walk_to_run": "Below 0.15 m/s code plays move, its cycle rate rising with the speed (v / 0.06 m a cycle) up to 2.5 cycles a second, which it reaches at 0.15 m/s. Above that the rate holds and the stride grows: code plays run at 2.5 cycles a second (5 hops a second), crossfading from move over 0.25 s with the two in step, and moves the root at the speed v. Each hop is v / 5 m long and rises 9.81 x (1/5 - 0.0292/v)^2 / 8 m, so at 3.5 m/s 0.70 m long, 4.5 cm high; at 4.0 m/s 0.80 m long, 4.5 cm high; at 5.0 m/s 1.00 m long, 4.6 cm high; code scales the clip's root rise (up_keys_m, made at 4.0 m/s) by that rise over the clip's own and stretches each contact to 0.0292 / v s (the ground the body covers over a planted rock), taking the time from the flight after it, so every contact still plants without sliding. Below 0.15 m/s it crossfades back to move.",
+    "drop_made_for_m": [0.1, 4.0],
+    "drop_fit": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.3 + sqrt(1.69 + 19.62 H)) / 9.81 s, the root rising 1.3 tau - 4.905 tau^2 m from the ledge and going 0.8 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower",
     "why": {
       "stride_m": "the design's 'scooting forward a little with each rock': 3 cm per rock, about a tenth of its 0.32 m height, so it reads as a scoot, not a walk. Every Gearling takes the same time to the gate and round its lap (the lead), so code sets the rocks per second from that time and this stride",
       "bounce_m": "0: it never leaves the floor; its round bottom rolls along it ('no legs, no wheels')",
-      "hop_height_m": "0: it never hops; it only rocks and scoots",
+      "hop_height_m": "its biggest hop, off a drop (clip drop: up 1.3 m/s, rising 8.6 cm); at a run each rolling skip rises 4.5 cm (run_hop). On the flat it rocks and scoots, its round bottom on the floor",
       "idle_style": "the design's 'it always rocks back upright' and 'perch pose: settled, not rocking'; the small slow idle rock keeps it alive while it waits without wandering",
       "gait": "the design: 'It moves by rocking from side to side and scooting forward a little with each rock, faster when it's happy, and it never falls over'",
       "rock_deg": "10 degrees each way reads clearly from the game cameras (1.5-3 m) while the egg still looks steady",
@@ -117,27 +127,37 @@
       "giggle": "the design: 'rocks harder and giggles when it's happy', and its sound ends in 'a bubbly giggle'",
       "shy_peek": "the design's shy habit (show-only habits stay: the lead)",
       "first_play": "the design's first play place and the slice kit (kit/m1-roost.yaml): 'pushing the barrel tips it over, and Nugget rolls out and rocks upright, ready to follow'",
-      "perch": "the design's perch pose"
+      "perch": "the design's perch pose",
+      "loop_cycles": "rock cycles in each looping clip: the key clicks an eighth of a turn a rock and its bow is only the same after a whole turn (3.7 mm off after a half), so each loop holds eight rocks and one whole turn",
+      "run_gait": "its side-to-side rock sped up and lifted off the floor, so it still rocks as it hurries",
+      "run_top_rate_cycles_per_s": "the gait cycles a second it rises to as it speeds up (clip run, rate_cycles_per_s): 5 hops a second, which still reads at 30 fps (6 frames a hop) for its size and personality; above it the stride grows instead of the rate (L1)",
+      "run_stride_grows_from_m_per_s": "the speed where move reaches the top rate: 2.5 cycles a second x 0.06 m a cycle (move's stride); below it the gait is move, played faster",
+      "run_contact_sweep_m": "how far the body travels over one planted rock in the run (clip run: 7.3 ms down at 4.0 m/s); the same as move's step or near it, so the hops start from nothing at 0.15 m/s",
+      "run_hop": "each hop's length, rise (the root's, from contact to the top of the arc) and contact time at 3.5, 4.0 and 5.0 m/s, from walk_to_run's rule: length v / 5; rise 9.81 x (1/5 - 0.0292/v)^2 / 8",
+      "run_lean_deg": "no lean held: a lean would roll its round bottom forward; each skip pitches it 7.5 degrees back to front over the landing side as it rolls (clip run)",
+      "walk_to_run": "L1: how code moves it at any speed from its walk to the kit's run (3.5 to 5.0 m/s), so its contacts plant and its key turns at every speed",
+      "drop_made_for_m": "the heights clip drop is made to fit: the drops a player can make in M1's kit (kit/m1-roost.yaml): steps down of up to 0.3 m anywhere (player.movement.step_up_m), the ledges a player can mantle, 0.5 to 1.3 m (auto_mantle_ledge_m), the dock's deck edge (the kit gives no height for it yet: the props job sets it) and Plum's roof, about 3.5 m up (the trellis climbs about 3.5 m to its edge), up to the 4 m the player lands from (player.movement.drops). L14: followers hop where the player drops (gearlings.following), so the clip covers every height a player can drop; 0.1 m is the smallest step that reads as a hop for a 30 to 40 cm toy",
+      "drop_fit": "how code fits clip drop (made for a 1.0 m drop) to the drop the player made (L14); the clip's fit says the same"
     }
   },
   "perch_pose": {
     "body": {"rotate_deg": {"z": 0, "x": 0}}
   },
   "clips": {
-    "move": {"seconds": 0.8, "note": "one rock left and one right, rolling on the round bottom; the key clicks an eighth of a turn on each rock and pauses; code moves the root forward stride_m per rock", "channels": [
-      {"node": "body", "rotate": "z", "deg": 10},
-      {"node": "body", "move": "x", "cm": -2.435},
-      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    "move": {"seconds": 3.2, "note": "four rock cycles, eight rocks (left, right...), rolling on the round bottom; the key clicks an eighth of a turn on each rock and pauses, one whole turn over the clip, so the loop has no jump; code moves the root forward stride_m per rock", "channels": [
+      {"node": "body", "rotate": "z", "deg": 10, "cycles": 4},
+      {"node": "body", "move": "x", "cm": -2.435, "cycles": 4},
+      {"node": "key", "rotate": "y", "turns": 1.0, "steps": 8, "hold": 0.5}
     ]},
-    "happy": {"seconds": 0.55, "note": "rocks harder and faster when it's happy (and giggles: the chirp)", "channels": [
-      {"node": "body", "rotate": "z", "deg": 16},
-      {"node": "body", "move": "x", "cm": -3.896},
-      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    "happy": {"seconds": 2.2, "note": "rocks harder and faster when it's happy (and giggles: the chirp): four cycles, eight rocks, the key clicking an eighth of a turn on each, one whole turn over the clip", "channels": [
+      {"node": "body", "rotate": "z", "deg": 16, "cycles": 4},
+      {"node": "body", "move": "x", "cm": -3.896, "cycles": 4},
+      {"node": "key", "rotate": "y", "turns": 1.0, "steps": 8, "hold": 0.5}
     ]},
-    "idle": {"seconds": 2.4, "note": "a small slow rock on the spot while it waits", "channels": [
-      {"node": "body", "rotate": "z", "deg": 4},
-      {"node": "body", "move": "x", "cm": -0.974},
-      {"node": "key", "rotate": "y", "turns": 0.25, "steps": 2, "hold": 0.5}
+    "idle": {"seconds": 9.6, "note": "a small slow rock on the spot while it waits: four cycles, eight rocks, the key clicking an eighth of a turn on each, one whole turn over the clip", "channels": [
+      {"node": "body", "rotate": "z", "deg": 4, "cycles": 4},
+      {"node": "body", "move": "x", "cm": -0.974, "cycles": 4},
+      {"node": "key", "rotate": "y", "turns": 1.0, "steps": 8, "hold": 0.5}
     ]},
     "peek": {"seconds": 1.6, "note": "shy: leans out to one side to peek from behind the child's legs, and back", "channels": [
       {"node": "body", "rotate": "z", "deg": 15, "wave": "bounce"},

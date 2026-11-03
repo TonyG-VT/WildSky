@@ -1,74 +1,55 @@
-// G5-busiest-scene (kit/m1-roost.yaml gates.list; capture_routes R9-busiest; DESIGN.md §9.3).
+// G5-busiest-scene (kit/m1-roost.yaml gates.list[G5-busiest-scene]; kit/harness/DESIGN.md §9.3). Runs: warm
+// (the R9-last15#k phases, in Chrome and Safari, on the same graphics path as G4), plus the R9 check run, whose
+// every frame of R9-last15 must hold every body and the player on screen.
 
-import { inView, samplePoints } from '../../vis/visible.mjs';
+import { inView } from '../../vis/visible.mjs';
 import { phaseWindows } from '../frames.mjs';
-import { BROWSERS, crossCheck, reportNamesWebGPU, sharesCheck, webgpuChecks } from './framerate.mjs';
-import { FAIL, LEAD, PASS, entry, guarded, need, summarize } from './common.mjs';
+import { check, endProblem, guard, judged, missingEvidence } from '../run-tools.mjs';
+import { pick } from '../select.mjs';
+import { BROWSERS, pathCheck, sharesCheck } from './G4.mjs';
 
-export const id = 'G5-busiest-scene';
 export const number = 5;
-const P = 'G5';
-export const PHASE = 'R9-last15';
-const R9 = 'R9-busiest';
+export const states = true;
+export const wants = (r) => r.job === 'check' && r.sequence === 'R9-busiest';
 
-function capsulePoints(shape, p) {
-  if (!shape) return [p];
-  const base = shape.base === 'centre' ? p[1] - shape.h / 2 : p[1];
-  return [0, 0.5, 1].map((f) => [p[0], base + shape.h * f, p[2]]);
-}
-
-/** In a check run of R9: every body and the player are on screen in each frame of the last 15 seconds. */
-export function checkOnScreen(run, ctx) {
-  if (!run.states?.length) return [entry(`${P}/on-screen`, LEAD, { missing: 'no state stream in this run' })];
-  const w = phaseWindows(run.phases).find((x) => x.name === PHASE || x.name.startsWith(`${PHASE}#`));
-  if (!w) return [entry(`${P}/on-screen`, LEAD, { missing: `no ${PHASE} phase in this run` })];
-  const { scene } = ctx.getScene();
-  const wanted = ['tassel', 'rafi', ...ctx.kit.ids.gearlings];
-  const offscreen = new Map();
-  let frames = 0;
-  for (const l of run.states) {
-    if (l.t < w.start || l.t > w.end) continue;
-    frames += 1;
-    const s = l.s;
-    const bodies = new Map((s.bodies ?? []).map((b) => [b.id, b]));
-    const check = (name, pts) => {
-      if (!pts.length || !pts.some((p) => inView(s.camera, p))) offscreen.set(name, (offscreen.get(name) ?? 0) + 1);
-    };
-    for (const id of wanted) {
-      const b = bodies.get(id);
-      if (!b) {
-        offscreen.set(`${id} (not reported)`, (offscreen.get(`${id} (not reported)`) ?? 0) + 1);
-        continue;
+export async function perRun(run, ctx) {
+  const checks = guard('on-screen', run, () => {
+    const p = endProblem(run);
+    const w = phaseWindows(run.phases, run.frames).find((x) => x.name.replace(/#\d+$/, '') === 'R9-last15');
+    if (!w) return judged('on-screen', run, [p ?? 'no R9-last15 phase in the R9 check run'], {});
+    const want = ['tassel', 'rafi', ...(ctx.kit.ids?.gearlings ?? [])];
+    const fails = p ? [p] : [];
+    let frames = 0;
+    for (const x of run.state) {
+      if (x.load !== w.load || typeof x.t !== 'number' || x.t < w.start || x.t > w.end) continue;
+      frames++;
+      const s = x.s;
+      const bodies = new Map((s.bodies ?? []).map((b) => [b.id, b]));
+      const off = [];
+      if (!inView(s.camera, s.player.position)) off.push('the player');
+      for (const id of want) {
+        const b = bodies.get(id);
+        if (!b) off.push(`${id} (no body)`);
+        else if (!inView(s.camera, b.position)) off.push(id);
       }
-      let pts;
-      if (id === 'tassel' || id === 'rafi') pts = capsulePoints(ctx.kit.shapes?.[id], b.position);
-      else pts = scene ? samplePoints(scene, s, { gearling: id }) : [b.position];
-      check(id, pts);
+      if (off.length) fails.push(`frame ${s.frame}: ${off.join(', ')} off screen`);
     }
-    check('player', s.vis_points?.length ? s.vis_points : capsulePoints(ctx.kit.shapes?.player, s.player.position));
-  }
-  if (!frames) return [entry(`${P}/on-screen`, LEAD, { missing: `no state reads inside the ${PHASE} phase` })];
-  return [
-    entry(`${P}/on-screen`, offscreen.size ? FAIL : PASS, {
-      values: { frames, off_screen_frames: Object.fromEntries(offscreen), gearling_points: scene ? 'collision bounds' : 'body positions (kit meshes missing)' },
-      threshold: 'every body and the player on screen in every frame',
-    }),
-  ];
+    if (!frames) fails.push('no frames inside R9-last15');
+    return judged('on-screen', run, fails, { frames });
+  });
+  return { checks };
 }
 
-export function runChecks(run, ctx) {
-  if (run.sequence === R9 && run.mode === 'check') return guarded(`${P}/on-screen`, () => checkOnScreen(run, ctx));
-  return [];
-}
-
-export function gate(runs, ctx) {
+export function judge(ctx, per) {
   const checks = [];
-  for (const browser of BROWSERS) checks.push(sharesCheck(ctx, P, browser, PHASE, ctx.measures));
-  checks.push(...webgpuChecks(ctx, P, runs));
-  checks.push(reportNamesWebGPU(ctx, P));
-  checks.push(crossCheck(ctx, P, runs, R9));
-  const got = need(runs, { sequence: R9, mode: 'check', tier: 'top' }, `${R9} in check mode at the top tier`, `${P}/runs`);
-  if (got.missing) checks.push(got.missing);
-  for (const r of got.runs) for (const [cid, c] of Object.entries(r.metrics?.checks ?? {})) if (cid.startsWith(`${P}/`)) checks.push({ id: cid, run: r.id, ...c });
-  return summarize(checks);
+  for (const b of BROWSERS) {
+    checks.push(sharesCheck(ctx, b, 'R9-last15', `${b}: R9 last 15 s shares`));
+    checks.push({ ...pathCheck(ctx, b, `${b}: graphics path (the same as G4's)`) });
+  }
+  const runs = pick(ctx.chosen, { job: 'check', sequence: 'R9-busiest', browser: 'chrome', tier: 'top' });
+  if (!runs.length) checks.push(missingEvidence('R9 check run: on screen', 'no R9-busiest check run in Chrome at the top tier (m1 run check --sequence R9-busiest)'));
+  for (const r of runs) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `R9 check run: ${c.id}` });
+  return { checks };
 }
+
+export { check };

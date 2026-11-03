@@ -6,9 +6,9 @@ Each risk: what could go wrong, how likely and how bad, what's being done, and w
 
 ### Devices and performance
 
-- **5. The graphics device can be lost mid-mission** (changed 2026-10-26: this was "WebGPU isn't on many school devices"; the game now targets WebGPU on modern machines, and nothing has to work on WebGL2). If it's lost, the game must recover at a safe spot. Checked in M1 and every milestone.
+- **5. The graphics device can be lost mid-mission** (changed 2026-10-26: this was "WebGPU isn't on many school devices"; the game now targets WebGPU on modern machines, and nothing has to work on WebGL2, though an engine that draws only through WebGL2 can still enter M1 and meets the same gates, Claude's choice of 2026-10-27). If it's lost, the game must recover at a safe spot. Checked in M1 and every milestone.
 - **7. Safari can clear saved data** after a week without a visit, on any machine that runs Safari (changed 2026-10-26: adding the game to an iPad's Home Screen is no longer a goal). Mitigation: save codes and QR cards.
-- **20. This Mac is far stronger than most modern machines** (added 2026-10-26). Speed is measured on it because it's the only machine we have: an Apple M5 Max with a 40-core GPU and 128 GB of memory. So its numbers show trends, not what an average laptop gets. Mitigation: quality tiers and the governor stay, because modern machines differ in power, and every benchmark report also records the lowest quality tier's GPU time per frame on this Mac, as the stand-in for weaker modern machines. The limit for that number is set from the M1 builds.
+- **20. This Mac is far stronger than most modern machines** (added 2026-10-26). Speed is measured on it because it's the only machine we have: an Apple M5 Max with a 40-core GPU and 128 GB of memory. So its numbers show trends, not what an average laptop gets. Mitigation: quality tiers and the governor stay, because modern machines differ in power, and every benchmark report also records the lowest quality tier's GPU time per frame on this Mac, as the stand-in for weaker modern machines. That number has no limit (nothing the user said sets one); in M1 it breaks ties between builds (2026-10-30).
 
 ### Engine choice
 

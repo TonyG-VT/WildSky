@@ -51,8 +51,9 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `tools/checks/` | Commit and push checks |
 | `tools/slice/` | The slice contract's check and generator |
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |
-| `tools/helpers/` | Helper runs: `clone.sh` makes a helper's clone, `codex-off.py` makes Codex's switches |
+| `tools/helpers/` | Helper runs: `clone.sh` makes a helper's clone, `codex-off.py` makes Codex's switches, `devin-loop.py` carries a Devin smart-mode run past refused commands and stalls |
 | `.claude/` | The safety guard. A copy of `~/Code/nerdy-games/.claude/`; keep them identical |
+| `studio-skills/` | A backup copy of the studio's Claude skills (the live ones are in `~/.claude/skills/`); refresh it when a skill changes |
 
 ## Commands
 
@@ -60,4 +61,5 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 - Commit checks by hand: `/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all`, and `--test` for their self-test
 - Sandbox test: `tools/sandbox/test.sh` (about a minute)
 - Slice contract: `npm run slice:check`; after editing the contract or the IXL groups, `npm run slice:generate`; after changing the check, `node tools/slice/contract.mjs selftest`. Node and npm need `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"`. A fresh clone needs `npm ci` once first (helper clones get a copy of `node_modules` from `tools/helpers/clone.sh`)
+- Devin wrapper test, after any change to `tools/helpers/devin-loop.py`: `/opt/homebrew/bin/python3 -I tools/helpers/test_devin_loop.py` (it starts no Devin)
 - A sandboxed helper: `tools/sandbox/run.sh [--ports A-B] ~/Code/nerdy-games/.helpers/JOB STATE_DIR -- COMMAND` (the top of `run.sh` explains each part)

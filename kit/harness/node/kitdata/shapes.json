@@ -1,6 +1,6 @@
 {
-  "about": "The fixed capsules the harness puts at Tassel, Rafi and the player for its own visibility checks. kit/m1-roost.yaml test_hook.state_fields (bodies) says kit/harness/ gives these sizes; the numbers are kit/harness/DESIGN.md §4's table.",
+  "about": "The fixed capsules the harness puts at Tassel, Rafi and the player for its own visibility checks (kit/harness/DESIGN.md section 4, gap 44): kit/m1-roost.yaml test_hook.state_fields (bodies) leaves their sizes to kit/harness/. r is the radius and h the height, in metres; base says whether the body's position is the capsule's feet or its centre. Rafi's and the player's heights are assets.details.sizes (Rafi 1.1 m; the Skywright 1.25 m tall), and m1 kit-data fails if they ever differ.",
   "tassel": { "r": 0.07, "h": 0.14, "base": "centre" },
-  "rafi": { "r": 0.25, "h": 1.25, "base": "feet" },
+  "rafi": { "r": 0.25, "h": 1.1, "base": "feet" },
   "player": { "r": 0.25, "h": 1.25, "base": "feet" }
 }

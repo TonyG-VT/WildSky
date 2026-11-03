@@ -7,11 +7,12 @@
 //   /m1-kit/golden-job?run=<id>   the job set for the run, or else every golden case
 //   /m1-kit/roost-core.mjs        kit/roost-core/roost-core.mjs
 //   /m1-kit/pages/<page>          the harness's pages (replay.html, window.html), not the three tab pages
-//   POST /m1-kit/api/post         the probe's results, into <run dir>/probe/<stream>.ndjson
+//   POST /m1-kit/api/post         the probe's results, into <run dir>/probe/<stream>.ndjson, or
+//                                 <stream>.load<k>.ndjson for a load of the page after the first
 //
 // The harness's own files are read once, when the server starts, so what a run records (their SHA-256) is
 // what was served for the whole run.
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { gunzip } from 'node:zlib';
@@ -28,11 +29,22 @@ import { TAB_PAGES } from './tabs-server.mjs';
 const gunzipAsync = promisify(gunzip);
 
 // The probe's streams (DESIGN.md §5.9).
-export const STREAMS = Object.freeze(['env', 'frames', 'phases', 'events', 'state', 'inputs', 'golden', 'log', 'end']);
+export const STREAMS = Object.freeze(['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'captions', 'golden', 'log', 'end']);
 export const MAX_POST_BYTES = 64e6; // "413 for a body over 64 MB", with MB = 10^6 bytes (DESIGN.md §2, §6.2)
 export const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/;
 export const ROUTE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 export const KIT_PREFIX = `/${REFUSED_TOP}/`;
+export const POSTS_INDEX = 'posts.ndjson'; // in <run dir>/probe/: one line per accepted post, for restarts
+// The pagehide posts go out at once (§5.7) and can reach the lock out of order, a small post overtaking a big one
+// still being read: a post whose seq is ahead waits this long for the ones before it (Changes during build,
+// Integration item 9). TAKEN_KEEP: how many accepted posts' hashes a run keeps, so a late copy of one gets 200.
+export const POST_GAP_MS = 3000;
+const TAKEN_KEEP = 512;
+
+// The file a stream's lines go to: <stream>.ndjson for the first load, <stream>.load<k>.ndjson after it.
+export function streamFile(stream, load) {
+  return load === 1 ? `${stream}.ndjson` : `${stream}.load${load}.ndjson`;
+}
 export const BUILD_HOSTS = ['127.0.0.1', '::1'];
 
 // The staged build: exactly the files intake.json lists, with their Brotli forms. A plain folder (no
@@ -149,6 +161,12 @@ function defaultGoldenJob(roostCoreDir) {
   return { format: 'm1-golden-job/1', id: `all-${sha256(body).slice(0, 12)}`, cases, sources };
 }
 
+/** Keeps an accepted post's hash under "<load>:<seq>", the oldest dropped past TAKEN_KEEP. */
+function rememberTaken(taken, load, seq, hash) {
+  taken.set(`${load}:${seq}`, hash);
+  if (taken.size > TAKEN_KEEP) taken.delete(taken.keys().next().value);
+}
+
 function readBody(req, limit) {
   return new Promise((resolvePromise, reject) => {
     const chunks = [];
@@ -177,6 +195,8 @@ export async function startBuildServer(opts = {}) {
   const staged = resolve(opts.staged ?? '');
   if (!opts.staged || !existsSync(staged)) throw new Error(`staged build not found: ${opts.staged}`);
   const log = ndjsonSink(opts.log ?? null);
+  const postGapMs = opts.postGapMs ?? POST_GAP_MS;
+  if (!(typeof postGapMs === 'number' && postGapMs >= 0 && Number.isFinite(postGapMs))) throw new RangeError(`postGapMs must be 0 or more (got ${postGapMs})`);
 
   const build = loadStaged(staged, opts.plain === true);
   const kitFiles = loadKitFiles({
@@ -203,88 +223,111 @@ export async function startBuildServer(opts = {}) {
     return best;
   };
 
+  // POST /m1-kit/api/post?run=<id>&load=<k>&stream=<name>&seq=<n> (DESIGN.md §5.9, §6.2). seq counts from
+  // 0 within each load of the page. A retry of a post already taken (the same seq with the same lines) gets
+  // 200 and is not appended again; a post whose seq is ahead waits up to postGapMs for the posts before it and
+  // is then taken in order; any other seq, or a taken seq with different lines, gets 409.
   async function handlePost(req, res, url, info) {
-    if (req.method !== 'POST') return sendError(req, res, 405, 'POST only', { allow: 'POST' });
+    const refuse = (status, message, extra) => {
+      req.resume(); // drain an unread body, so an HTTP/1.1 connection stays usable
+      return sendError(req, res, status, message, extra);
+    };
+    if (req.method !== 'POST') return refuse(405, 'POST only', { allow: 'POST' });
     const site = req.headers['sec-fetch-site'];
-    if (site !== undefined && site !== 'same-origin') return sendError(req, res, 403, 'same-origin posts only');
+    if (site !== undefined && site !== 'same-origin') return refuse(403, 'same-origin posts only');
     const runId = url.searchParams.get('run');
     const stream = url.searchParams.get('stream');
     const seqText = url.searchParams.get('seq');
-    info.post = { run: cut(runId ?? ''), stream: cut(stream ?? ''), seq: cut(seqText ?? '') };
+    const loadText = url.searchParams.get('load');
+    info.post = { run: cut(runId ?? ''), load: cut(loadText ?? ''), stream: cut(stream ?? ''), seq: cut(seqText ?? '') };
+    if (!runId || !RUN_ID.test(runId)) return refuse(400, 'run is missing or malformed');
+    if (!loadText || !/^[1-9]\d{0,5}$/.test(loadText)) return refuse(400, 'load is missing or malformed (1, 2, …)');
+    if (!seqText || !/^\d{1,15}$/.test(seqText)) return refuse(400, 'seq is missing or malformed');
+    const run = runs.get(runId);
+    if (!run) return refuse(404, `run ${runId} isn't registered`);
+    if (!STREAMS.includes(stream)) return refuse(400, `unknown stream ${JSON.stringify(cut(stream ?? ''))}`);
     const declared = Number(req.headers['content-length']);
-    if (Number.isFinite(declared) && declared > MAX_POST_BYTES) {
-      req.resume();
-      return sendError(req, res, 413, `body over ${MAX_POST_BYTES} bytes`);
-    }
+    if (Number.isFinite(declared) && declared > MAX_POST_BYTES) return refuse(413, `body over ${MAX_POST_BYTES} bytes`);
     let body;
     try {
       body = await readBody(req, MAX_POST_BYTES);
     } catch (err) {
       return sendError(req, res, err.status ?? 400, err.status === 413 ? `body over ${MAX_POST_BYTES} bytes` : 'bad body');
     }
-    if (!runId || !RUN_ID.test(runId)) return sendError(req, res, 400, 'run is missing or malformed');
-    const run = runs.get(runId);
-    if (!run) return sendError(req, res, 404, `run ${runId} isn't registered`);
-    if (!STREAMS.includes(stream)) return sendError(req, res, 400, `unknown stream ${JSON.stringify(cut(stream ?? ''))}`);
-    if (!seqText || !/^\d{1,15}$/.test(seqText)) return sendError(req, res, 400, 'seq is missing or malformed');
+    const enc = String(req.headers['content-encoding'] ?? 'identity').trim().toLowerCase();
+    let raw;
+    if (enc === 'gzip') {
+      try {
+        raw = await gunzipAsync(body, { maxOutputLength: MAX_POST_BYTES });
+      } catch (err) {
+        if (err.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
+          return sendError(req, res, 413, `body over ${MAX_POST_BYTES} bytes once unzipped`);
+        }
+        return sendError(req, res, 400, 'bad gzip body');
+      }
+    } else if (enc === 'identity') raw = body;
+    else return sendError(req, res, 415, `content-encoding ${JSON.stringify(cut(enc))} isn't accepted (gzip or none)`);
+    let text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(raw);
+    } catch {
+      return sendError(req, res, 400, "body isn't UTF-8");
+    }
+    const lines = [];
+    const rows = text.split('\n');
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i].trim();
+      if (!row) continue;
+      try {
+        lines.push(cutDeep(JSON.parse(row)));
+      } catch {
+        return sendError(req, res, 400, `line ${i + 1} isn't JSON`);
+      }
+    }
+    const load = Number(loadText);
     const seq = Number(seqText);
-    const hash = sha256(body);
+    const hash = sha256(Buffer.concat([Buffer.from(`${stream}\n`), raw])); // the post's stream and lines, however encoded
 
     // One post at a time per run, so the seq check and the append happen together.
-    const previous = run.lock;
-    let release;
-    run.lock = new Promise((r) => (release = r));
-    await previous;
+    const takeLock = async () => {
+      const previous = run.lock;
+      let free;
+      run.lock = new Promise((r) => (free = r));
+      await previous;
+      return free;
+    };
+    let release = await takeLock();
     try {
-      if (seq === run.lastSeq) {
-        if (hash === run.lastHash) return sendJson(req, res, 200, { ok: true, seq, repeat: true });
-        return sendJson(req, res, 409, { ok: false, error: 'seq repeated with a different body', expected: run.lastSeq + 1 });
+      let last = run.loads.get(load) ?? { seq: -1, hash: null };
+      // ahead of the next seq: let the posts before it in, for up to postGapMs (the pagehide posts, §5.7)
+      const until = Date.now() + postGapMs;
+      while (seq > last.seq + 1 && Date.now() < until) {
+        release();
+        await new Promise((r) => setTimeout(r, 20));
+        release = await takeLock();
+        last = run.loads.get(load) ?? { seq: -1, hash: null };
       }
-      if (seq !== run.lastSeq + 1) return sendJson(req, res, 409, { ok: false, error: 'wrong seq', expected: run.lastSeq + 1 });
-      const enc = String(req.headers['content-encoding'] ?? 'identity').trim().toLowerCase();
-      let raw;
-      if (enc === 'gzip') {
-        try {
-          raw = await gunzipAsync(body, { maxOutputLength: MAX_POST_BYTES });
-        } catch (err) {
-          if (err.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
-            return sendError(req, res, 413, `body over ${MAX_POST_BYTES} bytes once unzipped`);
-          }
-          return sendError(req, res, 400, 'bad gzip body');
-        }
-      } else if (enc === 'identity') raw = body;
-      else return sendError(req, res, 415, `content-encoding ${JSON.stringify(cut(enc))} isn't accepted (gzip or none)`);
-      let text;
-      try {
-        text = new TextDecoder('utf-8', { fatal: true }).decode(raw);
-      } catch {
-        return sendError(req, res, 400, 'body isn\'t UTF-8');
+      if (seq <= last.seq) {
+        const had = seq === last.seq ? last.hash : run.taken.get(`${load}:${seq}`);
+        if (had !== undefined && had !== null && hash === had) return sendJson(req, res, 200, { ok: true, load, seq, repeat: true });
+        if (seq === last.seq || had !== undefined) return sendJson(req, res, 409, { ok: false, error: `seq ${seq} of load ${load} was already taken, with other lines`, expected: last.seq + 1 });
+        return sendJson(req, res, 409, { ok: false, error: `wrong seq for load ${load}`, expected: last.seq + 1 });
       }
-      const lines = [];
-      const rows = text.split('\n');
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i].trim();
-        if (!row) continue;
-        try {
-          lines.push(cutDeep(JSON.parse(row)));
-        } catch {
-          return sendError(req, res, 400, `line ${i + 1} isn't JSON`);
-        }
-      }
+      if (seq !== last.seq + 1) return sendJson(req, res, 409, { ok: false, error: `wrong seq for load ${load}`, expected: last.seq + 1 });
       const probeDir = join(run.dir, 'probe');
-      if (lines.length) await appendFile(join(probeDir, `${stream}.ndjson`), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+      if (lines.length) await appendFile(join(probeDir, streamFile(stream, load)), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
       await appendFile(
-        join(probeDir, 'posts.ndjson'),
-        JSON.stringify({ seq, stream, lines: lines.length, bytes: body.length, sha256: hash, t: isoNow() }) + '\n',
+        join(probeDir, POSTS_INDEX),
+        JSON.stringify({ load, seq, stream, lines: lines.length, bytes: body.length, enc, sha256: hash, t: isoNow() }) + '\n',
       );
-      run.lastSeq = seq;
-      run.lastHash = hash;
+      run.loads.set(load, { seq, hash });
+      rememberTaken(run.taken, load, seq, hash);
       if (stream === 'end') run.ended = true;
       info.post.lines = lines.length;
-      info.result = sendJson(req, res, 200, { ok: true, seq, lines: lines.length });
+      info.result = sendJson(req, res, 200, { ok: true, load, seq, lines: lines.length });
       for (const fn of listeners) {
         try {
-          await fn(runId, stream, lines);
+          await fn(runId, stream, lines, { load, seq });
         } catch (err) {
           log({ t: isoNow(), kind: 'listener-error', error: cut(String(err)) });
         }
@@ -420,39 +463,45 @@ export async function startBuildServer(opts = {}) {
     kitMissing: kitFiles.missing,
     goldenDefault: { id: golden.id, cases: golden.cases.length, sources: golden.sources },
 
+    // Registers a run, so its posts are taken: they go to <dir>/probe/. A server restarted mid-run picks up
+    // each load where the run's posts left off (probe/posts.ndjson). Returns the next seq for each load.
     registerRun({ id, dir }) {
       if (typeof id !== 'string' || !RUN_ID.test(id)) throw new RangeError(`bad run id ${JSON.stringify(id)}`);
       if (typeof dir !== 'string' || !dir) throw new TypeError('registerRun needs a dir');
       const abs = resolve(dir);
+      const next = (r) => Object.fromEntries([...r.loads].map(([k, v]) => [k, v.seq + 1]));
       const had = runs.get(id);
       if (had) {
-        if (had.dir === abs) return { id, dir: abs, nextSeq: had.lastSeq + 1 };
+        if (had.dir === abs) return { id, dir: abs, next: next(had) };
         throw new Error(`run ${id} is already registered with ${had.dir}`);
       }
       mkdirSync(join(abs, 'probe'), { recursive: true });
-      // A server restarted mid-run picks up where the run's posts left off.
-      let lastSeq = -1;
-      let lastHash = null;
-      const index = join(abs, 'probe', 'posts.ndjson');
+      const loads = new Map();
+      const taken = new Map();
+      let ended = false;
+      const index = join(abs, 'probe', POSTS_INDEX);
       if (existsSync(index)) {
-        const rows = readFileSync(index, 'utf8').trim().split('\n').filter(Boolean);
-        if (rows.length) {
-          const last = JSON.parse(rows[rows.length - 1]);
-          lastSeq = last.seq;
-          lastHash = last.sha256 ?? null;
+        const text = readFileSync(index, 'utf8');
+        if (text && !text.endsWith('\n')) appendFileSync(index, '\n'); // so the next line starts on its own
+        for (const row of text.split('\n')) {
+          if (!row.trim()) continue;
+          let p;
+          try {
+            p = JSON.parse(row);
+          } catch {
+            continue; // a line cut short by a crash: the post it describes was not answered 200
+          }
+          const load = Number.isInteger(p.load) ? p.load : 1;
+          if (Number.isInteger(p.seq)) {
+            loads.set(load, { seq: p.seq, hash: p.sha256 ?? null });
+            rememberTaken(taken, load, p.seq, p.sha256 ?? null);
+          }
+          if (p.stream === 'end') ended = true;
         }
       }
-      runs.set(id, {
-        id,
-        dir: abs,
-        lastSeq,
-        lastHash,
-        ended: false,
-        order: ++order,
-        lock: Promise.resolve(),
-        sink: ndjsonSink(join(abs, 'server.ndjson')),
-      });
-      return { id, dir: abs, nextSeq: lastSeq + 1 };
+      const r = { id, dir: abs, loads, taken, ended, order: ++order, lock: Promise.resolve(), sink: ndjsonSink(join(abs, 'server.ndjson')) };
+      runs.set(id, r);
+      return { id, dir: abs, next: next(r) };
     },
 
     async unregisterRun(id) {
@@ -465,7 +514,7 @@ export async function startBuildServer(opts = {}) {
     },
 
     runs() {
-      return [...runs.values()].map((r) => ({ id: r.id, dir: r.dir, nextSeq: r.lastSeq + 1, ended: r.ended }));
+      return [...runs.values()].map((r) => ({ id: r.id, dir: r.dir, next: Object.fromEntries([...r.loads].map(([k, v]) => [k, v.seq + 1])), ended: r.ended }));
     },
 
     setGoldenJob(runId, job) {

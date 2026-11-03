@@ -1,0 +1,96 @@
+{
+  "format": "m1-placeholder-nodes/1",
+  "about": "TEST VALUES ONLY. A stand-in for the named nodes of the lead's ground asset (haven-ground) and of the props it places, used by m1 kit-data while kit/assets/ or kit/routes/ is missing; kit-data then sets placeholder: true, and every run made from it is marked test: true (kit/harness/DESIGN.md sections 2 and 3). The positions roughly follow kit/m1-roost.yaml layout.plan and roost.perches.layout, in anchor.roost's frame (metres, +Y up, the roost facing +Z, +X to the right of someone in front of it facing it); they are not the lead's layout, which only the ground asset holds. Each node is p (its position) and yaw (degrees about +Y, from +Z toward +X). A prop's nodes are in the prop's own frame, placed by the ground's place.<prop> node, as the real files are. There is no geometry here: the *.collision names exist so the route files' node checks can run. The route placeholders' ground_sha256 is the SHA-256 of this file.",
+  "ground": {
+    "id": "haven-ground",
+    "nodes": {
+      "anchor.player_start": { "p": [0, 0, 12], "yaw": 180 },
+      "anchor.collision_post": { "p": [-2, 0, 12], "yaw": 0 },
+      "anchor.roost": { "p": [0, 0, 0], "yaw": 0 },
+      "anchor.rafi": { "p": [2.6, 0, 0.6], "yaw": 0 },
+      "anchor.chalk_board": { "p": [3.6, 1.1, 0.2], "yaw": 0 },
+      "anchor.trellis_bottom": { "p": [-21, 0, 1], "yaw": 90 },
+      "anchor.trellis_top": { "p": [-21.4, 3.5, 1], "yaw": 90 },
+      "anchor.yard_gate": { "p": [-18, 0, 2], "yaw": 90 },
+      "anchor.gearling.04": { "p": [-23.5, 3.6, -0.5], "yaw": 90 },
+      "anchor.gearling.05": { "p": [-24.5, 3.6, 0.5], "yaw": 90 },
+      "anchor.barrel": { "p": [19, 0, 16], "yaw": 0 },
+      "anchor.gearling.07": { "p": [-4, 0, -17], "yaw": 0 },
+      "anchor.gearling.08": { "p": [1, 0, -21], "yaw": 0 },
+      "anchor.gearling.09": { "p": [5, 0, -24], "yaw": 0 },
+      "anchor.gearling.10": { "p": [-2, 0, -25], "yaw": 0 },
+      "anchor.bank": { "p": [17, -1.5, -20], "yaw": 90 },
+      "anchor.edge_walk_start": { "p": [21.5, 0, 4], "yaw": 180 },
+      "anchor.edge_walk_end": { "p": [21.5, -2.9, -14], "yaw": 180 },
+      "anchor.islet": { "p": [36, -12, -20], "yaw": 0 },
+      "anchor.sun": { "p": [0, 60, 0], "yaw": 210 },
+      "anchor.wind": { "p": [0, 2, 0], "yaw": 120 },
+      "anchor.far.1": { "p": [-700, 60, -900], "yaw": 0 },
+      "anchor.far.2": { "p": [1500, -80, -600], "yaw": 0 },
+      "anchor.far.3": { "p": [400, 150, -2400], "yaw": 0 },
+      "anchor.grass_near": { "p": [0, 0, -12.5], "yaw": 180 },
+      "anchor.grass_far": { "p": [0, 0, -27.5], "yaw": 0 },
+      "place.roost-frame": { "p": [0, 0, 0], "yaw": 0 },
+      "place.chalk-board": { "p": [3.6, 0, 0.2], "yaw": 0 },
+      "place.bakery": { "p": [-23, 0, 0], "yaw": 90 },
+      "place.trellis": { "p": [-21.2, 0, 1], "yaw": 90 },
+      "place.barrel": { "p": [19, 0, 16], "yaw": 0 },
+      "place.dock": { "p": [23, 0, 18], "yaw": 90 },
+      "place.collision-post": { "p": [-2, 0, 12], "yaw": 0 },
+      "place.islet": { "p": [36, -12, -20], "yaw": 0 },
+      "haven-ground.collision": { "p": [0, 0, 0], "yaw": 0 },
+      "wall.collision": { "p": [-31, 0, 0], "yaw": 0 }
+    }
+  },
+  "props": {
+    "roost-frame": {
+      "perch-spot.01": { "p": [-1.28, 1.2, -0.3], "yaw": 0 },
+      "perch-spot.02": { "p": [-0.64, 1.2, -0.3], "yaw": 0 },
+      "perch-spot.03": { "p": [0, 1.2, -0.3], "yaw": 0 },
+      "perch-spot.04": { "p": [0.64, 1.2, -0.3], "yaw": 0 },
+      "perch-spot.05": { "p": [1.28, 1.2, -0.3], "yaw": 0 },
+      "perch-spot.06": { "p": [-1.28, 0.4, -0.3], "yaw": 0 },
+      "perch-spot.07": { "p": [-0.64, 0.4, -0.3], "yaw": 0 },
+      "perch-spot.08": { "p": [0, 0.4, -0.3], "yaw": 0 },
+      "perch-spot.09": { "p": [0.64, 0.4, -0.3], "yaw": 0 },
+      "perch-spot.10": { "p": [1.28, 0.4, -0.3], "yaw": 0 },
+      "roost-frame.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "chalk-board": {
+      "tally-area": { "p": [-0.25, 1.25, 0.03], "yaw": 0 },
+      "number-area": { "p": [-0.25, 0.85, 0.03], "yaw": 0 },
+      "chalk-board.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "perch": {
+      "perch.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "bakery": {
+      "roof.corner.1": { "p": [-2, 3.6, -2], "yaw": 0 },
+      "roof.corner.2": { "p": [2, 3.6, -2], "yaw": 0 },
+      "roof.corner.3": { "p": [2, 3.6, 2], "yaw": 0 },
+      "roof.corner.4": { "p": [-2, 3.6, 2], "yaw": 0 },
+      "bakery-walls.collision": { "p": [0, 0, 0], "yaw": 0 },
+      "bakery-roof.collision": { "p": [0, 3.6, 0], "yaw": 0 },
+      "bakery-yard.collision": { "p": [3, 0, 0], "yaw": 0 },
+      "bakery-yard-wall.collision": { "p": [3, 0, 0], "yaw": 0 }
+    },
+    "trellis": {
+      "climb.trellis": { "p": [0, 1.75, 0], "yaw": 0 },
+      "trellis.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "barrel": {
+      "barrel.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "dock": {
+      "dock-deck.collision": { "p": [0, 0, 0], "yaw": 0 },
+      "dock-crane.collision": { "p": [0, 0, 2], "yaw": 0 },
+      "dock-rails.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "collision-post": {
+      "collision-post.collision": { "p": [0, 0, 0], "yaw": 0 }
+    },
+    "islet": {
+      "islet.collision": { "p": [0, 0, 0], "yaw": 0 }
+    }
+  }
+}

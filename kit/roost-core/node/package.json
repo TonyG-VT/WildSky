@@ -10,8 +10,8 @@
   "scripts": {
     "build": "node tools/gen-spec-data.mjs && node tools/build.mjs && node tools/write-golden.mjs",
     "check": "node tools/gen-spec-data.mjs --check && tsc -p tsconfig.json --noEmit && node tools/build.mjs --check && node tools/write-golden.mjs --check",
-    "test": "npm run check && npm run test:node && npm run test:browsers",
-    "test:node": "node --test test/",
+    "test": "npm run check && npm run test:node && npm run test:property -- --require-twin && npm run test:browsers",
+    "test:node": "node --test test/*.test.mjs",
     "test:browsers": "node test/browsers.mjs",
     "test:property": "node test/property.mjs"
   },

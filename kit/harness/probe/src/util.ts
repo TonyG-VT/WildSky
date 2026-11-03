@@ -129,3 +129,49 @@ export function spreadIndex(k: number, count: number, n: number): number {
 export function stepMs(k: number, fps: number): number {
   return Math.round((k * 1000) / fps) - Math.round(((k - 1) * 1000) / fps);
 }
+
+/** The difference between two facings in degrees, wrapped to [0, 180]. */
+export function turnDeg(a: number, b: number): number {
+  let d = Math.abs(a - b) % 360;
+  if (d > 180) d = 360 - d;
+  return d;
+}
+
+/** A page timer that never throws (setTimeout may be wrapped or broken by the page). */
+export function realSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+}
+
+/** Resolves with the promise's value, or with `fallback` after ms. */
+export function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
+/** A one-shot latch: wait() resolves once open() has been called. */
+export class Latch<T = void> {
+  private fns: ((v: T) => void)[] = [];
+  value: T | undefined;
+  isOpen = false;
+  open(v: T): void {
+    if (this.isOpen) return;
+    this.isOpen = true;
+    this.value = v;
+    for (const f of this.fns.splice(0)) f(v);
+  }
+  wait(): Promise<T> {
+    if (this.isOpen) return Promise.resolve(this.value as T);
+    return new Promise((r) => this.fns.push(r));
+  }
+}

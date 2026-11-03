@@ -59,7 +59,9 @@ Values under `tune` are starting values. Each one changes only through the contr
 
 Version 0.9.0 was written on 2026-10-26 from the approved plan, folding in the directors' sections and the five reviews in `docs/background/`.
 
-Version 1.4.0 (2026-10-27) drops the download limits, with the user's words that day ("Yes: drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait, and faster loading can still earn some points in the engine score.", `../decisions.md`). The `arrival-first-play` test now measures and reports the time to first play, with no limit, and `slice.GATES` no longer lists download and first play among the gates. No mission changes. It is the binding version now.
+Version 1.4.1 (2026-10-30) lets the slice gate test (`slice.GATES`) measure on whichever graphics path the engine draws with: WebGPU, or WebGL2 for an engine that has only that (Claude's choice, 2026-10-27, `../performance.md`). No mission changes. It is the binding version now.
+
+Version 1.4.0 (2026-10-27) drops the download limits, with the user's words that day ("Yes: drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait, and faster loading can still earn some points in the engine score.", `../decisions.md`). The `arrival-first-play` test now measures and reports the time to first play, with no limit, and `slice.GATES` no longer lists download and first play among the gates. No mission changes. It was the binding version until 1.4.1.
 
 Version 1.3.0 (2026-10-26) settles the mastery proposal with the user's answer that day ("Yes: after two missed checks in a row, an independent or secure skill drops back to applied. The child never sees it.", `../decisions.md`). `mastery.demotion` now says that 2 missed checks in a row move an independent or secure skill back to applied and clear its streak, unseen by the child; a check is missed when its credit is under 10. No mission changes.
 

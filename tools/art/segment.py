@@ -98,6 +98,12 @@
 #    segmentation doesn't split what the weight rules need (a boot's toe cap, body and shaft), the rule
 #    says "split": "boot" and the split is made from the bones; those parts are marked derived.
 #
+# 2026-11-02 (feet fix round 4, review-4 bag-belt-tear): cloth a hard part only rests on keeps its own weights
+# (apply_parts' rest_hold, rest_release_mm, rest_keep_mm): the cloth welded to such a part is held at its own
+# weights, another part's followers near it let go so the cloth between grades from one part to the other, and a
+# resting part inside another part's full copy zone yields to it. Skywright's belt beside the bag's loop now steps
+# 0.23 at most where it stepped 0.65, and opens 14.0 mm where it opened 73.5 (_seam_field has the numbers).
+#
 # Characters face +X, +Y is their left, +Z is up; the floor is z = 0. Distances given in mm are at the
 # character's final size (final_height); the rig itself is raw size (about 0.98 m) when this runs.
 import argparse
@@ -511,7 +517,8 @@ def _boot_sub_part(p, leg):
 
 # ------------------------------------------------------------------------------------------ the seams
 def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm, conflict=0.2, tol=1e-6,
-                max_iter=5000, follow_by_owner=None, reach=None, band_by_owner=None):
+                max_iter=5000, follow_by_owner=None, reach=None, band_by_owner=None, rest_hold=True,
+                rest_release_mm=(70.0, 90.0), rest_keep_mm=6.0):
     """Spread the rules' change into the cloth around the ruled vertices; changes W in place.
 
     owner: per weld, the ruled object it belongs to (a boot, a hard object), -1 for the rest. Cloth (not
@@ -527,7 +534,29 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     reach: {owner: per-weld bool mask} for ruled objects whose change may reach only that cloth (a part's
     "seam" setting): elsewhere their change neither spreads (no seam band, no edge into the field) nor pulls.
     band_by_owner: {owner: seam_mm} for objects whose change spreads farther or nearer than seam_mm. A follower is
-    released only by objects whose change may reach it. Returns (free welds that changed, report)."""
+    released by objects whose change differs from its own by more than `conflict` (above).
+    rest_hold (2026-11-02, fix round 4, review-4 bag-belt-tear): cloth a restricted part only rests on keeps its own
+    weights, and the cloth between it and a copied part grades from one to the other.
+      * Held: every cloth weld that shares a mesh edge with a part whose change may not reach it is held (not free,
+        its change 0), and the field around it takes it as a fixed value, as it takes a ruled vertex.
+      * Released: a follower of another part (a buckle's belt) within rest_release_mm[1] of such a part lets go,
+        fully within rest_release_mm[0], where its target change is larger than `conflict`: it is then free, and
+        the field grades it from the cloth touching its part to the held welds. 70 mm reaches past the buckle's
+        near half from Skywright's bag; 50-60 mm left a one-edge step where the freed cloth met the copied cloth
+        (0.45-0.48, opening 55-64 mm in the turn).
+      * rest_keep_mm: a follower this close to its own part's surface never lets go (the cloth under a buckle moves
+        with it, so the buckle can't sink into it).
+      * Inside a copied part's full copy zone (follow_by_owner's `in`, a part that may reach the cloth) that part
+        wins: a weld there is not held, and a resting part with any vertex within that `in` is left out of these
+        rules (none of its welds held, none of that part's followers released). Skywright's key ring hangs 4-20 mm
+        from the buckle, inside its 30 mm, and stays as review set 4 had it; holding its welds past 30 mm made five
+        new one-edge steps (0.32-0.37) between them and the buckle's copied cloth. The bag's loop is outside it.
+    Before, those welds were left free and only the restricted part's own edges were dropped, so the buckle's blend
+    (R_Thigh .39, L_Thigh .24, Pelvis .23, Waist .15) ran up to the bag's loop (R_Thigh .92): a .65 step on one edge
+    that opened 73.5 mm in the turn. Now that weld steps 0.23 at most and opens 14.0 mm (Tripo's weights 8.1), and
+    the belt between steps as Tripo's does (no step over 0.3 that is more than 0.15 over the source's). False: as
+    before.
+    Returns (free welds that changed, report)."""
     ruled = owner >= 0
     D0 = np.zeros_like(W)
     D0[ruled] = W[ruled] - W0[ruled]
@@ -574,6 +603,50 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     free = np.array([c for c in cand.tolist() if near(c)], dtype=np.int64)
     if not len(free):
         return free, report
+    # the mesh's edges between welds (once each)
+    ev = np.empty(len(obj.data.edges) * 2, dtype=np.int64)
+    obj.data.edges.foreach_get("vertices", ev)
+    e = weld[ev.reshape(-1, 2)]
+    e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], axis=1), axis=0)
+    rest_held = np.zeros(len(W), bool)
+    inside = set()  # (resting part, copied part): the resting part lies inside the other's full copy zone
+    if rest_hold and reach:
+        kd_copy = {}
+        for o, (a_in, _) in radii.items():
+            if a_in <= 0:
+                continue
+            ws = np.where(owner == o)[0]
+            kd_copy[o] = KDTree(len(ws))
+            for w in ws.tolist():
+                kd_copy[o].insert(wco[w], w)
+            kd_copy[o].balance()
+            for r in reach:
+                if r != o and min(kd_copy[o].find(wco[w])[2] for w in np.where(owner == r)[0].tolist()) <= a_in:
+                    inside.add((r, o))
+        # cloth a restricted part only rests on (it shares an edge with the part, which may not reach it) keeps
+        # its own weights: held, a fixed value for the field around it (see the docstring); not round a part that
+        # lies inside another part's full copy zone, where that part's weights win
+        for o, m in reach.items():
+            if any(r == o for r, _ in inside):
+                continue
+            ow = owner == o
+            for x, y in ((0, 1), (1, 0)):
+                sel = ow[e[:, x]] & ~ruled[e[:, y]] & ~m[e[:, y]]
+                rest_held[e[sel, y]] = True
+        for o, kd_c in kd_copy.items():  # inside a part's full copy zone that part's weights win
+            a_in = radii[o][0]
+            if not rest_held.any():
+                break
+            for c in np.where(rest_held)[0].tolist():
+                if o in reach and not reach[o][c]:
+                    continue
+                if kd_c.find(wco[c])[2] <= a_in:
+                    rest_held[c] = False
+        report["rest_held_welds"] = int(rest_held[free].sum())
+        free = free[~rest_held[free]]
+        if not len(free):
+            return free, report
+    rel_in, rel_out = (rest_release_mm[0] * mm, rest_release_mm[1] * mm) if rest_release_mm else (0.0, 0.0)
 
     # pulls toward the change on a nearby ruled surface (delta, not weights: the cloth keeps its own)
     tv, _ = _triangles(obj)
@@ -611,17 +684,28 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
             mine = owner[rt[ti][int(np.argmax(bw))]]
             if int(mine) in reach and not reach[int(mine)][c]:
                 continue  # cloth the part only rests on: it keeps its own weights
+            copy = int(mine) in radii
+            t_eff = (bwc @ W[rt[ti]] - W0[c]) if copy else t  # the change this follower would take
+            keep_r = (rest_keep_mm * mm if rest_keep_mm is not None else radii.get(int(mine), (r_in, r_out))[0])
+            touching = dist <= keep_r  # the cloth right under its own part never lets go
             for o, kd_o in kds.items():  # cloth between two objects that moved differently follows neither
-                if o == mine or (o in reach and not reach[o][c]):  # (an object that can't reach it doesn't count)
+                if o == mine:
                     continue
                 _, wb, db = kd_o.find(wco[c])
+                if o in reach and not reach[o][c]:
+                    # a part that only rests on this cloth: the cloth beside it keeps its own weights (rest_hold),
+                    # so a follower near it lets go where its change is large
+                    if (rest_hold and rel_out > 0 and not touching and db < rel_out
+                            and np.abs(t_eff).max() > conflict and (o, int(mine)) not in inside):
+                        s *= float(_smoothstep(rel_in, rel_out, db))
+                    continue
                 if db < 2 * r_out and np.abs(D0[wb] - t).max() > conflict:
                     s *= float(_smoothstep(r_out, 2 * r_out, db))
             if s <= 1e-4:
                 report["followers_released"] += 1
                 continue
-            if int(mine) in radii:  # copy: the change that gives the cloth the surface's new weights
-                t = bwc @ W[rt[ti]] - W0[c]
+            if copy:  # copy: the change that gives the cloth the surface's new weights
+                t = t_eff
                 report["copy_followers"] += 1
                 strength[i] = 400.0
             target[i] = t
@@ -631,10 +715,6 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
     target = target[:, cols]
 
     # the harmonic change: Jacobi iterations over the directed edges into free vertices
-    ev = np.empty(len(obj.data.edges) * 2, dtype=np.int64)
-    obj.data.edges.foreach_get("vertices", ev)
-    e = weld[ev.reshape(-1, 2)]
-    e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], axis=1), axis=0)
     isfree = np.zeros(len(W), bool)
     isfree[free] = True
     dst = np.concatenate([e[isfree[e[:, 0]], 0], e[isfree[e[:, 1]], 1]])
@@ -676,7 +756,8 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
                 crease_shaft_mm=15.0,
                 ankle_mm=(0.0, 24.0), ankle_rim_mm=8.0, ankle_min_band_mm=80.0, shaft_smooth=0, seam_mm=40.0,
                 follow_mm=(3.0, 12.0), boot_follow_mm=(6.5, 14.0),
-                merge_mm=5.0, hard_bones=None, add_groups=False, add_attribute=True, verbose=True):
+                merge_mm=5.0, hard_bones=None, add_groups=False, add_attribute=True, verbose=True, rest_hold=True,
+                rest_release_mm=(70.0, 90.0), rest_keep_mm=6.0):
     """Give the build mesh its part groups and rule-based weights (see the top of this file).
 
     arm: the armature object (raw size, rest bones as imported). meshes: its mesh objects; the one that
@@ -704,7 +785,10 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     hard part closer than this are one object on one bone (a part's own "merge_mm" in the part map wins). hard_bones: {part name: bone} to put a hard part on
     another bone than its dominant one (as does a part's own "bone" in the part map). add_groups: also add a
     "part:<name>" vertex group per part (off by default: see the top of this file); add_attribute: the "_part"
-    point attribute and "part_names". Returns a report dict.
+    point attribute and "part_names". rest_hold, rest_release_mm, rest_keep_mm: cloth a hard part only rests on
+    (outside its "seam" list) keeps its own weights, and another part's followers near it let go so the cloth
+    between grades from one to the other (2026-11-02; _seam_field says how; rest_hold=False: as before). Returns a
+    report dict.
     """
     pm = load_part_map(part_map_path)
     obj, reasons = None, []
@@ -847,7 +931,8 @@ def apply_parts(arm, meshes, part_map_path, final_height, *, crease_mm=8.0, crea
     fbo = {o: boot_follow_mm for o in boot_owner} if boot_follow_mm else {}
     fbo.update(part_follow)
     free, seam = _seam_field(W0, W, owner, protected, wco, weld, obj, legs["L"]["mm"], seam_mm, follow_mm,
-                             follow_by_owner=fbo or None, reach=reach, band_by_owner=part_band)
+                             follow_by_owner=fbo or None, reach=reach, band_by_owner=part_band,
+                             rest_hold=rest_hold, rest_release_mm=rest_release_mm, rest_keep_mm=rest_keep_mm)
     report.update(seam)
 
     touched = np.where(ruled)[0].tolist() + free.tolist()  # at most 4 influences, normalized

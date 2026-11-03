@@ -1,0 +1,167 @@
+{
+ "format": "m1-route/1",
+ "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
+ "route": "R1-vista",
+ "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+ "parts": [
+  {
+   "setup": "at-roost",
+   "tier": "top",
+   "ms": 20000,
+   "camera": {
+    "samples": [
+     {
+      "t_ms": 0,
+      "position": [
+       0,
+       1.6,
+       3
+      ],
+      "target": [
+       0,
+       1.1,
+       0
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 6000,
+      "position": [
+       0,
+       4,
+       9
+      ],
+      "target": [
+       0,
+       0.5,
+       -8
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 12000,
+      "position": [
+       0,
+       10,
+       18
+      ],
+      "target": [
+       0,
+       0,
+       -28
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 16000,
+      "position": [
+       6,
+       13,
+       20
+      ],
+      "target": [
+       20,
+       -4,
+       -34
+      ],
+      "fov": 50
+     },
+     {
+      "t_ms": 20000,
+      "position": [
+       8,
+       14,
+       20
+      ],
+      "target": [
+       -700,
+       60,
+       -900
+      ],
+      "fov": 50
+     }
+    ],
+    "auto": []
+   },
+   "walk": [],
+   "inputs": [],
+   "bot": null,
+   "stills": [
+    {
+     "name": "r1-01",
+     "at_ms": 833
+    },
+    {
+     "name": "r1-02",
+     "at_ms": 2500
+    },
+    {
+     "name": "r1-03",
+     "at_ms": 4167
+    },
+    {
+     "name": "r1-04",
+     "at_ms": 5833
+    },
+    {
+     "name": "r1-05",
+     "at_ms": 7500
+    },
+    {
+     "name": "r1-06",
+     "at_ms": 9167
+    },
+    {
+     "name": "r1-07",
+     "at_ms": 10833
+    },
+    {
+     "name": "r1-08",
+     "at_ms": 12500
+    },
+    {
+     "name": "r1-09",
+     "at_ms": 14167
+    },
+    {
+     "name": "r1-10",
+     "at_ms": 15833
+    },
+    {
+     "name": "r1-11",
+     "at_ms": 17500
+    },
+    {
+     "name": "r1-12",
+     "at_ms": 19167
+    }
+   ],
+   "crops": [
+    {
+     "name": "chalk-board",
+     "still": "r1-02",
+     "anchor": "anchor.chalk_board",
+     "size": [
+      480,
+      270
+     ]
+    },
+    {
+     "name": "rafi",
+     "still": "r1-01",
+     "body": "rafi",
+     "size": [
+      360,
+      480
+     ]
+    }
+   ]
+  }
+ ],
+ "critic_stills": [
+  "r1-01",
+  "r1-06",
+  "r1-12"
+ ],
+ "expected": {}
+}

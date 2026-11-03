@@ -1,0 +1,15 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "lines-pause-fall",
+  "about": "a fall keeps Tassel quiet until the player is back on safe ground 2 s later: the line pauses at the fall and plays on from there",
+  "covers": ["tassel.quiet_during.paused_line","tassel.fall_return"],
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
+  "create_throws": null,
+  "steps": [
+    {"call":"advance","args":[10000,false],"answer":{"ok":true,"events":[],"next_at":null}},
+    {"call":"say","args":["line.tassel.roost.attention",1800],"answer":{"ok":true,"starts_at":10000,"queued":0}},
+    {"call":"advance","args":[10400,true],"answer":{"ok":true,"events":[{"at":10400,"type":"line-pause","line":"line.tassel.roost.attention"}],"next_at":null}},
+    {"call":"advance","args":[12400,false],"answer":{"ok":true,"events":[{"at":12400,"type":"line-resume","line":"line.tassel.roost.attention"}],"next_at":13800}},
+    {"call":"advance","args":[14000,false],"answer":{"ok":true,"events":[{"at":13800,"type":"line-end","line":"line.tassel.roost.attention"}],"next_at":null}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "format": "m1-roost-golden/1",
+  "name": "create-throws-no-options",
+  "about": "createRoost throws a TypeError: createRoost with no options at all",
+  "covers": ["roost_core.interface[createRoost]"],
+  "create": null,
+  "create_throws": "TypeError",
+  "steps": []
+}

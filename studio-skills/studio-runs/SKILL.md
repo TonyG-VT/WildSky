@@ -62,6 +62,18 @@ A running workflow keeps the script it started with. To pace its next rounds:
 
   > Scheduled check (automatic restart; the user said yes to it on DATE). Run `/opt/homebrew/bin/python3 -I ~/.claude/skills/studio-runs/scripts/status.py RUNS_JSON`. If a run has stopped because a usage limit cut it off (its task notification says "hit your ... limit", or status shows STOPPED-AFTER-FAILURE with no notification of a normal finish) and Claude has room again, check what a resume would redo with journal.py, then restart it with Workflow({scriptPath, resumeFromRunId}) from that entry, or with a continuation script if finished paid work would be redone. Write the new task id into runs.json and restart watch.py in the background if any entry still has swapped false. If nothing stopped, end the turn with one short line.
 
+## Pausing everything
+
+When the user says to pause (done on 2026-11-02 and 2026-11-03, about 15 minutes each):
+
+1. Delete the restart cron first (CronDelete), so a check can't restart what you stop, and check every fork of the thread for a copy (see Pitfalls).
+2. Stop the background waiters, then each run's task with TaskStop. journal.py then shows each run's cut-off step as 'started' with no end: add those agent ids to the entry's `stopped_agents`, and a `paused` field.
+3. Look with `ps` for jobs the stopped agents started in the background (see Pitfalls), and for sandboxed helpers' Blender jobs, and stop each whole process tree.
+4. Write a note for each cut-off agent from its transcript (the files it changed, its last commands and messages), and put a note on that step's prompt; a critic that wrote nothing needs none. Copy anything the agents keep in the session's scratchpad somewhere lasting, because macOS can clear it.
+5. Write a checklist for resuming (what stopped where, the order, the exact commands), commit the project's state file, and back up unfinished work the way the project does.
+
+To resume: journal.py and newstarts.py for each run, as after a limit, then recreate the cron.
+
 ## Pitfalls
 
 - Foreground `sleep` is blocked in Claude Code. Wait with a background command that exits when the condition holds (watch.py, newstarts.py), or with Monitor (30 minutes at most).
@@ -70,3 +82,5 @@ A running workflow keeps the script it started with. To pace its next rounds:
 - A workflow runs at most min(16, CPUs − 2) agents at once; extra calls queue.
 - journal.py orders calls by when they first started, across every version of the script, so a call that only an older version made (one stopped while switching scripts, in `stopped_agents`) can show as the cut although the current script never makes it. On 2026-11-01 it flagged the export run that way, and the resume redid nothing. Settle such a flag with newstarts.py during the resume: the first new start must be the step that was cut off.
 - An agent that a limit cuts off after hours of work leaves it in its scratch folder. Before resuming, read its transcript (`agent-<id>.jsonl` in the run's folder: its own narration and the files it wrote), and add a note to that step's prompt, only for that round, saying where the partial work is. On 2026-11-01 the feet fix had worked 3.6 hours in `fix-1/` without copying anything into the repo.
+- TaskStop and usage limits end an agent, not the background jobs it started (`nohup`, `&`, a test sequence). On 2026-11-03 the kit harness's end-to-end check kept running after the 03:42 limit, and its Chrome run sequence after the pause, each until the lead stopped it. After any stop, look for them with `ps` and stop each whole process tree, so they don't run on and write half a result.
+- A session forked from the thread that owns a CronCreate job gets its own copy of the job (same id), which keeps firing after the owner deletes its job (seen 2026-11-02). When pausing or deleting a cron, run CronList in every fork too and delete the copy there. A fork made before the job existed has no copy.

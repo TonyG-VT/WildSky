@@ -28,10 +28,17 @@ reference enclosure on the README's bar) and the skeleton map (tools/anim/rigs/)
   face      the face and hair against every rung (every place) and both hands, every frame, surface to surface
   feet, arms, the top clips (beats, key poses, head height, the centre of mass's path), seams and joins (the
             chain read from the clips' extras), empty held windows, the fit's hand misses on held frames
+Round 8: a foot on a rung by four tests on the sole (touching, on the ball, square, level across); a grip's sixth
+test, its wrist inside its limits; the shoulders at any elbow height; the roof share from the in-band sole; the
+capture's head read only from the retargeted file the fit used (its hash, character, clips and frame rates in the
+clips' extras), else the check fails; each join's correction measured on the mesh against the fit's frames as solved
+before the join's ramp (<character>-climb-prejoin[-TAG].json beside the clips); on the top clips the three points of
+contact and the trunk's lean.
 Writes <out>/climb-check.json and .md (with --tag only climb-check-TAG.*, with --report PREFIX the two files
 PREFIX.json/.md). Exits with 1 when the verdict fails.
 Run: Blender -b --python-exit-code 1 --python tools/anim/climb_check.py -- --character CHAR.glb [--tag T]
 """
+import hashlib
 import json
 import math
 import os
@@ -59,7 +66,9 @@ GF = C.read_json(C.out("grip_fit.json"), "grip fit")
 # --trellis name others)
 CLIPS = C.opt("--clips") or C.out("%s-climb%s.glb" % (CH["name"], SFX))
 TRELLIS = C.opt("--trellis") or C.out("test-trellis%s.glb" % SFX)
-RETARGETED = C.opt("--retargeted") or C.out("work", "retargeted.blend")
+# round 8 (the brief's section 1.6): the fit's frames as solved before each join's ramp, beside the clips
+PREJOIN = C.opt("--prejoin") or os.path.join(os.path.dirname(CLIPS), os.path.basename(CLIPS).replace(
+    "-climb", "-climb-prejoin", 1)[:-4] + ".json")
 README = os.path.join(os.path.dirname(C.CHAR), "README.md")
 # the wrists' aims and limits (deg; the lead's numbers): from the rig map when it carries them (round 7, Grok S3),
 # else these
@@ -69,11 +78,18 @@ AIM_PRESS, LIMIT_PRESS = 75.0, 85.0      # extension, on the frames a palm is on
 SEAM_OK = 3.0            # mm
 MISS_OK = 2.0            # mm: a hand meets its target this close on every held frame
 HEAD_REST_MAX = 30.0     # deg (round 7): the head never more than this back past its rest pose against the chest
-HEAD_CAP_AIM, HEAD_CAP_MAX = 10.0, 20.0   # deg: and at most this much more back than the capture's own (aim; fail)
+HEAD_CAP_AIM, HEAD_CAP_MAX = 10.0, 20.0   # deg: and within this of the capture's own (aim; fail). Round 8 (the brief's
+#                          section 6.2 and (d)): either way, against the capture's own clamped to HEAD_REST_MAX (a head
+#                          never follows the capture past its own limit), so a nod climbing down counts too
 SWING_TURN_SLACK = 30.0  # deg (round 7): a swing turns the short way when it travels at most this much past the direct
 #                          turn from its start to its end (reported); more than 90 past it is the long way round (fails)
 JOIN_MOVE_MAX = 20.0     # mm (round 7): a transition's correction into its loop at most this ...
-JOIN_FRAMES_MIN = 10     # ... spread over at least this many frames
+JOIN_FRAMES_MIN = 10     # ... spread over at least this many frames; round 8 (the brief's section 1.6): the correction
+#                          measured on the mesh, the largest vertex distance between the frames as solved before the
+#                          join's ramp and the exported ones, over the whole ramp
+JOIN_SELF_MM = 0.1       # mm: the saved frames must give the exported pose outside the ramp to this (else not trusted)
+LEAN_MAX, LEAN_AIM = 35.0, 30.0   # deg (round 8, the brief's section 1.7): the top clips' trunk lean (hips' joint to the
+#                          neck) from the vertical, any direction: fails past 35, the aim is 30
 KIND_ORDER = ["start_bottom", "loop_up", "end_top", "start_top", "loop_down", "end_bottom"]
 NEXT_KIND = {"start_bottom": "loop_up", "loop_up": "end_top", "start_top": "loop_down", "loop_down": "end_bottom"}
 
@@ -155,11 +171,12 @@ if BARS is None:
     raise SystemExit("the characters README has no grip bar for %s" % CH["name"])
 REF_ENC = {x: GF[x]["reference_enclosure"] for x in RIG.SIDES}
 SOLE = {x: CH["side"][x]["sole"] for x in RIG.SIDES}
-MS = SU.Measures(BODY, sp, solids, BARS, REF_ENC, SOLE)
-BOOT_TRIS = {x: TOPO.tris_within(BODY.boot[x]) for x in RIG.SIDES}
-mass = L.Mass(mesh)
 sk = L.Skel(arm)
 HINGE = {x: Vector(CH["elbow_hinge"][x]["used"]) for x in RIG.SIDES}
+# (round 8: the grips' sixth test, the wrist inside the rig map's limits, measured as the wrists' table below)
+MS = SU.Measures(BODY, sp, solids, BARS, REF_ENC, SOLE, dict(sk=sk, hinge=HINGE, limit=LIMIT))
+BOOT_TRIS = {x: TOPO.tris_within(BODY.boot[x]) for x in RIG.SIDES}
+mass = L.Mass(mesh)
 ARM_LEN = {x: sk.length(B(x, "upperarm"), B(x, "forearm")) + sk.length(B(x, "forearm"), B(x, "hand")) for x in RIG.SIDES}
 res["mass"] = dict(method=CH.get("mass", {}).get("method"), closure_mm=round(mass.closure_mm(P_REST), 3),
                    rest_com=C.r(mass.com(P_REST)))
@@ -167,23 +184,60 @@ res["supports_setup"] = dict(min_patch_mm={k: round(1000 * v, 1) for k, v in BOD
                              why=BODY.min_size_why, vertices=BODY.counts, grip_bar=BARS,
                              grip_reference_enclosure=REF_ENC, sole_cover=CH.get("sole_cover"),
                              band_mm=[-1000 * SU.BAND_IN, 1000 * SU.BAND_OUT],
-                             seated_width=BODY.seated_report(sp["rung_r"]), seat_share=SU.FOOT_SEAT_SHARE,
-                             forearm_min_deg=SU.FOREARM_MIN_DEG, roof_sole_share=round(SU.ROOF_SOLE_SHARE, 3))
+                             foot_rung=dict(touching_mm=[-1000 * SU.INTO, 1000 * SU.NEAR], along_boot=SU.BONE_FRAC,
+                                            square_deg=SU.FOOT_SQUARE_DEG, roll_deg=SU.FOOT_ROLL_DEG,
+                                            roll_window_share=SU.ROLL_WINDOW, roll_slice_share=SU.ROLL_SLICE),
+                             forearm_min_deg=SU.FOREARM_MIN_DEG, wrist_limit=LIMIT,
+                             roof_sole_share=round(SU.ROOF_SOLE_SHARE, 3))
 log("supports", res["supports_setup"])
 # round 7: the capture's own head tilt per frame, from the retargeted capture before the fit changed anything (its
-# raw actions in <out>/work/retargeted.blend, at each frame's source time from the clip's extras)
-CAPTURE = {}
-try:
-    _want = {"raw_" + e.get("source_clip") for e in EX.values() if e.get("source_clip")}
-    with bpy.data.libraries.load(RETARGETED) as (_src, _dst):
-        _dst.actions = sorted(_want & set(_src.actions))
-    for _a in _dst.actions:
-        if _a is not None:
-            CAPTURE[_a.name.split(".")[0][len("raw_"):]] = _a
-    log("the capture's own clips read from", C.rel(RETARGETED), sorted(CAPTURE))
-except Exception as _e:  # noqa: BLE001
-    log("the capture's own head tilt can't be measured (%s: %r); the clips' head_ref_json is used where present" % (
-        C.rel(RETARGETED), _e))
+# raw actions, at each frame's source time from the clip's extras). Round 8 (the brief's section 1.5, Grok round 7):
+# only the retargeted file the fit itself used, tied to the run by the record in the clips' extras (its file, its
+# hash, the character, each clip's frame rate); a file that doesn't match, or no record, fails the check (no fallback
+# to the fit's own head_ref_json)
+CAPTURE, REF_WHY, REF = {}, None, None
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f_:
+        for blk in iter(lambda: f_.read(1 << 20), b""):
+            h.update(blk)
+    return h.hexdigest()
+
+
+_recs = sorted({e.get("retarget_json") for e in EX.values() if e.get("retarget_json")})
+if len(_recs) != 1:
+    REF_WHY = "the clips carry %d records of the retargeted file the fit used (one wanted)" % len(_recs)
+else:
+    REF = json.loads(_recs[0])
+    RETARGETED = C.opt("--retargeted") or os.path.join(C.ROOT, REF["file"])
+    if not os.path.exists(RETARGETED):
+        REF_WHY = "the run's retargeted file %s is missing" % C.rel(RETARGETED)
+    elif sha256_of(RETARGETED) != REF["sha256"]:
+        REF_WHY = "%s is not the file the fit used (its hash differs from the run's record)" % C.rel(RETARGETED)
+    elif REF.get("character") != CH["name"]:
+        REF_WHY = "the run's retargeted file is %s's, not %s's" % (REF.get("character"), CH["name"])
+    else:
+        _want = {"raw_" + e.get("source_clip") for e in EX.values() if e.get("source_clip")}
+        with bpy.data.libraries.load(RETARGETED) as (_src, _dst):
+            _dst.actions = sorted(_want & set(_src.actions))
+        for _a in _dst.actions:
+            if _a is not None:
+                CAPTURE[_a.name.split(".")[0][len("raw_"):]] = _a
+        for _s in sorted(e.get("source_clip") for e in EX.values() if e.get("source_clip")):
+            _fr = REF.get("clips", {}).get(_s)
+            if _s not in CAPTURE:
+                REF_WHY = "the run's retargeted file has no raw_%s" % _s
+            elif _fr is None or "fps" not in CAPTURE[_s].keys() or abs(float(CAPTURE[_s]["fps"]) - float(_fr)) > 1e-4:
+                REF_WHY = "raw_%s's frame rate (%s) is not the run's record (%s)" % (
+                    _s, CAPTURE[_s].get("fps") if "fps" in CAPTURE[_s].keys() else None, _fr)
+        log("the capture's own clips read from", C.rel(RETARGETED), "(sha256 %s...)" % REF["sha256"][:12],
+            sorted(CAPTURE))
+if REF_WHY:
+    CAPTURE = {}
+    log("the capture's head reference can't be tied to the run:", REF_WHY)
+res["head_reference"] = dict(record=REF, tied=not REF_WHY, why=REF_WHY)
 
 
 def contacts_of(name):
@@ -259,20 +313,23 @@ for name in ORDER:
     head_low, spine_bend = (9.0, None), (0.0, None)
     sh_max = {x: (-90.0, None) for x in RIG.SIDES}
     ladder_frames, three_point = 0, 0
-    # round 7: the capture's own head tilt at each frame's source time (the clip's source_time_json; frame t at the
-    # clip's rate when the fit didn't retime it)
+    cr.update(holding=[], lean=[])
+    # round 7: the capture's own head tilt at each frame's source time (the clip's source_time_json, in seconds of the
+    # capture for each of the clip's frames at its own rate); round 8: read at the capture's own recorded frame rate
+    # from the file tied to the run, or not at all (no fallback: the head's line against it then fails, with why)
     _st = json.loads(ex["source_time_json"]) if ex.get("source_time_json") else None
-    src_times = _st if _st and len(_st) == n else [t / fps for t in range(n)]
     cap_tilt, cap_from = None, None
-    if ex.get("source_clip") in CAPTURE:
-        try:
-            _ca = CAPTURE[ex["source_clip"]]
-            cap_tilt = L.capture_head_tilts(sk, rg, _ca, src_times, float(_ca.get("fps", fps)))
-            cap_from = "the retargeted capture's own %s" % ex["source_clip"]
-        except Exception as _e:  # noqa: BLE001
-            log(name, "the capture's own head tilt failed:", repr(_e))
-    if cap_tilt is None and ex.get("head_ref_json"):
-        cap_tilt, cap_from = json.loads(ex["head_ref_json"]), "the fit's own measure of the capture (head_ref_json)"
+    if REF_WHY:
+        cap_from = "not measured: %s" % REF_WHY
+    elif not _st or len(_st) != n:
+        cap_from = "not measured: the clip has no source time for each of its %d frames" % n
+    elif ex.get("source_clip") not in CAPTURE:
+        cap_from = "not measured: no raw_%s in the run's retargeted file" % ex.get("source_clip")
+    else:
+        _ca = CAPTURE[ex["source_clip"]]
+        cap_tilt = L.capture_head_tilts(sk, rg, _ca, _st, float(_ca["fps"]))
+        cap_from = "the retargeted capture's own %s (the run's file, at its %.3f frames a second)" % (
+            ex["source_clip"], float(_ca["fps"]))
     first = last = None
     planted = {}
     ends_tr = {}
@@ -317,8 +374,8 @@ for name in ORDER:
                 if key.endswith("_foot") and t == a:     # (round 6: every stance on its surface from its first frame)
                     cr["stance_first"].append(dict(contact=SU.contact_label(key, c), frame=t, holds=ok,
                                                    **{k: v for k, v in det.items() if k in (
-                                                       "gap_mm", "footprint_mm", "seated_mm", "seat_share", "patch_mm",
-                                                       "deepest_mm", "on_roof_share")}))
+                                                       "gap_mm", "along_boot", "yaw_deg", "roll_deg", "failing",
+                                                       "patch_mm", "deepest_mm", "on_roof_share")}))
                 if key.endswith("_foot") and c["kind"] == "roof" and "on_roof_share" in det:
                     rs = cr["roof_stances"].setdefault("%s f%d" % (SU.contact_label(key, c), a),
                                                        dict(share_min=9.0, frame=None, frames=[a, b]))
@@ -334,6 +391,7 @@ for name in ORDER:
         if not held1:
             cr["rules"]["R1"].append(t)
         cr["how"].append(how)
+        cr["holding"].append(SU.limbs_holding(counted))      # (round 8: the top clips' three points)
         if any(s["kind"] in ("rung", "rail") for s in counted):     # (round 7: three supports or more, for information)
             ladder_frames += 1
             three_point += SU.supports_count(counted) >= 3
@@ -380,7 +438,8 @@ for name in ORDER:
         ht = L.head_tilt(sk, Mk, rg)
         cr["head_tilt"].append(round(ht, 1))
         cr["head_cap"].append(round(float(cap_tilt[t]), 1) if cap_tilt and t < len(cap_tilt) else None)
-        # round 7: the shoulders' extension (the upper arm behind the trunk's line, with the elbow below the shoulder)
+        cr["lean"].append(round(L.trunk_lean(Mk, rg)[0], 1))         # (round 8: the trunk's lean, every clip)
+        # round 7: the shoulders' extension (round 8: the upper arm behind the trunk's frontal plane, any elbow height)
         for x in RIG.SIDES:
             ext_, applies_ = L.shoulder_extension(sk, Mk, rg, x)
             if applies_ and ext_ > sh_max[x][0]:
@@ -425,17 +484,23 @@ for name in ORDER:
         bend = math.degrees(y0.angle(y1))
         if bend > spine_bend[0]:
             spine_bend = (bend, t)
-    # grips: each of the five tests on each held frame (round 7: the forearm across the bar)
+    # grips: each of the six tests on each held frame (round 7: the forearm across the bar; round 8: the wrist inside
+    # its limits, with each grip's worst wrist)
     for k, g in cr["grips"].items():
         rows = g.pop("rows")
         encs = [d["enclosure"] for _, d in rows]
+        tw_ = max(rows, key=lambda td: td[1].get("wrist_share", 0.0))
         g.update(reference=REF_ENC[g["hand"]], needs=round(SU.ENC_SHARE * REF_ENC[g["hand"]], 3),
                  enclosure_min=round(min(encs), 3), enclosure_mean=round(float(np.mean(encs)), 3), held_frames=len(rows),
                  seat_mm_max=max(d["seat_mm"] for _, d in rows), seat_deg_max=max(d["seat_deg"] for _, d in rows),
                  skin_in_mm_max=max(d["skin_in_mm"] for _, d in rows),
                  forearm_deg_min=min(d.get("forearm_deg", 90.0) for _, d in rows),
+                 wrist_worst=dict(angle=tw_[1].get("wrist_worst"), deg=tw_[1].get("wrist_worst_deg"),
+                                  limit=LIMIT.get(tw_[1].get("wrist_worst")), share=tw_[1].get("wrist_share"),
+                                  frame=tw_[0]),
                  failing={test: [t for t, d in rows if not d.get(test, True)]
-                          for test in ("seated", "closed", "clear", "across", "forearm")})
+                          for test in ("seated", "closed", "clear", "across", "forearm", "wrist")})
+        keep("grip_wrist_share_of_limit", g["wrist_worst"]["share"] or 0.0, name, tw_[0], dict(grip=k))
         keep("grip_forearm_deg_lowest", g["forearm_deg_min"], name, None, dict(grip=k), bigger=False)
         keep("grip_enclosure_share_lowest", min(encs) / REF_ENC[g["hand"]], name, None, dict(grip=k), bigger=False)
         keep("grip_seat_mm", g["seat_mm_max"], name, None, dict(grip=k))
@@ -450,19 +515,24 @@ for name in ORDER:
                 e["rows"].append((t, s["det"]))
     for k, e in st.items():
         rows = e.pop("rows")
+        rolls = [d["roll_deg"] for _, d in rows if d.get("roll_deg") is not None]
         e.update(landing_frac=rows[0][1]["along_boot"], landing_pitch_deg=rows[0][1]["pitch_deg"],
                  frac=[min(d["along_boot"] for _, d in rows), max(d["along_boot"] for _, d in rows)],
                  pitch_deg=[min(d["pitch_deg"] for _, d in rows), max(d["pitch_deg"] for _, d in rows)],
                  gap_mm=[min(d["gap_mm"] for _, d in rows), max(d["gap_mm"] for _, d in rows)],
                  moved_mm=max(d.get("moved_mm", 0.0) for _, d in rows),
-                 footprint_mm=[min(d["footprint_mm"] for _, d in rows), max(d["footprint_mm"] for _, d in rows)],
-                 seated_mm=[min(d["seated_mm"] for _, d in rows), max(d["seated_mm"] for _, d in rows)],
-                 seat_share_min=min(d["seat_share"] for _, d in rows),
-                 pieces_max=max(d["pieces"] for _, d in rows))
+                 yaw_deg=[min(d["yaw_deg"] for _, d in rows), max(d["yaw_deg"] for _, d in rows)],
+                 roll_deg=[min(rolls), max(rolls)] if rolls else None,
+                 roll_unread_frames=sum(1 for _, d in rows if d.get("roll_deg") is None),
+                 failing={tst: [t for t, d in rows if tst in d.get("failing", [])]
+                          for tst in ("touching", "ball", "square", "level")},
+                 first_holds=not rows[0][1].get("failing"))
         cr["stands"][k] = e
         keep("foot_on_rung_moved_mm", e["moved_mm"], name, e["frames"][0], dict(foot=e["foot"]))
         keep("foot_into_rung_mm", -e["gap_mm"][0], name, e["frames"][0], dict(foot=e["foot"]))
-        keep("foot_seat_share_lowest", e["seat_share_min"], name, e["frames"][0], dict(foot=e["foot"]), bigger=False)
+        keep("foot_roll_deg_most", max(abs(v) for v in e["roll_deg"]) if e["roll_deg"] else 99.0, name,
+             e["frames"][0], dict(foot=e["foot"]))
+        keep("foot_yaw_deg_most", max(abs(v) for v in e["yaw_deg"]), name, e["frames"][0], dict(foot=e["foot"]))
     for k, v in cr["roof_stances"].items():
         keep("roof_stance_share_lowest", v["share_min"], name, v["frame"], dict(stance=k), bigger=False)
     for k, v in cr["planted"].items():
@@ -499,17 +569,24 @@ for name in ORDER:
                       under_aim=face_near, under_fail=[f for f in face_near if f["mm"] < 1000 * SU.FACE_FAIL])
     ht_ = cr.pop("head_tilt")
     hc_ = cr.pop("head_cap")
-    over_ = [(t, round(h - c, 1)) for t, (h, c) in enumerate(zip(ht_, hc_)) if c is not None]
+    # (round 8: against the capture's own clamped to HEAD_REST_MAX, either way: + further back, - further forward)
+    over_ = [(t, round(h - min(c, HEAD_REST_MAX), 1)) for t, (h, c) in enumerate(zip(ht_, hc_)) if c is not None]
     cr["head_tilt_deg"] = dict(max=max(ht_), frame=int(np.argmax(ht_)), min=min(ht_), mean=round(float(np.mean(ht_)), 1),
                                frames_over_30=[t for t, v in enumerate(ht_) if v > HEAD_REST_MAX], per_frame=ht_,
                                capture_from=cap_from, capture=hc_,
                                capture_past_30=[t for t, c in enumerate(hc_) if c is not None and c > HEAD_REST_MAX],
                                over_capture_max=max((v for _, v in over_), default=None),
                                over_capture_frame=max(over_, key=lambda tv: tv[1])[0] if over_ else None,
+                               under_capture_most=min((v for _, v in over_), default=None),
+                               under_capture_frame=min(over_, key=lambda tv: tv[1])[0] if over_ else None,
                                over_capture_mean=round(float(np.mean([v for _, v in over_])), 1) if over_ else None,
-                               frames_over_capture_aim=[t for t, v in over_ if v > HEAD_CAP_AIM],
-                               frames_over_capture_max=[t for t, v in over_ if v > HEAD_CAP_MAX],
+                               frames_over_capture_aim=[t for t, v in over_ if abs(v) > HEAD_CAP_AIM],
+                               frames_over_capture_max=[t for t, v in over_ if abs(v) > HEAD_CAP_MAX],
                                measured=len(over_) == n)
+    lean_ = cr.pop("lean")
+    cr["trunk_lean_deg"] = dict(max=max(lean_), frame=int(np.argmax(lean_)), per_frame=lean_,
+                                frames_over_aim=[t for t, v in enumerate(lean_) if v > LEAN_AIM],
+                                frames_over_line=[t for t, v in enumerate(lean_) if v > LEAN_MAX])
     # round 7 (the brief's section 6): each swing of a hand or foot from one contact to the next: its path and the
     # straight line, the turn from its start to its end, the turn it travels (summed frame to frame), its detour
     # (the most, over its frames, that the turns from its start and to its end add up past the direct turn: an out-
@@ -584,6 +661,25 @@ for name in ORDER:
             cur[1] = t
     cr["held_by"] = runs_how
     cr.pop("how")
+    # round 8 (the brief's section 1.7): on the top clips, the three points of contact inside their window (from the
+    # held windows: the step-on from the first foot leaving the roof to the first limb leaving for its swing into the
+    # loop; the step-off from the first hand leaving its rung for a rail to both feet on the roof), each move with the
+    # limbs holding during it; and the trunk's lean on every frame
+    holding = cr.pop("holding")
+    kind_ = KIND_OF.get(name, "")
+    if kind_ in ("start_top", "end_top"):
+        hw = {k: [(c["kind"], held_window(c)[0], held_window(c)[1]) for c in lst if held_window(c)[1] >= held_window(c)[0]]
+              for k, lst in con.items()}
+        win = SU.three_point_window(kind_, hw, n)
+        if win is None:
+            cr["three_points"] = dict(window=None, why="no window: the clip's contacts have no %s" % (
+                "foot leaving the roof for a rung" if kind_ == "start_top" else "hand leaving its rung for a rail"),
+                broken=[], moves=[])
+        else:
+            broken, moves = SU.three_points([set(h) for h in holding], win[0], win[1])
+            cr["three_points"] = dict(window=[win[0], win[1]], why=win[2], broken=broken, moves=moves)
+        keep("three_points_broken_frames", len(cr["three_points"]["broken"]), name, None)
+        keep("trunk_lean_deg", cr["trunk_lean_deg"]["max"], name, cr["trunk_lean_deg"]["frame"])
     res["clips"][name] = cr
     log(name, "frames", n, "R1", len(cr["rules"]["R1"]), "R2", len(cr["rules"]["R2"]), "R4", len(cr["rules"]["R4"]),
         "grips", {k: (g["enclosure_min"], g["needs"], {t: len(v) for t, v in g["failing"].items() if v})
@@ -647,6 +743,65 @@ else:
 for k, v in joins.items():
     keep("join_jump_mm", v, k, 0)
 res["joins_mm"] = joins
+# round 8 (the brief's section 1.6, Grok round 7): each transition's correction into its loop, measured on the mesh: the
+# fit's frames as solved before the join's ramp (PREJOIN, tied to the clips by its hash in their join_json) skinned by
+# Blender as the exported frames are, the largest vertex distance between the two over the whole ramp, its frame and
+# the ramp's length; a frame just outside the ramp must match the export (the saved frames are then the export's own)
+from mathutils import Matrix as _Mx, Quaternion as _Qt  # noqa: E402
+
+
+def pose_from(bases):
+    L.assign(arm, None)
+    for pb in arm.pose.bones:
+        v = bases.get(pb.name)
+        pb.matrix_basis = _Mx.LocRotScale(Vector(v[0:3]), _Qt(v[3:7]), Vector(v[7:10])) if v else _Mx()
+    bpy.context.view_layer.update()
+    return L.mesh_points(mesh)
+
+
+def exported_at(name, t):
+    L.assign(arm, acts[name])
+    sc.frame_set(int(round(acts[name].frame_range[0])) + t)
+    return L.mesh_points(mesh)
+
+
+JOIN_MESH, JOIN_WHY = {}, None
+_pj = None
+if not os.path.exists(PREJOIN):
+    JOIN_WHY = "no file of the frames as solved before the joins' ramps (%s)" % C.rel(PREJOIN)
+else:
+    _pj = C.read_json(PREJOIN)
+    _sha = sha256_of(PREJOIN)
+for name in ORDER:
+    kind_ = KIND_OF.get(name, "")
+    if not kind_ or kind_.startswith("loop") or JOIN_WHY:
+        continue
+    jj = res["clips"][name].get("join") or {}
+    rec = (_pj or {}).get("joins", {}).get(name)
+    if rec is None:
+        JOIN_MESH[name] = dict(why="not in %s" % C.rel(PREJOIN))
+        continue
+    if jj.get("prejoin_sha256") != _sha:
+        JOIN_MESH[name] = dict(why="%s is not the file this clip's fit wrote (its hash differs)" % C.rel(PREJOIN))
+        continue
+    rows = []
+    for t in rec["ramp"]:
+        d = np.linalg.norm(pose_from(rec["bases"][str(t)]) - exported_at(name, t), axis=1)
+        i = int(np.argmax(d))
+        rows.append((t, round(1000 * float(d[i]), 2), str(PART[i])))
+    selft = None
+    if rec.get("beyond") is not None:
+        selft = round(1000 * float(np.linalg.norm(pose_from(rec["bases"][str(rec["beyond"])]) -
+                                                  exported_at(name, rec["beyond"]), axis=1).max()), 3)
+    w_ = max(rows, key=lambda r: r[1]) if rows else (None, 0.0, None)
+    JOIN_MESH[name] = dict(loop=rec.get("loop"), at=rec.get("at"), join_frame=rec.get("frame"),
+                           ramp_frames=len(rec["ramp"]), correction_mm=w_[1], frame=w_[0], part=w_[2],
+                           frames_over_tenth=sum(1 for r in rows if r[1] > 0.1 * max(w_[1], 1e-9)),
+                           self_test_mm=selft, beyond_frame=rec.get("beyond"), per_frame=rows)
+    keep("join_correction_mm", w_[1], name, w_[0], dict(part=w_[2]))
+res["join_corrections"] = dict(file=C.rel(PREJOIN), why=JOIN_WHY, joins=JOIN_MESH)
+log("joins measured on the mesh", JOIN_WHY or {k: (v.get("correction_mm"), v.get("frame"), v.get("ramp_frames"),
+                                                    v.get("self_test_mm"), v.get("why")) for k, v in JOIN_MESH.items()})
 for cr in res["clips"].values():
     cr.pop("ends", None)
 res["worst"] = W
@@ -654,6 +809,10 @@ res["empty_held_windows"] = EMPTY
 
 # ------------------------------------------------------------------------------------------------ verdict
 fails = list(join_fail)
+if REF_WHY:
+    fails.append("the capture's head reference can't be tied to the run: %s" % REF_WHY)
+if JOIN_WHY:
+    fails.append("the joins can't be measured on the mesh: %s" % JOIN_WHY)
 bo = res["bones"]
 if bo["missing"] or bo["extra"] or bo["parent_changed"] or bo["rest_max_move_mm"] > 0.01:
     fails.append("bones changed")
@@ -701,17 +860,24 @@ for name, cr in res["clips"].items():
         fails.append("%s: the head more than %g deg back past rest on %d frames (most %.1f, f%d)" % (
             name, HEAD_REST_MAX, len(hd["frames_over_30"]), hd["max"], hd["frame"]))
     if not hd["measured"]:
-        fails.append("%s: the capture's own head tilt could not be measured, so the head's line against it is not "
-                     "tested" % name)
+        fails.append("%s: the head's line against the capture's own is not tested (%s)" % (name, hd["capture_from"]))
     elif hd["frames_over_capture_max"]:
-        fails.append("%s: the head more than %g deg further back than the capture's own on %d frames (most %.1f, f%s)" % (
-            name, HEAD_CAP_MAX, len(hd["frames_over_capture_max"]), hd["over_capture_max"], hd["over_capture_frame"]))
+        fails.append("%s: the head more than %g deg from the capture's own (clamped to %g) on %d frames (most %.1f "
+                     "further back f%s, %.1f further forward f%s)" % (
+                         name, HEAD_CAP_MAX, HEAD_REST_MAX, len(hd["frames_over_capture_max"]), hd["over_capture_max"],
+                         hd["over_capture_frame"], -hd["under_capture_most"], hd["under_capture_frame"]))
     if cr["shoulder_past"]:
         w_ = max(cr["shoulder_past"], key=lambda r: r["deg"])
-        fails.append("%s: a shoulder past its extension (the upper arm more than %g deg behind the trunk, the elbow "
-                     "below the shoulder) on %d frames (worst %s %.1f deg, f%d)" % (
+        fails.append("%s: a shoulder past its extension (the upper arm more than %g deg behind the trunk, at any elbow "
+                     "height) on %d frames (worst %s %.1f deg, f%d)" % (
                          name, L.SHOULDER_EXT_MAX, len(set((r["frame"], r["arm"]) for r in cr["shoulder_past"])),
                          w_["arm"], w_["deg"], w_["frame"]))
+    badst = [(k, st_) for k, st_ in cr["stands"].items() if any(st_["failing"].values())]
+    if badst:
+        fails.append("%s: %d rung stances fail the boot test (%s)" % (name, len(badst), "; ".join(
+            "%s rung %s f%d-%d %s" % (st_["foot"], st_["rung"], st_["frames"][0], st_["frames"][1],
+                                      ", ".join("%s %d" % (tst, len(v)) for tst, v in st_["failing"].items() if v))
+            for _, st_ in badst[:5])))
     short = [(k, v) for k, v in cr["roof_stances"].items() if v["share_min"] < SU.ROOF_SOLE_SHARE]
     if short:
         k, v = min(short, key=lambda kv: kv[1]["share_min"])
@@ -723,17 +889,34 @@ for name, cr in res["clips"].items():
         fails.append("%s: %d swings turn the long way round (worst %s f%d-%d: a %.0f deg detour on a %.0f deg turn)" % (
             name, len(lw), w_["limb"], w_["frames"][0], w_["frames"][1], w_["detour_deg"], w_["turn_direct_deg"]))
     kind_ = KIND_OF.get(name, "")
-    if kind_ and not kind_.startswith("loop"):
-        jj = cr.get("join")
-        if not jj:
-            fails.append("%s: its join with its loop is not reported (no join_json in its extras)" % name)
+    if kind_ and not kind_.startswith("loop") and not JOIN_WHY:
+        jm = JOIN_MESH.get(name) or dict(why="not measured")
+        if jm.get("why"):
+            fails.append("%s: its join's correction can't be measured on the mesh (%s)" % (name, jm["why"]))
         else:
-            if jj.get("final_move_mm", 0.0) > JOIN_MOVE_MAX:
-                fails.append("%s: its join with %s corrects the pose by %.1f mm (over %g; the bone %s)" % (
-                    name, jj.get("loop"), jj["final_move_mm"], JOIN_MOVE_MAX, jj.get("final_bone")))
-            if jj.get("frames", 0) < JOIN_FRAMES_MIN:
-                fails.append("%s: its join correction is squeezed into %d frames (under %d)" % (
-                    name, jj.get("frames", 0), JOIN_FRAMES_MIN))
+            if jm["self_test_mm"] is None or jm["self_test_mm"] > JOIN_SELF_MM:
+                fails.append("%s: the saved frames before its join's ramp don't give the exported pose outside the ramp "
+                             "(%s mm at f%s), so its correction can't be trusted" % (name, jm["self_test_mm"],
+                                                                                   jm["beyond_frame"]))
+            if jm["correction_mm"] > JOIN_MOVE_MAX:
+                fails.append("%s: its join with %s corrects the mesh by %.1f mm (over %g; f%s, %s)" % (
+                    name, jm["loop"], jm["correction_mm"], JOIN_MOVE_MAX, jm["frame"], jm["part"]))
+            if jm["ramp_frames"] < JOIN_FRAMES_MIN:
+                fails.append("%s: its join's correction is squeezed into %d frames (under %d)" % (
+                    name, jm["ramp_frames"], JOIN_FRAMES_MIN))
+    if kind_ in ("start_top", "end_top"):
+        tp_ = cr.get("three_points") or {}
+        if tp_.get("window") is None:
+            fails.append("%s: the three points of contact can't be tested (%s)" % (name, tp_.get("why")))
+        elif tp_["broken"]:
+            fails.append("%s: the three points of contact break on %d frames of their window f%d-%d (first f%d; %s)" % (
+                name, len(tp_["broken"]), tp_["window"][0], tp_["window"][1], tp_["broken"][0], "; ".join(
+                    "%s free f%d-%d with %s" % (m["limb"], m["frames"][0], m["frames"][1], m["held_throughout"])
+                    for m in tp_["moves"] if m["fewest_holding"] < 3)[:300]))
+        tl_ = cr["trunk_lean_deg"]
+        if tl_["frames_over_line"]:
+            fails.append("%s: the trunk leans more than %g deg from the vertical on %d frames (most %.1f, f%d)" % (
+                name, LEAN_MAX, len(tl_["frames_over_line"]), tl_["max"], tl_["frame"]))
 for k, v in joins.items():
     if v > SEAM_OK:
         fails.append("join %s: %.1f mm" % (k, v))
@@ -792,15 +975,17 @@ for name, cr in res["clips"].items():
 md += ["", "### Three supports or more (for information): ladder frames with at least three limbs holding", ""]
 md += ["- %s: %d of %d ladder frames" % (name, cr["three_point"]["frames"], cr["three_point"]["ladder_frames"])
        for name, cr in res["clips"].items()]
-md += ["", "### Grips (the five tests on every held frame; round 7 the forearm at least %g deg from the bar)" %
-       SU.FOREARM_MIN_DEG, "",
+md += ["", "### Grips (the six tests on every held frame; round 7 the forearm at least %g deg from the bar; round 8 the "
+       "wrist inside its limits, each grip's worst wrist given)" % SU.FOREARM_MIN_DEG, "",
        "| Clip | Grip | Held | Enclosure lowest / mean (needs) | Seat mm / deg, most | Skin in mm, most | Forearm to the "
-       "bar, smallest deg | Frames failing |", "|---|---|---|---|---|---|---|---|"]
+       "bar, smallest deg | Worst wrist (deg / limit, frame) | Frames failing |", "|---|---|---|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():
     for k, g in cr["grips"].items():
-        md.append("| %s | %s | %d-%d | %.3f / %.3f (%.3f) | %.2f / %.2f | %.2f | %.1f | %s |" % (
+        ww = g.get("wrist_worst") or {}
+        md.append("| %s | %s | %d-%d | %.3f / %.3f (%.3f) | %.2f / %.2f | %.2f | %.1f | %s %s / %s (f%s) | %s |" % (
             name, k, g["held"][0], g["held"][1], g["enclosure_min"], g["enclosure_mean"], g["needs"], g["seat_mm_max"],
-            g["seat_deg_max"], g["skin_in_mm_max"], g["forearm_deg_min"],
+            g["seat_deg_max"], g["skin_in_mm_max"], g["forearm_deg_min"], ww.get("angle"), ww.get("deg"),
+            ww.get("limit"), ww.get("frame"),
             ", ".join("%s %d" % (t, len(v)) for t, v in g["failing"].items() if v) or "-"))
 md += ["", "### Planted supports: how far each moved while it held (mm; 2 at most)", ""]
 for name, cr in res["clips"].items():
@@ -837,16 +1022,20 @@ for name, cr in res["clips"].items():
         fc["hand_mm"], fc["hand_frame"], fc["hand"],
         len(set(f["frame"] for f in fc["under_aim"])), len(set(f["frame"] for f in fc["under_fail"])),
         ht["max"], ht["frame"], len(ht["frames_over_30"]), cr["boots_closest_mm"]["mm"], cr["boots_closest_mm"]["frame"]))
-md += ["", "### The head against the capture's own and the shoulders (round 7)", "",
-       "Lines: the head at most %g deg back past rest, and at most %g deg further back than the capture's own (aim %g); "
-       "the shoulders at most %g deg of extension with the elbow below the shoulder." % (
-           HEAD_REST_MAX, HEAD_CAP_MAX, HEAD_CAP_AIM, L.SHOULDER_EXT_MAX), "",
-       "| Clip | Head back, most / mean | Over the capture's, most (frame) / mean | Frames over the aim (over the line) | "
-       "The capture's own past 30 | Measured from | Shoulder extension, most L / R |", "|---|---|---|---|---|---|---|"]
+md += ["", "### The head against the capture's own and the shoulders (round 8)", "",
+       "Lines: the head at most %g deg back past rest, and within %g deg of the capture's own clamped to %g, either way "
+       "(aim %g); the shoulders at most %g deg of extension at any elbow height. The capture's own is read from the "
+       "run's retargeted file: %s." % (
+           HEAD_REST_MAX, HEAD_CAP_MAX, HEAD_REST_MAX, HEAD_CAP_AIM, L.SHOULDER_EXT_MAX,
+           ("`%s`, sha256 %s..." % (REF["file"], REF["sha256"][:12])) if REF and not REF_WHY else "NOT TIED: %s" % REF_WHY),
+       "", "| Clip | Head back, most / min / mean | Against the capture's: most back (frame) / most forward (frame) / mean "
+       "| Frames over the aim (over the line) | The capture's own past 30 | Measured from | Shoulder extension, most L / R |",
+       "|---|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():
     hd = cr["head_tilt_deg"]
-    md.append("| %s | %.1f / %.1f | %s (f%s) / %s | %d (%d) | %d | %s | %.1f (f%s) / %.1f (f%s) |" % (
-        name, hd["max"], hd["mean"], hd["over_capture_max"], hd["over_capture_frame"], hd["over_capture_mean"],
+    md.append("| %s | %.1f / %.1f / %.1f | %s (f%s) / %s (f%s) / %s | %d (%d) | %d | %s | %.1f (f%s) / %.1f (f%s) |" % (
+        name, hd["max"], hd["min"], hd["mean"], hd["over_capture_max"], hd["over_capture_frame"],
+        hd["under_capture_most"], hd["under_capture_frame"], hd["over_capture_mean"],
         len(hd["frames_over_capture_aim"]), len(hd["frames_over_capture_max"]), len(hd["capture_past_30"]),
         hd["capture_from"], cr["shoulder_ext_deg"]["L"]["deg"], cr["shoulder_ext_deg"]["L"]["frame"],
         cr["shoulder_ext_deg"]["R"]["deg"], cr["shoulder_ext_deg"]["R"]["frame"]))
@@ -911,26 +1100,55 @@ for name, cr in res["clips"].items():
         if cr["wrist_over_aim"][x]["first"]:
             md.append("- %s %s over an aim: %s" % (name, x, ", ".join("f%d %s %.1f" % r for r in cr["wrist_over_aim"][x]["first"])))
 md += ["", "## (g) Feet on rungs (where the rung sits along the boot, heel 0 to toe 1; sole pitch, toes up +)", "",
-       "Each boot's seated width (round 7: its footprint laid level on a bar of the rung's radius, at its ball and 3 deg "
-       "toes up): %s; a stance needs %.2f of its own seated width at its place and pitch." % (
-           res["supports_setup"]["seated_width"], SU.FOOT_SEAT_SHARE), "",
-       "| Clip | Foot | Rung | Frames | Landing: place, pitch | Stance: place, pitch | Gap mm | Footprint mm (seated mm), "
-       "lowest share | Moved mm |", "|---|---|---|---|---|---|---|---|---|"]
+       "Round 8's boot test on the sole: touching (closest skin %.0f mm in to %.0f mm out), on the ball (%.2f-%.2f), square "
+       "(turned at most %g deg), level across (roll at most %g deg, read from the sole's lowest skin in slices across the "
+       "boot). Frames failing each test are listed when any do." % (
+           1000 * SU.INTO, 1000 * SU.NEAR, SU.BONE_FRAC[0], SU.BONE_FRAC[1], SU.FOOT_SQUARE_DEG, SU.FOOT_ROLL_DEG), "",
+       "| Clip | Foot | Rung | Frames | Landing: place, pitch | Stance: place, pitch | Gap mm | Turned deg | Roll deg | "
+       "Moved mm | First frame holds | Failing |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():
     for st in cr["stands"].values():
-        md.append("| %s | %s | %d | %d-%d | %.2f, %.1f | %.2f-%.2f, %.1f..%.1f | %.2f..%.2f | %.1f-%.1f (%.1f-%.1f), %.2f | "
-                  "%.2f |" % (
+        md.append("| %s | %s | %d | %d-%d | %.2f, %.1f | %.2f-%.2f, %.1f..%.1f | %.2f..%.2f | %.1f..%.1f | %s | %.2f | %s | "
+                  "%s |" % (
                       name, st["foot"], st["rung"], st["frames"][0], st["frames"][1], st["landing_frac"],
                       st["landing_pitch_deg"], st["frac"][0], st["frac"][1], st["pitch_deg"][0], st["pitch_deg"][1],
-                      st["gap_mm"][0], st["gap_mm"][1], st["footprint_mm"][0], st["footprint_mm"][1], st["seated_mm"][0],
-                      st["seated_mm"][1], st["seat_share_min"], st["moved_mm"]))
-md += ["", "Roof stances (round 7: at least %.2f of the sole on the roof's top): " % SU.ROOF_SOLE_SHARE + ("; ".join(
+                      st["gap_mm"][0], st["gap_mm"][1], st["yaw_deg"][0], st["yaw_deg"][1],
+                      ("%.1f..%.1f" % tuple(st["roll_deg"])) if st["roll_deg"] else "unread", st["moved_mm"],
+                      "yes" if st["first_holds"] else "NO",
+                      ", ".join("%s %d" % (k, len(v)) for k, v in st["failing"].items() if v) or "-"))
+md += ["", "Roof stances (round 8: at least %.2f of the in-band sole on the roof's top): " % SU.ROOF_SOLE_SHARE + ("; ".join(
     "%s %s %.2f (f%s)" % (name, k, v["share_min"], v["frame"]) for name, cr in res["clips"].items()
     for k, v in cr["roof_stances"].items()) or "none")]
-md += ["", "## (f) Joins: each transition's correction into its loop (the fit's join_json; round 7 fails over %g mm or "
-       "under %d frames)" % (JOIN_MOVE_MAX, JOIN_FRAMES_MIN), ""]
-md += ["- %s: %s" % (name, cr.get("join") or "not reported") for name, cr in res["clips"].items()
-       if not KIND_OF.get(name, "loop").startswith("loop")]
+md += ["", "## (f) Joins: each transition's correction into its loop, measured on the mesh (round 8: the largest vertex "
+       "distance between the fit's frames as solved before the join's ramp and the exported ones, over the whole "
+       "ramp; fails over %g mm or under %d frames; the saved frames checked against the export just outside the "
+       "ramp)" % (JOIN_MOVE_MAX, JOIN_FRAMES_MIN), "", "From `%s`%s." % (C.rel(PREJOIN), (": " + JOIN_WHY) if JOIN_WHY else ""),
+       ""]
+for name, jm in JOIN_MESH.items():
+    if jm.get("why"):
+        md.append("- %s: not measured (%s)" % (name, jm["why"]))
+    else:
+        md.append("- %s (with %s, at its %s): %.2f mm at f%s (%s), ramp %d frames (%d over a tenth of the most), the "
+                  "saved frames %.3f mm off the export at f%s; the fit's own record %s" % (
+                      name, jm["loop"], jm["at"], jm["correction_mm"], jm["frame"], jm["part"], jm["ramp_frames"],
+                      jm["frames_over_tenth"], jm["self_test_mm"] or 0.0, jm["beyond_frame"],
+                      {k: v for k, v in (res["clips"][name].get("join") or {}).items() if k != "prejoin_sha256"}))
+md += ["", "## (c) The top clips: three points of contact and the trunk's lean (round 8)", ""]
+for name, cr in res["clips"].items():
+    tp_ = cr.get("three_points")
+    if tp_ is None:
+        continue
+    tl_ = cr["trunk_lean_deg"]
+    md.append("- **%s**: window %s (%s); frames breaking it: %s. Trunk lean most %.1f deg (f%d), frames over %g: %s, over "
+              "%g: %s" % (name, tp_["window"], tp_["why"], C.runs([t in set(tp_["broken"]) for t in range(cr["frames"])])
+                         or "none", tl_["max"], tl_["frame"], LEAN_AIM, C.runs([t in set(tl_["frames_over_aim"])
+                                                                                for t in range(cr["frames"])]) or "none",
+                         LEAN_MAX, len(tl_["frames_over_line"])))
+    md += ["  - %s free f%d-%d, held throughout by %s%s" % (m["limb"], m["frames"][0], m["frames"][1],
+                                                            ", ".join(m["held_throughout"]) or "nothing",
+                                                            "" if m["fewest_holding"] >= 3 else " (BREAKS IT)")
+           for m in tp_["moves"]]
+    md.append("  - trunk lean per frame (deg): %s" % " ".join("%.0f" % v for v in tl_["per_frame"]))
 md += ["", "## Inside the trellis (deepest per body part and kind of solid, mm; loops at every place)", "",
        "| Clip | Part and solid | Deepest | Frame | Solid | Place |", "|---|---|---|---|---|---|"]
 for name, cr in res["clips"].items():

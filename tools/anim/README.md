@@ -123,6 +123,7 @@ What round 5 learned about Devin's safety check, which refuses some commands wit
 | `diag_grip.py` | diagnostic: renders of each hand's grip poses against the README's bar, the pose clips' joint turns from the GLB, and the enclosure measure's own test on known shapes (round 5 added a surface 10 mm inside the rung, which must read 0.0, and a tube 1 mm inside the surface, 1.0); not part of the run |
 | `diag_depth.py` | round 5 diagnostic: every body part's depth in every solid on one frame, with `supports.py`'s measure (it found why round 4's close-up labels and the check disagreed); not part of the run |
 | `diag_foot.py` | round 5 diagnostic: a foot's sole patch on one frame, piece by piece (it found the tread blocks that split a planted boot's patch); not part of the run |
+| `diag_boot.py` | round 8 diagnostic, the boot test's proof: poses each of the character's own boots by script on a rung of the trellis's radius (level at 0.5 mm, pitched 0, 3 and 6 degrees, turned -25 to 25, the rung at 0.40 to 0.90 of the boot; rolled 5; the must-fail poses) and on every held frame of the loops' planted boots in a fitted file, runs the stance test and writes `local/out/boot-test-<character>.txt` and `.json`; not part of the run |
 
 ## The two checks
 
@@ -169,6 +170,50 @@ In `local/out/<character>/`:
   verification), `grip_fit.json`, the checks' files, `render/` (with `keyposes_climb_off_top.png` and
   `keyposes_climb_on_top.png`), the videos, `run-summary[-TAG].md`, `logs/`, `work/`, `source/`, and
   `earlier-<round>/` (the previous round's untagged files, kept by `keep_outputs.py`).
+
+## Round 8 changes (2026-11-03)
+
+- **A boot on a rung (`supports.py`, the fit and the check alike):** four tests on the check's sole (`Body.sole`:
+  boot skin within 8 mm of the floor at rest, facing down; the fit now seats the boot on that same set, not on
+  `MASK_SOLE`): touching (closest sole skin from 2 mm in to 3 mm out), on the ball (0.35-0.95 of the boot from the
+  heel, read where the rung's axis passes under the boot's centre line seen from above), square (turned at most 25
+  degrees) and level across (`boot_roll`: in slices 0.035 of the sole's width across the boot along its own side
+  axis, the lowest sole skin within 0.12 of the boot's length of the rung's line, each low measured from the level
+  sole plane and against that same skin's height on the boot standing level at rest; the line under the lows,
+  `lower_line`, is the roll; the line is `FOOT_ROLL_DEG` = 10). Round 7's footprint against a seated width is gone.
+  `diag_boot.py` is its proof (below).
+- **Other measures:** a grip's sixth test, the wrist inside the rig map's limits (`Measures.wrist_of`, with the
+  worst wrist per grip); the shoulder's extension at any elbow height (`climb_lib.shoulder_extension`: elevation from
+  hanging times the sine of the swing plane's turn toward the back); `head_tilt` keeps its sign past vertical; the
+  trunk's lean (`climb_lib.trunk_lean`, hips' joint to neck from the vertical); the roof share from the in-band sole;
+  the top clips' three points of contact (`supports.limbs_holding`, `three_point_window`, `three_points`).
+- **The check (`climb_check.py`):** reads the capture's head only from the retargeted file the clips' extras record
+  (`retarget_json`: file, sha256, character, each source clip's frame rate) and fails, saying why, when it can't;
+  the head's 20-degree line holds either way against the capture's own clamped to 30; each transition's join
+  correction is measured on the mesh against `<character>-climb-prejoin[-TAG].json` (the fit's frames as solved
+  before the ramp; its sha256 in `join_json`; the saved frames must give the export outside the ramp within 0.1 mm);
+  fails on a rung stance failing the boot test, a break in the top clips' three points of contact, and their trunk
+  leaning past 35 degrees.
+- **The fit (`fit_climb.py`):** every body-dependent length is `by_leg`/`by_arm`/`by_boot` of the Skywright's round-7
+  value (`climb-fit-TAG.json` `lengths`); `TOP_LEAN_MAX` and `LEAN_BACK_MAX` 35; a tagged run copies the retarget to
+  `work/retargeted-TAG.blend` and records it; `--only CLIP,...` solves just those transitions (with both loops).
+  **The top clips are authored from key poses** (`key_top_plan`, `KeyPlan`): each frame's body from its keys (hips
+  centred between the rails with no yaw, the lean about the body's side axis, the spine blended from the capture's
+  standing pose to the loop's own join pose, the head's tilt), each key chosen by `key_search` with the check's tests
+  (reach, forearm, wrist and shoulder of each grip, skin 2 mm clear, the face 3 cm off rungs and rails, lean at most
+  30), the contacts designed one limb at a time (`schedule`), the rail holds sliding with the body (at most 1.5 cm a
+  frame), a key for each foot move with the moving foot at its swing (`key_moves`), the body still while a hand
+  opens; the step-off is the step-on's plan in reverse (`reverse_plan`), its hands letting go once both feet stand on
+  the roof. A hand between its rail and a rung backs off the bar first and stays at its own side. `climb_down` nods
+  the head forward by the largest nod up to 15 degrees that keeps the face 2.2 cm off hands, rungs and rails
+  (`nod_down`), and `climb_off_bottom` starts with it, easing out (`bottom_nod`); `bottom_step_down` scores each rung
+  by the skin of the hand, arm and legs too. The repair keeps a change with fewer failing frames, or as many with
+  less skin past 2 mm in all, never a deeper worst skin nor a new kind of failure, a join over 2 cm only when no
+  worse; up to 5 passes; on the top clips it adds and lengthens no holds; a new `chest` step curls the chest 2
+  degrees less where the face comes under 2 cm.
+- **Publishing:** `publish_final.py --final` puts the character in every name it copies (`<character>-test-trellis.glb`,
+  `<character>-climb-check.md`, `<character>-climb-prejoin.json`, the videos ...), so one character no longer
+  replaces the other's copies.
 
 ## Round 7 changes (2026-11-02)
 
@@ -220,6 +265,19 @@ In `local/out/<character>/`:
   video's frame count differs from its sequence; `run_all.py` passes the tag to every step; `publish_final.py
   --final` copies a tagged run to the usual names only when both checks pass (`--force-final` copies anyway), reading
   the tagged logs; `keep_outputs.py` keeps the run summary; `retarget_arp.py` takes the finger count from the rig map.
+
+## Known problems (2026-11-03, round 8)
+
+- See the round 8 section of `local/out/REPORT.md` for the numbers (`r8`).
+- The bottom clips' face passes are as round 7 left them (the Skywright's left hand within 2 cm of the face in both
+  bottom clips): the levers tried (hips back, the chest 2 degrees less curled) were refused by the repair's rule,
+  and moving the shared hold along its rung would need a regrip before the join, which is not built.
+- Rafi's loops: his rung grips need the wrist bent 20.5-29 degrees radial (limit 20) at the loops' holds, as in
+  round 7 (10, 9, 2 and 6 frames past the limit then); with the wrist now a grip's sixth test those frames count as
+  no hold, so his loops fail R1-R4 there. Not solved: it needs the loops' hand holds placed for his arm.
+- The top clips' plans keep a fixed head (both hands to the rails, the feet to 16, 15 and 14, the hands to rungs 17
+  and 16); a trellis or body where those configurations have no key pose falls back to the guess and is noted.
+- Not done: `off_hinge_deg` as a fail, the fit's R3 into the next clip, the swings' detour measured once (S3).
 
 ## Known problems (2026-11-02, round 7)
 

@@ -6,14 +6,17 @@ climber faces +X, its left is +Y, up is +Z), from Blender's deformed mesh (the c
   nearest face inside a box), one function for the close-ups, the check and the fit.
 - patches: a support on a surface is one connected patch of skin on the face it claims (mesh edges, welded across
   the glTF seams), at least as wide as its minimum size (from the character's measures).
-- grip: the five tests of a grip on a bar, a rung or (round 6) a rail (seated on the README's bar line, closed as
-  built, clear, across the fist, and round 7 the forearm across the bar), with the bar's own axis, radius and length.
-- edge hook, feet (rung: round 7, the sole's footprint along the rung against the boot's own seated width there;
-  ground; roof: round 7, two thirds of the sole on the roof's top), palms (round 6: with skin of the palm itself;
-  round 7: on the same face as the hand's patch). Round 6 removed the crawl's knee, shin and torso supports.
+- grip: the six tests of a grip on a bar, a rung or (round 6) a rail (seated on the README's bar line, closed as
+  built, clear, across the fist, round 7 the forearm across the bar, round 8 the wrist inside its limits), with the
+  bar's own axis, radius and length.
+- edge hook, feet (rung, round 8: the sole touching the rung, the rung under the ball, the boot square to the rung
+  and level across, its roll read from the sole's lowest skin slice by slice so the tread's grooves don't count;
+  ground; roof: round 8, two thirds of the in-band sole on the roof's top), palms (round 6: with skin of the palm
+  itself; round 7: on the same face as the hand's patch). Round 6 removed the crawl's knee, shin and torso supports.
 - face: the face and hair against every rung and every hand, surface to surface (BVH trees of the skin's
   triangles; a crossing reads 0).
-- the rules R1 (round 7: a hand alone never holds the child) and R4 on a frame's measured supports.
+- the rules R1 (round 7: a hand alone never holds the child) and R4 on a frame's measured supports; round 8 the top
+  clips' three points of contact.
 """
 import math
 
@@ -38,18 +41,32 @@ FACING_BAR = -0.3        # a sole vertex faces a rung when its normal points thi
 JOIN_SHARE = 0.05        # pieces of one support's skin within this share of the sole's width count as one patch (a
 #                          boot sole's tread blocks lie apart by their grooves; round 5 measured the Skywright's at
 #                          6 mm, 0.05 of its 120 mm sole; round 6 takes it from each boot's own width)
-FOOT_SEAT_SHARE = 0.75   # a foot on a rung (round 7, Grok round 6 S1): its footprint along the rung at least this share
-#                          of its seated width, the footprint the same boot makes laid level on a bar of the trellis's
-#                          radius at the stance's own place along the boot and its own pitch, in the same band and with
-#                          the same facing test (round 6's 0.3 of the sole's bounding width was fitted to one boot: it
-#                          failed Rafi's real stances, 31.7-34.5 mm against 36.8)
+FOOT_SEAT_SHARE = 0.75   # round 7's footprint share (no longer part of the stance test: round 8 replaced it, see below;
+#                          Body.seated_width is kept for the lead's diagnostics)
 BONE_FRAC = (0.35, 0.95)  # a foot on a rung: the rung between these shares of the boot from the heel (not a toe cap or a
 #                          heel: kept from round 6)
+# round 8 (Grok round 7 S1 and the lead's boot measurements): a foot on a rung is four tests on the check's own sole
+# (Body.sole), which the fit also seats the boot on: touching (the sole's closest skin within NEAR of the rung's
+# surface, none more than INTO inside it), on the ball (BONE_FRAC), square (the sole's forward, seen from above, at most
+# FOOT_SQUARE_DEG from square to the rung) and level across (the boot's roll about its own forward axis at most
+# FOOT_ROLL_DEG, read from the sole's lowest skin slice by slice: boot_roll). Round 7's footprint swung between 31 and
+# 94 mm with a few degrees of yaw on a level boot, as the tread blocks lined up with the bar or fell between it
+FOOT_SQUARE_DEG = 25.0   # deg (25 itself passes)
+FOOT_ROLL_DEG = 10.0     # deg: the roll line, chosen from diag_boot.py's sweep (round 8, both characters, both boots:
+#                          level boots read 0.00 deg on all 7803 poses each, boots rolled 5 read 4.96-5.04, rolled 15
+#                          and 25 read 15 and 25): 10 lies halfway between 5, which must pass, and 15, which must fail,
+#                          5 degrees from each, far beyond the estimate's own error
+ROLL_WINDOW = 0.12       # the roll's window along the boot either side of the rung's line, a share of the boot's length
+#                          (26 mm on the Skywright's 218 mm boot, 25 on Rafi's: wider than the tread's block spacing)
+ROLL_SLICE = 0.035       # the roll's slices across the boot, a share of the sole's width (4.2 mm on the Skywright's)
+ROLL_MIN_SPAN = 0.4      # the slices that see sole skin in the window span at least this share of the sole's width
 FOREARM_MIN_DEG = 45.0   # a grip (round 7, Grok round 6 finding 7): the forearm, elbow to wrist, at least this far from
 #                          the bar's axis on every held frame (a hand stood up on a rail with the forearm down it holds
 #                          nothing)
 ROOF_SOLE_SHARE = 2.0 / 3.0   # a stance on the roof (round 7, Gemini round 6 F17): at least this share of the sole's
-#                          length over the roof's top (round 6's crouch hung a third of the boot past the coping)
+#                          length over the roof's top (round 6's crouch hung a third of the boot past the coping); round
+#                          8 (Grok round 7): measured on the sole skin in the roof top's band, not the sole's outline
+THREE_POINT_LIMBS = ("L_hand", "R_hand", "L_foot", "R_foot")
 PALM_SHARE = 0.5         # a palm on a surface: skin of the palm itself at least this share of the knuckle span
 
 
@@ -195,6 +212,35 @@ def diameter(Q):
     return best
 
 
+def lower_line(xs, ys, tol=0.001):
+    """The line under the points (round 8, the boot's roll): of the edges of their lower convex hull, the one the most
+    points rest on (within tol of it), then the one lying closest under them all (the least summed height of the
+    points over it). A sole's tread blocks rest on that line and its grooves stand above it; diag_boot.py found that
+    the closest line alone tilts toward a toe cap's raised slices (Rafi's boot read 4.8 degrees at 0.9 of the boot,
+    turned 18-25 degrees), while the most-supported edge stays on the flat of the sole. Returns (slope, intercept), or
+    None with fewer than two distinct xs."""
+    pts = sorted(set(zip((float(v) for v in xs), (float(v) for v in ys))))
+    if len(set(p[0] for p in pts)) < 2:
+        return None
+    hull = []
+    for p in pts:
+        while len(hull) >= 2 and ((hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) -
+                                  (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0])) <= 0.0:
+            hull.pop()
+        hull.append(p)
+    X, Y = np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
+    best = None
+    for (x0, y0), (x1, y1) in zip(hull, hull[1:]):
+        if x1 - x0 < max(1e-12, 0.1 * (X.max() - X.min())):      # (no near-vertical edge between two close points)
+            continue
+        m = (y1 - y0) / (x1 - x0)
+        res = Y - (y0 + m * (X - x0))
+        key = (-int((res <= tol).sum()), float(res.sum()))
+        if best is None or key < best[0]:
+            best = (key, m, y0 - m * x0)
+    return None if best is None else (best[1], best[2])
+
+
 # ------------------------------------------------------------------------------------------------ the body's sets
 class Body:
     """The skin's vertex sets for the supports and their minimum patch sizes, from the character's own measures.
@@ -240,21 +286,26 @@ class Body:
                  "knuckle, %.1f mm), on the same face as the hand's patch" % (1000 * min(self.knuckle_span.values())),
             foot="0.4 of the sole's length; on the roof, at least %.2f of the sole's length over the roof's top" %
                  ROOF_SOLE_SHARE,
-            foot_rung="a footprint of sole skin facing the rung, in the band round its surface (every in-band piece, "
-                      "their union along the rung), at least %.2f of the boot's seated width there: the footprint the "
-                      "same boot makes laid level on a bar of the rung's radius at the stance's own place along the "
-                      "boot and its own pitch (each boot's seated width at its ball and 3 degrees is reported); the "
-                      "rung between %.2f and %.2f of the boot from the heel" % (FOOT_SEAT_SHARE, BONE_FRAC[0],
-                                                                                BONE_FRAC[1]),
+            foot_rung="four tests on the sole (boot skin within 8 mm of the floor at rest, facing down): touching (its "
+                      "closest skin within %.0f mm of the rung's surface, none more than %.0f mm inside it); on the ball "
+                      "(the rung between %.2f and %.2f of the boot from the heel, where the rung's axis passes under "
+                      "the boot's centre line); square (the sole's forward, seen from above, at most %g deg from square "
+                      "to the rung); level across (the boot's roll about its own forward axis at most %g deg: in slices "
+                      "%.3f of the sole's width wide across the boot, the sole's lowest skin within %.2f of the boot's "
+                      "length either side of the rung's line, measured from the level sole plane; the slope of the "
+                      "line under those lows)" % (1000 * NEAR, 1000 * INTO, BONE_FRAC[0], BONE_FRAC[1], FOOT_SQUARE_DEG,
+                                                  FOOT_ROLL_DEG, ROLL_SLICE, ROLL_WINDOW),
             join="pieces of one support's skin within %.2f of the sole's width (%.1f mm) are one patch (the boot's "
                  "tread blocks)" % (JOIN_SHARE, 1000 * self.join_m),
             knuckles="a grip's index and little-finger knuckles within one knuckle span of the bar's surface",
-            forearm="a grip's forearm (elbow to wrist) at least %g degrees from the bar's axis" % FOREARM_MIN_DEG)
+            forearm="a grip's forearm (elbow to wrist) at least %g degrees from the bar's axis" % FOREARM_MIN_DEG,
+            wrist="a grip's wrist inside its limits (turn, extension, flexion, ulnar and radial bend: the rig map's "
+                  "wrist_limit) on every held frame (round 8)")
         self.counts = {k: (int(v.sum()) if isinstance(v, np.ndarray) else {x: int(m.sum()) for x, m in v.items()})
                        for k, v in dict(hand=self.hand, palm=self.palm, sole=self.sole, face=self.face).items()}
         # round 7: each boot's sole in its foot bone's frame (rest; it moves rigidly with the foot while the toe is
         # straight, as on a stance), for its seated width on a bar
-        self.sole_local, self.foot_scale, self._seat = {}, {}, {}
+        self.sole_local, self.foot_scale, self._seat, self.sole_rest_e = {}, {}, {}, {}
         for x in ("L", "R"):
             if not foot_rest or x not in foot_rest:
                 continue
@@ -264,6 +315,12 @@ class Body:
             R = np.array(Mf.to_3x3().normalized())
             self.sole_local[x] = (idx, P_rest[idx] @ Mi[:3, :3].T + Mi[:3, 3], n0[idx] @ R)
             self.foot_scale[x] = float(Mf.to_scale()[0])
+            # round 8: each sole vertex's height over the level sole plane with the boot standing level at rest (the
+            # boot's own shape: its tread, arch and toe spring), so the roll reads how far the boot has rolled from it
+            sd = ch["side"][x]["sole"]
+            f = (Mf.to_quaternion().normalized() @ Vector(sd["forward"])).normalized()
+            h = Vector((0.0, 0.0, 1.0)).cross(f).normalized()
+            self.sole_rest_e[x] = (P_rest[idx] - np.array(Mf @ Vector(sd["point"]))) @ np.array(f.cross(h).normalized())
 
     def seated_width(self, x, frac, pitch_deg, r):
         """The boot's seated width (round 7): the footprint along the bar (footprint(), the same band and facing test
@@ -334,7 +391,7 @@ class Measures:
     """Each support's measure on posed skin P (and the posed bones M, world matrices, where it needs them). Each
     returns (holds, detail, the contact's x range seen from the side or None)."""
 
-    def __init__(self, body, sp, solids, bars=None, ref_enc=None, sole=None):
+    def __init__(self, body, sp, solids, bars=None, ref_enc=None, sole=None, wrist=None):
         self.b, self.sp, self.solids = body, sp, solids
         self.roof = solid_of(solids, "roof")[1]
         self.ground = solid_of(solids, "ground")[1]
@@ -342,6 +399,9 @@ class Measures:
         self.ref_enc = ref_enc or {}      # per hand: the grip's own enclosure on that bar (grip_probe.py)
         self.sole = sole                  # per side: character.json's sole (heel, toe, point, forward)
         self.span = sp["rail_y"] - sp["rail_r"]
+        # round 8 (the brief's section 1.2): a grip's sixth test, the wrist inside its limits: dict(sk: the skeleton
+        # (climb_lib.Skel), hinge: per side the elbow's hinge at rest, limit: the rig map's wrist limits)
+        self.wrist = wrist
 
     # -------------------------------------------------------------------------------------------- surfaces
     def top_patch(self, P, mask, box, kind, normals=None):
@@ -395,23 +455,31 @@ class Measures:
         det["boot_deepest_mm"] = round(1000 * deep, 2)
         ok = ok and deep <= INTO
         if where == "roof" and M is not None and foot_bone is not None:
-            share = self.on_roof_share(P, x, M[foot_bone])
+            share = self.on_roof_share(P, x, M[foot_bone], normals)
             det["on_roof_share"] = round(share, 3)
             ok = ok and share >= ROOF_SOLE_SHARE
         return ok, det, xr, pts
 
-    def on_roof_share(self, P, x, Mf):
-        """The share of the boot's sole length (along the boot, seen from above) that lies over the roof's top face."""
+    def on_roof_share(self, P, x, Mf, normals=None):
+        """The share of the boot's sole length (along the boot, seen from above) that lies on the roof's top face: round
+        8 (Grok round 7), the length the sole skin in the top face's band covers (the skin top_patch selects: inside
+        the face, from BAND_IN under it to BAND_OUT over it, facing down), over the whole sole's length (round 7 took
+        the sole's outline over the face's rectangle whatever its height, and read 1.0 with the sole 5-6 mm off it)."""
         lo, hi = self.roof
         f = (Mf.to_quaternion().normalized() @ Vector(self.sole[x]["forward"])).normalized()
         fh = np.array((f.x, f.y, 0.0))
         if np.linalg.norm(fh) < 1e-6:
             return 0.0
         fh /= np.linalg.norm(fh)
-        Q = P[self.b.sole[x]]
+        sole = self.b.sole[x]
+        Q = P[sole]
         s = Q @ fh
         whole = float(np.ptp(s)) if len(s) else 0.0
-        on = (Q[:, 0] >= lo[0]) & (Q[:, 0] <= hi[0]) & (Q[:, 1] >= lo[1]) & (Q[:, 1] <= hi[1])
+        z = hi[2]
+        on = (Q[:, 0] >= lo[0]) & (Q[:, 0] <= hi[0]) & (Q[:, 1] >= lo[1]) & (Q[:, 1] <= hi[1]) & \
+            (Q[:, 2] >= z - BAND_IN) & (Q[:, 2] <= z + BAND_OUT)
+        if normals is not None:
+            on &= normals[sole][:, 2] < FACING_DOWN
         return float(np.ptp(s[on])) / whole if whole > 1e-6 and on.sum() > 1 else 0.0
 
     def edge_hook(self, P, x):
@@ -462,27 +530,105 @@ class Measures:
     def rung_gap(self, Q, k):
         return self.bar_gap(Q, self.bar("rung", k))
 
-    def foot_rung(self, P, M, foot_bone, x, k, normals=None):
-        """A foot standing on rung k (round 7, Grok round 6 S1): its footprint along the rung (sole skin facing the
-        rung, its normal toward the rung's axis, in the band from BAND_IN inside the rung's surface to BAND_OUT
-        outside it; every in-band piece, their union along the rung) at least FOOT_SEAT_SHARE of the boot's own
-        seated width at the stance's place along the boot and its pitch (Body.seated_width); no boot skin more than
-        INTO into the rung, the closest within NEAR; and the rung under the sole (BONE_FRAC of the boot from the
-        heel). A toe cap or a heel touching the rung is not a stance. The x range for R4 is the footprint's own skin
-        (round 6 took every boot vertex within 3 mm)."""
-        bar = self.bar("rung", k)
-        Q = P[self.b.boot[x]]
-        d = self.bar_gap(Q, bar)
-        g = float(d.min())
+    def boot_axes(self, Mf, x):
+        """The boot's own axes on a frame, world (round 8): its sole's forward (heel to toe), down and side (forward x
+        down: the boot's left), from the foot bone's turn and character.json's sole, and the sole's reference point
+        (under the ankle)."""
         sd = self.sole[x]
+        R = Mf.to_quaternion().normalized()
+        f_l = Vector(sd["forward"]).normalized()
+        d_l = Vector(sd["down"])
+        d_l = (d_l - f_l * d_l.dot(f_l)).normalized()
+        f, d = (R @ f_l).normalized(), (R @ d_l).normalized()
+        return f, d, f.cross(d).normalized(), Mf @ Vector(sd["point"])
+
+    def rung_cross(self, Mf, x, k):
+        """Where rung k's axis passes under the boot's centre line seen from above (round 8; round 7 took the rung's
+        point level with the sole's reference point, which reads a turned boot's place short by the turn's cosine
+        squared): (the point on the rung's axis there, the place along the boot from the heel, 0 to 1, of the centre
+        line's point straight above it)."""
+        sd = self.sole[x]
+        f, _, _, O = self.boot_axes(Mf, x)
+        t = (self.sp["rung_x"] - O.x) / f.x if abs(f.x) > 1e-6 else 0.0
+        Cw = O + f * t
+        A = Vector((self.sp["rung_x"], Cw.y, L.rung_z(self.sp, k)))
+        u = (Mf.inverted() @ Cw).dot(Vector(sd["forward"]).normalized())
+        return A, (u - sd["heel_u"]) / (sd["toe_u"] - sd["heel_u"])
+
+    def boot_roll(self, Q, g, Mf, x, k):
+        """The boot's roll about its own forward axis (deg; + its left side up), read from its sole skin Q (world) near
+        rung k (round 8, the brief's section 1.1). In slices across the boot (along its own side axis, ROLL_SLICE of
+        the sole's width wide), the sole's lowest skin within ROLL_WINDOW of the boot's length either side of where the
+        rung's line crosses that slice: a groove at the rung's line doesn't count, the tread block beside it does;
+        then the line under those per-slice lows (lower_line); its slope is the roll. Each low is measured from the
+        level sole plane (the plane of the boot's forward and the horizontal square to it), not as a gap to the rung's
+        surface: a level sole on a boot both turned and pitched rises along the rung by the turn's tangent times the
+        pitch's (2.8 degrees at 25 and 6; diag_boot.py found the gaps reading up to 17 degrees on level boots, reported
+        as roll_raw); and against that same skin's height on the boot standing level at rest (Body.sole_rest_e), so
+        the boot's own shape doesn't count either (the first version read 4.8 degrees on Rafi's level left boot with
+        the rung at 0.87-0.90 and the boot turned 18-25, where the window reaches his toe spring). g: each point's gap
+        to the rung's surface. Returns (deg or None when the slices that see the sole span less than ROLL_MIN_SPAN of
+        its width, raw deg, slices, their span as a share of the width)."""
+        sd = self.sole[x]
+        f, _, s, O = self.boot_axes(Mf, x)
+        h = Vector((0.0, 0.0, 1.0)).cross(f)
+        h = h.normalized() if h.length > 1e-6 else s
+        n_up = f.cross(h).normalized()
+        rel = Q - np.array(O)
+        u, v, e = rel @ np.array(f), rel @ np.array(s), rel @ np.array(n_up)
+        if abs(s.y) < 0.2:                  # (the boot turned along the rung: no slice crosses it; square fails)
+            return None, None, 0, 0.0
+        A0 = np.array((self.sp["rung_x"], 0.0, L.rung_z(self.sp, k))) - np.array(O)
+        uc = float(A0 @ np.array(f)) + (v - float(A0 @ np.array(s))) * f.y / s.y
+        width = self.b.ch["side"][x]["sole"]["width"]
+        win = ROLL_WINDOW * self.b.ch["side"][x]["sole"]["length"]
+        keep = np.abs(u - uc) <= win
+        if keep.sum() < 3:
+            return None, None, 0, 0.0
+        w_s = ROLL_SLICE * width
+        bins = np.floor((v[keep] - v[keep].min()) / w_s).astype(int)
+        vk, ek, gk = v[keep], e[keep], g[keep]
+        er = self.b.sole_rest_e.get(x)
+        dk = (e - er)[keep] if er is not None and len(er) == len(e) else ek
+        lows, raws = [], []
+        for bi in np.unique(bins):
+            m = bins == bi
+            i = int(np.argmin(np.where(m, ek, np.inf)))
+            j = int(np.argmin(np.where(m, gk, np.inf)))
+            lows.append((vk[i], dk[i]))
+            raws.append((vk[j], gk[j]))
+        span = (max(p[0] for p in lows) - min(p[0] for p in lows)) / width if lows else 0.0
+        ln, lr = lower_line([p[0] for p in lows], [p[1] for p in lows]), \
+            lower_line([p[0] for p in raws], [p[1] for p in raws])
+        deg = None if ln is None or span < ROLL_MIN_SPAN else math.degrees(math.asin(max(-1.0, min(1.0, ln[0]))))
+        raw = None if lr is None else math.degrees(math.asin(max(-1.0, min(1.0, lr[0]))))
+        return deg, raw, len(lows), span
+
+    def foot_rung(self, P, M, foot_bone, x, k, normals=None):
+        """A foot standing on rung k (round 8, the brief's section 1.1, Grok round 7 S1): four tests on the check's own
+        sole (Body.sole), the set the fit seats the boot on: touching (the sole's closest skin within NEAR of the
+        rung's surface, none more than INTO inside it), on the ball (the rung's axis under the boot's centre line
+        between BONE_FRAC of the boot from the heel), square (the sole's forward, seen from above, at most
+        FOOT_SQUARE_DEG from square to the rung) and level across (boot_roll at most FOOT_ROLL_DEG). Round 7's
+        footprint against a seated width swung with the tread's blocks and passed a boot lying along the rung. The x
+        range for R4 is the sole's skin in the band round the rung's surface, facing it."""
+        bar = self.bar("rung", k)
+        sole = self.b.sole[x]
+        Q = P[sole]
+        g = self.bar_gap(Q, bar)
+        gmin = float(g.min()) if len(g) else 1.0
         Mf = M[foot_bone]
-        Ax = Vector((self.sp["rung_x"], (Mf @ Vector(sd["point"])).y, L.rung_z(self.sp, k)))
-        u = (Mf.inverted() @ Ax).dot(Vector(sd["forward"]).normalized())
-        frac = (u - sd["heel_u"]) / (sd["toe_u"] - sd["heel_u"])
-        fwd = (Mf.to_quaternion().normalized() @ Vector(sd["forward"])).normalized()
-        pitch = math.degrees(math.asin(max(-1.0, min(1.0, fwd.z))))
+        f, _, _, _ = self.boot_axes(Mf, x)
+        _, frac = self.rung_cross(Mf, x, k)
+        yaw = math.degrees(math.atan2(f.y, f.x))
+        pitch = math.degrees(math.asin(max(-1.0, min(1.0, f.z))))
+        roll, raw, nsl, spn = self.boot_roll(Q, g, Mf, x, k)
+        tests = dict(touching=-INTO <= gmin <= NEAR, ball=BONE_FRAC[0] <= frac <= BONE_FRAC[1],
+                     square=abs(yaw) <= FOOT_SQUARE_DEG + 1e-3,     # (mathutils' single precision: 25 passes)
+                     level=roll is not None and abs(roll) <= FOOT_ROLL_DEG)
+        ok = all(tests.values())
         dall = self.bar_gap(P, bar)
-        sel = self.b.sole[x] & (dall >= -BAND_IN) & (dall <= BAND_OUT)
+        sel = sole & (dall >= -BAND_IN) & (dall <= BAND_OUT)
         if normals is not None:
             o = bar["o"]
             rad = P - np.array(o)
@@ -490,21 +636,31 @@ class Measures:
             rn = np.linalg.norm(rad, axis=1)
             facing = (normals * rad).sum(1) / np.maximum(rn, 1e-9)
             sel &= facing < FACING_BAR
-        fp, pieces = footprint(self.b.topo, P, sel, self.b.join_m) if sel.any() else (0.0, 0)
-        seat = self.b.seated_width(x, frac, pitch, bar["r"])
-        share = fp / seat if seat > 0 else 0.0
-        ok = -INTO <= g <= NEAR and BONE_FRAC[0] <= frac <= BONE_FRAC[1] and seat > 0 and share >= FOOT_SEAT_SHARE
-        return ok, dict(gap_mm=round(1000 * g, 2), along_boot=round(frac, 3), footprint_mm=round(1000 * fp, 1),
-                        seated_mm=round(1000 * seat, 1), seat_share=round(share, 3), pieces=pieces,
-                        pitch_deg=round(pitch, 1)), _xr(P[sel]), P[sel]
+        return ok, dict(gap_mm=round(1000 * gmin, 2), along_boot=round(frac, 3), yaw_deg=round(yaw, 1),
+                        pitch_deg=round(pitch, 1), roll_deg=None if roll is None else round(roll, 2),
+                        roll_raw_deg=None if raw is None else round(raw, 2), slices=nsl, slice_span=round(spn, 2),
+                        failing=[t for t, v in tests.items() if not v]), _xr(P[sel]), P[sel]
+
+    def wrist_of(self, M, rg, x):
+        """The wrist's angles on this frame against their limits (round 8): (inside the limits, dict of the five
+        angles in deg, the worst angle's name, its share of its limit). None without the wrist's setup."""
+        if not self.wrist:
+            return None
+        tw, ext, side = L.wrist_angles(self.wrist["sk"], M, rg, x, self.wrist["hinge"][x])
+        vals = dict(turn=abs(tw), extension=max(0.0, ext), flexion=max(0.0, -ext), radial=max(0.0, side),
+                    ulnar=max(0.0, -side))
+        lim = self.wrist["limit"]
+        worst = max(vals, key=lambda k_: vals[k_] / lim[k_])
+        return all(vals[k_] <= lim[k_] for k_ in vals), vals, worst, vals[worst] / lim[worst]
 
     def grip(self, P, M, rg, x, k, kind="rung"):
-        """A hand holding a bar (rung k, or with kind "rail" the rail on side k), the five tests: seated (the bar's
+        """A hand holding a bar (rung k, or with kind "rail" the rail on side k), the six tests: seated (the bar's
         axis within SEAT_M and SEAT_DEG of the README's bar line, in the PalmSocket's axes), closed as built
         (enclosure at least ENC_SHARE of the grip's own reference on a bar of this radius), clear (no hand skin more
         than INTO into the bar), across the fist (the index and little knuckles both on the bar's length, inside the
-        rails or below the rail's top, and within one knuckle span of the bar's surface), and round 7 the forearm
-        across the bar (elbow to wrist at least FOREARM_MIN_DEG from the bar's axis)."""
+        rails or below the rail's top, and within one knuckle span of the bar's surface), round 7 the forearm across
+        the bar (elbow to wrist at least FOREARM_MIN_DEG from the bar's axis), and round 8 the wrist inside its limits
+        (Grok round 7: a rail grip passed the forearm's test with the wrist at 162 degrees ulnar)."""
         bar = self.bar(kind, k)
         o, ax, a = bar["o"], bar["ax"], bar["a"]
         Ms = M[rg.b(x, "palm_socket")]
@@ -533,12 +689,16 @@ class Measures:
         across = lo >= lo_in and hi <= hi_in and near_k < bar["r"] + self.b.knuckle_near[x]
         fdeg = forearm_angle(M, rg, x, ax)
         forearm = fdeg >= FOREARM_MIN_DEG
-        ok = seated and closed and clear and across and forearm
-        return ok, dict(seated=seated, seat_mm=round(1000 * seat_m, 2), seat_deg=round(seat_deg, 2),
-                        enclosure=round(enc[0], 3), reference=None if ref is None else round(ref, 3), closed=closed,
-                        skin_in_mm=round(1000 * hin, 2), clear=clear, across=across, forearm=forearm,
-                        forearm_deg=round(fdeg, 1), bar=bar["name"]), \
-            _xr(Q[d <= ENC_OUT]), Q[d <= ENC_OUT]
+        wr = self.wrist_of(M, rg, x)
+        wrist = True if wr is None else wr[0]
+        ok = seated and closed and clear and across and forearm and wrist
+        det = dict(seated=seated, seat_mm=round(1000 * seat_m, 2), seat_deg=round(seat_deg, 2),
+                   enclosure=round(enc[0], 3), reference=None if ref is None else round(ref, 3), closed=closed,
+                   skin_in_mm=round(1000 * hin, 2), clear=clear, across=across, forearm=forearm,
+                   forearm_deg=round(fdeg, 1), wrist=wrist, bar=bar["name"])
+        if wr is not None:
+            det.update(wrist_worst=wr[2], wrist_worst_deg=round(wr[1][wr[2]], 1), wrist_share=round(wr[3], 3))
+        return ok, det, _xr(Q[d <= ENC_OUT]), Q[d <= ENC_OUT]
 
 
     def claimed(self, key, kind, rung, P, M, rg, normals):
@@ -617,6 +777,71 @@ def r4(sups, com):
 
 def pulling(sups):
     return any(s["key"].endswith("_hand") and s["kind"] in PULL for s in sups)
+
+
+def limbs_holding(sups):
+    """The limbs (L_hand, R_hand, L_foot, R_foot) whose support passes its measure on a frame (round 8)."""
+    return {s["key"] for s in sups if s["key"] in THREE_POINT_LIMBS}
+
+
+def three_points(holding, a, b):
+    """The top clips' three points of contact (round 8, the brief's section 1.7): inside the window a..b one limb moves
+    at a time (a foot leaves the roof or a rung only while both hands hold and the other foot stands; a hand leaves its
+    hold only while both feet stand and the other hand holds), so on every frame of the window at least three of the
+    four limbs hold; a hand keeping its grip while it slides along a rail is holding. holding: per frame, the set of
+    limbs whose support passes its measure. Returns (the window's frames with fewer than three limbs holding, the
+    moves: each limb's runs of frames free inside the window, with the limbs holding throughout the run and the
+    fewest limbs holding on any of its frames)."""
+    lo, hi = max(0, a), min(len(holding) - 1, b)
+    broken = [t for t in range(lo, hi + 1) if len(holding[t]) < 3]
+    moves = []
+    for limb in THREE_POINT_LIMBS:
+        run = None
+        for t in range(lo, hi + 2):
+            free = t <= hi and limb not in holding[t]
+            if free and run is None:
+                run = t
+            elif not free and run is not None:
+                fr = range(run, t)
+                held = set.intersection(*[set(holding[u]) for u in fr]) - {limb}
+                moves.append(dict(limb=limb, frames=[run, t - 1], held_throughout=sorted(held),
+                                  fewest_holding=min(len(holding[u]) for u in fr)))
+                run = None
+    moves.sort(key=lambda m: m["frames"][0])
+    return broken, moves
+
+
+def three_point_window(kind, held, n):
+    """The window the three points of contact hold in (round 8, the brief's section 1.7), from a top clip's held
+    windows (held: per limb key, a list of (kind, a, b), each support's frames bearing weight). start_top (the
+    step-on): from the first foot leaving the roof for a rung to the first of the limbs that swing at the loop's frame
+    0 (those free at the clip's end) leaving for that swing; end_top (the step-off): from the first hand leaving its
+    rung for a rail to the frame before both feet stand on the roof for good. Returns (a, b, why) or None."""
+    srt = {k: sorted(v, key=lambda c: c[1]) for k, v in held.items()}
+    if kind == "start_top":
+        lv = [c0[2] + 1 for k in ("L_foot", "R_foot") for c0, c1 in zip(srt.get(k, []), srt.get(k, [])[1:])
+              if c0[0] == "roof" and c1[0] == "rung"]
+        if not lv:
+            return None
+        ends = [(v[-1][2] + 1, k) for k, v in srt.items() if v and v[-1][2] < n - 1]
+        b, who = min(ends) if ends else (n - 1, None)
+        return min(lv), b, "from the first foot leaving the roof (f%d) to %s leaving for its swing into the loop (f%s)" % (
+            min(lv), who or "the clip's end", b)
+    if kind == "end_top":
+        lv = [c0[2] + 1 for k in ("L_hand", "R_hand") for c0, c1 in zip(srt.get(k, []), srt.get(k, [])[1:])
+              if c0[0] == "rung" and c1[0] == "rail"]
+        if not lv:
+            return None
+        down = None
+        for t in range(n - 1, -1, -1):
+            if all(any(c[0] == "roof" and c[1] <= t <= c[2] for c in srt.get(k, [])) for k in ("L_foot", "R_foot")):
+                down = t
+            else:
+                break
+        b = (down - 1) if down is not None else n - 1
+        return min(lv), b, "from the first hand leaving its rung for a rail (f%d) to both feet on the roof (f%s)" % (
+            min(lv), down)
+    return None
 
 
 # ------------------------------------------------------------------------------------------------ the face

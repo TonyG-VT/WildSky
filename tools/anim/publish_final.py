@@ -3,10 +3,12 @@ round 4 had to: Devin's safety check refused run_all.py). Runs nothing itself.
 
 Writes <out>/run-summary[-TAG].json/.md: each step's time (from its log's "done in" line), the builder's verdict
 (climb-check[-TAG].json) and the referee's (local/out/clearance-<character>[-TAG].json, its deepest run from the
-runs' deepest_mm). With --final also copies the character's final files to the usual names in local/out/
-(<character>-climb.glb, test-trellis.glb, climb-check.json/.md, the two videos), keeping whatever was at those names
-first in local/out/earlier/<its date and time>/; the referee is then run on them untagged by its own command:
-  clearance_check.py -- --renders 12 --clips local/out/<character>-climb.glb --trellis local/out/test-trellis.glb
+runs' deepest_mm). With --final also copies the character's final files to the usual names in local/out/, each with
+the character in its name (round 8: <character>-climb.glb, <character>-climb-prejoin.json, <character>-test-trellis.glb,
+<character>-climb-check.json/.md, <character>-climb-fit.json, the two videos <character>-climb-side.mp4 and
+<character>-climb-threequarter.mp4), keeping whatever was at those names first in local/out/earlier/<its date and
+time>/; the referee is then run on them untagged by its own command:
+  clearance_check.py -- --renders 12 --clips local/out/<character>-climb.glb --trellis local/out/<character>-test-trellis.glb
 Run: Blender -b --python-exit-code 1 --python tools/anim/publish_final.py -- --character CHAR.glb [--tag T] [--final]
 """
 import json
@@ -73,9 +75,18 @@ if FINAL and (failed or missing) and not FORCE:
     summary["usual_names"] = dict(copied=[], why="the checks fail: %s" % (failed + missing))
     FINAL = False
 if FINAL:
-    names = ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
-             "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json")
-    there = [fn for fn in names if os.path.exists(C.out_root(fn))]
+    # round 8 (Grok round 7): the character in every name copied (<character>-test-trellis.glb,
+    # <character>-climb-check.md and so on), so publishing one character no longer replaces the other's copies; the
+    # files before round 8's names (test-trellis.glb, climb-check.json ...) are left where they are
+    srcs = {"%s-climb.glb" % STEM: "%s-climb%s.glb" % (STEM, SFX),
+            "%s-climb-prejoin.json" % STEM: "%s-climb-prejoin%s.json" % (STEM, SFX),
+            "%s-test-trellis.glb" % STEM: "test-trellis%s.glb" % SFX,
+            "%s-climb-side.mp4" % STEM: "climb-side%s.mp4" % SFX,
+            "%s-climb-threequarter.mp4" % STEM: "climb-threequarter%s.mp4" % SFX,
+            "%s-climb-fit.json" % STEM: "climb-fit%s.json" % SFX,
+            "%s-climb-check.json" % STEM: "climb-check%s.json" % SFX,
+            "%s-climb-check.md" % STEM: "climb-check%s.md" % SFX}
+    there = [fn for fn in srcs if os.path.exists(C.out_root(fn))]
     kept = None
     if there:
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(C.out_root(there[0]))))
@@ -84,17 +95,11 @@ if FINAL:
             if not os.path.exists(os.path.join(kept, fn)):
                 shutil.copy2(C.out_root(fn), os.path.join(kept, fn))
     copied = []
-    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json"):
-        base_, ext_ = os.path.splitext(fn)
-        src_ = os.path.join(OUT, base_ + SFX + ext_)
+    for fn, src_name in srcs.items():
+        src_ = os.path.join(OUT, src_name)
         if os.path.exists(src_):
             shutil.copy2(src_, C.out_root(fn))
             copied.append(fn)
-    for ext in ("json", "md"):
-        src = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + "." + ext)
-        if os.path.exists(src):
-            shutil.copy2(src, C.out_root("climb-check." + ext))
-            copied.append("climb-check." + ext)
     summary["usual_names"] = dict(copied=copied, earlier_kept_in=C.rel(kept) if kept else None,
                                   referee="run untagged on them by its own command (clearance.json/.md)")
 name = "run-summary" + ("-" + TAG if TAG else "")

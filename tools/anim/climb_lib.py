@@ -422,12 +422,25 @@ def rig_forward(rig):
 def head_tilt(sk, M, rig):
     """The head's tilt back against the chest, in degrees from the rest pose (round 6): the head's turn relative to
     the top spine bone, applied to the face's rest direction (the rig map's forward), read as its pitch up (+: tilted
-    back, chin up) in the chest's own rest frame."""
+    back, chin up) in the chest's own rest frame. Round 8 (Grok round 7): the face's horizontal part keeps its sign
+    (negative once the face points behind the chest), so a head thrown back past vertical reads past 90 degrees, not
+    as a smaller tilt, and a cap on it keeps pushing."""
     ch, hd = rig.spine[-1], rig.head
     Rc = rot_of(M[ch]) @ rest_world_rot(sk, ch).inverted()
     Rh = rot_of(M[hd]) @ rest_world_rot(sk, hd).inverted()
-    v = (Rc.inverted() @ Rh) @ rig_forward(rig)
-    return math.degrees(math.atan2(v.z, max(1e-9, math.hypot(v.x, v.y))))
+    f = rig_forward(rig)
+    v = (Rc.inverted() @ Rh) @ f
+    hz = math.hypot(v.x, v.y)
+    if v.x * f.x + v.y * f.y < 0.0:
+        hz = -hz
+    return math.degrees(math.atan2(v.z, hz if abs(hz) > 1e-9 else 1e-9))
+
+
+def trunk_lean(M, rig):
+    """The trunk's lean (round 8, the brief's section 1.7): the angle in degrees of the line from the hips' joint to the
+    neck from the vertical, in any direction, and the direction it leans toward (deg about +Z, 0 toward +X)."""
+    v = M[rig.neck[0]].translation - M[rig.hips].translation
+    return math.degrees(math.atan2(math.hypot(v.x, v.y), v.z)), math.degrees(math.atan2(v.y, v.x))
 
 
 def chest_side(sk, M, rig):
@@ -440,16 +453,20 @@ def chest_side(sk, M, rig):
     return (Rc @ side).normalized()
 
 
-SHOULDER_EXT_MAX = 45.0   # deg (round 7, Gemini round 6 F6): with the elbow below the shoulder, the upper arm at most this
-#                           far behind the trunk's line (the shoulder's extension)
+SHOULDER_EXT_MAX = 45.0   # deg (round 7, Gemini round 6 F6): the upper arm at most this far behind the trunk's line (the
+#                           shoulder's extension); round 8: at any elbow height
 
 
 def shoulder_extension(sk, M, rig, x, elbow=None):
-    """(deg, applies): how far the upper arm (shoulder to elbow) points behind the trunk's line, the shoulder's
-    extension: the angle of the upper arm behind the trunk's frontal plane (the plane of the trunk's line, neck to
-    hips, and its side axis), which for an arm swung straight back is its angle behind the trunk's line; applies
-    when the elbow is below the shoulder (an arm raised behind is not an extension). elbow: an elbow position to
-    test instead of the pose's own (a planner's estimate)."""
+    """(deg, applies): the shoulder's extension, how far the upper arm (shoulder to elbow) has swung back behind the
+    trunk's frontal plane, at any elbow height (round 8, Grok round 7: round 7 took asin of the part behind that plane,
+    which stops at 90, and only with the elbow below the shoulder, so an arm thrown back with the elbow up passed).
+    In the trunk's own frame (its line, neck to hips, pointing down; the chest's forward; their side axis): the arm's
+    elevation from hanging along the trunk (0 down, 90 level, 180 up), times the sine of how far its swing plane turns
+    from the side toward the back. An arm swung straight back reads its elevation (45 down and back, 90 level, 135 back
+    and up), an arm out to the side reads near 0 however high, and the two blend smoothly between. applies: the elbow
+    behind the trunk's frontal plane (an arm forward of it is flexed, not extended). elbow: an elbow position to test
+    instead of the pose's own (a planner's estimate)."""
     S = M[rig.b(x, "upperarm")].translation
     E = M[rig.b(x, "forearm")].translation if elbow is None else elbow
     u = E - S
@@ -464,7 +481,11 @@ def shoulder_extension(sk, M, rig, x, elbow=None):
     if fwd.length < 1e-9:
         return 0.0, False
     fwd.normalize()
-    return math.degrees(math.asin(max(-1.0, min(1.0, -u.dot(fwd))))), E.z < S.z
+    back, a = -u.dot(fwd), u.dot(down)
+    side = (u - down * a + fwd * back).length
+    elev = math.degrees(math.acos(max(-1.0, min(1.0, a))))
+    turn = back / math.hypot(back, side) if math.hypot(back, side) > 1e-9 else 0.0
+    return elev * turn, back > 0.0
 
 
 def capture_head_tilts(sk, rig, act, times, fps_in):

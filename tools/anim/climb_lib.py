@@ -413,14 +413,69 @@ def wrist_angles(sk, M, rig, x, hinge0, prev_turn=None, info=None):
     return math.degrees(tw) * sgn, ext, side
 
 
+def rig_forward(rig):
+    """The rig map's forward at rest as a world vector (+X for the studio's characters)."""
+    return {"+X": Vector((1.0, 0.0, 0.0)), "-X": Vector((-1.0, 0.0, 0.0)), "+Y": Vector((0.0, 1.0, 0.0)),
+            "-Y": Vector((0.0, -1.0, 0.0))}[rig.spec.get("forward", "+X")]
+
+
 def head_tilt(sk, M, rig):
     """The head's tilt back against the chest, in degrees from the rest pose (round 6): the head's turn relative to
-    the top spine bone, applied to the face's rest direction (+X), read as its pitch up (+: tilted back, chin up)."""
+    the top spine bone, applied to the face's rest direction (the rig map's forward), read as its pitch up (+: tilted
+    back, chin up) in the chest's own rest frame."""
     ch, hd = rig.spine[-1], rig.head
     Rc = rot_of(M[ch]) @ rest_world_rot(sk, ch).inverted()
     Rh = rot_of(M[hd]) @ rest_world_rot(sk, hd).inverted()
-    v = (Rc.inverted() @ Rh) @ Vector((1.0, 0.0, 0.0))
+    v = (Rc.inverted() @ Rh) @ rig_forward(rig)
     return math.degrees(math.atan2(v.z, max(1e-9, math.hypot(v.x, v.y))))
+
+
+def chest_side(sk, M, rig):
+    """The chest's own side axis (round 7, Grok round 6 finding 4): the rest left-right axis carried by the top spine
+    bone's turn from rest, for tilting the head about the chest rather than world Y."""
+    ch = rig.spine[-1]
+    Rc = rot_of(M[ch]) @ rest_world_rot(sk, ch).inverted()
+    f = rig_forward(rig)
+    side = Vector((0.0, 0.0, 1.0)).cross(f).normalized()          # (+Y for a +X-facing rig: its left)
+    return (Rc @ side).normalized()
+
+
+SHOULDER_EXT_MAX = 45.0   # deg (round 7, Gemini round 6 F6): with the elbow below the shoulder, the upper arm at most this
+#                           far behind the trunk's line (the shoulder's extension)
+
+
+def shoulder_extension(sk, M, rig, x, elbow=None):
+    """(deg, applies): how far the upper arm (shoulder to elbow) points behind the trunk's line, the shoulder's
+    extension: the angle of the upper arm behind the trunk's frontal plane (the plane of the trunk's line, neck to
+    hips, and its side axis), which for an arm swung straight back is its angle behind the trunk's line; applies
+    when the elbow is below the shoulder (an arm raised behind is not an extension). elbow: an elbow position to
+    test instead of the pose's own (a planner's estimate)."""
+    S = M[rig.b(x, "upperarm")].translation
+    E = M[rig.b(x, "forearm")].translation if elbow is None else elbow
+    u = E - S
+    if u.length < 1e-9:
+        return 0.0, False
+    u.normalize()
+    down = M[rig.hips].translation - M[rig.neck[0]].translation
+    down = down.normalized() if down.length > 1e-9 else Vector((0.0, 0.0, -1.0))
+    ch = rig.spine[-1]
+    fwd = (rot_of(M[ch]) @ rest_world_rot(sk, ch).inverted()) @ rig_forward(rig)
+    fwd = fwd - down * fwd.dot(down)
+    if fwd.length < 1e-9:
+        return 0.0, False
+    fwd.normalize()
+    return math.degrees(math.asin(max(-1.0, min(1.0, -u.dot(fwd))))), E.z < S.z
+
+
+def capture_head_tilts(sk, rig, act, times, fps_in):
+    """The capture's own head tilt (head_tilt) at each time (seconds) of a raw retargeted action (round 7): what the
+    head did before the fit changed anything."""
+    if not times:
+        return []
+    out = []
+    for b in read_action(act, sk.names, times, fps_in):
+        out.append(round(head_tilt(sk, sk.world(b), rig), 2))
+    return out
 
 
 def solve_arm(sk, M, basis, rig, x, pos, rot, pole, hinge0, soft=0.9985):

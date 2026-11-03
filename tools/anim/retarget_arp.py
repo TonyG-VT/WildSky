@@ -39,7 +39,8 @@ CH = C.read_json(C.out("character.json"), "character measurements")
 ACTOR = C.read_json(C.out("source", "actor.json"), "source measurements")
 LAD = C.read_json(C.out("source", "ladders.json"), "ladder measurements")[S.size]
 CHAIN = C.read_json(C.out("source", "chain.json"), "the climb's clips")
-SRC_CLIPS = [c["source"] for c in CHAIN["clips"]]
+# (round 7: and each entry's fallback clip, so fit_climb.py can fall back without another retarget)
+SRC_CLIPS = [c["source"] for c in CHAIN["clips"]] + [c["fallback"]["source"] for c in CHAIN["clips"] if c.get("fallback")]
 SCALE = CH["leg_length"] / ACTOR["leg_length"]   # the leg-length ratio (hip joint to ankle)
 report = dict(scale=SCALE, steps={}, errors=[], clips={})
 
@@ -127,10 +128,17 @@ lim_head = dict(name="Head.x", type="HEAD", side="CENTER", bone_01=rg.neck[0], b
 if len(rg.neck) > 1:
     lim_head["bone_04"] = rg.neck[-1]
 limbs = [lim_spine, lim_head]
+# round 7 (Grok round 6, finding 9): Quick Rig's finger setup from the rig map's own bones per finger (its choices:
+# 3 bones a finger, or 4 with the metacarpal), not a fixed "3"
+_nf = sorted({len(rg.finger(x, f)) for x in RIG.SIDES for f in ("index", "middle", "ring", "pinky")})
+if len(_nf) != 1 or _nf[0] not in (3, 4):
+    raise SystemExit("rig map %s: Quick Rig takes 3 or 4 bones a finger (all fingers alike); the map has %s" % (rg.name, _nf))
+FINGERS_SETUP = str(_nf[0])
+log("fingers: %s bones a finger (from the rig map)" % FINGERS_SETUP)
 for x, side in (("L", "LEFT"), ("R", "RIGHT")):
     sfx = ".l" if x == "L" else ".r"
     limbs.append(dict(name="Arm" + sfx, type="ARM", side=side, bone_01=rg.b(x, "clavicle"), bone_02=rg.b(x, "upperarm"),
-                      bone_04=rg.b(x, "forearm"), bone_06=rg.b(x, "hand"), twist_bones_amount=1, fingers="3",
+                      bone_04=rg.b(x, "forearm"), bone_06=rg.b(x, "hand"), twist_bones_amount=1, fingers=FINGERS_SETUP,
                       thumb=rg.finger(x, "thumb")[0], index=rg.finger(x, "index")[0], middle=rg.finger(x, "middle")[0],
                       ring=rg.finger(x, "ring")[0], pinky=rg.finger(x, "pinky")[0]))
     limbs.append(dict(name="Leg" + sfx, type="LEG", side=side, bone_01=rg.b(x, "thigh"), bone_03=rg.b(x, "calf"),

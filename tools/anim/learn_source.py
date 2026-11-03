@@ -18,6 +18,7 @@ import math
 import os
 import re
 import sys
+import time
 import zlib
 
 import bpy
@@ -295,13 +296,16 @@ def contacts(cd, platform_z):
 sp_src = LAD["spacing"]
 chain = dict(source=S.name, size=S.size, spacing=sp_src, rung_r=LAD["rung_r"], clips=[])
 datas = {}
-for c in S.chain:
-    cd = clip(S.clip_path(c["source"]))
-    datas[c["clip"]] = cd
-    C.write_json(os.path.join(SD, "clips", c["source"] + ".json"), cd)
+
+
+def measure_entry(c, src):
+    """One chain entry measured from the source clip src (its own source, or round 7: its fallback)."""
+    cd = clip(S.clip_path(src))
+    datas[src] = cd
+    C.write_json(os.path.join(SD, "clips", src + ".json"), cd)
     r0, r1 = cd["rows"][0], cd["rows"][-1]
-    entry = dict(c, frames=cd["n"], fps=cd["fps"], seconds=round((cd["n"] - 1) / cd["fps"], 4),
-                 rise_m=C.r(r1["hips"][2] - r0["hips"][2]))
+    entry = dict({k: v for k, v in c.items() if k not in ("fallback", "fallback_why")}, source=src, frames=cd["n"],
+                 fps=cd["fps"], seconds=round((cd["n"] - 1) / cd["fps"], 4), rise_m=C.r(r1["hips"][2] - r0["hips"][2]))
     plat = None
     if c["kind"] in ("end_top", "start_top"):
         # the landing: the level the feet stand on beyond the rungs at the clip's top end
@@ -312,11 +316,19 @@ for c in S.chain:
     if c["kind"] == "loop":
         entry["rise_rungs"] = int(round(entry["rise_m"] / sp_src))
     entry["contacts"] = contacts(cd, plat)
-    chain["clips"].append(entry)
-    log("clip", c["clip"], c["source"], "frames", cd["n"], "fps", cd["fps"], "rise", entry["rise_m"],
+    log("clip", c["clip"], src, "frames", cd["n"], "fps", cd["fps"], "rise", entry["rise_m"],
         "landing rung", entry.get("landing_rung"), "loop rise", entry.get("rise_rungs"))
     for k, v in entry["contacts"].items():
         log("   ", k, [(d["kind"], d["a"], d["b"], d.get("k")) for d in v])
+    return entry
+
+
+for c in S.chain:
+    entry = measure_entry(c, c["source"])
+    if c.get("fallback"):
+        entry["fallback"] = measure_entry(c, c["fallback"])
+        entry["fallback"]["why"] = c.get("fallback_why", "")
+    chain["clips"].append(entry)
 
 
 def end_contacts(entry, at_end):
@@ -333,15 +345,15 @@ def end_contacts(entry, at_end):
 # meeting frame on the same rungs (and the hips at the same height)
 by = {c["kind"]: c for c in chain["clips"]}
 loops = {c["family"]: c for c in chain["clips"] if c["kind"] == "loop"}
-for c in chain["clips"]:
+for c in chain["clips"] + [c_["fallback"] for c_ in chain["clips"] if c_.get("fallback")]:
     if c["kind"] == "loop":
         continue
     lp = loops[c["family"]]
     t_end = c["kind"].startswith("start")          # a start clip meets its loop at its end
     a = end_contacts(c, t_end)
     b = end_contacts(lp, not t_end)
-    ha = datas[c["clip"]]["rows"][-1 if t_end else 0]["hips"][2]
-    hb = datas[lp["clip"]]["rows"][0 if t_end else -1]["hips"][2]
+    ha = datas[c["source"]]["rows"][-1 if t_end else 0]["hips"][2]
+    hb = datas[lp["source"]]["rows"][0 if t_end else -1]["hips"][2]
     best = None
     for k in range(-12, 13):
         same = sum(1 for key in a if key in b and a[key]["kind"] == b[key]["kind"] == "rung" and
@@ -353,6 +365,16 @@ for c in chain["clips"]:
     c["meets_loop"] = dict(loop=lp["clip"], at="end" if t_end else "start", rung_shift=best[1],
                            shared_contacts=best[0][0], hips_gap_m=C.r(-best[0][1]))
     log("join", c["clip"], c["meets_loop"])
+# round 7: a chain.json from an earlier run with other clips is kept beside the new one (source/chain-<its clips'
+# date>.json), so a change of clips (round 7's step-on) doesn't lose the earlier measurements
+_old = os.path.join(SD, "chain.json")
+if os.path.exists(_old):
+    _prev = C.read_json(_old)
+    if [c_["source"] for c_ in _prev.get("clips", [])] != [c_["source"] for c_ in chain["clips"]]:
+        _keep = os.path.join(SD, "chain-%s.json" % time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(_old))))
+        if not os.path.exists(_keep):
+            C.write_json(_keep, _prev)
+            log("kept the earlier chain (other clips) as", C.rel(_keep))
 C.write_json(os.path.join(SD, "chain.json"), chain)
 try:
     txt = pdf_text(S.file(S.spec["pdf"])) if S.spec.get("pdf") else ""

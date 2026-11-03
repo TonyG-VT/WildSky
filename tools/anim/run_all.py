@@ -46,6 +46,7 @@ STEM = os.path.splitext(os.path.basename(C.CHAR))[0]
 OUT = C.out()
 base = ["--character", C.CHAR, "--out", OUT]
 tag = ["--tag", TAG] if TAG else []
+SFX = ("-" + TAG) if TAG else ""          # round 7: a tagged fit writes tagged names only; every step reads those
 ref_tag = STEM + ("-" + TAG if TAG else "")
 STEPS = [("measure_character", base, True),
          ("learn_source", base + (["--source", SRC] if SRC else []), True),
@@ -53,11 +54,11 @@ STEPS = [("measure_character", base, True),
          ("grip_probe", base, True),
          ("fit_climb", base + tag + (["--source", SRC] if SRC else []), True),
          ("climb_check", base + tag, False),
-         ("clearance_check", ["--clips", os.path.join(OUT, "%s-climb.glb" % STEM),
-                              "--trellis", os.path.join(OUT, "test-trellis.glb"), "--tag", ref_tag, "--renders", "12"],
-          False)]
+         ("clearance_check", ["--clips", os.path.join(OUT, "%s-climb%s.glb" % (STEM, SFX)),
+                              "--trellis", os.path.join(OUT, "test-trellis%s.glb" % SFX), "--tag", ref_tag,
+                              "--renders", "12"], False)]
 if RENDERS:
-    STEPS.append(("render_climb", base + ["all"], True))
+    STEPS.append(("render_climb", base + tag + ["all"], True))
 if FROM:
     names = [s[0] for s in STEPS]
     if FROM not in names:
@@ -117,8 +118,10 @@ if FINAL and failed_build is None:
         for fn in there:
             if not os.path.exists(os.path.join(keep, fn)):
                 shutil.copy2(C.out_root(fn), os.path.join(keep, fn))
-    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb"):
-        shutil.copy2(os.path.join(OUT, fn), C.out_root(fn))
+    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-fit.json"):
+        src = os.path.join(OUT, fn.replace(".", SFX + ".", 1) if SFX else fn)
+        if os.path.exists(src):
+            shutil.copy2(src, C.out_root(fn))
     for ext in ("json", "md"):
         src = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + "." + ext)
         if os.path.exists(src):
@@ -128,8 +131,9 @@ if FINAL and failed_build is None:
     summary["usual_names"] = dict(files=["%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md",
                                        "clearance.json", "clearance.md"], referee_exit=rc, seconds=sec)
     for fn in ("climb-side.mp4", "climb-threequarter.mp4"):
-        if os.path.exists(os.path.join(OUT, fn)):
-            shutil.copy2(os.path.join(OUT, fn), C.out_root(fn))
+        src = os.path.join(OUT, fn.replace(".mp4", SFX + ".mp4"))
+        if os.path.exists(src):
+            shutil.copy2(src, C.out_root(fn))
 
 name = "run-summary" + ("-" + TAG if TAG else "")
 C.write_json(os.path.join(OUT, name + ".json"), summary)

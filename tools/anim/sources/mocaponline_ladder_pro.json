@@ -41,7 +41,10 @@
   {"clip": "climb_on_bottom", "source": "LDR_{size}_Std_Rlx_To_Ascd_LU", "family": "up", "kind": "start_bottom"},
   {"clip": "climb_up", "source": "LDR_{size}_Ascd_LU_Loop", "family": "up", "kind": "loop"},
   {"clip": "climb_off_top", "source": "LDR_{size}_Ascd_LU_To_Std_Rlx", "family": "up", "kind": "end_top"},
-  {"clip": "climb_on_top", "source": "LDR_{size}_Std_Rlx_Rev_To_Dscd_LU", "family": "down", "kind": "start_top"},
+  {"clip": "climb_on_top", "source": "LDR_{size}_Std_Rlx_To_Dscd_LU", "family": "down", "kind": "start_top",
+   "fallback": "LDR_{size}_Std_Rlx_Rev_To_Dscd_LU",
+   "fallback_why": "measured and retargeted beside it; fit_climb.py uses it only if the no-turn clip is not what its name says (it doesn't start standing on the landing facing into it, or doesn't end in the descending loop's pose), and says so in its log",
+   "why": "round 7 (the lead's ruling): the pack's step-on with no turn, 'Stand to mount ladder Descend Left up pose' (its animation list, page 2), in place of LDR_{size}_Std_Rlx_Rev_To_Dscd_LU ('Stand turn 180 to mount ladder ...'), whose turn on the roof broke round 6's step-on: its one-foot frames came before either hand could reach a rail, and its crouch and pivot put the head and a thigh through the rails. A climber getting back on a ladder from a roof faces into the roof, holds both rails and steps down backwards; climb_off_top already ends standing on the roof facing into it, so neither top clip turns."},
   {"clip": "climb_down", "source": "LDR_{size}_Dscd_LU_Loop", "family": "down", "kind": "loop"},
   {"clip": "climb_off_bottom", "source": "LDR_{size}_Dscd_LU_To_Std_Rlx", "family": "down", "kind": "end_bottom"}
  ],

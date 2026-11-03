@@ -31,15 +31,33 @@ C.setup()
 FAILED = []
 A = [a for a in C.args() if not a.startswith("--") and not a.endswith(".glb")]
 WHAT = next((a for a in A if a in ("closeups", "strips", "sheets", "keys", "videos", "all")), "all")
-log = C.Log("render_climb_" + WHAT)
+TAG = C.opt("--tag", "")
+SFX = ("-" + TAG) if TAG else ""
+log = C.Log("render_climb_" + WHAT + ("_" + TAG if TAG else ""))
 CH = C.read_json(C.out("character.json"), "character measurements")
-RD = C.out("render")
+# round 7: a tagged run renders that run's files into render-<tag>/ and climb-<view>-<tag>.mp4 (so it never writes
+# over another run's renders; publish_final.py --final copies the videos to the usual names)
+RD = C.out("render" + SFX)
 os.makedirs(RD, exist_ok=True)
-CLIPS = C.out("%s-climb.glb" % CH["name"])
+CLIPS = C.out("%s-climb%s.glb" % (CH["name"], SFX))
 FPS = float(CH["fps"])
 
+
+def clear_old(names):
+    """Round 7 (Grok round 6 finding 8): before a part writes, the files it would write that an earlier run left in
+    its own folder are deleted (only those names, only in this run's render folder)."""
+    import re
+    gone = 0
+    for fn in os.listdir(RD):
+        if any(re.match(p + r"$", fn) for p in names):
+            os.remove(os.path.join(RD, fn))
+            gone += 1
+    if gone:
+        log("deleted", gone, "files an earlier run left in", C.rel(RD), "matching", names)
+
+
 sc = C.empty_scene(FPS)
-tro = C.import_glb(C.out("test-trellis.glb"))
+tro = C.import_glb(C.out("test-trellis%s.glb" % SFX))
 sp = next(json.loads(o["trellis_spec"]) for o in tro if "trellis_spec" in o.keys())
 solids = L.Solids(sp)
 acts_before = set(bpy.data.actions)
@@ -279,6 +297,8 @@ def held_window(c, n):
 
 
 if WHAT in ("closeups", "all"):
+    clear_old([r"closeup_%s_\d+\.png" % n for n in ORDER] + [r"closeups_%s\.png" % n for n in ORDER] +
+              [r"closeups\.json"])
     summary = {}
     for name in ORDER:
         con = contacts(name)
@@ -314,6 +334,7 @@ if WHAT in ("closeups", "all"):
 # ------------------------------------------------------------------------------------------------ strips
 # the top clips (their kind in the clips' extras) every 0.1 s, side and three-quarter, the child big in the frame
 if WHAT in ("strips", "all"):
+    clear_old([r"strip_%s_(side|threequarter)\.png" % n for n in ORDER] + [r"strip_tile\.png"])
     EXS = C.glb_extras(CLIPS)
     for name in ORDER:
         if EXS.get(name, {}).get("climb_kind") not in ("end_top", "start_top"):
@@ -342,6 +363,7 @@ if WHAT in ("strips", "all"):
 
 # ------------------------------------------------------------------------------------------------ sheets
 if WHAT in ("sheets", "all"):
+    clear_old([r"sheet_%s\.png" % n for n in ORDER] + [r"tile\.png"])
     W1, H1 = 560, 400
     for name in ORDER:
         con = contacts(name)
@@ -397,6 +419,8 @@ if WHAT in ("sheets", "all"):
 if WHAT in ("keys", "all"):
     W1, H1 = 520, 400
     ONE = C.opt("--key")                  # (a diagnostic: one key pose of --clip, bigger)
+    if ONE is None:                       # (round 7: a clip without key poses leaves no earlier sheet behind)
+        clear_old([r"keyposes_%s\.png" % n for n in ORDER])
     for name in ORDER:
         kp = json.loads(EX.get(name, {}).get("key_poses_json", "[]"))
         if ONE is not None:
@@ -459,12 +483,19 @@ if WHAT in ("videos", "all"):
     for vn, off, lens in (("side", Vector((-0.35, -4.2, 0.35)), 38), ("threequarter", Vector((-2.9, -3.1, 1.0)), 38)):
         fd = os.path.join(RD, "frames_" + vn)
         os.makedirs(fd, exist_ok=True)
+        # round 7 (Grok round 6 finding 8): the frames an earlier, longer run left here are deleted first (round 6's
+        # 859-frame videos carried 117 of round 5's frames at their end)
+        old = [fn for fn in os.listdir(fd) if fn.endswith(".png") and fn[:-4].isdigit()]
+        for fn in old:
+            os.remove(os.path.join(fd, fn))
+        if old:
+            log("deleted", len(old), "earlier frames in", C.rel(fd))
         for i, (name, f, dz, lab) in enumerate(seq):
             put(name, f, dz)
             tgt = Vector((0.05, 0.0, zsm[i] + 0.1))
             aim(tgt + off, tgt, lens, "%s  frame %d" % (lab, f))
             render(os.path.join(fd, "%05d.png" % i), 1280, 720)
-        mp4 = C.out("climb-%s.mp4" % vn)
+        mp4 = C.out("climb-%s%s.mp4" % (vn, SFX))
         r = subprocess.run([C.FFMPEG, "-y", "-loglevel", "error", "-framerate", "%g" % FPS, "-i",
                             os.path.join(fd, "%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
                             "-r", "%g" % FPS, mp4], capture_output=True, text=True)
@@ -473,6 +504,15 @@ if WHAT in ("videos", "all"):
         if r.returncode != 0 or not os.path.exists(mp4) or os.path.getsize(mp4) == 0:
             FAILED.append("%s: ffmpeg exit %s, file %s" % (C.rel(mp4), r.returncode,
                                                            "missing" if not os.path.exists(mp4) else "empty or bad"))
+            continue
+        # round 7: the video must hold exactly the sequence's frames (decoded and counted by ffmpeg itself)
+        q = subprocess.run([C.FFMPEG, "-v", "info", "-i", mp4, "-map", "0:v:0", "-f", "null", "-"],
+                           capture_output=True, text=True)
+        import re as _re
+        got = [int(v) for v in _re.findall(r"frame=\s*(\d+)", q.stderr)]
+        log("video", C.rel(mp4), "frames", got[-1] if got else None, "sequence", len(seq))
+        if not got or got[-1] != len(seq):
+            FAILED.append("%s holds %s frames, its sequence %d" % (C.rel(mp4), got[-1] if got else "?", len(seq)))
 log.done()
 if FAILED:
     print("render_climb: failed:", FAILED, flush=True)

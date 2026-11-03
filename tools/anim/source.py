@@ -28,7 +28,13 @@ class Source:
         self.unused = [u.replace("{S}", S) for u in sp.get("unused_bones", []) for S in self.sides.values()]
         self.unused = sorted(set(self.unused))
         self.contacts = sp["contacts"]
-        self.chain = [dict(c, source=c["source"].replace("{size}", self.size)) for c in sp["chain"]]
+        self.chain = [dict(c, source=c["source"].replace("{size}", self.size),
+                           **({"fallback": c["fallback"].replace("{size}", self.size)} if c.get("fallback") else {}))
+                      for c in sp["chain"]]
+
+    def sources(self):
+        """Every clip the chain may use: each entry's source and (round 7) its fallback."""
+        return [c["source"] for c in self.chain] + [c["fallback"] for c in self.chain if c.get("fallback")]
 
     @staticmethod
     def _expand(v, S):

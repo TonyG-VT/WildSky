@@ -42,5 +42,8 @@
  "hand_poses": {"grip": "hand_grip", "press": "hand_flat_press", "open": "hand_open", "relaxed": "hand_relaxed",
                 "soft_fist": "hand_soft_fist"},
  "grip_bar_diameter_m": 0.03,
+ "wrist_aim": {"turn": 75.0, "extension": 45.0, "flexion": 45.0, "ulnar": 30.0, "radial": 15.0},
+ "wrist_limit": {"turn": 85.0, "extension": 60.0, "flexion": 60.0, "ulnar": 35.0, "radial": 20.0},
+ "wrist_why": "degrees from the wrist's anatomical neutral (the forearm's turn from mid-position; extension, flexion and side bend from rest): the lead's aims and limits for a child's wrist, read by fit_climb.py and climb_check.py (round 7: from the rig map, not literals in the scripts; a palm flat on the roof keeps its own extension aim 75 and limit 85)",
  "notes": "hand_grip closes on a bar 3 cm thick and hand_flat_press lays the palm on a flat surface (characters README). The forearm twist bones are children of the forearm; the hand's turn about the forearm is shared half and half by them."
 }

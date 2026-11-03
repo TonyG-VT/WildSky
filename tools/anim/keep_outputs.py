@@ -20,7 +20,8 @@ OUT = C.out()
 DEST = os.path.join(OUT, "earlier-" + NAME)
 STEM = C.CHAR_NAME
 files = ["character.json", "grip_fit.json", "climb-fit.json", "%s-climb.glb" % STEM, "test-trellis.glb",
-         "climb-side.mp4", "climb-threequarter.mp4", "climb-check.json", "climb-check.md"]
+         "climb-side.mp4", "climb-threequarter.mp4", "climb-check.json", "climb-check.md",
+         "run-summary.json", "run-summary.md"]          # (round 7, Grok round 6 S3: the run summary too)
 folders = ["render", "logs", "source", "work"]
 copied, kept = 0, 0
 os.makedirs(DEST, exist_ok=True)

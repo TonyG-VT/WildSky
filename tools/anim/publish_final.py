@@ -22,16 +22,19 @@ import common as C  # noqa: E402
 C.setup()
 A = C.args()
 TAG = C.opt("--tag", "")
-FINAL = "--final" in A
+FINAL = "--final" in A or "--force-final" in A
+FORCE = "--force-final" in A
 log = C.Log("publish_final" + ("_" + TAG if TAG else ""))
 STEM = os.path.splitext(os.path.basename(C.CHAR))[0]
 OUT = C.out()
 sfx = ("_" + TAG) if TAG else ""
+SFX = ("-" + TAG) if TAG else ""          # round 7: a tagged run's files carry the tag in their names
 steps = []
+# (round 7, Grok round 6 S3: the logs of the run it publishes, render_climb's under its tagged name)
 for name, logname in (("measure_character", "measure_character"), ("learn_source", "learn_source"),
                       ("retarget_arp", "retarget_arp"), ("grip_probe", "grip_probe"),
                       ("fit_climb", "fit_climb" + sfx), ("climb_check", "climb_check" + sfx),
-                      ("render_climb", "render_climb_all")):
+                      ("render_climb", "render_climb_all" + sfx)):
     p = os.path.join(OUT, "logs", logname + ".log")
     sec, when = None, None
     if os.path.exists(p):
@@ -63,6 +66,12 @@ if os.path.exists(cl):
 missing = [nm for nm, p in (("climb_check", cc), ("clearance_check", cl)) if not os.path.exists(p)]
 summary["failed_checks"] = failed
 summary["missing_checks"] = missing
+if FINAL and (failed or missing) and not FORCE:
+    # round 7 (Grok round 6 S3): the usual names are not overwritten with a run whose checks fail (--force-final
+    # copies anyway, and says so)
+    log("not copied to the usual names: the checks fail (%s; --force-final copies anyway)" % (failed + missing))
+    summary["usual_names"] = dict(copied=[], why="the checks fail: %s" % (failed + missing))
+    FINAL = False
 if FINAL:
     names = ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-check.json", "climb-check.md", "clearance.json",
              "clearance.md", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json", "trellis.json")
@@ -75,9 +84,11 @@ if FINAL:
             if not os.path.exists(os.path.join(kept, fn)):
                 shutil.copy2(C.out_root(fn), os.path.join(kept, fn))
     copied = []
-    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-side.mp4", "climb-threequarter.mp4"):
-        if os.path.exists(os.path.join(OUT, fn)):
-            shutil.copy2(os.path.join(OUT, fn), C.out_root(fn))
+    for fn in ("%s-climb.glb" % STEM, "test-trellis.glb", "climb-side.mp4", "climb-threequarter.mp4", "climb-fit.json"):
+        base_, ext_ = os.path.splitext(fn)
+        src_ = os.path.join(OUT, base_ + SFX + ext_)
+        if os.path.exists(src_):
+            shutil.copy2(src_, C.out_root(fn))
             copied.append(fn)
     for ext in ("json", "md"):
         src = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + "." + ext)

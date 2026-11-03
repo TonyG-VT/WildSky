@@ -5,8 +5,10 @@ and says what a resume would redo.
 Usage: journal.py JOURNAL_OR_RUN_DIR
 
 A resume reuses only the longest unchanged prefix of calls: the first call that failed or never
-finished runs again, and so does every call after it, finished or not. A call whose label shows up
-again later with a finished result is marked superseded (an older version of that step).
+finished runs again, and so does every call after it, finished or not. A call that didn't finish and
+whose label shows up again later, under a new key, is marked superseded: an older version of that step
+(its prompt, or an earlier call's result, changed), whose key a resume won't issue again. This assumes
+each label names one step (put the round number in the labels of steps in loops).
 """
 import json, os, sys
 
@@ -28,7 +30,7 @@ for line in open(p):
     lab[k] = e.get('label') or lab.get(k) or ''
     aid[k] = e.get('agentId')
 sup = {k for i, k in enumerate(order) if last[k] != 'result'
-       and any(lab[j] == lab[k] and last[j] == 'result' for j in order[i + 1:])}
+       and any(lab[j] == lab[k] for j in order[i + 1:])}
 for i, k in enumerate(order, 1):
     state = 'superseded' if k in sup else last[k]
     print(f"{i:3} {state:10} {k[:14]} {lab[k]} ({aid[k]})")

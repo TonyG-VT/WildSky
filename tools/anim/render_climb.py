@@ -1,4 +1,4 @@
-"""Step 6: show the climb, from the exported files <out>/<character>-climb.glb on <out>/test-trellis.glb (Workbench).
+"""Step 6: show the climb, from the exported files <out>/<character>-climb.glb on <out>/test-trellis.glb (CPU Cycles).
   closeups  <out>/render/closeups_<clip>.png: one close-up of every grip, stance, roof hold and landing at its first
             held frame, looking straight along the rung (the contact in profile), orthographic, the near rail and
             brackets hidden; the skin is coloured by its distance to the nearest solid of the trellis (red more
@@ -85,21 +85,50 @@ rg = RIG.find([b.name for b in arm.data.bones], CH["rig"])
 s_ = sp["spacing"]
 
 # ------------------------------------------------------------------------------------------------ look
-sc.render.engine = "BLENDER_WORKBENCH"
-sh = sc.display.shading
-sh.light = "STUDIO"
-sh.color_type = "TEXTURE"
-sh.show_shadows = True
-sh.shadow_intensity = 0.35
-sh.show_cavity = True
-sh.cavity_type = "WORLD"
-sc.display.render_aa = "8"
+# This headless Metal build aborts in Workbench, even on a cube. CPU Cycles works and leaves the export untouched.
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.use_denoising = False
 sc.render.image_settings.file_format = "PNG"
 if sc.world is None:
     sc.world = bpy.data.worlds.new("World")
 sc.world.color = (0.62, 0.70, 0.80)
-hi_grip = L._mat("highlight_grip", (1.0, 0.86, 0.05, 1.0), 0.0, 0.5)
-hi_foot = L._mat("highlight_foot", (0.10, 0.85, 0.25, 1.0), 0.0, 0.5)
+sc.world.use_nodes = True
+world_bg = sc.world.node_tree.nodes.get("Background")
+world_bg.inputs["Color"].default_value = (*sc.world.color, 1.0)
+world_bg.inputs["Strength"].default_value = 0.65
+FLAT = {}
+
+
+def flat_mat(mat):
+    if mat is None:
+        return None
+    if mat in FLAT:
+        return FLAT[mat]
+    m = mat.copy()
+    m.name = mat.name + "_cpu"
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is not None:
+        source = bsdf.inputs["Base Color"]
+        emission = nt.nodes.new("ShaderNodeEmission")
+        if source.is_linked:
+            nt.links.new(source.links[0].from_socket, emission.inputs["Color"])
+        else:
+            emission.inputs["Color"].default_value = source.default_value
+        output = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None) or nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(emission.outputs[0], output.inputs["Surface"])
+    FLAT[mat] = m
+    return m
+
+
+hi_grip = flat_mat(L._mat("highlight_grip", (1.0, 0.86, 0.05, 1.0), 0.0, 0.5))
+hi_foot = flat_mat(L._mat("highlight_foot", (0.10, 0.85, 0.25, 1.0), 0.0, 0.5))
+for ob in tro:
+    if ob.type == "MESH":
+        for i, mat in enumerate(ob.data.materials):
+            ob.data.materials[i] = flat_mat(mat)
 rungs = {int(o.name.split(".")[1]): o for o in bpy.data.objects if o.name.startswith("rung.")}
 brass = {k: list(o.data.materials) for k, o in rungs.items()}
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -110,13 +139,24 @@ tc = bpy.data.curves.new("label", type="FONT")
 txt = bpy.data.objects.new("label", tc)
 sc.collection.objects.link(txt)
 txt.parent = cam
-txt.data.materials.append(L._mat("label_ink", (0.02, 0.02, 0.02, 1.0), 0.0, 1.0))
+txt.data.materials.append(flat_mat(L._mat("label_ink", (0.02, 0.02, 0.02, 1.0), 0.0, 1.0)))
 # the distance colours: a colour attribute on the character's mesh, filled per frame
 me = mesh.data
+base_mats = [flat_mat(mat) for mat in me.materials]
 if "contact" in me.color_attributes:
     me.color_attributes.remove(me.color_attributes["contact"])
 CA = me.color_attributes.new("contact", "FLOAT_COLOR", "POINT")
 GREY, GREEN, ORANGE, RED = (0.62, 0.62, 0.62, 1.0), (0.10, 0.80, 0.20, 1.0), (1.0, 0.55, 0.0, 1.0), (0.95, 0.05, 0.05, 1.0)
+DIST = bpy.data.materials.new("contact_distance_cpu")
+DIST.use_nodes = True
+nodes = DIST.node_tree.nodes
+nodes.clear()
+vc = nodes.new("ShaderNodeVertexColor")
+vc.layer_name = "contact"
+em = nodes.new("ShaderNodeEmission")
+out = nodes.new("ShaderNodeOutputMaterial")
+DIST.node_tree.links.new(vc.outputs["Color"], em.inputs["Color"])
+DIST.node_tree.links.new(em.outputs[0], out.inputs["Surface"])
 
 
 def aim(eye, target, lens, label, ortho=None):
@@ -153,6 +193,7 @@ def render(path, w, h):
     sc.render.resolution_x, sc.render.resolution_y = w, h
     sc.render.resolution_percentage = 100
     sc.render.filepath = path
+    sc.cycles.samples = 1 if w >= 960 else 4
     bpy.ops.render.render(write_still=True)
 
 
@@ -195,7 +236,8 @@ def colour_by_distance():
 
 
 def shading(mode):
-    sh.color_type = "VERTEX" if mode == "distance" else "TEXTURE"
+    for i, mat in enumerate(base_mats):
+        me.materials[i] = DIST if mode == "distance" else mat
     if mode == "distance":
         me.color_attributes.active_color = CA
 

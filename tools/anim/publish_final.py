@@ -46,7 +46,7 @@ for name, logname in (("measure_character", "measure_character"), ("learn_source
         sec = float(m[-1]) if m else None
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p)))
     steps.append(dict(step=name, seconds=sec, log=C.rel(p) if os.path.exists(p) else None, finished=when))
-summary = dict(character=STEM, tag=TAG, out=C.rel(OUT), steps=steps, started_by="each step's own Blender command")
+summary = dict(character=STEM, tag=TAG, out=C.rel(OUT), steps=steps, started_by="run_all.py or individual Blender commands")
 failed = []
 cc = os.path.join(OUT, "climb-check" + ("-" + TAG if TAG else "") + ".json")
 if os.path.exists(cc):
@@ -105,7 +105,7 @@ if FINAL:
 name = "run-summary" + ("-" + TAG if TAG else "")
 C.write_json(os.path.join(OUT, name + ".json"), summary)
 md = ["# %s: run summary%s" % (STEM, " (" + TAG + ")" if TAG else ""), "",
-      "Each step was started by its own Blender command (run_all.py was refused by Devin's safety check).", "",
+      "Step logs come from this tagged run, started by run_all.py or by individual Blender commands.", "",
       "| Step | Seconds | Finished | Log |", "|---|---|---|---|"] + [
     "| %s | %s | %s | %s |" % (s["step"], s["seconds"], s["finished"], s["log"]) for s in steps]
 if "climb_check" in summary:

@@ -124,6 +124,9 @@ What round 5 learned about Devin's safety check, which refuses some commands wit
 | `diag_depth.py` | round 5 diagnostic: every body part's depth in every solid on one frame, with `supports.py`'s measure (it found why round 4's close-up labels and the check disagreed); not part of the run |
 | `diag_foot.py` | round 5 diagnostic: a foot's sole patch on one frame, piece by piece (it found the tread blocks that split a planted boot's patch); not part of the run |
 | `diag_boot.py` | round 8 diagnostic, the boot test's proof: poses each of the character's own boots by script on a rung of the trellis's radius (level at 0.5 mm, pitched 0, 3 and 6 degrees, turned -25 to 25, the rung at 0.40 to 0.90 of the boot; rolled 5; the must-fail poses) and on every held frame of the loops' planted boots in a fitted file, runs the stance test and writes `local/out/boot-test-<character>.txt` and `.json`; not part of the run |
+| `diag_wrist.py` | measures legal wrist poses at fixed along-rung placements on frames from an existing fit; writes `wrist-placement-TAG.json`; not part of the run |
+| `diag_face.py` | measures bottom-clip face clearance against fixed along-rung hold placements; writes `face-placement-TAG.json`; not part of the run |
+| `diag_nod.py` | measures body-back room for the bottom clip's nod and high-hand release; writes `nod-body-TAG.json`; not part of the run |
 
 ## The two checks
 
@@ -202,15 +205,27 @@ In `local/out/<character>/`:
   standing pose to the loop's own join pose, the head's tilt), each key chosen by `key_search` with the check's tests
   (reach, forearm, wrist and shoulder of each grip, skin 2 mm clear, the face 3 cm off rungs and rails, lean at most
   30), the contacts designed one limb at a time (`schedule`), the rail holds sliding with the body (at most 1.5 cm a
-  frame), a key for each foot move with the moving foot at its swing (`key_moves`), the body still while a hand
+  frame), one-third, half and two-thirds keys for each foot swing (`key_moves`), the body still while a hand
   opens; the step-off is the step-on's plan in reverse (`reverse_plan`), its hands letting go once both feet stand on
-  the roof. A hand between its rail and a rung backs off the bar first and stays at its own side. `climb_down` nods
-  the head forward by the largest nod up to 15 degrees that keeps the face 2.2 cm off hands, rungs and rails
-  (`nod_down`), and `climb_off_bottom` starts with it, easing out (`bottom_nod`); `bottom_step_down` scores each rung
-  by the skin of the hand, arm and legs too. The repair keeps a change with fewer failing frames, or as many with
-  less skin past 2 mm in all, never a deeper worst skin nor a new kind of failure, a join over 2 cm only when no
-  worse; up to 5 passes; on the top clips it adds and lengthens no holds; a new `chest` step curls the chest 2
-  degrees less where the face comes under 2 cm.
+  the roof. A hand between its rail and a rung backs off the bar first and stays at its own side. The first
+  roof-to-rung swing omits the extra backward excursion. `climb_down` nods the head forward by the largest nod up to
+  15 degrees that keeps the face 2.2 cm off hands, rungs and rails (`nod_down`), and `climb_off_bottom` starts with
+  it, easing out (`bottom_nod`); `bottom_step_down` scores each rung by the skin of the hand, arm and legs too, and
+  releases the high hand as the low grip closes.
+- **Wrists and face clearance:** every held grip must pass the wrist and forearm tests in the solve, with a wider
+  roll/swivel search only when the ordinary candidates fail. `tune_rung_targets` finds the smallest fixed inward
+  along-rung move that makes every held frame legal, shared through loop seams and never per-frame sliding; a measured
+  one-frame hand extension closes an isolated loop support gap. Bottom-clip grip candidates also pay for face clearance
+  in the existing six-candidate shortlist. The repair keeps a change with fewer failing frames, or as many with less
+  skin past 2 mm in all, never a deeper worst skin nor a new kind of failure, a join over 2 cm only when no worse; up
+  to 5 passes; on the top clips it adds and lengthens no holds; a `chest` step curls the chest 2 degrees less where the
+  face comes under 2 cm, and rung-only `face_rung`/`lower_face_rung` steps move the hips back or down only where the
+  rung is the nearest obstacle. A free hand beyond its approach window also keeps its wrist limits: only a failing frame
+  gets the smallest legal turn about the palm's own normal, without moving its arm or changing a valid capture pose.
+- **Rail reports and renders:** each rail hold's reach at its first and last held frame is measured from the solved
+  shoulder and wrist, as a share of the character's own arm length (no placeholder values). The headless Metal build
+  aborts in Workbench even on a cube, so `render_climb.py` uses CPU Cycles. Original material colours go into emission
+  shaders, distance colours into an unlit vertex-colour shader; video-size frames use one sample, stills four.
 - **Publishing:** `publish_final.py --final` puts the character in every name it copies (`<character>-test-trellis.glb`,
   `<character>-climb-check.md`, `<character>-climb-prejoin.json`, the videos ...), so one character no longer
   replaces the other's copies.
@@ -266,15 +281,16 @@ In `local/out/<character>/`:
   --final` copies a tagged run to the usual names only when both checks pass (`--force-final` copies anyway), reading
   the tagged logs; `keep_outputs.py` keeps the run summary; `retarget_arp.py` takes the finger count from the rig map.
 
-## Known problems (2026-11-03, round 8)
+## Known problems (2026-11-05, round 8b)
 
-- See the round 8 section of `local/out/REPORT.md` for the numbers (`r8`).
-- The bottom clips' face passes are as round 7 left them (the Skywright's left hand within 2 cm of the face in both
-  bottom clips): the levers tried (hips back, the chest 2 degrees less curled) were refused by the repair's rule,
-  and moving the shared hold along its rung would need a regrip before the join, which is not built.
-- Rafi's loops: his rung grips need the wrist bent 20.5-29 degrees radial (limit 20) at the loops' holds, as in
-  round 7 (10, 9, 2 and 6 frames past the limit then); with the wrist now a grip's sixth test those frames count as
-  no hold, so his loops fail R1-R4 there. Not solved: it needs the loops' hand holds placed for his arm.
+- See the round 8 section of `local/out/REPORT.md` for the numbers (`r8c`). Both characters pass the referee with zero
+  runs, all six grip tests, R1-R4, the boot tests, wrist limits, three-contact windows and join limits. The builder
+  still fails on the bottom faces: the Skywright has 2 frames in `climb_on_bottom` and 11 in `climb_off_bottom`;
+  Rafi has 12 in `climb_off_bottom`, with his head 1.34 mm into rung 5 at f11 (below the referee's 2 mm line).
+- The first roof-to-rung backswing is shorter and more bent early on, but the leg is still wide at its straightest
+  point. The foothold and the loop rhythm are unchanged. No rhythm polish was attempted because (a)-(k) do not all pass.
+- Workbench aborts on this headless Metal build. CPU Cycles renders every output, with flatter, emission-shaded colours
+  than the old Workbench images. These renders are for inspection, not a change to the animation or its measures.
 - The top clips' plans keep a fixed head (both hands to the rails, the feet to 16, 15 and 14, the hands to rungs 17
   and 16); a trellis or body where those configurations have no key pose falls back to the guess and is noted.
 - Not done: `off_hinge_deg` as a fail, the fit's R3 into the next clip, the swings' detour measured once (S3).

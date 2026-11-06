@@ -1,6 +1,25 @@
 # Next
 
-Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-06 section below wins: the engine pick comes first. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+Read this first when picking the work up (a new thread, or `/loop`). The two 2026-11-06 sections below win: the work is paused, and when it resumes the engine pick comes first. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+
+## Paused (2026-11-06, 10:02)
+
+The user said "Pause and save progress and where you are". The lead stopped everything that was running, and nothing finished was lost:
+
+- **The kit harness's update to 1.0.0** (`harness-1-0`, run `wf_062189df-555`). 3 of its 6 steps were done. The 4th, the report and gate checks, was stopped 76 minutes in, and a note in the script lets its resume carry on that work.
+- **A trial export of six assets, and Grok's review of the export tool's changes.** Both run again on resume.
+- **The sandbox tests of the teams' setup.** The four suites that finished all passed, and they run again after the next fix anyway.
+- **The 30-minute restart check** (cron job `73aa4d1a`), now deleted.
+
+The lead's checklist for resuming is `~/ai-runs/pace/PAUSED.md`. It says where every piece stood. The uncommitted work is backed up in `~/ai-runs/pace/paused-2026-11-06b/`.
+
+- **Done since 00:30:** the M1 prep run and the engine-terms research finished, and the kit is frozen as 1.0.0 (`6ac0c56`, pushed).
+- **Next, on resume:**
+  1. Finish and test the team driver's fixes from Codex's review.
+  2. Export the assets into `kit/assets/`, and make `kit/routes/`.
+  3. Write the five team briefs.
+  4. Commit, then set up and start the teams.
+- **The start times:** the teams were set to start on 2026-11-07 at 12:00 EST, and Babylon on 2026-11-08 at 03:30. If the pause runs past the morning of Nov 7, the starts move (`tools/helpers/m1-setup.py`).
 
 ## The engine pick comes first (2026-11-06, 00:30)
 
@@ -53,7 +72,7 @@ The user said "Pause and save where you are" on 2026-11-03 at about 06:08, and "
 - The 30-minute restart check is back as cron job `73aa4d1a` (`13,43 * * * *`). It ends after 7 days, on 2026-11-12, so renew it then.
 - The workflows waited half an hour because the Workflow tool was off. The app showed the account's plan as "Pro", though the user's Billing page says Ultra, and Claude Code turns workflows off by default on Pro. `~/.claude/settings.json` now sets `"enableWorkflows": true` (2026-11-05), so they stay on whatever plan the app shows.
 
-The pause is recorded in `~/ai-runs/pace/PAUSED.md`, and the one before it (2026-11-02, 12:03 to 17:15) in `PAUSED-2026-11-02.md` there. The backup branch `backup/wip` holds the unchecked work in progress as it stood at the pause, with the helpers' patches (`paused-2026-11-03/`).
+The pause is recorded in `~/ai-runs/pace/PAUSED-2026-11-03.md`, and the one before it (2026-11-02, 12:03 to 17:15) in `PAUSED-2026-11-02.md` there. The backup branch `backup/wip` holds the unchecked work in progress as it stood at the pause, with the helpers' patches (`paused-2026-11-03/`).
 
 Every Claude workflow has stopped on the account's limits four times: on the weekly limit on 2026-10-27, on the 5-hour limit on 2026-10-30 at about 14:45 and on 2026-10-31 at about 21:10 (after about 2.6 hours of all six runs together), and on the weekly limit on 2026-11-01 at 07:05. The first three times the user said to go on; the fourth time the cron check below restarted them at 14:35, when the app showed the account with room again (0% of its 5-hour and weekly limits used). Each run restarted in this thread from the step it had reached, and the journals showed only the cut-off steps starting again. The Gearlings run as `build-gearlings-continue` (`wf_5ae12652-a3c`), which reuses the finished images, models, build tool and chirps, because resuming the old run would have redone paid Tripo work. A new thread can't resume these runs (a resume works only in the thread that started it); it would restart them from their scripts instead. Their work is in `~/ai-runs/<job>/`, unchecked until the lead verifies it:
 

@@ -4,6 +4,12 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-11-06
+
+- "We need to start making progress, we haven't even gotten to the point where we have selected the game engine yet, let alone started building/creating the game / What is left for us to select the game engine ?"
+- "The fine tuning should happen in the real game / Do the minimum needed to make a well-thought-out game engine selection / Only one is going to make it, so all the rest of that work is going to be thrown away. Is it not?"
+  - Claude's note: said at about 00:25 to 00:30 EST. Claude paused every asset-polish run at 00:33 (hands, feet, Tassel, the Gearlings and the trellis climb's round 9; record: `~/ai-runs/pace/PAUSED-2026-11-06.md`) and cut M1 to the minimum by the lead's rulings (`~/ai-runs/m1-min/rulings.md`). The engine test now uses the assets as they are. It keeps what tells the engines apart: drawing the real content, the walk-in bakery, movement and the camera, the busiest scene, load time, the 30-minute soak with a lost graphics device, and the five team-speed tasks. Tassel's help ladder, the voice lines and captions, and the asset-quality prerequisites are cut, and movement and contact precision are scored instead of knocking an engine out. The prep started at 00:58.
+
 ## 2026-11-01
 
 - "I got the ActorCore sub, and MoCap, / I think I got Auto rig pro already, please confirm / I didn't get the quick rig yet"

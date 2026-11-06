@@ -1,6 +1,48 @@
 # Next
 
-Read this first when picking the work up (a new thread, or `/loop`). Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-06 section below wins: the engine pick comes first. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+
+## The engine pick comes first (2026-11-06, 00:30)
+
+The user said: "The fine tuning should happen in the real game / Do the minimum needed to make a well-thought-out game engine selection / Only one is going to make it, so all the rest of that work is going to be thrown away. Is it not?" (`docs/decisions.md`). This section wins over everything below it.
+
+- **The asset polish is paused** for the real game, after the engine pick. That covers hands fix 4, feet fix 4, Tassel fix 4, the Gearlings' polish and Kimi's climb round 9.
+  - They are not limit stops, so the 30-minute check doesn't restart them.
+  - Each run's cut-off step and how to resume it are in `~/ai-runs/pace/PAUSED-2026-11-06.md`. Round 9's work in progress is backed up in `~/ai-runs/climb-fix/r9/paused/`.
+- **M1 is cut to the minimum** by the lead's rulings, `~/ai-runs/m1-min/rulings.md`.
+  - **The test measures the engines, not our assets:** every build uses the shared assets as they are, with their known flaws listed.
+  - **Kept:** what tells engines apart.
+    - drawing the real content: grass, sky, shadows, brass and wood, and thirteen skinned characters with 82-joint hands;
+    - the walk-in bakery, which is Devin's build C from the bakery tests (`.helpers/bld-proto/proto/`), with a yard, the trellis and a walkable stone roof top;
+    - movement and the camera, the barrel push and the busiest scene;
+    - load time, memory and frame time;
+    - the 30-minute soak with a lost graphics device;
+    - the five team-speed tasks.
+  - **Cut:** Tassel's help ladder, the voice lines and captions, Rafi's reactions, and the rule that every asset passes the characters and world gates before teams start.
+  - **Scored instead of gated:** movement and contact precision (G14, G15). They are measured and scored, and no longer knock an engine out.
+  - **One outside review of the cut kit, S1s only, then the kit is frozen as 1.0.0.**
+- **Running now:**
+  - `m1-min-prep` (run `wf_9aa4f2c6-6ff`, from 00:58):
+    - the kit cut to 1.0.0-rc1, written to `~/ai-runs/m1-min/kit-1.0.0-rc1/` so the harness job's kit/ stays as it is;
+    - the props and the bakery (`art/3d/m1/props/`);
+    - the ground, the islet and the far islands (`art/3d/m1/world/`), then the assembly with its checks;
+    - the characters (`art/3d/m1/characters/`);
+    - a fresh critic and one fix round for the kit and for the world.
+  - The kit harness and export fix 6b keep running.
+- **Next, in order:**
+  1. Check the kit rc. Codex reviews the cut once, for S1s; fix those, then copy the result into `kit/` as 1.0.0 once the harness job is done.
+  2. Check the world and the characters.
+  3. Verify export fix 6b and export everything into `kit/assets/` with `manifest.json`.
+  4. Apply `~/ai-runs/m1-min/harness-followups.md` to the harness, and prove the speed tasks' checks on the stub.
+  5. Write the five team briefs, with the engine notes in step 6 of "Next actions" below and `~/ai-runs/eng-rigs/verified-per-engine.md`.
+  6. Start the teams.
+- **Dates (targets):**
+  - **Nov 6:** the kit is frozen and the assets are made.
+  - **Nov 7:** the assets are exported and the briefs go out. PlayCanvas (Codex), Unity (Claude), Godot (Kimi) and Flax (Claude) start.
+  - **Nov 8, from 03:00:** Babylon.js (Devin) starts, when its quota resets.
+  - **Building:** 72 hours per team. Godot and Flax have a go/no-go at 24 hours, and every team gets Safari's report once, at hour 36.
+  - **Nov 11 to 13:** judging.
+  - **About Nov 14:** the pick.
 
 ## Running again (2026-11-05, 14:35)
 

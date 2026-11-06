@@ -20,22 +20,22 @@ The user said: "The fine tuning should happen in the real game / Do the minimum 
     - the five team-speed tasks.
   - **Cut:** Tassel's help ladder, the voice lines and captions, Rafi's reactions, and the rule that every asset passes the characters and world gates before teams start.
   - **Scored instead of gated:** movement and contact precision (G14, G15). They are measured and scored, and no longer knock an engine out.
-  - **One outside review of the cut kit, S1s only, then the kit is frozen as 1.0.0.**
+  - **One outside review of the cut kit, S1s only, then the kit is frozen as 1.0.0.** Done at about 04:00: Codex found one S1, and the lead fixed it (G10's camera check leaves out the barrel, which rocks and tips over as each team makes it, and whose pose builds don't report, as it leaves out the bakery's door). The lead also settled how GPU time is measured while Instruments can't record without a password: the GPU time macOS counts for Chrome's GPU process, since Chrome's own trace times its work on the processor (BOC-71). The kit is 1.0.0 in `kit/`, and the sealed file's 1.0.0 is in `~/ai-runs/kit-sealed/`.
 - **Running now:**
   - `m1-min-prep` (run `wf_9aa4f2c6-6ff`, from 00:58):
-    - the kit cut to 1.0.0-rc1, written to `~/ai-runs/m1-min/kit-1.0.0-rc1/` so the harness job's kit/ stays as it is;
+    - the kit cut to 1.0.0-rc1 (done; its critic's six S1s fixed);
     - the props and the bakery (`art/3d/m1/props/`);
     - the ground, the islet and the far islands (`art/3d/m1/world/`), then the assembly with its checks;
     - the characters (`art/3d/m1/characters/`);
     - a fresh critic and one fix round for the kit and for the world.
-  - The kit harness and export fix 6b keep running.
+  - `engine-terms` (run `wf_9950b94d-798`, from 02:52): each engine's WebGPU web export (BOC-98) and its branding terms (G11's paid licenses), from the makers' own pages, with an independent check. Needed before the briefs.
+- **Done:** the kit harness (verified by the lead: roost-core's tests and the harness's 314 tests pass), and the web export tool, committed as `01c5516` after export fix 6b and Codex's review (two S1s fixed by the lead, re-checked by Codex). The tool's items for the real game are in `~/ai-runs/export-test/fix-6/lead/later.md`.
 - **Next, in order:**
-  1. Check the kit rc. Codex reviews the cut once, for S1s; fix those, then copy the result into `kit/` as 1.0.0 once the harness job is done.
+  1. Apply `~/ai-runs/m1-min/harness-followups.md` to roost-core (needed before the teams start) and to the harness (its builder check before the teams start, the rest before judging), and prove the speed tasks' checks on the stub.
   2. Check the world and the characters.
-  3. Verify export fix 6b and export everything into `kit/assets/` with `manifest.json`.
-  4. Apply `~/ai-runs/m1-min/harness-followups.md` to the harness, and prove the speed tasks' checks on the stub.
-  5. Write the five team briefs, with the engine notes in step 6 of "Next actions" below and `~/ai-runs/eng-rigs/verified-per-engine.md`.
-  6. Start the teams.
+  3. Export everything into `kit/assets/` with `manifest.json`, with `tools/art/export_web.mjs`.
+  4. Write the five team briefs, with the engine notes in step 6 of "Next actions" below and `~/ai-runs/eng-rigs/verified-per-engine.md`.
+  5. Start the teams.
 - **Dates (targets):**
   - **Nov 6:** the kit is frozen and the assets are made.
   - **Nov 7:** the assets are exported and the briefs go out. PlayCanvas (Codex), Unity (Claude), Godot (Kimi) and Flax (Claude) start.

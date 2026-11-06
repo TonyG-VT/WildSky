@@ -1,0 +1,2496 @@
+# Aetherwild M1 build-off: the shared piece of the opening that every engine team builds, and how each
+# build is checked and measured. Plain-words guide: kit/README.md. How builds are scored: kit/m1-scoring.yaml.
+# Only the lead changes this file, and every change goes to every team at once.
+# YAML 1.1 readers (PyYAML, for one) and YAML 1.2 readers must read this file the same way: never write
+# y, n, yes, no, on or off unquoted, quote dates and versions, write no numbers with leading zeros, and keep
+# commas out of the items in [bracket lists].
+
+kit: aetherwild-m1-roost
+version: "1.0.0"
+date: "2026-11-06"
+status: frozen   # fixed as 1.0.0 on 2026-11-06, after its one review by another company's model, for S1s only (P5); from day 0 only the changes change_rule allows
+
+authority: >-
+  The plan the user approved (docs/plan.md, whose "Changes since your approval" list wins over the rest of
+  it) and the user's own words (docs/decisions.md) win over everything here. The slice contract
+  (docs/slice/contract.yaml, version 1.4.1) settles what the game is and how it works, and wins over this
+  file. The gate table in docs/performance.md sets the gates. This file says only which part of the game
+  the build-off builds, how every team builds it the same way, and how each build is checked and measured.
+  It adds no game rule.
+
+change_rule: >-
+  Only the lead changes this file and kit/m1-scoring.yaml. Every change bumps the version (major: it changes
+  what a build must do; minor: it adds something; patch: wording only), is listed under changes at the end,
+  and goes to every team at once, in the same words. From day 0, when the briefs go out, only two kinds of
+  change are allowed: patch changes, and the swap of a measuring step that proves impossible before any build
+  has been measured (kit/m1-scoring.yaml, BOC-71). Nothing a build must do changes after day 0, and neither do
+  the gates.
+
+how_to_read:
+  contract: >-
+    A path into the slice contract, docs/slice/contract.yaml 1.4.1. List items are named by their id, so
+    missions.roost.camera is the roost mission's camera and world_rules.counted-objects is that world rule.
+    What it points to is a game rule; this file repeats it and never changes it.
+  says: >-
+    the contract's or the plan's own words, or the gate table's (docs/performance.md), quoted where the
+    wording matters, with the source named when it isn't the contract
+  gate: a row of the gate table in docs/performance.md, or a list of rows
+  tests: acceptance tests in docs/slice/generated/acceptance.md, such as roost.COUNT
+  build_off_choice: >-
+    The build-off's own choice (BOC-01 to BOC-104), always with its why. It exists so that every team builds
+    and is measured the same way, and it holds only for M1. It is never a game rule; the game's own answer
+    comes through the contract. The numbers are fixed ids, not an order. When the winner's build goes on
+    into the slice, the lead lists every build-off choice in it, removes the test fixtures (the islet and
+    the collision post), and settles the rest through the slice contract, asking the user wherever one is
+    about what the game is or how it works.
+  open_question: >-
+    Something the contract doesn't settle (open_questions, at the end). The build-off choice named with it
+    holds for M1. The lead settles the question for the game, and asks the user where it's about what the
+    game is or how it works.
+  settled_question: >-
+    An open question the lead has settled (open_questions, at the end). It keeps its id, and its entry says
+    how it was settled in place of a meanwhile.
+  paths: kit/ paths are in this repo; the lead adds the folders under kit_contents before the builds start, except kit/tasks/, which only the team-speed runs' own copies of the builds get, after the deadline
+
+this_mac: >-
+  Every build is measured on this Mac, an Apple M5 Max (40-core GPU, 128 GB), the only machine there is.
+  It is far stronger than most modern machines, so its numbers show trends, not what an average laptop
+  gets. That is why every report also records the lowest quality tier's GPU time per frame, as the stand-in
+  for weaker modern machines. That number has no limit (nothing the user said sets one); it breaks ties
+  between builds (kit/m1-scoring.yaml, tie_breaks).
+
+kit_contents:
+  - path: kit/README.md
+    what: the plain-words guide
+  - path: kit/m1-roost.yaml
+    what: this file
+  - path: kit/m1-scoring.yaml
+    what: the scoring sheet
+  - path: kit/assets/
+    what: the shared assets (assets, below), from the lead
+  - path: kit/roost-core/
+    what: the engine-free module that decides the roost's numbers (roost_core, below), from the lead
+  - path: kit/harness/
+    what: >-
+      the probe every build loads, the lead's measuring scripts (test_hook and measurement, below) and a
+      hook-conformance stub page that does everything the test hook asks in the simplest way, from the lead
+  - path: kit/routes/
+    what: >-
+      the capture routes as exact camera and walking samples, with the moments of their stills (capture_routes,
+      below), and the fixed spots, solids and walks that the movement and contact measures use (G14-movement
+      and G15-contact, kit/m1-scoring.yaml, feel.measures; the walkable bakery's among them), from the lead
+  - path: kit/tasks/
+    what: >-
+      the team-speed tasks' files, added only after the deadline and only to the team-speed runs' own copies
+      of the builds, never to this repo; until then they are sealed, and the tasks' checks stay in the
+      lead's harness add-on (kit/m1-scoring.yaml, team_speed)
+
+proofs_before_1_0_0:
+  why: >-
+    the measuring steps below depend on tools and apps that must be shown to work, each before its step is
+    first used: the teams' setups and the shared assets before any team starts, and the sealed checks during
+    the build days; a step that proves impossible is swapped as change_rule says (kit/m1-scoring.yaml, BOC-71)
+  list:
+    - >-
+      the harness runs end to end on the hook-conformance stub, which reports the anchors back, plays a camera
+      path, walks a puppet, steps frames, loses its graphics device, runs ?route=golden and logs every event
+      type; and the harness's own count of how much of the character shows (gates, G10-feel) agrees with the
+      stub's frames, checked by eye
+    - >-
+      the response check (gates, G10-feel) works on the hook-conformance stub: with the probe sending each
+      input in a browser task queued right after a drawn() call, it finds each of the stub's responses in the
+      first frame drawn after the input, and none in the baseline run with no input
+    - >-
+      each critic channel (Gemini, Grok and Claude, each through its own app, in an empty scratch folder),
+      run exactly as it will be, takes placeholder captures; what each takes (video or not, files per
+      message, sizes) is written into kit/m1-scoring.yaml (visuals.stills.material, visuals.motion.material
+      and feel.critics.material)
+    - >-
+      the graphics-device-loss method (gates, G6-stability) works on a stub page in Chrome, Safari and
+      Playwright's WebKit, drawing through WebGPU and through WebGL2, and the harness checks a recovery
+      inside the page and a recovery by the page's own reload the same way
+    - sound starts on a stub page the way measurement.sound says, in Chrome and in Safari
+    - the frame cap (quality_tiers.frame_cap) gives frames about 16.7 ms apart on this Mac's 120 Hz main display, in Chrome and in Safari
+    - roost-core and its golden cases exist (roost_core) and pass in Chrome's, Safari's and Firefox's engines
+    - >-
+      Playwright's WebKit gives a WebGPU adapter and device on this Mac (checked on 2026-10-26: WebKit 27.2,
+      headless included, on an https page; Playwright's own Chromium needs its --enable-unsafe-webgpu switch
+      when headless)
+    - >-
+      every team's working setup, and the team-speed agent's inside the sandbox it runs in (kit/m1-scoring.yaml,
+      team_speed.agent), can build a stub for its engine from the command line, run the harness server on its
+      own ports (each team gets the same number of ports) and run Chrome with the GPU, itself or through
+      kit/harness/'s builder check; Safari reports come from the lead (kit/m1-scoring.yaml, timeline)
+    - >-
+      the team-speed runs' sandbox keeps the sealed file, the task files, the reference versions, the harness
+      add-on, the lead's harness home and the rest of the home folder (the kit's old drafts and reviews and
+      the lead's transcripts included) out of a run's reach, shown with a planted secret in each of those
+      places, as tools/sandbox/test.sh shows one
+    - >-
+      every engine team's working setup can't read the sealed file or anything kept with it, the kit's old
+      drafts and reviews, the lead's harness home, or the lead's transcripts and scratch folders: it runs
+      inside tools/sandbox/run.sh, or under a profile with the same read denials, shown before any team
+      starts with a planted secret in each of those places, as tools/sandbox/test.sh shows one; each team's
+      harness runs set M1_HOME inside its own clone (kit/harness/)
+    - the shared assets exist, with every file's size in the manifest (assets.file_sizes), and load in the hook-conformance stub
+    - >-
+      the lead writes the sealed team-speed task file, the task files and the harness add-on that runs the
+      tasks' checks, and keeps them all out of this repo and out of every team's folder until the deadline.
+      The add-on runs every sealed check end to end on the hook-conformance stub, with its harness runs kept
+      in an M1_HOME beside the sealed file, and with a reference version of each task kept with the sealed
+      file: each check passes on its reference version and fails on a version made to fail it. Then the lead
+      writes the SHA-256 of every task file and of the add-on into the sealed file, and the sealed file's
+      SHA-256 into kit/m1-scoring.yaml (team_speed.sealed_sha256). The checks are proven on the stub during
+      the build days, since judging is when they run
+
+# ---------------------------------------------------------------------------------------------------------
+# The piece
+# ---------------------------------------------------------------------------------------------------------
+
+piece:
+  what: >-
+    The roost mission, "Gearlings home", as one playable chunk. Rafi's roost has ten perches in two rows of
+    five; 3 Gearlings are home and 7 perches glow empty. The child finds the 7 runaways nearby and leads
+    them home until all ten perches are full.
+  contract: [missions.roost, missions.roost.story]
+  numbers:
+    contract: missions.roost.numbers.first_play
+    perches: 10
+    home_at_start: 3
+    runaways:
+      - group: roof
+        count: 2
+        where: Plum's roof
+        reach: climb the brass-rung trellis
+      - group: barrel
+        count: 1
+        where: a barrel by the dock
+        reach: push the barrel
+      - group: long-grass
+        count: 4
+        where: the long grass
+        reach: walk near them and they follow
+  start:
+    build_off_choice: BOC-01
+    what: >-
+      After the start control, the player stands at anchor.player_start, about 12 m in front of the roost
+      and facing it, with Tassel beside them. The roost mission begins when the player reaches the roost
+      (camera.roost_framing.reaching).
+    why: >-
+      The arrival, which ends when the child reaches the roost (missions.arrival.done_when), is out of this
+      piece. A short walk in gives the movement and the camera something to do before the roost.
+  done:
+    contract: [missions.roost.done_when, missions.roost.world_response.exact]
+    what: all ten perches are full; then come the ten counting chimes and the low bell of ten, and Rafi cheers
+  after_done:
+    build_off_choice: BOC-02
+    what: the player can keep walking around; nothing new happens, and there is no end screen
+    why: menus and later missions are out of this piece
+  time_of_day:
+    contract: time_of_day
+    says: dawn at the arrival, day in Highwind Haven
+    what: day, the same for the whole piece
+  weather:
+    build_off_choice: BOC-03
+    what: no rain and no change of the daylight during the piece; indoors, the bakery's room has its own light (piece.walk_in.inside)
+    why: >-
+      The contract allows rain only between attempts at stations that allow it (ambient.world), and the
+      roost names none. The stability row's 30-minute run has fast travel between areas while it rains;
+      docs/performance.md (Which gates apply when) says M1's run has neither, because this piece has none
+      (OQ-09), and G6 adds a stand-in for the fast travel.
+  walk_in:
+    build_off_choice: BOC-102
+    what: >-
+      Plum's bakery is walkable: build C from the bakery prototype (scripts/build_c.py, export/bakery_c.glb
+      and its REPORT.md), the code-built shell of its build A (real walls, a hinged door, windows and the
+      inside with the oven) with Tripo hero props (the oven, the sign, the awning and the chimney top), and
+      with what the roost piece needs added below.
+    contract: [walk_in.in.bakery, walk_in_rule]
+    says: >-
+      My change to M1 for this: Plum's bakery is walkable in the roost piece, so every engine is judged on
+      doors, the camera indoors, changing light and loading rooms.
+    source: docs/plan.md, Changes since your approval (Places you walk into)
+    yard: >-
+      In front of the bakery's door, a paved yard about 6 m deep across the door's wall, enclosed by a low
+      stone wall about 0.8 m high with one gate gap about 1.5 m wide, toward the roost (anchor.yard_gate).
+    trellis: >-
+      The brass-rung trellis stands on the bakery wall that faces the yard, beside the door. It, the wall
+      under it and the roof's walkable part match the motion proof's trellis spec exactly (its
+      tools/anim/specs/trellis.json and local/out/skywright-test-trellis.glb): 17 rungs 0.21064 m apart,
+      rungs and rails 30 mm across, the rails 0.5 m apart and running 0.737 m past the roof's top, the wall
+      0.16 m behind the rungs, and the roof slab with its edge and coping where the spec puts them. The
+      Skywright's climb clips were fitted to that trellis and must fit the kit's (assets.hands_and_feet).
+    roof: >-
+      The roof's walkable part is a flat grey stone top at the trellis's top, 3.58 m above the yard (17 rung
+      spacings), at least 2.4 m by 2.4 m, with roof.corner.1 to roof.corner.4 at its corners
+      (assets.details.marked_nodes). The roof pair wait there (anchor.gearling.04 and anchor.gearling.05).
+    door: >-
+      The door stands open, or opens as the player comes near it: the build's choice. Its leaf is a node of
+      its own, turning on its hinge, with a collision shape of its own.
+    inside: >-
+      One room, with the oven, the counter, the shelves and the table, so there are no rooms to hide or load.
+      Indoors the light changes: the room has the light of its windows, its door and the oven's glow, not the
+      open sky's, while the daylight outside stays as BOC-03 says; how each build lights it is its own
+      (assets.rule). The automatic camera works in the small room as it does outside: it keeps the player in
+      view (camera.keep_in_view) and never shows the inside of a wall (camera.never_inside_things).
+    collision: >-
+      Collision shapes (assets.details.collisions) for its walls, the roof's walkable part and the rest of
+      the roof, its floor and furniture, the yard with its low wall, and the door.
+    checked: >-
+      R10-bakery shows it (capture_routes); G10's camera share counts R10's frames (gates, G10-feel); K18
+      checks the camera there and K27 judges its light (kit/m1-scoring.yaml); and the room's floor, and what
+      the player walks against inside it, are among the movement and contact measures' spots and solids
+      (kit/m1-scoring.yaml, feel.measures).
+    why: >-
+      A walk-in interior with the camera indoors is one of the things that tell engines apart for this game.
+      Build C exists, so every team gets the same bakery at once; one room keeps it to what the engine must
+      do; and the trellis's exact numbers keep the Skywright's published climb clips fitting (the lead's
+      ruling M1, 2026-11-06).
+    settled_question: OQ-13
+  in:
+    - what: the roost mission, from reaching the roost to the tenth Gearling home
+      contract: missions.roost
+    - what: Rafi's chalk tally and his cheer
+      contract: [missions.roost.machine_numbers, missions.roost.world_response.exact]
+    - what: the ten counting chimes and the low bell of ten
+      contract: missions.roost.world_response.exact
+    - what: Tassel following, pointing the way, and returning the child after a fall
+      contract: [tassel.pointing, world_rules.no-fail]
+    - what: the player verbs this piece needs, by touch, by keyboard and mouse, and by controller
+      contract: [player.verbs, world_rules.controls]
+    - what: the automatic camera and the roost framing
+      contract: [world_rules.controls, world_rules.camera-help, missions.roost.camera]
+    - what: the walkable bakery, with its yard, its door, its one room, the trellis and the roof's walkable part
+      contract: [walk_in.in.bakery, walk_in_rule]
+      see: piece.walk_in
+    - what: grass, sky, clouds, the cloud sea, far islands and wind
+      contract: ambient.world
+    - what: the start control, which also starts the sound
+      contract: missions.arrival.actions
+    - what: two quality tiers, top and lowest
+      source: docs/performance.md, under the gate table
+      says: >-
+        Every report also records the lowest quality tier's GPU time per frame on this Mac, as the stand-in
+        for weaker modern machines. It has no limit (nothing the user said sets one); in M1 it breaks ties
+        between builds.
+    - what: recovery when the graphics device is lost
+      gate: Stability
+    - what: the roost's numbers and pointing decided by roost-core
+      see: roost_core
+    - what: the test hook, the probe and the switches the harness uses
+      see: test_hook
+  out:
+    - what: >-
+        saves, reloads and save codes, and Rafi still remembering after a reload, apart from the snapshot a
+        build may write, and restore after its own reload, to recover from a lost graphics device (gates,
+        G6-stability)
+      contract: [world_rules.atomic, missions.roost.saves, saves]
+      tests_left_out: [roost.SAVE, roost.ATOMIC]
+      build_off_choice: BOC-04
+      why: >-
+        Saving works through plain code that tells engines apart less than the rest, and it comes with the
+        game's own build. A game may recover from a lost graphics device by its own reload with the roost
+        unchanged (OQ-11), which needs that one snapshot.
+    - what: undo and reset
+      contract: world_rules.reversible
+      tests_left_out: [roost.UNDO]
+      build_off_choice: BOC-05
+      why: what undo and reset mean at the roost isn't settled yet
+      open_question: OQ-06
+    - what: the sound-off mime and the picture prompt to turn the sound on
+      contract: [world_rules.sound-off, missions.roost.sound_off]
+      tests_left_out: [roost.MUTED]
+      build_off_choice: BOC-06
+      why: it adds animation and screen work that tells engines apart less than the rest; it comes with M2
+    - what: automatic quality-tier detection and the governor
+      build_off_choice: BOC-07
+      why: they would change the quality while it is being measured; M1 measures two fixed tiers (quality_tiers)
+    - what: the arrival and every other mission, the town, and townsfolk other than Rafi
+      contract: missions
+    - what: picking a look and a name
+      contract: [player.who, missions.arrival.actions]
+    - what: menus, settings, profiles, parent screens, the sketch pad, the booklet and Live Tassel
+      contract: [outside_play.profiles, outside_play.parent-screen, outside_play.sketch-pad, outside_play.booklet, outside_play.live-tassel]
+      build_off_choice: BOC-81
+      why: >-
+        They are screens and services outside play, which tell engines apart less than the 3D piece does;
+        profiles hold saves and learning records, which are out (BOC-04); and Live Tassel is M3 work. They come
+        with the game's own build.
+    - what: the "How did you know?" question
+      contract: missions.roost.how_did_you_know
+      why: the roost has none (the mission's how_did_you_know is empty, and the roost grades no skill)
+    - what: dizzy checks and Muddlers
+      contract: [tassel.dizzy_checks, muddlers]
+      why: they come only on skills the child has at independent or above, and M1 keeps no learning record (BOC-04)
+    - what: Tassel's favorite number and its thinking knot
+      contract: [outside_play.favorite-number, tassel.who]
+      build_off_choice: BOC-82
+      why: >-
+        Tassel picks its favorite number each morning and points it out through the day, which a few minutes of
+        play can't show and would add unprompted lines; and the contract doesn't say when the child is
+        thinking at the roost, where the child finds and leads rather than plans. Both come with the game's own
+        build.
+    - what: the clockwork bees and glowing moths, and background visitors
+      contract: [ambient.creatures, ambient.people, creatures.clockwork-bee, creatures.glow-moth]
+      build_off_choice: BOC-83
+      why: >-
+        Flowers bloom where the bees pass, and flowers are out (BOC-09); the moths gather at lamps at night,
+        and the piece is day; visitors belong to the town, which is out with the other townsfolk.
+    - what: glide, carry and place, pull, turn a crank, ring, toot, and set a notch or dial
+      contract: player.verbs
+      why: later missions bring them
+    - what: slide on steep grass
+      build_off_choice: BOC-08
+      why: the area's only slope is a gentle bank (layout), so nothing here is steep enough to slide on
+    - what: Tassel fetching tools
+      contract: tassel.fetches
+      why: the roost needs no tools
+    - what: flowers in the grass
+      contract: ambient.world
+      build_off_choice: BOC-09
+      why: they come with the game's own build
+    - what: faces that swap in time with the voice, music, footsteps, and any sound not listed under audio
+      build_off_choice: BOC-10
+      why: every build then sounds and talks the same, and the lead has fewer files to make; they come with M2
+    - what: the threads of light between islands
+      contract: missions.crest.assets.scenery
+      build_off_choice: BOC-11
+      why: >-
+        The contract lists them among the crest's scenery, not the arrival's or the roost's; they are judged
+        when the game builds the crest.
+    - what: the roost's help ladder (levels 2 to 6), with Tassel's help offers, their timings, its quiet rules and its lines
+      contract: [missions.roost.help, tassel.ladder, tassel.help_rules, tassel.quiet_during]
+      tests_left_out: [roost.TASSEL, roost.TOGETHER]
+      build_off_choice: BOC-103
+      why: >-
+        Help logic and dialogue timing are plain code that every engine runs the same way, and their tuning
+        belongs in the real game (the lead's ruling M2, 2026-11-06). Tassel still follows the child, points
+        the way with its tail and the ripple, and returns the child after a fall, and roost-core still answers
+        for the pointing.
+    - what: every voice line and its caption, Rafi's lines and his reactions included
+      contract: [world_rules.voiced, missions.roost.heard, missions.roost.reactions, outside_play.lines]
+      tests_left_out: [roost.LINES, roost.REMEMBER]
+      build_off_choice: BOC-104
+      why: >-
+        Dialogue and its timing are plain code that tells engines apart less than the rest (the lead's rulings
+        M3 and M4, 2026-11-06). The sounds stay (audio), and Rafi still chalks the tally and cheers. The voices
+        come with the game's own build.
+
+# ---------------------------------------------------------------------------------------------------------
+# The area
+# ---------------------------------------------------------------------------------------------------------
+
+area:
+  contract: [places.haven.roost, places.haven.bakery, places.haven.dock, missions.roost.assets]
+  holds:
+    - id: roost
+      what: Rafi's roost, ten perches in two rows of five; the perches are placed by code
+      contract: [missions.roost.story, world_rules.counted-objects]
+    - id: chalk-board
+      what: Rafi's chalk board beside the roost, where he chalks the tally
+      contract: [missions.roost.assets.hero_props, missions.roost.machine_numbers]
+    - id: bakery
+      what: >-
+        Plum's bakery, walkable (piece.walk_in): its yard in front of its door, inside a low wall with one gate
+        gap; the brass-rung trellis up the wall that faces the yard; the roof's flat grey stone top, its
+        walkable part, where the 2 roof runaways wait; and its one room inside
+      contract: [places.haven.bakery, walk_in.in.bakery, missions.roost.assets.hero_props, missions.roost.numbers.first_play]
+    - id: dock
+      what: the sky-dock and its crane at the island's edge, with the barrel that 1 runaway is hiding in
+      contract: [places.haven.dock, missions.roost.numbers.first_play]
+    - id: long-grass
+      what: a field of long grass where 4 runaways wander
+      contract: [missions.roost.assets.scenery, missions.roost.numbers.first_play]
+    - id: edge
+      what: the island's edge, open to the cloud sea far below
+      contract: [ambient.world, world_rules.no-fail]
+    - id: far-islands
+      what: far islands seen through cloud
+      contract: missions.arrival.assets.scenery
+    - id: bank
+      what: a gentle grassy slope down toward part of the edge
+      see: layout
+    - id: islet
+      what: a small grassy islet floating off the edge, lower than the area and out of reach
+      build_off_choice: BOC-12
+      why: a test fixture for grass fix F1 (grass tells separate islands apart); it is not a game decision
+    - id: wall
+      what: a stone wall about 2.5 m high closing the side toward town
+      see: layout
+    - id: collision-post
+      what: a plain wooden post 0.3 m across and 1.5 m high, 2 m to the left of the player's start, off the walk to the roost
+      build_off_choice: BOC-92
+      why: a test fixture for the first-play check (test_hook.marks), kept out of the way of play and of most captures; it is not a game decision
+
+layout:
+  build_off_choice: BOC-13
+  why: >-
+    The contract names the places but not where they stand. One shared layout lets every capture route and
+    every test hit the same spots in every build. The bank gives grass fix F3 (blades tilt on slopes) a
+    slope to show on; the wall closes the side toward the town, which is out of this piece, and is too high
+    to jump or mantle over (player.movement); the dock's rails keep the barrel on the dock.
+  units: meters, with glTF's axes (+Y up)
+  exact_spots: >-
+    The lead's ground asset (haven-ground) holds every anchor below as a named empty node, and its positions
+    are the exact layout. The plan below is what the lead builds it to.
+  frame: >-
+    Distances are from anchor.roost, the front middle of the roost at the height of its deck. The roost faces
+    +Z. Seen by someone standing in front of the roost, +X is to their right. The ground asset's origin is
+    anchor.roost, so this is also its glTF world frame, and the test hook uses it too (test_hook.frame).
+  plan:
+    - the player's start about 12 m in front of the roost, facing it, with the collision post 2 m to its left
+    - Rafi and his chalk board just to the right of the roost and facing the same way, so one view shows the perches and the tally
+    - the bakery about 20 to 25 m to the left, its door toward the roost; its yard in front of the door, inside a low wall with a gate gap about 1.5 m wide toward the roost; the trellis climbs the wall that faces the yard, 3.58 m (17 rungs) to the roof's walkable part; the 2 runaways wait on that flat grey stone top (piece.walk_in)
+    - the dock about 25 to 30 m to the front right, reaching out over the edge, with its crane and low rails along its sides; the barrel stands near its land end
+    - the long grass about 20 m behind the roost, a field about 20 m by 15 m, with the 4 runaways spread 2 to 6 m apart inside it
+    - the bank sloping about 15 to 20 degrees down toward the edge, beside the long grass
+    - the edge open along two sides (behind and to the right), with the cloud sea about 150 m below the deck
+    - the islet about 8 m across, 6 to 12 m lower than the edge and 10 to 15 m out from it, near the bank
+    - the stone wall, about 2.5 m high, along the town side
+    - 3 to 5 far islands between 400 m and 3 km away, some higher and some lower than the area, partly hidden by cloud
+    - paths of stone or packed earth between the places, and a wooden deck under the roost, all without grass
+  placing: >-
+    The ground asset also holds a placement node for every prop, named place. and the prop's asset id
+    (place.roost-frame, place.chalk-board, place.bakery, place.trellis, place.barrel, place.dock,
+    place.collision-post and place.islet); the far islands stand at anchor.far.1 and the rest, and the ten
+    perches at the roost frame's perch spots (roost.perches). Each build puts each prop at its node, with the
+    node's position and rotation.
+  anchors:
+    - id: anchor.player_start
+      what: where the player starts, facing the roost
+    - id: anchor.collision_post
+      what: the middle of the collision post's foot, 2 m to the left of the start
+    - id: anchor.roost
+      what: the front middle of the roost at deck height; the roost faces its +Z
+    - id: anchor.rafi
+      what: where Rafi stands
+    - id: anchor.chalk_board
+      what: the middle of the chalk board's writing face
+    - id: anchor.trellis_bottom
+      what: the foot of the trellis in the yard
+    - id: anchor.trellis_top
+      what: the top of the trellis at the roof's edge
+    - id: anchor.yard_gate
+      what: the middle of the yard's gate gap
+    - id: anchor.gearling.04
+      what: where gearling.04 (Boing) waits on the roof's stone top, where its red shows against the stone and the sky
+    - id: anchor.gearling.05
+      what: where gearling.05 (Dandy) waits on the roof's stone top
+    - id: anchor.barrel
+      what: where the barrel stands on the dock, with gearling.06 inside
+    - id: anchor.gearling.07
+      what: where gearling.07 wanders in the long grass
+    - id: anchor.gearling.08
+      what: where gearling.08 wanders in the long grass
+    - id: anchor.gearling.09
+      what: where gearling.09 wanders in the long grass
+    - id: anchor.gearling.10
+      what: where gearling.10 wanders in the long grass
+    - id: anchor.bank
+      what: the middle of the bank's slope
+    - id: anchor.edge_walk_start
+      what: the start of the walk along the edge in R4
+    - id: anchor.edge_walk_end
+      what: the end of that walk, at the foot of the bank
+    - id: anchor.islet
+      what: the middle of the islet's top
+    - id: anchor.sun
+      what: its -Z points along the sunlight
+    - id: anchor.wind
+      what: its -Z points the way the wind blows
+    - id: anchor.far.1
+      what: a far island (likewise anchor.far.2 to anchor.far.5, as many as the lead places)
+    - id: anchor.grass_near
+      what: the middle of the long grass's near side, toward the roost, for the setups
+    - id: anchor.grass_far
+      what: the middle of the long grass's far side, for the setups
+  tasks: the sealed team-speed tasks bring their own anchors in a task-only file after the deadline (kit/m1-scoring.yaml, team_speed)
+  edge_points: >-
+    The ground asset also lists points every meter along the walkable edge, in its glTF extras, for the
+    harness's fall tests. Builds don't need to read them.
+
+# ---------------------------------------------------------------------------------------------------------
+# The player and the camera
+# ---------------------------------------------------------------------------------------------------------
+
+player:
+  contract: player
+  look:
+    asset: skywright
+    build_off_choice: BOC-14
+    what: the one Skywright look in the kit
+    why: >-
+      The child picks a look from a few (player.who), but picking is out of this piece, and one look keeps
+      every build the same.
+  verbs:
+    contract: [player.verbs, missions.arrival.actions, missions.roost.actions]
+    in_this_piece:
+      - verb: walk and run
+        why_here: walking near Gearlings so they follow, and leading them home (missions.roost.actions)
+      - verb: jump
+        why_here: the child has it from the arrival (missions.arrival.actions), and the jump forgiveness tests (jump_forgiveness) need it
+      - verb: auto-mantle
+        why_here: getting onto Plum's roof from the top of the trellis (missions.arrival.actions has it too)
+      - verb: climb
+        why_here: the brass-rung trellis up to Plum's roof and back down (missions.roost.numbers.first_play); brass rungs are the only climbable thing here
+      - verb: push
+        why_here: the barrel by the dock (missions.roost.numbers.first_play)
+      - verb: call Tassel
+        why_here: asking Tassel for the way (missions.roost.actions, tassel.pointing)
+    not_in_this_piece: piece.out lists the rest of player.verbs, and why
+  movement:
+    build_off_choice: BOC-15
+    why: >-
+      The shared area's heights must suit every build, and the feel tests drive every build the same way.
+      Inside these ranges each team tunes the feel, which is part of what the critics judge. The game's own
+      numbers are tuned in M2.
+    run_speed_m_per_s:
+      min: 3.5
+      max: 5.0
+    walk_speed: about half the run speed or less
+    jump_height_m:
+      min: 0.7
+      max: 1.0
+    auto_mantle_ledge_m:
+      min: 0.5
+      max: 1.3
+    step_up_m:
+      max: 0.3
+    walkable_slope_deg:
+      max: 35
+    drops: the player lands on its feet from drops of up to 4 m, such as off Plum's roof; nothing in the game hurts the child (world_rules.no-fail)
+    measured: >-
+      These ranges are the target every build tunes to, so the builds compare: the harness measures each
+      build's movement against them and reports it inside the feel score (kit/m1-scoring.yaml, feel.measures,
+      G14-movement), never as a gate (the lead's ruling M5).
+  jump_forgiveness:
+    build_off_choice: BOC-70
+    what: a jump pressed up to 0.15 seconds after walking off a ledge still jumps, and a jump pressed up to 0.15 seconds before landing jumps on landing
+    why: the gate asks for jump forgiveness tests but neither the plan nor the contract gives numbers; 0.15 seconds is the figure in the plan's experience director section (docs/background/), which is history, not binding
+    open_question: OQ-07
+    checked: jump forgiveness, tested 20 times each way at points the lead picks, all passing, is on the feel checklist (kit/m1-scoring.yaml, K26-jump-forgiveness), no longer in the feel gate (the lead's ruling M7)
+  inputs:
+    contract: world_rules.controls
+    says: >-
+      Touch (targets at least 2 cm; no drags or pinches required, so tap-then-tap always works), keyboard
+      and mouse, or controller.
+    rule: any one of the three alone plays the whole piece
+    mapping:
+      build_off_choice: BOC-16
+      why: >-
+        One mapping for every build, so the bots and the feel tests drive them all the same way, climbing down
+        included. The game's final mapping comes later.
+      keyboard_and_mouse:
+        move: W A S D or the arrow keys, relative to the camera
+        walk: hold Shift while moving
+        jump: Space
+        call_tassel: E (asks Tassel for the way)
+        skip_camera_help: Escape
+        turn_camera: move the mouse with the right button held (never needed)
+        climb_and_push: walk into the trellis or the barrel
+        climb_down: >-
+          on the roof, walk toward the trellis at the roof's edge above it, and the player takes hold and
+          climbs down; walking off any other edge of the roof drops to the ground
+        start: click the start control or press any key
+      controller:
+        mapping: the browser's standard gamepad mapping
+        move: left stick; how far it is pushed sets the speed
+        jump: bottom face button (button 0)
+        call_tassel: top face button (button 3)
+        skip_camera_help: right face button (button 1)
+        turn_camera: right stick (never needed)
+        climb_and_push: walk into the trellis or the barrel
+        climb_down: as on the keyboard, with the left stick
+        start: any button starts the piece; its sound starts as audio.starts says
+      touch:
+        move: tap the ground and the player walks there, finding the way around things
+        climb: tap the trellis and the player walks to it and climbs; at the top the player steps onto the roof; tap the yard below to climb back down
+        push: tap the barrel and the player walks to it and pushes it
+        jump: tap the jump button, bottom right
+        call_tassel: tap the Tassel button, bottom left
+        skip_camera_help: tap the skip button shown during a camera help
+        turn_camera: none
+        start: tap the start control
+        shown: touch buttons show only while the last input was touch, so they stay out of keyboard captures
+    touch_target_size:
+      build_off_choice: BOC-17
+      what: >-
+        Every touch target is at least 130 CSS pixels across, whether it is a page element or drawn by the
+        engine. The build lists every target it shows in state().touch_targets, and the harness checks the
+        sizes and taps 60 CSS pixels from each target's middle to see that it still answers.
+      why: >-
+        The contract asks for at least 2 cm. 130 CSS pixels is 2 cm even on the densest common touch screens
+        (an iPad mini shows about 163 CSS pixels per inch), so one number holds everywhere. The harness can't
+        see buttons an engine draws inside its canvas, so the build reports them.
+
+camera:
+  contract: [world_rules.controls, missions.arrival.camera, world_rules.camera-help, missions.roost.camera, tassel.timings]
+  automatic: >-
+    The camera works on its own through the whole piece (walking, climbing the trellis, on the roof, in the
+    long grass, at the edge, during falls and returns), so a child can finish without touching it.
+  keep_in_view:
+    gate: Feel
+    rule: >-
+      The camera never fully hides the character, and shows at least 30% of it in 99.5% of frames. Every
+      frame counts, camera helps included. The harness works out how much shows from what the build reports
+      (gates, G10-feel).
+  station:
+    contract: world_rules.counted-objects
+    says: A counted object holds still while it's counted, stands clear of grass and other objects, and is visible and distinct from the station's camera.
+    build_off_choice: BOC-87
+    what: >-
+      The roost's station camera is the roost framing's last view, and the automatic camera while the counting
+      chimes and the low bell of ten play, for as long as the player stays within 6 m of anchor.roost. It
+      holds all ten perches, the Gearlings on them and the chalk board's tally and number areas in view, with
+      nothing in front of them. It isn't a camera help: the controls stay live, and the player can walk out
+      of it.
+    why: the contract asks for counted objects to be visible and distinct from the station's camera, but doesn't say what the roost's station camera is
+    open_question: OQ-10
+  roost_framing:
+    contract: [missions.roost.camera, world_rules.camera-help, tassel.timings]
+    says: on reaching the roost, a framing of all ten perches for at most 3 seconds
+    rule: it can be skipped, and the controls stay live while it plays (no camera help ever runs past 8 seconds)
+    reaching:
+      build_off_choice: BOC-18
+      what: >-
+        The player reaches the roost the first time they come within 6 m of anchor.roost. The framing plays
+        only that once.
+      why: the contract doesn't say how near counts as reaching the roost
+  optional_turning:
+    build_off_choice: BOC-19
+    what: >-
+      The child may turn the camera (player.inputs) but never has to. How the automatic camera takes over
+      again is the team's choice.
+    why: the contract says the child can finish without touching the camera, which allows touching it; every build offers the same optional inputs
+  never_inside_things: the feel checklist (kit/m1-scoring.yaml, K18) checks that the camera never shows the inside of a wall, the roost, the bakery's walls, roof or furniture, or the ground; it isn't a gate
+
+# ---------------------------------------------------------------------------------------------------------
+# Tassel
+# ---------------------------------------------------------------------------------------------------------
+
+tassel:
+  contract: tassel
+  asset: tassel
+  who: >-
+    A loose end of the Skyloom that woke up: an apple-sized brass-and-glass bead in a knot of glowing thread,
+    with big eyes and a long tassel tail that works as a wind vane for the loom's own breeze.
+  following:
+    build_off_choice: BOC-20
+    what: >-
+      Tassel flies with the child through the whole piece, about 1 to 3 m away and around head height, with
+      its idle and its swish (the lead's ruling M2; assets.list.characters, tassel). It never hides the child
+      from the camera (camera.keep_in_view) and never passes through walls, the roost or the ground.
+    why: the contract has Tassel with the child but doesn't say how near
+  tail:
+    contract: [tassel.who, tassel.pointing]
+    says: Between asks, the tail follows the real wind.
+    what: between asks, the tail streams with the same wind that moves the grass (sky.wind)
+  pointing_the_way:
+    contract: tassel.pointing
+    says: >-
+      When the child asks for the way, the tail points and a ripple runs through the grass toward the goal.
+      No arrow or compass on screen.
+    build_off_choice: BOC-22
+    goal: >-
+      Before the child has reached the roost, the roost. After that, the nearest group not yet found; once
+      every runaway is following or home, the roost. A group counts as found only when every Gearling in it
+      is following the child or home, so the long-grass four stay a goal until the last of them follows.
+      roost-core chooses the goal (roost_core, askWay), so every build points the same way: the tail points
+      within 15 degrees, measured across the ground, of the direction from Tassel to the x and z of that
+      call's askWay answer (its roost-core-call event). kit/routes/ lists the expected goal for each of K14's
+      spots (kit/m1-scoring.yaml) and for R5, and lists goals only for spots where the long-grass Gearlings'
+      wander (about 2 m, BOC-30) can't change which group is nearest; at those spots, the answer's goal must
+      equal the goal kit/routes/ gives. The positions the build passes to askWay must match state() in the
+      frame of the call.
+    goal_points: >-
+      Roof group: anchor.trellis_bottom while the player is on the ground, and the nearer roof Gearling not
+      yet following while the player is on the roof or the trellis. Barrel: the barrel's Gearling, inside the
+      barrel or out of it. Long grass: the nearest long-grass Gearling that is neither following nor home.
+      The roost: anchor.roost.
+    nearest: >-
+      By straight-line distance across the ground (x and z only) from the player to each group's goal point;
+      when two are equally near, the order roof, barrel, long grass decides, and between two Gearlings of one
+      group, the lower id.
+    ripple: >-
+      Tassel comes to the child and the tail points at the goal. The ripple starts at the child and runs
+      along the ground toward the goal at about 8 m/s, for up to 30 m or until it reaches the goal, as a
+      band of grass about 2 m wide bending away from the child. It is part of the grass itself, never a
+      drawn overlay; where there is no grass on the way, it runs through the next grass in that direction.
+    why: >-
+      The contract says "toward the goal" without naming the goal at the roost. Counting a group as found
+      only when all of it follows keeps the honest world response true (the empty perches show how many are
+      still out), and the goal points, distances and numbers make the pointing and the ripple the same in
+      every build and easy to check.
+  fall_return:
+    contract: [world_rules.no-fail, tassel.timings, tassel.help_rules]
+    gate: Feel
+    says: A fall ends with Tassel returning the child to safe ground within 2 seconds, with nothing lost.
+    build_off_choice: BOC-29
+    why: the contract sets the time and "nothing lost" but not what counts as a fall or as safe ground
+    fall: >-
+      The player goes over the island's edge with no walkable surface beneath them, or ends up more than 3 m
+      below the walkable surface beneath them. A drop that lands on walkable ground, such as off Plum's roof,
+      is not a fall. The 2 seconds run from the frame the fall begins (the first frame with no walkable
+      surface beneath the player, or the first more than 3 m below it) to the frame the player stands on safe
+      ground with the controls live.
+    safe_ground: the last spot the player stood on that is at least 1.5 m from any edge, on the main island
+    nothing_lost: Gearlings that were following still follow, brought to safe ground beside the player, and the roost is unchanged
+    looks: Tassel must visibly do the returning; how it looks is the team's choice
+
+# ---------------------------------------------------------------------------------------------------------
+# The Gearlings, the roost and Rafi
+# ---------------------------------------------------------------------------------------------------------
+
+gearlings:
+  contract: [creatures.gearling, missions.roost.numbers.first_play, missions.roost.counted, world_rules.counted-objects]
+  says: >-
+    knee-high clockwork helpers whose wind-up keys turn as they walk; each has its own shape, colors,
+    wind-up key and personality, at counting stations too, and each still counts as one
+  count: 10, each its own instance with its own id, gearling.01 to gearling.10
+  designs: >-
+    The shared assets bring the ten designs (assets), from the lead's lineup in
+    docs/concepts/2026-10-26/gearlings.md, each with its own shape, colors, key, way of moving, habits and
+    perch pose.
+  who_is_where:
+    lineup: docs/concepts/2026-10-26/gearlings.md sets which design is in which group
+    home: [gearling.01, gearling.02, gearling.03]
+    roof: [gearling.04, gearling.05]
+    barrel: [gearling.06]
+    long_grass: [gearling.07, gearling.08, gearling.09, gearling.10]
+    waiting:
+      build_off_choice: BOC-30
+      what: >-
+        The runaways wait at their anchors, each in its own way (its idle style and habits); the long-grass
+        four wander within about 2 m of theirs, and gearling.06 (Nugget) is inside the barrel. While Nugget
+        is inside, it rocks the barrel now and then, so the barrel wobbles on its own, still standing at
+        anchor.barrel until it is pushed. How it rocks is the team's choice. Nugget's boom is left out with
+        every other sound not listed under audio (BOC-10).
+      why: >-
+        The contract and the lineup set the groups and who is in each, but not how far a runaway moves while
+        it waits; fixing it makes every build and capture alike. The lineup has Nugget "booming and rocking
+        the barrel, so a child can hear it and see the barrel wobble on its own".
+  follow:
+    contract: [missions.roost.actions, missions.roost.numbers.first_play]
+    says: walk near them and they follow
+    build_off_choice: BOC-31
+    why: >-
+      The contract says "walk near them and they follow" and "push the barrel", and has a Gearling in the
+      barrel, but doesn't say how near or what the barrel does; the lineup says how Nugget comes out and how
+      the roof pair come down (its decision 5).
+    when: only once the roost mission has begun (piece.start)
+    near: a runaway starts following when the player comes within 2.5 m of it and can reach it (the roof pair only from the roof)
+    barrel: pushing the barrel tips it over, and Nugget rolls out and rocks upright, ready to follow; the dock's rails keep the barrel on the dock
+    roof: >-
+      When the player climbs down the trellis, the roof pair come down after: Boing (gearling.04) follows the
+      player down the trellis, one bounce per rung, and Dandy (gearling.05) steps off the roof's edge beside
+      the trellis and floats down under its canopy.
+  following:
+    build_off_choice: BOC-32
+    what: >-
+      Followers keep up with the player at running speed, in a loose group about 1 to 5 m away, and each may
+      play its own habits from the lineup (such as Wag sniffing the child's shoes, Nugget peeking from behind
+      the child's legs, Zoom circling back and Boing copying the child). Whatever their habits, they go around
+      each other, the player and obstacles; never leave walkable ground (they never fall off the edge), with
+      one exception, the roof pair's way down from the roof, below; never block the player for more than half
+      a second; never hide the player from the camera; and never point the way. While the player is on the
+      trellis or the roof, followers on the ground wait near anchor.trellis_bottom and follow again when the
+      player comes down. The roof pair (gearling.04 and gearling.05), once following, follow the player on
+      the roof and come down as follow.roof says: Boing down the trellis, one bounce per rung, and Dandy
+      floating down. If the player drops off the roof instead of climbing down, they come down where the
+      player dropped, each in its own way. Followers hop where the player drops, and after a fall return they
+      are beside the player.
+    why: >-
+      The contract says they follow but not how. The lineup keeps the habits that react to the child, only for
+      show (its decision 3), and says how the roof pair come down after the child climbs down (its decision
+      5). It doesn't cover a drop off the roof, so coming down where the player dropped is the build-off's own
+      choice, made so every build and capture handles a drop the same way. The hard rules keep play fair and
+      the same to check in every build, and waiting at the trellis's foot gives every build the same answer
+      for followers on the ground while the player climbs.
+  walking:
+    contract: creatures.gearling
+    says: wind-up keys turn as they walk
+    keys:
+      build_off_choice: BOC-33
+      what: >-
+        Each Gearling's key turns its own way, as its design says (the lineup) and its file gives it (its key
+        extras and its key_turn and move clips): every key turns while its Gearling moves, and is still while
+        the Gearling is perched, apart from the one quick spin Yawn's (gearling.02) key gives when it wakes
+        on its perch (on_the_perch.still).
+      why: the contract says the keys turn as they walk, and gives each Gearling its own key; the lineup says how each one turns (Yawn's key "gives one quick spin when it wakes with a start"), and tying every key to its own file makes it the same in every build and checkable
+    motion: >-
+      Rigid parts moved by code (docs/architecture.md: "Clockwork creatures are rigid parts that walk
+      procedurally"), each Gearling in its own way, from its motion family, its personality values and its
+      reference clips (assets.details.gearling_parts).
+  chirps:
+    build_off_choice: BOC-34
+    what: each Gearling chirps its own chirp when it starts following and when it lands on its perch
+    why: the contract lists Gearling chirps (missions.roost.assets.audio) but not when they sound
+  going_home:
+    contract: [missions.roost.tests, missions.roost.counted]
+    build_off_choice: BOC-35
+    what: >-
+      When the player comes within 3 m of the roost's front with followers, every follower at that moment goes
+      home, one at a time, in the order they started following (roost_core, goHome). Each one takes 1.5
+      seconds from setting off to landing on its own perch, however it moves (how it gets up is the team's
+      choice), and the next one sets off when the one before has landed. Once going home has started, it goes
+      on wherever the player goes; Gearlings that start following later go home the next time the player
+      comes within 3 m.
+    why: >-
+      The contract doesn't say what sends them home, in what order or how fast. The lineup says how a Gearling
+      moves never changes how long a child waits (its decision 2), so one time holds for all ten; 1.5 seconds
+      is the build-off's own number.
+    perch_order:
+      contract: missions.roost.tests
+      says: perches fill in two-rows-of-five order (top row left to right, then the bottom row)
+      left_and_right: as seen by someone standing in front of the roost (from -X to +X in anchor.roost's frame)
+  on_the_perch:
+    contract: world_rules.counted-objects
+    says: >-
+      A counted object holds still while it's counted, stands clear of grass and other objects, and is
+      visible and distinct from the station's camera.
+    still:
+      build_off_choice: BOC-36
+      what: >-
+        A perched Gearling holds its perch pose (the lineup; its file's perch_pose extras and perch clip),
+        facing out, with its key still; only its blink plays (the shared blink in its file). The one exception
+        is Yawn (gearling.02) between counts: it dozes and snores in its perch pose, the tip of its nightcap
+        lifting and dropping with each snore, and as the player comes close it wakes with a jolt (its cap's
+        tip flips up, its key gives one quick spin and it looks around), then dozes again. How close, and how
+        soon it dozes again, are the team's choice; its snore is left out with every other sound not listed
+        under audio (BOC-10). A perched Gearling never leaves its perch or moves in a way that could change
+        which perch it is on or hide it. During the count (count_in_progress), perched Gearlings don't move
+        at all, blinks included.
+      why: >-
+        The contract says a counted object holds still while it's counted, without saying how still a perched
+        Gearling must be the rest of the time. The lineup has each one hold still in its perch pose on a
+        perch, plays every habit only between counts, and has Yawn asleep on its perch at first play, waking
+        with a jolt as the child comes close; Yawn "never snores while anything is being counted". The
+        lineup's "Yawn not snoring" on a perch (docs/concepts/2026-10-26/gearlings.md) is that perch pose,
+        the one Yawn holds while it's counted, so it doesn't rule out the dozing between counts.
+    count_in_progress:
+      build_off_choice: BOC-27
+      what: the count is the ten counting chimes and the low bell of ten, from the first chime until the bell has rung out
+      why: the contract doesn't say when the roost's count happens; the chimes are the only counting the roost plays out
+  numbers_honest:
+    contract: [missions.roost.world_response, world_rules.honest]
+    too_few: the empty perches keep glowing and show how many are still out
+    exact: ten counting chimes, then the low bell of ten; Rafi cheers
+    too_many: not possible (there are exactly 7 runaways)
+
+roost:
+  contract: [missions.roost.story, missions.roost.counted, world_rules.counted-objects]
+  perches:
+    what: >-
+      Ten perches, each its own instance with its own id, placed by code and never baked into another mesh,
+      numbered in fill order: perch.01 to perch.05 the top row left to right, perch.06 to perch.10 the
+      bottom row left to right.
+    spots: >-
+      The roost-frame asset marks the ten spots with empty nodes, perch-spot.01 to perch-spot.10 in fill
+      order, at the middle of each perch's standing surface. The code places each perch there.
+    layout:
+      build_off_choice: BOC-37
+      what: the lead places the spots about like this, in anchor.roost's frame, with every perch facing +Z
+      columns_x_m: [-1.28, -0.64, 0.0, 0.64, 1.28]
+      top_row_height_m: 1.2
+      bottom_row_height_m: 0.4
+      perch_width_m: 0.44
+      perch_depth_m: 0.44
+      why: >-
+        The contract says two rows of five but not their size. Each perch holds any of the ten built
+        Gearlings in its perch pose, its root at the perch spot, with a margin (measured on the built files on
+        2026-11-01; at 0.36 m deep, Tock's kickstand rested past the back edge), with room between the
+        perches.
+    look:
+      build_off_choice: BOC-91
+      what: >-
+        Every perch is an instance of the shared perch mesh (assets.list.props, perch), made by the lead's
+        script with the shared brass and wood textures, never by an AI generator; each build places one at
+        each perch spot by code.
+      why: >-
+        The most-counted objects then look the same in every build, so R3 compares how each engine renders
+        them rather than how each team shapes them, and a perch's shape never tells critics which build is
+        which. Each perch is still its own instance placed by code (world_rules.counted-objects).
+    glow: >-
+      Empty perches glow (missions.roost.world_response.too_few and missions.roost.sound_off both name
+      it); full perches don't.
+  frame:
+    asset: roost-frame
+    what: the structure that holds the perches, about 3.4 m wide to hold the perch span; it has no perches or perch-like parts of its own
+
+rafi:
+  contract: [cast.rafi, missions.roost.machine_numbers, missions.roost.world_response.exact]
+  asset: rafi
+  who: a 7-year-old Gearling keeper who chalks tallies at the roost
+  where:
+    build_off_choice: BOC-38
+    what: Rafi stands at anchor.rafi, beside the chalk board, with his idle, for the whole piece
+    why: the roost mission has Rafi chalking at the roost, and the contract doesn't say whether he moves about during it
+  tally:
+    contract: [missions.roost.machine_numbers, missions.roost.counted, world_rules.numbers-on-machines, world_rules.counted-objects]
+    says: Rafi chalks a tally for each Gearling home, in fives, with the number underneath
+    each_gearling_home: >-
+      One mark for each Gearling home, and the number underneath changes to the new count (roost.NUMERALS):
+      after each perch event, a tally event whose marks and number both equal the Gearlings perched comes
+      within 1 second and before the next perch event (BOC-39; kit/m1-scoring.yaml, K10-rafi); and in no
+      frame do the marks and the number differ from each other.
+    drawing:
+      build_off_choice: BOC-39
+      what: >-
+        Rafi turns to the board and chalks each mark as its Gearling lands, finishing it within 1 second of
+        the landing and before the next Gearling lands (kit/m1-scoring.yaml, K10-rafi). The board starts with
+        3 marks and the number 3, for the 3 Gearlings home. The number underneath is the number of Gearlings
+        home so far, 3 to 10, and it changes in the same frame as its mark appears. Fives are four upright
+        marks with the fifth drawn across them; the next marks start a new group of five beside it.
+      why: the contract says "in fives, with the number underneath" without saying when Rafi chalks, which number it is or how the fives are drawn
+      open_question: OQ-08
+    made_in_code: >-
+      Each mark is its own instance with its own id, tally.01 to tally.10, drawn by code with the shared
+      chalk texture in the board's tally area, never part of a mesh or a texture. The number is drawn from
+      the shared chalk digits in the board's number area.
+    chalking: >-
+      Rafi chalks with the kit's chalk clip, his chalk held at his hand's PinchSocket (assets.hands_and_feet);
+      the clip's extras give the moments the chalk touches and leaves the board (chalk_touch_s and
+      chalk_lift_s), and each mark appears as the chalk touches the board.
+  cheer:
+    contract: missions.roost.world_response.exact
+    what: after the counting chimes and the low bell of ten, Rafi cheers, with his cheer clip (audio.counting_chimes.timing; assets.list.characters, rafi)
+
+# ---------------------------------------------------------------------------------------------------------
+# Grass and sky
+# ---------------------------------------------------------------------------------------------------------
+
+grass:
+  contract: ambient.world
+  says:
+    - words: grass and flowers moving in the wind
+      source: contract ambient.world
+  what: >-
+    Our own grass, written by each team in its engine, working the way Grassworks does
+    (vendor/grassworks/src, a reference to learn from) and fixing its three flaws. The user, in
+    docs/decisions.md (2026-10-26): "if we can rebuild our own grass to work like that then that fine, use
+    grassworks as something to rebuild from so you understand how they did it".
+  own_code:
+    build_off_choice: BOC-41
+    what: >-
+      Each team writes its grass for this build, in its engine. Studying Grassworks and porting its
+      techniques and shader math into the engine's own shaders is the point. Running Grassworks' own code,
+      or using any ready-made grass or foliage system (the engine's or anyone else's), is not; the engine's
+      general features (instancing, shaders, compute, textures) are what the grass is built with. No file,
+      function or shader block may be copied from vendor/grassworks, renamed or not: the lead checks every
+      build with jscpd (at least 50 tokens) against vendor/grassworks/src, reviews every match, and puts the
+      results in the decision record.
+    why: the user asked for the game's own grass that works like Grassworks, built in whichever engine wins, and the build-off compares what each engine lets a team build
+  how_grassworks_works:   # read from its source; each team rebuilds these in its engine
+    - id: tiles-around-the-camera
+      what: >-
+        The ground is covered by a square grid of grass tiles, an odd number across, so one tile sits under
+        the camera. When the camera crosses into another tile, the tiles are moved to their new places
+        instead of being rebuilt. A tile is skipped when it is beyond the grass's reach or outside the
+        camera's view, judged with a box that spans the ground's height range plus the blade height.
+      source: Grassworks.js (_recalculateGridSize, repositionTiles, updateTileVisibilityAndLOD)
+    - id: instanced-blades
+      what: >-
+        Each tile draws one instanced mesh of thin blade strips. Blade places come from a jittered grid at
+        the highest density, so a blade sits in the same place at every level of detail, and each lower level
+        keeps a fixed random share of them. Values random per blade vary its height, width, color and facing,
+        and blades turn a little toward the camera so they never vanish edge-on.
+      source: helpers.js (createBladeGrassGeometry), GrassMaterial.js
+    - id: ground-height-on-the-gpu
+      what: >-
+        Each blade finds the ground's height in the vertex shader, from a height texture made once by looking
+        straight down at the terrain mesh and storing its height between its lowest and highest points. Fix
+        F1 replaces this part.
+      source: helpers.js (bakeTerrain), GrassMaterial.js
+    - id: wind-bending-on-the-gpu
+      what: >-
+        The vertex shader samples a tiling two-channel noise texture that scrolls along the wind's direction
+        over time. The noise gives each blade a bend direction and strength, on top of the blade's own resting
+        bend, and the bend grows from the base to the tip along a stiffness curve. The same noise varies the
+        color in patches.
+      source: GrassMaterial.js
+    - id: levels-of-detail-with-smooth-fading
+      what: >-
+        Four levels (high, medium, low, very low) have fewer blades and fewer segments farther away. The CPU
+        swaps a tile's mesh by distance, and in the shader each blade fades out across a narrow band near each
+        level's boundary, using its own random value, so the grass thins out smoothly instead of popping. A
+        wider fade near the far limit makes the field's edge look round and soft.
+      source: Grassworks.js (lodDetail), GrassMaterial.js (lodTransitionWidth, lodEndTransitionWidth)
+    - id: characters-push-it-aside
+      what: >-
+        A small influence texture covers a square area around the camera and scrolls as the camera moves.
+        Each frame it is painted with soft discs where characters touch the ground (only where the ground
+        lies inside a character's sphere); every blade reads it in the vertex shader and bends over; and each
+        frame the texture fades back toward zero.
+      source: InfluenceMap.js (paintSphere, applyRecovery, _scrollBuffer), GrassMaterial.js
+    - id: shading
+      what: >-
+        A base-to-tip color gradient with variation per blade and in patches, darker roots, a sheen near the
+        tips and faked light through the blades; a painted grass map removes or shortens grass where it
+        shouldn't grow.
+      source: GrassMaterial.js
+  fixes_source: docs/risks.md, risk 22, which names the three flaws (the user's words on the grass are in docs/decisions.md, 2026-10-26)
+  fixes:
+    build_off_choice: BOC-42
+    why: docs/risks.md (risk 22) names the three flaws; the numbers below make each fix checkable, and the game's own values are tuned later
+    list:
+      - id: F1-separate-surfaces
+        flaw: >-
+          Its ground-height map is a single 8-bit top-down bake of one mesh, so it can't tell separate
+          islands (or an island and the gap below it) apart.
+        fix: >-
+          Grass sits on the real ground of every island, separately, and never in the air: none past the
+          island's edge, none in the gap below it, and the islet's grass on the islet at its own height.
+          Blade roots stay within 5 cm of the ground everywhere. How is the team's choice (for example,
+          height data per island at 16-bit precision or better, or blades placed from the ground mesh
+          itself).
+      - id: F2-trails
+        flaw: trampled grass falls in random directions and springs straight back, leaving no trails
+        fix: >-
+          Trampled grass bends away from the character along its path, stays down for a while and rises back
+          gradually, so a trail follows the player and every Gearling. A trail stays visible for at least 2
+          seconds after the character passes and is gone within 20 seconds, rising smoothly, without a snap.
+      - id: F3-slopes
+        flaw: blades don't tilt on slopes
+        fix: >-
+          Blades tilt with the slope: on sloping ground a blade's base leans from straight up toward the
+          ground's normal, at least a third of the way. On flat ground nothing changes.
+  amounts:
+    build_off_choice: BOC-43
+    why: >-
+      Every build grows the same grass in the same places at known sizes. Vertex colors travel with each
+      island's own mesh, which suits fix F1. Long grass that reaches above a Gearling's middle (the ten are
+      0.32 to 0.37 m tall) reads as long grass beside it, while the top of each long-grass Gearling still
+      shows, as the lineup has it: Zoom's sail, Hike's can and key, Tock's point and pendulum, and Wag's ears
+      as it bounds. The lawn stays clearly shorter. The reach keeps the field's edge from being the first
+      thing a viewer sees, with room for a lighter lowest tier.
+    where_it_grows: >-
+      The ground meshes carry the grass amount in the red channel of their vertex colors (COLOR_0, read as
+      linear, as glTF defines it). 0 is no grass. From 0 to 0.5 the lawn thickens from none to its full
+      amount, at lawn height; from 0.5 to 1 it grows evenly from lawn height to long-grass height, so 0.5 is
+      full lawn and 1 is long grass. There is no grass on the paths, the roost's deck or the dock, or within
+      3 m of the roost's footprint seen from above, where the counted Gearlings stand clear of grass
+      (world_rules.counted-objects).
+    lawn_height_m:
+      min: 0.06
+      max: 0.12
+    long_grass_height_m:
+      min: 0.19
+      max: 0.24
+    reach_top_tier_m:
+      min: 60
+    reach_lowest_tier_m:
+      min: 25
+  pushed_by:
+    build_off_choice: BOC-44
+    what: the player, every Gearling, the barrel, and the ripple when Tassel points the way
+    why: everything that moves through the grass in this piece
+  wind: >-
+    The one wind of the piece (sky.wind) moves the grass in gusts and lulls. Its gusts never turn into long
+    waves rolling through the grass: the contract makes those the windmill's wonder moment, caused there by
+    the child's last brace (wonder_moments.grass-rolls; missions.windmill: "the gusts become long waves
+    through the grass").
+  lowest_tier: thinner and with less reach is fine, but the grass still covers the same ground, moves in the wind and parts around characters
+
+sky:
+  contract: [ambient.world, time_of_day, missions.arrival.assets.scenery]
+  says:
+    - words: sky, clouds and the cloud sea, by time of day
+      source: contract ambient.world
+    - words: far islands through cloud
+      source: contract missions.arrival.assets.scenery
+  time_of_day: day
+  setup:
+    build_off_choice: BOC-45
+    why: one fixed light, one kind of sky and one cloud-sea depth keep every build's captures comparable
+    sun: one sun about 50 degrees above the horizon, lighting the roost's front from the front left; anchor.sun gives its exact direction
+    sky_and_clouds: a clear day sky with scattered clouds above, the team's own or its engine's built-in sky, never left at its default settings (assets.rule)
+    cloud_sea: a sea of cloud far below the island, its top about 150 m below the roost's deck, reaching the horizon and drifting with the wind
+  far_islands: the shared far islands at anchor.far.1 and the rest, softened by distance and partly hidden by cloud
+  underside: the ground asset includes the island's rocky underside, seen from the edge, the dock and toward the islet
+  wind:
+    build_off_choice: BOC-46
+    what: >-
+      One wind for the whole piece, blowing along anchor.wind's -Z from the cloud sea's side over the island.
+      Its strength follows the shared gust curve in kit/assets/wind.json: a strength from 0 to 1, ten samples
+      a second, looping every 60 seconds, with lulls about 0.3 and gusts peaking between 0.7 and 1.0 every 6
+      to 12 seconds. The curve's time 0 is the start control, or the last setup (test_hook.setups). The wind
+      moves the grass, Tassel's tail, the clouds and the cloud sea, and state().wind reports it.
+    why: >-
+      The contract ties Tassel's tail to the real wind (tassel.pointing). One shared curve keeps the scene
+      consistent and the wind the same in every build and in every capture.
+  look:
+    plan: docs/plan.md, Look
+    says:
+      - words: a naturalistic world (real light, stone, brass, wool, clouds) with storybook-shaped characters
+        source: docs/plan.md
+      - words: "A banned list fights the generic AI look: mushy faces, noise detail, plastic sheen, goggles on everyone."
+        source: docs/plan.md
+
+# ---------------------------------------------------------------------------------------------------------
+# Sound
+# ---------------------------------------------------------------------------------------------------------
+
+audio:
+  contract: [missions.roost.assets.audio, ambient.audio]
+  starts: >-
+    With the start control (missions.arrival.actions says the tap to start also starts the sound). Where a
+    browser lets sound start only after a tap, click or key (a controller button doesn't count), the sound
+    starts at the first one (start_screen).
+  files_only:
+    build_off_choice: BOC-47
+    what: >-
+      Every sound is a shared file from the lead, the counting chimes included: the lead's script makes them
+      in code (tools/audio/chimes.py), and builds play its files. Builds make no sound of their own.
+    why: >-
+      The plan says the counting chimes are generated in code, without saying whether the game makes them as
+      it runs or ahead of time. Making them once for every team keeps the ending sounding the same in every
+      build, so the sound never tells the critics which build is which.
+  counting_chimes:
+    contract: [missions.roost.world_response.exact, missions.roost.assets.audio]
+    says:
+      - words: ten counting chimes, then the low bell of ten; Rafi cheers
+        source: contract missions.roost.world_response.exact
+      - words: counting chimes 1 to 10 with bells on 5 and 10
+        source: contract missions.roost.assets.audio
+      - words: "Counting chimes are generated in code: one rising scale from 1 to 10, with a bell added on 5 and 10."
+        source: docs/plan.md
+    files: >-
+      chime.count.01 to chime.count.10 (one rising scale; chimes 5 and 10 include the count bell) and
+      bell.ten (the low bell of ten), made in code by tools/audio/chimes.py and listed in audio/manifest.yaml
+    when: once, after the tenth Gearling lands and Rafi chalks its mark
+    timing:
+      build_off_choice: BOC-48
+      what: >-
+        Chime 1 starts 0.5 seconds after Rafi chalks the tenth mark (the tally event whose marks are 10); the
+        chimes start 0.6 seconds apart; bell.ten starts 0.8 seconds after chime 10; Rafi's cheer starts 1
+        second after bell.ten. The build times them all from the piece's clock.
+      why: >-
+        The lead's sound list puts bell.ten about 0.8 seconds after chime.count.10 (audio/manifest.yaml) but
+        sets no other spacing. Starting after the tenth mark keeps Rafi's chalking and the count apart, and one
+        timing makes every build's ending sound the same.
+    open_question: OQ-02
+  gearling_chirps:
+    contract: missions.roost.assets.audio
+    files: chirp.gearling.01 to chirp.gearling.10, one per design
+  wind:
+    contract: ambient.audio
+    files: amb.wind.meadow, amb.wind.gusts and amb.wind.edge, seamless loops (audio/manifest.yaml)
+    mix:
+      build_off_choice: BOC-50
+      what: >-
+        Every sound plays at its delivered level, except the wind beds' mix. amb.wind.meadow loops everywhere
+        at its delivered level. amb.wind.edge loops too, silent more than 25 m from the edge and at its
+        delivered level within 5 m of it, smoothly in between. amb.wind.gusts follows the wind's strength
+        (sky.wind): silent at 0.3 or less, rising evenly to its delivered level at 1.
+      why: the lead made three wind beds for Highwind Haven and sets every file's level; one mix makes every build sound the same
+  nothing_else: no other sounds (no footsteps, music or other effects); piece.out says why
+
+# ---------------------------------------------------------------------------------------------------------
+# The shared assets
+# ---------------------------------------------------------------------------------------------------------
+
+assets:
+  where: >-
+    kit/assets/, delivered by the lead before the builds start and listed in kit/assets/manifest.json with
+    each file's id, size, clips and where it came from (docs/architecture.md, Provenance)
+  as_they_are: >-
+    The shared assets are exported from what exists, as it is (the lead's ruling M12), through the studio's
+    web export tool (tools/art/export_web.mjs) once its fix 6b lands: the Skywright from hands fix 5's newest
+    file, with the motion proof's trellis climb clips (round 8b) and Tripo's ledge climb as the stand-in
+    mantle; Rafi from hands fix 5's newest file; Tassel as art/3d/tassel/ has it; the ten Gearlings as
+    art/3d/gearlings/ has them; the props from their Tripo sources at their real sizes, with their pivots
+    at their floors and the kit's marker nodes (the perch from the lead's script, roost.perches.look, and
+    the trellis to its spec, piece.walk_in); and, made new, the bakery (piece.walk_in), the haven ground,
+    the islet, the far islands and the small textures. Known flaws, such as the climb's bottom-clip faces
+    and the S2s left open in the paused fix runs, are listed in the manifest's notes, and nobody fixes them
+    for M1: the test measures the engines, not the assets.
+  format: >-
+    Models as glTF 2.0 binary files (.glb) with KTX2 textures (KHR_texture_basisu) and meshopt compression
+    (EXT_meshopt_compression).
+  sound_format:
+    build_off_choice: BOC-52
+    what: sounds as AAC in .m4a
+    why: Chrome, Safari and Firefox all play it, and it is far smaller than WAV, which matters for load time (kit/m1-scoring.yaml, load_time)
+  plain_copies:
+    build_off_choice: BOC-53
+    what: >-
+      Every model also comes as plain glTF with PNG textures, and every sound as WAV, Ogg Vorbis and MP3 (the
+      last two at a quality matched to the AAC files, with their sizes in the manifest), for engines whose
+      import tools can't read the compressed forms. A team serves whichever form its engine reads. It may
+      convert the shared assets with its engine's own tools, but never add, remove or repaint anything; the
+      report lists every conversion.
+    why: >-
+      Some engines import assets ahead of time and can't read every compressed form, and some can't read AAC
+      at all; matched compressed copies keep the kit's choice of format from costing any engine download
+      size. The art must stay the same everywhere.
+  rule:
+    build_off_choice: BOC-90
+    what: >-
+      Teams use only these assets plus what their engine itself provides: its runtime and its own official
+      packages, at versions pinned in the report, for lights, effects, physics, pathfinding, simple shapes and
+      a sky. No other models, textures, animation clips, sounds or fonts, whether made, generated or
+      downloaded. A content file that comes with the engine (such as its sample environment maps, skyboxes,
+      textures or fonts) is never allowed. Data files the engine's runtime needs in order to run don't count
+      while the build doesn't show their art, on screen, in its light or in its sound. Lookup and noise tables
+      that the engine's own lighting or allowed effects use only for computation (such as BRDF, LTC, SMAA and
+      blue-noise tables) count as data files, not content; content is an image, model, animation clip, sound
+      or font that the build shows, plays or lights the scene with, an environment map included. Lighting data
+      the engine computes from the build's own scene and sky (lightmaps, light probes, and reflection or
+      environment cubemaps), whether at load time or by the engine's own bake in the team's project, is light
+      the engine computes (effects), not content, even when it is saved as image files; an environment map
+      that isn't made from the build's own scene and sky, such as an engine's sample image, is content. The
+      report lists every file from the engine that the build serves, those data files and that lighting data
+      included (report, engine_files).
+    on_screen: >-
+      Only what this file lists shows on screen: the area and the shared assets, the perches, tally marks and
+      digits placed or drawn by code, the grass, the sky, the clouds and the cloud sea, the ripple, the touch
+      buttons and the start control. No other objects, creatures, particles or decals.
+    effects: >-
+      Allowed: shadows, ambient occlusion, light the engine computes (global illumination), reflections of the
+      scene, fog and aerial perspective, bloom, tone mapping, color grading made in code, anti-aliasing and
+      upscaling. Not allowed: depth of field, motion blur, lens flares, film grain, vignettes and chromatic
+      aberration.
+    environment_light: from the sun and the build's own sky, unless the lead ships one shared environment map to every team
+    engine_sky: an engine's built-in sky may be used, but never left at its default settings
+    why: >-
+      The art is the same everywhere, so only the engine and what each team does with it differ. Extra things
+      on screen, camera effects or an engine's own content files would win critics' votes for reasons that
+      aren't the engine's rendering, and an engine's default sky could tell critics which engine made a build.
+  code_made:
+    build_off_choice: BOC-54
+    what: >-
+      Textures and meshes the build's own code computes (noise, gradients, simple shapes), at load time or by
+      a script in its source, count as code, not as assets; so does motion made by code (procedural motion,
+      blending, IK). Nothing made by an AI image, model or sound generator counts as code.
+    why: every team can write such code in any engine, and the grass, the sky and the Gearlings' procedural walk need it; anything generated as art would bring in assets the other teams don't have
+  countable_parts: >-
+    Perches are instances of the shared perch mesh, each placed by code (roost.perches.look), and tally marks
+    are drawn by code; neither is ever baked into another mesh or a texture (world_rules.counted-objects;
+    docs/architecture.md: counted objects are "generated in code with tested exact counts").
+  hands_and_feet:
+    says:
+      - words: >-
+          When working on the rigging, movements and skeleton of the characters make sure to do their
+          hands/finger as well / its important to look real and interact with the environment around them.
+        source: the user, docs/decisions.md (2026-10-26)
+      - words: >-
+          So every character with hands gets finger bones (Rafi has been re-rigged with them). Hands rest
+          gently curled the way real hands do, and fingers move with every action and meet the world: they
+          press what's pushed, wrap what's gripped and hold Rafi's chalk.
+        source: docs/plan.md, Changes since your approval
+      - words: Remember it can create segments for movements so It look and works more natural, Like right now the feet, walking, boots look odd
+        source: the user, docs/decisions.md (2026-10-26)
+    here: >-
+      The skywright and rafi assets come with finger bones, a PalmSocket and a PinchSocket bone in each hand
+      (tools/art/hands.py: the palm's middle, and where the thumb and fingertips meet to hold something), and
+      hands and feet fixed in their clips by the lead. The Skywright's climb clip matches the trellis's rung
+      spacing, which the manifest gives, and Rafi's chalk clip holds his chalk at his PinchSocket. Builds keep
+      every bone, finger bones included; place the player so its hands meet the rungs and the barrel; and keep
+      planted feet still on the ground, not sliding or sinking.
+  details:
+    build_off_choice: BOC-55
+    why: the same collisions, climb areas, spots and animation inputs in every build, and known sizes for the perches, the trellis and the camera tests
+    collisions: >-
+      Collision shapes come with the models (nodes ending in .collision, plus haven-ground.collision), so
+      every build bumps into the same shapes. Every shape is closed. Every solid the movement measure lists
+      (kit/m1-scoring.yaml, feel.measures, G14-movement, BOC-99) has a collision node of its own that holds
+      no surface the player walks or stands on: the stone wall is wall.collision in the ground's file, apart
+      from haven-ground.collision; the bakery's walls are apart from its walkable roof part, its floor and its
+      yard, the yard's low wall is apart from its paving, and the door's shape is its own, turning with the
+      door; the dock's crane and its rails are apart from its deck. Every collision surface the player walks
+      or stands on lies within 2 mm of the visible surface it stands for, and where another model's walkable
+      surface lies over the ground (the bakery's yard and floor, the dock's deck), haven-ground.collision
+      stays under it.
+    marked_nodes: >-
+      The trellis marks its climbable face (node climb.trellis); the bakery marks the corners of its walkable
+      roof part (nodes roof.corner.1 to roof.corner.4), and its door leaf is a node of its own (door), with
+      its pivot on the hinge line; the roost frame marks the perch spots (perch-spot.01 to perch-spot.10,
+      roost.perches); the chalk board marks its tally area and its number area (nodes tally-area and
+      number-area); the skywright has 32 empty nodes, vis.00 to vis.31, spread over its body, for the camera
+      test.
+    gearling_parts: >-
+      Each Gearling's file is built by the lead's tools/art/gearling_kit.py, whose header gives its
+      conventions in full. Metres, +Y up, +Z the Gearling's forward and +X its own left. The root node,
+      named after its id, stands at the floor centre. Every part is its own node, named for movement by code
+      (body, head, wheel.*, leg.*, foot.*, key-collar, key, eye.L and eye.R, eyelid.L and eyelid.R, spring,
+      pendulum, sail, mast and canopy parts), with its pivot at its joint and the axes it moves about in its
+      extras; there is also a collision shape (<slug>.collision), a carry-spot and a chirp node. The root's
+      extras hold its motion family (wheels, legs, rocking, spring or float), personality values (stride,
+      bounce, hop height, idle style), chirp sound, perch pose, key (how it turns), eyelids (the shared
+      blink), sizes and reference clips (key_turn, blink, move and perch; reference only, since code moves
+      the parts). kit/assets/manifest.json repeats every Gearling's extras, for engines whose importers drop
+      glTF extras.
+    sizes: >-
+      The Skywright 1.25 m tall and Rafi 1.1 m, as built; Gearlings 0.28 to 0.40 m tall and at most 0.36 m
+      wide (the ten designs are 0.32 to 0.37 m to the top of the body in the game, keys not counted, and each
+      rests on its perch in its perch pose, roost.perches.layout); Tassel's bead about 0.1 m (apple-sized),
+      with a tail about 0.5 m long. The Gearlings' game size is 0.8 of their drawn 40 to 46 cm, so they stand
+      knee-high beside the Skywright (the lead's choice, 2026-10-27; tools/art/gearling_kit.py, GAME_SCALE).
+  file_sizes:
+    build_off_choice: BOC-56
+    what: there is no size limit for the shared assets; the manifest gives every file's compressed size
+    why: >-
+      The user dropped every download limit (docs/decisions.md, 2026-10-27), but a faster-loading build still
+      earns load-time points (kit/m1-scoring.yaml, load_time), so every team must know what each shared file
+      costs; every build loads the same shared files.
+  list:
+    characters:
+      - id: skywright
+        what: the player's one look; rigged with finger bones and hand sockets, with the clips the verbs need, its climb clip matched to the trellis's rungs (the manifest names them)
+      - id: tassel
+        what: >-
+          exactly as the lead's tools/art/tassel_kit.py builds it: rigid parts (the brass bead with its top cap,
+          the knot of glowing thread, and eyes that turn and blink) and a tail of thread skinned to a chain of
+          joints, all moved by code; its face looks along +Z; its idle is one of its reference clips (the
+          manifest names them), and its swish is the tail's swish that its happy wiggle clip shows and its
+          file's extras describe
+      - id: rafi
+        what: rigged with finger bones and hand sockets, with his clips, his chalk clip and his cheer clip among them (the manifest names them), and a piece of chalk in his hand
+    creatures:
+      - id: gearling.01
+        what: the ten Gearling designs, gearling.01 to gearling.10, each its own shape, colors, wind-up key and personality (creatures.gearling)
+    props:
+      - id: roost-frame
+        what: the roost's frame, without perches (roost.frame)
+      - id: chalk-board
+        what: Rafi's chalk board, blank
+      - id: bakery
+        what: >-
+          Plum's bakery, walkable (piece.walk_in): the bakery prototype's build C, with its yard, its low
+          wall and gate gap, the roof's walkable part, its door as a node of its own and its collision shapes
+      - id: trellis
+        what: the brass-rung trellis on the bakery wall that faces the yard, exactly to the motion proof's trellis spec (piece.walk_in)
+      - id: barrel
+        what: the barrel, open at the top, with room for one Gearling
+      - id: dock
+        what: the sky-dock with its crane and low rails along its sides
+      - id: perch
+        what: the one perch mesh, made by the lead's script, with the brass and wood textures (roost.perches.look)
+      - id: collision-post
+        what: the plain wooden post, 0.3 m across and 1.5 m high, with its collision shape (area.holds, a test fixture)
+    scenery:
+      - id: haven-ground
+        what: the area's ground with the bank, paths, the roost's deck, the island's edge and rocky underside, and the stone wall; grass amounts in its vertex colors; every anchor; its collision shapes (haven-ground.collision, and wall.collision for the stone wall; assets.details.collisions); the edge points
+      - id: islet
+        what: the small grassy islet off the edge, with its own grass amounts
+      - id: far-islands
+        what: three to five far islands, lighter in detail
+    textures:
+      - id: tex.brass
+        what: brass, for the perches
+      - id: tex.wood
+        what: wood, for the perches
+      - id: tex.chalk
+        what: a chalk stroke, for the tally marks
+      - id: tex.chalk-digits
+        what: chalk digits 0 to 9, for the number under the tally
+      - id: tex.grass-blade
+        what: a grass blade, for any team that wants one
+    sounds:
+      - id: chime.count.01
+        what: the ten counting chimes, chime.count.01 to chime.count.10; 5 and 10 include the count bell
+      - id: bell.ten
+        what: the low bell of ten
+      - id: chirp.gearling.01
+        what: the ten chirps, chirp.gearling.01 to chirp.gearling.10, one per design
+      - id: amb.wind.meadow
+        what: the wind beds amb.wind.meadow, amb.wind.gusts and amb.wind.edge, seamless loops
+    data:
+      - id: wind
+        what: kit/assets/wind.json, the wind's gust curve (sky.wind)
+      - id: manifest
+        what: kit/assets/manifest.json, with every file's size, every clip, every Gearling's extras and the trellis's rung spacing
+
+# ---------------------------------------------------------------------------------------------------------
+# The roost's numbers, outside the engine
+# ---------------------------------------------------------------------------------------------------------
+
+roost_core:
+  build_off_choice: BOC-57
+  what: >-
+    A small engine-free TypeScript module from the lead, in kit/roost-core/ with its compiled JavaScript and
+    its golden test cases. It decides the roost's numbers: which Gearlings are following, which perch each
+    takes, the tally, and when all ten perches are full. It also decides where Tassel points
+    (tassel.pointing_the_way). Every build gets those decisions from it, unchanged: by calling its compiled
+    JavaScript, or, for an engine whose code isn't JavaScript, through the engine's JavaScript bridge or a
+    port to the engine's language that passes the same golden cases in all three browser engines (gates,
+    G8). The engine shows, plays and animates what it says, and times the chimes, the bell and the cheer from
+    roost-core's answers and the piece's clock, as audio.counting_chimes.timing says.
+  design: >-
+    kit/roost-core/DESIGN.md gives the full design, with every answer's fields and every reason a call can
+    be refused. Where it and this file differ, this file wins, and the lead brings the design into line.
+  why: >-
+    docs/architecture.md puts quest state, the help ladder ("learning") and line selection with Tassel's
+    timings ("dialogue") in engine-free TypeScript packages, from M1; it says the engine layer "never decides
+    a math result"; and it allows a twin of those packages in the winning engine's language, which must
+    pass the same golden test cases; in M1 any build may ship its own port on those terms (OQ-12). The
+    winner's build becomes the start of the game; every build then counts and points the same way; it shows
+    how easily each engine works with the engine-free packages (docs/risks.md, risk 8); and the math gate's
+    three-browser check can run on it directly.
+  settled_question: OQ-12
+  numbers: >-
+    Every number in and out is a whole number. Time is whole milliseconds of the piece's own clock: it starts
+    at 0 with the start control or a setup, stops while the piece is paused, and moves on by exactly ms on
+    step(ms). Positions are whole millimetres across the ground in anchor.roost's frame (test_hook.frame):
+    x and z only, the metres times 1000, rounded to the nearest whole number.
+  interface:   # the lead delivers exactly this, so teams can plan against it before it arrives
+    - call: createRoost(options)
+      what: >-
+        Makes a roost. perchCount is 10. homeAtStart is gearling.01, gearling.02 and gearling.03, which take
+        perch.01 to perch.03. places gives the x and z of anchor.roost, anchor.trellis_bottom and the ten
+        perch spots in fill order (perch-spot.01 to perch-spot.10). t is the piece's clock now. offers is
+        false at the start and in every setup, so no help offer ever comes (piece.out, BOC-103). onCall is the
+        build's function that logs every call (test_hook.event_types, roost-core-call). Only createRoost can
+        throw, and only for wrong options.
+    - call: follow(gearling)
+      when: a runaway starts following the player (gearlings.follow)
+      gives: its place in the follow order, counting from 1; it is refused before the roost is reached
+    - call: goHome()
+      when: the player brings followers within 3 m of the roost's front (gearlings.going_home)
+      gives: every follower, in follow order, each with the perch it takes; perches go in fill order
+    - call: landed(gearling)
+      when: a Gearling lands on its perch, in the order goHome gave
+      gives: >-
+        The tally (the Gearlings perched), done (true once all ten perches are full) and found (the group
+        this landing finished, or null).
+    - call: snapshot()
+      gives: everything roost-core holds, as plain data (test_hook.state_fields, roost_core)
+    - call: reachRoost()
+      when: the player first reaches the roost (camera.roost_framing.reaching)
+      gives: begins the roost's one attempt
+    - call: askWay(where)
+      when: the child calls Tassel (player.verbs, call Tassel)
+      gives: the goal (roof, barrel, long-grass or roost), the point it is at (an anchor or a Gearling's id) and that point's x and z (tassel.pointing_the_way)
+  not_called: >-
+    roost-core also has advance, tapTassel, helpTarget and say, for the help ladder and the line queue, which
+    this piece leaves out (piece.out, BOC-103 and BOC-104). Builds never call them (the lead's ruling M2), so
+    no help offer, help level or line ever comes.
+  where: >-
+    askWay takes where: the player's x and z, whether the player is on the ground, the roof or the trellis,
+    and the x and z of every runaway still lost.
+  rules:
+    - >-
+      roost-core reads no clock, makes no random choice and uses whole numbers only, so every answer depends
+      only on the calls before it and their arguments, and it replays exactly in every browser
+      (docs/architecture.md, Exact replay).
+    - >-
+      A call that doesn't fit the state, such as goHome() with nobody following, changes nothing and answers
+      ok false with its reason; roost-core counts it and keeps the last 16 in snapshot().
+    - >-
+      roost-core hands every call to onCall except snapshot(), so the calls in a build's roost-core-call
+      events replay its roost exactly (replay(), in kit/roost-core/; gates, G8).
+    - the golden cases are call sequences of the calls builds make (interface, above; never those of not_called), each with the answer it must give; kit/roost-core/ runs them in Chrome's, Safari's and Firefox's engines with nothing drawn
+
+# ---------------------------------------------------------------------------------------------------------
+# Quality tiers and the start screen
+# ---------------------------------------------------------------------------------------------------------
+
+quality_tiers:
+  source: docs/performance.md, under the gate table
+  says: >-
+    Every report also records the lowest quality tier's GPU time per frame on this Mac, as the stand-in for
+    weaker modern machines. It has no limit (nothing the user said sets one); in M1 it breaks ties between
+    builds.
+  build_off_choice: BOC-58
+  why: >-
+    docs/performance.md asks every report for the lowest tier's GPU time per frame, and the tiers stay
+    because modern machines differ in power (docs/risks.md, risk 20). A floor for each tier keeps the
+    numbers comparable across builds.
+  top: the team's best look that still meets the frame-rate gate on this Mac, in Chrome and Safari, after 30 minutes
+  lowest: >-
+    The team's lightest version, the stand-in for weaker modern machines. It keeps every object, character
+    and behavior of the piece (the same quantities and results in every tier: roost.SAME-MATH); grass on
+    the same ground, still moving in the wind and parting around characters; and the sky, the cloud sea and
+    the far islands, which may be simpler.
+  render_size: >-
+    In the test window (measurement.window), the top tier renders at least 1920 by 1080 pixels and the lowest
+    exactly 1280 by 720, upscaled to the window. Render size is the size the scene is rendered at before any
+    upscaling. Neither tier changes its render size or any other quality setting while it plays (no dynamic
+    resolution).
+  choosing: "?tier=top or ?tier=lowest picks the tier at load (top when absent); the tier never changes during play in M1"
+  more_tiers: allowed, but only top and lowest are measured
+  frame_cap:
+    build_off_choice: BOC-59
+    what: >-
+      Every build draws at most 60 frames per second, whatever the display's refresh rate, this way: it
+      draws only in a requestAnimationFrame callback whose timestamp is at least 15 ms after that of the
+      last frame it drew.
+    why: >-
+      This Mac's main display runs at 120 Hz, the gate's target is 60 frames per second, and builds drawing
+      at different rates wouldn't be compared like for like. One exact rule gives steady 16.7 ms frames at
+      120 Hz and at 60 Hz alike, where a cap by timer would jitter and skipping every other callback would
+      halve a 60 Hz display.
+
+start_screen:
+  contract: missions.arrival.actions
+  says: tap to start (this also starts the sound)
+  build_off_choice: BOC-60
+  what: >-
+    Until the engine draws its first frame, the page shows only a plain background of #7d93a8. From the
+    first interactive frame (test_hook.marks), the 3D scene shows with the start control over it: a white
+    circle 160 CSS pixels across, in the middle, with a dark grey (#333333) triangle pointing right. A tap, a
+    click, any key or any controller button starts the piece. Its sound starts with it, or, where the
+    browser allows sound only after a tap, click or key, at the first one (a controller button never counts
+    for that). The page title is "Aetherwild M1".
+  why: browsers start sound only after a tap, a click or a key, and one plain start screen keeps the builds alike and blind
+  no_branding: no engine logo, splash screen, badge, watermark, engine-made loading bar or engine name on screen, in the page title or in any capture (gates, G11-no-branding)
+
+# ---------------------------------------------------------------------------------------------------------
+# The test hook
+# ---------------------------------------------------------------------------------------------------------
+
+test_hook:
+  build_off_choice: BOC-61
+  why: >-
+    One engine-free way for the lead's harness to drive, watch and measure every build, so every number comes
+    from the same tool and every capture shows the same shots.
+  probe: >-
+    Every build's page loads /m1-kit/probe.js (kit/harness/probe.js, which the harness serves for every
+    build), unchanged, as its first script. The probe does nothing unless a switch asks it to; then it
+    times frames, plays routes and talks to the hook. A build calls three of the probe's functions:
+    drawn(), golden() and goldenDone() (below).
+  drawn: the build calls window.__m1probe.drawn() once for every frame it draws, right after handing the frame to the GPU
+  golden: >-
+    Under ?route=golden only (switches): the build calls window.__m1probe.golden(), which gives a promise of
+    the job (format m1-golden-job/1), and passes its answers to window.__m1probe.goldenDone(result) (format
+    m1-golden-result/1). kit/roost-core/DESIGN.md gives both formats.
+  global: window.__m1, set up by the build as soon as its page starts
+  frame: >-
+    Every position, direction, camera sample and walk point the hook gives or takes is in the ground asset's
+    glTF world frame, which is anchor.roost's frame (layout.frame): metres, right-handed, +Y up, the roost
+    facing +Z. Directions are unit vectors in that frame, and a facing is a turn about +Y in degrees, from +Z
+    toward +X.
+  functions:
+    - name: version
+      gives: the version of this file the build follows
+    - name: state()
+      gives: a plain object, current as of the last frame drawn (state_fields)
+    - name: events
+      gives: an array the build appends to, one entry per thing that happens (event_format and event_types), each with its frame and time_ms; the probe takes entries out as it reads them
+    - name: setup(name)
+      does: puts the piece into one of the named setups (setups) at once, without a page reload
+    - name: reset()
+      does: restarts the piece from its start without a page reload
+    - name: pause() and resume()
+      does: pause() stops time for everything that moves in the piece, the camera path included, and draws no more frames until resume() or step(); resume() goes on from there
+    - name: step(ms)
+      does: while paused, moves the piece's time on by exactly ms milliseconds and draws exactly one frame, then stays paused
+    - name: loseDevice()
+      does: >-
+        The build loses its own graphics device, as the browser would end it in a real loss: a build that
+        draws through WebGPU calls its device's destroy(), and a build that draws through WebGL2 calls the
+        WEBGL_lose_context extension's loseContext(). It then recovers exactly as from a real loss, inside the
+        page or by one reload of the same URL that it starts itself (gates, G6-stability). A loss made this way
+        doesn't end the way a real one does, so: on WebGPU, the build treats the 'destroyed' loss that its own
+        destroy() causes as a real loss; on WebGL2, a build that recovers inside the page calls
+        preventDefault() on the webglcontextlost event and then the extension's restoreContext(), standing in
+        for the browser's own restore.
+    - name: camera.play(samples)
+      does: drives the camera through samples of time, position, target and vertical field of view (60 a second), moving straight between them, until camera.auto()
+    - name: camera.auto()
+      does: hands the camera back to its automatic behavior
+    - name: puppet.walk(points, speed)
+      does: >-
+        Walks the player along the points at the given speed through the build's own character controller,
+        with collisions on and its own walk and run animation, ignoring input. The player keeps within 0.2 m
+        of where the schedule puts it unless something blocks it. The promise it returns settles on arrival;
+        once the player has been blocked for 1 second; or, if neither has happened, once the walk has lasted
+        twice as long as its points take at the given speed, plus 5 seconds; saying which ('arrived',
+        'blocked' or 'timed-out').
+  shapes: >-
+    Every value the hook gives is plain JSON. Its exact keys and types are written below as in TypeScript,
+    the notation of kit/harness/DESIGN.md (section 4), which must match them key for key (where the two
+    differ, this file wins): number, boolean and string are JSON's own; a word in single quotes is that
+    exact string; A | B is either; T[] is an array of T; { key: T } is an object with that key. V3 is
+    [number, number, number], a point or a direction [x, y, z] in the hook frame (frame, above).
+  state_fields:
+    - field: frame
+      shape: number
+      what: frames drawn since the page opened
+    - field: time_ms
+      shape: number
+      what: the page's clock, performance.now()
+    - field: tier
+      shape: "'top' | 'lowest'"
+      what: the quality tier playing
+    - field: started
+      shape: boolean
+      what: true once the start control has been used
+    - field: done
+      shape: boolean
+      what: true once the roost is done (all ten home, the chimes and the bell played, Rafi cheered); roost-core's snapshot() has a done of its own, which means only that all ten perches are full
+    - field: ready
+      shape: "{ collisions: boolean; sounds: boolean; assets: boolean }"
+      what: each true once ready (test_hook.marks, m1:first-play)
+    - field: player
+      shape: "{ position: V3; facing: number; velocity: V3; grounded: boolean; climbing: boolean; falling: boolean; safe: boolean }"
+      what: position is the player's feet, facing in degrees, velocity in m/s, and safe whether it stands on safe ground (tassel.fall_return)
+    - field: camera
+      shape: "{ position: V3; target: V3; up: V3; fov: number; aspect: number; near: number; help: boolean }"
+      what: target is the point it looks at, up its up direction, fov its vertical field of view in degrees, aspect its aspect ratio, near its near plane, and help whether a camera help is playing
+    - field: vis_points
+      shape: "V3[]"
+      what: the positions of the player's 32 sample nodes, vis.00 to vis.31 in that order, as drawn this frame
+    - field: bodies
+      shape: "{ id: string; position: V3; facing: number }[]"
+      what: >-
+        Tassel (id 'tassel', its position the middle of its bead), Rafi (id 'rafi', his feet) and each
+        Gearling (its own id, its root node at its floor centre), as drawn this frame. The harness puts a
+        fixed shape at each (each Gearling's own collision shape from its file, and capsules for Tassel and
+        Rafi whose sizes kit/harness/ gives) and works out what the camera sees itself (gates, G10).
+    - field: touch_targets
+      shape: "{ does: 'start' | 'jump' | 'call_tassel' | 'skip_camera_help'; rect: [number, number, number, number] }[]"
+      what: every touch target showing, each with what it does and its rectangle as x, y, width and height in the page's CSS pixels (player.inputs.touch_target_size)
+    - field: tassel
+      shape: "{ position: V3; tail: V3 }"
+      what: tail is the tail's pointing direction as a unit vector
+    - field: wind
+      shape: "{ direction: V3; strength: number }"
+      what: the wind's direction at the player as a unit vector, and its strength from 0 to 1 (kit/assets/wind.json)
+    - field: gearlings
+      shape: "{ id: string; state: 'lost' | 'following' | 'going-home' | 'perched'; perch: string | null; position: V3; key_angle: number }[]"
+      what: in id order; perch is the id of its perch, position is its root node, and key_angle is the wind-up key's turn in degrees
+    - field: perches
+      shape: "{ id: string; full: boolean; glowing: boolean }[]"
+      what: in fill order
+    - field: tally
+      shape: "{ marks: number; number: number }"
+      what: marks is how many marks are drawn and number is the number shown underneath
+    - field: render_size
+      shape: "[number, number]"
+      what: the width and height in pixels that the scene is rendered at this frame, before any upscaling (quality_tiers.render_size)
+    - field: roost_core
+      shape: object
+      what: roost-core's snapshot()
+  event_format: >-
+    Each event is an object { type, frame, time_ms, ...fields }: type is one of the event types below;
+    frame equals state().frame of the first drawn frame that shows the event (device-lost excepted, as its
+    entry says); time_ms is the page's clock, performance.now(), as in state(); and the fields are the
+    type's own, with the shapes given below. The build appends to the same events array for the whole page.
+  event_types:
+    - type: start
+    - type: first-play
+    - type: reach-roost
+    - type: framing-start
+    - type: framing-end
+      fields: "{ skipped: boolean }"
+    - type: follow
+      fields: "{ gearling: string }"
+    - type: going-home
+      fields: "{ gearling: string; perch: string }"
+    - type: perch
+      fields: "{ gearling: string; perch: string }"
+    - type: tally
+      fields: "{ marks: number; number: number }"
+    - type: chime
+      fields: "{ n: number }"
+      what: n is the chime's number, from 1 to 10
+    - type: bell
+    - type: cheer
+    - type: chirp
+      fields: "{ gearling: string }"
+    - type: ask-way
+      fields: "{ goal: 'roof' | 'barrel' | 'long-grass' | 'roost' }"
+      what: >-
+        goal is the goal of the askWay answer that gave it; its frame is the first drawn frame that shows any
+        part of Tassel's answer: Tassel coming to the child, its tail turning toward the goal, or the ripple
+        starting (tassel.pointing_the_way.ripple)
+    - type: jump-start
+      what: in the first frame of every jump, counting any wind-up before the take-off as part of the jump (gates, G10-feel)
+    - type: fall-start
+    - type: fall-return
+      fields: "{ seconds: number }"
+      what: seconds is the time the return took, from the fall's start to the controls being live on safe ground (tassel.fall_return)
+    - type: device-lost
+      what: >-
+        appended before any reload the build starts to recover; no frame shows a lost device, so its frame is
+        the last frame drawn before the loss (state().frame at the loss, 0 if no frame has been drawn)
+    - type: device-restored
+      what: appended once the build has recovered, in the reloaded page if it reloaded
+    - type: roost-core-call
+      fields: "{ roost: number; seq: number; t: number; call: string; args: unknown[]; answer: object }"
+      what: one entry of roost-core's log, for every call roost-core hands to onCall (roost_core.rules; kit/roost-core/DESIGN.md gives the entry)
+    - type: done
+  setups:
+    every_setup_but_start: >-
+      The roost counts as reached (the setup's new roost has had reachRoost()), and the framing is done and
+      never plays again. Followers are given to roost-core with follow() in the order the setup names. The 3
+      home Gearlings are on perch.01 to perch.03 with the tally at 3, and every runaway not named in the setup
+      waits where it waits at the start. The piece's clock and the wind's curve start at 0. Followers stand in
+      a line behind the player in follow order, the first 1.5 m back and each next one 1 m further, facing the
+      way the player faces; Tassel is 1.5 m to the player's right at head height, not pointing the way, with
+      no ripple running. When gearling.06 is following, the barrel lies tipped over at anchor.barrel.
+    list:
+      - name: start
+        what: as just after the start control
+      - name: at-roost
+        what: the player 4 m in front of the roost (at x 0 and z 4) and facing it, nobody following
+      - name: grass-four-following
+        what: the player at anchor.grass_near, facing anchor.grass_far, with gearling.07, gearling.08, gearling.09 and gearling.10 following, in that order
+      - name: all-following
+        what: the player at anchor.grass_far, facing anchor.grass_near, with all 7 runaways following in the order gearling.04 to gearling.10
+      - name: seven-at-roost
+        what: the player 6 m in front of the roost (at x 0 and z 6) and facing it, with all 7 runaways following in the order gearling.04 to gearling.10
+      - name: edge-walk
+        what: the player at anchor.edge_walk_start, facing anchor.edge_walk_end, nobody following
+  switches:
+    - switch: "?tier=top or ?tier=lowest"
+      does: picks the quality tier at load (top when absent)
+    - switch: "?route=ID"
+      does: the probe plays that capture route or measuring sequence
+    - switch: "?route=golden"
+      does: >-
+        The build gets the job from window.__m1probe.golden() (format m1-golden-job/1: every golden case and
+        call log, without answers), runs it through the roost math it ships (roost-core, or its port), drawing
+        nothing, and passes the answers to window.__m1probe.goldenDone(result) (format m1-golden-result/1);
+        kit/roost-core/DESIGN.md gives both formats. The page must start and answer in Chrome, Safari and
+        Firefox, whatever graphics the browser offers (gates, G8). How it does that is the team's choice, and
+        a port of roost-core that runs inside its engine's runtime stays allowed (roost_core, OQ-12).
+    - switch: "?sound=mute"
+      does: plays no sound, for runs where sound doesn't matter
+    - switch: "?seed=N"
+      does: fixes the seed of every random choice the build makes (such as idle motions), so runs repeat
+  marks:
+    - name: m1:first-interactive-frame
+      recorded: every report records the bytes downloaded before it (docs/performance.md, under the gate table; report, bytes_before_first_interactive_frame)
+      when: a performance mark at the first frame in which the engine has drawn the 3D scene (any part of the island or the sky) and the start control works
+      meaning:
+        build_off_choice: BOC-93
+        what: the first interactive frame is the engine's first frame of the 3D scene with the start control working; a start control shown on the page before the engine has drawn doesn't count
+        why: >-
+          docs/performance.md has every report record the bytes before the first interactive frame, without
+          saying what that frame is; one reading makes the number mean the same in every build. There is no
+          limit on it (the user dropped every download limit on 2026-10-27, docs/decisions.md), and the
+          report also records the engine's own runtime bytes.
+    - name: m1:first-play
+      source: docs/performance.md, under the gate table
+      says: moving and doing one real thing, with collisions and the needed sounds ready (a loading screen doesn't count)
+      when: >-
+        A performance mark once first play is ready, always after the start control has been used. Here that
+        means the player can walk with collisions, reaching the roost would play the framing, and every sound
+        of the piece is loaded.
+      check:
+        build_off_choice: BOC-62
+        what: >-
+          At the mark these must be loaded and shown: the whole area's collision; everything seen from the
+          start spot or in the roost framing; all ten Gearlings; and every sound. Everything else may arrive
+          later, but never appears closer than 30 m to the camera. state().ready's collisions, sounds and
+          assets must all be true, and the harness's network log must show every file the build needs for
+          these arriving before the mark. Right after the mark, the harness walks the player straight at the
+          middle of the post at anchor.collision_post from 3 m away: the player's middle must never come within
+          0.25 m of the post's middle (its 0.15 m radius plus 0.1 m).
+        why: >-
+          docs/performance.md defines first play in general, and the time to it earns load-time points
+          (kit/m1-scoring.yaml, load_time); this says what it means for this piece and how it is checked. A
+          build whose first-play check fails gets 0 load-time points, and its times set no baseline: for each
+          speed, t_fastest (kit/m1-scoring.yaml, load_time.formula) is the fastest median among the scored
+          builds whose first-play check passed. If no scored build passes, every build gets 0 load-time
+          points.
+  rules:
+    - nothing in the hook or the switches changes how the piece plays when no switch is set
+    - >-
+      The build reacts to the probe's input exactly as it reacts to real input. The probe sends the same DOM
+      event sequences a real browser sends, which kit/harness/ lists (pointer events with their touch or
+      mouse type, key events with their key and code, and the targets they go to), and offers a stand-in
+      gamepad through navigator.getGamepads with the standard mapping. Script-sent events aren't trusted
+      (isTrusted is false), and builds must accept them.
+    - every value comes from the running piece; a build that fakes a value, or behaves differently because it is being measured, is disqualified (kit/m1-scoring.yaml)
+    - measured runs read nothing from the hook frame by frame; runs that record state() every frame are separate check runs
+
+# ---------------------------------------------------------------------------------------------------------
+# Capture routes for judging
+# ---------------------------------------------------------------------------------------------------------
+
+capture_routes:
+  build_off_choice: BOC-63
+  why: fixed shots and fixed play let critics compare the builds like for like
+  recording: >-
+    The harness captures every route in Chrome, at the route's tier, in the test window (measurement.window:
+    1600 by 900 CSS pixels, so 3200 by 1800 pixels), with no browser bars or title, frame by frame: it pauses
+    the piece and calls step() once for every sixtieth of a second, saving each frame it needs. So no frame is
+    ever dropped, however heavy the build, and every build is caught at the same moments. Videos are H.264 at
+    60 frames per second (CRF 14). R1 to R6 have no sound. R7, R10 and the feel clips cut from them or
+    recorded like R7 (kit/m1-scoring.yaml, feel.critics.material) carry the piece's sound, which the harness
+    mixes itself from the kit's own sound files, so it stays in step with the stepped frames: each chirp,
+    chime and the low bell starts at the frame of the build's own event for it (test_hook.event_types), and
+    the wind beds follow audio.wind.mix from the state() the capture run records. Every build's sound then
+    comes from the same files at its own events, so the sound can't tell builds apart. For R1 to R6 the
+    harness also keeps 12 stills per route, each a lossless frame at the full 3200 by 1800, with 1:1 crops of
+    the areas kit/routes/ names (such as grass at the edge, a Gearling and the chalk board). Before the builds
+    start, the lead turns each route into exact camera and walking samples from the ground asset, with the
+    moments of its stills (kit/routes/), so every build shows the same shots; R7 and R10, and R9 until its
+    last 15 seconds, use the build's own automatic camera instead.
+  routes:
+    - id: R1-vista
+      kind: camera path
+      tier: top
+      seconds: 20
+      setup: at-roost
+      camera: starts about 3 m in front of the roost at eye height, rises and pulls back over the long grass to the edge, then turns out over the cloud sea toward the far islands
+      shows: the light and materials of the roost, Rafi and the Gearlings; the grass moving in the wind across the island; the edge, the cloud sea, the far islands through cloud, and the sky
+    - id: R2-grass-walk
+      kind: camera path and puppet walk
+      tier: top
+      seconds: 25
+      setup: grass-four-following
+      action: the player walks a curve through the long grass with the four Gearlings following
+      camera: low and close, tracking from the side, then from behind
+      shows: blades up close, the wind, trails behind the player and each Gearling and how they recover (grass fix F2), the Gearlings' keys and walks, and each one's personality
+    - id: R3-homecoming
+      kind: camera path and puppet walk
+      tier: top
+      seconds: until 3 seconds after the cheer starts, at most 60
+      setup: seven-at-roost
+      action: >-
+        The player walks 4 m toward the roost; gearling.04 to gearling.10 hop onto perch.04 to perch.10 one at
+        a time, in that order; Rafi chalks each mark; then the ten counting chimes, the low bell and Rafi's
+        cheer.
+      camera: a slow arc in front of the roost and the chalk board, which holds its last framing until the route ends
+      stills: >-
+        At events, not fixed times, so every build's stills show the same stages: 0.5 seconds after each of the
+        seven perch events, at chime 5, at chime 10, at the bell, at the cheer and 3 seconds after the cheer
+        starts.
+      shows: the perches and their fill order, each Gearling's design, the tally in fives with its number, Rafi, and the ending
+    - id: R4-edge
+      kind: camera path and puppet walk
+      tier: top
+      seconds: 20
+      setup: edge-walk
+      action: the player walks along the edge from anchor.edge_walk_start to anchor.edge_walk_end, at the foot of the bank
+      camera: beside and just below the edge, looking along it, then up at the edge from below, down at the islet, and across the bank
+      shows: grass stopping cleanly at the edge with none in the air (grass fix F1), the islet's grass at its own height (F1), blades leaning with the bank (F3), the island's underside and the cloud sea below
+    - id: R5-tassel
+      kind: camera path and input script
+      tier: top
+      seconds: 20
+      setup: at-roost
+      action: >-
+        The player calls Tassel, then walks a few steps the way the ripple went. kit/routes/ gives the
+        expected goal, at a spot where the long-grass Gearlings' wander can't change it, and the tail and the
+        goal are checked as tassel.pointing_the_way.goal says.
+      camera: a fixed path that holds the player, Tassel and the grass the ripple runs through
+      shows: Tassel's look, flight and tail, and the ripple running through the grass toward the goal, with no arrow on screen
+    - id: R6-lowest
+      kind: camera path and puppet walk
+      tier: lowest
+      seconds: 25
+      setup: at-roost, then grass-four-following
+      action: from setup at-roost, R1's first 12 seconds; then setup('grass-four-following') and R2's first 13 seconds; all at the lowest tier
+      shows: how the lowest tier looks, on the same shots as R1 and R2
+    - id: R7-playthrough
+      kind: bot with the automatic camera
+      tier: top
+      seconds: as long as it takes, about 3 to 5 minutes
+      setup: start
+      action: >-
+        The harness's bot plays the whole piece with the stand-in controller's left stick, steering along
+        fixed waypoints (kit/routes/): it walks to the roost (the framing), climbs the trellis, collects the
+        roof pair, climbs down and takes them home; calls Tassel once; pushes the barrel and takes that
+        Gearling home; walks into the long grass and takes the four home; then the ending. G2 keeps its own
+        keyboard-only and touch-only runs.
+      shows: movement, the camera, Tassel and the Gearlings in real play, for the feel critics; it is also the route the frame-rate gate measures
+    - id: R9-busiest
+      kind: puppet walk with the automatic camera, then a camera path
+      tier: top and lowest
+      seconds: 45
+      setup: all-following
+      action: >-
+        The player walks a fixed path through the long grass, out through the yard gate, and back toward the
+        roost with all seven following, stopping 5 m in front of the roost (so nobody goes home). For the last
+        15 seconds a fixed camera path holds the roost, Rafi, the chalk board, Tassel, the player and all seven
+        followers.
+      shows: >-
+        The busiest scene this piece has (ten Gearlings, Tassel, the player and Rafi on screen at once). Its
+        last 15 seconds are measured for the busiest-scene gate at the top tier; the whole route is measured
+        for the GPU time per frame at both tiers (measurement.gpu_time), which every report records with no
+        limit and which breaks ties (kit/m1-scoring.yaml, tie_breaks).
+    - id: R10-bakery
+      kind: puppet walk with the automatic camera
+      tier: top
+      seconds: as long as its fixed walk takes (kit/routes/), about 30 to 45
+      setup: at-roost
+      action: >-
+        The player walks a fixed path (kit/routes/) to the bakery's yard, in through the yard gate and the
+        door, round the room past the oven, and back out through the door into the yard, nobody following.
+      shows: the bakery's door, the automatic camera in the small room, the light changing on the way in and out, and the yard seen from the door, for the feel critics and for K27, which judges the light (kit/m1-scoring.yaml)
+
+# ---------------------------------------------------------------------------------------------------------
+# How builds are measured
+# ---------------------------------------------------------------------------------------------------------
+
+measurement:
+  build_off_choice: BOC-64
+  why: the gate table and docs/performance.md set what is measured; these conditions make it the same for every build
+  numbers_that_count: the lead's harness numbers; a team's own numbers are for its own use, and teams may run the kit's harness on their own builds as often as they like before the deadline, except while the lead's Safari reports run (kit/m1-scoring.yaml, timeline)
+  machine: >-
+    This Mac on mains power with Low Power Mode off, the displays set once for the whole stretch and
+    checked before each run (recorded in the report), and the same apps running for every build's runs.
+    Before each run the harness checks that the Mac is otherwise idle (its CPU and GPU load, recorded) and
+    waits until it is. Every build's measured runs
+    happen in one stretch, back to back, taking turns in a rotating order (A B C, then B C A, then C A B),
+    however many days it takes, so a change in the machine's state hits every build alike. No team-speed
+    run or capture runs during a measured run.
+  window: >-
+    A page of 1600 by 900 CSS pixels at the main display's pixel ratio (2, so 3200 by 1800 pixels): a 16 by
+    9 page, with the browser window fully on this Mac's main display and nothing covering it. At the start of
+    every run the probe checks the page's width, height and pixel ratio and the rate of its
+    requestAnimationFrame callbacks, and a run that doesn't match is void and run again. The report records
+    whether Safari's "Prefer Page Rendering Updates near 60fps" setting is on.
+  browsers: >-
+    Current stable Chrome and Safari as they ship (WebGPU on), each pinned to one version for the whole
+    measuring period (if one updates, every build's runs in it are done again); current Firefox for the
+    replay check; Playwright's WebKit for automated runs of Safari's engine. Chrome gets a fresh profile for
+    each run; Safari's website data for the build's origin is cleared before each run.
+  server: >-
+    The lead's local HTTPS server (mkcert certificate, HTTP/2) serves each build from its own origin (its own
+    port), as plain files, Brotli compressed wherever that makes a file smaller (compressed once, at one
+    fixed quality, when the build is taken in), with the same headers for every build, cross-origin
+    isolation included, so engines that need threads get them. Teams ship their build output uncompressed,
+    and service workers are refused. The lead builds every build from its deadline commit with the command
+    its report gives, and measures that output.
+  warm_runs: >-
+    30 minutes of play first (the soak: the bot plays the piece again and again, chirps included, and every 2
+    minutes the harness moves it to another far-apart setup, as G6-stability says), with three other tabs open
+    (the harness's fixed local pages: a long article, an image gallery and a page with a looping animation),
+    then the measured routes, three times in a row. Only warm runs count toward the frame-rate and
+    busiest-scene gates (docs/performance.md).
+  safari: >-
+    Safari's remote automation isn't used, so Safari runs itself: the lead opens the three tabs, then the
+    build with ?route=warm-measure, and the probe plays the soak and the measured routes and sends its
+    results to the harness server, which is the page's own origin. Chrome runs the same sequence.
+  sound: >-
+    Chrome runs with its --autoplay-policy=no-user-gesture-required switch, so sound starts with the probe's
+    start. In Safari the lead sets Auto-Play to "Allow All" for the harness's origins (proven on a stub page
+    first, proofs_before_1_0_0); if that can't start the sound, every build's Safari runs use
+    ?sound=mute alike. Every timing in the piece comes from roost-core, the piece's clock and the lengths
+    listed in the manifest, never from sound playing, so play is the same with sound blocked or muted.
+  repeats: >-
+    Every measurement runs 3 times. For the continuous measures (time to first play, the GPU-time median and
+    the shares of frames under 17 and under 20 ms), if the three differ by more than 5%, all three are run
+    again, at most twice more; then the median of every run counts, and the reruns are logged. The median
+    counts, for the gates and for the points (docs/performance.md).
+  frame_times: >-
+    The intervals between the requestAnimationFrame timestamps of the frames the build draws (its drawn()
+    calls), timed by the probe; in Chrome, the lead cross-checks them with the browser's own frame trace.
+    p50, p95 and p99 over R7 and over R9's last 15 seconds, in Chrome and in Safari, at the top tier.
+  gpu_time: >-
+    GPU time per frame while R9 runs in Chrome, at the lowest tier and at the top tier, as median and p95,
+    measured right after the soak so the GPU is warm, from Instruments' Metal System Trace (xctrace), which
+    measures outside the browser and so the same way for every engine; it includes the browser's own
+    drawing, which is the same for all. If Instruments can't record it without asking for a password at
+    every recording, the harness reads instead the GPU time macOS counts for Chrome's GPU process (the
+    numbers Activity Monitor's GPU time shows, which need no permission), for every build alike, decided
+    before any build is measured. Chrome's own trace of the GPU process times that process's work on the
+    processor, not the GPU's, so it serves only the frame cross-check (measurement.frame_times).
+  memory: >-
+    The physical footprint (macOS footprint) of the tab's own process and, separately, of the browser's GPU
+    process, sampled every 10 seconds through the soak and the routes, as resident (at the end of the
+    measured routes) and peak, in Chrome and Safari.
+  download: >-
+    Chrome with network throttling: 25 Mbps down, 5 Mbps up and 20 ms latency; and 7.2 Mbps down, 1.5 Mbps
+    up and 40 ms latency. Empty cache. Bytes count as received over the network from the start of
+    navigation to each mark. Time to first play runs from the start of navigation to m1:first-play, with
+    the harness pressing start as soon as the first interactive frame shows. The bytes of the engine's own
+    runtime (its code and its WebAssembly) are counted separately too (report, engine_runtime_bytes).
+
+# ---------------------------------------------------------------------------------------------------------
+# The report every team writes
+# ---------------------------------------------------------------------------------------------------------
+
+report:
+  file: m1-report.yaml, next to the build, in the folder the team's brief names (under engine-tests/)
+  who: the team writes it with its build; the lead fills in the measured fields from the harness (a team may add its own numbers, marked as its own)
+  note: this Mac's numbers show trends, not what an average laptop gets
+  added_fields:
+    build_off_choice: BOC-65
+    what: >-
+      The fields build, conditions, gates, engine_runtime_bytes, gpu_time_per_frame_ms_top_tier,
+      device_loss_recovery, engine_files, third_party_code, asset_conversions, raw_reports and deviations,
+      added to the nine the lead set for every report (build_size, the two byte counts, time_to_first_play_s,
+      frame_times_ms, gpu_time_per_frame_ms_lowest_tier, memory_mb, known_gaps and hours_spent).
+    why: >-
+      docs/performance.md's record format asks for the build, the conditions and a link to the raw report;
+      the rest lets the lead check the gates, the asset rule (assets.rule) and the grass rule (grass.own_code),
+      and show how much of each build's download is the engine's own runtime and how each build recovers
+      from a lost graphics device.
+  fields:
+    - field: build
+      what: >-
+        Commit, date, the engine and its version (the report names the engine; captures never do), the
+        graphics API used in Chrome and in Safari, the build's folder, the one command that builds it from
+        source, and any exception in its content security policy ('unsafe-inline', 'unsafe-eval' or
+        'wasm-unsafe-eval', gates G9) with why its engine needs it.
+    - field: conditions
+      what: date, power source and energy mode, displays, warm-up minutes, tabs open, browser versions, idle load before each run, and Safari's 60fps setting (docs/performance.md, measurement)
+    - field: build_size
+      what: bytes on disk of everything the build serves, and bytes over the network, as served, for a whole playthrough
+    - field: bytes_before_first_interactive_frame
+      what: from the 25 Mbps runs
+    - field: bytes_before_first_play
+      what: from the 25 Mbps runs
+    - field: engine_runtime_bytes
+      what: the bytes of the engine's own runtime (its code and its WebAssembly) over the network, from the 25 Mbps runs
+    - field: time_to_first_play_s
+      what: at 25 Mbps and at 7.2 Mbps (throttled), the median and each of the 3 runs
+    - field: frame_times_ms
+      what: p50, p95 and p99 on this Mac in Chrome and in Safari, at the top tier, after 30 minutes of play with other tabs open, for R7 and for R9's last 15 seconds
+    - field: gpu_time_per_frame_ms_lowest_tier
+      what: median and p95, Chrome, R9 at the lowest tier
+    - field: gpu_time_per_frame_ms_top_tier
+      what: median and p95, Chrome, R9 at the top tier
+    - field: device_loss_recovery
+      what: >-
+        For each graphics-device loss (gates, G6-stability), by browser and moment: the seconds from the loss
+        until the controls were live again, and whether the build recovered inside the page or by its own
+        reload. No limit applies to the time.
+    - field: memory_mb
+      what: resident and peak, in Chrome and in Safari, for the tab's own process and the browser's GPU process separately
+    - field: gates
+      what: each gate, pass or fail, with its evidence file
+    - field: known_gaps
+      what: every item of this file the build doesn't do, or does differently, with its path in this file
+    - field: hours_spent
+      what: wall-clock hours from the brief to delivery, the builder's own working hours if it can tell, and who built it (the helpers, their models and their roles)
+    - field: engine_files
+      what: every file from the engine (its runtime and its official packages) that the build serves, with its version, the data files its runtime needs in order to run and the lighting data it computed from the build's own scene and sky included (assets.rule)
+    - field: third_party_code
+      what: every code library used beyond the engine's own, with its version and why
+    - field: asset_conversions
+      what: every conversion made to the shared assets
+    - field: raw_reports
+      what: links to the harness's raw output for every run
+    - field: deviations
+      what: >-
+        Every deviation the lead allowed, named by the version of this file that lists it. A deviation is
+        offered to every team at the same moment, in the same words, and listed under changes with a version
+        bump (change_rule); the report only names it.
+
+# ---------------------------------------------------------------------------------------------------------
+# Pass or fail: every build must pass every gate before it is scored
+# ---------------------------------------------------------------------------------------------------------
+
+gates:
+  rule: every build must pass every gate below before it is scored (kit/m1-scoring.yaml); the harness checks them on the build's deadline commit, and once more after the fix window (kit/m1-scoring.yaml, fix_window)
+  no_g7: >-
+    There is no G7. It was the download gate, and the user dropped every download limit on 2026-10-27
+    (docs/decisions.md). The bytes and the time to first play are still measured and reported (measurement
+    and report), and a faster-loading build earns load-time points (kit/m1-scoring.yaml, load_time).
+  no_g13: >-
+    There is no G13. It was a limit on the lowest tier's GPU time per frame, but the gate table has no such
+    gate, and nothing the user said sets a limit on the lightest version, so the kit sets none. The lowest
+    tier's GPU time per frame is still recorded for every build, as the stand-in for weaker modern machines
+    (measurement.gpu_time; report, gpu_time_per_frame_ms_lowest_tier), with no limit, and it breaks ties
+    (kit/m1-scoring.yaml, tie_breaks).
+  how_checked:
+    build_off_choice: BOC-66
+    what: the runs, counts, routes and tools named in each check below
+    why: the gate table and the contract say what must hold, not how many runs show it; fixed checks make every build face the same test
+  inputs_and_camera:
+    build_off_choice: BOC-67
+    what: G2 and G3 are gates of their own
+    why: >-
+      They check that the roost plays end to end the ways the contract says it must (world_rules.controls):
+      by each kind of input alone, and without touching the camera.
+  other_tests:
+    build_off_choice: BOC-94
+    what: >-
+      The roost's other acceptance tests that apply in this piece (roost.LOCK and roost.SAME-MATH) are on the
+      feel checklist in kit/m1-scoring.yaml.
+    why: they check single moments that the feel checklist judges from the routes
+  no_g12: >-
+    There is no G12. It was the help-ladder gate, and the help ladder is out of this piece (piece.out,
+    BOC-103; the lead's ruling M2).
+  scored_not_gated: >-
+    G14-movement and G15-contact are no longer gates (the lead's ruling M5). Movement and contact are
+    measured and reported inside the feel score, under the same ids, and a run in which the player passes
+    through a solid or gets stuck is a scored feel failure, with the run's evidence, never a knock-out
+    (kit/m1-scoring.yaml, feel.measures).
+  list:
+    - id: G1-roost-end-to-end
+      contract: [missions.roost.tests, missions.roost.done_when, missions.roost.world_response.exact, missions.roost.counted, world_rules.counted-objects]
+      tests: [roost-any-order, roost-order, roost.COUNT, roost.NUMERALS, roost.HONEST]
+      check:
+        - >-
+          The bot plays the whole piece in all six orders of the three groups (roof, barrel, long grass), plus
+          two runs with two groups following at once, at the top tier, and once more at the lowest tier. In
+          every run the seven runaways are reached the way the piece says (piece.numbers.runaways): the roof
+          pair from the roof's walkable part, which the bot reaches by the trellis; gearling.06 once the bot
+          has pushed the barrel over; and the long-grass four by walking near them (their follow events,
+          against the bot's own steps and state()). Every run ends with all ten perches full, filled in order
+          (top row left to right, then the bottom row); ten tally marks in fives with the number 10; and the
+          ten counting chimes, the low bell of ten and Rafi's cheer.
+    - id: G2-inputs
+      contract: world_rules.controls
+      tests: [roost.INPUT]
+      check: the bot finishes the piece by keyboard and mouse, by controller, and by touch alone (taps only, every touch target at least 130 CSS pixels across)
+    - id: G3-camera
+      contract: [world_rules.controls, world_rules.camera-help, missions.roost.camera]
+      tests: [roost.CAMERA]
+      check: the bot finishes with camera input off; the roost framing lasts at most 3 seconds, can be skipped, and the controls stay live while it plays
+    - id: G4-frame-rate
+      gate: Frame rate
+      check: >-
+        95% of frames under 17 ms and 99% under 20 ms over R7, in current Chrome and Safari, on whichever
+        graphics path the engine draws with (WebGPU, or WebGL2 for an engine that has only that), at the top
+        tier, after 30 minutes of play with other tabs open (measurement). The report names the path (report,
+        build), the probe records what the page set up (kit/harness/ says how), and the two must agree.
+        WebGL2 passes only for an engine that has no WebGPU web export (webgpu_web_export).
+        A run in which the build draws two frames less than 15 ms apart, by the requestAnimationFrame
+        timestamps the probe records, breaks the frame cap (quality_tiers.frame_cap) and fails G4.
+      webgpu_web_export:
+        build_off_choice: BOC-98
+        what: >-
+          An engine has a WebGPU web export when the engine maker's own documentation offers a web build that
+          draws through WebGPU in current Chrome and Safari with their default settings, whatever the maker
+          calls it (experimental, preview or released). The lead settles this for each engine in the line-up
+          before the briefs go out, for the release of the engine that the team's brief names, or else for
+          the engine's newest release on the day the briefs go out, and each team's brief gives its engine's
+          answer. That answer holds whatever version of the engine the team's report names (report, build).
+          The lead keeps the documentation each answer rests on in the decision record (kit/m1-scoring.yaml,
+          decision_record).
+        why: >-
+          The gate row lets WebGL2 count only for an engine that has only that path (docs/performance.md),
+          and the harness can't tell from the page. One test, read from the maker's own documentation and
+          settled once for each engine before the builds start, gives every team its answer before it builds,
+          and the same answer whichever version of its engine it then builds with; what the maker calls its
+          export doesn't change whether the engine has one.
+      settled_question: OQ-04
+    - id: G5-busiest-scene
+      gate: Busiest scene
+      check: >-
+        The same as G4, in Chrome and Safari on the same graphics path, over R9's last 15 seconds at the top
+        tier, while its fixed camera holds all ten Gearlings, Tassel, the player and Rafi on screen at once.
+      settled_question: OQ-05
+    - id: G6-stability
+      gate: Stability
+      check: >-
+        0 tab reloads or crashes through the 30-minute soak (measurement.warm_runs), in Chrome and in Safari.
+        As a stand-in for fast travel between areas, the soak moves the piece to another setup every 2
+        minutes, going round at-roost, edge-walk and all-following. A reload the game starts to recover from a
+        lost device is the only reload G6 accepts. The graphics device is lost on purpose three times, each in
+        its own run outside the soak: while Gearlings follow, during the counting chimes, and while the piece
+        loads (when the probe sees the page get its graphics device). Each time, the piece recovers, inside
+        the page or by one reload of the same URL that the build starts itself. After every recovery no error
+        shows to the child and the controls are live again; after the first two, the player is also at a safe
+        spot (tassel.fall_return, safe_ground) and the roost is unchanged (the perched Gearlings, the tally
+        and the groups found, as BOC-22 counts a group found). A build that recovers by reload writes the
+        snapshot it needs before the reload and restores it after, as part of what G6 asks (piece.out,
+        BOC-04).
+      how:
+        build_off_choice: BOC-68
+        what: >-
+          In Chrome the harness crashes the browser's GPU process through its DevTools connection
+          (Browser.crashGpuProcess), once per fresh launch of the browser, which runs with its
+          --disable-gpu-process-crash-limit and --disable-domain-blocking-for-3d-apis switches so that no
+          crash stops the page from getting a new device. In Safari and Playwright's WebKit, which can't crash
+          their GPU process on purpose, the probe calls the hook's loseDevice() at the same three moments. The
+          harness records the state it compares outside the page, so a recovery inside the page and one by the
+          build's own reload are checked the same way. It waits for each recovery as long as the stability
+          row's run, 30 minutes after the loss (a recovery that hasn't come by then counts as none), and
+          reports the recovery time, from the loss until the controls are live again, and which way the build
+          recovered (report, device_loss_recovery), with no limit on the time. The method is proven on a stub
+          page first (proofs_before_1_0_0).
+        why: >-
+          The stability row asks for a 30-minute run with fast travel between areas while it rains, and for
+          recovery when the graphics device is lost. This piece has no fast travel, other areas or rain
+          (OQ-09), so far-apart setups stand in for the travel; each browser can lose a device on purpose only
+          in its own way, so this gives every build the same losses; and losing it in runs of their own keeps
+          the soak's 0 reloads as the row words it, while a game may recover by its own reload (OQ-11).
+      settled_question: [OQ-09, OQ-11]
+    - id: G8-math
+      gate: Math
+      check: >-
+        The roost math the build ships (roost-core unchanged, or its port) passes every golden case in
+        Chrome's, Safari's and Firefox's engines (?route=golden). The roost-core calls the build made in its
+        R7 runs in Chrome and in Safari, and in its G1 runs (its roost-core-call events), replay to the same
+        answers through roost-core and through the build's own roost math, in all three engines, and match
+        what the build showed (perches, tally marks and number).
+      where:
+        build_off_choice: BOC-69
+        what: the math is checked through ?route=golden and replays, which draw nothing, so it runs in all three engines whether or not the build draws in Firefox
+        why: the roost's math lives in roost-core or its port, which every build ships, and not every engine draws in Firefox
+    - id: G9-network
+      gate: Network
+      check: >-
+        The build's page sets its content security policy in a meta tag at the top of its head, as
+        docs/architecture.md asks of child builds. Every fetch directive allows only the page's own origin,
+        blob: and data: (default-src 'self' blob: data:, with connect-src, img-src, media-src, font-src,
+        worker-src and script-src no wider); 'unsafe-inline', 'unsafe-eval' or 'wasm-unsafe-eval' are added
+        only where the engine needs them, each named in the report (report, build). No directive names
+        another site; hash and nonce sources and narrower directives (default-src 'none', say) name none, so
+        they are allowed. A network capture of R7, the soak and the download runs shows no request to any
+        other origin and no blocked attempt in the browser's log. Any attempt fails the gate.
+    - id: G10-feel
+      gate: Feel
+      check:
+        - >-
+          Controls respond within 1 frame. The harness sends input 50 times each for moving, jumping and
+          calling Tassel, in Chrome and in Playwright's WebKit (which gives WebGPU on this Mac), and reads the
+          response from state() itself, against a baseline run with no input: for moving, the player's
+          position changes by more than 1 mm or its facing by more than 0.5 degrees beyond the baseline; for
+          jumping, the jump counts from its start: grounded turns false, the player starts moving up, or a
+          jump-start event comes, whichever is first; for calling Tassel, an ask-way event, whose frame is the
+          first that shows any part of Tassel's answer (its entry in test_hook.event_types; how the tail then
+          points is checked by K14, kit/m1-scoring.yaml). Each call of Tassel comes from a fresh setup at-roost,
+          so no answer of Tassel's is showing when it is sent. The probe sends each input in a browser task it
+          queues right after a drawn() call, and the response must show in the first frame drawn after the
+          input, counted with the probe's drawn() calls.
+        - >-
+          The camera never fully hides the character and shows at least 30% of it in at least 99.5% of
+          frames, over every frame of R7, R9, R10 and the G1 runs. The harness works this out itself, from the
+          camera, vis_points and bodies that state() reports (test_hook.state_fields), against the kit's
+          collision meshes and fixed shapes for the characters, with its own engine-free ray caster, in check
+          runs that record state() every frame (never the measured runs); the lead checks sample frames by
+          eye. The ray caster leaves out the bakery's door leaf (piece.walk_in.door) and the barrel, whose
+          poses each build chooses (the barrel rocks and tips over as the team makes it) and state() doesn't
+          report, as K18 and the contact measure leave them out (kit/m1-scoring.yaml).
+        - every fall returns the child within 2 seconds, with nothing lost, over 100 falls from points spread along the island's edge (the ground asset's edge points)
+    - id: G11-no-branding
+      build_off_choice: BOC-89
+      what: >-
+        No engine logo, splash screen, badge, watermark, engine-made loading bar or engine name on screen, in
+        the page title or in any capture; before the first interactive frame, only the plain start-screen
+        background (start_screen).
+      why: >-
+        The critics judge lettered builds, so nothing on screen may say which engine made one
+        (kit/m1-scoring.yaml, visuals.blind and BOC-80).
+      check: the lead looks for them in every capture, and the harness checks the page's title and text
+      paid_licenses: >-
+        If an engine's terms let only paying licensees remove its branding, the lead gets the user's yes for
+        that license before the briefs, since it costs money, and checks every candidate's branding terms the
+        same way.
+
+# ---------------------------------------------------------------------------------------------------------
+# Open questions for the lead
+# ---------------------------------------------------------------------------------------------------------
+
+open_questions:
+  - id: OQ-02
+    question: Do the counting chimes play only once all ten are home, or also one as each Gearling perches (the ladder's level 1 mentions "a chime per count")?
+    contract: [missions.roost.world_response.exact, missions.roost.assets.audio, tassel.ladder]
+    meanwhile: BOC-48, the ten chimes once, at the end
+  - id: OQ-04
+    question: >-
+      The frame-rate row said "with WebGPU", and nothing had to work on WebGL2. Should an engine that draws
+      only through WebGL2 be able to enter the build-off? Letting it in would change the binding gate table,
+      not an M1 detail.
+    gate: Frame rate
+    settled: >-
+      Yes. The lead settled it on 2026-10-27: an engine that draws only through WebGL2 can enter M1 and meets
+      the same gates, in current Chrome and Safari on whichever graphics path the engine draws with
+      (docs/plan.md, Changes since your approval; docs/performance.md). G4 and G5 say how.
+  - id: OQ-05
+    question: The busiest-scene row names townsfolk and a herd, which this piece doesn't have. Is ten Gearlings, Tassel, the player and Rafi enough for M1?
+    gate: Busiest scene
+    settled: >-
+      Yes, for M1. The lead settled it on 2026-10-27: R9 measures this piece's busiest moment (ten
+      Gearlings, Tassel, Rafi and the player on screen at once); townsfolk and a herd come into the busiest
+      scene in M3 (docs/performance.md, Which gates apply when).
+  - id: OQ-06
+    question: What do undo and reset mean at the roost (roost.UNDO)?
+    contract: world_rules.reversible
+    meanwhile: BOC-05, out of M1
+  - id: OQ-07
+    question: What numbers should the jump forgiveness tests use?
+    gate: Feel
+    meanwhile: BOC-70, 0.15 seconds each way
+  - id: OQ-08
+    question: Is the number under Rafi's tally the count of Gearlings home, and are the fives drawn as four upright marks with the fifth across?
+    contract: missions.roost.machine_numbers
+    meanwhile: BOC-39
+  - id: OQ-09
+    question: >-
+      The stability row's 30-minute run has fast travel between areas while it rains, and this piece has
+      neither. Is a 30-minute soak, moving between far-apart setups as a stand-in for the travel, enough for
+      M1?
+    gate: Stability
+    settled: >-
+      Yes, for M1. The lead settled it on 2026-10-27: the 30-minute soak, jumping between far-apart setups as
+      the stand-in for travel (G6 with BOC-68; docs/performance.md, Which gates apply when).
+  - id: OQ-10
+    question: What is the roost's station camera, the one from which every counted object must be visible and distinct?
+    contract: world_rules.counted-objects
+    meanwhile: BOC-87
+  - id: OQ-11
+    question: >-
+      When the graphics device is lost, must the game recover inside the same page, or may it reload the page
+      itself and come back at a safe spot with the roost unchanged, from a snapshot it writes when the device
+      is lost?
+    gate: Stability
+    settled: >-
+      Either way counts. The lead settled it on 2026-10-27: the game recovers inside the page, or by one
+      reload it starts itself, back at a safe spot with the roost unchanged and no error shown to the child;
+      the recovery time is measured and reported, with no limit (G6 with BOC-68; report,
+      device_loss_recovery). The snapshot a reload uses is part of what G6 asks (piece.out, BOC-04), and it
+      never counts as any task's feature (kit/m1-scoring.yaml, team_speed).
+  - id: OQ-12
+    question: >-
+      docs/architecture.md allowed one twin of the engine-free packages: a C# twin, if one particular engine
+      won. May an M1 build use a port of roost-core to its own engine's language, for any engine, when it
+      passes the same golden cases in all three browser engines?
+    settled: >-
+      Yes. The lead settled it on 2026-10-27: a build may ship a port of roost-core in its engine's own
+      language if it passes the same golden cases in all three browser engines (BOC-57; gates, G8).
+      docs/architecture.md says the same.
+  - id: OQ-13
+    question: >-
+      How is Plum's walkable bakery built and checked in the roost piece: its rooms, its doors, the camera
+      indoors, its light and how its rooms load, with their anchors, assets, routes, checks and scoring?
+    contract: [walk_in.in.bakery, walk_in_rule]
+    settled: >-
+      The lead settled it on 2026-11-06 (ruling M1): the bakery is the bakery prototype's build C with its
+      yard, the trellis on the wall that faces the yard and the roof's walkable part; it is one room, so there
+      are no rooms to hide or load; its door is open or opens on approach, the build's choice; and indoors the
+      light changes and the camera works in the small room (piece.walk_in, BOC-102). It keeps the existing
+      anchors, with the roof's corners marked (assets.details.marked_nodes); R10-bakery shows it, G10's camera
+      share counts R10's frames, K27 judges its light, and the movement and contact measures take in its room
+      (kit/m1-scoring.yaml, K27-bakery-light and feel.measures).
+
+# ---------------------------------------------------------------------------------------------------------
+# Changes
+# ---------------------------------------------------------------------------------------------------------
+
+changes:
+  - version: "1.0.0"
+    date: "2026-11-06"
+    what: >-
+      Fixed as 1.0.0 after its one review by another company's model (Codex, for S1s only; P5), which found
+      one S1: the barrel rocks and tips over as each team makes it, and state() doesn't report its pose, so
+      G10's ray caster leaves it out, as it leaves out the bakery's door leaf (gates.list[G10-feel].check).
+      The lead also settled how GPU time is measured when Instruments can't record without a password: the
+      GPU time macOS counts for Chrome's GPU process, since Chrome's own trace times that process's work on
+      the processor (measurement.gpu_time; BOC-71); and proofs_before_1_0_0 now says when each proof is due.
+  - version: "1.0.0-rc1"
+    date: "2026-11-06"
+    what: >-
+      The kit cut to the minimum by the lead's rulings of 2026-11-06 (M1 to M14, after the user's "Do the
+      minimum needed to make a well-thought-out game engine selection"), for one review by another company's
+      model, for S1s only (P5), before the lead fixes it as 1.0.0. Added: the walkable bakery, the bakery
+      prototype's build C with its yard, the trellis on the wall that faces the yard and the roof's walkable
+      part, which closes piece.waiting (now piece.walk_in, BOC-102) and settles OQ-13 (M1); R10-bakery, the
+      route that shows it (M1); its door's node (assets.details.marked_nodes; M1); the shared assets' sources
+      and known flaws (assets.as_they_are; M12); and two piece.out entries for what is cut (BOC-103, M2;
+      BOC-104, M3 and M4). Changed: G1 checks the seven runaways reached the way the piece says, all ten
+      perched, the chimes and the bell, the tally and number at 10 and Rafi's cheer, and drops its tally-step
+      check (K10 keeps it), its stillness during the count (K09 keeps it), its instance counts and the station
+      camera's visibility (M7); G10 keeps the response time, the camera share (over R7, R9, R10 and the G1
+      runs) and the fall return, and jump forgiveness (BOC-70, OQ-07) moves to player.jump_forgiveness and the
+      feel checklist (M7); G6's soak plays no lines (M4); the count's definition (BOC-27) moves to
+      gearlings.on_the_perch (M2); Rafi stands with his idle and cheers with his cheer clip, and chime 1 comes
+      0.5 seconds after the tenth mark (BOC-38, BOC-48; M3, M4); builds call only roost-core's createRoost,
+      follow, goHome, landed, snapshot, reachRoost and askWay, and the golden cases hold only those calls
+      (roost_core.rules; M2); BOC-94 (gates.help_ladder_and_other_tests, now gates.other_tests) keeps only
+      roost.LOCK and roost.SAME-MATH; and the proofs before 1.0.0 keep only what makes the measuring valid,
+      with the speed tasks' checks proven during the build days (M6, M9). Moved: G14-movement and G15-contact,
+      with BOC-99 and BOC-100, are scored measures in the feel score, not gates (kit/m1-scoring.yaml,
+      feel.measures; M5). Removed: by M2, Tassel's help ladder, offers, timings, quiet rules and lines
+      (tassel.asking, tassel.help, tassel.quiet_during and tassel.lines_never_overlap; BOC-21, BOC-23, BOC-24,
+      BOC-25, BOC-26, BOC-28, BOC-84, BOC-85 and BOC-97; OQ-01, OQ-03 and OQ-14), G12-help-ladder, R8-help,
+      the setup at-roost-help, the tap_tassel inputs and touch target, roost-core's advance, tapTassel,
+      helpTarget and say for builds, the events help-offer, help-level and offer-declined,
+      state().tassel.help_level, state().tassel.offer and state().tassel.speaking, and the help scaffold
+      (roost.perches.scaffold, BOC-86, with tex.key-outline, M13); by M3 and M4, Rafi's voice lines and
+      reactions and every line and caption (rafi.intro_line, rafi.reactions, rafi.cheer.line, audio.lines and
+      audio.captions; BOC-40, BOC-49 and BOC-51), the seven line assets of assets.list.lines
+      (line.rafi.roost.intro, line.rafi.roost.found-roof, line.rafi.roost.found-barrel,
+      line.rafi.roost.found-grass, line.rafi.roost.cheer, line.tassel.roost.attention and
+      line.tassel.roost.strategy) and the data asset lines, kit/assets/lines.json (M13), the events
+      line-start, line-end, line-pause and line-resume, state().line and the switch ?captions=hide; by M4 and
+      M13, chime.tassel.offer with audio.offer_chime; by M5, the gate visual reviews (gates.visual_review,
+      BOC-101) and the dock-rail proof; by M6, the characters and world gates as prerequisites; and by M7,
+      with G1's visibility and instance checks, state().tally.drawn with its id and corners. Then the S1s of
+      a fresh critic's check were fixed: G10's ray caster leaves out the bakery's door leaf, whose pose each
+      build chooses and state() doesn't report (M1, M7); BOC-03 keeps the daylight unchanged, the bakery's
+      room having its own light, and piece.walk_in.checked, R10-bakery and OQ-13 name K27, which judges that
+      light (M1); Tassel follows with its idle and its swish, which its asset entry names (BOC-20; M2); and
+      rafi.cheer points to assets.list.characters, rafi, whose entry names his cheer clip (M3).
+      Before the review by another company's model (P5), the lead added two sentences on the harness's open
+      questions: G4 fails a run that breaks the frame cap, and G9 allows hash and nonce sources and narrower
+      directives, which name no other site.
+  - version: "0.12.0"
+    date: "2026-11-01"
+    what: >-
+      The fourth draft, after four rounds of checks of 0.11.0. Added: gates G14-movement and G15-contact, from
+      the movement, characters and world rows the gate table gained on 2026-11-01, each with a Claude visual
+      review by fresh Claude critics (BOC-99, BOC-100, BOC-101), and the proofs that the kit's characters,
+      creatures, props and bakery pass the characters and world gates. Changed, after the checks: each listed
+      solid is in a closed collision node of its own, with walkable collision surfaces within 2 mm of the
+      visible ones (BOC-55); G14 judges passing through, with 2 mm, walks at 1 m/s stepped at 30 frames a
+      second of piece time, only solids too tall to step over, no line across setups, resets, reloads, device
+      losses and falls, no test over a climb or a mantle while a jump keeps both tests running, touch only
+      walking, walks back that arrive within 0.6 m, one below-ground rule and a route-fault rule for a stuck
+      bot whose run is set aside (BOC-99); every puppet walk ends 'arrived', 'blocked' or 'timed-out'
+      (test_hook, BOC-61); G15 measures against the collision shapes without the barrel, moving parts or the
+      trellis, its review looks at fixed moments and has a line for joints and rigid parts, and the contact
+      parts of the two rows are checked in the engine, with blends and pops going to the feel critics
+      (BOC-100); the gate reviews' verdicts are given per line, with four tries and a line left out for every
+      build after them (BOC-101); the perches are 0.44 m deep, to hold the built Gearlings (BOC-37);
+      how_to_read allows the gate table as a source for says and a list of rows for gate; and the engine teams'
+      read denials, the checked run's hold and how G14 catches the player passing through the dock's low rails
+      between frames are proven before 1.0.0.
+  - version: "0.11.0"
+    date: "2026-10-30"
+    what: >-
+      The third draft, after the review of 0.10.0 by Codex, Gemini and a Claude red team; it fixes the
+      review's confirmed findings that touch this file, and what the checks of this draft found. The contract
+      it follows is now 1.4.1 (1.4.0 dropped the download limits, and 1.4.1 lets the slice gate test measure
+      on whichever graphics path the engine draws with; neither changes the roost). Settled by the lead,
+      keeping their ids: OQ-04 (an engine that draws only through WebGL2 can enter), OQ-05, OQ-09, OQ-11
+      (recovery inside the page or by one reload the game starts itself) and OQ-12. Added: a Tassel line that
+      a jump, a climb, a fall or the count interrupts pauses and resumes (BOC-97, with open question OQ-14);
+      the exact keys and JSON types of every state field and event (shapes), with tally.drawn, render_size,
+      line-start's variant and the line-pause, line-resume and jump-start events; golden() and goldenDone()
+      for ?route=golden; the report field device_loss_recovery; Yawn dozing and waking on its perch, and
+      Nugget rocking the barrel, as the lineup has them; exact captions, and the frames in which a line plays
+      and its caption shows, when several line events share a frame included (BOC-51); what counts as an
+      engine's WebGPU web export, settled for each engine before the briefs go out (BOC-98); how a device lost
+      through loseDevice() is restored, and device-lost's frame (0 when no frame has been drawn); the
+      snapshot a build may write to recover by its own reload (BOC-04, G6); and proofs that the team-speed
+      runs' sandbox and pause hold. Changed: the Gearlings are 0.8 of
+      their drawn size, knee-high beside the 1.25 m Skywright, and the perches (BOC-37), the roost frame, the
+      scaffold outline (BOC-86) and the grass heights (BOC-43) follow, with the Skywright's and Rafi's heights
+      as built (assets.details.sizes); the roof pair follow the player on the roof and come down their own
+      way, coming down where the player drops being the build-off's own choice (BOC-32); G1 (one tally-mark
+      instance per Gearling perched, and each drawn mark's visibility); G4 and G5 (on the graphics path the
+      engine draws with); G6 (three device losses, each in its own run outside the soak, recovered inside the
+      page or by the game's own reload, with the recovery time reported and no limit, and the groups found
+      counted as BOC-22 counts them); G10 (the response in the first frame drawn after the input, against a
+      baseline with no input, calling Tassel answered by its ask-way event, whose frame is the first that
+      shows any part of Tassel's answer, each call from a fresh setup, where Tassel isn't pointing the way);
+      G12 (help and line events within one frame of the roost-core call
+      that gave them, and the lead's look at the offer's tail flick and the scaffold outline, which state()
+      doesn't show); the found lines' timing (BOC-40); the grass-free ground by the roost, now measured from
+      the roost's footprint seen from above (BOC-43); the pointing check (BOC-22, R5); OQ-03 also asks when
+      the first unprompted cue may come and what a later offer or a tap climbs from (BOC-84, BOC-85); sound
+      that the harness mixes into R7, R8 and the feel clips; the engine's data files, its lookup and noise
+      tables included, content as what the build shows, plays or lights the scene with, and the lighting data
+      the engine computes from the build's own scene and sky as light the engine computes (BOC-90); the
+      load-time baseline (BOC-62); one measuring stretch, however many days it takes, with the displays set
+      once for it and no team runs while the lead's Safari reports run; kit/tasks/ goes only to the team-speed
+      runs' own copies of the builds (how_to_read, kit_contents); assets.budget is now assets.file_sizes,
+      since there is no size limit; and the proofs before 1.0.0. Dropped: G13 and the lowest tier's limit (the
+      lowest tier's GPU time per frame is still recorded, with no limit, and breaks ties); and an anchor
+      nothing used.
+  - version: "0.10.0"
+    date: "2026-10-27"
+    what: >-
+      The second draft, after two reviews of 0.9.0. The contract it follows is now 1.3.0 (no change to the
+      roost). Added: the walkable bakery as a waiting item (OQ-13); the station camera (BOC-87); the scaffold
+      outline as one shared key picture (BOC-86); a group counts as found only when all of it follows
+      (BOC-22), with goal points and ties; help that only climbs (BOC-85); setups with their full state and
+      follow order, and at-roost-help; roost-core's guide part (the way, help, offers and the line queue),
+      matching kit/roost-core/DESIGN.md; frame-by-frame capture with step(); the frame cap rule; one frame
+      for every hook value; harness-computed visibility and response; loseDevice(); untrusted input; sound
+      that never sets timing; a fixed lowest tier; what may be on screen (BOC-90); Ogg and MP3 copies; one
+      shared perch mesh (BOC-91); the collision post and the wall's height; per-design keys and perch poses;
+      habits while following; long grass shorter than the Gearlings; gates G12 (the help ladder) and G13
+      (the lowest tier); what the first interactive frame is (BOC-93); and open questions OQ-09 to OQ-13.
+      Changed: G1 (the tally by events, and the station camera), G4 and G5 (with WebGPU), G6 (setup jumps
+      and the device-loss method in each browser), G8 (the math the build ships, in all three engines), G9
+      (network directives in a meta tag), G10 (response read from state, visibility worked out by the
+      harness), and G11 (now BOC-89). Dropped: G7, the download gate, because the user dropped every download
+      limit on 2026-10-27 (docs/decisions.md); the bytes and the time to first play are still measured, and
+      the shared assets have no size limit (BOC-56).
+  - version: "0.9.0"
+    date: "2026-10-26"
+    what: first draft, for review before the lead fixes it

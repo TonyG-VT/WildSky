@@ -1,6 +1,6 @@
 ---
 name: tripo-blender
-description: Make 3D models with Tripo AI and put them into the user's Blender. Use when the user asks to make, generate, texture, rig or change a 3D model, or to do anything in Blender. Generates with the "tripo" connector (tripo_make) and works inside Blender with the "blender" connector.
+description: Make 3D models with Tripo AI and put them into the user's Blender. Use when the user asks to make, generate, texture, rig or change a 3D model, or to do anything in Blender. Also use to save, find, back up or reuse Tripo results, or when a Tripo task id no longer works - from 2026-12-01 Tripo deletes API results after seven days, and scripts/tripo_archive.py keeps a copy of every job. Generates with the "tripo" connector (tripo_make) and works inside Blender with the "blender" connector.
 ---
 
 # Tripo + Blender
@@ -20,7 +20,7 @@ Use plain words, do the work yourself, and when the user must click something, g
      - With either game preset, only the FBX file is downloaded, not a GLB.
      - `film`: tripo-v3.1 with quads and detailed geometry and textures, as FBX, for one extra HD credit.
      - `anim`, for characters: checks the model can be rigged, rigs it with Tripo's own bone names (GLB), and adds idle and walk. Four-, six- and eight-legged creatures get only a walk, snake-like and water creatures a "march", and birds only a rig.
-       - A `then` holds only one `retarget` step, with one animation (Tripo's own checker refuses a second). For Unity's humanoid system, use `then: "rig-check,rig:spec=unity,retarget:preset:idle"` (untested). `spec=unreal` and `spec=mixamo` also exist. For each further animation, call `tripo_make` again with `input` set to the rig step's task id (the `chain` entry of type `animate_rig` in the first result) and `then: "retarget:preset:walk"` (untested).
+       - A `then` holds only one `retarget` step, with one animation (Tripo's own checker refuses a second). For Unity's humanoid system, use `then: "rig-check,rig:spec=unity,retarget:preset:idle"` (untested). `spec=unreal` and `spec=mixamo` also exist. For each further animation, call `tripo_make` again with `input` set to the rig step's task id (the `chain` entry of type `animate_rig` in the first result) and `then: "retarget:preset:walk"` (untested). This works only within seven days of the rig (see Keep every result).
        - Ready-made two-legged animations on the default rig (v3.0): idle, walk, run, jump, climb, dive, fall, hurt, shoot, slash and turn (`preset:NAME`). The older rig v1.0 (`rig:model=rig-v1.0`, two-legged only) has 90+ more, named `preset:biped:NAME`: dances, swimming, sitting, waving, cheering, laughing, sports and fighting moves. Tripo's full list is in `/Users/tony.guillaro/.local/share/fnm/node-versions/v22.18.0/installation/lib/node_modules/tripo-cli/skill/commands/process.md`. `spec=unity`, `spec=unreal`, `spec=actorcore` and `spec=vrm` need rig v3.0.
        - Check one rig in the engine before a batch.
      - `print`: no texture, converted to STL with a flat bottom. `ar-web`: reduced to 20,000 faces and converted to USDZ. `toy`: tripo-p1 with 20,000 faces.
@@ -34,6 +34,7 @@ Use plain words, do the work yourself, and when the user must click something, g
      - Files land in `<output_dir>/tripo-out/<name>-<id>/`.
    - The call waits until the model is done, usually 1–5 minutes.
    - Read the returned `preview` image yourself before you import.
+   - Then run the archive sync in Keep every result, below: Tripo deletes API results after seven days, and `tripo_make` doesn't download a chain's earlier steps.
 2. Credits. Every model uses Tripo API credits; the user said there are no limits on spending.
    - Check `tripo_balance` before a batch and after it, and report what it used.
    - When the credits run out or won't cover the next job, ask the user to top up, because they pay ("when you need a new tool, subscription or money to do your job"); `tripo topup` in a terminal opens the billing page. Never top up yourself.
@@ -77,6 +78,25 @@ Use plain words, do the work yourself, and when the user must click something, g
    - Add `*.blend1` and `*.blend@` to the game's `.gitignore`.
 5. Batch work (cleanup, LODs, exports) can run without the bridge, in a background Blender that doesn't load the Tripo add-on:
    `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup FILE.blend --python SCRIPT.py`
+
+## Keep every result
+
+Tripo's notice, passed on by the user on 2026-11-11: from 2026-12-01 it keeps what its API makes for at most seven days. After that a task id can't download the files or feed a next step (texture, rig, retarget, convert, decimate, segment). Anything not on this Mac by then is gone for good. Making it again costs credits, and a remake never comes out the same.
+
+- `tripo_make` downloads only the last step of each chain into `output_dir`. The steps before it stay on Tripo's server: for example, the plain model before a rig, or the high-poly model before a decimate. So do the import jobs Tripo adds by itself when a step is given a file.
+- `scripts/tripo_archive.py` closes that gap. It keeps a copy of every finished job on the account in `/Users/tony.guillaro/Code/nerdy-games/tripo-archive/`, one folder per job: `tasks/<date>/<name>-<first 8 characters of the id>/`, with Tripo's `task.json`. Its `index.json` lists every job with its type, name, credits and files, and the jobs it was made from (`made_from`).
+  - It gets the job list from Tripo's server through the tripo CLI's own client, so the key is never printed (`scripts/tripo_server_tasks.mjs`). The names come from the CLI's history, `~/.tripo/history.jsonl`.
+  - A job whose files are already on this Mac is cloned into the archive: an APFS clone takes no extra space until one of the two copies changes. The rest are downloaded.
+  - After every Tripo job or batch, and before you end a turn that made any, run:
+    `/usr/bin/python3 -I /Users/tony.guillaro/.claude/skills/tripo-blender/scripts/tripo_archive.py sync`
+    It worked when its summary line says "Failed: 0" and it exits 0. Otherwise a line per failed job follows, with the reason. Run it again; if a job still fails, say so in your next update.
+    - It checks every file a job lists: there, not empty, and the right kind (a .glb must start like a GLB). Pictures pass in any picture format, because Tripo's CLI saves the 4-view jobs' JPEG preview as `preview.png`.
+  - `tripo_archive.py check` changes nothing. It lists the jobs not archived yet with their age, and exits 1 if there are any. Run it at the start of a thread that will use Tripo too.
+  - It looks back 40 days; `--since YYYY-MM-DD` looks further. Tripo's server lists a job only once it is finished and 30 minutes have passed. A sync right after a batch still gets that batch from the CLI's history, and the next sync picks up Tripo's own import jobs.
+  - It never changes anything outside the archive. Don't edit, move or delete files inside it: work on copies in the game's folders, as before.
+- After seven days, start the next step from the saved file, not the task id. `tripo_make` with `input` set to the model file imports it, then runs the `then` steps. Tripo takes a file for texture, rig-check, rig, convert, decimate, segment and smart segmentation.
+- Retarget (adding an animation) takes only a rig task id (Tripo's own docs: `.../tripo-cli/skill/commands/process.md`). Add every animation a character needs within seven days of its rig. After that, rig it again from its saved model file (new credits), then retarget on the new rig.
+- The notice is about the API. Jobs made on Tripo Studio, the website, aren't in this archive.
 
 ## If Blender doesn't answer
 

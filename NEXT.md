@@ -63,6 +63,15 @@ The user said: "The fine tuning should happen in the real game / Do the minimum 
   - **Nov 11 to 13:** judging.
   - **About Nov 14:** the pick.
 
+## Disk cleanup (2026-11-21)
+
+The user asked to clear what future work won't need. The pause above still stands, and everything a resume reads was kept. For this game:
+
+- **Kept:** every file the game, its tools or `PAUSED.md`'s resume steps load (the finals in `~/ai-runs`, `.helpers/bld-proto`, the climb clips in `.helpers/motion-proof`, the harness's certificates, twin, roost-core copies, snapshots and staged test builds), the paused polish runs whole (`feet`, `hands`, `tassel`, `gearlings`, `climb-fix`, `.helpers/motion-proof`), and every note, report and script in `~/ai-runs`.
+- **Gone:** the pictures, videos, traffic logs and builds of finished test runs, such as the export tool's tests (`export-test`), the harness's old runs, the trial export (it reruns from scratch) and the bakery research renders. Evidence folders named below now hold notes only.
+- **Helper copies:** 27 old ones went from `.helpers`, `mech-world-kimi` among them; their unsaved files are in the backup.
+- What went, what stayed and how to restore the saved helper files: `~/ai-runs/backups/cleanup-2026-11-21/README.md`.
+
 ## Running again (2026-11-05, 14:35)
 
 The user said "Pause and save where you are" on 2026-11-03 at about 06:08, and "Yes, resume" on 2026-11-05. Everything runs again from where it stopped, and nothing finished was redone:

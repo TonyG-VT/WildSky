@@ -1,6 +1,24 @@
 # Next
 
-Read this first when picking the work up (a new thread, or `/loop`). The two 2026-11-06 sections below win: the work is paused, and when it resumes the engine pick comes first. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-25 section below wins: the engine is picked. The 2026-11-06 pause still stands until the user says to resume. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+
+## The engine is picked: PlayCanvas (2026-11-25)
+
+The user said: "We need to make a decision right now on which game engine we're going to use based on the data we have at the moment". With no build-off run, the lead picked from the evidence on hand: **PlayCanvas** (its engine used from TypeScript code, 2.24.x, as in Riverheart), with **Babylon.js** the runner-up. `docs/decisions.md` (2026-11-25) has the scores, the reasons and the conditions, and `~/ai-runs/engine-pick/` has the whole record.
+
+- **Replaced:** the M1 build-off, with its team driver fixes, team briefs, team starts and judging. Of "Next, on resume" in the paused section below, only exporting the assets into `kit/assets/` still serves the game. The kit (`kit/`, 1.0.0) stays as the reference for the gates and checks.
+- **Still paused** (2026-11-06) until the user says to resume.
+- **First on resume: prove PlayCanvas where it's thinnest,** in the installed Chrome and Safari apps, each check with a time limit the lead sets:
+  1. Characters: the 82-joint Skywright and Rafi on WebGPU, with feet planted on slopes, hands meeting the rungs and the barrel within the contact rules, the mantle's root motion, and clips shared by both rigs.
+  2. Movement inside the engine: 0.3 m step-up, 35° slopes, auto-mantle, climbing, the barrel push and tap-to-move around obstacles, plus one item in `~/ai-runs/kit-sealed/lead-todo.md` (the lead's only). Pick the physics path first (self-hosted ammo.js, or Jolt if PlayCanvas has merged it).
+  3. Walking into the bakery from a cold cache with no visible stall, and a shader warm-up plan for all nine walk-ins. Add cold-cache runs to the nightly tests, because warm runs hide shader stalls.
+  4. Three separate lost graphics devices in each browser (while Gearlings follow, during the chimes, while loading), rebuilding the sky and the other textures made on the graphics chip, with one self-started reload that restores the game when needed.
+  5. Frame time at the gate's window (1600 x 900 at pixel ratio 2) in the busiest scene, for 30 minutes with other tabs open.
+  - Set each proof's pass marks before it starts. If the character or movement proof fails or misses its limit, build the same piece on Babylon.js 9.34 and switch to Babylon.js if it passes there. Keep game logic in the engine-free packages and the engine behind small adapters, so a switch stays affordable.
+  - Pin 2.24.x, ask for WebGPU explicitly, and fail any test run where `device.isWebGPU` is false (PlayCanvas falls back to WebGL2 without saying so). Serve ammo.js and the Basis texture decoder from the game's own files.
+  - Compare looks only with effects M1 allows (BOC-90), and measure time to first play with the kit's real art and the physics loaded before counting PlayCanvas's load lead.
+  - **Why it's the lead's call:** the top two were 1.3 points apart, inside the tie band, and on the judges' averages the sheet's first tie-break (feel) names Babylon.js. PlayCanvas won on what was measured here (WebGPU in Chrome's and Safari's engines, the device recovery in Chrome's, KTX2 and meshopt loading, no branding, Riverheart's code). Both red team runs found the pick stands with these conditions.
+- **Starting points from Riverheart** (`~/Code/nerdy-games/riverheart/`): `ENGINE-CHECK.md` (what passed on 2.24.0, and its pitfalls), `docs/ARCHITECTURE.md`, `docs/GRASS.md`, its engine-boundary check, the game clock and the `window.__game` test hooks.
 
 ## Paused (2026-11-06, 10:02)
 

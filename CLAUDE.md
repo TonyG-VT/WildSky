@@ -47,7 +47,7 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `docs/slice/` | The slice contract (`contract.yaml`, binding for the slice) and the overview, asset list and acceptance tests made from it. Its README explains them |
 | `docs/learning/` | IXL's first-grade groups (`ixl-groups.yaml`) and the checklist made from them and the contract |
 | `docs/runbooks/` | Step-by-step procedures (key leak, running a helper) |
-| `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user. A reference to learn from: the game gets its own grass that works the way Grassworks does, built in whichever engine wins |
+| `vendor/grassworks/` | Three.js Grassworks v1.1.1, as supplied by the user. A reference to learn from: the game gets its own grass that works the way Grassworks does, built in PlayCanvas, the engine picked on 2026-11-25 (`docs/decisions.md`) |
 | `tools/checks/` | Commit and push checks |
 | `tools/slice/` | The slice contract's check and generator |
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |

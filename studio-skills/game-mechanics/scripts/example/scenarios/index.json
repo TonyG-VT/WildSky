@@ -1,0 +1,6 @@
+{
+  "files": ["door.bots.json"],
+  "skipped": [
+    { "id": "door.misser.backwards", "why": "no code can show the mistake backwards yet" }
+  ]
+}

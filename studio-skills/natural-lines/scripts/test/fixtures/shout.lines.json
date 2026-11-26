@@ -1,0 +1,9 @@
+{
+  "note": "Every line ends in !: both lints warn, neither fails.",
+  "lines": [
+    { "id": "shout.01", "speaker": "guide", "text": "Go!" },
+    { "id": "shout.02", "speaker": "guide", "text": "Run!" },
+    { "id": "shout.03", "speaker": "guide", "text": "Jump!" },
+    { "id": "shout.04", "speaker": "guide", "text": "Hide!" }
+  ]
+}

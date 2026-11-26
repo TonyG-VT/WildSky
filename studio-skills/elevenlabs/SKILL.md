@@ -9,10 +9,12 @@ The user said: "I have elven labs for that and it can use whatever else it needs
 
 Use plain words and do the work yourself. During an approved plan (for Nerdy Games, see `~/Code/nerdy-games/CLAUDE.md`), don't stop to ask: check results yourself and show what you made in your updates.
 
+This skill is the account and the commands. For the craft around them (casting voices that are different people, checking recordings, retakes, sound-effect prompts, finishing, the mix and listening files), see the `voices-and-sounds` skill.
+
 ## Account (checked 2026-10-25)
 
-- Plan: Pro, 610,000 credits a month (518 used on 10-25). The next reset is 2026-11-24 at 22:18 EST. Extra pay-as-you-go use isn't turned on, so jobs stop when the month's credits run out.
-- The plan includes 44.1 and 48 kHz WAV and PCM output, instant voice cloning, and professional voice cloning (1 voice).
+- Plan: on 2026-11-23 the account's tier was `growing_business`, with 2,653,975 credits a month (2,051,391 used, so about 602,000 left) and the next reset on 2026-11-28 at 21:42 EST. On 10-25 it was Pro, 610,000 a month. Check with the subscription command under "Make audio" before planning a big batch. On 10-25 extra pay-as-you-go use wasn't turned on, so jobs stopped when the month's credits ran out.
+- The plan includes 44.1 and 48 kHz WAV and PCM output, instant voice cloning, and professional voice cloning (1 voice). The studio key can't clone yet: it lacks the `voices_write` permission (Proven in use, below).
 - When credits run out, or a job needs something the plan doesn't include, come back to the user: "just ask if we don't have a paid plan for it". Never upgrade the plan, buy credits or turn on extra billing yourself.
 
 ## Sign-in and key
@@ -27,7 +29,7 @@ Use plain words and do the work yourself. During an approved plan (for Nerdy Gam
 
 ## Make audio
 
-Use ElevenLabs' best model for each job and the best audio quality the plan allows. On 10-25 those were the models below; `el models list` shows the current speech models. Every command below passed the tool's own `--dry-run` check on 10-25, which checks a command without sending it, but none had made a sound yet: the user said "Not now" to a test. So on the first job, make one file of each kind and check it before making more.
+Use ElevenLabs' best model for each job and the best audio quality the plan allows. On 10-25 those were the models below; `el models list` shows the current speech models. Every command below passed the tool's own `--dry-run` check on 10-25, which checks a command without sending it, but none had made a sound yet: the user said "Not now" to a test. Since then speech, voice design, library voices, sound effects, music and speech-to-text have made a real game's files (Riverheart, 2026-11-24 to 26: Proven in use, below). For a kind of file not made before, make one and check it before making more.
 
 - **Speech:** `el text-to-speech convert --voice-id VOICE --text "TEXT" --model-id eleven_v4 --output-format wav_48000 --output FILE.wav`
   - `eleven_v4` is ElevenLabs' highest-quality speech model, up to 10,000 characters per request. Direct the acting with tags in the text, such as `[whispers]`, `[laughs]`, `[excited]` or `[sighs]`, and with punctuation. It takes only two voice settings, `--voice-settings.stability` and `--voice-settings.similarity-boost`: no style, speed or SSML.
@@ -55,3 +57,22 @@ Use ElevenLabs' best model for each job and the best audio quality the plan allo
 ## Game code later
 
 The user said: "Add the SDK later, once the game's engine is picked." Then, from the game's folder, run `npx -y @elevenlabs/cli@latest onboard check --answered --env-path /Users/tony.guillaro/.config/elevenlabs/nerdy-games.env < /dev/null` and follow what it prints. Keep the key in that file outside the studio folder: ElevenLabs' default is a file inside the project, and the studio keeps keys out of it.
+
+## Proven in use (Riverheart, 2026-11-24 to 11-26)
+
+Tool lessons from Riverheart's voice and sound jobs. How to use them for a game is in `voices-and-sounds`.
+
+- Speech, voice design, library voices, sound effects, music from composition plans and speech-to-text have all been used for a real game's files. Found: `~/ai-runs/riverheart/wed/notes/`.
+- eleven_v4 cost about 0.5 credits a character on this account, though `el models list` says 1.0: 51 credits for 106 characters, and ElevenLabs' `character-cost` response header matched the account's usage. Found: `~/Code/nerdy-games/riverheart/tools/voice/README.md`, 2026-11-24.
+- `--previous-text` and `--next-text` are never heard, but they change the delivery, and a number's neighbours can blend into it: with the numbers before them as context, 14 came out "torteen" and 15 "thirteen" in every take. Found: `~/Code/nerdy-games/riverheart/content/voice/cast.json` (numbers.run), 2026-11-25.
+- Audio tags such as `[casually]`, `[excited]`, `[surprised]` and `[pompous]` were honoured, and they are left out of the word timings. Stability 0.35 loosened flat reads and 0.7 steadied sing-song ones. Found: `~/Code/nerdy-games/riverheart/content/voice/tools/retakes_wed.py`, `cast.json` (retakes), 2026-11-25.
+- Word timings: digits stay digits, the pause after a punctuation mark goes to the token before it, and the last mark can be timed past the end of the audio (80 ms in the proof clip). Found: the voice builder's README, 2026-11-24.
+- Voice design: `el text-to-voice design --voice-description "D" --model-id eleven_ttv_v3 --text "LINES" --output-format pcm_48000 --format json` returns three previews. Preview 1 was clean in 61 of 66 calls, previews 2 and 3 in only 10 and 14, so measure all three. Save the pick with `el text-to-voice create --generated-voice-id ID --voice-name NAME --voice-description "D" --format json`. Some design and remix calls were refused with `403 blocked_generation` and worked on retry or after rewording. Found: `~/ai-runs/riverheart/wed/granny-voice-b/`, 2026-11-26.
+- In eleven_v4, designed voices sounded higher and plainer than their previews; eleven_v3 kept them closer but cut off word ends and added noise; eleven_multilingual_v2 made them sound younger. Found: `~/ai-runs/riverheart/wed/listen/granny-voices-3.txt`, 2026-11-26.
+- Library: `el voices get_shared --page-size 100 --page N` pages the shared library (free calls). A library voice works in text-to-speech by its id, with no add step. Voices with `fiat_rate` set have a custom rate and may cost money, so they were skipped. Found: granny-voice-b, 2026-11-26.
+- Instant Voice Cloning (`el voices ivc create`) is refused with the studio key: it lacks the `voices_write` permission, although the plan includes cloning. Found: `~/ai-runs/riverheart/wed/done/granny-voice-b.json`, 2026-11-26.
+- `el audio-isolation` lifted a noisy voice take only from about -64 to -74 dB. Found: `~/ai-runs/riverheart/wed/notes/granny-voice-b.md`, 2026-11-26.
+- Sound effects: `--model-id eleven_text_to_sound_v3 --output-format wav_48000` with `--prompt-influence` 0.4 to 0.7 made every Riverheart effect, and a `--loop true` bed shipped with only a level change. Found: `~/ai-runs/riverheart/content/sfx/`, 2026-11-24/25.
+- Music: a composition plan sent as `el music compose --json '{"composition_plan":PLAN,"model_id":"music_v2_5"}' --output-format pcm_48000` kept a bed steady where a prompt saying "no build-up" had built up and ended. Its `pcm_48000` came back as 2 channels: wrap it with `ffmpeg -f s16le -ar 48000 -ac 2 -i FILE.pcm FILE.wav`. Found: `~/ai-runs/riverheart/content/sfx/tools/make_sfx.py`, `clips/music.lesson/take5.json`, 2026-11-24.
+- Speech-to-text: `el speech-to-text convert --model-id scribe_v3 --file FILE --language-code en --tag-audio-events false --numbers-format words --format json` (the words are in `text`). It hears accents literally ("ferry" as "fairy"). Found: `~/ai-runs/riverheart/wed/granny-voice-c/tools/wordcheck_takes_lib.py`, `wed/done/voice.json`, 2026-11-24 to 26.
+- The credit counter is account-wide (other jobs and speech-to-text count too) and lags: it showed the same number at 13:17 and 13:37 after a job. Found: `~/ai-runs/riverheart/wed/notes/granny-voice-c.md`, 2026-11-26.

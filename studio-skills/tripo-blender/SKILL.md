@@ -23,6 +23,10 @@ Use plain words, do the work yourself, and when the user must click something, g
        - A `then` holds only one `retarget` step, with one animation (Tripo's own checker refuses a second). For Unity's humanoid system, use `then: "rig-check,rig:spec=unity,retarget:preset:idle"` (untested). `spec=unreal` and `spec=mixamo` also exist. For each further animation, call `tripo_make` again with `input` set to the rig step's task id (the `chain` entry of type `animate_rig` in the first result) and `then: "retarget:preset:walk"` (untested). This works only within seven days of the rig (see Keep every result).
        - Ready-made two-legged animations on the default rig (v3.0): idle, walk, run, jump, climb, dive, fall, hurt, shoot, slash and turn (`preset:NAME`). The older rig v1.0 (`rig:model=rig-v1.0`, two-legged only) has 90+ more, named `preset:biped:NAME`: dances, swimming, sitting, waving, cheering, laughing, sports and fighting moves. Tripo's full list is in `/Users/tony.guillaro/.local/share/fnm/node-versions/v22.18.0/installation/lib/node_modules/tripo-cli/skill/commands/process.md`. `spec=unity`, `spec=unreal`, `spec=actorcore` and `spec=vrm` need rig v3.0.
        - Check one rig in the engine before a batch.
+       - Proven on Riverheart's lead character through the tripo CLI (2026-11-24, `~/ai-runs/riverheart/art/giant/anim/scripts/tripo_rig.sh`, its `tripo/run.log`, tasks 40e5f7d9, 8c7b5e5d, 7133249f):
+         - `anim check` cost 0 credits and `anim rig MODEL --rig-type biped` 25, and one `anim retarget RIG_TASK --animation preset:idle preset:walk --animate-in-place` call made both clips for 20. So the CLI's retarget takes two animations in one call, which a `then` doesn't.
+         - The biped rig had 78 joints, and 27 of them move no skin: every twist bone, the elbow and knee share bones, the eyes, FacialBone, Hip and BoneRoot. A twist bone does nothing until it is weighted (character-rigging, `twist_weights.py`; found with its `glb_skin_report.py`, 2026-11-26).
+         - The stock walk held each foot about 25.7 degrees toes-up and 12 to 13 mm under the ground, and the stock idle and walk stood the character 13 cm and 2 cm off its own origin (`~/ai-runs/riverheart/assets/giant/ANIM.md`). Check every stock clip with character-rigging's `foot_check.py` and fix it as character-motion step 3 says.
      - `print`: no texture, converted to STL with a flat bottom. `ar-web`: reduced to 20,000 faces and converted to USDZ. `toy`: tripo-p1 with 20,000 faces.
    - Quality: with no preset, Tripo uses its standard geometry and textures (texture model v3.0). Higher: `game-pc` (detailed textures), `film` (detailed geometry and textures, with quads), or a later `texture` step at a higher tier, such as `then: "texture:extreme,model=v3.5-20260815"` (8K textures from Tripo's latest texture model, extra credits; untested). Use what the user or the game's approved plan says. Where nothing more specific says, the user's answer of 2026-10-25 applies: "top quality for the given platform, system and for the things that matter (I.e. Characters, interactive objects, interactive building, etc.)". If a case comes up that their words don't settle, ask the user once, with your recommendation, and record their answer in their words: for a Nerdy Games game, in `~/Code/nerdy-games/docs/decisions.md` or the game's own folder; for one-off requests, in this skill file.
    - `then` replaces the scenario's steps after generation; its model and texture settings stay. Examples: `"texture"`, `"rig"`, `"convert:fbx"`.
@@ -31,7 +35,7 @@ Use plain words, do the work yourself, and when the user must click something, g
    - `output_dir` must be an absolute path. `~` is not expanded.
      - For a Nerdy Games game, use the raw 3D folder the game's plan or `CLAUDE.md` names. If none is named yet, use `/Users/tony.guillaro/Code/nerdy-games/<game>/art/3d/source/tripo` (create it).
      - For one-off requests, use `/Users/tony.guillaro/Documents/Tripo Models`.
-     - Files land in `<output_dir>/tripo-out/<name>-<id>/`.
+     - Files land in `<output_dir>/tripo-out/<name>-<id>/`. The tripo CLI's `-o DIR` does the same, so give it the parent folder: Riverheart's `-o .../tripo/tripo-out` saved into `.../tripo-out/tripo-out/giant-rig-8c7b5e5d/` (`run.log`, 2026-11-24).
    - The call waits until the model is done, usually 1–5 minutes.
    - Read the returned `preview` image yourself before you import.
    - Then run the archive sync in Keep every result, below: Tripo deletes API results after seven days, and `tripo_make` doesn't download a chain's earlier steps.
@@ -102,7 +106,8 @@ Tripo's notice, passed on by the user on 2026-11-11: from 2026-12-01 it keeps wh
 
 First try it yourself. This is untested.
 1. If Blender isn't running (`pgrep -x Blender` finds nothing), start it with the bridge on:
-   `mkdir -p ~/ai-runs && open -a /Applications/Blender.app --stdout ~/ai-runs/blender.log --stderr ~/ai-runs/blender.log --args --python-expr "import bpy; bpy.app.timers.register(lambda: (bpy.ops.blendermcp.start_server(), None)[1], first_interval=3)"`
+   `mkdir -p ~/ai-runs && open -a /Applications/Blender.app --env CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 --stdout ~/ai-runs/blender.log --stderr ~/ai-runs/blender.log --args --python-expr "import bpy; bpy.app.timers.register(lambda: (bpy.ops.blendermcp.start_server(), None)[1], first_interval=3)"`
+   (`--env` passes the crash fix in "If Blender crashes on a GPU render", below. It's needed because Blender started with `open` gets the Mac's app settings, not the shell's.)
 2. Wait up to 2 minutes for the bridge (after 2026-10-31 the add-on can stall for about a minute while it opens). For example, use Monitor with an until-loop on `nc -z localhost 9876`. Then call `get_scene_info`.
 3. If it still doesn't answer, read `~/ai-runs/blender.log` and the add-on's log, `~/Library/Application Support/Blender/5.2/scripts/addons/tripo-3d-for-blender/tripo_addon.log`. "Address already in use" means another program holds port 9876.
 
@@ -115,6 +120,16 @@ If that fails, or Blender is already open without the bridge, do these steps you
 5. Last resort: click the "Scripting" tab at the top of Blender. In the box at the lower left that shows `>>>`, type `bpy.ops.blendermcp.start_server()` and press Return.
 
 Never ask them to paste a key into the chat. Then try again.
+
+## If Blender crashes on a GPU render
+
+Blender 5.2.3 can quit 1-2 seconds into a Cycles GPU (Metal) render. On 2026-11-24, 9 of 54 studio runs did, most often while many Blender runs were going at once. The crash report (`~/Library/Logs/DiagnosticReports/Blender-*.ips`) shows `ccl::path_cache_get` or `+[NSURL fileURLWithPath:]` under `ccl::MetalKernelPipeline::compile()`. Cycles' kernel compile threads race on a shared value; Blender fixed it in 5.2.5.
+- The setting `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` avoids it by skipping that code (tested: 0 crashes in 80+ runs, and no slower on an idle Mac). It is set in these places:
+  - the studio's `blender.sh`;
+  - `~/.zshenv`, for every Blender started from a shell;
+  - the Mac's app settings (`launchctl setenv`), for Blender opened from the Dock or Finder. That one is lost when the Mac restarts.
+- If a GPU render still crashes like this, check that the setting reached that Blender. After a restart, `launchctl getenv CYCLES_METAL_DISABLE_BINARY_ARCHIVES` prints nothing until you run `launchctl setenv CYCLES_METAL_DISABLE_BINARY_ARCHIVES 1` again. Then reopen Blender.
+- Once `/Applications/Blender.app` is 5.2.5 or newer, the setting isn't needed. Remove it from those places and from the `--env` in "If Blender doesn't answer". `~/Code/nerdy-games/.blender-studio/README.md` has the details.
 
 ## If Tripo says it isn't signed in
 

@@ -1,0 +1,20 @@
+{
+  "note": "The short stock-phrase list for natural-speech.mjs: the signs of machine-written speech to cut on sight. A phrase here fails the lint wherever a spoken line uses it, at any level. Words match whole, in any case, with -s, -es, -ed or -ing on the last word. Openers match only at the very start of a line; marks match anywhere. Every list here is also in slop.json (selftest.mjs checks that), so add a new phrase to both. From Riverheart's tools/lines/natural-speech.json (2026-11-24), unchanged apart from this note.",
+  "phrases": {
+    "praise that could go on any screen": ["great job", "good job", "amazing work", "fantastic", "superstar", "awesome job"],
+    "a storybook word nobody says out loud": [
+      "embark", "journey", "quest", "adventure awaits", "magical", "wondrous", "behold", "realm", "unleash", "harness", "delve",
+      "tapestry", "symphony", "vibrant", "bustling", "nestled", "whimsical", "enchanting", "a world of"
+    ],
+    "announcing the lesson": ["going to learn", "let's explore", "let's learn", "today we're going to", "today we will"],
+    "poster or therapist talk": ["mistakes help", "brains grow", "okay to make mistakes", "ok to make mistakes", "believe in yourself"],
+    "a writing trick": ["not just", "it's not about"]
+  },
+  "openers": {
+    "a hype or filler opener": ["alright", "okay, so", "ok, so", "now, let's", "ready to dive in", "let's get started", "here we go", "let's dive in"]
+  },
+  "marks": {
+    "a dash or semicolon in something spoken": ["—", "–", " - ", ";"]
+  },
+  "exclaim": { "minLines": 4, "maxShare": 0.5 }
+}

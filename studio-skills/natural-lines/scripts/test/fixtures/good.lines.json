@@ -1,0 +1,11 @@
+{
+  "note": "Real speech, at two made-up levels: neither lint should flag anything here.",
+  "lines": [
+    { "id": "good.01", "speaker": "guide", "levels": { "short": { "text": "Two more." }, "long": { "text": "Two more. That fills it." } } },
+    { "id": "good.02", "speaker": "guide", "everyLevel": { "text": "Uh oh. Too far. Watch this." } },
+    { "id": "good.03", "speaker": "guide", "levels": { "short": { "text": ["Hold on.", "The bridge is out."] }, "long": { "text": "Hold on. The bridge is out." } } },
+    { "id": "good.04", "speaker": "helper", "text": "I just knew." },
+    { "id": "good.05", "speaker": "guide", "everyLevel": { "text": "You didn't even look at the map." } },
+    { "id": "good.06", "speaker": "guide", "levels": { "picture": { "strip": [] }, "short": { "text": "Is that alright?" }, "long": { "text": "Is that alright with you?" } } }
+  ]
+}

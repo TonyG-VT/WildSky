@@ -1,0 +1,11 @@
+{
+  "note": "Words on screen: buttons, a title, notes.",
+  "texts": [
+    { "id": "s.01", "kind": "button", "text": "Start" },
+    { "id": "s.02", "kind": "button", "text": "Play again" },
+    { "id": "s.03", "kind": "title", "text": "Unlock your personalized learning journey!" },
+    { "id": "s.04", "kind": "note", "text": "Uses adaptive analytics to boost engagement." },
+    { "id": "s.05", "kind": "note", "text": "Tap a house to see who lives there — or wait." },
+    { "id": "s.06", "kind": "note", "text": "Great job!" }
+  ]
+}

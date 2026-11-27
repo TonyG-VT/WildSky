@@ -2,7 +2,7 @@
 
 The methods behind SKILL.md Steps 3 to 6, each with the Riverheart file that holds a working example (paths under `~/Code/nerdy-games/riverheart/` unless given in full; main at 87bc55b, Build 4, 2026-11-26). The code is TypeScript on PlayCanvas 2.24.0; copy the method and strip the game's names. Numbers are Riverheart's and only show scale.
 
-Contents: 1 the one lit material, 2 light and shade, 3 haze, 4 mist, 5 shadows, 6 grounding, 7 grass, 8 trees, 9 glass and numerals, 10 outlines, 11 costing.
+Contents: 1 the one lit material, 2 light and shade, 3 haze, 4 mist, 5 shadows, 6 grounding, 7 grass, 8 trees, 9 glass and numerals, 10 outlines, 11 costing, 12 splash water.
 
 ## 1. The one lit material (PlayCanvas's own, through its hook points)
 
@@ -79,10 +79,20 @@ Contents: 1 the one lit material, 2 light and shade, 3 haze, 4 mist, 5 shadows, 
 
 ## 10. Outlines
 
-`src/render/outlines.ts`: an inverted hull (a copy with `CULLFACE_FRONT`, pushed along the normals in the vertex shader, on a child entity), only on characters and what must read. Skinned and morphing meshes get a copy built on the engine's `transformCoreVS` and `normalCoreVS` so it bends with them; a per-mesh step back keeps lines out of folds. Skip open or flat surfaces (a hull paints over the inside of an open boat). Null the borrowed `_morphInstance` before destroying a copy. Width on main is `setting * distance` (lines 89 and 109), which grows in long-lens shots; see SKILL.md To try for a lens-proof width. The engine check's cheapest look (hard 1-tap shadows plus outlines on 140 shapes) cost 2.1 ms on WebGPU.
+`src/render/outlines.ts`: an inverted hull (a copy with `CULLFACE_FRONT`, pushed along the normals in the vertex shader, on a child entity), only on characters and what must read. Skinned and morphing meshes get a copy built on the engine's `transformCoreVS` and `normalCoreVS` so it bends with them; a per-mesh step back keeps lines out of folds. Skip open or flat surfaces (a hull paints over the inside of an open boat). Null the borrowed `_morphInstance` before destroying a copy. Until Build 5 the width was `setting * distance`, which grew to 10 to 13 px in long-lens shots. Since Build 5 (`src/render/outlines.ts`, the characters lane, 26 Nov) both outline shaders divide by the lens: width = the look's width x depth x zoom / `matrix_projection[1][1]`, zoom = 1 / tan(`OUTLINE_LENS` / 2) with `OUTLINE_LENS` = 44, the lens the old width was tuned through, so a line is 2 to 3 px at 1080 high through every lens. The engine check's cheapest look (hard 1-tap shadows plus outlines on 140 shapes) cost 2.1 ms on WebGPU.
 
 ## 11. Costing a feature
 
 - GPU: `device.gpuProfiler.enabled = true`, then read `device.gpuProfiler.frameTime`; CPU: `app.stats.frame.updateTime + renderTime` (`src/stage/stage.ts`, `src/world/preview.ts`).
 - Unlocked: Playwright's Chromium with `--disable-gpu-vsync --disable-frame-rate-limit`, fps sampled per step (`~/Code/nerdy-games/.helpers/riverheart-fix1-land/checks/tmp/land/fps-run.mjs`, scratch).
 - One part at a time: `?hide=ground,river,trees,rocks,quay,meadow,mist,sky,falls,places`, `?grass=0`, `?cards=0` on the world's preview page (`src/world/README.md`).
+
+## 12. Splash water (Build 5)
+
+`src/render/effects.ts` (the math-splash lane, 530b847, merged in Build 5; `~/ai-runs/riverheart/wed/notes/math-splash.md`). What made the thrown-up water read as cotton: round sprites lit as balls (sphere normals, soft grey undersides), near-opaque everywhere, growing as they rose and falling slowly. What made it read as water:
+- each piece stretched along its own screen velocity (up to 3.6 times), its head at the particle and its tail trailing the way it came, with strand noise stretched along that axis;
+- alpha from a thickness field (body x strands x cover): up to 0.4 while thin, near 1 only where thick; thin is clear water with the sky in it (and the sun through it against the sun), thick is white with blue-grey shade between strands (sun x (0.12 + 0.8 lit^2) + sky x 0.6), glints on the strand crests;
+- crisp broken outlines, a faster fall (0.55 g, drag 0.6), break-up into strands as it falls (age pushed up by fall speed), and froth where spray lands;
+- fine noise faded by how many pixels a sprite covers (size / (pixels a unit x distance)), or far shots shimmer.
+The big splash used 240 pieces (half of them a thinner fringe) and 260 drops. Before and after were shot at the same moments from the cutscene camera (fov 12 at 120 units), from above (38 degrees up) and from a far stand-in (71 units off, fov 34), on WebGPU and WebGL2.
+

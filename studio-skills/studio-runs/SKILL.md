@@ -7,7 +7,7 @@ description: Run, restart and report on long multi-agent runs without losing fin
 
 Long runs (many agents, hours of work) get cut off, by a usage limit, a restart, or a job that ends too early, and a careless restart redoes finished work. This skill keeps them going without waste, two ways:
 
-- **On the Anthropic key** (`scripts/wfrun.mjs`): every agent() call is a headless `claude -p` job billed to the key. No account limits; the cost is dollars, logged per job. Riverheart's builds ran this way from 2026-11-24: 82 jobs finished and none failed across its first 12 runs (counted 2026-11-26 16:00).
+- **On the Anthropic key** (`scripts/wfrun.mjs`): every agent() call is a headless `claude -p` job billed to the key. No account limits; the cost is dollars, logged per job. Riverheart's builds ran this way from 2026-11-24: 82 jobs finished and none failed across its first 12 runs (counted 2026-11-26 16:00), and 101 across 18 runs (counted from their journals 2026-11-27 00:50).
 - **In the app's Workflow tool**, on a Claude account: usage limits stop runs, and a resume replays only the unchanged start of the script (the second half of this file).
 
 Which way a game's runs go, on which models, and what they spend, is the user's call. Their words are in `~/Code/nerdy-games/CLAUDE.md`. For Riverheart: all building on the key, the app account only for the lead's own thread, a Fable job on the key only after the user has heard what it is and why it needs Fable and said yes, and the key's spend in every update. If a game's words don't settle it, ask the user, with a recommendation.
@@ -52,7 +52,7 @@ How to check a build is the `build-checks` skill.
    A run that must wait for another run's job: `keyrun.py after LABEL --after-journal OTHER_OUT/journal.jsonl` followed by the start options. A detached waiter starts it once LABEL is finished there.
 5. **Watch it:** run `scripts/jobwatch.py OUT [LINES]` in the background. It exits on the first new journal line (`done` or `FAILED <label>`), a `STOP` or script error in run.log, the run's end, or the runner gone, and prints `LINES n`: start it again with that n.
 6. **Update the user.** `scripts/keystatus.py --out OUT --spend-log LOG --media <folder> ...` prints whether the runner is alive; the running, finished and failed jobs; what finished since the last update, with each summary; the spend since the last update and in all, by model; and the new pictures, films and sound files (told apart by content, so copies aren't sent twice). Send those files and a short plain update, then run it again with `--mark`. On first use run it with `--seed`, so old files aren't sent. Riverheart's user asked for "AN UPDATE EVERY HOUR", "if there are results to be shown, DONT HIDE THEM SHOW ME AS THEY COME IN" and "I just need an update of the spend" (2026-11-24), so its lead ran this from an hourly cron (`7 * * * *`) in the lead's thread, which also restarted the runner with adopt if it was gone and started jobwatch again if it had died.
-7. **When a job finishes, check that it really did:** its done file exists, its summary doesn't start with "Not finished" (the runner saves such an answer as done: Pitfall 3), and the commit it names is on its branch.
+7. **When a job finishes, check that it really did:** its done file exists, its summary doesn't start with "Not finished" (the runner saves such an answer as done: Pitfall 3), the commit it names is on its branch, and its notes end with the "Know-how" part every job is asked for (`references/job-template.md`), so the skills job can fold it in.
 8. **Change notes or the plan while it runs.**
    - A note for jobs that haven't started yet: edit the live notes atomically (write a temporary file, check it loads with `json.load`, keep a dated backup of the old one, then `os.replace`). Riverheart's lead kept 14 dated backups on 2026-11-26. A running job never sees a new note (Pitfall 5).
    - A changed script: `references/build-loop.md` part 5 (a generator with an exact-once `swap()`, a dry run on a copy of the journal, then a restart).
@@ -91,6 +91,7 @@ How to check a build is the `build-checks` skill.
 19. **Labels are the only key**: a finished label's changed prompt is ignored, and two calls with one label share one result.
 20. **The guard still blocks some commands under bypassPermissions**: 3 denials in 45 Riverheart jobs, such as `rm -f frames4/*` and an edit made with a python heredoc. The jobs found other ways.
 21. **The lead committing to main while lanes branch from it** gives them different starting points (a docs commit at 14:28 after lanes branched at 14:26, 2026-11-26; harmless there, docs only). Commit to main between rounds.
+22. **A commit's trailer doesn't say which model made it.** Riverheart's characters lane ran on Fable 5.2, and its commits say "Claude Opus 5.5" "because the team's rule gives that line" (`~/ai-runs/riverheart/wed/notes/monday-characters.md`, 2026-11-26). To know which model made a commit, read the run's `run.log` (`start <label> on <model>`) or the job's notes, not the trailer.
 
 ### What doesn't carry over from app runs
 
@@ -124,7 +125,6 @@ Still true on the key: a stop doesn't end the background processes a job started
 - **`--journal`**, to carry an app run's finished calls onto the key: only dry-run, on three of Riverheart's app journals.
 - **continue.mjs**: made two continuations of Riverheart scripts; neither was started as a run. It reads only the app's journals.
 - **A fix loop that stops when nothing is left**: it never did (98 findings, then 95, then 65).
-- **The "Know-how" part at the end of every job's notes**, added for every job on 2026-11-26 at 15:27: no job had finished with it when this was written.
 - Ideas not in any script yet: flag answers that start "Not finished"; write a spend line for killed jobs; read each job's real start time from `run.log` in keystatus.
 
 ## Runs in the app's Workflow tool

@@ -4,11 +4,16 @@
 It writes small layout files to a temporary folder, runs the checker on each and checks the
 flags and exit codes. It prints "selftest passed" and exits 0, or names the first failure and exits 1.
 """
+import importlib.util
 import json
+import math
 import os
+import random
 import subprocess
 import sys
 import tempfile
+
+sys.dont_write_bytecode = True  # importing the checker below must leave no __pycache__ in the skill folder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKER = os.path.join(HERE, "check_frame_layout.py")
@@ -107,6 +112,80 @@ def main():
         expect(code == 2, "bad JSON exits 2", text)
         code, _, text = run(tmp, {"frames": [{"things": {"a": {"x": 1}}}]})
         expect(code == 2, "a spot without y exits 2", text)
+        code, _, text = run(tmp, {"frames": [{"things": {"a": {"x": 1, "y": 1, "rx": -3, "ry": 4}}}]})
+        expect(code == 2, "an ellipse with a negative rx exits 2", text)
+
+        # 9. Upright ellipses (flat tap targets seen at a slant): two rows 55 px apart with
+        #    half-heights 25 are 5 px apart, though circles of their half-widths (45) would overlap.
+        rows = {"frames": [{"name": "rows", "things": {"e.1": {"x": 100, "y": 100, "rx": 45, "ry": 25},
+                                                       "e.2": {"x": 100, "y": 155, "rx": 45, "ry": 25}}}]}
+        code, rep, text = run(tmp, rows)
+        expect(code == 0, "ellipses 5 px apart don't overlap", text)
+        code, rep, text = run(tmp, rows, "--min-gap", "6")
+        g = rep["frames"][0]["flags"][0]["gap"] if rep and rep["frames"][0]["flags"] else None
+        expect(code == 1 and g is not None and abs(g - 5.0) <= 0.2, "the gap between the rows is 5 px", text)
+        circles = {"frames": [{"name": "rows", "things": {"e.1": {"x": 100, "y": 100, "r": 45}, "e.2": {"x": 100, "y": 155, "r": 45}}}]}
+        code, rep, text = run(tmp, circles)
+        expect(code == 1 and ("close", "e.1", "e.2") in flags(rep), "circles of the half-widths call the same rows overlapping", text)
+
+        # 10. Ellipses side by side that do overlap (70 px apart, half-widths 45). The gap is minus how
+        #     deep the deepest edge point of one lies inside the other: 18.6 px by brute force.
+        side = {"frames": [{"name": "side", "things": {"e.1": {"x": 100, "y": 100, "rx": 45, "ry": 25},
+                                                       "e.2": {"x": 170, "y": 100, "rx": 45, "ry": 25}}}]}
+        code, rep, text = run(tmp, side)
+        g = rep["frames"][0]["flags"][0]["gap"] if rep and rep["frames"][0]["flags"] else None
+        expect(code == 1 and g is not None and abs(g + 18.6) <= 0.2, "overlapping ellipses report -18.6", text)
+
+        # 11. Ellipse and box: 10 px apart; an ellipse inside another counts as overlapping.
+        mix = {"frames": [{"name": "mix", "things": {"e.1": {"x": 100, "y": 100, "rx": 40, "ry": 20},
+                                                     "b.1": {"left": 150, "top": 60, "right": 200, "bottom": 140}}}]}
+        code, rep, text = run(tmp, mix, "--min-gap", "11")
+        g = rep["frames"][0]["flags"][0]["gap"] if rep and rep["frames"][0]["flags"] else None
+        expect(code == 1 and g is not None and abs(g - 10.0) <= 0.2, "ellipse to box gap is 10 px", text)
+        nest = {"frames": [{"name": "nest", "things": {"big": {"x": 300, "y": 300, "rx": 90, "ry": 60},
+                                                       "small": {"x": 300, "y": 300, "rx": 20, "ry": 10}}}]}
+        code, rep, text = run(tmp, nest)
+        expect(code == 1 and ("close", "big", "small") in flags(rep), "an ellipse inside another overlaps", text)
+
+        # 12. A tilted-view ellipse is judged by its own outline for off and covered: half-width 60
+        #     reaches past the right edge; half-height 10 keeps it clear of a caption 15 px below.
+        flat = {"width": 1920, "height": 1080, "frames": [{"name": "flat", "covers": {"caption": {"left": 0, "top": 525, "right": 1920, "bottom": 600}},
+                "things": {"wide": {"x": 1880, "y": 500, "rx": 60, "ry": 10}}}]}
+        code, rep, text = run(tmp, flat)
+        got = flags(rep)
+        expect(("off", "wide", "") in got and not any(f[0] == "covered" for f in got), "an ellipse's own outline for off and covered", json.dumps(got))
+
+        # 13. Build 5's settled-walk log: a tap target's ellipse replaces its layout circle;
+        #     --taps-only keeps only tap targets and skips entries without any.
+        walk5 = {"log": [{"ask": "walk.quay", "layout": {"things": {"dock.rider.1": {"x": 310, "y": 534, "r": 30},
+                                                                    "dock.rider.2": {"x": 330, "y": 540, "r": 30}}, "caption": None}},
+                         {"ask": "p.1", "picture": "09.png",
+                          "layout": {"things": {"pebble.0": {"x": 437, "y": 360, "r": 25}, "pebble.4": {"x": 441, "y": 414, "r": 27},
+                                                "dock.rider.1": {"x": 310, "y": 534, "r": 30}, "dock.rider.2": {"x": 330, "y": 540, "r": 30}}, "caption": None},
+                          "taps": {"targets": [{"id": "pebble.0", "x": 437, "y": 360, "rx": 43, "ry": 25},
+                                               {"id": "pebble.4", "x": 441, "y": 414, "rx": 46, "ry": 27}], "touching": []}}]}
+        code, rep, text = run(tmp, walk5, "--taps-only")
+        expect(code == 0 and len(rep["frames"]) == 1 and rep["frames"][0]["things"] == 2, "--taps-only keeps the two tap targets and passes", text)
+        code, rep, text = run(tmp, walk5)
+        got = [f for fr in rep["frames"] for f in fr["flags"]]
+        expect(code == 1 and len(rep["frames"]) == 2 and all({f["thing"], f.get("and")} == {"dock.rider.1", "dock.rider.2"} for f in got),
+               "without --taps-only every layout thing is checked; only the two stacked riders touch", text)
+
+    # 14. The distance to an ellipse matches a brute-force answer (5,000 random points, 1/8 px).
+    spec = importlib.util.spec_from_file_location("cfl", CHECKER)
+    cfl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cfl)
+    rnd = random.Random(7)
+    worst = 0.0
+    for _ in range(5000):
+        rx, ry = rnd.uniform(3, 120), rnd.uniform(3, 120)
+        px, py = rnd.uniform(-250, 250), rnd.uniform(-250, 250)
+        brute = min(math.hypot(px - rx * math.cos(t), py - ry * math.sin(t)) for t in (2 * math.pi * k / 4000 for k in range(4000)))
+        inside = (px / rx) ** 2 + (py / ry) ** 2 < 1
+        d = cfl.signed_distance((px, py), ("ellipse", 0.0, 0.0, rx, ry))
+        worst = max(worst, abs(abs(d) - brute))
+        expect((d < 0) == inside, "the sign says inside or outside", "%r %r %r %r" % (rx, ry, px, py))
+    expect(worst <= 0.125, "distance to an ellipse within 1/8 px of brute force (worst %.4f)" % worst)
 
     print("selftest passed")
     return 0

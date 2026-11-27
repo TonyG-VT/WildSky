@@ -1,8 +1,9 @@
 """blind_round.py: blind listening rounds by Gemini through the ai-team skill's `nerdy ai-accounts gemini` (USES THE GEMINI
 SUBSCRIPTION in `run`; prep and read are offline). The listener only helps leave weak takes out; the user has the last word.
 
-  /opt/homebrew/bin/python3 -I blind_round.py takes  PLAN.json DIR   sets of takes of one line each: "which take sounds
-                                                                    most said, and is it said or read?"
+  /opt/homebrew/bin/python3 -I blind_round.py takes  PLAN.json DIR [--group N]   sets of takes of one line each: "which
+      take sounds most said, and is it said or read?" --group N splits the sets into batches of N (DIR/b01, b02 ...) that
+      `run` sends side by side: Riverheart's whole passes of 19 sets never answered, groups of 4 or 5 took 2 to 4 min.
   /opt/homebrew/bin/python3 -I blind_round.py sounds PLAN.json DIR   sound takes in batches, with known-bad controls in
                                                                     every batch: rated or classified, the plan's questions
   ~/.local/opt/coacd-1.0.14/bin/python -I blind_round.py ...         (sounds needs numpy for the levelled copies)
@@ -15,7 +16,10 @@ SUBSCRIPTION in `run`; prep and read are offline). The listener only helps leave
       lowest "measure"). Exit 1 if a control was heard as passing (that batch's verdicts aren't trusted) or an answer is missing.
 
 PLAN for takes:  {"about": "the game, in its own words", "sets": [{"id", "text", "who", "before",
-                  "takes": {"t1": "a.wav", ...}, "measure": {"t1": -82.1, ...} (optional, lower is better)}]}
+                  "takes": {"t1": "a.wav", ...}, "measure": {"t1": -82.1, ...} (optional, lower is better)}],
+                  "refs": {"NAME": {"file": "ref.wav", "text": "its words", "who": "who says it"}} (optional: how each
+                  character already sounds in the game, copied into every batch as listen/ref_NAME.wav)}
+                  An audio tag at the start of a text ("[casually] ...") is left out of sets.txt: it isn't said.
 PLAN for sounds: {"kind": "rate" or "classify", "about": "...", "batch": 15,
                   "sounds": {"ID": {"want": "what it is for and should sound like", "loop": false, "takes": {"t1": "a.wav"}}},
                   "controls": {"ID": {"want": "...", "loop": false, "file": "bad.wav"}},
@@ -28,7 +32,9 @@ named at random (classify: x01.wav ..., with nothing about their purpose; rate: 
 Made general for the voices-and-sounds skill 2026-11-26 from Riverheart's ~/ai-runs/riverheart/wed/granny-voice-c/tools/judge.py
 (takes; 17 recordings, every pick heard "said", 2026-11-26), ~/ai-runs/riverheart/content/sfx/tools/sound3_judge.py (rate,
 7 rounds 2026-11-25, and 3 monday-sound rounds run the same way on 11-26) and ripple2_judge.py (classify, 10 rounds
-2026-11-24). Changed: the prompts carry no game, the
+2026-11-24). On 2026-11-27, from the words jobs' judge.py (`~/ai-runs/riverheart/wed/monday-words/tools/`, every pick heard "said"):
+`takes --group`, the "no second rounds" sentence, the optional reference voices and leaving audio tags out of sets.txt.
+Changed: the prompts carry no game, the
 controls go in every batch (Riverheart put them in one batch or spread them at random) and read checks them (Riverheart
 printed them for a person to look at). Proven offline only, with stand-in programs (see the skill's Scripts section).
 """
@@ -48,9 +54,9 @@ NERDY = os.path.expanduser('~/.local/bin/nerdy')
 SAFETY = ('Do not start other AI tools or agents (your own built-in sub-agents are fine). Do not connect to port 9876 (the Blender '
           'bridge) or to any local server you did not start yourself.')
 
-TAKES_PROMPT = """The folder "listen" holds sets of voice takes from a game. {about} In each set (sNN_A.wav, sNN_B.wav and so on), every take is the same words in the same voice. listen/sets.txt gives each set's words, who is speaking and when, and what was heard just before it. Use only your file tools to read and listen: do not run any shell command.
+TAKES_PROMPT = """The folder "listen" holds sets of voice takes from a game. {about} In each set (sNN_A.wav, sNN_B.wav and so on), every take is the same words in the same voice. listen/sets.txt gives each set's words, who is speaking and when, and what was heard just before it.{refs} Use only your file tools to read and listen: do not run any shell command.
 
-For each set, listen to every take and pick the one that sounds most like a real person saying it in that moment: natural and conversational, not read aloud, not announced like a TV host or narrator, not sing-song, not flat like a list item, and not over-acted. If two or more are equally best, pick any one of them. Then say whether your pick really sounds said ("said") or still sounds read ("read"). Note any problem in any take: a wrong or missing word, a cut-off start or ending, a glitch, an odd pause, a strange noise, hiss or echo, or a voice that suddenly changes.
+For each set, listen to every take and pick the one that sounds most like a real person saying it in that moment: natural and conversational, not read aloud, not announced like a TV host or narrator, not sing-song, not flat like a list item, and not over-acted. If two or more are equally best, pick any one of them. Work through the sets one after another and answer as soon as every set has its pick: no second rounds. Then say whether your pick really sounds said ("said") or still sounds read ("read"). Note any problem in any take: a wrong or missing word, a cut-off start or ending, a glitch, an odd pause, a strange noise, hiss or echo, or a voice that suddenly changes{refnote}.
 
 Answer with JSON only, in this shape:
 {{"sets": {{"s01": {{"best": "A", "verdict": "said", "why": "one plain sentence", "problems": "take letters and what is wrong, or empty"}}, ...}}}}
@@ -119,26 +125,48 @@ def fresh(d):
     os.makedirs(os.path.join(d, 'listen'))
 
 
-def prep_takes(plan, d):
-    sets = plan['sets']
-    need([p for s in sets for p in s['takes'].values()])
-    fresh(d)
+TAG = re.compile(r'^\[[^\]]+\]\s*')   # an audio tag before the words is not said
+
+
+def prep_takes(plan, d, group=0):
+    sets, refs = plan['sets'], plan.get('refs', {})
+    need([p for s in sets for p in s['takes'].values()] + [r['file'] for r in refs.values()])
+    chunks = [sets] if not group or group >= len(sets) else [sets[i:i + group] for i in range(0, len(sets), group)]
+    if len(chunks) == 1:
+        fresh(d)
+    else:
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+        os.makedirs(d)
+        json.dump({'kind': 'takes', 'groups': [f'b{b:02d}' for b in range(1, len(chunks) + 1)]}, open(os.path.join(d, 'key.json'), 'w'), indent=1)
     rnd = random.Random(os.path.basename(os.path.normpath(d)))
-    key, rows = {}, []
-    for i, s in enumerate(sets, 1):
-        sid = f's{i:02d}'
-        tk = list(s['takes'].items())
-        rnd.shuffle(tk)
-        key[sid] = {'id': s['id'], 'text': s['text'], 'takes': {}, 'measure': s.get('measure', {})}
-        for letter, (tid, path) in zip('ABCDEFGHIJKL', tk):
-            shutil.copy(path, os.path.join(d, 'listen', f'{sid}_{letter}.wav'))
-            key[sid]['takes'][letter] = tid
-        files = ', '.join(f'{sid}_{l}.wav' for l in key[sid]['takes'])
-        rows.append(f'{sid}: "{s["text"]}" ({s.get("who", "")}; heard just before: {s.get("before", "nothing")}). Takes: {files}')
-    open(os.path.join(d, 'listen', 'sets.txt'), 'w').write('\n'.join(rows) + '\n')
-    json.dump({'kind': 'takes', 'sets': key}, open(os.path.join(d, 'key.json'), 'w'), indent=1)
-    open(os.path.join(d, 'prompt.md'), 'w').write(TAKES_PROMPT.format(about=plan.get('about', ''), safety=SAFETY))
-    print(f'{len(key)} sets, {sum(len(k["takes"]) for k in key.values())} files in {d}/listen')
+    ref_text = (' The listen/ref_*.wav files are how each character already sounds in the game (their words are in sets.txt too): '
+                'every pick should sound like that same character.') if refs else ''
+    files_total = 0
+    for b, chunk in enumerate(chunks, 1):
+        bd = d if len(chunks) == 1 else os.path.join(d, f'b{b:02d}')
+        os.makedirs(os.path.join(bd, 'listen'), exist_ok=True)
+        key, rows = {}, []
+        for name, r in refs.items():
+            shutil.copy(r['file'], os.path.join(bd, 'listen', f'ref_{name}.wav'))
+            rows.append(f'ref_{name}.wav: "{TAG.sub("", r.get("text", ""))}" ({r.get("who", name)}), as the game already has it.')
+        for i, s in enumerate(chunk, 1):
+            sid = f's{i:02d}'
+            tk = list(s['takes'].items())
+            rnd.shuffle(tk)
+            key[sid] = {'id': s['id'], 'text': s['text'], 'takes': {}, 'measure': s.get('measure', {})}
+            for letter, (tid, path) in zip('ABCDEFGHIJKL', tk):
+                shutil.copy(path, os.path.join(bd, 'listen', f'{sid}_{letter}.wav'))
+                key[sid]['takes'][letter] = tid
+            files = ', '.join(f'{sid}_{l}.wav' for l in key[sid]['takes'])
+            rows.append(f'{sid}: "{TAG.sub("", s["text"])}" ({s.get("who", "")}; heard just before: {s.get("before", "nothing")}). Takes: {files}')
+        open(os.path.join(bd, 'listen', 'sets.txt'), 'w').write('\n'.join(rows) + '\n')
+        json.dump({'kind': 'takes', 'sets': key}, open(os.path.join(bd, 'key.json'), 'w'), indent=1)
+        open(os.path.join(bd, 'prompt.md'), 'w').write(TAKES_PROMPT.format(
+            about=plan.get('about', ''), refs=ref_text, refnote=', or a take that doesn\'t sound like the reference voice' if refs else '',
+            safety=SAFETY))
+        files_total += sum(len(k['takes']) for k in key.values())
+    print(f'{len(sets)} sets, {files_total} files in {len(chunks)} batch{"es" if len(chunks) > 1 else ""} under {d}')
 
 
 def prep_sounds(plan, d):
@@ -260,20 +288,25 @@ def parse(path):
 
 
 def read_takes(dirs):
-    passes = []
+    parts, answered = [], 0
     for d in dirs:
-        key = json.load(open(os.path.join(d, 'key.json')))
-        ans = parse(os.path.join(d, 'gemini.json'))
-        if ans is None:
-            print(f'{d}: no answer, left out', file=sys.stderr)
-            continue
-        passes.append((d, key['sets'], ans.get('sets', {})))
-    if not passes:
+        top = json.load(open(os.path.join(d, 'key.json')))
+        for part in ([os.path.join(d, g) for g in top['groups']] if 'groups' in top else [d]):
+            key = top if part == d else json.load(open(os.path.join(part, 'key.json')))
+            ans = parse(os.path.join(part, 'gemini.json'))
+            if ans is None:
+                print(f'{part}: no answer, left out', file=sys.stderr)
+            else:
+                answered += 1
+            parts.append((part, key['sets'], None if ans is None else ans.get('sets', {})))
+    if not answered:
         sys.exit('no pass has an answer')
     by_id = {}
-    for d, sets, ans in passes:
+    for d, sets, ans in parts:
         for sid, s in sets.items():
             row = by_id.setdefault(s['id'], {'text': s['text'], 'takes': sorted(s['takes'].values()), 'measure': s['measure'], 'votes': {}, 'notes': []})
+            if ans is None:
+                continue   # a batch with no answer: its lines still count, so a line no pass answered is reported
             a = ans.get(sid) or {}
             tid = s['takes'].get(str(a.get('best') or '').strip().upper())
             if tid:
@@ -291,7 +324,7 @@ def read_takes(dirs):
         print(f"{lid:32s} pick {best:6s} votes {json.dumps(v)}")
     dst = os.path.join(os.path.dirname(os.path.normpath(dirs[0])), 'picks.json')
     json.dump(out, open(dst, 'w'), indent=1)
-    print(f'{len(out)} lines, {len(passes)} passes -> {dst}; pick heard "read" at least once: {read_aloud or "none"}'
+    print(f'{len(out)} lines, {len(dirs)} passes ({answered} of {len(parts)} batches answered) -> {dst}; pick heard "read" at least once: {read_aloud or "none"}'
           + (f'; {missing} with no vote' if missing else ''))
     return 1 if missing else 0
 
@@ -356,6 +389,8 @@ def main():
         p = sub.add_parser(n)
         p.add_argument('plan')
         p.add_argument('dir')
+        if n == 'takes':
+            p.add_argument('--group', type=int, default=0, help='sets per batch (0: every set in one batch)')
     p = sub.add_parser('run')
     p.add_argument('dir')
     p.add_argument('--model', required=True)
@@ -368,7 +403,10 @@ def main():
     if a.cmd_ in ('takes', 'sounds'):
         need([a.plan])
         plan = json.load(open(a.plan))
-        (prep_takes if a.cmd_ == 'takes' else prep_sounds)(plan, a.dir)
+        if a.cmd_ == 'takes':
+            prep_takes(plan, a.dir, a.group)
+        else:
+            prep_sounds(plan, a.dir)
     elif a.cmd_ == 'run':
         run(a)
     else:

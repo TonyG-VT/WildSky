@@ -9,7 +9,7 @@ Riverheart is the K-5 math game in `~/Code/nerdy-games/riverheart` (PlayCanvas i
 
 ## 1. Where each proven piece lives
 
-Paths without `~` are inside the Riverheart repo. "Main" means Build 4; "lane/body" means `.helpers/riverheart-body` commits 7967d17, 14a4024 and ed0e6fd (gate green 2026-11-26 13:56, not merged at 15:55).
+Paths without `~` are inside the Riverheart repo. "Main" means Build 4; "lane/body" means `.helpers/riverheart-body` commits 7967d17, 14a4024 and ed0e6fd (gate green 2026-11-26 13:56). All three are in Build 5 (frozen at 9f2ed23, 2026-11-26 23:58), so the lane/body files below are in main now (main 0fe888a, 2026-11-27).
 
 | Piece | File | Copy | Riverheart's own (re-tune) | Proven by |
 |---|---|---|---|---|
@@ -24,6 +24,8 @@ Paths without `~` are inside the Riverheart repo. "Main" means Build 4; "lane/bo
 | Reach by two-bone IK with limits | lane/body `src/actors/arms.ts` (`ELBOW`, `ROLL`, `MOST_BEND`, `STRAIGHTEST`, `COLLAR`, `pinch()`), `src/actors/back.ts` | the rules (section 2) | tied to her rig and bone names | lane/body's numbers and 28 before/after pairs |
 | Arm numbers per staged moment | lane/body `tools/body/pose.mjs` | the measures: reach share, elbow, wrist flex and side, pronation, shortfall | its scenes and hooks | `~/ai-runs/riverheart/wed/body-work/pose/*.json` |
 | Settled pictures and the spot log | `~/ai-runs/riverheart/wed/check4/scripts/settled-walk.mjs` (`settle()`, `layout()`) | settle rule and the log | the worktree path and hooks | check3 and check4 |
+| Touch areas as ellipses kept apart | `src/props/apart.ts`, `test/props/apart.test.ts` (every-pixel overlap sampling, random scatters) | the method: an upright ellipse round the thing's outline as drawn plus 4 px, at least 30 px unless it would reach another, and two that would touch both shrink along the way they meet, 2 px apart | the sizes | 26ab825 (monday-lessons); Build 5's settled walks: no overlaps at 37 asks, two levels |
+| Settled walk with tap areas, glows and line pictures | `~/ai-runs/riverheart/wed/build5/scripts/settled-walk.mjs` (and check5's copy) | the settle rule, `touchAreas` sampled every 2 px, the glow and the view at each line | the worktree path and hooks | Build 5 and check5 |
 | Tap only once still | `tools/build/by-hand.mjs` (`heldStill`, `tapInWorld`), `tools/build/test/by-hand.test.ts` | the rule | hook names | unit test; Build 4 (c53941f) |
 
 ## 2. The reach rules on lane/body (`src/actors/arms.ts` at ed0e6fd)

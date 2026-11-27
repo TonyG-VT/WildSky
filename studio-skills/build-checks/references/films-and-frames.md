@@ -17,6 +17,7 @@ Read this when a job has to film a build, or judge a film. Everything here was p
 | Question | Film | Why |
 |---|---|---|
 | Is this camera move or cutscene smooth, frame by frame? | Frame-stepped (2 or 3) | Every picture is exactly 1/60 s of game time, whatever the Mac is doing, so a jolt in the film is a jolt in the game |
+| When do things happen in a cutscene, and with what sound? | Real time (5), or pictures stopped on a moment at game speed | A film stepped by hand skips the spoken line and the motion acted with it, so its moments come early (section 2) |
 | Do mouths and sounds line up? | Talking check (4) | Each sound is laid in at the game time it started, so a gap between "heard" and "mouth open" is real |
 | What does a person see and hear playing the build straight through? | Real time with sound (5) | It plays by hand at a person's pace, with the page's own sound, and lists which cutscenes the game itself played |
 | Is it fast enough? | None: the speed probe | A 30 fps screencast can't show 60 fps or a one-frame stall (section 8) |
@@ -30,6 +31,8 @@ Riverheart's `R/tools/cinema/film.mjs` (README beside it), proven on Build 2's s
 3. Pipe the pictures into ffmpeg at 60 fps (H.264, see section 5's encode line).
 4. From the camera's pose at each frame, write the most turn per frame and the biggest jolt (change of turn) to a JSON file beside the film. Build 2's seven cutscenes: at most 0.9 to 1.6 degrees of turn per frame.
 5. Then play each again at normal speed and time the real frames with the hooks' `sample(seconds)`, writing the Mac's load average beside them: rerun when it was 8 or more.
+
+**What it can't show: timing and sound.** Stepping the clock by hand skips a cutscene's spoken line and the clip acted with it, so its beats come early: in Riverheart's characters lane a throw came at 3.9 s in the stepped film against about 7.2 s at game speed (`W/notes/monday-characters.md`, 26 Nov; the lead's list, `~/ai-runs/riverheart/studio/skills-after-build5.md`). Use a stepped film for how smooth the camera and motion are, and judge when things happen and what is heard only from a real-time film (section 5) or the game's own clock.
 
 It needs the game to expose a cutscene hook (Riverheart's `cinemaCheck` in `R/src/cinema/check.ts`: prepare, length, play, running, advance, pose, errors). It plays each cutscene alone, so it can't tell whether the game itself ever plays one: only a played-through walk or film can (Riverheart's Ten Splash never played in the game while its own film was fine, `W/notes/fix1-tools.md`, 2026-11-25).
 
@@ -102,6 +105,9 @@ F=~/.claude/skills/build-checks/scripts/frames.py
 - **Crop to judge small things.** Crop in film pixels (`w:h:x:y`, the film is 1920x1080) before scaling, so a small piece keeps its detail.
 - **The grid's cells keep each picture's shape** (letterboxed in black), so mixed sizes line up.
 - **Ask for no more frames than cells:** `strip` says so when DUR x FPS is more than the grid holds, because ffmpeg's tile filter silently drops the rest.
+- **A whole chapter in one picture** (Build 5): `ffmpeg -ss T -t D -i FILM -vf "fps=1/2,scale=480:270,tile=4x4" -frames:v 1 sheet.jpg`, one frame every 2 s, 32 s a sheet.
+- **ffmpeg's habits here** (Build 5 and its lanes, 26 Nov): with `hstack` or `xstack` label the output `[o]` and `-map "[o]"`, or it writes no stream; ffmpeg 9 wants `-fps_mode vfr`, not `-vsync`; this Mac's Python has no PIL, so crop and tile with ffmpeg itself.
+- **Read the film's sound levels when nobody can listen:** `ffmpeg -i FILM -af volumedetect -f null -` for the loudest and mean level, and `astats` per half second for where it runs hot (Build 5: within 1.5 dB of full scale in 76 half-second spots). It says how loud, never how good.
 
 Measuring light and colour in a frame (mean colour of a patch, luma per region, contrast) belongs to the look-and-light skill; Riverheart's `W/look4/rgb.mjs`, `W/visual-bar/work/gray.mjs` and `R/checks/build-4/light/measure.mjs` are its starting points.
 
@@ -121,4 +127,4 @@ node ~/.claude/skills/build-checks/scripts/contact_sheet.mjs PICTURES --out SHEE
 
 - **Smoothness at 60 fps:** "The film holds 30 pictures a second, so it can't prove 60" (`W/visual-bar.md`, How to check). The speed probe does that.
 - **That the game plays a cutscene:** a cutscene film plays it alone. Read the game's own play log in a played-through run.
-- **Fine sound problems:** a film carries the sound, but nobody listened to Builds 2, 3 or 4 ("Nobody has listened", in each BUILD-N.md). Listening is a person's job, or the voices-and-sounds skill's checks.
+- **Fine sound problems:** a film carries the sound, but nobody listened to Builds 2 to 5 ("Nobody has listened", in each BUILD-N.md). Listening is a person's job, or the voices-and-sounds skill's checks.

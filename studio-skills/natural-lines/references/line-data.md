@@ -10,6 +10,7 @@ Read this when you set up where a game's words live, when the game has reading l
 - Reading levels with the meaning held fixed
 - The level checker: the method
 - Riverheart's checker as the worked example
+- Changing words the code keys on
 - Freezing lines and handing changes to the voice work
 
 ## Why lines are data
@@ -76,6 +77,15 @@ Don't copy it into another game: it imports Riverheart's math engine fields and 
 - `src/reading/lines/check.ts`: the checks; the invariants are checked in the part headed "What never changes, at this level" and after it, "Numbers and names never change between levels".
 - `tools/lines/check-lines.mjs` (the command line) and `tools/lines/check-content.mjs` (the gate step that builds, then runs the checker and both lints).
 - Tests: `test/reading/` (about 150 tests: checks, captions, words, schema, the command line).
+
+## Changing words the code keys on
+
+Proven in Riverheart's two words jobs, 2026-11-26 (`~/ai-runs/riverheart/wed/notes/monday-words.md` and `words-fix.md`):
+- **A name that is also an id: add a display field, change only that.** Riverheart's lesson `name` is what `lessonById` looks a lesson up by, and a place's name is its event id. The words job gave every lesson a `plain` field in `src/ui/grown-up/grade1-map.json` (98 of them) and the places a `places` label map, and showed those in the grown-up view; ids, saves and events were untouched.
+- **A title only one audience sees: give it a new id.** To change the presenter's card without touching the card every child sees, words-fix gave the presenter's card a new text (`screen.card.07`) and kept the child's ids in their own list (`EVERYONE_CARDS` in `src/ui/tools.ts`). Then check both cards on screen in the built game (SKILL.md checks table, "Words as shown").
+- **A count is what is listed.** When a heading counts things, count the things the page lists, and give the count of 1 its own text ("{place}: 1 skill").
+- **Changing a recorded line's words** is a voice job too: edit, re-plan and rebuild only the changed takes (voices-and-sounds skill).
+- **Record every change for the user.** Both jobs wrote a list of every change, old and new, for the user (`~/ai-runs/riverheart/wed/words/changes.md` and `changes-2.md`).
 
 ## Freezing lines and handing changes to the voice work
 

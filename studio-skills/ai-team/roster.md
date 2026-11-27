@@ -11,7 +11,7 @@ Each Bash call is a fresh shell, so start each command with `N=/Users/tony.guill
 |---|---|---|---|
 | Plan, architecture, split work, final judgment | You (Claude Opus 5.5) | Codex or Gemini, for a second opinion | High |
 | Game code, front-end and UI polish | You, or a Claude helper | Codex | High |
-| Clear-spec worker tasks (mechanical edits, conversions, tests) | Codex (gpt-6-astra) | Kimi (k3.1-pro), then a Claude Opus 5.5 helper | Medium |
+| Clear-spec worker tasks (mechanical edits, conversions, tests) | Codex (gpt-6.2-astra) | Kimi (k3.1-pro), then a Claude Opus 5.5 helper | Medium |
 | Independent code review, cross-file review, a bug you're stuck on | Codex | Gemini | Medium-high |
 | Many small parallel terminal tasks | Kimi | Codex | Medium-low: K3.1 is new, so check its first output early |
 | Research where accuracy matters | Gemini | Codex with web search | Medium |
@@ -34,7 +34,9 @@ Game work note: most of the coding evidence below comes from web-development and
 
 - Opus 5.5: #1 WebDev Arena 1807 (benchleader.com, 10-25), #1 Terminal-Bench 4 65.2% (vals.ai, 10-24), #1 GameDevBench 70.6% (benchlm.ai, 10-13).
 - Codex GPT-6 Astra: #2 WebDev 1774; ScreenSpot-Pro 92.7% and BrowseComp 91.5% (vendor, via vellum.ai, 9-3). Reviewers rate its UI taste below Claude's. GPT-6.1 Sol is close but cheaper and lower; Astra is the top model, so always use Astra.
+- Codex GPT-6.2 Astra (`gpt-6.2-astra`, out 11-17): Artificial Analysis's Intelligence Index puts it at 62 at max effort, second only to Fable 5.2 (65), but its Coding Agent Index shows no gain over GPT-6 Astra. It is now Codex's top model, so use it (headless `exec` with `ultra` tested 2026-11-26: replied OK). `nerdy ai-accounts guide` still names `gpt-6-astra`.
 - Gemini 4 Argon: #2 Vibe Code 91.9%, #7 Terminal-Bench 57.6% (vals.ai, 10-24). It tends to decline rather than guess.
+- Gemini 4 Neon (`gemini-4-neon-xhigh`, out 11-18): Artificial Analysis puts Neon at xhigh at 61, above Gemini 4 Carbon (59 to 60, out 10-28, high is its top level) and Argon at high (50 to 53). It is now Gemini's top model and level, so use it (headless `-p` tested 2026-11-26: replied OK). Hydrogen (11-12) is the fast, low-cost one.
 - Kimi K3.1 Pro: #3 Terminal-Bench 63.6% at about a third of Opus's cost (vals.ai, 10-24). Released 10-23.
 - Grok 4.7: 28.8% Terminal-Bench (#22) and #18 WebDev (artificialanalysis.ai and the-decoder.com, 9-21), the weakest coder here, so pick it last for code that ships.
 - Images: LMArena text-to-image (10-07) ranks GPT-Image-2.5 #1, Grok Imagine #4, Nano Banana 2.1 #6. Codex's tool is confirmed only on Images 2.0, not 2.5, and its image turns use quota 3-5x faster. Gemini's Nano Banana 2 API reportedly retires 10-29, so agy's image tool may change.
@@ -43,13 +45,13 @@ Game work note: most of the coding evidence below comes from web-development and
 
 ## Commands
 
-Tested 2026-10-25 at each tool's top model and level with "Reply with exactly: OK" (each replied OK):
+Tested 2026-10-25 at each tool's top model and level with "Reply with exactly: OK" (each replied OK). On 2026-11-26 Codex moved to `gpt-6.2-astra` and Gemini to `gemini-4-neon-xhigh`, each tested the same way:
 ```
 $N ai-accounts claude 1 -p "PROMPT" --model claude-opus-5-5 --effort max --output-format json < /dev/null
-$N ai-accounts codex 1 exec -m gpt-6-astra -c model_reasoning_effort=ultra -s read-only --skip-git-repo-check "PROMPT" < /dev/null
+$N ai-accounts codex 1 exec -m gpt-6.2-astra -c model_reasoning_effort=ultra -s read-only --skip-git-repo-check "PROMPT" < /dev/null
 $N ai-accounts grok 1 -p "PROMPT" --model grok-4.7 --effort xhigh --output-format json < /dev/null
 $N ai-accounts kimi 1 -p "PROMPT" -m kimi-code/k3.1-pro --output-format stream-json < /dev/null
-$N ai-accounts gemini 1 -p "PROMPT" --model gemini-4-argon-high --output-format json < /dev/null
+$N ai-accounts gemini 1 -p "PROMPT" --model gemini-4-neon-xhigh --output-format json < /dev/null
 $N ai-accounts devin 1 -p "PROMPT" --model claude-opus-5-5-max --respect-workspace-trust false < /dev/null
 ```
 
@@ -57,10 +59,12 @@ Working forms. They add a folder, a permission mode and output files. Every flag
 ```
 # Claude helper: account 1 shares your own account. Always Opus 5.5 at max (the user's choice; never Sonnet or Fable).
 cd DIR && $N ai-accounts claude 1 -p "PROMPT" --model claude-opus-5-5 --effort max --permission-mode acceptEdits --output-format json < /dev/null
+# Claude helper doing web research, reading only (tested 2026-11-26: three reports, about 1.5 hours each; track record):
+cd ~/Code/nerdy-games && $N ai-accounts claude 1 -p "PROMPT" --model claude-opus-5-5 --effort max --permission-mode default --allowedTools "WebSearch,WebFetch,Read,Grep,Glob" --add-dir DIR --output-format json < /dev/null
 # Codex: edits inside DIR, final message saved to OUT.md
-$N ai-accounts codex 1 exec -m gpt-6-astra -c model_reasoning_effort=ultra -C DIR -s workspace-write --skip-git-repo-check -o OUT.md --json "PROMPT" < /dev/null
+$N ai-accounts codex 1 exec -m gpt-6.2-astra -c model_reasoning_effort=ultra -C DIR -s workspace-write --skip-git-repo-check -o OUT.md --json "PROMPT" < /dev/null
 # Codex with web search: --search goes BEFORE exec ("exec --search" is rejected). Search itself untested.
-$N ai-accounts codex 1 --search exec -m gpt-6-astra -c model_reasoning_effort=ultra -s read-only --skip-git-repo-check -o OUT.md --json "PROMPT" < /dev/null
+$N ai-accounts codex 1 --search exec -m gpt-6.2-astra -c model_reasoning_effort=ultra -s read-only --skip-git-repo-check -o OUT.md --json "PROMPT" < /dev/null
 # Grok: xhigh is its highest level ("max" is rejected).
 $N ai-accounts grok 1 -p "PROMPT" --model grok-4.7 --effort xhigh --cwd DIR --permission-mode acceptEdits --output-format json < /dev/null
 # Kimi: K3.1 Pro runs at max because ~/.kimi-code/config.toml sets default_effort = "max" for it twice: in its [models."kimi-code/k3.1-pro"] section (Claude changed Kimi's own "high" there on 10-25; Kimi writes its own value back when it signs in or opens interactively) and in [models."kimi-code/k3.1-pro".overrides], which wins over that section (tested 10-25) and which Kimi's code keeps when it rewrites the section (untested).
@@ -68,8 +72,8 @@ $N ai-accounts grok 1 -p "PROMPT" --model grok-4.7 --effort xhigh --cwd DIR --pe
 # After each run, check that the newest sessions/*/session_*/logs/kimi-code.log in that account's folder says thinkingEffort=max. If it doesn't, fix that account's config.toml: put back both default_effort = "max" lines, and look for an effort line in its [thinking] table, which beats both (interactive Kimi writes one when someone picks a level there, or when Kimi's servers recommend a level for its default model); delete that line or set it to "max".
 # Kimi's default model is a different one, so always pass -m. Every -p run is in Kimi's "Never Ask" mode: it never asks and has no sandbox, so use it only in a throwaway folder or the helper's own git branch. -p refuses --auto, --plan and --yolo.
 cd DIR && $N ai-accounts kimi 1 -p "PROMPT" -m kimi-code/k3.1-pro --output-format stream-json < /dev/null
-# Gemini (agy, account 1 only). Name the model: agy also runs Claude and GPT models. "-high" is Argon's top level; adding --effort is rejected.
-cd DIR && $N ai-accounts gemini 1 -p "PROMPT" --model gemini-4-argon-high --mode accept-edits --output-format json < /dev/null
+# Gemini (agy, account 1 only). Name the model: agy also runs Claude and GPT models. The level is part of the model name ("-xhigh" is Neon's top level); adding --effort is rejected.
+cd DIR && $N ai-accounts gemini 1 -p "PROMPT" --model gemini-4-neon-xhigh --mode accept-edits --output-format json < /dev/null
 # Devin: always use -p (bare words open Devin Desktop). Without --respect-workspace-trust false it refuses to run ("untrusted workspace"). --cloud runs it in Devin's cloud instead.
 cd DIR && $N ai-accounts devin 1 -p "PROMPT" --model claude-opus-5-5-max --permission-mode accept-edits --respect-workspace-trust false --export OUT.md < /dev/null
 ```
@@ -126,7 +130,7 @@ macOS has no `timeout`. For a time limit, watch the job with Monitor and stop it
 - Codex reads stdin whenever it isn't a terminal, so always give it `< /dev/null` or `< FILE`.
 - Codex prints an "AuthRequired" error for an MCP server at mcp.getclera.com on every run. It is harmless.
 - Codex refuses to run outside a trusted folder or git repo without `--skip-git-repo-check`.
-- agy rejects `--effort` together with a `-high` model, and Argon has no level above high (tested 2026-10-25). Use `--model gemini-4-argon-high` with no `--effort`.
+- agy rejects `--effort` together with a `-high` model, and Argon has no level above high (tested 2026-10-25). Since 2026-11-26 use `--model gemini-4-neon-xhigh`, with no `--effort`: Neon is newer and higher, and xhigh is its top level.
 - Kimi has no effort flag: K3.1 Pro's level is `default_effort = "max"` in `~/.kimi-code/config.toml`. Devin's level is part of the model name (`claude-opus-5-5-max`). Grok's top level is `xhigh`; it rejects `max`. Devin has no output-format flag. Kimi's `-p` refuses `--auto`, `--plan` and `-y`/`--yolo` ("Cannot combine --prompt with ...").
 - Claude helpers sometimes edit outside their folder, so give strict file ownership.
 - `pgrep -f` and `pkill -f` match unrelated processes. Stop jobs by their saved PID.
@@ -199,3 +203,11 @@ One line each: date, AI, job, what happened.
   - Grok (4.7, xhigh, plan mode, files in its folder, short prompt): a full answer in 12 minutes; the last ```json block in `text` held it.
   - Codex (gpt-6-astra, ultra, read-only): with "run no commands" it read nothing (2 minutes, empty answer). Rerun allowing read-only shell commands: a full answer in 17 minutes, the only judge to pick the runner-up, on documented character tools.
   - Gemini (gemini-4-argon-high): in plan mode, with the brief and digests in a 479 KB prompt, one refused file read ended the run with an empty answer. Rerun in accept-edits mode in a throwaway copy, with a short prompt and file tools only: a full answer in 17 minutes, with real file lines cited.
+- 2026-11-26, Codex (gpt-6-astra, ultra, read-only, connectors off), started by a Claude council job on the Anthropic key: second read for the Riverheart council's Chair seat on the first-piece options, about 6 minutes, 1,305 words. It caught a false code claim that three Claude design jobs and the Chair had all repeated (making ten saves taps in the child's own steps, `hands.ts`), a lesson that can never count as mastered and a pacing clash. Every code claim checked out. The same day, as second read for the council's Systems seat (about 5.5 minutes), it again found what the Claude jobs had missed (take-away under the new rule, a staged-release clash), and once more for the Narrative seat (about 1,450 words: leftovers under the wind, and a number path whose answer was both how far Ripple hops and where she lands). Worth running as the second read whenever several Claude jobs agree.
+- 2026-11-26, Gemini (gemini-4-argon-high, plan mode), started by a Claude council job on the Anthropic key, with the material pasted into the prompt (about 42k characters) instead of read from files: second read for the Riverheart council's Math seat, about 4 minutes. It found the main rule flaw on its own (counted things blowing away teaches that the ones don't count). One source had the wrong journal name; its other sources weren't checked. Pasting the material avoids plan mode's refused file reads.
+- 2026-11-26, Grok (headless, started by a Claude council job on the Anthropic key) as second read for the Riverheart council's Player Experience seat: run 1 went to search the web and hit Grok's 300 s headless answer limit ($0.07). Run 2, with `--disable-web-search` and the answer capped at about 1,400 words, worked in about 10 minutes ($0.28). Its scores were close to the Claude seat's, and it raised points the seat hadn't (quick taps possibly dropped on a slow iPad, her body covering the seats). Again for the Innovation seat (4.7, xhigh, plan mode, `--disable-web-search`, about 10 minutes, $0.25): its quotes checked out, but it ran to about 2,800 words despite a cap of about 1,400, so a word cap is a hint, not a limit. For long reviews, turn its web search off and cap the answer length.
+- 2026-11-26, Codex (gpt-6.2-astra, ultra, workspace-write in the job folder, connectors off), started by the lead: four 1536 x 1024 concept paintings for Riverheart's Gate 1 with its built-in image tool, each from three or four reference pictures, about 10 minutes for all four with one redo each. The look matched the approved painting, and it reported every fault honestly, but each redo fixed one fault and broke another (a lost cup, a second 13), so it kept the first versions. A fix round (about 12 minutes) then got both faults right: it relabelled a number path's twelve carved stones by editing pixels with Python, so they read 9 to 20, and an image-tool edit made a beam team exactly ten. Image models miss exact counts and number runs: plan a pixel repair or an edit round for them, and count them yourself.
+- 2026-11-26, Claude helpers on slot 1 (Opus 5.5 at max, `--permission-mode default --allowedTools "WebSearch,WebFetch,Read,Grep,Glob"`, one `--add-dir` per folder to read, run from `~/Code/nerdy-games` so the studio guard applies, stdin closed, a 4-hour timeout, two attempts, then Opus on the key) as three web-research jobs for Riverheart's rethink, side by side, 19:29 to 21:01: 9,453, 5,450 and 4,392 words with 83, 67 and 73 distinct links, in 5,198, 5,040 and 5,527 s. A 5-minute test search first cost $0.88 ($0.84 Opus, $0.04 Haiku: WebFetch sometimes ran through a sub-agent of its own). A check of every recent transcript found no private names in any search or fetched address. That day slot 1's Fable was used up ("You've hit your Fable limit · resets Nov 29 at 11pm"), so its Fable jobs went to the key. Files: `~/ai-runs/riverheart/studio/rethink/drive.py` (`slot1()`), `out/drive.log`, `test/web.json`, `test/fable.json`; the lead's list `~/ai-runs/riverheart/studio/skills-after-build5.md`.
+- 2026-11-26, Gemini (gemini-4-neon-xhigh, accept-edits, file tools only) as the blind listener for voice takes: a whole pass of 19 sets (71 files) in one prompt started its own sub-agents and "strict second-opinion critics" and gave nothing in 25 minutes, both passes. Groups of 4 or 5 sets with "Work through the sets one after another and answer as soon as every set has its pick: no second rounds.", all at once: 2 to 4 minutes each (4 groups x 2 passes), 2.2 to 3.8 minutes with 10 runs at once, every answer valid JSON; two passes of 42 files with different shuffles agreed on every set (4.0 minutes each). Files: `~/ai-runs/riverheart/wed/notes/monday-words.md`, `words-fix.md`, `story-retake.md`; the voices-and-sounds skill's `blind_round.py takes --group`.
+- 2026-11-26, Gemini (gemini-4-neon-xhigh, plan mode, every line in the prompt with a few sentences on what is on screen) as the cold reader of changed lines: 17:58 to 18:03, and 19:30 in 2.5 minutes. It caught a clipped label in a character's mouth that the lead had suggested and a grown-up sentence missing its object; it also called a line the user wrote "Forced edutainment/AI-style pun" (kept: the user's own words). Files: `~/ai-runs/riverheart/wed/monday-words/coldread/`, `wed/words-fix/coldread/`; the natural-lines skill.
+- 2026-11-27, Gemini (model not recorded in the job's files) watched Build 5's whole film (74 MB, 720p, 11 min 32 s, with sound, and the approved painting) in one turn in about 11 minutes, prompted "run no shell commands, start no sub-agents, and do the watching and listening yourself in this one turn", and wrote 25k characters with the verdict "No, not in this cut". About a third of its claims about the morning were wrong against full-size frames (it said no family things were in the seats and none dropped in, where six were there and four dropped in, only too small and gold on gold), yet its "can't tell" claims pointed at real readability problems. Check every claim on a cropped, enlarged full-size frame before passing it on. Files: `~/ai-runs/riverheart/wed/check5/gemini/`, `wed/notes/check5.md`.

@@ -9,6 +9,7 @@ A different AI, one that has never seen the game, reads every word and says whic
 Evidence:
 - Full read: Gemini (`gemini-4-argon-high`, read-only plan mode, through `nerdy ai-accounts gemini 1`), 2026-11-24 about 18:03, about 4 minutes. Input `~/ai-runs/riverheart/cold-read-job/prompt.md` (281 rows: every line at every level, the screen words, the grown-up view), raw answer `out.json` there, write-up `~/Code/nerdy-games/riverheart/content/cold-read.md`.
 - Fix-round read: Codex (`gpt-6-astra`, reasoning ultra, `-s read-only`), 2026-11-25 about 21:13, on six versions of two changed lines: `~/ai-runs/riverheart/wed/story-fix1/coldread/` (prompt.md, answer.md, codex.log).
+- Two more fix-round reads, both Gemini (`gemini-4-neon-xhigh`, plan mode, everything in the prompt), 2026-11-26: the first words job's changed lines and grown-up page (17:58 to 18:03, `~/ai-runs/riverheart/wed/monday-words/coldread/`), and the second's (19:30, 2.5 minutes, `~/ai-runs/riverheart/wed/words-fix/coldread/`).
 
 ## Who reads it, and how to run it
 
@@ -77,6 +78,8 @@ Do not start other AI tools or agents (your own built-in sub-agents are fine). D
 
 The added sentence ("If every line sounds like something a real person would say, say so plainly. Keep the answer short.") gave a two-sentence answer in Riverheart's fix round, instead of a list of small doubts.
 
+Write each line's scene sentences the way words-fix did: what has just happened, where, what is on screen at that moment, and what comes before the line ("Bea says this as the lamp comes on, before any dot lights."). That is how its read could say "Each lit dot is a rider" was wrong "especially before any dots have lit up". Screen words can go after the lines in the same prompt, each with where it shows and who sees it ("Words on screen for the grown-up running a demo of the game (a menu of its chapters, in order): ..."). Put every suggested wording in too, the lead's included: that line was the lead's own suggestion (`~/ai-runs/riverheart/wed/notes/words-fix.md`, 2026-11-26).
+
 ## Writing up the result
 
 Save it beside the lines (Riverheart: `content/cold-read.md`), in this order:
@@ -99,6 +102,15 @@ Use these as the kinds of thing to look for while writing too:
 - Word-for-word opposites nobody says: "a full seat" as the opposite of "an empty seat".
 - Template slots that break their sentence: "How: counted on." and "Possible mix-up: said the first number (1 of 2)". The fix made every slot fill read as a whole sentence.
 - Grown-up text in spec shorthand ("right with no help"), state names shown as headers, and the "This is X, not Y" contrast that reads as machine-written.
+
+And in the fix rounds of 2026-11-26 (`wed/monday-words/coldread/answer.md`, `wed/words-fix/coldread/answer.md`; write-ups in `content/cold-read.md`):
+- Changed: a clipped label in a character's mouth, "Each lit dot is a rider" ("sounds like a UI state label"), now "Each dot that lights up is a rider."
+- Changed: a phrase missing its object, "uses a quicker way" (to do what?), with one thing called three names in two sentences ("a quicker way", "the move", "that skill"), now "a quicker way to solve a problem".
+- Changed: skill names that read as verb phrases ("Adding story problems to 10") or teacher shorthand ("Story problems with a missing start, to 20"), about 50 in all.
+- Kept in the first round, changed in the second: a slot swapped into a frame where it no longer fits, "7 on the lamp" copied from "7 on the ferry"; now "7 lit up."
+- Kept, with reasons in the write-up: a frame that names its subject twice ("Making ten: ... when your child masters making ten", which the lead asked for), "Story Problems" and "Balance Scale" as places on a village map, and "Counting past 100, up to 120".
+
+It also called the user's own line a "Forced edutainment/AI-style pun". Lines the user wrote stay as they wrote them: list the point under "What I kept, and why".
 
 ## What it missed
 

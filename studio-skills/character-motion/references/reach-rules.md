@@ -1,10 +1,10 @@
 # Runtime reach rules (two-bone IK over clips), as built on Riverheart's body lane
 
 Read this when you write or fix code that moves an arm to a thing at runtime: a reach, a pinch, an open-palm
-pick-up, a carry, or the face following the hand. Every rule below is **lane** evidence: committed on
-`lane/body` in `~/Code/nerdy-games/.helpers/riverheart-body` (7967d17 12:36, 14a4024 13:56, 2b48d5f 16:12 on
-2026-11-26, gate green), proven by the lane's own numbers, pictures and unit tests, and not yet in a merged
-build. The code is `src/actors/arms.ts` (about 1,500 lines, tied to Tripo's bone names) and `src/actors/back.ts`.
+pick-up, a carry, or the face following the hand. Every rule below was committed on `lane/body` in
+`~/Code/nerdy-games/.helpers/riverheart-body` (7967d17 12:36, 14a4024 13:56, 2b48d5f 16:12, final f29a4a8 18:15
+on 2026-11-26, gate green), where "lane" below marks it, and merged into Riverheart's Build 5 (frozen 9f2ed23,
+26 Nov 23:58; `riverheart/checks/build-5/BUILD-5.md`: "her arm reaches like a child's"). The code is `src/actors/arms.ts` (about 1,500 lines, tied to Tripo's bone names) and `src/actors/back.ts`.
 The numbers are what that lane chose for its character; treat them as a worked example to measure your own
 against, not as defaults.
 
@@ -66,4 +66,5 @@ and restoring first means last frame's IK never leaks into this frame's clip pos
 - Unit tests (`test/actors/arms.test.ts`): no glance moves over 0.5 degrees in 1/60 s; a watch never steps more
   than a fifth of the way to the thing, and never past it; `rollsBy` is half for a straight arm.
 - What it did not settle: the 0.2 s a reach had to reach a rider in Build 4 ("Longer would read calmer",
-  `body.md`), and whether every reach stays short once the work spot is laid out (work-spots skill).
+  `body.md`) and the 0.65 s hold (BUILD-5.md item 6). Once the work spot was laid out (work-spots), Build 5's
+  reach table showed the far riders past the bar, 8 to 10 at 96% of her arm.

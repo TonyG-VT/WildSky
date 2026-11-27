@@ -111,4 +111,4 @@ gusts (20 dB over their rustle every 20 s, cut 3.7-13.05 s) and the evening bird
 
 A sound for each feeling and action of a character, new versions of sounds the user rejected, soft-dirt and wading
 steps, and the monday-sound lane's methods (four different takes for things landing together, mixes of each moment judged
-blind, a Chromium check of every sound command; commit b457aa6, not merged): see SKILL.md, To try.
+blind, a Chromium check of every sound command; commit b457aa6, merged in Build 5 but not yet heard by a person): see SKILL.md, To try.

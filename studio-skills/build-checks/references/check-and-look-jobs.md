@@ -66,6 +66,7 @@ Riverheart's check jobs gave the whole film to Gemini through the ai-team skill 
 - Every claim was checked against full-size frames before it was kept. Dropped as wrong: "two Ripples", "ferry on dry stone", "frames held by Thimblings" (W/notes/check2.md); gate clipping, "bloom turns her solid yellow", girl's lines in the wrong voice (W/notes/check3.md); "only 2 riders for 10 + 3" (3 were there), "the pebble teleporting" (her hand carries it) (W/notes/check4.md).
 - Two checks disagreed on the same moment: check3 dropped "walking through the boulder (2:44, 3:09): frames show her passing beside/in front" (W/notes/check3.md), and check4 made it a must ("She walks straight through a big pale boulder at the water's edge, both ways", film 2:43-2:45 and 3:06-3:07, RAW/check4.1.json). Where checks disagree, pull a strip (`frames.py strip`) of the moment at 8 frames a second and crop to the contact, and put the strip's path in the finding.
 - A spoken-word claim was settled with a smaller question: check4 gave Gemini Bea's number clips alone (W/check4/gemini-11/), found "eleven" said normally, and dropped the film's claim (W/notes/check4.md). Tried once.
+- Build 5 (W/check5/gemini/, W/notes/check5.md, 2026-11-27): the 720p film (74 MB, 11 min 32 s, with sound) and the painting, the prompt saying "run no shell commands, start no sub-agents, and do the watching and listening yourself in this one turn". About 11 minutes, one turn, 25k characters. About a third of its morning claims were wrong against full-size frames ("No family things in the seats, nothing drops in": six were there and four dropped in, only too small and gold on gold; "Stones jump onto the slate with no hand": her hand reaches), yet its "can't tell" claims pointed at real readability problems. Check each claim on a full-size frame, cropped and enlarged, before passing it on: `ffmpeg -ss T -i FILM -frames:v 1 OUT.png`, then `-vf "crop=W:H:X:Y,scale=..."`; list the claims found wrong, with their pictures, in the notes (check5's "Gemini claims I checked and found wrong").
 
 ## 5. What they found and cost
 
@@ -79,6 +80,8 @@ From RAW `*.1.json` (structured_output, total_cost_usd and duration_ms):
 | look3 (Fable) | 56 | 23 | $26.60 | 62 min |
 | check4 (Opus) | 34 | 15 | $17.93 | 46 min |
 | look4 (Fable) | 31 | 8 | $23.06 | 52 min |
+| check5 (Opus) | 33 | 11 | $13.75 | 40 min |
+| look5 (Fable) | 48 | 14 | not in the run's journal yet at 01:10 | 73 min |
 
 - The two lists were joined as they were, with no dedup (demo.js line 512: the check's fixes, then the look's, keeping only known owners), so one problem could reach its owner twice.
 - check3 and look3 each hit the 12-per-owner cap for the camera's owner (player: 12 and 12), so lower items in that owner's list were never written. When an owner hits the cap, ask that job for the rest, or give that owner two rounds.

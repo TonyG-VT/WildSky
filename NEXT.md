@@ -1,6 +1,6 @@
 # Next
 
-Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-25 section below wins: the engine is picked. The 2026-11-06 pause still stands until the user says to resume. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-25 section below wins: the engine is picked. The 2026-11-06 pause still stands until the user says to resume. On 2026-12-05 the user asked for a prompt to send back for building the playable demo: `docs/demo/demo-prompt.md`, written in the user's voice and waiting for them to fill in its top and send it. The prompt says that sending it is also the word to resume. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
 
 ## The engine is picked: PlayCanvas (2026-11-25)
 
@@ -80,6 +80,14 @@ The user said: "The fine tuning should happen in the real game / Do the minimum 
   - **Building:** 72 hours per team. Godot and Flax have a go/no-go at 24 hours, and every team gets Safari's report once, at hour 36.
   - **Nov 11 to 13:** judging.
   - **About Nov 14:** the pick.
+
+## Disk cleanup (2026-12-05)
+
+About the six old run folders (`~/ai-runs/{feet,hands,climb-fix,gearlings,tassel}` and `.helpers/motion-proof`) the user said: "Before I delete anything, I need to know which is necessary to continue moving forward and what's unnecessary." The studio thread sorted them (`~/ai-runs/studio-setup/aetherwild-disk-sort-2026-12-05/SORT.md`). At the user's word ("Yes, delete it", about 6:30 PM), the part nothing needed (179.9 GB, 193,579 files) was deleted for good at 6:53 PM.
+
+- **Left there (about 47 GB):** the needed parts, the parts kept only for restarting the paused runs, the small records, and every text file, contact sheet, link and file that code or notes name.
+- **Still there:** everything the M1 tools load from those folders, and commit 7edd825 in `.helpers/motion-proof`.
+- **The record** of what went and what stayed: `~/ai-runs/backups/cleanup-2026-12-05/README.md`. Its `plan.jsonl.gz` lists every removed path.
 
 ## Disk cleanup (2026-11-21)
 

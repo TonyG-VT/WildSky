@@ -280,13 +280,14 @@ export function mountMenu(deps: MenuDeps): Menu {
     target.addEventListener('keydown', onKey);
 
     // Full screen: ask for Esc (Chrome, Edge); where Esc leaves full screen anyway, the menu opens then.
+    // Safari's engine has no Keyboard Lock: Esc leaves full screen and never reaches the page, and its
+    // full-screen events can come late (src/page/full-screen.ts), so the menu opens on each real way out
+    // of full screen while it is closed (with it open, the way out was its own switch, or Esc on the menu).
     type KeyboardLock = { lock?(codes?: string[]): Promise<void>; unlock?(): void };
     const keyboard = (): KeyboardLock | undefined => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
-    let wasFull = fullScreen.isOn();
-    const stopFullEsc = fullScreen.onChange((on) => {
+    const stopFullEsc = fullScreen.onChange((on, left) => {
         if (on) keyboard()?.lock?.(['Escape'])?.catch(() => undefined);
-        else if (wasFull && available && !isOpen) open();
-        wasFull = on;
+        else if (left && available && !isOpen) open();
     });
 
     // ---------- the place ----------

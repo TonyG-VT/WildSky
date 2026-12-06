@@ -34,7 +34,28 @@
         @media (prefers-reduced-motion: reduce) { .aw-loading-dots span { animation-duration: 3.2s; } }
         noscript p { position: fixed; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
             text-align: center; color: #FFF8EA; background: #1b1f24; font-size: 24px; z-index: 3000; }
+        #aw-load-failed { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 28px; padding: 24px; box-sizing: border-box; text-align: center; background: #1b1f24; color: #FFF8EA; }
+        #aw-load-failed[hidden] { display: none; }
+        #aw-load-failed p { margin: 0; max-width: 760px; font-size: clamp(20px, 2vw, 28px); line-height: 1.4; }
+        #aw-load-failed button { min-height: 2cm; padding: 0 1.2em; font: inherit; font-size: 26px; font-weight: 700; border-radius: 999px;
+            border: 3px solid #C98E34; background: #FFF8EA; color: #2A2019; cursor: pointer; }
     </style>
+    <script>
+        // If the game's own script or style can't be fetched (a dropped connection), the game can't show its own
+        // message, so the page does: the plain words and Try again (src/core/words.ts, problem.load and
+        // problem.again; a Node test keeps the two the same). It listens before the game's script is asked for.
+        (function () {
+            window.addEventListener('error', function (e) {
+                var t = e.target;
+                if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK')) return;
+                var box = document.getElementById('aw-load-failed');
+                if (box) { box.hidden = false; var b = box.querySelector('button'); if (b) b.focus(); }
+                var page = document.getElementById('aw-loading');
+                if (page && page.parentNode) page.parentNode.removeChild(page);
+            }, true);
+        })();
+    </script>
 </head>
 <body>
     <canvas id="app"></canvas>
@@ -42,6 +63,10 @@
         <div class="aw-loading-name">Aetherwild</div>
         <p class="aw-loading-words" id="aw-loading-words">Loading…</p>
         <div class="aw-loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div id="aw-load-failed" role="alert" hidden>
+        <p>The game didn’t finish loading. Check the internet connection, then try again.</p>
+        <button type="button" onclick="location.reload()">Try again</button>
     </div>
     <noscript><p>This game needs JavaScript. Open it in Google Chrome or Safari, updated to the newest version.</p></noscript>
     <script>

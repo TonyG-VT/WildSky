@@ -5,9 +5,9 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh;
     background: radial-gradient(ellipse at 50% 35%, rgba(40, 52, 72, 0.25), rgba(16, 20, 28, 0.72));
     color: #FFF8EA; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
-    opacity: 0; pointer-events: none; transition: opacity 300ms ease-out;
+    opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 300ms ease-out, visibility 0s linear 300ms;
 }
-.aw-start[data-shown="true"] { opacity: 1; pointer-events: auto; }
+.aw-start[data-shown="true"] { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity 300ms ease-out, visibility 0s; }
 .aw-start-name {
     margin: 0; font-size: clamp(64px, 10vw, 168px); font-weight: 800; letter-spacing: 0.01em; line-height: 1;
     background: linear-gradient(180deg, #FFF3D2 0%, #F2C45A 55%, #C98E34 100%);

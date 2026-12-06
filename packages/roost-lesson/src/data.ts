@@ -297,6 +297,7 @@ export const EVENT_TYPES = [
   'cheer',
   'replay',
   'tassel',
+  'rafi',
   'help',
   'help-target',
   'scaffold',
@@ -319,8 +320,10 @@ export const TASSEL_DOES = [
   'tail-point',
   'tail-whip',
   'mime',
-  'neutral-point',
 ] as const;
+
+/** What Rafi does, as the `do` of his events, besides speaking, chalking (board) and the cover (part of the word list). */
+export const RAFI_DOES = ['neutral-point'] as const;
 
 /** The lesson's own save version (inside the shell's save, sections.roost). */
 export const SAVE_VERSION = 1;

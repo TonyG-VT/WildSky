@@ -349,18 +349,22 @@ export function play(sc: Scenario, route: string, seed: number, start?: unknown)
         continue;
       }
       if (bot.mistake === 'ten-skip' && mistakeLeft > 0 && (uncounted[0] as { perch: number }).perch === 6 && uncounted.length > 1) {
-        d.L.touch((uncounted[1] as { gearling: string }).gearling);
+        if (!d.L.touch((uncounted[1] as { gearling: string }).gearling).ok) d.step(100);
         continue;
       }
       if (bot.mistake === 'ten-double' && mistakeLeft > 0 && counted === 5) {
         const again = s.perches[4]?.gearling as string;
-        d.L.touch(again);
+        if (!d.L.touch(again).ok) {
+          d.step(100);
+          continue;
+        }
         mistakeLeft = 0;
         offered = true;
         made.push('ten-double');
         continue;
       }
-      d.L.touch((uncounted[0] as { gearling: string }).gearling);
+      // a tap the lesson refuses (the count replaying, say) costs a moment, as it would a child
+      if (!d.L.touch((uncounted[0] as { gearling: string }).gearling).ok) d.step(100);
       continue;
     }
     d.step(100);

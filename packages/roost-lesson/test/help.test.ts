@@ -313,7 +313,7 @@ test('with the sound off: the sound-on picture at the roost and at the jolt, the
   d.until(() => d.phase() === 'done');
   assert.deepEqual(d.events.filter((e) => e.type === 'sound-prompt').map((e) => e['where']), ['roost', 'jolt']);
   assert.equal(d.events.filter((e) => e.type === 'tassel' && e['do'] === 'mime').length, 1);
-  assert.ok(d.events.filter((e) => e.type === 'tassel' && e['do'] === 'neutral-point').length >= 2);
+  assert.ok(d.events.filter((e) => e.type === 'rafi' && e['do'] === 'neutral-point' && e['bells_pulse'] === 'together').length >= 2);
   const rec = d.L.record();
   assert.ok(rec.facts.notes.includes('sound-off'));
   assert.ok(rec.attempts.every((a) => a.sound_off));

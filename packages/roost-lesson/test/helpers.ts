@@ -2,7 +2,7 @@
 // mistake), and the invariants every moment must keep. Used by the unit, property, route and bot tests.
 
 import assert from 'node:assert/strict';
-import { EVENT_TYPES, GEARLINGS, LINE_KINDS, PERCH_COUNT, TASSEL_DOES, createRoostLesson } from '../src/index.ts';
+import { EVENT_TYPES, GEARLINGS, LINE_KINDS, PERCH_COUNT, RAFI_DOES, TASSEL_DOES, createRoostLesson } from '../src/index.ts';
 import type { GearlingId, LessonEvent, LessonOptions, RoostLesson, Snapshot } from '../src/index.ts';
 
 export type TurnWay =
@@ -213,6 +213,7 @@ export function checkEvents(events: readonly LessonEvent[]): void {
   for (const e of events) {
     assert.ok((EVENT_TYPES as readonly string[]).includes(e.type), `unlisted event type ${e.type}`);
     if (e.type === 'tassel') assert.ok((TASSEL_DOES as readonly string[]).includes(e['do'] as string), `unlisted tassel move ${String(e['do'])}`);
+    if (e.type === 'rafi') assert.ok((RAFI_DOES as readonly string[]).includes(e['do'] as string), `unlisted Rafi move ${String(e['do'])}`);
     if (e.type === 'say') {
       const kind = e['kind'] as keyof typeof LINE_KINDS;
       assert.ok(kind in LINE_KINDS, `unknown line kind ${String(kind)}`);

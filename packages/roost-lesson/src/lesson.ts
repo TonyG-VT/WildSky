@@ -1743,7 +1743,9 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       if (S.help.a) S.help.a.beganAt = S.clock;
     }
     emit('bar', { open: true, set: null, said: null });
-    if (!S.sound) emit('tassel', { do: 'neutral-point', what: ['cover.5', 'line', 'bar'], why: 'sound-off-question' });
+    // with the sound off the question is shown, never said, and neutrally: Rafi points at the 5 (or his board), at
+    // the line and at the bar, whose bells pulse once together, never one alone (RL 10)
+    if (!S.sound) emit('rafi', { do: 'neutral-point', what: [S.cover.down ? 'cover.5' : 'board', 'line', 'bar'], bells_pulse: 'together' });
   }
 
   function tapBell(n: number): Answer {
@@ -1836,6 +1838,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     const r = S.release;
     if (!r) return;
     S.release = null;
+    // the ones no ring reached stay in the line, looking up at the empty perches above them, keys spinning
+    if (r.plan.result === 'too-few') for (const id of r.callable.slice(r.called.length)) emit('chirp', { id, why: 'left-waiting', look_up: true, key_spin: true });
     S.litThisCount = [];
     saveNow('release-done');
     startBeat('told-result', { which: r.which, n: r.n, result: r.plan.result, called: r.called, left: r.plan.left, lastChimeAt: r.lastChimeAt });
@@ -2302,7 +2306,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       }
       for (const id of apartNow()) push(id, 'chirp');
     }
-    if (phase === 'ten') {
+    if (phase === 'ten' && S.beat?.name !== 'ten-replay') {
       for (let p = 1; p <= PERCH_COUNT; p++) {
         const g = S.perch[p];
         if (g) push(g, 'count');

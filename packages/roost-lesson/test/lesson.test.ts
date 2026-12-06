@@ -300,6 +300,8 @@ test('the count of ten: one counted twice reaches eleven at the last one; the co
   const replay = d.events.find((e) => e.type === 'replay');
   assert.equal((replay?.['taps'] as string[]).length, 11);
   assert.equal(d.events.filter((e) => e.type === 'chime' && e['n'] === 11).length, 0, 'no chime for eleven');
+  const during = d.L.touch(d.snap().perches[0]?.gearling as string);
+  assert.equal(during.ok, false, 'no tap counts while the count replays');
   d.until(() => d.saysOf('rafi.ten.again').length > 0 && d.snap().gearlings.every((g) => !g.glint));
   d.until(() => !d.snap().speech);
   d.ten();

@@ -1,0 +1,195 @@
+{
+  "format": "story-continuity/world@1",
+  "about": "Aetherwild's playable demo. Facts from content/story/facts.json (each rule names the fact it comes from). The walk reads the generated scenes in content/story/ink/.",
+  "player": {
+    "speakers": [
+      "child"
+    ],
+    "names": [
+      "Sam",
+      "Max",
+      "Juno",
+      "Nico",
+      "Ash",
+      "Quinn",
+      "Yuki",
+      "Charlie"
+    ]
+  },
+  "cast": {
+    "gale": {
+      "names": [
+        "Captain Gale",
+        "Gale"
+      ],
+      "source": "facts gale.who"
+    },
+    "tassel": {
+      "names": [
+        "Tassel"
+      ],
+      "source": "facts tassel.who"
+    },
+    "rafi": {
+      "names": [
+        "Rafi"
+      ],
+      "source": "facts rafi.who"
+    },
+    "mara": {
+      "names": [
+        "Mara"
+      ],
+      "source": "facts mara.who"
+    },
+    "plum": {
+      "names": [
+        "Plum"
+      ],
+      "source": "facts plum.who"
+    },
+    "orin": {
+      "names": [
+        "Orin"
+      ],
+      "source": "facts orin.who"
+    },
+    "bea": {
+      "names": [
+        "Bea"
+      ],
+      "source": "facts bea.who"
+    },
+    "voice": {
+      "names": [
+        "the voice of the buttons"
+      ],
+      "source": "facts p.voice.plain"
+    }
+  },
+  "names": [
+    "Highwind Haven",
+    "Skywright",
+    "Skyloom",
+    "Gearling",
+    "Gearlings",
+    "Yawn",
+    "Boing",
+    "Dandy",
+    "Nugget",
+    "Wag",
+    "Zoom",
+    "Cubby",
+    "Champ",
+    "Hike",
+    "Tock",
+    "Aetherwild",
+    "Highwind",
+    "Haven"
+  ],
+  "same": [
+    [
+      "climb",
+      "scramble"
+    ],
+    [
+      "push",
+      "tip"
+    ],
+    [
+      "ring",
+      "tap"
+    ]
+  ],
+  "rules": [
+    {
+      "id": "roof-found",
+      "phrase": "Plum's roof",
+      "needs": "roof == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "Rafi names where a group was found only once that whole group is home",
+      "source": "facts roost.where-found"
+    },
+    {
+      "id": "roof-thanks",
+      "phrase": "off the roof",
+      "needs": "roof == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "the same, in his thanks",
+      "source": "facts roost.thanks"
+    },
+    {
+      "id": "barrel-found",
+      "phrase": "in the barrel",
+      "needs": "barrel == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "Rafi names where a group was found only once it is home",
+      "source": "facts roost.where-found"
+    },
+    {
+      "id": "barrel-thanks",
+      "phrase": "out of the barrel",
+      "needs": "barrel == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "the same, in his thanks",
+      "source": "facts roost.thanks"
+    },
+    {
+      "id": "grass-found",
+      "phrase": "in the long grass",
+      "needs": "grass == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "Rafi names where a group was found only once it is home",
+      "source": "facts roost.where-found"
+    },
+    {
+      "id": "all-home",
+      "phrase": "all home",
+      "needs": "home == 10",
+      "why": "all ten are home only after the tenth lands",
+      "source": "facts roost.ten"
+    },
+    {
+      "id": "bell-of-ten",
+      "phrase": "bell of ten",
+      "needs": "home == 10",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "the bell of ten rings only when ten are home and counted",
+      "source": "facts roost.ten"
+    },
+    {
+      "id": "under-cover",
+      "phrase": "under the cover",
+      "needs": "cover",
+      "why": "the cover goes over the top row only after the gust, once five are home",
+      "source": "facts roost.cover"
+    },
+    {
+      "id": "under-there",
+      "phrase": "under there",
+      "needs": "cover",
+      "why": "the same",
+      "source": "facts roost.cover"
+    },
+    {
+      "id": "lift-cover",
+      "phrase": "lift the cover",
+      "needs": "cover",
+      "why": "the same",
+      "source": "facts roost.cover"
+    }
+  ],
+  "allow": []
+}

@@ -2227,7 +2227,7 @@
       "source": {
         "type": "proposal",
         "by": "the extras design (Claude)",
-        "why": "gives her a habit a child notices; from the extras design (go-ham.md, proposal 6)"
+        "why": "so there is something about her for a child to notice; my suggestion, from the extras design (go-ham.md, proposal 6)"
       },
       "status": "proposed"
     },
@@ -2361,7 +2361,7 @@
       "source": {
         "type": "proposal",
         "by": "story-builder",
-        "why": "so the child knows why the person they came to learn from is not meeting them, and hears from her that helping Rafi comes first; the direction uses Mara speaking from the scaffold as its example of a far-off speaker"
+        "why": "written so that Mara herself says why she cannot meet the child yet and asks them to help Rafi first; the direction uses Mara speaking from the scaffold as its example of a far-off speaker"
       },
       "status": "proposed"
     },
@@ -2376,7 +2376,7 @@
       "source": {
         "type": "proposal",
         "by": "story-builder",
-        "why": "the sources never say why Tassel stays; a reason a six-year-old feels at once"
+        "why": "the sources never say why Tassel stays; this is the simplest reason I could find"
       },
       "status": "proposed"
     },
@@ -2391,7 +2391,7 @@
       "source": {
         "type": "proposal",
         "by": "story-builder",
-        "why": "answers how a thing that woke up a minute ago has a name to give, and teaches the word \"tassel\" while the tail is in view; Grok's pitch"
+        "why": "so that a thing that woke a minute ago has a way to get a name, and so the word \"tassel\" is first said while the tail is in view; Grok's pitch"
       },
       "status": "proposed"
     },
@@ -2429,7 +2429,7 @@
       "about": [
         "tassel"
       ],
-      "text": "What Tassel asks, the way a six-year-old would: what the bright lines in the sky are (Gale answers), whether Rafi is a Gearling (Rafi answers), why Rafi's board is empty (Rafi answers), and at the end whether the dark thread over the town is resting.",
+      "text": "What Tassel asks, written as a small child's questions: why some of the threads in the sky droop (Gale answers), whether Rafi is a Gearling (Rafi answers), and at the end whether the dark thread over the town is asleep (Rafi answers).",
       "source": {
         "type": "proposal",
         "by": "story-builder",
@@ -2666,7 +2666,7 @@
         "tassel",
         "rafi"
       ],
-      "text": "At the end Tassel looks at the dark thread over the town and asks whether it is resting, like the sleepy Gearling. Rafi says it is waiting for the windmill.",
+      "text": "At the end Tassel looks at the dark thread over the town and asks whether it is asleep, like the sleepy Gearling. Rafi says no: it has gone dark because the windmill is broken, and nothing in town works right until that is fixed.",
       "source": {
         "type": "proposal",
         "by": "story-builder",
@@ -2700,6 +2700,80 @@
         "type": "proposal",
         "by": "the story-room design (Claude)",
         "why": "the design's one question for the user at the checkpoint; the other way is the child's own Skywright saying them"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "windmill.braces",
+      "kind": "event",
+      "about": [
+        "windmill"
+      ],
+      "text": "A gust tore braces off the windmill's rotor, which is why it wobbles.",
+      "source": {
+        "type": "contract",
+        "file": "docs/slice/contract.yaml",
+        "quote": "The gust tore braces off the rotor."
+      },
+      "status": "approved"
+    },
+    {
+      "id": "windmill.thread",
+      "kind": "thing",
+      "about": [
+        "windmill",
+        "bakery"
+      ],
+      "text": "The windmill's thread carries its power into town: Plum's oven is warmed from it.",
+      "source": {
+        "type": "contract",
+        "file": "docs/slice/contract.yaml",
+        "quote": "Plum's bakery, with the oven and the lever on the windmill's bead thread"
+      },
+      "status": "approved"
+    },
+    {
+      "id": "gearlings.wheel",
+      "kind": "thing",
+      "about": [
+        "gearlings"
+      ],
+      "text": "Later in the game the Gearlings turn a wheel at the bridge; that is the help they give the town.",
+      "source": {
+        "type": "contract",
+        "file": "docs/slice/contract.yaml",
+        "quote": "the bridgehead, with the bead rack and the Gearling wheel"
+      },
+      "status": "approved"
+    },
+    {
+      "id": "p.gale.skywright",
+      "kind": "event",
+      "about": [
+        "gale",
+        "tassel",
+        "child"
+      ],
+      "text": "Gale is the one who says what a Skywright is, in answer to Tassel: a Skywright counts things right, and then they work right.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the plan says Skywrights keep count and that counting mends the world, but no line in it tells the child so; round 1's readers could not say what a Skywright is"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.town.dark-thread",
+      "kind": "thing",
+      "about": [
+        "windmill",
+        "town"
+      ],
+      "text": "From the dock the child can already see a thread sagging dark from the windmill over the rooftops, and gaps on the windmill where braces have come off, so neither is new at the ending.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the approved ending shows the dark thread and the missing braces; round 1's readers found them appearing from nowhere"
       },
       "status": "proposed"
     }

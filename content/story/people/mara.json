@@ -26,11 +26,12 @@
       ]
     },
     "wantAndWhy": {
-      "text": "The windmill's great sails turning again. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
+      "text": "The windmill's great sails turning again. A gust tore braces off its rotor, so it wobbles and throws gusts of its own. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
       "facts": [
         "mara.want",
         "mara.day",
-        "town.mara-scaffold"
+        "town.mara-scaffold",
+        "windmill.braces"
       ]
     },
     "does": {
@@ -41,7 +42,7 @@
       ]
     },
     "childDoes": {
-      "text": "Hears her, and goes with Rafi. Fixing the windmill with her comes next time.",
+      "text": "Hears her, and goes with Rafi. Fixing the windmill with her (finding its missing braces and counting them back on) comes next time.",
       "facts": [
         "p.mara.call",
         "end.card"

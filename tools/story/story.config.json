@@ -11,10 +11,19 @@
   "index": "content/lines/index.json",
   "changes": "content/lines/changes",
   "sourceFiles": {
-    "user": ["docs/decisions.md", "~/Code/nerdy-games/docs/decisions.md"],
-    "direction": ["docs/direction.md"],
-    "plan": ["docs/plan.md"],
-    "contract": ["docs/slice/contract.yaml"],
+    "user": [
+      "docs/decisions.md",
+      "~/Code/nerdy-games/docs/decisions.md"
+    ],
+    "direction": [
+      "docs/direction.md"
+    ],
+    "plan": [
+      "docs/plan.md"
+    ],
+    "contract": [
+      "docs/slice/contract.yaml"
+    ],
     "design": [
       "docs/superpowers/specs/2026-12-05-playable-demo-design.md",
       "docs/concepts/2026-10-26/gearlings.md",
@@ -40,21 +49,118 @@
     "ending": "The ending",
     "screens": "Buttons, menus and the grown-up page"
   },
-  "ordinaryCapitals": ["I", "OK", "Okay", "Oh", "Captain"],
-  "pools": [],
+  "ordinaryCapitals": [
+    "I",
+    "OK",
+    "Okay",
+    "Oh",
+    "Captain"
+  ],
+  "pools": [
+    "ui.captions",
+    "ui.captions-big",
+    "ui.continue",
+    "ui.full-screen",
+    "ui.grown-ups",
+    "ui.jump",
+    "ui.menu",
+    "ui.music",
+    "ui.name.ash",
+    "ui.name.charlie",
+    "ui.name.juno",
+    "ui.name.max",
+    "ui.name.nico",
+    "ui.name.quinn",
+    "ui.name.sam",
+    "ui.name.yuki",
+    "ui.new-game",
+    "ui.quit",
+    "ui.resume",
+    "ui.safe-spot",
+    "ui.settings",
+    "ui.skip",
+    "ui.sound-on",
+    "ui.sounds",
+    "ui.tassel",
+    "ui.voices"
+  ],
   "lineRules": {
     "minVersions": [
-      { "match": { "speaker": "tassel", "intent": "help" }, "min": 8 },
-      { "match": { "speaker": "rafi", "intent": "react" }, "min": 8 }
+      {
+        "match": {
+          "speaker": "tassel",
+          "intent": "help"
+        },
+        "min": 8
+      },
+      {
+        "match": {
+          "speaker": "rafi",
+          "intent": "react"
+        },
+        "min": 8
+      }
     ],
-    "maxWords": [ { "match": { "speaker": "tassel", "kind": "attention" }, "max": 6 } ],
-    "noNumbers": [ { "match": { "speaker": "tassel", "kind": "attention" } } ],
-    "noDigits": [ { "match": { "speaker": "*" } } ],
-    "banned": [ { "word": "wrong", "match": { "speaker": "*" } } ],
-    "oneSpelling": [ ["yeah", "yea", "ya", "yah"], ["okay", "ok", "o.k."] ]
+    "maxWords": [
+      {
+        "match": {
+          "speaker": "tassel",
+          "kind": "attention"
+        },
+        "max": 6
+      }
+    ],
+    "noNumbers": [
+      {
+        "match": {
+          "speaker": "tassel",
+          "kind": "attention"
+        }
+      }
+    ],
+    "noDigits": [
+      {
+        "match": {
+          "speaker": "*"
+        }
+      }
+    ],
+    "banned": [
+      {
+        "word": "wrong",
+        "match": {
+          "speaker": "*"
+        }
+      }
+    ],
+    "oneSpelling": [
+      [
+        "yeah",
+        "yea",
+        "ya",
+        "yah"
+      ],
+      [
+        "okay",
+        "ok"
+      ]
+    ]
   },
-  "spread": { "minGroupSize": 3, "sameOpenerShare": 0.34, "pairOverlapWarn": 0.7, "groupOverlapFail": 0.6 },
-  "pacing": { "minGapSeconds": 0.8, "wordsPerSecond": 2.6,
-              "maxOffSeconds": { "camera": 8, "fall": 2, "other": 8 },
-              "maxRunLines": 3, "reportTalkNoActSeconds": 12 }
+  "spread": {
+    "minGroupSize": 3,
+    "sameOpenerShare": 0.34,
+    "pairOverlapWarn": 0.7,
+    "groupOverlapFail": 0.6
+  },
+  "pacing": {
+    "minGapSeconds": 0.8,
+    "wordsPerSecond": 2.6,
+    "maxOffSeconds": {
+      "camera": 8,
+      "fall": 2,
+      "other": 8
+    },
+    "maxRunLines": 3,
+    "reportTalkNoActSeconds": 12
+  }
 }

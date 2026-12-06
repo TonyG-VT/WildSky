@@ -24,9 +24,10 @@
   ],
   "five": {
     "who": {
-      "text": "A loose end of the Skyloom that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind.",
+      "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. The approved plan does not say why a loose end wakes, and the story adds no reason.",
       "facts": [
-        "tassel.who"
+        "tassel.who",
+        "world.skyloom"
       ]
     },
     "wantAndWhy": {
@@ -38,7 +39,7 @@
       ]
     },
     "does": {
-      "text": "Asks about everything, shows the way when the child asks, wiggles when the child does something new, and helps at the roost only when the child is stuck, never with the answer.",
+      "text": "Asks about everything, shows the way when the child asks, wiggles when the child does something new, and at the roost helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child counts. It never says a number for them.",
       "facts": [
         "tassel.just-woke",
         "tassel.way",
@@ -47,7 +48,7 @@
       ]
     },
     "childDoes": {
-      "text": "Tells it their name, answers its questions with a reply if they like, follows it over the gap and the crates, and presses the Tassel button to ask the way or for help.",
+      "text": "Picks their name when it asks, answers it with a reply if they like, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
       "facts": [
         "tassel.name-trade",
         "dock.follow",

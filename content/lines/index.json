@@ -1,0 +1,4075 @@
+{
+  "format": "story-room/index@1",
+  "lines": [
+    {
+      "id": "bea.after.01",
+      "speaker": "bea",
+      "scene": "town",
+      "group": "bea.after",
+      "source": "writer",
+      "text": "Two rows, all full, all straight. I wish my scale sat like that.",
+      "hash": "abc164e70a90",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "bea.alone.01",
+      "speaker": "bea",
+      "scene": "town",
+      "group": "bea.alone",
+      "source": "writer",
+      "text": "Sit still! Not you. The scale. Every time that windmill jerks, it tips.",
+      "hash": "959c8d7deb26",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "bea.followers.01",
+      "speaker": "bea",
+      "scene": "town",
+      "group": "bea.followers",
+      "source": "writer",
+      "text": "Oh! Look at them all, in a line behind you. Like ducklings.",
+      "hash": "45ba6e58b1af",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "child.hi.01",
+      "speaker": "child",
+      "scene": "title",
+      "group": "child.hi",
+      "source": "writer",
+      "text": "Hi!",
+      "hash": "84572fa45dd9",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "child.hi.02",
+      "speaker": "child",
+      "scene": "title",
+      "group": "child.hi",
+      "source": "writer",
+      "text": "Hey.",
+      "hash": "54dd0f06c15d",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "child.hi.03",
+      "speaker": "child",
+      "scene": "title",
+      "group": "child.hi",
+      "source": "writer",
+      "text": "Hello!",
+      "hash": "bff205a40eae",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "child.hi.04",
+      "speaker": "child",
+      "scene": "title",
+      "group": "child.hi",
+      "source": "writer",
+      "text": "Hiya!",
+      "hash": "d7c6b02ddde9",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "child.reply.gale.bed",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.gale",
+      "source": "writer",
+      "text": "My bed kept moving.",
+      "hash": "14fa46acdcc6",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.gale.hungry",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.gale",
+      "source": "writer",
+      "text": "I'm hungry.",
+      "hash": "9c44917a8cf0",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.gale.there-yet",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.gale",
+      "source": "writer",
+      "text": "Are we there yet?",
+      "hash": "7d772cd3852f",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.rafi.dog",
+      "speaker": "child",
+      "scene": "dock",
+      "group": "child.reply.rafi",
+      "source": "writer",
+      "text": "A blue dog?",
+      "hash": "945a70262acd",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "child.reply.rafi.help",
+      "speaker": "child",
+      "scene": "dock",
+      "group": "child.reply.rafi",
+      "source": "writer",
+      "text": "I'll help you look!",
+      "hash": "e182076a75f9",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "child.reply.rafi.many",
+      "speaker": "child",
+      "scene": "dock",
+      "group": "child.reply.rafi",
+      "source": "writer",
+      "text": "How many did you lose?",
+      "hash": "c70bf81b4d1c",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "child.reply.roost.go",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.roost",
+      "source": "writer",
+      "text": "I'll find them all!",
+      "hash": "16bdb3d58766",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "child.reply.roost.look-like",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.roost",
+      "source": "writer",
+      "text": "What do they look like?",
+      "hash": "8d5e067fc066",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "child.reply.roost.where",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.roost",
+      "source": "writer",
+      "text": "Where should I look?",
+      "hash": "a6dc67fcf0b7",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "child.reply.tassel.bonk",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "You bonked me!",
+      "hash": "c67ad9c12ed7",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.tassel.okay",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "Are you okay?",
+      "hash": "36a0e2e85fa1",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.tassel.what",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "What are you?",
+      "hash": "d5dc6f85490e",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.thanks.me",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.thanks",
+      "source": "writer",
+      "text": "That's me!",
+      "hash": "1dfdb4c10c55",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "child.reply.thanks.not-me",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.thanks",
+      "source": "writer",
+      "text": "That doesn't look like me!",
+      "hash": "9af7958da309",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "child.reply.thanks.tassel",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "child.reply.thanks",
+      "source": "writer",
+      "text": "Is Tassel in it?",
+      "hash": "9e6dae0c97d2",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "gale.answer.bed",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.answer",
+      "source": "writer",
+      "text": "Ha! That's not the bed, that's the wind. It's been all bumps lately.",
+      "hash": "4c86536f00e4",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.answer.hungry",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.answer",
+      "source": "writer",
+      "text": "Me too. There's a baker at Highwind Haven. We'll smell him before we see him.",
+      "hash": "e4170ee64e29",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.answer.there-yet",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.answer",
+      "source": "writer",
+      "text": "Nearly! It's just behind that cloud.",
+      "hash": "c128c32ec9b6",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.dock.01",
+      "speaker": "gale",
+      "scene": "dock",
+      "group": "gale.dock",
+      "source": "writer",
+      "text": "Off you go. Mara's up at the windmill, top of the hill. You can't miss it. It's the crooked one.",
+      "hash": "563ac5b85790",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "gale.dock.02",
+      "speaker": "gale",
+      "scene": "dock",
+      "group": "gale.dock",
+      "source": "writer",
+      "text": "Mind the gap! That gust took a plank right out.",
+      "hash": "d9f2c0ffdd97",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "gale.dock.back.01",
+      "speaker": "gale",
+      "scene": "dock",
+      "group": "gale.dock.back",
+      "source": "writer",
+      "text": "Still here! I'm not sailing till this wind behaves.",
+      "hash": "8bbd8736f8ed",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "gale.dock.back.02",
+      "speaker": "gale",
+      "scene": "dock",
+      "group": "gale.dock.back",
+      "source": "writer",
+      "text": "You're back. I'm stuck here too. Look at those sails.",
+      "hash": "98a6ba88c74a",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "gale.greet.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.greet",
+      "source": "writer",
+      "text": "Morning, Skywright! Sleep all right?",
+      "hash": "1ab83bdfca07",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.greet.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.greet",
+      "source": "writer",
+      "text": "Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.",
+      "hash": "57f9eaf1331d",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.gust.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.gust",
+      "source": "writer",
+      "text": "Hold on! Big one coming!",
+      "hash": "9e013f4c7e34",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.horn.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.horn",
+      "source": "writer",
+      "text": "That's it! They'll hear that all over town.",
+      "hash": "6817b8e9a7ed",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.horn.early.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.horn.early",
+      "source": "writer",
+      "text": "That's the one! Save the big pull for the windmill.",
+      "hash": "97e8f69e1784",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.horn.early.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.horn.early",
+      "source": "writer",
+      "text": "Ha! Good and loud. Not yet, though.",
+      "hash": "e4755b5bd28e",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.horn.early.03",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.horn.early",
+      "source": "writer",
+      "text": "Easy! Wait till you see the windmill.",
+      "hash": "2e51ac2f0920",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.job.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.job",
+      "source": "writer",
+      "text": "Go on, have a look around. The whole deck's yours. Just mind the rail.",
+      "hash": "53d92771bfcd",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.job.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.job",
+      "source": "writer",
+      "text": "And keep an eye out for me? When you see a crooked windmill, pull that horn. Then the dock knows we're coming.",
+      "hash": "850e5f9b426d",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.threads.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.threads",
+      "source": "writer",
+      "text": "See those threads up there? That's the Skyloom. It holds the islands up.",
+      "hash": "0d3a0517bbf9",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.threads.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.threads",
+      "source": "writer",
+      "text": "They lost count. That's why Mara wants a Skywright. A Skywright counts things right. Then they work right.",
+      "hash": "49b930154101",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town",
+      "source": "writer",
+      "text": "There it is! Highwind Haven.",
+      "hash": "f0afcf2a2f23",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.hint.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town.hint",
+      "source": "writer",
+      "text": "See the windmill? That's your pull!",
+      "hash": "e9b0abf64a62",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.remember-bed",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town.remember",
+      "source": "writer",
+      "text": "A bed that keeps still tonight, eh?",
+      "hash": "f96caf415ae3",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.remember-hungry",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town.remember",
+      "source": "writer",
+      "text": "That's the bakery, with the tall chimney. Funny. No smoke today.",
+      "hash": "7e12823c1062",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.remember-there-yet",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town.remember",
+      "source": "writer",
+      "text": "And yes. Now we're there.",
+      "hash": "d6f96157b83c",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.word.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.word",
+      "source": "writer",
+      "text": "Look at that. A loose end of the Skyloom, wide awake.",
+      "hash": "7afc64b8e900",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.word.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.word",
+      "source": "writer",
+      "text": "No name? How about Tassel? Like your tail.",
+      "hash": "16a86ad4de91",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "mara.call.01",
+      "speaker": "mara",
+      "scene": "town",
+      "group": "mara.call",
+      "source": "writer",
+      "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose.",
+      "hash": "bdebe0fcddde",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "mara.call.02",
+      "speaker": "mara",
+      "scene": "town",
+      "group": "mara.call",
+      "source": "writer",
+      "text": "Then go on, help Rafi first. The windmill's not going anywhere. Neither am I!",
+      "hash": "324e77e9ff36",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "orin.after.01",
+      "speaker": "orin",
+      "scene": "town",
+      "group": "orin.after",
+      "source": "writer",
+      "text": "Now that is how a bell should ring.",
+      "hash": "1ab9745767e7",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "orin.alone.01",
+      "speaker": "orin",
+      "scene": "town",
+      "group": "orin.alone",
+      "source": "writer",
+      "text": "Listen. Hear that? Click. It's meant to go bong.",
+      "hash": "0f6e70dd4505",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "orin.followers.01",
+      "speaker": "orin",
+      "scene": "town",
+      "group": "orin.followers",
+      "source": "writer",
+      "text": "Now what's that ticking? Ah. Not my clock. Them.",
+      "hash": "1a2775f7ec7f",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "plum.after.01",
+      "speaker": "plum",
+      "scene": "town",
+      "group": "plum.after",
+      "source": "writer",
+      "text": "I heard the bell! All home, then. And my roof's gone quiet.",
+      "hash": "51a059c5c28f",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "plum.alone.01",
+      "speaker": "plum",
+      "scene": "town",
+      "group": "plum.alone",
+      "source": "writer",
+      "text": "Go on, you can touch it. Cold as a stone! And my buns are all ready.",
+      "hash": "8b02b9eae909",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "plum.followers.01",
+      "speaker": "plum",
+      "scene": "town",
+      "group": "plum.followers",
+      "source": "writer",
+      "text": "You've got company! Rafi's been hunting everywhere for those.",
+      "hash": "bd214f97337b",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "plum.roof.01",
+      "speaker": "plum",
+      "scene": "town",
+      "group": "plum.roof",
+      "source": "writer",
+      "text": "So that's what was thumping on my roof! I thought it was pigeons.",
+      "hash": "a9a8ce13959d",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "rafi.answer.dog",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.answer",
+      "source": "writer",
+      "text": "That's Wag. Wag loves shoes! And the ferry's full of new ones.",
+      "hash": "7c10aadbc29d",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.answer.go",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.roost",
+      "source": "writer",
+      "text": "All of them? Even Nugget? Nugget's really good at hiding.",
+      "hash": "c630c5fb49c7",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.answer.help",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.answer",
+      "source": "writer",
+      "text": "You will? Thank you! Everybody else is too busy. It's that windmill.",
+      "hash": "233eaea6b024",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.answer.look-like",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.roost",
+      "source": "writer",
+      "text": "All different! But every one has a wind-up key that turns. That's how you know a Gearling.",
+      "hash": "8291d6872492",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.answer.many",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.answer",
+      "source": "writer",
+      "text": "I don't know! I never even counted them this morning.",
+      "hash": "60c26d4213a9",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.answer.me",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.thanks",
+      "source": "writer",
+      "text": "It is you! So the Gearlings don't forget who found them.",
+      "hash": "96c51945933f",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.answer.not-me",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.thanks",
+      "source": "writer",
+      "text": "It does! Look, that's your hair.",
+      "hash": "d6ca052e981a",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.answer.tassel",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.thanks",
+      "source": "writer",
+      "text": "That squiggle there. That's Tassel.",
+      "hash": "f53a3f95a62c",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.answer.where",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.answer.roost",
+      "source": "writer",
+      "text": "I don't know! Listen for them. They're noisy when they're having fun.",
+      "hash": "6c6ffb2748ab",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.ask.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ask",
+      "source": "writer",
+      "text": "Only three! Can you find the rest? They can't have gone far. They've got little legs. Mostly.",
+      "hash": "19d1aa5ffe58",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "Did you hear that? Something bumped under the cover.",
+      "hash": "327cf57a09bc",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "Ooh. Somebody under there just got bonked.",
+      "hash": "9eed5fb10b4d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "The cover jumped! There's somebody on that perch already.",
+      "hash": "00617667ac7e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "Bump! That one under there is taken.",
+      "hash": "6b866db7217c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "Hey! Who's wriggling under my cover?",
+      "hash": "c4a525374f72",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "That was a bonk. There's no room under there.",
+      "hash": "f3f30e11ae59",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "Uh oh. It hit somebody I can't even see.",
+      "hash": "d5d9fb0632aa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump-hidden.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump-hidden",
+      "source": "writer",
+      "text": "That squeak means somebody's on that perch.",
+      "hash": "fa507488eeb6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Oops! Somebody's already sitting there.",
+      "hash": "9db7952dd807",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Ha! That perch is taken.",
+      "hash": "7bb61da6fe53",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Bonk! No room on that one.",
+      "hash": "157a1719fa40",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "They both want the same perch!",
+      "hash": "5dc32544caf2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Whoa! That one's full already.",
+      "hash": "29e8f853ca89",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Squished! That spot has somebody on it.",
+      "hash": "12218f98cbf9",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Back you come. Somebody got there first.",
+      "hash": "35b0ceb52a23",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.bump.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.bump",
+      "source": "writer",
+      "text": "Ha ha! That perch only fits one.",
+      "hash": "31ee0c513782",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.cheer.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.cheer",
+      "source": "writer",
+      "text": "Ten! That's the bell of ten! They're all home. You found every one, and you counted them all up!",
+      "hash": "109849213af2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.count.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.count",
+      "source": "writer",
+      "text": "{N}.",
+      "hash": "83bf473e559a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.dawn.ask.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.dawn.ask",
+      "source": "writer",
+      "text": "Some of my Gearlings made it home! I never chalked them this morning, the wind came too fast. Help me count who's here?",
+      "hash": "00714f571bb8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.dawn.chalk.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.dawn.chalk",
+      "source": "writer",
+      "text": "{N}! I'm chalking it. {N} home.",
+      "hash": "fff79441c88c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.dawn.how-many.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.dawn.how-many",
+      "source": "writer",
+      "text": "How many is that? Ring me the bell with that number, and I'll chalk it.",
+      "hash": "e52acf9bbd74",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.dock.blew.01",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.dock.blew",
+      "source": "plan",
+      "text": "My Gearlings blew away!",
+      "hash": "379713a7a56c",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.dock.come.01",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.dock.come",
+      "source": "writer",
+      "text": "Come on! The roost's this way. I'll show you who's left.",
+      "hash": "9b9358d4d9d3",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.dock.shoes.01",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.dock.shoes",
+      "source": "writer",
+      "text": "Excuse me! Is there a little blue dog sniffing your shoes?",
+      "hash": "fa78d64b54a0",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.dock.who.01",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.dock.who",
+      "source": "writer",
+      "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-ups, and that big wind took them.",
+      "hash": "644c98e9327d",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "rafi.draw.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.draw",
+      "source": "writer",
+      "text": "Hold still. I'm drawing you.",
+      "hash": "70b68e01490e",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.draw.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.draw",
+      "source": "writer",
+      "text": "There. That's you, climbing. I'm never rubbing it out.",
+      "hash": "7c7da9f9ec0a",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.example.last.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.example.last",
+      "source": "writer",
+      "text": "{N}! That's {n} home now.",
+      "hash": "f7dbd1056166",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.example.start.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.example.start",
+      "source": "writer",
+      "text": "Watch. I start from my number. {N}.",
+      "hash": "eb3de25bc202",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "That time every one of them landed!",
+      "hash": "5bbf963fd395",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "There! No bumps, and everybody's up.",
+      "hash": "4c370aa8f7c9",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "You counted it again, and now they've all got a perch.",
+      "hash": "743415c84515",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "That did it. A Gearling on every number you said.",
+      "hash": "a19bf6e13f06",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "They all went up that time!",
+      "hash": "b4a076a65747",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "This time nobody had to come back.",
+      "hash": "854294f5017c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "You fixed it! They're all sitting down.",
+      "hash": "08d5477bfa93",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.fixed.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.fixed",
+      "source": "writer",
+      "text": "Now they've each got their own perch.",
+      "hash": "64cc10486ca2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.found.barrel.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.found.barrel",
+      "source": "writer",
+      "text": "You found Nugget in the barrel! I heard it tip over from here.",
+      "hash": "731856a5ab9f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.found.long-grass.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.found.long-grass",
+      "source": "writer",
+      "text": "Grass seeds! They've got grass seeds all over them. You found them in the long grass.",
+      "hash": "8a9d79b5d678",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.found.roof.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.found.roof",
+      "source": "writer",
+      "text": "You got them off Plum's roof! Boing climbs up everything and then can't get down.",
+      "hash": "a1947709894b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "Look, it skipped one! There's an empty perch before it.",
+      "hash": "d93a723674a1",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "There's a gap! That perch got left out.",
+      "hash": "ded29c25f3c4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "It won't sit there. See the empty one it jumped over?",
+      "hash": "dbbd31b68519",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "Hmm. One perch got missed.",
+      "hash": "22c4dc210794",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "It's looking at the empty perch. That one comes first.",
+      "hash": "1a00306e5026",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "A gap! Nobody's on the perch before.",
+      "hash": "8119fed2192d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "Back it comes. It doesn't like leaving a space.",
+      "hash": "d17207693094",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.gap.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gap",
+      "source": "writer",
+      "text": "See that empty one glowing? It went right past it.",
+      "hash": "ae312b7939e9",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.growl.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.growl",
+      "source": "writer",
+      "text": "That's just Yawn. Yawn's asleep. Yawn slept through the whole wind!",
+      "hash": "c503e674a62e",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.gust.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.gust",
+      "source": "writer",
+      "text": "Not again. That windmill! I'm putting the cover on so they stay put. Five under here. I'll chalk it, so I know.",
+      "hash": "a9b8554918a3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "Your turn! Start from my number.",
+      "hash": "33b930bf454c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "Now you try. Start where my board says.",
+      "hash": "5fffdbe3ea13",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "The rest are yours. My number first, then them.",
+      "hash": "ef261916753a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "Go on, they're waiting for you. My number, then the next one.",
+      "hash": "d88513929ce3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "Off you go. Start where I stopped.",
+      "hash": "e215f721de47",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "I'll hold the chalk. You count them up from my number.",
+      "hash": "684bd05068c8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "See my number? That's where you start. Go!",
+      "hash": "1b708d192ed3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.handover.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.handover",
+      "source": "writer",
+      "text": "Your turn to count. My board first, then each of them.",
+      "hash": "a93efcb51b95",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.jolt.ask.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.jolt.ask",
+      "source": "writer",
+      "text": "These ones are too jumpy to hop up one by one. And I've got to hold this cover down! You ring them up. How many will be home when they're all up?",
+      "hash": "74cfb7384f85",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.jolt.fence.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.jolt.fence",
+      "source": "writer",
+      "text": "Those two just want to watch. Leave them, they're all right there.",
+      "hash": "b75993139489",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.jolt.groan.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.jolt.groan",
+      "source": "writer",
+      "text": "Oh no. Not the windmill again!",
+      "hash": "f115ab93dd1c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.last-two.ask.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.last-two.ask",
+      "source": "writer",
+      "text": "Same again. How many will be home when these ones are up?",
+      "hash": "c992b953dada",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.last-two.call.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.last-two.call",
+      "source": "writer",
+      "text": "It's stopped! Come on, you two. Back in line.",
+      "hash": "1f6c2425411e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.mara.01",
+      "speaker": "rafi",
+      "scene": "town",
+      "group": "rafi.mara",
+      "source": "writer",
+      "text": "Mara, my Gearlings blew away!",
+      "hash": "bf4944eedf9f",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "There's no perch for that one!",
+      "hash": "f84d416d9fac",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "Ha! It ran out of perches.",
+      "hash": "b0ac229b7d40",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "Nowhere to land. My roost stops at ten.",
+      "hash": "91fad4590de8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "It went looking for a perch that isn't there.",
+      "hash": "b80c31ba5a36",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "No more perches up there. Back it comes.",
+      "hash": "25655181a02d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "That number's too big for my roost!",
+      "hash": "57a9f25e93eb",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "Whoops. There's no perch with that number.",
+      "hash": "2e854143f1ee",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.no-perch.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.no-perch",
+      "source": "writer",
+      "text": "It's got nowhere to sit!",
+      "hash": "968f03911c72",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.resting.01",
+      "speaker": "rafi",
+      "scene": "ending",
+      "group": "rafi.resting",
+      "source": "writer",
+      "text": "No. It's dark because the windmill's broken. Nothing works right till that's fixed.",
+      "hash": "548e4667e563",
+      "file": "content/lines/ending.lines.json"
+    },
+    {
+      "id": "rafi.reveal.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.reveal",
+      "source": "writer",
+      "text": "The cover's coming off. That's everybody! I think. Count them all for me, so I'm sure?",
+      "hash": "079f7eabc43f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.skywright.01",
+      "speaker": "rafi",
+      "scene": "ending",
+      "group": "rafi.skywright",
+      "source": "writer",
+      "text": "Mara's been trying all morning. But now she's got you.",
+      "hash": "4d61855b3a27",
+      "file": "content/lines/ending.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "Somebody got counted again! Start over from the first one.",
+      "hash": "ff739c8b547f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "That's more numbers than Gearlings! One got another turn. Count them again?",
+      "hash": "d3fa6176290d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "Wait, wait. One of them got counted again. Start from the first one.",
+      "hash": "84019f7f3000",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "Ha! One of them got an extra number. Try from the first one.",
+      "hash": "ed07e4fd74ec",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "Too many numbers! Somebody had another go. Again from the beginning?",
+      "hash": "21b06664e146",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "I think one got counted again. From the start, one number each.",
+      "hash": "bc582b2196b1",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "Eleven? I've only got ten! One got counted again. Start again.",
+      "hash": "2a0d3db90a34",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.again.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.again",
+      "source": "writer",
+      "text": "One of them's had an extra turn. Count them again, one each?",
+      "hash": "b9915dbb0f16",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "No bell yet.",
+      "hash": "2407c7687458",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "Hmm. The bell didn't ring.",
+      "hash": "5755a6aac290",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "It's not ringing. Somebody's still waiting for a number.",
+      "hash": "d09d152fe20a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "Where's the bell? It always rings when I get them all.",
+      "hash": "e79d69fed058",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "Nothing yet. The bell's still quiet.",
+      "hash": "5b272f53c342",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "The bell's waiting for something.",
+      "hash": "28dea81b04c3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "No ring. We're not done.",
+      "hash": "c309bb28c7a5",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.ten.no-bell.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.ten.no-bell",
+      "source": "writer",
+      "text": "Still no bell. Listen. Nope.",
+      "hash": "f869bd890fa3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.thanks.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.thanks",
+      "source": "writer",
+      "text": "That's everybody. The cover can come off for good. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up!",
+      "hash": "94e334dc54a7",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.thanks.remember-dog",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.thanks.remember",
+      "source": "writer",
+      "text": "And I was right about Wag and the shoes. Wag sniffed yours!",
+      "hash": "98a91b5016f6",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.thanks.remember-help",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.thanks.remember",
+      "source": "writer",
+      "text": "You said you'd help me look. And you did.",
+      "hash": "a7b4d158a62e",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.thanks.remember-many",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.thanks.remember",
+      "source": "writer",
+      "text": "You asked how many I lost. Seven! I can count them now they're back.",
+      "hash": "bf7b15ccb66d",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "rafi.thats-how-many.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.thats-how-many",
+      "source": "writer",
+      "text": "{N}. That's how many are home. {N}.",
+      "hash": "a4f9e0754a04",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "They're all up! Every one landed.",
+      "hash": "50c08fa5b4bf",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "Yes! That's all of them home.",
+      "hash": "9d5822c9eadd",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "Look at that. Nobody left on the ground!",
+      "hash": "74557fd935aa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "All up! And my board says the same.",
+      "hash": "a0e892a2c73e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "Every ring got its Gearling. That did it!",
+      "hash": "4ea57691a6ef",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "They all went up! Not one left over.",
+      "hash": "8418637bc99d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "That's everybody in the line, home!",
+      "hash": "3a0269cd02f3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.exact.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.exact",
+      "source": "writer",
+      "text": "Up they went, all of them. Just enough rings.",
+      "hash": "af4e5ce9a54a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "Nobody came for that one.",
+      "hash": "61b9431ce67c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "That chime was for nobody!",
+      "hash": "e4280d1502df",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "The bell rang, and nobody hopped.",
+      "hash": "51be4ee1249b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "Huh. An empty ring. Who was that for?",
+      "hash": "a301def7e3a0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "It's calling somebody who isn't here.",
+      "hash": "b410469a77a9",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "Too many rings. Nobody's left to come.",
+      "hash": "b702c5e50201",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "It sounds so empty. Nobody came.",
+      "hash": "5484d7963483",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.hollow.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.hollow",
+      "source": "writer",
+      "text": "That perch rang, but there's no one for it.",
+      "hash": "aec3f2499724",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "Those are the ones at home. These ones need numbers too.",
+      "hash": "6354ccbb3254",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "That's who's home. Now what about the ones in the line?",
+      "hash": "b9d95e27a56a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "So that's home. The new ones haven't had a number yet.",
+      "hash": "6eb78ab28916",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "Home's counted. But these ones are still waiting for theirs.",
+      "hash": "fe10b36d3f3f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "They're done. Now the line goes on from there.",
+      "hash": "134b02d2b393",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "Okay, that's everybody up there. Don't forget the ones down here.",
+      "hash": "e063bf5f49f8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "Those are in. These ones come after.",
+      "hash": "efe4c6a19cb0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.need-numbers.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.need-numbers",
+      "source": "writer",
+      "text": "That's how many are home. The ones in the line come next.",
+      "hash": "d8cfeffbc559",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "Nothing rang. Those ones are home already.",
+      "hash": "f8b345cafac4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "No rings? Oh. That many are up there already.",
+      "hash": "742ac98d3eba",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "The bells didn't do anything. And these ones are still waiting.",
+      "hash": "1aef042afb30",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "Huh. Not one ring. We've already got that many home.",
+      "hash": "c5bce7177a7d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "It's quiet. That number's already sitting on the perches.",
+      "hash": "4e07ee1bd930",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "Nothing happened! The ones in the line still need a ring.",
+      "hash": "c0b576aa7b60",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "No bells at all. That many are home without these ones.",
+      "hash": "f44eea245a6f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.nothing.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.nothing",
+      "source": "writer",
+      "text": "Not a sound. That number didn't call anybody new.",
+      "hash": "bc7c81fb2afd",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "I'll lift the cover so you can see. How many will be home?",
+      "hash": "77bf4cacd4e5",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "Here, have a look underneath. Now, how many when these are up?",
+      "hash": "87bfa3af7058",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "Take a look at them all this time. How many will be home?",
+      "hash": "de941056e1ff",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "Try the bells again?",
+      "hash": "d1abbaaadcb5",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "Look, there they are. So how many will that make?",
+      "hash": "a27e07912201",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "I'll hold it open. Ring me how many will be home.",
+      "hash": "9a0c01b0352b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "Have another go. How many will be home?",
+      "hash": "caff003ff92c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.try-again.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.try-again",
+      "source": "writer",
+      "text": "The line's still waiting. Ring it again?",
+      "hash": "57117bb0490f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Somebody's still down there.",
+      "hash": "9e1d7d6cb975",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Look, there's still somebody waiting on the ground.",
+      "hash": "6320918dcffb",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.03",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "The bells stopped too soon. They're not all up.",
+      "hash": "6f611948ba74",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.04",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Not everybody got a ring. See?",
+      "hash": "7ec758cf38d2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.05",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Aw. Somebody's still looking up at an empty perch.",
+      "hash": "ba94d04d41b5",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.06",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Still some left down here.",
+      "hash": "c86a9be0f73f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.07",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "The ringing stopped, and they're not all up.",
+      "hash": "80993b0c051c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.told.waiting.08",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.told.waiting",
+      "source": "writer",
+      "text": "Not everybody got called.",
+      "hash": "b5fb861ee162",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.waving.01",
+      "speaker": "rafi",
+      "scene": "town",
+      "group": "rafi.waving",
+      "source": "writer",
+      "text": "It's not waving. It's broken. Some bits came off, so it wobbles. Then the wind goes crazy.",
+      "hash": "5c3a8280da2a",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "rafi.welcome-back.01",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.welcome-back",
+      "source": "writer",
+      "text": "You're back! My board says {n} home. The rest are still out there.",
+      "hash": "10bb2d773d1c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "rafi.welcome-back.02",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "rafi.welcome-back",
+      "source": "writer",
+      "text": "You're back! Look, all {n} are home.",
+      "hash": "e8e9e1efa14d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "sky.count.01",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "sky.count",
+      "source": "writer",
+      "text": "{N}.",
+      "hash": "3e15ae2afa14",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "sky.tell.01",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "sky.tell",
+      "source": "writer",
+      "text": "{N}!",
+      "hash": "4eaf24fe0c1a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "sky.think.01",
+      "speaker": "child",
+      "scene": "roost",
+      "group": "sky.think",
+      "source": "writer",
+      "text": "{N}?",
+      "hash": "cab130001da7",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.answer.bonk",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "You bonked me back! Is that how people say hello?",
+      "hash": "5b11b430097a",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.answer.okay",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "I think so. I've never been bonked before. I've never been anything before!",
+      "hash": "af78d5cda896",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.answer.what",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "I don't know yet! I only just woke up.",
+      "hash": "813d40a16ef9",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.attention.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Ooh, look at this!",
+      "hash": "4ede2b7ae7f6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Over here! See?",
+      "hash": "7f1b5d7c92c4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "What about this?",
+      "hash": "2e468f3559f7",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Psst!",
+      "hash": "80cf539eab64",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Hey! Over by me.",
+      "hash": "5682013c1c4a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "This looks interesting.",
+      "hash": "d907230eb34f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Look where I am!",
+      "hash": "950a39510927",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.attention.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.attention",
+      "source": "writer",
+      "text": "Come and see what I found!",
+      "hash": "017e27c42d4a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.fall.01",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "Got you!",
+      "hash": "03b13f46be0d",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.02",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "Up you come!",
+      "hash": "2350d13923e5",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.03",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "Whoa. I caught you!",
+      "hash": "a691a340be4e",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.04",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "There. Back on the floor.",
+      "hash": "9ee6b9f5b3eb",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.05",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "My thread caught you!",
+      "hash": "f19f511feaf1",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.06",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "Careful! I only have one of you.",
+      "hash": "fdce07ca7345",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.07",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "Oops! That part has no floor.",
+      "hash": "4c6749b24c23",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.fall.08",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.fall",
+      "source": "writer",
+      "text": "You fell! I caught you. Again?",
+      "hash": "1fe06192ef96",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.first.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.first",
+      "source": "plan",
+      "text": "Oh! The whole loom's in a tangle!",
+      "hash": "ac5e4037de04",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.first.02",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.first",
+      "source": "writer",
+      "text": "Oh, hello!",
+      "hash": "bd7c880d343b",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.gearling.01",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.gearling",
+      "source": "writer",
+      "text": "Are you a Gearling?",
+      "hash": "f2aab7f2f29f",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "tassel.growl.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.growl",
+      "source": "writer",
+      "text": "Something's growling!",
+      "hash": "0b098327819f",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.islands.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.islands",
+      "source": "writer",
+      "text": "One. Two. Three islands.",
+      "hash": "ab045a2b5ed2",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.islands.02",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.islands",
+      "source": "writer",
+      "text": "Ooh. Four!",
+      "hash": "1d37522c9bf9",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.name.ask.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.name.ask",
+      "source": "writer",
+      "text": "What's your name?",
+      "hash": "323b97a6b45b",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.name.own.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.name.own",
+      "source": "writer",
+      "text": "Tassel. I'm Tassel!",
+      "hash": "4d0240cf8401",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.name.say-back.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.name.say-back",
+      "source": "writer",
+      "text": "Hi, {name}! I don't think I have a name.",
+      "hash": "1a00cbe74601",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.resting.01",
+      "speaker": "tassel",
+      "scene": "ending",
+      "group": "tassel.resting",
+      "source": "writer",
+      "text": "That thread's gone dark. Is it asleep? Like Yawn?",
+      "hash": "e84099777e73",
+      "file": "content/lines/ending.lines.json"
+    },
+    {
+      "id": "tassel.squiggle.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.squiggle",
+      "source": "writer",
+      "text": "I'm a squiggle!",
+      "hash": "c42ed1be90c5",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.stay.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.stay",
+      "source": "writer",
+      "text": "I'm staying with you. You're the first person I ever met!",
+      "hash": "b402451f971d",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Now the bottom row.",
+      "hash": "f0f2b18806fb",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Then along the bottom.",
+      "hash": "e58f531d4531",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Down here next.",
+      "hash": "b403f0acc79a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Now these lower ones.",
+      "hash": "15e6545cffa0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Bottom row. Keep going from where you were.",
+      "hash": "085aec43cc75",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "And now the ones underneath.",
+      "hash": "166c1fb44e09",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "Carry on along the bottom.",
+      "hash": "290b8ebc2934",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.bottom-row.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.bottom-row",
+      "source": "writer",
+      "text": "The low ones come after.",
+      "hash": "0211dcff1975",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "Now this one.",
+      "hash": "0a70a321a3dd",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "This one next.",
+      "hash": "ef38076a68f4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "And now this little one.",
+      "hash": "b8fb425e6749",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "Then this one here.",
+      "hash": "b29bd0dc8d0c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "Next comes this one.",
+      "hash": "36986daa1580",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "Now the one I'm sitting by.",
+      "hash": "95ce135c3eaa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "This one's turn.",
+      "hash": "c3efb5f812aa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.now-this-one.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.now-this-one",
+      "source": "writer",
+      "text": "And this one after that.",
+      "hash": "9fdf62aed7b6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "Just this one first. How many with it?",
+      "hash": "dd6dee66c6b0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "These are home already. This one is new.",
+      "hash": "36e57567f347",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "Only this one goes up now. How many then?",
+      "hash": "3f1876d4223f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "Pretend it's just this one. How many home?",
+      "hash": "b26602225b09",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "One new one at a time. This one.",
+      "hash": "1c8742a748a2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "Home ones up there. And this one more.",
+      "hash": "8ea3eda242a8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "Start small. Only this one goes up.",
+      "hash": "4619c74ec3c1",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.one-new.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.one-new",
+      "source": "writer",
+      "text": "What if just this one hopped up?",
+      "hash": "9a83f925222a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "Start here.",
+      "hash": "6a34f22231c8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "This is where it begins.",
+      "hash": "f94d6d3b589e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "First this.",
+      "hash": "16cb1b942386",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "This bit comes first.",
+      "hash": "f546101931b6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "Begin with this number.",
+      "hash": "68231c47b624",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "Before anybody else, this.",
+      "hash": "3a35f46a5beb",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "Right here. This is the start.",
+      "hash": "71baa8674550",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.start-here.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.start-here",
+      "source": "writer",
+      "text": "Touch this first.",
+      "hash": "0f2b0c881d86",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "The top row first.",
+      "hash": "9e4e69186ba3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "Start along the top.",
+      "hash": "e71004cdec9e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "Up here first, all along.",
+      "hash": "8f7ab859a223",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "Top ones before bottom ones.",
+      "hash": "1e6300a8921b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "Top row. One end to the other.",
+      "hash": "d1f7dea1dd8c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "Begin at this end of the top.",
+      "hash": "23b18f2ef144",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "These ones up high go first.",
+      "hash": "76285479cc60",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.steps.top-row.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.steps.top-row",
+      "source": "writer",
+      "text": "All the way along the top, then stop.",
+      "hash": "50bbc8724da3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Did everyone get a turn?",
+      "hash": "e60ef656f01c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Is somebody still waiting for a number?",
+      "hash": "daae45256315",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "I think somebody got left out.",
+      "hash": "d6a5b3601929",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Did every Gearling get counted?",
+      "hash": "ab7190ef961b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Somebody looks a bit forgotten.",
+      "hash": "5190c14341f2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Was anybody skipped?",
+      "hash": "fa48f85f3a79",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Hmm. Does each of them have a number now?",
+      "hash": "0f73ea80434b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.everyone-turn.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.everyone-turn",
+      "source": "writer",
+      "text": "Who hasn't had a go yet?",
+      "hash": "c76888058b33",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "Who gets the first new number?",
+      "hash": "3cb71d51bd91",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "The ones under the cover have theirs. What does the next one get?",
+      "hash": "fde09d1e0f6d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "Which of these goes up first? What number is that?",
+      "hash": "bfeda2b47348",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "After the ones at home, what comes next?",
+      "hash": "4e4d9f554f4b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "The first one in the line. What number will it be?",
+      "hash": "182bda284c74",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "I wonder what number the new ones start with.",
+      "hash": "4b5fc3b310c0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "Home ones first. Then who?",
+      "hash": "f76c36890749",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.first-new.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.first-new",
+      "source": "writer",
+      "text": "What's the next number after the ones up there?",
+      "hash": "6996ffd9b983",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "How many are home already?",
+      "hash": "e0c325a6d7ee",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "That perch had somebody on it. How many perches do?",
+      "hash": "fcedfe840008",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "Some got here before these ones. How many?",
+      "hash": "c02a131ae0ae",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "I wonder how many are sitting up there now.",
+      "hash": "1613ace9bec8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "Did the board say how many are home?",
+      "hash": "2f0001ffec5d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "Who was here first? How many of them?",
+      "hash": "c1d1f638d3c4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "Before these ones came, how many were home?",
+      "hash": "e3cc386bdeac",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.home-already.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.home-already",
+      "source": "writer",
+      "text": "The ones up there got counted before. How many was that?",
+      "hash": "d612752aa5c9",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "How many are under the cover?",
+      "hash": "a126cf5a0459",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "Rafi chalked something on that cover. What does it say?",
+      "hash": "8017d69226a7",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "I wonder how many are hiding under there.",
+      "hash": "9b960d931dcd",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "The ones we can't see. How many are they?",
+      "hash": "5cb8afc69ff4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "What's that number on the cover for?",
+      "hash": "c7d81c4938b3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "How many did Rafi tuck in under there?",
+      "hash": "9446f34ad298",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "Somebody's under that cover. More than one somebody?",
+      "hash": "9b5f0e44787d",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.how-many-under.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.how-many-under",
+      "source": "writer",
+      "text": "Before the new ones, how many are already up there?",
+      "hash": "b496d714ca9a",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "What about the ones you can see?",
+      "hash": "56d6813d6774",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "Are the ones on the bottom row home too?",
+      "hash": "ee40302680dc",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "The cover's number isn't everybody. Who else is up there?",
+      "hash": "483a1958a829",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "Somebody's already sitting on that perch. Did they get a number?",
+      "hash": "9f639ccc03f6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "I can see some that aren't under the cover.",
+      "hash": "fd5e518549bf",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "Do the ones out in the open count as well?",
+      "hash": "ca6f82978cac",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "Some are hiding and some aren't. Did we get both?",
+      "hash": "8afb6be6c1e6",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.in-view.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.in-view",
+      "source": "writer",
+      "text": "Look along the bottom row. Anybody home?",
+      "hash": "d4cfba3683dc",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "plan",
+      "text": "How many are still out?",
+      "hash": "cced43ec6caa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "A few perches are still glowing. How many?",
+      "hash": "c502ac2f58b3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "Those empty perches. How many are still waiting?",
+      "hash": "f3c1e9fe290b",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "Somebody's missing. How many somebodies?",
+      "hash": "b36dfc5a3885",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "How many more do we need to find?",
+      "hash": "9c94f47a5fc5",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "Can you tell how many aren't home yet?",
+      "hash": "abc39a6fa576",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "Lots of empty perches. How many, do you think?",
+      "hash": "c7b7cba15b68",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.still-out.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.still-out",
+      "source": "writer",
+      "text": "Who's still out? I mean, how many?",
+      "hash": "955f6ca7267e",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Did somebody get counted again?",
+      "hash": "bcd278c686f4",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "I think one of them had an extra turn.",
+      "hash": "6a74f907dd25",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Did the same Gearling get another number?",
+      "hash": "77d23c717126",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Hmm. Did anybody get counted more than once?",
+      "hash": "696b0ef357d8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Was somebody so nice you counted them again?",
+      "hash": "6450f50e3a5c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "I saw a tap land on the same one. Did you?",
+      "hash": "0a40fadeed52",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Does anybody have more numbers than they need?",
+      "hash": "bb035ee7f665",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.two-numbers.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.two-numbers",
+      "source": "writer",
+      "text": "Each one gets a number. Did one get an extra?",
+      "hash": "78ee5d3ff815",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "What about the ones under the cover?",
+      "hash": "f91b7ff59804",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "Somebody squeaked under there. Did we count them?",
+      "hash": "24ee5d75bf1f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "I can't see them, but they're still there. Right?",
+      "hash": "b4a6e30d5a4c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "Are the hidden ones part of the count?",
+      "hash": "397145405bd2",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "There's a number chalked on that cover. I wonder why.",
+      "hash": "ceb80177fb3c",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "Should the ones under the cover get left out?",
+      "hash": "ee8deef5413f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "Rafi put some under there. Do they still count?",
+      "hash": "06b21a2c0cd8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.under-cover.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.under-cover",
+      "source": "writer",
+      "text": "Just because they're covered up, are they gone?",
+      "hash": "afe8d77d9200",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Where does the counting start?",
+      "hash": "ef4e8427c168",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "I wonder what number comes first.",
+      "hash": "9d46c29ffae3",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Rafi's board has a number on it. Is that a start?",
+      "hash": "a258f6a27eb8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Do we start at the beginning, or somewhere else?",
+      "hash": "8eaf96717400",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "What do you say first?",
+      "hash": "aae508b99b6f",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Some are home already. So where do we start?",
+      "hash": "188bced02915",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Hmm. What's the first number for these new ones?",
+      "hash": "1855ebecbf76",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.strategy.where-start.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.strategy.where-start",
+      "source": "writer",
+      "text": "Where did Rafi start, when he did it?",
+      "hash": "d8a2389adaaa",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.threads.01",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.threads",
+      "source": "writer",
+      "text": "That's where I fell from! Why are some of them droopy?",
+      "hash": "5f7af8a343cc",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.together.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "One at a time. I'll point.",
+      "hash": "b9895340d8ef",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "We'll go slowly. This, then this.",
+      "hash": "eb6ed764a321",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "I'll show you which. You do the counting.",
+      "hash": "c365cc817294",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "Follow me. One, then the next.",
+      "hash": "6621f3fba4c8",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "I'll fly, you count. Ready?",
+      "hash": "5a1c71151074",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "Together. I point, you count.",
+      "hash": "a5bbe1b04d55",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "Watch where I go, and count each one.",
+      "hash": "8b2cdaccef50",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.together.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.together",
+      "source": "writer",
+      "text": "Slow and together. Here's the first.",
+      "hash": "83416ef8d0b0",
+      "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.waving.01",
+      "speaker": "tassel",
+      "scene": "town",
+      "group": "tassel.waving",
+      "source": "writer",
+      "text": "It's waving. Hello!",
+      "hash": "b66fd696f1a3",
+      "file": "content/lines/town.lines.json"
+    },
+    {
+      "id": "tassel.way.01",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "This way!",
+      "hash": "bfda7978705a",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.02",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "Over there, I think.",
+      "hash": "7fdec38a103e",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.03",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "Ooh, that way.",
+      "hash": "498b83b821f1",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.04",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "Follow my tail.",
+      "hash": "1733c9ee5eb6",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.05",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "I hear something that way.",
+      "hash": "a8c372005574",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.06",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "Come on. This way.",
+      "hash": "e0cabeaa7249",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.07",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "Look where I'm pointing.",
+      "hash": "020bb9fc4c3e",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "tassel.way.08",
+      "speaker": "tassel",
+      "scene": "roost",
+      "group": "tassel.way",
+      "source": "writer",
+      "text": "That way! Probably.",
+      "hash": "b2ba1cebeebc",
+      "file": "content/lines/roost-story.lines.json"
+    },
+    {
+      "id": "ui.captions-big.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.captions-big",
+      "source": "writer",
+      "text": "Bigger words.",
+      "hash": "a8e4f5e323ff",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.captions.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.captions",
+      "source": "writer",
+      "text": "Words on screen.",
+      "hash": "37c41e374976",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.continue.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.continue",
+      "source": "writer",
+      "text": "Keep playing.",
+      "hash": "ad007fb6e93e",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.end.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.end",
+      "source": "writer",
+      "text": "Next time: the crooked windmill.",
+      "hash": "897cdc184a73",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.end.explore",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.end.explore",
+      "source": "writer",
+      "text": "Keep exploring.",
+      "hash": "ba6ba9b19c47",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.end.title",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.end.title",
+      "source": "writer",
+      "text": "Back to the start.",
+      "hash": "3d6e480a8546",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.full-screen.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.full-screen",
+      "source": "writer",
+      "text": "Full screen.",
+      "hash": "372dcd5b4031",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.grown-ups.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.grown-ups",
+      "source": "writer",
+      "text": "For grown-ups.",
+      "hash": "13c7023d5f8e",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.jump.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.jump",
+      "source": "writer",
+      "text": "Jump.",
+      "hash": "946b3f2e324f",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.menu.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.menu",
+      "source": "writer",
+      "text": "Menu.",
+      "hash": "fc71e571b9e7",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.music.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.music",
+      "source": "writer",
+      "text": "Music.",
+      "hash": "896657da37e1",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.ash",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.ash",
+      "source": "writer",
+      "text": "Ash.",
+      "hash": "1faa83c5111a",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.charlie",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.charlie",
+      "source": "writer",
+      "text": "Charlie.",
+      "hash": "1d85a3c71105",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.juno",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.juno",
+      "source": "writer",
+      "text": "Juno.",
+      "hash": "3f6d047482e3",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.max",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.max",
+      "source": "writer",
+      "text": "Max.",
+      "hash": "d8c515d5d049",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.nico",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.nico",
+      "source": "writer",
+      "text": "Nico.",
+      "hash": "6e1cfee021a2",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.quinn",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.quinn",
+      "source": "writer",
+      "text": "Quinn.",
+      "hash": "c072f2fefbee",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.sam",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.sam",
+      "source": "writer",
+      "text": "Sam.",
+      "hash": "8742b0597b8b",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.yuki",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.yuki",
+      "source": "writer",
+      "text": "Yuki.",
+      "hash": "d4e6ab656d89",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.new-game.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.new-game",
+      "source": "writer",
+      "text": "New game.",
+      "hash": "404aa58cf5cc",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.quit.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.quit",
+      "source": "writer",
+      "text": "Stop for now.",
+      "hash": "b88672ad0703",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.resume.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.resume",
+      "source": "writer",
+      "text": "Keep playing.",
+      "hash": "ad007fb6e93e",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.safe-spot.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.safe-spot",
+      "source": "writer",
+      "text": "Go back a bit.",
+      "hash": "1bd732c1258f",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.settings.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.settings",
+      "source": "writer",
+      "text": "Settings.",
+      "hash": "5d0f635d477c",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.skip.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.skip",
+      "source": "writer",
+      "text": "Skip.",
+      "hash": "78955dd312cd",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.sound-on.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.sound-on",
+      "source": "writer",
+      "text": "Turn the sound on.",
+      "hash": "1859141784b1",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.sounds.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.sounds",
+      "source": "writer",
+      "text": "Sounds.",
+      "hash": "9db6bd6e6b87",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.start.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.start",
+      "source": "writer",
+      "text": "Start.",
+      "hash": "89976e6f5216",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.tassel.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.tassel",
+      "source": "writer",
+      "text": "Tassel.",
+      "hash": "d12230165207",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.voices.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.voices",
+      "source": "writer",
+      "text": "Voices.",
+      "hash": "88fa89bec113",
+      "file": "content/lines/screens.lines.json"
+    }
+  ]
+}

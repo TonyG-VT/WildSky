@@ -187,7 +187,7 @@ Every spoken line. One record per line. The game has one reading level, so each 
 - `source`: `writer` (new), `plan` (wording that stood in an approved plan or contract; still gets every check) or `user` (the user's own words, never reworded).
 - `group`: lines that are versions of one another share a group; the game plays one of them.
 - `kind`: optional; the game's own type for the line (for example `attention`, `strategy`), read by `game_rules_lines.mjs`.
-- Slots: `{name}` is filled by the game; `example` gives a value for each slot.
+- Slots: `{name}` is filled by the game; `example` gives a value for each slot. A number is voiced whole as a word: `{N}` is the number word with a capital, for the start of a sentence ("Five!"), and `{n}` the same word in small letters ("That's five home now."). `values` (optional) lists the numbers or names a slotted line is recorded with.
 - `userText`: only on `source: "user"` lines: the user's words exactly as they wrote them. `fixes`: a list of `{ "from": "...", "to": "..." }` spelling or punctuation fixes between `userText` and `text`.
 
 `content/lines/screen.json` holds words on screen: `{ "format": "story-room/screen@1", "texts": [ { "id": "screen.start.01", "kind": "button", "where": "title screen", "text": "Start", "says": "ui.start.01" } ] }`. `says` (optional) is the id of the spoken line a button says when tapped.

@@ -1,0 +1,609 @@
+{
+  "format": "story-room/lines@1",
+  "scene": "dock",
+  "lines": [
+    {
+      "id": "gale.dock.01",
+      "speaker": "gale",
+      "intent": "tell",
+      "scene": "dock",
+      "text": "Off you go. Mara's up at the windmill, top of the hill. You can't miss it. It's the crooked one.",
+      "example": {},
+      "note": "The ferry is tied up. Gale points up the hill.",
+      "facts": [
+        "child.new",
+        "town.mara-scaffold",
+        "p.gale.stop"
+      ],
+      "source": "writer",
+      "group": "gale.dock",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "sending them off, dry about the windmill",
+        "after": "the ferry docked",
+        "onScreen": "the gangway; the town; the windmill on its hill",
+        "next": "the child walks down the gangway",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "gale.dock.02",
+      "speaker": "gale",
+      "intent": "warn",
+      "scene": "dock",
+      "text": "Mind the gap! That gust took a plank right out.",
+      "example": {},
+      "note": "Called after the child as they reach the dock. A plank is missing; the jump button pulses when the child stands at the gap.",
+      "facts": [
+        "ferry.morning",
+        "dock.follow"
+      ],
+      "source": "writer",
+      "group": "gale.dock",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "called from the ferry",
+        "feeling": "a quick warning",
+        "after": "the child stepped onto the dock",
+        "onScreen": "the gap where a plank was",
+        "next": "the child jumps it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "gale.dock.back.01",
+      "speaker": "gale",
+      "intent": "greet",
+      "scene": "dock",
+      "text": "Still here! I'm not sailing till this wind behaves.",
+      "example": {},
+      "note": "If the child comes back to the ferry later. She is still tied up at the dock; she asks for nothing.",
+      "facts": [
+        "p.gale.stays",
+        "gale.want",
+        "p.gale.sails"
+      ],
+      "source": "writer",
+      "group": "gale.dock.back",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "friendly, resigned",
+        "after": "the child came back to the ferry",
+        "onScreen": "Gale on her deck, the sails hanging slack",
+        "next": "the child goes on their way",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "gale.dock.back.02",
+      "speaker": "gale",
+      "intent": "greet",
+      "scene": "dock",
+      "text": "You're back. I'm stuck here too. Look at those sails.",
+      "example": {},
+      "note": "If the child comes back to the ferry later. She is still tied up at the dock; she asks for nothing.",
+      "facts": [
+        "p.gale.stays",
+        "gale.want",
+        "p.gale.sails"
+      ],
+      "source": "writer",
+      "group": "gale.dock.back",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "friendly, resigned",
+        "after": "the child came back to the ferry",
+        "onScreen": "Gale on her deck, the sails hanging slack",
+        "next": "the child goes on their way",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.01",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "Got you!",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.02",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "Up you come!",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.03",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "Whoa. I caught you!",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.04",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "There. Back on the floor.",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.05",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "My thread caught you!",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.06",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "Careful! I only have one of you.",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.07",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "Oops! That part has no floor.",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.fall.08",
+      "speaker": "tassel",
+      "intent": "react",
+      "scene": "dock",
+      "text": "You fell! I caught you. Again?",
+      "example": {},
+      "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
+      "facts": [
+        "tassel.fall",
+        "tassel.quiet"
+      ],
+      "source": "writer",
+      "group": "tassel.fall",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "cheerful; a fall is nothing",
+        "after": "the child fell and its thread lifted them back",
+        "onScreen": "Tassel's thread uncurling from around the child",
+        "next": "the child carries on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.dock.shoes.01",
+      "speaker": "rafi",
+      "intent": "ask",
+      "scene": "dock",
+      "text": "Excuse me! Is there a little blue dog sniffing your shoes?",
+      "example": {},
+      "note": "Rafi has run up out of breath and is looking behind the child's heels. He heard the horn, and one of his Gearlings cannot leave shoes alone.",
+      "facts": [
+        "p.rafi.shoes",
+        "gearling.wag",
+        "dock.rafi-runs"
+      ],
+      "source": "writer",
+      "group": "rafi.dock.shoes",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "urgent, hopeful",
+        "after": "he ran up to the foot of the bank",
+        "onScreen": "Rafi peering behind the child's heels",
+        "next": "he says what is wrong",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.dock.blew.01",
+      "speaker": "rafi",
+      "intent": "tell",
+      "scene": "dock",
+      "text": "My Gearlings blew away!",
+      "example": {},
+      "note": "From the approved plan. He straightens up and throws his arms wide like a gust.",
+      "facts": [
+        "dock.rafi-runs",
+        "rafi.want"
+      ],
+      "source": "plan",
+      "group": "rafi.dock.blew",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "upset",
+        "after": "there was no dog at their shoes",
+        "onScreen": "Rafi, arms wide",
+        "next": "Tassel asks him something",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "tassel.gearling.01",
+      "speaker": "tassel",
+      "intent": "ask",
+      "scene": "dock",
+      "text": "Are you a Gearling?",
+      "example": {},
+      "note": "Tassel has never seen a boy, or a Gearling.",
+      "facts": [
+        "p.tassel.asks",
+        "tassel.just-woke"
+      ],
+      "source": "writer",
+      "group": "tassel.gearling",
+      "rev": 1,
+      "direction": {
+        "to": "Rafi",
+        "distance": "close",
+        "feeling": "earnest",
+        "after": "Rafi said his Gearlings blew away",
+        "onScreen": "Tassel bobbing up to look at Rafi",
+        "next": "Rafi says who he is",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.dock.who.01",
+      "speaker": "rafi",
+      "intent": "answer",
+      "scene": "dock",
+      "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-ups, and that big wind took them.",
+      "example": {},
+      "note": "Who he is and what Gearlings are, as the answer to Tassel's question. He holds his hands a Gearling's height apart and turns a key in the air.",
+      "facts": [
+        "dock.rafi-says",
+        "rafi.who",
+        "gearlings.what"
+      ],
+      "source": "writer",
+      "group": "rafi.dock.who",
+      "rev": 1,
+      "direction": {
+        "to": "Tassel and the child",
+        "distance": "close",
+        "feeling": "a laugh, then upset again",
+        "after": "Tassel asked if he is a Gearling",
+        "onScreen": "Rafi showing how big they are",
+        "next": "the child answers, or he leads on",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.reply.rafi.help",
+      "speaker": "child",
+      "intent": "reply",
+      "scene": "dock",
+      "text": "I'll help you look!",
+      "example": {},
+      "note": "One of three replies to Rafi.",
+      "facts": [
+        "child.replies"
+      ],
+      "source": "writer",
+      "group": "child.reply.rafi",
+      "rev": 1,
+      "direction": {
+        "to": "Rafi",
+        "distance": "close",
+        "feeling": "offering",
+        "after": "Rafi said the wind took his Gearlings",
+        "onScreen": "Rafi and the child",
+        "next": "Rafi answers",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.reply.rafi.many",
+      "speaker": "child",
+      "intent": "reply",
+      "scene": "dock",
+      "text": "How many did you lose?",
+      "example": {},
+      "note": "One of three replies to Rafi.",
+      "facts": [
+        "child.replies"
+      ],
+      "source": "writer",
+      "group": "child.reply.rafi",
+      "rev": 1,
+      "direction": {
+        "to": "Rafi",
+        "distance": "close",
+        "feeling": "asking",
+        "after": "Rafi said the wind took his Gearlings",
+        "onScreen": "Rafi and the child",
+        "next": "Rafi answers",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.reply.rafi.dog",
+      "speaker": "child",
+      "intent": "reply",
+      "scene": "dock",
+      "text": "A blue dog?",
+      "example": {},
+      "note": "One of three replies to Rafi.",
+      "facts": [
+        "child.replies"
+      ],
+      "source": "writer",
+      "group": "child.reply.rafi",
+      "rev": 1,
+      "direction": {
+        "to": "Rafi",
+        "distance": "close",
+        "feeling": "puzzled",
+        "after": "Rafi said the wind took his Gearlings",
+        "onScreen": "Rafi and the child",
+        "next": "Rafi answers",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.answer.help",
+      "speaker": "rafi",
+      "intent": "answer",
+      "scene": "dock",
+      "text": "You will? Thank you! Everybody else is too busy. It's that windmill.",
+      "example": {},
+      "note": "Rafi's answer to \"I'll help you look!\". He waves an arm at the town: the clock, the bakery, the market, all stuck.",
+      "facts": [
+        "p.rafi.busy",
+        "child.replies",
+        "world.windmill-cause"
+      ],
+      "source": "writer",
+      "group": "rafi.answer",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "relieved",
+        "after": "the child offered to help",
+        "onScreen": "Rafi, with the town behind him",
+        "next": "he leads them to the roost",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.answer.many",
+      "speaker": "rafi",
+      "intent": "answer",
+      "scene": "dock",
+      "text": "I don't know! I never even counted them this morning.",
+      "example": {},
+      "note": "Rafi's answer to \"How many did you lose?\". It sets up the first thing they do at the roost.",
+      "facts": [
+        "roost.board-blank",
+        "child.replies"
+      ],
+      "source": "writer",
+      "group": "rafi.answer",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "dismayed at himself",
+        "after": "the child asked how many",
+        "onScreen": "Rafi, hands in his hair",
+        "next": "he leads them to the roost",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.answer.dog",
+      "speaker": "rafi",
+      "intent": "answer",
+      "scene": "dock",
+      "text": "That's Wag. Wag loves shoes! And the ferry's full of new ones.",
+      "example": {},
+      "note": "Rafi's answer to \"A blue dog?\". Why he ran to the ferry.",
+      "facts": [
+        "p.rafi.shoes",
+        "gearling.wag",
+        "p.rafi.names",
+        "child.replies"
+      ],
+      "source": "writer",
+      "group": "rafi.answer",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "explaining, as if it is obvious",
+        "after": "the child asked about the dog",
+        "onScreen": "Rafi glancing at everyone's shoes again",
+        "next": "he leads them to the roost",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "rafi.dock.come.01",
+      "speaker": "rafi",
+      "intent": "ask",
+      "scene": "dock",
+      "text": "Come on! The roost's this way. I'll show you who's left.",
+      "example": {},
+      "note": "He runs a few steps and looks back to see they are coming. Some of his Gearlings stayed.",
+      "facts": [
+        "dock.rafi-says",
+        "roost.what"
+      ],
+      "source": "writer",
+      "group": "rafi.dock.come",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "hurrying",
+        "after": "his answer, or his own words about the wind",
+        "onScreen": "Rafi a few steps ahead, waving them on",
+        "next": "the child follows him",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    }
+  ]
+}

@@ -17,7 +17,8 @@
     "p.gale.stop",
     "p.gale.stays",
     "p.gale.remembers",
-    "p.gale.word"
+    "p.gale.word",
+    "p.gale.skywright"
   ],
   "five": {
     "who": {
@@ -37,12 +38,14 @@
       ]
     },
     "does": {
-      "text": "Greets the child, tells them who is waiting for them, gives them the run of the deck and one small job, calls out when the gust comes, and brings the ferry in when the horn sounds.",
+      "text": "Greets the child, tells them who is waiting for them, gives them the run of the deck and one small job, calls out when the gust comes, says what Tassel and the threads are, tells Tassel what a Skywright is, and brings the ferry in when the horn sounds.",
       "facts": [
         "child.new",
         "p.gale.job",
         "gale.calls",
-        "ferry.dock-on-horn"
+        "ferry.dock-on-horn",
+        "p.gale.word",
+        "p.gale.skywright"
       ]
     },
     "childDoes": {

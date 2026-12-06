@@ -23,11 +23,12 @@
       ]
     },
     "wantAndWhy": {
-      "text": "A warm oven. His buns are ready and the oven won't heat: its chimney is the one cold chimney in town.",
+      "text": "A warm oven. His buns are ready and the oven won't heat: it is warmed by the windmill's thread, and that thread hangs dark. His is the one cold chimney in town.",
       "facts": [
         "plum.want",
         "dock.town-troubles",
-        "p.plum.doing"
+        "p.plum.doing",
+        "windmill.thread"
       ]
     },
     "does": {

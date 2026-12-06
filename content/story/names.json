@@ -542,6 +542,26 @@
       "what": "a design label for Gearlings arriving at the roost",
       "kind": "other",
       "status": "coined-never-approved"
+    },
+    {
+      "name": "Chrome",
+      "what": "a web browser (a real product), named in the message for a browser that cannot run the game",
+      "kind": "other",
+      "status": "plan",
+      "source": {
+        "file": "docs/direction.md",
+        "quote": "it plays on this Mac in Chrome and Safari"
+      }
+    },
+    {
+      "name": "Safari",
+      "what": "a web browser (a real product), named in the message for a browser that cannot run the game",
+      "kind": "other",
+      "status": "plan",
+      "source": {
+        "file": "docs/direction.md",
+        "quote": "it plays on this Mac in Chrome and Safari"
+      }
     }
   ]
 }

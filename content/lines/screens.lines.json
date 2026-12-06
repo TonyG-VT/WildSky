@@ -1,0 +1,901 @@
+{
+  "format": "story-room/lines@1",
+  "scene": "screens",
+  "lines": [
+    {
+      "id": "child.hi.01",
+      "speaker": "child",
+      "intent": "greet",
+      "scene": "title",
+      "text": "Hi!",
+      "example": {},
+      "note": "The look pick: the first look waves and says hi when tapped once. Each of the four looks has its own voice; this is that child's only line here.",
+      "facts": [
+        "child.look-hi",
+        "child.looks"
+      ],
+      "source": "writer",
+      "group": "child.hi",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "friendly",
+        "after": "the child tapped this look",
+        "onScreen": "four children at the ferry rail; this one waving",
+        "next": "a second tap picks this look",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.hi.02",
+      "speaker": "child",
+      "intent": "greet",
+      "scene": "title",
+      "text": "Hey.",
+      "example": {},
+      "note": "The look pick: the second look waves and says hi when tapped once. Each of the four looks has its own voice; this is that child's only line here.",
+      "facts": [
+        "child.look-hi",
+        "child.looks"
+      ],
+      "source": "writer",
+      "group": "child.hi",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "friendly",
+        "after": "the child tapped this look",
+        "onScreen": "four children at the ferry rail; this one waving",
+        "next": "a second tap picks this look",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.hi.03",
+      "speaker": "child",
+      "intent": "greet",
+      "scene": "title",
+      "text": "Hello!",
+      "example": {},
+      "note": "The look pick: the third look waves and says hi when tapped once. Each of the four looks has its own voice; this is that child's only line here.",
+      "facts": [
+        "child.look-hi",
+        "child.looks"
+      ],
+      "source": "writer",
+      "group": "child.hi",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "friendly",
+        "after": "the child tapped this look",
+        "onScreen": "four children at the ferry rail; this one waving",
+        "next": "a second tap picks this look",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.hi.04",
+      "speaker": "child",
+      "intent": "greet",
+      "scene": "title",
+      "text": "Hiya!",
+      "example": {},
+      "note": "The look pick: the fourth look waves and says hi when tapped once. Each of the four looks has its own voice; this is that child's only line here.",
+      "facts": [
+        "child.look-hi",
+        "child.looks"
+      ],
+      "source": "writer",
+      "group": "child.hi",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "friendly",
+        "after": "the child tapped this look",
+        "onScreen": "four children at the ferry rail; this one waving",
+        "next": "a second tap picks this look",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.start.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Start.",
+      "example": {},
+      "note": "Said when this is tapped once: the big start button on the title screen. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.start",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the big start button on the title screen",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.new-game.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "New game.",
+      "example": {},
+      "note": "Said when this is tapped once: the title screen. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.new-game",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the title screen",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.continue.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Keep playing.",
+      "example": {},
+      "note": "Said when this is tapped once: the title screen, when there is a save. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.continue",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the title screen, when there is a save",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.settings.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Settings.",
+      "example": {},
+      "note": "Said when this is tapped once: the title screen. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.settings",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the title screen",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.sound-on.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Turn the sound on.",
+      "example": {},
+      "note": "Said when this is tapped once: the turn-your-sound-on picture, said only once the sound is on again; shown as a picture while it is off. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.sound-on",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the turn-your-sound-on picture, said only once the sound is on again; shown as a picture while it is off",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.menu.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Menu.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu button, top right. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.menu",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu button, top right",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.resume.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Keep playing.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.resume",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.music.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Music.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: the music volume. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.music",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: the music volume",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.voices.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Voices.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: the voice volume. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.voices",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: the voice volume",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.sounds.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Sounds.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: the sound volume. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.sounds",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: the sound volume",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.captions.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Words on screen.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: captions on or off. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.captions",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: captions on or off",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.captions-big.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Bigger words.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: bigger captions. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.captions-big",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: bigger captions",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.full-screen.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Full screen.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.full-screen",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.safe-spot.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Go back a bit.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: back to the last safe spot. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.safe-spot",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: back to the last safe spot",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.quit.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Stop for now.",
+      "example": {},
+      "note": "Said when this is tapped once: the menu: quit to the title, keeping the save. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.quit",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the menu: quit to the title, keeping the save",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.grown-ups.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "For grown-ups.",
+      "example": {},
+      "note": "Said when this is tapped once: the small lock button. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.grown-ups",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the small lock button",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.jump.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Jump.",
+      "example": {},
+      "note": "Said when this is tapped once: the jump button. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.jump",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the jump button",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.tassel.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Tassel.",
+      "example": {},
+      "note": "Said when this is tapped once: the Tassel button. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.tassel",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the Tassel button",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.skip.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Skip.",
+      "example": {},
+      "note": "Said when this is tapped once: a camera moment. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.skip",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "a camera moment",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.end.01",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Next time: the crooked windmill.",
+      "example": {},
+      "note": "Said when this is tapped once: the end card, over the last look at the windmill. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain",
+        "end.card"
+      ],
+      "source": "writer",
+      "group": "ui.end",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the end card, over the last look at the windmill",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.end.explore",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Keep exploring.",
+      "example": {},
+      "note": "Said when this is tapped once: the end card. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain",
+        "end.card"
+      ],
+      "source": "writer",
+      "group": "ui.end.explore",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the end card",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.end.title",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Back to the start.",
+      "example": {},
+      "note": "Said when this is tapped once: the end card. A second tap does it.",
+      "facts": [
+        "screens.buttons",
+        "p.voice.plain",
+        "end.card"
+      ],
+      "source": "writer",
+      "group": "ui.end.title",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap",
+        "onScreen": "the end card",
+        "next": "a second tap does it",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.sam",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Sam.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.sam",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.max",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Max.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.max",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.juno",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Juno.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.juno",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.nico",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Nico.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.nico",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.ash",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Ash.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.ash",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.quinn",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Quinn.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.quinn",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.yuki",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Yuki.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.yuki",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ui.name.charlie",
+      "speaker": "voice",
+      "intent": "button",
+      "scene": "screens",
+      "text": "Charlie.",
+      "example": {},
+      "note": "The name pick: this name's card, tapped once. A second tap picks it.",
+      "facts": [
+        "child.names",
+        "screens.buttons",
+        "p.voice.plain"
+      ],
+      "source": "writer",
+      "group": "ui.name.charlie",
+      "rev": 1,
+      "direction": {
+        "to": "the player",
+        "distance": "close",
+        "feeling": "plain and friendly",
+        "after": "the first tap on the card",
+        "onScreen": "eight name cards on the ferry deck",
+        "next": "a second tap picks the name",
+        "ifInterrupted": "the line finishes; nothing waits on it",
+        "leadIn": ""
+      }
+    }
+  ]
+}

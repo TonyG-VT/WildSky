@@ -15,11 +15,13 @@
   ],
   "five": {
     "who": {
-      "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. The child picks one of four looks and one of eight names.",
+      "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. A Skywright is someone who counts things right, so that they work right. The child picks one of four looks and one of eight names.",
       "facts": [
         "child.skywright",
         "child.new",
-        "child.looks"
+        "child.looks",
+        "world.skywrights",
+        "p.gale.skywright"
       ]
     },
     "wantAndWhy": {
@@ -40,7 +42,7 @@
       ]
     },
     "childDoes": {
-      "text": "This is the child. They say only what the player picks: a hi at the look pick, a reply at five moments, and each number as they count.",
+      "text": "This is the child. Their character says only what the player picks: a hi at the look pick, a reply at five moments, and each number as they count. (Their name is picked from cards, not said.)",
       "facts": [
         "child.says",
         "child.replies",

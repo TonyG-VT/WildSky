@@ -23,14 +23,15 @@
   ],
   "five": {
     "who": {
-      "text": "Ten knee-high clockwork helpers, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them.",
+      "text": "Ten knee-high clockwork helpers, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. (Later in the game they turn a wheel at the bridge; in this part they are simply lost.) The ten, by the names from their designs: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender metronome on one wheel.",
       "facts": [
         "gearlings.what",
-        "gearlings.variety"
+        "gearlings.variety",
+        "gearlings.wheel"
       ]
     },
     "wantAndWhy": {
-      "text": "Each wants what it always wants: Yawn to sleep, Boing to copy, Wag to sniff shoes, Zoom the wind. The gust gave seven of them the chance.",
+      "text": "Each wants what it always wants, and the gust gave seven of them the chance. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Cubby put its brakes on, Yawn slept through it, and Champ rocked so hard it never left its perch.",
       "facts": [
         "gearlings.act"
       ]
@@ -50,7 +51,7 @@
       ]
     },
     "changes": {
-      "text": "All ten are home, and their ticking joins the town's music.",
+      "text": "All ten are home, and all ten can be heard ticking in the town's music.",
       "facts": [
         "roost.ticking"
       ]

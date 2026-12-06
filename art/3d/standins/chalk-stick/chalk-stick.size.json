@@ -1,0 +1,24 @@
+{
+  "id": "chalk-stick",
+  "what": "Rafi's chalk stick: a part-used stick of white chalk, 1 cm thick and 6 cm long, held in his pinch or standing in his board's tray",
+  "size_m": { "width": 0.01, "height": 0.06, "depth": 0.01 },
+  "units_per_metre": 1,
+  "tolerance": { "relative": 0.01, "absolute_m": 0.0005 },
+  "pivot": "as-built",
+  "pivot_note": "The origin is the stick's middle, on its axis, and its length runs along the file's +Y with the writing tip at +Y, because it hangs on R_PinchSocket, which sits at the middle of the held stick with +Y along it (art/3d/characters/README.md, Sockets: 'Model it with its length along +Y ... and hang it on the socket').",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": ["width", "height", "depth"],
+      "what": "The stick Rafi's pinch hold and chalk clips were made for: 1 cm thick and 6 cm long",
+      "source": "aetherwild/art/3d/characters/README.md, 'Rafi's chalk board': 'The chalk is a stick 1 cm thick and 6 cm long'; tools/art/gestures.py CHALK_RADIUS = 0.005 and CHALK['length'] = 0.06; the chalk board's tray hole is 12 mm across 'for the 1 cm chalk' (art/3d/m1/props/props.json, chalk-board, extras.chalk_tray.chalk_hole)"
+    },
+    {
+      "kind": "choice",
+      "what": "The ends: the back end's edge eased 0.6 mm, the writing end worn to a blunt cone over its last 3 mm (4.2 mm then 3 mm in radius)",
+      "why": "Nobody set how worn the stick is. The wear stays inside the 1 x 6 cm outline the hold was made for, and the same all round, so the stick may turn about its axis in the hand."
+    }
+  ],
+  "derivation": "width = depth = 2 x CHALK_RADIUS 0.005 m = 0.010 m; height (its length, along the file's +Y) = CHALK length 0.06 m",
+  "reference": { "height_m": 1.25, "what": "Aetherwild's Skywright, 1.25 m tall" }
+}

@@ -1,0 +1,29 @@
+{
+ "id": "chalk-stick",
+ "built_m": {
+  "width": 0.01,
+  "height": 0.06,
+  "depth": 0.01
+ },
+ "spec_m": {
+  "width": 0.01,
+  "height": 0.06,
+  "depth": 0.01
+ },
+ "triangles": 160,
+ "materials": 1,
+ "closed": {
+  "closed": true,
+  "open_or_shared_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 5e-06,
+  "faces": 96
+ },
+ "markers": [
+  "spot.chalk_tip"
+ ],
+ "problems": [],
+ "glb": "chalk-stick.glb",
+ "glb_bytes": 7736,
+ "blend": "/Users/tony.guillaro/ai-runs/aetherwild-demo/run/faces-and-feet/stick/chalk-stick.blend"
+}

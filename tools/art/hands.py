@@ -309,16 +309,17 @@ BEHAVIORS = {
                   ledge=1.335),
     "push": dict(L="flat_press", R="flat_press", sec=0.2, alive=0.35, cyclic=True, contact="wall", pulse=(2.0, 3.0)),
     # Rafi's clips retargeted from rig v1.0 (no finger keys of their own)
-    "cheer": dict(L="auto", R="auto", sec=1.0, alive=0.5, cyclic=True),
+    "cheer": dict(L="auto", R="auto", sec=1.0, alive=0.5, cyclic=True, arm_solid=True),
     "clap": dict(L="clap", R="clap", sec=0.8, alive=0.4, cyclic=True, wrist_ext=40.0, other_arm=False),
     # greet_01 raises the right hand and wave_goodbye_01 (seated) the left one in Rafi's file; raise_open on
     # both hands opens whichever hand rises and leaves the other relaxed
     # (2026-11-05, anat-r3-7) the waving wrist bends back at most 35 deg against the forearm (Tripo's clips bend
     # it 59 deg from rest in greet_01, 50 in wave_goodbye_01; the forearm and elbow carry the wave)
-    "greet_01": dict(L="raise_open", R="raise_open", sec=1.0, alive=0.5, cyclic=False, wrist_ext=35.0),
+    "greet_01": dict(L="raise_open", R="raise_open", sec=1.0, alive=0.5, cyclic=False, wrist_ext=35.0,
+                     arm_solid=True),
     "look_around": dict(L="relaxed", R="relaxed", sec=0.8, alive=1.0, cyclic=True),
     "standing_relax": dict(L="relaxed", R="relaxed", sec=0.8, alive=1.0, cyclic=True),
-    "victory_celebration": dict(L="auto", R="auto", sec=1.0, alive=0.5, cyclic=True),
+    "victory_celebration": dict(L="auto", R="auto", sec=1.0, alive=0.5, cyclic=True, arm_solid=True),
     "wave_goodbye_01": dict(L="raise_open", R="raise_open", sec=1.0, alive=0.8, cyclic=True, wrist_ext=35.0),
     # Rafi chalking tally marks on the board with his right hand (gestures.py). The keep-out turns the left arm
     # only (clear_sides): the right hand's turn could pull the chalk off its strokes, while the left hand, hanging
@@ -3852,21 +3853,26 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
         # shoulder and the arm again for what the arm's turn left
         # (a ground contact tilted the head before it planted the hands, which kept the arms out of the head as
         # it then was: the neck is not turned twice)
+        # (2026-12-06, the demo's faces-and-feet job: a behaviour may ask for the same whole-arm test against the
+        # hair counted solid, arm_solid=True: Rafi's cheer, greet_01 and victory_celebration, whose raised right
+        # arm stayed 2.2 to 2.5 cm inside his hair and hat by hand_hair_check(parts="arm"), the ray-parity test
+        # alone reading it clear)
+        arm_solid = contact == "ground" or bool(beh.get("arm_solid"))
         neck = clear_body(arm, action, rig, cyclic=cyclic, kind="neck") if contact != "ground" else {}
         # (a fall's arms, swinging past the head as the body goes over, are kept out of the hair counted solid
         # along their whole length, shoulder cap included, as its planted arms are: arm_solid)
         shoulder = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen,
-                              arm_solid=contact == "ground")
-        head = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen, arm_solid=contact == "ground")
+                              arm_solid=arm_solid)
+        head = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen, arm_solid=arm_solid)
         if head:
             sh2 = clear_body(arm, action, rig, cyclic=cyclic, kind="shoulder", skip=frozen,
-                             arm_solid=contact == "ground")
+                             arm_solid=arm_solid)
             for s_, (a2, d2, left2, *rest2) in sh2.items():
                 a1, d1, *_ = shoulder.get(s_, (0.0, d2, left2))
                 shoulder[s_] = (a1 + a2, d1, left2, *rest2)
             if sh2:
                 again = clear_body(arm, action, rig, cyclic=cyclic, kind="head", skip=frozen,
-                                   arm_solid=contact == "ground")
+                                   arm_solid=arm_solid)
                 for s_, (a2, d2, left2, *rest2) in again.items():
                     a1, d1, *_ = head.get(s_, (0.0, d2, left2))
                     head[s_] = (a1 + a2, d1, left2, *rest2)

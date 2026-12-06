@@ -198,6 +198,8 @@ async function main(): Promise<void> {
         const out: Record<string, unknown> = { clip: name, t, held };
         if (chalk) {
             chalk.place(held);
+            // with no board drawn there is no tray to stand in: the stick shows only in his hand
+            stick.enabled = held || o.withBoard;
             const s = f ? strokeAt(f, t) : null;
             if (s) {
                 chalk.tip(tip);
@@ -222,7 +224,8 @@ async function main(): Promise<void> {
     let lastAsk: CameraAsk | null = null;
     const setCamera = (ask: CameraAsk): void => {
         lastAsk = ask;
-        const base = ask.frame === 'board' ? boardRoot : ask.frame === 'rafi' ? rafi : null;
+        // 'rafi' is his place (origin and turn), not his file's root node, which carries the Armature's 1.12758 scale
+        const base = ask.frame === 'board' ? boardRoot : ask.frame === 'rafi' ? rafiPlace : null;
         const eye = new pc.Vec3(...ask.eye), target = new pc.Vec3(...ask.target);
         if (base) {
             base.getWorldTransform().transformPoint(eye, eye);

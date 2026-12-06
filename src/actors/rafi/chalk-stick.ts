@@ -30,7 +30,9 @@ export class ChalkStick {
 
     /**
      * @param stick  the chalk stick's entity, a child of the scene (never of the socket)
-     * @param rafi   Rafi's entity, as the game placed it: the tray's place is given in its frame
+     * @param rafi   Rafi's entity, as the game placed it, or any node whose origin and turn are his (his file's
+     *               root, the Armature node, is scaled 1.12758: only its position and turn are used, never its
+     *               scale, so the tray isn't placed 12.8 % too far out)
      * @param socket Rafi's R_PinchSocket joint
      * @param trayM  the middle of the stick as it stands in the tray, in Rafi's frame (a chalk clip's trayM)
      */
@@ -47,9 +49,10 @@ export class ChalkStick {
             this.stick.setPosition(this.socket.getPosition());
             this.stick.setRotation(this.socket.getRotation());
         } else {
-            // upright in the tray's hole, tip down
-            this.rafi.getWorldTransform().transformPoint(this.tray, this.pos);
-            this.rot.mul2(this.rafi.getRotation(), this.tipDown);
+            // upright in the tray's hole, tip down: his origin plus the tray's place turned with him (no scale)
+            const turn = this.rafi.getRotation();
+            turn.transformVector(this.tray, this.pos).add(this.rafi.getPosition());
+            this.rot.mul2(turn, this.tipDown);
             this.stick.setPosition(this.pos);
             this.stick.setRotation(this.rot);
         }

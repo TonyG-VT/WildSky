@@ -1,0 +1,105 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-barrel": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Open oak barrel with iron hoops and a rope loop (Aetherwild game file)",
+      "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:26:39.969Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-barrel/barrel.glb",
+          "role": "game-ready",
+          "bytes": 7499744,
+          "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+          "from": "studio:aetherwild/art/3d/m1/props/barrel/barrel.glb"
+        }
+      ]
+    },
+    "aw-rafi": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Rafi: rigged child-sized cartoon figure in denim overalls and a mustard beanie (Aetherwild game file)",
+      "record_sha256": "0e3bc256587f9809d7eb40030bb03e220399f436843928f1a6f90aaad406d779",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:26:39.641Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-rafi/rafi.glb",
+          "role": "game-ready",
+          "bytes": 40279732,
+          "sha256": "1a51c8bec2148c122e7043fb36dc0ce887108051c30489e96335f488c449fd93",
+          "from": "studio:aetherwild/art/3d/m1/characters/rafi.glb"
+        }
+      ]
+    },
+    "aw-skywright": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "The Skywright: rigged child-sized cartoon figure in a blue hooded jacket and scarf (Aetherwild game file)",
+      "record_sha256": "b06214ea5fce4c852578592ebbf58ea9eceec4f0508226d03b875ce68db8d42c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:26:39.428Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-skywright/skywright.glb",
+          "role": "game-ready",
+          "bytes": 42680044,
+          "sha256": "6ddb0045c3197c02e7d21bf02f3164eb4f2111c58260265ab247d1bee18cc591",
+          "from": "studio:aetherwild/art/3d/m1/characters/skywright.glb"
+        }
+      ]
+    },
+    "aw-trellis": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Brass-rung trellis ladder, 4.3 m tall (Aetherwild game file)",
+      "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:26:39.834Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-trellis/trellis.glb",
+          "role": "game-ready",
+          "bytes": 3317584,
+          "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09",
+          "from": "studio:aetherwild/art/3d/m1/props/trellis/trellis.glb"
+        }
+      ]
+    }
+  }
+}

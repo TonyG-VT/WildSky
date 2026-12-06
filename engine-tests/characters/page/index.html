@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine proof 1: characters</title>
+<script type="importmap">{ "imports": { "playcanvas": "/engine/playcanvas.mjs" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #label { position: fixed; left: 28px; top: 20px; color: #fff; font: 600 28px/1.35 -apple-system, Helvetica, Arial, sans-serif;
+           text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); white-space: pre; pointer-events: none; }
+  #note { position: fixed; left: 28px; bottom: 22px; color: #fff; font: 500 22px/1.35 -apple-system, Helvetica, Arial, sans-serif;
+          text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); white-space: pre; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="label"></div>
+<div id="note"></div>
+<script type="module" src="./proof.js"></script>
+</body>
+</html>

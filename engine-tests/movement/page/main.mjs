@@ -356,6 +356,13 @@ Object.assign(hook, {
         cost.length = 0;
         return true;
     },
+    /** Steps the scene with no input and draws it, for still pictures when the live clock isn't running. */
+    show(frames = 60) {
+        if (!ctx) return false;
+        for (let i = 0; i < frames; i++) ctx.step({ keys: null });
+        draw(ctx.sim.t);
+        return true;
+    },
     state() {
         if (!ctx) return null;
         const ch = ctx.ch;

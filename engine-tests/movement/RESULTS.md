@@ -1,7 +1,7 @@
 # Engine proof 2, movement: the result
 
 **PASS.** Every mark in `PASS-MARKS.md` passes in PlayCanvas 2.24.0 on WebGPU, in Playwright's Chromium 156 on this
-Mac, and all seven films pass the build-checks shake check. The Babylon.js fallback is not needed for movement.
+Mac, and all seven films pass the build-checks shake check. Pictures: `smoke-course.jpg`, `smoke-ferry.jpg`. The Babylon.js fallback is not needed for movement.
 One measure changed after a miss, so the lead should know: M8.3's "the frame takes 17 ms or less" was first timed as
 the gaps between the page's frame callbacks, which missed (85.8% at 17 ms or less on a quiet Mac, none over 20 ms). It
 is now judged on the frame's work and the browser's own frame clock, which pass (0.6 ms; every frame 16.8 ms or less).
@@ -13,6 +13,10 @@ about 11:15). The time between was not working time: at 05:11 the Mac's login se
 browser could start from this job (Chromium aborted at `bootstrap_check_in`, error 141, and user lookups failed),
 and then the Claude account's usage limit stopped the job until 08:45. The job resumed on a runner started in the
 new session, where browsers work again.
+
+The marks and films were measured on the page as of commit 7ba0c79; the commits after it add only the cost measures
+and a draw before the still pictures (the first smoke and WebKit pictures had been taken before anything drew, and
+came out as plain sky; retaken).
 
 ## The physics path
 

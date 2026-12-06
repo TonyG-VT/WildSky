@@ -66,10 +66,10 @@ if (ONLY.has('smoke') || ONLY.has('marks')) {
     report.chromium = { info, version: browser.version() };
     console.log('chromium', browser.version(), JSON.stringify(info));
     if (ONLY.has('smoke')) {
-        await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'ob-start'); });
+        await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'ob-start'); __move.show(60); });
         await page.waitForTimeout(800);
         await page.screenshot({ path: path.join(FILM_DIR, 'smoke-course.jpg'), type: 'jpeg', quality: 88 });
-        await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'deck-aft'); });
+        await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'deck-aft'); __move.show(60); });
         await page.waitForTimeout(800);
         await page.screenshot({ path: path.join(FILM_DIR, 'smoke-ferry.jpg'), type: 'jpeg', quality: 88 });
     }
@@ -239,7 +239,7 @@ if (ONLY.has('webkit')) {
     try {
         const { browser, page, log, info } = await openPage(webkit);
         const r = info.failed ? null : await page.evaluate(() => { const x = __move.run('ferry-stand-sail'); return { result: x.result, ms: x.ms }; });
-        if (!info.failed) { await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'deck-aft'); }); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(FILM_DIR, 'webkit-ferry.jpg'), type: 'jpeg', quality: 88 }); }
+        if (!info.failed) { await page.evaluate(() => { __move.live({ ferry: 'gentle' }, 'deck-aft'); __move.show(60); }); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(FILM_DIR, 'webkit-ferry.jpg'), type: 'jpeg', quality: 88 }); }
         report.webkit = { version: browser.version(), info, standOnSailingDeck: r, log };
         console.log('webkit', JSON.stringify(report.webkit).slice(0, 500));
         await browser.close();

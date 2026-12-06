@@ -1,0 +1,85 @@
+{
+  "format": "story-room/config@1",
+  "facts": "content/story/facts.json",
+  "names": "content/story/names.json",
+  "beats": "content/story/beats.json",
+  "people": "content/story/people",
+  "lines": "content/lines",
+  "screen": "content/lines/screen.json",
+  "sourceFiles": {
+    "plan": [
+      "docs/plan.md"
+    ],
+    "user": [
+      "docs/decisions.md"
+    ],
+    "design": [
+      "docs/design.md"
+    ]
+  },
+  "designFiles": [
+    "docs/design.md"
+  ],
+  "ordinaryCapitals": [
+    "OK",
+    "Monday"
+  ],
+  "lineRules": {
+    "minVersions": [
+      {
+        "match": {
+          "intent": "greet"
+        },
+        "min": 3
+      }
+    ],
+    "maxWords": [
+      {
+        "match": {
+          "kind": "ask"
+        },
+        "max": 10
+      }
+    ],
+    "noNumbers": [
+      {
+        "match": {
+          "kind": "ask"
+        }
+      }
+    ],
+    "noDigits": [
+      {
+        "match": {
+          "intent": "greet"
+        }
+      }
+    ],
+    "banned": [
+      {
+        "word": "wrong",
+        "match": {}
+      }
+    ],
+    "oneSpelling": [
+      [
+        "yeah",
+        "yea",
+        "ya"
+      ]
+    ]
+  },
+  "spread": {
+    "minGroupSize": 3,
+    "sameOpenerShare": 0.34,
+    "pairOverlapWarn": 0.7,
+    "groupOverlapFail": 0.6
+  },
+  "pacing": {
+    "maxOffSeconds": {
+      "camera": 8,
+      "fall": 2,
+      "other": 8
+    }
+  }
+}

@@ -1,0 +1,547 @@
+{
+  "format": "story-room/names@1",
+  "names": [
+    {
+      "name": "Aetherwild",
+      "what": "the game's working name, on the title screen",
+      "kind": "title",
+      "status": "plan",
+      "source": {
+        "file": "docs/direction.md",
+        "quote": "behind the word \"Aetherwild\""
+      },
+      "say": "EE-ther-wild"
+    },
+    {
+      "name": "Tassel",
+      "what": "the companion",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "New name (my pick): **Tassel**"
+      },
+      "say": "TASS-ul",
+      "forms": [
+        "Tassel's"
+      ]
+    },
+    {
+      "name": "Rafi",
+      "what": "the Gearling keeper, a 7-year-old boy",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Rafi"
+      },
+      "say": "RAH-fee",
+      "forms": [
+        "Rafi's"
+      ]
+    },
+    {
+      "name": "Captain Gale",
+      "what": "the sky-ferry captain",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Captain Gale"
+      },
+      "say": "GAYL",
+      "forms": [
+        "Gale",
+        "Gale's",
+        "Captain Gale's",
+        "Captain"
+      ]
+    },
+    {
+      "name": "Mara",
+      "what": "the engineering mentor",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Mara"
+      },
+      "say": "MAR-uh",
+      "forms": [
+        "Mara's"
+      ]
+    },
+    {
+      "name": "Plum",
+      "what": "the baker",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Plum"
+      },
+      "forms": [
+        "Plum's"
+      ]
+    },
+    {
+      "name": "Orin",
+      "what": "the clockmaker",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Orin"
+      },
+      "say": "OR-in",
+      "forms": [
+        "Orin's"
+      ]
+    },
+    {
+      "name": "Bea",
+      "what": "the market keeper",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Bea"
+      },
+      "say": "BEE",
+      "forms": [
+        "Bea's"
+      ]
+    },
+    {
+      "name": "Highwind Haven",
+      "what": "the town the ferry docks at",
+      "kind": "place",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Highwind Haven"
+      },
+      "forms": [
+        "Highwind"
+      ]
+    },
+    {
+      "name": "Meadowwake",
+      "what": "the next island",
+      "kind": "place",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Meadowwake"
+      },
+      "say": "MED-oh-wake"
+    },
+    {
+      "name": "Skyloom",
+      "what": "the loom woven through the sky",
+      "kind": "thing",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "The Skyloom is a real loom woven through the sky."
+      },
+      "forms": [
+        "Skyloom's"
+      ]
+    },
+    {
+      "name": "Skywright",
+      "what": "what the child is: someone who keeps count",
+      "kind": "title",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "The player is a Skywright"
+      },
+      "forms": [
+        "Skywrights",
+        "Skywright's"
+      ]
+    },
+    {
+      "name": "Gearling",
+      "what": "a knee-high clockwork helper",
+      "kind": "creature",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Gearlings"
+      },
+      "say": "GEER-ling, with a hard g as in gear (the Mac voice said it with a soft g)",
+      "forms": [
+        "Gearlings",
+        "Gearling's",
+        "Gearlings'"
+      ]
+    },
+    {
+      "name": "Great Drift",
+      "what": "when the loom lost count",
+      "kind": "thing",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "In the Great Drift"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Miscount",
+      "what": "the villain, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "the Miscount"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Muddlers",
+      "what": "the Miscount's crows, not in the demo",
+      "kind": "creature",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "His Muddlers"
+      },
+      "inLines": false,
+      "forms": [
+        "Muddler"
+      ]
+    },
+    {
+      "name": "Weaver",
+      "what": "the loom's sleeping clockwork Weaver, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "clockwork Weaver"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Windwell",
+      "what": "an ancient machine on the next island, not in the demo",
+      "kind": "thing",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "the Windwell"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Lio",
+      "what": "the cartographer, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Lio"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Wren",
+      "what": "the naturalist, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Wren"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Bramble",
+      "what": "the herder, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Bramble"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Hesper",
+      "what": "the Windwell keeper, not in the demo",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/slice/contract.yaml",
+        "quote": "name: Hesper"
+      },
+      "inLines": false
+    },
+    {
+      "name": "Sam",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      }
+    },
+    {
+      "name": "Max",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      }
+    },
+    {
+      "name": "Juno",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "say": "JOO-noh"
+    },
+    {
+      "name": "Nico",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "say": "NEE-koh"
+    },
+    {
+      "name": "Ash",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      }
+    },
+    {
+      "name": "Quinn",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "say": "KWIN"
+    },
+    {
+      "name": "Yuki",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "say": "YOO-kee"
+    },
+    {
+      "name": "Charlie",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "story-builder",
+        "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      }
+    },
+    {
+      "name": "Cubby",
+      "what": "Gearling 01: the green block on two stone wheels",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Cubby's"
+      ]
+    },
+    {
+      "name": "Yawn",
+      "what": "Gearling 02: the sleepy copper kettle",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Yawn's"
+      ]
+    },
+    {
+      "name": "Champ",
+      "what": "Gearling 03: the brown rocking pony",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Champ's"
+      ]
+    },
+    {
+      "name": "Boing",
+      "what": "Gearling 04: the red bean on a spring",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Boing's"
+      ]
+    },
+    {
+      "name": "Dandy",
+      "what": "Gearling 05: the yellow umbrella-cap",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Dandy's"
+      ]
+    },
+    {
+      "name": "Nugget",
+      "what": "Gearling 06: the pink knitted egg",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Nugget's"
+      ]
+    },
+    {
+      "name": "Zoom",
+      "what": "Gearling 07: the little land sailboat",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Zoom's"
+      ]
+    },
+    {
+      "name": "Wag",
+      "what": "Gearling 08: the sky-blue tin puppy",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Wag's"
+      ]
+    },
+    {
+      "name": "Hike",
+      "what": "Gearling 09: the tall can on three long legs",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Hike's"
+      ]
+    },
+    {
+      "name": "Tock",
+      "what": "Gearling 10: the lavender metronome on one wheel",
+      "kind": "creature",
+      "status": "proposal",
+      "source": {
+        "by": "the Gearling designs of 2026-10-26 (the lead)",
+        "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
+      },
+      "forms": [
+        "Tock's"
+      ]
+    },
+    {
+      "name": "count-up turn",
+      "what": "a design label for the child counting newcomers onto perches",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "told count",
+      "what": "a design label for telling how many will be home",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "dawn count",
+      "what": "a design label for counting the three at home",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "counting view",
+      "what": "a design label for the camera at the roost",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "number choices",
+      "what": "a design label, replaced by the bell bar",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "worked example",
+      "what": "a teaching term",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "help ladder",
+      "what": "a design label for Tassel's steps of help",
+      "kind": "other",
+      "status": "coined-never-approved"
+    },
+    {
+      "name": "homecoming",
+      "what": "a design label for Gearlings arriving at the roost",
+      "kind": "other",
+      "status": "coined-never-approved"
+    }
+  ]
+}

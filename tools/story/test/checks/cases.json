@@ -1,0 +1,102 @@
+{
+  "files": {
+    "facts": "content/story/facts.json",
+    "names": "content/story/names.json",
+    "beats": "content/story/beats.json",
+    "lines": "content/lines/pier.lines.json",
+    "screen": "content/lines/screen.json",
+    "config": "tools/story/story.config.json",
+    "design": "docs/design.md",
+    "built": "build/menus/label.txt"
+  },
+  "cases": {
+    "facts_check": [
+      {"check": "dup-id", "file": "facts", "where": "kite.maker.who", "set": {"facts.1.id": "kite.maker.who"}},
+      {"check": "bad-id", "file": "facts", "where": "kite?", "set": {"facts.0.id": "kite?"}},
+      {"check": "bad-id", "file": "facts", "where": 18, "set": {"facts.1.id": ""}},
+      {"check": "bad-kind", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.kind": "cloth"}},
+      {"check": "bad-status", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.status": "maybe"}},
+      {"check": "bad-type", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.source.type": "book"}},
+      {"check": "no-text", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.text": "   "}},
+      {"check": "no-source", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.source.file": ""}},
+      {"check": "no-source", "file": "facts", "where": "kite.ribbon", "set": {"facts.2.source.why": ""}},
+      {"check": "file-not-allowed", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.source.type": "design"}},
+      {"check": "quote-missing", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.source.quote": "Ines Mends kites"}},
+      {"check": "claude-note", "file": "facts", "where": "pier.open", "set": {"facts.1.source.quote": "Three blue ribbons mark the shelf."}},
+      {"check": "proposal-approved-without-words", "file": "facts", "where": "kite.ribbon", "set": {"facts.2.status": "approved"}},
+      {"check": "proposed-non-proposal", "file": "facts", "where": "kite.maker.who", "set": {"facts.0.status": "proposed"}},
+      {"check": "claude-note", "file": "facts", "where": "kite.ribbon", "set": {"facts.2.status": "approved", "facts.2.approved": {"words": "A silver spool hangs by the door.", "date": "2026-03-12", "file": "docs/decisions.md"}}},
+      {"check": "proposal-approved-without-words", "file": "facts", "where": "kite.ribbon", "set": {"facts.2.status": "approved", "facts.2.approved": {"words": "Give the spool to the gull.", "date": "2026-03-12", "file": "docs/decisions.md"}}},
+      {"check": "name-dup", "file": "names", "where": "Ines", "set": {"names.1.name": "Ines"}},
+      {"check": "name-bad-status", "file": "names", "where": "Ines", "set": {"names.0.status": "okay"}},
+      {"check": "name-no-source", "file": "names", "where": "Gull Pier", "set": {"names.1.source.file": ""}},
+      {"check": "name-quote-missing", "file": "names", "where": "Ines", "set": {"names.0.source.quote": "Ines makes nets"}}
+    ],
+    "beat_check": [
+      {"check": "dup-id", "file": "beats", "where": "pier.meet", "copy": {"beats.3": "beats.0"}, "set": {"beats.3.knows": ["The spool holds the string."]}},
+      {"check": "blank-field", "file": "beats", "where": "pier.meet", "set": {"beats.0.title": "  TODO "}},
+      {"check": "bad-kind", "file": "beats", "where": "pier.flutter", "set": {"beats.1.kind": "interlude"}},
+      {"check": "no-cause", "file": "beats", "where": "pier.meet", "set": {"beats.0.cause": {"type": "timer"}}},
+      {"check": "no-cause", "file": "beats", "where": "pier.meet", "set": {"beats.0.cause": {"type": "beat", "of": "pier.flutter"}}},
+      {"check": "trip-changes-nothing", "file": "beats", "where": "pier.meet", "set": {"beats.0.trip": {"from": "shop", "to": "pier"}}},
+      {"check": "first-talk-no-meeting", "file": "beats", "where": "pier.meet", "set": {"beats.0.enters": []}},
+      {"check": "ask-no-why", "file": "beats", "where": "pier.meet", "set": {"beats.0.asks.0.why": "?"}},
+      {"check": "moment-no-trigger", "file": "beats", "where": "pier.flutter", "set": {"beats.1.trigger": ""}, "also": ["blank-field"]},
+      {"check": "moment-stops-play", "file": "beats", "where": "pier.flutter", "set": {"beats.1.stopsPlay": true}},
+      {"check": "moment-no-source", "file": "beats", "where": "pier.flutter", "set": {"beats.1.from": "idea: steady the tail"}},
+      {"check": "reply-same-intent", "file": "beats", "where": "pier.answer", "set": {"beats.2.replies.1.intent": " OfFer   heLP "}},
+      {"check": "reply-no-answer", "file": "beats", "where": "pier.answer", "set": {"beats.2.replies.0.answer": []}},
+      {"check": "controls-off-too-long", "file": "beats", "where": "pier.meet", "set": {"beats.0.timeline": [{"controls": "off", "why": "fall", "seconds": 3}]}},
+      {"check": "controls-off-no-kind", "file": "beats", "where": "pier.meet", "set": {"beats.0.controls": "off"}},
+      {"check": "bad-timeline-item", "file": "beats", "where": "pier.meet", "set": {"beats.0.timeline": [{"pause": "soon"}]}},
+      {"check": "unknown-line", "file": "beats", "where": "pier.meet", "set": {"beats.0.timeline": [{"line": "ines.bye.01"}]}},
+      {"check": "unknown-group", "file": "beats", "where": "pier.meet", "set": {"beats.0.timeline": [{"anyOf": "ines.bye"}]}},
+      {"check": "unknown-reply", "file": "beats", "where": "pier.meet", "set": {"beats.0.timeline": [{"reply": "pier.flutter"}]}},
+      {"check": "unknown-fact", "file": "beats", "where": "pier.meet", "set": {"beats.0.sources": ["kite.missing"]}},
+      {"check": "reply-count", "file": "beats", "where": "pier.answer", "set": {"beats.2.replies": [{"id": "hold", "intent": "offer help", "line": "ines.hello.01", "answer": ["ines.hello.02"]}]}},
+      {"check": "controls-off-too-long", "file": "beats", "where": "pier.flutter", "set": {"beats.1.controls": "off", "beats.1.offKind": "camera", "beats.1.offSeconds": 9}},
+      {"check": "unknown-person", "file": "beats", "where": "pier.answer", "set": {"beats.2.who": ["child", "ines", "clerk"], "beats.2.enters": [{"who": "clerk", "how": "walks in", "why": "to open the shop"}]}, "level": "warn"}
+    ],
+    "names_gate": [
+      {"check": "unknown-name", "file": "screen", "where": "screen.start.01", "set": {"texts.0.text": "Zora opens the shop. Ask Zora."}, "count": 2},
+      {"check": "blocked-name", "file": "screen", "where": "screen.start.01", "set": {"texts.0.text": "Try the sKy sPriNts."}},
+      {"check": "blocked-name", "file": "built", "where": 2, "raw": "Kite rack\nsKy Sprint\n", "args": ["--built", "build"]},
+      {"check": "name-not-for-lines", "file": "names", "where": "screen.start.01", "set": {"names.0.inLines": false}, "foundIn": "screen"},
+      {"check": "proposed-name", "file": "names", "where": "screen.start.01", "set": {"names.0.status": "proposal", "names.0.source": {"by": "shop writer", "why": "The shop needs a mender."}}, "foundIn": "screen", "level": "warn"}
+    ],
+    "facts_gate": [
+      {"check": "unknown-fact", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.facts": ["kite.tail.missing"]}},
+      {"check": "rejected-fact", "file": "facts", "where": "ines.hello.02", "set": {"facts.0.status": "rejected"}, "foundIn": "lines"},
+      {"check": "proposed-fact", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.facts": ["kite.ribbon"]}, "level": "warn"},
+      {"check": "facts-not-a-list", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.facts": "kite.maker.who"}}
+    ],
+    "user_lines": [
+      {"check": "user-line-no-usertext", "file": "lines", "where": "ines.hello.01", "set": {"lines.0.userText": ""}},
+      {"check": "user-line-changed", "file": "lines", "where": "ines.hello.01", "set": {"lines.0.text": "Mind this string!"}},
+      {"check": "fix-not-found", "file": "lines", "where": "ines.hello.01", "set": {"lines.0.fixes": [{"from": "glass", "to": "kite"}]}},
+      {"check": "user-text-not-in-log", "file": "lines", "where": "ines.hello.01", "set": {"lines.0.text": "Three blue ribbons mark the shelf.", "lines.0.userText": "Three blue ribbons mark the shelf."}, "args": ["--log", "docs/plan.md", "--log", "docs/decisions.md"]}
+    ],
+    "game_rules_lines": [
+      {"check": "too-few-versions", "file": "config", "where": "ines.hello", "set": {"lineRules.minVersions.0.min": 4}, "foundIn": "lines"},
+      {"check": "too-many-words", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "Would you hold the end of this ribbon while the kite climbs?"}},
+      {"check": "has-number", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "Bring one ribbon."}},
+      {"check": "has-number", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "Bring {shade} ribbon."}},
+      {"check": "has-digit", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.kind": "offer", "lines.1.text": "Bring 2 ribbons."}},
+      {"check": "banned-word", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "The wrong ribbon!"}},
+      {"check": "spelling", "file": "screen", "where": "screen.start.01", "set": {"texts.0.text": "Yea!"}},
+      {"check": "duplicate-in-group", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "MIND the string."}},
+      {"check": "bad-rule", "file": "config", "where": "lineRules.noNumbers[1]", "set": {"lineRules.noNumbers.1": {"match": {"size": "short"}}}}
+    ],
+    "spread_check": [
+      {"check": "same-opener", "file": "lines", "where": "ines.hello", "set": {"lines.1.text": "Mind your spool over there.", "lines.2.text": "Mind those bright tails!"}},
+      {"check": "near-copy", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.text": "The string? Mind!"}, "level": "warn"},
+      {"check": "one-sentence-reworded", "file": "lines", "where": "ines.hello", "set": {"lines.1.text": "String! Mind knots.", "lines.2.text": "Loose string? Mind!"}},
+      {"check": "same-shape", "file": "lines", "where": "ines.hello", "set": {"lines.1.text": "Climb high!", "lines.2.text": "Look up!", "lines.3.id": "ines.hello.04", "lines.3.text": "Pull now!"}, "copy": {"lines.3": "lines.1"}, "level": "warn"},
+      {"check": "flat-lengths", "file": "lines", "where": "ines.hello", "set": {"lines.1.text": "Climb high.", "lines.2.text": "Catch this?", "lines.3.id": "ines.hello.04", "lines.3.text": "Look up!", "lines.4.id": "ines.hello.05", "lines.4.text": "Turn around."}, "copy": {"lines.3": "lines.1", "lines.4": "lines.2"}, "level": "warn"}
+    ],
+    "design_leak": [
+      {"check": "design-leak", "file": "screen", "where": "screen.start.01", "set": {"texts.0.text": "See how the ribbon follows the wind!"}, "level": "warn", "includes": ["the ribbon follows the wind", "docs/design.md:3"]},
+      {"check": "plan-line", "file": "lines", "where": "ines.hello.02", "set": {"lines.1.source": "plan", "lines.1.text": "The ribbon follows the wind."}, "level": "info"}
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "format": "story-room/facts@1",
+  "facts": [
+    {
+      "id": "kite.maker.who",
+      "kind": "person",
+      "about": [
+        "ines"
+      ],
+      "text": "Ines mends kites at the shop by the pier.",
+      "status": "approved",
+      "source": {
+        "type": "plan",
+        "file": "docs/plan.md",
+        "quote": "Ines mends kites at the shop by the pier."
+      }
+    },
+    {
+      "id": "pier.open",
+      "kind": "rule",
+      "text": "Gull Pier opens when the bell rings.",
+      "status": "approved",
+      "source": {
+        "type": "user",
+        "file": "docs/decisions.md",
+        "quote": "Gull Pier opens when the bell rings."
+      }
+    },
+    {
+      "id": "kite.ribbon",
+      "kind": "thing",
+      "text": "The first kite has a red ribbon.",
+      "status": "proposed",
+      "source": {
+        "type": "proposal",
+        "by": "shop writer",
+        "why": "Give the first kite a ribbon the child can spot."
+      }
+    }
+  ]
+}

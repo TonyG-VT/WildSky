@@ -1,0 +1,11 @@
+{
+  "format": "story-room/screen@1",
+  "texts": [
+    {
+      "id": "screen.start.01",
+      "kind": "button",
+      "where": "shop door",
+      "text": "Open the shop with Ines at Gull Pier."
+    }
+  ]
+}

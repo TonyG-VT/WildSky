@@ -1,0 +1,71 @@
+{
+  "format": "story-room/person@1",
+  "id": "ines",
+  "name": "Ines",
+  "speaks": true,
+  "facts": [
+    "kite.maker.who"
+  ],
+  "five": {
+    "who": {
+      "text": "Ines mends kites.",
+      "facts": [
+        "kite.maker.who"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "She wants to mend a kite for the first customer.",
+      "facts": [
+        "kite.maker.who"
+      ]
+    },
+    "does": {
+      "text": "She untangles a line.",
+      "facts": [
+        "kite.maker.who"
+      ]
+    },
+    "childDoes": {
+      "text": "The child holds the spool.",
+      "facts": [
+        "kite.maker.who"
+      ]
+    },
+    "changes": {
+      "text": "The string runs free.",
+      "facts": [
+        "kite.maker.who"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "a breath",
+    "uses": [
+      "spool"
+    ],
+    "never": [
+      "scold"
+    ],
+    "notices": "knots",
+    "surprise": "a sudden gust",
+    "jokes": "about tangles",
+    "glad": "a kite takes off",
+    "worried": "a knot jams"
+  },
+  "samples": {
+    "hello": "Mind the string!",
+    "askHelp": "Could you hold this spool for me?",
+    "goodNews": "It flies!"
+  },
+  "voice": {
+    "age": "grown up",
+    "pitch": "low",
+    "pace": "easy",
+    "texture": "warm",
+    "energy": "calm",
+    "not": "booming"
+  },
+  "body": "She winds the spool.",
+  "remembers": []
+}

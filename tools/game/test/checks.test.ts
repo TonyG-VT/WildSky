@@ -1,6 +1,7 @@
 // The gate's own checks fail on a planted fault and pass on clean code: the names check (a Riverheart
-// identifier in what ships, the retired companion name or IXL's in a comment), and the engine boundary
-// and timer lints on the game's own folders.
+// identifier in what ships, the retired companion name or IXL's in a comment), the engine boundary
+// and timer lints on the game's own folders, and the packages step (a package's own gate that fails, or a
+// package whose tests nothing runs, fails the root gate).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -71,5 +72,40 @@ describe('the engine boundary and the timer lint', () => {
         expect(run('lint-timers.mjs', [join(root, 'src'), '--ban', 'Date']).status).toBe(1);
         writeFileSync(join(root, 'src/ui/a.ts'), 'export const t = Date.now();\n');
         expect(run('lint-timers.mjs', [join(root, 'src'), '--ban', 'Date']).status).toBe(1);
+    });
+});
+
+describe('the packages step', () => {
+    const manifest = JSON.stringify({ name: 'g', private: true, workspaces: ['packages/*', 'kit/*', 'engine-tests/*'] });
+    const passing = "console.log('lesson gate: all passed');\n";
+    const failing = "console.log('FAIL  tests');\nprocess.exitCode = 1;\n";
+    it("runs each package's own gate.mjs, and fails when one fails", () => {
+        const root = game({ 'package.json': manifest, 'packages/lesson/gate.mjs': failing, 'packages/lesson/test/a.test.ts': '' });
+        const failed = run('packages-test.mjs', ['--root', root]);
+        expect(failed.stdout).toMatch(/packages\/lesson/);
+        expect(failed.status).toBe(1);
+        writeFileSync(join(root, 'packages/lesson/gate.mjs'), passing);
+        const passed = run('packages-test.mjs', ['--root', root]);
+        expect(passed.stdout).toMatch(/lesson gate: all passed/);
+        expect(passed.status).toBe(0);
+    });
+    it('fails a package in packages/ whose tests nothing runs (no gate.mjs, no test script)', () => {
+        const root = game({ 'package.json': manifest, 'packages/lesson/test/a.test.ts': '', 'packages/lesson/src/a.ts': 'export {};\n' });
+        const done = run('packages-test.mjs', ['--root', root]);
+        expect(done.stdout + done.stderr).toMatch(/packages\/lesson has tests but nothing runs them/);
+        expect(done.status).toBe(1);
+    });
+    it('still runs a package.json test script, failing with it', () => {
+        const root = game({
+            'package.json': manifest,
+            'packages/rules/package.json': JSON.stringify({ name: 'rules', scripts: { test: 'node -e "process.exit(3)"' } })
+        });
+        expect(run('packages-test.mjs', ['--root', root]).status).toBe(1);
+    });
+    it('lists, but does not fail on, proof folders in engine-tests/ that run on their own', () => {
+        const root = game({ 'package.json': manifest, 'engine-tests/movement/test/run-node.mjs': '' });
+        const done = run('packages-test.mjs', ['--root', root]);
+        expect(done.stdout).toMatch(/engine-tests\/movement: no gate\.mjs or test script/);
+        expect(done.status).toBe(0);
     });
 });

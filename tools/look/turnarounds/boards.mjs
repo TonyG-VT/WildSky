@@ -196,28 +196,48 @@ const LOOK_CLOTH = {
 };
 const LOOK_EYES = { 2: 'dark brown', 3: 'dark brown', 4: 'dark brown' };
 
-// Close-ups of one character: the head strip (front, profile, back), the eyes, the cloth.
-async function closeups({ name, dir, key, titleText, subText, their, eyesWord, clothNames, extra }) {
+// Close-ups of one character: the head strip (front, profile, back), the eyes, the cloth, and at the lower
+// right either a note or a picture of the things the character carries.
+async function closeups({ name, dir, key, titleText, subText, backCap, eyesWord, clothNames, note, covers, things, thingsCap }) {
   const headStrip = path.join(dir, 'head.png'); const eyes = path.join(dir, 'eyes.jpg'); const cloth = path.join(dir, 'cloth.jpg');
-  if (!have(headStrip, eyes, cloth)) return null;
+  if (!have(headStrip, eyes, cloth) || (things && !have(things))) return null;
   let h = title(titleText, subText);
   const y = 270;
-  const hb = { x: 96, y, w: 2300, h: 1090 };
-  const hp = await plate(headStrip, hb, { pad: 0 });
+  const hb = { x: 96, y, w: 2000, h: 960 };
+  const hp = await plate(headStrip, hb);
   h += hp.html;
   const third = hp.at.w / 3;
-  h += cap(hp.at.x + third * 0.5, y + hb.h + 14, 'Face') + cap(hp.at.x + third * 1.5, y + hb.h + 14, 'In profile') + cap(hp.at.x + third * 2.5, y + hb.h + 14, their === 'his' && key === 'rafi' ? 'Curls and hat from behind' : 'Hair from behind');
-  const ex = 2460; const ew = 3744 - ex;
-  const es = await size(eyes); const eh = Math.round(ew * es.h / es.w);
+  h += cap(hp.at.x + third * 0.5, y + hb.h + 14, 'Face') + cap(hp.at.x + third * 1.5, y + hb.h + 14, 'In profile') + cap(hp.at.x + third * 2.5, y + hb.h + 14, backCap);
+  const ex = 2140; const ew = 3744 - ex;
+  const es = await size(eyes); const eh = Math.min(Math.round(ew * es.h / es.w), 770);
   const pe = await plate(eyes, { x: ex, y, w: ew, h: eh }, { cover: true });
   h += pe.html + cap(ex + ew / 2, y + eh + 14, `Eyes: ${eyesWord}`, 'real eyes: an eyeball, an iris and lids that close', ew);
-  if (extra?.side) h += para(ex, y + eh + 150, ew, extra.side);
-  const y2 = 1470;
-  h += head(96, y2, 3648, 'Cloth');
+  const y2 = 1390;
+  h += head(96, y2, 2000, 'Cloth');
   const samples = await clothSamples(cloth, key, clothNames);
-  h += await swatchRow(samples, 96, y2 + 100, 360, 60);
-  const gx = 96 + 6 * 420 + 40;
-  if (extra?.gear) h += para(gx, y2 + 110, 3744 - gx, extra.gear);
+  h += await swatchRow(samples, 96, y2 + 100, 290, 52);
+  if (things) {
+    // the things picture cut to its objects, so they show as large as the space allows
+    const cells = await gridCells(things, { minGap: 4 });
+    const x0 = Math.min(...cells.map((c) => c.x)); const y0 = Math.min(...cells.map((c) => c.y));
+    const x1 = Math.max(...cells.map((c) => c.x + c.w)); const y1 = Math.max(...cells.map((c) => c.y + c.h));
+    const ts = await size(things); const m = 24;
+    const box = { x: Math.max(0, x0 - m), y: Math.max(0, y0 - m), w: Math.min(ts.w, x1 + m) - Math.max(0, x0 - m), h: Math.min(ts.h, y1 + m) - Math.max(0, y0 - m) };
+    const cut = await crop(things, path.join(CROPS, `${key}-things.png`), box);
+    const y3 = y + eh + 150;
+    h += head(ex, y3, ew, 'The things he carries');
+    const th = 2020 - (y3 + 100) - 70;
+    const tp = await plate(cut, { x: ex, y: y3 + 100, w: ew, h: th }, { pad: 16 });
+    h += tp.html + cap(ex + ew / 2, y3 + 100 + th + 10, `<span style="font-size:30px">${thingsCap}</span>`, '', ew);
+  } else if (note) {
+    const y3 = y + eh + 170;
+    h += head(ex, y3, ew, 'Gear');
+    h += para(ex, y3 + 100, ew, note);
+    if (covers) {
+      h += head(ex, y3 + 300, ew, 'What your yes covers');
+      h += para(ex, y3 + 400, ew, covers);
+    }
+  }
   h += foot(FOOT);
   return { name, html: h };
 }
@@ -226,29 +246,28 @@ const lookCloseups = (n) => closeups({
   name: `skywright-look-${n}-closeups`, dir: path.join(SH, `skywright-look-${n}`), key: `look-${n}`,
   titleText: `Skywright look ${n}: close up`,
   subText: `${LOOKS[n].Their} face, ${LOOKS[n].their} hair from behind, ${LOOKS[n].their} eyes and ${LOOKS[n].their} cloth, for the people who model and paint ${LOOKS[n].their === 'his' ? 'him' : 'her'}.`,
-  their: LOOKS[n].their, eyesWord: LOOK_EYES[n], clothNames: LOOK_CLOTH[n],
-  extra: { gear: `<b>Gear.</b> ${LOOKS[n].they === 'he' ? 'He' : 'She'} carries the same satchel, belt tool, gloves and boots as look 1, in the same leather and brass. They are drawn larger on the gear sheet.` },
+  backCap: 'Hair from behind', eyesWord: LOOK_EYES[n], clothNames: LOOK_CLOTH[n],
+  note: `${LOOKS[n].they === 'he' ? 'He' : 'She'} carries the same satchel, belt tool, gloves and boots as look 1, in the same leather and brass. They are drawn larger on the gear sheet.`,
+  covers: `${LOOKS[n].Their} face from the front and the side, ${LOOKS[n].their} hair from behind, ${LOOKS[n].their} eye colour, and the colour of each cloth. The shapes of the clothes are look 1's.`,
 });
 
 async function gearBoard() {
   const dir = path.join(SH, 'skywright-gear');
-  const a = path.join(dir, 'satchel-and-tool.jpg'); const b = path.join(dir, 'gloves-belt-boots.jpg');
+  const a = path.join(dir, 'satchel-and-tool.png'); const b = path.join(dir, 'gloves-belt-boots.png');
   if (!have(a, b)) return null;
   let h = title("The Skywright's gear", 'All four looks carry the same satchel, belt tool, gloves and boots. Drawn larger here from look 1, for the people who model them.');
-  const w = 2700;
-  const sa = await size(a); const ha = Math.round(w * sa.h / sa.w * 0.56);
-  const pa = await plate(a, { x: 96, y: 270, w, h: 800 });
-  const pb = await plate(b, { x: 96, y: 1180, w, h: 800 });
+  const pa = await plate(a, { x: 96, y: 270, w: 2400, h: 800 }, { pad: 20 });
+  const pb = await plate(b, { x: 96, y: 1170, w: 1300, h: 866 }, { pad: 16 });
   h += pa.html + pb.html;
-  h += cap(96 + w / 2, 270 + 800 + 12, 'The satchel from the front, the side and the back, its strap, and the brass ring tool', '', w);
-  h += cap(96 + w / 2, 1180 + 800 + 12, 'A glove from both sides, the belt buckle, and a boot from the side, the front and underneath', '', w);
-  const x = 2880; const cw = 3744 - x;
+  h += cap(96 + 1200, 270 + 800 + 12, 'The satchel from the front, the side and the back; its strap; the brass ring tool', '', 2400);
+  h += para(96 + 1300 + 50, 1200, 1050, '<b>A glove</b> from the back and the palm, <b>the belt</b> buckle, and <b>a boot</b> from the side, the front and underneath.');
+  const x = 2600; const cw = 3744 - x;
   h += head(x, 270, cw, 'What this is');
-  h += para(x, 362, cw, 'Close views of the things the Skywright wears and carries. They were drawn from look 1\'s original picture and his passed sheet.');
-  h += head(x, 760, cw, 'If they differ');
-  h += para(x, 852, cw, 'Look 1\'s passed sheet wins. These views only add detail the small sheet cannot show: stitching, buckles, the boot\'s tread.');
-  h += head(x, 1250, cw, 'A question');
-  h += para(x, 1342, cw, 'Look-art\'s notes ask it too: do all four looks keep the satchel, the ring tool and the gloves? This sheet draws them as kept.');
+  h += para(x, 362, cw, 'Close views of the things the Skywright wears and carries, drawn from look 1\'s original picture and his passed sheet.');
+  h += head(x, 700, cw, 'If they differ');
+  h += para(x, 792, cw, 'Look 1\'s passed sheet wins. These views only add what the small sheet cannot show: stitching, buckles, the back of the satchel, the boot\'s tread.');
+  h += head(x, 1200, cw, 'A question for you');
+  h += para(x, 1292, cw, 'Do all four looks keep the satchel, the ring tool and the gloves? Every sheet here draws them as kept. The cast sheet\'s notes ask the same thing.');
   h += foot(FOOT);
   return { name: 'skywright-gear', html: h };
 }
@@ -277,46 +296,79 @@ async function rafiTurnaround() {
   return { name: 'rafi-turnaround', html: h };
 }
 
-const RAFI_CLOTH = [['Sweater', 'rust-orange knit'], ['Cuff and collar', 'cream rib'], ['Overalls', 'faded blue denim'], ['Knee patches', 'tan and grey, hand-stitched'], ['Hat', 'mustard cable knit'], ['Trouser lining and boot', 'grey flannel, brown leather']];
+const RAFI_CLOTH = [['Sweater', 'rust-orange knit'], ['Cuff and collar', 'cream rib'], ['Overalls', 'faded blue denim'], ['Knee patches', 'tan and grey, hand-stitched'], ['Hat', 'mustard cable knit'], ['Lining and boot', 'grey flannel, brown leather']];
 
-async function rafiCloseups() {
-  const dir = path.join(SH, 'rafi');
-  const things = path.join(dir, 'things.jpg');
-  const b = await closeups({
-    name: 'rafi-closeups', dir, key: 'rafi', titleText: 'Rafi: close up',
-    subText: 'His face, his curls and hat from behind, his eyes, his cloth and the things he carries.',
-    their: 'his', eyesWord: 'warm brown', clothNames: RAFI_CLOTH,
-    extra: {},
-  });
-  if (!b || !have(things)) return null;
-  // the things he carries go where the looks have their gear note
-  const gx = 96 + 6 * 420 + 40; const gw = 3744 - gx; const y2 = 1470;
-  const ts = await size(things); const th = Math.round(gw * ts.h / ts.w);
-  const tp = await plate(things, { x: gx, y: y2 + 100, w: gw, h: Math.min(th, 360) }, { cover: true });
-  b.html += tp.html + cap(gx + gw / 2, y2 + 100 + Math.min(th, 360) + 12, '<span style="font-size:32px">The things he carries</span>', 'whistle, brush and its holder, chalk, lantern', gw);
-  return b;
-}
+const rafiCloseups = () => closeups({
+  name: 'rafi-closeups', dir: path.join(SH, 'rafi'), key: 'rafi', titleText: 'Rafi: close up',
+  subText: 'His face, his curls and hat from behind, his eyes, his cloth and the things he carries.',
+  backCap: 'Curls and hat from behind', eyesWord: 'warm brown', clothNames: RAFI_CLOTH,
+  things: path.join(SH, 'rafi', 'things.png'),
+  thingsCap: 'Whistle, brush, the brush\'s holder, chalk pocket, a stick of chalk, lantern',
+});
 
 // ---------------------------------------------------------------- Tassel
 
+// The width of a round subject (Tassel's bead with its thread) in a picture with a flat background: the 90th
+// percentile of the subject's row widths over the top 70% of its height (so a hanging tail is left out), with
+// the subject's top row and the middle of its widest rows.
+async function beadMeasure(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width; const H = info.height; const C = info.channels;
+  const border = [];
+  for (let x = 0; x < W; x++) border.push(x * C, ((H - 1) * W + x) * C);
+  for (let y = 0; y < H; y++) border.push(y * W * C, (y * W + W - 1) * C);
+  const med = (k) => border.map((i) => data[i + k]).sort((a, b) => a - b)[border.length >> 1];
+  const bg = [med(0), med(1), med(2)];
+  const rows = [];
+  for (let y = 0; y < H; y++) {
+    let x0 = -1; let x1 = -1;
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * C;
+      if (Math.max(Math.abs(data[i] - bg[0]), Math.abs(data[i + 1] - bg[1]), Math.abs(data[i + 2] - bg[2])) > 24) { if (x0 < 0) x0 = x; x1 = x; }
+    }
+    if (x0 >= 0 && x1 - x0 > 3) rows.push({ y, x0, x1, w: x1 - x0 + 1 });
+  }
+  const top = rows[0].y; const bottom = rows[rows.length - 1].y;
+  const upper = rows.filter((r) => r.y <= top + 0.7 * (bottom - top));
+  const ws = upper.map((r) => r.w).sort((p, q) => p - q);
+  const width = ws[Math.floor(ws.length * 0.9)];
+  const wide = upper.filter((r) => r.w >= 0.9 * width);
+  const cx = wide.reduce((s2, r) => s2 + (r.x0 + r.x1) / 2, 0) / wide.length;
+  return { width, top, cx, W, H };
+}
+
+// A view shown in a grey cell at a given scale: the subject's middle at the cell's middle, its top a fixed
+// distance below the cell's top; whatever runs past the cell (a tail) is cut off by the cell.
+function scaledCell(file, m, box, k, topPad) {
+  const w = m.W * k; const h = m.H * k;
+  const left = box.w / 2 - m.cx * k; const top = topPad - m.top * k;
+  return `<div class="plate" style="left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px">`
+    + `<img src="${fileUrl(file)}" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px"></div>`;
+}
+
 async function tasselTurnaround() {
   const dir = path.join(SH, 'tassel');
-  const v = ['front', 'left', 'back', 'top'].map((n) => path.join(dir, `view-${n}.jpg`));
-  const full = path.join(dir, 'full-length.jpg');
+  const v = ['front', 'left', 'back', 'top'].map((n) => path.join(dir, `view-${n}.png`));
+  const full = path.join(dir, 'full-length.png');
   if (!have(...v, full)) return null;
   let h = title('Tassel: from every side', 'The child\'s companion: a loose end of the Skyloom that woke up. Its bead is the size of an apple, about 10 cm across.');
-  const s = 620; const g = 36; const y = 270;
+  const g = 36; const y = 270; const ph = 700; const vw = (2620 - 3 * g) / 4;
   const names = [['Front'], ['Its left side'], ['Back'], ['From above', 'the face is at the bottom']];
+  const ms = [];
+  for (const f of v) ms.push(await beadMeasure(f));
+  const bead = 400; // the bead's width on the page, the same in every view
   for (let i = 0; i < 4; i++) {
-    const p = await plate(v[i], { x: 96 + i * (s + g), y, w: s, h: Math.round(s * 1.22) }, { cover: true });
-    h += p.html + cap(96 + i * (s + g) + s / 2, y + Math.round(s * 1.22) + 12, names[i][0], names[i][1] || '', s + g);
+    const k = bead / ms[i].width;
+    const x = 96 + i * (vw + g);
+    h += scaledCell(v[i], ms[i], { x, y, w: vw, h: ph }, k, i === 3 ? 120 : 60);
+    h += cap(x + vw / 2, y + ph + 12, names[i][0], names[i][1] || '', vw + g);
   }
-  const y2 = 1200;
-  h += head(96, y2, 2588, 'Its tail at full length');
-  const fs2 = await size(full); const fw = 2588; const fh = Math.min(Math.round(fw * fs2.h / fs2.w), 700);
-  const pf = await plate(full, { x: 96, y: y2 + 100, w: fw, h: fh }, { cover: true });
+  const y2 = 1150;
+  h += head(96, y2, 2620, 'Its tail at full length');
+  const fw = 2620; const fh = 690;
+  const pf = await plate(full, { x: 96, y: y2 + 100, w: fw, h: fh });
   h += pf.html;
-  h += para(96, y2 + 100 + fh + 18, fw, 'Drawn at 30 cm, three times the bead\'s width: the middle one of the three lengths on the cast sheet (15, 30 and 50 cm). If you pick another length there, only the tail changes.', 'small');
+  h += para(96, y2 + 100 + fh + 16, fw, 'Drawn at 30 cm, three times the bead\'s width: the middle one of the three lengths on the cast sheet (15, 30 and 50 cm). If you pick another length there, only the tail changes.', 'small');
   const x = 2800; const cw = 944;
   h += head(x, 270, cw, 'What this is');
   h += para(x, 362, cw, 'The sheet the modellers build Tassel from, drawn from its first picture of 26 October. Nothing here comes from the 3D model.');
@@ -411,7 +463,7 @@ async function ferryOutside() {
   h += para(x1, ty + 92, cw, 'About 14 m long and 5 m wide. A round wooden hull with a keel and a rudder. One mast and one big patched sail. A cabin at the back, under a raised deck that carries the wheel. Nothing lifts or drives it but the sail.');
   h += head(x1 + cw + 60, ty, cw, 'What your yes covers');
   h += para(x1 + cw + 60, ty + 92, cw, '<ul><li>The hull below the rail, which no picture showed before.</li><li>A boarding gate in the left-hand rail, added here so the ferry can dock.</li><li>One mast and one sail, as the dawn frame shows.</li></ul>');
-  h += para(x1 + cw + 60, ty + 92 + 330, cw, 'A later mission in the plan counts the ferry\'s sails, up to nine. This ferry has one; more would be added for that mission.', 'small');
+  h += para(x1 + cw + 60, ty + 92 + 330, cw, 'In the slice contract, a later mission at Meadowwake has this ferry rigging 1 to 9 sails. The dawn frame and these sheets show one mast and one sail, so that mission\'s rig is still to settle.', 'small');
   h += foot(FOOT);
   return { name: 'ferry-outside', html: h };
 }

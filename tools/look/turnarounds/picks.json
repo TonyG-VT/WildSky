@@ -26,7 +26,7 @@
   "copies": {
    "design-picture.jpg": "refs/skywright-look-2.jpg",
    "eyes.jpg": "gen/look-2/eyes-a-1.jpg",
-   "cloth.jpg": "gen/look-2/fabrics-a-1.jpg"
+   "cloth.jpg": "gen/look-2/fabrics-b-1.jpg"
   }
  },
  "skywright-look-3": {
@@ -36,7 +36,7 @@
     "front": "cut:skywright-look-3.png@alpha",
     "left": "gen/look-3/left-a-1.jpg",
     "back": "gen/look-3/back-b-1.jpg",
-    "right": "gen/look-3/right-a-1.jpg"
+    "right": "gen/look-3/right-b-1.jpg"
    }
   },
   "strips": {
@@ -64,7 +64,7 @@
   "copies": {
    "design-picture.jpg": "refs/skywright-look-4.jpg",
    "eyes.jpg": "gen/look-4/eyes-a-1.jpg",
-   "cloth.jpg": "gen/look-4/fabrics-a-1.jpg"
+   "cloth.jpg": "gen/look-4/fabrics-c-1.jpg"
   }
  },
  "rafi": {
@@ -85,28 +85,31 @@
    "original-concept.png": "refs/rafi-concept.png",
    "eyes.jpg": "gen/rafi/eyes-a-1.jpg",
    "cloth.jpg": "gen/rafi/fabrics-a-1.jpg",
-   "things.jpg": "gen/rafi/things-a-1.jpg"
+   "things.png": "codex-gear/out/rafi_things.png"
   }
  },
  "skywright-gear": {
   "copies": {
-   "satchel-and-tool.jpg": "gen/gear/satchel-a-1.jpg",
-   "gloves-belt-boots.jpg": "gen/gear/wear-a-1.jpg"
+   "satchel-and-tool.png": "codex-gear/out/gear_satchel.png",
+   "gloves-belt-boots.png": "codex-gear/out/gear_wear.png"
   }
  },
  "tassel": {
   "copies": {
    "original-concept.jpg": "refs/tassel-concept.jpg",
-   "view-front.jpg": "gen/tassel/front-a-1.jpg",
-   "view-left.jpg": "gen/tassel/left-a-1.jpg",
-   "view-back.jpg": "gen/tassel/back-a-1.jpg",
-   "view-top.jpg": "gen/tassel/top-a-1.jpg",
-   "full-length.jpg": "gen/tassel/full-a-1.jpg",
    "face.jpg": "gen/tassel/face-a-1.jpg",
    "face-blink.jpg": "gen/tassel/blink-a-1.jpg",
    "face-option-a.jpg": "gen/tassel/face-a2-1.jpg",
    "face-option-b.jpg": "gen/tassel/face-b2-1.jpg",
-   "face-option-c.jpg": "gen/tassel/face-c2-1.jpg"
+   "face-option-c.jpg": "gen/tassel/face-c2-1.jpg",
+   "four-views.jpg": "gen/tassel/sheet-c-1.jpg"
+  },
+  "strips": {
+   "full-length": "gen/tassel/full-c-1.jpg",
+   "view-front": "gen/tassel/front-a-1.jpg",
+   "view-left": "gen/tassel/left-c-1.jpg",
+   "view-back": "gen/tassel/back-c-1.jpg",
+   "view-top": "gen/tassel/top-c-1.jpg"
   }
  },
  "ferry": {

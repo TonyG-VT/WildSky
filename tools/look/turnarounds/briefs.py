@@ -318,6 +318,34 @@ Drawn with no perspective, as if with a very long lens. The eyes are wide open a
 """
 
 
+def tassel_sheet_c():
+    """A four-view sheet with one thread path. References: 1 the original concept picture, 2 the finished face
+    close-up (the front), 3 the finished back view."""
+    return f"""A character turnaround sheet for a 3D animated game for young children. It is the modelling reference for this character, so the four views must agree with each other exactly: they are four photographs of one and the same object, turned a quarter turn each time.
+
+Reference 1 is the original concept picture of the character, Tassel. Reference 2 is the finished close-up of its front. Reference 3 is the finished view of its back. Draw exactly this object: the same brass-and-glass bead, the same fat cream thread, the same eyes, mouth, brass cap, collar and foot, the same materials.
+
+{TASSEL_LOOK}.
+
+The thread has one fixed path, the same in every view:
+- a WREATH: fat twists of thread run in a ring round the face, like the frame of a mirror, with one knot at the top of the ring (at the brow, just in front of the brass cap) and one knot at the bottom of the ring (at the chin, just in front of the brass foot);
+- a CROSS: behind the wreath, two more fat twists wrap round the back half of the bead and cross each other in an X on the middle of the back; the brass collar and the tail come out just below the crossing.
+Polished brass shows between the wreath and the cross on each side of the bead.
+
+Draw Tassel four times, side by side on one wide picture, the bead exactly the same size in every view and all four beads on one level line, left to right:
+1. FRONT view, as reference 2: the face square on inside the wreath; the tail hangs straight down behind the bead;
+2. LEFT SIDE view in exact profile, facing picture-left: at the front edge, the wreath is seen from the side as one fat upright band of thread with the near glass eye dome standing out in front of it; in the middle, a patch of bare polished brass; at the back edge, the cross is seen from the side as a second band; the brass collar low on the back; the tail hangs down from it;
+3. BACK view, as reference 3: the X of the cross on the middle of the back, the wreath's outer edge showing all round as a rim, the collar below the crossing, the tail hanging straight down;
+4. TOP view, from straight above, the face toward the bottom of the picture: the brass cap in the middle; the wreath's top knot just below it (toward the face); the wreath running out to both sides; the cross at the top of the picture; the tail hidden under the bead.
+
+Drawn with no perspective, as if with a very long lens. The eyes are wide open and look straight ahead; the mouth is closed in a small smile.
+
+{PLATE}
+
+{TASSEL_STYLE}
+"""
+
+
 TASSEL_VIEWS = {
     "front": ("the FRONT view: the face looks straight at the viewer, both eyes and the mouth seen square on; the "
               "tail hangs straight down behind the bead and runs out of the bottom of the picture", "front"),
@@ -631,6 +659,105 @@ Style: the same polished 3D animated-feature look as the references: tangible, b
 """
 
 
+CLOTH_COLOURS = {
+    "look-3": ("moss-green jacket wool; cream lining with the print in moss green; scarf in broad bands of rose, cream "
+               "and mustard with a rust fringe; stone-grey trouser canvas; a moss-green knee patch on the stone-grey "
+               "cloth; cream cuff and sock"),
+    "look-4": ("saffron-yellow jacket wool; cream lining with the print in saffron; scarf in broad bands of indigo, cream "
+               "and rust-orange with a mixed fringe; chestnut-brown trouser canvas; an indigo knee patch on the chestnut "
+               "cloth; cream cuff and sock"),
+}
+
+
+def cloth_like(key):
+    """A cloth sample board that follows another look's finished board, pattern for pattern. References: 1 the
+    look's design picture, 2 one large view of the look, 3 the finished sample board to follow (look 2's)."""
+    return f"""A material sample board for one character's clothes, for a 3D animated game for young children. It is the reference for the people who make the character's cloth surfaces.
+
+Reference 1 is this character's design picture and reference 2 shows more of the same clothes: they give the colours.
+Reference 3 is the finished sample board of another child from the same game, who wears the very same clothes in other colours. Make the same board for this character: the same six square samples in the same places, each the same cloth with the same weave, knit, nap, pressed-in pattern, printed pattern, stitches and fringe as in reference 3. Change only the colours.
+
+This character's colours: {CLOTH_COLOURS[key]}.
+
+One correction to reference 3: the lower-left sample is a flat piece of the trouser canvas that fills its square, with one double-stitched seam running down it. It shows no fly, no waistband, no legs and no gap.
+
+Each sample is a flat piece of the material seen straight on, filling its square edge to edge, lit softly and evenly from the front. Background between the samples: one uniform light grey, #DCDCDC. No text, letters, numbers, labels, frames, pins, shadows or watermark.
+
+Style: the same polished 3D animated-feature look as the references: tangible, believable cloth with restrained surface detail. No noisy fake detail, no plastic sheen. Not photoreal, not flat 2D.
+"""
+
+
+def tassel_left_c():
+    """The large left view, from the fixed-path sheet. References: 1 the original concept picture, 2 the small
+    left view cut from Tassel's four-view sheet."""
+    return f"""One view of a character for a 3D animated game for young children: its LEFT SIDE in exact profile. It is one of the views of this character's modelling reference, so it must agree with the other views exactly.
+
+Reference 1 is the original concept picture of the character, Tassel: it fixes the materials, the big glass eyes, the brass cap, collar and foot, and the cream thread. Ignore its landscape and its dawn light.
+Reference 2 is a small draft of exactly the view to draw now. Keep every shape and where each part sits; draw the same view large, crisp and finished.
+
+{TASSEL_LOOK}.
+
+The view, as in reference 2: Tassel faces picture-left. At the front edge of the bead a fat upright band of twisted thread (the wreath round the face, seen from the side) with the near glass eye dome standing out in front of it; in the middle a patch of bare polished brass from the cap down to the foot; at the back edge a second fat band of twisted thread; the brass collar low on the back; the tail hanging down from the collar and running out of the bottom of the picture.
+
+Draw Tassel once, alone. The bead is drawn big, so that it fills about two-thirds of the picture's width, with every twist of thread, the eye, the cap, the collar and the foot crisp and clear. Drawn with no perspective, as if with a very long lens.
+
+{PLATE}
+
+{TASSEL_STYLE}
+"""
+
+
+TASSEL_VIEWS_C = {
+    "front": ("the FRONT view: the face seen square on inside the ring of thread round it; the tail hangs straight "
+              "down behind the bead and runs out of the bottom of the picture", "front"),
+    "back": ("the BACK view: seen squarely from behind, no face; the X of the two crossing twists on the middle of "
+             "the back, polished brass between the X and the outer rim of the ring on each side, the brass collar "
+             "just below the crossing, and the tail hanging straight down from it and running out of the bottom of "
+             "the picture", "back"),
+    "top": ("the TOP view: seen from straight above, the face toward the bottom of the picture; the brass cap in the "
+            "middle; the knot at the top of the ring just below the cap (toward the face) with the ring running out "
+            "to both sides; the X of the cross toward the top of the picture; the two glass eye domes just showing "
+            "at the lower edge of the bead; the tail hidden under the bead", "top"),
+}
+
+
+def tassel_view_c(view):
+    """A large view from the fixed-path sheet. References: 1 the original concept picture, 2 the small view cut
+    from Tassel's four-view sheet, 3 the finished face close-up (for the front) or the large left view."""
+    desc, short = TASSEL_VIEWS_C[view]
+    return f"""One view of a character for a 3D animated game for young children: {desc}. It is one of the views of this character's modelling reference, so it must agree with the other views exactly.
+
+Reference 1 is the original concept picture of the character, Tassel: it fixes the materials, the big glass eyes, the brass cap, collar and foot, and the cream thread. Ignore its landscape and its dawn light.
+Reference 2 is a small draft of exactly the view to draw now ({short}). Keep every shape and where each part sits; draw the same view large, crisp and finished.
+Reference 3 is a finished large view of the same character. Match its thread, brass, glass and light.
+
+{TASSEL_LOOK}.
+
+The thread has one fixed path: a RING of fat twists round the face, like the frame of a mirror, with one knot at its top (at the brow, just in front of the brass cap) and one at its bottom (at the chin, just in front of the brass foot); and behind it a CROSS of two fat twists that wrap the back half of the bead and cross in an X on the middle of the back. Polished brass shows between the ring and the cross on each side.
+
+Draw Tassel once, alone: {desc}. The bead is drawn big, so that it fills about two-thirds of the picture's width, with every twist of thread, the eyes, the cap, the collar and the foot crisp and clear. Drawn with no perspective, as if with a very long lens. The eyes are wide open and look straight ahead; the mouth is closed in a small smile.
+
+{PLATE}
+
+{TASSEL_STYLE}
+"""
+
+
+def tassel_full_c():
+    """The whole of Tassel in profile with its tail streaming, from the fixed-path sheet. References: 1 the
+    original concept picture, 2 Tassel's four-view sheet, 3 the small left view cut from it."""
+    return f"""One view of a character for a 3D animated game for young children: the whole of Tassel in exact left profile, flying, with its tail streaming out behind at full length. It is the modelling reference for the tail's length.
+
+Reference 1 is the original concept picture of the character, Tassel. Reference 2 is its finished turnaround sheet (front, left side, back, top). Reference 3 is that sheet's left-side view. Draw exactly the bead of reference 3: the same fat upright band of thread at the front with the glass eye dome in front of it, the same patch of bare brass in the middle, the same band of thread at the back, the same brass cap, foot and collar.
+
+Draw Tassel once on a wide picture, in exact profile facing picture-left, with no perspective. The bead is small and sits at the far left: it is about one fifth of the picture's width. The only change from reference 3 is the tail: instead of hanging down, it streams out perfectly level toward picture-right, as in a steady wind, in one long gently waving bundle of cream threads with a few pale-blue strands, and it runs right across the picture and ends in loose thread tips close to the right edge. The tail is three times as long as the bead is wide.
+
+{PLATE}
+
+{TASSEL_STYLE}
+"""
+
+
 def gear_satchel():
     """The Skywright's satchel and belt tool (shared by all four looks). References: 1 the boy's original front
     picture, 2 his passed sheet's back view, 3 his passed sheet's right-side view."""
@@ -733,6 +860,12 @@ EDITS = {
     "look-3.right.fix": ("Show her right ear. On this side the hair is tucked behind the ear, as in reference 2 (her "
                          "front view, where that ear shows at picture-left): the whole ear is seen in front of the "
                          "black hair, and the bob falls behind it. The fringe and the rest of the bob stay as they are."),
+    "look-2.cloth.fix": ("The lower-left sample becomes a flat piece of the same slate-blue trouser canvas that fills "
+                         "its square, with one double-stitched seam running down it. It shows no fly, no waistband, no "
+                         "legs and no gap. The other five samples stay exactly as they are."),
+    "look-4.cloth.fix": ("The patch in the bottom-middle sample becomes indigo canvas, a deep blue-violet like the indigo "
+                         "bands of the scarf in the top-right sample, with the same big cream hand stitches round its "
+                         "edge. The chestnut trouser cloth round it and the other five samples stay exactly as they are."),
     "looks.back.fix": ("Remove every bit of scarf and scarf fringe that shows below the jacket: beside the satchel, "
                        "beside the thigh and between the legs. Seen from behind, the scarf's hanging end is hidden by "
                        "the body, so the only scarf that shows is its wrap round the neck, above the hood. Where the "
@@ -748,6 +881,14 @@ BRIEFS = {
     "tassel.sheet": tassel_sheet,
     "tassel.face": tassel_face,
     "tassel.full": tassel_full,
+    "tassel.sheet-c": tassel_sheet_c,
+    "tassel.left-c": tassel_left_c,
+    "tassel.front-c": lambda: tassel_view_c("front"),
+    "tassel.back-c": lambda: tassel_view_c("back"),
+    "tassel.top-c": lambda: tassel_view_c("top"),
+    "tassel.full-c": tassel_full_c,
+    "look-3.cloth-like": lambda: cloth_like("look-3"),
+    "look-4.cloth-like": lambda: cloth_like("look-4"),
     "tassel.face-a2": lambda: tassel_face_option("a"),
     "tassel.face-b2": lambda: tassel_face_option("b"),
     "tassel.face-c2": lambda: tassel_face_option("c"),

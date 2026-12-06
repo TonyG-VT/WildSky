@@ -1,0 +1,132 @@
+{
+  "schema": "bot-report/1",
+  "scenarios": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "notOffered": 0
+  },
+  "plays": 30,
+  "sittings": 30,
+  "finished": 27,
+  "stuck": 0,
+  "gaveUp": 3,
+  "errors": 0,
+  "results": [
+    {
+      "id": "told.solver",
+      "bot": "solver",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0
+    },
+    {
+      "id": "told.solver.whole-lesson",
+      "bot": "solver",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0
+    },
+    {
+      "id": "told.misser.only-the-new-ones",
+      "bot": "misser",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0,
+      "made": [
+        "forgot-the-start"
+      ]
+    },
+    {
+      "id": "told.misser.said-the-start",
+      "bot": "misser",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0,
+      "made": [
+        "said-the-start"
+      ]
+    },
+    {
+      "id": "told.misser.counted-the-start",
+      "bot": "misser",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0,
+      "made": [
+        "counted-the-start"
+      ]
+    },
+    {
+      "id": "told.misser.counted-one-twice",
+      "bot": "misser",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0,
+      "made": [
+        "double-counted"
+      ]
+    },
+    {
+      "id": "told.misser.fence-too",
+      "bot": "misser",
+      "status": "pass",
+      "plays": 1,
+      "sittings": 1,
+      "finished": 1,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0,
+      "made": [
+        "CNT-OVER"
+      ]
+    },
+    {
+      "id": "told.guesser",
+      "bot": "guesser",
+      "status": "pass",
+      "plays": 20,
+      "sittings": 20,
+      "finished": 20,
+      "stuck": 0,
+      "gaveUp": 0,
+      "errors": 0
+    },
+    {
+      "id": "told.dodger",
+      "bot": "dodger",
+      "status": "pass",
+      "plays": 3,
+      "sittings": 3,
+      "finished": 0,
+      "stuck": 0,
+      "gaveUp": 3,
+      "errors": 0
+    }
+  ]
+}

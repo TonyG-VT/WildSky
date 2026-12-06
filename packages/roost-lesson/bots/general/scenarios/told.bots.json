@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "scenarios": [
+    { "id": "told.solver", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "solver" },
+      "expect": [ { "check": "predicate", "name": "check-right-first", "is": true }, { "check": "predicate", "name": "check-settled", "is": true } ] },
+    { "id": "told.solver.whole-lesson", "setup": { "start": "fresh", "limitMs": 3600000 }, "bot": { "kind": "solver" },
+      "expect": [ { "check": "event", "where": { "type": "done" }, "count": 1 }, { "check": "event", "where": { "type": "bell-of-ten" }, "count": 2 } ] },
+    { "id": "told.misser.only-the-new-ones", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "misser", "mistake": "forgot-the-start", "where": { "id": "check" } },
+      "expect": [ { "check": "event", "where": { "type": "say", "kind": "rafi.told.nothing" }, "atLeast": 1 }, { "check": "predicate", "name": "check-settled", "is": true } ] },
+    { "id": "told.misser.said-the-start", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "misser", "mistake": "said-the-start", "where": { "id": "check" } },
+      "expect": [ { "check": "event", "where": { "type": "say", "kind": "rafi.told.need-numbers" }, "atLeast": 1 } ] },
+    { "id": "told.misser.counted-the-start", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "misser", "mistake": "counted-the-start", "where": { "id": "check" } },
+      "expect": [ { "check": "predicate", "name": "someone-left-waiting", "is": true }, { "check": "predicate", "name": "check-settled", "is": true } ] },
+    { "id": "told.misser.counted-one-twice", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "misser", "mistake": "double-counted", "where": { "id": "check" } },
+      "expect": [ { "check": "event", "where": { "type": "ring", "calls": null }, "count": 1 }, { "check": "predicate", "name": "check-settled", "is": true } ] },
+    { "id": "told.misser.fence-too", "setup": { "start": "check", "limitMs": 1800000 }, "bot": { "kind": "misser", "mistake": "CNT-OVER", "where": { "id": "check" } },
+      "expect": [ { "check": "event", "where": { "type": "ring", "calls": null }, "count": 2 }, { "check": "event", "where": { "type": "chirp", "why": "look-up" }, "atLeast": 2 } ] },
+    { "id": "told.guesser", "setup": { "start": "check", "limitMs": 1800000, "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }, "bot": { "kind": "guesser" },
+      "expect": [ { "check": "predicate", "name": "check-settled", "is": true } ] },
+    { "id": "told.dodger", "setup": { "start": "check", "limitMs": 600000, "seeds": [1, 2, 3] }, "bot": { "kind": "dodger" },
+      "expect": [ { "check": "never", "name": "check-settled", "witness": "told.solver" }, { "check": "never", "name": "hollow-chime", "witness": "told.misser.fence-too" } ] }
+  ]
+}

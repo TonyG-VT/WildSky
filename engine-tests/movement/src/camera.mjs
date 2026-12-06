@@ -15,7 +15,11 @@ export class FollowCamera {
     constructor(world, opts = {}) {
         this.w = world;
         // M1's bakery rig: 3 m behind and 2 m above the feet, a 22 mm lens (about 57 degrees tall)
-        this.o = { distance: 3.0, height: 2.0, look: 0.9, fov: 57, swing: 2.2, back: 0.5, heave: 1.5, radius: 0.18, margin: 0.08, out: 2.0, ...opts };
+        // indoors (the walk-in research's "indoor auto" rig): closer and higher than outside, so the room's walls
+        // stay behind the camera; rooms are boxes in a frame's own coordinates
+        this.o = { distance: 3.0, height: 2.0, look: 0.9, fov: 57, swing: 2.2, back: 0.5, heave: 1.5, radius: 0.18, margin: 0.08, out: 2.0,
+            indoorDistance: 1.5, indoorHeight: 1.65, rooms: [], ...opts };
+        this.indoor = 0;
         this.yaw = 0;          // heading the camera looks along, in the frame's level copy
         this.drag = 0;         // yaw the player dragged, eased away when walking
         this.pitchDrag = 0;
@@ -77,16 +81,35 @@ export class FollowCamera {
         const yaw = this.yaw + this.drag;
         const lookL = [l[0], this.hy + o.look, l[2]];
         const back = mul(dirOf(yaw), -1);
-        const pitch = Math.atan2(o.height - o.look, o.distance) / DEG + this.pitchDrag;
+        // inside a room? ease toward the indoor rig over about half a second
+        let inside = false;
+        for (const room of o.rooms) {
+            if ((room.frame ?? 'world') !== fid) continue;
+            const q = fid === 'world' ? target.pos : toLocal(target.framePose, target.pos);
+            if (q[0] > room.min[0] && q[0] < room.max[0] && q[2] > room.min[2] && q[2] < room.max[2] && q[1] > room.min[1] - 0.3 && q[1] < room.max[1]) inside = true;
+        }
+        this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / 0.35));
+        const b = this.indoor * this.indoor * (3 - 2 * this.indoor);
+        const dist0 = o.distance + (o.indoorDistance - o.distance) * b;
+        const hgt0 = o.height + (o.indoorHeight - o.height) * b;
+        const pitch = Math.atan2(hgt0 - o.look, dist0) / DEG + this.pitchDrag;
         const dirL = norm(add(mul(back, Math.cos(pitch * DEG)), [0, Math.sin(pitch * DEG), 0]));
-        const full = Math.hypot(o.distance, o.height - o.look);
-        // keep out of things: a sphere swept from the look point outward
+        const full = Math.hypot(dist0, hgt0 - o.look);
+        // keep out of things: a sphere swept from the look point outward. A wide sphere sees a doorway or a wall
+        // coming and sets where the boom eases to (smoothly, on a spring); a narrow one is the hard limit it never
+        // passes, so the camera is never inside anything and rarely has to jump
         const lookW = toWorld(lv, lookL);
         const wantW = toWorld(lv, add(lookL, mul(dirL, full)));
-        const hit = this.w.sweepSphere(lookW, wantW, o.radius, CAM_MASK);
-        const clear = hit.hit ? Math.max(0.35, hit.fraction * full - o.margin) : full;
-        if (clear < this.dist) this.dist = clear;                       // in at once
-        else this.dist = Math.min(clear, this.dist + o.out * dt);       // out gently
+        const hard = this.w.sweepSphere(lookW, wantW, o.radius, CAM_MASK);
+        const hardLen = hard.hit ? Math.max(0.3, hard.fraction * full - o.margin) : Infinity;
+        const soft = this.w.sweepSphere(lookW, wantW, o.radius + 0.14, CAM_MASK);
+        const softLen = soft.hit ? Math.max(0.3, soft.fraction * full - o.margin) : full;
+        const boomTo = Math.min(softLen, hardLen, full);
+        const wk = 7;   // rad/s: settles in about half a second
+        this.distVel = this.distVel ?? 0;
+        this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;
+        this.dist += this.distVel * dt;
+        if (this.dist > hardLen) { this.dist = hardLen; this.distVel = Math.min(0, this.distVel); this.clamped = (this.clamped ?? 0) + 1; }
         const camL = add(lookL, mul(dirL, this.dist));
         const pos = toWorld(lv, camL);
         this.pose = { pos, look: lookW, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -pitch };

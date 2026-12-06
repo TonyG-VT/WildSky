@@ -16,7 +16,7 @@ import {
 } from './math.mjs';
 import { WORLD_FRAME } from './frames.mjs';
 
-export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK;
+export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK | G.THIN;
 
 export const DEFAULTS = {
     radius: 0.28,            // 0.56 m wide: M1's bakery check
@@ -499,9 +499,19 @@ export class Controller {
         if (tiltOf(top.normal) > o.maxSlope + 0.5) return (this.lastLedge = { no: 'top too steep' }, null);
         const hgt = top.point[1] - feetY;
         if (hgt < o.mantleMin - 0.005 || hgt > o.mantleMax + 0.005) return (this.lastLedge = { no: `height ${hgt.toFixed(3)}` }, null);
-        // the face's own line under the lip: the end is mantleIn past it
+        // the face's own line under the lip: the end is mantleIn past it, or nearer on a small top (a crate),
+        // so long as the whole body stands on it
         const face = add(p, [0, 0, 0]);
-        const endFeet = add([face[0], top.point[1] + o.skin, face[2]], mul(into, o.mantleIn + this.r));
+        let reach = o.mantleIn + this.r;
+        for (let k = 2; k <= 40; k++) {
+            const d = k * 0.025;
+            if (d > reach + this.r + 0.001) break;
+            const q = add(face, mul(into, d));
+            const g0 = this.w.ray([q[0], top.point[1] + 0.05, q[2]], [q[0], top.point[1] - 0.05, q[2]], this.mask);
+            if (!g0.hit) { reach = Math.min(reach, d - 0.025 - this.r - 0.005); break; }
+        }
+        if (reach < this.r + 0.004) return (this.lastLedge = { no: 'top not deep enough' }, null);
+        const endFeet = add([face[0], top.point[1] + o.skin, face[2]], mul(into, reach));
         // is there room to stand at the end?
         const endC = this.centreAt(endFeet);
         if (this.w.depth(endC, this.r, this.h, this.mask) > 0) return (this.lastLedge = { no: 'no room on top' }, null);

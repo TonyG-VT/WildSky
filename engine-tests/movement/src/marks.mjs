@@ -102,6 +102,16 @@ export function judge(R) {
     if (Sf) M['M7.7'] = ok(Sf.errorCm <= 1 && Sf.onDeck, JSON.stringify(Sf), 'back on the deck at the spot within 1 cm');
     const Sp = R['ferry-slip']?.result;
     if (Sp) M['M7.5'] = ok(Sp.slipMm <= 1, `drawn at ${Sp.renderHz}/s: ${Sp.slipMm} mm (without interpolation ${Sp.slipWithoutInterpolationMm} mm)`, 'at most 1 mm between drawn frames');
+    const Cm = R['ferry-camera']?.result;
+    if (Cm) {
+        const cmv = R['ferry-camera'].cameraMotion;
+        const motionOk = !cmv || (cmv.mostTurnDegPerFrame < 2 && cmv.mostJoltUnits < 0.05 * 1.25);
+        M['M7.4'] = ok(Cm.maxRollDeg <= 0.1 && Cm.childOffCentreDeg <= 3 && Cm.cameraIntoThingsMm === 0 && Cm.share30 >= 0.995 && motionOk,
+            `roll ${Cm.maxRollDeg} deg; standing, the child ${Cm.childOffCentreDeg} deg off the middle; camera ball into things ${Cm.cameraIntoThingsMm} mm; child 30% seen on ${(Cm.share30 * 100).toFixed(2)}% of ${Cm.frames} frames (least ${Cm.minShare}); turn ${cmv?.mostTurnDegPerFrame ?? '?'} deg, jolt ${cmv?.mostJoltUnits ?? '?'} m a frame`,
+            'roll 0 (0.1 deg); within 3 deg; 0.1 m clear; 30% on 99.5%; under 2 deg and 0.0625 m a frame');
+    }
+    const Bt = R.bot?.result, Db = R['deck-bot']?.result;
+    if (Bt || Db) M['M8.2'] = ok((Bt ?? []).every((b) => b.ok) && (Db ?? []).every((b) => b.ok), [...(Bt ?? []), ...(Db ?? [])].map((b) => `${b.label}: ${b.ok ? 'yes' : 'NO'} (${b.took} s)`).join('; '), 'every spot reached with its move');
     // never through a solid, in any run
     const depths = Object.values(R).filter((r) => r && r.maxDepthMm !== undefined).map((r) => [r.name, r.maxDepthMm]);
     if (depths.length) M['M8.1'] = ok(depths.every(([, d]) => d <= 10), depths.map(([n, d]) => `${n} ${d}`).join(', ') + ' (mm)', 'never 1 cm into anything');

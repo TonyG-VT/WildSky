@@ -7,6 +7,7 @@ import { loadAmmo } from '../src/load-ammo-node.mjs';
 import { readGlb } from '../src/ammo-world.mjs';
 import { SCENARIOS, runScenario } from '../src/scenarios.mjs';
 import { judge } from '../src/marks.mjs';
+import { measure } from '../library/rh-camera-motion/camera-motion.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const outI = args.indexOf('--out');
@@ -21,6 +22,8 @@ const R = {};
 for (const n of names) {
     const t0 = Date.now();
     const r = runScenario(Ammo, glbs, n);
+    const m = measure(r.camLog.map((p) => p), { cutStep: 1.0 });
+    r.cameraMotion = { mostTurnDegPerFrame: +(m.worst.turn.value ?? 0).toFixed(3), mostJoltUnits: +(m.worst.jolt.value ?? 0).toFixed(5), cuts: m.cuts.length };
     delete r.camLog;
     R[n] = r;
     console.log(`${n}: ${r.frames} frames, deepest ${r.maxDepthMm} mm, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

@@ -299,19 +299,19 @@ function buildFerry(C, { profile, lurchAt, dockAt }) {
     // the deck: its top at y = 0 on board
     C.addPart({ name: 'deck', kind: 'box', half: [L, 0.15, W], pos: [0, -0.15, 0], colour: WOOD, tag: 'deck', ...f });
     // rails, 1 m tall and thin; the gangway gate on the port side (+z)
-    const rail = (name, x0, x1, z0, z1) => C.addPart({ name, kind: 'box', half: [(x1 - x0) / 2, 0.5, (z1 - z0) / 2], pos: [(x0 + x1) / 2, 0.5, (z0 + z1) / 2], colour: DARK, tag: 'rail', ...f });
+    const rail = (name, x0, x1, z0, z1) => C.addPart({ name, kind: 'box', half: [(x1 - x0) / 2, 0.5, (z1 - z0) / 2], pos: [(x0 + x1) / 2, 0.5, (z0 + z1) / 2], colour: DARK, tag: 'rail', ...f, group: G.THIN });
     rail('rail-s', -L, L, -W, -W + 0.06);
     rail('rail-p-aft', -L, FERRY.gate.x0, W - 0.06, W);
     rail('rail-p-fore', FERRY.gate.x1, L, W - 0.06, W);
     rail('rail-bow', L - 0.06, L, -W, W);
     rail('rail-stern', -L, -L + 0.06, -W, W);
-    C.addPart({ name: 'gate', kind: 'box', half: [(FERRY.gate.x1 - FERRY.gate.x0) / 2, 0.5, 0.03], pos: [(FERRY.gate.x0 + FERRY.gate.x1) / 2, 0.5, W - 0.03], colour: RED, tag: 'rail', ...f });
+    C.addPart({ name: 'gate', kind: 'box', half: [(FERRY.gate.x1 - FERRY.gate.x0) / 2, 0.5, 0.03], pos: [(FERRY.gate.x0 + FERRY.gate.x1) / 2, 0.5, W - 0.03], colour: RED, tag: 'rail', ...f, group: G.THIN });
     // the raised stern deck and its step
     const s = FERRY.stern;
     C.addPart({ name: 'stern-deck', kind: 'box', half: [(s.x1 - s.x0) / 2, s.top / 2, W - 0.06], pos: [(s.x0 + s.x1) / 2, s.top / 2, 0], colour: WOOD, tag: 'deck', ...f });
     C.addPart({ name: 'stern-step', kind: 'box', half: [(s.step[1] - s.step[0]) / 2, s.stepTop / 2, W - 0.06], pos: [(s.step[0] + s.step[1]) / 2, s.stepTop / 2, 0], colour: WOOD, tag: 'deck', ...f });
     // the mast
-    C.addPart({ name: 'mast', kind: 'cyl', r: FERRY.mast.r, h: FERRY.mast.h, pos: [FERRY.mast.x, FERRY.mast.h / 2, FERRY.mast.z], colour: WOOD, tag: 'mast', ...f });
+    C.addPart({ name: 'mast', kind: 'cyl', r: FERRY.mast.r, h: FERRY.mast.h, pos: [FERRY.mast.x, FERRY.mast.h / 2, FERRY.mast.z], colour: WOOD, tag: 'mast', ...f, group: G.THIN });
     // the cabin, with a door in its aft wall
     const c = FERRY.cabin, t = c.wall;
     const wallBox = (name, x0, x1, z0, z1, y0, y1) => C.addPart({ name, kind: 'box', half: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], colour: BLUE, tag: 'cabin', ...f });
@@ -392,7 +392,7 @@ export class Barrel {
         const skin = 0.004;
         const from = add(this.centre(), [0, 0.01, 0]);
         const to = add(from, mul(dir, dist));
-        const hit = this.w.sweepShape(this.sweepShape, from, to, G.STATIC | G.FERRY | G.TRELLIS | G.DOCK);
+        const hit = this.w.sweepShape(this.sweepShape, from, to, G.STATIC | G.FERRY | G.TRELLIS | G.DOCK | G.THIN);
         let allowed = hit.hit ? Math.max(0, hit.fraction * dist - skin) : dist;
         // stay on level ground: the foot must keep its height
         const at = add(this.pos, mul(dir, allowed));
@@ -407,7 +407,7 @@ export class Barrel {
     /** The deepest its drawn shape (as its sweep cylinder) goes into anything. */
     depth() {
         let worst = 0;
-        for (const k of this.w.contactsOf(this.sweepShape, add(this.centre(), [0, 0.01, 0]), G.STATIC | G.FERRY | G.TRELLIS | G.DOCK, 'barrel-cyl')) worst = Math.max(worst, k.depth);
+        for (const k of this.w.contactsOf(this.sweepShape, add(this.centre(), [0, 0.01, 0]), G.STATIC | G.FERRY | G.TRELLIS | G.DOCK | G.THIN, "barrel-cyl")) worst = Math.max(worst, k.depth);
         return worst;
     }
 }

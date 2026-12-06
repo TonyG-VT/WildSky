@@ -16,7 +16,8 @@ export class Ctx {
     constructor(Ammo, glbs, simOpts = {}) {
         this.sim = new Sim(Ammo, { ...glbs, ...simOpts });
         this.pl = new Player(this.sim);
-        this.cam = new FollowCamera(this.sim.w, simOpts.camera ?? {});
+        const cab = FERRY.cabin;
+        this.cam = new FollowCamera(this.sim.w, { rooms: [{ frame: 'ferry', min: [cab.x0, 0, cab.z0], max: [cab.x1, cab.ceiling, cab.z1] }], ...(simOpts.camera ?? {}) });
         this.camLog = [];
         this.maxDepth = 0;
         this.depthWhere = null;
@@ -626,6 +627,84 @@ export function* ferrySlipScenario(ctx, { renderHz = 144, seconds = 20 } = {}) {
     return { renderHz, slipMm: mm(worst), slipWithoutInterpolationMm: mm(worstN) };
 }
 
+/** The camera on the sailing deck: standing, then into the cabin, round inside, out and along the deck. Every
+ * frame: the share of the child in view and unhidden, the camera's clearance from anything, and its roll. */
+export function* ferryCameraScenario(ctx) {
+    const ch = ctx.ch, F = ctx.sim.ferry, w = ctx.sim.w;
+    ctx.place('deck-aft');
+    const vis = [], clear = [], off = [], rolls = [];
+    const watch = (standing) => {
+        const p = ctx.camPose;
+        vis.push(visibleShare(w, p, ctx.drawn.pos));
+        // clearance: a 0.1 m ball at the camera touches nothing
+        clear.push(w.contactsOf(w.sphereShape(0.1), p.pos, CAM_MASK, 'cam-ball').reduce((m, k) => Math.max(m, k.depth + 0.0), -1));
+        const f = norm3(sub(p.look, p.pos));
+        const right = norm3([f[2], 0, -f[0]]);
+        rolls.push(Math.abs(Math.asin(Math.max(-1, Math.min(1, right[1])))) / DEG);
+        if (standing) {
+            const toChild = norm3(sub(add(ctx.drawn.pos, [0, 0.9, 0]), p.pos));
+            off.push(Math.acos(Math.min(1, f[0] * toChild[0] + f[1] * toChild[1] + f[2] * toChild[2])) / DEG);
+        }
+    };
+    for (let i = 0; i < 60 * 10; i++) { ctx.step({ keys: null }); yield; watch(true); }
+    // to the door and in: forward along the deck, across to the door's line, in, round, out
+    const legs = [[150, [1, 0]], [60, [0, -1]], [200, [1, 0]], [90, [0, 1]], [90, [-1, 0]], [120, [-1, 0]], [120, [0, 1]], [150, [1, 0]], [120, [-1, 0]]];
+    for (const [n, d] of legs) for (let i = 0; i < n; i++) { ctx.step({ keysLocal: d }); yield; watch(false); }
+    const inCabin = (() => { const l = toLocal(F.pose, ch.pos); return l; })();
+    const share30 = vis.filter((v) => v >= 0.3).length / vis.length;
+    return {
+        frames: vis.length, minShare: r3(Math.min(...vis)), share30: +share30.toFixed(5),
+        cameraIntoThingsMm: mm(Math.max(0, ...clear)), maxRollDeg: +Math.max(...rolls).toFixed(5), childOffCentreDeg: r3(Math.max(...off)),
+        end: inCabin.map(r3),
+    };
+}
+
+/** A bot that reaches every named spot with the move each needs, one after another, by clicks. */
+export function* botScenario(ctx) {
+    const ch = ctx.ch, sim = ctx.sim, pl = ctx.pl;
+    const S = sim.course.spots;
+    const out = [];
+    ctx.place('step-0.3');
+    const stops = [
+        ['step 0.3 m', { kind: 'ground', point: [-37.5, 0.3, 6.5], frame: 'world' }, (p) => Math.abs(p[1] - 0.3) < 0.02],
+        ['slope 35', { kind: 'ground', point: [-14, 1.5, 7.2], frame: 'world' }, (p) => Math.abs(p[1] - 1.5) < 0.03],
+        ['ledge 1.3 m', { kind: 'ground', point: [13, 1.3, 7.6], frame: 'world' }, (p) => Math.abs(p[1] - 1.3) < 0.02],
+        ['ledge 1.335 m', { kind: 'ground', point: [16, 1.335, 7.6], frame: 'world' }, (p) => Math.abs(p[1] - 1.335) < 0.02],
+        ['the trellis roof', { kind: 'trellis' }, (p) => Math.abs(p[1] - 3.58088) < 0.02],
+        ['down the trellis', { kind: 'ground', point: [40, 0, 9.5], frame: 'world' }, (p) => p[1] < 0.02],
+        ['push the barrel', { kind: 'barrel' }, () => true],
+        ['the obstacle course end', { kind: 'ground', point: [97, 0, 28], frame: 'world' }, (p) => p[1] < 0.02],
+    ];
+    for (const [label, click, okAt] of stops) {
+        const t0 = sim.t;
+        ctx.step({ click }); yield;
+        while ((pl.route || ch.task) && sim.t - t0 < 200) { ctx.step({}); yield; }
+        out.push({ label, ok: okAt(ch.pos) && !pl.events.some((e) => e.type === 'stuck' && e.t >= t0), took: r3(sim.t - t0), at: ch.pos.map(r3) });
+    }
+    return out;
+}
+
+/** The same on the sailing deck: the cabin, the stern up its steps, onto a bow crate (a climb on a moving deck). */
+export function* deckBotScenario(ctx) {
+    const ch = ctx.ch, sim = ctx.sim, pl = ctx.pl, F = sim.ferry;
+    ctx.place('deck-mid');
+    const out = [];
+    const stops = [
+        ['the cabin', [3.0, 0, 0], (l) => l[1] < 0.02],
+        ['the stern deck', [-5.5, 0.6, 0], (l) => Math.abs(l[1] - 0.6) < 0.02],
+        ['onto a bow crate', [6.1, 0.6, -1.4], (l) => Math.abs(l[1] - 0.6) < 0.02],
+        ['back to the middle', [-1.0, 0, -1.2], (l) => l[1] < 0.02],
+    ];
+    for (const [label, spot, okAt] of stops) {
+        const t0 = sim.t;
+        ctx.step({ click: { kind: 'ground', point: toWorld(F.pose, spot), frame: 'ferry' } }); yield;
+        while ((pl.route || ch.task) && sim.t - t0 < 60) { ctx.step({}); yield; }
+        const l = toLocal(F.pose, ch.pos);
+        out.push({ label, ok: okAt(l) && Math.hypot(l[0] - spot[0], l[2] - spot[2]) < 0.4, took: r3(sim.t - t0), at: l.map(r3), mantles: ch.events.filter((e) => e.type === 'mantle').length });
+    }
+    return out;
+}
+
 export const SCENARIOS = {
     steps: { fn: stepsScenario, sim: { ferry: 'still' } },
     slopes: { fn: slopesScenario, sim: { ferry: 'still' } },
@@ -649,6 +728,9 @@ export const SCENARIOS = {
     'ferry-dock': { fn: ferryDockScenario, sim: { ferry: 'dock', dockAt: 20 } },
     'ferry-safe': { fn: ferrySafeSpotScenario, sim: { ferry: 'sail' } },
     'ferry-slip': { fn: ferrySlipScenario, sim: { ferry: 'sail' } },
+    'ferry-camera': { fn: ferryCameraScenario, sim: { ferry: 'sail' } },
+    bot: { fn: botScenario, sim: { ferry: 'still' } },
+    'deck-bot': { fn: deckBotScenario, sim: { ferry: 'sail' } },
 };
 
 /** Runs a scenario to the end; returns its result, the deepest the capsule went and the camera log. */

@@ -49,7 +49,7 @@ export class Player {
             });
         } else {
             const F = sim.frame(frameId);
-            n = new NavGrid(sim.w, { pose: () => F.pose, bounds: { minX: -7, maxX: 7, minZ: -2.5, maxZ: 2.5 }, cell: 0.1, mask: G.FERRY });
+            n = new NavGrid(sim.w, { pose: () => F.pose, bounds: { minX: -7, maxX: 7, minZ: -2.5, maxZ: 2.5 }, cell: 0.1, mask: G.FERRY | G.THIN });
         }
         this.navs.set(frameId, n);
         return n;

@@ -34,11 +34,12 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "ending",
-   "text": "No. It's dark because the windmill's broken. Nothing works right till that's fixed.",
+   "text": "No. It's dark because the windmill's broken. Plum's oven won't warm up till that's fixed.",
    "example": {},
    "note": "Rafi looks up at the windmill.",
    "facts": [
     "p.end.resting",
+    "windmill.thread",
     "world.windmill-cause"
    ],
    "source": "writer",

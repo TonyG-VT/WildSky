@@ -24,7 +24,7 @@ VAR home = 3
 
 = alone
 * [go close to Plum]
-    Go on, touch it. Cold as a stone! The windmill's thread has gone dark, and my buns are all ready. # speaker: plum # id: plum.alone.01 # group: plum.alone
+    Go on, feel. Nothing! The windmill's thread has gone dark, and my buns are all ready. # speaker: plum # id: plum.alone.01 # group: plum.alone
 * [go close to Orin]
     Listen. There! The windmill jerks, and all I get is a click. It's meant to go bong. # speaker: orin # id: orin.alone.01 # group: orin.alone
 * [go close to Bea]

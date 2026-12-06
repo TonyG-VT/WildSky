@@ -6,7 +6,7 @@ VAR all_home = true
 
 === ending_windmill ===
 That thread's gone dark. Is it asleep? Like Yawn? # speaker: tassel # id: tassel.resting.01
-No. It's dark because the windmill's broken. Nothing works right till that's fixed. # speaker: rafi # id: rafi.resting.01
+No. It's dark because the windmill's broken. Plum's oven won't warm up till that's fixed. # speaker: rafi # id: rafi.resting.01
 Mara's been trying all morning. But now she's got you. # speaker: rafi # id: rafi.skywright.01
 -> ending_card
 

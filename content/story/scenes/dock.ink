@@ -60,7 +60,7 @@ VAR with_rafi = true
 >> rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
-* [wander off, and come under the windmill alone]
+* [wander off, and come under the windmill alone] # exit: rafi
     ~ with_rafi = false
     -> town_mara
 

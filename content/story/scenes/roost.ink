@@ -127,7 +127,7 @@ VAR all_home = false
     -> roost_find_roof
 + { barrel == "out" && (focus == "order" || roof == "home") } [go to the booming barrel] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
     -> roost_find_barrel
-+ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
++ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home # did: Wag sniffed their shoes
     -> roost_find_grass
 + { not asked_way && focus == "counts" } [press the Tassel button to ask the way] # did: asked Tassel the way
     ~ asked_way = true
@@ -303,7 +303,9 @@ VAR all_home = false
 -> roost_jolt
 
 === roost_jolt ===
+// the five on the bottom row hop down: three to the line, two to the fence
 ~ cover = true
+~ home = 5
 >> rafi.jolt.groan.01
 >> rafi.jolt.fence.01
 >> rafi.jolt.ask.01
@@ -311,17 +313,20 @@ VAR all_home = false
 
 === roost_check ===
 + [ring eight on the bell bar] # did: rang the right bell
+    ~ home = 8
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
     -> roost_last_two
 + { focus == "counts" } [ring six or seven: too few] # did: rang too small a number
+    ~ home = 7
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.waiting
     >> any:rafi.told.try-again
     -> again
 + { focus == "counts" } [ring nine or ten: too many] # did: rang too big a number
+    ~ home = 8
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.hollow
@@ -335,6 +340,7 @@ VAR all_home = false
 
 = again
 + [ring eight on the bell bar] # did: rang the right bell
+    ~ home = 8
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
@@ -347,6 +353,7 @@ VAR all_home = false
     >> rafi.thats-how-many.01
     >> any:rafi.told.need-numbers
     + + [ring eight on the bell bar] # did: rang the right bell
+        ~ home = 8
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -356,6 +363,7 @@ VAR all_home = false
     >> any:tassel.strategy.first-new
     >> any:tassel.steps.one-new
     + + [ring eight on the bell bar] # did: rang the right bell
+        ~ home = 8
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -365,15 +373,18 @@ VAR all_home = false
 >> rafi.last-two.call.01
 >> rafi.last-two.ask.01
 + [ring ten on the bell bar] # did: rang the right bell
+    ~ home = 10
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
     -> roost_thanks
 + { focus == "counts" } [ring nine: one is left waiting] # did: rang too small a number
+    ~ home = 9
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.waiting
     + + [ring ten on the bell bar] # did: rang the right bell
+        ~ home = 10
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -383,6 +394,7 @@ VAR all_home = false
     >> sky.tell.01
     >> any:rafi.told.nothing
     + + [ring ten on the bell bar] # did: rang the right bell
+        ~ home = 10
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -426,5 +438,8 @@ VAR all_home = false
     -> END
 * [all ten are home]
     ~ home = 10
+    ~ roof = "home"
+    ~ barrel = "home"
+    ~ grass = "home"
     >> rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
     -> END

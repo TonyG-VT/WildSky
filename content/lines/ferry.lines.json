@@ -746,7 +746,7 @@
    "speaker": "gale",
    "intent": "remember",
    "scene": "ferry",
-   "text": "And yes. Now we're there.",
+   "text": "And yes. Nearly there now!",
    "example": {},
    "note": "Only if the child asked \"Are we there yet?\" at the start.",
    "facts": [

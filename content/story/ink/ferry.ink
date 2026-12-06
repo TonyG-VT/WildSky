@@ -73,7 +73,7 @@ I can count! Did you know I could count? # speaker: tassel # id: tassel.islands.
 === ferry_town ===
 There it is! Highwind Haven. See the windmill jerk? That's where our bumps come from. # speaker: gale # id: gale.town.01
 { gale_reply == "there-yet":
-    And yes. Now we're there. # speaker: gale # id: gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
+    And yes. Nearly there now! # speaker: gale # id: gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
 }
 { gale_reply == "bed":
     A bed that keeps still tonight, eh? # speaker: gale # id: gale.town.remember-bed # needs: gale_reply == 'bed'

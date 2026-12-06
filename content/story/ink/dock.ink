@@ -61,7 +61,7 @@ Then you can help me find them! Please? # speaker: rafi # id: rafi.dock.ask.02
 Come on, it's this way! I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
-* [wander off, and come under the windmill alone]
+* [wander off, and come under the windmill alone] # exit: rafi
     ~ with_rafi = false
     -> town_mara
 

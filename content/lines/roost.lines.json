@@ -6220,7 +6220,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "This is where it begins.",
+   "text": "Here! Begin right here.",
    "example": {},
    "note": "One step at a time: Tassel hovers at Rafi's board (or at the 5 on the cover). The child still makes the move.",
    "facts": [
@@ -6278,7 +6278,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "This bit comes first.",
+   "text": "This is where you start. I'm sure!",
    "example": {},
    "note": "One step at a time: Tassel hovers at Rafi's board (or at the 5 on the cover). The child still makes the move.",
    "facts": [
@@ -6307,7 +6307,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Begin with this number.",
+   "text": "Psst. Over here first.",
    "example": {},
    "note": "One step at a time: Tassel hovers at Rafi's board (or at the 5 on the cover). The child still makes the move.",
    "facts": [
@@ -6394,7 +6394,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Touch this first.",
+   "text": "Touch this first. Then the rest.",
    "example": {},
    "note": "One step at a time: Tassel hovers at Rafi's board (or at the 5 on the cover). The child still makes the move.",
    "facts": [
@@ -6452,7 +6452,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "This one next.",
+   "text": "This one's next!",
    "example": {},
    "note": "One step at a time: Tassel hovers at the next waiting Gearling. The child still makes the move.",
    "facts": [
@@ -6539,7 +6539,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Next comes this one.",
+   "text": "Over here. This one's waiting.",
    "example": {},
    "note": "One step at a time: Tassel hovers at the next waiting Gearling. The child still makes the move.",
    "facts": [
@@ -6597,7 +6597,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "This one's turn.",
+   "text": "Your turn, little one!",
    "example": {},
    "note": "One step at a time: Tassel hovers at the next waiting Gearling. The child still makes the move.",
    "facts": [
@@ -6925,7 +6925,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Then along the bottom.",
+   "text": "Down we go. The bottom ones now.",
    "example": {},
    "note": "In the count of all ten, the next step: the bottom row's frame glows.",
    "facts": [
@@ -6955,7 +6955,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Down here next.",
+   "text": "Down here next!",
    "example": {},
    "note": "In the count of all ten, the next step: the bottom row's frame glows.",
    "facts": [
@@ -7045,7 +7045,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "And now the ones underneath.",
+   "text": "Don't forget the ones underneath!",
    "example": {},
    "note": "In the count of all ten, the next step: the bottom row's frame glows.",
    "facts": [

@@ -128,7 +128,7 @@ Only three! Will you help me get the rest home? I have to stay here, in case one
     -> roost_find_roof
 + { barrel == "out" && (focus == "order" || roof == "home") } [go to the booming barrel] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
     -> roost_find_barrel
-+ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
++ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home # did: Wag sniffed their shoes
     -> roost_find_grass
 + { not asked_way && focus == "counts" } [press the Tassel button to ask the way] # did: asked Tassel the way
     ~ asked_way = true
@@ -304,7 +304,9 @@ Ten! That's the bell of ten! They're all home! # speaker: rafi # id: rafi.cheer.
 -> roost_jolt
 
 === roost_jolt ===
+// the five on the bottom row hop down: three to the line, two to the fence
 ~ cover = true
+~ home = 5
 Oh no. Not the windmill again! I'll hold the cover down, so the top row stays put. # speaker: rafi # id: rafi.jolt.groan.01
 Those two just want to watch. Leave them, they're all right there. # speaker: rafi # id: rafi.jolt.fence.01
 These ones are too jumpy to hop up one by one. But they'll come to the bell. Will you ring it? How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
@@ -312,17 +314,20 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
 
 === roost_check ===
 + [ring eight on the bell bar] # did: rang the right bell
+    ~ home = 8
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
     -> roost_last_two
 + { focus == "counts" } [ring six or seven: too few] # did: rang too small a number
+    ~ home = 7
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Somebody's still down there. # speaker: rafi # id: rafi.told.waiting.01 # group: rafi.told.waiting
     I'll lift the cover so you can see. How many will be home? # speaker: rafi # id: rafi.told.try-again.01 # group: rafi.told.try-again
     -> again
 + { focus == "counts" } [ring nine or ten: too many] # did: rang too big a number
+    ~ home = 8
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Nobody came for that one. # speaker: rafi # id: rafi.told.hollow.01 # group: rafi.told.hollow
@@ -336,6 +341,7 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
 
 = again
 + [ring eight on the bell bar] # did: rang the right bell
+    ~ home = 8
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -348,6 +354,7 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
     Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
     Those are the ones at home. These ones need numbers too. # speaker: rafi # id: rafi.told.need-numbers.01 # group: rafi.told.need-numbers
     + + [ring eight on the bell bar] # did: rang the right bell
+        ~ home = 8
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -357,6 +364,7 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
     Who gets the first new number? # speaker: tassel # id: tassel.strategy.first-new.01 # group: tassel.strategy.first-new
     Just this one first. How many will that make? # speaker: tassel # id: tassel.steps.one-new.01 # group: tassel.steps.one-new
     + + [ring eight on the bell bar] # did: rang the right bell
+        ~ home = 8
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -366,15 +374,18 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
 It's stopped! Come on, you two. Back in line. # speaker: rafi # id: rafi.last-two.call.01
 Same again. How many will be home when these ones are up? # speaker: rafi # id: rafi.last-two.ask.01
 + [ring ten on the bell bar] # did: rang the right bell
+    ~ home = 10
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
     -> roost_thanks
 + { focus == "counts" } [ring nine: one is left waiting] # did: rang too small a number
+    ~ home = 9
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Somebody's still down there. # speaker: rafi # id: rafi.told.waiting.01 # group: rafi.told.waiting
     + + [ring ten on the bell bar] # did: rang the right bell
+        ~ home = 10
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -384,6 +395,7 @@ Same again. How many will be home when these ones are up? # speaker: rafi # id: 
     Eight! # speaker: child # id: sky.tell.01
     Nothing rang. Those ones are home already. # speaker: rafi # id: rafi.told.nothing.01 # group: rafi.told.nothing
     + + [ring ten on the bell bar] # did: rang the right bell
+        ~ home = 10
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -427,5 +439,8 @@ There. That's you, climbing. I'm never wiping it off. # speaker: rafi # id: rafi
     -> END
 * [all ten are home]
     ~ home = 10
+    ~ roof = "home"
+    ~ barrel = "home"
+    ~ grass = "home"
     You're back! Look, all ten are home. # speaker: rafi # id: rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
     -> END

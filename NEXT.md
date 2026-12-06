@@ -1,6 +1,15 @@
 # Next
 
-Read this first when picking the work up (a new thread, or `/loop`). The 2026-11-25 section below wins: the engine is picked. The 2026-11-06 pause still stands until the user says to resume. On 2026-12-05 the user asked for a prompt to send back for building the playable demo: `docs/demo/demo-prompt.md`, written in the user's voice and waiting for them to fill in its top and send it. The prompt says that sending it is also the word to resume. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+Read this first when picking the work up (a new thread, or `/loop`). The 2026-12-06 section below wins: the demo is under way. The 2026-11-25 section stands for the engine. On 2026-12-05 the user asked for a prompt to send back for building the playable demo: `docs/demo/demo-prompt.md`, written in the user's voice and waiting for them to fill in its top and send it. The prompt says that sending it is also the word to resume. Then `CLAUDE.md`, `docs/plan.md` (its first section, "Changes since your approval", wins over the rest of it) and `docs/backlog.md`. Update this file at the end of every working session.
+
+## The playable demo: resumed 2026-12-06 (this section wins over everything below)
+
+The user sent back the demo direction on 2026-12-05 at about 7:30 PM (saved word for word as `docs/direction.md`) and said "Yes, start it" at about 1:05 AM on 2026-12-06 to the plan built from it: `docs/superpowers/specs/2026-12-05-playable-demo-design.md`. That ends the pause of 2026-11-06.
+
+- **Read first:** `docs/direction.md`, the design (it holds the user's later words, which win where they're quoted), `docs/demo-checklist.md` (the one checklist), and the shared piece list `~/Code/nerdy-games/docs/aetherwild-demo/pieces.md` with `drop-in-spec.md` and `lesson-map.md` beside it (shared with the studio thread, whose course lessons build some pieces).
+- **The user's newest rules:** no dates, build 24/7 within the Claude limits until done; nothing on the key without their yes; the best base for each piece (free premade, Tripo or Tripo Studio's MCP with their 25K+ credits, existing pieces, course builds), edited in Blender to the instructors' level; Tripo's character trial makes only the plain base body; real eyes and rigged faces that animate the whole face; the lesson teaches through consequences; it plays on Netlify when ready.
+- **Order:** look check 1, Copy A (the lesson, on stand-ins), look check 2 (the style lock), Copy B, Copy C (the CTO's). The jobs and their words are part 18 of the design; the run plan is `docs/superpowers/plans/2026-12-06-demo-phase-1.md`.
+- **Where runs live:** `~/ai-runs/aetherwild-demo/` (design files, recon, run folders, notes).
 
 ## The engine is picked: PlayCanvas (2026-11-25)
 

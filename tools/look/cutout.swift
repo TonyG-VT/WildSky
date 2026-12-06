@@ -13,6 +13,7 @@
 // the cut-out is the lifted subject plus whatever it carries. Light neutral parts (white hair, a grey shawl)
 // still come from the lifted subject. Don't use it on pictures with a ground shadow.
 import CoreImage
+import CoreML
 import Foundation
 import ImageIO
 import Vision
@@ -31,11 +32,47 @@ guard let input = CIImage(contentsOf: inURL) else {
     exit(1)
 }
 let handler = VNImageRequestHandler(ciImage: input, options: [:])
-let request = VNGenerateForegroundInstanceMaskRequest()
-do {
-    try handler.perform([request])
-} catch {
-    FileHandle.standardError.write("vision failed: \(error)\n".data(using: .utf8)!)
+// Subject lifting runs on the Neural Engine by default. On 2026-12-06 at about 5:15 AM the Neural Engine refused to
+// load the model ("Could not build inference plan - ANECF error: failed to load ANE model", on pictures that had cut
+// cleanly an hour before), so on any failure the same request is tried again on the GPU, then the CPU.
+// --device ane|gpu|cpu picks one and tries no other.
+func pickDevice(_ request: VNRequest, _ want: String) -> Bool {
+    guard let stages = try? request.supportedComputeStageDevices, let devices = stages[.main] else { return false }
+    for d in devices {
+        var kind = "?"
+        switch d {
+        case .cpu: kind = "cpu"
+        case .gpu: kind = "gpu"
+        case .neuralEngine: kind = "ane"
+        @unknown default: kind = "?"
+        }
+        if kind == want { request.setComputeDevice(d, for: .main); return true }
+    }
+    return false
+}
+var wantDevice: String? = nil
+if let i = args.firstIndex(of: "--device"), i + 1 < args.count { wantDevice = args[i + 1] }
+var request = VNGenerateForegroundInstanceMaskRequest()
+var lastError: Error? = nil
+var ran = false
+for device in wantDevice.map({ [$0] }) ?? ["default", "gpu", "cpu"] {
+    request = VNGenerateForegroundInstanceMaskRequest()
+    if device != "default" && !pickDevice(request, device) {
+        FileHandle.standardError.write("no \(device) device for subject lifting\n".data(using: .utf8)!)
+        continue
+    }
+    do {
+        try handler.perform([request])
+        if device != "default" { FileHandle.standardError.write("subject lifting ran on: \(device)\n".data(using: .utf8)!) }
+        ran = true
+        break
+    } catch {
+        lastError = error
+        FileHandle.standardError.write("vision failed on \(device): \(error)\n".data(using: .utf8)!)
+    }
+}
+guard ran else {
+    FileHandle.standardError.write("vision failed: \(String(describing: lastError))\n".data(using: .utf8)!)
     exit(1)
 }
 guard let obs = request.results?.first, !obs.allInstances.isEmpty else {

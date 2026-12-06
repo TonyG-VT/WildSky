@@ -1,0 +1,37 @@
+[
+  {
+    "id": "good.thumb",
+    "kind": "plain",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Thumb on top."
+  },
+  {
+    "id": "good.tail",
+    "kind": "plain",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Mind the tail."
+  },
+  {
+    "id": "good.shoe",
+    "kind": "plain",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "It stopped by your shoe."
+  },
+  {
+    "id": "good.boot",
+    "kind": "plain",
+    "context": "The loose string slides across the boards.",
+    "speaker": "ines",
+    "text": "Quick, under your boot!"
+  },
+  {
+    "id": "good.loop",
+    "kind": "plain",
+    "context": "The child slips a finger under a loop of string.",
+    "speaker": "ines",
+    "text": "There. Now give it a tug."
+  }
+]

@@ -1,0 +1,126 @@
+{
+ "format": "story-room/person@1",
+ "id": "rafi",
+ "name": "Rafi",
+ "speaks": true,
+ "facts": [
+  "rafi.who",
+  "rafi.want",
+  "rafi.day",
+  "rafi.boy",
+  "dock.rafi-runs",
+  "dock.rafi-says",
+  "roost.rafi-three",
+  "roost.tally",
+  "roost.where-found",
+  "roost.remembers",
+  "roost.rafi-waits",
+  "end.earned",
+  "p.rafi.shoes",
+  "p.rafi.busy",
+  "p.rafi.names",
+  "p.rafi.drawing",
+  "p.rafi.remembers"
+ ],
+ "five": {
+  "who": {
+   "text": "A seven-year-old boy who looks after the town's ten Gearlings and chalks a tally of them on his board every morning.",
+   "facts": [
+    "rafi.who",
+    "rafi.day",
+    "rafi.boy"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "His Gearlings home. The gust blew seven of them away before he had even chalked this morning's tally. No grown-up has looked up from their own trouble, and he has to be at the roost when one comes back, because he is the one who counts each one up and chalks it.",
+   "facts": [
+    "rafi.want",
+    "roost.board-blank",
+    "p.rafi.busy"
+   ]
+  },
+  "does": {
+   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, works out that they are the Skywright Mara said was coming, tells Tassel what a Skywright is, and asks for their help, runs ahead to the roost, counts with them, shows once how he counts on from his board, and chalks every Gearling that lands.",
+   "facts": [
+    "dock.rafi-runs",
+    "dock.rafi-says",
+    "roost.count-up",
+    "roost.tally",
+    "p.rafi.shoes",
+    "p.rafi.knows-skywright"
+   ]
+  },
+  "childDoes": {
+   "text": "Helps him count the three at home, finds the seven, and counts each group up onto its perches.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.groups",
+    "roost.count-up"
+   ]
+  },
+  "changes": {
+   "text": "All ten are home. He cheers, thanks the child for what they really did, and chalks a drawing of them on his board for good.",
+   "facts": [
+    "roost.ten",
+    "roost.remembers",
+    "end.earned"
+   ]
+  }
+ },
+ "talk": {
+  "status": "proposed",
+  "howLong": "short bursts; runs sentences together when he is upset",
+  "uses": [
+   "Look!",
+   "See?",
+   "and then",
+   "That's Yawn",
+   "my board"
+  ],
+  "never": [
+   "\"wrong\"",
+   "praise for being clever",
+   "teacher talk",
+   "grown-up words",
+   "machine parts when he means a friend"
+  ],
+  "notices": "which Gearling it is and what it is up to",
+  "surprise": "\"Whoa!\"",
+  "jokes": "what his Gearlings do",
+  "glad": "out of breath, counts on his fingers",
+  "worried": "fusses with his chalk"
+ },
+ "samples": {
+  "hello": "Hi. I'm Rafi. Did you come on the ferry?",
+  "askHelp": "Can you help me? I looked everywhere I know.",
+  "goodNews": "Really? You found one? Where was it?"
+ },
+ "voice": {
+  "age": "seven, a real boy",
+  "pitch": "a child's, a little husky",
+  "pace": "quick, tumbling; slow and careful at his board",
+  "texture": "unpolished",
+  "energy": "worried, then proud",
+  "not": "a grown-up doing a child, a cartoon squeak, an announcer, the Skywright boys' voices"
+ },
+ "body": "Mustard beanie, patched overalls, a chalk stick. Faces the child when he talks to them, then looks back at his Gearlings. Never stands in front of his board or the perches.",
+ "remembers": [
+  {
+   "what": "where each group was found (and still after the game is closed and reopened)",
+   "lines": [
+    "rafi.found.roof",
+    "rafi.found.barrel",
+    "rafi.found.long-grass",
+    "rafi.thanks"
+   ]
+  },
+  {
+   "what": "what the child said to him when they met",
+   "lines": [
+    "rafi.thanks.remember-help",
+    "rafi.thanks.remember-many",
+    "rafi.thanks.remember-dog"
+   ]
+  }
+ ]
+}

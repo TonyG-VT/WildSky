@@ -1,0 +1,558 @@
+{
+ "format": "story-room/lines@1",
+ "scene": "roost",
+ "lines": [
+  {
+   "id": "tassel.growl.01",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Something's growling.",
+   "example": {},
+   "note": "One of the three Gearlings on the roost is snoring. Tassel shrinks into a knot and hides behind the child.",
+   "facts": [
+    "p.roost.snore",
+    "p.tassel.mixups",
+    "gearling.yawn"
+   ],
+   "source": "writer",
+   "group": "tassel.growl",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "alarmed, small",
+    "after": "it heard a snore as they reached the roost",
+    "onScreen": "Tassel hiding behind the child; a kettle-shaped Gearling asleep on its perch",
+    "next": "Rafi laughs",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.growl.01",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "Ha! That's just Yawn. Yawn slept right through that big wind.",
+   "example": {},
+   "note": "Rafi laughs and points at the sleeping one.",
+   "facts": [
+    "p.roost.snore",
+    "gearling.yawn",
+    "p.rafi.names"
+   ],
+   "source": "writer",
+   "group": "rafi.growl",
+   "rev": 2,
+   "direction": {
+    "to": "Tassel",
+    "distance": "close",
+    "feeling": "laughing, fond",
+    "after": "Tassel hid from the snore",
+    "onScreen": "Rafi pointing at the sleeping Gearling",
+    "next": "he turns to his blank board",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.roost.call.01",
+   "speaker": "rafi",
+   "intent": "call",
+   "scene": "roost",
+   "text": "Over here! This is the roost.",
+   "example": {},
+   "note": "Only when the child comes in sight of the roost without Rafi beside them: he is already there, waiting.",
+   "facts": [
+    "dock.rafi-says",
+    "p.rafi.busy"
+   ],
+   "source": "writer",
+   "group": "rafi.roost.call",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "called across the yard",
+    "feeling": "relieved to see them",
+    "after": "the child came in sight of the roost on their own",
+    "onScreen": "Rafi at his roost, waving both arms",
+    "next": "the child comes over",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.roost.where",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "Where should I look?",
+   "example": {},
+   "note": "One of three replies after Rafi asks them to find the rest.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.roost",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "asking",
+    "after": "Rafi asked them to find the rest",
+    "onScreen": "Rafi at the roost",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.roost.look-like",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "What do they look like?",
+   "example": {},
+   "note": "One of three replies after Rafi asks them to find the rest.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.roost",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "asking",
+    "after": "Rafi asked them to find the rest",
+    "onScreen": "Rafi at the roost",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.roost.go",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "I'll find them all!",
+   "example": {},
+   "note": "One of three replies after Rafi asks them to find the rest.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.roost",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "eager",
+    "after": "Rafi asked them to find the rest",
+    "onScreen": "Rafi at the roost",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.where",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "I don't know! Listen for them. They're noisy when they're having fun.",
+   "example": {},
+   "note": "Rafi's answer to \"Where should I look?\". It says how to look, never where.",
+   "facts": [
+    "gearlings.act",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.roost",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "worried, thinking",
+    "after": "the child asked where to look",
+    "onScreen": "Rafi looking out over the town",
+    "next": "the child sets off",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.look-like",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "All different! But every one has a wind-up key that turns. That's how you know a Gearling.",
+   "example": {},
+   "note": "Rafi's answer to \"What do they look like?\". He points at the keys of the three on the roost.",
+   "facts": [
+    "gearlings.what",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.roost",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "proud of them",
+    "after": "the child asked what they look like",
+    "onScreen": "the turning keys of the three on the roost",
+    "next": "the child sets off",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.go",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "All of them? Even Nugget? Nugget's really good at hiding.",
+   "example": {},
+   "note": "Rafi's answer to \"I'll find them all!\". It names one that is out, and gives away nothing about where.",
+   "facts": [
+    "gearling.nugget",
+    "p.rafi.names",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.roost",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "hopeful, a bit doubtful",
+    "after": "the child said they will find them all",
+    "onScreen": "Rafi, chalk in hand",
+    "next": "the child sets off",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.thanks.remember-help",
+   "speaker": "rafi",
+   "intent": "remember",
+   "scene": "roost",
+   "text": "You said you'd help me look. And you did.",
+   "example": {},
+   "note": "Only if the child said \"I'll help you look!\" at the dock.",
+   "facts": [
+    "p.rafi.remembers",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.thanks.remember",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "grateful, a bit shy",
+    "after": "his thanks",
+    "onScreen": "Rafi and the child at the roost",
+    "next": "he starts his drawing",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.thanks.remember-many",
+   "speaker": "rafi",
+   "intent": "remember",
+   "scene": "roost",
+   "text": "You asked how many I lost. It was seven! And they're all back.",
+   "example": {},
+   "note": "Only if the child asked \"How many did you lose?\" at the dock. He did not know then. Seven is always true here: three stayed and ten are home.",
+   "facts": [
+    "p.rafi.remembers",
+    "child.replies",
+    "roost.what"
+   ],
+   "source": "writer",
+   "group": "rafi.thanks.remember",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "pleased to know at last",
+    "after": "his thanks",
+    "onScreen": "Rafi looking along the full perches",
+    "next": "he starts his drawing",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.thanks.remember-dog",
+   "speaker": "rafi",
+   "intent": "remember",
+   "scene": "roost",
+   "text": "And I was right about Wag and the shoes. Wag sniffed yours!",
+   "example": {},
+   "note": "Only if the child asked about the blue dog at the dock. Wag sniffs the child's shoes when it is found in the long grass.",
+   "facts": [
+    "p.rafi.remembers",
+    "p.rafi.shoes",
+    "gearling.wag",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.thanks.remember",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "triumphant",
+    "after": "his thanks",
+    "onScreen": "Rafi pointing at the child's shoes",
+    "next": "he starts his drawing",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.draw.01",
+   "speaker": "rafi",
+   "intent": "tell",
+   "scene": "roost",
+   "text": "Hold still. I'm drawing you.",
+   "example": {},
+   "note": "He turns to the empty half of his board with his chalk.",
+   "facts": [
+    "end.earned",
+    "p.rafi.drawing"
+   ],
+   "source": "writer",
+   "group": "rafi.draw",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "serious, tongue between his teeth",
+    "after": "his thanks",
+    "onScreen": "Rafi at the empty half of his board",
+    "next": "he draws",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.draw.02",
+   "speaker": "rafi",
+   "intent": "tell",
+   "scene": "roost",
+   "text": "There. That's you, climbing. I'm never wiping it off.",
+   "example": {},
+   "note": "The drawing: a chalk figure with the look the child picked, one knee up, and a squiggle with a tail beside it.",
+   "facts": [
+    "end.earned",
+    "p.rafi.drawing"
+   ],
+   "source": "writer",
+   "group": "rafi.draw",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "proud",
+    "after": "he finished the drawing",
+    "onScreen": "the chalk drawing on his board, beside the tally",
+    "next": "the child answers, or walks off",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.thanks.me",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "That's me!",
+   "example": {},
+   "note": "One of three replies to Rafi's drawing.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "proud",
+    "after": "Rafi showed the drawing",
+    "onScreen": "the chalk drawing",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.thanks.not-me",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "That doesn't look like me!",
+   "example": {},
+   "note": "One of three replies to Rafi's drawing.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "teasing",
+    "after": "Rafi showed the drawing",
+    "onScreen": "the chalk drawing",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.thanks.tassel",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "roost",
+   "text": "Is Tassel in it?",
+   "example": {},
+   "note": "One of three replies to Rafi's drawing.",
+   "facts": [
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "asking",
+    "after": "Rafi showed the drawing",
+    "onScreen": "the chalk drawing",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.me",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "It is you! So the Gearlings don't forget who found them.",
+   "example": {},
+   "note": "Rafi's answer to \"That's me!\".",
+   "facts": [
+    "end.earned",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "happy",
+    "after": "the child said that is them",
+    "onScreen": "the drawing",
+    "next": "the windmill groans",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.not-me",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "It does! Look, that's your hair.",
+   "example": {},
+   "note": "Rafi's answer to \"That doesn't look like me!\". He taps the scribble on top of the chalk figure.",
+   "facts": [
+    "p.rafi.drawing",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "indignant, laughing",
+    "after": "the child said it does not look like them",
+    "onScreen": "Rafi tapping the chalk hair",
+    "next": "the windmill groans",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.answer.tassel",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "roost",
+   "text": "That squiggle there. That's Tassel.",
+   "example": {},
+   "note": "Rafi's answer to \"Is Tassel in it?\".",
+   "facts": [
+    "p.rafi.drawing",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "rafi.answer.thanks",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "matter-of-fact",
+    "after": "the child asked if Tassel is in it",
+    "onScreen": "Rafi pointing at the squiggle",
+    "next": "Tassel answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.squiggle.01",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "roost",
+   "text": "I'm a squiggle!",
+   "example": {},
+   "note": "Tassel presses close to the board to look at itself.",
+   "facts": [
+    "p.rafi.drawing",
+    "tassel.nature"
+   ],
+   "source": "writer",
+   "group": "tassel.squiggle",
+   "rev": 1,
+   "direction": {
+    "to": "everyone",
+    "distance": "close",
+    "feeling": "thrilled",
+    "after": "Rafi pointed at the squiggle",
+    "onScreen": "Tassel nose to nose with its chalk squiggle",
+    "next": "the windmill groans",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  }
+ ]
+}

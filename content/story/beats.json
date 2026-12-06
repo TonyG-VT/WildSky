@@ -1,0 +1,2785 @@
+{
+ "format": "story-room/beats@1",
+ "beats": [
+  {
+   "id": "title.start",
+   "kind": "beat",
+   "scene": "title",
+   "title": "The title screen",
+   "where": "the title screen: the ferry at dawn behind the word \"Aetherwild\"",
+   "when": "dawn",
+   "who": [
+    "child"
+   ],
+   "what": "The game opens on the ferry sailing at dawn behind the word \"Aetherwild\", with one big start button. A tap starts the game and the sound, and a plain voice, which belongs to nobody in the story, says \"Start\" as it does. With the sound off, a picture asks for the sound to be turned on.",
+   "whyNow": "It is the first thing on screen.",
+   "cause": {
+    "type": "child",
+    "of": "the page is opened"
+   },
+   "enters": [],
+   "knows": [],
+   "childDoes": "taps the start button",
+   "controls": "live",
+   "howKnows": "The one big button pulses.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The start button shows a picture and pulses; beside it, a picture of a speaker asks for the sound, and a tap on it turns the sound on.",
+   "camera": "fixed on the ferry, sailing",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child taps the start button: the game starts, and so does the sound"
+    },
+    {
+     "line": "ui.start.01"
+    }
+   ],
+   "sources": [
+    "title.screen",
+    "title.start",
+    "screens.buttons",
+    "soundoff.picture",
+    "p.voice.plain"
+   ],
+   "knowsNothingYet": true,
+   "tie": "No counting here. It starts the game and its sound."
+  },
+  {
+   "id": "title.look",
+   "kind": "beat",
+   "scene": "title",
+   "title": "Picking a look",
+   "where": "over the title picture",
+   "when": "before the story starts",
+   "who": [
+    "child"
+   ],
+   "what": "Over the title picture, four Skywrights (two girls and two boys) stand side by side on a plain card, not on the deck. The plain voice asks who the child will be. A tap on one makes that Skywright wave and say hi; a second tap picks them. The card clears, and that child is the one who steps out of the cabin.",
+   "whyNow": "The look comes right after the start tap, before the child can walk.",
+   "cause": {
+    "type": "beat",
+    "of": "title.start"
+   },
+   "enters": [],
+   "knows": [
+    "the game has started",
+    "this is a ferry in the sky"
+   ],
+   "childDoes": "taps a child to hear them, taps again to be them",
+   "controls": "live",
+   "howKnows": "The voice asks. Each of the four pulses in turn until one is tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The tapped child waves; a second tap makes them step forward.",
+   "camera": "fixed on the four at the rail",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "ui.look.01"
+    },
+    {
+     "does": "the child taps one of the four"
+    },
+    {
+     "anyOf": "child.hi"
+    },
+    {
+     "does": "the child taps the same one again: that is their Skywright"
+    },
+    {
+     "does": "the look is saved; the card clears"
+    }
+   ],
+   "sources": [
+    "child.looks",
+    "child.look-hi",
+    "title.look-then-name",
+    "p.voice.plain"
+   ],
+   "tie": "No counting here. The child chooses who they are on the ferry."
+  },
+  {
+   "id": "ferry.wake",
+   "kind": "beat",
+   "scene": "ferry",
+   "title": "Captain Gale's good morning",
+   "where": "the deck of Captain Gale's sky-ferry, sailing through cloud",
+   "when": "dawn",
+   "who": [
+    "child",
+    "gale",
+    "townsfolk"
+   ],
+   "what": "The child steps out of the cabin onto the deck. Captain Gale is at the wheel under slack sails, humming off-key. She calls them Skywright and asks how they slept.",
+   "whyNow": "It is nearly the end of the crossing, and the child has just come out on deck.",
+   "cause": {
+    "type": "child",
+    "of": "the child steps out of the cabin onto the deck"
+   },
+   "enters": [
+    {
+     "who": "gale",
+     "how": "she is already there, at the wheel",
+     "why": "it is her ferry, and she is bringing the child to Mara"
+    },
+    {
+     "who": "townsfolk",
+     "how": "two passengers are already aboard: one at the misted cabin window, one on a bench with an apple",
+     "why": "they are crossing too"
+    }
+   ],
+   "knows": [
+    "the child picked their Skywright",
+    "this is a ferry in the sky, at dawn"
+   ],
+   "childDoes": "walks the deck and the cabin freely; answers Gale if they like",
+   "controls": "live",
+   "howKnows": "Gale speaks to them as they come out. Nothing has to be done yet.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Gale waves the child over with one hand and points ahead, where the cloud hides the town.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child steps out on deck"
+    },
+    {
+     "line": "gale.greet.01"
+    },
+    {
+     "reply": "ferry.gale-reply"
+    }
+   ],
+   "sources": [
+    "ferry.dawn",
+    "ferry.walk",
+    "ferry.intro",
+    "child.new",
+    "gale.who",
+    "gale.want",
+    "p.gale.person",
+    "p.gale.hums",
+    "p.gale.sails",
+    "p.mara.sent",
+    "p.town.background"
+   ],
+   "setsUp": "the crooked windmill, Mara, and the reply Gale remembers in ferry.town",
+   "tie": "No counting here. The child steps into the game and is greeted as what they are: a Skywright."
+  },
+  {
+   "id": "ferry.gale-reply",
+   "kind": "reply",
+   "scene": "ferry",
+   "title": "Answering Captain Gale",
+   "where": "the deck",
+   "when": "dawn",
+   "who": [
+    "child",
+    "gale"
+   ],
+   "what": "The child can answer Gale's \"Sleep all right?\" one of three ways: \"Are we there yet?\", \"My bed kept moving.\" or \"I'm hungry.\" Gale answers each, and brings it up again when the town comes into view. A child who says nothing just walks on, and Gale goes on to say who is waiting.",
+   "whyNow": "Gale has just asked.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.wake"
+   },
+   "enters": [],
+   "knows": [
+    "Gale asked how they slept"
+   ],
+   "childDoes": "taps a reply to hear it, taps again to say it; or just walks on",
+   "controls": "live",
+   "howKnows": "Three small pictures appear (a cloud with a question mark, a wobbly bed, a bun); each says its words when tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Each reply shows as a picture: a cloud with a question mark, a wobbly bed, a bun.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child picks a reply"
+    }
+   ],
+   "sources": [
+    "child.says",
+    "child.replies",
+    "p.gale.remembers"
+   ],
+   "asker": "gale",
+   "replies": [
+    {
+     "id": "there-yet",
+     "intent": "impatient",
+     "line": "child.reply.gale.there-yet",
+     "answer": [
+      "gale.answer.there-yet"
+     ]
+    },
+    {
+     "id": "bed",
+     "intent": "joking",
+     "line": "child.reply.gale.bed",
+     "answer": [
+      "gale.answer.bed"
+     ]
+    },
+    {
+     "id": "hungry",
+     "intent": "wanting",
+     "line": "child.reply.gale.hungry",
+     "answer": [
+      "gale.answer.hungry"
+     ]
+    }
+   ],
+   "tie": "No counting here. The child takes part in the talk instead of listening to it."
+  },
+  {
+   "id": "ferry.job",
+   "kind": "beat",
+   "scene": "ferry",
+   "title": "Mara is waiting, and the run of the deck",
+   "where": "the deck",
+   "when": "dawn",
+   "who": [
+    "child",
+    "gale"
+   ],
+   "what": "Gale says Mara is waiting for them. Then she gives the child the first thing to do: go and look around, just don't climb the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.",
+   "whyNow": "The child has just come on deck, and Highwind Haven is still behind cloud.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.wake"
+   },
+   "enters": [],
+   "knows": [
+    "Mara is waiting for them",
+    "Mara's windmill went crooked"
+   ],
+   "childDoes": "listens, or walks off while she talks; then explores the deck and the cabin",
+   "controls": "live",
+   "howKnows": "Gale says it. Nothing is asked of the child but to look around.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Gale points ahead into the cloud, then sweeps her arm across the whole deck and taps the rail twice.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "gale.greet.02"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "gale.job.01"
+    },
+    {
+     "does": "the child walks off to look around"
+    },
+    {
+     "anyOf": "gale.horn.early",
+     "if": "the child pulls the horn before the town shows: it honks"
+    }
+   ],
+   "sources": [
+    "ferry.morning",
+    "p.gale.job",
+    "ferry.walk",
+    "child.new",
+    "p.mara.sent",
+    "world.skywrights",
+    "p.rafi.skywright"
+   ],
+   "asks": [
+    {
+     "who": "gale",
+     "what": "have a look around the deck, and mind the rail",
+     "why": "the ferry is still in cloud, and there's still time to look around before they dock"
+    }
+   ],
+   "setsUp": "the horn in ferry.town",
+   "tie": "No counting here. It tells the child who is waiting, and sets them free to play."
+  },
+  {
+   "id": "ferry.rail",
+   "kind": "moment",
+   "scene": "ferry",
+   "title": "The views from the rail",
+   "where": "any rail of the ferry",
+   "when": "dawn",
+   "who": [
+    "child",
+    "townsfolk"
+   ],
+   "what": "Whenever the child stops at a rail, the cloud thins for a look: far islands, and between them glowing threads, some pulled tight with beads of light gliding along them, some sagging dark. One passenger wipes a peephole in the misted cabin window; another chases an apple that rolls whenever the deck tilts. Nobody speaks.",
+   "whyNow": "The ferry is still crossing, and the child is free to look.",
+   "cause": {
+    "type": "child",
+    "of": "the child stops at a rail"
+   },
+   "enters": [],
+   "knows": [
+    "the ferry is crossing a sea of cloud at dawn"
+   ],
+   "childDoes": "looks, for as long as they like",
+   "controls": "live",
+   "howKnows": "Nothing to do. A view opens when they stop.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Nothing in this moment is said, so it is the same with the sound off.",
+   "camera": "the play camera; it lifts a little toward the view while the child stands still",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child stops at a rail; the cloud thins and a view opens"
+    }
+   ],
+   "sources": [
+    "ferry.threads-seen",
+    "world.threads",
+    "ferry.walk",
+    "p.town.background"
+   ],
+   "trigger": "the child stops at a rail",
+   "stopsPlay": false,
+   "from": "habit: the passengers going about their crossing, and the sky as it is this morning",
+   "tie": "No counting here. The child sees the threads before anyone names them."
+  },
+  {
+   "id": "ferry.gust",
+   "kind": "beat",
+   "scene": "ferry",
+   "title": "The gust, and Tassel",
+   "where": "the deck, near the bow rail",
+   "when": "dawn",
+   "who": [
+    "child",
+    "gale",
+    "tassel"
+   ],
+   "what": "At the bow the child can see a gust coming: a ripple racing over the cloud tops toward the ferry. Gale calls out, the deck lurches, and a tangle of glowing thread tumbles out of the sky, bonks the child and unknots into Tassel, who looks up at the tangled threads overhead. Gale calls to check the child is all right. Then Tassel sees the child, the first person it has ever seen, and asks if it bonked them. The deck has rails all round, so nobody can fall.",
+   "whyNow": "The crooked windmill has just thrown its biggest gust yet (it has been getting worse), and it reaches the ferry now.",
+   "cause": {
+    "type": "child",
+    "of": "the child comes to the bow rail after Gale has given them the run of the deck"
+   },
+   "enters": [
+    {
+     "who": "tassel",
+     "how": "it is blown onto the deck as a tangle of glowing thread and unknots",
+     "why": "the gust shook a loose end of the Skyloom free"
+    }
+   ],
+   "knows": [
+    "Gale is at the wheel",
+    "the deck has a rail all round"
+   ],
+   "childDoes": "sees the gust coming; holds on; meets Tassel",
+   "controls": "live",
+   "howKnows": "Gale shouts to hold on. Nothing has to be done.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The cloud tops ripple toward the bow; Gale grips the wheel and points at the rail; the tangle lands, unknots and blinks at the child.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "a ripple races across the cloud tops toward the bow"
+    },
+    {
+     "line": "gale.gust.01"
+    },
+    {
+     "does": "the deck lurches; a tangle of glowing thread bonks the child and unknots; overhead the cloud is torn open and the threads show"
+    },
+    {
+     "line": "tassel.first.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "gale.check.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "tassel.first.02"
+    },
+    {
+     "line": "tassel.first.03"
+    }
+   ],
+   "sources": [
+    "tassel.entrance",
+    "tassel.first-line",
+    "tassel.who",
+    "tassel.nature",
+    "gale.calls",
+    "ferry.threads-seen",
+    "world.threads",
+    "ferry.morning",
+    "p.gale.word",
+    "tassel.just-woke",
+    "p.windmill.order"
+   ],
+   "setsUp": "the same gust is what blew the Gearlings away and tore the plank out of the dock",
+   "tie": "No counting here. It brings Tassel, and it is the same gust that blew Rafi's Gearlings away."
+  },
+  {
+   "id": "ferry.names",
+   "kind": "beat",
+   "scene": "ferry",
+   "title": "What Tassel is, and names",
+   "where": "the deck",
+   "when": "dawn",
+   "who": [
+    "child",
+    "tassel",
+    "gale"
+   ],
+   "what": "Gale points up with her chin: the gust has torn the cloud open, and the glowing threads overhead are the Skyloom, which holds the islands up. The thing blinking at the child is a loose end of it, wide awake. Tassel asks the child's name. Eight name cards appear; the child picks one, and Tassel says it back. Tassel has no name of its own until Gale, looking at its long tail, offers one: Tassel, like its tail. It takes it, and says it is staying with the child, the first person it ever met. From here on a Tassel button shows on screen (a picture of Tassel): a press asks Tassel the way. If the game is closed during the ride and opened again, the ride starts over with the look and the name kept: when Tassel asks, the card they picked shows, and they hear their name again, and nothing is picked twice.",
+   "whyNow": "They have only just met.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.gust"
+   },
+   "enters": [],
+   "knows": [
+    "the glowing thing can talk, and it just woke up"
+   ],
+   "childDoes": "picks a name: a first tap says it, a second tap picks it",
+   "controls": "live",
+   "howKnows": "Tassel asks. Eight cards appear; each says its name at the first tap, and a second tap picks it.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Tassel points at the child and tilts, asking. After the pick it points at itself and droops, then perks up at its own tail when Gale points to it.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "gale.word.01"
+    },
+    {
+     "line": "gale.word.02"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "tassel.name.ask.01"
+    },
+    {
+     "does": "the child picks a name; the name is saved"
+    },
+    {
+     "line": "tassel.name.say-back.01"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "gale.word.03"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "tassel.name.own.01"
+    },
+    {
+     "does": "Tassel wiggles"
+    },
+    {
+     "line": "tassel.stay.01"
+    },
+    {
+     "does": "Tassel bobs to the child's shoulder and stays there"
+    }
+   ],
+   "sources": [
+    "tassel.name-trade",
+    "child.names",
+    "title.look-then-name",
+    "p.tassel.name",
+    "p.gale.word",
+    "p.tassel.first-person",
+    "world.skyloom",
+    "world.threads",
+    "ferry.threads-seen",
+    "saves.points",
+    "p.reopen",
+    "tassel.who"
+   ],
+   "setsUp": "Tassel is with the child from here on",
+   "tie": "No counting here. The child learns what the threads and Tassel are while both are in view, and gets a friend who stays."
+  },
+  {
+   "id": "ferry.islands",
+   "kind": "moment",
+   "scene": "ferry",
+   "title": "Tassel counts the islands (an optional extra)",
+   "where": "the deck",
+   "when": "dawn",
+   "who": [
+    "child",
+    "tassel"
+   ],
+   "what": "As the ferry clears the cloud bank, Tassel counts the three far islands it can see. A fourth slides out of the cloud, and it goes on to four instead of starting again. It is surprised to find that it can count: numbers turn out to be the one thing it knows. This comes right after the names, when Tassel has only just got its name. If the child is in the cabin, it is skipped.",
+   "whyNow": "The cloud bank is thinning as the ferry nears the town.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.names"
+   },
+   "enters": [],
+   "knows": [
+    "Tassel has just woken up and wants to know what everything is"
+   ],
+   "childDoes": "sails on; nothing is asked of them",
+   "controls": "live",
+   "howKnows": "Nothing to do.",
+   "choices": [],
+   "lesson": "The child hears counting on before they are asked to do it: three, then four, without starting again.",
+   "silentTwin": "Tassel's glow pulses once for each island, then once more for the fourth.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "three far islands show"
+    },
+    {
+     "line": "tassel.islands.01"
+    },
+    {
+     "does": "a fourth island slides out of the cloud"
+    },
+    {
+     "line": "tassel.islands.02"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "tassel.islands.03"
+    }
+   ],
+   "sources": [
+    "tassel.islands",
+    "p.tassel.numbers"
+   ],
+   "trigger": "the ferry clears the cloud bank just after the names, with the child on deck",
+   "stopsPlay": false,
+   "from": "math: counting on from a number already said",
+   "tie": "It lets the child hear counting on (three, then four, without starting again) before they are asked to do it. It is optional and asks nothing of them."
+  },
+  {
+   "id": "ferry.town",
+   "kind": "beat",
+   "scene": "ferry",
+   "title": "The town, and the horn",
+   "where": "the bow of the ferry",
+   "when": "dawn turning to day",
+   "who": [
+    "child",
+    "gale",
+    "tassel"
+   ],
+   "what": "The cloud bank slides away and Highwind Haven shows, its windmill leaning on the hill. The windmill jerks, a ripple runs out from it across the cloud, and the deck rocks: that is where the bumps come from, Gale says. She brings up what the child said to her earlier, if they said anything, and lets them blow the horn so the dock knows the ferry is coming. The child pulls the cord on its post by the bow: one long note. The ferry comes in to the dock, and in town a boy hears the horn. Nothing happens until the child pulls it: if they come to Gale instead she mimes the pull, and if they ask Tassel the way it darts to the horn. If the child is in the cabin when the town shows, Gale calls it through the door and the rest waits until they are on deck.",
+   "whyNow": "Tassel and the child have traded names, and the ferry is nearly there.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.names"
+   },
+   "enters": [],
+   "knows": [
+    "the job: pull the horn when a crooked windmill shows",
+    "the horn tells the dock the ferry is coming"
+   ],
+   "childDoes": "looks at the town; pulls the horn",
+   "controls": "live",
+   "howKnows": "Gale asks them to pull the horn, and nods at it. Asked the way, Tassel darts to it.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Gale points at the windmill, rocks her flat hand like a deck, then mimes a long pull on a cord and points at the horn's post.",
+   "camera": "one look at the town for at most 6 seconds while the child can still move; it can be skipped",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the cloud slides away; the camera looks at the town for a moment"
+    },
+    {
+     "line": "gale.town.01"
+    },
+    {
+     "does": "the windmill jerks; a ripple crosses the cloud and the deck rocks"
+    },
+    {
+     "line": "gale.town.remember-there-yet",
+     "if": "the child said \"Are we there yet?\""
+    },
+    {
+     "line": "gale.town.remember-bed",
+     "if": "the child said \"My bed kept moving.\""
+    },
+    {
+     "line": "gale.town.remember-hungry",
+     "if": "the child said \"I'm hungry.\""
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "gale.town.horn.01"
+    },
+    {
+     "line": "gale.town.hint.01",
+     "if": "the child comes to Gale instead of going to the horn"
+    },
+    {
+     "does": "the child pulls the horn: one long note"
+    },
+    {
+     "does": "Tassel drifts one slow circle, feeling the note in its glass"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "gale.horn.01"
+    },
+    {
+     "does": "the ferry glides in to the dock; the arrival is saved as done"
+    }
+   ],
+   "sources": [
+    "ferry.morning",
+    "ferry.dock-on-horn",
+    "dock.town-troubles",
+    "p.gale.job",
+    "p.gale.remembers",
+    "tassel.way",
+    "tassel.button",
+    "p.windmill.order",
+    "town.windmill-felt"
+   ],
+   "setsUp": "Rafi hears the horn",
+   "tie": "No counting here. The child sees what makes the gusts, and their own pull on the horn brings the ferry in and brings Rafi running.",
+   "asks": [
+    {
+     "who": "gale",
+     "what": "pull the horn",
+     "why": "her hands are on the wheel, and the dock will hear the ferry coming"
+    }
+   ]
+  },
+  {
+   "id": "dock.land",
+   "kind": "beat",
+   "scene": "dock",
+   "title": "Off the ferry",
+   "where": "the sky-dock of Highwind Haven",
+   "when": "early morning",
+   "who": [
+    "child",
+    "gale",
+    "tassel",
+    "townsfolk"
+   ],
+   "what": "The ferry ties up. Gale sends the child up to Mara, who is at the windmill on top of the hill, and warns them about the gap: the gust tore a plank out of the dock. Gale stays with her ferry: she is not sailing in this wind. Once the child is ashore she loops a rope across the gangway, since the ferry is staying put, and whenever they come back she talks from the rail.",
+   "whyNow": "The ferry has just docked.",
+   "cause": {
+    "type": "beat",
+    "of": "ferry.town"
+   },
+   "enters": [],
+   "knows": [
+    "Mara is waiting",
+    "the windmill is the crooked one on the hill"
+   ],
+   "childDoes": "walks off the ferry onto the dock",
+   "controls": "live",
+   "howKnows": "Gale says where Mara is; the windmill is in plain sight above the town.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Gale points up at the windmill, then down at the gap, and hops her fingers over her other hand.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "gale.dock.01"
+    },
+    {
+     "does": "the child walks down the gangway"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "gale.dock.02"
+    },
+    {
+     "anyOf": "gale.dock.back",
+     "if": "any time later that the child comes back to the ferry"
+    }
+   ],
+   "sources": [
+    "child.new",
+    "town.mara-scaffold",
+    "ferry.morning",
+    "gale.calls",
+    "p.gale.stop",
+    "p.gale.stays",
+    "p.dock.way"
+   ],
+   "trip": {
+    "from": "the ferry",
+    "to": "the town",
+    "changes": "the child is ashore, on the way to Mara"
+   },
+   "tie": "No counting here. It says where to go and why the easy way is broken."
+  },
+  {
+   "id": "dock.moves",
+   "kind": "beat",
+   "scene": "dock",
+   "title": "The gap, the crates and the bank",
+   "where": "the dock and the grassy bank below it",
+   "when": "early morning",
+   "who": [
+    "child",
+    "tassel",
+    "townsfolk"
+   ],
+   "what": "Tassel, who wants to see everything, darts ahead: over the gap in the dock, up a trader's half-unloaded crates, and down a grassy bank into town. The child follows. The gap is one plank wide, a long step for the grown-up passengers and a jump for a six-year-old, and the crates are stacked across the dock's own steps, so the child's way is over the top. Beside the crates a barrel rocks by itself and booms now and then. If the child pushes it over now, a pink knitted egg with a wind-up key rolls out, rocks upright, giggles and follows them. From the top of the crates the whole town shows: the windmill leaning and jerking, with gaps where braces have come off; a thread that should glow, sagging dark from the windmill over the rooftops to the bakery's cold chimney; the clock tower's hammer twitching; a market scale that keeps tipping. If the child falls, a loop of Tassel's thread lifts them back to the last safe spot.",
+   "whyNow": "It is the way into town: the gust took a plank out of the dock, and the trader's crates are across the steps.",
+   "cause": {
+    "type": "child",
+    "of": "the child walks along the dock"
+   },
+   "enters": [],
+   "knows": [
+    "the gust took a plank out of the dock",
+    "Mara is up at the windmill"
+   ],
+   "childDoes": "jumps the gap, climbs the crates, slides down the bank",
+   "controls": "live",
+   "howKnows": "Tassel darts ahead over each one. The first time each move is needed, a small picture shows its key or button.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Tassel mimes each move once: a hop over the gap, a scramble up the crates. The jump button pulses whenever the child stands at the gap.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child jumps the gap; Tassel copies the hop a beat late and overshoots"
+    },
+    {
+     "does": "the child climbs the crates; Tassel zips to the top and back"
+    },
+    {
+     "does": "if the child pushes the booming barrel over, the pink Gearling rolls out, giggles and follows them"
+    },
+    {
+     "does": "from the top, the town: the windmill jerks, and a gust runs through the flags and the grass; Tassel flinches"
+    },
+    {
+     "does": "the child slides down the bank; Tassel tries to slide too and spins out"
+    },
+    {
+     "anyOf": "tassel.fall",
+     "if": "the child fell and was lifted back"
+    }
+   ],
+   "sources": [
+    "dock.follow",
+    "dock.town-troubles",
+    "soundoff.arrival",
+    "screens.moves",
+    "tassel.just-woke",
+    "town.windmill-felt",
+    "tassel.quiet",
+    "p.town.background",
+    "tassel.fall",
+    "windmill.braces",
+    "windmill.thread",
+    "p.town.dark-thread",
+    "p.dock.way",
+    "p.tassel.finds-way",
+    "gearling.nugget",
+    "gearling.nugget.follows",
+    "p.roost.early",
+    "roost.find"
+   ],
+   "trip": {
+    "from": "the dock",
+    "to": "the edge of town",
+    "changes": "the child has learned to jump, climb and slide, and has seen what is wrong in town"
+   },
+   "tie": "No counting here. The child learns to jump, climb and slide, which they need to reach the Gearlings, and sees what the windmill is doing to the town."
+  },
+  {
+   "id": "dock.rafi",
+   "kind": "beat",
+   "scene": "dock",
+   "title": "Rafi",
+   "where": "the foot of the grassy bank, at the edge of town",
+   "when": "early morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi"
+   ],
+   "what": "A boy runs up looking at everybody's shoes: he is hunting for a little blue dog that sniffs them. (If the pink Gearling from the barrel is at the child's heels, he sees it first and shouts its name: Nugget.) His Gearlings blew away. Tassel asks if he is a Gearling, and he says who he is and what they are: Rafi, who looks after the Gearlings, his little wind-ups, and that big wind took them. Then he works out who the child is: they came off the ferry, with a light that talks, and Mara told the town a Skywright was coming today. Tassel asks what a Skywright is, and Rafi tells it, the way Mara told him: somebody who counts things right, so they work right. So the child can help him find his Gearlings, he says: please? He points back toward his roost. This meeting plays once: if the game is closed and opened again after it, Rafi is at his roost.",
+   "whyNow": "He heard the ferry horn. A ferry means new shoes, and one of his Gearlings cannot leave shoes alone.",
+   "cause": {
+    "type": "child",
+    "of": "the child reaches the foot of the bank"
+   },
+   "enters": [
+    {
+     "who": "rafi",
+     "how": "he runs up from the town, out of breath, looking at the ground",
+     "why": "he heard the horn and thinks his shoe-sniffing Gearling may have come to the ferry"
+    }
+   ],
+   "knows": [
+    "a big gust came through just now",
+    "the town has a crooked windmill",
+    "they are a Skywright, and a Skywright counts things right"
+   ],
+   "childDoes": "meets Rafi; answers him if they like",
+   "controls": "live",
+   "howKnows": "Rafi asks out loud, and points toward his roost.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Rafi peers behind the child's heels, throws his arms wide like a gust, holds his hands a Gearling's height apart and turns a key in the air; then he points at the child, puts his hands together, and waves them on toward the town.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "Rafi runs up and looks behind the child's heels"
+    },
+    {
+     "line": "rafi.dock.shoes.01",
+     "if": "no Gearling is following the child"
+    },
+    {
+     "line": "rafi.dock.nugget.01",
+     "if": "the pink Gearling from the barrel is following the child"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.dock.blew.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "tassel.gearling.01"
+    },
+    {
+     "line": "rafi.dock.who.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "rafi.dock.ask.01"
+    },
+    {
+     "line": "tassel.skywright.01"
+    },
+    {
+     "line": "rafi.dock.skywright.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "rafi.dock.ask.02"
+    },
+    {
+     "reply": "dock.rafi-reply"
+    }
+   ],
+   "sources": [
+    "dock.rafi-runs",
+    "dock.rafi-says",
+    "rafi.who",
+    "rafi.want",
+    "gearlings.what",
+    "p.rafi.shoes",
+    "p.rafi.busy",
+    "p.rafi.names",
+    "p.tassel.asks",
+    "ferry.morning",
+    "p.rafi.knows-skywright",
+    "p.roost.early",
+    "gearling.nugget.follows",
+    "p.reopen",
+    "p.rafi.skywright",
+    "world.skywrights"
+   ],
+   "asks": [
+    {
+     "who": "rafi",
+     "what": "help him find his Gearlings",
+     "why": "the gust blew them away, no grown-up has looked up from their own trouble, and the child is the Skywright Mara said was coming"
+    }
+   ],
+   "tie": "No counting here. It gives the child the reason for everything they do at the roost: Rafi's Gearlings are lost, and he asks the Skywright for help."
+  },
+  {
+   "id": "dock.rafi-reply",
+   "kind": "reply",
+   "scene": "dock",
+   "title": "Answering Rafi",
+   "where": "the foot of the bank",
+   "when": "early morning",
+   "who": [
+    "child",
+    "rafi"
+   ],
+   "what": "The child can say one of three things to Rafi: \"I'll help you look!\", \"How many did you lose?\" or \"A blue dog?\" He answers each (he does not know how many: he never counted them this morning), and remembers which one they said. Whatever they say, or if they say nothing, he says he has to get back in case they come home, and runs ahead toward his roost, looking back.",
+   "whyNow": "Rafi has just said his Gearlings blew away.",
+   "cause": {
+    "type": "beat",
+    "of": "dock.rafi"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi looks after Gearlings, and a gust blew them away"
+   ],
+   "childDoes": "taps a reply to hear it, taps again to say it; or just goes with him",
+   "controls": "live",
+   "howKnows": "Three small pictures appear; each says its words when tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Each reply shows as a picture: two hands reaching out, a row of question marks, a little blue dog.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child picks a reply, or none"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "rafi.dock.come.01"
+    },
+    {
+     "does": "Rafi runs ahead toward his roost and looks back; if the child wanders off he goes on, and is at the roost when they come"
+    }
+   ],
+   "sources": [
+    "child.says",
+    "child.replies",
+    "p.rafi.remembers",
+    "dock.rafi-says",
+    "p.rafi.busy"
+   ],
+   "asker": "rafi",
+   "replies": [
+    {
+     "id": "help",
+     "intent": "offering",
+     "line": "child.reply.rafi.help",
+     "answer": [
+      "rafi.answer.help"
+     ]
+    },
+    {
+     "id": "many",
+     "intent": "asking",
+     "line": "child.reply.rafi.many",
+     "answer": [
+      "rafi.answer.many"
+     ]
+    },
+    {
+     "id": "dog",
+     "intent": "puzzled",
+     "line": "child.reply.rafi.dog",
+     "answer": [
+      "rafi.answer.dog"
+     ]
+    }
+   ],
+   "tie": "No counting here. One reply, \"How many did you lose?\", is the question the roost goes on to answer."
+  },
+  {
+   "id": "town.mara",
+   "kind": "beat",
+   "scene": "dock",
+   "title": "To the roost, and Mara up on the windmill",
+   "where": "the path to the roost, below the windmill's hill",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "mara"
+   ],
+   "what": "On the way to the roost the windmill is right above. It jerks, and Tassel waves its tail back at it. Rafi, if he is with them, puts it right: it is not waving, it is broken; some bits came off this morning, so it wobbles, and then the wind goes crazy. Mara calls down from the scaffold: she can't come down, because if she lets go the whole thing shakes loose, so the child should help Rafi first. She calls once, the first time the child comes in sight of the scaffold, whether Rafi is beside them or not.",
+   "whyNow": "The windmill is right above them, and Mara has seen the ferry come in.",
+   "cause": {
+    "type": "child",
+    "of": "the child comes in sight of the scaffold, with Rafi or alone"
+   },
+   "enters": [
+    {
+     "who": "mara",
+     "how": "she is up on the scaffold, both hands on a rope, and shouts down",
+     "why": "she sent for the child, and she cannot come down"
+    }
+   ],
+   "knows": [
+    "Mara is who they came for",
+    "Rafi needs help",
+    "the windmill is broken"
+   ],
+   "childDoes": "looks up; goes on to the roost",
+   "controls": "live",
+   "howKnows": "Mara says it herself: help Rafi first.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Mara starts to wave, the rope slips, and she waves with her elbow instead; she points her chin down the path toward the roost and nods.",
+   "camera": "the play camera; it turns to show Mara for at most 5 seconds while the child can still move",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the windmill jerks; a gust runs through the grass; Tassel waves its tail at the windmill"
+    },
+    {
+     "line": "rafi.waving.01",
+     "if": "Rafi is with the child"
+    },
+    {
+     "does": "the camera turns to Mara on the scaffold for a moment; the child can still move"
+    },
+    {
+     "line": "mara.call.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "rafi.mara.01",
+     "if": "Rafi is with the child"
+    },
+    {
+     "pause": 0.8
+    },
+    {
+     "line": "mara.call.02",
+     "if": "Rafi is with the child"
+    },
+    {
+     "line": "mara.call.alone.01",
+     "if": "the child is alone"
+    }
+   ],
+   "sources": [
+    "town.mara-scaffold",
+    "mara.who",
+    "mara.want",
+    "mara.far",
+    "child.new",
+    "p.mara.person",
+    "p.mara.call",
+    "p.tassel.mixups",
+    "world.windmill-cause",
+    "town.windmill-felt",
+    "windmill.braces",
+    "dock.rafi-says",
+    "p.windmill.order"
+   ],
+   "asks": [
+    {
+     "who": "mara",
+     "what": "help Rafi first",
+     "why": "she cannot let go of the windmill, and it is not going anywhere"
+    }
+   ],
+   "tie": "No counting here. It tells the child why the person they came for isn't meeting them, and that helping Rafi comes first."
+  },
+  {
+   "id": "town.three",
+   "kind": "moment",
+   "scene": "town",
+   "title": "Plum, Orin and Bea",
+   "where": "Plum's bakery, the clock tower and the market, around the square",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "plum",
+    "orin",
+    "bea",
+    "townsfolk"
+   ],
+   "what": "Each of the three is stuck at their morning job because of the windmill, and the child can see it happen: every time the windmill jerks, the hammer of Orin's clock stops short of its bell and the empty pan of Bea's scale tips; and the thread from the windmill to Plum's chimney hangs dark, so his oven stays cold. Each says one short thing the first time the child comes close with no Gearlings behind them, a different thing the first time Gearlings are trailing behind the child, and another once all ten are home for good. One line each time, the first that fits; after that they only look up and nod. None asks for anything, and none says where a runaway is.",
+   "whyNow": "They are trying to get their morning work done, and the windmill keeps spoiling it.",
+   "cause": {
+    "type": "child",
+    "of": "the child comes close to one of them"
+   },
+   "enters": [
+    {
+     "who": "plum",
+     "how": "he is at his cold oven with a tray of buns on his hip",
+     "why": "it is his bakery, and the oven will not warm"
+    },
+    {
+     "who": "orin",
+     "how": "he is at the foot of his clock tower, by the rope that lets the hammer go, one hand cupped to his ear",
+     "why": "he is trying to get the clock to strike"
+    },
+    {
+     "who": "bea",
+     "how": "she is behind her market counter with an apple in her hand",
+     "why": "she is trying to weigh it, and her scale will not sit level"
+    }
+   ],
+   "knows": [
+    "the windmill is broken and the wind comes in jerks"
+   ],
+   "childDoes": "walks past, or stops to listen; nothing is asked of them",
+   "controls": "live",
+   "howKnows": "Nothing to do. Each line is about that person's own trouble.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Plum holds his hand in the oven and shakes his head. Orin lets the hammer go and cups his ear. Bea steadies the pan with one finger and it tips again.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "anyOf": "plum.after",
+     "if": "all ten are home for good, and the child comes close to Plum"
+    },
+    {
+     "line": "plum.roof.01",
+     "if": "otherwise: the two from his roof are among the Gearlings following the child"
+    },
+    {
+     "anyOf": "plum.followers",
+     "if": "otherwise: Gearlings are following the child, the first time they pass Plum that way"
+    },
+    {
+     "anyOf": "plum.alone",
+     "if": "otherwise: the first time the child comes close to Plum"
+    },
+    {
+     "anyOf": "orin.after",
+     "if": "all ten are home for good, and the child comes close to Orin"
+    },
+    {
+     "anyOf": "orin.followers",
+     "if": "otherwise: Gearlings are following the child, the first time they pass Orin that way"
+    },
+    {
+     "anyOf": "orin.alone",
+     "if": "otherwise: the first time the child comes close to Orin"
+    },
+    {
+     "anyOf": "bea.after",
+     "if": "all ten are home for good, and the child comes close to Bea"
+    },
+    {
+     "anyOf": "bea.followers",
+     "if": "otherwise: Gearlings are following the child, the first time they pass Bea that way"
+    },
+    {
+     "anyOf": "bea.alone",
+     "if": "otherwise: the first time the child comes close to Bea"
+    }
+   ],
+   "sources": [
+    "town.three",
+    "town.stuck",
+    "dock.town-troubles",
+    "plum.who",
+    "plum.want",
+    "orin.who",
+    "orin.want",
+    "bea.who",
+    "bea.want",
+    "town.walk-in",
+    "p.plum.person",
+    "p.plum.doing",
+    "p.orin.person",
+    "p.orin.doing",
+    "p.bea.person",
+    "p.bea.doing",
+    "p.town.three-lines",
+    "p.town.background",
+    "windmill.thread",
+    "p.windmill.order"
+   ],
+   "trigger": "the child comes within a few steps of Plum, Orin or Bea",
+   "stopsPlay": false,
+   "from": "want: each wants their own machine to work (a warm oven, a clock that strikes, a level scale)",
+   "tie": "No counting here. They show that one broken machine is behind every trouble in town. Mending it is what the child's counting does next time."
+  },
+  {
+   "id": "roost.arrive",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The roost",
+   "where": "Rafi's roost: ten perches in two rows of five, his chalk board beside it",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "Rafi's roost: ten perches in two rows of five, each with a brass plate that shows its own number and lights when a Gearling lands on it, and his chalk board beside it, blank. Three Gearlings are on their perches. One of them is asleep: its lid lifts and drops with each snore. Tassel takes the snore for a growl and hides behind the child, and Rafi laughs: that is just Yawn, who slept through the whole wind. Any runaway the child has already found waits beside the roost. If the child comes without Rafi, he is already there, and calls them over.",
+   "whyNow": "The child has come to the roost, with Rafi or after him.",
+   "cause": {
+    "type": "child",
+    "of": "the child reaches the roost"
+   },
+   "enters": [
+    {
+     "who": "gearlings",
+     "how": "three are on their perches; the rest are out in town, or waiting beside the roost if the child has found them already",
+     "why": "the gust blew seven away and these three stayed"
+    }
+   ],
+   "knows": [
+    "Rafi looks after the Gearlings",
+    "a gust blew some away",
+    "Mara said to help Rafi first"
+   ],
+   "childDoes": "walks up and looks",
+   "controls": "live",
+   "howKnows": "The camera shows all ten perches for a moment. Nothing to do yet.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The sleeper's lid lifts and drops with each breath; then Tassel shrinks into a knot behind the child and peeks, and Rafi points at the sleeping one and lays his cheek on his hands. The speaker picture that turns the sound on shows here while the sound is off.",
+   "camera": "the camera frames all ten perches for at most 3 seconds while the child can still move, then the play camera, placed so the perches, the Gearlings and the board stay in view with nobody in front of them",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.roost.call.01",
+     "if": "the child comes in sight of the roost without Rafi beside them"
+    },
+    {
+     "does": "the camera frames all ten perches for a moment; the child can still move"
+    },
+    {
+     "does": "one of the three snores: its lid lifts and drops"
+    },
+    {
+     "does": "Tassel pulls into a knot behind the child, then peeks"
+    },
+    {
+     "line": "tassel.growl.01"
+    },
+    {
+     "line": "rafi.growl.01"
+    }
+   ],
+   "sources": [
+    "roost.what",
+    "roost.camera",
+    "gearling.cubby",
+    "gearling.yawn",
+    "gearling.champ",
+    "p.roost.snore",
+    "p.tassel.mixups",
+    "p.rafi.names",
+    "soundoff.picture",
+    "roost.find",
+    "p.roost.early",
+    "screens.grown-up-step",
+    "p.reopen"
+   ],
+   "tie": "No counting here. It shows the child the ten perches, the three who stayed and the blank board before they are asked anything."
+  },
+  {
+   "id": "roost.three",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "Rafi's three",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key starts to shine; when the count is done each goes back to what it was doing. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and chimes sound at empty perches and nobody comes; ring fewer, and some of the three are not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. There is no second try at this first count: however the tapping went, what counts is the number the child rings, and either way the board ends up with a 3. (If the child taps on and on until the count passes ten, Rafi laughs and asks them to count again from the first one.) If the child walks away before picking a bell, he counts them himself too. He never counts for a child who is only slow.",
+   "whyNow": "His board is blank: the gust came before he could mark his board, and nothing else can be counted until it has a number.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.arrive"
+   },
+   "enters": [],
+   "knows": [
+    "three Gearlings are on the perches",
+    "Rafi's board is blank"
+   ],
+   "childDoes": "taps each of the three Gearlings, then sets that number on the bell bar and pulls it",
+   "controls": "live",
+   "howKnows": "Rafi asks. Then he points at the bells, which pulse once together; each says its number when tapped.",
+   "choices": [],
+   "lesson": "The child counts three things one by one and says how many: the last number said is how many there are. Ring four and a bell rings at an empty perch; ring two and the third Gearling keeps waiting.",
+   "silentTwin": "Rafi points at each of the three in turn, then at his blank board, then at the bell bar. Each counted key starts to shine.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.dawn.ask.01"
+    },
+    {
+     "does": "the child taps each of the three; the Skywright says each number; each counted key starts to shine"
+    },
+    {
+     "line": "sky.count.01"
+    },
+    {
+     "anyOf": "rafi.dawn.again",
+     "if": "the child tapped on and on and the count passed ten: they count the three again from the first"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.dawn.how-many.01"
+    },
+    {
+     "does": "the child taps a bell (the Skywright says its number softly), taps it again to set it, and pulls the bar: it rings that many perches"
+    },
+    {
+     "line": "sky.think.01"
+    },
+    {
+     "line": "sky.tell.01"
+    },
+    {
+     "line": "rafi.dawn.chalk.01",
+     "if": "the child rang three"
+    },
+    {
+     "line": "rafi.count.01",
+     "if": "the child rang another number, or walked away before telling: Rafi counts them himself, touching each"
+    },
+    {
+     "line": "rafi.thats-how-many.01",
+     "if": "after his own count"
+    },
+    {
+     "does": "Rafi chalks three marks and a 3; the count is saved"
+    }
+   ],
+   "sources": [
+    "roost.rafi-three",
+    "roost.board-blank",
+    "roost.tally",
+    "roost.bell-bar",
+    "roost.math",
+    "roost.teach",
+    "roost.rafi-waits",
+    "child.counts-aloud",
+    "gearlings.still",
+    "rafi.day",
+    "gearlings.habits-between"
+   ],
+   "asks": [
+    {
+     "who": "rafi",
+     "what": "count the ones on their perches with him",
+     "why": "the gust came before he chalked his morning tally"
+    }
+   ],
+   "tie": "The first counting: three things, one by one, and saying how many. It also puts the first number on the board, which every later count starts from."
+  },
+  {
+   "id": "roost.ask",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "Help me get the rest home",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi"
+   ],
+   "what": "Only three. Rafi asks the child to help him get the rest home, and says why he cannot go himself: he has to stay at the roost in case one comes back by itself, because he is the one who counts each one up and chalks it. Tassel's tail swings toward the nearest ones still out. If runaways are already waiting beside the roost, they line up now and the first homecoming starts straight away.",
+   "whyNow": "Now they know how many are home.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.three"
+   },
+   "enters": [],
+   "knows": [
+    "three are home",
+    "the other perches are empty"
+   ],
+   "childDoes": "answers Rafi if they like, and sets off",
+   "controls": "live",
+   "howKnows": "Rafi asks. The empty perches glow, and Tassel's tail swings toward the nearest runaways.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Rafi sweeps his arm over the empty perches and then out toward the town; Tassel mimes a Gearling hopping onto a perch.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.ask.01"
+    },
+    {
+     "reply": "roost.ask-reply"
+    },
+    {
+     "does": "Tassel's tail swings toward the nearest group still out"
+    }
+   ],
+   "sources": [
+    "roost.rafi-ask-line",
+    "roost.groups",
+    "roost.what",
+    "tassel.way",
+    "soundoff.roost",
+    "p.rafi.busy",
+    "p.roost.early",
+    "roost.find"
+   ],
+   "asks": [
+    {
+     "who": "rafi",
+     "what": "help get the rest of the Gearlings home",
+     "why": "only three are on their perches, and he has to stay at the roost to count each one up when it comes"
+    }
+   ],
+   "tie": "No counting here. It sets the task: seven perches are empty."
+  },
+  {
+   "id": "roost.ask-reply",
+   "kind": "reply",
+   "scene": "roost",
+   "title": "Answering Rafi at the roost",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "rafi"
+   ],
+   "what": "If no runaway is waiting beside the roost, the child can answer Rafi one of three ways: \"Where should I look?\", \"What do they look like?\" or \"I'll find them all!\" He answers each: listen for them, they are noisy when they are having fun; they are all different, but every one has a wind-up key that turns; all of them, even Nugget, who is really good at hiding? A child who says nothing just sets off.",
+   "whyNow": "Rafi has just asked for their help.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.ask"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi wants the rest found"
+   ],
+   "childDoes": "taps a reply to hear it, taps again to say it; or just goes",
+   "controls": "live",
+   "howKnows": "Three small pictures appear; each says its words when tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Each reply shows as a picture: a hand shading the eyes, a Gearling outline with a question mark, a running child.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child picks a reply"
+    }
+   ],
+   "sources": [
+    "child.says",
+    "child.replies",
+    "p.roost.replies",
+    "gearlings.act",
+    "p.roost.early"
+   ],
+   "asker": "rafi",
+   "replies": [
+    {
+     "id": "where",
+     "intent": "asking where",
+     "line": "child.reply.roost.where",
+     "answer": [
+      "rafi.answer.where"
+     ]
+    },
+    {
+     "id": "look-like",
+     "intent": "asking what",
+     "line": "child.reply.roost.look-like",
+     "answer": [
+      "rafi.answer.look-like"
+     ]
+    },
+    {
+     "id": "go",
+     "intent": "eager",
+     "line": "child.reply.roost.go",
+     "answer": [
+      "rafi.answer.go"
+     ]
+    }
+   ],
+   "tie": "No counting here. Two of the answers tell the child how to look."
+  },
+  {
+   "id": "roost.find",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "Looking and listening",
+   "where": "Plum's roof, the barrel by the dock, the long grass",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "gearlings",
+    "plum"
+   ],
+   "what": "Seven are out, in three places, and the child can go to them in any order: two on the baker's roof, one in the barrel by the dock, four in the long grass. Each is doing its favourite thing where the gust dropped it, so each can be found by looking and listening. A found Gearling follows the child, and followers keep up even at a run. Tassel says nothing while the child explores. Asked the way (the Tassel button), it bobs up above the roofs, looks and listens, and points with its tail to the nearest ones still out; with Gearlings in tow it points home to the roost. If the child is stuck (a long pause, about twenty seconds with nothing found) or asks, Tassel flies to the nearest glowing empty perch, then asks how many are still out, then points its tail to one group at a time.",
+   "whyNow": "They are out there until someone brings them home.",
+   "cause": {
+    "type": "child",
+    "of": "the child sets off from the roost"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi's Gearlings are wind-up things, lost in the gust",
+    "they need to come home to the roost"
+   ],
+   "childDoes": "climbs the trellis, pushes the barrel, walks into the long grass; leads each group back",
+   "controls": "live",
+   "howKnows": "Each can be seen or heard: a sail and a ticking arm above the grass, a barrel that rocks and booms, a red bean bouncing on a roof. Asked the way, Tassel points.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Tassel mimes each new move once (a scramble up the trellis, a shove at the barrel); its tail points when asked.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "anyOf": "tassel.steps.next-group",
+     "if": "the child presses the Tassel button to ask the way"
+    },
+    {
+     "does": "followers keep up even at a run; each one home is saved as it perches"
+    },
+    {
+     "anyOf": "tassel.attention",
+     "if": "the child is stuck or asks for help while finding: Tassel flies to the nearest glowing empty perch"
+    },
+    {
+     "anyOf": "tassel.strategy.still-out",
+     "if": "the child asks for more help while finding"
+    }
+   ],
+   "sources": [
+    "roost.groups",
+    "gearlings.act",
+    "gearling.boing",
+    "gearling.dandy",
+    "gearling.nugget",
+    "gearling.zoom",
+    "gearling.wag",
+    "gearling.hike",
+    "gearling.tock",
+    "tassel.way",
+    "tassel.button",
+    "roost.saves",
+    "roost.find",
+    "roost.help-finding",
+    "roost.help-strategy-line",
+    "tassel.offer",
+    "p.tassel.finds-way",
+    "tassel.quiet"
+   ],
+   "trip": {
+    "from": "the roost",
+    "to": "each hiding place and back",
+    "changes": "each trip brings Gearlings home to be counted"
+   },
+   "tie": "No counting here. Out here the child gathers the ones to count. The counting happens when they are home."
+  },
+  {
+   "id": "roost.find-roof",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The two on the baker's roof",
+   "where": "Plum's bakery: the trellis up its wall, and the flat stone top of its roof",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "gearlings",
+    "plum"
+   ],
+   "what": "Something red bounces on the stone top of Plum's roof, and something yellow sits beside it with its face to the sky. The way up is the brass-rung trellis on the bakery wall. Boing bounced up it copying the gust, and then looked down: up was easy, down is scary. It has been waiting for a friend to go down with, so when the child climbs up it follows them down, one bounce per rung. Dandy was floated up there like a dandelion seed and has been watching the clouds; it notices the child only when they come close, and when the child climbs down it steps off the edge and floats down under its umbrella top. Inside, Plum thinks the thumping is pigeons.",
+   "whyNow": "They are still where the gust left them.",
+   "cause": {
+    "type": "child",
+    "of": "the child climbs the trellis onto Plum's roof"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi's Gearlings are wind-up things, lost in the gust"
+   ],
+   "childDoes": "climbs the trellis, walks up to the two, climbs back down; they come too",
+   "controls": "live",
+   "howKnows": "The red one bouncing shows against the sky from the square, and the trellis has brass rungs to climb.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The bouncing and the floating can both be seen, and the rungs of the trellis glint.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child climbs the trellis"
+    },
+    {
+     "does": "Boing copies the child's moves; Dandy opens its eyes and smiles"
+    },
+    {
+     "does": "the child climbs down; Boing follows, one bounce per rung; Dandy steps off the edge and floats down"
+    }
+   ],
+   "sources": [
+    "roost.groups",
+    "gearling.boing",
+    "gearling.boing.follows",
+    "gearling.dandy",
+    "gearling.dandy.follows",
+    "gearlings.act"
+   ],
+   "trip": {
+    "from": "the square",
+    "to": "Plum's roof",
+    "changes": "two Gearlings are following the child"
+   },
+   "tie": "No counting here. Two more are on their way home, and the child knows these two by what they do."
+  },
+  {
+   "id": "roost.find-barrel",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The one in the barrel",
+   "where": "the dock, beside the trader's crates",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "gearlings"
+   ],
+   "what": "A barrel by the dock rocks by itself and booms. The gust rolled Nugget into it, and its boom sounded so wonderful in there that it stayed, booming. The child pushes the barrel over; Nugget rolls out, rocks upright and giggles. It is shy: it rocks along behind the child's legs and peeks out. (A child who pushed the barrel over on the way off the ferry has done this already.)",
+   "whyNow": "It is still where the gust left it.",
+   "cause": {
+    "type": "child",
+    "of": "the child pushes the booming barrel over"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi's Gearlings are wind-up things, lost in the gust"
+   ],
+   "childDoes": "pushes the barrel over",
+   "controls": "live",
+   "howKnows": "The barrel rocks and booms by itself.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The barrel rocks and jumps with each boom.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the barrel rocks and booms"
+    },
+    {
+     "does": "the child pushes it over; the pink Gearling rolls out, rocks upright and giggles"
+    },
+    {
+     "does": "it follows, peeking from behind the child's legs"
+    }
+   ],
+   "sources": [
+    "roost.groups",
+    "gearling.nugget",
+    "gearling.nugget.follows",
+    "gearlings.act",
+    "p.roost.early"
+   ],
+   "trip": {
+    "from": "the roost",
+    "to": "the dock",
+    "changes": "one Gearling is following the child"
+   },
+   "tie": "No counting here. One more is on its way home."
+  },
+  {
+   "id": "roost.find-grass",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The four in the long grass",
+   "where": "the long grass at the edge of town",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "gearlings"
+   ],
+   "what": "Four are in the long grass, and three of them show above it: a white sail zigzagging back and forth, a ticking arm standing straight up, a tall can on long legs stretching up to look around. The fourth is down in the grass, sniffing. When the child walks in, Zoom sails a ring round them and tags along; Tock falls in behind, ticking in step with their feet; Hike follows because it thinks the child is off exploring too. And a little blue tin dog trots up and sniffs their shoes: Wag, the one Rafi ran to the ferry looking for. It follows anyone who comes near. The child can bring them home a few at a time or all four together.",
+   "whyNow": "They are still where the gust left them.",
+   "cause": {
+    "type": "child",
+    "of": "the child walks into the long grass"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi's Gearlings are wind-up things, lost in the gust"
+   ],
+   "childDoes": "walks near each one; they follow",
+   "controls": "live",
+   "howKnows": "The sail, the ticking arm and the long legs show above the grass, and the grass parts round the child.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "All four can be seen: three above the grass, and the blue one where the grass shakes.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child walks into the long grass"
+    },
+    {
+     "does": "Zoom circles the child; Tock ticks in step; Hike stretches up, then follows; Wag sniffs the child's shoes and trots after them"
+    },
+    {
+     "does": "they follow the child home, the grass parting round them"
+    }
+   ],
+   "sources": [
+    "roost.groups",
+    "gearling.zoom",
+    "gearling.zoom.follows",
+    "gearling.wag",
+    "gearling.wag.follows",
+    "gearling.hike",
+    "gearling.hike.follows",
+    "gearling.tock",
+    "gearling.tock.follows",
+    "gearlings.act",
+    "p.rafi.shoes"
+   ],
+   "trip": {
+    "from": "the roost",
+    "to": "the long grass",
+    "changes": "up to four Gearlings are following the child"
+   },
+   "tie": "No counting here. The child finds the blue dog Rafi ran to the ferry to look for, and the last group comes home."
+  },
+  {
+   "id": "roost.first-home",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The first ones home",
+   "where": "in front of the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "The first runaways home line up in front of the roost (with any that were found before Rafi asked). Rafi shows how he counts them up: he taps the number on his board, says it, and counts on from it, and each Gearling he counts hops to the perch with its number. He does one, and a second if two or more came. If more are waiting, the rest are the child's. If Rafi's own count brings five home, the windmill's gust and the cover come before the child's turn. When the last of a group lands, Rafi says where it was found.",
+   "whyNow": "Gearlings are home and waiting, and each has to go to the perch with its number.",
+   "cause": {
+    "type": "child",
+    "of": "the child brings the first runaways back to the roost"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi's board says how many are home",
+    "each perch has its own number"
+   ],
+   "childDoes": "watches Rafi count one or two up",
+   "controls": "live",
+   "howKnows": "Rafi does it first, out loud: he taps his number, says it, and counts on.",
+   "choices": [],
+   "lesson": "Counting on: start from the number already home, and each new one gets the next number. Start again from one, and the Gearling hops to perch one, bumps the one sitting there and tumbles back.",
+   "silentTwin": "Rafi's chalk points at the board's number, then at each newcomer; the plate on each perch flashes when a Gearling lands on it. The first time, Tassel mimes it once: the board, then a Gearling, then the hop.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.example.start.01"
+    },
+    {
+     "does": "he points at the first newcomer"
+    },
+    {
+     "line": "rafi.count.01"
+    },
+    {
+     "does": "it hops to the perch with that number; a second one the same way if two or more came"
+    },
+    {
+     "line": "rafi.example.last.01"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.found.roof.01",
+     "if": "the last of the roof pair has landed"
+    },
+    {
+     "line": "rafi.found.barrel.01",
+     "if": "the barrel Gearling has landed"
+    }
+   ],
+   "sources": [
+    "roost.count-up",
+    "roost.consequences",
+    "roost.tally",
+    "roost.where-found",
+    "roost.found-line",
+    "child.counts-aloud",
+    "gearlings.still",
+    "gearlings.greet",
+    "roost.math"
+   ],
+   "tie": "Rafi shows counting on once, out loud, before the child is asked to do it."
+  },
+  {
+   "id": "roost.turns",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The child's turns, and what the roost does",
+   "where": "in front of the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "Each time Gearlings are waiting in the line, the child counts them up. The first time, Rafi says it is their turn and to start from his number, and the board's number glows. To count, the child taps things: a tap on the number on Rafi's board says that number and starts the count there, and each waiting Gearling tapped after it gets the next number and hops to the perch with that number. The board always shows how many are home in all. A waiting Gearling tapped first, with no start number, gets one: it hops to perch one, bumps the Gearling already sitting there and tumbles back. A Gearling already home tapped after the board takes a number too, so the first newcomer gets a number one too high, finds an empty perch below it and hops back. A count that runs past ten finds no perch. After any of these Rafi says what he saw, the Gearlings still waiting stay in the line, and the child tries again at once. Nothing is lost and nobody says \"wrong\". Once the cover is down there are two right ways to start: the board's number, or the cover's 5 and then each Gearling in view on the bottom row before the new ones. (Start from the cover's 5 and skip the ones in view, and the first newcomer bumps into one of them.) Tassel helps only if the child is stuck (a long pause, about twenty seconds with no progress, or two misses on the same count) or asks: it flies to the board, then asks a question (where does the counting start?), then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. With Tassel pointing at each one, the child always finishes the count. When the last of a group lands, Rafi says where it was found. When the tenth lands, the Gearlings' ticking joins the town's music.",
+   "whyNow": "More Gearlings are waiting in the line.",
+   "cause": {
+    "type": "child",
+    "of": "the child brings more runaways home"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi showed how: start from the number on his board"
+   ],
+   "childDoes": "taps the number to start from (the one on Rafi's board, or the cover's 5), then each waiting Gearling; tries again after a miss; asks Tassel for help if they want",
+   "controls": "live",
+   "howKnows": "Rafi showed it, and the first time he says to start from his number while it glows. A count that misses shows as a bump, a gap or a Gearling with no perch. Tassel offers help after a long pause or two misses.",
+   "choices": [],
+   "lesson": "The world shows where a count went wrong: a bump means the count started too low, a gap means one got two numbers, no perch means the count ran past the end.",
+   "silentTwin": "Bumps, gaps and missing perches are all visible. The plate on a perch flashes when a Gearling lands on it.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "anyOf": "rafi.handover",
+     "if": "this is the child's first turn of their own"
+    },
+    {
+     "does": "the child counts the newcomers up"
+    },
+    {
+     "line": "sky.count.01"
+    },
+    {
+     "anyOf": "rafi.bump",
+     "if": "a Gearling bumped one already home, in view"
+    },
+    {
+     "anyOf": "rafi.bump-hidden",
+     "if": "the bump was under the cover"
+    },
+    {
+     "anyOf": "rafi.gap",
+     "if": "a Gearling found an empty perch below it"
+    },
+    {
+     "anyOf": "rafi.no-perch",
+     "if": "there was no perch for that number"
+    },
+    {
+     "anyOf": "rafi.fixed",
+     "if": "the child fixed the count with no help"
+    },
+    {
+     "anyOf": "tassel.attention",
+     "if": "Tassel helps: it flies to what matters"
+    },
+    {
+     "anyOf": "tassel.strategy.where-start",
+     "if": "help, before any miss"
+    },
+    {
+     "anyOf": "tassel.strategy.home-already",
+     "if": "help, after a bump with no cover down"
+    },
+    {
+     "anyOf": "tassel.strategy.under-cover",
+     "if": "help, after a bump under the cover"
+    },
+    {
+     "anyOf": "tassel.strategy.in-view",
+     "if": "help, after a bump on the bottom row with the cover down"
+    },
+    {
+     "anyOf": "tassel.strategy.two-numbers",
+     "if": "help, after a gap"
+    },
+    {
+     "anyOf": "tassel.strategy.everyone-turn",
+     "if": "help, after one was missed"
+    },
+    {
+     "anyOf": "tassel.steps.start-here",
+     "if": "help: one step at a time"
+    },
+    {
+     "anyOf": "tassel.steps.now-this-one",
+     "if": "help: the next step"
+    },
+    {
+     "anyOf": "tassel.together",
+     "if": "help: doing it together"
+    },
+    {
+     "line": "rafi.found.roof.01",
+     "if": "the last of the roof pair has landed"
+    },
+    {
+     "line": "rafi.found.barrel.01",
+     "if": "the barrel Gearling has landed"
+    },
+    {
+     "line": "rafi.found.long-grass.01",
+     "if": "the last of the long-grass four has landed"
+    },
+    {
+     "does": "when the tenth lands, the Gearlings' ticking joins the music"
+    }
+   ],
+   "sources": [
+    "roost.count-up",
+    "roost.consequences",
+    "roost.never-wrong",
+    "tassel.never",
+    "tassel.offer",
+    "tassel.quiet",
+    "tassel.knot",
+    "tassel.variants",
+    "tassel.attention-short",
+    "roost.timings",
+    "roost.teach",
+    "roost.where-found",
+    "roost.found-line",
+    "roost.ticking",
+    "roost.together-finishes"
+   ],
+   "tie": "The main counting part: counting on from the number already home, with the roost showing what any other count really does."
+  },
+  {
+   "id": "roost.gust",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The gust and the cover",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "The windmill jerks all morning, and once five or more are home, after the turn that got them there, a big jerk sends another gust through. (The game times it that way so the child meets the cover before the end.) The roost rattles, the Gearlings on it hold on, and any still waiting in the line huddle. Rafi pulls a canvas cover over the top row so they stay put, and chalks a 5 on it so he knows how many are under there. His board still shows how many are home in all; the 5 on the cover stands only for the five on the top row. The gust never comes during a count, and not after the turn that fills the roost: if the child brings one Gearling home first and then all six others in one trip, the roost fills before the cover can come, and they first see Rafi pull the cover down when the windmill jolts.",
+   "whyNow": "The windmill jerks again, between counts.",
+   "cause": {
+    "type": "child",
+    "of": "a turn has ended with five to nine home"
+   },
+   "enters": [],
+   "knows": [
+    "the windmill throws gusts",
+    "a gust is what blew the Gearlings away"
+   ],
+   "childDoes": "watches; stays free to move",
+   "controls": "live",
+   "howKnows": "Rafi says why he is covering them and why he chalks the number.",
+   "choices": [],
+   "lesson": "From here the child counts on from Gearlings they cannot see: the 5 chalked on the cover stands for the five under it.",
+   "silentTwin": "The grass flattens, the roost rattles, the Gearlings clutch their perches; Rafi pulls the cover down and chalks a 5 on it.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the windmill lurches; a gust flattens the grass and rattles the roost"
+    },
+    {
+     "does": "Tassel's tail whips toward the windmill"
+    },
+    {
+     "line": "rafi.gust.01"
+    },
+    {
+     "does": "Rafi pulls the cover over the top row and chalks 5 on it; it is saved"
+    }
+   ],
+   "sources": [
+    "roost.cover",
+    "roost.cover-why",
+    "town.windmill-felt",
+    "world.tone",
+    "roost.cover-when"
+   ],
+   "tie": "From here the child has to count on from Gearlings they cannot see."
+  },
+  {
+   "id": "roost.ten",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The count of ten",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key starts to shine, so the child can see who has had a turn. Their own tenth count rings the roost's big low bell, the bell of ten. (It is not one of the bell bar's ten small bells: only a full count of ten rings it.) If one is missed, the count stops at nine and the bell waits; if one is counted twice, the count reaches eleven, Rafi says somebody got counted again, and the child counts them again from the first. Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock.",
+   "whyNow": "All ten perches are full, and after that gust Rafi wants to be sure.",
+   "cause": {
+    "type": "child",
+    "of": "the child counts the tenth Gearling onto its perch"
+   },
+   "enters": [],
+   "knows": [
+    "ten perches, ten Gearlings",
+    "Gale stayed at the dock"
+   ],
+   "childDoes": "taps each of the ten, in any order",
+   "controls": "live",
+   "howKnows": "Rafi asks. Each counted Gearling's key keeps shining, so the child can see who has had a turn.",
+   "choices": [],
+   "lesson": "Counting ten things one by one: skip one and the count stops at nine with no bell; count one twice and the last one gets eleven, and there are only ten.",
+   "silentTwin": "Each counted key shines; the bell of ten is one large pulse through the whole roost, then the plates light one to ten.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.reveal.01"
+    },
+    {
+     "does": "the child taps each of the ten; the Skywright says each number; each counted key starts to shine"
+    },
+    {
+     "line": "sky.count.01"
+    },
+    {
+     "anyOf": "rafi.ten.no-bell",
+     "if": "the count stopped with one not counted"
+    },
+    {
+     "anyOf": "rafi.ten.again",
+     "if": "one was counted again"
+    },
+    {
+     "anyOf": "tassel.strategy.everyone-turn",
+     "if": "help, when one was missed"
+    },
+    {
+     "anyOf": "tassel.strategy.two-numbers",
+     "if": "help, when one was counted again"
+    },
+    {
+     "anyOf": "tassel.steps.top-row",
+     "if": "help: one step at a time"
+    },
+    {
+     "anyOf": "tassel.steps.bottom-row",
+     "if": "help: the next step"
+    },
+    {
+     "does": "the low bell of ten rings; the plates light one to ten"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.cheer.01"
+    },
+    {
+     "does": "the ferry's horn toots back from the dock; people in the square turn to look"
+    }
+   ],
+   "sources": [
+    "roost.ten",
+    "roost.ticking",
+    "end.earned",
+    "p.gale.stays",
+    "gearlings.still",
+    "tassel.praise",
+    "child.counts-aloud"
+   ],
+   "tie": "Counting all ten, one number each. The bell is rung by the child's own count, not by the game."
+  },
+  {
+   "id": "roost.jolt",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The windmill's jolt",
+   "where": "the roost and the fence beside it",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "Right after the cheer, with the child still at the roost, the windmill groans and lurches. The five on the bottom row hop down, one after another, to look; the top row is higher and stays. Rafi wipes a mark off his board with his sleeve for each one that leaves. Rafi pulls the cover over the top row, its 5 chalked on it, so those five stay put (if the roost filled before the cover could come, this is the first time, and he chalks the 5 now). Three of the five come back to the line. Two trot off to the fence and sit with their backs to the roost, watching the windmill: they are not in the line. The three are too jumpy to be counted up one by one, but they will come to the bell, and Rafi has both hands on the cover against the wind. So he asks the child to ring them up: how many will be home when they are all up?",
+   "whyNow": "The windmill lurches again.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.ten"
+   },
+   "enters": [],
+   "knows": [
+    "all ten were home a moment ago",
+    "the bell bar rings Gearlings to their perches"
+   ],
+   "childDoes": "watches; stays free to move",
+   "controls": "live",
+   "howKnows": "Rafi says what he sees: the two at the fence only want to watch, and the ones in the line are too jumpy to hop up one at a time.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Every Gearling's head turns to the windmill; five hop down one by one and the board loses a mark for each. The speaker picture that turns the sound on shows again while the sound is off.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the windmill groans and lurches; the five on the bottom row hop down, one after another; the board drops a mark for each"
+    },
+    {
+     "line": "rafi.jolt.groan.01"
+    },
+    {
+     "does": "Rafi pulls the cover over the top row; two trot to the fence and sit watching the windmill; three come back to the line"
+    },
+    {
+     "line": "rafi.jolt.fence.01"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.jolt.ask.01"
+    }
+   ],
+   "sources": [
+    "roost.check",
+    "roost.jolt-talk",
+    "end.windmill",
+    "town.windmill-felt",
+    "roost.tally",
+    "roost.cover-when"
+   ],
+   "asks": [
+    {
+     "who": "rafi",
+     "what": "ring up the ones in the line, and say how many will be home when they are up",
+     "why": "they are too jumpy to hop up one by one, and he has to hold the cover down"
+    }
+   ],
+   "tie": "It sets up the one count that every child gets the same way. The roost is emptied a little on purpose: a count that ends at ten could be answered by \"it's full\"."
+  },
+  {
+   "id": "roost.check",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "How many will be home?",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "Five are under the cover, three wait in the line, two sit at the fence. Nothing chimes and nothing glows until the child answers, and there is no help yet: a press on the Tassel button only makes Tassel tie itself in a thinking knot. The child may touch each one in the line (a chalk tick appears at its feet), then sets a bell and pulls the bar, and the bar rings that many perches. Ring eight and all three hop up. Six or seven leaves someone waiting below; five or fewer rings nothing new, because those are home already. After either, Rafi lifts the cover so more is in view and asks again, as many times as it takes, and now Tassel helps if asked. Nine or ten lands all three and sounds a chime at each empty perch it rings, for nobody; Rafi says nobody came for that one, and the next count, the last two, is the next try.",
+   "whyNow": "Rafi has asked, and nothing rings until the child answers.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.jolt"
+   },
+   "enters": [],
+   "knows": [
+    "the 5 on the cover is how many are under it",
+    "the ones in the line are the ones going up"
+   ],
+   "childDoes": "counts in their head or by touching each one in the line, then rings a bell",
+   "controls": "live",
+   "howKnows": "Rafi asked the question. The bells are on the roost; each says its number when tapped, a second tap sets it, and the pull rings it.",
+   "choices": [],
+   "lesson": "The check: counting on from five they cannot see, each one in the line once, the two at the fence left out, and the last number says how many. The game keeps the first number the child rings here, before any help, for a grown-up to see later; the roost shows what any other number does.",
+   "silentTwin": "Rafi points at the cover's 5, at the line and at the bells, which pulse once together. A ring for nobody shows as a grey flicker; one left waiting bounces and looks up.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child may touch each one in the line: a chalk tick appears at its feet"
+    },
+    {
+     "does": "a press on the Tassel button before the first answer: Tassel ties a thinking knot and says nothing"
+    },
+    {
+     "does": "the child sets a bell and pulls the bar"
+    },
+    {
+     "line": "sky.think.01"
+    },
+    {
+     "line": "sky.tell.01"
+    },
+    {
+     "does": "the bell bar rings the perches up to that number, one at a time"
+    },
+    {
+     "anyOf": "rafi.told.exact",
+     "if": "eight: all three land"
+    },
+    {
+     "anyOf": "rafi.told.waiting",
+     "if": "six or seven: someone is left waiting"
+    },
+    {
+     "anyOf": "rafi.told.hollow",
+     "if": "nine or ten: all three land and a chime rings for nobody; this count is over"
+    },
+    {
+     "anyOf": "rafi.told.nothing",
+     "if": "five or fewer: nothing new rang"
+    },
+    {
+     "anyOf": "rafi.told.try-again",
+     "if": "after too few, or nothing: Rafi lifts the cover and asks again"
+    },
+    {
+     "line": "rafi.count.01",
+     "if": "the child rings the number already home a second time: Rafi counts the ones at home himself, touching each"
+    },
+    {
+     "line": "rafi.thats-how-many.01",
+     "if": "after his own count"
+    },
+    {
+     "anyOf": "rafi.told.need-numbers",
+     "if": "after his own count"
+    },
+    {
+     "anyOf": "tassel.strategy.how-many-under",
+     "if": "help, on a try again"
+    },
+    {
+     "anyOf": "tassel.strategy.first-new",
+     "if": "help, on a try again"
+    },
+    {
+     "anyOf": "tassel.steps.one-new",
+     "if": "help, on a try again: one newcomer at a time"
+    }
+   ],
+   "sources": [
+    "roost.check",
+    "roost.check-no-help",
+    "roost.check-retry",
+    "roost.bell-bar",
+    "roost.never-wrong",
+    "world.honest",
+    "roost.teach",
+    "roost.too-many",
+    "tassel.knot"
+   ],
+   "tie": "The one count every child gets the same way, with nothing ringing and no help until they answer."
+  },
+  {
+   "id": "roost.last-two",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "The last two",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "The windmill settles back to its slow lean. With the three from the line seated and eight home, Rafi calls the two from the fence over to the line and asks the same thing again: how many will be home when these are up? Ring ten and both hop up, and the bell of ten rings once. Nine leaves one waiting, and eight or fewer rings nothing new; either way Rafi says what happened and the child rings again.",
+   "whyNow": "The windmill has settled back to its lean, so the two at the fence have nothing left to watch.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.check"
+   },
+   "enters": [],
+   "knows": [
+    "the board says how many are home",
+    "two are in the line"
+   ],
+   "childDoes": "rings the bell for how many will be home",
+   "controls": "live",
+   "howKnows": "Rafi asks again, the same way.",
+   "choices": [],
+   "lesson": "One more count on, from the number on the board.",
+   "silentTwin": "The two trot from the fence to the line; Rafi points at them, then at the bells.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the windmill settles back to its lean"
+    },
+    {
+     "line": "rafi.last-two.call.01"
+    },
+    {
+     "does": "the two trot to the line"
+    },
+    {
+     "line": "rafi.last-two.ask.01"
+    },
+    {
+     "does": "the child sets a bell and pulls the bar"
+    },
+    {
+     "line": "sky.think.01"
+    },
+    {
+     "line": "sky.tell.01"
+    },
+    {
+     "anyOf": "rafi.told.exact",
+     "if": "ten: both land"
+    },
+    {
+     "anyOf": "rafi.told.waiting",
+     "if": "nine: one is left waiting, and the child rings again"
+    },
+    {
+     "anyOf": "rafi.told.nothing",
+     "if": "eight or fewer: nothing new rang, and the child rings again"
+    },
+    {
+     "does": "the bell of ten rings once; all ten home is saved"
+    }
+   ],
+   "sources": [
+    "roost.check",
+    "roost.bell-bar",
+    "roost.tally"
+   ],
+   "tie": "One more count on, and all ten are home again."
+  },
+  {
+   "id": "roost.thanks",
+   "kind": "beat",
+   "scene": "roost",
+   "title": "Rafi's thanks, and his drawing",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "gearlings"
+   ],
+   "what": "All ten are home for good. Rafi rolls the cover up, because he wants to look at all ten, and thanks the child for what they really did: going up on Plum's roof, tipping Nugget out of the barrel, and every one of them counted home. If the child said something to him when they met, he brings it up. Then he tells them to hold still, and draws them on the other half of his board, the way they look, climbing, with Tassel beside them as a squiggle. He is never rubbing it out.",
+   "whyNow": "Everyone is home, and Rafi wants to look at all ten.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.last-two"
+   },
+   "enters": [],
+   "knows": [
+    "all ten are home"
+   ],
+   "childDoes": "listens; answers if they like; can walk off",
+   "controls": "live",
+   "howKnows": "Nothing to do. It is a thank-you.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Rafi rolls up the cover, then draws: a figure with the child's own look, one knee up, and a squiggle with a tail.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.thanks.01"
+    },
+    {
+     "line": "rafi.thanks.remember-help",
+     "if": "the child said \"I'll help you look!\" when they met"
+    },
+    {
+     "line": "rafi.thanks.remember-many",
+     "if": "the child asked \"How many did you lose?\" when they met"
+    },
+    {
+     "line": "rafi.thanks.remember-dog",
+     "if": "the child asked about the blue dog when they met"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.draw.01"
+    },
+    {
+     "does": "Rafi draws the child on the other half of his board"
+    },
+    {
+     "line": "rafi.draw.02"
+    },
+    {
+     "reply": "roost.thanks-reply"
+    }
+   ],
+   "sources": [
+    "roost.thanks",
+    "roost.remembers",
+    "roost.where-found",
+    "end.earned",
+    "p.rafi.drawing",
+    "p.rafi.remembers",
+    "world.rewards",
+    "tassel.praise"
+   ],
+   "tie": "No counting here. The reward is somebody remembering what the child did."
+  },
+  {
+   "id": "roost.thanks-reply",
+   "kind": "reply",
+   "scene": "roost",
+   "title": "Answering Rafi's drawing",
+   "where": "the roost",
+   "when": "morning",
+   "who": [
+    "child",
+    "rafi",
+    "tassel"
+   ],
+   "what": "The child can say one of three things about the drawing: \"That's me!\", \"That doesn't look like me!\" or \"Is Tassel in it?\" Rafi answers each; the squiggle is Tassel, and Tassel is delighted to be a squiggle.",
+   "whyNow": "Rafi has just shown them the drawing.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.thanks"
+   },
+   "enters": [],
+   "knows": [
+    "Rafi drew them on his board"
+   ],
+   "childDoes": "taps a reply to hear it, taps again to say it; or walks off",
+   "controls": "live",
+   "howKnows": "Three small pictures appear; each says its words when tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Each reply shows as a picture: a pointing finger and a smile, a frowning look at the drawing, Tassel with a question mark.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "the child picks a reply"
+    }
+   ],
+   "sources": [
+    "child.says",
+    "child.replies",
+    "p.roost.replies"
+   ],
+   "asker": "rafi",
+   "replies": [
+    {
+     "id": "me",
+     "intent": "proud",
+     "line": "child.reply.thanks.me",
+     "answer": [
+      "rafi.answer.me"
+     ]
+    },
+    {
+     "id": "not-me",
+     "intent": "teasing",
+     "line": "child.reply.thanks.not-me",
+     "answer": [
+      "rafi.answer.not-me"
+     ]
+    },
+    {
+     "id": "tassel",
+     "intent": "asking for Tassel",
+     "line": "child.reply.thanks.tassel",
+     "answer": [
+      "rafi.answer.tassel",
+      "tassel.squiggle.01"
+     ]
+    }
+   ],
+   "tie": "No counting here. The child takes part in the talk."
+  },
+  {
+   "id": "roost.reopen",
+   "kind": "moment",
+   "scene": "roost",
+   "title": "Any time: coming back after closing the game",
+   "where": "wherever the child left off",
+   "when": "any time",
+   "who": [
+    "child"
+   ],
+   "what": "Close the game at any moment and it opens at the last thing saved. During the ride, that is the start of the ride, with the look and name kept. After docking and before the first count, the child is back on the dock: Rafi's run-up and Mara's call do not play again once they have been seen; Rafi is at his roost and calls when the child comes in sight. Once the three have been counted, the child is back at the roost: every Gearling that perched is still on its perch, any that were only following have gone back to where they were found, and Rafi says how many are home and what is still out; if a question was open (the check, or the last two), he asks it again. After the end card, the town is as they left it, with the drawing still on Rafi's board. (Separately, the grown-ups' page, behind a lock meant for grown-ups (a written question), has a way to skip ahead to the roost. That is for a grown-up who wants to see the lesson; it is not part of the child's story.)",
+   "whyNow": "The game was closed and reopened.",
+   "cause": {
+    "type": "child",
+    "of": "the child opens the game again"
+   },
+   "enters": [],
+   "knows": [
+    "whatever was true when they left: every Gearling that perched is still on its perch"
+   ],
+   "childDoes": "carries on",
+   "controls": "live",
+   "howKnows": "Rafi says how many his board shows; the empty perches glow.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Rafi waves and points at his board's number.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "rafi.welcome-back.01",
+     "if": "the child comes back to the roost after the game was closed and opened again, with some still out"
+    },
+    {
+     "line": "rafi.welcome-back.02",
+     "if": "the same, with all ten home"
+    }
+   ],
+   "sources": [
+    "roost.welcome-back",
+    "roost.saves",
+    "roost.where-found",
+    "saves.points",
+    "p.reopen"
+   ],
+   "trigger": "the game opens at the roost with a save from partway through",
+   "stopsPlay": false,
+   "from": "habit: Rafi reads everything off his board",
+   "tie": "No counting here. It tells a returning child where they left off."
+  },
+  {
+   "id": "ending.windmill",
+   "kind": "beat",
+   "scene": "ending",
+   "title": "A look at the windmill",
+   "where": "the roost, then the windmill on its hill",
+   "when": "late morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "mara"
+   ],
+   "what": "When Rafi has finished, and the child is still with him, Tassel's tail swings toward the windmill, which leans as it did before. Tassel asks whether the dark thread over the town is asleep, like Yawn. Rafi says no: it is dark because the windmill is broken, and nothing works right until that is fixed. Mara has been trying all morning, but now the Skywright she sent for is here. Then the camera moves slowly toward the windmill for at most 8 seconds, while the child can still move, and the Skip button skips it: the braces missing from its sail wheel, the dark thread sagging over the rooftops, and Mara on the scaffold, who waves with her elbow because her hands are full. (If the child walked off during the thanks, this waits until they come back to Rafi.)",
+   "whyNow": "The roost is done, and the windmill still leans over the town.",
+   "cause": {
+    "type": "beat",
+    "of": "roost.thanks"
+   },
+   "enters": [],
+   "knows": [
+    "the windmill is broken, and it throws the gusts",
+    "Mara is up there, and they came to learn from her"
+   ],
+   "childDoes": "watches, or skips it; the child can still move",
+   "controls": "live",
+   "howKnows": "Nothing to do. It shows what comes next.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Tassel's tail swings to the windmill; Rafi points up at it and at the child.",
+   "camera": "the camera moves slowly toward the windmill for at most 8 seconds while the child can still move; it can be skipped",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "does": "Tassel's tail swings toward the windmill"
+    },
+    {
+     "line": "tassel.resting.01"
+    },
+    {
+     "line": "rafi.resting.01"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "line": "rafi.skywright.01"
+    },
+    {
+     "does": "the camera moves slowly toward the windmill for up to 8 seconds, while the child can still move; Mara waves with her elbow"
+    }
+   ],
+   "sources": [
+    "end.windmill",
+    "end.earned",
+    "p.end.resting",
+    "p.end.mara-waves",
+    "world.windmill-cause",
+    "world.threads",
+    "mara.line-waits",
+    "windmill.braces",
+    "windmill.thread",
+    "p.town.dark-thread"
+   ],
+   "tie": "No counting here. It points at next time's job: the windmill, which the child's counting will mend."
+  },
+  {
+   "id": "ending.card",
+   "kind": "beat",
+   "scene": "ending",
+   "title": "The end card",
+   "where": "over the last look at the windmill",
+   "when": "late morning",
+   "who": [
+    "child"
+   ],
+   "what": "An end card says, in a picture and a few spoken words, that the crooked windmill comes next time. The picture shows the windmill with gaps where its braces came off. Two buttons: keep exploring, or back to the start. \"Back to the start\" goes to the title screen; nothing saved is lost.",
+   "whyNow": "The demo ends here.",
+   "cause": {
+    "type": "beat",
+    "of": "ending.windmill"
+   },
+   "enters": [],
+   "knows": [
+    "the windmill is still crooked"
+   ],
+   "childDoes": "taps a button once to hear it and again to choose",
+   "controls": "live",
+   "howKnows": "Two picture buttons; each says its words when tapped.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "The card shows the windmill with its three missing braces, and the two buttons as pictures.",
+   "camera": "held on the windmill",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "line": "ui.end.01"
+    },
+    {
+     "does": "the child taps a button"
+    },
+    {
+     "line": "ui.end.explore"
+    },
+    {
+     "line": "ui.end.title"
+    }
+   ],
+   "sources": [
+    "end.card",
+    "end.braces",
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "tie": "No counting here. It ends the demo and says what comes next."
+  },
+  {
+   "id": "ending.explore",
+   "kind": "moment",
+   "scene": "ending",
+   "title": "Keep exploring",
+   "where": "the whole town",
+   "when": "late morning",
+   "who": [
+    "child",
+    "tassel",
+    "rafi",
+    "plum",
+    "orin",
+    "bea",
+    "gale",
+    "mara"
+   ],
+   "what": "If the child picks \"keep exploring\", the town stays as it is: the windmill's door is shut, nobody asks for anything new, and Tassel's tail follows the wind. Plum, Orin and Bea each have their line for all ten being home. Captain Gale is still at her rail. If the child walks back up to the windmill, Mara calls down once: she heard the bell, and the windmill is next. The drawing stays on Rafi's board.",
+   "whyNow": "The child chose to keep exploring.",
+   "cause": {
+    "type": "child",
+    "of": "the child picks \"keep exploring\" on the end card"
+   },
+   "enters": [],
+   "knows": [
+    "all ten are home",
+    "the windmill comes next time"
+   ],
+   "childDoes": "walks wherever they like",
+   "controls": "live",
+   "howKnows": "Nothing to do.",
+   "choices": [],
+   "lesson": "none",
+   "silentTwin": "Each waves when the child comes close.",
+   "camera": "the play camera, behind and above the child",
+   "talkNoControlSeconds": 0,
+   "timeline": [
+    {
+     "anyOf": "plum.after",
+     "if": "the child comes close to Plum"
+    },
+    {
+     "anyOf": "orin.after",
+     "if": "the child comes close to Orin"
+    },
+    {
+     "anyOf": "bea.after",
+     "if": "the child comes close to Bea"
+    },
+    {
+     "anyOf": "gale.dock.back",
+     "if": "the child goes back to the ferry"
+    },
+    {
+     "line": "mara.after.01",
+     "if": "the child comes back in sight of the scaffold"
+    }
+   ],
+   "sources": [
+    "end.explore",
+    "town.stuck",
+    "p.town.three-lines",
+    "p.gale.stays",
+    "p.mara.after"
+   ],
+   "trigger": "the child comes close to someone after the end card",
+   "stopsPlay": false,
+   "from": "habit: each is still at their own job, and each heard the bell",
+   "tie": "No counting here. The town stays as the child left it."
+  }
+ ]
+}

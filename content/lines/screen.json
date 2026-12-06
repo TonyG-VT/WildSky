@@ -1,0 +1,286 @@
+{
+  "format": "story-room/screen@1",
+  "texts": [
+    {
+      "id": "screen.title.name",
+      "kind": "title",
+      "where": "title screen",
+      "text": "Aetherwild"
+    },
+    {
+      "id": "screen.title.start",
+      "kind": "button",
+      "where": "title screen",
+      "text": "Start",
+      "says": "ui.start.01"
+    },
+    {
+      "id": "screen.title.new",
+      "kind": "button",
+      "where": "title screen",
+      "text": "New game",
+      "says": "ui.new-game.01"
+    },
+    {
+      "id": "screen.title.continue",
+      "kind": "button",
+      "where": "title screen",
+      "text": "Keep playing",
+      "says": "ui.continue.01"
+    },
+    {
+      "id": "screen.title.settings",
+      "kind": "button",
+      "where": "title screen",
+      "text": "Settings",
+      "says": "ui.settings.01"
+    },
+    {
+      "id": "screen.loading",
+      "kind": "label",
+      "where": "loading picture",
+      "text": "Getting the ferry ready"
+    },
+    {
+      "id": "screen.menu.resume",
+      "kind": "button",
+      "where": "menu",
+      "text": "Keep playing",
+      "says": "ui.resume.01"
+    },
+    {
+      "id": "screen.menu.music",
+      "kind": "label",
+      "where": "menu",
+      "text": "Music",
+      "says": "ui.music.01"
+    },
+    {
+      "id": "screen.menu.voices",
+      "kind": "label",
+      "where": "menu",
+      "text": "Voices",
+      "says": "ui.voices.01"
+    },
+    {
+      "id": "screen.menu.sounds",
+      "kind": "label",
+      "where": "menu",
+      "text": "Sounds",
+      "says": "ui.sounds.01"
+    },
+    {
+      "id": "screen.menu.captions",
+      "kind": "button",
+      "where": "menu",
+      "text": "Words on screen",
+      "says": "ui.captions.01"
+    },
+    {
+      "id": "screen.menu.captions-big",
+      "kind": "button",
+      "where": "menu",
+      "text": "Bigger words",
+      "says": "ui.captions-big.01"
+    },
+    {
+      "id": "screen.menu.full-screen",
+      "kind": "button",
+      "where": "menu",
+      "text": "Full screen",
+      "says": "ui.full-screen.01"
+    },
+    {
+      "id": "screen.menu.safe-spot",
+      "kind": "button",
+      "where": "menu",
+      "text": "Go back a bit",
+      "says": "ui.safe-spot.01"
+    },
+    {
+      "id": "screen.menu.quit",
+      "kind": "button",
+      "where": "menu",
+      "text": "Stop for now",
+      "says": "ui.quit.01"
+    },
+    {
+      "id": "screen.menu.grown-ups",
+      "kind": "button",
+      "where": "menu",
+      "text": "For grown-ups",
+      "says": "ui.grown-ups.01"
+    },
+    {
+      "id": "screen.end.next",
+      "kind": "card",
+      "where": "end card",
+      "text": "Next time: the crooked windmill",
+      "says": "ui.end.01"
+    },
+    {
+      "id": "screen.end.explore",
+      "kind": "button",
+      "where": "end card",
+      "text": "Keep exploring",
+      "says": "ui.end.explore"
+    },
+    {
+      "id": "screen.end.title",
+      "kind": "button",
+      "where": "end card",
+      "text": "Back to the start",
+      "says": "ui.end.title"
+    },
+    {
+      "id": "screen.gate.question",
+      "kind": "note",
+      "where": "the grown-up step",
+      "text": "This part is for grown-ups. Please type the word \"windmill\" to carry on."
+    },
+    {
+      "id": "screen.gate.start-over",
+      "kind": "button",
+      "where": "the grown-up step",
+      "text": "Start over as a new player"
+    },
+    {
+      "id": "screen.gate.skip",
+      "kind": "button",
+      "where": "the grown-up step",
+      "text": "Skip ahead to Rafi's roost"
+    },
+    {
+      "id": "screen.gate.page",
+      "kind": "button",
+      "where": "the grown-up step",
+      "text": "What your child did"
+    },
+    {
+      "id": "screen.grownup.title",
+      "kind": "title",
+      "where": "the grown-up page",
+      "text": "What your child did at the roost"
+    },
+    {
+      "id": "screen.grownup.intro",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "These are plain facts about what your child did and the help they used. Nothing here is a grade, and nothing was timed."
+    },
+    {
+      "id": "screen.grownup.home",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Brought all {total} runaways home in {trips} trips: {roof} from Plum's roof, {barrel} from the barrel by the dock, {grass} from the long grass."
+    },
+    {
+      "id": "screen.grownup.dawn",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Counted the {n} Gearlings at home and rang the bell for {told}."
+    },
+    {
+      "id": "screen.grownup.example",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Watched Rafi count on from {start}: {count}."
+    },
+    {
+      "id": "screen.grownup.turn",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "With {home} home, counted on {more} more."
+    },
+    {
+      "id": "screen.grownup.turn-cover",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "With {home} home and {hidden} of them under the cover, counted on {more} more."
+    },
+    {
+      "id": "screen.grownup.miss-start",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "The first time, started from one, and a Gearling bumped into one already home."
+    },
+    {
+      "id": "screen.grownup.miss-again",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "The first time, counted one Gearling again, and the next one found an empty perch before it."
+    },
+    {
+      "id": "screen.grownup.fix",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Next time, started from Rafi's number, with no help."
+    },
+    {
+      "id": "screen.grownup.ten",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Counted all {n} one by one and rang the bell of ten."
+    },
+    {
+      "id": "screen.grownup.check",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "After the windmill's jolt, with {hidden} under the cover, {line} waiting and {fence} more watching from the fence, rang the bell for {told} the first time, with no help."
+    },
+    {
+      "id": "screen.grownup.last",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Rang the bell for {told} for the last {n}."
+    },
+    {
+      "id": "screen.grownup.help",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "Tassel pointed at Rafi's board {times}."
+    },
+    {
+      "id": "screen.grownup.pattern",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "More than once, started counting from one when some were already home."
+    },
+    {
+      "id": "screen.grownup.sound-off",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "The sound was off."
+    },
+    {
+      "id": "screen.grownup.copy",
+      "kind": "note",
+      "where": "the grown-up page",
+      "text": "This is copy {copy} of the demo. A teacher has not checked the teaching yet."
+    },
+    {
+      "id": "screen.browser",
+      "kind": "note",
+      "where": "the browser message",
+      "text": "This browser can't run Aetherwild yet. Please open it in the newest Chrome or Safari."
+    },
+    {
+      "id": "screen.load-failed",
+      "kind": "note",
+      "where": "the loading failure message",
+      "text": "Aetherwild didn't finish loading."
+    },
+    {
+      "id": "screen.graphics-failed",
+      "kind": "note",
+      "where": "the graphics failure message",
+      "text": "The picture stopped working."
+    },
+    {
+      "id": "screen.try-again",
+      "kind": "button",
+      "where": "the failure messages",
+      "text": "Try again"
+    }
+  ]
+}

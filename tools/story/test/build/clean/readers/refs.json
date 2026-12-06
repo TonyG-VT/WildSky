@@ -1,0 +1,46 @@
+[
+  {
+    "id": "dock-hat",
+    "kind": "conversation",
+    "lines": [
+      {
+        "speaker": "May",
+        "text": "Can you see it?"
+      },
+      {
+        "speaker": "Lou",
+        "text": "Just the brim."
+      }
+    ],
+    "notes": "A hat bobs under a dock.",
+    "source": "Kite-shop test vignette"
+  },
+  {
+    "id": "gate-tail",
+    "kind": "conversation",
+    "lines": [
+      {
+        "speaker": "Bo",
+        "text": "Your ribbon."
+      },
+      {
+        "speaker": "Nan",
+        "text": "Oh! Thank you."
+      }
+    ],
+    "notes": "A kite tail catches on a gate.",
+    "source": "Kite-shop test vignette"
+  },
+  {
+    "id": "shop-sign",
+    "kind": "sign",
+    "lines": [
+      {
+        "speaker": "Fox",
+        "text": "Open at noon."
+      }
+    ],
+    "notes": "A little sign swings.",
+    "source": "Kite-shop test vignette"
+  }
+]

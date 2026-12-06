@@ -1,0 +1,45 @@
+{
+  "format": "story-room/config@1",
+  "facts": "content/story/facts.json",
+  "names": "content/story/names.json",
+  "people": "content/story/people",
+  "beats": "content/story/beats.json",
+  "scenes": "content/story/scenes",
+  "ink": "content/story/ink",
+  "lines": "content/lines",
+  "screen": "content/lines/screen.json",
+  "index": "content/lines/index.json",
+  "changes": "content/lines/changes",
+  "sourceFiles": {
+    "user": [
+      "docs/decisions.md"
+    ],
+    "plan": [
+      "docs/plan.md"
+    ]
+  },
+  "designFiles": [
+    "docs/plan.md"
+  ],
+  "ordinaryCapitals": [
+    "I",
+    "OK"
+  ],
+  "pools": [
+    "ines.hint"
+  ],
+  "sceneTitles": {
+    "pier": "At the kite shop"
+  },
+  "pacing": {
+    "wordsPerSecond": 2,
+    "minGapSeconds": 0.6,
+    "maxOffSeconds": {
+      "camera": 8,
+      "fall": 2,
+      "other": 8
+    },
+    "maxRunLines": 3,
+    "reportTalkNoActSeconds": 12
+  }
+}

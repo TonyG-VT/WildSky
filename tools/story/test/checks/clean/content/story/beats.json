@@ -1,0 +1,162 @@
+{
+  "format": "story-room/beats@1",
+  "beats": [
+    {
+      "id": "pier.meet",
+      "kind": "beat",
+      "scene": "pier",
+      "title": "Meet the kite mender",
+      "where": "at the kite shop",
+      "when": "morning",
+      "who": [
+        "child",
+        "ines"
+      ],
+      "what": "Ines holds out a spool.",
+      "whyNow": "The kite is ready to fly.",
+      "cause": {
+        "type": "child",
+        "of": "the child walks onto the pier"
+      },
+      "childDoes": "Takes the spool.",
+      "controls": "live",
+      "howKnows": "Ines opens her hand.",
+      "lesson": "none",
+      "silentTwin": "She points to the spool.",
+      "camera": "play camera",
+      "talkNoControlSeconds": 0,
+      "timeline": [
+        {
+          "anyOf": "ines.hello"
+        },
+        {
+          "pause": 0.5
+        },
+        {
+          "does": "the child opens a hand"
+        },
+        {
+          "line": "ines.hello.01",
+          "if": "the string slips"
+        },
+        {
+          "reply": "pier.answer"
+        }
+      ],
+      "sources": [
+        "kite.maker.who"
+      ],
+      "enters": [
+        {
+          "who": "ines",
+          "how": "She opens the shop door.",
+          "why": "It is her shop."
+        }
+      ],
+      "knows": [],
+      "asks": [
+        {
+          "who": "ines",
+          "what": "hold the spool",
+          "why": "her hands are full"
+        }
+      ]
+    },
+    {
+      "id": "pier.flutter",
+      "kind": "moment",
+      "scene": "pier",
+      "title": "The tail stirs",
+      "where": "at the kite shop",
+      "when": "morning",
+      "who": [
+        "child",
+        "ines"
+      ],
+      "what": "The ribbon stirs in the wind.",
+      "whyNow": "The kite is ready to fly.",
+      "cause": {
+        "type": "beat",
+        "of": "pier.meet"
+      },
+      "childDoes": "Takes the spool.",
+      "controls": "live",
+      "howKnows": "Ines opens her hand.",
+      "lesson": "none",
+      "silentTwin": "She points to the spool.",
+      "camera": "play camera",
+      "talkNoControlSeconds": 0,
+      "timeline": [
+        {
+          "anyOf": "ines.hello"
+        }
+      ],
+      "sources": [
+        "kite.maker.who"
+      ],
+      "enters": [],
+      "knows": [
+        "The spool holds the string."
+      ],
+      "trigger": "A gust lifts the ribbon.",
+      "stopsPlay": false,
+      "from": "want: see the kite fly"
+    },
+    {
+      "id": "pier.answer",
+      "kind": "reply",
+      "scene": "pier",
+      "title": "Pick a greeting",
+      "where": "at the kite shop",
+      "when": "morning",
+      "who": [
+        "child",
+        "ines"
+      ],
+      "what": "Ines holds out a spool.",
+      "whyNow": "The kite is ready to fly.",
+      "cause": {
+        "type": "beat",
+        "of": "pier.flutter"
+      },
+      "childDoes": "Takes the spool.",
+      "controls": "live",
+      "howKnows": "Ines opens her hand.",
+      "lesson": "none",
+      "silentTwin": "She points to the spool.",
+      "camera": "play camera",
+      "talkNoControlSeconds": 0,
+      "timeline": [
+        {
+          "anyOf": "ines.hello"
+        }
+      ],
+      "sources": [
+        "kite.maker.who"
+      ],
+      "enters": [],
+      "knows": [
+        "The spool holds the string."
+      ],
+      "asker": "ines",
+      "replies": [
+        {
+          "id": "hold",
+          "intent": "offer help",
+          "line": "ines.hello.01",
+          "answer": [
+            "ines.hello.02"
+          ]
+        },
+        {
+          "id": "watch",
+          "intent": "ask to watch",
+          "line": "ines.hello.03",
+          "answer": [
+            "ines.hello.01"
+          ]
+        }
+      ]
+    }
+  ]
+}

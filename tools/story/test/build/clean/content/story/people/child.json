@@ -1,0 +1,71 @@
+{
+  "format": "story-room/person@1",
+  "id": "child",
+  "name": "Child",
+  "speaks": true,
+  "facts": [
+    "pier.helper"
+  ],
+  "five": {
+    "who": {
+      "text": "A visitor to the pier.",
+      "facts": [
+        "pier.helper"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "Gather the string before the wind takes it.",
+      "facts": [
+        "pier.helper"
+      ]
+    },
+    "does": {
+      "text": "The child takes the reel.",
+      "facts": [
+        "pier.helper"
+      ]
+    },
+    "childDoes": {
+      "text": "Wind the loose string.",
+      "facts": [
+        "pier.helper"
+      ]
+    },
+    "changes": {
+      "text": "The kite can fly again.",
+      "facts": [
+        "pier.helper"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "One short breath.",
+    "uses": [
+      "reel"
+    ],
+    "never": [
+      "maritime jargon"
+    ],
+    "notices": "a loose knot",
+    "surprise": "a tug",
+    "jokes": "a dancing tail",
+    "glad": "a bright voice",
+    "worried": "a sharp breath"
+  },
+  "samples": {
+    "hello": "Hello there.",
+    "askHelp": "A hand?",
+    "goodNews": "It flies!"
+  },
+  "voice": {
+    "age": "child",
+    "pitch": "middle",
+    "pace": "quick",
+    "texture": "clear",
+    "energy": "busy",
+    "not": "shouting"
+  },
+  "body": "The child takes the reel.",
+  "remembers": []
+}

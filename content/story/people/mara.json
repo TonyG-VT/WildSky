@@ -1,0 +1,96 @@
+{
+ "format": "story-room/person@1",
+ "id": "mara",
+ "name": "Mara",
+ "speaks": true,
+ "facts": [
+  "mara.who",
+  "mara.want",
+  "mara.day",
+  "town.mara-scaffold",
+  "mara.far",
+  "mara.line-waits",
+  "child.new",
+  "p.mara.person",
+  "p.mara.sent",
+  "p.mara.call",
+  "p.end.mara-waves"
+ ],
+ "five": {
+  "who": {
+   "text": "Highwind Haven's engineer, a woman of about 35, and the person the child has come to learn from.",
+   "facts": [
+    "mara.who",
+    "child.new",
+    "p.mara.person"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "The windmill's great sails turning again. It went crooked a while ago; at dawn today its biggest gust yet tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
+   "facts": [
+    "mara.want",
+    "mara.day",
+    "town.mara-scaffold",
+    "windmill.braces",
+    "p.windmill.order"
+   ]
+  },
+  "does": {
+   "text": "Calls down once to welcome the child and send them to help Rafi first. In the last look she waves, with her elbow. To a child who walks back up afterwards she calls that she heard the bell, and that the windmill is next.",
+   "facts": [
+    "p.mara.call",
+    "p.end.mara-waves",
+    "p.mara.after"
+   ]
+  },
+  "childDoes": {
+   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time: the child finds the three missing braces around town and counts them back on beside the four still in place, seven in all, and the sail wheel turns evenly again.",
+   "facts": [
+    "p.mara.call",
+    "end.card",
+    "end.braces",
+    "windmill.braces"
+   ]
+  },
+  "changes": {
+   "text": "Nothing yet: the windmill is still crooked at the end, and the end card says so.",
+   "facts": [
+    "end.card"
+   ]
+  }
+ },
+ "talk": {
+  "status": "proposed",
+  "howLong": "short, called down from high up, between tugs on a rope",
+  "uses": [
+   "Hold on",
+   "this thing",
+   "Go on"
+  ],
+  "never": [
+   "a lesson",
+   "the names of parts",
+   "a promise about later"
+  ],
+  "notices": "what her hands are holding",
+  "surprise": "\"Whoa, whoa!\" at the windmill, not at people",
+  "jokes": "about being stuck up there",
+  "glad": "a quick shout",
+  "worried": "talks to the windmill"
+ },
+ "samples": {
+  "hello": "Hello down there! I'd wave, but I can't let go!",
+  "askHelp": "Could you pass me that? No, the other one. Thanks!",
+  "goodNews": "Ha! Did you hear that? Good!"
+ },
+ "voice": {
+  "age": "about 35",
+  "pitch": "middle",
+  "pace": "brisk",
+  "texture": "clear, carries across a distance",
+  "energy": "busy and cheerful",
+  "not": "a wise old mentor, a teacher, Captain Gale's voice"
+ },
+ "body": "Up on the windmill's scaffold with a toolbelt, both hands on a rope or a brace. Waves with her elbow.",
+ "remembers": []
+}

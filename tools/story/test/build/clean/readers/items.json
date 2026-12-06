@@ -1,0 +1,23 @@
+[
+  {
+    "id": "ines.ask.01",
+    "scene": "pier",
+    "context": "Ines and the child stand beside the kite shop.",
+    "speaker": "ines",
+    "text": "Can you hold this?"
+  },
+  {
+    "id": "child.yes.01",
+    "scene": "pier",
+    "context": "Ines and the child stand beside the kite shop.",
+    "speaker": "child",
+    "text": "I have it!"
+  },
+  {
+    "id": "ines.flies.01",
+    "scene": "roof",
+    "context": "Ines and the child stand beside the kite shop.",
+    "speaker": "ines",
+    "text": "Up it goes!"
+  }
+]

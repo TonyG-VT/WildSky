@@ -1,0 +1,37 @@
+{
+  "format": "story-room/names@1",
+  "names": [
+    {
+      "name": "Ines",
+      "kind": "person",
+      "what": "the kite mender",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "Ines mends kites"
+      }
+    },
+    {
+      "name": "Gull Pier",
+      "forms": [
+        "Gull Pier Dock"
+      ],
+      "kind": "place",
+      "what": "the pier",
+      "status": "user",
+      "source": {
+        "file": "docs/decisions.md",
+        "quote": "Gull Pier opens when the bell rings."
+      }
+    },
+    {
+      "name": "Sky Sprint",
+      "kind": "title",
+      "what": "a discarded name for the kite race",
+      "status": "blocked",
+      "forms": [
+        "Sky Sprints"
+      ]
+    }
+  ]
+}

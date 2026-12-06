@@ -1,0 +1,71 @@
+{
+  "format": "story-room/person@1",
+  "id": "ines",
+  "name": "Ines",
+  "speaks": true,
+  "facts": [
+    "pier.mender"
+  ],
+  "five": {
+    "who": {
+      "text": "She mends kites by the pier.",
+      "facts": [
+        "pier.mender"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "Gather the string before the wind takes it.",
+      "facts": [
+        "pier.mender"
+      ]
+    },
+    "does": {
+      "text": "She winds the loose string.",
+      "facts": [
+        "pier.mender"
+      ]
+    },
+    "childDoes": {
+      "text": "Wind the loose string.",
+      "facts": [
+        "pier.mender"
+      ]
+    },
+    "changes": {
+      "text": "The kite can fly again.",
+      "facts": [
+        "pier.mender"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "One short breath.",
+    "uses": [
+      "reel"
+    ],
+    "never": [
+      "maritime jargon"
+    ],
+    "notices": "a loose knot",
+    "surprise": "a tug",
+    "jokes": "a dancing tail",
+    "glad": "a bright voice",
+    "worried": "a sharp breath"
+  },
+  "samples": {
+    "hello": "Hello there.",
+    "askHelp": "A hand?",
+    "goodNews": "It flies!"
+  },
+  "voice": {
+    "age": "adult",
+    "pitch": "middle",
+    "pace": "quick",
+    "texture": "clear",
+    "energy": "busy",
+    "not": "shouting"
+  },
+  "body": "She winds the loose string.",
+  "remembers": []
+}

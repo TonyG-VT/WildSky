@@ -1,0 +1,87 @@
+{
+ "format": "story-room/person@1",
+ "id": "orin",
+ "name": "Orin",
+ "speaks": true,
+ "facts": [
+  "orin.who",
+  "orin.want",
+  "orin.day",
+  "dock.town-troubles",
+  "town.three",
+  "town.stuck",
+  "p.orin.person",
+  "p.orin.doing",
+  "p.town.three-lines"
+ ],
+ "five": {
+  "who": {
+   "text": "The clockmaker, a man of about 70, who winds the clock tower every morning.",
+   "facts": [
+    "orin.who",
+    "orin.day",
+    "p.orin.person"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "A clock that strikes on time. His clock can't strike: every jerk of the windmill stops the hammer just short of the bell.",
+   "facts": [
+    "orin.want",
+    "p.orin.doing"
+   ]
+  },
+  "does": {
+   "text": "Stands at the foot of his clock tower by the rope that lets the hammer go, lets go, and listens very hard to a click.",
+   "facts": [
+    "p.orin.doing"
+   ]
+  },
+  "childDoes": {
+   "text": "Nothing for him yet. They walk past, and later he hears the bell they rang.",
+   "facts": [
+    "p.town.three-lines"
+   ]
+  },
+  "changes": {
+   "text": "His clock still only clicks. But he hears the roost's bell ring clear across the square, and tips his cap to it.",
+   "facts": [
+    "end.earned",
+    "p.town.three-lines"
+   ]
+  }
+ },
+ "talk": {
+  "status": "proposed",
+  "howLong": "one short thing, then he stops to listen",
+  "uses": [
+   "Listen",
+   "Hear that?",
+   "click"
+  ],
+  "never": [
+   "talking over a bell",
+   "the names of clock parts",
+   "asking the child for something"
+  ],
+  "notices": "sounds, and which sound belongs to whom",
+  "surprise": "holds up one finger and goes still",
+  "jokes": "dry; copies a sound with his mouth",
+  "glad": "a small bow",
+  "worried": "taps his own ear"
+ },
+ "samples": {
+  "hello": "Shh. Listen. No, there, that was it. Hello.",
+  "askHelp": "Tell me, did you hear a clang just then, or only a click?",
+  "goodNews": "Now that is a sound worth waiting for."
+ },
+ "voice": {
+  "age": "about 70",
+  "pitch": "light, a little thin",
+  "pace": "measured, with pauses",
+  "texture": "dry, precise",
+  "energy": "quiet",
+  "not": "a wizard, doddery, or Plum's voice"
+ },
+ "body": "At the foot of his clock tower, a hand cupped to his ear, the other on the rope that lets the hammer go. Tips his cap.",
+ "remembers": []
+}

@@ -1,0 +1,31 @@
+{
+  "format": "story-room/lines@1",
+  "scene": "roof",
+  "lines": [
+    {
+      "id": "ines.flies.01",
+      "speaker": "ines",
+      "intent": "flies",
+      "scene": "roof",
+      "text": "Up it goes!",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.flies",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    }
+  ]
+}

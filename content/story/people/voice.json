@@ -1,0 +1,78 @@
+{
+ "format": "story-room/person@1",
+ "id": "voice",
+ "name": "the voice of the buttons",
+ "speaks": true,
+ "facts": [
+  "screens.buttons",
+  "end.card",
+  "p.voice.plain"
+ ],
+ "five": {
+  "who": {
+   "text": "Nobody in the story: the plain voice that says a button's name when it is tapped once.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "Nothing. It is there so a child who can't read knows what a button does before they choose it.",
+   "facts": [
+    "talk.child-cant-read"
+   ]
+  },
+  "does": {
+   "text": "Says each button, each name option, the question at the look pick and the end card's few words.",
+   "facts": [
+    "screens.buttons",
+    "end.card"
+   ]
+  },
+  "childDoes": {
+   "text": "Taps once to hear, twice to choose.",
+   "facts": [
+    "screens.buttons"
+   ]
+  },
+  "changes": {
+   "text": "Nothing.",
+   "facts": [
+    "screens.buttons"
+   ]
+  }
+ },
+ "talk": {
+  "status": "proposed",
+  "howLong": "one or two plain words",
+  "uses": [
+   "Start",
+   "Keep playing",
+   "Louder"
+  ],
+  "never": [
+   "a sentence where a word will do",
+   "cheer"
+  ],
+  "notices": "nothing",
+  "surprise": "none",
+  "jokes": "none",
+  "glad": "none",
+  "worried": "none"
+ },
+ "samples": {
+  "hello": "Start.",
+  "askHelp": "Turn the sound on.",
+  "goodNews": "Saved."
+ },
+ "voice": {
+  "age": "a grown-up, either",
+  "pitch": "middle",
+  "pace": "even",
+  "texture": "plain, friendly",
+  "energy": "calm",
+  "not": "any character in the game, an advert, a robot"
+ },
+ "body": "None.",
+ "remembers": []
+}

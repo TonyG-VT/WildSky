@@ -1,0 +1,86 @@
+{
+  "format": "story-room/lines@1",
+  "scene": "pier",
+  "lines": [
+    {
+      "id": "ines.hello.01",
+      "speaker": "ines",
+      "intent": "greet",
+      "scene": "pier",
+      "text": "Mind the string!",
+      "example": {},
+      "note": "Ines holds out the spool.",
+      "facts": [
+        "kite.maker.who"
+      ],
+      "source": "user",
+      "group": "ines.hello",
+      "kind": "ask",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "hopeful",
+        "after": "the child comes in",
+        "onScreen": "the kite and its spool",
+        "next": "the child takes hold",
+        "ifInterrupted": "she waits",
+        "leadIn": ""
+      },
+      "userText": "Mind the string!",
+      "fixes": []
+    },
+    {
+      "id": "ines.hello.02",
+      "speaker": "ines",
+      "intent": "greet",
+      "scene": "pier",
+      "text": "Could you hold this spool for me?",
+      "example": {},
+      "note": "Ines holds out the spool.",
+      "facts": [
+        "kite.maker.who"
+      ],
+      "source": "writer",
+      "group": "ines.hello",
+      "kind": "ask",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "hopeful",
+        "after": "the child comes in",
+        "onScreen": "the kite and its spool",
+        "next": "the child takes hold",
+        "ifInterrupted": "she waits",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ines.hello.03",
+      "speaker": "ines",
+      "intent": "greet",
+      "scene": "pier",
+      "text": "Wind’s picking up. Ready?",
+      "example": {},
+      "note": "Ines holds out the spool.",
+      "facts": [
+        "kite.maker.who"
+      ],
+      "source": "writer",
+      "group": "ines.hello",
+      "kind": "ask",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "hopeful",
+        "after": "the child comes in",
+        "onScreen": "the kite and its spool",
+        "next": "the child takes hold",
+        "ifInterrupted": "she waits",
+        "leadIn": ""
+      }
+    }
+  ]
+}

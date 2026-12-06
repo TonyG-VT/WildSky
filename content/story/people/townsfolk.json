@@ -1,0 +1,46 @@
+{
+ "format": "story-room/person@1",
+ "id": "townsfolk",
+ "name": "the background people",
+ "speaks": false,
+ "facts": [
+  "town.background",
+  "p.town.background"
+ ],
+ "five": {
+  "who": {
+   "text": "Two ferry passengers, and a trader who is already in town: background people. None of them speaks, and none has a part in the story.",
+   "facts": [
+    "town.background"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "Nothing that matters to the story. Each does one small thing so the ferry and the town are not empty: one passenger wants a look at the town through the misted cabin window, the other wants their breakfast back (an apple that keeps rolling away), and the trader waits at Bea's scale to have his apples weighed.",
+   "facts": [
+    "p.town.background"
+   ]
+  },
+  "does": {
+   "text": "On the ferry, the first passenger wipes a peephole in the misted cabin window, and a second one at the child's height; the other chases an apple that rolls whenever the deck tilts. In town, the trader waits at Bea's scale with an open basket; the half-unloaded crates on the dock are his.",
+   "facts": [
+    "p.town.background"
+   ]
+  },
+  "childDoes": {
+   "text": "Walks past them, looks through the peephole if they like, climbs the trader's crates on the dock.",
+   "facts": [
+    "dock.follow"
+   ]
+  },
+  "changes": {
+   "text": "The two passengers step across the gap and walk into town, where they stay. All three turn to look when the bell of ten rings.",
+   "facts": [
+    "end.earned",
+    "p.dock.way"
+   ]
+  }
+ },
+ "sounds": "No lines.",
+ "body": "Each looks and acts differently from the others (the cast picture has a trader, an old woman and a teenage boy).",
+ "remembers": []
+}

@@ -152,9 +152,9 @@ export class FollowCamera {
         const hardLen = pick.hard, softLen = pick.soft;
         // outdoors, a boom blocked by more than half a metre swings the camera round behind the child
         this.blocked = softLen < full - 0.5 && this.indoor < 0.5;
-        // the wider sphere only looks ahead: it never pulls the boom under 1.2 m by itself (grazing a wall's end
+        // the wider sphere only looks ahead: it never pulls the boom under 0.8 m by itself (grazing a wall's end
         // it would bring the camera to the child's head); only the hard limit may
-        const boomTo = Math.min(Math.max(softLen, Math.min(1.2, full)), hardLen, full);
+        const boomTo = Math.min(Math.max(softLen, Math.min(0.8, full)), hardLen, full);
         const wk = 7;   // rad/s: settles in about half a second
         this.distVel = this.distVel ?? 0;
         this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;

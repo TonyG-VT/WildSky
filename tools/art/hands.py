@@ -4008,6 +4008,50 @@ def apply(arm, action, behavior=None, rig=None, verbose=True):
             motion = _sample_motion(arm, rig, action, times)
             if any([_twist_ready(arm, rig, s_) for s_ in SIDES]):
                 _bake_wrist_twist(arm, rig, action, times, {s_: [m["hand_q"] for m in motion[s_]] for s_ in SIDES})
+    if beh.get("arm_solid") and beh.get("head", True) and contact != "ground":
+        # last (2026-12-06, the demo's faces-and-feet job): the whole arm against the hair counted solid once more,
+        # on the skin as it now is. The head passes above plan on the arm as it was; the body keep-out's later
+        # turns, the other-arm turn and the forearm twist baked after them left Rafi's raised right arm 2.2 mm
+        # (cheer, 10 frames), 3.1 mm (greet_01, 2) and 4.6 mm (victory_celebration, 4) in his hair by
+        # hand_hair_check(parts="arm"). Up to ARM_SOLID_AFTER_PASSES more head passes, each kept only if that
+        # check then reads shallower (a pass that doesn't help is undone)
+        def _arm_in_hair():
+            r_ = hand_hair_check(arm, action, rig, parts="arm")
+            return max((v[2] for v in r_.values()), default=0.0), sum(v[3] for v in r_.values())
+
+        d0, n0 = _arm_in_hair()
+        d_now, n_now, turned, why = d0, n0, {}, []
+        for _ in range(ARM_SOLID_AFTER_PASSES):
+            if d_now <= 0.0:
+                break
+            gained = False
+            # the arm's turn first; then the collarbone, for skin near the shoulder that a turn of the arm
+            # can't move; each kept only if the check then reads shallower
+            for kind_ in ("head", "shoulder"):
+                if d_now <= 0.0:
+                    break
+                snap = _keys_snapshot(action)
+                res = clear_body(arm, action, rig, cyclic=cyclic, kind=kind_, skip=frozen, arm_solid=True)
+                if not res:
+                    why.append(f"{kind_}: nothing to turn")
+                    continue
+                d1, n1 = _arm_in_hair()
+                if d1 > d_now - 0.05:
+                    _keys_restore(action, snap)
+                    why.append(f"{kind_}: no shallower ({d1:.1f} mm), undone")
+                    continue
+                turned[kind_] = turned.get(kind_, 0.0) + max(a for a, *_r in res.values())
+                d_now, n_now, gained = d1, n1, True
+            if not gained:
+                break
+        if turned:
+            motion = _sample_motion(arm, rig, action, times)
+        if turned or d0 > 0.0:
+            notes.append("arm kept out of the hair again at the end, on the skin as it then was: "
+                         + (", ".join(f"{'upper arm' if k_ == 'head' else 'collarbone'} turned up to {a_:.1f} deg more"
+                                      for k_, a_ in sorted(turned.items())) or "nothing turned")
+                         + f" (it was up to {d0:.1f} mm inside the hair counted solid on {n0} frames; now"
+                         f" {d_now:.1f} mm on {n_now}" + (f"; {'; '.join(why)}" if why and d_now > 0.0 else "") + ")")
     # last: a holding hand's fingers kept over a chalk tray (2026-11-05, contact-r5-1; TRAY_ROOM_M)
     tn = _tray_fingers(arm, rig, action, times, beh)
     if tn:
@@ -9471,6 +9515,8 @@ CLEAR_AFTER_PASSES = 3   # (2026-11-05) the most keep-out passes apply() runs ag
                          # (CLEAR_TOL_M, or its plan's own result where it could not clear a hand): the forearm twist
                          # keyed after the keep-out moves the forearm's skin, and coat skin carrying a little of the
                          # arm's weight follows a turned arm
+ARM_SOLID_AFTER_PASSES = 3   # (2026-12-06) the most head passes apply() runs again at its end for a behaviour with
+                             # arm_solid, on the skin as it then is
 CLEAR_TOL_M = 0.001      # metres a hand may come inside the room kept round the body (CLEAR_PAD_M) before it is
                          # turned out: the skin then stays at least CLEAR_PAD_M - CLEAR_TOL_M off it
 CLEAR_PAD_M = 0.0025     # metres of room kept between the hand (and the end of the forearm) and the rest of the

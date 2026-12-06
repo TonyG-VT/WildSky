@@ -1,15 +1,18 @@
-// The game's sound, for the page: the library's mixer (rh-sound-mixer@1.0.0, unchanged in
-// library/rh-sound-mixer) with the menu's three volumes and its Sound switch on top, the recorded voices
-// for the caption speaker, and each button saying its own word.
+// The game's sound, for the page: the mixer (./mixer.ts, the game's copy of rh-sound-mixer@1.0.0's, which says
+// when a sound has ended) with the menu's three volumes and its Sound switch on top, the recorded voices for
+// the caption speaker (the recording made for the look the child picked, where there is one), and each
+// button saying its own word.
 //
 // How the parts of the game use it (src/main.ts hands it over as `shell.sound`):
 //   shell.sound.play(url, 'sound')                 a sound now (the menu's own sounds; not on the game clock)
-//   shell.sound.clip(url, 'music', { loop: true }) a sound on the game clock: pause, speed and a jump reach it
+//   shell.sound.clip(url, 'music', { loop: true }) a sound on the game clock: pause, speed and a jump reach it;
+//                                                  a loop plays until its handle is cancelled
 //   shell.sound.useVoices({ index, fileUrl })      the voice index (format aetherwild/voice-index/1) and where its files are
 //   shell.sound.off()                              true when play should use its sound-off version
 //
 // Volumes, by kind: music goes through the mixer's own music volume (setMusicVolume); voices and sounds
-// are scaled here, and a change reaches what is already playing. The Sound switch mutes the whole mix.
+// are scaled here, and a change reaches what is already playing (a sound that ended is let go of). The Sound
+// switch mutes the whole mix.
 // A bot's run is silent (audible false) but still reads the voice's lengths and word timings, so captions
 // keep the voice's pace.
 //
@@ -19,7 +22,7 @@
 import type { ClipHandle, GameClock } from '../../library/rh-game-clock/index.ts';
 import type { ReadingLevel } from '../../library/rh-reading-lines/reading-levels.ts';
 import type { LineVoice, VoiceSource } from '../../library/rh-captions/voice.ts';
-import { createMixer, type Bus, type Mixer, type MixerReport, type Playing } from '../../library/rh-sound-mixer/mixer.ts';
+import { createMixer, type Bus, type Mixer, type MixerReport, type Playing } from './mixer.ts';
 import { DEFAULT_SETTINGS, soundIsOff, type Settings } from '../core/settings.ts';
 import { volumeGain } from '../core/volume.ts';
 import { EMPTY_VOICE_INDEX, checkVoiceIndex, pickClip, wordsOf, type VoiceIndex } from './voice-index.ts';
@@ -77,6 +80,8 @@ export interface SoundReport extends MixerReport {
     readonly voiceIndex: { readonly lines: number; readonly problems: readonly string[] };
     /** Every button word said, oldest first, and how: its recording or the device's own speech. */
     readonly said: ReadonlyArray<{ readonly id: string; readonly how: 'recording' | 'device' | 'silent' }>;
+    /** Voices and sounds playing now that a volume change reaches (one that ended, or was stopped, is let go of). */
+    readonly live: number;
 }
 
 export interface Sound {
@@ -113,6 +118,8 @@ export interface SoundOptions {
     readonly mixer?: Mixer;
     /** For tests: the device's speech. Default: the browser's offline speech, or none. */
     readonly speak?: ((text: string, volume: number) => boolean) | null;
+    /** The look the child picked (the save's), so a line recorded for each look plays that look's recording. */
+    readonly look?: () => string | null;
 }
 
 /** The clock speeds a recording can play at and still sound like itself; faster or slower is a bot or a skip: silent. */
@@ -122,6 +129,8 @@ const DEFAULT_BUS: Readonly<Record<SoundKind, Bus>> = { voice: 'voice', music: '
 export const wordLineId = (id: string): string => `screen.${id}`;
 /** The caption level every line plays at: Aetherwild's captions have one level (the design, part 14). */
 export const LINE_LEVEL: ReadingLevel = 'early';
+/** How long a looping sound's span on the game clock is: about 31 years, so it plays until it is cancelled. */
+export const LOOP_SPAN_MS = 1e12;
 
 /** The browser's offline speech (a local voice only: never one that calls a server), or null when there is none. */
 export function offlineSpeech(): ((text: string, volume: number) => boolean) | null {
@@ -153,6 +162,7 @@ export function createSound(options: SoundOptions): Sound {
     const onError = options.onError;
     const mixer = options.mixer ?? createMixer(onError);
     const speak = options.speak === undefined ? offlineSpeech() : options.speak;
+    const look = (): string | null => options.look?.() ?? null;
     let settings: Settings = DEFAULT_SETTINGS;
     let index: VoiceIndex = EMPTY_VOICE_INDEX;
     let indexProblems: string[] = [];
@@ -179,18 +189,21 @@ export function createSound(options: SoundOptions): Sound {
     /** Starts a buffer on the mixer with the menu's volume for its kind on top, and keeps it where a volume change reaches it. */
     function start(buffer: AudioBuffer, kind: SoundKind, o: PlayOptions & { readonly rate?: number }): SoundHandle | null {
         const base = o.gain ?? 1;
+        let entry: Live | null = null;
         const playing = mixer.play(buffer, {
             bus: o.bus ?? DEFAULT_BUS[kind], loop: o.loop ?? false, gain: base * kindGain(kind), music: kind === 'music',
             ...(o.offset === undefined ? {} : { offset: o.offset }), ...(o.rate === undefined ? {} : { rate: o.rate }),
             ...(o.fadeIn === undefined ? {} : { fadeIn: o.fadeIn }), ...(o.pan === undefined ? {} : { pan: o.pan }),
-            ...(o.highpass === undefined ? {} : { highpass: o.highpass }), ...(o.what === undefined ? {} : { what: o.what })
+            ...(o.highpass === undefined ? {} : { highpass: o.highpass }), ...(o.what === undefined ? {} : { what: o.what }),
+            // a sound that ends by itself is let go of, so later volume changes visit only what still plays
+            onEnded: () => { if (entry) live.delete(entry); }
         });
         if (!playing) return null;
-        const entry: Live = { kind, base, playing };
+        entry = { kind, base, playing };
         if (kind !== 'music') live.add(entry);
         return {
-            stop(seconds) { live.delete(entry); playing.stop(seconds); },
-            setGain(gain, seconds) { entry.base = gain; playing.setGain(gain * kindGain(kind), seconds); }
+            stop(seconds) { if (entry) live.delete(entry); playing.stop(seconds); },
+            setGain(gain, seconds) { if (entry) entry.base = gain; playing.setGain(gain * kindGain(kind), seconds); }
         };
     }
 
@@ -199,7 +212,7 @@ export function createSound(options: SoundOptions): Sound {
             // a line said again and again plays its takes in turn
             const take = plays.get(lineId) ?? 0;
             plays.set(lineId, take + 1);
-            const picked = pickClip(index, lineId, level, values, take);
+            const picked = pickClip(index, lineId, level, values, take, look());
             if ('missing' in picked) { miss(picked.missing); return null; }
             const file = picked.file;
             const info = index.clips[file];
@@ -254,14 +267,18 @@ export function createSound(options: SoundOptions): Sound {
         async clip(url, kind, o = {}) {
             const on = o.clock ?? clock;
             const buffer = audible ? await mixer.load(url) : null;
-            const duration = o.duration ?? (buffer ? buffer.duration * 1000 : 0);
-            if (!(duration > 0)) { miss(`${url}: no length, so it can't play on the clock`); return null; }
+            // the recording's length in game ms
+            const length = o.duration ?? (buffer ? buffer.duration * 1000 : 0);
+            if (!(length > 0)) { miss(`${url}: no length, so it can't play on the clock`); return null; }
             let handle: SoundHandle | null = null;
             return on.clip({
-                duration,
+                // a loop lasts until its handle is cancelled, not one time through the recording
+                duration: o.loop ? LOOP_SPAN_MS : length,
                 play(offsetMs, rate) {
                     handle?.stop(0.03);
-                    handle = buffer && canHear(rate) ? start(buffer, kind, { ...o, offset: offsetMs / 1000, rate }) : null;
+                    // a loop picks up where it is within the recording, however many times it has gone round
+                    const at = o.loop ? offsetMs % length : offsetMs;
+                    handle = buffer && canHear(rate) ? start(buffer, kind, { ...o, offset: at / 1000, rate }) : null;
                 },
                 stop() {
                     handle?.stop(0.03);
@@ -282,7 +299,7 @@ export function createSound(options: SoundOptions): Sound {
         },
         sayWord(id, text) {
             if (!audible || !settings.sound) { said.push({ id, how: 'silent' }); return; }
-            const picked = pickClip(index, wordLineId(id), LINE_LEVEL, {});
+            const picked = pickClip(index, wordLineId(id), LINE_LEVEL, {}, 0, look());
             const url = 'file' in picked ? fileUrl(picked.file) : undefined;
             if (url && mixer.running()) {
                 said.push({ id, how: 'recording' });
@@ -304,7 +321,8 @@ export function createSound(options: SoundOptions): Sound {
                 off: sound.off(),
                 misses: [...misses],
                 voiceIndex: { lines: Object.keys(index.lines).length, problems: [...indexProblems] },
-                said: [...said]
+                said: [...said],
+                live: live.size
             };
         }
     };

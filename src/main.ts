@@ -103,7 +103,7 @@ async function start(): Promise<void> {
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
 
     // ---------- sound, captions, places ----------
-    const sound = createSound({ clock, audible: !params.bot, onError });
+    const sound = createSound({ clock, audible: !params.bot, onError, look: () => save.current().look });
     sound.apply(settings.current());
     settings.onChange((s) => sound.apply(s));
     // Browsers hold sound back until the person taps or presses a key: any first one wakes it.

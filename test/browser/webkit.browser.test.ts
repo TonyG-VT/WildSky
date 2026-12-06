@@ -1,8 +1,9 @@
 /**
  * The shell in WebKit, Safari's engine (the CTO may open the link in Safari: the design, part 2): it draws
  * with WebGPU (a run where device.isWebGPU is false fails), Start goes into the game, Esc opens the menu and
- * the game clock waits, a caption shows, the save carries on after the page opens again, and nothing is
- * asked of any other site.
+ * the game clock waits, a caption shows, the save carries on after the page opens again, a second window
+ * that saved since is never written over (its write and check are one IndexedDB transaction here too), and
+ * nothing is asked of any other site.
  */
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,5 +68,19 @@ describe('the shell in WebKit', () => {
         expect(await g('(g) => g.errors')).toEqual([]);
         expect(site.pageErrors).toEqual([]);
         expect(site.outside).toEqual([]);
+    });
+
+    it('two windows: the one that saved last keeps its save, and the other stops and says why', async () => {
+        await g("(g) => g.save.write({ sections: { roost: { perched: 5 } } })");
+        const other = await site.open('');
+        await other.waitForFunction(() => (window as unknown as { __game?: { ready?: boolean } }).__game?.ready === true, undefined, { timeout: 120_000 });
+        expect(await game(other, '(g) => g.save.read().sections')).toEqual({ roost: { perched: 5 } });
+        await g("(g) => g.save.write({ sections: { roost: { perched: 7 } } })");
+        const refused = await game<string>(other, "(g) => g.save.write({ place: 'somewhere-else' }).then(() => 'stored', (e) => e.message)");
+        expect(refused).toMatch(/another window/);
+        expect(await game(other, '(g) => g.save.stored()')).toMatchObject({ place: 'shell-view', sections: { roost: { perched: 7 } } });
+        await other.waitForSelector('.aw-problem[data-kind="elsewhere"]', { state: 'visible', timeout: 10_000 });
+        expect(await game(other, '(g) => g.paused()')).toBe(true);
+        await other.close();
     });
 });

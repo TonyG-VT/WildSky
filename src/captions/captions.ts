@@ -1,5 +1,6 @@
-// The captions: the library's reading speaker (rh-captions@1.0.0, unchanged) says each line on the game
-// clock in its recorded voice and the card (./card.ts, the game's own copy) lights each word as it is said
+// The captions: the reading speaker (./speaker.ts, the game's copy of rh-captions@1.0.0's, which drops a line
+// whose recording arrives after a newer line was asked for) says each line on the game clock in its recorded
+// voice and the card (./card.ts, the game's own copy) lights each word as it is said
 // (the direction, section 7: "captions light each word as it's said"). Aetherwild's captions have one level
 // (the design, part 14), so every line is said at LINE_LEVEL. Lines come from the game's parts as lines
 // files in Riverheart's format (rh-reading-lines@1.0.0); each file is checked as it is added, and a line
@@ -7,7 +8,8 @@
 //
 // The menu's settings reach the card: Captions off hides it, Bigger captions makes its words bigger.
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
-import { createLineLibrary, createReadingSpeaker, type LineLibrary, type ReadingSpeaker, type SaidLine } from '../../library/rh-captions/index.ts';
+import { createLineLibrary, type LineLibrary } from '../../library/rh-captions/index.ts';
+import { createReadingSpeaker, type ReadingSpeaker, type SaidLine } from './speaker.ts';
 import type { VoiceSource } from '../../library/rh-captions/voice.ts';
 import { validateLinesFile } from '../../library/rh-reading-lines/validate.ts';
 import type { LinesFile } from '../../library/rh-reading-lines/types.ts';

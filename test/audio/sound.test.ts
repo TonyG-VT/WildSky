@@ -4,13 +4,13 @@
 // silent run.
 import { describe, expect, it } from 'vitest';
 import { createTestClock } from '../../library/rh-game-clock/index.ts';
-import type { Mixer, MixerReport, PlayOptions, Playing } from '../../library/rh-sound-mixer/mixer.ts';
+import type { Mixer, MixerReport, PlayOptions, Playing } from '../../src/audio/mixer.ts';
 import { createSound, wordLineId } from '../../src/audio/sound.ts';
 import { VOICE_INDEX_SCHEMA, type VoiceIndex } from '../../src/audio/voice-index.ts';
 import { DEFAULT_SETTINGS } from '../../src/core/settings.ts';
 import { volumeGain } from '../../src/core/volume.ts';
 
-interface Played { options: PlayOptions; gains: number[]; stopped: boolean }
+interface Played { options: PlayOptions; gains: number[]; stopped: boolean; url: string; end(): void }
 
 function fakeMixer(): Mixer & { played: Played[]; muted: boolean; music: number; speakingNow: number; woke: number } {
     const played: Played[] = [];
@@ -20,14 +20,23 @@ function fakeMixer(): Mixer & { played: Played[]; muted: boolean; music: number;
         running: () => running,
         wake() { m.woke++; running = true; },
         onRunning() { /* not needed */ },
-        load: async (url: string) => (url.includes('missing') ? null : ({ duration: 2 } as AudioBuffer)),
+        load: async (url: string) => (url.includes('missing') ? null : ({ duration: 2, url } as unknown as AudioBuffer)),
         prefetch: async () => true,
         has: () => true,
-        play(_buffer: AudioBuffer, options: PlayOptions): Playing | null {
+        play(buffer: AudioBuffer, options: PlayOptions): Playing | null {
             if (!running) return null;
-            const p: Played = { options, gains: [options.gain ?? 1], stopped: false };
+            let ended = false;
+            const p: Played = {
+                options, gains: [options.gain ?? 1], stopped: false, url: (buffer as unknown as { url: string }).url,
+                // the recording reaches its end by itself (the browser's "ended")
+                end() { if (ended) return; ended = true; options.onEnded?.(); }
+            };
             played.push(p);
-            return { stop() { p.stopped = true; }, setGain(g: number) { p.gains.push(g); }, setPan() { /* not needed */ } };
+            return {
+                stop() { p.stopped = true; },
+                setGain(g: number) { if (!ended) p.gains.push(g); else p.gains.push(Number.NaN); },
+                setPan() { /* not needed */ }
+            };
         },
         speaking(on: boolean) { m.speakingNow += on ? 1 : -1; },
         setIndoors() { /* not needed */ },
@@ -46,6 +55,19 @@ const index: VoiceIndex = {
     },
     numbers: {},
     clips: { 'hello.ogg': { d: 1.5, w: [['Hello!', 'Hello', 0.1, 0.7, 0.1, 0.7, 0, 6]] }, 'quit.ogg': { d: 0.6, w: [] } }
+};
+
+const looks: VoiceIndex = {
+    schema: VOICE_INDEX_SCHEMA,
+    lines: {
+        'roost.count': {
+            speaker: 'skywright',
+            levels: { early: { clips: [{ f: 'count-default.ogg' }] } },
+            alt: { 'look-2': { levels: { early: { clips: [{ f: 'count-look-2.ogg' }] } } }, 'look-3': { levels: { early: { clips: [{ f: 'count-look-3.ogg' }] } } } }
+        }
+    },
+    numbers: {},
+    clips: { 'count-default.ogg': { d: 1, w: [] }, 'count-look-2.ogg': { d: 1, w: [] }, 'count-look-3.ogg': { d: 1, w: [] } }
 };
 
 describe('the sound director', () => {
@@ -147,6 +169,62 @@ describe('the sound director', () => {
         sound.sayWord('menu.voices', 'Voices');
         expect(sound.report().said).toEqual([{ id: 'menu.quit', how: 'recording' }, { id: 'menu.music', how: 'device' }, { id: 'menu.voices', how: 'silent' }]);
         expect(spoken).toEqual([['Music', 1]]);
+    });
+
+    it('plays the recording made for the look the child picked (the outside review, 2026-12-06)', async () => {
+        for (const [look, file] of [['look-2', 'count-look-2.ogg'], ['look-3', 'count-look-3.ogg'], ['look-1', 'count-default.ogg'], [null, 'count-default.ogg']] as const) {
+            const mixer = fakeMixer();
+            const sound = createSound({ clock: createTestClock(), mixer, speak: null, look: () => look });
+            expect(sound.useVoices({ index: looks, fileUrl: (f) => `/voice/${f}` })).toEqual([]);
+            sound.wake();
+            const heard: string[] = [];
+            sound.onVoice((e) => { if (e.at !== null) heard.push(e.file); });
+            const voice = await sound.voice.line('roost.count', 'early', {});
+            voice!.play(0, 1);
+            expect(heard, String(look)).toEqual([file]);
+            expect(mixer.played.map((p) => p.url), String(look)).toEqual([`/voice/${file}`]);
+        }
+    });
+
+    it('keeps a looping sound going until it is stopped, and picks it up at the right place in the recording', async () => {
+        const clock = createTestClock();
+        const mixer = fakeMixer();
+        const sound = createSound({ clock, mixer, speak: null });
+        sound.wake();
+        const clip = await sound.clip('bed.ogg', 'music', { loop: true });   // a two-second recording
+        clock.advance(2500);
+        expect(mixer.played).toHaveLength(1);
+        expect(mixer.played[0]!.stopped).toBe(false);
+        clock.advance(10_000);
+        expect(mixer.played[0]!.stopped).toBe(false);
+        clock.pause('menu');
+        clock.advance(100);
+        expect(mixer.played[0]!.stopped).toBe(true);
+        clock.resume('menu');
+        clock.advance(1);
+        expect(mixer.played).toHaveLength(2);
+        expect(mixer.played[1]!.options.offset).toBeCloseTo((12_500 % 2000) / 1000, 2);   // 12.5 s into a 2 s loop: 0.5 s in
+        expect(mixer.played[1]!.options.loop).toBe(true);
+        clip!.cancel();
+        expect(mixer.played[1]!.stopped).toBe(true);
+    });
+
+    it('lets go of a sound once it ends by itself: a later volume change reaches only what still plays', async () => {
+        const mixer = fakeMixer();
+        const sound = createSound({ clock: createTestClock(), mixer, speak: null });
+        sound.wake();
+        await sound.play('chime.ogg', 'sound');
+        await sound.play('word.ogg', 'voice');
+        const still = await sound.play('wind.ogg', 'sound');
+        mixer.played[0]!.end();
+        mixer.played[1]!.end();
+        sound.apply({ ...DEFAULT_SETTINGS, sounds: 0.4, voices: 0.4 });
+        expect(mixer.played[0]!.gains).toHaveLength(1);
+        expect(mixer.played[1]!.gains).toHaveLength(1);
+        expect(mixer.played[2]!.gains.at(-1)).toBeCloseTo(volumeGain(0.4), 9);
+        expect(sound.report().live).toBe(1);
+        still?.stop();
+        expect(sound.report().live).toBe(0);
     });
 
     it('plays nothing in a bot\'s run, but still gives the captions their timings', async () => {

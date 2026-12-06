@@ -17,7 +17,7 @@ import './card.css';
 import { iconSvg } from './icons.ts';
 import { CAPTION_MAX_ROWS, partEnd, partOf } from '../../library/rh-captions/parts.ts';
 import { sameWordKey, type CaptionPlan, type PictureElementView } from '../../library/rh-captions/plan.ts';
-import type { ReadingSpeaker } from '../../library/rh-captions/speaker.ts';
+import type { ReadingSpeaker } from './speaker.ts';
 import { captionName } from '../../library/rh-captions/who.ts';
 
 export interface CaptionCard {

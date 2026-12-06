@@ -1,0 +1,741 @@
+// controller.mjs: the child's kinematic capsule controller, with no engine in it. It asks an AmmoWorld for
+// sweeps, contacts and rays, and runs one fixed physics step at a time on the game clock.
+//
+// Modes: 'ground' (walk and run, step up, slopes, edges), 'air' (jumps, drops, sliding off steep ground),
+// 'mantle' (climbing onto a ledge by walking into it), 'climb' (the trellis), 'push' (the barrel).
+// Ride frames: the child keeps the frame it stands on (the ferry's deck) and is carried by its whole move each
+// step before it walks, so a sailing, turning, heaving deck never slides it off. Its velocity is kept relative
+// to that frame.
+//
+// Every number in DEFAULTS is a test choice inside the M1 kit's ranges (BOC-15) or a clip's own measurement, never
+// the game's tuning; PASS-MARKS.md says where each came from.
+import { G, ALL } from './ammo-world.mjs';
+import {
+    add, sub, mul, dot, cross, len, lenH, norm, normH, lerp, clamp, smooth, DEG, tiltOf,
+    headingOf, dirOf, angleBetween, toLocal, toWorld, dirToWorld, dirToLocal, qRot, qYaw, wrapDeg,
+} from './math.mjs';
+import { WORLD_FRAME } from './frames.mjs';
+
+export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK;
+
+export const DEFAULTS = {
+    radius: 0.28,            // 0.56 m wide: M1's bakery check
+    height: 1.25,            // the Skywright
+    climbRadius: 0.22,       // on the trellis: its rails are 0.47 m apart inside
+    skin: 0.004,
+    stepUp: 0.30,
+    stepDown: 0.30,
+    maxSlope: 35,
+    gravity: 9.81,
+    jumpHeight: 0.80,
+    coyote: 0.15,
+    jumpBuffer: 0.15,
+    terminal: 20,
+    airAccel: 6,
+    mantleMin: 0.5,
+    mantleMax: 1.335,        // the Skywright mantle clip's own ledge
+    mantleIn: 0.37,          // where the clip ends: 0.82 m forward of a start 0.45 m before the lip
+    mantleTime: (h) => 1.2 + (2.33 - 1.2) * clamp((h - 0.5) / (1.335 - 0.5), 0, 1),
+    pushSpeed: 0.6,
+    pushPalm: 0.309,         // the push clip's palm plane in front of the origin
+    pushPalmY: 0.82,
+    pushTurn: 60,            // degrees a second the push can turn
+    climb: {
+        standoff: 0.30,      // the capsule's middle in front of the rung plane while on the trellis
+        rise: 0.42128,       // the climb_up / climb_down loop's travel
+        loop: 1.4,
+        onBottom: 51 / 30, offTop: 236 / 30, onTop: 234 / 30, offBottom: 59 / 30,   // the clips' own frame counts
+        loopsToTop: 5,       // the clips' 5 loops on a 17-rung trellis
+        roofBack: 0.42,      // the capsule's middle on the roof, behind the rung plane
+        footBack: 0.42,      // in front of it at the bottom
+    },
+};
+
+const UP = [0, 1, 0];
+
+export class Controller {
+    constructor(world, opts = {}) {
+        this.w = world;
+        this.o = { ...DEFAULTS, ...opts, climb: { ...DEFAULTS.climb, ...(opts.climb ?? {}) } };
+        this.r = this.o.radius;
+        this.h = this.o.height;
+        this.pos = [0, 0, 0];       // the feet: the capsule's lowest point
+        this.vel = [0, 0, 0];       // relative to the ride frame, world axes
+        this.yaw = 0;
+        this.mode = 'air';
+        this.grounded = false;
+        this.groundId = -1;
+        this.groundNormal = [0, 1, 0];
+        this.groundKind = null;
+        this.frame = WORLD_FRAME;
+        this.frames = new Map([['world', WORLD_FRAME]]);
+        this.frameOf = () => 'world';
+        this.leftAt = -1e9;      // when the feet last left the ground (walking off, not jumping)
+        this.pressedAt = -1e9;   // when jump was last pressed
+        this.t = 0;
+        this.visOff = 0; this.visVel = 0;    // drawn height offset smoothing step pops
+        this.events = [];
+        this.depth = 0;
+        this.task = null;                     // mantle, climb or push in progress
+        this.blockedBy = null;
+        this.local = [0, 0, 0]; this.prevLocal = [0, 0, 0];
+        this.localYaw = 0; this.prevLocalYaw = 0;
+        this.lastMove = 0;
+        this.mask = CHAR_MASK;
+    }
+
+    /** Ride frames, and which frame a collider belongs to. */
+    setFrames(frames, frameOf) {
+        this.frames = new Map([['world', WORLD_FRAME], ...frames.map((f) => [f.id, f])]);
+        this.frameOf = frameOf;
+    }
+
+    get centre() { return [this.pos[0], this.pos[1] + this.h / 2, this.pos[2]]; }
+    centreAt(feet) { return [feet[0], feet[1] + this.h / 2, feet[2]]; }
+    feetOf(c) { return [c[0], c[1] - this.h / 2, c[2]]; }
+
+    place(feet, yaw = this.yaw, frameId = null) {
+        this.pos = feet.slice();
+        this.yaw = yaw;
+        this.vel = [0, 0, 0];
+        this.task = null;
+        this.mode = 'air';
+        this.r = this.o.radius;
+        this.frame = frameId ? this.frames.get(frameId) : WORLD_FRAME;
+        this.settle();
+        this.local = toLocal(this.frame.pose, this.pos);
+        this.prevLocal = this.local.slice();
+        this.localYaw = this.yaw - this.frameHeading();
+        this.prevLocalYaw = this.localYaw;
+        this.visOff = 0; this.visVel = 0;
+    }
+
+    frameHeading(F = this.frame) { return F === WORLD_FRAME ? 0 : headingOfQ2(F.pose.rot); }
+
+    log(type, data = {}) { this.events.push({ t: +this.t.toFixed(5), type, ...data }); }
+
+    // ---------------------------------------------------------------- queries
+    sweep(fromC, toC, r = this.r, mask = this.mask) { return this.w.sweepCapsule(fromC, toC, r, this.h, mask); }
+
+    /** Moves the capsule's centre by disp, sliding along what it meets. Returns the new centre and the hits. */
+    slide(c, disp, horizontalOnly, mask = this.mask, r = this.r) {
+        let pos = c.slice();
+        let rem = disp.slice();
+        const hits = [];
+        let first = null;
+        for (let i = 0; i < 4; i++) {
+            const L = len(rem);
+            if (L < 1e-7) break;
+            const to = add(pos, rem);
+            const hit = this.sweep(pos, to, r, mask);
+            if (!hit.hit) { pos = to; break; }
+            const travel = Math.max(0, hit.fraction * L - this.o.skin);
+            pos = add(pos, mul(rem, travel / L));
+            hits.push(hit);
+            let n = hit.normal;
+            if (horizontalOnly) {
+                if (lenH(n) < 0.05) { rem = [0, 0, 0]; break; }   // a floor or ceiling met while moving flat: stop
+                n = normH(n);
+            }
+            rem = mul(rem, 1 - travel / L);
+            rem = sub(rem, mul(n, dot(rem, n)));
+            if (first && dot(rem, first) < -1e-9) {
+                const crease = norm(cross(first, n));
+                rem = mul(crease, dot(rem, crease));
+                if (horizontalOnly) rem[1] = 0;
+            }
+            first = first ?? n;
+            // keep a hair's clearance along the surface's normal
+            pos = add(pos, mul(n, this.o.skin * 0.5));
+        }
+        return { pos, hits };
+    }
+
+    /** Is this down-sweep hit ground to stand on? 'stable', 'edge' (the rim of a walkable top), 'crease'
+     * (between two steep faces whose sum is walkable), 'steep' or null. */
+    classify(hit, c, r = this.r) {
+        if (!hit || !hit.hit) return null;
+        const max = this.o.maxSlope + 0.5;
+        if (tiltOf(hit.normal) <= max) return 'stable';
+        const hp = hit.point;
+        const away = normH(sub(hp, c));
+        if (lenH(away) > 0.5) {
+            const o = add(hp, mul(away, 0.02));
+            const ray = this.w.ray([o[0], hp[1] + 0.05, o[2]], [o[0], hp[1] - 0.05, o[2]], this.mask);
+            if (ray.hit && tiltOf(ray.normal) <= max) return 'edge';
+        }
+        // between two steep faces
+        const cs = this.w.contacts([c[0], c[1] - this.o.skin * 2, c[2]], r, this.h, this.mask);
+        let sum = [0, 0, 0], n = 0;
+        for (const k of cs) if (k.normal[1] > 0.05) { if (tiltOf(k.normal) <= max) return 'stable'; sum = add(sum, k.normal); n++; }
+        if (n >= 2 && tiltOf(sum) <= max) return 'crease';
+        return 'steep';
+    }
+
+    /** Pushes the capsule out of anything it's inside. Returns the deepest it was. */
+    depenetrate(r = this.r, mask = this.mask) {
+        let worst = 0;
+        for (let i = 0; i < 4; i++) {
+            const c = this.centre;
+            const cs = this.w.contacts(c, r, this.h, mask);
+            let deepest = null;
+            for (const k of cs) if (k.depth > 0.0002 && (!deepest || k.depth > deepest.depth)) deepest = k;
+            if (!deepest) break;
+            worst = Math.max(worst, deepest.depth);
+            this.pos = add(this.pos, mul(deepest.normal, deepest.depth + this.o.skin * 0.5));
+        }
+        return worst;
+    }
+
+    // ---------------------------------------------------------------- the step
+    /**
+     * One physics step. input: { wish: [x, z] (m/s, relative to the ride frame, world axes), yaw (deg) or null,
+     * jump (pressed this step), climb (-1, 0, 1 on the trellis), release (let go of a push or climb) }.
+     * The frames must already be at this step's poses.
+     */
+    step(dt, input = {}) {
+        this.t += dt;
+        const wish = input.wish ?? [0, 0];
+        this.carry(dt);
+        // something moving may have come into us (a docking hull): out first
+        this.depenetrate(this.task?.kind === 'climb' ? this.o.climbRadius : this.r, this.task?.mask ?? this.mask);
+        if (input.jump) this.pressedAt = this.t;
+        const before = this.pos.slice();
+        if (this.task) this.stepTask(dt, input);
+        else if (this.mode === 'ground') this.stepGround(dt, input, wish);
+        else this.stepAir(dt, input, wish);
+        // keep what was measured for the checks
+        const r = this.task?.kind === 'climb' ? this.task.r ?? this.o.climbRadius : this.r;
+        this.depth = this.w.depth(this.centre, r, this.h, this.task?.mask ?? this.mask);
+        this.lastMove = len(sub(this.pos, before));
+        this.prevLocal = this.local;
+        this.local = toLocal(this.frame.pose, this.pos);
+        this.prevLocalYaw = this.localYaw;
+        this.localYaw = wrapDeg(this.yaw - this.frameHeading());
+        // drawn height: a critically damped spring takes up step pops (never the slope)
+        const w = 28;
+        this.visVel += (-2 * w * this.visVel - w * w * this.visOff) * dt;
+        this.visOff += this.visVel * dt;
+        if (Math.abs(this.visOff) < 1e-5 && Math.abs(this.visVel) < 1e-4) { this.visOff = 0; this.visVel = 0; }
+    }
+
+    carry(dt) {
+        const F = this.frame;
+        if (F === WORLD_FRAME) return;
+        if (this.mode === 'air') {
+            // in the air nothing holds the child to the deck's tilt: carry it by the deck's move and turn only
+            // (a level frame), so a jump lands where it left even while the deck rolls
+            const lv = (P) => ({ pos: P.pos, rot: qYaw(headingOfQ2(P.rot)) });
+            this.pos = toWorld(lv(F.pose), toLocal(lv(F.prev), this.pos));
+        } else {
+            const l = toLocal(F.prev, this.pos);
+            this.pos = toWorld(F.pose, l);
+        }
+        const turn = F.turn();
+        if (turn !== 0) {
+            this.yaw = wrapDeg(this.yaw + turn);
+            const v = qRot(qYaw(turn), this.vel);
+            this.vel = v;
+        }
+    }
+
+    /** Changes ride frame, keeping the world velocity. */
+    switchFrame(F, dt) {
+        if (F === this.frame) return;
+        const p = this.pos;
+        const vOld = this.frame === WORLD_FRAME ? [0, 0, 0] : this.frame.velocityAt(p, dt);
+        const vNew = F === WORLD_FRAME ? [0, 0, 0] : F.velocityAt(p, dt);
+        this.vel = add(this.vel, sub(vOld, vNew));
+        this.log('frame', { from: this.frame.id, to: F.id });
+        this.frame = F;
+    }
+
+    frameOfId(id) { return this.frames.get(this.frameOf(id)) ?? WORLD_FRAME; }
+
+    land(hit, kind, dt) {
+        const wasAir = this.mode !== 'ground';
+        this.mode = 'ground';
+        this.grounded = true;
+        this.groundId = hit.id;
+        this.groundNormal = hit.normal;
+        this.groundKind = kind;
+        this.switchFrame(this.frameOfId(hit.id), dt);
+        if (wasAir) {
+            this.vel[1] = 0;
+            this.log('land', { kind, id: hit.id });
+            if (this.t - this.pressedAt <= this.o.jumpBuffer + 1e-6) this.jump('buffered');
+        }
+    }
+
+    jump(why) {
+        this.vel[1] = Math.sqrt(2 * this.o.gravity * this.o.jumpHeight);
+        this.mode = 'air';
+        this.grounded = false;
+        this.leftAt = -1e9;
+        this.pressedAt = -1e9;
+        this.log('jump', { why });
+    }
+
+    stepGround(dt, input, wish) {
+        const o = this.o;
+        if (input.jump) { this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
+        const downTr = this.roofTrellis(wish);
+        if (downTr) { this.startClimbDown(downTr); return; }
+        this.vel[0] = wish[0];
+        this.vel[2] = wish[1];
+        this.vel[1] = 0;
+        if (input.yaw !== undefined && input.yaw !== null) this.yaw = input.yaw;
+        else if (Math.hypot(wish[0], wish[1]) > 0.05) this.yaw = headingOf(wish[0], wish[1]);
+        const disp = [wish[0] * dt, 0, wish[1] * dt];
+        const c0 = this.centre;
+        const y0 = this.pos[1];
+        // 1. up by a step
+        const up = this.sweep(c0, add(c0, [0, o.stepUp, 0]));
+        const lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
+        const c1 = add(c0, [0, lift, 0]);
+        // 2. forward, sliding along walls
+        const fwd = this.slide(c1, disp, true);
+        // things met on the way: a ledge to climb, the trellis, the barrel
+        if (this.trigger(fwd.hits, wish, dt)) return;
+        // 3. down onto the ground
+        const horiz = lenH(sub(fwd.pos, c1));
+        const down = lift + o.stepDown + horiz * Math.tan(o.maxSlope * DEG) + o.skin * 3;
+        const dh = this.sweep(fwd.pos, add(fwd.pos, [0, -down, 0]));
+        let landed = false;
+        if (dh.hit) {
+            const land = add(fwd.pos, [0, -(dh.fraction * down - o.skin), 0]);
+            let kind = this.classify(dh, land);
+            // never higher than a step: a rim or a landing above it means the way is blocked
+            const landFeet = land[1] - this.h / 2;
+            if (kind && kind !== 'steep' && (landFeet > y0 + o.stepUp + 0.002 || (kind === 'edge' && dh.point[1] > y0 + o.stepUp + 0.002))) kind = 'steep';
+            if (kind && kind !== 'steep') {
+                this.pos = this.feetOf(land);
+                this.land(dh, kind, dt);
+                landed = true;
+            } else {
+                // the step would put us on steep ground or too high: walk flat instead, the face as a wall
+                const flat = this.slide(c0, disp, true);
+                if (this.trigger(flat.hits, wish, dt)) return;
+                const d2 = this.sweep(flat.pos, add(flat.pos, [0, -(o.skin * 3 + 0.02), 0]));
+                this.pos = this.feetOf(flat.pos);
+                const k2 = this.classify(d2, flat.pos);
+                if (d2.hit && k2 && k2 !== 'steep') {
+                    this.pos = this.feetOf(add(flat.pos, [0, -(d2.fraction * (o.skin * 3 + 0.02) - o.skin), 0]));
+                    this.land(d2, k2, dt);
+                    landed = true;
+                }
+                this.blockedBy = 'steep';
+            }
+        } else {
+            // walked off a drop deeper than a step: start falling from where we are
+            this.pos = this.feetOf(sub(fwd.pos, [0, lift, 0]));
+        }
+        if (!landed) {
+            this.mode = 'air';
+            this.grounded = false;
+            this.leftAt = this.t;
+            this.vel[1] = 0;
+            this.log('leave', { why: dh.hit ? 'steep' : 'drop' });
+        }
+        this.depenetrate();
+        // drawn height: take up the part of the rise or fall beyond what a walkable slope gives
+        const dy = this.pos[1] - y0;
+        const allowed = horiz * Math.tan(o.maxSlope * DEG) + 1e-4;
+        if (landed && this.mode === 'ground') {
+            const excess = dy - clamp(dy, -allowed, allowed);
+            if (excess !== 0) this.visOff -= excess;
+        }
+    }
+
+    stepAir(dt, input, wish, justJumped = false) {
+        const o = this.o;
+        if (!justJumped && input.jump && this.t - this.leftAt <= o.coyote + 1e-6) { this.jump('coyote'); }
+        // steer a little toward the wish
+        const want = [wish[0], wish[1]];
+        const dv = [want[0] - this.vel[0], want[1] - this.vel[2]];
+        const dl = Math.hypot(dv[0], dv[1]);
+        const most = o.airAccel * dt;
+        if (dl > most) { dv[0] *= most / dl; dv[1] *= most / dl; }
+        if (Math.hypot(wish[0], wish[1]) > 0.05) { this.vel[0] += dv[0]; this.vel[2] += dv[1]; }
+        if (input.yaw !== undefined && input.yaw !== null) this.yaw = input.yaw;
+        // exact parabola between steps
+        const vy0 = this.vel[1];
+        let vy1 = Math.max(-o.terminal, vy0 - o.gravity * dt);
+        const dy = (vy0 + vy1) / 2 * dt;
+        const disp = [this.vel[0] * dt, dy, this.vel[2] * dt];
+        const res = this.slide(this.centre, disp, false);
+        this.pos = this.feetOf(res.pos);
+        this.vel[1] = vy1;
+        for (const hit of res.hits) {
+            if (hit.normal[1] < -0.3 && this.vel[1] > 0) { this.vel[1] = 0; this.log('ceiling'); }
+            if (hit.normal[1] < 0.6) {
+                // a wall: lose the speed into it
+                const nh = normH(hit.normal);
+                const into = this.vel[0] * nh[0] + this.vel[2] * nh[2];
+                if (into < 0) { this.vel[0] -= nh[0] * into; this.vel[2] -= nh[2] * into; }
+            }
+        }
+        if (this.trigger(res.hits.filter((h) => Math.abs(h.normal[1]) < 0.35), wish, dt, true)) return;
+        // ground under us?
+        if (this.vel[1] <= 0) {
+            const c = this.centre;
+            const probe = o.skin * 3 + 0.01;
+            const dh = this.sweep(c, add(c, [0, -probe, 0]));
+            const kind = this.classify(dh, c);
+            if (dh.hit && kind && kind !== 'steep') {
+                this.pos = this.feetOf(add(c, [0, -(dh.fraction * probe - o.skin), 0]));
+                this.land(dh, kind, dt);
+            } else if (dh.hit && kind === 'steep') {
+                // slide down steep ground: keep only the part of the velocity along it
+                const n = dh.normal;
+                const into = dot(this.vel, n);
+                if (into < 0) this.vel = sub(this.vel, mul(n, into));
+            }
+        }
+        // in the air: keep the frame only while above it
+        if (this.mode === 'air' && this.frame !== WORLD_FRAME && !this.frame.contains(this.pos)) this.switchFrame(WORLD_FRAME, dt);
+        this.depenetrate();
+    }
+
+    // ---------------------------------------------------------------- what walking into things starts
+    trigger(hits, wish, dt, inAir = false) {
+        if (!hits.length || Math.hypot(wish[0], wish[1]) < 0.05) return false;
+        const wdir = normH([wish[0], 0, wish[1]]);
+        for (const hit of hits) {
+            const tag = this.w.tagOf(hit.id);
+            const nh = normH(hit.normal);
+            const headOn = -dot(wdir, nh);   // 1 when walking straight into it
+            if (tag === 'trellis' && !inAir) {
+                const tr = this.w.infoOf(hit.id).trellis;
+                if (this.startClimbUp(tr, wdir)) return true;
+            }
+            if (tag === 'barrel' && !inAir) {
+                const b = this.w.infoOf(hit.id).barrel;
+                if (this.startPush(b, wdir)) return true;
+            }
+            // a face met head on: maybe a ledge to climb onto (ledgeAt measures its top)
+            if (!inAir && lenH(hit.normal) > 0.5 && headOn > Math.cos(45 * DEG) && tag !== 'trellis' && tag !== 'barrel' && tag !== 'trellis-rail') {
+                if (this.startMantle(hit, wdir)) return true;
+            }
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- ledges
+    /** Is there a ledge to climb onto here? Returns its plan, or null with the reason in this.lastLedge. */
+    ledgeAt(hit, wdir) {
+        const o = this.o;
+        const feetY = this.pos[1];
+        const into = mul(normH(hit.normal), -1);
+        const p = hit.point;
+        const probe = add(p, mul(into, 0.15));
+        const top = this.w.ray([probe[0], feetY + o.mantleMax + 0.15, probe[2]], [probe[0], feetY + o.stepUp - 0.05, probe[2]], this.mask);
+        if (!top.hit) return (this.lastLedge = { no: 'no top within reach' }, null);
+        if (tiltOf(top.normal) > o.maxSlope + 0.5) return (this.lastLedge = { no: 'top too steep' }, null);
+        const hgt = top.point[1] - feetY;
+        if (hgt < o.mantleMin - 0.005 || hgt > o.mantleMax + 0.005) return (this.lastLedge = { no: `height ${hgt.toFixed(3)}` }, null);
+        // the face's own line under the lip: the end is mantleIn past it
+        const face = add(p, [0, 0, 0]);
+        const endFeet = add([face[0], top.point[1] + o.skin, face[2]], mul(into, o.mantleIn + this.r));
+        // is there room to stand at the end?
+        const endC = this.centreAt(endFeet);
+        if (this.w.depth(endC, this.r, this.h, this.mask) > 0) return (this.lastLedge = { no: 'no room on top' }, null);
+        // and is the ground there walkable, at the top's height?
+        const g = this.w.ray(add(endC, [0, 0, 0]), add(endFeet, [0, -0.1, 0]), this.mask);
+        if (!g.hit || Math.abs(g.point[1] - top.point[1]) > 0.06 || tiltOf(g.normal) > o.maxSlope + 0.5) return (this.lastLedge = { no: 'top not deep enough' }, null);
+        // the way up: straight up beside the face, then over
+        const c0 = this.centre;
+        const riseTo = top.point[1] + 0.03 + this.h / 2;
+        const upHit = this.sweep(c0, [c0[0], riseTo, c0[2]]);
+        if (upHit.hit) return (this.lastLedge = { no: 'no headroom' }, null);
+        const overHit = this.sweep([c0[0], riseTo, c0[2]], [endC[0], riseTo, endC[2]]);
+        if (overHit.hit) return (this.lastLedge = { no: 'no way over' }, null);
+        return { height: hgt, topY: top.point[1], start: this.pos.slice(), end: endFeet, into };
+    }
+
+    startMantle(hit, wdir) {
+        const plan = this.ledgeAt(hit, wdir);
+        if (!plan) return false;
+        const F = this.frame;
+        const dur = this.o.mantleTime(plan.height);
+        this.task = {
+            kind: 'mantle', t: 0, dur, height: plan.height,
+            start: toLocal(F.pose, plan.start), end: toLocal(F.pose, plan.end),
+            topY: toLocal(F.pose, [plan.end[0], plan.topY, plan.end[2]])[1],
+            yaw: headingOf(plan.into[0], plan.into[2]),
+        };
+        this.yaw = this.task.yaw;
+        this.vel = [0, 0, 0];
+        this.mode = 'mantle';
+        this.log('mantle', { height: +plan.height.toFixed(3), dur: +dur.toFixed(3) });
+        return true;
+    }
+
+    // ---------------------------------------------------------------- the trellis
+    startClimbUp(tr, wdir) {
+        // in front of it and facing it, within 45 degrees
+        const l = toLocal(tr.pose, this.pos);
+        if (l[2] < 0.05) return false;
+        const facing = -dot(wdir, tr.face);
+        if (facing < Math.cos(45 * DEG)) return false;
+        if (Math.abs(l[0]) > 0.35) return false;
+        const c = this.o.climb;
+        this.task = {
+            kind: 'climb', tr, phase: 'on_bottom', t: 0, u: 0, r: this.o.climbRadius, loopT: 0,
+            from: this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
+        };
+        this.mode = 'climb';
+        this.vel = [0, 0, 0];
+        this.log('climb', { phase: 'on_bottom', dur: c.onBottom });
+        return true;
+    }
+
+    startClimbDown(tr) {
+        const c = this.o.climb;
+        this.task = {
+            kind: 'climb', tr, phase: 'on_top', t: 0, u: c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
+            from: this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
+        };
+        this.mode = 'climb';
+        this.vel = [0, 0, 0];
+        this.log('climb', { phase: 'on_top', dur: c.onTop });
+        return true;
+    }
+
+    /** On the roof near the trellis's top, walking toward the edge above it? */
+    roofTrellis(wish) {
+        const ws = Math.hypot(wish[0], wish[1]);
+        if (ws < 0.05 || this.mode !== 'ground') return null;
+        const info = this.w.infoOf(this.groundId);
+        const tr = info?.roofOf;
+        if (!tr) return null;
+        const wdir = normH([wish[0], 0, wish[1]]);
+        const spot = toWorld(tr.pose, [0, tr.top, -this.o.climb.roofBack]);
+        const d = Math.hypot(spot[0] - this.pos[0], spot[2] - this.pos[2]);
+        if (d > 0.8) return null;
+        if (dot(wdir, tr.face) < Math.cos(50 * DEG)) return null;
+        return tr;
+    }
+
+    // ---------------------------------------------------------------- the barrel
+    startPush(b, wdir) {
+        const toB = normH(sub(b.pos, this.pos));
+        if (dot(wdir, toB) < Math.cos(45 * DEG)) return false;
+        this.task = { kind: 'push', b, dir: toB, t: 0, settle: 0, mask: this.mask & ~G.BARREL, moved: 0 };
+        this.mode = 'push';
+        this.vel = [0, 0, 0];
+        this.yaw = headingOf(toB[0], toB[2]);
+        b.pushing = true;
+        this.log('push', { barrel: b.name });
+        return true;
+    }
+
+    // ---------------------------------------------------------------- tasks run step by step
+    stepTask(dt, input) {
+        const k = this.task;
+        if (k.kind === 'mantle') return this.stepMantle(dt);
+        if (k.kind === 'climb') return this.stepClimb(dt, input);
+        if (k.kind === 'push') return this.stepPush(dt, input);
+    }
+
+    stepMantle(dt) {
+        const k = this.task;
+        const F = this.frame;
+        k.t += dt;
+        const s = Math.min(1, k.t / k.dur);
+        const a = 0.55;
+        const lift = k.topY + 0.03;
+        let l;
+        if (s < a) {
+            const u = smooth(s / a);
+            l = [k.start[0], k.start[1] + (lift - k.start[1]) * u, k.start[2]];
+        } else {
+            const u = smooth((s - a) / (1 - a));
+            l = [k.start[0] + (k.end[0] - k.start[0]) * u, lift + (k.end[1] - lift) * u, k.start[2] + (k.end[2] - k.start[2]) * u];
+        }
+        this.pos = toWorld(F.pose, l);
+        if (s >= 1) {
+            this.task = null;
+            this.mode = 'ground';
+            this.log('mantle-end');
+            // settle onto the top
+            this.settle();
+        }
+    }
+
+    stepClimb(dt, input) {
+        const k = this.task;
+        const c = this.o.climb;
+        const tr = k.tr;
+        const F = tr.pose;
+        const hang = (u) => toWorld(F, [0, u, c.standoff]);
+        const roof = toWorld(F, [0, tr.top + this.o.skin, -c.roofBack]);
+        k.t += dt;
+        this.yaw = k.yaw;
+        const done = (phase, dur) => k.t >= dur - 1e-9;
+        if (k.phase === 'on_bottom') {
+            const s = smooth(k.t / c.onBottom);
+            this.pos = lerp(k.from, hang(0), s);
+            if (done('on_bottom', c.onBottom)) this.nextPhase('up');
+        } else if (k.phase === 'up' || k.phase === 'down' || k.phase === 'hold') {
+            const want = input.climb ?? 0;
+            const dir = k.auto ?? want;
+            // a loop, once started, finishes (the clip can't stop half-way through a reach? it can: the
+            // clip simply stops; the controller holds the body where it is)
+            if (dir !== 0) {
+                const rate = c.rise / c.loop;
+                k.u = clamp(k.u + dir * rate * dt, 0, c.rise * c.loopsToTop);
+                k.moving = dir;
+            } else k.moving = 0;
+            this.pos = hang(k.u);
+            if (dir > 0 && k.u >= c.rise * c.loopsToTop - 1e-9) this.nextPhase('off_top');
+            else if (dir < 0 && k.u <= 1e-9) this.nextPhase('off_bottom');
+        } else if (k.phase === 'off_top') {
+            const s = k.t / c.offTop;
+            const top = tr.top + 0.02;
+            const start = hang(c.rise * c.loopsToTop);
+            if (s < 0.6) {
+                const u = smooth(s / 0.6);
+                this.pos = [start[0], start[1] + (top - start[1]) * u, start[2]];
+            } else {
+                const u = smooth((s - 0.6) / 0.4);
+                const above = toWorld(F, [0, top, c.standoff]);
+                this.pos = lerp(above, [roof[0], top + (roof[1] - top) * u, roof[2]], u);
+                this.pos[1] = top + (roof[1] - top) * u;
+            }
+            if (done('off_top', c.offTop)) this.endClimb(roof, 'top');
+        } else if (k.phase === 'on_top') {
+            const s = k.t / c.onTop;
+            const top = tr.top + 0.02;
+            const above = toWorld(F, [0, top, c.standoff]);
+            if (s < 0.1) {
+                const u = smooth(s / 0.1);
+                this.pos = lerp(k.from, [roof[0], top, roof[2]], u);
+            } else if (s < 0.4) {
+                const u = smooth((s - 0.1) / 0.3);
+                this.pos = lerp([roof[0], top, roof[2]], above, u);
+            } else {
+                const u = smooth((s - 0.4) / 0.6);
+                const end = hang(c.rise * c.loopsToTop);
+                this.pos = lerp(above, end, u);
+            }
+            if (done('on_top', c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
+        } else if (k.phase === 'off_bottom') {
+            const s = smooth(k.t / c.offBottom);
+            const foot = toWorld(F, [0, this.o.skin, c.footBack]);
+            this.pos = lerp(hang(0), foot, s);
+            if (done('off_bottom', c.offBottom)) this.endClimb(foot, 'bottom');
+        }
+    }
+
+    nextPhase(p) {
+        const k = this.task;
+        this.log('climb', { phase: p, after: +k.t.toFixed(4) });
+        k.phase = p;
+        k.t = 0;
+    }
+
+    endClimb(feet, where) {
+        this.pos = feet.slice();
+        this.task = null;
+        this.mode = 'ground';
+        this.r = this.o.radius;
+        this.log('climb-end', { where });
+        this.settle();
+    }
+
+    stepPush(dt, input) {
+        const k = this.task;
+        const b = k.b;
+        const o = this.o;
+        const wish = input.wish ?? [0, 0];
+        const ws = Math.hypot(wish[0], wish[1]);
+        const wdir = ws > 0.05 ? [wish[0] / ws, 0, wish[1] / ws] : null;
+        // the palm plane on the barrel's drawn surface, the way we push
+        const standoff = (dir) => o.pushPalm + b.radiusToward(dir);
+        // first the hands come onto the barrel: a quarter second to step into the push spot, nothing moves yet
+        if (k.settle < 0.25) {
+            k.from = k.from ?? this.pos.slice();
+            k.settle += dt;
+            const target = sub([b.pos[0], k.from[1], b.pos[2]], mul(k.dir, standoff(k.dir)));
+            this.pos = lerp(k.from, target, smooth(k.settle / 0.25));
+            this.vel = [0, 0, 0];
+            if (k.settle >= 0.25) { k.arrived = this.t; this.log('push-hands'); }
+            return;
+        }
+        if (input.release || !wdir || dot(wdir, k.dir) < -0.3) return this.endPush(input.release ? 'let go' : !wdir ? 'stopped' : 'walked away');
+        // turning: the push follows the way the child wants to go, slowly
+        const want = headingOf(wdir[0], wdir[2]);
+        const cur = headingOf(k.dir[0], k.dir[2]);
+        const off = angleBetween(cur, want);
+        let turned = cur;
+        if (Math.abs(off) > 0.5 && dot(wdir, k.dir) > -0.3) {
+            turned = cur + clamp(off, -o.pushTurn * dt, o.pushTurn * dt);
+            const nd = dirOf(turned);
+            const target = sub([b.pos[0], this.pos[1], b.pos[2]], mul(nd, standoff(nd)));
+            const sw = this.sweep(this.centre, this.centreAt(target), this.r, k.mask);
+            if (!sw.hit) { k.dir = nd; this.pos = target; }
+        }
+        this.yaw = headingOf(k.dir[0], k.dir[2]);
+        // forward: the barrel first, then the child behind it
+        const forward = dot(wdir, k.dir) > 0.5 ? o.pushSpeed * dt : 0;
+        let moved = 0;
+        if (forward > 0) {
+            const bAllowed = b.sweepAllowed(k.dir, forward);
+            const cFrom = this.centre;
+            const cTo = add(cFrom, mul(k.dir, bAllowed));
+            const cs = this.sweep(cFrom, cTo, this.r, k.mask);
+            const cAllowed = cs.hit ? Math.max(0, cs.fraction * bAllowed - o.skin) : bAllowed;
+            moved = Math.min(bAllowed, cAllowed);
+            if (moved > 1e-6) {
+                b.moveBy(mul(k.dir, moved));
+                this.pos = add(this.pos, mul(k.dir, moved));
+            }
+        }
+        // keep the palms on the barrel
+        const want2 = sub([b.pos[0], this.pos[1], b.pos[2]], mul(k.dir, standoff(k.dir)));
+        const corr = sub(want2, this.pos);
+        if (len(corr) > 1e-6) {
+            const sw = this.sweep(this.centre, this.centreAt(want2), this.r, k.mask);
+            if (!sw.hit) this.pos = want2;
+        }
+        k.moved += moved;
+        k.blocked = forward > 0 && moved < forward * 0.5;
+        this.vel = mul(k.dir, moved / dt);
+    }
+
+    endPush(why) {
+        const b = this.task.b;
+        b.pushing = false;
+        this.task = null;
+        this.mode = 'ground';
+        this.vel = [0, 0, 0];
+        this.log('push-end', { why });
+        this.settle();
+    }
+
+    /** Puts the feet onto the ground right under them (after a task or a placement). */
+    settle() {
+        const o = this.o;
+        this.r = this.o.radius;
+        this.depenetrate();
+        const c = this.centre;
+        const probe = o.stepDown + o.skin * 3;
+        const dh = this.sweep(c, add(c, [0, -probe, 0]));
+        const kind = this.classify(dh, c);
+        if (dh.hit && kind && kind !== 'steep') {
+            this.pos = this.feetOf(add(c, [0, -(dh.fraction * probe - o.skin), 0]));
+            this.mode = 'ground';
+            this.grounded = true;
+            this.groundId = dh.id;
+            this.groundNormal = dh.normal;
+            this.groundKind = kind;
+            this.frame = this.frameOfId(dh.id);
+        } else {
+            this.mode = 'air';
+            this.grounded = false;
+        }
+    }
+}
+
+function headingOfQ2(q) { const f = qRot(q, [0, 0, 1]); return headingOf(f[0], f[2]); }

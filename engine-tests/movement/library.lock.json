@@ -1,0 +1,105 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-barrel": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Open oak barrel with iron hoops and a rope loop (Aetherwild game file)",
+      "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:38:04.406Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-barrel/barrel.glb",
+          "role": "game-ready",
+          "bytes": 7499744,
+          "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+          "from": "studio:aetherwild/art/3d/m1/props/barrel/barrel.glb"
+        }
+      ]
+    },
+    "aw-trellis": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Brass-rung trellis ladder, 4.3 m tall (Aetherwild game file)",
+      "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:38:04.263Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-trellis/trellis.glb",
+          "role": "game-ready",
+          "bytes": 3317584,
+          "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09",
+          "from": "studio:aetherwild/art/3d/m1/props/trellis/trellis.glb"
+        }
+      ]
+    },
+    "rh-camera-motion": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera motion check: turn, jolt and lens numbers from a camera log",
+      "record_sha256": "ac550d8d1830abd1feb5508cc1f550e6a386ccd52a2e8811e4bb4e72627387e2",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:38:04.685Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-motion/camera-motion.mjs",
+          "role": "game-ready",
+          "bytes": 11278,
+          "sha256": "7499d35efc7df987ffe7ff5728d62ecb36fe68e6fce0aafa8af19ebfab805f9b",
+          "from": "library:entries/rh-camera-motion/files/camera-motion.mjs"
+        }
+      ]
+    },
+    "rh-walker": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Walker: a character walking paths and held keys, matched to its walk clip",
+      "record_sha256": "f0c161c3b07a54ea6f4c77609959e3162ce3118326d2c550bb9b1600017a4ab7",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T09:38:04.554Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-walker/walker.mjs",
+          "role": "game-ready",
+          "bytes": 13833,
+          "sha256": "4f81067ff4187072e89b6ba5d8b63780df06cfa45ab05c109cd1c3c732e172bd",
+          "from": "library:entries/rh-walker/files/walker.mjs"
+        }
+      ]
+    }
+  }
+}

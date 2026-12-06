@@ -8,17 +8,17 @@
 
 *(the child taps the start button: the game starts, and so does the sound)*
 
-**the voice of the buttons:** Start.
+**The voice of the buttons:** Start.
 
 ### Picking a look
 
 *Over the title picture, before the story starts. Over the title picture, four Skywrights (two girls and two boys) stand side by side on a plain card, not on the deck. The plain voice asks who the child will be. A tap on one makes that Skywright wave and say hi; a second tap picks them. The card clears, and that child is the one who steps out of the cabin.*
 
-**the voice of the buttons:** Who will you be?
+**The voice of the buttons:** Who will you be?
 
 *(the child taps one of the four)*
 
-**the Skywright (the child's own character)** (one of 4 versions; the rest are at the end): Hi!
+**The Skywright (the child's own character)** (one of 4 versions; the rest are at the end): Hi!
 
 *(the child taps the same one again: that is their Skywright)*
 
@@ -36,9 +36,9 @@
 
 The child can say:
 
-- **the Skywright (the child's own character):** Are we there yet?  →  **Captain Gale:** Nearly! It's just behind that cloud.
-- **the Skywright (the child's own character):** My bed kept moving.  →  **Captain Gale:** Ha! That's not the bed, that's the wind. It's been all bumps lately.
-- **the Skywright (the child's own character):** I'm hungry.  →  **Captain Gale:** Me too. There's a baker at Highwind Haven. We'll smell him before we see him.
+- **The Skywright (the child's own character):** Are we there yet?  →  **Captain Gale:** Nearly! It's just behind that cloud.
+- **The Skywright (the child's own character):** My bed kept moving.  →  **Captain Gale:** Ha! That's not the bed, that's the wind. It's been all bumps lately.
+- **The Skywright (the child's own character):** I'm hungry.  →  **Captain Gale:** Me too. There's a baker at Highwind Haven. We'll smell him before we see him.
 
 ### Answering Captain Gale
 
@@ -204,9 +204,9 @@ The child can say:
 
 The child can say:
 
-- **the Skywright (the child's own character):** I'll help you look!  →  **Rafi:** You will? Thank you! Everybody else is too busy. It's that windmill.
-- **the Skywright (the child's own character):** How many did you lose?  →  **Rafi:** I don't know! I never even counted them this morning.
-- **the Skywright (the child's own character):** A blue dog?  →  **Rafi:** That's Wag. Wag loves shoes! And the ferry's full of new ones.
+- **The Skywright (the child's own character):** I'll help you look!  →  **Rafi:** You will? Thank you! Everybody else is too busy. It's that windmill.
+- **The Skywright (the child's own character):** How many did you lose?  →  **Rafi:** I don't know! I never even counted them this morning.
+- **The Skywright (the child's own character):** A blue dog?  →  **Rafi:** That's Wag. Wag loves shoes! And the ferry's full of new ones.
 
 ### Answering Rafi
 
@@ -288,7 +288,7 @@ The child can say:
 
 *(the child taps each of the three; the Skywright says each number; each counted key starts to shine)*
 
-**the Skywright (the child's own character):** Four.
+**The Skywright (the child's own character):** Four.
 
 *(if the child tapped on and on and the count passed ten: they count the three again from the first)* **Rafi** (one of 8 versions; the rest are at the end): Whoa, that's way too many! Let's start again from the first one.
 
@@ -296,9 +296,9 @@ The child can say:
 
 *(the child taps a bell (the Skywright says its number softly), taps it again to set it, and pulls the bar: it rings that many perches)*
 
-**the Skywright (the child's own character):** Eight?
+**The Skywright (the child's own character):** Eight?
 
-**the Skywright (the child's own character):** Eight!
+**The Skywright (the child's own character):** Eight!
 
 *(if the child rang three)* **Rafi:** Three! Got it. Three home.
 
@@ -316,9 +316,9 @@ The child can say:
 
 The child can say:
 
-- **the Skywright (the child's own character):** Where should I look?  →  **Rafi:** I don't know! Listen for them. They're noisy when they're having fun.
-- **the Skywright (the child's own character):** What do they look like?  →  **Rafi:** All different! But every one has a wind-up key that turns. That's how you know a Gearling.
-- **the Skywright (the child's own character):** I'll find them all!  →  **Rafi:** All of them? Even Nugget? Nugget's really good at hiding.
+- **The Skywright (the child's own character):** Where should I look?  →  **Rafi:** I don't know! Listen for them. They're noisy when they're having fun.
+- **The Skywright (the child's own character):** What do they look like?  →  **Rafi:** All different! But every one has a wind-up key that turns. That's how you know a Gearling.
+- **The Skywright (the child's own character):** I'll find them all!  →  **Rafi:** All of them? Even Nugget? Nugget's really good at hiding.
 
 *(Tassel's tail swings toward the nearest group still out)*
 
@@ -396,7 +396,7 @@ The child can say:
 
 *(the child counts the newcomers up)*
 
-**the Skywright (the child's own character):** Four.
+**The Skywright (the child's own character):** Four.
 
 *(if a Gearling bumped one already home, in view)* **Rafi** (one of 8 versions; the rest are at the end): Oops! Somebody's already sitting there.
 
@@ -456,7 +456,7 @@ The child can say:
 
 *(the child taps each of the ten; the Skywright says each number; each counted key starts to shine)*
 
-**the Skywright (the child's own character):** Four.
+**The Skywright (the child's own character):** Four.
 
 *(if the count stopped with one not counted)* **Rafi** (one of 8 versions; the rest are at the end): No bell yet.
 
@@ -500,9 +500,9 @@ The child can say:
 
 *(the child sets a bell and pulls the bar)*
 
-**the Skywright (the child's own character):** Eight?
+**The Skywright (the child's own character):** Eight?
 
-**the Skywright (the child's own character):** Eight!
+**The Skywright (the child's own character):** Eight!
 
 *(the bell bar rings the perches up to that number, one at a time)*
 
@@ -542,9 +542,9 @@ The child can say:
 
 *(the child sets a bell and pulls the bar)*
 
-**the Skywright (the child's own character):** Eight?
+**The Skywright (the child's own character):** Eight?
 
-**the Skywright (the child's own character):** Eight!
+**The Skywright (the child's own character):** Eight!
 
 *(if ten: both land)* **Rafi** (one of 8 versions; the rest are at the end): They're all up! Every one landed.
 
@@ -574,9 +574,9 @@ The child can say:
 
 The child can say:
 
-- **the Skywright (the child's own character):** That's me!  →  **Rafi:** It is you! So the Gearlings don't forget who found them.
-- **the Skywright (the child's own character):** That doesn't look like me!  →  **Rafi:** It does! Look, that's your hair.
-- **the Skywright (the child's own character):** Is Tassel in it?  →  **Rafi:** That squiggle there. That's Tassel.  
+- **The Skywright (the child's own character):** That's me!  →  **Rafi:** It is you! So the Gearlings don't forget who found them.
+- **The Skywright (the child's own character):** That doesn't look like me!  →  **Rafi:** It does! Look, that's your hair.
+- **The Skywright (the child's own character):** Is Tassel in it?  →  **Rafi:** That squiggle there. That's Tassel.  
   →  **Tassel:** I'm a squiggle!
 
 ### Answering Rafi's drawing
@@ -613,13 +613,13 @@ The child can say:
 
 *Over the last look at the windmill, late morning. An end card says, in a picture and a few spoken words, that the crooked windmill comes next time. The picture shows the windmill with gaps where its braces came off. Two buttons: keep exploring, or back to the start. "Back to the start" goes to the title screen; nothing saved is lost.*
 
-**the voice of the buttons:** Next time: the crooked windmill.
+**The voice of the buttons:** Next time: the crooked windmill.
 
 *(the child taps a button)*
 
-**the voice of the buttons:** Keep exploring.
+**The voice of the buttons:** Keep exploring.
 
-**the voice of the buttons:** Back to the start.
+**The voice of the buttons:** Back to the start.
 
 ### Keep exploring
 
@@ -637,36 +637,36 @@ The child can say:
 
 ## Every version
 
-### child.hi (the Skywright (the child's own character))
+### child.hi (The Skywright (the child's own character))
 
-- **the Skywright (the child's own character):** Hi!
-- **the Skywright (the child's own character):** Hey.
-- **the Skywright (the child's own character):** Hello!
-- **the Skywright (the child's own character):** Hiya!
+- **The Skywright (the child's own character):** Hi!
+- **The Skywright (the child's own character):** Hey.
+- **The Skywright (the child's own character):** Hello!
+- **The Skywright (the child's own character):** Hiya!
 
-### child.reply.gale (the Skywright (the child's own character))
+### child.reply.gale (The Skywright (the child's own character))
 
-- **the Skywright (the child's own character):** My bed kept moving.
-- **the Skywright (the child's own character):** I'm hungry.
-- **the Skywright (the child's own character):** Are we there yet?
+- **The Skywright (the child's own character):** My bed kept moving.
+- **The Skywright (the child's own character):** I'm hungry.
+- **The Skywright (the child's own character):** Are we there yet?
 
-### child.reply.rafi (the Skywright (the child's own character))
+### child.reply.rafi (The Skywright (the child's own character))
 
-- **the Skywright (the child's own character):** A blue dog?
-- **the Skywright (the child's own character):** I'll help you look!
-- **the Skywright (the child's own character):** How many did you lose?
+- **The Skywright (the child's own character):** A blue dog?
+- **The Skywright (the child's own character):** I'll help you look!
+- **The Skywright (the child's own character):** How many did you lose?
 
-### child.reply.roost (the Skywright (the child's own character))
+### child.reply.roost (The Skywright (the child's own character))
 
-- **the Skywright (the child's own character):** I'll find them all!
-- **the Skywright (the child's own character):** What do they look like?
-- **the Skywright (the child's own character):** Where should I look?
+- **The Skywright (the child's own character):** I'll find them all!
+- **The Skywright (the child's own character):** What do they look like?
+- **The Skywright (the child's own character):** Where should I look?
 
-### child.reply.thanks (the Skywright (the child's own character))
+### child.reply.thanks (The Skywright (the child's own character))
 
-- **the Skywright (the child's own character):** That's me!
-- **the Skywright (the child's own character):** That doesn't look like me!
-- **the Skywright (the child's own character):** Is Tassel in it?
+- **The Skywright (the child's own character):** That's me!
+- **The Skywright (the child's own character):** That doesn't look like me!
+- **The Skywright (the child's own character):** Is Tassel in it?
 
 ### gale.answer (Captain Gale)
 

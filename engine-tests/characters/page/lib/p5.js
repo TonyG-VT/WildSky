@@ -257,9 +257,8 @@ export class MantleScene {
     step(t) { const st = this.pose(t); return { ...st, ...this.place(t, st) }; }
 }
 
-export async function p5_mantle(ctx, { id = 'skywright', shareFrom = null } = {}) {
-    const ch = ctx.make(id, id + '-p5');
-    ch.lean();
+/** A character's mantle scene: its own mantle, or `shareFrom`'s shared to it (ledge scaled, the source's palm windows). */
+export async function mantleFor(ctx, ch, shareFrom = null) {
     let clip = 'mantle', k = 1, handsFrom = null;
     if (shareFrom) {
         const { shareClip } = await import('./p6.js');
@@ -272,7 +271,13 @@ export async function p5_mantle(ctx, { id = 'skywright', shareFrom = null } = {}
         handsFrom = mantleContacts(src, 'mantle', LEDGE.top, LEDGE.lip, 60);
         src.root.destroy();
     }
-    const sc = new MantleScene(ctx, ch, { clip, k, handsFrom });
+    return { clip, k, sc: new MantleScene(ctx, ch, { clip, k, handsFrom }) };
+}
+
+export async function p5_mantle(ctx, { id = 'skywright', shareFrom = null } = {}) {
+    const ch = ctx.make(id, id + '-p5');
+    ch.lean();
+    const { clip, sc } = await mantleFor(ctx, ch, shareFrom);
     const frames = Math.round(sc.total * 60);
     const height = /rafi/.test(ch.glb.name) ? 1.10 : 1.25;
     // P5.1: the clip as authored at the start spot, every joint but BoneRoot (the skeleton's root, which the

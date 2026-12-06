@@ -14,6 +14,8 @@ export class Stage {
         cam.addComponent('camera', { clearColor: new pc.Color(0.64, 0.74, 0.84), fov: 40, nearClip: 0.05, farClip: 200 });
         cam.camera.toneMapping = pc.TONEMAP_NEUTRAL;
         cam.camera.gammaCorrection = pc.GAMMA_SRGB;
+        // the environment lights the scene but isn't drawn as the sky (the plain clear colour stays behind)
+        cam.camera.layers = cam.camera.layers.filter((id) => id !== pc.LAYERID_SKYBOX);
         app.root.addChild(cam);
         this.camera = cam;
         const sun = new pc.Entity('sun');
@@ -22,10 +24,13 @@ export class Stage {
             castShadows: true, shadowResolution: 4096, shadowDistance: 14, numCascades: 1,
             shadowBias: 0.2, normalOffsetBias: 0.03, shadowType: pc.SHADOW_PCF3_32F
         });
-        sun.setEulerAngles(-50, 35, 0);
+        sun.setEulerAngles(-50, 215, 0);   // from the camera's side (+Z), so faces and hands are lit in the films
         app.root.addChild(sun);
         this.sun = sun;
         app.scene.ambientLight = new pc.Color(0.40, 0.43, 0.50);
+        // a plain sky-over-ground environment, so metals (the trellis's brass, the barrel's hoops) have something to
+        // reflect: with none they draw black. Neutral, no look of its own.
+        this.environment();
         this.gridTex = this.makeGrid();
         this.groundMat = this.material([0.86, 0.82, 0.72], this.gridTex);
         this.greyMat = this.material([0.62, 0.62, 0.60]);
@@ -36,6 +41,28 @@ export class Stage {
         this.flat.emissive = new pc.Color(1, 1, 1);
         this.flat.cull = pc.CULLFACE_NONE;
         this.flat.update();
+    }
+
+    environment() {
+        const w = 512, h = 256;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0.0, '#7f9fc4');
+        grad.addColorStop(0.47, '#c9d6e3');
+        grad.addColorStop(0.5, '#b9ad96');
+        grad.addColorStop(1.0, '#8a7f6c');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, w, h);
+        const src = new pc.Texture(this.device, { width: w, height: h, format: pc.PIXELFORMAT_SRGBA8, mipmaps: false, projection: pc.TEXTUREPROJECTION_EQUIRECT, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_CLAMP_TO_EDGE });
+        src.setSource(c);
+        const lighting = pc.EnvLighting.generateLightingSource(src);
+        this.app.scene.envAtlas = pc.EnvLighting.generateAtlas(lighting);
+        lighting.destroy();
+        src.destroy();
+        this.app.scene.ambientLight = new pc.Color(0, 0, 0);
+        this.app.scene.skyboxIntensity = 1;
     }
 
     material(rgb, tex = null) {

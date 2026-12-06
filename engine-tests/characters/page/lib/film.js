@@ -7,7 +7,7 @@ import { Ground } from './shapes.js';
 import { SlopeScene } from './p2.js';
 import { ClimbScene } from './p3.js';
 import { PushScene } from './p4.js';
-import { MantleScene } from './p5.js';
+import { mantleFor } from './p5.js';
 import { shareClip } from './p6.js';
 
 const FPS = 30;
@@ -47,12 +47,18 @@ function shots(ctx, name) {
             frame(s, i) {
                 const t = i / FPS;
                 s.sc.step(t, 1 / FPS);
-                const r = s.sc.rootAt(t);
                 const side = dir === 'across' ? [-1, 0, 0] : [0, 0, 1];
-                const want = view === 'feet' ? M.add(r, M.add(M.scale(side, 1.4), [0, 0.35, 0])) : M.add(r, M.add(M.scale(side, 3.0), [0, 0.95, 0]));
-                const look = view === 'feet' ? M.add(r, [0, 0.12, 0]) : M.add(r, [0, 0.55, 0]);
+                if (view === 'feet') {
+                    // the feet close: a fixed camera the character walks past, so a planted foot is seen against
+                    // the still grid (a camera following the feet reads their swing as shake)
+                    const r = s.sc.rootAt(secs / 2);
+                    return { pos: M.add(r, M.add(M.scale(side, 1.7), [0, 0.42, 0])), look: M.add(r, [0, 0.14, 0]), fov: 38 };
+                }
+                const r = s.sc.rootAt(t);
+                const want = M.add(r, M.add(M.scale(side, 3.0), [0, 0.95, 0]));
+                const look = M.add(r, [0, 0.55, 0]);
                 const c = smoothCam(s.cam, want, look, i === 0 ? 1 : 0.15);
-                return { pos: c.pos, look: c.look, fov: view === 'feet' ? 30 : 40 };
+                return { pos: c.pos, look: c.look, fov: 40 };
             }
         });
         return [make('skywright', 20, 'up', 7, 'body'), make('skywright', 20, 'up', 4, 'feet'), make('skywright', 20, 'across', 5, 'body'), make('skywright', 30, 'down', 5, 'body'), make('rafi', 20, 'up', 6, 'body')];
@@ -90,8 +96,8 @@ function shots(ctx, name) {
     }
     if (name === 'mantle') {
         const make = (id, shareFrom) => ({
-            label: `The mantle's root motion · ${id === 'skywright' ? 'the Skywright' : 'Rafi'}`, note: shareFrom ? 'Rafi with the Skywright\'s mantle shared to him, onto a ledge scaled to his size, then his idle on top' : 'The Skywright\'s mantle onto its 1.335 m ledge, the root following the hips, then the idle on top', frames: Math.round(4.6 * FPS),
-            async build() { st.clear(); st.ground(new Ground(), 30); const ch = lean(ctx.make(id, `film-mantle-${id}`)); let clip = 'mantle', k = 1; if (shareFrom) { clip = await shareClip(ctx, shareFrom, ch, 'mantle'); k = ch.shareRatio; } const sc = new MantleScene(ctx, ch, { clip, k }); st.box(sc.box, st.stoneMat); return { ch, sc, cam: {} }; },
+            label: `The mantle's root motion · ${id === 'skywright' ? 'the Skywright' : 'Rafi'}`, note: (shareFrom ? 'Rafi with the Skywright\'s mantle shared to him, onto a ledge scaled to his size, then his idle on top' : 'The Skywright\'s mantle onto its 1.335 m ledge, the root following the hips, then the idle on top') + '\nThe stand-in clip (Tripo\'s ledge climb) runs up on the spot first: its feet slide there (the clip\'s, to be replaced)', frames: Math.round(4.6 * FPS),
+            async build() { st.clear(); st.ground(new Ground(), 30); const ch = lean(ctx.make(id, `film-mantle-${id}`)); const { sc } = await mantleFor(ctx, ch, shareFrom); st.box(sc.box, st.stoneMat); return { ch, sc, cam: {} }; },
             frame(s, i) {
                 const t = Math.min(i / FPS, s.sc.total);
                 s.sc.step(t);

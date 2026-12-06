@@ -53,6 +53,9 @@ export async function p1_gpu_pose(ctx, { id, index }) {
     const d = (h / 0.8) / 2 / Math.tan(fov * Math.PI / 360);
     stage.camera.camera.clearColor = new pc.Color(0, 0, 0);
     stage.camera.camera.toneMapping = pc.TONEMAP_LINEAR;
+    // the silhouettes are flat colours added together: no environment light (with the stage's environment set, the
+    // unlit additive materials drew nothing at all)
+    if (app.scene.envAtlas && !savedEnv) { savedEnv = app.scene.envAtlas; app.scene.envAtlas = null; }
     stage.view([mid[0] + d * 0.35, mid[1] + d * 0.12, mid[2] + d * 0.93], mid, fov);
     stage.label('', '');
     hideAllBut([ch.root, cpuEntity, stage.camera, stage.sun], app);
@@ -64,6 +67,7 @@ export async function p1_gpu_done(ctx) {
     const { stage } = ctx;
     stage.camera.camera.clearColor = new pc.Color(0.64, 0.74, 0.84);
     stage.camera.camera.toneMapping = pc.TONEMAP_NEUTRAL;
+    if (savedEnv) { ctx.app.scene.envAtlas = savedEnv; savedEnv = null; }
     showAll(ctx.app);
     return { done: true };
 }
@@ -94,6 +98,7 @@ function timerRes() {
 function additive(r, g, b) {
     const m = new pc.StandardMaterial();
     m.useLighting = false;
+    m.useSkybox = false;
     m.diffuse = new pc.Color(0, 0, 0);
     m.emissive = new pc.Color(r, g, b);
     m.blendType = pc.BLEND_ADDITIVE;
@@ -104,6 +109,7 @@ function additive(r, g, b) {
     return m;
 }
 
+let savedEnv = null;
 const hidden = [];
 function hideAllBut(keep, app) {
     for (const e of app.root.children) {

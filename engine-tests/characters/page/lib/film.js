@@ -101,9 +101,11 @@ function shots(ctx, name) {
             frame(s, i) {
                 const t = Math.min(i / FPS, s.sc.total);
                 s.sc.step(t);
-                const want = [0.9, 1.4, 3.6], look = [0.5, 0.9, 0];
-                const c = smoothCam(s.cam, want, look, 1);
-                return { pos: c.pos, look: c.look, fov: 40 };
+                // one fixed view that holds the whole climb, from the ground to standing on the top (2.6 m for the
+                // Skywright, the ledge and body scaled for Rafi)
+                const k = s.sc.k;
+                const want = [0.55 * k, 1.45 * k, 4.6 * k], look = [0.5 * k, 1.22 * k, 0];
+                return { pos: want, look, fov: 40 };
             }
         });
         return [make('skywright', null), make('rafi', 'skywright')];

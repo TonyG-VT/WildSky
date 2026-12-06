@@ -25,8 +25,8 @@ the steepest slopes (code the game writes the same way on any engine). Each is b
 | 1.2 Load whole | pass | 82 bones, all 246 curves of all 22 and 23 clips bound, no errors | |
 | 1.3 Faithful playback | pass | within 0.036 mm and 0.008 degrees of a glTF-spec reference evaluator, every 1/30 s of every clip (1,729 and 3,442 frames); lean tracks 0.035 mm | |
 | 1.4 GPU skinning | pass | IoU 1.0 on all 12 poses (GPU silhouette against CPU skinning from the engine's bone matrices) | |
-| 1.5 Cost | see below | 20 characters: animation and skin palette P15_ANIM ms p95, frame P15_FRAME ms p95, P15_OVER frames over 17 ms, GPU P15_GPU ms | |
-| 2.1 Contact on slopes | pass | both, every slope 0-35 degrees: planted boot's lowest point 0 to 0.84 mm, no boot more than 0.18 mm into the ground | |
+| 1.5 Cost | pass | 20 characters (10 of each, each on its own clip) at 1920 x 1080: animation and skin palette 0.65 ms p95 (bar 2.0), frame 16.67 ms p95 (bar 17), 0 of 600 frames over 17 ms, GPU 1.06 ms p50 and 1.16 p95, 1.17 GB of texture memory (the files' 8K and 4K textures). Run at a load average of 58 (other jobs); it passed there, so no rerun was needed | |
+| 2.1 Contact on slopes | pass | both, every slope 0-35 degrees, standing and walking: the planted boot's lowest point between 0.18 mm into and 0.84 mm above the ground | |
 | 2.2 Flat on the slope | miss at 30-degree cross slopes only | 4.4 to 6.1 degrees against 4 (every other slope up to 30: worst 2.8) | **the marks**: a flat sole on a 30-degree cross slope needs 30 degrees of roll, and mark 2.4 caps added roll at 25 |
 | 2.3 No slide | Rafi pass everywhere (worst 8.7 of 11 mm); Skywright miss walking down 30 and 35 degrees | 13.3 and 14.2 mm against 12.5 | **our foot placement**: in the first four frames of each downhill stance the foot pitches onto the slope about its pinned toe (the ankle moves under 1 mm); the measure counts the skin rolling into contact |
 | 2.4 Natural limits | miss everywhere on the built files | the planted boots are tilted 33 (Skywright) and 27 (Rafi) degrees toes-up in the files, so taking that out alone adds 32 degrees of pitch on flat ground | **the file**: the feet fixes in `~/ai-runs/feet/integration.md` aren't in the built characters. On the feet-fixed test builds (tilt 0-7 degrees) the same placement passes on walks up to 30 degrees |
@@ -43,7 +43,18 @@ the steepest slopes (code the game writes the same way on any engine). Each is b
 
 ## Films (1920 x 1080, 30 frames a second, frame-stepped on the game clock)
 
-FILMS_TABLE
+| Film | What it shows | Length | Shake check |
+|---|---|---|---|
+| `rigs.mp4` | both rigs playing their clips side by side (P1) | 15 s | pass: jitter 0.25, 0 reversals, 0 repeated |
+| `slopes.mp4` | the Skywright walking up 20, across 20 and down 30 degrees, a fixed close shot of the feet, Rafi up 20 (P2) | 27 s | pass: jitter 0.12, 0 reversals, 0 repeated |
+| `climb.mp4` | the whole climb chain on the game's trellis, from the side, then three-quarter at the top (P3) | 45 s | pass: jitter 0.14, 0.7 reversals a second, 0 repeated |
+| `barrel.mp4` | the Skywright's push, then Rafi with it shared, each 3 m with the barrel (P4) | 16 s | pass: jitter 0.007, 0 reversals, 0 repeated |
+| `mantle.mp4` | both mantling onto their ledges and standing on top (P5); the stand-in clip's run-up on the spot is labelled | 9 s | pass: jitter 0.13, 0.1 reversals a second, 0 repeated |
+| `shared.mp4` | the same clips on both rigs side by side (P6) | 18 s | pass: jitter 0.28, 0.2 reversals a second, 0 repeated |
+
+All 1920 x 1080 at 30 frames a second, each picture posed on the game clock, the camera moved smoothly; one black
+picture marks each change of shot. The test stage has a neutral light of its own (no Aetherwild look is approved).
+Stills from the middle of each shot sit beside the films.
 
 ## What the engine side had to do (these are game code, and they carry to the game)
 

@@ -56,7 +56,7 @@ say("## P5. The mantle's root motion");
 for (const tag of ['skywright', 'rafi-shared']) {
     const r = read(`p5_mantle-${tag}`)?.result;
     if (!r) { say(`- ${tag}: not run`); continue; }
-    say(`- ${tag}: ${Object.entries(r.marks).map(([k, v]) => `${k} ${yes(v)}`).join(', ')}; lossless ${r.losslessWorstMm} mm, pop ${r.popWorstMm} mm, fade slide ${r.fadeSlideMm} mm, feet at the end ${JSON.stringify(r.feetEndMm)} mm, ledge ${r.ledgeInWorstMm} mm, palm misses ${r.palmMissFrames} of ${r.palmFrames}`);
+    say(`- ${tag}: ${Object.entries(r.marks).map(([k, v]) => `${k} ${yes(v)}`).join(', ')}; lossless ${r.losslessWorstMm} mm, pop ${r.popWorstMm} mm, fade slide ${JSON.stringify(r.fadeSlideMm)} mm, feet at the end ${JSON.stringify(r.feetEndMm)} mm, ledge ${r.ledgeInWorstMm} mm, palm misses ${r.palmMissFrames} of ${r.palmFrames}`);
 }
 say();
 say('## P6. Clips shared by both rigs');
@@ -71,7 +71,7 @@ for (const f of ['rigs', 'slopes', 'climb', 'barrel', 'mantle', 'shared']) {
     const r = read(`film-${f}`)?.result;
     if (!r) { say(`- ${f}: not made`); continue; }
     const sh = Array.isArray(r.shake) ? r.shake[0] : null;
-    say(`- ${f}: ${r.film}, ${r.seconds} s, shake ${sh ? `${sh.verdict} (fps ${sh.fps}, jitter ${sh.jitter}, reversals ${sh.reversals}, repeated ${sh.repeated})` : JSON.stringify(r.shake).slice(0, 120)}`);
+    say(`- ${f}: ${r.film}, ${r.seconds} s, shake ${sh ? `${sh.verdict} (fps ${sh.fps}, jitter ${sh.jitter}, reversals ${sh.reversals_per_s} a second, repeated ${sh.repeated})` : JSON.stringify(r.shake).slice(0, 120)}`);
 }
 fs.writeFileSync(path.join(OUT, 'REPORT.md'), lines.join('\n') + '\n');
 console.log(lines.join('\n'));

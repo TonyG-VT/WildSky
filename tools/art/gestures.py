@@ -2582,28 +2582,13 @@ def _look(rig, b, basis, pose, look, wh, effort, st):
     bs, ps = bow(full)
     c = rig.head_clearance(ps, b)
     knee, limit = HEAD_CLEARANCE
-    if c < knee:
-        bs0, ps0 = bow(0.0)
-        c0 = rig.head_clearance(ps0, b)
-        if c < c0:
-            top = min(knee, c0)
-            span = top - limit
-            frac = 0.0
-            if span <= 0.0:
-                bs, ps = bs0, ps0
-            else:
-                goal = top - span * math.tanh((top - c) / span)
-                lo, hi = 0.0, full
-                for _ in range(16):
-                    mid = 0.5 * (lo + hi)
-                    _bm, pm = bow(mid)
-                    if rig.head_clearance(pm, b) > goal:
-                        lo = mid
-                    else:
-                        hi = mid
-                bs, ps = bow(lo)
-                frac = lo
-            st["head_eased"] = 1.0 - frac / full
+    if c < knee and full > 0.0:
+        # (2026-12-06) the bow fades smoothly from full to none as the fully bowed head's room to the slate falls from
+        # the knee to the limit: a bisection for an exact room jumped between answers from one frame to the next and
+        # turned the head 30 deg in a frame (chalk_mark_05)
+        frac = full * _smooth01((c - limit) / (knee - limit))
+        bs, ps = bow(frac)
+        st["head_eased"] = 1.0 - frac / full
     basis, pose = bs, ps
     for eye in ("L_Eye", "R_Eye"):
         e_local = rig.rest[eye].to_3x3().inverted() @ Vector((1, 0, 0))
@@ -3089,6 +3074,10 @@ class _StationClip(_Plan):
         self.touch, self.lift = [], []
         self.moves = {}
         self.mark = S.marks.get(index) if kind == "mark" else None
+        # (2026-12-06) where the head looks on the pose this clip starts on: the ready pose looks up the roost (watch);
+        # chalk_take starts on the idle's own head. The bake's head follower starts there: started on the clip's first
+        # target, it turned the head 42-74 deg between the first two frames of every mark and of chalk_put.
+        self.look0 = S.watch if kind in ("mark", "put", "hold") else None
         T = STATION_TIMING
         k = rig.k
         n = b["n"]
@@ -3267,7 +3256,9 @@ class _StationClip(_Plan):
             w1, w2 = _ramp(t, 0.0, self.t_tray0), _ramp(t, self.t_up0, self.t_ready)
             st["post"] = _post_mix(_post_mix(self.idle_post, S.pick["post"], w1), S.ready_post, w2)
             st["arm"] = _minjerk((t - self.t_reach0) / (self.t_tray0 - self.t_reach0))
-            st["look"] = self.tray_centre if t < self.t_up0 + 0.05 else S.watch
+            # the look glides from the chalk in the tray up the roost as he rises (a switch at once turned his
+            # head 30 deg in a frame)
+            st["look"] = self.tray_centre.lerp(S.watch, _smooth01((t - self.t_up0) / 0.4))
             st["w_head"] = _ramp(t, 0.0, self.t_tray0 - 0.12)
             st["w_leg"] = _smooth01(w1 / 0.001)
         elif self.kind == "put":
@@ -3299,12 +3290,16 @@ class _StationClip(_Plan):
                                     _smooth01((t - self.t_s0) / max(1e-6, self.t_s1 - self.t_s0)))
             st["post"] = _post_mix(S.ready_post, at_mark, wp)
             a, c = self.mark["start"], self.mark["end"]
+            # (2026-12-06) the look glides: from up the roost to the stroke's start over the first half of the reach
+            # (so the head is there before the hand), along the stroke, and back up the roost over the way home. A
+            # look that switched at once, with the body leaning back under it, turned the head at up to 940 deg/s.
             if t < self.t_s0:
-                st["look"] = _on_board(self.b, a)
+                st["look"] = S.watch.lerp(_on_board(self.b, a), _smooth01(t / max(1e-6, 0.5 * self.t_touch)))
             elif t <= self.t_s1:
                 st["look"] = _on_board(self.b, self.stroke.at(t - self.t_s0))
-            elif t < self.t_lift + 3.0 / 30.0:
-                st["look"] = _on_board(self.b, c)
+            else:
+                st["look"] = _on_board(self.b, c).lerp(S.watch, _smooth01((t - self.t_lift) / max(
+                    1e-6, self.t_end - 2.0 / 30.0 - self.t_lift)))
             st["effort"] = _ramp(t, self.t_touch - 0.10, self.t_touch + 0.10) * (
                 1.0 - _ramp(t, self.t_lift - 0.03, self.t_lift + 0.25))
         return st
@@ -3513,7 +3508,8 @@ def _station_bake(rig, sess, plan, first=None, last=None, states=None):
         for f, st in zip(frames, states):
             target = st["look"]
             if pos is None:
-                pos = target.copy()
+                look0 = getattr(plan, "look0", None)
+                pos = (look0 if look0 is not None else target).copy()
             for _ in range(4):
                 h = dt / 4
                 acc_v = (target - pos) * (omega * omega) - vel * (2 * omega)
@@ -3544,8 +3540,9 @@ def _station_bake(rig, sess, plan, first=None, last=None, states=None):
              "elbow_model_mm": 0.0, "tip_behind_mm": 0.0, "knuckles_mm": math.inf, "chalk_off_square": 0.0,
              "elbow_max": 0.0, "elbow_min": math.inf, "arm_speed": 0.0, "head_mm": math.inf, "head_eased": 0.0,
              "tray_mm": 0.0, "wrist_step": 0.0, "wrist_jerk": 0.0, "reach": 0.0, "rim_mm": [math.inf, -math.inf],
-             "skin_mm": math.inf, "elbow_room_mm": math.inf}
+             "skin_mm": math.inf, "elbow_room_mm": math.inf, "head_speed": 0.0}
     worst_t = {}
+    prev_head = None
     prev_q = prev_w = None
     hand_local = []
     samples = []
@@ -3602,6 +3599,10 @@ def _station_bake(rig, sess, plan, first=None, last=None, states=None):
         if prev_q is not None:
             note("arm_speed", max(_angle_deg(a_, c_) for a_, c_ in zip(prev_q, quats)) * fps, t)
         prev_q = quats
+        hq = P["Head"].matrix.to_quaternion()
+        if prev_head is not None and (n_frames is None or 0 < f <= n_frames):
+            note("head_speed", _angle_deg(prev_head, hq) * fps, t)
+        prev_head = hq
         elbow_bend, flex, dev, pron = rig.arm_angles(sh, el, wr, hand_rot)
         if prev_w is not None:
             note("wrist_step", max(abs(flex - prev_w[0]), abs(dev - prev_w[1])) * 30.0 / fps, t)
@@ -3702,6 +3703,8 @@ def _station_warnings(name, plan, reach_err, check):
     if check.get("skin_mm", math.inf) < 4.5:
         out.append("the held hand's skin comes within %.1f mm of the slate at %.2f s" % (
             check["skin_mm"], check["worst_t"].get("skin_mm", -1.0)))
+    if check.get("head_speed", 0.0) > 720.0:
+        out.append("the head whips round at %.0f deg/s at %.2f s" % (check["head_speed"], check["worst_t"]["head_speed"]))
     if check.get("elbow_room_mm", math.inf) < -2.0:
         out.append("the arm comes %.1f mm nearer the board than its skin allows at %.2f s" % (
             -check["elbow_room_mm"], check["worst_t"].get("elbow_room_mm", -1.0)))

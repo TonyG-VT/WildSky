@@ -297,9 +297,9 @@ Ten! That's the bell of ten! They're all home. You found every one, and you coun
 
 === roost_jolt ===
 ~ cover = true
-Oh no. Not the windmill again! Cover on, so the top row stays put. # speaker: rafi # id: rafi.jolt.groan.01
+Oh no. Not the windmill again! I'll hold the cover down, so the top row stays put. # speaker: rafi # id: rafi.jolt.groan.01
 Those two just want to watch. Leave them, they're all right there. # speaker: rafi # id: rafi.jolt.fence.01
-They're too jumpy to hop up one by one. They'll come to the bell, though. I've got to hold this cover down, so you ring it! How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
+These ones are too jumpy to hop up one by one. But they'll come to the bell. Will you ring it? How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
 -> roost_check
 
 === roost_check ===
@@ -394,7 +394,7 @@ That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy 
     And I was right about Wag and the shoes. Wag sniffed yours! # speaker: rafi # id: rafi.thanks.remember-dog # needs: rafi_reply == 'dog'
 }
 Hold still. I'm drawing you. # speaker: rafi # id: rafi.draw.01
-There. That's you, climbing. I'm never rubbing it out. # speaker: rafi # id: rafi.draw.02
+There. That's you, climbing. I'm never wiping it off. # speaker: rafi # id: rafi.draw.02
 -> roost_thanks_reply
 
 === roost_thanks_reply ===

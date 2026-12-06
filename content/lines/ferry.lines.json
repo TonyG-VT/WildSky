@@ -241,7 +241,7 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "Go on, have a look around. The whole deck's yours. Just mind the rail.",
+   "text": "Go on, have a look around. The whole deck's yours. Just don't climb the rail.",
    "example": {},
    "note": "The first thing Gale gives the child to do, shaped like the dad's line in the user's own Riverheart opening: a permission and one limit.",
    "facts": [
@@ -251,7 +251,7 @@
    ],
    "source": "writer",
    "group": "gale.job",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "a few steps",
@@ -318,7 +318,7 @@
    "speaker": "gale",
    "intent": "react",
    "scene": "ferry",
-   "text": "Again? You'll scare the passengers!",
+   "text": "Again? You'll scare everybody!",
    "example": {},
    "note": "The child pulled the horn before the town showed. The horn honks, as a horn would. Gale laughs; she never tells them off, and nothing else changes.",
    "facts": [
@@ -326,7 +326,7 @@
    ],
    "source": "writer",
    "group": "gale.horn.early",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "across the deck",
@@ -853,7 +853,7 @@
    "speaker": "gale",
    "intent": "ask",
    "scene": "ferry",
-   "text": "Go on, give them the horn! Then the dock knows we're coming.",
+   "text": "Go on, pull the horn! Then the dock knows we're coming.",
    "example": {},
    "note": "Gale lets the child blow the horn that brings the ferry in (the approved ferry morning). She nods at the cord on its post by the bow.",
    "facts": [
@@ -862,7 +862,7 @@
    ],
    "source": "writer",
    "group": "gale.town.horn",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "across the deck",

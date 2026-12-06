@@ -2257,7 +2257,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the approved ferry morning says Gale gives a first thing to do the way the dad does in the user's own Riverheart opening, and lets the child blow the horn as the town shows; this says what her words ask for. Draft 2 gave the horn as a job at the very start, and the critic (one AI's read) and the continuity walk both found it could not be done when it was given"
+    "why": "the approved ferry morning says Gale gives a first thing to do the way the dad does in the user's own Riverheart opening, and lets the child blow the horn as the town shows; this says what her words ask for. Earlier drafts gave the horn as a job at the very start, and two AI checks of the written draft 1 found it could not be done when it was given: a Claude Fable critic (an AI that read the written draft 1; nothing was played), and a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played)"
    },
    "status": "proposed"
   },
@@ -2401,7 +2401,7 @@
    "about": [
     "tassel"
    ],
-   "text": "Numbers are the one thing Tassel always knows, because it is made of the loom's own counting thread.",
+   "text": "Numbers turn out to be the one thing Tassel knows, because it is made of the loom's own counting thread.",
    "source": {
     "type": "proposal",
     "by": "the demo design, part 9 (Claude)",
@@ -2419,7 +2419,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the design says it mixes up things it has never seen; this says which things. The snore is from the extras design, the wave from Grok's pitch. The wave is wordless so that Tassel is not wrong out loud three times running (the critic's point)"
+    "why": "the design says it mixes up things it has never seen; this says which things. The snore is from the extras design, the wave from Grok's pitch. The wave is wordless so that Tassel is not wrong out loud three times running, a point made by a Claude Fable critic (an AI that read the written draft 1; nothing was played)"
    },
    "status": "proposed"
   },
@@ -2967,11 +2967,11 @@
     "mara",
     "town"
    ],
-   "text": "The windmill went crooked a while ago, and the wind has come in bumps since. At dawn today it threw its biggest gust yet: that one tore three braces off its own rotor, blew seven Gearlings off the roost, tore a plank out of the dock and shook a loose end of the Skyloom down onto the ferry. Since then the rotor wobbles and jerks, and each jerk is what stops the clock, tips the scale and leaves the oven's thread dark this morning.",
+   "text": "The windmill went crooked a while ago, and the wind has come in bumps since. At dawn today it threw its biggest gust yet: that one tore three braces off the wheel that carries its sails, blew seven Gearlings off the roost, tore a plank out of the dock and shook a loose end of the Skyloom down onto the ferry. Since then the windmill wobbles and jerks, and each jerk is what stops the clock, tips the scale and leaves the oven's thread dark this morning.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract says a gust tore the braces off and that the wobble is behind every problem in town; the direction has the crooked windmill throwing gusts, and Gale names it before the gust. Nothing says which came first, and the critic found draft 1 told it two ways. This puts them in one order"
+    "why": "the contract says a gust tore the braces off and that the wobble is behind every problem in town; the direction has the crooked windmill throwing gusts, and Gale names it before the gust. Nothing says which came first, and a Claude Fable critic (an AI that read the written draft 1; nothing was played) found it told two ways. This puts them in one order"
    },
    "status": "proposed"
   },
@@ -2986,7 +2986,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the critic's first finding: take the word Skywright out of draft 1 and nothing changed. This lets who the child is be the reason Rafi turns to them, with no new person, place or name"
+    "why": "the first finding of a Claude Fable critic (an AI that read the written draft 1; nothing was played): take the word Skywright out of draft 1 and nothing changed. This lets who the child is be the reason Rafi turns to them, with no new person, place or name"
    },
    "status": "proposed"
   },
@@ -3030,7 +3030,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the critic asked why the passengers walk into town while the child has to jump, climb and slide; the walk asked whether the docked ferry's horn still works"
+    "why": "a Claude Fable critic (an AI that read the written draft 1; nothing was played) asked why the passengers walk into town while the child has to jump, climb and slide; a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played) asked whether the docked ferry's horn still works"
    },
    "status": "proposed"
   },
@@ -3046,7 +3046,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the barrel is by the dock the child lands on, and the continuity walk found that draft 1 had no version of the meeting or the roost with a Gearling already found"
+    "why": "the barrel is by the dock the child lands on, and a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played) found that draft 1 had no version of the meeting or the roost with a Gearling already found"
    },
    "status": "proposed"
   },

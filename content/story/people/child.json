@@ -15,7 +15,7 @@
  ],
  "five": {
   "who": {
-   "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. A Skywright is someone who counts things right, so that they work right. The child picks one of four looks (two girls and two boys in the cast picture) and one of eight names: Sam, Max, Juno, Nico, Ash, Quinn, Yuki or Charlie (the names are my suggestion).",
+   "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. A Skywright is someone who counts things right, so that they work right. The child picks one of four looks (two girls and two boys) and one of eight names: Sam, Max, Juno, Nico, Ash, Quinn, Yuki or Charlie (the names are my suggestion).",
    "facts": [
     "child.skywright",
     "child.new",

@@ -26,7 +26,7 @@
    ]
   },
   "wantAndWhy": {
-   "text": "The windmill's great sails turning again. It went crooked a while ago; at dawn today its biggest gust yet tore three braces off its own rotor, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
+   "text": "The windmill's great sails turning again. It went crooked a while ago; at dawn today its biggest gust yet tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
    "facts": [
     "mara.want",
     "mara.day",
@@ -44,10 +44,12 @@
    ]
   },
   "childDoes": {
-   "text": "Hears her, and goes with Rafi. Fixing the windmill with her (finding its missing braces and counting them back on) comes next time.",
+   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time: the child finds the three missing braces around town and counts them back on beside the four still in place, seven in all, and the sail wheel turns evenly again.",
    "facts": [
     "p.mara.call",
-    "end.card"
+    "end.card",
+    "end.braces",
+    "windmill.braces"
    ]
   },
   "changes": {

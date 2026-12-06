@@ -34,7 +34,7 @@
    "speaker": "gale",
    "intent": "warn",
    "scene": "dock",
-   "text": "Mind the gap! That gust took a plank right out.",
+   "text": "Watch the gap! That wind took a plank right out.",
    "example": {},
    "note": "Called after the child as they reach the dock. A plank is missing; the jump button pulses when the child stands at the gap.",
    "facts": [
@@ -43,7 +43,7 @@
    ],
    "source": "writer",
    "group": "gale.dock",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "called from the ferry",
@@ -666,7 +666,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "Come on! The roost's this way. I've got to get back, in case they come home.",
+   "text": "Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home.",
    "example": {},
    "note": "After any reply, or none. He runs ahead and looks back. It is also why he stays at the roost afterwards: somebody has to be there to count each one up.",
    "facts": [
@@ -675,7 +675,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.come",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",

@@ -7,7 +7,7 @@ VAR with_rafi = true
 
 === dock_land ===
 Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it. # speaker: gale # id: gale.dock.01
-Mind the gap! That gust took a plank right out. # speaker: gale # id: gale.dock.02
+Watch the gap! That wind took a plank right out. # speaker: gale # id: gale.dock.02
 * [go straight on along the dock]
     -> dock_moves
 * [turn back to the ferry first]
@@ -56,7 +56,7 @@ Please, will you help me find them? # speaker: rafi # id: rafi.dock.ask.02
     That's Wag. Wag loves shoes! And the ferry's full of new ones. # speaker: rafi # id: rafi.answer.dog
 * [say nothing]
 -
-Come on! The roost's this way. I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
+Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
 * [wander off, and come under the windmill alone]
@@ -70,8 +70,8 @@ Come on! The roost's this way. I've got to get back, in case they come home. # s
 Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose. # speaker: mara # id: mara.call.01 # enter: mara
 { with_rafi:
     Mara, my Gearlings blew away! # speaker: rafi # id: rafi.mara.01 # needs: with_rafi
-    Then go on, help Rafi first. The windmill's not going anywhere. Neither am I! # speaker: mara # id: mara.call.02 # needs: with_rafi
+    Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.02 # needs: with_rafi
 - else:
-    I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. Neither am I! # speaker: mara # id: mara.call.alone.01 # needs: with_rafi == false
+    I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.alone.01 # needs: with_rafi == false
 }
 -> END

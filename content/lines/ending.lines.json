@@ -1,86 +1,86 @@
 {
-  "format": "story-room/lines@1",
-  "scene": "ending",
-  "lines": [
-    {
-      "id": "tassel.resting.01",
-      "speaker": "tassel",
-      "intent": "ask",
-      "scene": "ending",
-      "text": "That thread's gone dark. Is it asleep? Like Yawn?",
-      "example": {},
-      "note": "The windmill groans and Tassel's tail swings toward it. A thread sags from the windmill over the rooftops, dark and empty, where the ones in the sky glow.",
-      "facts": [
-        "p.end.resting",
-        "end.earned",
-        "world.threads"
-      ],
-      "source": "writer",
-      "group": "tassel.resting",
-      "rev": 1,
-      "direction": {
-        "to": "Rafi",
-        "distance": "close",
-        "feeling": "wondering",
-        "after": "the windmill groaned",
-        "onScreen": "the dark thread sagging over the rooftops",
-        "next": "Rafi answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "rafi.resting.01",
-      "speaker": "rafi",
-      "intent": "answer",
-      "scene": "ending",
-      "text": "No. It's dark because the windmill's broken. Nothing works right till that's fixed.",
-      "example": {},
-      "note": "Rafi looks up at the windmill.",
-      "facts": [
-        "p.end.resting",
-        "world.windmill-cause"
-      ],
-      "source": "writer",
-      "group": "rafi.resting",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel",
-        "distance": "close",
-        "feeling": "matter-of-fact",
-        "after": "Tassel asked if the thread is resting",
-        "onScreen": "Rafi looking up at the windmill",
-        "next": "he looks at the child",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "rafi.skywright.01",
-      "speaker": "rafi",
-      "intent": "tell",
-      "scene": "ending",
-      "text": "Mara's been trying all morning. But now she's got you.",
-      "example": {},
-      "note": "The last spoken line of the story. Then the camera eases up to the windmill, and Mara waves with her elbow.",
-      "facts": [
-        "child.new",
-        "world.skywrights",
-        "p.end.mara-waves"
-      ],
-      "source": "writer",
-      "group": "rafi.skywright",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "sure of it",
-        "after": "his answer about the thread",
-        "onScreen": "Rafi looking at the child",
-        "next": "the camera eases toward the windmill",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    }
-  ]
+ "format": "story-room/lines@1",
+ "scene": "ending",
+ "lines": [
+  {
+   "id": "tassel.resting.01",
+   "speaker": "tassel",
+   "intent": "ask",
+   "scene": "ending",
+   "text": "That thread's gone dark. Is it asleep? Like Yawn?",
+   "example": {},
+   "note": "The windmill groans and Tassel's tail swings toward it. A thread sags from the windmill over the rooftops, dark and empty, where the ones in the sky glow.",
+   "facts": [
+    "p.end.resting",
+    "end.earned",
+    "world.threads"
+   ],
+   "source": "writer",
+   "group": "tassel.resting",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "wondering",
+    "after": "the windmill groaned",
+    "onScreen": "the dark thread sagging over the rooftops",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.resting.01",
+   "speaker": "rafi",
+   "intent": "answer",
+   "scene": "ending",
+   "text": "No. It's dark because the windmill's broken. Nothing works right till that's fixed.",
+   "example": {},
+   "note": "Rafi looks up at the windmill.",
+   "facts": [
+    "p.end.resting",
+    "world.windmill-cause"
+   ],
+   "source": "writer",
+   "group": "rafi.resting",
+   "rev": 1,
+   "direction": {
+    "to": "Tassel",
+    "distance": "close",
+    "feeling": "matter-of-fact",
+    "after": "Tassel asked if the thread is resting",
+    "onScreen": "Rafi looking up at the windmill",
+    "next": "he looks at the child",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.skywright.01",
+   "speaker": "rafi",
+   "intent": "tell",
+   "scene": "ending",
+   "text": "Mara's been trying all morning. But now she's got you.",
+   "example": {},
+   "note": "The last spoken line of the story. Then the camera eases up to the windmill, and Mara waves with her elbow.",
+   "facts": [
+    "child.new",
+    "world.skywrights",
+    "p.end.mara-waves"
+   ],
+   "source": "writer",
+   "group": "rafi.skywright",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "sure of it",
+    "after": "his answer about the thread",
+    "onScreen": "Rafi looking at the child",
+    "next": "the camera eases toward the windmill",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  }
+ ]
 }

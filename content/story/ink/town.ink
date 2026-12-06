@@ -37,7 +37,7 @@ VAR home = 3
     { roof_pair_seen:
         So that's what was thumping on my roof! I thought it was pigeons. # speaker: plum # id: plum.roof.01 # needs: roof_pair_seen
     - else:
-        You've got company! Rafi's been hunting everywhere for those. # speaker: plum # id: plum.followers.01 # group: plum.followers # needs: followers
+        Look who's following you! Rafi's been hunting everywhere for those. # speaker: plum # id: plum.followers.01 # group: plum.followers # needs: followers
     }
 * [go close to Orin]
     Now what's that ticking? Ah. Not my clock. Them. # speaker: orin # id: orin.followers.01 # group: orin.followers # needs: followers

@@ -89,7 +89,7 @@
    "speaker": "mara",
    "intent": "ask",
    "scene": "town",
-   "text": "Then go on, help Rafi first. The windmill's not going anywhere. Neither am I!",
+   "text": "Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either!",
    "example": {},
    "note": "Her send-off. She asks one thing and makes no promise.",
    "facts": [
@@ -98,7 +98,7 @@
    ],
    "source": "writer",
    "group": "mara.call",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child and Rafi",
     "distance": "shouted down from the scaffold",
@@ -115,7 +115,7 @@
    "speaker": "mara",
    "intent": "ask",
    "scene": "town",
-   "text": "I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. Neither am I!",
+   "text": "I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. And I'm not either!",
    "example": {},
    "note": "Her send-off when the child comes in sight of the scaffold without Rafi beside them. She saw the gust take the Gearlings from up there.",
    "facts": [
@@ -124,7 +124,7 @@
    ],
    "source": "writer",
    "group": "mara.call.alone",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "shouted down from the scaffold",
@@ -196,7 +196,7 @@
    "speaker": "plum",
    "intent": "react",
    "scene": "town",
-   "text": "You've got company! Rafi's been hunting everywhere for those.",
+   "text": "Look who's following you! Rafi's been hunting everywhere for those.",
    "example": {},
    "note": "The child comes by with Gearlings trailing behind. Plum looks down past his tray.",
    "facts": [
@@ -205,7 +205,7 @@
    ],
    "source": "writer",
    "group": "plum.followers",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",

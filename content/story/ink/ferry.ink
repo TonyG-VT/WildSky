@@ -27,7 +27,7 @@ Morning, Skywright! Sleep all right? # speaker: gale # id: gale.greet.01
 === ferry_job ===
 Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked. # speaker: gale # id: gale.greet.02
 A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer. # speaker: gale # id: gale.greet.03
-Go on, have a look around. The whole deck's yours. Just mind the rail. # speaker: gale # id: gale.job.01
+Go on, have a look around. The whole deck's yours. Just don't climb the rail. # speaker: gale # id: gale.job.01
 * [pull the horn on the way round the deck] # did: pulled the horn early
     Ha! Good and loud. # speaker: gale # id: gale.horn.early.01 # group: gale.horn.early
     -> ferry_rail
@@ -82,7 +82,7 @@ There it is! Highwind Haven. See the windmill jerk? That's where our bumps come 
 { gale_reply == "hungry":
     That's the bakery, with the tall chimney. Funny. No smoke today. # speaker: gale # id: gale.town.remember-hungry # needs: gale_reply == 'hungry'
 }
-Go on, give them the horn! Then the dock knows we're coming. # speaker: gale # id: gale.town.horn.01
+Go on, pull the horn! Then the dock knows we're coming. # speaker: gale # id: gale.town.horn.01
 * [pull the horn] # did: pulled the horn
     That's it! They'll hear that all over town. # speaker: gale # id: gale.horn.01
     -> END

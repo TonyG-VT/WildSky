@@ -24,7 +24,7 @@
    ]
   },
   "wantAndWhy": {
-   "text": "True chimes. His clock can't strike: every jerk of the windmill stops the hammer just short of the bell.",
+   "text": "A clock that strikes on time. His clock can't strike: every jerk of the windmill stops the hammer just short of the bell.",
    "facts": [
     "orin.want",
     "p.orin.doing"

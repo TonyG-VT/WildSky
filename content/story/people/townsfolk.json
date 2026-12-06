@@ -9,13 +9,13 @@
  ],
  "five": {
   "who": {
-   "text": "Two ferry passengers, and a trader who is already in town: people going about their morning. None of them speaks.",
+   "text": "Two ferry passengers, and a trader who is already in town: background people. None of them speaks, and none has a part in the story.",
    "facts": [
     "town.background"
    ]
   },
   "wantAndWhy": {
-   "text": "One passenger wants to see out through the misted cabin window; the other wants the apple that keeps rolling away from them; the trader wants his apples weighed so he can pack up, and Bea's scale won't sit level.",
+   "text": "Nothing that matters to the story. Each does one small thing so the ferry and the town are not empty: one passenger looks out through the misted cabin window, the other chases an apple that keeps rolling away, and the trader waits at Bea's scale to have his apples weighed.",
    "facts": [
     "p.town.background"
    ]

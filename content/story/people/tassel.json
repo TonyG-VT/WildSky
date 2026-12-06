@@ -24,7 +24,7 @@
  ],
  "five": {
   "who": {
-   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. The approved plan does not say why a loose end wakes, and nobody in the story knows: Tassel itself says it has never been anything before.",
+   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. Why a loose end wakes is a mystery in the story: nobody knows, and Tassel itself says it has never been anything before.",
    "facts": [
     "tassel.who",
     "world.skyloom"
@@ -39,7 +39,7 @@
    ]
   },
   "does": {
-   "text": "Asks about what is in front of it, but only inside a moment someone else has started: while the child is free to explore it stays quiet unless asked. Asked the way, it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. It never says the answer to a count the child is doing. Numbers are the one thing it has always known (my suggestion).",
+   "text": "Asks about what is in front of it, but only inside a moment someone else has started: while the child is free to explore it stays quiet unless asked. (Its island count on the ferry comes in the same moment as its naming.) Asked the way, it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. It never says the answer to a count the child is doing. Numbers turn out to be the one thing it knows (my suggestion).",
    "facts": [
     "tassel.just-woke",
     "tassel.way",

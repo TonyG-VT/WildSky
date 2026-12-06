@@ -288,6 +288,9 @@ export class FeetOnGround {
         this.toeAng = { L: 0, R: 0 };
         this.exact = opts.exact !== false;
         this.noDrop = !!opts.noDrop;   // the hips stay as the clip has them (a climber holding on with its hands)
+        // false: a leg the clip itself stretches (a leg hanging down a ledge's face) doesn't pull the hips down;
+        // only what the placement adds beyond the clip's own stretch does
+        this.clipReachDrops = opts.clipReachDrops !== false;
     }
 
     /**
@@ -304,6 +307,7 @@ export class FeetOnGround {
         for (const s of ['L', 'R']) if (w[s].skip) this.lock[s] = null;
         for (const s of feet) {
             const sole = this.soles[s], ws = w[s];
+            const ground_ = ws.ground || ground;   // a foot may stand on its own surface (a floor and a ledge top)
             const fp = P(sole.foot);
             const fq1 = ws.fix ? M.qMul(R(sole.foot), ws.fix) : R(sole.foot);
             let clipLow = Infinity;
@@ -311,16 +315,16 @@ export class FeetOnGround {
             for (const x of sole.heelPoints(fp, fq1)) clipLow = Math.min(clipLow, x[1] - floorY);
             const clear = Math.max(0, clipLow - (ws.heelMin ?? 0)) * (1 - ws.plant);
             const cw = sole.center(fp, fq1);
-            const n = ground.normalAt(cw[0], cw[2]);
+            const n = ground_.normalAt(cw[0], cw[2]);
             const slope = this.slopeTurn(sole.fwd(fq1), n);
             this.lastSlope = this.lastSlope || {};
             this.lastSlope[s] = slope;
             let q = M.qMul(M.qSlerp([0, 0, 0, 1], slope.q, ws.plant), fq1);
             let p = fp.slice();
-            const nUp = ground.normalAt(p[0], p[2]);
+            const nUp = ground_.normalAt(p[0], p[2]);
             for (let i = 0; i < 3; i++) {
                 let low = Infinity;
-                for (const x of sole.heelPoints(p, q)) low = Math.min(low, ground.sdf(x));
+                for (const x of sole.heelPoints(p, q)) low = Math.min(low, ground_.sdf(x));
                 p = M.add(p, [0, (clear - low) / nUp[1], 0]);
             }
             // held where it landed, the way a foot is: pinned at the point of the sole that's lowest (the heel as
@@ -348,7 +352,7 @@ export class FeetOnGround {
                 p = M.lerp3(p, pinned, ws.ball);
                 lk.offs = offs;
             } else this.lock[s] = null;
-            plan[s] = { p, q, clear, animP: fp };
+            plan[s] = { p, q, clear, animP: fp, ground: ground_ };
         }
         // the hips come down as far as the lower foot needs (and as far as a straight leg can't reach), eased
         let need = Math.min(0, ...feet.map((s) => {
@@ -358,7 +362,12 @@ export class FeetOnGround {
             const dy = pl.p[1] - pl.animP[1];
             const horiz = Math.hypot(pl.p[0] - hipJ[0], pl.p[2] - hipJ[2]);
             const maxV = Math.sqrt(Math.max(0, (0.97 * l) ** 2 - horiz * horiz));
-            const over = (hipJ[1] - pl.p[1]) - maxV;
+            let over = (hipJ[1] - pl.p[1]) - maxV;
+            if (!this.clipReachDrops) {
+                const horizClip = Math.hypot(pl.animP[0] - hipJ[0], pl.animP[2] - hipJ[2]);
+                const overClip = (hipJ[1] - pl.animP[1]) - Math.sqrt(Math.max(0, (0.97 * l) ** 2 - horizClip * horizClip));
+                over -= Math.max(0, overClip);
+            }
             return Math.min(dy, over > 0 ? -over : 0);
         }));
         // down quickly (a foot that needs the hips lower gets them before its leg runs out), up slowly (so the
@@ -376,18 +385,18 @@ export class FeetOnGround {
             let r = twoBone(sole.thigh, sole.calf, sole.foot, pl.p, pole, 0.995);
             setWorldRot(sole.foot, pl.q);
             if (this.limits.anatomy) this.clampAnkle(sole);
-            this.toes(sole, ground, s);
+            this.toes(sole, pl.ground, s);
             if (this.exact) {
                 // the skinned boot itself: its lowest point exactly `clear` over the ground (twice: the leg's
                 // solve moves the knee, which moves the boot's top a little)
                 for (let i = 0; i < 2; i++) {
                     const pts = ch.skin(sole.boot);
                     let low = Infinity;
-                    for (const v of sole.boot) { const d = ground.sdf([pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]); if (d < low) low = d; }
+                    for (const v of sole.boot) { const d = pl.ground.sdf([pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]); if (d < low) low = d; }
                     const want = pl.clear;
                     if (Math.abs(want - low) < 0.0002) break;
                     const fp = P(sole.foot), fq = R(sole.foot);
-                    const nUp = ground.normalAt(fp[0], fp[2]);
+                    const nUp = pl.ground.normalAt(fp[0], fp[2]);
                     r = twoBone(sole.thigh, sole.calf, sole.foot, M.add(fp, [0, (want - low) / nUp[1], 0]), poleOf(sole.thigh, sole.calf, sole.foot, facing), 0.995);
                     setWorldRot(sole.foot, fq);
                 }
@@ -490,6 +499,9 @@ export class HandSettle {
         this.joints = Object.fromEntries(F.map((f) => [f, [1, 2, 3].map((k) => ch.need(`${side}_${f}${k}`))]));
         this.handVerts = ch.verticesOn([`${side}_Hand`, ...F.flatMap((f) => [1, 2, 3].map((k) => `${side}_${f}${k}`))], 0.5);
         this.fingerVerts = Object.fromEntries(F.map((f) => [f, ch.verticesOn([1, 2, 3].map((k) => `${side}_${f}${k}`), 0.5)]));
+        // every vertex a finger moves at all (a palm point weighted half to the hand and half to the little finger's
+        // first segment goes into a surface when that finger curls, though it isn't one of the finger's own)
+        this.fingerAny = Object.fromEntries(F.map((f) => [f, ch.verticesOn([1, 2, 3].map((k) => `${side}_${f}${k}`), 0.05)]));
         // the palm: hand-bone points whose rest normal faces out of the palm (the socket's +Z)
         const j = ch.sd.jointNames.indexOf(`${side}_PalmSocket`);
         const bind = M.mat4Invert(Float64Array.from(ch.sd.ibm.subarray(j * 16, j * 16 + 16)));
@@ -531,12 +543,91 @@ export class HandSettle {
         setWorldRot(this.hand, q);
     }
 
+    /**
+     * Turns the hand about the palm's centre so the palm faces the surface where it presses (the surface's normal
+     * read at the palm socket), at most `maxDeg` past the clip's own turn; the palm's centre stays where it was.
+     */
+    face(shape, maxDeg = 40) {
+        const sock = P(this.socket);
+        const e = 1e-4;
+        const sd = (p) => shape.sdf(p, 0.2);
+        const n = M.norm([sd(M.add(sock, [e, 0, 0])) - sd(M.add(sock, [-e, 0, 0])), sd(M.add(sock, [0, e, 0])) - sd(M.add(sock, [0, -e, 0])), sd(M.add(sock, [0, 0, e])) - sd(M.add(sock, [0, 0, -e]))]);
+        if (!Number.isFinite(n[0])) return 0;
+        const out = M.qRotate(R(this.socket), [0, 0, 1]);   // straight out of the palm
+        let q = M.qFromTo(out, M.scale(n, -1));
+        const ang = 2 * Math.acos(Math.min(1, Math.abs(q[3]))) * M.DEG;
+        if (ang > maxDeg) q = M.qSlerp([0, 0, 0, 1], q, maxDeg / ang);
+        const hq = R(this.hand), hp = P(this.hand);
+        const newHq = M.qMul(q, hq);
+        const newHp = M.add(sock, M.qRotate(q, M.sub(hp, sock)));
+        this.shift(M.sub(newHp, hp));
+        setWorldRot(this.hand, newHq);
+        return Math.min(ang, maxDeg);
+    }
+
+    /**
+     * Lays a hand flat on a surface it presses (a ledge top, a barrel's face): the hand turned a little about the
+     * palm's centre (two axes across the surface's normal, up to `maxDeg`) and moved along the normal, so the
+     * hand's base (the palm and the ball of the thumb, its first segment) is never more than `maxIn` inside while
+     * the palm comes as close as it can. A clip's flat press puts the ball of the thumb a few mm under the palm's
+     * plane (Tripo's mantle: 2.5 to 3 mm into the top), which moving along the normal alone can't fix.
+     */
+    fitFlat(shape, { maxIn = 0.0008, maxDeg = 12, stepDeg = 3, all = false } = {}) {
+        if (all) this.baseVerts = this.handVerts;   // the whole hand as posed, fingers too (after they are freed)
+        else if (!this.baseVerts || this.baseVerts === this.handVerts) {
+            // the base: the hand bone's skin and each finger's first segment (the knuckles and the ball of the
+            // thumb), which bending the fingers can't lift off a surface
+            const first = new Set(this.ch.verticesOn(this.F.map((f) => `${this.side}_${f}1`), 0.5));
+            const fingerSet = new Set(this.F.flatMap((f) => [...this.fingerVerts[f]]));
+            this.baseVerts = Int32Array.from([...this.handVerts].filter((v) => !fingerSet.has(v) || first.has(v)));
+        }
+        const sock = P(this.socket);
+        const e = 1e-4;
+        const sd = (p) => shape.sdf(p, 0.2);
+        const n = M.norm([sd(M.add(sock, [e, 0, 0])) - sd(M.add(sock, [-e, 0, 0])), sd(M.add(sock, [0, e, 0])) - sd(M.add(sock, [0, -e, 0])), sd(M.add(sock, [0, 0, e])) - sd(M.add(sock, [0, 0, -e]))]);
+        if (!Number.isFinite(n[0])) return null;
+        const a1 = M.norm(M.cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), a2 = M.cross(n, a1);
+        const keep = [this.upper, this.fore, this.hand].map((j) => j.getLocalRotation().clone());
+        const restore = () => { [this.upper, this.fore, this.hand].forEach((j, i) => j.setLocalRotation(keep[i])); };
+        const measure = () => {
+            const pts = this.ch.skin(this.baseVerts);
+            let b = Infinity, pm = Infinity;
+            for (const v of this.baseVerts) b = Math.min(b, shape.sdf([pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]));
+            const pp = this.ch.skin(this.palmVerts);
+            for (const v of this.palmVerts) pm = Math.min(pm, shape.sdf([pp[v * 3], pp[v * 3 + 1], pp[v * 3 + 2]]));
+            return { b, pm };
+        };
+        const turnAbout = (q) => {
+            const hq = R(this.hand), hp = P(this.hand), sp = P(this.socket);
+            this.shift(M.sub(M.add(sp, M.qRotate(q, M.sub(hp, sp))), hp));
+            setWorldRot(this.hand, M.qMul(q, hq));
+        };
+        let best = null;
+        for (let i = -maxDeg; i <= maxDeg + 1e-9; i += stepDeg) {
+            for (let j = -maxDeg; j <= maxDeg + 1e-9; j += stepDeg) {
+                const q = M.qMul(M.qAxisAngle(a1, i), M.qAxisAngle(a2, j));
+                if (i || j) turnAbout(q);
+                const m = measure();
+                // the move along the normal that puts the base at maxIn inside less 0.2 mm, and the palm's gap after it
+                const move = m.b + maxIn - 0.0002;
+                const gap = m.pm - move;
+                const score = gap + 0.00004 * Math.hypot(i, j) / stepDeg;
+                if (!best || score < best.score) best = { score, q, move, gap, i, j };
+                restore();
+            }
+        }
+        if (best.i || best.j) turnAbout(best.q);
+        this.shift(M.scale(n, -best.move));
+        const after = measure();
+        return { turnDeg: [best.i, best.j], palmGap: best.gap, after: { base: M.round(after.b * 1000, 2), palm: M.round(after.pm * 1000, 2) } };
+    }
+
     /** Turns a finger's three joints toward the palm by `deg` (shared 1 : 1.1 : 0.8 along the finger). */
-    bend(f, deg) {
+    bend(f, deg, share = [1, 1.1, 0.8]) {
         const js = this.joints[f];
         const palmN = M.qRotate(R(this.socket), [0, 0, 1]);
-        const share = [1, 1.1, 0.8];
         for (let i = 0; i < 3; i++) {
+            if (!share[i]) continue;
             const a = P(js[i]);
             const b = i < 2 ? P(js[i + 1]) : M.add(a, M.qRotate(R(js[i]), [0, 0.01, 0]));
             const dir = M.norm(M.sub(b, a));
@@ -548,16 +639,22 @@ export class HandSettle {
         }
     }
 
-    /** Frees a finger that is inside `shape`: each step tries both ways and keeps the way that brings it out. */
-    free(shape, f, maxIn, steps = 25, deg = 2) {
-        let g = this.gaps(shape, this.fingerVerts[f]).min;
+    /**
+     * Frees a finger that is inside `shape`: each step tries both ways and keeps the way that brings it further out;
+     * when neither does, the step halves (it stops below 0.3 degrees). `share` names which joints turn: after a
+     * palm fit, only the end joints ([0, 1, 1]), so the knuckles the fit placed stay where they are. The finger's
+     * depth counts every point it moves at all.
+     */
+    free(shape, f, maxIn, steps = 25, deg = 2, share = [1, 1.1, 0.8]) {
+        const list = share[0] ? this.fingerVerts[f] : this.fingerAny[f];
+        let g = this.gaps(shape, list).min;
         for (let it = 0; it < steps && g < -maxIn; it++) {
-            this.bend(f, -deg);
-            const a = this.gaps(shape, this.fingerVerts[f]).min;
-            this.bend(f, 2 * deg);
-            const b = this.gaps(shape, this.fingerVerts[f]).min;
-            if (a >= b) { this.bend(f, -2 * deg); g = a; } else g = b;
-            if (Math.max(a, b) <= g - 1e-6 && Math.max(a, b) < -maxIn && it > 3) break;
+            this.bend(f, -deg, share);
+            const a = this.gaps(shape, list).min;
+            this.bend(f, 2 * deg, share);
+            const b = this.gaps(shape, list).min;
+            if (Math.max(a, b) <= g + 1e-6) { this.bend(f, -deg, share); if (deg < 0.3) break; deg /= 2; continue; }
+            if (a >= b) { this.bend(f, -2 * deg, share); g = a; } else g = b;
         }
         return g;
     }
@@ -574,10 +671,10 @@ export class HandSettle {
         }
     }
 
-    settle(shape, { palmGap = 0.0024, fingerGap = 0.0024, maxIn = 0.0009, maxShift = 0.03, maxCurl = 40, fingers = true } = {}) {
-        // 1. the hand along the surface's normal at the palm's nearest point
+    settle(shape, { palmGap = 0.0024, fingerGap = 0.0024, maxIn = 0.0009, maxShift = 0.03, maxCurl = 40, fingers = true, move = true, distalFree = false } = {}) {
+        // 1. the hand along the surface's normal at the palm's nearest point (skipped when fitFlat placed it)
         let m = this.measure(shape);
-        for (let it = 0; it < 4; it++) {
+        for (let it = 0; it < (move ? 4 : 0); it++) {
             // the palm within 3 mm (to palmGap when it's further), the hand itself (not its fingers, which open
             // after) never more than maxIn inside; a hand already inside that band is left where the clip has it
             let want = 0;
@@ -601,21 +698,67 @@ export class HandSettle {
             for (const f of this.F) {
                 let total = 0, rate = null, cap = 8;
                 let g = this.gaps(shape, this.fingerVerts[f]).min;
+                let inside = this.gaps(shape, this.fingerAny[f]).min;
                 for (let it = 0; it < 40 && g > fingerGap && total < maxCurl - 1e-6; it++) {
                     let stepDeg = rate ? (g - aim) / rate : 2;
                     stepDeg = Math.max(0.2, Math.min(cap, maxCurl - total, stepDeg));
                     this.bend(f, stepDeg);
                     const g2 = this.gaps(shape, this.fingerVerts[f]).min;
-                    if (g2 < -maxIn) { this.bend(f, -stepDeg); cap = stepDeg / 2; if (cap < 0.05) break; continue; }
+                    const in2 = this.gaps(shape, this.fingerAny[f]).min;
+                    // too far in: the finger itself, or any point it moves going deeper than maxIn
+                    if (g2 < -maxIn || (in2 < -maxIn && in2 < inside - 1e-5)) { this.bend(f, -stepDeg); cap = stepDeg / 2; if (cap < 0.05) break; continue; }
+                    inside = in2;
                     if (g - g2 > 1e-6) rate = (g - g2) / stepDeg;
                     total += stepDeg; g = g2;
                 }
-                if (g < -maxIn) g = this.free(shape, f, maxIn);
+                if (g < -maxIn) g = this.free(shape, f, maxIn, 25, 2, distalFree ? [0, 1, 1] : undefined);
                 curled[f] = total;
             }
         }
         return { ...this.measure(shape), curled };
     }
+}
+
+/**
+ * Keeps a free limb out of a solid: while any of its skin `verts` is more than `maxIn` inside `shape`, the limb's
+ * top joint turns about itself (the hip for a leg) just enough to bring the deepest point out along the solid's
+ * normal there. For a limb touching nothing (a leg hanging down a ledge's face whose thigh brushes the lip).
+ */
+export function limbClear(ch, joint, verts, shape, maxIn = 0.0009, iters = 3) {
+    const deepest = () => {
+        const pts = ch.skin(verts);
+        let d = Infinity, at = null;
+        for (const v of verts) { const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]; const x = shape.sdf(p); if (x < d) { d = x; at = p; } }
+        return { d, at };
+    };
+    let cur = deepest();
+    for (let it = 0; it < iters && cur.d < -maxIn; it++) {
+        const e = 1e-4, at = cur.at;
+        const n = M.norm([shape.sdf(M.add(at, [e, 0, 0])) - shape.sdf(M.add(at, [-e, 0, 0])), shape.sdf(M.add(at, [0, e, 0])) - shape.sdf(M.add(at, [0, -e, 0])), shape.sdf(M.add(at, [0, 0, e])) - shape.sdf(M.add(at, [0, 0, -e]))]);
+        const arm = M.sub(at, P(joint));
+        const dir = M.norm(arm);
+        // three axes across the limb: the one that moves the deepest point straight out along the normal (when the
+        // limb isn't pointing at the surface), and two across the limb's own line
+        const e1 = M.norm(M.cross(dir, Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = M.cross(dir, e1);
+        const axes = [e1, e2];
+        const out = M.cross(arm, n);
+        if (M.len(out) > 0.02 * M.len(arm)) axes.unshift(M.norm(out));
+        const keep = joint.getLocalRotation().clone();
+        let best = null;
+        for (const deg of [0.5, 1, 2, 3, 4, 6, 8, 11, 14, 18]) {
+            for (const ax of axes) for (const sgn of [1, -1]) {
+                turn(joint, M.qAxisAngle(ax, sgn * deg));
+                const r = deepest();
+                joint.setLocalRotation(keep);
+                if (!best || r.d > best.d + 1e-6) best = { d: r.d, q: M.qAxisAngle(ax, sgn * deg), deg };
+            }
+            if (best && best.d >= -maxIn) break;   // the smallest turn that clears it
+        }
+        if (!best || best.d <= cur.d) break;
+        turn(joint, best.q);
+        cur = deepest();
+    }
+    return cur.d;
 }
 
 /**

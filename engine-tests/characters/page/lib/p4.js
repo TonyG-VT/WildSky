@@ -124,31 +124,12 @@ export class PushScene {
         const hands = {};
         for (const s of ['L', 'R']) {
             const hs = this.hands[s];
-            this.orient(hs);
+            hs.face(this.shape, 40);
             if (this.pin[s]) hs.shift(M.sub(this.shape.toWorld(this.pin[s]), P(hs.socket)));
             hands[s] = hs.settle(this.shape, { palmGap: 0.0015, fingerGap: 0.0022, maxIn: 0.0008, maxShift: 0.04 });
             if (!this.pin[s] && t >= this.arrive - 1e-9) this.pin[s] = this.shape.toLocal(P(hs.socket));
         }
         return { feet, hands, w, ct };
-    }
-    /** Turns a hand so its palm faces the barrel's face where it presses (at most 40 degrees past the clip's). */
-    orient(hs) {
-        const sock = P(hs.socket);
-        const e = 1e-4;
-        const sd = (p) => this.shape.sdf(p, 0.2);
-        const n = M.norm([sd(M.add(sock, [e, 0, 0])) - sd(M.add(sock, [-e, 0, 0])), sd(M.add(sock, [0, e, 0])) - sd(M.add(sock, [0, -e, 0])), sd(M.add(sock, [0, 0, e])) - sd(M.add(sock, [0, 0, -e]))]);
-        if (!Number.isFinite(n[0])) return;
-        const out = M.qRotate(R(hs.socket), [0, 0, 1]);   // straight out of the palm
-        let q = M.qFromTo(out, M.scale(n, -1));
-        const ang = 2 * Math.acos(Math.min(1, Math.abs(q[3]))) * M.DEG;
-        if (ang > 40) q = M.qSlerp([0, 0, 0, 1], q, 40 / ang);
-        const hq = R(hs.hand);
-        const hp = P(hs.hand), sp = sock;
-        // turn about the palm's centre, not the wrist, so the palm stays where it was
-        const newHq = M.qMul(q, hq);
-        const newHp = M.add(sp, M.qRotate(q, M.sub(hp, sp)));
-        hs.shift(M.sub(newHp, hp));
-        hs.hand.setRotation(new pc.Quat(newHq[0], newHq[1], newHq[2], newHq[3]));
     }
 }
 

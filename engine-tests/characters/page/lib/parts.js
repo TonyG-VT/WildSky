@@ -347,3 +347,91 @@ export async function debug_push_drift(ctx, { id = 'rafi', shareFrom = 'skywrigh
     ch.root.destroy(); sc.barrel.destroy();
     return { cols: ['i', 'clipT', 'Lx', 'Ly', 'Lz', 'Rx', 'Ry', 'Rz', 'rootX', 'barrelX'], speed: sc.facts.speed, duration: sc.facts.duration, rows };
 }
+
+/** Debug: the mantle as authored, frame by frame at 30 a second, root at the origin. */
+export async function debug_mantle(ctx, { id = 'skywright', shareFrom = null, every = 1, fps = 30, from = 0, to = 1e9 } = {}) {
+    const { Sole, P, R } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dm');
+    ch.lean();
+    let clip = 'mantle', k = 1;
+    if (shareFrom) { const { shareClip } = await import('./p6.js'); clip = await shareClip(ctx, shareFrom, ch, 'mantle'); k = ch.shareRatio; }
+    const top = 1.335 * k, lip = 0.45 * k;
+    const soles = { L: new Sole(ch, 'L'), R: new Sole(ch, 'R') };
+    const palmJ = { L: ch.verticesOn(['L_Hand'], 0.5), R: ch.verticesOn(['R_Hand'], 0.5) };
+    const n = Math.round(ch.tracks.get(clip).duration * fps);
+    const rows = [];
+    let prev = null;
+    for (let f = Math.max(0, from); f <= Math.min(n, to); f++) {
+        ch.pose([{ clip, time: Math.min(f / fps, ch.tracks.get(clip).duration) }]);
+        const pts = ch.skin(null);
+        const row = { f };
+        const hip = P(ch.need('Hip'));
+        row.hip = hip.map((x) => M.round(x, 3));
+        const br = R(ch.need('BoneRoot'));
+        row.rootTurn = M.round(2 * Math.acos(Math.min(1, Math.abs(br[3]))) * M.DEG, 1);
+        for (const s of ['L', 'R']) {
+            let low = Infinity, cx = 0, cz = 0, c = 0;
+            for (const v of soles[s].boot) { if (pts[v * 3 + 1] < low) low = pts[v * 3 + 1]; }
+            for (const b of soles[s].bottom) { if (b.onToe) continue; cx += pts[b.v * 3]; cz += pts[b.v * 3 + 2]; c++; }
+            cx /= c; cz /= c;
+            const sup = cx > lip + 0.005 && low > top - 0.12 ? top : 0;
+            row[s + 'foot'] = [M.round((low - sup) * 1000, 1), sup ? 'T' : 'G', M.round(cx, 3)];
+            const sock = P(ch.need(`${s}_PalmSocket`));
+            let hlow = Infinity;
+            for (const v of palmJ[s]) { const x = pts[v * 3], y = pts[v * 3 + 1]; if (x > lip) hlow = Math.min(hlow, y - top); }
+            row[s + 'hand'] = [M.round(sock[0], 3), M.round((sock[1] - top) * 1000, 1), hlow === Infinity ? null : M.round(hlow * 1000, 1)];
+        }
+        // deepest skin into the ledge block
+        let deep = 0, at = null;
+        for (let v = 0; v < ch.sd.count; v++) {
+            const x = pts[v * 3], y = pts[v * 3 + 1];
+            if (x > lip && y < top) { const d = Math.min(x - lip, top - y); if (d > deep) { deep = d; at = v; } }
+        }
+        row.ledgeIn = M.round(deep * 1000, 1);
+        if (at !== null) { let b = 0, w = 0; for (let i = 0; i < 4; i++) if (ch.sd.weights[at * 4 + i] > w) { w = ch.sd.weights[at * 4 + i]; b = ch.sd.joints[at * 4 + i]; } row.ledgeInBone = ch.sd.jointNames[b]; }
+        if (f % every === 0) rows.push(row);
+    }
+    ch.root.destroy();
+    return { top, lip, k, frames: n + 1, rows };
+}
+
+/** Debug: the mantle scene frame by frame: the hips' drop, each foot's weights, the deepest skin in the ledge. */
+export async function debug_mantle_run(ctx, { id = 'skywright', shareFrom = null, from = 120, to = 140, hands = false } = {}) {
+    const { MantleScene, mantleContacts, LEDGE } = await import('./p5.js');
+    const { P } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dmr');
+    ch.lean();
+    let clip = 'mantle', k = 1, handsFrom = null;
+    if (shareFrom) {
+        const { shareClip } = await import('./p6.js');
+        clip = await shareClip(ctx, shareFrom, ch, 'mantle');
+        k = ch.shareRatio;
+        const src = ctx.make(shareFrom, `${shareFrom}-dmrsrc`); src.lean(); src.root.enabled = false;
+        handsFrom = mantleContacts(src, 'mantle', LEDGE.top, LEDGE.lip, 60); src.root.destroy();
+    }
+    const sc = new MantleScene(ctx, ch, { clip, k, handsFrom });
+    const rows = [];
+    const owner = (v) => { let b = 0, w = 0; for (let i = 0; i < 4; i++) if (ch.sd.weights[v * 4 + i] > w) { w = ch.sd.weights[v * 4 + i]; b = ch.sd.joints[v * 4 + i]; } return ch.sd.jointNames[b]; };
+    for (let i = 0; i <= to; i++) {
+        const t = i / 60;
+        const st = sc.pose(t);
+        const hipBefore = P(ch.need('Hip'));
+        const pl = sc.place(t, st);
+        if (i < from) continue;
+        const pts = ch.skin(null);
+        let deep = 0, at = -1;
+        for (let v = 0; v < ch.sd.count; v++) { const d = sc.box.sdf([pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]); if (d < deep) { deep = d; at = v; } }
+        const hip = P(ch.need('Hip'));
+        const row = { i, phase: st.phase, drop: M.round(sc.feet.drop * 1000, 2), hipMoveMm: M.round(M.dist(hip, hipBefore) * 1000, 2), legs: pl.feet && pl.feet.legs ? Object.fromEntries(Object.entries(pl.feet.legs).map(([k, v]) => [k, M.round(v.used, 4)])) : null, inMm: M.round(deep * 1000, 2), bone: at >= 0 ? owner(at) : null, atW: at >= 0 ? [0, 1, 2, 3].map((q) => [ch.sd.jointNames[ch.sd.joints[at * 4 + q]], M.round(ch.sd.weights[at * 4 + q], 2)]).filter((x) => x[1] > 0) : null };
+        if (hands) for (const s of ['L', 'R']) {
+            const h = pl.hands[s];
+            if (!h) continue;
+            const hs = sc.hands[s];
+            const a = P(hs.upper), b = P(hs.fore), c = P(hs.hand);
+            row[s] = { w: M.round(h.weight, 2), curled: h.curled, fingers: Object.fromEntries(Object.entries(h.fingers).map(([k, v]) => [k, M.round(v * 1000, 2)])), fit: h.fit, deep: M.round(h.deepest * 1000, 2), body: M.round(h.body * 1000, 2), palm: M.round(h.palm * 1000, 2), share: M.round(M.dist(a, c) / (M.dist(a, b) + M.dist(b, c)), 4) };
+        }
+        rows.push(row);
+    }
+    ch.root.destroy();
+    return { rows };
+}

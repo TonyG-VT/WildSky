@@ -1,6 +1,31 @@
 {
   "format": "nerdy-library-lock/1",
   "entries": {
+    "aw-chalk-board": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Chalk board on a post with a chalk tray and tin bucket (Aetherwild game file)",
+      "record_sha256": "05725a9f9f8125cc09182f28fb3541365a3923ea3713e535294d33eab9665c59",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T14:46:21.288Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-chalk-board/chalk-board.glb",
+          "role": "game-ready",
+          "bytes": 8594656,
+          "sha256": "ee71e393e4688bcda3957f052be4b67f2a400ebfd6b8e62788b35b628533bbec",
+          "from": "studio:aetherwild/art/3d/m1/props/chalk-board/chalk-board.glb"
+        }
+      ]
+    },
     "aw-env-sky": {
       "version": "1.0.0",
       "kind": "material",

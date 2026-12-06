@@ -28,9 +28,16 @@ def fig(key, metres, name=None, role=None, **kw):
     return d
 
 
-# The three new looks share one scale: their eye lines sit 996 to 1000 px above their soles, like the boy's
-# 1208 px at 1132 px a metre (his box is 1.25 m), so 935 px a metre.
-KID = 935.0
+# Look 1 is the boy's design sheet the user passed at about 4:16 AM on 2026-12-06 ("They pass"): the front view of
+# ~/ai-runs/char-proof/sheets/out/look_v2.png, cut out with tools/look/keycut.py (--crop 0:0:642:960), never redrawn.
+# His whole figure as drawn (the standing curl and the boot soles included) is 1.25 m, as before.
+LOOK1 = "skywright-look-1-sheet"
+# His pupils' centres sit 730 px above his soles in his 869 px box (measured on an 8x crop with a 10 px grid), so his
+# eye line is 1.050 m. (His first front picture, used until then: 1208 px at 1132 px a metre, 1.067 m.)
+LOOK1_EYE_PX = 730
+# The three new looks share one scale: their eye lines sit 996 to 1000 px above their soles. They stand with their
+# eye lines on look 1's (one body for all four), so 998 px / 1.050 m = 950 px a metre (935 with the first picture).
+KID = 998.0 / (LOOK1_EYE_PX / boxes[LOOK1]["h"] * 1.25)
 look = lambda key: boxes[key]["h"] / KID  # noqa: E731
 
 # Tassel: its knot is 0.113 m wide; in the original picture that is 377 px, and its whole box is 600 px high.
@@ -53,7 +60,7 @@ tassel_small = fig("tassel-original", TASSEL_M)
 cubby_small = fig("gearling-cubby-original", 0.320)
 
 skywrights = [
-    fig("skywright-look-1-original", 1.25, "Look 1", "the first one drawn"),
+    fig(LOOK1, 1.25, "Look 1", "the design sheet you passed"),
     fig("skywright-look-2", look("skywright-look-2"), "Look 2", ""),
     fig("skywright-look-3", look("skywright-look-3"), "Look 3", ""),
     fig("skywright-look-4", look("skywright-look-4"), "Look 4", "",
@@ -85,13 +92,13 @@ spec = {
     "title": "Aetherwild: the cast",
     "subtitle": "Everyone at real size beside the Skywright, who is 1.25 m tall. The child picks one of the four looks.",
     "lineup": {
-        "pxPerM": 336, "groundY": 1005, "left": 240, "groupY": 232,
+        "pxPerM": 336, "groundY": 1005, "left": 222, "groupY": 232,
         "ticks": [{"metres": 0.5, "label": "50 cm"}, {"metres": 1.0, "label": "1 m"},
                   {"metres": 1.25, "label": "1.25 m"}, {"metres": 1.5, "label": "1.5 m"}],
         "groups": [
-            {"title": "The Skywright: four looks", "gap": 6, "gapAfter": 150, "figures": skywrights},
-            {"title": "The people the child meets", "gap": 24, "gapAfter": 90, "figures": people},
-            {"title": "In the background", "gap": 24, "figures": background},
+            {"title": "The Skywright: four looks", "gap": 4, "gapAfter": 150, "figures": skywrights},
+            {"title": "The people the child meets", "gap": 24, "gapAfter": 60, "figures": people},
+            {"title": "In the background", "gap": 14, "figures": background},
         ],
     },
     "gearlings": {
@@ -108,8 +115,8 @@ spec = {
         "portrait": {"file": tail_a["file"], "box": tail_a["box"], "width": 520, "dx": 866, "dy": 20},
         "choice": {
             "title": "How long should its tail be?", "dy": 436, "pxPerM": 800,
-            "child": {"file": os.path.join(cut, "skywright-look-1-original.png"),
-                      "box": boxes["skywright-look-1-original"], "metres": 1.25, "showMetres": 0.44, "showWidthMetres": 0.46},
+            "child": {"file": os.path.join(cut, LOOK1 + ".png"),
+                      "box": boxes[LOOK1], "metres": 1.25, "showMetres": 0.44, "showWidthMetres": 0.46},
             "childDx": 1010, "childDy": 6, "headRightDx": 950, "firstRowDy": 52, "rowH": 126,
             "options": [
                 {"file": tail_a["file"], "box": tail_a["box"], "headPx": 377, "headMetres": 0.113, "headCy": 363,
@@ -137,7 +144,7 @@ spec = {
          "subtitle": "A trader and two ferry passengers, each different. They have no names.",
          "pxPerM": 392, "groundY": 930, "gap": 110,
          "ticks": [{"metres": 0.5, "label": "50 cm"}, {"metres": 1.0, "label": "1 m"}, {"metres": 1.5, "label": "1.5 m"}],
-         "figures": background + [fig("skywright-look-1-original", 1.25, "", "the Skywright, for size")]},
+         "figures": background + [fig(LOOK1, 1.25, "", "the Skywright, for size")]},
         {"file": "cast-gearlings.png", "title": "The ten Gearlings",
          "subtitle": "As first drawn, with the names Rafi gave them (yours to change). Each is knee-high, about 35 cm.",
          "rows": [

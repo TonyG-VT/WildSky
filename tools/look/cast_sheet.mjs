@@ -198,24 +198,27 @@ function closeUp(c) {
   return page(html, 1920, 1080);
 }
 
-const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 3840, height: 2160 }, deviceScaleFactor: 1 });
-const pg = await ctx.newPage();
+// LOOK_CHROMIUM_ARGS adds launch switches. A job whose process can't reach macOS's launchd services (seen on
+// 2026-12-06: `whoami` printed 502, Chromium died with "bootstrap_check_in ... MachPortRendezvousServer: unknown
+// error code (141)") renders with LOOK_CHROMIUM_ARGS="--single-process --no-zygote". A single-process browser dies
+// when a second context opens, so each page gets its own browser.
+const launchArgs = (process.env.LOOK_CHROMIUM_ARGS ?? '').split(/\s+/).filter(Boolean);
+async function shoot(htmlPath, pngPath, width, height, dpr) {
+  const browser = await chromium.launch({ args: launchArgs });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
+  const pg = await ctx.newPage();
+  await pg.goto(fileUrl(htmlPath));
+  await pg.waitForLoadState('networkidle');
+  await pg.screenshot({ path: pngPath });
+  await browser.close();
+}
 const mainHtml = mainSheet();
 fs.writeFileSync(path.join(outDir, 'cast-picture.html'), mainHtml);
-await pg.goto(fileUrl(path.join(outDir, 'cast-picture.html')));
-await pg.waitForLoadState('networkidle');
-await pg.screenshot({ path: path.join(outDir, 'cast-picture.png') });
+await shoot(path.join(outDir, 'cast-picture.html'), path.join(outDir, 'cast-picture.png'), 3840, 2160, 1);
 for (const c of spec.closeUps ?? []) {
-  const p2 = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: c.dpr ?? 2 });
-  const q = await p2.newPage();
   const h = closeUp(c);
   const hp = path.join(outDir, c.file.replace(/\.png$/, '.html'));
   fs.writeFileSync(hp, h);
-  await q.goto(fileUrl(hp));
-  await q.waitForLoadState('networkidle');
-  await q.screenshot({ path: path.join(outDir, c.file) });
-  await p2.close();
+  await shoot(hp, path.join(outDir, c.file), 1920, 1080, c.dpr ?? 2);
 }
-await browser.close();
 console.log('wrote', path.join(outDir, 'cast-picture.png'), 'and', (spec.closeUps ?? []).length, 'close-ups');

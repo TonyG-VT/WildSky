@@ -29,7 +29,10 @@ tassel.update(dt);
 ```
 
 Positions are in the space of `tassel.entity`'s parent (world space when the entity sits at the origin, unturned).
-Nothing reads the wall clock or `Math.random`: the same calls on the same game times give the same poses.
+Nothing reads the wall clock or `Math.random`: the same calls on the same game times give the same poses. `update`
+takes only forward time (`dt` 0 or more). The blinks and darts are pure functions of game time, but the tail, the
+smoothed air and the mover carry their state from frame to frame, so after the game clock rewinds or seeks, make a
+new Tassel (or `place()` it) rather than feeding a negative `dt`.
 
 ## The calls
 

@@ -16,6 +16,7 @@
 //   --film     scenarios to film and measure, as OUT/films/tassel-NAME.mp4 (all: the four)
 //   --measure  scenarios to measure without a film
 //   --plan     print what it would do and stop (no browser)
+//   --no-wait  start at once instead of waiting for the load to drop under 8 (the load is still recorded)
 //
 // Exit 0 when the page drew on WebGPU, asked nothing of another site, logged no error and every film passed the
 // shake check; 1 otherwise; 2 on a bad call. Node 22 from fnm: PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH".
@@ -40,7 +41,7 @@ export function parseArgs(argv) {
         glb: path.join(STANDINS, 'library', 'aw-tassel', 'tassel.glb'),
         sky: path.join(STANDINS, 'library', 'aw-env-sky', 'day-sky.hdr'),
         out: '/Users/tony.guillaro/ai-runs/aetherwild-demo/run/faces-and-feet/tassel',
-        film: [], measure: [], stills: [], stillsEvery: 2, reference: false, checks: true, fps: 60, plan: false
+        film: [], measure: [], stills: [], stillsEvery: 2, reference: false, checks: true, fps: 60, plan: false, wait: true
     };
     const list = (v) => (v === 'all' ? SCENARIOS.slice() : v.split(',').filter(Boolean));
     for (let i = 0; i < argv.length; i++) {
@@ -59,6 +60,7 @@ export function parseArgs(argv) {
         else if (a === '--stills-every') o.stillsEvery = Number(val());
         else if (a === '--no-checks') o.checks = false;
         else if (a === '--reference') o.reference = true;
+        else if (a === '--no-wait') o.wait = false;
         else if (a === '--fps') o.fps = Number(val());
         else if (a === '--plan') o.plan = true;
         else throw new Error(`what is ${a}?`);
@@ -87,7 +89,7 @@ function loadavg() {
     return { text, one: Number(text.replace(/[{}]/g, '').trim().split(/\s+/)[0]) };
 }
 
-async function waitForLoad(limit = 8, maxS = 1800) {
+async function waitForLoad(limit = 8, maxS = 7200) {
     const t0 = Date.now();
     for (;;) {
         const l = loadavg();
@@ -143,7 +145,9 @@ async function main() {
     const engineBuild = path.dirname(p.engine);
     const files = { '/models/tassel.glb': [o.glb, 'model/gltf-binary'], '/models/day-sky.hdr': [o.sky, 'application/octet-stream'], '/page/build/main.js': [bundle, 'text/javascript; charset=utf-8'] };
 
-    const loadBefore = await waitForLoad();
+    // the films and measures are frame-stepped on the game clock, so the load changes only how long they take; it is
+    // recorded beside every run, and a speed number would need a run under load 8 (--no-wait skips the wait)
+    const loadBefore = o.wait ? await waitForLoad() : loadavg();
     const { chromium } = require('playwright');
     const browser = await chromium.launch({ headless: true, channel: 'chromium' });
     const outside = [], missing = [], consoleErrors = [];

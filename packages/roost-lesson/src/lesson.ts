@@ -696,8 +696,14 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     return best === 0 ? 1 : best;
   }
 
+  /**
+   * Where Tassel shows a count starts: Rafi's board, whose number is always everyone home. The cover's 5 is a
+   * right start only while exactly five are home under it; with any on the bottom row, starting from the 5 and
+   * going straight to the newcomers would leave those out (the help-taker bot found Tassel leading a child into
+   * that bump at perch 6 when this returned the 5 whenever the cover was down).
+   */
   function startTarget(): string {
-    return S.cover.down ? 'cover.5' : 'board';
+    return S.cover.down && home() === 5 ? 'cover.5' : 'board';
   }
 
   /** The target of the lasting steps (5 steps, 6 together) as the problem moves on. */
@@ -1027,7 +1033,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     if (r.outcome === 'gap') doneAt = arriveAt + TIMES.gapPeekMs + TIMES.gapBackMs;
     if (r.outcome === 'no-perch') doneAt = arriveAt + TIMES.noPerchBackMs;
     S.hops.active = { g: q.g, n: q.n, countId: q.countId, by: q.by, outcome: r.outcome, perch: r.perch, below: r.below, other, muffled, setOffAt: S.clock, arriveAt, doneAt, arrived: false };
-    emit('hop', { id: q.g, n: q.n, by: q.by, outcome: r.outcome, perch: r.perch, under_cover: muffled, arrives_at: arriveAt, back_at: r.outcome === 'land' ? null : doneAt });
+    emit('hop', { id: q.g, n: q.n, by: q.by, count: q.countId, outcome: r.outcome, perch: r.perch, under_cover: muffled, arrives_at: arriveAt, back_at: r.outcome === 'land' ? null : doneAt });
   }
 
   function arriveHop(): void {
@@ -1041,9 +1047,9 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       return;
     }
     // a miss: the world shows it (C ladder level 1)
-    if (h.outcome === 'bump') emit('bump', { id: h.g, perch: h.perch, other: h.other, muffled: h.muffled });
-    if (h.outcome === 'gap') emit('gap', { id: h.g, perch: h.perch, below: h.below });
-    if (h.outcome === 'no-perch') emit('no-perch', { id: h.g, n: h.n });
+    if (h.outcome === 'bump') emit('bump', { id: h.g, perch: h.perch, other: h.other, muffled: h.muffled, count: h.countId });
+    if (h.outcome === 'gap') emit('gap', { id: h.g, perch: h.perch, below: h.below, count: h.countId });
+    if (h.outcome === 'no-perch') emit('no-perch', { id: h.g, n: h.n, count: h.countId });
     if (h.other) emit('chirp', { id: h.other, why: 'bumped', muffled: h.muffled });
     emit('chirp', { id: h.g, why: h.outcome, muffled: h.muffled });
     if (h.by === 'child') missInTurn(h);
@@ -1069,7 +1075,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     g.number = null;
     g.tick = false;
     S.litThisCount.push(p);
-    emit('land', { id: h.g, perch: p, by: h.by });
+    emit('land', { id: h.g, perch: p, by: h.by, count: h.countId });
     emit('chime', { n: p, muffled: p <= 5 && S.cover.down });
     emit('chirp', { id: h.g, why: 'landed' });
     // the board changes in the same moment (D5: "the marks and the number never disagree, even for a moment")
@@ -2244,6 +2250,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       if (nextOfferAt() !== null) openOffer();
       else S.help.offerHeld = false;
     }
+    // lasting help always points at something that is there now (the cover lifted, a Gearling back in line)
+    refreshTarget();
     diffVisible();
   }
 

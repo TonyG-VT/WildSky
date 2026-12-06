@@ -320,3 +320,32 @@ test('with the sound off: the sound-on picture at the roost and at the jolt, the
   // the bell of ten and the chimes are still events, for the engine's pulses
   assert.ok(d.events.some((e) => e.type === 'bell-of-ten'));
 });
+
+test('doing it together under the cover with some home on the bottom row: Tassel points at the board, and following it lands everyone', () => {
+  const d = new Driver();
+  d.dawn();
+  d.bring(BARREL);
+  d.until(() => d.phase() === 'finding');
+  d.bring(GRASS); // the child's 4 + 4, then the gust: 8 home, the cover down
+  while (d.waitTurn()) d.playTurn('board');
+  d.until(() => d.phase() === 'finding');
+  d.bring(ROOF); // 8 + 2 under the cover, alone
+  d.until(() => d.phase() === 'turn' && d.snap().line.length > 0);
+  assert.equal(d.snap().cover.down, true);
+  for (let i = 0; i < 5; i++) {
+    d.L.touch('tassel');
+    d.step(4000);
+  }
+  assert.equal(d.snap().help.level, 6);
+  const mark = d.events.length;
+  for (let k = 0; k < 10 && d.phase() === 'turn'; k++) {
+    const target = d.snap().help.target;
+    assert.ok(target, 'Tassel points at something');
+    if (k === 0) assert.equal(target, 'board');
+    d.tap(target as string);
+    d.until(() => !d.busy(), 30_000);
+  }
+  d.until(() => d.phase() !== 'turn');
+  assert.equal(d.since(mark).filter((e) => ['bump', 'gap', 'no-perch'].includes(e.type)).length, 0);
+  assert.equal(d.snap().perches.filter((p) => p.gearling).length, 10);
+});

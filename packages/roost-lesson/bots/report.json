@@ -1,0 +1,279 @@
+{
+  "schema": "roost-bot-report/1",
+  "scenarios": {
+    "total": 25,
+    "passed": 25,
+    "failed": 0,
+    "notOffered": 0
+  },
+  "plays": 285,
+  "finished": 281,
+  "gaveUp": 4,
+  "results": [
+    {
+      "id": "solver",
+      "bot": "solver",
+      "status": "pass",
+      "plays": 8,
+      "finished": 8,
+      "gaveUp": 0
+    },
+    {
+      "id": "misser.from-one",
+      "bot": "misser:forgot-the-start",
+      "status": "pass",
+      "plays": 2,
+      "finished": 2,
+      "gaveUp": 0,
+      "made": [
+        "forgot-the-start"
+      ]
+    },
+    {
+      "id": "misser.skip-one",
+      "bot": "misser:missed-one",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "missed-one"
+      ]
+    },
+    {
+      "id": "misser.count-one-twice",
+      "bot": "misser:double-counted",
+      "status": "pass",
+      "plays": 2,
+      "finished": 2,
+      "gaveUp": 0,
+      "made": [
+        "double-counted"
+      ]
+    },
+    {
+      "id": "misser.count-one-twice-past-ten",
+      "bot": "misser:double-counted",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "double-counted"
+      ]
+    },
+    {
+      "id": "misser.left-out-the-hidden",
+      "bot": "misser:left-out-the-hidden",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "left-out-the-hidden"
+      ]
+    },
+    {
+      "id": "misser.left-out-the-ones-in-view",
+      "bot": "misser:left-out-the-ones-in-view",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "left-out-the-ones-in-view"
+      ]
+    },
+    {
+      "id": "misser.ten-skip-one",
+      "bot": "misser:ten-skip",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "ten-skip"
+      ]
+    },
+    {
+      "id": "misser.ten-count-one-twice",
+      "bot": "misser:ten-double",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "ten-double"
+      ]
+    },
+    {
+      "id": "misser.check-only-the-new-ones",
+      "bot": "misser:check-forgot-the-start",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "check-forgot-the-start"
+      ]
+    },
+    {
+      "id": "misser.check-said-the-start",
+      "bot": "misser:check-said-the-start",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "check-said-the-start"
+      ]
+    },
+    {
+      "id": "misser.check-counted-the-start",
+      "bot": "misser:check-counted-the-start",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "check-counted-the-start"
+      ]
+    },
+    {
+      "id": "misser.check-one-twice",
+      "bot": "misser:check-double-counted",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "check-double-counted"
+      ]
+    },
+    {
+      "id": "misser.check-fill-it-up-once",
+      "bot": "misser:check-used-the-total",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "check-used-the-total"
+      ]
+    },
+    {
+      "id": "misser.dawn-skip-one",
+      "bot": "misser:dawn-missed-one",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "dawn-missed-one"
+      ]
+    },
+    {
+      "id": "misser.dawn-count-one-twice",
+      "bot": "misser:dawn-double-counted",
+      "status": "pass",
+      "plays": 1,
+      "finished": 1,
+      "gaveUp": 0,
+      "made": [
+        "dawn-double-counted",
+        "dawn-tapped-one-twice"
+      ]
+    },
+    {
+      "id": "never-tap",
+      "bot": "never-tap",
+      "status": "pass",
+      "plays": 1,
+      "finished": 0,
+      "gaveUp": 1
+    },
+    {
+      "id": "never-tap.walks-away-at-dawn",
+      "bot": "never-tap",
+      "status": "pass",
+      "plays": 1,
+      "finished": 0,
+      "gaveUp": 1
+    },
+    {
+      "id": "fast-tapper",
+      "bot": "fast-tapper",
+      "status": "pass",
+      "plays": 2,
+      "finished": 2,
+      "gaveUp": 0,
+      "made": [
+        "fast-from-one"
+      ]
+    },
+    {
+      "id": "follow-the-glow",
+      "bot": "follow-the-glow",
+      "status": "pass",
+      "plays": 1,
+      "finished": 0,
+      "gaveUp": 1
+    },
+    {
+      "id": "dodger.at-the-check",
+      "bot": "dodger",
+      "status": "pass",
+      "plays": 50,
+      "finished": 50,
+      "gaveUp": 0,
+      "rates": {
+        "check-right-first": "7 of 50"
+      }
+    },
+    {
+      "id": "guesser.at-the-check",
+      "bot": "guesser",
+      "status": "pass",
+      "plays": 200,
+      "finished": 200,
+      "gaveUp": 0,
+      "rates": {
+        "check-right-first": "20 of 200"
+      }
+    },
+    {
+      "id": "fill-it-up",
+      "bot": "fill-it-up",
+      "status": "pass",
+      "plays": 1,
+      "finished": 0,
+      "gaveUp": 1
+    },
+    {
+      "id": "quitter",
+      "bot": "quitter",
+      "status": "pass",
+      "plays": 2,
+      "finished": 2,
+      "gaveUp": 0,
+      "made": [
+        "reopen"
+      ]
+    },
+    {
+      "id": "help-taker",
+      "bot": "help-taker",
+      "status": "pass",
+      "plays": 2,
+      "finished": 2,
+      "gaveUp": 0,
+      "made": [
+        "help-2",
+        "help-3",
+        "help-4",
+        "help-5",
+        "help-6"
+      ]
+    }
+  ]
+}

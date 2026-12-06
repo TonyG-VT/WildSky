@@ -119,6 +119,7 @@ export class Driver {
         taps = ['cover.5', ...line];
         break;
       case 'double':
+        if (perchedInView.length === 0) throw new Error('no home Gearling in view to count again');
         taps = ['board', perchedInView[perchedInView.length - 1] as string, ...line];
         break;
       case 'missed-one':

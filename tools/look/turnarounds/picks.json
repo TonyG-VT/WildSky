@@ -1,0 +1,127 @@
+{
+ "_note": "Which draft was picked for each view (look checkpoint 1, job 9b). Paths are under ~/ai-runs/aetherwild-demo/look/turnarounds/work unless they start with cut: (look-art's cut-outs) or ~/.",
+ "skywright-look-1": {
+  "copies": {
+   "look_v2.png": "~/ai-runs/char-proof/sheets/out/look_v2.png",
+   "base_v1.png": "~/ai-runs/char-proof/sheets/out/base_v1.png",
+   "expressions_v1.png": "~/ai-runs/char-proof/sheets/out/expressions_v1.png",
+   "mouths_v1.png": "~/ai-runs/char-proof/sheets/out/mouths_v1.png",
+   "original-front.png": "~/ai-runs/char-proof/originals/exec-9fecd0f8-8b3e-4f20-ac10-5b2a95294a9e.png",
+   "original-concept.png": "~/ai-runs/char-proof/originals/exec-b407ce90-0e48-4dd4-a7fc-5d2539210a34.png"
+  }
+ },
+ "skywright-look-2": {
+  "turnaround": {
+   "height": 1200,
+   "views": {
+    "front": "cut:skywright-look-2.png@alpha",
+    "left": "gen/look-2/left-a-1.jpg",
+    "back": "gen/look-2/back-b-1.jpg",
+    "right": "gen/look-2/right-b-1.jpg"
+   }
+  },
+  "strips": {
+   "head": "gen/look-2/head-a-1.jpg"
+  },
+  "copies": {
+   "design-picture.jpg": "refs/skywright-look-2.jpg",
+   "eyes.jpg": "gen/look-2/eyes-a-1.jpg",
+   "cloth.jpg": "gen/look-2/fabrics-a-1.jpg"
+  }
+ },
+ "skywright-look-3": {
+  "turnaround": {
+   "height": 1200,
+   "views": {
+    "front": "cut:skywright-look-3.png@alpha",
+    "left": "gen/look-3/left-a-1.jpg",
+    "back": "gen/look-3/back-b-1.jpg",
+    "right": "gen/look-3/right-a-1.jpg"
+   }
+  },
+  "strips": {
+   "head": "gen/look-3/head-a-1.jpg"
+  },
+  "copies": {
+   "design-picture.jpg": "refs/skywright-look-3.jpg",
+   "eyes.jpg": "gen/look-3/eyes-a-1.jpg",
+   "cloth.jpg": "gen/look-3/fabrics-a-1.jpg"
+  }
+ },
+ "skywright-look-4": {
+  "turnaround": {
+   "height": 1200,
+   "views": {
+    "front": "cut:skywright-look-4.png@alpha",
+    "left": "gen/look-4/left-a-1.jpg",
+    "back": "gen/look-4/back-b-1.jpg",
+    "right": "gen/look-4/right-a-1.jpg"
+   }
+  },
+  "strips": {
+   "head": "gen/look-4/head-a-1.jpg"
+  },
+  "copies": {
+   "design-picture.jpg": "refs/skywright-look-4.jpg",
+   "eyes.jpg": "gen/look-4/eyes-a-1.jpg",
+   "cloth.jpg": "gen/look-4/fabrics-a-1.jpg"
+  }
+ },
+ "rafi": {
+  "turnaround": {
+   "height": 1200,
+   "views": {
+    "front": "cut:rafi-original.png@alpha",
+    "left": "codex-rafi-hat/out/rafi-left.png",
+    "back": "codex-rafi-hat/out/rafi-back.png",
+    "right": "codex-rafi-hat/out/rafi-right.png"
+   }
+  },
+  "strips": {
+   "head": "codex-rafi-hat/out/rafi-heads.png"
+  },
+  "copies": {
+   "original-front.png": "refs/rafi-front-ref.png",
+   "original-concept.png": "refs/rafi-concept.png",
+   "eyes.jpg": "gen/rafi/eyes-a-1.jpg",
+   "cloth.jpg": "gen/rafi/fabrics-a-1.jpg",
+   "things.jpg": "gen/rafi/things-a-1.jpg"
+  }
+ },
+ "skywright-gear": {
+  "copies": {
+   "satchel-and-tool.jpg": "gen/gear/satchel-a-1.jpg",
+   "gloves-belt-boots.jpg": "gen/gear/wear-a-1.jpg"
+  }
+ },
+ "tassel": {
+  "copies": {
+   "original-concept.jpg": "refs/tassel-concept.jpg",
+   "view-front.jpg": "gen/tassel/front-a-1.jpg",
+   "view-left.jpg": "gen/tassel/left-a-1.jpg",
+   "view-back.jpg": "gen/tassel/back-a-1.jpg",
+   "view-top.jpg": "gen/tassel/top-a-1.jpg",
+   "full-length.jpg": "gen/tassel/full-a-1.jpg",
+   "face.jpg": "gen/tassel/face-a-1.jpg",
+   "face-blink.jpg": "gen/tassel/blink-a-1.jpg",
+   "face-option-a.jpg": "gen/tassel/face-a2-1.jpg",
+   "face-option-b.jpg": "gen/tassel/face-b2-1.jpg",
+   "face-option-c.jpg": "gen/tassel/face-c2-1.jpg"
+  }
+ },
+ "ferry": {
+  "copies": {
+   "style-frame-ferry-dawn.png": "refs/ferry-frame.png",
+   "whole-ferry.png": "codex-ferry/out/hero.png",
+   "whole-ferry-first-drawing.jpg": "gen/ferry/hero-b-1.jpg",
+   "side-right.png": "codex-ferry/out/side_right.png",
+   "side-left.png": "codex-ferry/out/side_left.png",
+   "top.png": "codex-ferry/out/top.png",
+   "bow.png": "codex-ferry/out/bow.png",
+   "stern.png": "codex-ferry/out/stern.png",
+   "hull-from-below.png": "codex-ferry/out/hull_below.png",
+   "sail.png": "codex-ferry/out/sail.png",
+   "cabin-front.png": "codex-ferry/out/cabin_front.png"
+  }
+ }
+}

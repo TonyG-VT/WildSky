@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "words.schema.json",
+  "title": "Word data",
+  "description": "The Words column of the level table: each text level's sight-word lists, decodable patterns and word endings (words.json).",
+  "type": "object",
+  "required": ["levels", "lists"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
+    "starter": { "type": "boolean", "description": "A starter list, to be replaced by a reading specialist's." },
+    "verified": { "type": "boolean" },
+    "note": { "type": "string" },
+    "levels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["lists"],
+        "additionalProperties": false,
+        "properties": {
+          "standsFor": { "type": "string" },
+          "lists": { "$ref": "#/$defs/strings" },
+          "patterns": { "$ref": "#/$defs/strings" },
+          "endings": { "type": "array", "items": { "enum": ["s", "es", "ed", "ing", "er", "est", "ly"] }, "uniqueItems": true }
+        }
+      }
+    },
+    "lists": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["words"],
+        "additionalProperties": false,
+        "properties": { "note": { "type": "string" }, "words": { "$ref": "#/$defs/strings" } }
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["regex"],
+        "additionalProperties": false,
+        "properties": {
+          "note": { "type": "string" },
+          "regex": { "type": "string", "minLength": 1 },
+          "exceptions": { "$ref": "#/$defs/strings" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+  }
+}

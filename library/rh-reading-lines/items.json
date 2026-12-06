@@ -1,0 +1,98 @@
+{
+  "$schema": "./items.schema.json",
+  "$comment": "MathCore's item number fields (item.numbers) by mode, so a line can name the fields it uses and the checker can tell which one is the answer. Each part adds fields; a part with `when` applies only to items whose spec parameter fits (a [min, max] range, or a list of values). test/mathcore.test.ts checks this table against MathCore's real items from the math rules library entry. extraFields are numbers a scene passes along with the item's own.",
+  "source": "prep/mathcore README and src/modes (read 24 November 2026)",
+  "extraFields": {
+    "given": "The answer already on show for the child to check, including a deliberately mistaken answer. The game passes it alongside the item's numbers when it speaks that line."
+  },
+  "modes": {
+    "COUNT/count-set": {
+      "skills": ["A.1", "A.3"],
+      "parts": [{ "fields": ["count"], "answer": ["count"], "answerForm": "number" }]
+    },
+    "COUNT/fill-ten-frame": {
+      "skills": ["A.2"],
+      "params": { "filled": { "default": [1, 9] } },
+      "parts": [
+        { "fields": ["filled", "missing", "total"], "answer": ["missing"], "answerForm": "number" },
+        { "when": { "filled": [0, 9] }, "fields": ["firstEmpty"] }
+      ]
+    },
+    "COUNT/tens-and-ones": {
+      "skills": ["A.4"],
+      "parts": [{ "fields": ["count", "tens", "ones"], "answer": ["count"], "answerForm": "number" }]
+    },
+    "TEN/complete-ten": {
+      "skills": ["F.3", "F.4"],
+      "params": { "start": { "default": [1, 9] } },
+      "parts": [
+        { "fields": ["start", "missing", "total", "five"], "answer": ["missing"], "answerForm": "number", "op": "+" },
+        { "when": { "start": [5, 10] }, "fields": ["and"] },
+        { "when": { "start": [0, 4] }, "fields": ["toFive"] },
+        { "when": { "start": [0, 9] }, "fields": ["firstEmpty"] }
+      ]
+    },
+    "TEN/make-ten-to-add": {
+      "skills": ["P.11", "P.12"],
+      "params": { "ask": { "values": ["sum", "fill", "left"], "default": "sum", "plural": "asks" } },
+      "parts": [
+        { "fields": ["start", "add", "sum", "ten", "fill", "left", "firstHop"], "answerForm": "number", "op": "+" },
+        { "when": { "ask": ["sum"] }, "fields": [], "answer": ["sum"] },
+        { "when": { "ask": ["fill"] }, "fields": [], "answer": ["fill"] },
+        { "when": { "ask": ["left"] }, "fields": [], "answer": ["left"] }
+      ]
+    },
+    "COUNTON/count-on-add": {
+      "skills": ["F.2"],
+      "parts": [{ "fields": ["start", "add", "sum", "firstHop"], "answer": ["sum"], "answerForm": "number", "op": "+" }]
+    },
+    "PATH/fill-sequence": {
+      "skills": ["A.6", "A.7"],
+      "params": { "dir": { "values": ["forward", "backward"] } },
+      "parts": [
+        { "when": { "dir": ["forward"] }, "fields": ["after", "next"], "answer": ["next"], "answerForm": "number" },
+        { "when": { "dir": ["backward"] }, "fields": ["before", "previous"], "answer": ["previous"], "answerForm": "number" }
+      ]
+    },
+    "PATH/number-line": {
+      "skills": ["A.8", "F.2"],
+      "params": { "ask": { "values": ["go-to", "land", "hops"] } },
+      "parts": [
+        { "fields": ["from", "hops"] },
+        { "when": { "ask": ["go-to"] }, "fields": ["target"], "answer": ["target"], "answerForm": "number" },
+        { "when": { "ask": ["land"] }, "fields": ["to", "firstHop"], "answer": ["to"], "answerForm": "number", "op": "+" },
+        { "when": { "ask": ["hops"] }, "fields": ["to"], "answer": ["hops"], "answerForm": "number" }
+      ]
+    },
+    "MODEL/act-out": {
+      "skills": ["E.1", "E.2"],
+      "parts": [{ "fields": ["a", "b", "total"], "answer": ["total"], "answerForm": "number", "op": "+" }]
+    },
+    "MODEL/model-to-sentence": {
+      "skills": ["E.4", "E.5"],
+      "parts": [{ "fields": ["a", "b", "total"], "answer": ["total"], "answerForm": "sentence", "op": "+" }]
+    },
+    "MODEL/sentence-to-model": {
+      "skills": ["E.3"],
+      "parts": [{ "fields": ["a", "b", "total"], "answer": ["a", "b"], "answerForm": "groups", "op": "+" }]
+    },
+    "MODEL/number-line-jumps": {
+      "skills": ["E.6"],
+      "params": { "ask": { "values": ["sum", "sentence"] } },
+      "parts": [
+        { "fields": ["from", "hops", "to", "firstHop"], "op": "+" },
+        { "when": { "ask": ["sum"] }, "fields": [], "answer": ["to"], "answerForm": "number" },
+        { "when": { "ask": ["sentence"] }, "fields": [], "answer": ["to"], "answerForm": "sentence" }
+      ]
+    },
+    "STORY/sentence": {
+      "skills": ["E.7"],
+      "params": { "kind": { "values": ["add-to", "put-together"], "default": ["add-to", "put-together"], "plural": "kinds" } },
+      "parts": [
+        { "fields": ["a", "b", "total"], "answerForm": "sentence", "op": "+" },
+        { "when": { "kind": ["add-to"] }, "fields": ["start", "change", "result"], "answer": ["total", "result"], "situation": "add-to" },
+        { "when": { "kind": ["put-together"] }, "fields": ["part1", "part2", "whole"], "answer": ["total", "whole"], "situation": "put-together" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,103 @@
+/**
+ * Opens the built page (dist/) in Playwright's Chromium or WebKit for a browser test. No server and no
+ * port: Playwright hands the built files to the browser itself, at http://localhost, which counts as a
+ * secure page, so WebGPU and IndexedDB behave as on the real link (the build-checks skill, step 6). Every
+ * request to any other address is refused and recorded: the Network gate. Run `npm run build` first (the
+ * gate does). Made from Riverheart's test/browser/built-page.ts (build/b9-10).
+ *
+ * Chromium launches with channel "chromium": Playwright's default headless shell has no GPU adapter and
+ * the engine would fall back to WebGL2 (the playcanvas-web skill, pitfall 2).
+ */
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const dist = join(root, 'dist');
+export const ORIGIN = 'http://localhost';
+const TYPES: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary', '.json': 'application/json', '.wasm': 'application/wasm',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.ktx2': 'image/ktx2', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg',
+    '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.md': 'text/markdown; charset=utf-8'
+};
+
+export type BrowserName = 'chromium' | 'webkit';
+
+export interface BuiltPage {
+    readonly browserName: BrowserName;
+    /** Page errors (uncaught), from every page opened. */
+    readonly pageErrors: string[];
+    /** Requests to any address other than the page's own, refused. */
+    readonly outside: string[];
+    /** Files the page asked for that the build doesn't have. */
+    readonly missing: string[];
+    readonly context: BrowserContext;
+    /** Opens index.html with this query and waits until the game says it's ready or has errors. */
+    open(query: string, options?: { readonly init?: string; readonly waitReady?: boolean }): Promise<Page>;
+    close(): Promise<void>;
+}
+
+export interface BuiltPageOptions {
+    readonly browser?: BrowserName;
+    readonly viewport?: { readonly width: number; readonly height: number };
+}
+
+export async function builtPage(options: BuiltPageOptions = {}): Promise<BuiltPage> {
+    if (!existsSync(join(dist, 'index.html'))) throw new Error('No build found in dist/. Run: npm run build');
+    const browserName = options.browser ?? 'chromium';
+    const browser: Browser = browserName === 'chromium'
+        ? await chromium.launch({ headless: true, channel: 'chromium' })
+        : await webkit.launch({ headless: true });
+    const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const pageErrors: string[] = [];
+    const outside: string[] = [];
+    const missing: string[] = [];
+    await context.route('**/*', async (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== ORIGIN) {
+            if (url.protocol === 'data:' || url.protocol === 'blob:') { await route.continue(); return; }
+            outside.push(url.href);
+            await route.abort('blockedbyclient');
+            return;
+        }
+        const file = normalize(join(dist, decodeURIComponent(url.pathname)));
+        if (!file.startsWith(dist) || !existsSync(file)) {
+            missing.push(url.pathname);
+            await route.fulfill({ status: 404, body: 'not found' });
+            return;
+        }
+        await route.fulfill({ contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: await readFile(file) });
+    });
+    return {
+        browserName,
+        pageErrors,
+        outside,
+        missing,
+        context,
+        async open(query, o = {}) {
+            const page = await context.newPage();
+            page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message}`));
+            if (o.init) await page.addInitScript(o.init);
+            await page.goto(`${ORIGIN}/index.html${query}`, { waitUntil: 'load' });
+            if (o.waitReady !== false) {
+                await page.waitForFunction(() => {
+                    const g = (window as unknown as { __game?: { ready?: boolean; errors?: string[]; problem?: () => string | null } }).__game;
+                    return !!g && (g.ready === true || (g.errors?.length ?? 0) > 0 || (typeof g.problem === 'function' && g.problem() !== null));
+                }, undefined, { timeout: 120_000, polling: 100 });
+            }
+            return page;
+        },
+        async close() {
+            await context.close();
+            await browser.close();
+        }
+    };
+}
+
+/** Runs a function on window.__game in the page (a plain function: its text is sent to the page). */
+export function game<T>(page: Page, fn: string): Promise<T> {
+    return page.evaluate(`(${fn})(window.__game)`) as Promise<T>;
+}

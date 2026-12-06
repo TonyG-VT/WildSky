@@ -19,6 +19,7 @@
 *.pdf binary
 *.docx binary
 *.zip binary
+*.wasm binary
 
 # Git LFS: the game's art and audio binaries (3D sources from Tripo, textures, renders, sound). Docs keep
 # their images in plain git; these folders grow fast and hold large files.

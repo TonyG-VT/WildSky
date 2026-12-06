@@ -1,0 +1,11 @@
+export { compareMarks, DEFAULT_HISTORY_MS, GameClock } from "./clock.ts";
+export { animationFrames, manualFrames, startDriver } from "./driver.ts";
+export type { Driver, DriverOptions, FrameInfo, FrameSource, ManualFrames } from "./driver.ts";
+export { easings, resolveEasing } from "./easing.ts";
+export type { Easing, EasingName } from "./easing.ts";
+export { ClockCancelledError, ClockLoopError, isClockCancelled } from "./errors.ts";
+export type { CancelReason } from "./errors.ts";
+export { createTestClock, flushMicrotasks, TestClock } from "./testing.ts";
+export { traceClock } from "./trace.ts";
+export type { ClockTrace } from "./trace.ts";
+export type * from "./types.ts";

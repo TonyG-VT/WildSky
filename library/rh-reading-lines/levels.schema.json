@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "levels.schema.json",
+  "title": "Level table",
+  "description": "The shared table of word rules (levels.json).",
+  "type": "object",
+  "required": ["cumulative", "levels", "everyLevel", "symbols", "story", "readFirst", "numberWords", "sentences", "severity"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
+    "source": { "type": "string" },
+    "cumulative": { "type": "boolean", "description": "Each level allows the words of the levels above it." },
+    "levels": { "type": "array", "items": { "$ref": "#/$defs/level" }, "minItems": 1 },
+    "everyLevel": { "type": "array", "items": { "enum": ["names", "icons", "mathWords", "declared"] }, "uniqueItems": true },
+    "symbols": { "$ref": "#/$defs/strings" },
+    "story": {
+      "type": "object",
+      "required": ["intents", "symbols", "symbolWords", "answer"],
+      "additionalProperties": false,
+      "properties": {
+        "$comment": { "type": "string" },
+        "intents": { "$ref": "#/$defs/strings" },
+        "symbols": { "$ref": "#/$defs/strings" },
+        "symbolWords": { "$ref": "#/$defs/strings" },
+        "answer": { "type": "boolean" }
+      }
+    },
+    "readFirst": {
+      "type": "object",
+      "required": ["intents", "minWords", "maxWords"],
+      "additionalProperties": false,
+      "properties": {
+        "$comment": { "type": "string" },
+        "intents": { "$ref": "#/$defs/strings" },
+        "minWords": { "type": "integer", "minimum": 0 },
+        "maxWords": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "numberWords": { "$ref": "#/$defs/strings" },
+    "sentences": {
+      "type": "object",
+      "required": ["danglingEnds"],
+      "additionalProperties": false,
+      "properties": { "$comment": { "type": "string" }, "danglingEnds": { "$ref": "#/$defs/strings" } }
+    },
+    "severity": { "type": "object", "additionalProperties": { "enum": ["error", "warning", "info"] } }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "level": {
+      "type": "object",
+      "required": ["id", "name", "kind", "active"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "answer": { "type": "string" },
+        "aliases": { "$ref": "#/$defs/strings" },
+        "kind": { "enum": ["picture", "text"] },
+        "active": { "type": "boolean" },
+        "onScreen": { "type": "string" },
+        "words": { "type": "string" },
+        "voiceFrom": { "type": "string" },
+        "maxSentencesPerCaption": { "type": "integer", "minimum": 1 },
+        "maxWordsPerSentence": { "type": "integer", "minimum": 1 },
+        "readability": {
+          "type": "object",
+          "required": ["formula", "min", "max", "per"],
+          "additionalProperties": false,
+          "properties": {
+            "formula": { "enum": ["spache", "flesch-kincaid"] },
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "per": { "const": "scene" }
+          }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

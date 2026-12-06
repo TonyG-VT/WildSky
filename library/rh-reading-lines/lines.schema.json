@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lines.schema.json",
+  "title": "Lines file",
+  "description": "Lines as data: each line written at each reading level, with its speaker, the MathCore item fields it uses by name and any picture strip. Numbers are never typed: a slot {field} names an item field, and {from..to} counts from one field to another (7, 8, 9).",
+  "type": "object",
+  "required": ["lines"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "sample": { "type": "boolean", "description": "Marks a file of made-up sample lines (test fixtures), never game content." },
+    "note": { "type": "string" },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "slot": { "type": "string", "pattern": "^\\{[A-Za-z_][A-Za-z0-9_]*\\}$", "description": "One item field in braces, such as {start}." },
+    "words": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "levelId": { "enum": ["picture", "firstWords", "early", "reader", "fluent", "advanced"] },
+    "pictureId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "on": { "type": "string", "minLength": 1, "description": "The word (or slot) in the voiced level's text at which this element pulses." },
+    "line": {
+      "type": "object",
+      "required": ["id", "speaker", "intent"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "sample": { "type": "boolean" },
+        "speaker": { "type": "string", "minLength": 1 },
+        "intent": { "type": "string", "minLength": 1, "description": "What the line does, such as story, ask, worked, together, help, right or read-first. The level table says which intents are stories and read-firsts." },
+        "scene": { "type": "string", "minLength": 1 },
+        "item": { "$ref": "#/$defs/item" },
+        "invariants": { "$ref": "#/$defs/invariants" },
+        "levels": { "$ref": "#/$defs/levels" },
+        "everyLevel": { "$ref": "#/$defs/textLevel" },
+        "icons": { "$ref": "#/$defs/words" },
+        "notNumbers": { "$ref": "#/$defs/words" },
+        "asWritten": { "$ref": "#/$defs/words", "description": "Marks the script keeps as written although a rule flags them: \"...\" (an ellipsis the writer meant) or a typed number such as \"10\". Reported as notes, never errors." },
+        "minute": { "type": "string", "pattern": "^\\d+:\\d\\d$", "description": "The script's minute for the line, such as \"2:35\"." },
+        "voice": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/levelId" },
+          "additionalProperties": { "$ref": "#/$defs/voiceClip" }
+        },
+        "checks": { "type": "object" },
+        "note": { "type": "string" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["template", "mode", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "template": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "mode": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" }, "uniqueItems": true },
+        "spec": { "type": "object" },
+        "example": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/field" },
+          "additionalProperties": { "type": "integer" }
+        }
+      }
+    },
+    "invariants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "numbers": { "type": "array", "items": { "$ref": "#/$defs/field" }, "uniqueItems": true },
+        "unknown": { "$ref": "#/$defs/field" },
+        "op": { "enum": ["+", "-", "−"] },
+        "situation": { "type": "string", "minLength": 1 },
+        "answerForm": { "enum": ["number", "sentence", "groups"] },
+        "question": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "#/$defs/levelId" },
+              "additionalProperties": { "type": "string", "minLength": 1 }
+            }
+          ]
+        },
+        "names": { "$ref": "#/$defs/words" },
+        "noun": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/words", "type": "array", "minItems": 1 }] },
+        "mathWords": { "$ref": "#/$defs/words" },
+        "events": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "picture": { "$ref": "#/$defs/pictureLevel" },
+        "firstWords": { "$ref": "#/$defs/textLevel" },
+        "early": { "$ref": "#/$defs/textLevel" },
+        "reader": { "$ref": "#/$defs/textLevel" },
+        "fluent": { "$ref": "#/$defs/textLevel" },
+        "advanced": { "$ref": "#/$defs/textLevel" }
+      }
+    },
+    "textLevel": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+          ],
+          "description": "One caption (screen), or one per screen in order."
+        },
+        "icons": { "$ref": "#/$defs/words" },
+        "declared": { "$ref": "#/$defs/words" },
+        "note": { "type": "string" }
+      }
+    },
+    "pictureLevel": {
+      "type": "object",
+      "required": ["strip"],
+      "additionalProperties": false,
+      "description": "The Picture level has nothing to read: it shows this strip and plays the voiced level's recording.",
+      "properties": {
+        "strip": { "type": "array", "items": { "$ref": "#/$defs/frame" }, "minItems": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "required": ["show"],
+      "additionalProperties": false,
+      "properties": {
+        "show": { "type": "array", "items": { "$ref": "#/$defs/element" }, "minItems": 1 },
+        "with": { "type": "integer", "minimum": 1, "description": "The voiced level's caption (1-based) this frame shows with." },
+        "note": { "type": "string" }
+      }
+    },
+    "element": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["numeral"],
+          "additionalProperties": false,
+          "properties": { "numeral": { "$ref": "#/$defs/slot" }, "on": { "$ref": "#/$defs/on" } }
+        },
+        {
+          "type": "object",
+          "required": ["group", "count"],
+          "additionalProperties": false,
+          "properties": {
+            "group": { "$ref": "#/$defs/pictureId" },
+            "count": { "$ref": "#/$defs/slot" },
+            "label": { "$ref": "#/$defs/slot" },
+            "state": { "type": "string", "minLength": 1 },
+            "on": { "$ref": "#/$defs/on" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["icon"],
+          "additionalProperties": false,
+          "properties": {
+            "icon": { "$ref": "#/$defs/pictureId" },
+            "state": { "type": "string", "minLength": 1 },
+            "on": { "$ref": "#/$defs/on" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["symbol"],
+          "additionalProperties": false,
+          "properties": { "symbol": { "type": "string", "minLength": 1 }, "on": { "$ref": "#/$defs/on" } }
+        },
+        {
+          "type": "object",
+          "required": ["countRun"],
+          "additionalProperties": false,
+          "properties": {
+            "countRun": {
+              "type": "object",
+              "required": ["to"],
+              "additionalProperties": false,
+              "properties": { "from": { "$ref": "#/$defs/slot" }, "to": { "$ref": "#/$defs/slot" } }
+            },
+            "icon": { "$ref": "#/$defs/pictureId" },
+            "on": { "$ref": "#/$defs/on" }
+          }
+        }
+      ]
+    },
+    "voiceClip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clip": { "type": "string" },
+        "alignment": { "type": ["string", "object"] },
+        "voiceId": { "type": "string" },
+        "model": { "type": "string" },
+        "hash": { "type": "string" }
+      }
+    }
+  }
+}

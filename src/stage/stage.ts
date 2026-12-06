@@ -1,0 +1,59 @@
+// The engine side of the shell: the device (WebGPU only), the app, the one camera, the frames on the game
+// clock, the lost-device watch, the decoders and the warm-up behind the loading cover.
+import { Color, Entity, type Material } from 'playcanvas';
+import type { GameClock } from '../../library/rh-game-clock/index.ts';
+import type { ShellStage } from '../game/shell.ts';
+import { boot } from './boot.ts';
+import { raiseCover, type Cover } from './cover.ts';
+import { initDecoders } from './decoders.ts';
+import { watchDevice } from './device-watch.ts';
+import { driveClock } from './frame.ts';
+import { rendererName } from './renderer.ts';
+import { ShaderWarmup, type WarmupReport } from './warmup.ts';
+
+export interface StartedStage extends ShellStage {
+    readonly cover: Cover;
+    /** Draws what the game gave to warm behind the cover. */
+    warmUp(): Promise<WarmupReport>;
+    renderer(): string;
+}
+
+export interface StageOptions {
+    readonly still: boolean;
+    readonly maxPixelRatio: number;
+    /** Where the page's own files are, for the decoders. */
+    readonly base: string;
+    readonly onDeviceFailed: (why: string) => void;
+    readonly onError: (message: string) => void;
+}
+
+export async function startStage(canvas: HTMLCanvasElement, clock: GameClock, options: StageOptions): Promise<StartedStage> {
+    const cover = raiseCover();
+    const { app, device } = await boot(canvas, { maxPixelRatio: options.maxPixelRatio });
+    const frames = driveClock(app, clock, { still: options.still });
+    const deviceWatch = watchDevice(device, options.onDeviceFailed, options.onError);
+    initDecoders(options.base);
+
+    const camera = new Entity('aw-camera');
+    camera.addComponent('camera', { clearColor: new Color(0.55, 0.66, 0.78), farClip: 2000, nearClip: 0.05, fov: 50 });
+    camera.setLocalPosition(0, 2, 6);
+    app.root.addChild(camera);
+    app.start();
+
+    const toWarm: Material[] = [];
+    const hidden: Entity[] = [];
+    return {
+        app, device, camera, frames, deviceWatch, cover,
+        warm(materials, more) {
+            toWarm.push(...materials);
+            if (more) hidden.push(...more);
+        },
+        async warmUp() {
+            const warm = new ShaderWarmup(app, camera);
+            warm.addMaterials(toWarm);
+            for (const e of hidden) warm.addHidden(e);
+            return warm.run();
+        },
+        renderer: () => rendererName(device)
+    };
+}

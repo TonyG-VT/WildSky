@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- No calls to any other site (the plan's Network gate; docs/architecture.md, "Data"): the page may
+         fetch, connect to and load only its own files. Workers and pictures may also come from the page's
+         own blob: and data: addresses (the Basis transcoder's worker, textures inside model files). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <title data-aw-word="title.name">Aetherwild</title>
+    <link rel="icon" href="data:,">
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1f24; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+        #app { display: block; width: 100%; height: 100%; touch-action: none; }
+        /* The loading page: the game's name and "Loading…" from the first moment the page opens, before any
+           script arrives, with a slow pulse so a long wait never looks stuck. It lies over everything, the
+           game's own cover too (src/stage/cover.ts), with the name where the start screen writes it
+           (src/ui/ui.css, .aw-start-name), and goes when the start screen can take a tap. Made from
+           Riverheart's loading page (build/b9-10, index.html). */
+        #aw-loading { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 5vh; box-sizing: border-box; background: #1b1f24; color: #FFF8EA; pointer-events: none;
+            -webkit-font-smoothing: antialiased; opacity: 1; transition: opacity 0.3s ease; }
+        .aw-loading-name { margin: 0; font-size: clamp(64px, 10vw, 168px); font-weight: 800; letter-spacing: 0.01em; line-height: 1;
+            background: linear-gradient(180deg, #FFF3D2 0%, #F2C45A 55%, #C98E34 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 6px 18px rgba(40, 24, 8, 0.45)); }
+        .aw-loading-words { margin: 0; font-size: clamp(28px, 2.8vw, 44px); font-weight: 600; }
+        .aw-loading-dots { display: flex; gap: 18px; }
+        .aw-loading-dots span { width: 16px; height: 16px; border-radius: 50%; background: #F2C45A; opacity: 0.25;
+            animation: aw-loading-pulse 1.6s ease-in-out infinite; }
+        .aw-loading-dots span:nth-child(2) { animation-delay: 0.27s; }
+        .aw-loading-dots span:nth-child(3) { animation-delay: 0.53s; }
+        @keyframes aw-loading-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 40% { opacity: 1; transform: scale(1.1); } }
+        @media (prefers-reduced-motion: reduce) { .aw-loading-dots span { animation-duration: 3.2s; } }
+        noscript p { position: fixed; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+            text-align: center; color: #FFF8EA; background: #1b1f24; font-size: 24px; z-index: 3000; }
+        #aw-load-failed { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 28px; padding: 24px; box-sizing: border-box; text-align: center; background: #1b1f24; color: #FFF8EA; }
+        #aw-load-failed[hidden] { display: none; }
+        #aw-load-failed p { margin: 0; max-width: 760px; font-size: clamp(20px, 2vw, 28px); line-height: 1.4; }
+        #aw-load-failed button { min-height: 2cm; padding: 0 1.2em; font: inherit; font-size: 26px; font-weight: 700; border-radius: 999px;
+            border: 3px solid #C98E34; background: #FFF8EA; color: #2A2019; cursor: pointer; }
+    </style>
+    <script>
+        // If the game's own script or style can't be fetched (a dropped connection), the game can't show its own
+        // message, so the page does: the plain words and Try again (src/core/words.ts, problem.load and
+        // problem.again; a Node test keeps the two the same). It listens before the game's script is asked for.
+        (function () {
+            window.addEventListener('error', function (e) {
+                var t = e.target;
+                if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK')) return;
+                var box = document.getElementById('aw-load-failed');
+                if (box) { box.hidden = false; var b = box.querySelector('button'); if (b) b.focus(); }
+                var page = document.getElementById('aw-loading');
+                if (page && page.parentNode) page.parentNode.removeChild(page);
+            }, true);
+        })();
+    </script>
+</head>
+<body>
+    <canvas id="app"></canvas>
+    <div id="aw-loading" role="status" aria-live="polite">
+        <div data-aw-word="title.name" class="aw-loading-name">Aetherwild</div>
+        <p data-aw-word="loading" class="aw-loading-words" id="aw-loading-words">Loading…</p>
+        <div class="aw-loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div id="aw-load-failed" role="alert" hidden>
+        <svg viewBox="0 0 48 48" width="120" height="120" aria-hidden="true" style="color:#F2C45A"><rect x="5" y="8" width="38" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 15h38" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 33l7-9 5 6 4-5 6 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 19l-6 8 4 2-5 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p data-aw-word="problem.load">The game didn’t finish loading. Check the internet connection, then try again.</p>
+        <button data-aw-word="problem.again" type="button" onclick="const url = new URL(location.href); url.searchParams.delete('fresh'); history.replaceState(history.state, '', url); location.reload()">Try again</button>
+    </div>
+    <noscript><p>This game needs JavaScript. Open it in Google Chrome or Safari, updated to the newest version.</p></noscript>
+    <script>
+        // The loading page goes the moment the start screen can take a tap: the game says it is ready
+        // (window.__game.ready, src/main.ts). A page that shows a plain message loses it at once. It fades as
+        // the game's own cover does.
+        (function () {
+            var page = document.getElementById('aw-loading');
+            function done() {
+                if (document.querySelector('.aw-problem')) return true;
+                var game = window.__game;
+                return !!game && game.ready === true;
+            }
+            function gone() {
+                if (page && page.parentNode) page.parentNode.removeChild(page);
+            }
+            function look() {
+                if (!page || !page.parentNode) return;
+                if (!done()) { requestAnimationFrame(look); return; }
+                page.addEventListener('transitionend', gone);
+                setTimeout(gone, 600);
+                page.style.opacity = '0';
+            }
+            requestAnimationFrame(look);
+        })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

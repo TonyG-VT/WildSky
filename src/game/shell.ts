@@ -1,0 +1,52 @@
+// What the shell hands the game's parts (src/game/index.ts): one game clock, the engine, the save, the
+// settings, the sound, the captions, the places, the safe spot, the grown-up page's facts, the test hooks
+// and the shell's happenings. The parts plug in here; they don't change the shell (the game-shell lane's
+// notes list each call).
+import type { AppBase, Entity, GraphicsDevice, Material } from 'playcanvas';
+import type { GameClock } from '../../library/rh-game-clock/index.ts';
+import type { Sound } from '../audio/sound.ts';
+import type { Captions } from '../captions/captions.ts';
+import type { BuildInfo } from '../core/build.ts';
+import type { ShellEvents } from '../core/events.ts';
+import type { SaveKeeper } from '../core/keeper.ts';
+import type { Params } from '../core/params.ts';
+import type { Places } from '../core/places.ts';
+import type { SafeSpots } from '../core/safe-spot.ts';
+import type { SettingsHandle } from '../core/settings.ts';
+import type { DeviceWatch } from '../stage/device-watch.ts';
+import type { Frames } from '../stage/frame.ts';
+
+export interface ShellStage {
+    readonly app: AppBase;
+    readonly device: GraphicsDevice;
+    /** The one camera the game draws from. A place moves it as it needs. */
+    readonly camera: Entity;
+    readonly frames: Frames;
+    readonly deviceWatch: DeviceWatch;
+    /** Things the warm-up draws behind the loading cover, so no shader is built in front of the child. */
+    warm(materials: Iterable<Material>, hidden?: Iterable<Entity>): void;
+}
+
+export interface Shell {
+    readonly params: Params;
+    readonly build: BuildInfo;
+    readonly clock: GameClock;
+    readonly stage: ShellStage;
+    readonly save: SaveKeeper;
+    readonly settings: SettingsHandle;
+    readonly sound: Sound;
+    readonly captions: Captions;
+    readonly places: Places;
+    /** Where a new player starts when Start is pressed (a place the game added). */
+    firstPlace(id: string): void;
+    readonly safeSpots: SafeSpots;
+    /** What this copy leaves out, under the Start button (the direction, section 1). */
+    startNote(text: string): void;
+    /** Adds plain facts to the grown-up page (the lesson's record: what the child did and the help used). */
+    grownUpFacts(provider: () => readonly string[]): void;
+    /** Adds a part's own test hooks under window.__game[name]. */
+    hook(name: string, value: unknown): void;
+    readonly events: ShellEvents;
+    /** Records a problem in window.__game.errors. */
+    onError(message: string): void;
+}

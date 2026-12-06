@@ -8,7 +8,7 @@
 // films pipes every frame (1920x1080) into ffmpeg, then runs the build-checks shake check and makes a contact sheet.
 //
 //   node engine-tests/standins/tassel/run.mjs [--glb PATH] [--sky PATH] [--out DIR]
-//        [--film stream,point,eyes,help | --film all] [--measure stream,...] [--no-checks] [--fps 60] [--plan]
+//        [--film stream,point,eyes,help,point-behind | --film all] [--measure stream,...] [--no-checks] [--fps 60] [--plan]
 //
 //   --glb      Tassel's GLB (default: the library copy, engine-tests/standins/library/aw-tassel/tassel.glb)
 //   --sky      the day sky HDR (default: the library copy of aw-env-sky, day-sky.hdr)
@@ -35,6 +35,8 @@ const FFMPEG = '/opt/homebrew/bin/ffmpeg';
 const SHAKE = '/Users/tony.guillaro/.claude/skills/build-checks/scripts/shake.py';
 const SHAKE_PY = '/Users/tony.guillaro/.local/opt/coacd-1.0.14/bin/python';
 const SCENARIOS = ['stream', 'point', 'eyes', 'help'];
+// extra scenarios, filmed only when named: the points seen from behind and above
+const EXTRA = ['point-behind'];
 
 export function parseArgs(argv) {
     const o = {
@@ -65,7 +67,7 @@ export function parseArgs(argv) {
         else if (a === '--plan') o.plan = true;
         else throw new Error(`what is ${a}?`);
     }
-    for (const n of [...o.film, ...o.measure, ...o.stills]) if (!SCENARIOS.includes(n)) throw new Error(`no scenario ${n} (${SCENARIOS.join(', ')})`);
+    for (const n of [...o.film, ...o.measure, ...o.stills]) if (!SCENARIOS.includes(n) && !EXTRA.includes(n)) throw new Error(`no scenario ${n} (${[...SCENARIOS, ...EXTRA].join(', ')})`);
     if (!(o.fps >= 24 && o.fps <= 120)) throw new Error('--fps must be 24 to 120');
     o.measure = o.measure.filter((n) => !o.film.includes(n));
     o.stills = o.stills.filter((n) => !o.film.includes(n) && !o.measure.includes(n));

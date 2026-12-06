@@ -120,6 +120,13 @@ const point: Scenario = {
     ]
 };
 
+/** The same points seen from behind and above, where the play camera sits (left reads on the picture's left). */
+const pointBehind: Scenario = {
+    ...point,
+    name: 'point-behind',
+    shots: [{ from: 0, pos: [-0.3, 0.62, -0.95], target: [0, 0.02, -0.05], fov: 42 }]
+};
+
 /** Close up: blinks and darts, a look at the camera, then a target sweeping past the limit (the body turns). */
 const EYE_CAM: V3 = [0, 0.035, 0.36];
 let sweepTime = 0;
@@ -173,4 +180,4 @@ const help: Scenario = {
     held: [{ from: 10.5, to: 13, goal: GOAL_BEHIND, label: 'behind' }]
 };
 
-export const SCENARIOS: Record<string, Scenario> = { stream, point, eyes, help };
+export const SCENARIOS: Record<string, Scenario> = { stream, point, eyes, help, 'point-behind': pointBehind };

@@ -47,6 +47,7 @@ import type {
   Attempt,
   Context,
   Facts,
+  Json,
   LessonEvent,
   LessonOptions,
   Phase,
@@ -147,7 +148,7 @@ interface Told {
 }
 
 /**
- * Something on screen moving toward an end that is already decided (Rafi's example, the gust, the jolt, a told
+ * Something on screen moving toward an end that is already decided (the gust, the jolt, a told
  * count's consequence). While it plays, every save holds its end, so a reopen finds the end, never the middle
  * (the contract's atomic rule; RL 11: "Closing mid-jolt reopens at its end").
  */
@@ -163,6 +164,10 @@ interface Txn {
 interface Release {
   which: ToldWhich;
   n: number;
+  /** The one Gearling Tassel sent. Null when this answer calls the whole line. */
+  sub: GearlingId | null;
+  /** Pairing threads that were visible when one-at-a-time help made this pull. */
+  scaffold: 'covered' | 'visible' | null;
   plan: ReleasePlan;
   i: number;
   nextAt: number | null;
@@ -234,6 +239,7 @@ type BeatName =
   | 'told-result'
   | 'hop-back-down'
   | 'last-two-call'
+  | 'last-two-bell'
   | 'thanks'
   | 'welcome-back'
   | 'resume-told';
@@ -283,7 +289,14 @@ interface Flags {
   jolted: boolean;
   checkSettled: boolean;
   lastTwoHome: boolean;
+  lastTwoBell: boolean;
   thanked: boolean;
+}
+
+interface WorkedExample {
+  from: number;
+  ids: GearlingId[];
+  landed: number;
 }
 
 interface State {
@@ -301,6 +314,7 @@ interface State {
   fence: GearlingId[];
   found: Group[];
   flags: Flags;
+  example: WorkedExample | null;
   count: Count | null;
   countSeq: number;
   turn: Turn | null;
@@ -321,7 +335,7 @@ interface State {
   attempts: Attempt[];
   facts: Facts;
   turnFacts: TurnFact[];
-  dawnFacts: { counted: number; last: number; told: number | null; rafiCounted: boolean; walkedAway: boolean };
+  dawnFacts: { counted: number; last: number; told: number | null; rafiCounted: boolean; walkedAway: boolean; recounted: number };
   /** the dawn count's taps in order, for its replay (never saved: a dawn count in progress starts fresh) */
   dawnTaps: GearlingId[];
   txn: Txn | null;
@@ -390,8 +404,8 @@ export type SavedWhere = 'perch' | 'lost' | 'line' | 'apart' | 'beside' | 'fence
 export type SavedToldWhich = 'check' | 'last-two';
 
 /**
- * The lesson's save section (sections.roost), version 2. Every save is a checkpoint a reopen can play on from:
- * what is moving on screen is saved where it ends (Txn), and the record is saved with it, as one transaction.
+ * The lesson's save section (sections.roost). A checkpoint holds the world, the teaching cues still due,
+ * and the matching record. Some transitions (Txn) explicitly save their end state.
  */
 export interface RoostSave {
   format: string;
@@ -405,10 +419,11 @@ export interface RoostSave {
   cover: { down: boolean; chalk5: boolean; everDown: boolean };
   found: Group[];
   flags: Flags;
+  example: WorkedExample | null;
   /** the told count that is open (the check or the last two), with every try so far */
   told: { which: SavedToldWhich; tries: ToldTry[] } | null;
   /** a told count's rings that were playing: a reopen plays them once, from this save, recording nothing twice */
-  release: { which: SavedToldWhich; n: number } | null;
+  release: { which: SavedToldWhich; n: number; sub: GearlingId | null; scaffold: Release['scaffold'] } | null;
   attempts: Attempt[];
   facts: Facts;
   turnFacts: TurnFact[];
@@ -418,7 +433,7 @@ export interface RoostSave {
   lines: Record<string, string>;
 }
 
-/** What createRoostLesson throws for a save it can't read: keep that save as it is, never write over it. */
+/** Signals the shell hookup to archive this section and restart the roost. */
 export class SaveError extends Error {
   override name = 'SaveError';
 }
@@ -437,10 +452,13 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
 
   // --- events ---------------------------------------------------------------------------------------------
 
-  function emit(type: LessonEvent['type'], fields: Record<string, unknown> = {}): void {
-    const e: LessonEvent = { at: S.clock, type, ...fields };
+  function publish(e: LessonEvent): void {
     out.push(e);
     if (onEvent) onEvent(e);
+  }
+
+  function emit(type: Exclude<LessonEvent['type'], 'save'>, fields: Record<string, unknown> = {}): void {
+    publish({ at: S.clock, type, ...fields });
   }
 
   function answer(extra: Record<string, unknown> = {}): Answer {
@@ -472,6 +490,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
   };
   const lostNow = (): GearlingId[] => GEARLINGS.filter((id) => S.g[id].where === 'lost');
   const hopsBusy = (): boolean => S.hops.active !== null || S.hops.queue.length > 0;
+  const countedEleven = (): boolean => S.count !== null && S.count.next > PERCH_COUNT + 1;
+  const countHopsBusy = (id: number): boolean => S.hops.active?.countId === id || S.hops.queue.some(q => q.countId === id);
   const pending = (id: GearlingId): boolean => S.g[id].where === 'hop';
   const visibleUnderCover = (perch: number): boolean => !(S.cover.down && perch <= 5);
   const rafiQueued = (): boolean => S.speech.queue.some((l) => l.speaker === 'rafi');
@@ -548,6 +568,16 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     const fields: Record<string, unknown> = { speaker: l.speaker, kind: l.kind, n: l.n, line: l.line, ends_at: S.clock + l.ms };
     if (l.facts !== undefined) fields['facts'] = l.facts;
     emit('say', fields);
+    if (S.phase === 'dawn-after') {
+      if (l.kind === 'rafi.count' && l.n !== null) {
+        S.dawnFacts.recounted = l.n;
+        saveNow('dawn-recount');
+      } else if (l.kind === 'rafi.dawn.chalk' || l.kind === 'rafi.thats-how-many') {
+        S.boardShown = true;
+        S.flags.dawnDone = true;
+        saveNow('dawn-told');
+      }
+    }
   }
 
   function endLine(): void {
@@ -794,6 +824,10 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     return startTarget();
   }
 
+  function toldScaffold(covered: boolean): string[] {
+    return covered ? ['key-outlines:through-cover', 'cover-5-glow', 'pairing-threads'] : ['pairing-threads'];
+  }
+
   function scaffoldFor(): string[] {
     const a = S.help.a;
     if (!a) return [];
@@ -805,7 +839,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       case 'ten':
         return ['row-frame:top', 'row-frame:bottom'];
       case 'told':
-        return S.cover.down ? ['key-outlines:through-cover', 'cover-5-glow', 'pairing-threads'] : ['pairing-threads'];
+        return toldScaffold(S.cover.down);
       default:
         return [];
     }
@@ -1103,6 +1137,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       land(h);
       S.hops.active = null;
       S.hops.lastDoneAt = S.clock;
+      if (S.turn && countedEleven() && !hopsBusy()) turnCountPastTen(S.turn);
       return;
     }
     // a miss: the world shows it (C ladder level 1)
@@ -1153,9 +1188,16 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       S.release.nextAt = S.clock + TIMES.ringGapMs;
       S.release.lastChimeAt = S.clock;
     }
-    // each Gearling the child counts home is saved at once (C saves); Rafi's example and the bar's rings were saved
-    // whole when they began, with these landings in them
     if (h.by === 'child') saveNow('land');
+    if (h.by === 'rafi' && S.example) {
+      const ex = S.example;
+      ex.landed++;
+      if (ex.landed === ex.ids.length) {
+        S.flags.rafiShown = true;
+        S.facts.rafi_example = { from: ex.from, newcomers: ex.ids.length };
+      }
+      saveNow(S.flags.rafiShown ? 'rafi-shown' : 'rafi-land');
+    }
     refreshTarget();
   }
 
@@ -1171,6 +1213,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     S.hops.queue = [];
     if (back.length > 0) emit('back-in-line', { ids: back });
     const c = S.count;
+    if (c && countedEleven()) emit('replay', { taps: c.taps.slice(), step_ms: TIMES.replayStepMs });
     S.count = null;
     S.litThisCount = [];
     clearGlints();
@@ -1308,20 +1351,15 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
           setPhase('dawn-after');
           if (right) {
             const tok = say('rafi.dawn.chalk', 3);
-            S.boardShown = true;
-            S.flags.dawnDone = true;
-            saveNow('dawn-told');
             next(b, { line: tok, gap: TIMES.speakerGapMs });
             b.step = 99;
             return;
           }
-          b.data['k'] = 0;
           next(b, { at: S.clock + TIMES.reactionDelayMs });
           return;
         }
         if (b.step >= 1 && b.step < 99) {
-          const k = (b.data['k'] as number) + 1;
-          b.data['k'] = k;
+          const k = S.dawnFacts.recounted + 1;
           if (k <= 3) {
             const g = S.perch[k] as GearlingId;
             emit('number', { id: g, n: k, by: 'rafi' });
@@ -1330,9 +1368,6 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
             return;
           }
           const tok = say('rafi.thats-how-many', 3);
-          S.boardShown = true;
-          S.flags.dawnDone = true;
-          saveNow('dawn-told');
           b.step = 99;
           b.wait = { line: tok, gap: TIMES.speakerGapMs };
           return;
@@ -1387,35 +1422,24 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         // many are home now.
         if (b.step === 0) {
           setPhase('rafi-shows');
-          const from = home();
-          const take = Math.min(2, lineNow().length);
-          const ids = lineNow().slice(0, take);
-          b.data['from'] = from;
-          b.data['k'] = 0;
-          b.data['take'] = take;
-          b.data['ids'] = ids;
-          // his example is one moment, saved as it ends: his one or two on their perches and his example done, so a
-          // reopen never has him count again from further on (Codex's review: 3 + 2 became 5 + 2 after a reload)
-          S.flags.rafiShown = true;
-          S.facts.rafi_example = { from, newcomers: take };
-          S.txn = { name: 'rafi-shows', moves: ids.map((id, i) => ({ id, to: from + 1 + i })) };
-          saveNow('rafi-shows');
-          emit('number', { id: 'board', n: from, by: 'rafi' });
-          const tok = say('rafi.example.start', from);
-          next(b, { line: tok });
-          return;
+          if (!S.example) {
+            S.example = { from: home(), ids: lineNow().slice(0, 2), landed: 0 };
+            saveNow('rafi-shows');
+          }
+          if (S.example.landed === 0) {
+            emit('number', { id: 'board', n: S.example.from, by: 'rafi' });
+            next(b, { line: say('rafi.example.start', S.example.from) });
+            return;
+          }
+          b.step = 1;
         }
-        const take = b.data['take'] as number;
-        const k = b.data['k'] as number;
-        if (b.step === 1) {
-          if (k < take) {
-            const planned = (b.data['ids'] as GearlingId[])[k];
-            const g = (planned !== undefined && S.g[planned].where === 'line' ? planned : lineNow()[0]) as GearlingId;
+        if (b.step === 1 && S.example) {
+          const g = S.example.ids[S.example.landed];
+          if (g !== undefined) {
             const n = home() + 1;
             emit('number', { id: g, n, by: 'rafi' });
             const tok = say('rafi.count', n);
             queueHop(g, n, 'rafi', null);
-            b.data['k'] = k + 1;
             b.wait = { line: tok, hops: true };
             return;
           }
@@ -1424,8 +1448,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
           return;
         }
         S.beat = null;
-        S.txn = null;
-        saveNow('rafi-shown');
+        S.example = null;
+        saveNow('rafi-handover');
         afterRafi();
         return;
       }
@@ -1493,11 +1517,13 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         if (b.step === 1) {
           emit('bell-of-ten', { plates_light_in_order: true, step_ms: TIMES.platesLightStepMs });
           S.platesAllLit = true;
+          S.flags.tenBell = true;
+          saveNow('ten-bell');
           next(b, { at: S.clock + TIMES.cheerAfterBellMs });
           return;
         }
         if (b.step === 2) {
-          // the count of ten was saved when it was complete (tapTen), so closing now reopens at the jolt
+          // The bell has rung and been saved. Closing during the cheer reopens at the jolt.
           emit('cheer', { keys_spin: true, ticking_joins_music: true });
           const tok = say('rafi.cheer');
           for (const id of GEARLINGS) if (S.g[id].glint) {
@@ -1575,6 +1601,21 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         openTold('last-two');
         return;
       }
+      case 'last-two-bell': {
+        if (b.step === 0) {
+          next(b, { at: (b.data['chimeAt'] as number) + TIMES.bellAfterChimeTenMs });
+          return;
+        }
+        if (b.step === 1) {
+          emit('bell-of-ten', { once: true });
+          S.flags.lastTwoBell = true;
+          saveNow('last-two-bell');
+          next(b, { line: say('rafi.told.exact', null, { delay: TIMES.reactionDelayMs }) });
+          return;
+        }
+        settleTold('last-two');
+        return;
+      }
       case 'thanks': {
         if (b.step === 0) {
           setPhase('thanks');
@@ -1609,7 +1650,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         // review: "repeat its question with the same neutral cues"); rings that were playing play once instead
         const which = b.data['which'] as SavedToldWhich;
         const tries = b.data['tries'] as ToldTry[];
-        const rel = b.data['release'] as { n: number } | null;
+        const rel = b.data['release'] as RoostSave['release'];
         if (b.step === 0 && rel === null) {
           if (which === 'last-two' && tries.length === 0) emit('line-up', { ids: lineNow() });
           const kind: LineKindId = tries.length > 0 ? 'rafi.told.try-again' : which === 'check' ? 'rafi.jolt.ask' : 'rafi.last-two.ask';
@@ -1622,6 +1663,15 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         if (rel !== null && S.told) {
           S.told.said = rel.n;
           S.told.set = rel.n;
+          S.told.sub = rel.sub;
+          if (rel.sub !== null) {
+            S.help.level = LEVEL.steps;
+            if (rel.scaffold !== null) {
+              S.help.scaffold = toldScaffold(rel.scaffold === 'covered');
+              emit('scaffold', { on: true, what: S.help.scaffold });
+            }
+            refreshTarget();
+          }
           pull(true);
         }
         return;
@@ -1805,8 +1855,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         finishAttempt('done');
         // all ten home and counted is the direction's save point, saved now, as the count completes (Codex's review:
         // saved only at the cheer, a close just after the bell asked for the count of ten again)
-        S.flags.tenBell = true;
-        saveNow('ten-bell');
+        saveNow('ten-counted');
         startBeat('bell', { chimeAt: S.clock });
         return;
       }
@@ -1960,10 +2009,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     if (told.which === 'dawn' && !replay) {
       S.dawnFacts.told = n;
       for (const c of codes) if (c !== 'unknown') addCode(c);
-      // the dawn is settled the moment the child tells: Rafi chalks 3 whatever the number (counting them himself
-      // first if it wasn't 3), so this save is the dawn done with the number told (Codex's review: a reload while he
-      // recounted asked the child to count again, and a later answer took the first one's place)
-      S.flags.dawnDone = true;
+      // Keep the child's answer now. The board and Rafi's remaining feedback advance as his lines play.
       finishAttempt('done');
     }
     if (told.which === 'check') {
@@ -1977,7 +2023,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       S.g[id].tick = false;
       emit('tick', { id, on: false });
     }
-    S.release = { which: told.which, n, plan, i: 0, nextAt: S.clock, callable: callable.slice(), called: [], lastChimeAt: S.clock };
+    const scaffold = sub !== null && S.help.scaffold.length > 0 ? (S.help.scaffold.includes('cover-5-glow') ? 'covered' : 'visible') : null;
+    S.release = { which: told.which, n, sub, scaffold, plan, i: 0, nextAt: S.clock, callable: callable.slice(), called: [], lastChimeAt: S.clock };
     // one transaction (C atomic): the plan, the world's change and the record go into one save before it plays
     saveNow('told');
     return answer({ told: n, result: plan.result });
@@ -2074,13 +2121,12 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       else noteMiss();
       // the last two: the low bell of ten rings once, 0.8 s after the last chime (RL beat 13; KIT BOC-48)
       if (which === 'last-two' && result === 'exact' && home() === PERCH_COUNT) {
-        next(b, { at: (b.data['lastChimeAt'] as number) + TIMES.bellAfterChimeTenMs });
+        startBeat('last-two-bell', { chimeAt: b.data['lastChimeAt'] });
         return;
       }
       b.step = 1;
     }
     if (b.step === 1) {
-      if (which === 'last-two' && result === 'exact' && home() === PERCH_COUNT) emit('bell-of-ten', { once: true });
       let kind: LineKindId;
       if (result === 'exact') kind = 'rafi.told.exact';
       else if (result === 'too-few') kind = 'rafi.told.waiting';
@@ -2193,7 +2239,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       startBeat('last-two-call');
       return;
     }
-    // the last two are home: the bell rang once as the tenth landed (runToldResult)
+    // The last two are home and their bell has rung.
     saveNow('last-two-home');
     startBeat('thanks');
   }
@@ -2302,7 +2348,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     const found = S.found.slice();
     for (const grp of GROUP_ORDER) if (!found.includes(grp) && (GROUPS[grp] as readonly GearlingId[]).every((id) => where[id] === 'perch')) found.push(grp);
     const told = S.told && S.told.which !== 'dawn' && !S.told.settled ? { which: S.told.which, tries: S.told.tries.map((t) => ({ ...t, codes: t.codes.slice() })) } : null;
-    const release = S.release && S.release.which !== 'dawn' ? { which: S.release.which, n: S.release.n } : null;
+    const release = S.release && S.release.which !== 'dawn' ? { which: S.release.which, n: S.release.n, sub: S.release.sub, scaffold: S.release.scaffold } : null;
     return {
       format: SAVE_FORMAT,
       v: SAVE_VERSION,
@@ -2310,11 +2356,11 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       perches,
       where,
       lineOrder,
-      // the board shows Rafi's dawn number from the moment the dawn is settled
-      boardShown: S.boardShown || S.flags.dawnDone,
+      boardShown: S.boardShown,
       cover,
       found,
       flags: { ...S.flags },
+      example: S.example ? { ...S.example, ids: S.example.ids.slice() } : null,
       told,
       release,
       attempts: JSON.parse(JSON.stringify(S.attempts)) as Attempt[],
@@ -2332,7 +2378,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
 
   function saveNow(reason: string): void {
     committed = JSON.stringify(checkpoint());
-    emit('save', { reason, data: JSON.parse(committed) as RoostSave });
+    publish({ at: S.clock, type: 'save', reason, data: JSON.parse(committed) as Json });
   }
 
   // --- the main loop -------------------------------------------------------------------------------------------
@@ -2497,16 +2543,17 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       for (const id of HOME_AT_START) if (S.g[id].where === 'perch') push(id, 'count');
     }
     if (phase === 'turn' && S.turn) {
-      for (const id of lineNow()) if (!pending(id)) push(id, 'count');
-      push('board', 'start');
-      if (S.cover.down) {
-        push('cover.5', 'start');
-        push('cover', 'sway');
+      // Eleven ends this count immediately. Hops already numbered still show their consequence.
+      if (!countedEleven()) {
+        for (const id of lineNow()) if (!pending(id)) push(id, 'count');
+        push('board', 'start');
+        if (S.cover.down) push('cover.5', 'start');
+        for (let p = 1; p <= PERCH_COUNT; p++) {
+          const g = S.perch[p];
+          if (g && visibleUnderCover(p)) push(g, 'count');
+        }
       }
-      for (let p = 1; p <= PERCH_COUNT; p++) {
-        const g = S.perch[p];
-        if (g && visibleUnderCover(p)) push(g, 'count');
-      }
+      if (S.cover.down) push('cover', 'sway');
       for (const id of apartNow()) push(id, 'chirp');
     }
     if (phase === 'ten' && S.beat?.name !== 'ten-replay') {
@@ -2538,8 +2585,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     const turn = S.turn as Turn;
     if (id === 'board' || id === 'cover.5') {
       if (id === 'cover.5' && !S.cover.down) return refuse('not-now');
-      if (S.count && S.hops.queue.some((q) => q.countId === S.count?.id)) return refuse('count-in-progress');
-      if (S.count && S.hops.active && S.hops.active.countId === S.count.id) return refuse('count-in-progress');
+      if (S.count && countHopsBusy(S.count.id)) return refuse('count-in-progress');
       const n = id === 'board' ? home() : 5;
       S.count = { id: ++S.countSeq, start: id === 'board' ? 'board' : 'cover5', next: n + 1, perchedTaps: [], firstNewcomer: null, home: home(), covered: S.cover.down, taps: [] };
       S.litThisCount = [];
@@ -2583,7 +2629,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         emit('glint', { id, on: true });
       }
       say('sky.count', n);
-      if (n > PERCH_COUNT) turnCountPastTen(turn);
+      if (n > PERCH_COUNT && !countHopsBusy(S.count.id)) turnCountPastTen(turn);
       return answer({ n });
     }
     if (g.where !== 'line') return refuse(g.where === 'hop' ? 'already-numbered' : 'not-now');
@@ -2803,7 +2849,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         emit('wait-beside', { id });
       }
       saveNow('beside');
-    } else if (welcoming) {
+    } else if (welcoming && !S.example) {
       // back in a reopened game while Rafi welcomes the child: they join the line, and the homecoming follows his welcome
       for (const id of ids) {
         S.g[id].where = 'line';
@@ -2842,7 +2888,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
   function walkAway(): Answer {
     if (S.away) return refuse('already-away');
     S.away = true;
-    if ((S.phase === 'dawn-count' || S.phase === 'dawn-tell') && !S.flags.dawnDone && !S.release) {
+    if ((S.phase === 'dawn-count' || S.phase === 'dawn-tell') && !S.flags.dawnDone && S.dawnFacts.told === null && !S.release) {
       // only walking away makes Rafi count them himself (DP7)
       S.dawnFacts.walkedAway = true;
       S.dawnFacts.rafiCounted = true;
@@ -2852,10 +2898,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
         S.g[id].glint = false;
         emit('glint', { id, on: false });
       }
-      // settled now, as when the child tells: Rafi counts them and chalks 3, so a reopen goes on from the ask
-      S.flags.dawnDone = true;
       finishAttempt('left');
-      saveNow('dawn-told');
+      saveNow('dawn-walked-away');
       startBeat('dawn-chalk', { right: false });
     }
     if (S.told && S.told.open) emit('bar', { open: false, hidden: true, set: S.told.set, said: S.told.said });
@@ -2939,7 +2983,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       board: { shown: S.boardShown, marks: S.boardShown ? home() : 0, number: S.boardShown ? home() : 0, glow: S.boardGlow },
       cover: { down: S.cover.down, chalk5: S.cover.chalk5 },
       bar: { open: Boolean(S.told && S.told.open && !S.away), said: S.told ? S.told.said : null, set: S.told ? S.told.set : null },
-      count: S.count ? { start: S.count.start, next: S.count.next } : null,
+      count: S.count && !countedEleven() ? { start: S.count.start, next: S.count.next } : null,
       help: {
         context: S.help.a ? S.help.a.context : null,
         level: S.help.level,
@@ -2990,6 +3034,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     S.cover = { ...sv.cover };
     S.found = sv.found.slice();
     S.flags = { ...sv.flags };
+    S.example = sv.example;
     S.attempts = sv.attempts;
     for (const a of S.attempts) if (a.outcome === 'open' && a.template !== 'told') a.outcome = 'left';
     S.facts = sv.facts;
@@ -3002,10 +3047,10 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       setPhase('before');
       return asRead;
     }
-    if (!S.flags.dawnDone) {
+    if (!S.flags.dawnDone && S.dawnFacts.told === null && !S.dawnFacts.walkedAway) {
       // closed during the dawn count, before the child told Rafi: it starts fresh, with Rafi's own ask (his board
       // is still blank, so there is nothing for a welcome back to say yet)
-      S.dawnFacts = { counted: 0, last: 0, told: null, rafiCounted: false, walkedAway: false };
+      S.dawnFacts = { counted: 0, last: 0, told: null, rafiCounted: false, walkedAway: false, recounted: 0 };
       setPhase('before');
       startBeat('reach');
       return asRead;
@@ -3014,11 +3059,20 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     // child, the roost shows that moment's cues: at the check, cues off (Codex's review: perches 6 to 10 glowed)
     let then: () => void;
     let phase: Phase = 'finding';
-    const told = (which: SavedToldWhich): (() => void) => () => startBeat('resume-told', { which, tries: sv.told && sv.told.which === which ? sv.told.tries : [], release: sv.release && sv.release.which === which ? { n: sv.release.n } : null });
-    if (!S.flags.asked) then = () => startBeat('ask');
+    const told = (which: SavedToldWhich): (() => void) => () => startBeat('resume-told', { which, tries: sv.told && sv.told.which === which ? sv.told.tries : [], release: sv.release?.which === which ? sv.release : null });
+    if (!S.flags.dawnDone) {
+      phase = 'dawn-after';
+      then = () => startBeat('dawn-chalk', { right: S.dawnFacts.told === 3 });
+    } else if (!S.flags.asked) then = () => startBeat('ask');
     else if (!S.flags.jolted) {
       if (S.flags.tenBell) then = () => startBeat('jolt');
-      else if (home() === PERCH_COUNT) then = () => startBeat('reveal');
+      else if (S.facts.ten) {
+        phase = 'bell';
+        then = () => startBeat('bell', { chimeAt: S.clock });
+      } else if (S.example) {
+        phase = 'rafi-shows';
+        then = () => startBeat('rafi-shows');
+      } else if (home() === PERCH_COUNT) then = () => startBeat('reveal');
       else then = () => afterHomecomingOrAsk();
     } else if (!S.flags.checkSettled) {
       then = told('check');
@@ -3027,6 +3081,9 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     else if (!S.flags.lastTwoHome) {
       then = told('last-two');
       phase = 'last-two';
+    } else if (!S.flags.lastTwoBell) {
+      phase = 'last-two';
+      then = () => startBeat('last-two-bell', { chimeAt: S.clock });
     } else if (!S.flags.thanked) then = () => startBeat('thanks');
     else {
       setPhase('done');
@@ -3038,7 +3095,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     return asRead;
   }
 
-  const opened = options.save !== undefined && options.save !== null ? restore(options.save) : null;
+  const opened = options.save !== undefined ? restore(options.save) : null;
   // save() answers the last checkpoint: the one it opened from until the first save point, then the latest
   committed = opened ?? JSON.stringify(checkpoint());
   run(S.clock);
@@ -3092,7 +3149,7 @@ function freshState(t: number, seed: string, sound: boolean, session: number, da
     following: [],
     fence: [],
     found: [],
-    flags: { reached: false, dawnDone: false, asked: false, rafiShown: false, firstTurnDone: false, gustDone: false, tenBell: false, jolted: false, checkSettled: false, lastTwoHome: false, thanked: false },
+    flags: { reached: false, dawnDone: false, asked: false, rafiShown: false, firstTurnDone: false, gustDone: false, tenBell: false, jolted: false, checkSettled: false, lastTwoHome: false, lastTwoBell: false, thanked: false },
     count: null,
     countSeq: 0,
     turn: null,
@@ -3113,7 +3170,8 @@ function freshState(t: number, seed: string, sound: boolean, session: number, da
     attempts: [],
     facts: { trips: [], dawn: null, rafi_example: null, turns: [], ten: null, check: null, last_two: null, help: [], patterns: [], notes: [] },
     turnFacts: [],
-    dawnFacts: { counted: 0, last: 0, told: null, rafiCounted: false, walkedAway: false },
+    example: null,
+    dawnFacts: { counted: 0, last: 0, told: null, rafiCounted: false, walkedAway: false, recounted: 0 },
     dawnTaps: [],
     txn: null,
     lastRafiReactAt: null,
@@ -3131,42 +3189,30 @@ function groupOfId(id: GearlingId): Group | 'home' {
 }
 
 /**
- * Reads a save section: the current version as it is, an older one through its migrations, a newer one refused.
+ * Reads the first playable format. Add migrations here when a shipped format changes (README).
  * Every field the lesson reads is checked, and the world in it must be one the lesson could have saved (Codex's
  * review: a save with one Gearling on two perches opened, and one with no `found` passed and then broke the
  * restore). Anything else is a SaveError, before any of it is used; the save given is never changed.
  */
 export function migrate(raw: unknown): RoostSave {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new SaveError('the roost save is not an object');
-  const x = raw as Record<string, unknown>;
-  if (x['format'] !== SAVE_FORMAT) throw new SaveError(`the roost save's format is ${String(x['format'])}, not ${SAVE_FORMAT}`);
-  const v = x['v'];
-  if (!Number.isSafeInteger(v) || (v as number) < 1) throw new SaveError('the roost save has no version');
-  if ((v as number) > SAVE_VERSION) throw new SaveError(`the roost save is version ${String(v)}, made by a newer copy of the game (this one reads up to ${SAVE_VERSION})`);
-  let copy: Record<string, unknown>;
+  if (!isRecord(raw)) throw new SaveError('the roost save is not an object');
+  if (raw['format'] !== SAVE_FORMAT) throw new SaveError('the roost save has an unknown format');
+  const v = raw['v'];
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 1) throw new SaveError('the roost save has no version');
+  if (v > SAVE_VERSION) throw new SaveError(`the roost save is version ${v}, made by a newer copy of the game (this one reads up to ${SAVE_VERSION})`);
+  if (v !== SAVE_VERSION) throw new SaveError(`the roost save is from an unsupported version (${v})`);
+
   try {
-    copy = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
-  } catch {
-    throw new SaveError('the roost save is not plain data');
+    const copy = JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
+    // Obsolete voice choices do not affect lesson progress.
+    const lines = copy['lines'];
+    if (isRecord(lines)) for (const [k, l] of Object.entries(lines)) if (typeof l !== 'string' || !(k.replace(/\.\d+$/, '') in LINE_KINDS)) delete lines[k];
+    checkSave(copy);
+    return copy as unknown as RoostSave;
+  } catch (error) {
+    if (error instanceof SaveError) throw error;
+    throw new SaveError('the roost save could not be read');
   }
-  // version 1 (lane/lesson 8b51726): no `told` (the check's first answer and tries only), Gearlings waiting apart saved
-  // in the line, the ones beside left out of lineOrder, and the dawn's rings kept for a replay
-  if (copy['v'] === 1) {
-    delete copy['check'];
-    copy['told'] = null;
-    const rel = copy['release'] as { which?: unknown } | null | undefined;
-    if (rel && rel.which === 'dawn') copy['release'] = null;
-    const where = copy['where'];
-    const order = copy['lineOrder'];
-    if (isRecord(where) && Array.isArray(order)) for (const id of GEARLINGS) if (where[id] === 'beside' && !order.includes(id)) order.push(id);
-    copy['v'] = 2;
-  }
-  // which version of each line played last only keeps a line from playing twice in a row: kinds this copy doesn't
-  // have are dropped, never a reason to refuse the save
-  const lines = copy['lines'];
-  if (isRecord(lines)) for (const [k, l] of Object.entries(lines)) if (typeof l !== 'string' || !(k.replace(/\.\d+$/, '') in LINE_KINDS)) delete lines[k];
-  checkSave(copy);
-  return copy as unknown as RoostSave;
 }
 
 function isRecord(x: unknown): x is Record<string, unknown> {
@@ -3174,11 +3220,11 @@ function isRecord(x: unknown): x is Record<string, unknown> {
 }
 
 const SAVED_WHERE: readonly SavedWhere[] = ['perch', 'lost', 'line', 'apart', 'beside', 'fence'];
-const FLAG_KEYS: readonly (keyof Flags)[] = ['reached', 'dawnDone', 'asked', 'rafiShown', 'firstTurnDone', 'gustDone', 'tenBell', 'jolted', 'checkSettled', 'lastTwoHome', 'thanked'];
+const FLAG_KEYS: readonly (keyof Flags)[] = ['reached', 'dawnDone', 'asked', 'rafiShown', 'firstTurnDone', 'gustDone', 'tenBell', 'jolted', 'checkSettled', 'lastTwoHome', 'lastTwoBell', 'thanked'];
 const TOLD_RESULTS: readonly ToldResult[] = ['exact', 'too-few', 'too-many', 'nothing'];
 const NOTES: readonly string[] = ['sound-off', 'cover-new-at-check', 'check-numbers-met-earlier', 'walked-away-at-dawn'];
 
-/** Throws a SaveError naming the first thing in a version-2 save that the lesson can't use. */
+/** Throws a SaveError naming the first thing in a save that the lesson can't use. */
 function checkSave(s: Record<string, unknown>): void {
   const bad = (what: string): never => {
     throw new SaveError(`the roost save ${what}`);
@@ -3265,7 +3311,8 @@ function checkSave(s: Record<string, unknown>): void {
     [f.jolted, f.tenBell, 'the jolt before the bell of ten'],
     [f.checkSettled, f.jolted, 'the check settled before the jolt'],
     [f.lastTwoHome, f.checkSettled, 'the last two home before the check'],
-    [f.thanked, f.lastTwoHome, 'the thanks before the last two'],
+    [f.lastTwoBell, f.lastTwoHome, 'the final bell before the last two are home'],
+    [f.thanked, f.lastTwoBell, 'the thanks before the final bell'],
   ];
   for (const [later, earlier, what] of chain) if (later && !earlier) bad(`has ${what}`);
   if (typeof s['boardShown'] !== 'boolean') bad('has no boardShown');
@@ -3305,6 +3352,12 @@ function checkSave(s: Record<string, unknown>): void {
     const which = rel['which'];
     if (!isInt(rel['n'], 1, PERCH_COUNT)) bad('has rings for a number not on the bar');
     if (!told || told['which'] !== which) bad('has rings playing for a question that is not open');
+    if (rel['sub'] !== null && (!isGid(rel['sub']) || rel['sub'] !== order.find(id => where[id as GearlingId] === 'line') || rel['n'] === home + line)) {
+      bad("has a one-at-a-time ring that doesn't match the line and answer");
+    }
+    if (rel['scaffold'] !== null && (rel['sub'] === null || (rel['scaffold'] !== 'covered' && rel['scaffold'] !== 'visible'))) {
+      bad('has an unreadable one-at-a-time scaffold');
+    }
   }
 
   // the record
@@ -3328,11 +3381,83 @@ function checkSave(s: Record<string, unknown>): void {
   for (const h of list('help', facts)) if (!isRecord(h) || !isStep(h['step']) || !isInt(h['times'], 1)) bad('has a help fact it cannot read');
   const ex = objOrNull('rafi_example', facts);
   if (ex && (!isInt(ex['from'], 3, 9) || !isInt(ex['newcomers'], 1, 2))) bad("has Rafi's example in numbers it cannot read");
-  if (f.rafiShown && !ex) bad("has Rafi's example done with no record of it");
+  if (f.rafiShown !== (ex !== null)) bad("has Rafi's example and its record at different stages");
+  const example = objOrNull('example', s);
+  if (example) {
+    const ids = list('ids', example);
+    const landed = example['landed'];
+    const from = example['from'];
+    if (!f.asked || f.gustDone || from !== HOME_AT_START.length || !isInt(landed, 0, ids.length) ||
+        !isInt(ids.length, 1, 2) || new Set(ids).size !== ids.length || !ids.every(isGid)) {
+      return bad("has a worked example that cannot be shown");
+    }
+    const waiting = order.filter(id => at(id as GearlingId) === 'line');
+    if (home !== from + landed || f.rafiShown !== (landed === ids.length) ||
+        (ex && (ex['from'] !== from || ex['newcomers'] !== ids.length)) ||
+        !ids.slice(0, landed).every((id, i) => id === perches[from + i]) ||
+        !ids.slice(landed).every((id, i) => id === waiting[i])) {
+      bad("has a worked example that disagrees with the landings or the line");
+    }
+  } else if (!f.rafiShown && home > HOME_AT_START.length) bad("has new landings without Rafi's worked example");
+
+  const ten = objOrNull('ten', facts);
+  const countedTen = (s['attempts'] as Attempt[]).some(a => a.id === 'roost.ten' && a.outcome === 'done');
+  if (countedTen !== (ten !== null) || (f.tenBell && !countedTen) ||
+      (countedTen && !f.jolted && (home !== PERCH_COUNT || !f.rafiShown))) bad('has a bell that disagrees with the count of ten');
+  if (ten && (!['bell', 'skip', 'double'].includes(ten['first'] as string) || !isInt(ten['tries'], 1) ||
+      (ten['help'] !== null && !isStep(ten['help'])))) bad('has an unreadable record of the count of ten');
   const check = objOrNull('check', facts);
   if (check && (!isInt(check['tries']) || (check['first'] !== null && !isInt(check['first'], 1, PERCH_COUNT)))) bad("has the check's facts in numbers it cannot read");
   const lastTwo = objOrNull('last_two', facts);
   if (lastTwo && (!isInt(lastTwo['tries']) || (lastTwo['first'] !== null && !isInt(lastTwo['first'], 1, PERCH_COUNT)))) bad("has the last two's facts in numbers it cannot read");
+  // A question, its attempt, and the family record describe the same original plan.
+  // A retry can change the latest answer but never the first one.
+  for (const which of ['check', 'last-two'] as const) {
+    const isCheck = which === 'check';
+    const attempts = (s['attempts'] as Attempt[]).filter(a => a.id === `roost.${which}`);
+    const attempt = attempts[0];
+    const family = isCheck ? check : lastTwo;
+    const settled = isCheck ? f.checkSettled : f.lastTwoHome;
+    const open = told?.['which'] === which;
+    if (!attempt) {
+      if (open || settled || family) bad(`has a ${which} question with no attempt`);
+      continue;
+    }
+    const start = isCheck ? 5 : 8;
+    const waiting = isCheck ? 3 : 2;
+    if (attempts.length !== 1 || attempt.template !== 'told' || !attempt.plan ||
+        attempt.numbers.home !== start || attempt.numbers.waiting !== waiting || attempt.numbers.fence !== (isCheck ? 2 : 0) ||
+        attempt.outcome !== (settled ? 'done' : 'open') || open === settled) {
+      bad(`has a ${which} attempt that disagrees with its question`);
+    }
+    if (attempt.tries === 0) {
+      if (family !== null || attempt.first_plan !== null || attempt.first_result !== null || settled) bad(`has an unanswered ${which} with recorded evidence`);
+    } else {
+      if (!family || attempt.first_plan === null || family['first'] !== attempt.first_plan || family['tries'] !== attempt.tries ||
+          !TOLD_RESULTS.includes(attempt.first_result as ToldResult)) bad(`has contradictory first answers or try counts for ${which}`);
+      // The first five-plus-three question always runs without assistance.
+      if (isCheck && (family?.['first_result'] !== attempt.first_result ||
+          releasePlan(start, waiting, attempt.first_plan as number).result !== attempt.first_result)) bad('has a contradictory first check result');
+    }
+    if (open) {
+      const tries = told['tries'] as ToldTry[];
+      const first = tries[0];
+      if (attempt.tries !== tries.length || attempt.first_plan !== (first?.n ?? null) ||
+          attempt.first_result !== (first?.result ?? null)) bad(`has a ${which} answer history that disagrees with its attempt`);
+    }
+  }
+
+  if (rel && told) {
+    const latest = (told['tries'] as ToldTry[]).at(-1);
+    const n = rel['n'] as number;
+    const oneAtATime = rel['sub'] !== null;
+    const callable = oneAtATime ? 1 : line;
+    const codes = toldCodes('told', home, callable, oneAtATime ? 0 : fence, n);
+    if (!latest || (oneAtATime && latest.help < LEVEL.steps) || latest.n !== n || latest.result !== releasePlan(home, callable, n).result ||
+        latest.codes.length !== codes.length || !codes.every((code, i) => latest.codes[i] === code)) {
+      bad("has pending rings that disagree with the answer or its result");
+    }
+  }
   for (const t of list('turnFacts')) {
     if (!isRecord(t) || !isInt(t['start'], 3, 9) || !isInt(t['waiting'], 1, 7) || typeof t['covered'] !== 'boolean' || !Array.isArray(t['codes']) || !t['codes'].every(isCode)) bad('has a turn it cannot read');
   }
@@ -3340,6 +3465,9 @@ function checkSave(s: Record<string, unknown>): void {
   if (!isInt(dawn['counted'], 0, 3) || !isInt(dawn['last'], 0, 11) || (dawn['told'] !== null && !isInt(dawn['told'], 1, PERCH_COUNT))) bad("has the dawn count's numbers in a form it cannot read");
   flag(dawn, 'rafiCounted', 'dawn');
   flag(dawn, 'walkedAway', 'dawn');
+  const needsRecount = dawn['walkedAway'] || (dawn['told'] !== null && dawn['told'] !== 3);
+  if (!isInt(dawn['recounted'], 0, needsRecount ? HOME_AT_START.length : 0) ||
+      (f.dawnDone && needsRecount && dawn['recounted'] !== HOME_AT_START.length)) bad("has an unreadable dawn recount");
   if (f.dawnDone && dawn['told'] === null && !(dawn['walkedAway'] as boolean)) bad('has the dawn count done with no number told');
   if (!list('seenCounts').every((c) => typeof c === 'string')) bad('has a seen count it cannot read');
   const mem = obj('helpMemory');

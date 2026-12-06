@@ -15,29 +15,37 @@ evidence, with no help before it); brings the last two home; and Rafi thanks the
 
 ## Using it
 
-The game hooks the lesson to the shell (lane/game-shell's `src/game/shell.ts`) as `examples/hookup.ts` does; these
-are its lines, and `test/readme.test.ts` runs them on the shell's real game clock (rh-game-clock), whose `now` is a
-property in fractions of a millisecond (an ordinary 60 Hz frame is 16.667 ms):
+The shell's `src/game/save.ts` discovers this package's exported `migrate` and supplies it to
+`openKeeper` in `sectionReaders.roost`. The keeper then checks the lesson before the first write and can
+archive an unreadable section under its own database key. On recovery from within the lesson, the keeper
+also archives new `roost.unreadable` keys outside the player record so they survive New Player. The hookup
+test bundles that production entry with Vite and opens both a good and a damaged checkpoint.
+
+Mount the lesson using `examples/hookup.ts`. It reads the player's roost section, follows the shell's sound
+switch and steps the lesson on the real game clock. Each frame may be a fractional number of milliseconds.
 
 ```ts
-lesson = createRoostLesson({
-  t: Math.floor(shell.clock.now), // the game clock, in whole ms
-  sound: !shell.sound.off(),
-  save: shell.save.section('roost'), // undefined for a first play
-  onEvent: (e) => {
-    // each save event is the whole section, written at once (one transaction each); lesson.save() is the same
-    if (e.type === 'save') shell.save.setSection('roost', e['data']).catch(() => {});
-    stage.play(e);
-  },
-});
-// every frame, after the shell steps its clock (and lesson.setSound(...) when the menu's Sound switch changes)
-lesson.advance(Math.floor(shell.clock.now));
+const roost = hookUpRoost(shell, stage);
+// After each step of the shell's game clock
+roost.frame();
 ```
 
-`createRoostLesson` throws a `SaveError` for a save it can't read: a damaged one, or one from a newer copy of the
-game. Then open no lesson over it and write nothing to `sections.roost`: keep the save exactly as it is and let the
-shell say so (the example returns `{ lesson: null, unreadable }`). Fractions of a millisecond are taken down to whole
-ms by the lesson too, so a clock value passed straight in still works.
+This is the hookup's ordinary event handler. The stage receives every event. The `save` event carries a JSON
+value the shell can store directly. The README test compiles both snippets against the game's `Shell` when
+available and runs the hookup on its actual clock.
+
+```ts
+function playLessonEvent(e: LessonEvent): void {
+  if (e.type === 'save') shell.save.setSection('roost', e.data).catch(() => {});
+  stage.play(e);
+}
+```
+
+When the roost section cannot be read, the hookup starts the child at dawn. A single keeper write puts the
+original section at `sections['roost.unreadable']` and the new checkpoint at `sections.roost`. Existing
+backups stay in place, with later ones numbered `.2`, `.3`, and so on. The child's name, look and other
+sections carry over. The grown-up page says “We couldn't read the saved roost lesson, so it started again.”
+If storage rejects the write, play continues and the next checkpoint retries both parts together.
 
 The rest of the calls:
 
@@ -66,17 +74,13 @@ changes nothing. Only `createRoostLesson` throws: a `TypeError` or `RangeError` 
   `bump`, `gap`, `no-perch`, `back-in-line`, `chime` (hollow, muffled), `plate`, `board` (marks and number, always
   equal to the Gearlings on perches), `empty-glow`, `cover`, `ring`, `bell-of-ten`, `cheer`, `help`,
   `help-target`, `scaffold`, `tassel`, `rafi`, `save`, `attempt`, `done`, and the rest in the list.
-- **Saves** (version 2; `migrate(raw)` reads version 1 too): each `save` event carries the whole lesson section;
-  write it to `sections.roost` at once (one transaction each, the contract's atomic rule). Every save is a checkpoint
-  a reopen plays on from: what is moving when it is made is saved where it ends (Rafi's example, the gust, the jolt,
-  the Gearlings hopping back down after too many at the check), and the record is saved with it. The dawn is saved
-  the moment the child tells Rafi a number; all ten counted is saved as the count completes. Followers go back to
-  where they were found; a count in progress isn't saved; Gearlings waiting apart stay apart, in the order they came.
-  A reopened told question (the check, the last two) keeps every try, Rafi asks it again, and the check stays
-  cues-off with no help until its first answer; a reload while the bar rings plays it once from what was saved.
-  `migrate` checks every field and the world in it (one Gearling on one perch, perches full from 1 up, the line's
-  order, the check's five, three and two) and refuses anything else with a `SaveError`, never changing what it was
-  given.
+- **Saves** use format 3. Each save event holds the full checkpoint. Rafi's worked example keeps the original
+  count, the Gearlings in order and the landings already shown. Dawn keeps the child's answer and Rafi's recount
+  progress. Each bell records delivery when it rings. The gust, jolt and decided hop-backs save their end state.
+  Followers return to where they were found, an unfinished homecoming count starts fresh and separate groups
+  keep their order. An open bell-bar question keeps every try. A pending ring keeps its answer and the Gearling
+  Tassel selected. The reader checks that the pending answer, its consequence, the attempt and the grown-up
+  record agree before any ring can play.
 - **Record**: `lesson.record()` gives the attempts (the contract's per-attempt fields; never names, voices or
   times; only a rough long-pause flag), the facts for the grown-up page (their count of tries is the attempts' own),
   and the stages (S1 and S2 reach "supported" at most: never graded at the roost).
@@ -86,6 +90,21 @@ changes nothing. Only `createRoostLesson` throws: a `TypeError` or `RangeError` 
   lists what it lacks. Until then `standInBank()` stands in with estimated lengths.
 - **Times**: every working time is in `TIMES` and `HELP_TIMES` (`src/data.ts`), each with where it comes from; the
   help clock's are the contract's. Tune the rest in play.
+
+## Changing a released save format
+
+Format 3 is the candidate for the first player copy. Formats 1 and 2 came from unpublished builds. From the first
+copy a player receives, keep representative, anonymous checkpoint fixtures emitted by that exact release,
+including the release identifier, the open question before and after each answer, and saves between landings
+and bell strikes. Keep a record of the next events and the grown-up facts from uninterrupted play.
+
+For each later change, increment `SAVE_VERSION` in `src/data.ts` and the shell's stored database version in
+the **same release**. Add a one-version migration in `migrate`, run the complete migration chain on a copy,
+then validate the result. Test every supported shipped fixture through the public hookup. Compare the next
+events, board, remaining work and original answers with continuous play, and close and reopen the migrated
+save again. Also run the shell's two-window test with formats N and N+1. The older window must close its
+connection on upgrade, stop writing and ask for a reload. Confirm an attempted old write leaves the newer
+save intact. Run tests that need persistence without `?fresh=1`, which is a memory-only shell test run.
 
 ## Checks
 

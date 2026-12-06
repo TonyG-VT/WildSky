@@ -325,12 +325,8 @@ export const TASSEL_DOES = [
 /** What Rafi does, as the `do` of his events, besides speaking, chalking (board) and the cover (part of the word list). */
 export const RAFI_DOES = ['neutral-point'] as const;
 
-/**
- * The lesson's own save version (inside the shell's save, sections.roost). 2 (2026-12-06, the review fixes): the open
- * told count's tries (`told`), Gearlings waiting apart saved as 'apart', and `lineOrder` holding the line and the ones
- * waiting apart or beside, each in the order they came. migrate() reads version 1.
- */
-export const SAVE_VERSION = 2;
+/** First playable roost format. Bump the shell database version with the next format (see README). */
+export const SAVE_VERSION = 3;
 export const SAVE_FORMAT = 'aetherwild/roost-lesson-save';
 /** This package's version. */
 export const VERSION = '1.0.0';

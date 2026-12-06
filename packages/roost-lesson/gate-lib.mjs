@@ -23,7 +23,7 @@ export function planSteps({ here, root, skills }) {
     {
       name: 'tests (rules, routes, beats, help, saves, review fixes, property, bots, purity, gate, readme)',
       cmd: 'node',
-      args: [node, '--test', join(here, 'test', '*.test.ts')],
+      args: [node, '--test', '--test-reporter=tap', join(here, 'test', '*.test.ts')],
       needs: [],
       says: [/^# pass [1-9]\d*$/m, /^# fail 0$/m],
       needsSkills: false,

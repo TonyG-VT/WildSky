@@ -225,7 +225,7 @@ test("S2 Rafi's example is kept whole: closed after either of his landings, it r
     for (const data of [lastSave(d), d.L.save()]) {
       const r = reopen(d, data);
       r.until(() => r.phase() === 'turn' && r.snap().line.length > 0, 120_000, "the child's turn");
-      assert.equal(r.events.filter((e) => e.type === 'land' && e['by'] === 'rafi').length, 0, 'Rafi does not count again');
+      assert.equal(r.events.filter((e) => e.type === 'land' && e['by'] === 'rafi').length, 2 - landings, 'Rafi finishes only the remaining landings');
       assert.equal(perched(r), 5);
       assert.equal(r.snap().line.length, 5);
       assert.equal(r.snap().cover.down, true, 'the gust came before the turn');

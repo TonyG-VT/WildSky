@@ -40,6 +40,20 @@ test('with the studio scripts on this Mac, every check can run', () => {
   assert.doesNotMatch(r.out, /CANNOT RUN/);
 });
 
+test("the gate's test command prints the passing count its judge reads", () => {
+  const steps = planSteps({ here: PKG, root: join(PKG, '..', '..'), skills: noSkills });
+  const tests = steps.find((s) => s.name.startsWith('tests ('));
+  assert.ok(tests);
+  // Run a small real test file with the exact runner options, without recursively running this file.
+  const args = [...tests.args.slice(0, -1), join(PKG, 'test', 'rules.test.ts')];
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT; // a child test runner needs its own reporter
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8', env });
+  const out = r.stdout + r.stderr;
+  assert.equal(r.status, 0, out);
+  assert.ok(judge(tests, { status: r.status, out }), out);
+});
+
 test('a check passes only when it exits 0 and says its result', () => {
   const steps = planSteps({ here: PKG, root: join(PKG, '..', '..'), skills: noSkills });
   const byName = (n: string): (typeof steps)[number] => {

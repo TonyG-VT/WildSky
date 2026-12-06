@@ -67,11 +67,16 @@ export interface LessonOptions {
   onEvent?: (e: LessonEvent) => void;
 }
 
-export interface LessonEvent {
+/** Values a shell save section can store. */
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+
+export type LessonEvent = {
   at: number;
-  type: EventType;
   [k: string]: unknown;
-}
+} & (
+  | { type: 'save'; reason: string; data: Json }
+  | { type: Exclude<EventType, 'save'> }
+);
 
 export type Answer = { ok: true; events: LessonEvent[]; [k: string]: unknown } | { ok: false; refused: string; events: LessonEvent[] };
 

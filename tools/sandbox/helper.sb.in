@@ -168,3 +168,7 @@
   (literal "/usr/bin/security")
   (literal "/usr/bin/sudo")
   (literal "/usr/bin/su"))
+;; Signals only to its own processes (those in this same sandbox): a helper can't stop the lead's programs,
+;; another helper's, or the system's.
+(deny signal)
+(allow signal (target same-sandbox))

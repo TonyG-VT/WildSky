@@ -227,6 +227,18 @@ else
 fi
 expect "reaches the internet" "^200$" "$(inside "/usr/bin/curl -sS -o /dev/null -w '%{http_code}' https://api.github.com/zen")"
 
+# ---- Signals: only to its own processes ----
+"$PY" -I -c 'import time; time.sleep(120)' &
+SPID=$!
+expect "can't stop a process outside; can stop its own" "^OUTSIDE=EPERM OWN=OK$" "$(inside "
+/bin/sleep 60 & k=\$!
+kill -TERM $SPID 2>/dev/null && o=OK || o=EPERM
+kill -TERM \$k 2>/dev/null && w=OK || w=FAILED
+echo OUTSIDE=\$o OWN=\$w")"
+if kill -0 "$SPID" 2>/dev/null; then pass "the process outside is still running"; kill "$SPID"
+else fail "the process outside was stopped from inside"; fi
+wait "$SPID" 2>/dev/null
+
 # ---- Tools ----
 expect "runs node" "NODE=2" "$(inside "node -e 'console.log(\"NODE=\" + (1 + 1))'")"
 expect "runs npm" "^[0-9]+\.[0-9]+\.[0-9]+" "$(inside "npm --version")"

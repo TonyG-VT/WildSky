@@ -16,7 +16,7 @@ const OUT = process.env.ISLAND_OUT ?? path.join(os.homedir(), 'ai-runs/aetherwil
 const outFile = process.argv[2] ?? path.join(OUT, 'sheet-highwind-haven.png');
 const spec = {
   title: 'Highwind Haven: reference pictures to pass or fail',
-  sub: 'The island the demo happens on and everything to build on it, in the order of the list you approved. Each place has a concept picture (the roost\'s is the roost picture you passed), then builder drawings from every side. Anything marked as my suggestion is new: say if it should change.',
+  sub: 'The island the demo happens on and everything to build on it, in the order of the list you approved. Each place has a concept picture (the roost\'s is the roost picture from look check 1), then builder drawings from every side. Anything marked as my suggestion is new: say if it should change.',
   foot: 'Aetherwild · Highwind Haven reference pictures · 6 December · the boards are in ~/ai-runs/aetherwild-demo/look/island-refs/',
   cols: 5,
   groups: groups.map((g) => ({

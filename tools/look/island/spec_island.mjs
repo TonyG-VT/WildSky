@@ -195,7 +195,7 @@ export const boards = [
 
   // 7 ------------------------------------------------------------------------------------------------------------
   { group: 7, name: '07a-roost-views', short: 'The roost from every side', kind: 'views',
-    title: 'Rafi\'s roost: from every side', sub: 'The roost you passed in the roost picture, flat from each side and from above, with Rafi\'s chalk board. For the people who model it.',
+    title: 'Rafi\'s roost: from every side', sub: 'The roost from the roost picture of look check 1, flat from each side and from above, with Rafi\'s chalk board. For the people who model it.',
     rows: [2, 3],
     tiles: [
       { file: CX('roost', 'front.png'), t: 'From the front', sm: 'ten perches, the bell bar, the rolled cover, the board' },

@@ -1417,7 +1417,7 @@ def _hand_points(rig, side):
     fb = {d: [f"{side}_{d}{i}" for i in (1, 2, 3)] for d in DIGITS}
     names = [h.bone] + [n for d in DIGITS for n in fb[d]]
     inv = arm.matrix_world.inverted()
-    P, W, tot, mines, E = [], {n: [] for n in names}, [], [], []
+    P, W, tot, mines, E, T = [], {n: [] for n in names}, [], [], [], []
     for o in meshes:
         me = o.data
         gname = {g.index: g.name for g in o.vertex_groups}
@@ -1439,9 +1439,14 @@ def _hand_points(rig, side):
             a, b = e.vertices
             if a in at and b in at:
                 E.append((at[a], at[b]))
+        for poly in me.polygons:      # (2026-12-06) the skin's faces between these points, as triangles
+            pv = list(poly.vertices)
+            if all(i in at for i in pv):
+                T += [(at[pv[0]], at[pv[k]], at[pv[k + 1]]) for k in range(1, len(pv) - 1)]
     hp = type("HandPoints", (), {})()
     hp.P = np.array(P) if P else np.zeros((0, 3))
     hp.E = np.array(E, dtype=np.int64).reshape(-1, 2)     # skin edges between these points (indices into P)
+    hp.T = np.array(T, dtype=np.int64).reshape(-1, 3)     # skin triangles between these points (indices into P)
     t = np.maximum(np.array(tot), 1e-9)
     hp.W = {d: [np.array(W[n]) / t for n in fb[d]] for d in DIGITS}
     hp.own = {d: sum(hp.W[d]) >= 0.5 for d in DIGITS}
@@ -2187,6 +2192,45 @@ def _pair_gap(rig, side, pose, a, b):
     return min(ga, gb)
 
 
+DIGIT_INSIDE_NEAR_M = 0.02   # _digit_inside: skin further than this from the other digit's surface is not tested
+DIGIT_INSIDE_RAY_M = 0.3     # ... and the confirming ray reaches this far (both as the contact critics' pinch_inside.py)
+
+
+def _digit_inside(rig, side, pose, a, b, X=None):
+    """How deep (units) digit a's own skin lies inside digit b's in a hand pose, taken as the contact critics take
+    it (their pinch_inside.py, the measure behind contact-r5-10 and the Characters gate's "nothing deeper than
+    2 mm"): b's surface is the skin triangles whose corners are all b's own points; a point of a is inside where
+    it is on the inner side of its nearest point of that surface (within DIGIT_INSIDE_NEAR_M) and a ray from it,
+    away from that point, leaves through the back of a triangle (within DIGIT_INSIDE_RAY_M). Measured on the
+    hand's skin as _posed_hand poses it (X: those positions, if the caller has them). (2026-12-06: _pair_gap's own
+    measure reads Rafi's right index and middle finger 8.9 mm inside each other in the bind pose, where they lie
+    clear, so _spread_skin never moved them apart.)"""
+    hp = _hand_points(rig, side)
+    idx = np.nonzero(hp.own[a])[0]
+    tri = hp.T[hp.own[b][hp.T].all(axis=1)] if len(hp.T) else hp.T
+    if not len(tri) or not len(idx):
+        return 0.0
+    if X is None:
+        X = _posed_hand(rig, side, pose)
+    used, loc = np.unique(tri, return_inverse=True)
+    bvh = BVHTree.FromPolygons(X[used].tolist(), loc.reshape(-1, 3).tolist(), all_triangles=True)
+    near, far = DIGIT_INSIDE_NEAR_M / rig.m_per_unit, DIGIT_INSIDE_RAY_M / rig.m_per_unit
+    deep = 0.0
+    for i in idx:
+        p = Vector(X[i])
+        at, nrm, _fi, d = bvh.find_nearest(p, near)
+        if at is None or d < 1e-7:
+            continue
+        D = p - at
+        if D.dot(nrm) >= 0.0:
+            continue
+        dv = D.normalized()
+        hit, hn, _, _ = bvh.ray_cast(p, dv, far)
+        if hit is not None and hn.dot(dv) > 0.0:
+            deep = max(deep, d)
+    return deep
+
+
 def _spread_skin(rig, side, pose, gap_m=FINGER_GAP_M, close_m=None, pairs=PAIRS, movers=None, max_turn=8.0,
                  step=0.5):
     """Neighbouring fingers measured on the skin: where two would sink into each other (deeper than they
@@ -2599,6 +2643,75 @@ def _grip_pose(rig, h, side):
 PINCH_DIR = (0.62, -0.35, 0.70)  # held stick, back end to tip: along the hand, to the thumb side, out of the palm
 STICK_TIP_OUT = 0.03   # metres (final size) the held stick's tip stands out past the tripod centre (held at its middle)
 STICK_LENGTH = 0.06    # metres, the chalk gestures.py draws with
+# (2026-12-06, contact-r5-10, deform-r3-6: the chalk hold's index and middle fingers lay 2.2 to 4.1 mm inside each
+# other on both characters, Rafi's left ring finger 1.7 mm inside his thumb; the Characters gate allows 2 mm.)
+# To reach the stick from both sides the solve had turned the two fingers across each other at the knuckles
+# (Rafi's right index 12 degrees toward the middle finger from its rest spread, the middle 10 toward the index),
+# so their middle segments crossed. _pinch_apart turns them back apart, the index toward the thumb and the middle
+# finger toward the little finger, PINCH_APART_STEP degrees each at a time, closing both onto the stick again
+# after every step, until neither lies more than PINCH_APART_M inside the other (_digit_inside, the critics'
+# measure) or each has turned PINCH_APART_MAX; then curls a free finger whose skin lies inside the thumb's (or the
+# thumb's inside it) by the least of PINCH_FREE_TRY degrees, either way, that brings it out without putting it
+# into its neighbours or the stick.
+PINCH_APART_M = 0.0005
+PINCH_APART_STEP = 1.0
+PINCH_APART_MAX = 14.0
+PINCH_FREE_TRY = (2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0, 10.0, -10.0, 12.0, -12.0)
+
+
+def _pinch_apart(rig, side, pose, c_st, a_s, rc, half):
+    """The pinch pose with its index and middle fingers out of each other and its free fingers out of the thumb
+    (see PINCH_APART_M), the held stick (centre c_st, axis a_s, radius rc, half-length half) left where it is.
+    Returns (pose, dict of what it did, millimetres and degrees)."""
+    mpu = rig.m_per_unit
+    tol = PINCH_APART_M / mpu
+    gap = PINCH_GAP_M / mpu
+    mm = mpu * 1000.0
+    pose = {d: list(v) for d, v in pose.items()}
+
+    def crossed(p):
+        X = _posed_hand(rig, side, p)
+        return max(_digit_inside(rig, side, p, "Index", "Mid", X), _digit_inside(rig, side, p, "Mid", "Index", X))
+
+    d0 = d = crossed(pose)
+    turned = 0.0
+    while d > tol and turned < PINCH_APART_MAX - 1e-9:
+        trial = {k: list(v) for k, v in pose.items()}
+        trial["Index"][1] += PINCH_APART_STEP    # spread: + toward the thumb
+        trial["Mid"][1] -= PINCH_APART_STEP
+        for _ in range(2):
+            trial, _c = _wrap_on(rig, side, trial, c_st, a_s, rc, half, gap, ("Index", "Mid"), None)
+        pose = _limit(trial)
+        turned += PINCH_APART_STEP
+        d = crossed(pose)
+    info = dict(index_mid_mm=(round(d0 * mm, 2), round(d * mm, 2)), turned_deg=turned, free={})
+    stick = _cyl_surface(c_st, a_s, rc, half)
+    hp = _hand_points(rig, side)
+    for f in ("Ring", "Pinky"):
+        others = ("Thumb", "Mid") + (("Pinky",) if f == "Ring" else ("Ring",))
+
+        def into(p, f=f, others=others):
+            X = _posed_hand(rig, side, p)
+            worst = max(max(_digit_inside(rig, side, p, f, o, X), _digit_inside(rig, side, p, o, f, X)) for o in others)
+            return max(worst, float(stick(X[hp.own[f]])[1].max(initial=0.0)))
+
+        X = _posed_hand(rig, side, pose)
+        t0 = max(_digit_inside(rig, side, pose, f, "Thumb", X), _digit_inside(rig, side, pose, "Thumb", f, X))
+        if t0 <= tol:
+            continue
+        best = None
+        for s in PINCH_FREE_TRY:
+            trial = dict(pose)
+            trial[f] = _limit({**pose, f: _vary(f, pose[f], s)})[f]
+            v = into(trial)
+            if best is None or v < best[0] - 1e-12:
+                best = (v, s, trial)
+            if v <= tol:
+                break
+        if best is not None and best[0] < into(pose):
+            pose = {k: list(v) for k, v in best[2].items()}
+            info["free"][f] = (round(t0 * mm, 2), round(best[0] * mm, 2), best[1])
+    return pose, info
 
 
 def _pinch_pose(rig, h, side):
@@ -2662,6 +2775,11 @@ def _pinch_pose(rig, h, side):
             break
         away /= np.linalg.norm(away)
         S = S + Vector(away) * float(rc + PINCH_GAP_M / rig.m_per_unit - rad[deep].min())
+    # (2026-12-06, contact-r5-10, deform-r3-6) last, on the stick as it now lies: the index and middle fingers out
+    # of each other, and the free fingers out of the thumb (_pinch_apart). The stick itself does not move, so
+    # chalk_spec, the pinch socket and the chalk gestures' strokes stay where they were.
+    c_st = S + a_s * ((STICK_TIP_OUT - 0.5 * STICK_LENGTH) / rig.m_per_unit)
+    pose, rig.cache[f"pinch_apart_{side}"] = _pinch_apart(rig, side, _limit(pose), c_st, a_s, rc, half)
     return _limit(pose), (S, a_s, miss)
 
 

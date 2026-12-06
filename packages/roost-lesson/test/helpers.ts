@@ -83,6 +83,7 @@ export class Driver {
     this.tell(n);
     this.until(() => ['finding', 'lineup', 'rafi-shows', 'turn'].includes(this.phase()), 600_000, 'the ask to end');
   }
+  /** Follows these (and keeps any already following), then arrives at the roost with all of them. */
   bring(ids: readonly GearlingId[]): void {
     for (const id of ids) this.act(this.L.follow(id), `follow ${id}`);
     this.act(this.L.arrive(), 'arrive');
@@ -200,6 +201,7 @@ export function checkInvariants(s: Snapshot): void {
   }
   assert.equal(seen.size, GEARLINGS.length);
   for (const id of s.line) assert.equal(s.gearlings.find((g) => g.id === id)?.where, 'line');
+  for (const g of s.gearlings) if (g.where === 'line') assert.ok(s.line.includes(g.id), `${g.id} is in the line but not in its order at ${s.t}`);
   // the help level is on the ladder
   assert.ok(s.help.level >= 0 && s.help.level <= 6);
   if (s.help.offer) assert.ok(s.help.offer.level >= 2 && s.help.offer.level <= 6);
@@ -246,4 +248,73 @@ export function playRoute(trips: GearlingId[][], opts: LessonOptions = {}, first
   d.tell(10);
   d.until(() => d.phase() === 'done', 600_000, 'the end');
   return d;
+}
+
+/**
+ * One move of a child who knows the way, from whatever state the lesson is in (used after random play and after
+ * every reopen): count what's asked, tell the right number, bring the next group home. Returns false when done.
+ */
+export function autopilotStep(d: Driver): boolean {
+  const s = d.snap();
+  if (s.phase === 'done') return false;
+  const can = (id: string): boolean => d.can(id);
+  if (s.away) {
+    d.act(d.L.walkBack());
+    return true;
+  }
+  if (s.phase === 'before') {
+    d.act(d.L.reachRoost());
+    return true;
+  }
+  if (s.phase === 'dawn-count') {
+    const next = s.gearlings.find((g) => g.where === 'perch' && !g.glint && can(g.id));
+    if (next) {
+      d.tap(next.id);
+      return true;
+    }
+  }
+  if ((s.phase === 'dawn-tell' || s.phase === 'check' || s.phase === 'last-two') && s.bar.open && !d.busy()) {
+    const home = s.perches.filter((p) => p.gearling).length;
+    const right = s.phase === 'dawn-tell' ? 3 : home + s.line.length;
+    if (can(`bell.${right}`)) {
+      if (s.bar.set === right) d.tap('bar');
+      else d.tap(`bell.${right}`);
+      return true;
+    }
+  }
+  if (s.phase === 'finding' && s.following.length === 0) {
+    const lost = s.gearlings.filter((g) => g.where === 'lost');
+    if (lost.length > 0) {
+      const group = lost[0]?.group;
+      for (const g of lost.filter((x) => x.group === group)) d.act(d.L.follow(g.id));
+      d.act(d.L.arrive());
+      return true;
+    }
+  }
+  if (s.phase === 'finding' && s.following.length > 0) {
+    d.act(d.L.arrive());
+    return true;
+  }
+  if (s.phase === 'turn' && s.line.length > 0 && !d.busy()) {
+    const free = s.line.filter((id) => can(id));
+    if (free.length === s.line.length) {
+      d.tap('board');
+      for (const id of free) d.tap(id);
+      return true;
+    }
+  }
+  if (s.phase === 'ten') {
+    const next = s.perches.find((p) => p.gearling && !s.gearlings.find((g) => g.id === p.gearling)?.glint);
+    if (next && can(next.gearling as string)) {
+      d.tap(next.gearling as string);
+      return true;
+    }
+  }
+  d.step(100);
+  return true;
+}
+
+export function autopilot(d: Driver, maxMs = 3_600_000): void {
+  const t0 = d.t;
+  while (autopilotStep(d)) if (d.t - t0 > maxMs) throw new Error(`the autopilot did not finish in ${maxMs} ms (phase ${d.phase()})`);
 }

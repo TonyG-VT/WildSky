@@ -181,6 +181,8 @@ interface QueuedLine {
   prompted: boolean;
   seq: number;
   facts?: unknown;
+  /** a paused Tassel line waiting to go on with what was left of it */
+  resumed?: boolean;
 }
 
 interface PlayingLine extends QueuedLine {
@@ -483,8 +485,12 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       emit('say-drop', { kind: l.kind, line: l.line });
       return;
     }
-    if (l.speaker === 'tassel' && !l.prompted) S.help.lastUnpromptedAt = S.clock;
+    if (l.speaker === 'tassel' && !l.prompted && !l.resumed) S.help.lastUnpromptedAt = S.clock;
     S.speech.playing = { ...l, startedAt: S.clock, endsAt: S.clock + l.ms, remaining: null };
+    if (l.resumed) {
+      emit('say-resume', { speaker: l.speaker, kind: l.kind, line: l.line, ends_at: S.clock + l.ms });
+      return;
+    }
     const fields: Record<string, unknown> = { speaker: l.speaker, kind: l.kind, n: l.n, line: l.line, ends_at: S.clock + l.ms };
     if (l.facts !== undefined) fields['facts'] = l.facts;
     emit('say', fields);
@@ -1996,6 +2002,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       const plan = BOTTOM_ROW.slice().reverse().map((p) => S.perch[p] as GearlingId);
       b.data['plan'] = plan;
       S.flags.jolted = true;
+      S.platesAllLit = false;
       writeJoltEndSave(plan);
       emit('windmill', { what: 'lurch', groan: true });
       emit('tassel', { do: 'tail-whip', toward: 'windmill' });
@@ -2078,7 +2085,9 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       lesson: VERSION,
       perches,
       where,
-      lineOrder: S.lineOrder.filter((id) => where[id] === 'line'),
+      // the line's order, then the ones that waited apart (they make the next turn), so every Gearling saved in
+      // the line is in its order
+      lineOrder: [...S.lineOrder.filter((id) => where[id] === 'line'), ...GEARLINGS.filter((id) => where[id] === 'line' && !S.lineOrder.includes(id))],
       boardShown: S.boardShown,
       cover: { ...S.cover },
       found: S.found.slice(),
@@ -2218,18 +2227,17 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
   }
 
   function afterEach(): void {
-    // a Tassel line pauses while it must be quiet, and goes on when it may (CORE BOC-97)
+    // a Tassel line pauses while it must be quiet (CORE BOC-97), and steps out of the way so Rafi can always
+    // speak: it waits at the front of the queue with what is left of it, goes on when it may, and is dropped if
+    // its problem has ended by then (the property test found the deadlock the old rule allowed: a paused line
+    // that kept the floor while a quiet story moment waited on Rafi)
     const p = S.speech.playing;
-    if (p && p.speaker === 'tassel') {
-      if (p.endsAt !== null && quiet()) {
-        p.remaining = p.endsAt - S.clock;
-        p.endsAt = null;
-        emit('say-pause', { kind: p.kind, line: p.line });
-      } else if (p.endsAt === null && !quiet()) {
-        p.endsAt = S.clock + (p.remaining ?? 0);
-        p.remaining = null;
-        emit('say-resume', { kind: p.kind, line: p.line, ends_at: p.endsAt });
-      }
+    if (p && p.speaker === 'tassel' && p.endsAt !== null && quiet()) {
+      const left = maxN(1, p.endsAt - S.clock);
+      S.speech.playing = null;
+      const back: QueuedLine = { tok: p.tok, speaker: p.speaker, kind: p.kind, n: p.n, line: p.line, ms: left, earliestAt: S.clock, attempt: p.attempt, prompted: p.prompted, seq: p.seq, resumed: true };
+      S.speech.queue.unshift(back);
+      emit('say-pause', { kind: p.kind, line: p.line });
     }
     // an offer that came due while quiet opens the moment it may
     if (S.help.offerHeld && !quiet()) {
@@ -2443,6 +2451,8 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     let a: Answer;
     if (id === 'tassel') a = tapTassel(where);
     else if (!touchablesNow().some((t) => t.id === id)) {
+      // a Gearling with a number waits to hop, hops or tumbles back: it can't be tapped again until it lands or is back
+      if (isGearling(id) && S.g[id].where === 'hop') return refuse('already-numbered');
       // things that answer even when they are not part of the count: a perched Gearling's chirp between counts
       if (isGearling(id) && S.g[id].where === 'perch' && (S.phase === 'finding' || S.phase === 'dawn-tell')) {
         emit('chirp', { id, why: 'hello' });
@@ -2709,6 +2719,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       }
     }
     S.lineOrder = sv.lineOrder.slice();
+    for (const id of GEARLINGS) if (S.g[id].where === 'line' && !S.lineOrder.includes(id)) S.lineOrder.push(id);
     S.fence = GEARLINGS.filter((id) => S.g[id].where === 'fence');
     S.boardShown = sv.boardShown;
     S.cover = { ...sv.cover };

@@ -106,7 +106,8 @@ test('the joined shell discovers the lesson reader, keeps playable progress and 
       assert.deepEqual(backups, []);
     } else {
       assert.deepEqual(backups, [damaged]);
-      assert.equal(keeper.health().state, 'unreadable');
+      assert.equal(keeper.health().state, 'ok');
+      assert.equal(keeper.current().recovered, true);
       assert.equal(opened.lesson.snapshot().phase, 'before');
       assert.ok(opened.lesson.reachRoost().ok);
     }
@@ -181,6 +182,7 @@ test("the hookup on the shell's real game clock: fractional 60 Hz frames, the so
     sound: { off: () => !sound },
     grownUpFacts: (facts) => grownUp.push(facts),
     save: {
+      current: () => ({ player: 'test-player' }),
       section: (owner) => sections[owner],
       setSection: async (owner, value) => {
         sections = { ...sections, [owner]: value };

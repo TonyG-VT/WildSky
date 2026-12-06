@@ -12,6 +12,7 @@ function keeperWith(raw: unknown, rejectFirst = false) {
   const writes: typeof original[] = [];
   const page: (() => readonly string[])[] = [];
   const store = {
+    current: () => saved,
     section: (key: string) => saved.sections[key],
     async write(change: (s: typeof saved) => typeof saved) {
       const next = change(structuredClone(saved));

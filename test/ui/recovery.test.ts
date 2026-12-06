@@ -61,6 +61,19 @@ beforeEach(() => {
 afterEach(() => { hideProblem(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('recovery', () => {
+    it('hides the child’s recovery banner when the replacement commits and keeps one grown-up line', async () => {
+        const disk = memoryStore(undefined, { ...newSave('Fern'), ended: 'damaged' });
+        const keeper = await openKeeper(disk);
+        expect(await disk.read()).toMatchObject({ player: 'Fern', ended: false, recovered: true });
+        const notice = mountSaveNotice({ save: keeper, stop: vi.fn() });
+        expect(notice.state().shown).toBe(false);
+        expect(notice.grownUpFacts()).toEqual([expect.stringMatching(/couldn’t read.*start/i)]);
+        await keeper.setSection('practice', { perched: 1 });
+        expect(notice.state().shown).toBe(false);
+        await keeper.startOver();
+        expect(notice.grownUpFacts()).toEqual([]);
+    });
+
     it('selects memory before opening the save database for a fresh visit', () => {
         expect(readParams('?fresh=1').memorySave).toBe(true);
     });
@@ -151,14 +164,6 @@ describe('recovery', () => {
         expect(stop).toHaveBeenCalledOnce();
         expect(find(body, 'aw-problem-words')?.textContent).toMatch(/reload/i);
         expect(find(body, 'aw-problem-again')).toBe(focused);
-    });
-
-    it('explains that the unreadable part was restarted while the game can still save', () => {
-        mountSaveNotice({ save: {
-            health: () => ({ state: 'unreadable', kept: true, retry: false, why: 'backup kept' }),
-            current: () => newSave('child'), onHealth: () => () => {}
-        }, stop: vi.fn() });
-        expect(find(body, 'aw-save-notice-words')?.textContent).toMatch(/couldn’t read.*start/i);
     });
 
     it('shows the recovery line on the grown-up page after reopening and clears it for a new child', () => {

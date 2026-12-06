@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { openKeeper } from '../../src/core/keeper.ts';
 import { MIGRATIONS, SAVE_VERSION, newSave } from '../../src/core/save.ts';
-import { openSaveStore, PLAYER_SLOT } from '../../src/page/save-store.ts';
+import { openSaveStore, PLAYER_DATABASE_VERSION, PLAYER_SLOT } from '../../src/page/save-store.ts';
 import { saveDatabase } from '../setup/save-database.ts';
 
 const five = { ...newSave('original'), look: 'look-2', name: 'name-3', place: 'roost', sections: { roost: { perched: 5 } } };
@@ -9,15 +9,15 @@ const five = { ...newSave('original'), look: 'look-2', name: 'name-3', place: 'r
 describe('the stored game across copies and recoveries', () => {
     it('opens N and N+1 on separate connections, closes the older writer at upgrade, and refuses an older reopen', async () => {
         const db = saveDatabase();
-        const old = await openKeeper(await openSaveStore(db.factory, SAVE_VERSION));
+        const old = await openKeeper(await openSaveStore(db.factory));
         await old.write(() => five);
         const notice = vi.fn();
         old.onHealth(notice);
         const nextVersion = SAVE_VERSION + 1;
-        const newer = await openKeeper(await openSaveStore(db.factory, nextVersion), {
+        const newer = await openKeeper(await openSaveStore(db.factory, PLAYER_DATABASE_VERSION + 1), {
             version: nextVersion, migrations: { ...MIGRATIONS, [SAVE_VERSION]: (s) => ({ ...s, upgraded: true }) }
         });
-        expect(db.opened).toEqual([SAVE_VERSION, nextVersion]);
+        expect(db.opened).toEqual([PLAYER_DATABASE_VERSION, PLAYER_DATABASE_VERSION + 1]);
         expect(db.connections.size).toBe(1);
         expect(notice).toHaveBeenCalledWith(expect.objectContaining({ state: 'newer-copy', retry: true }));
         await newer.setSection('roost', { perched: 7 });
@@ -25,7 +25,7 @@ describe('the stored game across copies and recoveries', () => {
         expect(winner).toMatchObject({ v: nextVersion, upgraded: true, sections: { roost: { perched: 7 } } });
         await expect(old.write((s) => ({ ...s, place: 'town' }))).rejects.toThrow(/newer copy/);
         await expect(old.startOver()).rejects.toThrow(/newer copy/);
-        const obsolete = await openKeeper(await openSaveStore(db.factory, SAVE_VERSION));
+        const obsolete = await openKeeper(await openSaveStore(db.factory));
         expect(obsolete.health()).toMatchObject({ state: 'newer-copy', retry: true });
         await expect(obsolete.setSection('roost', { perched: 4 })).rejects.toThrow(/newer copy/);
         expect(db.records.get(PLAYER_SLOT)).toEqual(winner);
@@ -33,18 +33,21 @@ describe('the stored game across copies and recoveries', () => {
 
     it('backs up only an unreadable roost, retains the child and other sections, and reopens saved progress', async () => {
         const db = saveDatabase();
-        const bad = { format: 'roost', v: 3, perched: 7, later: { value: 22 } };
+        const bad = { format: 'roost', v: 2, perched: 'seven', later: { value: 22 } };
         const raw = { ...five, sections: { roost: bad, ferry: { docked: true } } };
         db.records.set(PLAYER_SLOT, raw);
-        const keeper = await openKeeper(await openSaveStore(db.factory));
+        const options = { sectionReaders: { roost(raw: unknown) {
+            if (typeof (raw as { perched?: unknown }).perched !== 'number') throw new Error('unreadable count');
+        } } };
+        const keeper = await openKeeper(await openSaveStore(db.factory), options);
         expect(keeper.current()).toMatchObject({ look: five.look, name: five.name, player: five.player, place: five.place });
         expect(keeper.section('roost')).toBeUndefined();
         expect(keeper.section('ferry')).toEqual({ docked: true });
-        expect(keeper.health()).toMatchObject({ state: 'unreadable', kept: true });
+        expect(keeper.health()).toMatchObject({ state: 'ok', kept: true });
         const backups = [...db.records].filter(([key]) => key.startsWith('backup/roost/'));
         expect(backups.map(([, data]) => data)).toEqual([bad]);
         await keeper.setSection('roost', { v: 2, perched: 0 });
-        const again = await openKeeper(await openSaveStore(db.factory));
+        const again = await openKeeper(await openSaveStore(db.factory), options);
         expect(again.section('roost')).toEqual({ v: 2, perched: 0 });
         expect(again.health().state).toBe('ok');
         expect(again.current().recovered).toBe(true);
@@ -53,10 +56,37 @@ describe('the stored game across copies and recoveries', () => {
         expect(db.records.get(backups[0]![0])).toEqual(bad);
     });
 
+    it('leaves a newer envelope at the current database version untouched and asks for a reload', async () => {
+        const db = saveDatabase();
+        const future = { v: SAVE_VERSION + 1, who: 'child', progress: { landed: 7 } };
+        db.records.set(PLAYER_SLOT, future);
+        const keeper = await openKeeper(await openSaveStore(db.factory));
+        expect([...db.records]).toEqual([[PLAYER_SLOT, future]]);
+        expect(keeper.health()).toMatchObject({ state: 'newer-copy', kept: false, retry: true });
+        await expect(keeper.setSection('roost', { perched: 1 })).rejects.toThrow(/reload/i);
+        await expect(keeper.startOver()).rejects.toThrow(/reload/i);
+        expect([...db.records]).toEqual([[PLAYER_SLOT, future]]);
+    });
+
+    it('keeps a roost checkpoint opaque across shell writes while its reader is absent', async () => {
+        const db = saveDatabase();
+        const section = { v: 3, perched: 7, pending: { turn: 'last pair' } };
+        const original = { ...five, sections: { roost: section } };
+        db.records.set(PLAYER_SLOT, original);
+        const keeper = await openKeeper(await openSaveStore(db.factory));
+        expect([...db.records]).toEqual([[PLAYER_SLOT, original]]);
+        expect(keeper.section('roost')).toEqual(section);
+        await keeper.write((s) => ({ ...s, place: 'town' }));
+        const reopened = await openKeeper(await openSaveStore(db.factory));
+        expect(reopened.section('roost')).toEqual(section);
+        expect(reopened.current().place).toBe('town');
+        expect([...db.records.keys()]).toEqual([PLAYER_SLOT]);
+    });
+
     it('backs up each unreadable shell before restarting, and salvages each readable identity field', async () => {
         const db = saveDatabase();
         const originals = [
-            { ...five, v: 99, unrecognised: new Uint8Array([1, 3]) },
+            { ...five, v: null, unrecognised: new Uint8Array([1, 3]) },
             { ...five, player: null, name: '', v: '?' },
             { ...five, ended: 'maybe' },
             { ...five, sections: new Map([['roost', 9]]) }
@@ -65,7 +95,7 @@ describe('the stored game across copies and recoveries', () => {
             db.records.set(PLAYER_SLOT, raw);
             const keeper = await openKeeper(await openSaveStore(db.factory));
             expect(keeper.current()).toMatchObject({ name: raw.name || null, look: raw.look, place: null });
-            expect(keeper.health()).toMatchObject({ state: 'unreadable', kept: true });
+            expect(keeper.health()).toMatchObject({ state: 'ok', kept: true });
             await keeper.write((s) => ({ ...s, place: 'shell-view' }));
             expect(db.records.get(PLAYER_SLOT)).toMatchObject({ place: 'shell-view', look: raw.look });
         }
@@ -77,7 +107,7 @@ describe('the stored game across copies and recoveries', () => {
         const raw = { ...five, extra: new Date(0) };
         db.records.set(PLAYER_SLOT, raw);
         const keeper = await openKeeper(await openSaveStore(db.factory));
-        expect(keeper.health().state).toBe('unreadable');
+        expect(keeper.health().state).toBe('ok');
         expect(keeper.current()).toMatchObject({ player: five.player, look: five.look, name: five.name });
         expect(keeper.section('roost')).toEqual({ perched: 5 });
         await keeper.setSection('roost', { perched: 6 });
@@ -103,7 +133,7 @@ describe('the stored game across copies and recoveries', () => {
         const bad = new Uint8Array([3, 7]);
         db.records.set(PLAYER_SLOT, { ...five, sections: { ferry: { docked: true }, puzzle: bad } });
         const version = SAVE_VERSION + 1;
-        const newer = await openKeeper(await openSaveStore(db.factory, version), {
+        const newer = await openKeeper(await openSaveStore(db.factory, PLAYER_DATABASE_VERSION + 1), {
             version, migrations: { ...MIGRATIONS, [SAVE_VERSION]: (old) => ({ ...old, upgraded: true }) }
         });
         expect(newer.current()).toMatchObject({ v: version, name: five.name, look: five.look, sections: { ferry: { docked: true } } });
@@ -144,7 +174,7 @@ describe('the stored game across copies and recoveries', () => {
         expect(failed.section('roost')).toBeUndefined();
         expect([...db.records]).toEqual([[PLAYER_SLOT, original]]);
         const retry = await openKeeper(await openSaveStore(db.factory), options);
-        expect(retry.health().state).toBe('unreadable');
+        expect(retry.health().state).toBe('ok');
         expect(retry.section('roost')).toBeUndefined();
         expect([...db.records.values()]).toContainEqual(bad);
         await retry.startOver();

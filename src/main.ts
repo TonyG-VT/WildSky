@@ -37,6 +37,11 @@ const errors = captureErrors();
 const params = readParams(window.location.search);
 const text = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 const onError = (message: string): void => { errors.push(message); };
+const loadingWords = document.getElementById('aw-loading-words');
+function showLoadingWords(id: 'loading' | 'loading.save-blocked'): void {
+    if (loadingWords) loadingWords.textContent = words(id);
+}
+showLoadingWords('loading');
 
 // Until the game is up, the hooks say only whether it is ready, its errors and any plain message showing.
 const early = { version: 1, ready: false, errors, build: BUILD, problem: () => problemShown() };
@@ -92,7 +97,8 @@ async function start(): Promise<void> {
     }
 
     // ---------- the save and the settings ----------
-    const store = await openPlayerStore(params.memorySave);
+    const store = await openPlayerStore(params.memorySave, undefined, () => showLoadingWords('loading.save-blocked'));
+    showLoadingWords('loading');
     const save = await openPlayerSave(store, onError);
     if (save.problem) console.warn(save.problem);
     // the family sees when play isn't being saved; another window that saved since stops play here
@@ -230,6 +236,3 @@ start().catch((err: unknown) => {
     console.warn('The game could not start:', err);
     showProblem('load');
 });
-
-// For the loading page in index.html: the words it shows, from the same words as the rest of the page.
-document.getElementById('aw-loading-words')?.replaceChildren(document.createTextNode(words('loading')));

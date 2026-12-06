@@ -9,6 +9,7 @@ export const STAND_IN_WORDS = {
     'title.name': 'Aetherwild',
     'title.start': 'Start',
     'loading': 'Loading…',
+    'loading.save-blocked': 'Reload or close the other game window to keep playing here.',
 
     'menu.open': 'Menu',
     'menu.title': 'Paused',

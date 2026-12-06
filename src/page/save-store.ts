@@ -1,30 +1,26 @@
 // The save on this device. A format change upgrades IndexedDB itself, so an older window is notified
 // and closes its connection before the newer writer opens. Revision checks protect same-version tabs.
 import {
-    ReloadSaveError, SAVE_VERSION, memoryStore, newSectionBackups, refusalOf,
+    ReloadSaveError, memoryStore, newSectionBackups, refusalOf,
     type InspectSave, type SaveStore
 } from '../core/save.ts';
 
+// One release counter for the whole database. Increment it for any envelope or section format change.
+export const PLAYER_DATABASE_VERSION = 6;
 export const DB_NAME = 'aetherwild';
 const STORE = 'saves';
 export const PLAYER_SLOT = 'player';
 
-function open(factory: IDBFactory, version: number): Promise<IDBDatabase> {
+function open(factory: IDBFactory, version: number, onBlocked?: () => void): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const req = factory.open(DB_NAME, version);
-        let blocked = false;
         req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
         };
-        req.onsuccess = () => {
-            if (blocked) req.result.close();
-            else resolve(req.result);
-        };
+        req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error?.name === 'VersionError' ? new ReloadSaveError() : req.error);
-        req.onblocked = () => {
-            blocked = true;
-            reject(new Error('IndexedDB is held open by another tab'));
-        };
+        // The same open request resumes when the other connections close.
+        req.onblocked = () => onBlocked?.();
     });
 }
 
@@ -45,11 +41,11 @@ function access(db: IDBDatabase, mode: IDBTransactionMode, visit: (value: unknow
     });
 }
 
-export async function openSaveStore(factory: IDBFactory | undefined = globalThis.indexedDB, version = SAVE_VERSION): Promise<SaveStore> {
+export async function openSaveStore(factory: IDBFactory | undefined = globalThis.indexedDB, version = PLAYER_DATABASE_VERSION, onBlocked?: () => void): Promise<SaveStore> {
     if (!factory) return memoryStore('this browser has no IndexedDB');
     let db: IDBDatabase;
     try {
-        db = await open(factory, version);
+        db = await open(factory, version, onBlocked);
     } catch (err) {
         // Opening failed before any read. The page can retry, and no caller can write the unread slot.
         const refused = async (): Promise<never> => { throw err; };

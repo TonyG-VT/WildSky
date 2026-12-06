@@ -6,9 +6,8 @@
 // every save, a migration from each version to the next, a refusal to read a save made by a newer
 // copy of the game, and unknown fields kept as they are.
 //
-// When the save's shape changes: raise SAVE_VERSION by one and add MIGRATIONS[old] that turns an old
-// save into the new shape. Old saves then open in the new shape ("a newer copy of the demo still opens
-// an older save", the direction, section 6).
+// When the envelope changes format, raise SAVE_VERSION, add MIGRATIONS[old] to read the previous
+// shape, and advance PLAYER_DATABASE_VERSION. See the release-fixture checklist in the README.
 //
 // Only one copy of the save is ever written over: the one this window last read or wrote. Each stored
 // record carries a revision (`rev`), raised by one with every write, and a store writes only after
@@ -270,7 +269,8 @@ export function repairOnOpen(raw: unknown, migrations: Readonly<Record<number, M
             }
             if ((fields['safeSpot'] !== null && !safeSpotOf(fields['safeSpot'])) || !isFields(fields['sections'])) throw new NotASaveError('bad place or sections');
         }
-    } catch {
+    } catch (err) {
+        if (err instanceof SaveTooNewError) throw err;
         data = {
             ...newSave(isId(fields['player']) ? fields['player'] : undefined),
             v: version, rev: revOf(fields['rev']),
@@ -292,10 +292,6 @@ export function repairOnOpen(raw: unknown, migrations: Readonly<Record<number, M
                     if (JSON.stringify(result) !== JSON.stringify(value)) migrated = true;
                     continue;
                 }
-            } else if (owner === 'roost' && isRecord(value) && 'v' in value) {
-                // The standalone shell has no lesson package yet. Protect its known format boundary;
-                // joined builds supply the lesson's full reader, including its migrations.
-                if (!Number.isSafeInteger(value['v']) || (value['v'] as number) < 1 || (value['v'] as number) > 2) throw new NotASaveError('roost version');
             }
             sections[owner] = value;
         } catch {

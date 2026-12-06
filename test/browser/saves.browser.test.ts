@@ -72,11 +72,11 @@ describe('saves in Chromium', () => {
     });
 
     it('keeps the original unreadable envelope under a backup key and restarts with the child’s name and look', async () => {
-        const original = { v: 99, player: 'child', name: 'name-3', look: 'look-2', place: 'somewhere', future: { wings: 2 } };
+        const original = { v: 'damaged', player: 'child', name: 'name-3', look: 'look-2', place: 'somewhere' };
         await store(original);
         await page.reload({ waitUntil: 'load' });
         await ready();
-        expect(await g('(g) => g.save.health()')).toMatchObject({ state: 'unreadable', kept: true });
+        expect(await g('(g) => g.save.health()')).toMatchObject({ state: 'ok', kept: true });
         expect(await g('(g) => g.save.read()')).toMatchObject({ player: 'child', name: 'name-3', look: 'look-2', place: null, sections: {} });
         await page.click('.aw-start-go');
         await at('shell-view');

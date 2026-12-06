@@ -1,8 +1,38 @@
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { expect, it } from 'vitest';
-import { SAVE_VERSION } from '../../src/core/save.ts';
+import { newSave, SAVE_VERSION } from '../../src/core/save.ts';
 import { builtPage, game } from './built-page.ts';
+
+it('shows which window to reload while an upgrade is blocked, then opens the stored child when that window closes', async () => {
+    const site = await builtPage({ browser: 'chromium' });
+    try {
+        const blocker = await site.open('?save=memory');
+        const saved = { ...newSave('child'), name: 'Fern', sections: { ferry: { crossings: 4 } } };
+        await blocker.evaluate((child) => new Promise<void>((resolve, reject) => {
+            const req = indexedDB.open('aetherwild', 1);
+            req.onupgradeneeded = () => req.result.createObjectStore('saves');
+            req.onerror = () => reject(req.error);
+            req.onsuccess = () => {
+                const db = req.result;
+                window.addEventListener('pagehide', () => db.close(), { once: true });
+                const tx = db.transaction('saves', 'readwrite');
+                tx.objectStore('saves').put(child, 'player');
+                tx.oncomplete = () => resolve();
+                tx.onabort = () => reject(tx.error);
+            };
+        }), saved);
+        const next = await site.open('', { waitReady: false });
+        await next.locator('#aw-loading-words').filter({ hasText: /reload.*other game window/i }).waitFor();
+        expect(await game(next, '(g) => g.ready')).toBe(false);
+        await blocker.close();
+        await next.waitForFunction(() => (window as unknown as { __game: { ready: boolean } }).__game.ready);
+        expect(await game(next, '(g) => g.save.read()')).toEqual(saved);
+        expect(await game(next, '(g) => g.save.kind')).toBe('indexeddb');
+    } finally {
+        await site.close();
+    }
+});
 
 it('the next copy upgrades native IndexedDB, saves seven, and immediately asks the idle older window to reload', async () => {
     const generated = await build({

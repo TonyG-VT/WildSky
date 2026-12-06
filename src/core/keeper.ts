@@ -12,11 +12,10 @@ import {
  * - write-failed: the last write didn't go through; the next one tries again with everything.
  * - no-storage: the device's storage can't be used; play is kept in memory only.
  * - read-failed: the stored save couldn't be read just now; it is left as it is (opening the page again may help).
- * - unreadable: the original part was backed up, and play resumed with a readable checkpoint.
  * - newer-copy: a newer copy of the game saved here; its save is left as it is.
  * - other-window: another window saved since this one did; its save is left as it is.
  */
-export type SaveHealthState = 'ok' | 'write-failed' | 'no-storage' | 'read-failed' | 'unreadable' | 'newer-copy' | 'other-window';
+export type SaveHealthState = 'ok' | 'write-failed' | 'no-storage' | 'read-failed' | 'newer-copy' | 'other-window';
 
 export interface SaveHealth {
     readonly state: SaveHealthState;
@@ -109,14 +108,13 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
         setHealth({ state: 'newer-copy', kept: false, retry: true, why: upgrade.message });
     }
     store.onUpgrade?.(closeForUpgrade);
-    let backedUp = false, resetShell = false;
+    let resetShell = false;
     try {
         const raw = await store.read((value) => {
             const repair = repairOnOpen(value, migrations, version, options.sectionReaders ?? {});
             if (repair) {
                 // This candidate is also a playable in-memory recovery if the transaction aborts.
                 save = repair.data;
-                backedUp = repair.backups.length > 0;
                 resetShell = repair.backups.some((b) => b.key.startsWith('backup/player/'));
             }
             return repair;
@@ -126,9 +124,8 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
             resumed = !resetShell;
             mark = markOf(raw);
         }
-        if (backedUp && !upgrade) setHealth({ state: 'unreadable', kept: true, retry: false, why: 'The unreadable part of the save was kept under a backup key.' });
     } catch (err) {
-        if (err instanceof ReloadSaveError || upgrade) closeForUpgrade();
+        if (err instanceof ReloadSaveError || err instanceof SaveTooNewError || upgrade) closeForUpgrade();
         else {
             const why = `the stored save could not be read (${text(err)}), so it is left as it is and play here isn't saved`;
             playInMemory('read-failed', why);
@@ -219,7 +216,6 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
                 save = { ...candidate, rev: mark!.rev };
                 pendingSpot = null;
                 resumed = false;
-                if (health.state === 'unreadable') setHealth(OK);
                 tell();
                 return save;
             }, (err: unknown) => {

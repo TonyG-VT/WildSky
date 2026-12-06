@@ -30,13 +30,17 @@ const roost = hookUpRoost(shell, stage);
 roost.frame();
 ```
 
-This is the hookup's ordinary event handler. The stage receives every event. The `save` event carries a JSON
-value the shell can store directly. The README test compiles both snippets against the game's `Shell` when
+This is the hookup's ordinary event handler. The stage receives every event. Each mount keeps the player ID
+it opened with. If New Player commits while the old lesson is still leaving, its remaining checkpoints and
+recovery retries are discarded. The README test compiles both snippets against the game's `Shell` when
 available and runs the hookup on its actual clock.
 
 ```ts
+const player = shell.save.current().player;
 function playLessonEvent(e: LessonEvent): void {
-  if (e.type === 'save') shell.save.setSection('roost', e.data).catch(() => {});
+  if (e.type === 'save' && shell.save.current().player === player) {
+    shell.save.setSection('roost', e.data).catch(() => {});
+  }
   stage.play(e);
 }
 ```

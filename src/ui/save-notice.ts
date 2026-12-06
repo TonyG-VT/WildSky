@@ -41,7 +41,6 @@ const NOT_SAVED = '<rect x="8" y="10" width="32" height="30" rx="4" fill="none" 
 const WORDS: Partial<Record<SaveHealthState, WordId>> = {
     'write-failed': 'save.failed',
     'no-storage': 'save.off',
-    unreadable: 'save.recovered',
     'newer-copy': 'save.newer',
     'read-failed': 'save.read-failed'
 };

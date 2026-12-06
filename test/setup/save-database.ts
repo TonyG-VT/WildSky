@@ -5,6 +5,8 @@ export function saveDatabase() {
     const connections = new Set<{ close(): void; onversionchange?(): void }>();
     let schema = 0;
     let failPut = false;
+    let opens = Promise.resolve();
+    let resumeUpgrade: (() => void) | undefined;
     const opened: number[] = [];
     type Request = { result?: unknown; error?: Error; onsuccess?(): void; onerror?(): void; onupgradeneeded?(): void; onblocked?(): void };
     function transaction() {
@@ -47,7 +49,7 @@ export function saveDatabase() {
         open(_name: string, version: number) {
             opened.push(version);
             const req: Request = {};
-            queueMicrotask(() => {
+            opens = opens.then(async () => {
                 if (version < schema) {
                     req.error = new DOMException('requested an older database', 'VersionError');
                     req.onerror?.();
@@ -56,11 +58,22 @@ export function saveDatabase() {
                 const upgrade = version > schema;
                 if (upgrade) {
                     for (const other of connections) other.onversionchange?.();
-                    if (connections.size) { req.onblocked?.(); return; }
+                    if (connections.size) {
+                        await new Promise<void>((resolve) => {
+                            resumeUpgrade = resolve;
+                            req.onblocked?.();
+                        });
+                    }
                     schema = version;
                 }
                 const db = {
-                    close() { connections.delete(db); },
+                    close() {
+                        connections.delete(db);
+                        if (!connections.size) {
+                            resumeUpgrade?.();
+                            resumeUpgrade = undefined;
+                        }
+                    },
                     objectStoreNames: { contains: () => true },
                     transaction() {
                         if (!connections.has(db)) throw new Error('connection closed');

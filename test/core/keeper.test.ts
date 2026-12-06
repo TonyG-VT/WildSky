@@ -157,10 +157,10 @@ describe('the save keeper never writes over a newer or unread save', () => {
     });
 
     it('restarts unreadable shells and can store the next checkpoint', async () => {
-        for (const bad of [{ v: 'x' }, { v: 1 }, 'not a save', { v: SAVE_VERSION + 1, who: 'renamed-player' }]) {
+        for (const bad of [{ v: 'x' }, { v: 1 }, 'not a save']) {
             const store = memoryStore(undefined, bad);
             const keeper = await openKeeper(store);
-            expect(keeper.health()).toMatchObject({ state: 'unreadable', kept: true });
+            expect(keeper.health()).toMatchObject({ state: 'ok', kept: true });
             await keeper.setSection('roost', { perched: 1 });
             const again = await openKeeper(store);
             expect(again.section('roost')).toEqual({ perched: 1 });

@@ -11,6 +11,7 @@ export interface ShellLike<S extends SectionSave = SectionSave> {
   readonly clock: { readonly now: number };
   readonly sound: { off(): boolean };
   readonly save: {
+    current(): { readonly player: string };
     section(owner: string): Json | undefined;
     setSection(owner: string, value: Json): Promise<void>;
     write(change: (save: S) => S): Promise<void>;
@@ -35,8 +36,11 @@ const notice = "We couldn't read the saved roost lesson, so it started again.";
 const noticePages = new WeakMap<object, { pending?: Json }>();
 
 export function hookUpRoost<S extends SectionSave>(shell: ShellLike<S>, stage: StageLike): Hookup {
+  const player = shell.save.current().player;
   function playLessonEvent(e: LessonEvent): void {
-    if (e.type === 'save') shell.save.setSection('roost', e.data).catch(() => {});
+    if (e.type === 'save' && shell.save.current().player === player) {
+      shell.save.setSection('roost', e.data).catch(() => {});
+    }
     stage.play(e);
   }
 
@@ -65,6 +69,7 @@ export function hookUpRoost<S extends SectionSave>(shell: ShellLike<S>, stage: S
     for (let i = 2; shell.save.section(key) !== undefined; i++) key = `${backup}.${i}`;
     let stored = false;
     function keepBoth(data: Json): void {
+      if (shell.save.current().player !== player) return;
       // An interrupted or rejected transaction leaves the original on disk. Retry the pair on the next save.
       void shell.save.write(s => ({ ...s, sections: { ...s.sections, [key]: original, roost: data } }))
         .then(() => {

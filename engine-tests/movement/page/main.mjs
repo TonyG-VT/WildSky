@@ -311,7 +311,10 @@ app.on('update', (dtReal) => {
     }
     // drawn between the last two physics steps, at the frame's own time
     draw(ctx.sim.t - STEP + Math.min(acc, STEP));
-    cost.push({ ms: performance.now() - t0, steps: n, at: performance.now() });
+    // the controller's own cost this frame, and the engine's work on the frame before (its update and render, CPU)
+    const fs0 = app.stats.frame;
+    // clock: the frame time from the browser's own frame clock (PlayCanvas's dt comes from the frame's timestamp)
+    cost.push({ ms: performance.now() - t0, steps: n, at: performance.now(), engine: (fs0.updateTime ?? 0) + (fs0.renderTime ?? 0), clock: dtReal * 1000 });
     if (cost.length > 5000) cost.shift();
 });
 

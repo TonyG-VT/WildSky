@@ -240,14 +240,14 @@
    "id": "ferry.job",
    "kind": "beat",
    "scene": "ferry",
-   "title": "Who is waiting, and the run of the deck",
+   "title": "Mara is waiting, and the run of the deck",
    "where": "the deck",
    "when": "dawn",
    "who": [
     "child",
     "gale"
    ],
-   "what": "Gale says who is waiting: Mara, who has wanted a Skywright to teach ever since her windmill went crooked. She says what a Skywright does, as a joke about herself: the child counts things right and then they work right, and she just steers. Then she gives the child the first thing to do: go and look around, the whole deck is theirs, just mind the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.",
+   "what": "Gale says Mara is waiting for them. Then she gives the child the first thing to do: go and look around, just don't climb the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.",
    "whyNow": "The child has just come on deck, and Highwind Haven is still behind cloud.",
    "cause": {
     "type": "beat",
@@ -277,9 +277,6 @@
      "pause": 0.8
     },
     {
-     "line": "gale.greet.03"
-    },
-    {
      "pause": 1.0
     },
     {
@@ -300,7 +297,7 @@
     "child.new",
     "p.mara.sent",
     "world.skywrights",
-    "p.gale.skywright"
+    "p.rafi.skywright"
    ],
    "asks": [
     {
@@ -310,7 +307,7 @@
     }
    ],
    "setsUp": "the horn in ferry.town",
-   "tie": "No counting here. It tells the child who they are, who is waiting and why, and sets them free to play."
+   "tie": "No counting here. It tells the child who is waiting, and sets them free to play."
   },
   {
    "id": "ferry.rail",
@@ -842,7 +839,7 @@
     "tassel",
     "rafi"
    ],
-   "what": "A boy runs up looking at everybody's shoes: he is hunting for a little blue dog that sniffs them. (If the pink Gearling from the barrel is at the child's heels, he sees it first and shouts its name: Nugget.) His Gearlings blew away. Tassel asks if he is a Gearling, and he says who he is and what they are: Rafi, who looks after the Gearlings, his little wind-ups, and that big wind took them. Then he works out who the child is. Mara told the town a Skywright was coming today, and he asks: will they help him find them? He points back toward his roost. This meeting plays once: if the game is closed and opened again after it, Rafi is at his roost.",
+   "what": "A boy runs up looking at everybody's shoes: he is hunting for a little blue dog that sniffs them. (If the pink Gearling from the barrel is at the child's heels, he sees it first and shouts its name: Nugget.) His Gearlings blew away. Tassel asks if he is a Gearling, and he says who he is and what they are: Rafi, who looks after the Gearlings, his little wind-ups, and that big wind took them. Then he works out who the child is: they came off the ferry, with a light that talks, and Mara told the town a Skywright was coming today. Tassel asks what a Skywright is, and Rafi tells it, the way Mara told him: somebody who counts things right, so they work right. So the child can help him find his Gearlings, he says: please? He points back toward his roost. This meeting plays once: if the game is closed and opened again after it, Rafi is at his roost.",
    "whyNow": "He heard the ferry horn. A ferry means new shoes, and one of his Gearlings cannot leave shoes alone.",
    "cause": {
     "type": "child",
@@ -902,6 +899,15 @@
      "line": "rafi.dock.ask.01"
     },
     {
+     "line": "tassel.skywright.01"
+    },
+    {
+     "line": "rafi.dock.skywright.01"
+    },
+    {
+     "pause": 0.8
+    },
+    {
      "line": "rafi.dock.ask.02"
     },
     {
@@ -922,7 +928,9 @@
     "p.rafi.knows-skywright",
     "p.roost.early",
     "gearling.nugget.follows",
-    "p.reopen"
+    "p.reopen",
+    "p.rafi.skywright",
+    "world.skywrights"
    ],
    "asks": [
     {

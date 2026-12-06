@@ -187,17 +187,16 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.",
+   "text": "Not long now. Mara's waiting for you.",
    "example": {},
-   "note": "Said after her answer, or straight after her good morning if the child says nothing. It tells the child who is waiting, what for, and what is wrong.",
+   "note": "Said after her answer, or straight after her good morning if the child says nothing.",
    "facts": [
     "child.new",
-    "p.mara.sent",
     "mara.who"
    ],
    "source": "writer",
    "group": "gale.greet",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "a few steps",
@@ -210,38 +209,11 @@
    }
   },
   {
-   "id": "gale.greet.03",
-   "speaker": "gale",
-   "intent": "tell",
-   "scene": "ferry",
-   "text": "A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.",
-   "example": {},
-   "note": "Where every child hears what a Skywright is: Gale says it as a small joke about herself, not as a lesson.",
-   "facts": [
-    "world.skywrights",
-    "p.gale.skywright",
-    "child.new"
-   ],
-   "source": "writer",
-   "group": "gale.greet",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "a few steps",
-    "feeling": "dry, pleased",
-    "after": "she said who is waiting",
-    "onScreen": "Gale at the wheel under slack sails",
-    "next": "she gives them the run of the deck",
-    "ifInterrupted": "the child can walk away; she finishes the line",
-    "leadIn": ""
-   }
-  },
-  {
    "id": "gale.job.01",
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "Go on, have a look around. The whole deck's yours. Just don't climb the rail.",
+   "text": "Go on, have a look around. Just don't climb the rail.",
    "example": {},
    "note": "The first thing Gale gives the child to do, shaped like the dad's line in the user's own Riverheart opening: a permission and one limit.",
    "facts": [
@@ -251,7 +223,7 @@
    ],
    "source": "writer",
    "group": "gale.job",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "a few steps",

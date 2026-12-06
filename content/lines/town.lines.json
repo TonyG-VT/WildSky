@@ -35,7 +35,7 @@
    "speaker": "mara",
    "intent": "greet",
    "scene": "town",
-   "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose.",
+   "text": "Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.",
    "example": {},
    "note": "Mara is up on the windmill's scaffold with both hands on a rope. The camera turns to show her for a moment. She starts to wave, the rope slips, and she waves with her elbow.",
    "facts": [
@@ -46,7 +46,7 @@
    ],
    "source": "writer",
    "group": "mara.call",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "shouted down from the scaffold",

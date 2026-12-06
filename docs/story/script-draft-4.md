@@ -46,15 +46,13 @@ The child can say:
 
 *(the child picks a reply)*
 
-### Who is waiting, and the run of the deck
+### Mara is waiting, and the run of the deck
 
-*The deck, dawn. Gale says who is waiting: Mara, who has wanted a Skywright to teach ever since her windmill went crooked. She says what a Skywright does, as a joke about herself: the child counts things right and then they work right, and she just steers. Then she gives the child the first thing to do: go and look around, the whole deck is theirs, just mind the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.*
+*The deck, dawn. Gale says Mara is waiting for them. Then she gives the child the first thing to do: go and look around, just don't climb the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.*
 
-**Captain Gale:** Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.
+**Captain Gale:** Not long now. Mara's waiting for you.
 
-**Captain Gale:** A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.
-
-**Captain Gale:** Go on, have a look around. The whole deck's yours. Just don't climb the rail.
+**Captain Gale:** Go on, have a look around. Just don't climb the rail.
 
 *(the child walks off to look around)*
 
@@ -182,7 +180,7 @@ The child can say:
 
 ### Rafi
 
-*The foot of the grassy bank, at the edge of town, early morning. A boy runs up looking at everybody's shoes: he is hunting for a little blue dog that sniffs them. (If the pink Gearling from the barrel is at the child's heels, he sees it first and shouts its name: Nugget.) His Gearlings blew away. Tassel asks if he is a Gearling, and he says who he is and what they are: Rafi, who looks after the Gearlings, his little wind-ups, and that big wind took them. Then he works out who the child is. Mara told the town a Skywright was coming today, and he asks: will they help him find them? He points back toward his roost. This meeting plays once: if the game is closed and opened again after it, Rafi is at his roost.*
+*The foot of the grassy bank, at the edge of town, early morning. A boy runs up looking at everybody's shoes: he is hunting for a little blue dog that sniffs them. (If the pink Gearling from the barrel is at the child's heels, he sees it first and shouts its name: Nugget.) His Gearlings blew away. Tassel asks if he is a Gearling, and he says who he is and what they are: Rafi, who looks after the Gearlings, his little wind-ups, and that big wind took them. Then he works out who the child is: they came off the ferry, with a light that talks, and Mara told the town a Skywright was coming today. Tassel asks what a Skywright is, and Rafi tells it, the way Mara told him: somebody who counts things right, so they work right. So the child can help him find his Gearlings, he says: please? He points back toward his roost. This meeting plays once: if the game is closed and opened again after it, Rafi is at his roost.*
 
 *(Rafi runs up and looks behind the child's heels)*
 
@@ -194,11 +192,15 @@ The child can say:
 
 **Tassel:** Are you a Gearling?
 
-**Rafi:** No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.
+**Rafi:** No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them.
 
-**Rafi:** Wait. You're the Skywright! Mara said you'd come today.
+**Rafi:** You came on the ferry, with a talking light. You must be the Skywright!
 
-**Rafi:** Please, will you help me find them?
+**Tassel:** What's a Skywright?
+
+**Rafi:** Somebody who counts things right, so they work right! Mara says.
+
+**Rafi:** Then you can help me find them! Please?
 
 The child can say:
 
@@ -212,7 +214,7 @@ The child can say:
 
 *(the child picks a reply, or none)*
 
-**Rafi:** Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home.
+**Rafi:** Come on, it's this way! I've got to get back, in case they come home.
 
 *(Rafi runs ahead toward his roost and looks back; if the child wanders off he goes on, and is at the roost when they come)*
 
@@ -226,7 +228,7 @@ The child can say:
 
 *(the camera turns to Mara on the scaffold for a moment; the controls stay live)*
 
-**Mara:** Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose.
+**Mara:** Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.
 
 *(if Rafi is with the child)* **Rafi:** Mara, my Gearlings blew away!
 
@@ -276,13 +278,13 @@ The child can say:
 
 **Tassel:** Something's growling.
 
-**Rafi:** That's just Yawn. Yawn's asleep. Yawn slept through the whole wind!
+**Rafi:** Ha! That's just Yawn. Yawn slept right through that big wind.
 
 ### Rafi's three
 
 *The roost, morning. Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key takes a glint; when the count is done each does its own little habit. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and chimes sound at empty perches and nobody comes; ring fewer, and some of the three are not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. There is no second try at this first count: however the tapping went, what counts is the number the child rings, and either way the board ends up with a 3. (If the child taps on and on until the count passes ten, Rafi laughs and asks them to count again from the first one.) If the child walks away before telling, he counts them himself too. He never counts for a child who is only slow.*
 
-**Rafi:** Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?
+**Rafi:** These ones held on! But the wind came before I could write them on my board. Count them with me?
 
 *(the child taps each of the three; the Skywright says each number; each counted key takes a glint)*
 
@@ -290,7 +292,7 @@ The child can say:
 
 *(if the child tapped on and on and the count passed ten: they count the three again from the first)* **Rafi** (one of 8 versions; the rest are at the end): Whoa, that's way too many! Let's start again from the first one.
 
-**Rafi:** How many is that? Ring that many on my bell bar, and I'll chalk it.
+**Rafi:** How many is that? Ring it on my bells, and I'll write it down.
 
 *(the child taps a bell (the Skywright says its number softly), taps it again to set it, and pulls the bar: it rings that many perches)*
 
@@ -298,7 +300,7 @@ The child can say:
 
 **the Skywright (the child's own character):** Eight!
 
-*(if the child rang three)* **Rafi:** Three! I'm chalking it. Three home.
+*(if the child rang three)* **Rafi:** Three! Got it. Three home.
 
 *(if the child rang another number, or walked away before telling: Rafi counts them himself, touching each)* **Rafi:** Four.
 
@@ -470,7 +472,7 @@ The child can say:
 
 *(the low bell of ten rings; the plates light one to ten)*
 
-**Rafi:** Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten!
+**Rafi:** Ten! That's the bell of ten! They're all home!
 
 *(the ferry's horn toots back from the dock; people in the square turn to look)*
 
@@ -556,11 +558,11 @@ The child can say:
 
 *The roost, morning. All ten are home for good. Rafi rolls the cover up, because he wants to look at all ten, and thanks the child for what they really did: going up on Plum's roof, tipping Nugget out of the barrel, and every one of them counted home. If the child said something to him when they met, he brings it up. Then he tells them to hold still, and draws them on the other half of his board, the way they look, climbing, with Tassel beside them as a squiggle. He is never rubbing it out.*
 
-**Rafi:** That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home.
+**Rafi:** That's everybody. Cover off, I want to see them all. You went right up on Plum's roof! And Nugget was in a barrel the whole time. And they all got counted home.
 
 *(if the child said "I'll help you look!" when they met)* **Rafi:** You said you'd help me look. And you did.
 
-*(if the child asked "How many did you lose?" when they met)* **Rafi:** You asked how many I lost. Seven! I can count them now they're back.
+*(if the child asked "How many did you lose?" when they met)* **Rafi:** You asked how many I lost. It was seven! And they're all back.
 
 *(if the child asked about the blue dog when they met)* **Rafi:** And I was right about Wag and the shoes. Wag sniffed yours!
 
@@ -685,8 +687,7 @@ The child can say:
 ### gale.greet (Captain Gale)
 
 - **Captain Gale:** Morning, Skywright! Sleep all right?
-- **Captain Gale:** Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.
-- **Captain Gale:** A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.
+- **Captain Gale:** Not long now. Mara's waiting for you.
 
 ### gale.horn.early (Captain Gale)
 
@@ -708,7 +709,7 @@ The child can say:
 
 ### mara.call (Mara)
 
-- **Mara:** Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose.
+- **Mara:** Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.
 - **Mara:** Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either!
 
 ### rafi.answer (Rafi)
@@ -764,8 +765,8 @@ The child can say:
 
 ### rafi.dock.ask (Rafi)
 
-- **Rafi:** Wait. You're the Skywright! Mara said you'd come today.
-- **Rafi:** Please, will you help me find them?
+- **Rafi:** You came on the ferry, with a talking light. You must be the Skywright!
+- **Rafi:** Then you can help me find them! Please?
 
 ### rafi.draw (Rafi)
 
@@ -842,7 +843,7 @@ The child can say:
 
 - **Rafi:** And I was right about Wag and the shoes. Wag sniffed yours!
 - **Rafi:** You said you'd help me look. And you did.
-- **Rafi:** You asked how many I lost. Seven! I can count them now they're back.
+- **Rafi:** You asked how many I lost. It was seven! And they're all back.
 
 ### rafi.told.exact (Rafi)
 
@@ -1128,7 +1129,7 @@ The child can say:
 ## Counts
 
 - Beats: 37
-- Spoken lines (all versions): 417
-- Groups: 147
-- Words: 3240
-- Estimated minutes of talk, including pauses: 21.13
+- Spoken lines (all versions): 418
+- Groups: 149
+- Words: 3202
+- Estimated minutes of talk, including pauses: 20.90

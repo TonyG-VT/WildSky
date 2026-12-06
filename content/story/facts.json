@@ -2747,22 +2747,6 @@
    "status": "approved"
   },
   {
-   "id": "p.gale.skywright",
-   "kind": "event",
-   "about": [
-    "gale",
-    "tassel",
-    "child"
-   ],
-   "text": "Gale is the one who says what a Skywright is, in her good morning, as a joke about herself: a Skywright counts things right, and then they work right; she just steers.",
-   "source": {
-    "type": "proposal",
-    "by": "story-builder",
-    "why": "the plan says Skywrights keep count and that counting mends the world, but no line in it tells the child so. In round 1 an AI reader (Gemini, answering as a nine-year-old from the written story) could not say what a Skywright is"
-   },
-   "status": "proposed"
-  },
-  {
    "id": "p.town.dark-thread",
    "kind": "thing",
    "about": [
@@ -2982,7 +2966,7 @@
     "rafi",
     "child"
    ],
-   "text": "Rafi knows a Skywright is coming on today's ferry, because Mara told the town. When he works out who the child is, he asks them for help.",
+   "text": "Rafi knows a Skywright is coming on today's ferry, because Mara told the town. Seeing the child come off the ferry with a glowing thing that talks, he guesses who they are, and asks them for help.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3063,6 +3047,22 @@
     "type": "proposal",
     "by": "story-builder",
     "why": "the direction names the save points; this says what the story shows at each, so nobody meets Rafi or Tassel as a stranger twice"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.rafi.skywright",
+   "kind": "person",
+   "about": [
+    "rafi",
+    "tassel",
+    "child"
+   ],
+   "text": "Rafi is the one who says what a Skywright is, when Tassel asks at the dock: somebody who counts things right, so they work right (\"Mara says\").",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the plan says Skywrights keep count and that counting mends the world, but no line in it tells the child so. In round 1 an AI reader (Gemini, answering as a nine-year-old from the written story) could not say what a Skywright is. Said by Gale in drafts 3 to 5; in the first lineups AI readers picked that greeting as machine-written for explaining the game, so it became an answer to Tassel's question"
    },
    "status": "proposed"
   }

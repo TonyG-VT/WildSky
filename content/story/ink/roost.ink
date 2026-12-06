@@ -63,20 +63,20 @@ VAR all_home = false
     Over here! This is the roost. # speaker: rafi # id: rafi.roost.call.01 # needs: alone
 }
 Something's growling. # speaker: tassel # id: tassel.growl.01
-That's just Yawn. Yawn's asleep. Yawn slept through the whole wind! # speaker: rafi # id: rafi.growl.01
+Ha! That's just Yawn. Yawn slept right through that big wind. # speaker: rafi # id: rafi.growl.01
 -> roost_three
 
 === roost_three ===
-Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them? # speaker: rafi # id: rafi.dawn.ask.01
+These ones held on! But the wind came before I could write them on my board. Count them with me? # speaker: rafi # id: rafi.dawn.ask.01
 * [count the three and ring three on the bell bar] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring it on my bells, and I'll write it down. # speaker: rafi # id: rafi.dawn.how-many.01
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
-    Three! I'm chalking it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
+    Three! Got it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
 * { focus == "counts" } [count the three and ring another number] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring it on my bells, and I'll write it down. # speaker: rafi # id: rafi.dawn.how-many.01
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Four. # speaker: rafi # id: rafi.count.01
@@ -85,13 +85,13 @@ Some of my Gearlings stayed on their perches! I never got to chalk my board this
     Four. # speaker: child # id: sky.count.01
     Whoa, that's way too many! Let's start again from the first one. # speaker: rafi # id: rafi.dawn.again.01 # group: rafi.dawn.again
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring it on my bells, and I'll write it down. # speaker: rafi # id: rafi.dawn.how-many.01
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
-    Three! I'm chalking it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
+    Three! Got it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
 * { focus == "counts" } [count the three, then walk away before telling] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring it on my bells, and I'll write it down. # speaker: rafi # id: rafi.dawn.how-many.01
     Four. # speaker: rafi # id: rafi.count.01
     Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
 -
@@ -300,7 +300,7 @@ That's everybody! I think. After all that wind, I want to be sure. Count them al
             -> bell
 
 = bell
-Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten! # speaker: rafi # id: rafi.cheer.01
+Ten! That's the bell of ten! They're all home! # speaker: rafi # id: rafi.cheer.01
 -> roost_jolt
 
 === roost_jolt ===
@@ -391,12 +391,12 @@ Same again. How many will be home when these ones are up? # speaker: rafi # id: 
 
 === roost_thanks ===
 ~ all_home = true
-That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home. # speaker: rafi # id: rafi.thanks.01
+That's everybody. Cover off, I want to see them all. You went right up on Plum's roof! And Nugget was in a barrel the whole time. And they all got counted home. # speaker: rafi # id: rafi.thanks.01
 { rafi_reply == "help":
     You said you'd help me look. And you did. # speaker: rafi # id: rafi.thanks.remember-help # needs: rafi_reply == 'help'
 }
 { rafi_reply == "many":
-    You asked how many I lost. Seven! I can count them now they're back. # speaker: rafi # id: rafi.thanks.remember-many # needs: rafi_reply == 'many'
+    You asked how many I lost. It was seven! And they're all back. # speaker: rafi # id: rafi.thanks.remember-many # needs: rafi_reply == 'many'
 }
 { rafi_reply == "dog":
     And I was right about Wag and the shoes. Wag sniffed yours! # speaker: rafi # id: rafi.thanks.remember-dog # needs: rafi_reply == 'dog'

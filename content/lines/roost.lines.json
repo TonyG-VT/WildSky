@@ -7,7 +7,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "roost",
-   "text": "Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?",
+   "text": "These ones held on! But the wind came before I could write them on my board. Count them with me?",
    "example": {},
    "note": "The morning job the gust interrupted, done together: Rafi holds the chalk and the blank board, the child does the counting. He means the ones on the perches, whoever else is standing by.",
    "facts": [
@@ -18,7 +18,7 @@
    ],
    "source": "writer",
    "group": "rafi.dawn.ask",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -35,7 +35,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "roost",
-   "text": "How many is that? Ring that many on my bell bar, and I'll chalk it.",
+   "text": "How many is that? Ring it on my bells, and I'll write it down.",
    "example": {},
    "note": "The first time the bell bar is named. It is how Rafi calls Gearlings to their perches: tap a bell to hear its number, tap it again to set it, pull the bar, and it rings that many perches.",
    "facts": [
@@ -44,7 +44,7 @@
    ],
    "source": "writer",
    "group": "rafi.dawn.how-many",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -61,7 +61,7 @@
    "speaker": "rafi",
    "intent": "say",
    "scene": "roost",
-   "text": "{N}! I'm chalking it. {N} home.",
+   "text": "{N}! Got it. {N} home.",
    "example": {
     "N": "Three",
     "n": "three"
@@ -73,7 +73,7 @@
    ],
    "source": "writer",
    "group": "rafi.dawn.chalk",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -615,7 +615,7 @@
    "speaker": "rafi",
    "intent": "cheer",
    "scene": "roost",
-   "text": "Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten!",
+   "text": "Ten! That's the bell of ten! They're all home!",
    "example": {},
    "note": "The child's own count has just rung the low bell of ten. The cheer comes a second after the bell.",
    "facts": [
@@ -624,7 +624,7 @@
    ],
    "source": "writer",
    "group": "rafi.cheer",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "everyone",
     "distance": "close",
@@ -772,7 +772,7 @@
    "speaker": "rafi",
    "intent": "thanks",
    "scene": "roost",
-   "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home.",
+   "text": "That's everybody. Cover off, I want to see them all. You went right up on Plum's roof! And Nugget was in a barrel the whole time. And they all got counted home.",
    "example": {},
    "note": "He rolls the cover up to see all ten, then names what struck him most. Every route has the roof, the barrel and every Gearling counted home (by Rafi, by the child or by the bell bar), so the line is true on all of them.",
    "facts": [
@@ -784,7 +784,7 @@
    ],
    "source": "writer",
    "group": "rafi.thanks",
-   "rev": 4,
+   "rev": 5,
    "direction": {
     "to": "the child",
     "distance": "close",

@@ -5,7 +5,7 @@ VAR with_rafi = true
 -> dock_land
 
 === dock_land ===
->> gale.dock.01
+>> gale.dock.01 # did: came on the ferry
 >> gale.dock.02
 * [go straight on along the dock]
     -> dock_moves
@@ -37,6 +37,8 @@ VAR with_rafi = true
 >> tassel.gearling.01
 >> rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
 >> rafi.dock.ask.01
+>> tassel.skywright.01
+>> rafi.dock.skywright.01
 >> rafi.dock.ask.02
 -> dock_rafi_reply
 

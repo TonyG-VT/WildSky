@@ -40,7 +40,7 @@
    ]
   },
   "does": {
-   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, works out that they are the Skywright Mara said was coming and asks for their help, runs ahead to the roost, counts with them, shows once how he counts on from his board, and chalks every Gearling that lands.",
+   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, works out that they are the Skywright Mara said was coming, tells Tassel what a Skywright is, and asks for their help, runs ahead to the roost, counts with them, shows once how he counts on from his board, and chalks every Gearling that lands.",
    "facts": [
     "dock.rafi-runs",
     "dock.rafi-says",

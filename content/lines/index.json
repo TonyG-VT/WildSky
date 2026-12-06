@@ -287,18 +287,8 @@
       "scene": "ferry",
       "group": "gale.greet",
       "source": "writer",
-      "text": "Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.",
-      "hash": "fa7494f8a70f",
-      "file": "content/lines/ferry.lines.json"
-    },
-    {
-      "id": "gale.greet.03",
-      "speaker": "gale",
-      "scene": "ferry",
-      "group": "gale.greet",
-      "source": "writer",
-      "text": "A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.",
-      "hash": "af4d9368c2dc",
+      "text": "Not long now. Mara's waiting for you.",
+      "hash": "cc97d5fba37f",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -357,8 +347,8 @@
       "scene": "ferry",
       "group": "gale.job",
       "source": "writer",
-      "text": "Go on, have a look around. The whole deck's yours. Just don't climb the rail.",
-      "hash": "7acd8c839a04",
+      "text": "Go on, have a look around. Just don't climb the rail.",
+      "hash": "0e2ce43415d8",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -467,8 +457,8 @@
       "scene": "town",
       "group": "mara.call",
       "source": "writer",
-      "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose.",
-      "hash": "bdebe0fcddde",
+      "text": "Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.",
+      "hash": "7226be6344ae",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -827,8 +817,8 @@
       "scene": "roost",
       "group": "rafi.cheer",
       "source": "writer",
-      "text": "Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten!",
-      "hash": "6b0c62a5ca71",
+      "text": "Ten! That's the bell of ten! They're all home!",
+      "hash": "9ef98a100262",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -927,8 +917,8 @@
       "scene": "roost",
       "group": "rafi.dawn.ask",
       "source": "writer",
-      "text": "Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?",
-      "hash": "40621a35e53c",
+      "text": "These ones held on! But the wind came before I could write them on my board. Count them with me?",
+      "hash": "f146cfac6636",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -937,8 +927,8 @@
       "scene": "roost",
       "group": "rafi.dawn.chalk",
       "source": "writer",
-      "text": "{N}! I'm chalking it. {N} home.",
-      "hash": "fff79441c88c",
+      "text": "{N}! Got it. {N} home.",
+      "hash": "c6f3f76175bd",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -947,8 +937,8 @@
       "scene": "roost",
       "group": "rafi.dawn.how-many",
       "source": "writer",
-      "text": "How many is that? Ring that many on my bell bar, and I'll chalk it.",
-      "hash": "648ee6728b27",
+      "text": "How many is that? Ring it on my bells, and I'll write it down.",
+      "hash": "ae29b436d8a2",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -957,8 +947,8 @@
       "scene": "dock",
       "group": "rafi.dock.ask",
       "source": "writer",
-      "text": "Wait. You're the Skywright! Mara said you'd come today.",
-      "hash": "7b59180cbe48",
+      "text": "You came on the ferry, with a talking light. You must be the Skywright!",
+      "hash": "c60101b7c985",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -967,8 +957,8 @@
       "scene": "dock",
       "group": "rafi.dock.ask",
       "source": "writer",
-      "text": "Please, will you help me find them?",
-      "hash": "8a871e3db889",
+      "text": "Then you can help me find them! Please?",
+      "hash": "6f252531233a",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -987,8 +977,8 @@
       "scene": "dock",
       "group": "rafi.dock.come",
       "source": "writer",
-      "text": "Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home.",
-      "hash": "a4f0327025bd",
+      "text": "Come on, it's this way! I've got to get back, in case they come home.",
+      "hash": "977def16eaee",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1012,13 +1002,23 @@
       "file": "content/lines/dock.lines.json"
     },
     {
+      "id": "rafi.dock.skywright.01",
+      "speaker": "rafi",
+      "scene": "dock",
+      "group": "rafi.dock.skywright",
+      "source": "writer",
+      "text": "Somebody who counts things right, so they work right! Mara says.",
+      "hash": "4767389144bb",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
       "id": "rafi.dock.who.01",
       "speaker": "rafi",
       "scene": "dock",
       "group": "rafi.dock.who",
       "source": "writer",
-      "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.",
-      "hash": "5a170f2a9976",
+      "text": "No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them.",
+      "hash": "4c017368d9fe",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1257,8 +1257,8 @@
       "scene": "roost",
       "group": "rafi.growl",
       "source": "writer",
-      "text": "That's just Yawn. Yawn's asleep. Yawn slept through the whole wind!",
-      "hash": "c503e674a62e",
+      "text": "Ha! That's just Yawn. Yawn slept right through that big wind.",
+      "hash": "00a6215ef61c",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -1697,8 +1697,8 @@
       "scene": "roost",
       "group": "rafi.thanks",
       "source": "writer",
-      "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home.",
-      "hash": "55fcaf5196b1",
+      "text": "That's everybody. Cover off, I want to see them all. You went right up on Plum's roof! And Nugget was in a barrel the whole time. And they all got counted home.",
+      "hash": "40832423c31e",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1727,8 +1727,8 @@
       "scene": "roost",
       "group": "rafi.thanks.remember",
       "source": "writer",
-      "text": "You asked how many I lost. Seven! I can count them now they're back.",
-      "hash": "bf7b15ccb66d",
+      "text": "You asked how many I lost. It was seven! And they're all back.",
+      "hash": "ff7dad0df98e",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -2560,6 +2560,16 @@
       "text": "That thread's gone dark. Is it asleep? Like Yawn?",
       "hash": "e84099777e73",
       "file": "content/lines/ending.lines.json"
+    },
+    {
+      "id": "tassel.skywright.01",
+      "speaker": "tassel",
+      "scene": "dock",
+      "group": "tassel.skywright",
+      "source": "writer",
+      "text": "What's a Skywright?",
+      "hash": "6c7f375bad70",
+      "file": "content/lines/dock.lines.json"
     },
     {
       "id": "tassel.squiggle.01",

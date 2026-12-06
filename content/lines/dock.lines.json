@@ -430,7 +430,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "dock",
-   "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.",
+   "text": "No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them.",
    "example": {},
    "note": "Who he is and what Gearlings are, as the answer to Tassel's question. He holds his hands a Gearling's height apart and turns a key in the air.",
    "facts": [
@@ -440,7 +440,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.who",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "Tassel and the child",
     "distance": "close",
@@ -457,16 +457,16 @@
    "speaker": "rafi",
    "intent": "say",
    "scene": "dock",
-   "text": "Wait. You're the Skywright! Mara said you'd come today.",
+   "text": "You came on the ferry, with a talking light. You must be the Skywright!",
    "example": {},
-   "note": "Rafi works out who the child is. The whole town knows a Skywright is coming on today's ferry.",
+   "note": "Rafi puts it together: the child came off the ferry, with a glowing thing that talks, and Mara told the town a Skywright was coming today.",
    "facts": [
     "p.rafi.knows-skywright",
     "child.new"
    ],
    "source": "writer",
    "group": "rafi.dock.ask",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -479,11 +479,63 @@
    }
   },
   {
+   "id": "tassel.skywright.01",
+   "speaker": "tassel",
+   "intent": "ask",
+   "scene": "dock",
+   "text": "What's a Skywright?",
+   "example": {},
+   "note": "Tassel asks what a six-year-old would ask. It has never heard the word.",
+   "facts": [
+    "tassel.just-woke",
+    "p.tassel.asks"
+   ],
+   "source": "writer",
+   "group": "tassel.skywright",
+   "rev": 1,
+   "direction": {
+    "to": "Rafi",
+    "distance": "close",
+    "feeling": "curious",
+    "after": "Rafi called the child the Skywright",
+    "onScreen": "Tassel bobbing up to look at Rafi",
+    "next": "Rafi answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "rafi.dock.skywright.01",
+   "speaker": "rafi",
+   "intent": "tell",
+   "scene": "dock",
+   "text": "Somebody who counts things right, so they work right! Mara says.",
+   "example": {},
+   "note": "Rafi repeats what Mara told the town, the way a seven-year-old repeats a grown-up. It ties who the child is to what he needs: his Gearlings counted.",
+   "facts": [
+    "world.skywrights",
+    "p.rafi.skywright"
+   ],
+   "source": "writer",
+   "group": "rafi.dock.skywright",
+   "rev": 1,
+   "direction": {
+    "to": "Tassel",
+    "distance": "close",
+    "feeling": "sure of himself",
+    "after": "Tassel asked what a Skywright is",
+    "onScreen": "Rafi looking the child up and down, then at Tassel",
+    "next": "he asks the child for help",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
    "id": "rafi.dock.ask.02",
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "Please, will you help me find them?",
+   "text": "Then you can help me find them! Please?",
    "example": {},
    "note": "The ask. He points back toward the town, where his roost is. The replies change how the child says yes, never whether they were asked.",
    "facts": [
@@ -493,7 +545,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.ask",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -666,7 +718,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home.",
+   "text": "Come on, it's this way! I've got to get back, in case they come home.",
    "example": {},
    "note": "After any reply, or none. He runs ahead and looks back. It is also why he stays at the roost afterwards: somebody has to be there to count each one up.",
    "facts": [
@@ -675,7 +727,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.come",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",

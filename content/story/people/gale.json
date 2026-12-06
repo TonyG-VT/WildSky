@@ -18,7 +18,7 @@
   "p.gale.stays",
   "p.gale.remembers",
   "p.gale.word",
-  "p.gale.skywright"
+  "p.rafi.skywright"
  ],
  "five": {
   "who": {
@@ -39,14 +39,14 @@
    ]
   },
   "does": {
-   "text": "Greets the child, says who is waiting and what a Skywright does, gives them the run of the deck, calls out when the gust comes, checks they are all right, says what the threads and Tassel are, offers Tassel its name, and when the town shows lets the child blow the horn that brings the ferry in. Then she stays with her ferry: she is not sailing in this wind.",
+   "text": "Greets the child, says Mara is waiting, gives them the run of the deck, calls out when the gust comes, checks they are all right, says what the threads and Tassel are, offers Tassel its name, and when the town shows lets the child blow the horn that brings the ferry in. Then she stays with her ferry: she is not sailing in this wind.",
    "facts": [
     "child.new",
     "p.gale.job",
     "gale.calls",
     "ferry.dock-on-horn",
     "p.gale.word",
-    "p.gale.skywright",
+    "p.rafi.skywright",
     "p.dock.way",
     "p.gale.stays"
    ]

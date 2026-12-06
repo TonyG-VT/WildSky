@@ -6,7 +6,7 @@ VAR with_rafi = true
 -> dock_land
 
 === dock_land ===
-Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it. # speaker: gale # id: gale.dock.01
+Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it. # speaker: gale # id: gale.dock.01 # did: came on the ferry
 Watch the gap! That wind took a plank right out. # speaker: gale # id: gale.dock.02
 * [go straight on along the dock]
     -> dock_moves
@@ -36,9 +36,11 @@ Watch the gap! That wind took a plank right out. # speaker: gale # id: gale.dock
 }
 My Gearlings blew away! # speaker: rafi # id: rafi.dock.blew.01
 Are you a Gearling? # speaker: tassel # id: tassel.gearling.01
-No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them. # speaker: rafi # id: rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
-Wait. You're the Skywright! Mara said you'd come today. # speaker: rafi # id: rafi.dock.ask.01
-Please, will you help me find them? # speaker: rafi # id: rafi.dock.ask.02
+No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them. # speaker: rafi # id: rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
+You came on the ferry, with a talking light. You must be the Skywright! # speaker: rafi # id: rafi.dock.ask.01
+What's a Skywright? # speaker: tassel # id: tassel.skywright.01
+Somebody who counts things right, so they work right! Mara says. # speaker: rafi # id: rafi.dock.skywright.01
+Then you can help me find them! Please? # speaker: rafi # id: rafi.dock.ask.02
 -> dock_rafi_reply
 
 === dock_rafi_reply ===
@@ -56,7 +58,7 @@ Please, will you help me find them? # speaker: rafi # id: rafi.dock.ask.02
     That's Wag. Wag loves shoes! And the ferry's full of new ones. # speaker: rafi # id: rafi.answer.dog
 * [say nothing]
 -
-Come on! Their roost's this way. That's where they live. I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
+Come on, it's this way! I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
 * [wander off, and come under the windmill alone]
@@ -67,7 +69,7 @@ Come on! Their roost's this way. That's where they live. I've got to get back, i
 { with_rafi:
     It's not waving at you. It's broken. Some bits came off this morning, so it wobbles. Then the wind goes crazy. # speaker: rafi # id: rafi.waving.01 # needs: with_rafi
 }
-Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose. # speaker: mara # id: mara.call.01 # enter: mara
+Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose. # speaker: mara # id: mara.call.01 # enter: mara
 { with_rafi:
     Mara, my Gearlings blew away! # speaker: rafi # id: rafi.mara.01 # needs: with_rafi
     Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.02 # needs: with_rafi

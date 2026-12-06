@@ -34,7 +34,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "roost",
-   "text": "That's just Yawn. Yawn's asleep. Yawn slept through the whole wind!",
+   "text": "Ha! That's just Yawn. Yawn slept right through that big wind.",
    "example": {},
    "note": "Rafi laughs and points at the sleeping one.",
    "facts": [
@@ -44,7 +44,7 @@
    ],
    "source": "writer",
    "group": "rafi.growl",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "Tassel",
     "distance": "close",
@@ -270,7 +270,7 @@
    "speaker": "rafi",
    "intent": "remember",
    "scene": "roost",
-   "text": "You asked how many I lost. Seven! I can count them now they're back.",
+   "text": "You asked how many I lost. It was seven! And they're all back.",
    "example": {},
    "note": "Only if the child asked \"How many did you lose?\" at the dock. He did not know then. Seven is always true here: three stayed and ten are home.",
    "facts": [
@@ -280,7 +280,7 @@
    ],
    "source": "writer",
    "group": "rafi.thanks.remember",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",

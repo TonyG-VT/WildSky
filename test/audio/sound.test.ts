@@ -3,7 +3,9 @@
 // off, the voice for the captions, a sound on the game clock, a button saying its own word, and a bot's
 // silent run.
 import { describe, expect, it } from 'vitest';
-import { createTestClock } from '../../library/rh-game-clock/index.ts';
+import { createTestClock, flushMicrotasks } from '../../library/rh-game-clock/index.ts';
+import { createLineLibrary } from '../../library/rh-captions/library.ts';
+import { createReadingSpeaker } from '../../src/captions/speaker.ts';
 import type { Mixer, MixerReport, PlayOptions, Playing } from '../../src/audio/mixer.ts';
 import { createSound, wordLineId } from '../../src/audio/sound.ts';
 import { VOICE_INDEX_SCHEMA, type VoiceIndex } from '../../src/audio/voice-index.ts';
@@ -71,6 +73,26 @@ const looks: VoiceIndex = {
 };
 
 describe('the sound director', () => {
+    it('stops the mixer when a voice-start listener clears the caption', async () => {
+        const mixer = fakeMixer();
+        const clock = createTestClock();
+        const sound = createSound({ clock, mixer });
+        sound.useVoices({ index, fileUrl: (f) => f });
+        sound.wake();
+        const library = createLineLibrary([{ lines: [
+            { id: 'roost.hello', speaker: 'rafi', intent: 'talk', everyLevel: { text: 'Hello!' } }
+        ] }]);
+        const speaker = createReadingSpeaker({ clock, library, voice: sound.voice });
+        sound.onVoice((event) => { if (event.at !== null) speaker.clear(); });
+        const line = speaker.say('roost.hello', { level: 'early' });
+        await flushMicrotasks();
+        clock.advance(1);
+        await line;
+        expect(speaker.state().playing).toBe(false);
+        expect(mixer.played.filter((play) => !play.stopped)).toEqual([]);
+        expect(mixer.speakingNow).toBe(0);
+    });
+
     it('puts each kind of sound under its own volume, and a change reaches what already plays', async () => {
         const mixer = fakeMixer();
         const sound = createSound({ clock: createTestClock(), mixer, speak: null });

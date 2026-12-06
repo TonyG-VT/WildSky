@@ -12,7 +12,8 @@
  * - the built game, dist/ (what ships): every text file, whole. Built code carries no comments, so any
  *   "riverheart" or "rh-" name there is an identifier the game uses;
  * - the game's source (src/, index.html, public/, content/ when it exists) with comments and import paths
- *   left out, since comments rightly say where code came from and imports name the library's rh-* entries;
+ *   left out, since comments rightly say where code came from and imports name the library's rh-* entries.
+ *   Source READMEs, the voice recording guide and the story room's provenance fields can give credits too;
  * - every file and folder name in those places.
  * The retired companion name and IXL's name count everywhere, comments too. The library's own copies
  * (library/) are the library's and aren't read; the game's forks of them are.
@@ -20,6 +21,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 
 // Built from parts, so this file doesn't hold the retired name itself (as tools/checks/precommit.py does).
 const RETIRED = 'P' + 'ip';
@@ -105,6 +107,35 @@ export function codeOnly(text, ext) {
     return out.replace(/((?:\bimport|\bexport)[^;'"`]*?\bfrom\s*|\bimport\s*\(?\s*)(['"])[^'"\n]*\2/g, (m, head, q) => `${head}${q}${q}`);
 }
 
+/** Remove only the author credits from the identifier check. Raw text still goes to the other two rules. */
+function sourceIdentifiers(file, text) {
+    if (/^(src|content)\/(?:.*\/)?README\.md$/i.test(file) || file === 'content/voice/STAND-IN.md') return '';
+
+    let list, field;
+    if (/^content\/lines\/[^/]+\.lines\.json$/.test(file)) { list = 'lines'; field = ['note']; }
+    else if (file === 'content/story/facts.json') { list = 'facts'; field = ['source', 'why']; }
+    else if (file === 'content/lines/slop.json') { field = ['source']; }
+    else return codeOnly(text, extname(file));
+
+    // Use the parser's source ranges so an adjacent caption or ID on the same line is still scanned
+    // and its diagnostic keeps the original line number. Only string values in these slots are notes.
+    const doc = parseDocument(text, { schema: 'json' });
+    if (doc.errors.length) return text;
+    const entries = list ? doc.get(list, true) : undefined;
+    const records = list ? (isSeq(entries) ? entries.items : []) : [doc.contents];
+    const parts = [];
+    let offset = 0;
+    for (const record of records) {
+        if (!isMap(record)) continue;
+        const note = record.getIn(field, true);
+        if (!isScalar(note) || typeof note.value !== 'string' || !note.range) continue;
+        const [start, end] = note.range;
+        parts.push(text.slice(offset, start), text.slice(start, end).replace(/[^\n]/g, ' '));
+        offset = end;
+    }
+    return parts.join('') + text.slice(offset);
+}
+
 const found = [];
 function scan(text, file, withComments, code) {
     const lines = text.split('\n');
@@ -140,7 +171,8 @@ for (const base of sources) {
         if (dir || !TEXT.has(extname(path))) continue;
         const text = readFileSync(path, 'utf8');
         read++;
-        scan(text, relative(root, path), false, codeOnly(text, extname(path)));
+        const file = relative(root, path);
+        scan(text, file, false, sourceIdentifiers(file, text));
     }
 }
 for (const path of single) {

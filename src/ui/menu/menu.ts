@@ -30,6 +30,7 @@ import type { WordId } from '../../core/words.ts';
 import type { FullScreen } from '../../page/full-screen.ts';
 import { el, picture, setShown } from '../dom.ts';
 import type { GrownUpPanel } from '../grown-up/grown-up.ts';
+import { problemShown } from '../problem.ts';
 import { PICTURES } from '../pictures.ts';
 import { sayFirstGroup } from '../say-first.ts';
 import { words } from '../words.ts';
@@ -210,7 +211,7 @@ export function mountMenu(deps: MenuDeps): Menu {
     }
 
     function open(): void {
-        if (isOpen || !available) return;
+        if (isOpen || !available || problemShown()) return;
         isOpen = true;
         deps.onOpen?.();
         clock.pause(MENU_PAUSE);
@@ -261,6 +262,7 @@ export function mountMenu(deps: MenuDeps): Menu {
 
     // ---------- the keys ----------
     const onKey = (e: KeyboardEvent): void => {
+        if (problemShown()) return;
         if (isOpen && !grownUp.isOpen() && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab')) {
             const list = order();
             const at = list.indexOf(document.activeElement as HTMLElement);

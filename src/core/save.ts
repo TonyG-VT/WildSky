@@ -57,6 +57,8 @@ export interface SaveData {
     readonly place: string | null;
     /** Where the child last stood on safe ground, or null before they have. */
     readonly safeSpot: SafeSpot | null;
+    /** Lets the grown-up page explain a repair on later visits by this player. */
+    readonly recovered?: true;
     /** True once the end card has shown. */
     readonly ended: boolean;
     /** Each part's own state, by the part's name ("roost"): plain JSON that part reads and checks. */
@@ -115,6 +117,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
 };
 
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128;
+const isFields = (v: unknown): v is Raw => isRecord(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const revOf = (v: unknown): number => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0);
 
@@ -127,17 +130,11 @@ export function safeSpotOf(v: unknown): SafeSpot | null {
 /** The sections that are plain JSON objects keyed by name; anything else is dropped. */
 function sectionsOf(v: unknown): Record<string, Json> {
     if (!isRecord(v)) return {};
-    const out: Record<string, Json> = {};
-    for (const [key, value] of Object.entries(v)) if (isId(key) && isJson(value)) out[key] = value;
-    return out;
+    return Object.fromEntries(Object.entries(v).filter((entry): entry is [string, Json] => isId(entry[0]) && isJson(entry[1])));
 }
 
-/**
- * Brings a stored save up to today's shape. A field that is missing or malformed gets a fresh save's
- * value; unknown extra fields are kept, so a part added later finds its own. Throws SaveTooNewError for
- * a save from a newer copy, and NotASaveError for something that isn't a save.
- */
-export function migrate(raw: unknown, migrations: Readonly<Record<number, Migration>> = MIGRATIONS, version: number = SAVE_VERSION): SaveData {
+/** Apply the version migrations before any normalisation can hide a damaged field. */
+function upgradeFields(raw: unknown, migrations: Readonly<Record<number, Migration>>, version: number): Raw {
     if (!isRecord(raw)) throw new NotASaveError('not an object');
     const v = raw['v'];
     // the version first: a newer copy's save may have changed anything else (renamed the player, say)
@@ -150,12 +147,15 @@ export function migrate(raw: unknown, migrations: Readonly<Record<number, Migrat
         if (!step) throw new NotASaveError(`no migration from save version ${at} to ${at + 1}`);
         data = { ...step(data), v: at + 1 };
     }
-    const fresh = newSave(isId(data['player']) ? data['player'] : (raw['player'] as string));
+    return isId(data['player']) ? data : { ...data, player: raw['player'] };
+}
+
+function normalizedSave(data: Raw, version: number): SaveData {
     return {
         ...data,
         v: version,
         rev: revOf(data['rev']),
-        player: fresh.player,
+        player: data['player'] as string,
         look: isId(data['look']) ? data['look'] : null,
         name: isId(data['name']) ? data['name'] : null,
         docked: data['docked'] === true,
@@ -164,6 +164,15 @@ export function migrate(raw: unknown, migrations: Readonly<Record<number, Migrat
         ended: data['ended'] === true,
         sections: sectionsOf(data['sections'])
     } as SaveData;
+}
+
+/**
+ * Brings a stored save up to today's shape. A field that is missing or malformed gets a fresh save's
+ * value; unknown extra fields are kept, so a part added later finds its own. Throws SaveTooNewError for
+ * a save from a newer copy, and NotASaveError for something that isn't a save.
+ */
+export function migrate(raw: unknown, migrations: Readonly<Record<number, Migration>> = MIGRATIONS, version: number = SAVE_VERSION): SaveData {
+    return normalizedSave(upgradeFields(raw, migrations, version), version);
 }
 
 /** Which stored record a write may replace: its revision and its player. */
@@ -202,34 +211,134 @@ export function refusalOf(stored: unknown, expect: WriteExpect): Error | null {
     return null;
 }
 
+/** A database version change closes this writer even while the player is idle. */
+export class ReloadSaveError extends Error {
+    constructor() {
+        super('A newer copy of the game opened the saves. Reload this page.');
+        this.name = 'ReloadSaveError';
+    }
+}
+
+/** Apply in one transaction with the read that produced it. Each backup is a distinct record. */
+export interface SaveRepair {
+    readonly data: SaveData;
+    readonly backups: readonly { readonly key: string; readonly value: unknown }[];
+}
+export type InspectSave = (raw: unknown) => SaveRepair | undefined;
+export type SectionReaders = Readonly<Record<string, (raw: unknown) => unknown>>;
+
+// The browser and Node both implement the same clone used by IndexedDB. The engine-free TS project
+// deliberately has no DOM library, so give the platform operation its narrow signature here.
+const copyValue = (globalThis as typeof globalThis & { structuredClone<T>(value: T): T }).structuredClone;
+
+/** The lesson adapter saves its original and its restarted lesson in the same shell checkpoint.
+ * Also archive each new backup outside the replaceable player slot so it survives New Player. */
+export function newSectionBackups(previous: unknown, data: SaveData): SaveRepair['backups'] {
+    const before = isRecord(previous) && isRecord(previous['sections']) ? previous['sections'] : {};
+    const added = [];
+    for (const [name, value] of Object.entries(data.sections)) {
+        const match = /^(.+)\.unreadable(?:\.\d+)?$/.exec(name);
+        if (match && !Object.hasOwn(before, name)) added.push({ key: `backup/${match[1]!}/${randomId()}`, value });
+    }
+    return added;
+}
+
+/** Read the envelope and each independently owned section. Preserve unreadable values exactly as stored. */
+export function repairOnOpen(raw: unknown, migrations: Readonly<Record<number, Migration>>, version: number, readers: SectionReaders): SaveRepair | undefined {
+    if (raw === undefined) return;
+    const backups: { key: string; value: unknown }[] = [];
+    const backup = (owner: string, value: unknown): void => {
+        backups.push({ key: `backup/${owner}/${randomId()}`, value });
+    };
+    let data: SaveData;
+    const fields = isRecord(raw) ? raw : {};
+    const current = fields['v'] === version;
+    const rawSections = isFields(fields['sections']) ? fields['sections'] : {};
+    // A broken envelope with a known format can still contain independently readable sections.
+    let originals = current ? rawSections : {};
+    try {
+        const upgraded = upgradeFields(current ? raw : copyValue(raw), migrations, version);
+        data = normalizedSave(upgraded, version);
+        originals = isFields(upgraded['sections']) ? upgraded['sections'] : {};
+        // Check fields spread through migrate() as well. A structured-clone value there would
+        // otherwise make every subsequent JSON checkpoint fail. Sections are checked individually.
+        const { sections: _sections, ...envelope } = upgraded;
+        if (!isJson(envelope)) throw new NotASaveError('bad envelope');
+        if (current) {
+            for (const key of ['rev', 'look', 'name', 'docked', 'place', 'ended'] as const) {
+                if (fields[key] !== data[key]) throw new NotASaveError(key);
+            }
+            if ((fields['safeSpot'] !== null && !safeSpotOf(fields['safeSpot'])) || !isFields(fields['sections'])) throw new NotASaveError('bad place or sections');
+        }
+    } catch {
+        data = {
+            ...newSave(isId(fields['player']) ? fields['player'] : undefined),
+            v: version, rev: revOf(fields['rev']),
+            look: isId(fields['look']) ? fields['look'] : null,
+            name: isId(fields['name']) ? fields['name'] : null
+        };
+        backup('player', raw);
+    }
+    let migrated = fields['v'] !== version;
+    const sections: Record<string, Json> = Object.create(null) as Record<string, Json>;
+    for (const [owner, value] of Object.entries(originals)) {
+        try {
+            if (!isId(owner) || !isJson(value)) throw new NotASaveError('bad section');
+            if (Object.hasOwn(readers, owner)) {
+                const result = readers[owner]!(copyValue(value));
+                if (result !== undefined) {
+                    if (!isJson(result)) throw new NotASaveError('section migration returned invalid data');
+                    sections[owner] = result;
+                    if (JSON.stringify(result) !== JSON.stringify(value)) migrated = true;
+                    continue;
+                }
+            } else if (owner === 'roost' && isRecord(value) && 'v' in value) {
+                // The standalone shell has no lesson package yet. Protect its known format boundary;
+                // joined builds supply the lesson's full reader, including its migrations.
+                if (!Number.isSafeInteger(value['v']) || (value['v'] as number) < 1 || (value['v'] as number) > 2) throw new NotASaveError('roost version');
+            }
+            sections[owner] = value;
+        } catch {
+            backup(owner, Object.hasOwn(rawSections, owner) ? rawSections[owner] : value);
+        }
+    }
+    if (backups.length || migrated) {
+        return { data: { ...data, rev: data.rev + 1, ...(backups.length ? { recovered: true } : {}), sections }, backups };
+    }
+    return undefined;
+}
+
 /** Where saves are kept. The page's store is IndexedDB; tests and private windows use memory. */
 export interface SaveStore {
-    /** "indexeddb" on the device's storage; "memory" when that can't be used (it lasts until the page closes). */
     readonly kind: 'indexeddb' | 'memory';
-    /** Why the device's storage isn't being used, when it isn't. */
     readonly problem?: string;
-    /** The stored save as it was written (not yet migrated), or undefined when there is none. */
-    read(): Promise<unknown>;
-    /**
-     * Stores `data` only while the stored record is still the one `expect` names, checked in the same
-     * transaction as the write (refusalOf); otherwise rejects with StaleSaveError or SaveTooNewError and
-     * leaves the stored record as it was. Rejects with the store's own error when the write fails.
-     */
+    /** Inspect, back up and repair under one lock. Return the committed record. */
+    read(inspect?: InspectSave): Promise<unknown>;
     write(data: SaveData, expect: WriteExpect): Promise<void>;
+    /** Also calls back if the connection already closed for an upgrade. */
+    onUpgrade?(listener: () => void): void;
 }
 
 /** A store that lasts until the page closes: for tests, bots, and browsers whose storage is off. */
 export function memoryStore(problem?: string, start?: unknown): SaveStore {
-    let text: string | undefined = start === undefined ? undefined : JSON.stringify(start);
-    const read = (): unknown => (text === undefined ? undefined : JSON.parse(text) as unknown);
+    let value = copyValue(start);
+    const backups = new Map<string, unknown>();
     return {
         kind: 'memory',
         ...(problem === undefined ? {} : { problem }),
-        async read() { return read(); },
+        async read(inspect) {
+            const repair = inspect?.(value);
+            if (repair) {
+                for (const entry of repair.backups) backups.set(entry.key, entry.value);
+                value = repair.data;
+            }
+            return copyValue(value);
+        },
         async write(data, expect) {
-            const refused = refusalOf(read(), expect);
+            const refused = refusalOf(value, expect);
             if (refused) throw refused;
-            text = JSON.stringify(data);
+            for (const entry of newSectionBackups(value, data)) backups.set(entry.key, entry.value);
+            value = copyValue(data);
         }
     };
 }

@@ -7,6 +7,8 @@
  * context, so its own IndexedDB.
  */
 import type { Page } from 'playwright';
+import { PLAYER_DATABASE_VERSION } from '../../src/game/save.ts';
+import { SAVE_VERSION } from '../../src/core/save.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
 
@@ -31,7 +33,7 @@ const stored = (page: Page): Promise<Record<string, unknown> | null> => page.eva
 }));
 /** Puts a record straight into IndexedDB, as another copy of the game would. */
 const put = (page: Page, value: unknown): Promise<void> => page.evaluate((v) => new Promise<void>((resolve, reject) => {
-    const req = indexedDB.open('aetherwild', 1);
+    const req = indexedDB.open('aetherwild');
     req.onupgradeneeded = () => { req.result.createObjectStore('saves'); };
     req.onsuccess = () => {
         const tx = req.result.transaction('saves', 'readwrite');
@@ -42,8 +44,8 @@ const put = (page: Page, value: unknown): Promise<void> => page.evaluate((v) => 
     req.onerror = () => reject(req.error);
 }), value);
 
-/** A save at five perched, as the shell writes it. */
-const FIVE = { v: 2, rev: 3, player: 'child-1', look: 'look-2', name: 'name-1', docked: true, place: 'shell-view', safeSpot: null, ended: false, sections: { roost: { perched: 5 } } };
+/** An opaque practice checkpoint at five. The real roost owns a separate, validated format. */
+const FIVE = { v: SAVE_VERSION, rev: 3, player: 'child-1', look: 'look-2', name: 'name-1', docked: true, place: 'shell-view', safeSpot: null, ended: false, sections: { practice: { perched: 5 } } };
 
 /** Opens the game on a stored save: a first page writes the record, then the page opens again on it. */
 async function openOn(record: unknown, init?: string): Promise<Page> {
@@ -61,28 +63,42 @@ describe('saves that must not be written over', () => {
         const a = await openOn(FIVE);
         const b = await site!.open('');
         await ready(b);
-        expect(await game(a, '(g) => g.save.read().sections')).toEqual({ roost: { perched: 5 } });
-        expect(await game(b, '(g) => g.save.read().sections')).toEqual({ roost: { perched: 5 } });
-        await game(a, '(g) => g.save.write({ sections: { roost: { perched: 7 } } })');
+        expect(await game(a, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
+        expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
+        await game(a, '(g) => g.save.write({ sections: { practice: { perched: 7 } } })');
+        await b.click('.aw-start-go');
+        await at(b, 'shell-view');
         // the second window still has five: its place change would have written all of it back
         const refused = await game<string>(b, "(g) => g.save.write({ place: 'somewhere-else' }).then(() => 'stored', (e) => e.message)");
         expect(refused).toMatch(/another window/);
-        expect(await stored(a)).toMatchObject({ player: 'child-1', place: 'shell-view', sections: { roost: { perched: 7 } } });
+        expect(await stored(a)).toMatchObject({ player: 'child-1', place: 'shell-view', sections: { practice: { perched: 7 } } });
         await b.waitForSelector('.aw-problem[data-kind="elsewhere"]', { state: 'visible', timeout: 10_000 });
         expect(await b.textContent('.aw-problem-words')).toMatch(/open in another window/);
         expect(await game(b, '(g) => g.paused()')).toBe(true);
         expect(await game(b, '(g) => g.save.health().state')).toBe('other-window');
+        for (const key of ['Escape', 'Tab', 'Shift+Tab', 'Control+Alt+KeyN', 'Control+Alt+KeyG']) {
+            await b.keyboard.press(key);
+            expect(await b.evaluate(() => document.activeElement?.className)).toBe('aw-problem-again');
+            expect(await game(b, '(g) => g.menu.state().open')).toBe(false);
+        }
+        // A test switch left in the address must never follow a recovery action.
+        await b.evaluate(() => history.replaceState(null, '', '?fresh=1&seed=7#retry'));
         // Try again: the page opens again on the newest save, and from then on this window saves
         await Promise.all([b.waitForEvent('load'), b.click('.aw-problem-again')]);
         await ready(b);
-        expect(await game(b, '(g) => g.save.read().sections')).toEqual({ roost: { perched: 7 } });
+        expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 7 } });
         expect(await game(b, '(g) => g.problem()')).toBeNull();
-        await game(b, '(g) => g.save.write({ sections: { roost: { perched: 8 } } })');
-        expect(await stored(b)).toMatchObject({ sections: { roost: { perched: 8 } } });
+        expect(new URL(b.url()).search).toBe('?seed=7');
+        await b.click('.aw-start-go');
+        await at(b, 'shell-view');
+        await game(b, '(g) => g.save.settled()');
+        expect(await stored(b)).toMatchObject({ player: 'child-1', sections: { practice: { perched: 7 } } });
+        await game(b, '(g) => g.save.write({ sections: { practice: { perched: 8 } } })');
+        expect(await stored(b)).toMatchObject({ sections: { practice: { perched: 8 } } });
         // and now the first window is the stale one
         expect(await game<string>(a, "(g) => g.save.write({ place: 'shell-view' }).then(() => 'stored', (e) => e.message)")).toMatch(/another window/);
         await a.waitForSelector('.aw-problem[data-kind="elsewhere"]', { state: 'visible', timeout: 10_000 });
-        expect(await stored(b)).toMatchObject({ sections: { roost: { perched: 8 } } });
+        expect(await stored(b)).toMatchObject({ sections: { practice: { perched: 8 } } });
         expect(site!.outside).toEqual([]);
     });
 
@@ -108,11 +124,31 @@ describe('saves that must not be written over', () => {
         await game(page, '(g) => g.save.startOver()');
         await game(page, '(g) => g.save.settled()');
         expect(await stored(page)).toEqual(FIVE);
+        await page.evaluate(() => history.replaceState(null, '', '?fresh=1#retry'));
         await Promise.all([page.waitForEvent('load'), page.click('.aw-save-notice-again')]);
         await ready(page);
         expect(await game(page, '(g) => g.save.health().state')).toBe('ok');
-        expect(await game(page, '(g) => g.save.read()')).toMatchObject({ player: 'child-1', sections: { roost: { perched: 5 } } });
+        expect(await game(page, '(g) => g.save.read()')).toMatchObject({ player: 'child-1', sections: { practice: { perched: 5 } } });
         expect(await page.isVisible('.aw-save-notice')).toBe(false);
+        expect(new URL(page.url()).searchParams.has('fresh')).toBe(false);
+        await page.click('.aw-start-go');
+        await at(page, 'shell-view');
+        await game(page, '(g) => g.save.settled()');
+        expect(await stored(page)).toEqual(FIVE);
+    });
+
+    it('a fresh visit never opens the stored save, even through Start and New Player', async () => {
+        const child = await openOn(FIVE);
+        const trial = await site!.open('?fresh=1', {
+            init: "IDBFactory.prototype.open = function () { throw new Error('a fresh visit opened IndexedDB'); };"
+        });
+        await ready(trial);
+        expect(await game(trial, '(g) => g.save.kind')).toBe('memory');
+        expect(await game(trial, '(g) => g.save.health().state')).toBe('ok');
+        await trial.click('.aw-start-go');
+        await at(trial, 'shell-view');
+        await game(trial, '(g) => g.save.startOver()');
+        expect(await stored(child)).toEqual(FIVE);
     });
 
     it('a newer copy writing the save while this one plays: this one leaves it as it is and says so', async () => {
@@ -132,16 +168,17 @@ describe('saves that must not be written over', () => {
     it('a newer copy changing the database\'s layout: this window lets go of it and writes nothing more', async () => {
         const page = await openOn(FIVE);
         // another window opens the saves at a newer database version
-        await page.evaluate(() => new Promise<void>((resolve, reject) => {
-            const req = indexedDB.open('aetherwild', 2);
+        await page.evaluate((version) => new Promise<void>((resolve, reject) => {
+            const req = indexedDB.open('aetherwild', version);
             req.onupgradeneeded = () => { req.result.createObjectStore('later'); };
             req.onsuccess = () => { req.result.close(); resolve(); };
             req.onerror = () => reject(req.error);
             req.onblocked = () => reject(new Error('blocked: the game did not let go of the saves'));
-        }));
+        }), PLAYER_DATABASE_VERSION + 1);
+        await page.waitForSelector('.aw-problem[data-kind="upgraded"]', { state: 'visible', timeout: 10_000 });
+        expect(await page.textContent('.aw-problem-words')).toMatch(/reload/i);
         const refused = await game<string>(page, "(g) => g.save.write({ place: 'town' }).then(() => 'stored', (e) => e.message)");
-        expect(refused).toMatch(/newer copy of the game opened the saves/);
-        await page.waitForSelector('.aw-problem[data-kind="elsewhere"]', { state: 'visible', timeout: 10_000 });
+        expect(refused).toMatch(/newer copy/i);
         expect(await stored(page)).toEqual(FIVE);
     });
 
@@ -156,15 +193,25 @@ describe('saves that must not be written over', () => {
         })();`;
         const page = await openOn(FIVE, init);
         expect(await game(page, '(g) => g.save.health().state')).toBe('ok');
+        await page.click('.aw-start-go');
+        await at(page, 'shell-view');
+        await page.click('.aw-menu-button');
         await page.evaluate('window.__failPuts = 1');
-        const failed = await game<string>(page, '(g) => g.save.write({ sections: { roost: { perched: 6 } } }).then(() => "stored", (e) => e.message)');
+        await page.keyboard.press('Control+Alt+KeyN');
+        await page.waitForSelector('.aw-save-notice', { state: 'visible' });
+        expect(await game(page, '(g) => g.menu.state().open')).toBe(true);
+        expect(await game(page, '(g) => g.place()')).toBe('shell-view');
+        expect(await game(page, '(g) => g.save.read()')).toEqual(FIVE);
+        expect(await stored(page)).toEqual(FIVE);
+        await page.evaluate('window.__failPuts = 1');
+        const failed = await game<string>(page, '(g) => g.save.write({ sections: { practice: { perched: 6 } } }).then(() => "stored", (e) => e.message)');
         expect(failed).not.toBe('stored');
         expect(await game(page, '(g) => g.save.health()')).toMatchObject({ state: 'write-failed', kept: true });
         await page.waitForSelector('.aw-save-notice', { state: 'visible', timeout: 10_000 });
         expect(await page.textContent('.aw-save-notice-words')).toMatch(/couldn’t save just now/);
-        expect(await stored(page)).toMatchObject({ sections: { roost: { perched: 5 } } });
-        await game(page, '(g) => g.save.write({ sections: { roost: { perched: 7 } } })');
-        expect(await stored(page)).toMatchObject({ sections: { roost: { perched: 7 } } });
+        expect(await stored(page)).toMatchObject({ sections: { practice: { perched: 5 } } });
+        await game(page, '(g) => g.save.write({ sections: { practice: { perched: 7 } } })');
+        expect(await stored(page)).toMatchObject({ sections: { practice: { perched: 7 } } });
         expect(await game(page, '(g) => g.save.health().state')).toBe('ok');
         expect(await page.isVisible('.aw-save-notice')).toBe(false);
     });

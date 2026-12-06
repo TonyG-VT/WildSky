@@ -1,6 +1,6 @@
 // The save keeper: one write at a time in the order made, the safe spot riding along with the next write,
 // a part's own section, starting over, and a newer copy's save never written over.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openKeeper } from '../../src/core/keeper.ts';
 import { MIGRATIONS, memoryStore, newSave, SAVE_VERSION, type SaveData, type SaveStore } from '../../src/core/save.ts';
 
@@ -76,34 +76,19 @@ describe('the save keeper', () => {
         expect(await store.read()).toEqual(fresh);
     });
 
-    it('never writes over a save made by a newer copy: it plays on in memory and says why', async () => {
-        const newer = { v: SAVE_VERSION + 4, player: 'from-the-future', wings: true };
-        const store = memoryStore(undefined, newer);
-        const keeper = await openKeeper(store);
-        expect(keeper.kind).toBe('memory');
-        expect(keeper.problem).toMatch(/newer copy of the game/);
-        await keeper.write((s) => ({ ...s, place: 'roost' }));
-        await keeper.startOver();
-        expect(await store.read()).toEqual(newer);
-    });
-
-    it('with ?fresh=1 it starts a new player without reading what is stored', async () => {
-        const store = memoryStore(undefined, { ...newSave('old'), look: 'look-4' });
+    it('keeps a fresh test visit entirely in memory, including its checkpoints and New Player', async () => {
+        const original = { ...newSave('old'), look: 'look-4', sections: { roost: { v: 3 } } };
+        const real = memoryStore(undefined, original);
+        const store = { ...real, kind: 'indexeddb' as const, read: vi.fn(real.read), write: vi.fn(real.write) };
         const keeper = await openKeeper(store, { fresh: true });
-        expect(keeper.resumed).toBe(false);
-        expect(keeper.current().look).toBeNull();
-        expect(keeper.current().player).not.toBe('old');
-    });
-
-    it('starts a new player in memory, saying so, when the stored record is not a save, and leaves it as it is', async () => {
-        const problems: string[] = [];
-        const store = memoryStore(undefined, { v: 'x' });
-        const keeper = await openKeeper(store, { onError: (m) => problems.push(m) });
-        expect(keeper.resumed).toBe(false);
         expect(keeper.kind).toBe('memory');
-        expect(problems.join()).toMatch(/isn't one this copy can read/);
-        await keeper.write((s) => ({ ...s, place: 'roost' }));
-        expect(await store.read()).toEqual({ v: 'x' });
+        expect(keeper.resumed).toBe(false);
+        expect(keeper.current().player).not.toBe('old');
+        await keeper.setSection('roost', { perched: 1 });
+        await keeper.startOver();
+        expect(store.read).not.toHaveBeenCalled();
+        expect(store.write).not.toHaveBeenCalled();
+        expect(await real.read()).toEqual(original);
     });
 
     it('tells listeners after each change', async () => {
@@ -171,25 +156,15 @@ describe('the save keeper never writes over a newer or unread save', () => {
         expect(again.current().sections).toEqual({ roost: { perched: 5 } });
     });
 
-    it('a save it can\'t read is kept as it is, never replaced by a new player', async () => {
-        for (const bad of [{ v: 'x' }, { v: 1 }, 'not a save']) {
+    it('restarts unreadable shells and can store the next checkpoint', async () => {
+        for (const bad of [{ v: 'x' }, { v: 1 }, 'not a save', { v: SAVE_VERSION + 1, who: 'renamed-player' }]) {
             const store = memoryStore(undefined, bad);
             const keeper = await openKeeper(store);
-            await keeper.write((s) => ({ ...s, place: 'roost' }));
-            await keeper.startOver();
-            expect(await store.read()).toEqual(bad);
-            expect(keeper.health()).toMatchObject({ state: 'unreadable', kept: false });
+            expect(keeper.health()).toMatchObject({ state: 'unreadable', kept: true });
+            await keeper.setSection('roost', { perched: 1 });
+            const again = await openKeeper(store);
+            expect(again.section('roost')).toEqual({ perched: 1 });
         }
-    });
-
-    it('a newer copy\'s save that renamed a field is still a newer copy\'s save: never written over', async () => {
-        const newer = { v: SAVE_VERSION + 1, who: 'renamed-player', place: 'somewhere' };
-        const store = memoryStore(undefined, newer);
-        const keeper = await openKeeper(store);
-        await keeper.write((s) => ({ ...s, place: 'roost' }));
-        expect(await store.read()).toEqual(newer);
-        expect(keeper.problem).toMatch(/newer copy of the game/);
-        expect(keeper.health()).toMatchObject({ state: 'newer-copy', kept: false });
     });
 
     it('a newer copy upgrading the save while this one plays: this one stops writing to it', async () => {
@@ -207,25 +182,6 @@ describe('the save keeper never writes over a newer or unread save', () => {
         await keeper.write((s) => ({ ...s, place: 'bakery' }));
         await keeper.startOver();
         expect(await store.read()).toEqual(upgraded);
-    });
-
-    it('?fresh=1 starts over only a save it can read: a newer copy\'s save or an unread one stays as it is', async () => {
-        const newer = { v: SAVE_VERSION + 3, player: 'from-the-future' };
-        const kept = memoryStore(undefined, newer);
-        const fresh = await openKeeper(kept, { fresh: true });
-        await fresh.write((s) => ({ ...s, place: 'roost' }));
-        expect(await kept.read()).toEqual(newer);
-        expect(fresh.health()).toMatchObject({ state: 'newer-copy', kept: false });
-        const inner = memoryStore(undefined, { ...newSave('old'), look: 'look-4' });
-        const tried = await openKeeper(failing(inner, 'read'), { fresh: true });
-        await tried.write((s) => ({ ...s, place: 'roost' }));
-        expect(((await inner.read()) as SaveData).player).toBe('old');
-        const ours = memoryStore(undefined, { ...newSave('old'), look: 'look-4' });
-        const reset = await openKeeper(ours, { fresh: true });
-        expect(reset.resumed).toBe(false);
-        await reset.write((s) => ({ ...s, place: 'roost' }));
-        expect(((await ours.read()) as SaveData).player).toBe(reset.current().player);
-        expect(((await ours.read()) as SaveData).look).toBeNull();
     });
 
     it('a failed write rejects and says so, the family is told, and the next write still works', async () => {

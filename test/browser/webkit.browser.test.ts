@@ -71,14 +71,14 @@ describe('the shell in WebKit', () => {
     });
 
     it('two windows: the one that saved last keeps its save, and the other stops and says why', async () => {
-        await g("(g) => g.save.write({ sections: { roost: { perched: 5 } } })");
+        await g("(g) => g.save.write({ sections: { practice: { perched: 5 } } })");
         const other = await site.open('');
         await other.waitForFunction(() => (window as unknown as { __game?: { ready?: boolean } }).__game?.ready === true, undefined, { timeout: 120_000 });
-        expect(await game(other, '(g) => g.save.read().sections')).toEqual({ roost: { perched: 5 } });
-        await g("(g) => g.save.write({ sections: { roost: { perched: 7 } } })");
+        expect(await game(other, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
+        await g("(g) => g.save.write({ sections: { practice: { perched: 7 } } })");
         const refused = await game<string>(other, "(g) => g.save.write({ place: 'somewhere-else' }).then(() => 'stored', (e) => e.message)");
         expect(refused).toMatch(/another window/);
-        expect(await game(other, '(g) => g.save.stored()')).toMatchObject({ place: 'shell-view', sections: { roost: { perched: 7 } } });
+        expect(await game(other, '(g) => g.save.stored()')).toMatchObject({ place: 'shell-view', sections: { practice: { perched: 7 } } });
         await other.waitForSelector('.aw-problem[data-kind="elsewhere"]', { state: 'visible', timeout: 10_000 });
         expect(await game(other, '(g) => g.paused()')).toBe(true);
         await other.close();

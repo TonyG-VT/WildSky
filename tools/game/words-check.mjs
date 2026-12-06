@@ -27,12 +27,11 @@ if (!existsSync(join(scripts, 'slop-check.mjs'))) {
     process.exit(2);
 }
 
-const { STAND_IN_WORDS } = await import(join(root, 'src', 'core', 'words.ts'));
-const written = {};
+const { screenOverrides, WORD_IDS, wordsFor } = await import(join(root, 'src', 'core', 'words.ts'));
 const content = join(root, 'content', 'lines', 'screen.json');
-if (existsSync(content)) for (const t of JSON.parse(readFileSync(content, 'utf8')).texts ?? []) written[t.id] = t.text;
+const written = screenOverrides(existsSync(content) ? JSON.parse(readFileSync(content, 'utf8')) : undefined);
 // {number} is filled with a number written as words; the checks read slots as a plain number
-const texts = Object.entries(STAND_IN_WORDS).map(([id, text]) => ({ id, text: written[id] ?? text }));
+const texts = WORD_IDS.map(id => ({ id, text: wordsFor(id, written) }));
 
 const dir = mkdtempSync(join(tmpdir(), 'aw-words-'));
 try {

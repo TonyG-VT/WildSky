@@ -2,7 +2,7 @@
 // (the build-checks skill, step 2; Riverheart's src/core/params.ts). Engine-free and page-free: it
 // is handed the address's query string.
 //
-//   ?fresh=1          start as a new player: the stored save is not read (the next save point writes over it)
+//   ?fresh=1          start a test player in memory, without opening the device’s save
 //   ?save=memory      keep the save in memory only, off the device's storage
 //   ?bot=1            a bot's run: silent, and its events are labelled "simulated"
 //   ?seed=N           the seed for anything random a check wants to replay (whole number, default 1)
@@ -50,9 +50,10 @@ export function readParams(search: string): Params {
     const seed = Number(q.get('seed') ?? '1');
     const place = q.get('place');
     const tier = q.get('tier');
+    const fresh = q.get('fresh') === '1';
     return {
-        fresh: q.get('fresh') === '1',
-        memorySave: q.get('save') === 'memory',
+        fresh,
+        memorySave: fresh || q.get('save') === 'memory',
         bot: q.get('bot') === '1',
         seed: Number.isSafeInteger(seed) ? seed : 1,
         speed: Number.isFinite(speed) && speed > 0 && speed <= 64 ? speed : 1,

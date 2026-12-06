@@ -3,7 +3,7 @@
 // and timer lints on the game's own folders, and the packages step (a package's own gate that fails, or a
 // package whose tests nothing runs, fails the root gate).
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,31 @@ describe('the names check', () => {
         expect(done.stdout).toMatch(/names: ok/);
         expect(done.status).toBe(0);
     });
+    it('allows source credits in the authoring files and still checks the neighboring words, IDs and shipped bytes', () => {
+        const root = game({
+            'src/actors/tassel/README.md': "Glance timing from Riverheart.\nGlance direction from Riverheart.\n",
+            'content/voice/STAND-IN.md': 'Run library/rh-voice-builder to record again.',
+            'content/lines/ferry.lines.json': JSON.stringify({ lines: [{ note: 'Like the "Riverheart" opening', id: 'gale.job', text: 'Look around.' }] }),
+            'content/lines/slop.json': JSON.stringify({ source: "Riverheart's tools/lines", phrases: [] }),
+            'content/story/facts.json': JSON.stringify({ facts: [{ source: { why: "Echoes Riverheart's opening" }, text: 'Gale gives the child a job.' }] })
+        });
+        const check = () => JSON.parse(run('names.mjs', ['--root', root, '--json']).stdout).found;
+        expect(check()).toEqual([]);
+
+        writeFileSync(join(root, 'content/lines/ferry.lines.json'), JSON.stringify({ lines: [
+            { note: 'From Riverheart', id: 'rh-gale', text: 'Welcome to Riverheart!' }
+        ] }));
+        writeFileSync(join(root, 'src/actors/tassel/README.md'), `IXL and ${RETIRED} still count.`);
+        mkdirSync(join(root, 'dist'));
+        writeFileSync(join(root, 'dist/ferry.lines.json'), JSON.stringify({ lines: [{ note: 'From Riverheart' }] }));
+        expect(check().map((hit: { file: string; rule: string }) => [hit.file, hit.rule]).sort()).toEqual([
+            ['content/lines/ferry.lines.json', 'rh-prefix'],
+            ['content/lines/ferry.lines.json', 'riverheart'],
+            ['dist/ferry.lines.json', 'riverheart'],
+            ['src/actors/tassel/README.md', 'ixl'],
+            ['src/actors/tassel/README.md', 'retired']
+        ]);
+    });
     it('fails on a Riverheart name the game uses, in the source or in what ships', () => {
         for (const files of [
             { 'src/a.ts': "export const KEY = 'riverheart.music';\n" },
@@ -54,6 +79,28 @@ describe('the names check', () => {
             expect(run('names.mjs', ['--root', root]).status).toBe(1);
             rmSync(root, { recursive: true, force: true });
         }
+    });
+});
+
+describe('the screen words check', () => {
+    it('passes the displayed authored labels to both the screen and spoken lints', () => {
+        const root = game({
+            'tools/game/words-check.mjs': readFileSync(join(tools, 'words-check.mjs'), 'utf8'),
+            'src/core/words.ts': readFileSync(join(tools, '../../src/core/words.ts'), 'utf8'),
+            'content/lines/screen.json': JSON.stringify({ texts: [
+                { id: 'screen.menu.captions-big', text: 'Bigger words' }
+            ] }),
+            'natural-lines/scripts/slop-check.mjs': `import { readFileSync } from 'node:fs';
+                const {texts} = JSON.parse(readFileSync(process.argv.at(-1), 'utf8'));
+                console.log('screen:', texts.find(t => t.id === 'menu.big-captions').text);`,
+            'natural-lines/scripts/natural-speech.mjs': `import { readFileSync } from 'node:fs';
+                const said = JSON.parse(readFileSync(process.argv.at(-1), 'utf8'));
+                console.log('spoken:', said.find(t => t.startsWith('Bigger')));`
+        });
+        const result = spawnSync(process.execPath, [join(root, 'tools/game/words-check.mjs'), '--skills', root], { encoding: 'utf8' });
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).toContain('screen: Bigger words');
+        expect(result.stdout).toContain('spoken: Bigger words');
     });
 });
 

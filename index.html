@@ -7,7 +7,7 @@
          fetch, connect to and load only its own files. Workers and pictures may also come from the page's
          own blob: and data: addresses (the Basis transcoder's worker, textures inside model files). -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
-    <title>Aetherwild</title>
+    <title data-aw-word="title.name">Aetherwild</title>
     <link rel="icon" href="data:,">
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1f24; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -60,14 +60,14 @@
 <body>
     <canvas id="app"></canvas>
     <div id="aw-loading" role="status" aria-live="polite">
-        <div class="aw-loading-name">Aetherwild</div>
-        <p class="aw-loading-words" id="aw-loading-words">Loading…</p>
+        <div data-aw-word="title.name" class="aw-loading-name">Aetherwild</div>
+        <p data-aw-word="loading" class="aw-loading-words" id="aw-loading-words">Loading…</p>
         <div class="aw-loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
     <div id="aw-load-failed" role="alert" hidden>
         <svg viewBox="0 0 48 48" width="120" height="120" aria-hidden="true" style="color:#F2C45A"><rect x="5" y="8" width="38" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 15h38" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 33l7-9 5 6 4-5 6 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 19l-6 8 4 2-5 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <p>The game didn’t finish loading. Check the internet connection, then try again.</p>
-        <button type="button" onclick="location.reload()">Try again</button>
+        <p data-aw-word="problem.load">The game didn’t finish loading. Check the internet connection, then try again.</p>
+        <button data-aw-word="problem.again" type="button" onclick="const url = new URL(location.href); url.searchParams.delete('fresh'); history.replaceState(history.state, '', url); location.reload()">Try again</button>
     </div>
     <noscript><p>This game needs JavaScript. Open it in Google Chrome or Safari, updated to the newest version.</p></noscript>
     <script>

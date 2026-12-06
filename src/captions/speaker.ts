@@ -1,7 +1,6 @@
 // The reading speaker, made from rh-captions@1.0.0 (library/rh-captions/speaker.ts). Changed here: the imports
-// reach the library's unchanged parts, and a line whose recording arrives after a newer line was asked for is
-// neither shown nor played (the outside review, 2026-12-06: "four" then "five", with "five"'s recording read
-// first, went from five back to four when "four"'s arrived). Everything else is the library's.
+// reach the library's unchanged parts. Each new request takes the card, stops the previous recording,
+// and ignores any older recording that is still loading.
 //
 // The reading speaker says a line on the game clock at the child's reading level. Its state
 // identifies the screen and word to draw. The card draws that state in a browser and callers
@@ -125,6 +124,7 @@ export function createReadingSpeaker(options: ReadingSpeakerOptions): ReadingSpe
     let livePlan: CaptionPlan | null = null;   // the plan whose times light the words (null once relevelled)
     let log: ((event: NewEvent) => void) | null = null;
     let tapClip: ClipHandle | null = null;
+    let lineClip: ClipHandle | null = null;
     // Game ms when the line on the card was last said in full, or a word on it was last tapped: the card
     // empties holdMs later unless a newer line has taken it. Null while nothing waits to go.
     let saidAt: number | null = null;
@@ -144,7 +144,8 @@ export function createReadingSpeaker(options: ReadingSpeakerOptions): ReadingSpe
         const { level, signal } = sayOptions;
         const label = `say.${lineId}`;
         const mine = ++turn;
-        tapClip?.cancel();
+        resetCard();
+        if (mine !== turn) return;
         const line = library.get(lineId);
         if (!line) {
             if (!missing.has(lineId)) { missing.add(lineId); options.onMissing?.(lineId); }
@@ -179,6 +180,8 @@ export function createReadingSpeaker(options: ReadingSpeakerOptions): ReadingSpe
                 try { listener(said); } catch (err) { report(`line listener for ${lineId}`, err); }
             }
         }
+        // A card or line listener may have cleared it or requested another line.
+        if (mine !== turn) return;
 
         const follow = () => {
             if (mine !== turn || livePlan !== plan) return;
@@ -191,12 +194,25 @@ export function createReadingSpeaker(options: ReadingSpeakerOptions): ReadingSpe
         try {
             if (voice) {
                 const v = voice;
-                clip = clock.clip({ duration: Math.max(1, plan.duration * 1000), play: (o, r) => v.play(o, r), stop: () => v.stop() }, { label });
+                clip = clock.clip({
+                    duration: Math.max(1, plan.duration * 1000),
+                    play(offset, rate) {
+                        v.play(offset, rate);
+                        // A voice listener can clear the card inside play(), before the mixer returns its handle.
+                        if (mine !== turn) v.stop();
+                    },
+                    stop: () => v.stop()
+                }, { label });
+                lineClip = clip;
                 signal?.addEventListener('abort', onAbort);
+                if (signal?.aborted) onAbort();
                 await clip.done;
             } else {
                 await clock.wait(Math.max(1, plan.duration * 1000), { label, ...(signal ? { signal } : {}) });
             }
+        } catch (err) {
+            // Superseded requests finish normally, just like a superseded recording that was still loading.
+            if (mine === turn || signal?.aborted || !(err instanceof ClockCancelledError) || err.reason !== 'cancelled') throw err;
         } finally {
             signal?.removeEventListener('abort', onAbort);
             for (const stop of stops) stop();
@@ -225,7 +241,13 @@ export function createReadingSpeaker(options: ReadingSpeakerOptions): ReadingSpe
 
     function clear(): void {
         turn++;
-        tapClip?.cancel();
+        resetCard();
+    }
+
+    function resetCard(): void {
+        lineClip?.cancel({ forever: true });
+        lineClip = null;
+        tapClip?.cancel({ forever: true });
         tapClip = null;
         shown = null;
         livePlan = null;

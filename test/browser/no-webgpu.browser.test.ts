@@ -31,7 +31,7 @@ describe('a browser without WebGPU', () => {
             const page = await site.open('?save=memory', { init });
             await page.waitForSelector('.aw-problem', { state: 'visible', timeout: 30_000 });
             const text = (await page.textContent('.aw-problem-words')) ?? '';
-            expect(text).toMatch(/Google Chrome/);
+            expect(text).toMatch(/Chrome/);
             expect(text).toMatch(/Safari/);
             expect(await page.getAttribute('.aw-problem', 'data-kind')).toBe('browser');
             expect(await page.isVisible('.aw-problem-again')).toBe(false);
@@ -53,7 +53,7 @@ describe('a game whose files did not arrive', () => {
         await site.context.route(/\/assets\/index-[^/]+\.js$/, (route) => route.fulfill({ status: 404, body: 'gone' }));
         const page = await site.open('?save=memory', { waitReady: false });
         await page.waitForSelector('#aw-load-failed', { state: 'visible', timeout: 30_000 });
-        expect(await page.textContent('#aw-load-failed p')).toMatch(/didn’t finish loading/);
+        expect(await page.textContent('#aw-load-failed p')).toMatch(/didn['’]t finish loading/);
         expect(await page.isVisible('#aw-load-failed button')).toBe(true);
         expect(await page.isVisible('#aw-load-failed svg')).toBe(true);
         expect(await page.$('#aw-loading')).toBeNull();

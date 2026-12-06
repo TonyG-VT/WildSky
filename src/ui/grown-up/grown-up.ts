@@ -118,6 +118,7 @@ export function mountGrownUp(deps: GrownUpDeps, root: HTMLElement): GrownUpPanel
 
     function showView(next: GrownUpView): void {
         view = next;
+        title.textContent = words(next === 'page' ? 'grownups.page.title' : 'grownups.title');
         panel.dataset['view'] = next;
         gate.hidden = next !== 'gate';
         actions.hidden = next !== 'actions';
@@ -205,8 +206,13 @@ export function mountGrownUp(deps: GrownUpDeps, root: HTMLElement): GrownUpPanel
             return;
         }
         disarm();
-        shut();
-        await deps.newPlayer();
+        newPlayer.disabled = true;
+        try {
+            await deps.newPlayer();
+            shut();
+        } finally {
+            newPlayer.disabled = false;
+        }
     });
     click(roost, async () => {
         shut();

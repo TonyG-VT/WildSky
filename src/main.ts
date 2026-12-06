@@ -12,26 +12,23 @@ import { createSound } from './audio/sound.ts';
 import { mountCaptions } from './captions/captions.ts';
 import { BUILD } from './core/build.ts';
 import { createEvents } from './core/events.ts';
-import { openKeeper } from './core/keeper.ts';
 import { PRESENTER_KEYS, presenterKeyOf, type PresenterKeyId } from './core/keys.ts';
 import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
 import { createSafeSpots } from './core/safe-spot.ts';
-import { memoryStore, type SaveStore } from './core/save.ts';
 import { createSettings } from './core/settings.ts';
-import { wordsFor } from './core/words.ts';
 import { mountGame } from './game/index.ts';
+import { openPlayerSave, openPlayerStore } from './game/save.ts';
 import type { Shell } from './game/shell.ts';
 import { captureErrors } from './page/errors.ts';
 import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
-import { openSaveStore } from './page/save-store.ts';
 import { pageSettingStore } from './page/settings-store.ts';
 import { NoWebGPUError, webgpuAdapter } from './stage/boot.ts';
 import { startStage } from './stage/stage.ts';
 import { mountGrownUp } from './ui/grown-up/grown-up.ts';
 import { mountMenu } from './ui/menu/menu.ts';
-import { hideProblem, problemShown, showProblem } from './ui/problem.ts';
+import { problemShown, showProblem } from './ui/problem.ts';
 import { mountSaveNotice } from './ui/save-notice.ts';
 import { mountStart } from './ui/start.ts';
 import { words } from './ui/words.ts';
@@ -95,9 +92,9 @@ async function start(): Promise<void> {
     }
 
     // ---------- the save and the settings ----------
-    const store: SaveStore = params.memorySave ? memoryStore() : await openSaveStore();
-    const save = await openKeeper(store, { fresh: params.fresh, onError });
-    if (save.problem) console.warn(`Saving in memory only: ${save.problem}`);
+    const store = await openPlayerStore(params.memorySave);
+    const save = await openPlayerSave(store, onError);
+    if (save.problem) console.warn(save.problem);
     // the family sees when play isn't being saved; another window that saved since stops play here
     const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save') });
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
@@ -116,7 +113,7 @@ async function start(): Promise<void> {
     const safeSpots = createSafeSpots(() => save.safeSpot());
     const fullScreen = pageFullScreen();
     const events = createEvents(onError);
-    const factSources: Array<() => readonly string[]> = [];
+    const factSources: Array<() => readonly string[]> = [saveNotice.grownUpFacts];
     const laneHooks: Record<string, unknown> = {};
     let first: string | null = null;
     let pendingNote = '';
@@ -152,13 +149,14 @@ async function start(): Promise<void> {
             await places.go(id);
         } catch (err) {
             onError(`places: ${id} didn't open: ${text(err)}`);
-            showProblem('load', () => { hideProblem(); void enterOrSay(id); });
+            showProblem('load', () => enterOrSay(id));
         }
     }
 
     // ---------- the grown-up actions ----------
     async function newPlayer(): Promise<void> {
         await save.startOver();
+        if (menu.isOpen()) menu.close();
         await events.emit('new-player');
         await places.go(START_PLACE);
     }
@@ -167,7 +165,7 @@ async function start(): Promise<void> {
         await events.emit('skip-to-roost');
         await enterOrSay('roost');
     }
-    const keyList = Object.values(PRESENTER_KEYS).map((k) => ({ name: k.name, does: wordsFor(k.does as Parameters<typeof wordsFor>[0]) }));
+    const keyList = Object.values(PRESENTER_KEYS).map((k) => ({ name: k.name, does: words(k.does) }));
 
     // ---------- the screens ----------
     startView = mountStart({
@@ -193,7 +191,8 @@ async function start(): Promise<void> {
 
     // ---------- the presenter's keys ----------
     async function presenterKey(key: PresenterKeyId): Promise<void> {
-        if (key === 'newPlayer') { if (menu.isOpen()) menu.close(); await newPlayer(); }
+        if (problemShown()) return;
+        if (key === 'newPlayer') await newPlayer();
         else if (key === 'roost') { if (menu.isOpen()) menu.close(); await toRoost(); }
         else menu.openGrownUpPage();
     }

@@ -1,84 +1,91 @@
-// The device's own storage for the save: the browser's IndexedDB, database "aetherwild", store "saves",
-// one record "player". Nothing is sent anywhere. Falls back to a memory store, saying why, when IndexedDB
-// can't be used. Made from Riverheart's src/core/save.ts (build/b9-10), with Aetherwild's own names.
-//
-// A write reads the stored record and checks it (src/core/save.ts refusalOf) in the same readwrite
-// transaction as its put, so no other window's write can land between the check and the write: a stale
-// window, or an older copy of the game after a newer one upgraded the save, is refused and the stored
-// record stays as it was (the outside review, 2026-12-06).
-import { StaleSaveError, memoryStore, refusalOf, type SaveData, type SaveStore, type WriteExpect } from '../core/save.ts';
+// The save on this device. A format change upgrades IndexedDB itself, so an older window is notified
+// and closes its connection before the newer writer opens. Revision checks protect same-version tabs.
+import {
+    ReloadSaveError, SAVE_VERSION, memoryStore, newSectionBackups, refusalOf,
+    type InspectSave, type SaveStore
+} from '../core/save.ts';
 
 export const DB_NAME = 'aetherwild';
-const DB_VERSION = 1;
 const STORE = 'saves';
-/** The record the player's save is kept in (one player in the demo: the direction, section 6). */
 export const PLAYER_SLOT = 'player';
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
+function open(factory: IDBFactory, version: number): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error ?? new Error('IndexedDB request failed'));
-    });
-}
-
-function open(factory: IDBFactory): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-        const req = factory.open(DB_NAME, DB_VERSION);
+        const req = factory.open(DB_NAME, version);
+        let blocked = false;
         req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error ?? new Error('IndexedDB could not open'));
-        req.onblocked = () => reject(new Error('IndexedDB is held open by another tab'));
+        req.onsuccess = () => {
+            if (blocked) req.result.close();
+            else resolve(req.result);
+        };
+        req.onerror = () => reject(req.error?.name === 'VersionError' ? new ReloadSaveError() : req.error);
+        req.onblocked = () => {
+            blocked = true;
+            reject(new Error('IndexedDB is held open by another tab'));
+        };
     });
 }
 
-/** A write is one transaction, finished only once the browser has committed it. */
-function committed(tx: IDBTransaction): Promise<void> {
+/** The inspection, every backup and the new checkpoint share one transaction. Report success only
+ * after commit. An exception or an aborted put rolls back the backups and leaves the original slot. */
+function access(db: IDBDatabase, mode: IDBTransactionMode, visit: (value: unknown, saves: IDBObjectStore) => unknown): Promise<unknown> {
     return new Promise((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
-        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write was stopped'));
+        const tx = db.transaction(STORE, mode);
+        const saves = tx.objectStore(STORE);
+        const get = saves.get(PLAYER_SLOT);
+        let result: unknown, failure: unknown;
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(failure ?? tx.error ?? new Error('IndexedDB transaction was stopped'));
+        get.onsuccess = () => {
+            try { result = visit(get.result, saves); }
+            catch (err) { failure = err; tx.abort(); }
+        };
     });
 }
 
-export async function openSaveStore(factory: IDBFactory | undefined = globalThis.indexedDB): Promise<SaveStore> {
+export async function openSaveStore(factory: IDBFactory | undefined = globalThis.indexedDB, version = SAVE_VERSION): Promise<SaveStore> {
     if (!factory) return memoryStore('this browser has no IndexedDB');
     let db: IDBDatabase;
     try {
-        db = await open(factory);
+        db = await open(factory, version);
     } catch (err) {
-        return memoryStore(err instanceof Error ? err.message : String(err));
+        // Opening failed before any read. The page can retry, and no caller can write the unread slot.
+        const refused = async (): Promise<never> => { throw err; };
+        return { kind: 'indexeddb', read: refused, write: refused };
     }
-    // A newer copy of the game that changes the database's layout asks every open window to let go of it:
-    // this window does, and writes nothing more (its next write is refused, so the page says why).
-    let closed: string | null = null;
+    let closed = false;
+    let notify: (() => void) | undefined;
     db.onversionchange = () => {
-        closed = 'a newer copy of the game opened the saves in another window';
+        closed = true;
         db.close();
+        notify?.();
     };
     return {
         kind: 'indexeddb',
-        async read() {
-            const value: unknown = await request(db.transaction(STORE, 'readonly').objectStore(STORE).get(PLAYER_SLOT));
-            return value === undefined ? undefined : value;
+        onUpgrade(listener) {
+            notify = listener;
+            if (closed) listener();
         },
-        async write(data: SaveData, expect: WriteExpect) {
-            if (closed) throw new StaleSaveError(closed);
-            const tx = db.transaction(STORE, 'readwrite');
-            const saves = tx.objectStore(STORE);
-            let refused: Error | null = null;
-            const now = saves.get(PLAYER_SLOT);
-            now.onsuccess = () => {
-                refused = refusalOf(now.result, expect);
-                if (refused) tx.abort();
-                else saves.put(data, PLAYER_SLOT);
-            };
-            try {
-                await committed(tx);
-            } catch (err) {
-                throw refused ?? err;
-            }
+        async read(inspect?: InspectSave) {
+            if (closed) throw new ReloadSaveError();
+            return access(db, inspect ? 'readwrite' : 'readonly', (raw, saves) => {
+                const repair = inspect?.(raw);
+                if (!repair) return raw;
+                for (const backup of repair.backups) saves.add(backup.value, backup.key);
+                saves.put(repair.data, PLAYER_SLOT);
+                return repair.data;
+            });
+        },
+        async write(data, expect) {
+            if (closed) throw new ReloadSaveError();
+            await access(db, 'readwrite', (raw, saves) => {
+                const refused = refusalOf(raw, expect);
+                if (refused) throw refused;
+                for (const backup of newSectionBackups(raw, data)) saves.add(backup.value, backup.key);
+                saves.put(data, PLAYER_SLOT);
+            });
         }
     };
 }

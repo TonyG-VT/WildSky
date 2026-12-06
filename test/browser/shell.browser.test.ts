@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { numberWord } from '../../src/core/words.ts';
+import { words } from '../../src/ui/words.ts';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
 
 let site: BuiltPage;
@@ -97,6 +98,8 @@ describe('the shell in Chromium', () => {
     it('opens with the corner button; a first tap says a button, a second does it', async () => {
         await page.click('.aw-menu-button');
         expect(await g('(g) => g.menu.state().open')).toBe(true);
+        expect(await page.textContent('.aw-menu-captions .aw-menu-word')).toBe(words('menu.captions'));
+        expect(await page.textContent('.aw-menu-big-captions .aw-menu-word')).toBe(words('menu.big-captions'));
         await page.click('.aw-menu-captions');
         expect(await g('(g) => g.menu.state().armed')).toBe('captions');
         expect(await g('(g) => g.settings.read().captions')).toBe(true);
@@ -217,6 +220,7 @@ describe('the shell in Chromium', () => {
         await page.click('.aw-menu-grownups');
         let state = await g<{ view: string; question: { words: string; options: number[] } }>('(g) => g.grownUp.state()');
         expect(state.view).toBe('gate');
+        expect(await page.textContent('.aw-grownup-ask')).toContain(state.question.words);
         const wrong = state.question.options.find((n) => n !== fromWords(state.question.words))!;
         await page.click(`.aw-grownup-option[data-value="${wrong}"]`);
         state = await g('(g) => g.grownUp.state()');
@@ -230,7 +234,7 @@ describe('the shell in Chromium', () => {
         await page.click('.aw-grownup-page-button');
         expect(await g('(g) => g.grownUp.state().view')).toBe('page');
         const build = await g<{ copy: string; commit: string }>('(g) => g.build');
-        expect(await page.textContent('.aw-grownup-copy')).toBe(`This copy: ${build.copy} (${build.commit})`);
+        expect(await page.textContent('.aw-grownup-copy')).toBe(words('grownups.page.copy', { copy: `${build.copy} (${build.commit})` }));
         await page.click('.aw-grownup-back');
         expect(await g('(g) => g.grownUp.state().view')).toBe('actions');
         await page.click('.aw-grownup-close');

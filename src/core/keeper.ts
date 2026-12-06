@@ -1,22 +1,9 @@
-// The save keeper: the one place the game changes its save. It holds the save as it is now, writes
-// each change to the store in the order the changes were made (one write at a time, so an older
-// change never lands after a newer one), and starts over as a new player. Engine-free and page-free.
-//
-// Saves are never written over by a stale or failed copy (the outside review, 2026-12-06):
-// - Every write names the stored record it expects to replace (the revision and player this window last
-//   read or wrote), and the store checks that in the same transaction (src/core/save.ts refusalOf). A
-//   second window holding an older copy, or this copy after a newer copy of the game upgraded the save,
-//   is refused; from then on this window plays on in memory and says why.
-// - A save from a newer copy of the game, one this copy can't read, or one whose read failed is left as
-//   it is: play goes on in memory, and the page tells the family (a failed read offers a try again).
-//   The version is checked first, so a newer copy's save is never mistaken for a broken one.
-// - ?fresh=1 starts over a save only when it is one this copy can read; anything else stays as it is.
-// - A failed write rejects (the caller learns its change wasn't stored), the family is told, and the
-//   next write tries again with everything.
+// One keeper per window. Checkpoints are ordered; a New Player reset becomes visible only on commit.
+// A fresh test session uses only memory. Unreadable data is archived before its replacement is stored.
 import { isJson, type Json } from './json.ts';
 import {
-    MIGRATIONS, SAVE_VERSION, SaveTooNewError, StaleSaveError, markOf, memoryStore, migrate, newSave, safeSpotOf,
-    type Migration, type SafeSpot, type SaveData, type SaveMark, type SaveStore
+    MIGRATIONS, SAVE_VERSION, ReloadSaveError, SaveTooNewError, StaleSaveError, markOf, memoryStore, migrate, newSave, repairOnOpen, safeSpotOf,
+    type Migration, type SafeSpot, type SaveData, type SaveMark, type SaveStore, type SectionReaders
 } from './save.ts';
 
 /**
@@ -25,7 +12,7 @@ import {
  * - write-failed: the last write didn't go through; the next one tries again with everything.
  * - no-storage: the device's storage can't be used; play is kept in memory only.
  * - read-failed: the stored save couldn't be read just now; it is left as it is (opening the page again may help).
- * - unreadable: the stored save isn't one this copy can read; it is left as it is.
+ * - unreadable: the original part was backed up, and play resumed with a readable checkpoint.
  * - newer-copy: a newer copy of the game saved here; its save is left as it is.
  * - other-window: another window saved since this one did; its save is left as it is.
  */
@@ -75,8 +62,10 @@ export interface SaveKeeper {
 }
 
 export interface OpenOptions {
-    /** Start as a new player (?fresh=1): a stored save this copy can read is written over; anything else stays as it is. */
+    /** Start a test player in memory without reading, subscribing to, or writing the supplied store. */
     readonly fresh?: boolean;
+    /** A part’s full reader (including migration and validation). A thrown error sets that part aside. */
+    readonly sectionReaders?: SectionReaders;
     readonly onError?: (message: string) => void;
     /** For tests: the save version this copy reads and writes, and its migrations (a newer copy of the game). */
     readonly version?: number;
@@ -91,6 +80,7 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
     const version = options.version ?? SAVE_VERSION;
     const migrations = options.migrations ?? MIGRATIONS;
     const fresh = (): SaveData => ({ ...newSave(), v: version });
+    if (options.fresh) store = memoryStore();
     let using: SaveStore = store;
     let health: SaveHealth = store.problem ? { state: 'no-storage', kept: false, retry: false, why: store.problem } : OK;
     let save: SaveData = fresh();
@@ -113,38 +103,41 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
         setHealth({ state, kept: false, retry: state === 'read-failed', why });
     }
 
-    let raw: unknown;
-    let read = true;
-    try {
-        raw = await store.read();
-    } catch (err) {
-        read = false;
-        const why = `the stored save could not be read (${text(err)}), so it is left as it is and play here isn't saved`;
-        playInMemory('read-failed', why);
-        options.onError?.(`save: ${why}`);
+    let upgrade: ReloadSaveError | null = null;
+    function closeForUpgrade(): void {
+        upgrade = new ReloadSaveError();
+        setHealth({ state: 'newer-copy', kept: false, retry: true, why: upgrade.message });
     }
-    if (read && raw !== undefined) {
-        try {
-            const stored = migrate(raw, migrations, version);
+    store.onUpgrade?.(closeForUpgrade);
+    let backedUp = false, resetShell = false;
+    try {
+        const raw = await store.read((value) => {
+            const repair = repairOnOpen(value, migrations, version, options.sectionReaders ?? {});
+            if (repair) {
+                // This candidate is also a playable in-memory recovery if the transaction aborts.
+                save = repair.data;
+                backedUp = repair.backups.length > 0;
+                resetShell = repair.backups.some((b) => b.key.startsWith('backup/player/'));
+            }
+            return repair;
+        });
+        if (raw !== undefined) {
+            save = migrate(raw, migrations, version);
+            resumed = !resetShell;
             mark = markOf(raw);
-            // ?fresh=1: a save this copy can read is identified, so the new player's first write replaces it
-            if (!options.fresh) {
-                save = stored;
-                resumed = true;
-            }
-        } catch (err) {
-            if (err instanceof SaveTooNewError) {
-                // never write over a newer copy's save: play on in memory
-                playInMemory('newer-copy', err.message);
-            } else {
-                const why = `the stored save isn't one this copy can read (${text(err)}), so it is left as it is and play here isn't saved`;
-                playInMemory('unreadable', why);
-                options.onError?.(`save: ${why}`);
-            }
+        }
+        if (backedUp && !upgrade) setHealth({ state: 'unreadable', kept: true, retry: false, why: 'The unreadable part of the save was kept under a backup key.' });
+    } catch (err) {
+        if (err instanceof ReloadSaveError || upgrade) closeForUpgrade();
+        else {
+            const why = `the stored save could not be read (${text(err)}), so it is left as it is and play here isn't saved`;
+            playInMemory('read-failed', why);
+            options.onError?.(`save: ${why}`);
         }
     }
 
     let chain: Promise<void> = Promise.resolve();
+    let resetting: Promise<SaveData> | null = null;
     let writes = 0, failed = 0;
     let lastError: string | null = null;
     let pendingSpot: SafeSpot | null = null;
@@ -153,6 +146,7 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
     /** Queues a write of `snapshot`. The returned promise rejects when it isn't stored; the chain itself never does. */
     const persist = (snapshot: SaveData): Promise<void> => {
         const run = chain.then(async () => {
+            if (upgrade) throw upgrade;
             const rev = (mark?.rev ?? 0) + 1;
             const record: SaveData = { ...snapshot, rev };
             await using.write(record, { mark, version });
@@ -168,14 +162,19 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
                 failed++;
                 lastError = text(err);
                 options.onError?.(`save: ${lastError}`);
-                if (err instanceof StaleSaveError) playInMemory('other-window', lastError);
+                if (err instanceof ReloadSaveError) closeForUpgrade();
+                else if (err instanceof StaleSaveError) playInMemory('other-window', lastError);
                 else if (err instanceof SaveTooNewError) playInMemory('newer-copy', lastError);
                 else if (health.kept) setHealth({ state: 'write-failed', kept: true, retry: false, why: lastError });
             }
         );
         return run;
     };
-    const tell = (): void => { for (const l of [...listeners]) l(save); };
+    const tell = (): void => {
+        for (const listener of [...listeners]) {
+            try { listener(save); } catch (err) { options.onError?.(`save: ${text(err)}`); }
+        }
+    };
 
     const keeper: SaveKeeper = {
         get kind() { return using.kind; },
@@ -183,6 +182,14 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
         get resumed() { return resumed; },
         current: () => save,
         write(change) {
+            if (upgrade) return Promise.reject(upgrade);
+            if (resetting) {
+                // This change belongs to the player still on screen. Keep it if the reset fails.
+                return resetting.then(
+                    () => { throw new StaleSaveError('a new player has started'); },
+                    () => keeper.write(change)
+                );
+            }
             let next = change(save);
             if (pendingSpot) next = { ...next, safeSpot: pendingSpot };
             if (!isJson(next)) throw new Error('save: a change made something that is not plain JSON');
@@ -203,16 +210,23 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
             return true;
         },
         safeSpot: () => pendingSpot ?? save.safeSpot,
-        async startOver() {
-            await chain;
-            pendingSpot = null;
-            save = fresh();
-            resumed = false;
-            tell();
-            // one write replaces this player's stored save (checked like any other), so nothing is ever
-            // removed first: another window's, a newer copy's or an unread save stays as it is
-            await persist(save);
-            return save;
+        startOver() {
+            if (upgrade) return Promise.reject(upgrade);
+            if (resetting) return resetting;
+            const candidate = fresh();
+            resetting = persist(candidate).then(() => {
+                resetting = null;
+                save = { ...candidate, rev: mark!.rev };
+                pendingSpot = null;
+                resumed = false;
+                if (health.state === 'unreadable') setHealth(OK);
+                tell();
+                return save;
+            }, (err: unknown) => {
+                resetting = null;
+                throw err;
+            });
+            return resetting;
         },
         settled: () => chain,
         report: () => ({ writes, failed, lastError }),

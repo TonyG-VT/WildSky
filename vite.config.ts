@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { defineConfig } from 'vite';
+import { screenOverrides, wordsFor, type WordId } from './src/core/words.ts';
 
 // Which copy of the game this is, written into the page at build time, so every film, report and the
 // grown-up page can name it (the direction, section 8). AW_COPY names a frozen copy ("Copy A"); the
@@ -19,6 +21,18 @@ const build = { copy: process.env['AW_COPY'] ?? 'working copy', commit: commit()
 // vite.config.ts). Every asset stays its own file, so manifests and byte reports see it.
 export default defineConfig({
     base: './',
+    plugins: [{
+        name: 'authored-loading-words',
+        transformIndexHtml(html, { filename }) {
+            const file = join(dirname(filename), 'content/lines/screen.json');
+            if (!existsSync(file)) return html;
+            const written = screenOverrides(JSON.parse(readFileSync(file, 'utf8')));
+            return html.replace(/(<[a-z]+ data-aw-word="([\w.-]+)"[^>]*>)[^<]*/g, (_, tag: string, id: WordId) => {
+                const text = wordsFor(id, written).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+                return tag + text;
+            });
+        }
+    }],
     define: { __AW_BUILD__: JSON.stringify(build) },
     build: {
         target: 'es2022',

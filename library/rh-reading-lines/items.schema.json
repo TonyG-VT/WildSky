@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "items.schema.json",
+  "title": "MathCore item fields",
+  "description": "MathCore's item number fields by mode (items.json). Each part adds fields; a part with `when` applies only to items whose spec parameter fits a [min, max] range or a list of values.",
+  "type": "object",
+  "required": ["modes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
+    "source": { "type": "string" },
+    "extraFields": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Numbers a line may name that are not item numbers, with what fills them." },
+    "modes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*/[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/mode" }
+    }
+  },
+  "$defs": {
+    "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "fields": { "type": "array", "items": { "$ref": "#/$defs/field" }, "uniqueItems": true },
+    "range": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+    "values": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+    "mode": {
+      "type": "object",
+      "required": ["parts"],
+      "additionalProperties": false,
+      "properties": {
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "default": { "oneOf": [{ "type": "number" }, { "$ref": "#/$defs/range" }, { "type": "string" }, { "$ref": "#/$defs/values" }] },
+              "values": { "$ref": "#/$defs/values" },
+              "plural": { "type": "string" }
+            }
+          }
+        },
+        "parts": { "type": "array", "items": { "$ref": "#/$defs/part" }, "minItems": 1 }
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": ["fields"],
+      "additionalProperties": false,
+      "properties": {
+        "when": { "type": "object", "additionalProperties": { "oneOf": [{ "$ref": "#/$defs/range" }, { "$ref": "#/$defs/values" }] } },
+        "fields": { "$ref": "#/$defs/fields" },
+        "answer": { "$ref": "#/$defs/fields" },
+        "answerForm": { "enum": ["number", "sentence", "groups"] },
+        "op": { "enum": ["+", "−"] },
+        "situation": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

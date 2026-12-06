@@ -1,0 +1,477 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "rh-captions": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Captions: lines spoken on the game clock with each word lit",
+      "record_sha256": "10bf432a430dc03bf783389d638bf71b4284b396a3f737db9467a76426c873a5",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:29.954Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-captions/browser-voice.ts",
+          "role": "game-ready",
+          "bytes": 1614,
+          "sha256": "1a5be493e2080c9b76349e5dc50e950be504e70faf62e7da21baca1251543084",
+          "from": "library:entries/rh-captions/files/browser-voice.ts"
+        },
+        {
+          "path": "library/rh-captions/card.css",
+          "role": "game-ready",
+          "bytes": 4128,
+          "sha256": "bc066366b500f52d42b305b3e98c9fd510048f004e50e83d389a8a3576446c9e",
+          "from": "library:entries/rh-captions/files/card.css"
+        },
+        {
+          "path": "library/rh-captions/card.ts",
+          "role": "game-ready",
+          "bytes": 10171,
+          "sha256": "6239affc1aaea8a611ecde1964c964cc9f13d4e400e4139d1084af816e56baf8",
+          "from": "library:entries/rh-captions/files/card.ts"
+        },
+        {
+          "path": "library/rh-captions/icons.ts",
+          "role": "game-ready",
+          "bytes": 659,
+          "sha256": "9ee7f26c4cac3585790d3776618bc07544a05a1d54d22e212e3c913caa772dac",
+          "from": "library:entries/rh-captions/files/icons.ts"
+        },
+        {
+          "path": "library/rh-captions/index.ts",
+          "role": "game-ready",
+          "bytes": 1169,
+          "sha256": "e8860e20165b7b8570957bad1b93307a72b0b0e4240d29f860c8e6c4b83c0d13",
+          "from": "library:entries/rh-captions/files/index.ts"
+        },
+        {
+          "path": "library/rh-captions/library.ts",
+          "role": "game-ready",
+          "bytes": 1291,
+          "sha256": "07f6390f071c33ff6553f139de2a7ad1e21e87aba40733971e937edab3ea6a80",
+          "from": "library:entries/rh-captions/files/library.ts"
+        },
+        {
+          "path": "library/rh-captions/names.ts",
+          "role": "game-ready",
+          "bytes": 443,
+          "sha256": "712e22d7ff6a9b728864c7382b6db734db4da1319477c59b941df8ed8576f377",
+          "from": "library:entries/rh-captions/files/names.ts"
+        },
+        {
+          "path": "library/rh-captions/palette.ts",
+          "role": "game-ready",
+          "bytes": 2144,
+          "sha256": "746afb3af5d9f0dbc1c84430a819a906fc557a3c1c1850bb64590f7029bfcff6",
+          "from": "library:entries/rh-captions/files/palette.ts"
+        },
+        {
+          "path": "library/rh-captions/parts.ts",
+          "role": "game-ready",
+          "bytes": 1948,
+          "sha256": "b479b3335e82d23fb0df94d46bacbafcc915172b2cbf235a9170436c2f38d177",
+          "from": "library:entries/rh-captions/files/parts.ts"
+        },
+        {
+          "path": "library/rh-captions/plan.ts",
+          "role": "game-ready",
+          "bytes": 12248,
+          "sha256": "34a48d9d1109295fcfa3c39b6f223f3d2cd5a0dcbde1d06da0a71306168663b0",
+          "from": "library:entries/rh-captions/files/plan.ts"
+        },
+        {
+          "path": "library/rh-captions/speaker-types.ts",
+          "role": "game-ready",
+          "bytes": 968,
+          "sha256": "cfa87593c8a7f2fa127b2640ea11626b2ee1046767a3403113d65638b542c313",
+          "from": "library:entries/rh-captions/files/speaker-types.ts"
+        },
+        {
+          "path": "library/rh-captions/speaker.ts",
+          "role": "game-ready",
+          "bytes": 15377,
+          "sha256": "5b9c105ab6b664f967b22e551b74a289fb30346b6e27a85cc897178d194ae522",
+          "from": "library:entries/rh-captions/files/speaker.ts"
+        },
+        {
+          "path": "library/rh-captions/voice.ts",
+          "role": "game-ready",
+          "bytes": 1520,
+          "sha256": "a090fb2bcd51f55aeb800663e9b776915dcac69e14cbf890b47747fff77abbd5",
+          "from": "library:entries/rh-captions/files/voice.ts"
+        },
+        {
+          "path": "library/rh-captions/who.ts",
+          "role": "game-ready",
+          "bytes": 1386,
+          "sha256": "e8ebb00d186d5ddccfc1d6c6b08daaad8d995cb6f1766d928f41b8150b82cf82",
+          "from": "library:entries/rh-captions/files/who.ts"
+        }
+      ]
+    },
+    "rh-game-clock": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Game clock: pause, speed, timers, tweens and rewind",
+      "record_sha256": "91e52120ba94e88eeef8816ab0d38a58d5ef5ee0c4860a35d26ebbb1ea764352",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:22.278Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-game-clock/checks.ts",
+          "role": "game-ready",
+          "bytes": 929,
+          "sha256": "b7f2cbfc1209aa24667b71f5bc42cb00daa087a82bf72e5e3552497c1fc725fa",
+          "from": "library:entries/rh-game-clock/files/checks.ts"
+        },
+        {
+          "path": "library/rh-game-clock/clock.ts",
+          "role": "game-ready",
+          "bytes": 39744,
+          "sha256": "0a4b346fd92581dcc0ad13bb1aee282fca4b6a41ec03142fff01b0b32ed06b8a",
+          "from": "library:entries/rh-game-clock/files/clock.ts"
+        },
+        {
+          "path": "library/rh-game-clock/driver.ts",
+          "role": "game-ready",
+          "bytes": 7709,
+          "sha256": "24930de3d35846f720d3cfed57893635df7b776389118f121ca07059ac3a3439",
+          "from": "library:entries/rh-game-clock/files/driver.ts"
+        },
+        {
+          "path": "library/rh-game-clock/easing.ts",
+          "role": "game-ready",
+          "bytes": 1204,
+          "sha256": "e9f481341037d219444a90bb6350bb09526b537ad80f56c75447cb8c9e271071",
+          "from": "library:entries/rh-game-clock/files/easing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/errors.ts",
+          "role": "game-ready",
+          "bytes": 1101,
+          "sha256": "e2cfc3ffbfe4557b1dd88051ea7b1d842d6155173a2695ab7aea522e095c7394",
+          "from": "library:entries/rh-game-clock/files/errors.ts"
+        },
+        {
+          "path": "library/rh-game-clock/heap.ts",
+          "role": "game-ready",
+          "bytes": 1941,
+          "sha256": "23680db796f944cf8411913a07446c6bd1f8f629d63ac93f3c62cf35cdfac92f",
+          "from": "library:entries/rh-game-clock/files/heap.ts"
+        },
+        {
+          "path": "library/rh-game-clock/index.ts",
+          "role": "game-ready",
+          "bytes": 683,
+          "sha256": "b1c50db93caadc130d83184f2d021b85f74cd32f71246b91d7723e90f3da78cc",
+          "from": "library:entries/rh-game-clock/files/index.ts"
+        },
+        {
+          "path": "library/rh-game-clock/items.ts",
+          "role": "game-ready",
+          "bytes": 8088,
+          "sha256": "08ad05032506fc5c21a250042d6bc568f20b73c1e7837c10a61129689dfb47bf",
+          "from": "library:entries/rh-game-clock/files/items.ts"
+        },
+        {
+          "path": "library/rh-game-clock/outcome.ts",
+          "role": "game-ready",
+          "bytes": 1541,
+          "sha256": "12af87fac1a1988f267854fc235b1e8fafb235b1b4e0c0891cf2a26ca7d2eaf3",
+          "from": "library:entries/rh-game-clock/files/outcome.ts"
+        },
+        {
+          "path": "library/rh-game-clock/sequence.ts",
+          "role": "game-ready",
+          "bytes": 7583,
+          "sha256": "04b9370962b16d51c5f1040ec9f7ee7dbfce73323c88e3123d1fc1bc52b26a64",
+          "from": "library:entries/rh-game-clock/files/sequence.ts"
+        },
+        {
+          "path": "library/rh-game-clock/spans.ts",
+          "role": "game-ready",
+          "bytes": 7068,
+          "sha256": "2340ea6bfb64bbdee53e98867c81fa5a19e61cc6205622a71748f5c58725a438",
+          "from": "library:entries/rh-game-clock/files/spans.ts"
+        },
+        {
+          "path": "library/rh-game-clock/testing.ts",
+          "role": "game-ready",
+          "bytes": 3499,
+          "sha256": "0cd111d8b26c65c3b16568b3ad31df899c485005792997eeee4e8f833fddcee3",
+          "from": "library:entries/rh-game-clock/files/testing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/trace.ts",
+          "role": "game-ready",
+          "bytes": 12191,
+          "sha256": "70a3412493b1e2a61d0b14ca4c6d4f6ddbf083ba7bb44bda4ab7ffb00ba6acbb",
+          "from": "library:entries/rh-game-clock/files/trace.ts"
+        },
+        {
+          "path": "library/rh-game-clock/types.ts",
+          "role": "game-ready",
+          "bytes": 10756,
+          "sha256": "871e04ba6528ec02b6ad898da7daa98ddd385e217257ce097e0c468a7edd2847",
+          "from": "library:entries/rh-game-clock/files/types.ts"
+        }
+      ]
+    },
+    "rh-gate": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Gate: one command for every check before a merge",
+      "record_sha256": "7995134fc548b3f22989e5b44ac2974c08d19c37ff841dca4fda610c402f535f",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:33.316Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-gate/gate.mjs",
+          "role": "game-ready",
+          "bytes": 4954,
+          "sha256": "e8f974dcf74d1ac5ec12cec5834700b9d34d6c4b6cd397cd79e2e2fac0556cb9",
+          "from": "library:entries/rh-gate/files/gate.mjs"
+        }
+      ]
+    },
+    "rh-reading-lines": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Reading lines: lines at reading levels as data, and a line checker",
+      "record_sha256": "8ef93f52dce3c4bf1f1ad835b95200777cefdb2307c9509fdf98b55bd6714c3c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:25.225Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-reading-lines/check-lines.mjs",
+          "role": "game-ready",
+          "bytes": 5318,
+          "sha256": "de3c399a73c065ec3f9fca9ee10e690fde490ebb20bdb54712242a3c670fbb72",
+          "from": "library:entries/rh-reading-lines/files/check-lines.mjs"
+        },
+        {
+          "path": "library/rh-reading-lines/check.ts",
+          "role": "game-ready",
+          "bytes": 42683,
+          "sha256": "3ed0e6cfbaa622cc2e3304934efaa9b3f7a02259266a4f829bfb90e13e549b3a",
+          "from": "library:entries/rh-reading-lines/files/check.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/format.ts",
+          "role": "game-ready",
+          "bytes": 2658,
+          "sha256": "e7b11f7f4f72a8ca075f3d723c2791eebbe394c6901becc5d5edc16210f16d33",
+          "from": "library:entries/rh-reading-lines/files/format.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/game.schema.json",
+          "role": "game-ready",
+          "bytes": 1319,
+          "sha256": "4e8c39a970b5c4d433afc368ba314a9bd8aff1f0183fdbccd7fd63375d7434ba",
+          "from": "library:entries/rh-reading-lines/files/game.schema.json"
+        },
+        {
+          "path": "library/rh-reading-lines/index.ts",
+          "role": "game-ready",
+          "bytes": 1663,
+          "sha256": "7812d8c04b3e7c1c49e774c3960aa133628ff7a3eba7df35e5d89e867fc75430",
+          "from": "library:entries/rh-reading-lines/files/index.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/items.json",
+          "role": "game-ready",
+          "bytes": 5042,
+          "sha256": "e50c99807f3afa714411ae6fe60f703feae4a8909e052f42efdf9e432c93ffa2",
+          "from": "library:entries/rh-reading-lines/files/items.json"
+        },
+        {
+          "path": "library/rh-reading-lines/items.schema.json",
+          "role": "game-ready",
+          "bytes": 2630,
+          "sha256": "2acccb2323029a6df8788fb81f5ccb7e6e1a0bef1f372f5177befac07f40f9f7",
+          "from": "library:entries/rh-reading-lines/files/items.schema.json"
+        },
+        {
+          "path": "library/rh-reading-lines/items.ts",
+          "role": "game-ready",
+          "bytes": 7462,
+          "sha256": "00cd9c785a1c1d121c58d216976e06e3006d6019be702381d66f34dc40f1d362",
+          "from": "library:entries/rh-reading-lines/files/items.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/levels.json",
+          "role": "game-ready",
+          "bytes": 5935,
+          "sha256": "0e2efd1f485723024254b8860787ada8298d909ad23ee5d4e37ba52b51c03a84",
+          "from": "library:entries/rh-reading-lines/files/levels.json"
+        },
+        {
+          "path": "library/rh-reading-lines/levels.schema.json",
+          "role": "game-ready",
+          "bytes": 3321,
+          "sha256": "6cfc7f15018a257ba4b2e5d805155ea32446af12c4159178b4db74272eff0fae",
+          "from": "library:entries/rh-reading-lines/files/levels.schema.json"
+        },
+        {
+          "path": "library/rh-reading-lines/lines.schema.json",
+          "role": "game-ready",
+          "bytes": 8559,
+          "sha256": "39f5299bf806b6e3e8f2c9a0f366845bbd071a63f8df6bbd1e8664f6286b7713",
+          "from": "library:entries/rh-reading-lines/files/lines.schema.json"
+        },
+        {
+          "path": "library/rh-reading-lines/readability.ts",
+          "role": "game-ready",
+          "bytes": 3044,
+          "sha256": "f3027450d00867f1636b9c2d8b10f29115b34d3ed6550de11e31b357101ee839",
+          "from": "library:entries/rh-reading-lines/files/readability.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/reading-levels.ts",
+          "role": "game-ready",
+          "bytes": 493,
+          "sha256": "6f34ec6c1f5dc9f7acb18229cd513526329366b136a7d09b006ac33ca217657b",
+          "from": "library:entries/rh-reading-lines/files/reading-levels.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/render.ts",
+          "role": "game-ready",
+          "bytes": 4893,
+          "sha256": "c3ef4f6873b242ba57e86e1e7a43ac55984863e908cc58897d0e3a6849b8ba09",
+          "from": "library:entries/rh-reading-lines/files/render.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/text.ts",
+          "role": "game-ready",
+          "bytes": 7943,
+          "sha256": "18d1eec6d01cf4e5d1da266e62894ff4906e5c3d8cdb67ca8aed4859406487cb",
+          "from": "library:entries/rh-reading-lines/files/text.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/types.ts",
+          "role": "game-ready",
+          "bytes": 13515,
+          "sha256": "61faf5fd22cc5905557ee82304ecf437263d336927b33908d1d8ad7ce417b119",
+          "from": "library:entries/rh-reading-lines/files/types.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/validate.ts",
+          "role": "game-ready",
+          "bytes": 16179,
+          "sha256": "630bd7b9ecd346b0739339dfecb380467e4404c2e8eb4176db407fba62780c40",
+          "from": "library:entries/rh-reading-lines/files/validate.ts"
+        },
+        {
+          "path": "library/rh-reading-lines/words.json",
+          "role": "game-ready",
+          "bytes": 3139,
+          "sha256": "8977b7aad3916599904f7fd942d44ec139640652ce78ed6beca17400ae90d670",
+          "from": "library:entries/rh-reading-lines/files/words.json"
+        },
+        {
+          "path": "library/rh-reading-lines/words.schema.json",
+          "role": "game-ready",
+          "bytes": 1894,
+          "sha256": "7079ca37828d59ab2c0570ac011bc02b124d0737c0a3c27479e3cdc3a90ae865",
+          "from": "library:entries/rh-reading-lines/files/words.schema.json"
+        },
+        {
+          "path": "library/rh-reading-lines/words.ts",
+          "role": "game-ready",
+          "bytes": 11412,
+          "sha256": "5c7fdd8eb474757b25773c0df4a2c91457f4f9af03671532a4f1f43720d996ed",
+          "from": "library:entries/rh-reading-lines/files/words.ts"
+        }
+      ]
+    },
+    "rh-sound-mixer": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Web Audio mixer: buses, ducking, indoors and a master limiter",
+      "record_sha256": "05f1bb367d37172586305057437adff363aae39d22c8952fb32170c6448f5f6e",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:31.720Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-sound-mixer/mixer.ts",
+          "role": "game-ready",
+          "bytes": 23005,
+          "sha256": "a8d9453a5fbf00b7c9d5893e7d19bcc0e63e92b986e63281dbafa7d792d424d8",
+          "from": "library:entries/rh-sound-mixer/files/mixer.ts"
+        }
+      ]
+    },
+    "rh-voice-lookup": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Voice clip lookup and spoken-word caption timing",
+      "record_sha256": "be5c3b9cceadcbf965dcf97075648d1c93b3c1d7e7c72204c249d391ec55dcf9",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-06T06:05:27.696Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-voice-lookup/voice-index.ts",
+          "role": "game-ready",
+          "bytes": 5096,
+          "sha256": "6c983e525539a3506a6ad67c834e468f2aabcc6868d5c43f43f5a9bad5ea3565",
+          "from": "library:entries/rh-voice-lookup/files/voice-index.ts"
+        },
+        {
+          "path": "library/rh-voice-lookup/words.ts",
+          "role": "game-ready",
+          "bytes": 2292,
+          "sha256": "9caeb1562933f47c9dcea14e7d7dc97c938759d94bcbfc523e050a33b69b1cac",
+          "from": "library:entries/rh-voice-lookup/files/words.ts"
+        }
+      ]
+    }
+  }
+}

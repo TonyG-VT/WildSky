@@ -1,0 +1,58 @@
+/* The caption card uses dark ink on cream in a thin brass rim. palette.ts supplies the colour
+   properties. Early reading levels use larger type. */
+.rh-caption {
+    /* Centre the caption in the available space. Side panels can reserve room by setting
+       --rh-free-left and --rh-free-right while open. */
+    position: fixed; left: calc(50% + (var(--rh-free-left, 0px) - var(--rh-free-right, 0px)) / 2); bottom: 3.2vh; z-index: 30;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    transition: opacity 180ms ease-out, transform 220ms ease-out;
+    /* as wide as its words, not half the window */
+    width: max-content; max-width: min(92vw, 1180px, calc(100vw - var(--rh-free-left, 0px) - var(--rh-free-right, 0px) - 24px));
+    font-family: var(--rh-font, system-ui, sans-serif);
+    font-feature-settings: var(--rh-font-features, normal);
+    color: var(--rh-ink, #2A2019);
+    -webkit-font-smoothing: antialiased;
+}
+.rh-caption[data-shown="true"] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.rh-caption-rim {
+    border: 3px solid transparent; border-radius: 22px;
+    background:
+        linear-gradient(180deg, var(--rh-cream, #F8F1DF), var(--rh-cream-shade, #F1E6CB)) padding-box,
+        linear-gradient(135deg, var(--rh-brass-light, #DCBD7E), var(--rh-brass-dark, #8C6A35) 45%, var(--rh-brass-light, #DCBD7E) 70%, var(--rh-brass-mid, #AD8547)) border-box;
+    box-shadow: 0 10px 28px rgba(28, 20, 12, 0.34), inset 0 0 0 1px rgba(140, 106, 53, 0.22);
+}
+.rh-caption-body { padding: 0.42em 0.95em 0.5em; }
+.rh-caption-text { margin: 0; line-height: 1.32; text-align: center; letter-spacing: 0.005em; }
+.rh-caption[data-level="firstWords"] .rh-caption-text { font-size: clamp(30px, 3.5vw, 58px); font-weight: 600; word-spacing: 0.12em; }
+.rh-caption[data-level="early"] .rh-caption-text { font-size: clamp(26px, 2.95vw, 48px); font-weight: 600; word-spacing: 0.08em; }
+.rh-caption[data-level="reader"] .rh-caption-text { font-size: clamp(22px, 2.35vw, 38px); font-weight: 500; }
+
+/* Every text screen starts with the speaker's name in bold, followed by a colon. */
+.rh-caption-who { font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; cursor: default; }
+
+.rh-w { border-radius: 0.24em; padding: 0 0.07em; margin: 0 -0.07em; cursor: pointer;
+    transition: background-color 90ms linear, box-shadow 90ms linear; }
+.rh-w:hover { text-decoration: underline dotted rgba(90, 74, 58, 0.45); text-underline-offset: 0.18em; }
+.rh-w.lit { background: var(--rh-lit, #FFFFFF); box-shadow: 0 0 0 0.08em var(--rh-lit, #FFFFFF), 0 0 0.55em 0.12em var(--rh-lit-glow, #BFD9EE); }
+.rh-w-number { font-variant-numeric: lining-nums; font-weight: 700; }
+/* A word of a part that isn't showing (a screen longer than two rows shows in parts: parts.ts). */
+.rh-w[hidden] { display: none; }
+
+/* The Picture level: numerals, symbols and small ink pictures, pulsing as the voice says them. */
+.rh-caption[data-kind="picture"] .rh-caption-body { padding: 0.5em 1em; }
+.rh-caption-strip { display: flex; flex-wrap: wrap; gap: 0.5em 1.4em; align-items: center; justify-content: center;
+    font-size: clamp(34px, 3.8vw, 60px); line-height: 1; }
+.rh-frame { display: flex; gap: 0.32em; align-items: center; }
+.rh-frame + .rh-frame { padding-left: 1.2em; border-left: 2px solid rgba(173, 133, 71, 0.45); }
+.rh-pic { display: inline-flex; align-items: center; gap: 0.08em; transition: transform 140ms ease-out; cursor: default; }
+.rh-pic[data-say] { cursor: pointer; }
+.rh-pic-num { font-weight: 700; font-variant-numeric: lining-nums; min-width: 0.7em; text-align: center; }
+.rh-pic-sym { font-weight: 700; padding: 0 0.06em; }
+.rh-pic-group { flex-wrap: wrap; max-width: 6.6em; }
+.rh-pic-group .rh-icon { width: 0.62em; height: 0.62em; }
+.rh-pic-run { gap: 0.3em; }
+.rh-pic-run .rh-icon { width: 0.7em; height: 0.7em; }
+.rh-icon { width: 0.95em; height: 0.95em; display: block; }
+.rh-pic[data-state="empty"] .rh-icon { opacity: 0.55; }
+.rh-pic.pulse { transform: scale(1.18); }
+.rh-pic.pulse .rh-icon, .rh-pic-num.pulse { filter: drop-shadow(0 0 0.12em var(--rh-lit-glow, #BFD9EE)); }

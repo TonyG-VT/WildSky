@@ -1,0 +1,65 @@
+{
+  "$schema": "./words.schema.json",
+  "$comment": "The Words column of the learning design's level table, as data. Allowed words are cumulative down the table: Early allows First Words' words too.",
+  "starter": true,
+  "verified": false,
+  "note": "A short STARTER list Claude wrote from the words that the learning design and sample scripts use. It is not Dolch, Fry or any other published list, and where each word sits is Claude's guess, as are the short-vowel pattern and the endings each level allows. A reading specialist supplies the real lists before children play; replace this file then.",
+  "levels": {
+    "firstWords": {
+      "standsFor": "Dolch pre-primer and primer, short-vowel words",
+      "lists": ["first-words"],
+      "patterns": ["short-vowel"],
+      "endings": ["s"]
+    },
+    "early": {
+      "standsFor": "Dolch to grade 1 and its nouns, Fry 100, taught phonics",
+      "lists": ["early", "taught-phonics"],
+      "patterns": [],
+      "endings": ["es", "ed", "ing"]
+    },
+    "reader": {
+      "standsFor": "all Dolch, Fry 300",
+      "lists": ["reader"],
+      "patterns": [],
+      "endings": ["er", "est", "ly"]
+    }
+  },
+  "lists": {
+    "first-words": {
+      "note": "Sight words a child who reads a few words may know (starter).",
+      "words": [
+        "a", "are", "come", "do", "down", "go", "here", "how", "I", "look", "make", "me", "more",
+        "no", "now", "of", "out", "ride", "say", "see", "the", "to", "too", "we", "you"
+      ]
+    },
+    "early": {
+      "note": "Added at Early (starter).",
+      "words": [
+        "about", "again", "from", "hello", "know", "let's", "like", "many", "party", "so", "some",
+        "table", "that's", "they're"
+      ]
+    },
+    "taught-phonics": {
+      "note": "Words the game's own phonics lessons have taught by this point. Empty here: a game adds its own in its config (words.taught-phonics).",
+      "words": []
+    },
+    "reader": {
+      "note": "Added at Reader (starter).",
+      "words": [
+        "aboard", "already", "asleep", "baby", "caught", "cold", "couple", "drive", "every", "giant",
+        "guest", "hide", "ready", "row", "snow", "together"
+      ]
+    }
+  },
+  "patterns": {
+    "short-vowel": {
+      "note": "Decodable short-vowel words (starter heuristic): one short vowel closed by consonants, such as sit, bench, still, them, hatch. Words that fit the spelling but not the sound are listed as exceptions; the all, old, olt, ind and ild families are left out.",
+      "regex": "^(?!.*a(?:ll|lk|lt|ld)$)(?!.*o(?:ld|lt)$)(?!.*i(?:nd|ld)$)(?:scr|spl|spr|str|squ|thr|shr|sh|ch|th|wh|qu|bl|cl|fl|gl|pl|sl|br|cr|dr|fr|gr|pr|tr|sc|sk|sm|sn|sp|st|sw|tw|dw|[bcdfghjklmnprstvwyz])?[aeiou](?:tch|nch|ck|sh|ch|th|ng|nk|ff|ll|ss|zz|dd|gg|ft|lt|ld|lk|lp|lf|mp|nd|nt|pt|sk|sp|st|xt|ct|[bdfgklmnpstxz])$",
+      "exceptions": [
+        "was", "wash", "want", "wasp", "watch", "swan", "swap", "squat", "what", "put", "push", "pull",
+        "full", "bull", "bush", "son", "ton", "won", "front", "from", "of", "most", "post", "host",
+        "both", "roll", "toll", "poll", "troll", "scroll", "half", "calf", "truth"
+      ]
+    }
+  }
+}

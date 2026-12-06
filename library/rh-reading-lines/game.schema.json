@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "game.schema.json",
+  "title": "Game config for the line checker",
+  "description": "What one game's lines may use. Every part is optional; a part left out is not checked.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "sample": { "type": "boolean" },
+    "note": { "type": "string" },
+    "levels": {
+      "type": "array",
+      "items": { "enum": ["picture", "firstWords", "early", "reader", "fluent", "advanced"] },
+      "uniqueItems": true,
+      "minItems": 1,
+      "description": "The levels this game plays (for example without firstWords if the owner chooses three)."
+    },
+    "speakers": { "$ref": "#/$defs/strings" },
+    "intents": { "$ref": "#/$defs/strings" },
+    "names": { "$ref": "#/$defs/strings" },
+    "icons": { "$ref": "#/$defs/strings" },
+    "mathWords": { "$ref": "#/$defs/strings" },
+    "taughtSymbols": { "$ref": "#/$defs/strings" },
+    "pictures": { "$ref": "#/$defs/strings" },
+    "words": { "type": "object", "additionalProperties": { "$ref": "#/$defs/strings" } },
+    "spacheWords": { "$ref": "#/$defs/strings" }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+  }
+}

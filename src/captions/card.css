@@ -1,0 +1,62 @@
+/* Made from rh-captions@1.0.0's card.css with Aetherwild's own names (aw-, not rh-), and the menu's
+   "Bigger captions" (data-big: the type 1.35 times as big). Its look is Riverheart's until the style lock. */
+/* The caption card uses dark ink on cream in a thin brass rim. palette.ts supplies the colour
+   properties. Early reading levels use larger type. */
+.aw-caption {
+    /* Centre the caption in the available space. Side panels can reserve room by setting
+       --aw-free-left and --aw-free-right while open. */
+    position: fixed; left: calc(50% + (var(--aw-free-left, 0px) - var(--aw-free-right, 0px)) / 2); bottom: 3.2vh; z-index: 30;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    transition: opacity 180ms ease-out, transform 220ms ease-out;
+    /* as wide as its words, not half the window */
+    width: max-content; max-width: min(92vw, 1180px, calc(100vw - var(--aw-free-left, 0px) - var(--aw-free-right, 0px) - 24px));
+    font-family: var(--aw-font, system-ui, sans-serif);
+    font-feature-settings: var(--aw-font-features, normal);
+    color: var(--aw-ink, #2A2019);
+    -webkit-font-smoothing: antialiased;
+}
+.aw-caption[data-shown="true"] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.aw-caption-rim {
+    border: 3px solid transparent; border-radius: 22px;
+    background:
+        linear-gradient(180deg, var(--aw-cream, #F8F1DF), var(--aw-cream-shade, #F1E6CB)) padding-box,
+        linear-gradient(135deg, var(--aw-brass-light, #DCBD7E), var(--aw-brass-dark, #8C6A35) 45%, var(--aw-brass-light, #DCBD7E) 70%, var(--aw-brass-mid, #AD8547)) border-box;
+    box-shadow: 0 10px 28px rgba(28, 20, 12, 0.34), inset 0 0 0 1px rgba(140, 106, 53, 0.22);
+}
+.aw-caption-body { padding: 0.42em 0.95em 0.5em; }
+.aw-caption-text { margin: 0; line-height: 1.32; text-align: center; letter-spacing: 0.005em; }
+.aw-caption { --aw-caption-scale: 1; }
+.aw-caption[data-big="true"] { --aw-caption-scale: 1.35; max-width: min(96vw, 1500px, calc(100vw - var(--aw-free-left, 0px) - var(--aw-free-right, 0px) - 16px)); }
+.aw-caption[data-level="firstWords"] .aw-caption-text { font-size: calc(clamp(30px, 3.5vw, 58px) * var(--aw-caption-scale)); font-weight: 600; word-spacing: 0.12em; }
+.aw-caption[data-level="early"] .aw-caption-text { font-size: calc(clamp(26px, 2.95vw, 48px) * var(--aw-caption-scale)); font-weight: 600; word-spacing: 0.08em; }
+.aw-caption[data-level="reader"] .aw-caption-text { font-size: calc(clamp(22px, 2.35vw, 38px) * var(--aw-caption-scale)); font-weight: 500; }
+
+/* Every text screen starts with the speaker's name in bold, followed by a colon. */
+.aw-caption-who { font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; cursor: default; }
+
+.aw-w { border-radius: 0.24em; padding: 0 0.07em; margin: 0 -0.07em; cursor: pointer;
+    transition: background-color 90ms linear, box-shadow 90ms linear; }
+.aw-w:hover { text-decoration: underline dotted rgba(90, 74, 58, 0.45); text-underline-offset: 0.18em; }
+.aw-w.lit { background: var(--aw-lit, #FFFFFF); box-shadow: 0 0 0 0.08em var(--aw-lit, #FFFFFF), 0 0 0.55em 0.12em var(--aw-lit-glow, #BFD9EE); }
+.aw-w-number { font-variant-numeric: lining-nums; font-weight: 700; }
+/* A word of a part that isn't showing (a screen longer than two rows shows in parts: parts.ts). */
+.aw-w[hidden] { display: none; }
+
+/* The Picture level: numerals, symbols and small ink pictures, pulsing as the voice says them. */
+.aw-caption[data-kind="picture"] .aw-caption-body { padding: 0.5em 1em; }
+.aw-caption-strip { display: flex; flex-wrap: wrap; gap: 0.5em 1.4em; align-items: center; justify-content: center;
+    font-size: calc(clamp(34px, 3.8vw, 60px) * var(--aw-caption-scale)); line-height: 1; }
+.aw-frame { display: flex; gap: 0.32em; align-items: center; }
+.aw-frame + .aw-frame { padding-left: 1.2em; border-left: 2px solid rgba(173, 133, 71, 0.45); }
+.aw-pic { display: inline-flex; align-items: center; gap: 0.08em; transition: transform 140ms ease-out; cursor: default; }
+.aw-pic[data-say] { cursor: pointer; }
+.aw-pic-num { font-weight: 700; font-variant-numeric: lining-nums; min-width: 0.7em; text-align: center; }
+.aw-pic-sym { font-weight: 700; padding: 0 0.06em; }
+.aw-pic-group { flex-wrap: wrap; max-width: 6.6em; }
+.aw-pic-group .aw-icon { width: 0.62em; height: 0.62em; }
+.aw-pic-run { gap: 0.3em; }
+.aw-pic-run .aw-icon { width: 0.7em; height: 0.7em; }
+.aw-icon { width: 0.95em; height: 0.95em; display: block; }
+.aw-pic[data-state="empty"] .aw-icon { opacity: 0.55; }
+.aw-pic.pulse { transform: scale(1.18); }
+.aw-pic.pulse .aw-icon, .aw-pic-num.pulse { filter: drop-shadow(0 0 0.12em var(--aw-lit-glow, #BFD9EE)); }

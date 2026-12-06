@@ -49,10 +49,12 @@ export class Sim {
         const F = ch.frame;
         const a = Math.max(0, Math.min(1, 1 - (this.t - tDraw) / STEP));
         const l = lerp(ch.prevLocal, ch.local, a);
-        l[1] += ch.visOff;
+        l[1] += ch.visOff - (ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0);
         const pose = F === WORLD_FRAME ? { pos: [0, 0, 0], rot: [0, 0, 0, 1] } : F.poseAt(tDraw);
         const yawL = ch.prevLocalYaw + wrapDeg(ch.localYaw - ch.prevLocalYaw) * a;
         const fh = F === WORLD_FRAME ? 0 : headingOfQ(pose.rot);
-        return { pos: toWorld(pose, l), yaw: wrapDeg(yawL + fh), framePose: pose };
+        // the camera follows its own, slower smoothing of step pops
+        const lc = [l[0], l[1] - ch.visOff + ch.camOff, l[2]];
+        return { pos: toWorld(pose, l), camPos: toWorld(pose, lc), yaw: wrapDeg(yawL + fh), framePose: pose };
     }
 }

@@ -1,0 +1,123 @@
+// camera.mjs: the follow camera, with no engine in it. Behind and above the child, it swings round behind only
+// while the child walks away from it, glides back behind in about half a second when the child walks after a
+// drag (the user's Riverheart rule, 2026-11-30), and pulls in when something comes between.
+//
+// On a ride frame (the ferry) it lives in the frame's level copy: the frame's position and heading, never its roll
+// or pitch, so the horizon stays level and the deck's sailing never reads as camera lag. Its height can be eased
+// with a time constant (the research's 1.5 s low-pass) so the deck's heave doesn't bob the picture. It is updated
+// after the frames and the child have moved, every drawn frame.
+import { G } from './ammo-world.mjs';
+import { add, sub, mul, len, norm, dirOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, headingOf, DEG, clamp, IDENTITY } from './math.mjs';
+
+export const CAM_MASK = G.STATIC | G.FERRY | G.TRELLIS | G.DOCK;
+
+export class FollowCamera {
+    constructor(world, opts = {}) {
+        this.w = world;
+        // M1's bakery rig: 3 m behind and 2 m above the feet, a 22 mm lens (about 57 degrees tall)
+        this.o = { distance: 3.0, height: 2.0, look: 0.9, fov: 57, swing: 2.2, back: 0.5, heave: 1.5, radius: 0.18, margin: 0.08, out: 2.0, ...opts };
+        this.yaw = 0;          // heading the camera looks along, in the frame's level copy
+        this.drag = 0;         // yaw the player dragged, eased away when walking
+        this.pitchDrag = 0;
+        this.dist = this.o.distance;
+        this.frameId = null;
+        this.hy = null;        // eased height of the target, in the level frame
+        this.pose = null;
+    }
+
+    level(F) { return !F || F.id === 'world' ? IDENTITY : { pos: F.pose.pos, rot: qYaw(headingOfQ(F.pose.rot)) }; }
+    levelAt(F, framePose) { return !F || F.id === 'world' ? IDENTITY : { pos: framePose.pos, rot: qYaw(headingOfQ(framePose.rot)) }; }
+
+    /** Starts behind the child. */
+    reset(target) {
+        this.frameId = target.frame?.id ?? 'world';
+        const lv = this.levelAt(target.frame, target.framePose);
+        const l = toLocal(lv, target.pos);
+        this.yaw = target.yaw - (this.frameId === 'world' ? 0 : headingOfQ(lv.rot));
+        this.hy = l[1];
+        this.drag = 0;
+        this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
+        this.look = l;
+    }
+
+    /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, movingAway, frame, framePose }. */
+    update(dt, target, input = {}) {
+        const o = this.o;
+        const F = target.frame;
+        const fid = F?.id ?? 'world';
+        const lv = this.levelAt(F, target.framePose);
+        if (this.pose === null) this.reset(target);
+        if (fid !== this.frameId) {
+            // a new frame: keep the camera's world heading and height where they were
+            const oldH = this.frameId === 'world' ? 0 : this.lastHeading ?? 0;
+            const newH = fid === 'world' ? 0 : headingOfQ(lv.rot);
+            this.yaw = wrapDeg(this.yaw + oldH - newH);
+            const lw = this.lastLevel ? toWorld(this.lastLevel, [0, this.hy, 0]) : null;
+            this.hy = lw ? toLocal(lv, lw)[1] : toLocal(lv, target.pos)[1];
+            this.frameId = fid;
+        }
+        this.lastHeading = fid === 'world' ? 0 : headingOfQ(lv.rot);
+        this.lastLevel = lv;
+        const l = toLocal(lv, target.pos);
+        const charYaw = wrapDeg(target.yaw - this.lastHeading);
+        // the target's height: eased (the deck's heave), with no lag on the ground when the time constant is 0
+        const k = o.heave > 0 && fid !== 'world' ? 1 - Math.exp(-dt / o.heave) : 1;
+        this.hy += (l[1] - this.hy) * k;
+        // swing round behind only while walking away from the camera
+        if (target.moving) {
+            const off = angleBetween(this.yaw, charYaw);
+            const away = Math.max(0, Math.cos(off * DEG));
+            this.yaw = wrapDeg(this.yaw + off * (1 - Math.exp(-dt * o.swing * away)));
+            // a drag eases away in about half a second once the child walks
+            this.drag *= Math.exp(-dt / (o.back / 3));
+            this.pitchDrag *= Math.exp(-dt / (o.back / 3));
+        }
+        if (input.dragYaw) this.drag = wrapDeg(this.drag + input.dragYaw);
+        if (input.dragPitch) this.pitchDrag = clamp(this.pitchDrag + input.dragPitch, -20, 25);
+        const yaw = this.yaw + this.drag;
+        const lookL = [l[0], this.hy + o.look, l[2]];
+        const back = mul(dirOf(yaw), -1);
+        const pitch = Math.atan2(o.height - o.look, o.distance) / DEG + this.pitchDrag;
+        const dirL = norm(add(mul(back, Math.cos(pitch * DEG)), [0, Math.sin(pitch * DEG), 0]));
+        const full = Math.hypot(o.distance, o.height - o.look);
+        // keep out of things: a sphere swept from the look point outward
+        const lookW = toWorld(lv, lookL);
+        const wantW = toWorld(lv, add(lookL, mul(dirL, full)));
+        const hit = this.w.sweepSphere(lookW, wantW, o.radius, CAM_MASK);
+        const clear = hit.hit ? Math.max(0.35, hit.fraction * full - o.margin) : full;
+        if (clear < this.dist) this.dist = clear;                       // in at once
+        else this.dist = Math.min(clear, this.dist + o.out * dt);       // out gently
+        const camL = add(lookL, mul(dirL, this.dist));
+        const pos = toWorld(lv, camL);
+        this.pose = { pos, look: lookW, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -pitch };
+        return this.pose;
+    }
+}
+
+/** How much of the child the camera sees: the share of 32 points on its capsule that are in the picture and not
+ * hidden by anything (the Feel gate asks for at least 30% in 99.5% of frames). */
+export function visibleShare(world, pose, feet, { r = 0.28, h = 1.25, aspect = 16 / 9, mask = CAM_MASK } = {}) {
+    const f = norm(sub(pose.look, pose.pos));
+    const right = norm([f[2], 0, -f[0]]);
+    const up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
+    const tanV = Math.tan((pose.fov / 2) * DEG), tanH = tanV * aspect;
+    let seen = 0, n = 0;
+    for (let ring = 0; ring < 4; ring++) {
+        const y = 0.1 + (ring / 3) * (h - 0.2);
+        for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            const p = [feet[0] + Math.cos(ang) * r * 0.9, feet[1] + y, feet[2] + Math.sin(ang) * r * 0.9];
+            n++;
+            const d = sub(p, pose.pos);
+            const z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+            if (z <= 0.05) continue;
+            const x = (d[0] * right[0] + d[1] * right[1] + d[2] * right[2]) / z;
+            const yy = (d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / z;
+            if (Math.abs(x) > tanH || Math.abs(yy) > tanV) continue;
+            const ray = world.ray(pose.pos, p, mask);
+            if (ray.hit && ray.fraction < 0.98) continue;
+            seen++;
+        }
+    }
+    return seen / n;
+}

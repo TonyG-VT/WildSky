@@ -40,8 +40,10 @@ export class AmmoWorld {
     }
 
     // ---- shapes ----
-    box(half) { return new this.A.btBoxShape(new this.A.btVector3(half[0], half[1], half[2])); }
-    cylinder(r, h) { return new this.A.btCylinderShape(new this.A.btVector3(r, h / 2, r)); }
+    // Bullet rounds a box's edges by its margin (0.04 m by default), which made a 0.32 m step's rim read 0.306 m:
+    // a 4 mm margin keeps rims and corners true to a few millimetres
+    box(half) { const s = new this.A.btBoxShape(new this.A.btVector3(half[0], half[1], half[2])); s.setMargin(0.004); return s; }
+    cylinder(r, h) { const s = new this.A.btCylinderShape(new this.A.btVector3(r, h / 2, r)); s.setMargin(0.004); return s; }
     plane(normal, d) { return new this.A.btStaticPlaneShape(new this.A.btVector3(normal[0], normal[1], normal[2]), d); }
     hull(points, margin = 0.002) {
         const s = new this.A.btConvexHullShape();

@@ -359,11 +359,23 @@ export class Barrel {
         const pts = glbDrawnPoints(glb);
         this.height = Math.max(...pts.map((p) => p[1]));
         this.maxRadius = Math.max(...pts.map((p) => Math.hypot(p[0], p[2])));
-        this.palm = new Array(120).fill(0);   // 3-degree bins of heading
-        for (const p of pts) if (p[1] >= 0.80 && p[1] <= 0.84) {
+        this.palm = new Array(120).fill(0);   // 3-degree bins of heading, the drawn radius at the palms' height
+        for (const p of pts) if (p[1] >= 0.76 && p[1] <= 0.88) {
             const b = ((Math.round(headingOf(p[0], p[2]) / 3) % 120) + 120) % 120;
             this.palm[b] = Math.max(this.palm[b], Math.hypot(p[0], p[2]));
         }
+        // a bin with no vertex in it takes the nearest filled bins' radius (an empty bin once put the child
+        // 0.31 m from the barrel's middle, inside it)
+        const filled = this.palm.map((r, i) => (r > 0 ? i : -1)).filter((i) => i >= 0);
+        if (filled.length) {
+            const src = this.palm.slice();
+            for (let i = 0; i < 120; i++) if (src[i] === 0) {
+                let best = 0;
+                for (let d = 1; d < 60 && !best; d++) best = Math.max(src[(i + d) % 120], src[(i + 120 - d) % 120]);
+                this.palm[i] = best;
+            }
+        }
+        this.emptyPalmBins = 120 - filled.length;
         // the moving barrel's own sweep shape: a cylinder round all of it that's drawn, lifted off the ground
         this.sweepShape = world.cylinder(this.maxRadius, this.height - 0.02);
         this.pushing = false;

@@ -81,6 +81,14 @@ Some of my Gearlings stayed on their perches! I never got to chalk my board this
     Eight! # speaker: child # id: sky.tell.01
     Four. # speaker: rafi # id: rafi.count.01
     Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
+* { focus == "counts" } [tap on and on until the count passes ten] # did: counted the three at home
+    Four. # speaker: child # id: sky.count.01
+    Whoa, that's way too many! Let's start again from the first one. # speaker: rafi # id: rafi.dawn.again.01 # group: rafi.dawn.again
+    Four. # speaker: child # id: sky.count.01
+    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    Eight? # speaker: child # id: sky.think.01
+    Eight! # speaker: child # id: sky.tell.01
+    Three! I'm chalking it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
 * { focus == "counts" } [count the three, then walk away before telling] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
     How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
@@ -210,7 +218,7 @@ Not again. That windmill! I'm putting the cover on so they stay put. Five under 
 + { focus != "replies" && not miss_done } [tap one that is already home after the board] # did: counted one twice
     ~ miss_done = true
     Four. # speaker: child # id: sky.count.01
-    Look, it skipped one! There's an empty perch before it. # speaker: rafi # id: rafi.gap.01 # group: rafi.gap
+    Look, it jumped past an empty perch! # speaker: rafi # id: rafi.gap.01 # group: rafi.gap
     -> try_again
 + { focus != "replies" && not miss_done && home >= 8 } [count past ten] # did: counted past ten
     ~ miss_done = true
@@ -262,7 +270,7 @@ Not again. That windmill! I'm putting the cover on so they stay put. Five under 
 -> roost_find
 
 === roost_ten ===
-That's everybody! I think. After all that wind, I want to be sure. Count them all for me? # speaker: rafi # id: rafi.reveal.01 # did: found every one
+That's everybody! I think. After all that wind, I want to be sure. Count them all for me? # speaker: rafi # id: rafi.reveal.01 # did: found every one # did: found the lost ones
 + [count all ten, one number each] # did: counted all ten # did: counted them all up # did: counted every one of them up
     Four. # speaker: child # id: sky.count.01
     -> bell
@@ -292,7 +300,7 @@ That's everybody! I think. After all that wind, I want to be sure. Count them al
             -> bell
 
 = bell
-Ten! That's the bell of ten! They're all home. You found every one, and you counted them all up! # speaker: rafi # id: rafi.cheer.01
+Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten! # speaker: rafi # id: rafi.cheer.01
 -> roost_jolt
 
 === roost_jolt ===
@@ -345,7 +353,7 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
         -> roost_last_two
 + [ask Tassel for help, one step after another] # did: asked Tassel for help
-    How many are under the cover? # speaker: tassel # id: tassel.strategy.how-many-under.01 # group: tassel.strategy.how-many-under
+    How many are up there, with the ones under the cover? # speaker: tassel # id: tassel.strategy.how-many-under.01 # group: tassel.strategy.how-many-under
     Who gets the first new number? # speaker: tassel # id: tassel.strategy.first-new.01 # group: tassel.strategy.first-new
     Just this one first. How many will that make? # speaker: tassel # id: tassel.steps.one-new.01 # group: tassel.steps.one-new
     + + [ring eight on the bell bar] # did: rang the right bell
@@ -383,7 +391,7 @@ Same again. How many will be home when these ones are up? # speaker: rafi # id: 
 
 === roost_thanks ===
 ~ all_home = true
-That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And you counted every one of them home. # speaker: rafi # id: rafi.thanks.01
+That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home. # speaker: rafi # id: rafi.thanks.01
 { rafi_reply == "help":
     You said you'd help me look. And you did. # speaker: rafi # id: rafi.thanks.remember-help # needs: rafi_reply == 'help'
 }
@@ -415,7 +423,7 @@ There. That's you, climbing. I'm never wiping it off. # speaker: rafi # id: rafi
 === roost_reopen ===
 // Reached from anywhere in the roost when the game is closed and opened again; walked once here.
 * [some Gearlings are still out]
-    You're back! My board says five home. The rest are still out there. # speaker: rafi # id: rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
+    You're back! My board says five home. Let's get the rest up. # speaker: rafi # id: rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
     -> END
 * [all ten are home]
     ~ home = 10

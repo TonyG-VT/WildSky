@@ -80,6 +80,14 @@ VAR all_home = false
     >> sky.tell.01
     >> rafi.count.01
     >> rafi.thats-how-many.01
+* { focus == "counts" } [tap on and on until the count passes ten] # did: counted the three at home
+    >> sky.count.01
+    >> any:rafi.dawn.again
+    >> sky.count.01
+    >> rafi.dawn.how-many.01
+    >> sky.think.01
+    >> sky.tell.01
+    >> rafi.dawn.chalk.01
 * { focus == "counts" } [count the three, then walk away before telling] # did: counted the three at home
     >> sky.count.01
     >> rafi.dawn.how-many.01
@@ -261,7 +269,7 @@ VAR all_home = false
 -> roost_find
 
 === roost_ten ===
->> rafi.reveal.01 # did: found every one
+>> rafi.reveal.01 # did: found every one # did: found the lost ones
 + [count all ten, one number each] # did: counted all ten # did: counted them all up # did: counted every one of them up
     >> sky.count.01
     -> bell

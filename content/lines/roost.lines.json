@@ -89,6 +89,222 @@
    ]
   },
   {
+   "id": "rafi.dawn.again.01",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Whoa, that's way too many! Let's start again from the first one.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.02",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Hey, they kept getting counted! Start again, one tap each?",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.03",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "That's more counting than Gearlings! Try again from the first.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.04",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Ha! You went round and round. Start again from this one.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.05",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Too many taps! Each one only gets one turn. Again from the first?",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.06",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Wait, they're getting dizzy! Start again, one each.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.07",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "Oops, that count went on and on. Back to the first one.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
+   "id": "rafi.dawn.again.08",
+   "speaker": "rafi",
+   "intent": "react",
+   "scene": "roost",
+   "text": "They only need one turn each! Start again from the beginning.",
+   "example": {},
+   "note": "The dawn count of three ran past ten: the child kept tapping, and each tap counted on. Rafi laughs and asks for a count from the first one again. No number words for the count; never 'wrong'.",
+   "facts": [
+    "roost.rafi-three",
+    "roost.never-wrong"
+   ],
+   "source": "writer",
+   "group": "rafi.dawn.again",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing, then patient",
+    "after": "the dawn count ran past ten",
+    "onScreen": "the three Gearlings, keys glinting",
+    "next": "the child counts the three again",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "kind": "rafi.dawn.again"
+  },
+  {
    "id": "rafi.count.01",
    "speaker": "rafi",
    "intent": "count",
@@ -399,7 +615,7 @@
    "speaker": "rafi",
    "intent": "cheer",
    "scene": "roost",
-   "text": "Ten! That's the bell of ten! They're all home. You found every one, and you counted them all up!",
+   "text": "Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten!",
    "example": {},
    "note": "The child's own count has just rung the low bell of ten. The cheer comes a second after the bell.",
    "facts": [
@@ -408,7 +624,7 @@
    ],
    "source": "writer",
    "group": "rafi.cheer",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "everyone",
     "distance": "close",
@@ -441,7 +657,7 @@
     "feeling": "fed up",
     "after": "the windmill groaned and lurched",
     "onScreen": "Gearlings hopping down from the bottom row, one after another",
-    "next": "he pulls the cover back over the top row",
+    "next": "he pulls the cover over the top row",
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
@@ -493,7 +709,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "hands full, counting on the child",
-    "after": "he pulled the cover back over the top row",
+    "after": "he pulled the cover over the top row",
     "onScreen": "Rafi holding the cover down; the line in front of the roost; the bells",
     "next": "the child rings a bell",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -556,9 +772,9 @@
    "speaker": "rafi",
    "intent": "thanks",
    "scene": "roost",
-   "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And you counted every one of them home.",
+   "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home.",
    "example": {},
-   "note": "He rolls the cover up to see all ten, then gushes about what struck him most. Every route has the roof, the barrel and the counting, so the line is true on all of them.",
+   "note": "He rolls the cover up to see all ten, then names what struck him most. Every route has the roof, the barrel and every Gearling counted home (by Rafi, by the child or by the bell bar), so the line is true on all of them.",
    "facts": [
     "roost.thanks",
     "roost.remembers",
@@ -568,7 +784,7 @@
    ],
    "source": "writer",
    "group": "rafi.thanks",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -585,7 +801,7 @@
    "speaker": "rafi",
    "intent": "tell",
    "scene": "roost",
-   "text": "You're back! My board says {n} home. The rest are still out there.",
+   "text": "You're back! My board says {n} home. Let's get the rest up.",
    "example": {
     "N": "Five",
     "n": "five"
@@ -597,7 +813,7 @@
    ],
    "source": "writer",
    "group": "rafi.welcome-back",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -657,7 +873,7 @@
    "scene": "roost",
    "text": "Your turn! Start from my number.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -668,7 +884,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -682,7 +898,7 @@
    "scene": "roost",
    "text": "Now you try. Start where my board says.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -693,7 +909,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -707,7 +923,7 @@
    "scene": "roost",
    "text": "The rest are yours. Say my number first, then count them.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -718,7 +934,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -732,7 +948,7 @@
    "scene": "roost",
    "text": "Go on, they're waiting for you. My number, then the next one.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -743,7 +959,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -757,7 +973,7 @@
    "scene": "roost",
    "text": "Off you go. Start where I stopped.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -768,7 +984,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -782,7 +998,7 @@
    "scene": "roost",
    "text": "I'll hold the chalk. You count them up from my number.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -793,7 +1009,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -807,7 +1023,7 @@
    "scene": "roost",
    "text": "See my number? That's where you start. Go!",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -818,7 +1034,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -832,7 +1048,7 @@
    "scene": "roost",
    "text": "Your turn to count. Start at my board, then each of them.",
    "example": {},
-   "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
+   "note": "The child's first turn of their own: right after Rafi's own count if more are waiting, or when the next group lines up (on most routes Rafi counts the whole first group himself). The board shows where he stopped.",
    "facts": [
     "roost.count-up"
    ],
@@ -843,7 +1059,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "encouraging; steps back from the board",
-    "after": "he finished his own count",
+    "after": "Rafi's own count, or the next group lined up",
     "onScreen": "the number on his board glowing; Gearlings waiting in the line",
     "next": "the child taps the board's number, then each waiting Gearling",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -1279,7 +1495,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Look, it skipped one! There's an empty perch before it.",
+   "text": "Look, it jumped past an empty perch!",
    "example": {},
    "note": "A Gearling hopped one perch too far, looked back at the empty perch it passed (which glows), and hopped back to the line.",
    "facts": [
@@ -1288,7 +1504,7 @@
    ],
    "source": "writer",
    "group": "rafi.gap",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -1357,7 +1573,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Hmm. One perch got missed.",
+   "text": "Hmm. It went past an empty perch.",
    "example": {},
    "note": "A Gearling hopped one perch too far, looked back at the empty perch it passed (which glows), and hopped back to the line.",
    "facts": [
@@ -1366,7 +1582,7 @@
    ],
    "source": "writer",
    "group": "rafi.gap",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -1929,7 +2145,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "That's more numbers than Gearlings! One got another turn. Count them again?",
+   "text": "That's more numbers than Gearlings! Somebody got another turn. Count them again?",
    "example": {},
    "note": "In the count of all ten, one Gearling was counted again, so the last one got eleven. The count plays back with the one counted again flashing, then every glint goes dark.",
    "facts": [
@@ -1938,7 +2154,7 @@
    ],
    "source": "writer",
    "group": "rafi.ten.again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -1955,7 +2171,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Wait, wait. One of them got counted again. Start from the first one.",
+   "text": "Wait, wait. Too many numbers. Go back to the first one.",
    "example": {},
    "note": "In the count of all ten, one Gearling was counted again, so the last one got eleven. The count plays back with the one counted again flashing, then every glint goes dark.",
    "facts": [
@@ -1964,7 +2180,7 @@
    ],
    "source": "writer",
    "group": "rafi.ten.again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -1981,7 +2197,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Ha! One of them got an extra number. Try from the first one.",
+   "text": "Ha! Somebody got an extra number. Try from the first one.",
    "example": {},
    "note": "In the count of all ten, one Gearling was counted again, so the last one got eleven. The count plays back with the one counted again flashing, then every glint goes dark.",
    "facts": [
@@ -1990,7 +2206,7 @@
    ],
    "source": "writer",
    "group": "rafi.ten.again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2033,7 +2249,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "I think one got counted again. From the start, one number each.",
+   "text": "I think somebody got counted again. From the start, one number each.",
    "example": {},
    "note": "In the count of all ten, one Gearling was counted again, so the last one got eleven. The count plays back with the one counted again flashing, then every glint goes dark.",
    "facts": [
@@ -2042,7 +2258,7 @@
    ],
    "source": "writer",
    "group": "rafi.ten.again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2085,7 +2301,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "One of them's had an extra turn. Count them again, one each?",
+   "text": "Somebody's had an extra turn. Count them again, one each?",
    "example": {},
    "note": "In the count of all ten, one Gearling was counted again, so the last one got eleven. The count plays back with the one counted again flashing, then every glint goes dark.",
    "facts": [
@@ -2094,7 +2310,7 @@
    ],
    "source": "writer",
    "group": "rafi.ten.again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2137,7 +2353,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Yes! That's all of them home.",
+   "text": "Yes! Every one in the line went up.",
    "example": {},
    "note": "The child rang a bell, the bell bar rang that many perches, and every Gearling in the line landed: the number and the tally match.",
    "facts": [
@@ -2146,7 +2362,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.exact",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2163,7 +2379,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Look at that. Nobody left on the ground!",
+   "text": "Look at that. Nobody left in the line!",
    "example": {},
    "note": "The child rang a bell, the bell bar rang that many perches, and every Gearling in the line landed: the number and the tally match.",
    "facts": [
@@ -2172,7 +2388,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.exact",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2454,7 +2670,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Still some left down here.",
+   "text": "Still somebody down here.",
    "example": {},
    "note": "The child rang a number that was too small: the rings stopped early, and one or two Gearlings are still in the line, looking up, keys spinning. Every version fits one left or two.",
    "facts": [
@@ -2464,7 +2680,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.waiting",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2589,7 +2805,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "The bell rang, and nobody hopped.",
+   "text": "Hear that last bell? Nobody hopped.",
    "example": {},
    "note": "The child rang a number that was too big: after the last Gearling in the line landed, the next ring called nobody. A hollow chime; that perch's plate flickers grey. Every version fits one empty ring or two.",
    "facts": [
@@ -2599,7 +2815,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.hollow",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2697,7 +2913,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "It sounds so empty. Nobody came.",
+   "text": "Aw. Nobody came for the last one.",
    "example": {},
    "note": "The child rang a number that was too big: after the last Gearling in the line landed, the next ring called nobody. A hollow chime; that perch's plate flickers grey. Every version fits one empty ring or two.",
    "facts": [
@@ -2707,7 +2923,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.hollow",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2778,7 +2994,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "No rings? Oh. That many are up there already.",
+   "text": "No rings? Oh. Those perches are full already.",
    "example": {},
    "note": "The child rang a number no bigger than the number already home, so no perch up to that number was empty and nothing rang. Everyone in the line still waits.",
    "facts": [
@@ -2788,7 +3004,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.nothing",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2832,7 +3048,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Huh. Not one ring. We've already got that many home.",
+   "text": "Huh. Not one ring. Those ones are home already.",
    "example": {},
    "note": "The child rang a number no bigger than the number already home, so no perch up to that number was empty and nothing rang. Everyone in the line still waits.",
    "facts": [
@@ -2842,7 +3058,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.nothing",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2859,7 +3075,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "All quiet. That many are home already.",
+   "text": "All quiet. Those perches already have somebody.",
    "example": {},
    "note": "The child rang a number no bigger than the number already home, so no perch up to that number was empty and nothing rang. Everyone in the line still waits.",
    "facts": [
@@ -2869,7 +3085,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.nothing",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2913,7 +3129,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "No bells at all. That many are home without these ones.",
+   "text": "No bells at all. The ones in the line didn't get called.",
    "example": {},
    "note": "The child rang a number no bigger than the number already home, so no perch up to that number was empty and nothing rang. Everyone in the line still waits.",
    "facts": [
@@ -2923,7 +3139,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.nothing",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -3862,7 +4078,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "A few perches are still glowing. How many?",
+   "text": "Some perches are still glowing. Can you count them?",
    "example": {},
    "note": "While the child is finding the runaways and is stuck or asks. The empty perches glow, one for each Gearling still out. The first version is the plan's own line.",
    "facts": [
@@ -3875,7 +4091,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.still-out",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -4017,7 +4233,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Lots of empty perches. How many, do you think?",
+   "text": "Empty perches. Do you know how many?",
    "example": {},
    "note": "While the child is finding the runaways and is stuck or asks. The empty perches glow, one for each Gearling still out. The first version is the plan's own line.",
    "facts": [
@@ -4030,7 +4246,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.still-out",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -4282,7 +4498,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Where did Rafi start, when he did it?",
+   "text": "What did Rafi tap first, when he did it?",
    "example": {},
    "note": "Newcomers wait in the line and the child has not started, or has asked for help before any miss.",
    "facts": [
@@ -4293,7 +4509,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.where-start",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -4369,7 +4585,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Some got here before these ones. How many?",
+   "text": "Who's up there already? Can you count them?",
    "example": {},
    "note": "After a newcomer hopped to the first perch and bumped the Gearling sitting there: the count started again from one.",
    "facts": [
@@ -4380,7 +4596,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.home-already",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -4485,7 +4701,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Before these ones came, how many were home?",
+   "text": "Right now, how many are home?",
    "example": {},
    "note": "After a newcomer hopped to the first perch and bumped the Gearling sitting there: the count started again from one.",
    "facts": [
@@ -4496,7 +4712,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.home-already",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5487,102 +5703,9 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "How many are under the cover?",
+   "text": "How many are up there, with the ones under the cover?",
    "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
-   "facts": [
-    "tassel.never",
-    "tassel.offer",
-    "tassel.variants",
-    "roost.timings",
-    "roost.check",
-    "roost.cover"
-   ],
-   "source": "writer",
-   "group": "tassel.strategy.how-many-under",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "wondering aloud, never telling",
-    "after": "the child asked for help at the bells",
-    "onScreen": "the cover with its chalked 5; the line waiting",
-    "next": "the child counts on from the cover, then rings",
-    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
-    "leadIn": ""
-   },
-   "kind": "strategy"
-  },
-  {
-   "id": "tassel.strategy.how-many-under.02",
-   "speaker": "tassel",
-   "intent": "help",
-   "scene": "roost",
-   "text": "Rafi chalked something on that cover. What does it say?",
-   "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
-   "facts": [
-    "tassel.never",
-    "tassel.offer",
-    "tassel.variants",
-    "roost.timings",
-    "roost.check",
-    "roost.cover"
-   ],
-   "source": "writer",
-   "group": "tassel.strategy.how-many-under",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "wondering aloud, never telling",
-    "after": "the child asked for help at the bells",
-    "onScreen": "the cover with its chalked 5; the line waiting",
-    "next": "the child counts on from the cover, then rings",
-    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
-    "leadIn": ""
-   },
-   "kind": "strategy"
-  },
-  {
-   "id": "tassel.strategy.how-many-under.03",
-   "speaker": "tassel",
-   "intent": "help",
-   "scene": "roost",
-   "text": "I wonder how many are hiding under there.",
-   "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
-   "facts": [
-    "tassel.never",
-    "tassel.offer",
-    "tassel.variants",
-    "roost.timings",
-    "roost.check",
-    "roost.cover"
-   ],
-   "source": "writer",
-   "group": "tassel.strategy.how-many-under",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "wondering aloud, never telling",
-    "after": "the child asked for help at the bells",
-    "onScreen": "the cover with its chalked 5; the line waiting",
-    "next": "the child counts on from the cover, then rings",
-    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
-    "leadIn": ""
-   },
-   "kind": "strategy"
-  },
-  {
-   "id": "tassel.strategy.how-many-under.04",
-   "speaker": "tassel",
-   "intent": "help",
-   "scene": "roost",
-   "text": "The ones we can't see. How many is that?",
-   "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
    "facts": [
     "tassel.never",
     "tassel.offer",
@@ -5607,13 +5730,13 @@
    "kind": "strategy"
   },
   {
-   "id": "tassel.strategy.how-many-under.05",
+   "id": "tassel.strategy.how-many-under.02",
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "What's that number on the cover for?",
+   "text": "Rafi chalked something on that cover. How many are up there in all?",
    "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
    "facts": [
     "tassel.never",
     "tassel.offer",
@@ -5624,7 +5747,100 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.how-many-under",
-   "rev": 1,
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "wondering aloud, never telling",
+    "after": "the child asked for help at the bells",
+    "onScreen": "the cover with its chalked 5; the line waiting",
+    "next": "the child counts on from the cover, then rings",
+    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
+    "leadIn": ""
+   },
+   "kind": "strategy"
+  },
+  {
+   "id": "tassel.strategy.how-many-under.03",
+   "speaker": "tassel",
+   "intent": "help",
+   "scene": "roost",
+   "text": "I wonder how many are up there now. The covered ones count too.",
+   "example": {},
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
+   "facts": [
+    "tassel.never",
+    "tassel.offer",
+    "tassel.variants",
+    "roost.timings",
+    "roost.check",
+    "roost.cover"
+   ],
+   "source": "writer",
+   "group": "tassel.strategy.how-many-under",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "wondering aloud, never telling",
+    "after": "the child asked for help at the bells",
+    "onScreen": "the cover with its chalked 5; the line waiting",
+    "next": "the child counts on from the cover, then rings",
+    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
+    "leadIn": ""
+   },
+   "kind": "strategy"
+  },
+  {
+   "id": "tassel.strategy.how-many-under.04",
+   "speaker": "tassel",
+   "intent": "help",
+   "scene": "roost",
+   "text": "The ones under the cover, and the rest. How many is that?",
+   "example": {},
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
+   "facts": [
+    "tassel.never",
+    "tassel.offer",
+    "tassel.variants",
+    "roost.timings",
+    "roost.check",
+    "roost.cover"
+   ],
+   "source": "writer",
+   "group": "tassel.strategy.how-many-under",
+   "rev": 3,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "wondering aloud, never telling",
+    "after": "the child asked for help at the bells",
+    "onScreen": "the cover with its chalked 5; the line waiting",
+    "next": "the child counts on from the cover, then rings",
+    "ifInterrupted": "it stops talking the moment the child taps, jumps or climbs",
+    "leadIn": ""
+   },
+   "kind": "strategy"
+  },
+  {
+   "id": "tassel.strategy.how-many-under.05",
+   "speaker": "tassel",
+   "intent": "help",
+   "scene": "roost",
+   "text": "That number on the cover. Is anybody else up there?",
+   "example": {},
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
+   "facts": [
+    "tassel.never",
+    "tassel.offer",
+    "tassel.variants",
+    "roost.timings",
+    "roost.check",
+    "roost.cover"
+   ],
+   "source": "writer",
+   "group": "tassel.strategy.how-many-under",
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5642,9 +5858,9 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "How many did Rafi tuck in under there?",
+   "text": "Rafi tucked some in. Who's sitting next to them?",
    "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
    "facts": [
     "tassel.never",
     "tassel.offer",
@@ -5655,7 +5871,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.how-many-under",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5673,9 +5889,9 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Somebody's under that cover. More than one somebody?",
+   "text": "Under the cover, and next to it. How many altogether?",
    "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
    "facts": [
     "tassel.never",
     "tassel.offer",
@@ -5686,7 +5902,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.how-many-under",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5706,7 +5922,7 @@
    "scene": "roost",
    "text": "Before the new ones, how many are already up there?",
    "example": {},
-   "note": "At the bells, when the child is stuck or after a ring that rang nothing: the count has to start from the ones under the cover.",
+   "note": "Help at the bells, on a try again (Rafi has lifted the cover). Each version asks about everyone already up, the covered ones included, so it holds at every number home (the math check's S2-1).",
    "facts": [
     "tassel.never",
     "tassel.offer",
@@ -5765,7 +5981,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "The ones under the cover have their numbers. What does the next one get?",
+   "text": "The ones up there have their numbers. What does the next one get?",
    "example": {},
    "note": "At the bells, after a ring that left someone waiting. Never played when only one Gearling is waiting.",
    "facts": [
@@ -5777,7 +5993,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.first-new",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -7246,7 +7462,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Follow me. One, then the next.",
+   "text": "Follow me. This one, then the next.",
    "example": {},
    "note": "Doing it together: Tassel points at each thing in turn, and the child makes every move. This always finishes the count.",
    "facts": [
@@ -7257,7 +7473,7 @@
    ],
    "source": "writer",
    "group": "tassel.together",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -7396,7 +7612,7 @@
     "N": "Four",
     "n": "four"
    },
-   "note": "One number of the child's own count, said as the child taps: the Gearlings at home, the newcomers, all ten. A counted number, said alone on purpose. Eleven is only for a count of ten that runs over.",
+   "note": "The child's own count, one number per tap, at the dawn count, the count-up turns and the count of ten. Eleven is for a count that runs past ten: the count of ten counted over, or a count-up turn from nine that also counts one already home.",
    "facts": [
     "child.counts-aloud",
     "roost.count-up"

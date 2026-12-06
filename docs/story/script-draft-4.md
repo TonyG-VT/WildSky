@@ -1,4 +1,4 @@
-# Aetherwild's playable demo: the script (draft 3)
+# Aetherwild's playable demo: the script (draft 4)
 
 ## The title screen and picking a look
 
@@ -50,9 +50,9 @@ The child can say:
 
 *The deck, dawn. Gale says who is waiting: Mara, who has wanted a Skywright to teach ever since her windmill went crooked. She says what a Skywright does, as a joke about herself: the child counts things right and then they work right, and she just steers. Then she gives the child the first thing to do: go and look around, the whole deck is theirs, just mind the rail. If the child pulls the horn on its post by the bow, it honks and Gale laughs; nothing else changes.*
 
-**Captain Gale:** Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.
+**Captain Gale:** Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.
 
-**Captain Gale:** A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer.
+**Captain Gale:** A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.
 
 **Captain Gale:** Go on, have a look around. The whole deck's yours. Just don't climb the rail.
 
@@ -110,7 +110,7 @@ The child can say:
 
 ### Tassel counts the islands (an optional extra)
 
-*The deck, dawn. As the ferry clears the cloud bank, Tassel counts the three far islands it can see. A fourth slides out of the cloud, and it goes on to four instead of starting again. It is surprised to find that it can count: numbers turn out to be the one thing it knows. This comes in the same moment as its naming, while it is still bubbling over. If the child is in the cabin, it is skipped.*
+*The deck, dawn. As the ferry clears the cloud bank, Tassel counts the three far islands it can see. A fourth slides out of the cloud, and it goes on to four instead of starting again. It is surprised to find that it can count: numbers turn out to be the one thing it knows. This comes right after the names, while Tassel is still bubbling over. If the child is in the cabin, it is skipped.*
 
 *(three far islands show)*
 
@@ -154,7 +154,7 @@ The child can say:
 
 ### Off the ferry
 
-*The sky-dock of Highwind Haven, early morning. The ferry ties up. Gale sends the child up to Mara, who is at the windmill on top of the hill, and warns them about the gap: the gust tore a plank out of the dock. Gale stays with her ferry: she is not sailing in this wind. Once the child is ashore the gangway is roped off, and whenever they come back she talks from the rail.*
+*The sky-dock of Highwind Haven, early morning. The ferry ties up. Gale sends the child up to Mara, who is at the windmill on top of the hill, and warns them about the gap: the gust tore a plank out of the dock. Gale stays with her ferry: she is not sailing in this wind. Once the child is ashore she loops a rope across the gangway, since the ferry is staying put, and whenever they come back she talks from the rail.*
 
 **Captain Gale:** Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it.
 
@@ -194,7 +194,7 @@ The child can say:
 
 **Tassel:** Are you a Gearling?
 
-**Rafi:** No! I'm Rafi. I look after the Gearlings. They're my little wind-ups, and that big wind took them.
+**Rafi:** No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.
 
 **Rafi:** Wait. You're the Skywright! Mara said you'd come today.
 
@@ -280,13 +280,15 @@ The child can say:
 
 ### Rafi's three
 
-*The roost, morning. Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key takes a glint; when the count is done each does its own little habit. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and a chime sounds at an empty perch and nobody comes; ring fewer, and one of the three is not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. However the tapping went, what counts is the number the child then rings. If the child walks away before telling, he counts them himself too. He never counts for a child who is only slow.*
+*The roost, morning. Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key takes a glint; when the count is done each does its own little habit. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and chimes sound at empty perches and nobody comes; ring fewer, and some of the three are not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. There is no second try at this first count: however the tapping went, what counts is the number the child rings, and either way the board ends up with a 3. (If the child taps on and on until the count passes ten, Rafi laughs and asks them to count again from the first one.) If the child walks away before telling, he counts them himself too. He never counts for a child who is only slow.*
 
-**Rafi:** Some of my Gearlings stayed on their perches! I never chalked them this morning. The wind came too fast. Help me count them?
+**Rafi:** Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?
 
 *(the child taps each of the three; the Skywright says each number; each counted key takes a glint)*
 
 **the Skywright (the child's own character):** Four.
+
+*(if the child tapped on and on and the count passed ten: they count the three again from the first)* **Rafi** (one of 8 versions; the rest are at the end): Whoa, that's way too many! Let's start again from the first one.
 
 **Rafi:** How many is that? Ring that many on my bell bar, and I'll chalk it.
 
@@ -326,7 +328,7 @@ The child can say:
 
 ### Looking and listening
 
-*Plum's roof, the barrel by the dock, the long grass, morning. Seven are out, in three places, and the child can go to them in any order: two on the baker's roof, one in the barrel by the dock, four in the long grass. Each is doing its favourite thing where the gust dropped it, so each can be found by looking and listening. A found Gearling follows the child, and followers keep up even at a run. Tassel says nothing while the child explores. Asked the way (the Tassel button), it bobs up above the roofs, looks and listens, and points with its tail to the nearest ones still out; with Gearlings in tow it points home to the roost. If the child is stuck, the steps of its help are the same ones as at the roost.*
+*Plum's roof, the barrel by the dock, the long grass, morning. Seven are out, in three places, and the child can go to them in any order: two on the baker's roof, one in the barrel by the dock, four in the long grass. Each is doing its favourite thing where the gust dropped it, so each can be found by looking and listening. A found Gearling follows the child, and followers keep up even at a run. Tassel says nothing while the child explores. Asked the way (the Tassel button), it bobs up above the roofs, looks and listens, and points with its tail to the nearest ones still out; with Gearlings in tow it points home to the roost. If the child is stuck (a long pause, about twenty seconds with nothing found) or asks, Tassel flies to the nearest glowing empty perch, then asks how many are still out, then points its tail to one group at a time.*
 
 *(if the child presses the Tassel button to ask the way)* **Tassel** (one of 8 versions; the rest are at the end): This way!
 
@@ -386,7 +388,7 @@ The child can say:
 
 ### The child's turns, and what the roost does
 
-*In front of the roost, morning. Each time Gearlings are waiting in the line, the child counts them up. The first time, Rafi says it is their turn and to start from his number, and the board's number glows. To count, the child taps things: a tap on the number on Rafi's board says that number and starts the count there, and each waiting Gearling tapped after it gets the next number and hops to the perch with that number. The board always shows how many are home in all. A waiting Gearling tapped first, with no start number, gets one: it hops to perch one, bumps the Gearling already sitting there and tumbles back. A Gearling already home tapped after the board takes a number too, so the first newcomer gets a number one too high, finds an empty perch below it and hops back. A count that runs past ten finds no perch. After any of these Rafi says what he saw, the Gearlings still waiting stay in the line, and the child tries again at once. Nothing is lost and nobody says "wrong". Once the cover is down there are two right ways to start: the board's number, or the cover's 5 and then each Gearling in view on the bottom row before the new ones. (Start from the cover's 5 and skip the ones in view, and the first newcomer bumps into one of them.) Tassel helps only if the child is stuck (a long pause, or two misses on the same count) or asks: it flies to the board, then asks a question (where does the counting start?), then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. That last step always gets the count home. When the last of a group lands, Rafi says where it was found. When the tenth lands, the Gearlings' ticking joins the town's music.*
+*In front of the roost, morning. Each time Gearlings are waiting in the line, the child counts them up. The first time, Rafi says it is their turn and to start from his number, and the board's number glows. To count, the child taps things: a tap on the number on Rafi's board says that number and starts the count there, and each waiting Gearling tapped after it gets the next number and hops to the perch with that number. The board always shows how many are home in all. A waiting Gearling tapped first, with no start number, gets one: it hops to perch one, bumps the Gearling already sitting there and tumbles back. A Gearling already home tapped after the board takes a number too, so the first newcomer gets a number one too high, finds an empty perch below it and hops back. A count that runs past ten finds no perch. After any of these Rafi says what he saw, the Gearlings still waiting stay in the line, and the child tries again at once. Nothing is lost and nobody says "wrong". Once the cover is down there are two right ways to start: the board's number, or the cover's 5 and then each Gearling in view on the bottom row before the new ones. (Start from the cover's 5 and skip the ones in view, and the first newcomer bumps into one of them.) Tassel helps only if the child is stuck (a long pause, about twenty seconds with no progress, or two misses on the same count) or asks: it flies to the board, then asks a question (where does the counting start?), then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. That last step always gets the count home. When the last of a group lands, Rafi says where it was found. When the tenth lands, the Gearlings' ticking joins the town's music.*
 
 *(if this is the child's first turn of their own)* **Rafi** (one of 8 versions; the rest are at the end): Your turn! Start from my number.
 
@@ -398,7 +400,7 @@ The child can say:
 
 *(if the bump was under the cover)* **Rafi** (one of 8 versions; the rest are at the end): Did you hear that? Something bumped under the cover.
 
-*(if a Gearling found an empty perch below it)* **Rafi** (one of 8 versions; the rest are at the end): Look, it skipped one! There's an empty perch before it.
+*(if a Gearling found an empty perch below it)* **Rafi** (one of 8 versions; the rest are at the end): Look, it jumped past an empty perch!
 
 *(if there was no perch for that number)* **Rafi** (one of 8 versions; the rest are at the end): There's no perch for that one!
 
@@ -434,7 +436,7 @@ The child can say:
 
 ### The gust and the cover
 
-*The roost, morning. Once five or more are home, after the turn that got them there, the windmill throws another gust. The roost rattles, the Gearlings on it hold on, and any still waiting in the line huddle. Rafi pulls a canvas cover over the top row so they stay put, and chalks a 5 on it so he knows how many are under there. His board still shows how many are home in all; the 5 on the cover stands only for the five on the top row. The gust never comes during a count, and not after the turn that fills the roost: if the child brings one Gearling home first and then all six others in one trip, the roost fills before the cover can come, and they first meet the cover at the windmill's jolt.*
+*The roost, morning. The windmill jerks all morning, and once five or more are home, after the turn that got them there, a big jerk sends another gust through. (The game times it that way so the child meets the cover before the end.) The roost rattles, the Gearlings on it hold on, and any still waiting in the line huddle. Rafi pulls a canvas cover over the top row so they stay put, and chalks a 5 on it so he knows how many are under there. His board still shows how many are home in all; the 5 on the cover stands only for the five on the top row. The gust never comes during a count, and not after the turn that fills the roost: if the child brings one Gearling home first and then all six others in one trip, the roost fills before the cover can come, and they first meet the cover at the windmill's jolt.*
 
 *(the windmill lurches; a gust flattens the grass and rattles the roost)*
 
@@ -446,7 +448,7 @@ The child can say:
 
 ### The count of ten
 
-*The roost, morning. The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key takes a glint, so the child can see who has had a turn. Their own tenth count rings the roost's big low bell, the bell of ten. (It is not one of the bell bar's ten small bells: only a full count of ten rings it.) Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock.*
+*The roost, morning. The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key takes a glint, so the child can see who has had a turn. Their own tenth count rings the roost's big low bell, the bell of ten. (It is not one of the bell bar's ten small bells: only a full count of ten rings it.) If one is missed, the count stops at nine and the bell waits; if one is counted twice, the count reaches eleven, Rafi says somebody got counted again, and the child counts them again from the first. Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock.*
 
 **Rafi:** That's everybody! I think. After all that wind, I want to be sure. Count them all for me?
 
@@ -468,13 +470,13 @@ The child can say:
 
 *(the low bell of ten rings; the plates light one to ten)*
 
-**Rafi:** Ten! That's the bell of ten! They're all home. You found every one, and you counted them all up!
+**Rafi:** Ten! That's the bell of ten! They're all home. You found the lost ones, and you counted all ten!
 
 *(the ferry's horn toots back from the dock; people in the square turn to look)*
 
 ### The windmill's jolt
 
-*The roost and the fence beside it, morning. Right after the cheer, with the child still at the roost, the windmill groans and lurches. The five on the bottom row hop down, one after another, to look; the top row is higher and stays. Rafi's board drops a mark for each one that leaves. Rafi pulls the cover over the top row, its 5 chalked on it, so those five stay put (if the roost filled before the cover could come, this is the first time, and he chalks the 5 now). Three of the five come back to the line. Two trot off to the fence and sit with their backs to the roost, watching the windmill: they are not in the line. The three are too jumpy to be counted up one by one, but they will come to the bell, and Rafi has both hands on the cover against the wind. So he asks the child to ring them up: how many will be home when they are all up?*
+*The roost and the fence beside it, morning. Right after the cheer, with the child still at the roost, the windmill groans and lurches. The five on the bottom row hop down, one after another, to look; the top row is higher and stays. Rafi wipes a mark off his board with his sleeve for each one that leaves. Rafi pulls the cover over the top row, its 5 chalked on it, so those five stay put (if the roost filled before the cover could come, this is the first time, and he chalks the 5 now). Three of the five come back to the line. Two trot off to the fence and sit with their backs to the roost, watching the windmill: they are not in the line. The three are too jumpy to be counted up one by one, but they will come to the bell, and Rafi has both hands on the cover against the wind. So he asks the child to ring them up: how many will be home when they are all up?*
 
 *(the windmill groans and lurches; the five on the bottom row hop down, one after another; the board drops a mark for each)*
 
@@ -488,7 +490,7 @@ The child can say:
 
 ### How many will be home?
 
-*The roost, morning. Five are under the cover, three wait in the line, two sit at the fence. Nothing chimes and nothing glows until the child answers, and there is no help yet: a press on the Tassel button only makes Tassel tie itself in a thinking knot. The child may touch each one in the line (a chalk tick appears at its feet), then sets a bell and pulls the bar, and the bar rings that many perches. Eight lands all three. Six or seven leaves someone waiting below; five or fewer rings nothing new, because those are home already. After either, Rafi lifts the cover so more is in view and asks again, as many times as it takes, and now Tassel helps if asked. Nine or ten lands all three and rings a chime at an empty perch for nobody; Rafi says nobody came for that one, and the next count, the last two, is the next try.*
+*The roost, morning. Five are under the cover, three wait in the line, two sit at the fence. Nothing chimes and nothing glows until the child answers, and there is no help yet: a press on the Tassel button only makes Tassel tie itself in a thinking knot. The child may touch each one in the line (a chalk tick appears at its feet), then sets a bell and pulls the bar, and the bar rings that many perches. Eight lands all three. Six or seven leaves someone waiting below; five or fewer rings nothing new, because those are home already. After either, Rafi lifts the cover so more is in view and asks again, as many times as it takes, and now Tassel helps if asked. Nine or ten lands all three and sounds a chime at each empty perch it rings, for nobody; Rafi says nobody came for that one, and the next count, the last two, is the next try.*
 
 *(the child may touch each one in the line: a chalk tick appears at its feet)*
 
@@ -518,11 +520,11 @@ The child can say:
 
 *(if after his own count)* **Rafi** (one of 8 versions; the rest are at the end): Those are the ones at home. These ones need numbers too.
 
-*(if help, on a try again)* **Tassel** (one of 8 versions; the rest are at the end): How many are under the cover?
+*(if help, on a try again)* **Tassel** (one of 8 versions; the rest are at the end): How many are up there, with the ones under the cover?
 
 *(if help, on a try again)* **Tassel** (one of 8 versions; the rest are at the end): Who gets the first new number?
 
-*(if help, on a try again: one newcomer at a time)* **Tassel** (one of 8 versions; the rest are at the end): Just this one first. How many with it?
+*(if help, on a try again: one newcomer at a time)* **Tassel** (one of 8 versions; the rest are at the end): Just this one first. How many will that make?
 
 ### The last two
 
@@ -552,9 +554,9 @@ The child can say:
 
 ### Rafi's thanks, and his drawing
 
-*The roost, morning. All ten are home for good. Rafi rolls the cover up, because he wants to look at all ten, and thanks the child for what they really did: the two off the roof, the one out of the barrel, the four walked home from the long grass, and every one counted up. If the child said something to him when they met, he brings it up. Then he tells them to hold still, and draws them on the other half of his board, the way they look, climbing, with Tassel beside them as a squiggle. He is never rubbing it out.*
+*The roost, morning. All ten are home for good. Rafi rolls the cover up, because he wants to look at all ten, and thanks the child for what they really did: going up on Plum's roof, tipping Nugget out of the barrel, and every one of them counted home. If the child said something to him when they met, he brings it up. Then he tells them to hold still, and draws them on the other half of his board, the way they look, climbing, with Tassel beside them as a squiggle. He is never rubbing it out.*
 
-**Rafi:** That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up!
+**Rafi:** That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And every one of them got counted home.
 
 *(if the child said "I'll help you look!" when they met)* **Rafi:** You said you'd help me look. And you did.
 
@@ -583,9 +585,9 @@ The child can say:
 
 ### Any time: coming back after closing the game
 
-*Wherever the child left off, any time. Close the game at any moment and it opens at the last thing saved. During the ride, that is the start of the ride, with the look and name kept. After docking and before the first count, the child is back on the dock: Rafi's run-up and Mara's call do not play again once they have been seen; Rafi is at his roost and calls when the child comes in sight. Once the three have been counted, every Gearling that perched is still on its perch, any that were only following have gone back to where they were found, and Rafi says how many are home and what is still out; if a question was open (the check, or the last two), he asks it again. After the end card, the town is as they left it, with the drawing still on Rafi's board. (Separately, the grown-ups' page, behind a lock a six-year-old cannot open, has a way to skip ahead to the roost. That is for a grown-up who wants to see the lesson; it is not part of the child's story.)*
+*Wherever the child left off, any time. Close the game at any moment and it opens at the last thing saved. During the ride, that is the start of the ride, with the look and name kept. After docking and before the first count, the child is back on the dock: Rafi's run-up and Mara's call do not play again once they have been seen; Rafi is at his roost and calls when the child comes in sight. Once the three have been counted, the child is back at the roost: every Gearling that perched is still on its perch, any that were only following have gone back to where they were found, and Rafi says how many are home and what is still out; if a question was open (the check, or the last two), he asks it again. After the end card, the town is as they left it, with the drawing still on Rafi's board. (Separately, the grown-ups' page, behind a lock meant for grown-ups (a written question), has a way to skip ahead to the roost. That is for a grown-up who wants to see the lesson; it is not part of the child's story.)*
 
-*(if the child comes back to the roost after the game was closed and opened again, with some still out)* **Rafi:** You're back! My board says five home. The rest are still out there.
+*(if the child comes back to the roost after the game was closed and opened again, with some still out)* **Rafi:** You're back! My board says five home. Let's get the rest up.
 
 *(if the same, with all ten home)* **Rafi:** You're back! Look, all ten are home.
 
@@ -593,7 +595,7 @@ The child can say:
 
 ### A look at the windmill
 
-*The roost, then the windmill on its hill, late morning. When Rafi has finished, and the child is still with him, Tassel's tail swings toward the windmill, which leans as it did before. Tassel asks whether the dark thread over the town is asleep, like Yawn. Rafi says no: it is dark because the windmill is broken, and nothing works right until that is fixed. Mara has been trying all morning, but now the Skywright she sent for is here. Then the camera moves slowly toward the windmill for at most 8 seconds, with the controls live, and it can be skipped: the braces missing from its sail wheel, the dark thread sagging over the rooftops, and Mara on the scaffold, who waves with her elbow because her hands are full. (If the child walked off during the thanks, this waits until they come back to Rafi.)*
+*The roost, then the windmill on its hill, late morning. When Rafi has finished, and the child is still with him, Tassel's tail swings toward the windmill, which leans as it did before. Tassel asks whether the dark thread over the town is asleep, like Yawn. Rafi says no: it is dark because the windmill is broken, and nothing works right until that is fixed. Mara has been trying all morning, but now the Skywright she sent for is here. Then the camera moves slowly toward the windmill for at most 8 seconds, with the controls live, and the Skip button skips it: the braces missing from its sail wheel, the dark thread sagging over the rooftops, and Mara on the scaffold, who waves with her elbow because her hands are full. (If the child walked off during the thanks, this waits until they come back to Rafi.)*
 
 *(Tassel's tail swings toward the windmill)*
 
@@ -607,7 +609,7 @@ The child can say:
 
 ### The end card
 
-*Over the last look at the windmill, late morning. An end card says, in a picture and a few spoken words, that the crooked windmill comes next time. The picture shows the windmill with gaps where its braces came off. Two buttons: keep exploring, or back to the start.*
+*Over the last look at the windmill, late morning. An end card says, in a picture and a few spoken words, that the crooked windmill comes next time. The picture shows the windmill with gaps where its braces came off. Two buttons: keep exploring, or back to the start. "Back to the start" goes to the title screen; nothing saved is lost.*
 
 **the voice of the buttons:** Next time: the crooked windmill.
 
@@ -683,8 +685,8 @@ The child can say:
 ### gale.greet (Captain Gale)
 
 - **Captain Gale:** Morning, Skywright! Sleep all right?
-- **Captain Gale:** Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.
-- **Captain Gale:** A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer.
+- **Captain Gale:** Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.
+- **Captain Gale:** A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.
 
 ### gale.horn.early (Captain Gale)
 
@@ -749,6 +751,17 @@ The child can say:
 - **Rafi:** Uh oh. It hit somebody I can't even see.
 - **Rafi:** That squeak means somebody's on that perch.
 
+### rafi.dawn.again (Rafi)
+
+- **Rafi:** Whoa, that's way too many! Let's start again from the first one.
+- **Rafi:** Hey, they kept getting counted! Start again, one tap each?
+- **Rafi:** That's more counting than Gearlings! Try again from the first.
+- **Rafi:** Ha! You went round and round. Start again from this one.
+- **Rafi:** Too many taps! Each one only gets one turn. Again from the first?
+- **Rafi:** Wait, they're getting dizzy! Start again, one each.
+- **Rafi:** Oops, that count went on and on. Back to the first one.
+- **Rafi:** They only need one turn each! Start again from the beginning.
+
 ### rafi.dock.ask (Rafi)
 
 - **Rafi:** Wait. You're the Skywright! Mara said you'd come today.
@@ -764,7 +777,7 @@ The child can say:
 - **Rafi:** That time every one of them landed!
 - **Rafi:** There! No bumps, and everybody's up.
 - **Rafi:** You counted it again, and now they've all got a perch.
-- **Rafi:** That did it. A Gearling on every number you said.
+- **Rafi:** That did it. They all went where your numbers sent them.
 - **Rafi:** They all went up that time!
 - **Rafi:** This time nobody had to come back.
 - **Rafi:** You fixed it! They're all sitting down.
@@ -772,12 +785,12 @@ The child can say:
 
 ### rafi.gap (Rafi)
 
-- **Rafi:** Look, it skipped one! There's an empty perch before it.
+- **Rafi:** Look, it jumped past an empty perch!
 - **Rafi:** There's a gap! That perch got left out.
 - **Rafi:** It won't sit there. See the empty one it jumped over?
-- **Rafi:** Hmm. One perch got missed.
+- **Rafi:** Hmm. It went past an empty perch.
 - **Rafi:** It's looking at the empty perch. That one comes first.
-- **Rafi:** A gap! Nobody's on the perch before.
+- **Rafi:** A gap! Somebody's missing from the one before.
 - **Rafi:** Back it comes. It doesn't like leaving a space.
 - **Rafi:** See that empty one glowing? It went right past it.
 
@@ -785,12 +798,12 @@ The child can say:
 
 - **Rafi:** Your turn! Start from my number.
 - **Rafi:** Now you try. Start where my board says.
-- **Rafi:** The rest are yours. My number first, then them.
+- **Rafi:** The rest are yours. Say my number first, then count them.
 - **Rafi:** Go on, they're waiting for you. My number, then the next one.
 - **Rafi:** Off you go. Start where I stopped.
 - **Rafi:** I'll hold the chalk. You count them up from my number.
 - **Rafi:** See my number? That's where you start. Go!
-- **Rafi:** Your turn to count. My board first, then each of them.
+- **Rafi:** Your turn to count. Start at my board, then each of them.
 
 ### rafi.no-perch (Rafi)
 
@@ -806,13 +819,13 @@ The child can say:
 ### rafi.ten.again (Rafi)
 
 - **Rafi:** Somebody got counted again! Start over from the first one.
-- **Rafi:** That's more numbers than Gearlings! One got another turn. Count them again?
-- **Rafi:** Wait, wait. One of them got counted again. Start from the first one.
-- **Rafi:** Ha! One of them got an extra number. Try from the first one.
+- **Rafi:** That's more numbers than Gearlings! Somebody got another turn. Count them again?
+- **Rafi:** Wait, wait. Too many numbers. Go back to the first one.
+- **Rafi:** Ha! Somebody got an extra number. Try from the first one.
 - **Rafi:** Too many numbers! Somebody got another turn. Again from the beginning?
-- **Rafi:** I think one got counted again. From the start, one number each.
+- **Rafi:** I think somebody got counted again. From the start, one number each.
 - **Rafi:** Eleven? I don't have that many! Somebody got counted again. Start again.
-- **Rafi:** One of them's had an extra turn. Count them again, one each?
+- **Rafi:** Somebody's had an extra turn. Count them again, one each?
 
 ### rafi.ten.no-bell (Rafi)
 
@@ -834,23 +847,23 @@ The child can say:
 ### rafi.told.exact (Rafi)
 
 - **Rafi:** They're all up! Every one landed.
-- **Rafi:** Yes! That's all of them home.
-- **Rafi:** Look at that. Nobody left on the ground!
+- **Rafi:** Yes! Every one in the line went up.
+- **Rafi:** Look at that. Nobody left in the line!
 - **Rafi:** All up! And my board says the same.
 - **Rafi:** Every ring got its Gearling. That did it!
 - **Rafi:** They all went up! Not one left over.
-- **Rafi:** That's everybody in the line, home!
+- **Rafi:** Everybody in the line is home!
 - **Rafi:** Up they went, all of them. Just enough rings.
 
 ### rafi.told.hollow (Rafi)
 
 - **Rafi:** Nobody came for that one.
 - **Rafi:** That chime was for nobody!
-- **Rafi:** The bell rang, and nobody hopped.
+- **Rafi:** Hear that last bell? Nobody hopped.
 - **Rafi:** Huh. An empty ring. Who was that for?
 - **Rafi:** It's calling somebody who isn't here.
 - **Rafi:** Too many rings. Nobody's left to come.
-- **Rafi:** It sounds so empty. Nobody came.
+- **Rafi:** Aw. Nobody came for the last one.
 - **Rafi:** That perch rang, but there's no one for it.
 
 ### rafi.told.need-numbers (Rafi)
@@ -867,18 +880,18 @@ The child can say:
 ### rafi.told.nothing (Rafi)
 
 - **Rafi:** Nothing rang. Those ones are home already.
-- **Rafi:** No rings? Oh. That many are up there already.
+- **Rafi:** No rings? Oh. Those perches are full already.
 - **Rafi:** The bells didn't do anything. And these ones are still waiting.
-- **Rafi:** Huh. Not one ring. We've already got that many home.
-- **Rafi:** All quiet. That many are home already.
+- **Rafi:** Huh. Not one ring. Those ones are home already.
+- **Rafi:** All quiet. Those perches already have somebody.
 - **Rafi:** Nothing happened! The ones in the line still need a ring.
-- **Rafi:** No bells at all. That many are home without these ones.
+- **Rafi:** No bells at all. The ones in the line didn't get called.
 - **Rafi:** Not a sound. That number didn't call anybody new.
 
 ### rafi.told.try-again (Rafi)
 
 - **Rafi:** I'll lift the cover so you can see. How many will be home?
-- **Rafi:** Here, have a look underneath. Now, how many when these are up?
+- **Rafi:** Here, have a look underneath. Now, how many when the ones in the line are up?
 - **Rafi:** Take a look at them all this time. How many will be home?
 - **Rafi:** Try the bells again?
 - **Rafi:** Look, there they are. So how many will that make?
@@ -893,13 +906,13 @@ The child can say:
 - **Rafi:** The bells stopped too soon. They're not all up.
 - **Rafi:** Not everybody got a ring. See?
 - **Rafi:** Aw. Somebody's still looking up at an empty perch.
-- **Rafi:** Still some left down here.
+- **Rafi:** Still somebody down here.
 - **Rafi:** The ringing stopped, and they're not all up.
 - **Rafi:** Not everybody got called.
 
 ### rafi.welcome-back (Rafi)
 
-- **Rafi:** You're back! My board says five home. The rest are still out there.
+- **Rafi:** You're back! My board says five home. Let's get the rest up.
 - **Rafi:** You're back! Look, all ten are home.
 
 ### tassel.attention (Tassel)
@@ -971,7 +984,7 @@ The child can say:
 
 ### tassel.steps.one-new (Tassel)
 
-- **Tassel:** Just this one first. How many with it?
+- **Tassel:** Just this one first. How many will that make?
 - **Tassel:** These are home already. This one is new.
 - **Tassel:** Only this one goes up now. How many then?
 - **Tassel:** Pretend it's just this one. How many home?
@@ -987,7 +1000,7 @@ The child can say:
 - **Tassel:** First this.
 - **Tassel:** This bit comes first.
 - **Tassel:** Begin with this number.
-- **Tassel:** Before anybody else, this.
+- **Tassel:** Before any of the others, this one.
 - **Tassel:** Right here. This is the start.
 - **Tassel:** Touch this first.
 
@@ -1016,7 +1029,7 @@ The child can say:
 ### tassel.strategy.first-new (Tassel)
 
 - **Tassel:** Who gets the first new number?
-- **Tassel:** The ones under the cover have theirs. What does the next one get?
+- **Tassel:** The ones up there have their numbers. What does the next one get?
 - **Tassel:** Which of these goes up first? What number is that?
 - **Tassel:** After the ones at home, what comes next?
 - **Tassel:** The first one in the line. What number will it be?
@@ -1028,22 +1041,22 @@ The child can say:
 
 - **Tassel:** How many are home already?
 - **Tassel:** Somebody was sitting there already. How many are up there?
-- **Tassel:** Some got here before these ones. How many?
+- **Tassel:** Who's up there already? Can you count them?
 - **Tassel:** I wonder how many are sitting up there now.
 - **Tassel:** Did the board say how many are home?
 - **Tassel:** Who was here first? How many of them?
-- **Tassel:** Before these ones came, how many were home?
+- **Tassel:** Right now, how many are home?
 - **Tassel:** The ones up there got counted before. How many was that?
 
 ### tassel.strategy.how-many-under (Tassel)
 
-- **Tassel:** How many are under the cover?
-- **Tassel:** Rafi chalked something on that cover. What does it say?
-- **Tassel:** I wonder how many are hiding under there.
-- **Tassel:** The ones we can't see. How many is that?
-- **Tassel:** What's that number on the cover for?
-- **Tassel:** How many did Rafi tuck in under there?
-- **Tassel:** Somebody's under that cover. More than one somebody?
+- **Tassel:** How many are up there, with the ones under the cover?
+- **Tassel:** Rafi chalked something on that cover. How many are up there in all?
+- **Tassel:** I wonder how many are up there now. The covered ones count too.
+- **Tassel:** The ones under the cover, and the rest. How many is that?
+- **Tassel:** That number on the cover. Is anybody else up there?
+- **Tassel:** Rafi tucked some in. Who's sitting next to them?
+- **Tassel:** Under the cover, and next to it. How many altogether?
 - **Tassel:** Before the new ones, how many are already up there?
 
 ### tassel.strategy.in-view (Tassel)
@@ -1060,12 +1073,12 @@ The child can say:
 ### tassel.strategy.still-out (Tassel)
 
 - **Tassel:** How many are still out? (plan)
-- **Tassel:** A few perches are still glowing. How many?
+- **Tassel:** Some perches are still glowing. Can you count them?
 - **Tassel:** Those empty perches. How many are still waiting?
 - **Tassel:** Somebody's missing. How many somebodies?
 - **Tassel:** How many more do we need to find?
 - **Tassel:** Can you tell how many aren't home yet?
-- **Tassel:** Lots of empty perches. How many, do you think?
+- **Tassel:** Empty perches. Do you know how many?
 - **Tassel:** Who's still out? I mean, how many?
 
 ### tassel.strategy.two-numbers (Tassel)
@@ -1074,7 +1087,7 @@ The child can say:
 - **Tassel:** Has one of them had an extra turn?
 - **Tassel:** Did the same Gearling get another number?
 - **Tassel:** Hmm. Did anybody get counted more than once?
-- **Tassel:** Was somebody so nice you counted them again?
+- **Tassel:** Is somebody sneaking in for another turn?
 - **Tassel:** I saw the same one get counted again. Did you?
 - **Tassel:** Is there one who got an extra number?
 - **Tassel:** Each one gets a number. Did one get an extra?
@@ -1084,7 +1097,7 @@ The child can say:
 - **Tassel:** What about the ones under the cover?
 - **Tassel:** Somebody squeaked under there. Did we count them?
 - **Tassel:** I can't see them, but they're still there. Right?
-- **Tassel:** Are the hidden ones part of the count?
+- **Tassel:** Do the hidden ones get counted too?
 - **Tassel:** There's a number chalked on that cover. I wonder why.
 - **Tassel:** Should the ones under the cover get left out?
 - **Tassel:** Rafi put some under there. Do they still count?
@@ -1099,14 +1112,14 @@ The child can say:
 - **Tassel:** What do you say first?
 - **Tassel:** Some are home already. So where do we start?
 - **Tassel:** Hmm. What's the first number for these new ones?
-- **Tassel:** Where did Rafi start, when he did it?
+- **Tassel:** What did Rafi tap first, when he did it?
 
 ### tassel.together (Tassel)
 
 - **Tassel:** One at a time. I'll point.
 - **Tassel:** We'll go slowly. This, then this.
 - **Tassel:** I'll show you which. You do the counting.
-- **Tassel:** Follow me. One, then the next.
+- **Tassel:** Follow me. This one, then the next.
 - **Tassel:** I'll fly, you count. Ready?
 - **Tassel:** Together. I point, you count.
 - **Tassel:** Watch where I go, and count each one.
@@ -1115,7 +1128,7 @@ The child can say:
 ## Counts
 
 - Beats: 37
-- Spoken lines (all versions): 409
-- Groups: 146
-- Words: 3134
-- Estimated minutes of talk, including pauses: 20.45
+- Spoken lines (all versions): 417
+- Groups: 147
+- Words: 3240
+- Estimated minutes of talk, including pauses: 21.13

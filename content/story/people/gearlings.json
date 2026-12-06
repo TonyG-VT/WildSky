@@ -30,9 +30,12 @@
    ]
   },
   "wantAndWhy": {
-   "text": "Each has one favourite thing to do, and the gust gave seven of them the chance to do it. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Cubby put its brakes on, Yawn slept through it, and Champ rocked so hard it never left its perch.",
+   "text": "Each has one favourite thing to do, and the gust gave seven of them the chance to do it. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Of the three that stayed, Cubby did the sensible thing and put its brakes on, Yawn slept right through it, and Champ rocked as hard as it could to chase after the others and never left its perch.",
    "facts": [
-    "gearlings.act"
+    "gearlings.act",
+    "gearling.cubby",
+    "gearling.yawn",
+    "gearling.champ"
    ]
   },
   "does": {

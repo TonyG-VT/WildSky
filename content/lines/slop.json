@@ -342,6 +342,8 @@
   "gale_check.01": "She checks on the child and goes straight on, the way people do after a fright; she does not answer for them.",
   "gale_word.01": "She points at something and then says what it is; a question tag people really use.",
   "gale_town.01": "She points at something and then says what it is; a question tag people really use.",
-  "rafi_jolt_ask.01": "He asks for a hand, then asks the question the hand is for; he answers neither."
+  "rafi_jolt_ask.01": "He asks for a hand, then asks the question the hand is for; he answers neither.",
+  "rafi_told_hollow.03": "He points the child at a sound, then says what it shows: a question tag people really use, not one he answers.",
+  "tassel_strategy_home-already.03": "Two questions in one breath, the way a child asks; neither is answered."
  }
 }

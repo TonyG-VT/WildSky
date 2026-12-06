@@ -31,7 +31,8 @@ import { NoWebGPUError, webgpuAdapter } from './stage/boot.ts';
 import { startStage } from './stage/stage.ts';
 import { mountGrownUp } from './ui/grown-up/grown-up.ts';
 import { mountMenu } from './ui/menu/menu.ts';
-import { problemShown, showProblem } from './ui/problem.ts';
+import { hideProblem, problemShown, showProblem } from './ui/problem.ts';
+import { mountSaveNotice } from './ui/save-notice.ts';
 import { mountStart } from './ui/start.ts';
 import { words } from './ui/words.ts';
 
@@ -97,6 +98,8 @@ async function start(): Promise<void> {
     const store: SaveStore = params.memorySave ? memoryStore() : await openSaveStore();
     const save = await openKeeper(store, { fresh: params.fresh, onError });
     if (save.problem) console.warn(`Saving in memory only: ${save.problem}`);
+    // the family sees when play isn't being saved; another window that saved since stops play here
+    const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save') });
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
 
     // ---------- sound, captions, places ----------
@@ -137,11 +140,21 @@ async function start(): Promise<void> {
         if (first && places.has(first)) return first;
         return places.ids().find((id) => id !== START_PLACE) ?? START_PLACE;
     }
-    // every move into the game is kept, so a reopened game carries on there
+    // every move into the game is kept, so a reopened game carries on there (a write that fails is
+    // reported by the keeper, and the save notice tells the family)
     places.onChange((id) => {
-        if (id !== START_PLACE && save.current().place !== id) void save.write((s) => ({ ...s, place: id }));
+        if (id !== START_PLACE && save.current().place !== id) save.write((s) => ({ ...s, place: id })).catch(() => undefined);
         if (id === START_PLACE) captions.speaker.clear();
     });
+    /** Moves play to a place; when it doesn't open, the plain message says so and Try again tries the move once more. */
+    async function enterOrSay(id: string): Promise<void> {
+        try {
+            await places.go(id);
+        } catch (err) {
+            onError(`places: ${id} didn't open: ${text(err)}`);
+            showProblem('load', () => { hideProblem(); void enterOrSay(id); });
+        }
+    }
 
     // ---------- the grown-up actions ----------
     async function newPlayer(): Promise<void> {
@@ -152,7 +165,7 @@ async function start(): Promise<void> {
     async function toRoost(): Promise<void> {
         if (!places.has('roost')) return;
         await events.emit('skip-to-roost');
-        await places.go('roost');
+        await enterOrSay('roost');
     }
     const keyList = Object.values(PRESENTER_KEYS).map((k) => ({ name: k.name, does: wordsFor(k.does as Parameters<typeof wordsFor>[0]) }));
 
@@ -161,7 +174,7 @@ async function start(): Promise<void> {
         places, fullScreen,
         onStart: async () => {
             sound.wake();
-            await places.go(resumePlace());
+            await enterOrSay(resumePlace());
         }
     });
     startView.setNote(pendingNote);
@@ -195,7 +208,7 @@ async function start(): Promise<void> {
     // ---------- the test hooks ----------
     hooks = installHooks({
         errors, params, build: BUILD, clock, stage, save, store, settings, sound, captions, places, safeSpots, events,
-        menu, start: startView, presenter: presenterKey, adapter: adapter.adapter, problem: () => problemShown()
+        menu, start: startView, presenter: presenterKey, adapter: adapter.adapter, problem: () => problemShown(), saveNotice
     });
     Object.assign(hooks, laneHooks);
 
@@ -205,7 +218,8 @@ async function start(): Promise<void> {
     stage.cover.thin();
     await warmPage(() => stage.frames.nextFrame(), [startView.element, menu.element, captions.card.element]);
     const at = params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
-    await places.go(at);
+    // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
+    await enterOrSay(at);
     menu.update();
     stage.cover.lift();
     await stage.frames.waitFrames(2);

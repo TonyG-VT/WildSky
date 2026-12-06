@@ -45,6 +45,45 @@ describe('the places', () => {
         expect(places.current()).toBe('town');
     });
 
+    it('a place that fails to open is never entered: play goes back where it was, and the next try loads it again', async () => {
+        const places = createPlaces();
+        const log: string[] = [];
+        let fails = 1;
+        places.add({ id: START_PLACE, menu: false, enter: (from) => { log.push(`enter start from ${from}`); }, leave: (to) => { log.push(`leave start for ${to}`); } });
+        places.add({ id: 'roost', enter: async () => { log.push('load roost'); await tick(1); if (fails-- > 0) throw new Error('a model did not load'); }, leave: (to) => { log.push(`leave roost for ${to}`); } });
+        const changes: string[] = [];
+        places.onChange((id) => changes.push(id));
+        await places.go(START_PLACE);
+        await expect(places.go('roost')).rejects.toThrow(/did not load/);
+        expect(places.current()).toBe(START_PLACE);
+        expect(places.going()).toBeNull();
+        expect(places.menuHere()).toBe(false);
+        await places.go('roost');      // not "already there": the loader runs again
+        expect(places.current()).toBe('roost');
+        expect(places.menuHere()).toBe(true);
+        expect(log).toEqual(['enter start from null', 'leave start for roost', 'load roost', 'leave roost for start', 'enter start from roost',
+            'leave start for roost', 'load roost']);
+        expect(changes).toEqual(['start', 'roost']);
+    });
+
+    it('while a place opens, play is still where it was; a failed first move, or a failed way back, ends at the title', async () => {
+        const places = createPlaces();
+        const seen: Array<string | null> = [];
+        places.add({ id: START_PLACE, menu: false });
+        places.add({ id: 'roost', enter: () => { seen.push(places.current()); throw new Error('no roost'); } });
+        places.add({ id: 'town', enter: (from) => { if (from === 'roost') throw new Error('town broke on the way back'); } });
+        const changes: string[] = [];
+        places.onChange((id) => changes.push(id));
+        await expect(places.go('roost')).rejects.toThrow(/no roost/);
+        expect(seen).toEqual([null]);
+        expect(places.current()).toBe(START_PLACE);
+        expect(changes).toEqual(['start']);
+        await places.go('town');
+        await expect(places.go('roost')).rejects.toThrow(/no roost/);
+        expect(places.current()).toBe(START_PLACE);
+        expect(changes).toEqual(['start', 'town', 'start']);
+    });
+
     it('shows no menu while a move is under way', async () => {
         const places = createPlaces();
         let during = true;

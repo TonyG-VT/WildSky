@@ -1,8 +1,10 @@
 /**
  * A browser that can't run the game gets a plain message naming one that can (the direction, section 8),
  * and a game whose files didn't arrive says so and offers Try again. In Chromium, with WebGPU taken away
- * three ways: no navigator.gpu; WebGPU with no adapter; and an adapter whose device can't be made, so the
- * engine quietly falls back to WebGL2, which the game refuses.
+ * four ways: no navigator.gpu; WebGPU with no adapter; an adapter whose device can't be made, so the
+ * engine quietly falls back to WebGL2, which the game refuses; and an adapter whose device can't be made
+ * with WebGL2 failing too, where the engine gives up with an AggregateError (the outside review,
+ * 2026-12-06: that showed "Check the internet connection" for a graphics problem).
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { builtPage, type BuiltPage } from './built-page.ts';
@@ -16,7 +18,10 @@ afterEach(async () => {
 const WAYS: Record<string, string> = {
     'no navigator.gpu': 'delete Navigator.prototype.gpu;',
     'no adapter': 'GPU.prototype.requestAdapter = async function () { return null; };',
-    'a device that can only be WebGL2': 'GPUAdapter.prototype.requestDevice = async function () { throw new Error("no device here"); };'
+    'a device that can only be WebGL2': 'GPUAdapter.prototype.requestDevice = async function () { throw new Error("no device here"); };',
+    'no device at all': 'GPUAdapter.prototype.requestDevice = async function () { throw new Error("no device here"); };'
+        + 'const getContext = HTMLCanvasElement.prototype.getContext;'
+        + 'HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(String(type)) ? null : getContext.call(this, type, ...rest); };'
 };
 
 describe('a browser without WebGPU', () => {
@@ -35,6 +40,7 @@ describe('a browser without WebGPU', () => {
             expect(await page.evaluate('window.__game.problem()')).toBe('browser');
             const errors = (await page.evaluate('window.__game.errors')) as string[];
             if (way === 'a device that can only be WebGL2') expect(errors.join()).toMatch(/started webgl2 instead/);
+            else if (way === 'no device at all') expect(errors.join()).toMatch(/graphics device could not be made/);
             else expect(errors.join()).toMatch(/no WebGPU/);
             expect(site.outside).toEqual([]);
         });

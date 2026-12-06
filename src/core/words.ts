@@ -40,7 +40,13 @@ export const STAND_IN_WORDS = {
     'problem.browser': 'This browser can’t draw the game. Open it in Google Chrome or Safari, updated to the newest version.',
     'problem.load': 'The game didn’t finish loading. Check the internet connection, then try again.',
     'problem.graphics': 'The game’s picture stopped working. Try again to pick up where you left off.',
-    'problem.again': 'Try again'
+    'problem.elsewhere': 'The game is open in another window too, and that window saved last. Try again to carry on here.',
+    'problem.again': 'Try again',
+
+    'save.failed': 'The game couldn’t save just now. It will try again the next time it saves.',
+    'save.off': 'The game can’t save on this computer, so what happens here won’t be kept.',
+    'save.newer': 'A newer copy of the game saved on this computer. This copy won’t save over it, so what happens here won’t be kept.',
+    'save.read-failed': 'The game couldn’t open the saved game. Try again to pick up where you left off.'
 } as const;
 
 export type WordId = keyof typeof STAND_IN_WORDS;

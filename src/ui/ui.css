@@ -42,3 +42,19 @@
 
 /* The captions setting: off hides the card. */
 html[data-aw-captions="off"] .aw-caption { display: none; }
+
+/* The save notice: play isn't being saved (src/ui/save-notice.ts). Top middle, clear of the menu button. */
+.aw-save-notice {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60;
+    display: flex; align-items: center; gap: 14px; box-sizing: border-box;
+    max-width: min(760px, calc(100vw - 2 * (2cm + 40px))); padding: 10px 16px;
+    border-radius: 16px; border: 3px solid #C98E34; background: #1b1f24; color: #FFF8EA;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 6px 18px rgba(20, 14, 8, 0.35);
+}
+.aw-save-notice[hidden] { display: none; }
+.aw-save-notice-picture { flex: none; width: 44px; height: 44px; color: #F2C45A; }
+.aw-save-notice-words { margin: 0; font-size: clamp(16px, 1.4vw, 20px); line-height: 1.35; }
+.aw-save-notice-again { flex: none; min-height: 1.2cm; padding: 0 1em; font: inherit; font-size: 18px; font-weight: 700;
+    border-radius: 999px; border: 3px solid #C98E34; background: #FFF8EA; color: #2A2019; cursor: pointer; }
+.aw-save-notice-again[hidden] { display: none; }
+.aw-save-notice-again:focus-visible { outline: 5px solid #8FC3FF; outline-offset: 4px; }

@@ -61,6 +61,11 @@ export function mountStart(deps: StartDeps): StartView {
         try {
             await deps.onStart();
         } finally {
+            // a Start whose move didn't go through leaves play at the title: Start works again
+            if (deps.places.current() === START_PLACE) {
+                pressed = false;
+                screen.dataset['pressed'] = 'false';
+            }
             update();
         }
     }

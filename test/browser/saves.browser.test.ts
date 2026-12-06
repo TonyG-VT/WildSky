@@ -56,7 +56,7 @@ describe('saves in Chromium', () => {
             window.__game.settings.set({ music: 0.3, bigCaptions: true });
         })()`);
         const player = await g<string>('(g) => g.save.read().player');
-        expect(await stored()).toMatchObject({ v: 1, player, place: 'shell-view', sections: { roost: { perched: [1, 2, 3, 4] } }, safeSpot: { x: 2, z: 3 } });
+        expect(await stored()).toMatchObject({ v: 2, player, place: 'shell-view', sections: { roost: { perched: [1, 2, 3, 4] } }, safeSpot: { x: 2, z: 3 } });
         await page.reload({ waitUntil: 'load' });
         await ready();
         expect(await g('(g) => g.place()')).toBe('start');

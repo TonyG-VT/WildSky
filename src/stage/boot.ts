@@ -5,6 +5,9 @@
 // message at once, before any engine code runs. Then the engine makes the device. PlayCanvas's
 // createGraphicsDevice adds WebGL2 to whatever list it is handed and falls back without saying so (the
 // playcanvas-web skill, pitfall 1), so the device it hands back is checked, and a WebGL2 one is refused.
+// When no device can be made at all (WebGPU's device refused and WebGL2 failing too, which PlayCanvas
+// reports as an AggregateError), that is the same message: this browser can't draw the game (the outside
+// review, 2026-12-06: it showed the "check the internet connection" message instead).
 //
 // Made from Riverheart's src/stage/boot.ts (build/b9-10): a lean AppBase with only the parts in use.
 // A part of the game that needs more engine parts (animation, physics) passes them in `extra`.
@@ -48,14 +51,26 @@ export interface Booted {
     readonly device: GraphicsDevice;
 }
 
+/** Why the engine couldn't make a device, in one line: every reason an AggregateError carries. */
+function whyNoDevice(err: unknown): string {
+    const one = (e: unknown): string => (e instanceof Error ? e.message || e.name : String(e));
+    const all = err instanceof AggregateError && err.errors.length > 0 ? err.errors.map(one).join('; ') : one(err);
+    return `the graphics device could not be made (${all})`;
+}
+
 export async function boot(canvas: HTMLCanvasElement, options: BootOptions = {}): Promise<Booted> {
     const asked = [DEVICETYPE_WEBGPU];
-    const device = await createGraphicsDevice(canvas, {
-        deviceTypes: asked,
-        antialias: false,            // a camera frame does its own multisampling
-        alpha: false,
-        powerPreference: 'high-performance'
-    });
+    let device: GraphicsDevice;
+    try {
+        device = await createGraphicsDevice(canvas, {
+            deviceTypes: asked,
+            antialias: false,            // a camera frame does its own multisampling
+            alpha: false,
+            powerPreference: 'high-performance'
+        });
+    } catch (err) {
+        throw new NoWebGPUError(whyNoDevice(err));
+    }
     if (!device.isWebGPU) {
         const got = device.deviceType;
         device.destroy();

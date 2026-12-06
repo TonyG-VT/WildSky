@@ -8,7 +8,7 @@
 //   device()                                               the graphics path (isWebGPU must be true), losses and restores
 //   now(), paused(), pause(), resume(), speed(n), advance(ms), waitFrames(n), sample(seconds)   the game clock and frames
 //   place(), places(), go(id)                              where play is, and moving it
-//   save.read(), save.stored(), save.settled(), save.report(), save.kind, save.problem, save.startOver()
+//   save.read(), save.stored(), save.settled(), save.report(), save.health(), save.notice(), save.kind, save.problem, save.startOver()
 //   settings.read(), settings.set(change)                  the menu's settings
 //   sound()                                                the mix, the volumes, sound off, what played and what had no recording
 //   captions(), say(id, values), addLines(file)            the caption card, and lines
@@ -24,7 +24,7 @@ import type { Sound, SoundReport } from '../audio/sound.ts';
 import type { Captions, CaptionsState } from '../captions/captions.ts';
 import type { BuildInfo } from '../core/build.ts';
 import type { ShellEvents, ShellEventName } from '../core/events.ts';
-import type { SaveKeeper } from '../core/keeper.ts';
+import type { SaveHealth, SaveKeeper } from '../core/keeper.ts';
 import { PRESENTER_KEYS, type PresenterKeyId } from '../core/keys.ts';
 import type { Params } from '../core/params.ts';
 import type { Places } from '../core/places.ts';
@@ -38,6 +38,7 @@ import type { WarmupReport } from '../stage/warmup.ts';
 import type { Menu, MenuButton, MenuSlider, MenuState } from '../ui/menu/menu.ts';
 import type { GrownUpState } from '../ui/grown-up/grown-up.ts';
 import type { ProblemKind } from '../ui/problem.ts';
+import type { SaveNotice, SaveNoticeState } from '../ui/save-notice.ts';
 import type { StartState, StartView } from '../ui/start.ts';
 
 export const HOOKS_VERSION = 1;
@@ -75,6 +76,9 @@ export interface GameHooks {
         stored(): Promise<unknown>;
         settled(): Promise<void>;
         report(): ReturnType<SaveKeeper['report']>;
+        /** How saving is going, and the notice the family sees about it. */
+        health(): SaveHealth;
+        notice(): SaveNoticeState;
         write(change: Partial<SaveData>): Promise<void>;
         startOver(): Promise<SaveData>;
     };
@@ -132,6 +136,7 @@ export interface HookParts {
     readonly presenter: (which: PresenterKeyId) => Promise<void>;
     readonly adapter: string;
     readonly problem: () => ProblemKind | null;
+    readonly saveNotice: SaveNotice;
 }
 
 /** The pause reason the hooks use, apart from the menu's. */
@@ -165,6 +170,8 @@ export function installHooks(p: HookParts): GameHooks {
             stored: () => p.store.read(),
             settled: () => p.save.settled(),
             report: () => p.save.report(),
+            health: () => p.save.health(),
+            notice: () => p.saveNotice.state(),
             write: (change) => p.save.write((s) => ({ ...s, ...change })),
             startOver: () => p.save.startOver()
         },

@@ -10,6 +10,13 @@
 // save into the new shape. Old saves then open in the new shape ("a newer copy of the demo still opens
 // an older save", the direction, section 6).
 //
+// Only one copy of the save is ever written over: the one this window last read or wrote. Each stored
+// record carries a revision (`rev`), raised by one with every write, and a store writes only after
+// checking, in the same transaction, that the stored record still has the revision and player this
+// window expects and isn't from a newer copy of the game (refusalOf). So a second window with an older
+// copy of the save, or an older copy of the game after a newer one upgraded the save, is refused instead
+// of rolling the save back (the outside review, 2026-12-06).
+//
 // The save points (the direction, section 6: "the look picked, the name picked, docked, each Gearling
 // perched, all ten home, and the end card") write the save at once. The shell keeps the fields every
 // part shares; each part of the game keeps its own state in `sections`, under its own name (the roost
@@ -17,7 +24,7 @@
 import { isJson, isRecord, type Json } from './json.ts';
 
 /** The save format's version. Raise it by one with every change of shape, and add a migration. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Where the child last stood on safe ground: the place, the spot and which way they faced. */
 export interface SafeSpot {
@@ -32,6 +39,12 @@ export interface SafeSpot {
 export interface SaveData {
     /** The save format's version (SAVE_VERSION when written). */
     readonly v: number;
+    /**
+     * The stored record's revision: raised by one with every write, and checked before each write (a write
+     * goes through only while the stored record still has the revision this window last read or wrote).
+     * 0 for a save never stored.
+     */
+    readonly rev: number;
     /** A random id for this player on this device. */
     readonly player: string;
     /** The look the child picked, by its id, or null before the pick. */
@@ -62,6 +75,14 @@ export class SaveTooNewError extends Error {
     }
 }
 
+/** Another window, or another copy of the game, saved since this window last read or wrote the save: this write is refused. */
+export class StaleSaveError extends Error {
+    constructor(why: string) {
+        super(`The save was not written: ${why}.`);
+        this.name = 'StaleSaveError';
+    }
+}
+
 /** Something that isn't one of this game's saves. */
 export class NotASaveError extends Error {
     constructor(why: string) {
@@ -81,17 +102,21 @@ export function randomId(): string {
 
 /** A fresh save for a new player. */
 export function newSave(player: string = randomId()): SaveData {
-    return { v: SAVE_VERSION, player, look: null, name: null, docked: false, place: null, safeSpot: null, ended: false, sections: {} };
+    return { v: SAVE_VERSION, rev: 0, player, look: null, name: null, docked: false, place: null, safeSpot: null, ended: false, sections: {} };
 }
 
 type Raw = Record<string, unknown>;
 export type Migration = (old: Raw) => Raw;
 
-/** MIGRATIONS[n] turns a version n save into version n + 1. Version 1 is the first: none yet. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+/** MIGRATIONS[n] turns a version n save into version n + 1. */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+    /** Version 2 added `rev`, the stored record's revision, so a stale window's write is refused. */
+    1: (old) => ({ ...old, rev: 0 })
+};
 
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128;
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const revOf = (v: unknown): number => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0);
 
 /** A safe spot, when the value is a well-formed one. */
 export function safeSpotOf(v: unknown): SafeSpot | null {
@@ -115,9 +140,10 @@ function sectionsOf(v: unknown): Record<string, Json> {
 export function migrate(raw: unknown, migrations: Readonly<Record<number, Migration>> = MIGRATIONS, version: number = SAVE_VERSION): SaveData {
     if (!isRecord(raw)) throw new NotASaveError('not an object');
     const v = raw['v'];
+    // the version first: a newer copy's save may have changed anything else (renamed the player, say)
+    if (typeof v === 'number' && Number.isInteger(v) && v > version) throw new SaveTooNewError(v, version);
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) throw new NotASaveError('no save version');
     if (!isId(raw['player'])) throw new NotASaveError('no player id');
-    if (v > version) throw new SaveTooNewError(v, version);
     let data: Raw = raw;
     for (let at = v; at < version; at++) {
         const step = migrations[at];
@@ -128,6 +154,7 @@ export function migrate(raw: unknown, migrations: Readonly<Record<number, Migrat
     return {
         ...data,
         v: version,
+        rev: revOf(data['rev']),
         player: fresh.player,
         look: isId(data['look']) ? data['look'] : null,
         name: isId(data['name']) ? data['name'] : null,
@@ -139,6 +166,42 @@ export function migrate(raw: unknown, migrations: Readonly<Record<number, Migrat
     } as SaveData;
 }
 
+/** Which stored record a write may replace: its revision and its player. */
+export interface SaveMark {
+    readonly rev: number;
+    readonly player: string;
+}
+
+/** The mark of a stored record (its revision, 0 when it has none, and its player), or null when it has no player id. */
+export function markOf(raw: unknown): SaveMark | null {
+    if (!isRecord(raw) || !isId(raw['player'])) return null;
+    return { rev: revOf(raw['rev']), player: raw['player'] };
+}
+
+/** What a write expects to find stored: the record this window last read or wrote (null: none), and the newest save version this copy reads. */
+export interface WriteExpect {
+    readonly mark: SaveMark | null;
+    readonly version: number;
+}
+
+/**
+ * Why a write must leave the stored record `stored` as it is, or null when it may replace it: the stored
+ * record was made by a newer copy of the game (SaveTooNewError), or it isn't the record this window last
+ * read or wrote, so another window saved since (StaleSaveError). A store calls this in the same
+ * transaction as its write, so nothing can land between the check and the write.
+ */
+export function refusalOf(stored: unknown, expect: WriteExpect): Error | null {
+    if (isRecord(stored)) {
+        const v = stored['v'];
+        if (typeof v === 'number' && Number.isInteger(v) && v > expect.version) return new SaveTooNewError(v, expect.version);
+    }
+    if (stored === undefined) return expect.mark === null ? null : new StaleSaveError('the saved game was removed in another window');
+    if (expect.mark === null) return new StaleSaveError('another window saved a game here first');
+    const mark = markOf(stored);
+    if (!mark || mark.player !== expect.mark.player || mark.rev !== expect.mark.rev) return new StaleSaveError('another window saved this game since this one last did');
+    return null;
+}
+
 /** Where saves are kept. The page's store is IndexedDB; tests and private windows use memory. */
 export interface SaveStore {
     /** "indexeddb" on the device's storage; "memory" when that can't be used (it lasts until the page closes). */
@@ -147,18 +210,26 @@ export interface SaveStore {
     readonly problem?: string;
     /** The stored save as it was written (not yet migrated), or undefined when there is none. */
     read(): Promise<unknown>;
-    write(data: SaveData): Promise<void>;
-    remove(): Promise<void>;
+    /**
+     * Stores `data` only while the stored record is still the one `expect` names, checked in the same
+     * transaction as the write (refusalOf); otherwise rejects with StaleSaveError or SaveTooNewError and
+     * leaves the stored record as it was. Rejects with the store's own error when the write fails.
+     */
+    write(data: SaveData, expect: WriteExpect): Promise<void>;
 }
 
 /** A store that lasts until the page closes: for tests, bots, and browsers whose storage is off. */
 export function memoryStore(problem?: string, start?: unknown): SaveStore {
     let text: string | undefined = start === undefined ? undefined : JSON.stringify(start);
+    const read = (): unknown => (text === undefined ? undefined : JSON.parse(text) as unknown);
     return {
         kind: 'memory',
         ...(problem === undefined ? {} : { problem }),
-        async read() { return text === undefined ? undefined : JSON.parse(text) as unknown; },
-        async write(data) { text = JSON.stringify(data); },
-        async remove() { text = undefined; }
+        async read() { return read(); },
+        async write(data, expect) {
+            const refused = refusalOf(read(), expect);
+            if (refused) throw refused;
+            text = JSON.stringify(data);
+        }
     };
 }

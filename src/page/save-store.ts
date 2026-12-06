@@ -1,7 +1,12 @@
 // The device's own storage for the save: the browser's IndexedDB, database "aetherwild", store "saves",
 // one record "player". Nothing is sent anywhere. Falls back to a memory store, saying why, when IndexedDB
 // can't be used. Made from Riverheart's src/core/save.ts (build/b9-10), with Aetherwild's own names.
-import { memoryStore, type SaveData, type SaveStore } from '../core/save.ts';
+//
+// A write reads the stored record and checks it (src/core/save.ts refusalOf) in the same readwrite
+// transaction as its put, so no other window's write can land between the check and the write: a stale
+// window, or an older copy of the game after a newer one upgraded the save, is refused and the stored
+// record stays as it was (the outside review, 2026-12-06).
+import { StaleSaveError, memoryStore, refusalOf, type SaveData, type SaveStore, type WriteExpect } from '../core/save.ts';
 
 export const DB_NAME = 'aetherwild';
 const DB_VERSION = 1;
@@ -45,21 +50,35 @@ export async function openSaveStore(factory: IDBFactory | undefined = globalThis
     } catch (err) {
         return memoryStore(err instanceof Error ? err.message : String(err));
     }
+    // A newer copy of the game that changes the database's layout asks every open window to let go of it:
+    // this window does, and writes nothing more (its next write is refused, so the page says why).
+    let closed: string | null = null;
+    db.onversionchange = () => {
+        closed = 'a newer copy of the game opened the saves in another window';
+        db.close();
+    };
     return {
         kind: 'indexeddb',
         async read() {
             const value: unknown = await request(db.transaction(STORE, 'readonly').objectStore(STORE).get(PLAYER_SLOT));
             return value === undefined ? undefined : value;
         },
-        async write(data: SaveData) {
+        async write(data: SaveData, expect: WriteExpect) {
+            if (closed) throw new StaleSaveError(closed);
             const tx = db.transaction(STORE, 'readwrite');
-            tx.objectStore(STORE).put(data, PLAYER_SLOT);
-            await committed(tx);
-        },
-        async remove() {
-            const tx = db.transaction(STORE, 'readwrite');
-            tx.objectStore(STORE).delete(PLAYER_SLOT);
-            await committed(tx);
+            const saves = tx.objectStore(STORE);
+            let refused: Error | null = null;
+            const now = saves.get(PLAYER_SLOT);
+            now.onsuccess = () => {
+                refused = refusalOf(now.result, expect);
+                if (refused) tx.abort();
+                else saves.put(data, PLAYER_SLOT);
+            };
+            try {
+                await committed(tx);
+            } catch (err) {
+                throw refused ?? err;
+            }
         }
     };
 }

@@ -1,0 +1,11 @@
+{"out_dir": "bakery/renders",
+ "res": [1600, 1000],
+ "items": [{"glb": "bakery/bakery.glb", "loc": [0, 0, 0]}, {"glb": "trellis/trellis.glb", "loc": [2.6, 3.79, 0.03], "rot_z_deg": 0}],
+ "skywright": {"loc": [-0.4, 1.7, 0.03], "rot_z_deg": -60, "clip": "idle", "frame": 1},
+ "extra": [{"glb": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boing.glb", "loc": [1.75, 4.535, 3.61088], "rot_z_deg": 0}, {"glb": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/dandy.glb", "loc": [3.4, 4.335, 3.61088], "rot_z_deg": 0}],
+ "ground_box": [-30, -30, 30, 40],
+ "views": [{"name": "bakery_front", "loc": [10.5, -10.0, 7.0], "target": [0.9, 5.5, 1.8], "lens": 28},
+           {"name": "bakery_back", "loc": [-13.0, 25.0, 8.0], "target": [0.6, 9.0, 2.0], "lens": 28},
+           {"name": "bakery_yard", "loc": [-0.6, -5.8, 1.7], "target": [1.0, 4.5, 1.7], "lens": 22},
+           {"name": "bakery_top", "loc": [0.0, 8.0, 40.0], "target": [0.0, 8.0, 0.0], "ortho": 18.5, "res": [1100, 1400]}],
+ "rects": [[-7.0, 0.0, 7.0, 16.0, 0.0]]}

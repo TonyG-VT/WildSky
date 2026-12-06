@@ -1,0 +1,852 @@
+# The web export config for the M1 kit's shared assets (kit/m1-roost.yaml, assets), written by
+# tools/art/m1/export_config.py: edit that script, not this file, and run it again.
+#   node tools/art/export_web.mjs tools/art/m1/export.yaml --cache ~/ai-runs/kit-assets/cache --browser-check
+# (Node needs PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"; run from aetherwild/.)
+# The presets are tools/art/export-example.yaml's, copied as they are; its header explains every setting.
+
+schema: aetherwild-web-export/1
+note: "M1 kit assets (kit/m1-roost.yaml, assets), exported from what exists as it is (ruling M12, with M13)."
+
+out_dir: "../../../kit/assets"
+plain_dir: plain
+ktx2_float_dir: ktx2-float
+manifest: manifest.json
+evidence_dir: ~/ai-runs/kit-assets/evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 14, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  character:
+    note: Skywright and Rafi (Tassel has its own entry). Close-ups of the head and both hands.
+    seen_from_m: 2
+    detail_views: [Head, L_Hand, R_Hand]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  gearling:
+    note: The ten Gearlings, 0.28 to 0.40 m tall, carried and perched in front of the camera. Their normal and
+      metal-rough maps keep the sources' 1024 px (auto's smaller picks failed on Zoom and Tock). Base color is
+      UASTC level 3 (since 2026-11-05) so that every mip level clears the codec's guard of 28 dB, which the tool
+      judges at every level; at level 2, Wag's 64 px level measured 27.7 dB. Level 3 lifts each Gearling's lowest
+      color level by 0.45 to 1.86 dB (Wag's to 28.97), for 44 KB more over the ten. Flat maps are dropped.
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+  hero-prop:
+    note: The roost frame, chalk board, barrel, trellis, dock and perch, walked up to at the roost, and the bakery,
+      whose roof players climb onto.
+    seen_from_m: 3
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  far-scenery:
+    note: The far islands, 400 m to 3 km away, partly hidden by cloud (kit far-islands). Their normal and
+      metal-rough maps stay, since dropping them changes the look. No near view (near_view false), since the kit has
+      "3 to 5 far islands between 400 m and 3 km away" (kit/m1-roost.yaml, line 417), so nothing is judged nearer
+      than 400 m.
+    seen_from_m: 400
+    near_view: false
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: 2, zstd: 20 }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20 }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
+  small-texture:
+    note: The kit's small standalone textures (brass, wood, chalk, digits, grass blade, key outline). No render
+      judges a standalone texture, so its own checks do, and they flag ETC1S's color blotches; kept at the source's
+      size up to 4096 px. Their alpha is transparency, so transparent texels are filled (alpha_bleed).
+    texture: { max_size: 4096, codec: uastc, level: 2, rdo: 1, zstd: 20, color_space: srgb, wrap: repeat }
+  chime:
+    note: Short tonal sounds with nothing above 12 kHz (the counting chimes, the bell of ten).
+    sound: { mode: cbr, bitrate: 96000, mp3_bitrate: 96000, ogg_bitrate: 96000 }
+  chirp:
+    note: The Gearlings' chirps, mono with energy up to 20 kHz, which 96 kbps loses in some of them (the MP3 at 192
+      was picked while LAME's gain was still in the copy; see the notes above).
+    sound: { mode: cbr, bitrate: 128000, mp3_bitrate: 192000, ogg_bitrate: 128000 }
+  speech:
+    note: Rafi's and Tassel's lines (mono).
+    sound: { mode: cbr, bitrate: 96000, mp3_bitrate: 96000, ogg_bitrate: 96000 }
+  wind:
+    note: The wind beds, seamless stereo loops with energy up to 20 kHz (the MP3 encoder's own low-pass cuts it,
+      so it moves to 22 kHz). Gusts and edge set their own ogg_bitrate (at 192 kbps their Ogg copies lose level).
+    sound: { mode: cbr, bitrate: 192000, loop: true, mp3_bitrate: 192000, mp3_lowpass_hz: 22000, ogg_bitrate: 192000 }
+
+models:
+  - id: "skywright"
+    source: "../../../art/3d/m1/characters/skywright.glb"
+    preset: "character"
+    before_first_play: true
+    expect_nodes: ["L_Hand", "R_Hand", "L_Index1", "R_Index1", "L_Thumb1", "R_Thumb1", "{L,R}_PalmSocket", "{L,R}_PinchSocket", "Head"]
+    expect_markers: ["vis.{00..31}"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The player's one look: hands fix 5's newest Skywright with the motion proof's six trellis climb clips (round 8b) and Tripo's ledge climb as the stand-in mantle (clip mantle). 1.25 m tall. He faces +X at rest, a quarter turn from the kit's +Z (in the kit's frame a facing of 90 degrees: a turn about +Y from +Z toward +X); his left is -Z and his right +Z; the origin is on the floor under him at rest."
+      - "The trellis climb clips match the trellis's rungs: rung spacing 0.21064 m, rungs 0.03 m thick, 17 rungs; up: climb_on_bottom, climb_up (repeated), climb_off_top; down: climb_on_top, climb_down (repeated), climb_off_bottom. art/3d/m1/characters/characters.json gives every clip's contacts, offsets and loops."
+      - "vis.00 to vis.31 are empty nodes over his body for the camera test, each a child of the bone it sits on."
+      - "Known flaw (S2): hand_grip: the fingers' first segments stand 5.1-8.8 mm off the 3 cm bar and the thumb reaches 54-57 degrees round it (ruling H6 asked within 2 mm and about 100 degrees), so the grip reads as a hook; left for the lead (a 4 cm rung, moved knuckle pivots, or accept the hook). [hands-review-6, contact-r5-3]"
+      - "Known flaw (S2): fall, partly fixed: lying, the right thumb rests 7.6-22.8 mm off the left sleeve (asked 0-1 mm); the hand system has no resting contact for a hand on the other arm. [hands-review-6, contact-r5-2]"
+      - "Known flaw (S3): fall: the right palm is planted 3.6 mm into the ground over the last 20 frames (3.9 at f53; asked 2 mm or less), and that forearm's end comes 2.1 mm into his back at f70, on 21 frames of f62-f90. [hands-review-6, contact-r5-6]"
+      - "Known flaw (S3): fall: as the right arm swings past the face to brace, up to 6 vertices of the upper arm go into the hair, 8.6 mm deep, on 5 frames. [hands-review-6, deform-r3-3]"
+      - "Known flaw (S3): fall: the left forearm lifts off the ground toward the end, 0.1-1.0 mm over f69-f79 and 1.5-3.7 mm over f80-f90 (asked 0-1 mm), and rolls about its length up to 24 degrees a frame (f60-f61), as Tripo's clip does. [hands-review-6, contact-r5-5]"
+      - "Known flaw: fall: the planted right wrist bends back up to 63 degrees (f87; the build stops above 75), and the forearm turns 13 and 24 degrees a frame at f48-f49 as the arm swings down to brace. [characters-readme]"
+      - "Known flaw (S3): The sleeves above the forearms go into the coat or body: fall right 39.5 mm (f60), mantle left 31.9 mm (f12) and right 15.8, idle left 30.8, jump left 10.6. [hands-review-6, contact-r5-13]"
+      - "Known flaw: mantle (Tripo's ledge climb, the auto-mantle's stand-in): the hips rise 1.358 m while its ledge's top is 1.335 m up; nothing touches the ledge's top at f64 or f95, and no foot is planted at f87-f89 and f95-f97. [characters-readme, ruling H12]"
+      - "Known flaw (S3): mantle: the planted palms press 3.6 mm (right, f44-f59) and 3.4 mm (left, f50-f57) below the ledge's top (asked 2 mm or less). [hands-review-6, contact-r5-9]"
+      - "Known flaw (S3): mantle: the right wrist bends back up to 63 degrees (f63), and the fingers re-curl in runs of equal steps (9 runs per hand at 4.0 degrees a frame). [hands-review-6, motion5-2]"
+      - "Known flaw (S3): push: the face comes within 2.5 cm of the wall (f55; ruling H8 asked at least 10 cm), the elbows open up to 125 degrees (asked 100-120), and the balls of the thumbs go up to 4 mm into the wall; the push's lean, which H8 keeps, puts the face 20-23 cm in front of the shoulders. [hands-review-6, contact-r5-4]"
+      - "Known flaw (S3): Room between the hands and the body is under ruling H3's 2 mm in places, though nothing goes in: jump's fists 1.39 mm (left) and 1.50 mm (right) from the coat at f35, idle's right forearm 1.46 mm from the thigh and satchel (f417). [hands-review-6, contact-r5-8]"
+      - "Known flaw (S3): idle: the left hand re-curls in a run of equal steps at 2.6 degrees a frame (f211-f216). [hands-review-6, motion3-7]"
+      - "Known flaw (S3): hand_cup: the fingers stand 4.6, 2.8 and 8.8 mm apart (left) and 3.4, 4.6 and 6.5 mm (right; asked 0-1.5), so a cup of water would leak. [hands-review-6, contact-r5-11]"
+      - "Known flaw (S3): hand_pinch: the middle finger and the index go into each other, 2.76 and 3.91 mm (left), 3.57 and 3.85 mm (right). [hands-review-6, contact-r5-10]"
+      - "Known flaw: Neighbouring fingers press up to 4-5 mm into each other in a few places (mantle f40, index into thumb; run, ring into little finger); the critics' skin audit reads up to 10-12 mm in run, mantle (f17) and hand_point. [characters-readme]"
+      - "Known flaw (S3): hand_point: the right thumb's tip rests on the middle finger's end segment, not by its middle joint as on the left hand, and the two hands split the little finger's bend differently (knuckle 42 and middle joint 76 degrees on the left, 60 and 61 on the right). [characters-readme, anat-6]"
+      - "Known flaw (S3): hand_relaxed: the thumb is turned 20-25 degrees toward the palm, its tip 1.7-2.8 cm from the index finger's middle segment rather than resting by it. [characters-readme, anat-3]"
+      - "Known flaw (S3): Bent back hard, the right wrist narrows where the forearm enters the glove's cuff: 0.86-0.93 of its rest thickness just past the wrist in fall's held end (f62-f90) and 0.92 in mantle about f63 (asked 0.9 or more); the right palm's shortest edge 0.33 of rest in fall (f80) and 0.41 in mantle (f63; asked 0.45). [hands-review-6, deform-r4-2, deform-r4-3]"
+      - "Known flaw (S3): push: the forearms' shortest edges squash to 0.07 (left) and 0.05 (right) of their rest length, the upper arms to 0.07 and 0.05 (asked 0.3): no elbow helper bone. [hands-review-6, deform-11]"
+      - "Known flaw (S3): Tripo's body weights: the inner elbows crease at deep bends (mostly hidden by the cuffs), and the crossbody strap pokes through the jacket at the folded right armpit (fall about f50; the strap's stretch reads 6.03 there at f55, asked under 3). [characters-readme, deform-12]"
+      - "Known flaw (S3): The crossbody strap's edges keep small notches of the jacket's blue (the fix repainted only the blue patches), so from behind its edges look jagged in places. [hands-review-6, deform-r2-2]"
+      - "Known flaw (S3): run: the loop seam blends values, not speeds: the left forearm turns 12.7 degrees a frame into the seam and 10.2 out of it, then almost stops. [hands-review-6, motion4-5]"
+      - "Known flaw: The clips stand him in different places: run is 55-66 cm forward of the origin, and mantle (1.36 m up, 0.82 m forward) and turn (177 degrees, travelling sideways) move him: the game follows their root motion. [characters-readme]"
+      - "Known flaw: climb_on_bottom: the motion proof's builder check (climb_check.py) fails its face line: the left hand comes within 2 cm of the face on 2 frames, closest 19.4 mm at f28. [climb-round-8b, builder FAIL]"
+      - "Known flaw: climb_off_bottom: the builder check fails its face line on 11 frames, the left hand crossing the face at f18 (0.0 mm), and rung 5 comes 22.4 mm from the face at f20. Round 8b published the files with --force-final, which is not a claim that its checks (a) to (l) pass. [climb-round-8b, builder FAIL]"
+      - "Known flaw: The hands come inside the 4 cm face aim in 5 of the 6 climb clips (closest: climb_off_top 37.1 mm, climb_on_top 29.1, climb_down 22.4, climb_on_bottom 19.4, climb_off_bottom 0.0); only climb_up keeps 40.0 mm. [climb-round-8b]"
+      - "Known flaw: The joins between the climb clips have no jump (0.0 mm by the referee run here), but the ramps that make two of them move the mesh up to 10.98 mm (climb_on_top into climb_down) and 11.20 mm (climb_down into climb_off_bottom) from the fitted motion; the aim is under 5 mm (the other two: 3.82 and 3.45 mm). [climb-round-8b]"
+      - "Known flaw: climb_on_top and climb_off_top: the head leans further forward than the 10-degree aim on 136 of their 183 authored frames (inside the hard 20-degree line); climb_down nods the head 6 degrees. [climb-round-8b]"
+      - "Known flaw: climb_on_top: the first backswing from the roof onto the rungs is shorter and more bent than before, but the leg still looks wide at its straightest point (f50); no rhythm polish was attempted, since round 8b's checks (a) to (k) do not all pass. [climb-readme]"
+      - "Known flaw: The feet run's fixes are not in this file: its integration.md gives them as changes to tools/art/character_kit.py for the lead to make once the hands workflow is done. Its own fix-6 foot check read S1 0, S2 6, S3 130 on its build with them, against S1 198, S2 45, S3 184 on its build without them. [feet-integration]"
+      - "Known flaw: The studio foot check 1.8 on this file: S1 208, S2 46, S3 210 over 8 clips (mantle, fall, idle, jump, push, run, turn, walk); S1 by 18 rules (checks/feet/skywright.json). [foot-check-here]"
+      - "Known flaw (S1): Planted soles lie toe-up while they should be flat: median pitch +25.3 to +30.2 degrees (toe up +) in fall, idle, jump, push, run, turn, walk; the heel -30.0 to +9.9 mm and the ball +19.5 to +48.6 mm from the floor (- = into it); the foot check fails S1 sole_pitch, heel_touch, ball_touch, toe_flat, never_flat, sole_roll, penetration in these clips, the deepest point -30.1 mm (run R). [foot-check-here]"
+      - "Known flaw (S1): Planted boots move within a stance, the clip's steady travel taken out: idle 155.7 mm, turn 80.9 mm, fall 64.8 mm, push 59.3 mm, walk 59.0 mm, mantle 45.3 mm, run 36.5 mm, jump 28.8 mm (S1 skating 24, S2 skating 8). [foot-check-here]"
+      - "Known flaw (S1): Other S1 failures: boot_fold 2 (worst push R f2-35, f47-82: 43 faces, limit <= 5); boot_rigidity 16 (worst fall L f0-90: 24.9 mm, limit <= 2); floor_scrape 27 (worst turn R f34-58: 1102.7 mm, limit <= 5); knee_foot 6 (worst turn L f21-54, f56-100: -57.9 deg, limit within +-15); knee_side 1 (worst mantle L f61-66, f79-82: -20.4 deg, limit within +-10); land_pitch 3 (worst run L f26: 37.1 deg, limit +0 to +12); never_flat 12 (worst run R f17-18: 32.2 deg, limit flat (|pitch| <= 3, heel and ball touching)); pushoff_toe 12 (worst run L f10-12: -24.9 deg, limit 25 to 45); sole_roll 13 (worst run L f9, f27-28: -16.3 deg, limit -3 to +3); strike_pitch 7 (worst push L f33: 53.1 deg, limit -3 to +20); swing_ankle 10 (worst push R f41-53: 83.8 deg, limit within +-15); toes_on_floor 8 (worst walk L f37-43: 37.6 mm, limit <= 5). [foot-check-here]"
+      - "Known flaw (S2): Other S2 failures: ankle_roll 5 (worst push R f3-16, f49-62: 144.3 deg, limit <= 25); boot_fold 5 (worst mantle R f22-23, f32-45, f83-85: 35 faces, limit <= 5); floor_scrape 3 (worst jump L f31: 16.9 mm, limit <= 5); hover 1 (worst idle R f0-43: 10.4 mm, limit <= +5 (standing on the floor)); knee_foot 10 (worst turn R f38-46: 29.3 deg, limit within +-15); land_pitch 1 (worst run L f7: 26.7 deg, limit +0 to +12); strike_pitch 1 (worst walk R f46: 30.5 deg, limit +10 to +20); toe_off_from_toe 12 (worst push L f58: heel, limit toe). [foot-check-here]"
+      - "Known flaw: vis.00-vis.31 each ride on one bone, so where the skin blends several they leave the skin point they were placed on: vis.10 (right side of the waist) 47.36 mm, vis.09 (left side of the waist) 45.81 mm, vis.11 (front of the hips) 37.44 mm, vis.12 (seat) 32.36 mm, vis.14 (left shoulder, top) 31.73 mm, vis.18 (right shoulder, top) 29.21 mm; 16 of the 32 stay within 5 mm. [clips-here]"
+      - "Known flaw: He faces +X at rest, not glTF's +Z (the kit's facing 0): his left is -Z; code turns him. [clips-here]"
+      - "Known flaw: The Khronos validator's 2 warnings: no tangents in the file, so engines generate them for the normal map (MESH_PRIMITIVE_GENERATED_TANGENT_SPACE); the skinned mesh is a child of the Armature node, whose transform skinning ignores (NODE_SKINNED_MESH_NON_ROOT). [khronos-here]"
+  - id: "tassel"
+    source: "../../../art/3d/m1/characters/tassel.glb"
+    preset: "character"
+    before_first_play: true
+    seen_from_m: 1.5
+    detail_views: ["eye.L", "body"]
+    expect_nodes: ["eye.{L,R}", "eyelid.{L,R}", "tail.root", "tail.{01..20}", "body", "tassel", "tail.rig"]
+    textures: {"normal": {"max_size": 2048}, "baseColor": {"level": 3, "rdo": false}}
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "As tools/art/tassel_kit.py builds it (art/3d/tassel/tassel.glb): rigid parts (the brass bead with its top cap, the knot of glowing thread, and eyes that turn and blink) and a tail of thread skinned to a chain of 21 joints (tail.root, tail.01 to tail.20), all moved by code. Its face looks along +Z and +X is its own left; the bead is about 0.1 m, its centre at the origin. Clips (reference): idle, point, look_left_right, happy_wiggle and blink; its swish is the tail's swish that happy_wiggle shows."
+      - "Its glass lenses are the material tassel_glass, alpha BLEND."
+      - "Note for every build (ruling M16): Tassel's tail is 0.30 m, not the kit's 'about 0.5 m'."
+      - "Export settings: its normal map keeps the source's 2048 px (the example config's Tassel entry says why); its base color is encoded at UASTC level 3 without RDO, because the preset's RDO lost too much of the alpha in its smallest mip levels; 1.5 m is the closest the export assumes the camera comes (BOC-20 has it fly 1 to 3 m from the child)."
+      - "Known flaw (S1): Held toward a goal ahead, the tail's end tuft lies 54-163 degrees off the goal's way on screen in all 10 play views, so the point reads sideways; ahead-left misses 3 views and ahead-right 4; the kit judges only 5 of its 42 held goals and logs the other 37 as pending, next to 'problems: none'. [tassel-critic-motion, M8-HELD-AHEAD-READS-SIDEWAYS]"
+      - "Known flaw (S2): Held ahead, the tail reads as a fat loaf on Tassel's left, its far point 47-88 degrees off the goal's way (152 from one view). [tassel-critic-look, LOOK-HELD-AHEAD-READS-LEFT]"
+      - "Known flaw (S2): From both sides and from the concept's camera the plume reads as one even sheet of fine, parallel, combed strands, like combed hair (new, caused by fix-2). [tassel-critic-look, LOOK-SIDES-COMBED-HAIR]"
+      - "Known flaw (S2): The tail's end reads as the cut face of a brush or broom: 'never a square-cut row of ends' is still not met from behind-right at 2.5 m. [tassel-critic-look, LOOK-END-BRUSH-FACE]"
+      - "Known flaw (S2): The strand tips are near-cylinders that close over their last 5.5-8 mm with a 1 mm cone, not the tips the README, the kit's comment and the extras describe. [tassel-critic-asset, A15-TIP-RINGS-SPREAD-BY-SMOOTHING]"
+      - "Known flaw (S3): Up close from behind (about 0.5 m), small kinks and hooks show in the tail. [tassel-critic-look, LOOK-BEHIND-KINKS-HOOKS]"
+      - "Known flaw (S3): Straight end-on at 0.3 m, the end reads as packed, cut tubular stubs with flat six-sided ends. [tassel-critic-look, LOOK-END-ON-STUBS]"
+      - "Known flaw (S3): The blue band sits high and thin (about 20-21% of the tail's pixels from each side; its middle 0.23-0.24 of the plume's height below the top). [tassel-critic-look, LOOK-BLUE-HIGH-THIN]"
+      - "Known flaw (S3): The plume behind the cap, seen from the front, is larger in 25 of 32 views (by -2.1 to +3.5 points of the head's area; up to 64.7% at 2 m). [tassel-critic-look, LOOK-CREST-GROWS]"
+      - "Known flaw (S3): The stem's flange is stepped and dented where the knot's ropes meet it (carried, not fixed). [tassel-critic-look, LOOK-PORT-FLANGE-DENTED]"
+      - "Known flaw (S3): A point that starts from the air rule's wider zone (the stream held the long way round, bent 195-200 degrees: flying backward, then asked the way) is not swept by the kit's checks. [tassel-critic-motion, R3-POINT-FROM-AIR-ZONE-UNSWEPT]"
+      - "Known flaw (S3): Just past the air rule's 15-degree zone, a weave about straight backward still wags the tail: plus or minus 18 degrees every 2 s gives 6 side changes and 20 to 45 degrees 8, the tip sweeping 0.47 m from side to side each time (partly fixed: inside the zone the tail holds its side). [tassel-critic-motion, M9-BACKWARD-WEAVE-WAGS]"
+      - "Known flaw (S3): tail.stream_wave.how sends the base through tail.point's path rule, whose side zone is 5 degrees, where the air rule's is 15: the text and the motion differ. [tassel-critic-motion, R3-BASE-SIDE-ZONE-TEXT]"
+      - "Known flaw (S3): Posed, the strands' rings crease on the inside of a bend: ring to ring up to 37.3 degrees held ahead, 61.5 in the swish and 76.4 pointing from the air zone by the critic's measure (the README's worst kink pose 66.6; at most 14.2 at rest), with no folds; zig-zag notches show at 0.3 m and small jags at 0.5 m, nothing from the play cameras. [tassel-critic-motion, M9-POSED-RING-CREASES]"
+      - "Known flaw (S3): tail.reads_as and the README read the tail's direction from the end of tail.15 to the tip of tail.20, the section the path rule runs straight at the goal, so they overstate how well a point reads. [tassel-critic-motion, R3-READS-AS-TEXT]"
+      - "Known flaw: The tail is 0.30 m from the stem's mouth (0.2993 m measured here; the Tassel run's ruling 1) where the kit 0.12.0's sizes say about 0.5 m; the README leaves the kit's text to the lead. [tassel-readme, ruling 1, ruling 23]"
+      - "Known flaw: The tail's base follows a change of air over about 0.8 s to 95%, where the Tassel run's ruling 6 asks about 0.5 s; with the swish on top, a sudden change of air moves the joints' ends up to 11.7 cm a frame (13.2 in a 6 m/s gust). [tassel-readme, M8-LAG-TEXT]"
+      - "Known flaw: Close up: at 0.12 m from the back-left the flange's edge is stepped where the knot's ropes meet it (a small notch at 0.3 m); at 0.3 m from behind on the right a small crevice with a crumpled pale edge and a small brass point show by the flange; at 0.12 m a faint pale streak, three tiny pale dots and a faint crease sit on the brass under eye.R (gone by 0.3 m). [tassel-readme]"
+      - "Known flaw: The five clips are reference only (engines move the parts by code): point is a one-shot that does not loop, and happy_wiggle and blink say loop: false in their extras, though their first and last poses match. [clips-here]"
+  - id: "rafi"
+    source: "../../../art/3d/m1/characters/rafi.glb"
+    preset: "character"
+    before_first_play: true
+    expect_nodes: ["L_Hand", "R_Hand", "{L,R}_PalmSocket", "{L,R}_PinchSocket", "Head"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Rafi, from hands fix 5's newest file, with finger bones and hand sockets; his chalk clips (chalk_mark, chalk_cross, chalk_write) and his cheer clip among his clips; 1.1 m tall. He faces +X at rest, a quarter turn from the kit's +Z (in the kit's frame a facing of 90 degrees: a turn about +Y from +Z toward +X); his left is -Z and his right +Z; the origin is on the floor under him at rest."
+      - "The file has no chalk mesh: his chalk is a stick 1 cm thick and 6 cm long that the build draws by code at R_PinchSocket (art/3d/m1/characters/README.md, the chalk; code-made shapes count as code, BOC-54). Each chalk clip's extras give chalk_touch_s and chalk_lift_s."
+      - "Note for every build (ruling M16): Rafi's file has no chalk mesh, so every build draws the same 1 by 6 cm stick on R_PinchSocket."
+      - "Known flaw (S3): cheer, greet_01 and victory_celebration (carried-over clips): the raised right arm goes into his head, hair or hat: up to 2.5 cm over 150 frames (cheer), 2.2 cm over 14 (greet_01), 2.4 cm over 74 (victory_celebration). [hands-review-6, contact-r5-12]"
+      - "Known flaw (S3): clap: the fingers have no lead or cascade: all four sit at the curl's floor on 320 of 411 frames on the left (78%) and 296 on the right (72%; asked under about half). [hands-review-6, anat-r5-2]"
+      - "Known flaw (S3): clap: the arm correction is made frame by frame: each forearm turns in bursts round every clap, a median 5.8 (left) and 6.1 (right) degrees a frame and up to 15.4 and 12.9 (Tripo's clip 0.3 and 0.5), and the left elbow pumps about 18 degrees at each clap. [hands-review-6, motion3-4]"
+      - "Known flaw (S3): The chalk clips have no idle layer: the hips hold still for 79 (chalk_mark), 83 (chalk_cross) and 131 frames (chalk_write). [hands-review-6, motion5-3]"
+      - "Known flaw (S3): hand_pinch, the chalk hold: the middle finger and the index go into each other 2.2-4.1 mm (the ring finger 1.66 mm into the thumb on the left), and up to 4.2 mm in the chalk gestures (4.9 at f20 of chalk_write as the pinch closes over the tray). [hands-review-6, contact-r5-10, deform-r3-6]"
+      - "Known flaw (S3): hand_cup: the fingers stand 5.6, 3.6 and 5.3 mm apart (left) and 6.6, 4.0 and 4.6 mm (right; asked 0-1.5). [hands-review-6, contact-r5-11]"
+      - "Known flaw: Neighbouring fingers press up to 4-5 mm into each other in a few places (the left hand_grip and the right hand_point, ring into little finger); the skin audit reads up to 10-12 mm in run (f8), 7.7 mm in chalk_write (f38) and 5.0 in run (f17). [characters-readme]"
+      - "Known flaw (S3): Room under ruling H3's 2 mm though nothing goes in: the left wrist 0.30 mm from the oil can in his left pocket (cheer f317), the left fingertips 0.52 mm from its spout (standing_relax f279), the right hand 1.35 mm from the brush in his right pocket (jump f42). [hands-review-6, contact-r5-8]"
+      - "Known flaw: hand_flat_press, re-solved on the mesh: the press surface is tipped 6.8 (left) and 6.0 degrees (right) against the palm sockets and lies 2.8 mm from them, the palm 1.0-5.0 mm off it. [hands-review-6]"
+      - "Known flaw (S3): Skin audit: the sweater under the raised right arm stretches thin (up to 8.11 in cheer at f228; Tripo's weights); at frame 0 of the pose clips the forearm stretches to 1.29 of rest (hand_cup left) and squashes to 0.72 (hand_flat_press left); look_around's torso reads 3.51 (f71). [hands-review-6, deform-13]"
+      - "Known flaw (S3): His fingertips are narrow, pointed low-poly tips, the mesh as Tripo made it (a re-mesh or re-texture stays a suggestion). [characters-readme, anat-5]"
+      - "Known flaw (S3): hand_relaxed: the thumb is turned 20-25 degrees toward the palm, its tip 1.7-2.8 cm from the index finger's middle segment. [characters-readme, anat-3]"
+      - "Known flaw: His knuckle joints were moved 0.8-1.2 cm into the palm (--knuckles 0.30,12), numbers chosen by eye from close-ups, not from a measured child's hand. [characters-readme]"
+      - "Known flaw: The eye bones have no skin, so where the chalk clips turn his eyes toward the chalk, only his head's turn shows. [characters-readme]"
+      - "Known flaw: wave_goodbye_01 is seated (his hips 0.33 m up, the underside of his thighs 0.21 m up, on nothing) and needs a seat about 0.21 m high; greet_01 steps on the spot while he waves. [characters-readme]"
+      - "Known flaw: The chalk clips start and end on idle's first frame, but idle's feet wander from there (up to 13 cm, the left foot at about f240), so a cross-fade from most idle frames slides his feet. [characters-readme]"
+      - "Known flaw (S3): run: the loop seam blends values, not speeds (the left forearm 12.7 degrees a frame into the seam and 10.2 out of it). [hands-review-6, motion4-5]"
+      - "Known flaw: The file has no chalk mesh, where the spec's list says 'a piece of chalk in his hand': the characters README's chalk is a stick 1 cm thick and 6 cm long that the game draws on R_PinchSocket between chalk_show_s and chalk_hide_s, and in the tray at chalk_tray_m otherwise. [spec]"
+      - "Known flaw: chalk_write's strokes write a small 3; the number under the tally follows roost-core's count (rulings M3), so the other numbers have no strokes of their own. [characters-readme]"
+      - "Known flaw: The feet run's fixes are not in this file: its integration.md gives them as changes to tools/art/character_kit.py for the lead to make once the hands workflow is done. Its own fix-6 foot check read S1 0, S2 4, S3 87 on its build with them, against S1 214, S2 69, S3 192 on its build without them. [feet-integration]"
+      - "Known flaw: The studio foot check 1.8 on this file: S1 248, S2 73, S3 358 over 15 clips (chalk_cross, chalk_mark, chalk_write, cheer, clap, greet_01, idle, jump, look_around, run, standing_relax, turn, victory_celebration, walk, wave_goodbye_01); S1 by 16 rules (checks/feet/rafi.json). [foot-check-here]"
+      - "Known flaw (S1): Planted soles lie toe-up while they should be flat: median pitch +7.8 to +25.3 degrees (toe up +) in chalk_cross, chalk_mark, chalk_write, greet_01, idle, jump, run, turn, walk; the heel -24.2 to +115.2 mm and the ball +2.1 to +46.7 mm from the floor (- = into it); the foot check fails S1 sole_pitch, heel_touch, ball_touch, toe_flat, never_flat, sole_roll, penetration; S2 heel_touch in these clips, the deepest point -24.6 mm (run R). [foot-check-here]"
+      - "Known flaw (S1): Planted soles lie toe-down while they should be flat: median pitch -11.8 to -4.4 degrees (toe up +) in cheer, clap, look_around, standing_relax; the heel -11.6 to +14.3 mm and the ball -20.5 to -5.4 mm from the floor (- = into it); the foot check fails S1 sole_pitch, heel_touch, ball_touch, toe_flat, penetration; S2 sole_pitch, heel_touch, toe_flat, sole_roll in these clips, the deepest point -22.4 mm (cheer R). [foot-check-here]"
+      - "Known flaw (S1): Planted soles lie on tiptoe while they should be flat: median pitch -20.3 to -17.3 degrees (toe up +) in victory_celebration; the heel +20.0 to +33.3 mm and the ball -8.6 to -2.2 mm from the floor (- = into it); the foot check fails S1 sole_pitch, heel_touch, toe_flat, sole_roll, penetration; S2 ball_touch, sole_roll in these clips, the deepest point -10.7 mm (victory_celebration L). [foot-check-here]"
+      - "Known flaw (S1): Planted boots move within a stance, the clip's steady travel taken out: look_around 155.4 mm, standing_relax 148.2 mm, idle 140.3 mm, cheer 80.6 mm, turn 66.0 mm, walk 47.8 mm, run 31.7 mm, victory_celebration 30.9 mm (S1 skating 22, S2 skating 20). [foot-check-here]"
+      - "Known flaw (S2): In chalk_cross, chalk_mark, chalk_write the R foot never stands on the floor: its lowest point over the whole clip is 10.1 mm above it. [foot-check-here, hover]"
+      - "Known flaw (S1): Other S1 failures: boot_rigidity 22 (worst turn L f0-115: 18.4 mm, limit <= 2); floor_scrape 32 (worst turn R f35-58: 924.8 mm, limit <= 5); knee_foot 15 (worst turn L f0, f16-114: -63.5 deg, limit within +-15); land_pitch 2 (worst run L f26: 30.3 deg, limit +0 to +12); never_flat 8 (worst run R f17-18: 27.6 deg, limit flat (|pitch| <= 3, heel and ball touching)); pushoff_toe 8 (worst run L f10-12: -20.7 deg, limit 25 to 45); sole_roll 16 (worst greet_01 L f28-29, f50-51, f63-64 ...: 24.9 deg, limit -3 to +3); strike_pitch 4 (worst walk R f43: 48 deg, limit +10 to +20); swing_ankle 5 (worst run L f32-37, f1-3: 53.5 deg, limit within +-15); toes_on_floor 4 (worst walk L f37-43: 34.7 mm, limit <= 5). [foot-check-here]"
+      - "Known flaw (S2): Other S2 failures: ankle_roll 1 (worst turn L f34-44, f51-94: -46.3 deg, limit <= 25); ball_touch 2 (worst victory_celebration L f0-170: -8.6 mm, limit -3 to +5); floor_scrape 1 (worst jump L f31: 16.4 mm, limit <= 5); heel_touch 4 (worst cheer R f0-5, f7-12, f126 ...: 10.8 mm, limit -3 to +5); hover 4 (worst chalk_cross R f0-125: 10.2 mm, limit <= +5 (standing on the floor)); knee_foot 13 (worst chalk_cross R f0-125: 29.8 deg, limit within +-15); land_pitch 2 (worst run R f36: 25 deg, limit +0 to +12); penetration 1 (worst wave_goodbye_01 L f146-151: -3.3 mm, limit >= -3); planted_spin 1 (worst look_around R f0-381: 10.1 mm, limit <= 5); sole_pitch 3 (worst clap L f0-410: -9.9 deg, limit -3 to +3); sole_roll 8 (worst look_around R f0-357, f374-379, f386-467: -9 deg, limit -3 to +3); toe_flat 5 (worst look_around R f8-26, f38-379, f386-393 ...: 11.6 deg, limit -3 to +3); toe_off_from_toe 8 (worst run L f12: heel, limit toe). [foot-check-here]"
+      - "Known flaw: He faces +X at rest, not glTF's +Z (the kit's facing 0): his left is -Z; code turns him. [clips-here]"
+      - "Known flaw: The Khronos validator's 2 warnings: no tangents in the file, so engines generate them for the normal map (MESH_PRIMITIVE_GENERATED_TANGENT_SPACE); the skinned mesh is a child of the Armature node, whose transform skinning ignores (NODE_SKINNED_MESH_NON_ROOT). [khronos-here]"
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): Rafi (S1-2, for the lead's ruling): the chalk board's rafi_chalk_anchor stands his origin at [3.608, 0.0, 0.587], facing the board (yaw 165.0), 1.01 m from anchor.rafi [2.6, 0.0, 0.6], where the spec has him stand for the whole piece (BOC-38, ruling M3). His chalk clips reach the board only from that spot, and standing there he would hide the tally from the station camera (G1). Played whole, his clips can't keep up with marks due within 1 s of landings 1.5 s apart: chalk_mark lasts 4.0 s, its chalk touching the board at 1.4333 s and lifting at 1.9 s. anchor.rafi is not moved here: where Rafi stands to chalk, and how the clips are cut, is the lead's ruling."
+  - id: "gearling.01"
+    source: "../../../art/3d/m1/characters/cubby.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.01", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "wheel.{L,R}", "cubby.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Cubby, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.01 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; cubby.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw: 19,380 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw: At the roost's game cameras the smile reads as a thin, fainter line than Tripo's old one (it is the reference's 'small closed smile', a fifth of the face wide). [polish-cubby]"
+      - "Known flaw: The lids keep the family's shared thickness, where the reference's are chunkier and brow-like. [polish-cubby]"
+      - "Known flaw: turn_on_spot ends with the wheels and the key turned onto their own shape, not their first pose (it loops in shape only: 0.0 mm; texture not compared). [clips-here]"
+  - id: "gearling.02"
+    source: "../../../art/3d/m1/characters/yawn.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.02", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "cap-tip", "handle", "leg.{L,R}", "yawn.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Yawn, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.02 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; yawn.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 25,212 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw: Collision is not widened for motion: while it moves, the handle and the cap's tip stand outside the cylinder by up to 2.39 cm (lap), 2.07 cm sideways and 1.73 up (run), 1.71 (move) and 1.47 (drop). [polish-yawn]"
+      - "Known flaw: lap: leg.R slides 1.6 mm net (2.1 at most) across the loop seam. [polish-yawn]"
+      - "Known flaw: A mild soft pinch under the kettle in front of the left stem, seen only in an extreme close-up from below (wake, 1.525 s). [polish-yawn]"
+      - "Known flaw: Hidden overlaps: the body and the legs pass into each other up to 3.76 cm in doze, snore and wake, inside the kettle. [polish-yawn]"
+      - "Known flaw: The Gearlings README still describes Yawn from before the polish run: its table row reads 0.276 x 0.332 m at rest (the file: 0.281 x 0.309 m), and its known issues still give the hips' 3 cm hole and the finish (AQ-08, MOT2-09, DC-21) that the Yawn step reports fixed. [gearlings-readme]"
+  - id: "gearling.03"
+    source: "../../../art/3d/m1/characters/champ.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.03", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "head", "tail", "champ.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Champ, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.03 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; champ.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 26,784 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw (S3): The design's 'big closed grin' is two short separate dark dashes at the muzzle's lower corners from straight in front, no mouth at all at the station camera; the nostrils read as cut slots. [gearlings-open, DC-24]"
+      - "Known flaw (S3): The mane is thick twisted cream ropes that read as rope or piped icing, where the design says 'a carved wooden mane'. [gearlings-open, DC-17]"
+      - "Known flaw (S3): Smeared horizontal streaks sit on the right flank between its two sprigs, with faint ghost rims round each sprig. [gearlings-open, DC-20]"
+      - "Known flaw (S3): The two domes that close the neck are painted from tiny dark patches of the atlas (no grain), and their edges pick up the mane's cream. [gearlings-open, AQ-29]"
+      - "Known flaw (S3): Body: one open crack about 1.1 cm long below the front-left leaf and 7 non-manifold edges; head: 2 slits about 4 mm long where the mane meets the back of the head; thin red slivers in back-face renders of the leg grooves and flank creases. [gearlings-open, AQ-20]"
+      - "Known flaw (S3): champ-leaves has only a 512 px base colour (no normal or metal-roughness map), and the leaf patches keep ghost outlines of Tripo's old leaf paint. [gearlings-open, AQ-21]"
+      - "Known flaw (S3): Many triangles go to parts that rarely show while some outlines stay faceted (measured on round 4's file). [gearlings-open, AQ-16]"
+      - "Known flaw (S3): Perched, it is 0.331 m deep with its rockers (0.3308 measured here), 1.1 cm over the 0.32 m perch footprint; left as the lead's call. [gearlings-open, AQ-25]"
+      - "Known flaw (S3): When the head turns or nods, the neck seam opened into a ledge behind the neck (up to 6.5 mm in round 4); round 3's shelf check reads at most 0.2 mm of neck-dome uncovered now. [champ-polish, MOT3-02]"
+      - "Known flaw (S3): The kit hasn't set the bun's size: with the larger test bun (5.6 x 3.5 cm) Champ's tail all but touches it in toss at 0.3 s (1.02 on the carry check, where 1 is just touching; measured in round 4). [gearlings-open, MOT2-13]"
+      - "Known flaw: Its own final checks: the tail 0.16-0.19 cm into the body on the tail-lift poses (posehits), and the lowest point 1.30 mm under the floor in excited (floor). [champ-polish]"
+      - "Known flaw: The round-4 findings above were open when the polish began; its round 3 left no report, so none of them has been re-checked, and the repo's spec and module have changed since this build. [champ-polish]"
+  - id: "gearling.04"
+    source: "../../../art/3d/m1/characters/boing.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.04", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "spring", "pad", "boing.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Boing, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.04 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; boing.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 13,174 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw: Collision does not cover move, run or the drop's flight: parts stand out by up to 5.1 cm behind (move) and 9.6 cm in front (run). [polish-boing]"
+      - "Known flaw: drop: the pad slides 1.3 mm net in its first stance (0-0.902 s). [polish-boing]"
+      - "Known flaw: Faint relief of Tripo's old scratches in the normal map and faint wear under the lower back (only in an extreme low close-up under raking light), and faint radial wear under the bean round the spring's top (only from below). [polish-boing]"
+      - "Known flaw: move, boing, idle, run, trellis and drop end with the key half a turn round: its shape lands on itself (0.0 mm), so they loop in shape only; texture not compared. [clips-here]"
+  - id: "gearling.05"
+    source: "../../../art/3d/m1/characters/dandy.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.05", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "canopy", "canopy.panel.{1..6}", "foot.{L,R}", "dandy.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Dandy, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.05 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; dandy.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 11,500 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw (S3): The stem-body spans 27.6 cm drawn (y 0.031-0.252 m) against the design's 'stout stem ~22 cm', so the canopy is about 30% of the height (the reference's 44-46%). [gearlings-open, DC-02]"
+      - "Known flaw (S3): The perch pose tips the six panels 18 degrees where the design says 'halfway down'; left as the lead's call. [gearlings-open, DC-09]"
+      - "Known flaw (S3): The six panels take 6,048 of its 11,500 triangles. [gearlings-open, AQ-16]"
+      - "Known flaw: The feet pass 0.4-0.5 cm into the body (rig and pivot placement). [polish-motion]"
+  - id: "gearling.06"
+    source: "../../../art/3d/m1/characters/nugget.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.06", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "nugget.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Nugget, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.06 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; nugget.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 10,330 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw (S3): 22 flipped faces (1.40 cm2) round the face plate's rim. [gearlings-open, AQ-22]"
+      - "Known flaw: 3 hairline places show now that its body is single-sided, the largest 0.09 cm2 on the face-plate rim (fold-overs from sinking the plate). [polish-tooling]"
+  - id: "gearling.07"
+    source: "../../../art/3d/m1/characters/zoom.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.07", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "mast", "mast-step", "sail", "smile", "fork-mount", "fork.front", "wheel.front", "axle.rear", "wheel.rear.{L,R}", "zoom.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Zoom, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.07 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; zoom.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw: 11,458 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw (S3): From above the deck reads honey-orange but washes out to pale peach at low angles; Tripo's dark crack lines still run across the planks, and the hull's plank seams make 4-5 stripes in profile and run across the face. [gearlings-open, DC-11]"
+      - "Known flaw (S3): Perched, from straight in front, the folded mast still looks upright and the white sail vanishes against the pale ground; only its ochre band shows. [gearlings-open, DC-22]"
+      - "Known flaw (S3): Each wheel has 8 non-manifold edges, 16 same-direction edges and 13 flipped faces; the hull has two open cracks of 0.88 and 0.80 cm. [gearlings-open, AQ-10]"
+      - "Known flaw (S3): The mast, its step and the sail stand 1.08 cm to its right of the hull's middle, on Tripo's off-centre mast ring; left as the lead's call. [gearlings-open, AQ-24]"
+      - "Known flaw (S3): The mast, mast step, rear axle and front fork take 2,156 of its 11,458 triangles. [gearlings-open, AQ-16]"
+      - "Known flaw: lap: the front wheel slips 3.8 mm over the 6.4 s loop. [polish-motion]"
+      - "Known flaw: The rear axle passes 0.9 cm into the hull (0.65 at rest). [polish-motion]"
+      - "Known flaw: At game speed the wheels and the key turn more than half their repeat angle in a frame at both 30 and 60 fps, so they strobe unless code shows them turning 0.45 of that angle a frame (the motion step's strobe rule; the numbers are in the file's wheel_strobe extras). [polish-motion]"
+  - id: "gearling.08"
+    source: "../../../art/3d/m1/characters/wag.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.08", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "head", "ear.{L,R}", "leg.{FL,FR,BL,BR}", "wag.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Wag, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.08 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; wag.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw: 10,677 triangles drawn, over gearling_kit.py's aim of 5,000-10,000 (the kit warns; the polish run's ruling L10 sets no triangle or byte budget). [polish-tooling]"
+      - "Known flaw (S3): The muzzle and the back of the head have faceted outlines, a pale crease rings the muzzle, a dark notch shows where the neck enters the body, and the blue keeps bright, vinyl-like highlights. [gearlings-open, DC-14]"
+      - "Known flaw (S3): Body: 8 open edges in 4 spots (1.39, 0.67 and 0.40 cm at the key collar and a 0.96 cm crack at the neck's front-left). [gearlings-open, AQ-09]"
+      - "Known flaw (S3): The legs' texture is 5.0-5.1 px/cm against 12.5 on the body, 10-12% of their area stretched more than 2:1. [gearlings-open, AQ-17]"
+      - "Known flaw (S3): The ears take 2,677 of its 10,677 triangles while the head, muzzle and leg outlines are faceted. [gearlings-open, AQ-16]"
+      - "Known flaw (S3): The kit hasn't set the bun's size: with the larger test bun (5.6 x 3.5 cm) the head reaches into it in bound at 0.3 s. [gearlings-open, MOT2-13]"
+      - "Known flaw: bound floats: its 8 cm hops follow a sine, about 2 m/s2 at the top, a fifth of gravity, while its run and drop fall at true gravity. [polish-motion]"
+      - "Known flaw: perch: the front paws creep 8 mm forward in the sit; move: with a steady root the paws drift 2.0-3.4 mm within a step. [polish-motion]"
+      - "Known flaw: Parts pass into each other beyond their rest overlap: the head into the body about 2.5 cm (0.3 beyond rest), the legs up to 1.2 cm at a run, the ears 0.6 cm into the head. [polish-motion]"
+      - "Known flaw: Brief small slips at landings: the run's back paws 4 mm in a 24 ms contact, the drop 2.1 mm, the bound 1.0-1.2 mm at the loop. [polish-motion]"
+      - "Known flaw: The collar well (1.52 cm2) and a hip sliver are open; they stay hidden only because those parts are kept two-sided. [polish-tooling, AQ-26]"
+  - id: "gearling.09"
+    source: "../../../art/3d/m1/characters/hike.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.09", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "leg.{FL,FR,B}", "foot.{FL,FR,B}", "hike.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Hike, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.09 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; hike.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S2): At the kit's walk speed (about half the run speed or less) the stride rule asks more steps, rocks or hops a second than a Gearling without wheels can show (Nugget 58-83 rocks, Wag 11-16 trot cycles); the motion step put a walk-to-run rule in the specs, but the Gearlings README's line 102 still says 'That works at a walk.' (partly fixed). [gearlings-open, MOT2-01]"
+      - "Known flaw (S3): The pewter canister reads as a dark warm grey, not 'soft silver-grey', and is 17.1 x 19.1 cm drawn against the design's 20 x 22 cm; the light step wrote a paint correction for it, but Hike had no polish step, so nobody applied it. [gearlings-open, DC-15]"
+      - "Known flaw: The can's top reads dark blue-grey: at roughness 0.44 it mirrors the sky's dark zenith. [polish-light]"
+      - "Known flaw: stretch_peer: the feet slide about 11 cm in and back out (31 cm of sliding in all) as the rigid legs draw under the body; perch: the feet slide 14.5 mm as the legs splay. [polish-motion]"
+      - "Known flaw: The legs pass 1.3 cm into the body at a run (0.6 beyond rest); drop slips 2.3 mm. [polish-motion]"
+  - id: "gearling.10"
+    source: "../../../art/3d/m1/characters/tock.glb"
+    preset: "gearling"
+    before_first_play: true
+    manifest_extras: "all"
+    expect_markers: ["carry-spot", "chirp"]
+    expect_nodes: ["gearling.10", "body", "key", "key-collar", "eye.{L,R}", "eyelid.{L,R}", "wheel", "pendulum", "pendulum-mount", "tock.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Tock, built by tools/art/gearling_kit.py (its header gives the conventions): metres, +Y up, +Z its forward and +X its own left; the root node gearling.10 stands at the floor centre; every part code moves is its own node with its pivot at its joint and its axes in its extras; tock.collision is its collision shape; carry-spot and chirp are empty nodes. Its extras (motion family, personality, chirp, perch pose, key, eyelids, sizes, reference clips) are repeated below under the node names, for engines whose importers drop glTF extras."
+      - "Known flaw (S2): The kit 0.12.0 names no one tone mapping or environment for every build (tone mapping only among its allowed effects; the light from the sun and each build's own sky, unless the lead ships one shared environment map), and the environment changes a colour word: under four worlds Hike's canister reads khaki, silver-grey, bronze or olive-brown (the other nine keep theirs); the polish run's light step made a shared day-sky map (kit/assets/env/day-sky.hdr) and proposed kit text (kit-text.md) for the lead. [gearlings-open, DC-03]"
+      - "Known flaw (S3): The brass on all ten is not corrected: the light step measured only Hike's, whose key and brows read yellow-olive (hue 88-95) against the reference's antique brass (hue 73-84); the kit's brass is #C49A52. [polish-light, DC-19]"
+      - "Known flaw (S3): Single Tripo rivets remain on the plain lavender (low on the left face near the back corner, on the back edge, low on the back face); the left one shows as a dark dot even at 1.75 m. [gearlings-open, DC-13]"
+      - "Known flaw (S3): The wheel-well lining isn't stitched to the shell (open loops of 53.1 and 49.4 cm, 83 open edges), with 29 non-manifold edges and 30 flipped faces; not see-through even with culling on. [gearlings-open, AQ-07]"
+      - "Known flaw: perch: the pendulum's tip slides 3.2 mm as it folds down onto the floor. [polish-motion]"
+      - "Known flaw: At game speed the wheel turns more than half its repeat angle in a frame at 30 fps (not at 60), so it strobes unless code follows the strobe rule in the file's wheel_strobe extras. [polish-motion]"
+  - id: "roost-frame"
+    source: "../../../art/3d/m1/props/roost-frame/roost-frame.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["roost-frame", "roost-frame.beam.high.collision", "roost-frame.beam.low.collision", "roost-frame.footing.L.collision", "roost-frame.footing.R.collision", "roost-frame.pennant-lantern.collision", "roost-frame.post.L.collision", "roost-frame.post.R.collision"]
+    expect_markers: ["perch-spot.01", "perch-spot.02", "perch-spot.03", "perch-spot.04", "perch-spot.05", "perch-spot.06", "perch-spot.07", "perch-spot.08", "perch-spot.09", "perch-spot.10"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The roost's frame, without perches (roost.frame); perch-spot.01 to perch-spot.10 mark the perch spots (roost.perches), with each spot's row and fill order in its extras. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: Tripo's frame was re-fitted by script to the perch layout: the span between the posts, the plain post between the beams and the footings are stretched or squashed (the footings to 0.14 m tall), so their wood texture is stretched there."
+      - "Known flaw: Its collision is seven boxes (footings, posts, beams, pennant and lantern): they stand slightly proud of the round rope wraps and the brass plates."
+      - "Known flaw: 147 open edges in the visible mesh, all Tripo's own (its source model has the same 147)."
+      - "Known flaw: Tripo's textures shrunk to 2048 px; the metallic-roughness map is a 4.9 MB PNG."
+  - id: "chalk-board"
+    source: "../../../art/3d/m1/props/chalk-board/chalk-board.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["chalk-board", "chalk-board.board.collision", "chalk-board.bucket.collision", "chalk-board.footing.collision", "chalk-board.post.collision"]
+    expect_markers: ["number-area", "spot.chalk_board", "tally-area"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Rafi's chalk board, blank; tally-area and number-area mark where code draws the tally and the number (their extras give their sizes); spot.chalk_board is where it stands. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: The tray is a new block (the clips' exact tray) in Poly Haven's weathered planks tinted to the frame's colour, so its grain is cleaner than Tripo's frame around it; its back corners tuck 1 to 2 cm into the frame's stiles."
+      - "Known flaw: The rope bar and the bucket's hook have no collision; the collision is four boxes (footing, post, board, bucket)."
+      - "Known flaw: 129 open edges in Tripo's part of the mesh (its source model has 130)."
+      - "Known flaw: Tripo's textures shrunk to 2048 px; the metallic-roughness map is a 4.9 MB PNG."
+  - id: "bakery"
+    source: "../../../art/3d/m1/props/bakery/bakery.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["bakery", "bakery.door", "bakery.barrel.collision", "bakery.chimney.collision", "bakery.counter.collision", "bakery.door.collision", "bakery.door_frame.left.collision", "bakery.door_frame.right.collision", "bakery.door_jamb.left.1.collision", "bakery.door_jamb.left.2.collision", "bakery.door_jamb.left.3.collision", "bakery.door_jamb.right.1.collision", "bakery.door_jamb.right.2.collision", "bakery.door_jamb.right.3.collision", "bakery.door_step.collision", "bakery.door_threshold.collision", "bakery.floor.collision", "bakery.flower_box.left.collision", "bakery.gate_pillar.left.collision", "bakery.gate_pillar.right.collision", "bakery.oven.collision", "bakery.peel.collision", "bakery.planter.corner.collision", "bakery.planter.door.collision", "bakery.plinth.back.collision", "bakery.plinth.front-left.collision", "bakery.plinth.front-right.collision", "bakery.plinth.left.collision", "bakery.plinth.right.collision", "bakery.post.back-left.collision", "bakery.post.back-right.collision", "bakery.post.front-left.collision", "bakery.post.front-right.collision", "bakery.pot.door.collision", "bakery.ridge.01.collision", "bakery.ridge.02.collision", "bakery.ridge.03.collision", "bakery.ridge.04.collision", "bakery.ridge.05.collision", "bakery.ridge.06.collision", "bakery.ridge.07.collision", "bakery.ridge.08.collision", "bakery.ridge.09.collision", "bakery.roof_part.collision", "bakery.roof_slab.left.collision", "bakery.roof_slab.right.collision", "bakery.roof_tiles.left.01.collision", "bakery.roof_tiles.left.02.collision", "bakery.roof_tiles.left.03.collision", "bakery.roof_tiles.left.04.collision", "bakery.roof_tiles.left.05.collision", "bakery.roof_tiles.left.06.collision", "bakery.roof_tiles.left.07.collision", "bakery.roof_tiles.left.08.collision", "bakery.roof_tiles.left.09.collision", "bakery.roof_tiles.left.10.collision", "bakery.roof_tiles.left.11.collision", "bakery.roof_tiles.right.01.collision", "bakery.roof_tiles.right.02.collision", "bakery.roof_tiles.right.03.collision", "bakery.roof_tiles.right.04.collision", "bakery.roof_tiles.right.05.collision", "bakery.roof_tiles.right.06.collision", "bakery.roof_tiles.right.07.collision", "bakery.roof_tiles.right.08.collision", "bakery.roof_tiles.right.09.collision", "bakery.roof_tiles.right.10.collision", "bakery.roof_tiles.right.11.collision", "bakery.sacks.collision", "bakery.shelves.collision", "bakery.shop_display.inside.collision", "bakery.shop_display.outside.collision", "bakery.shop_post.1.collision", "bakery.shop_post.2.collision", "bakery.table.collision", "bakery.trellis_wing.collision", "bakery.wall.back.collision", "bakery.wall.front-gable.collision", "bakery.wall.front-left.collision", "bakery.wall.front-over-door.collision", "bakery.wall.front-right.collision", "bakery.wall.left.collision", "bakery.wall.right.collision", "bakery.window_sill.left-small.collision", "bakery.window_sill.right.collision", "bakery.window_sill.shop.collision", "bakery.yard.collision", "bakery.yard_wall.front-left.collision", "bakery.yard_wall.front-right.collision", "bakery.yard_wall.left.collision", "bakery.yard_wall.right.collision"]
+    expect_markers: ["bakery.door_portal", "roof.corner.1", "roof.corner.2", "roof.corner.3", "roof.corner.4", "spot.gearling.04", "spot.gearling.05", "spot.trellis_bottom", "spot.trellis_top", "spot.yard_gate", "trellis.mount"]
+    textures: {"baseColor": {"rdo": false}, "normal": {"rdo": false, "mipmap_filter": "lanczos3"}, "metallicRoughness": {"rdo": false}, "occlusion": {"rdo": false}, "emissive": {"rdo": false}}
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Plum's bakery, walkable (piece.walk_in): its yard, its low wall and gate gap, the roof's walkable part (roof.corner.1 to roof.corner.4 mark its corners), its door leaf as a node of its own (bakery.door, the kit's door: its pivot on the hinge line) and its collision shapes. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: The main roof can be walked on: a step of 5 to 9 cm from the stone top's back-right corner (3.61 m up) gets onto it, and its collision's tile courses slope 23.5 degrees with steps of 4.6 cm between them, its slabs 30 degrees and its ridge stones and chimney top are flat, all under the 35 degree walkable limit (the roof's overall pitch is 30 degrees). The ground's wall.collision stands 9.5 m high so that no jump from it carries over the walls (art/3d/m1/world/README.md)."
+      - "Known flaw: The yard wall is 0.8 m high, inside the auto-mantle range (0.5 to 1.3 m): a player can climb over it as well as walk through the gate."
+      - "Known flaw: The pivot is on the gate's outer face line; spot.yard_gate is 0.2 m inside it, on the paving."
+      - "Known flaw: The roof slab's back 0.1 m runs into the gable and may show about 1 cm."
+      - "Known flaw: The front-right corner post stands out 0.12 m beside the trellis wing."
+      - "Known flaw: The door is exported closed; the build opens it (+88 degrees about its hinge node's +Y, inward)."
+      - "Known flaw: The doorway is a round-headed arch, its collision boxes: the arch's two upper corners (from 1.85 m up, beside the frames) have no collision, and the box over the door closes the arch's crown above 2.3 m."
+      - "Known flaw: The grey stone top is a grey copy of the wall's stone texture."
+      - "Known flaw: A 3 cm lip where the paving meets the ground at the gate; the paving is a slab with a 5 cm footing below the ground."
+      - "Known flaw: No collision on the hanging sign (from 2.0 m up, outside the yard), the lantern, the awning, the pendant lamps and the small loaves."
+      - "Known flaw: The trellis wing's face is 2.5 m wide; the motion proof's test scene's wall is 3.2 m (the climb clips use only the rungs, the wall's face and the roof slab, which match it)."
+      - "Known flaw: bakery.glb's materials glow_beads and lamp_glow use KHR_materials_emissive_strength (10 and 2.5); after import, check their emissive strength and set it to 10 and 2.5 if your importer dropped it. The extension is optional (not in extensionsRequired), so an importer without it still loads the file and draws them 10 and 2.5 times dimmer."
+      - "Known flaw: Rebuilding it needs two Tripo files outside the repo: ~/ai-runs/buildings-research/round2/tripo/t1b-texture/model.glb (108 MB) and ~/ai-runs/buildings-research/tripo/t3-interior/model/tripo-out/br-t3-interior-model-aa3e6c90/model.glb (87 MB)."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The yard's low wall (0.77 m over its paving, 0.8 m over the ground) is inside the 0.5 to 1.3 m auto-mantle range, so a player can climb onto it as well as walk in through the gate (the props report lists it; the spec doesn't forbid it)."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The door's arch is 1.259 m wide at the camera's height (2.0 m over the floor), where the bakery report gives 1.39 m: the boom line still clears it from every spot checked (C17). With the leaf open the clear width at the hinge line is 1.31 m (1.40 m between the frames)."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): bakery.glb's materials glow_beads and lamp_glow use KHR_materials_emissive_strength (10 and 2.5), an optional extension (the only glTF extension in the piece's files): an importer that drops it draws them 10 and 2.5 times dimmer. After import, check their emissive strength and set it to 10 and 2.5 if the importer dropped it (S1-3: a note for every build, for the lead's M16 and the briefs)."
+      - "Its glass is the only alpha BLEND material among the props."
+      - "Export settings: every texture without RDO, and its normal maps' mip levels made with lanczos3: the hero-prop preset's RDO lost too much detail in the close and near views, and lanczos4's small normal levels strayed too far from an independent lanczos3 chain."
+  - id: "trellis"
+    source: "../../../art/3d/m1/props/trellis/trellis.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["trellis", "trellis.collision", "trellis.rail.L.collision", "trellis.rail.R.collision"]
+    expect_markers: ["climb.trellis"]
+    textures: {"baseColor": {"rdo": false}, "normal": {"rdo": false}, "metallicRoughness": {"rdo": false}, "occlusion": {"rdo": false}, "emissive": {"rdo": false}}
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The brass-rung trellis on the bakery wall that faces the yard, to the motion proof's trellis spec (piece.walk_in); climb.trellis marks its climbable face. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: Its collision is one solid box from the rungs' front to the wall's face, from the ground to the roof slab's underside, plus a thin box round each rail above that: not the rungs and rails one by one."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The trellis wing's face is 2.5 m wide where the test scene's wall is 3.2 m, and the stone top 2.615 m; its open depth is 2.415 m (2.4 m in the test scene), the slab running 0.1 m on under the gable (the props report). Everything the climb touches (rungs, rails, brackets, the wall face, the stone top, the slab and its coping) matches the trellis spec within 1 mm (C10)."
+      - "Export settings: every texture without RDO: the hero-prop preset's RDO lost too much detail in the near view."
+  - id: "barrel"
+    source: "../../../art/3d/m1/props/barrel/barrel.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["barrel", "barrel.bottom.collision", "barrel.wall.01.collision", "barrel.wall.02.collision", "barrel.wall.03.collision", "barrel.wall.04.collision", "barrel.wall.05.collision", "barrel.wall.06.collision", "barrel.wall.07.collision", "barrel.wall.08.collision", "barrel.wall.09.collision", "barrel.wall.10.collision", "barrel.wall.11.collision", "barrel.wall.12.collision"]
+    expect_markers: ["spot.inside"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The barrel, open at the top, with room for one Gearling; spot.inside marks the middle of its floor inside. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: The inner wall's texture is stretched about 2.6 times below the rim, where the cavity was deepened."
+      - "Known flaw: Thin light lines show where the cavity's floor meets its wall in close views from above (Tripo's own painted edge)."
+      - "Known flaw: The collision is a 12-sided ring of wall pieces and a bottom: up to about 14 mm proud of the staves between its corners, and the rope loop and hoops stand 4 to 6 cm outside it at the loop."
+      - "Known flaw: Tripo's textures shrunk to 2048 px; the metallic-roughness map is a 4.6 MB PNG."
+  - id: "dock"
+    source: "../../../art/3d/m1/props/dock/dock.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["dock", "dock.bollard.1.collision", "dock.bollard.2.collision", "dock.bollard.3.collision", "dock.bollard.4.collision", "dock.bollard.5.collision", "dock.coil.collision", "dock.crane-arm.collision", "dock.crane-handle.collision", "dock.crane.collision", "dock.crate.collision", "dock.deck.collision", "dock.lamp-post.collision", "dock.lantern.collision", "dock.pier.1.collision", "dock.pier.2.collision", "dock.pier.3.collision", "dock.rail.1.collision", "dock.rail.2.collision", "dock.rail.3.collision", "dock.sack.2.collision", "dock.sack.collision", "dock.stair.1.collision", "dock.stair.2.collision", "dock.stair.3.collision", "dock.stringer.L.1.collision", "dock.stringer.L.10.collision", "dock.stringer.L.11.collision", "dock.stringer.L.12.collision", "dock.stringer.L.2.collision", "dock.stringer.L.3.collision", "dock.stringer.L.4.collision", "dock.stringer.L.5.collision", "dock.stringer.L.6.collision", "dock.stringer.L.7.collision", "dock.stringer.L.8.collision", "dock.stringer.L.9.collision", "dock.stringer.R.1.collision", "dock.stringer.R.10.collision", "dock.stringer.R.11.collision", "dock.stringer.R.12.collision", "dock.stringer.R.2.collision", "dock.stringer.R.3.collision", "dock.stringer.R.4.collision", "dock.stringer.R.5.collision", "dock.stringer.R.6.collision", "dock.stringer.R.7.collision", "dock.stringer.R.8.collision", "dock.stringer.R.9.collision"]
+    expect_markers: ["spot.barrel"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The sky-dock with its crane and low rails along its sides; spot.barrel marks where the barrel stands. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+      - "Known flaw: A few small Tripo shards poke up through the deck boards by the crane's foot and the land-end mooring posts, and two small lumps at the second sack's foot."
+      - "Known flaw: Tripo's edge beams outside the kerbs (8 to 16 cm strips along both sides) have no collision; nor do the timber braces and the hanging bracket under the deck."
+      - "Known flaw: The stone piers hang 0.76 m below the stairs' foot: they are meant to go down over the island's edge."
+      - "Known flaw: The collision hulls of what stands on the deck (posts, crane, lamp, crate, sacks, coil) start 14 mm above the deck's top."
+      - "Known flaw: The deck boards are Poly Haven planks tinted to Tripo's deck colour: cleaner than the rest of the dock."
+      - "Known flaw: Stairs: each tread's collision starts where its top is flat, so the rounded nosings (the front 2 to 6 cm of each tread) have none; the upper treads' tops reach 2 to 4 cm past their collision at the ends, and slots of 1 to 3 cm stay there between the treads' collision and the stringers'."
+      - "Known flaw: The stringers' collision (strips 8 cm long, each a hull) stands up to about 0.2 m over the stringers' uneven visible tops beside the second and third treads; someone walking up the very edge of the stairs could step onto it."
+      - "Known flaw: 332 open edges in Tripo's part of the mesh: 139 are Tripo's own, the rest where the rope railing's ropes were cut out."
+      - "Known flaw: Tripo's textures shrunk to 2048 px; the metallic-roughness map is a 5.7 MB PNG."
+  - id: "perch"
+    source: "../../../art/3d/m1/props/perch/perch.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["perch", "perch.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The one perch mesh, made by the lead's script, with the brass and wood textures (roost.perches.look); code places one at each perch spot. At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+  - id: "collision-post"
+    source: "../../../art/3d/m1/props/collision-post/collision-post.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["collision-post", "collision-post.collision"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The plain wooden post, 0.3 m across and 1.5 m high, with its collision shape (area.holds, a test fixture). At real size, in metres, its pivot at its floor; every collision shape is a closed convex mesh in its own node whose name ends in .collision (hide them and make colliders from them)."
+  - id: "haven-ground"
+    source: "../../../art/3d/m1/world/haven-ground.glb"
+    preset: "hero-prop"
+    before_first_play: true
+    expect_nodes: ["haven-ground", "haven-ground.surface", "haven-ground.deck", "haven-ground.underside", "haven-ground.collision", "wall", "wall.collision"]
+    expect_markers: ["anchor.bank", "anchor.barrel", "anchor.chalk_board", "anchor.collision_post", "anchor.edge_walk_end", "anchor.edge_walk_start", "anchor.far.1", "anchor.far.2", "anchor.far.3", "anchor.far.4", "anchor.gearling.04", "anchor.gearling.05", "anchor.gearling.07", "anchor.gearling.08", "anchor.gearling.09", "anchor.gearling.10", "anchor.grass_far", "anchor.grass_near", "anchor.islet", "anchor.player_start", "anchor.rafi", "anchor.roost", "anchor.sun", "anchor.trellis_bottom", "anchor.trellis_top", "anchor.wind", "anchor.yard_gate", "place.bakery", "place.barrel", "place.chalk-board", "place.collision-post", "place.dock", "place.islet", "place.roost-frame", "place.trellis"]
+    textures: {"baseColor": {"level": 3, "rdo": false}, "normal": {"level": 3, "rdo": false}, "metallicRoughness": {"rdo": false}, "occlusion": {"rdo": false}, "emissive": {"rdo": false}}
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The area's ground: the bank, the paths, the roost's deck, the island's edge and rocky underside, and the stone wall (wall, with wall.collision apart from haven-ground.collision); grass amounts in COLOR_0 of haven-ground.surface; every anchor (anchor.*) and where each prop goes (place.*), as empty nodes; the edge points in the root's extras (m1_edge_points). art/3d/m1/world/world.json and README.md give the layout, the anchors and the grass rules."
+      - "Note for every build (ruling M16): the ground's grass amounts live in COLOR_0's red channel, as the kit says (grass, kit/m1-roost.yaml); glTF also treats COLOR_0 as a colour, so every build turns vertex colours off on haven-ground.surface and islet.top, or the paths and bare ground draw dark."
+      - "Seen close everywhere at the roost, so it is judged as a hero prop (3 m)."
+      - "Export settings: every texture without RDO, its base color and normal maps at UASTC level 3: the hero-prop preset's RDO lost too much detail in the close and near views, and too much of the normal map's directions."
+      - "Known flaw: COLOR_0 holds the grass amounts as data (grey, the amount in all three channels). glTF says COLOR_0 multiplies the base colour, and three.js's GLTFLoader turns vertexColors on for any mesh that has it, so unless the build turns that off on haven-ground.surface and islet.top, the paths, the plaza and the bare ground there render black and the lawn at half brightness."
+      - "Known flaw: Texture repetition: the ground (2.5 m tile), the cobbles (1.6 m) and the rock (6 m) repeat visibly over big areas, most in the underside seen from far off; there is no second, larger-scale layer to break it up (the darker strata material and per-band offsets help only on the rock)."
+      - "Known flaw: The rock maps are made by script (textures/rock/, 1024 px over 6 m, about 170 px per metre): layered rock at mid range, soft and a little regular close up. No photographed rock set was on disk."
+      - "Known flaw: The underside's strata run as even bands all round the island, and its lower half (below about 45 m) is smoother and plainer than the top."
+      - "Known flaw: haven-ground.collision's skirt drops straight down 4.5 m at the rim while the visible rock tucks in 0.35 to 0.8 m under the soil lip, so something sliding off the edge can touch an invisible wall just outside the rock for its first few metres."
+      - "Known flaw: The wall ends' rock buttresses are scenery only (no collision)."
+      - "Known flaw: wall.collision stands 9.5 m high over the drawn wall's 2.7 m (6.8 m of it unseen), so nothing can jump or mantle over it from the bakery's walkable main roof and chimney, or from the dock's crane if a build lets the player climb it; a jump or a camera high over the coping meets it."
+      - "Known flaw: Edge points leave out 6.95 m of the 118.9 m of open rim, where the harness's straight fall walk would run into a solid: 1.5 m by the left wall's end, 4.25 m at the dock's land end (z 10.6 to 14.85) and 1.2 m by the front wall's end."
+      - "Known flaw: Where no grass is drawn, the ground texture reads dark and even; the renders show no grass blades (the builds draw them from COLOR_0; see renders/grass-map.png)."
+      - "Known flaw: The .glb files carry JPEG and PNG textures (haven-ground about 16 MB, islet 8.5 MB, far-islands 5.8 MB); the KTX2 and meshopt copies are the kit's step. islet.glb holds its own copies of the ground and rock maps."
+      - "Known flaw: The ground's own review renders (renders/) use grey stand-ins for the bakery, the dock and the barrel (the assembled piece, with the real props, is rendered by assemble.py into art/3d/m1/renders/), a stand-in cloud sea and no haze or clouds, so the far islands look sharper than a build with distance fog will show them."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): Edge points: 6.95 m of the 118.9 m of open rim carry none (1.5 m by the left wall's end, 4.25 m at the dock's land end, 1.2 m by the front wall's end), where the harness's straight walk out would hit a solid; all 112 fall tests pass with every prop in place (C14)."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The renders show no grass blades (the grass amounts are data for the builds), so the long grass reads as bare ground; the cloud sea is the world job's flat stand-in plane with no haze, so the edge and the far islands look starker than a build with fog will show them; inside the bakery the sacks read as white jugs and outside the flower boxes as green blobs (the props report)."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The props' and the world's own known flaws stand as their reports list them (art/3d/m1/props/README.md, art/3d/m1/world/README.md), among them the dock's Tripo shards and the braces with no collision, the bakery's boxed arch collision, the collision skirt at the rim and wall.collision's unseen 6.8 m over the drawn wall."
+  - id: "islet"
+    source: "../../../art/3d/m1/world/islet.glb"
+    preset: "far-scenery"
+    before_first_play: true
+    seen_from_m: 8.5
+    near_view: true
+    expect_nodes: ["islet", "islet.top", "islet.underside"]
+    textures: {"normal": {"level": 3, "rdo": false}}
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "The small grassy islet off the edge, with its own grass amounts in COLOR_0 of islet.top. It has no collision: it is out of reach by design."
+      - "Note for every build (ruling M16): the ground's grass amounts live in COLOR_0's red channel, as the kit says (grass, kit/m1-roost.yaml); glTF also treats COLOR_0 as a colour, so every build turns vertex colours off on haven-ground.surface and islet.top, or the paths and bare ground draw dark."
+      - "Export settings: the far-scenery preset's texture settings, except its normal map, which is haven-ground's image and is encoded as haven-ground's is (UASTC level 3 without RDO: the preset's RDO lost too much of its directions); judged from 8.5 m (the kit's layout puts its near side about 8.5 m from the edge) with a near view at half that."
+      - "Known flaw: COLOR_0 holds the grass amounts as data (grey, the amount in all three channels). glTF says COLOR_0 multiplies the base colour, and three.js's GLTFLoader turns vertexColors on for any mesh that has it, so unless the build turns that off on haven-ground.surface and islet.top, the paths, the plaza and the bare ground there render black and the lawn at half brightness."
+      - "Known flaw: The islet has no collision (it is out of reach by design)."
+      - "Known flaw: Where no grass is drawn, the ground texture reads dark and even; the renders show no grass blades (the builds draw them from COLOR_0; see renders/grass-map.png)."
+      - "Known flaw: The .glb files carry JPEG and PNG textures (haven-ground about 16 MB, islet 8.5 MB, far-islands 5.8 MB); the KTX2 and meshopt copies are the kit's step. islet.glb holds its own copies of the ground and rock maps."
+      - "Known flaw (the assembled piece, art/3d/m1/assembly.json): The islet is out of a running jump's reach (9.17 m against a 10.54 m gap at 9.81 m/s2) only while a build's gravity is at least 7.43 m/s2; it has no collision, so no build can stand on it either way."
+  - id: "far-islands"
+    source: "../../../art/3d/m1/world/far-islands.glb"
+    preset: "far-scenery"
+    before_first_play: true
+    render_check: "full"
+    expect_nodes: ["far-islands", "far.{1..4}"]
+    note:
+      - "Exported from what exists, as it is (ruling M12); the known flaws below are listed, not fixed: the test measures the engines, not the assets."
+      - "Four far islands, far.1 to far.4, each placed where it stands in the ground's frame (at anchor.far.1 to anchor.far.4; from the ground's origin far.1 484 m, far.2 949 m, far.3 1990 m, far.4 817 m), lighter in detail. A far clip plane of 2.5 km shows them all from anywhere on the island; some engines' defaults stop at 1 km."
+      - "Export settings: render_check full judges the whole views from the four sides only, since a close view of a file whose islands stand hundreds of metres apart would mostly show empty sky; the kit puts them at least 400 m away."
+      - "Known flaw: far.1 to far.3 are the Tripo islands decimated to 3500 triangles: far.1 (island-c) shows jagged shards close up through a long lens, island-a's waterfall is a stub, their materials stay double-sided and their textures are cut to 1024 (base colour) and 512 (the rest). far.4 has plain colours."
+      - "Known flaw: The .glb files carry JPEG and PNG textures (haven-ground about 16 MB, islet 8.5 MB, far-islands 5.8 MB); the KTX2 and meshopt copies are the kit's step. islet.glb holds its own copies of the ground and rock maps."
+
+textures:
+  - id: "tex.brass"
+    source: "../../../art/3d/m1/props/textures/tex.brass_basecolor.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "srgb"
+    note:
+      - "tex.brass's base color: brushed brass with sparse darker patina, a tiling 1024 px PBR set made by script from noise, for the perches (the perch model already carries them). The kit lists tex.brass as one texture; its three maps are tex.brass (base color), tex.brass.normal and tex.brass.metallic-roughness."
+  - id: "tex.brass.normal"
+    source: "../../../art/3d/m1/props/textures/tex.brass_normal.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "linear"
+    note:
+      - "tex.brass's normal map (OpenGL, green up, as glTF wants): brushed brass with sparse darker patina, a tiling 1024 px PBR set made by script from noise, for the perches (the perch model already carries them). The kit lists tex.brass as one texture; its three maps are tex.brass (base color), tex.brass.normal and tex.brass.metallic-roughness."
+  - id: "tex.brass.metallic-roughness"
+    source: "../../../art/3d/m1/props/textures/tex.brass_metallic-roughness.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "linear"
+    note:
+      - "tex.brass's metallic-roughness map (G roughness, B metal): brushed brass with sparse darker patina, a tiling 1024 px PBR set made by script from noise, for the perches (the perch model already carries them). The kit lists tex.brass as one texture; its three maps are tex.brass (base color), tex.brass.normal and tex.brass.metallic-roughness."
+  - id: "tex.wood"
+    source: "../../../art/3d/m1/props/textures/tex.wood_basecolor.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "srgb"
+    note:
+      - "tex.wood's base color: wood, a tiling 1024 px PBR set: Poly Haven's plywood (CC0) maps as they come, for the perches (the perch model already carries them). The kit lists tex.wood as one texture; its three maps are tex.wood (base color), tex.wood.normal and tex.wood.metallic-roughness."
+  - id: "tex.wood.normal"
+    source: "../../../art/3d/m1/props/textures/tex.wood_normal.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "linear"
+    note:
+      - "tex.wood's normal map (OpenGL, green up, as glTF wants): wood, a tiling 1024 px PBR set: Poly Haven's plywood (CC0) maps as they come, for the perches (the perch model already carries them). The kit lists tex.wood as one texture; its three maps are tex.wood (base color), tex.wood.normal and tex.wood.metallic-roughness."
+  - id: "tex.wood.metallic-roughness"
+    source: "../../../art/3d/m1/props/textures/tex.wood_metallic-roughness.png"
+    preset: "small-texture"
+    before_first_play: true
+    color_space: "linear"
+    note:
+      - "tex.wood's metallic-roughness map (G roughness, B metal, R occlusion): wood, a tiling 1024 px PBR set: Poly Haven's plywood (CC0) maps as they come, for the perches (the perch model already carries them). The kit lists tex.wood as one texture; its three maps are tex.wood (base color), tex.wood.normal and tex.wood.metallic-roughness."
+  - id: "tex.chalk"
+    source: "../../../art/3d/m1/props/textures/tex.chalk.png"
+    preset: "small-texture"
+    before_first_play: true
+    wrap: "clamp"
+    level: 3
+    rdo: false
+    note:
+      - "one chalk stroke, white on transparent, drawn top to bottom, for the tally marks; tex.chalk.json (the file tex.chalk.layout) says how it is laid out."
+      - "Export settings: UASTC level 3 without RDO: the small-texture preset's RDO lost too much of the alpha in its small mip levels."
+  - id: "tex.chalk-digits"
+    source: "../../../art/3d/m1/props/textures/tex.chalk-digits.png"
+    preset: "small-texture"
+    before_first_play: true
+    wrap: "clamp"
+    note:
+      - "the chalk digits 0 to 9 on transparent, for the number under the tally; tex.chalk-digits.json (the file tex.chalk-digits.layout) says how it is laid out."
+  - id: "tex.grass-blade"
+    source: "../../../art/3d/m1/props/textures/tex.grass-blade.png"
+    preset: "small-texture"
+    before_first_play: true
+    wrap: "clamp"
+    note:
+      - "a grass blade on transparent, for any team that wants one; tex.grass-blade.json (the file tex.grass-blade.layout) says how it is laid out."
+
+sounds:
+  - id: "chime.count.01"
+    source: "../../../audio/game/chimes/chime-01.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 1."
+  - id: "chime.count.02"
+    source: "../../../audio/game/chimes/chime-02.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 2."
+  - id: "chime.count.03"
+    source: "../../../audio/game/chimes/chime-03.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 3."
+  - id: "chime.count.04"
+    source: "../../../audio/game/chimes/chime-04.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 4."
+  - id: "chime.count.05"
+    source: "../../../audio/game/chimes/chime-05.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 5, with the count bell."
+  - id: "chime.count.06"
+    source: "../../../audio/game/chimes/chime-06.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 6."
+  - id: "chime.count.07"
+    source: "../../../audio/game/chimes/chime-07.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 7."
+  - id: "chime.count.08"
+    source: "../../../audio/game/chimes/chime-08.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 8."
+  - id: "chime.count.09"
+    source: "../../../audio/game/chimes/chime-09.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 9."
+  - id: "chime.count.10"
+    source: "../../../audio/game/chimes/chime-10.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The counting chime for 10, with the count bell."
+  - id: "bell.ten"
+    source: "../../../audio/game/chimes/bell-ten.wav"
+    preset: "chime"
+    before_first_play: true
+    note:
+      - "The low bell of ten."
+  - id: "chirp.gearling.01"
+    source: "../../../audio/game/gearlings/cubby-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Cubby's chirp (gearling.01)."
+  - id: "chirp.gearling.02"
+    source: "../../../audio/game/gearlings/yawn-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Yawn's chirp (gearling.02)."
+  - id: "chirp.gearling.03"
+    source: "../../../audio/game/gearlings/champ-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Champ's chirp (gearling.03)."
+  - id: "chirp.gearling.04"
+    source: "../../../audio/game/gearlings/boing-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Boing's chirp (gearling.04)."
+  - id: "chirp.gearling.05"
+    source: "../../../audio/game/gearlings/dandy-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Dandy's chirp (gearling.05)."
+  - id: "chirp.gearling.06"
+    source: "../../../audio/game/gearlings/nugget-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Nugget's chirp (gearling.06)."
+  - id: "chirp.gearling.07"
+    source: "../../../audio/game/gearlings/zoom-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Zoom's chirp (gearling.07)."
+  - id: "chirp.gearling.08"
+    source: "../../../audio/game/gearlings/wag-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Wag's chirp (gearling.08)."
+  - id: "chirp.gearling.09"
+    source: "../../../audio/game/gearlings/hike-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Hike's chirp (gearling.09)."
+  - id: "chirp.gearling.10"
+    source: "../../../audio/game/gearlings/tock-chirp.wav"
+    preset: "chirp"
+    before_first_play: true
+    note:
+      - "Tock's chirp (gearling.10)."
+  - id: "amb.wind.meadow"
+    source: "../../../audio/game/ambience/wind-meadow.wav"
+    preset: "wind"
+    before_first_play: true
+    note:
+      - "The meadow wind bed, a seamless stereo loop."
+  - id: "amb.wind.gusts"
+    source: "../../../audio/game/ambience/wind-gusts.wav"
+    preset: "wind"
+    before_first_play: true
+    ogg_bitrate: 256000
+    note:
+      - "The gusts wind bed, a seamless stereo loop."
+  - id: "amb.wind.edge"
+    source: "../../../audio/game/ambience/wind-edge.wav"
+    preset: "wind"
+    before_first_play: true
+    ogg_bitrate: 416000
+    note:
+      - "The edge wind bed, a seamless stereo loop."
+
+files:
+  - id: "wind"
+    source: "../../../art/3d/m1/world/wind.json"
+    before_first_play: true
+    path: "wind.json"
+    note:
+      - "The wind's gust curve (sky.wind, BOC-46), made by tools/art/m1/world/wind.py: strength 0 to 1, ten samples a second, looping every 60 s, with its direction (anchor.wind's -Z)."
+  - id: "env.day-sky"
+    source: "../../../art/3d/m1/env/day-sky.hdr"
+    before_first_play: true
+    path: "env/day-sky.hdr"
+    note:
+      - "the map, 4096 x 2048 equirectangular Radiance HDR, linear Rec.709."
+      - "The shared day-sky map every team lights the game with (the lead's ruling L3, the kit's environment_light), made by tools/art/make_sky.py (art/3d/m1/env/, byte for byte): its sun is 50 degrees up at azimuth -45, from the front left (ruling M15); env/README.md says how to orient it and pair it with the kit's sun, and that each team still draws its own visible sky."
+  - id: "env.day-sky-256"
+    source: "../../../art/3d/m1/env/day-sky-256.hdr"
+    before_first_play: true
+    path: "env/day-sky-256.hdr"
+    note:
+      - "the same sky at 256 x 128 (its diffuse light within 1% of the big map)."
+      - "The shared day-sky map every team lights the game with (the lead's ruling L3, the kit's environment_light), made by tools/art/make_sky.py (art/3d/m1/env/, byte for byte): its sun is 50 degrees up at azimuth -45, from the front left (ruling M15); env/README.md says how to orient it and pair it with the kit's sun, and that each team still draws its own visible sky."
+  - id: "env.orientation-check"
+    source: "../../../art/3d/m1/env/orientation-check.hdr"
+    before_first_play: true
+    path: "env/orientation-check.hdr"
+    note:
+      - "a test map for checking the orientation (env/README.md, Check it)."
+      - "The shared day-sky map every team lights the game with (the lead's ruling L3, the kit's environment_light), made by tools/art/make_sky.py (art/3d/m1/env/, byte for byte): its sun is 50 degrees up at azimuth -45, from the front left (ruling M15); env/README.md says how to orient it and pair it with the kit's sun, and that each team still draws its own visible sky."
+  - id: "env.day-sky.data"
+    source: "../../../art/3d/m1/env/day-sky.json"
+    before_first_play: true
+    path: "env/day-sky.json"
+    note:
+      - "the map's numbers: orientation, the sun, the light each facing receives, 9 spherical-harmonic coefficients."
+      - "The shared day-sky map every team lights the game with (the lead's ruling L3, the kit's environment_light), made by tools/art/make_sky.py (art/3d/m1/env/, byte for byte): its sun is 50 degrees up at azimuth -45, from the front left (ruling M15); env/README.md says how to orient it and pair it with the kit's sun, and that each team still draws its own visible sky."
+  - id: "env.readme"
+    source: "../../../art/3d/m1/env/README.md"
+    before_first_play: true
+    path: "env/README.md"
+    note:
+      - "how to use the map."
+      - "The shared day-sky map every team lights the game with (the lead's ruling L3, the kit's environment_light), made by tools/art/make_sky.py (art/3d/m1/env/, byte for byte): its sun is 50 degrees up at azimuth -45, from the front left (ruling M15); env/README.md says how to orient it and pair it with the kit's sun, and that each team still draws its own visible sky."
+  - id: "tex.chalk.layout"
+    source: "../../../art/3d/m1/props/textures/tex.chalk.json"
+    before_first_play: true
+    path: "tex.chalk.json"
+    note:
+      - "How tex.chalk is laid out."
+  - id: "tex.chalk-digits.layout"
+    source: "../../../art/3d/m1/props/textures/tex.chalk-digits.json"
+    before_first_play: true
+    path: "tex.chalk-digits.json"
+    note:
+      - "How tex.chalk-digits is laid out."
+  - id: "tex.grass-blade.layout"
+    source: "../../../art/3d/m1/props/textures/tex.grass-blade.json"
+    before_first_play: true
+    path: "tex.grass-blade.json"
+    note:
+      - "How tex.grass-blade is laid out."

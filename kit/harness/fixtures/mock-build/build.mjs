@@ -4,7 +4,7 @@
 //
 //   dist/index.html, mock.css, src/*.js   the page (the CSP meta first in the head, /m1-kit/probe.js first)
 //   dist/roost-core.mjs                   a copy of kit/roost-core/roost-core.mjs, the roost math it runs
-//   dist/world.json                       the world, from kit data: anchors, numbers, lines, and the solids
+//   dist/world.json                       the world, from kit data: anchors, numbers and the solids
 //   dist/m1-report.yaml                   a test report naming the graphics path
 //   dist/csp-wide/                        the same build with connect-src * (the csp-wide fault)
 //
@@ -14,6 +14,8 @@
 // (node/vis/visible.mjs, DESIGN.md §9.2), as triangles. While kit data is a placeholder there are no
 // shapes, so this file makes stand-ins (TEST VALUES), placed from the placeholder ground's nodes
 // (fixtures/placeholder/anchors.json) and laid out so the placeholder routes and bot paths work on them.
+// Each solid carries the kit's word on whether it moves (kit data colliders[].moves: door, barrel or null)
+// and whether the movement measure's sweep walks into it (g14: one of kit/routes/g14.json's solids).
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
@@ -24,7 +26,7 @@ import { FAULT_NAMES } from './src/faults.js';
 import { box, bounds, cylinder, heightField } from './src/shapes.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-/** DESIGN.md §11's 25 faults: the page's own (src/faults.js) and csp-wide, which is dist/csp-wide/, a copy of the page. */
+/** DESIGN.md §11's faults: the page's own (src/faults.js) and csp-wide, which is dist/csp-wide/, a copy of the page. */
 export const FAULTS = Object.freeze([...FAULT_NAMES, 'csp-wide']);
 export const CSP = "default-src 'self' blob: data:";
 export const CSP_WIDE = "default-src 'self' blob: data:; connect-src *";
@@ -85,21 +87,61 @@ function standIns(kit, placeholderDir) {
 
   // The ground's own wall node (wall.collision).
   const wall = G('wall.collision');
-  add('wall', 'wall.collision', 'solid', box(wall[0] - 0.5, wall[0] + 0.5, -0.5, 2.5, wall[2] - 10, wall[2] + 10), { g14: true });
+  add('wall', 'wall.collision', 'solid', box(wall[0] - 0.5, wall[0] + 0.5, -0.5, 2.5, wall[2] - 10, wall[2] + 10));
 
   // The collision post: 0.15 m radius (test_hook.marks[m1:first-play].check), sunk 0.3 m into the ground.
   const post = placed(nodes, 'collision-post', 'collision-post.collision');
-  add('collision-post', 'collision-post.collision', 'solid', cylinder(post[0], post[2], 0.15, -0.3, 1.5, 24), { g14: true });
+  add('collision-post', 'collision-post.collision', 'solid', cylinder(post[0], post[2], 0.15, -0.3, 1.5, 24));
 
-  // The bakery: walls up to 0.1 m under the roof's top, the roof slab over them, between the roof corners.
+  // The walkable bakery (piece.walk_in), between the roof corners: four walls round the one room, up to 0.1 m
+  // under the roof's top, with the door's gap in the wall the door's hinge (kit data bakery.door) stands on,
+  // from the hinge toward that wall's middle; the door leaf (door.collision, which moves), standing open into
+  // the room against the gap's hinge side; the roof's walkable part, a slab between the corners; the rest of
+  // the roof, eaves past the corners on the three sides away from the trellis; the room's floor, flush with
+  // the ground; and a box on each piece of furniture's node, a floor pivot (assets.details.marked_nodes).
+  // TEST VALUES: the walls 0.2 m thick, the gap 1.1 m wide and 2.2 m high, the leaf 1.1 m wide, 2.1 m high
+  // and 5 cm thick, the eaves 0.3 m, and the furniture's sizes.
   const corners = [1, 2, 3, 4].map((k) => placed(nodes, 'bakery', `roof.corner.${k}`));
   const bx0 = Math.min(...corners.map((c) => c[0]));
   const bx1 = Math.max(...corners.map((c) => c[0]));
   const bz0 = Math.min(...corners.map((c) => c[2]));
   const bz1 = Math.max(...corners.map((c) => c[2]));
   const roofY = corners[0][1];
-  add('bakery-walls', 'bakery-walls.collision', 'solid', box(bx0, bx1, -0.5, roofY - 0.1, bz0, bz1));
-  add('bakery-roof', 'bakery-roof.collision', 'solid', box(bx0, bx1, roofY - 0.1, roofY, bz0, bz1));
+  const wallTop = roofY - 0.1;
+  const T = 0.2;
+  const DOOR_W = 1.1;
+  const DOOR_H = 2.2;
+  const hinge = kit.bakery.door.p;
+  // the walls, each [axis it stands across, where]: x walls at bx0 and bx1, z walls between them
+  const sides = [
+    { axis: 0, at: bx0, lo: bx0, hi: bx0 + T },
+    { axis: 0, at: bx1, lo: bx1 - T, hi: bx1 },
+    { axis: 2, at: bz0, lo: bz0, hi: bz0 + T },
+    { axis: 2, at: bz1, lo: bz1 - T, hi: bz1 },
+  ];
+  const doorSide = sides.reduce((a, b) => (Math.abs(hinge[b.axis] - b.at) < Math.abs(hinge[a.axis] - a.at) ? b : a));
+  const alongAxis = doorSide.axis === 0 ? 2 : 0;
+  const alongMid = alongAxis === 2 ? (bz0 + bz1) / 2 : (bx0 + bx1) / 2;
+  const openDir = Math.sign(alongMid - hinge[alongAxis]) || 1;
+  const gap = [Math.min(hinge[alongAxis], hinge[alongAxis] + openDir * DOOR_W), Math.max(hinge[alongAxis], hinge[alongAxis] + openDir * DOOR_W)];
+  const wallTris = [];
+  for (const w of sides) {
+    // along the wall: an x wall runs bz0 to bz1; a z wall runs between the x walls' inner faces
+    const span = w.axis === 0 ? [bz0, bz1] : [bx0 + T, bx1 - T];
+    const piece = (a0, a1, y0, y1) => (w.axis === 0 ? box(w.lo, w.hi, y0, y1, a0, a1) : box(a0, a1, y0, y1, w.lo, w.hi));
+    if (w !== doorSide) wallTris.push(...piece(span[0], span[1], -0.5, wallTop));
+    else wallTris.push(...piece(span[0], gap[0], -0.5, wallTop), ...piece(gap[1], span[1], -0.5, wallTop), ...piece(gap[0], gap[1], DOOR_H, wallTop));
+  }
+  add('bakery-walls', 'bakery-walls.collision', 'solid', wallTris);
+  {
+    // the leaf: from the hinge into the room, across the wall, on the far side of the hinge from the gap
+    const inward = doorSide.at === (doorSide.axis === 0 ? bx0 : bz0) ? 1 : -1;
+    const a = [hinge[doorSide.axis], hinge[doorSide.axis] + inward * DOOR_W];
+    const b = [hinge[alongAxis] - openDir * 0.05, hinge[alongAxis]];
+    const [x, z] = doorSide.axis === 0 ? [a, b] : [b, a];
+    add('door', 'door.collision', 'solid', box(Math.min(...x), Math.max(...x), 0, DOOR_H - 0.1, Math.min(...z), Math.max(...z)));
+  }
+  add('bakery-roof', 'bakery-roof.collision', 'solid', box(bx0, bx1, wallTop, roofY, bz0, bz1));
 
   // The trellis: a 0.1 m panel on the wall it stands against, 1.2 m wide about anchor.trellis_bottom, up to
   // just under anchor.trellis_top. It faces away from the wall (toward the yard).
@@ -112,12 +154,52 @@ function standIns(kit, placeholderDir) {
   const trellis = { face, wall: wallFace, into, z0: tb[2] - 0.6, z1: tb[2] + 0.6, y0: tb[1], y1: tt[1], top: tt, bottom: tb };
   add('trellis', 'trellis.collision', 'trellis', box(Math.min(face, wallFace), Math.max(face, wallFace), 0, tt[1], trellis.z0, trellis.z1));
 
-  // The yard: paving flush with the ground beside the trellis, and a wall along its far side.
+  {
+    const E = 0.3;
+    const eaves = [];
+    if (wallFace !== bx0) eaves.push(...box(bx0 - E, bx0, wallTop, roofY, bz0 - E, bz1 + E));
+    if (wallFace !== bx1) eaves.push(...box(bx1, bx1 + E, wallTop, roofY, bz0 - E, bz1 + E));
+    eaves.push(...box(bx0, bx1, wallTop, roofY, bz0 - E, bz0), ...box(bx0, bx1, wallTop, roofY, bz1, bz1 + E));
+    add('bakery-roof-rest', 'bakery-roof-rest.collision', 'solid', eaves);
+  }
+  add('bakery-floor', 'bakery-floor.collision', 'solid', box(bx0 + T, bx1 - T, -0.3, 0, bz0 + T, bz1 - T));
+  // half width, height and half depth in the bakery's own frame, turned with place.bakery (a quarter turn
+  // at a time)
+  const FURNITURE = { oven: [0.4, 1.4, 0.4], counter: [0.7, 0.9, 0.3], shelves: [0.2, 1.8, 0.6], table: [0.3, 0.75, 0.45] };
+  const turn = (((nodes.ground.nodes['place.bakery'].yaw % 360) + 360) % 360) / 90;
+  if (!Number.isInteger(turn)) throw new Error('the stand-in furniture expects place.bakery turned a quarter turn at a time');
+  for (const [name, [hx, h, hz]] of Object.entries(FURNITURE)) {
+    const c = placed(nodes, 'bakery', `bakery-${name}.collision`);
+    const [ex, ez] = turn % 2 ? [hz, hx] : [hx, hz];
+    add(`bakery-${name}`, `bakery-${name}.collision`, 'solid', box(c[0] - ex, c[0] + ex, c[1], c[1] + h, c[2] - ez, c[2] + ez));
+  }
+
+  // The yard (piece.walk_in.yard), between the trellis's wall and anchor.yard_gate: paving flush with the
+  // ground, enclosed by a low wall 0.8 m high, with the one gate gap at the gate's node, the wall's middle
+  // line through it. TEST VALUES: the wall 0.2 m thick, the gap 1.6 m wide (the kit's "about 1.5 m": at 1.5 m
+  // the placeholder's walks through it would pass 8 cm from the gap's side), and the yard 0.5 m past the
+  // bakery on the far side from the trellis and 1.5 m on the trellis's side, where the followers wait while
+  // the player is up the trellis (piece.js, gearlings.following).
   const gate = A('yard_gate');
-  const yx0 = Math.min(wallFace, gate[0]);
-  const yx1 = Math.max(wallFace, gate[0]);
-  add('bakery-yard', 'bakery-yard.collision', 'solid', box(yx0, yx1, -0.3, 0, bz0 - 0.5, bz1 + 2));
-  add('bakery-yard-wall', 'bakery-yard-wall.collision', 'solid', box(yx0, yx1, -0.2, 1.2, bz0 - 0.7, bz0 - 0.5));
+  const YT = 0.2;
+  const YH = 0.8;
+  const GAP = 1.6;
+  const back = wallFace + (into[0] < 0 ? -T : T); // the bakery wall's inner face, the yard's back line
+  const gateWall = [gate[0] - YT / 2, gate[0] + YT / 2];
+  const zIn = [bz0 - 0.5, bz1 + 1.5];
+  const gz = [gate[2] - GAP / 2, gate[2] + GAP / 2];
+  const yx = into[0] < 0 ? [wallFace, gateWall[1]] : [gateWall[0], wallFace]; // the paving, out to the gate wall's far face
+  const sx = into[0] < 0 ? [back, gateWall[0]] : [gateWall[1], back]; // the side walls, from the back line to the gate wall
+  add('bakery-yard', 'bakery-yard.collision', 'solid', box(yx[0], yx[1], -0.3, 0, zIn[0] - YT, zIn[1] + YT));
+  add('bakery-yard-wall', 'bakery-yard-wall.collision', 'solid', [
+    ...box(gateWall[0], gateWall[1], -0.2, YH, zIn[0] - YT, gz[0]),
+    ...box(gateWall[0], gateWall[1], -0.2, YH, gz[1], zIn[1] + YT),
+    ...box(sx[0], sx[1], -0.2, YH, zIn[0] - YT, zIn[0]),
+    ...box(sx[0], sx[1], -0.2, YH, zIn[1], zIn[1] + YT),
+    // closing the yard's back past the bakery's corners
+    ...box(Math.min(back, wallFace), Math.max(back, wallFace), -0.2, YH, zIn[0], bz0),
+    ...box(Math.min(back, wallFace), Math.max(back, wallFace), -0.2, YH, bz1, zIn[1]),
+  ]);
 
   // The roost frame: two posts and a top beam behind the perch spots, open between (a player behind the
   // roost still shows through it).
@@ -166,7 +248,22 @@ function standIns(kit, placeholderDir) {
   const roof = { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y: roofY };
   const tallyArea = { centre: ta, w: 0.6, h: 0.3 }; // TEST VALUES: the placeholder has no area mesh
   const numberArea = { centre: na, w: 0.3, h: 0.2 };
+  marked(kit, solids);
   return { solids, outline, trellis, roof, tallyArea, numberArea, barrel: { at: barrel, r: 0.4, h: 0.9 }, perchBoxes, gearlingBox: GEARLING_BOX, standIns: true };
+}
+
+/**
+ * Marks each solid with moves (kit data colliders[].moves for its node: door, barrel or null) and g14
+ * (whether kit/routes/g14.json lists it among the movement measure's solids).
+ */
+function marked(kit, solids) {
+  const moves = new Map(kit.colliders.map((c) => [c.node, c.moves]));
+  const g14File = kit.route_files?.g14 ? JSON.parse(readFileSync(fromRepo(kit.route_files.g14), 'utf8')) : { solids: [] };
+  const g14 = new Set(g14File.solids.map((s) => s.id));
+  for (const s of solids) {
+    s.moves = moves.get(s.node) ?? null;
+    s.g14 = g14.has(s.id);
+  }
 }
 
 // TEST VALUES: the Gearling stand-in, a knee-high box on its feet (kit.shapes.gearlings is empty for the
@@ -188,8 +285,9 @@ async function realShapes(kit, assetsDir) {
   for (const [k, tris] of per) {
     const o = scene.objects[k];
     const role = o.kind === 'perch' ? 'perch' : /haven-ground/.test(o.id) ? 'ground' : o.id === 'trellis' ? 'trellis' : o.id === 'barrel' ? 'barrel' : 'solid';
-    solids.push({ id: o.id, node: o.id, role, g14: false, tris: tris.map((v) => Math.round(v * 1e6) / 1e6) });
+    solids.push({ id: o.id, node: o.id, role, tris: tris.map((v) => Math.round(v * 1e6) / 1e6) });
   }
+  marked(kit, solids);
   const tb = kit.anchors['anchor.trellis_bottom'].p;
   const tt = kit.anchors['anchor.trellis_top'].p;
   const tr = solids.find((s) => s.role === 'trellis');
@@ -242,9 +340,7 @@ export async function buildMock({ out = join(here, 'dist'), kitDataPath = null }
     anchors: kit.anchors,
     perch_spots: kit.perch_spots,
     edge_points: kit.edge_points,
-    lines: Object.fromEntries(Object.entries(kit.lines).map(([id, l]) => [id, { variants: l.variants.map((v) => ({ length_ms: v.length_ms, caption: v.caption })) }])),
     sound_ms: kit.sound_ms,
-    caption: kit.caption,
     shapes: { player: kit.shapes.player, tassel: kit.shapes.tassel, rafi: kit.shapes.rafi },
     outline: parts.outline,
     trellis: parts.trellis,

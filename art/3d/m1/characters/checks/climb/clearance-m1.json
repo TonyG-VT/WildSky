@@ -1,0 +1,17 @@
+{
+ "clips": "/private/tmp/claude-502/-Users-tony-guillaro-Code-nerdy-games/5ec1b36a-e954-4b31-95d7-e43d0cdb1fa0/scratchpad/work2/mp/local/out/m1-skywright-climbonly.glb",
+ "trellis": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/../.helpers/motion-proof/local/out/skywright-test-trellis.glb",
+ "tolerance_mm": 2.0,
+ "result": "pass",
+ "runs": [],
+ "seams_mm": {
+  "climb_up": 0.002,
+  "climb_down": 0.001
+ },
+ "joins_mm": {
+  "climb_on_bottom -> climb_up": 0.0,
+  "climb_up -> climb_off_top": 0.0,
+  "climb_on_top -> climb_down": 0.0,
+  "climb_down -> climb_off_bottom": 0.0
+ }
+}

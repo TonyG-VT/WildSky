@@ -1,6 +1,5 @@
 // The driver's table of the probe's sequences (kit/harness/DESIGN.md §5.7): which job runs each, in which
-// browsers and tiers, and what the driver does for it besides launching (touch, GPU crashes, stills,
-// screenshots). The probe's own registry (probe/src/sequences.ts) is what runs; this table only says how
+// browsers and tiers, and what the driver does for it besides launching (touch, GPU crashes, screenshots). The probe's own registry (probe/src/sequences.ts) is what runs; this table only says how
 // the driver sets each run up, and test/driver-and-measure/units.test.mjs checks it against the
 // registry (every id, its mode, its device and whether it is stepped), so the two can't drift apart.
 //
@@ -24,19 +23,16 @@ const CHECK = [
   { id: 'g10-baseline', device: 'keys', browsers: ['chrome', 'webkit'] },
   { id: 'g10-falls' },
   { id: 'g10-jump', stepped: true },
-  { id: 'g12-ladder', shots: 'g12' },
-  { id: 'g12-merge' },
-  { id: 'g12-decline' },
   { id: 'g14-sweep', stepped: true },
   { id: 'g14-spots-keys', device: 'keys' },
   { id: 'g14-spots-pad', device: 'pad' },
   { id: 'g14-spots-touch', device: 'touch' },
-  { id: 'g15-close', stepped: true },
   { id: 'k14-pointing', device: 'keys' },
-  // the routes' check runs: R7, R8 and R9 (G5's R9 check run; G10 and G14 read every check run)
+  // the routes' check runs: R7, R9 and R10 (G5's R9 check run; G10's camera share over R7, R9 and R10, and K18's
+  // camera over them; the movement measure reads every check run)
   { id: 'R7-playthrough', route: true },
-  { id: 'R8-help', route: true },
   { id: 'R9-busiest', route: true },
+  { id: 'R10-bakery', route: true },
 ].map((s) => ({ job: 'check', mode: 'check', device: null, stepped: false, crash: false, shots: null, browsers: ['chrome'], tiers: ['top'], route: false, ...s }));
 
 const OTHER = [
@@ -65,7 +61,7 @@ export const MEASURED = Object.freeze(new Set(['warm', 'gpu', 'download']));
 // §7.1: warm and gpu open the three other tabs first.
 export const OTHER_TABS = Object.freeze(new Set(['warm', 'gpu']));
 
-// A capture route's id, as kit data names it (R1-vista … R9-busiest).
+// A capture route's id, as kit data names it (R1-vista … R10-bakery).
 export function isRoute(kit, id) {
   return Boolean(kit?.routes && Object.prototype.hasOwnProperty.call(kit.routes, id));
 }
@@ -88,18 +84,14 @@ export function sequencesFor(kit, job) {
   return SEQUENCES.filter((s) => s.job === job);
 }
 
-// Captions are hidden in every capture except R7 and R8 (capture_routes.recording: "Captions are hidden
-// except in R7 and R8"); R7 and R8 carry the mixed sound (capture_routes.recording). Both are read from the
-// route's number, which kit data's route ids carry (R<n>-…).
+// R7 and R10 carry the sound the harness mixes (capture_routes.recording: "R7, R10 and the feel clips cut
+// from them … carry the piece's sound"); the other routes are captured without sound. Read from the route's
+// number, which kit data's route ids carry (R<n>-…).
 export function routeNumber(id) {
-  const m = /^R([1-9])-/.exec(String(id));
+  const m = /^R([1-9][0-9]*)-/.exec(String(id));
   return m ? Number(m[1]) : null;
 }
-export const CAPTION_ROUTES = Object.freeze(new Set([7, 8]));
-export const SOUND_ROUTES = Object.freeze(new Set([7, 8]));
-export function captionsShown(id) {
-  return CAPTION_ROUTES.has(routeNumber(id));
-}
+export const SOUND_ROUTES = Object.freeze(new Set([7, 10]));
 export function soundMixed(id) {
   return SOUND_ROUTES.has(routeNumber(id));
 }

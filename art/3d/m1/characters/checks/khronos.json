@@ -1,0 +1,209 @@
+[
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 2,
+  "infos": 0,
+  "hints": 0,
+  "codes": {
+   "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+   "NODE_SKINNED_MESH_NON_ROOT": 1
+  },
+  "first": [
+   "warning MESH_PRIMITIVE_GENERATED_TANGENT_SPACE /meshes/0/primitives/0/material: Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+   "warning NODE_SKINNED_MESH_NON_ROOT /nodes/82: Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh."
+  ],
+  "info": {
+   "animationCount": 22,
+   "totalTriangleCount": 20039,
+   "maxInfluences": 4
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/rafi.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 2,
+  "infos": 0,
+  "hints": 0,
+  "codes": {
+   "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+   "NODE_SKINNED_MESH_NON_ROOT": 1
+  },
+  "first": [
+   "warning MESH_PRIMITIVE_GENERATED_TANGENT_SPACE /meshes/0/primitives/0/material: Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+   "warning NODE_SKINNED_MESH_NON_ROOT /nodes/82: Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh."
+  ],
+  "info": {
+   "animationCount": 23,
+   "totalTriangleCount": 19665,
+   "maxInfluences": 4
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 5,
+   "totalTriangleCount": 59423,
+   "maxInfluences": 4
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/cubby.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 19392,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/yawn.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 11,
+   "totalTriangleCount": 25276,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/champ.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 10,
+   "totalTriangleCount": 26796,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/boing.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 13238,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/dandy.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 8,
+   "totalTriangleCount": 11564,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/nugget.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 10394,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/zoom.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 11470,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/wag.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 10689,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/hike.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 8,
+   "totalTriangleCount": 8256,
+   "maxInfluences": 0
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tock.glb",
+  "validatorVersion": "2.0.0-dev.3.10",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "hints": 0,
+  "codes": {},
+  "first": [],
+  "info": {
+   "animationCount": 9,
+   "totalTriangleCount": 8047,
+   "maxInfluences": 0
+  }
+ }
+]

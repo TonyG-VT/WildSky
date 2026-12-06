@@ -1,0 +1,2279 @@
+{
+ "what": "the studio foot check (tools/art/foot_check.py) on this file, cut down by feet_summary.py",
+ "tool": {
+  "path": "/private/tmp/claude-502/-Users-tony-guillaro-Code-nerdy-games/5ec1b36a-e954-4b31-95d7-e43d0cdb1fa0/scratchpad/work2/fc_tool/foot_check.py",
+  "sha256": "9e99e1ad58f12579c1e7648ecc5e55d559ab335e4481d65f4ed6b96de000ea8f",
+  "version": "1.8"
+ },
+ "command_options": "--spec --parts art/3d/source/tripo/rafi/segment --sub 2 --actions chalk_cross,chalk_mark,chalk_write,cheer,clap,greet_01,idle,jump,look_around,run,standing_relax,turn,victory_celebration,walk,wave_goodbye_01 --class wave_goodbye_01=seated",
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/rafi.glb",
+ "file_sha256": "1a51c8bec2148c122e7043fb36dc0ce887108051c30489e96335f488c449fd93",
+ "height_m": 1.1,
+ "armature_scale": 1.12758,
+ "fps": 30.0,
+ "rest_lowest_mm": 0.02,
+ "feet_at_rest": {
+  "L": {
+   "vertices": 1146,
+   "sole_vertices": 307,
+   "body_vertices": 575,
+   "toe_cap_vertices": 402,
+   "body_sole_vertices": 213,
+   "toe_cap_sole_vertices": 50,
+   "regions_from": "part map",
+   "length_mm": 215.8,
+   "heading_deg": 18.7,
+   "ankle_height_mm": 83.8,
+   "ankle_from": "rig: the Foot joint, 7.6% of height",
+   "body_top_mm": 71.2,
+   "crease_from_heel_pct": 65.2,
+   "crease_from": "rig: the ToeBase joint, 65% of the boot length (the part map's toe cap starts at 66%)",
+   "rig_toe_joint_pct": 65.2,
+   "rig_foot_joint_height_mm": 83.8,
+   "rig_toe_joint_height_mm": 28.0,
+   "rest_lowest_mm": 0.02
+  },
+  "R": {
+   "vertices": 1134,
+   "sole_vertices": 317,
+   "body_vertices": 570,
+   "toe_cap_vertices": 413,
+   "body_sole_vertices": 209,
+   "toe_cap_sole_vertices": 58,
+   "regions_from": "part map",
+   "length_mm": 215.6,
+   "heading_deg": -17.4,
+   "ankle_height_mm": 83.8,
+   "ankle_from": "rig: the Foot joint, 7.6% of height",
+   "body_top_mm": 71.2,
+   "crease_from_heel_pct": 64.6,
+   "crease_from": "rig: the ToeBase joint, 65% of the boot length (the part map's toe cap starts at 65%)",
+   "rig_toe_joint_pct": 64.6,
+   "rig_foot_joint_height_mm": 83.8,
+   "rig_toe_joint_height_mm": 28.0,
+   "rest_lowest_mm": 0.02
+  }
+ },
+ "counts": {
+  "S1": 248,
+  "S2": 73,
+  "S3": 358
+ },
+ "rules": {
+  "S1": {
+   "ball_touch": {
+    "count": 23,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "walk"
+    ],
+    "worst": {
+     "action": "greet_01",
+     "foot": "L",
+     "frames": [
+      [
+       28,
+       29
+      ],
+      [
+       50,
+       51
+      ],
+      [
+       63,
+       64
+      ],
+      [
+       86,
+       87
+      ],
+      [
+       99,
+       100
+      ]
+     ],
+     "value": 46.7,
+     "limit": "-3 to +5",
+     "unit": "mm",
+     "note": "10 of 10 must-be-flat frames; median +13.3"
+    }
+   },
+   "boot_rigidity": {
+    "count": 22,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "turn",
+     "victory_celebration",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "L",
+     "frames": [
+      [
+       0,
+       115
+      ]
+     ],
+     "value": 18.4,
+     "limit": "<= 2",
+     "unit": "mm",
+     "note": "boot body off the Foot bone's rigid motion, worst at frame 53"
+    }
+   },
+   "floor_scrape": {
+    "count": 32,
+    "clips": [
+     "greet_01",
+     "jump",
+     "look_around",
+     "run",
+     "turn",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "R",
+     "frames": [
+      [
+       35,
+       58
+      ]
+     ],
+     "value": 924.8,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "heel touching the floor (deepest -22.3 mm) while moving at up to 1.43 m/s against the still motion, just before the plant at frame 59"
+    }
+   },
+   "heel_touch": {
+    "count": 20,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "greet_01",
+     "foot": "L",
+     "frames": [
+      [
+       29,
+       29
+      ],
+      [
+       50,
+       51
+      ],
+      [
+       63,
+       64
+      ],
+      [
+       86,
+       87
+      ],
+      [
+       99,
+       100
+      ]
+     ],
+     "value": 115.2,
+     "limit": "-3 to +5",
+     "unit": "mm",
+     "note": "9 of 10 must-be-flat frames; median -3.2"
+    }
+   },
+   "knee_foot": {
+    "count": 15,
+    "clips": [
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "L",
+     "frames": [
+      [
+       0,
+       0
+      ],
+      [
+       16,
+       114
+      ]
+     ],
+     "value": -63.5,
+     "limit": "within +-15",
+     "unit": "deg",
+     "note": "while bent 10 deg or more, the boot within 45 deg of level and the leg bending in a plane within 45 deg of upright; at rest the knee faces -22 deg from the boot; at the same frames the joints' own bend (the knee's offset from the hip-ankle line, where it bends 30 deg or more) reads -59 deg"
+    }
+   },
+   "land_pitch": {
+    "count": 2,
+    "clips": [
+     "run"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [
+      [
+       26,
+       26
+      ]
+     ],
+     "value": 30.3,
+     "limit": "+0 to +12",
+     "unit": "deg",
+     "note": "first planted frame; lowest point at the heel"
+    }
+   },
+   "never_flat": {
+    "count": 8,
+    "clips": [
+     "run",
+     "walk"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "R",
+     "frames": [
+      [
+       17,
+       18
+      ]
+     ],
+     "value": 27.6,
+     "limit": "flat (|pitch| <= 3, heel and ball touching)",
+     "unit": "deg",
+     "note": "the sole never lies flat in this stance (median pitch shown)"
+    }
+   },
+   "penetration": {
+    "count": 25,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       2
+      ],
+      [
+       17,
+       21
+      ],
+      [
+       36,
+       37
+      ]
+     ],
+     "value": -24.6,
+     "limit": ">= -3",
+     "unit": "mm",
+     "note": "deepest at frame 18 (heel)"
+    }
+   },
+   "pushoff_toe": {
+    "count": 8,
+    "clips": [
+     "run",
+     "walk"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [
+      [
+       10,
+       12
+      ]
+     ],
+     "value": -20.7,
+     "limit": "25 to 45",
+     "unit": "deg",
+     "note": "largest ToeBase bend from heel-off to toe-off"
+    }
+   },
+   "skating": {
+    "count": 22,
+    "clips": [
+     "cheer",
+     "idle",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       381
+      ]
+     ],
+     "value": 155.4,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "worst at frame 243, sideways 71.9 mm; most in frames 194-232 (176.8 mm of travel, lowest point -12.9 to -1.5 mm)"
+    }
+   },
+   "sole_pitch": {
+    "count": 22,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "greet_01",
+     "foot": "L",
+     "frames": [
+      [
+       28,
+       29
+      ],
+      [
+       50,
+       51
+      ],
+      [
+       63,
+       64
+      ],
+      [
+       86,
+       87
+      ],
+      [
+       99,
+       100
+      ]
+     ],
+     "value": -49.8,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "10 of 10 must-be-flat frames; median +9.7"
+    }
+   },
+   "sole_roll": {
+    "count": 16,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "greet_01",
+     "idle",
+     "jump",
+     "run",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "greet_01",
+     "foot": "L",
+     "frames": [
+      [
+       28,
+       29
+      ],
+      [
+       50,
+       51
+      ],
+      [
+       63,
+       64
+      ],
+      [
+       86,
+       87
+      ],
+      [
+       99,
+       100
+      ]
+     ],
+     "value": 24.9,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "10 of 10 must-be-flat frames; median -13.8"
+    }
+   },
+   "strike_pitch": {
+    "count": 4,
+    "clips": [
+     "walk"
+    ],
+    "worst": {
+     "action": "walk",
+     "foot": "R",
+     "frames": [
+      [
+       43,
+       43
+      ]
+     ],
+     "value": 48.0,
+     "limit": "+10 to +20",
+     "unit": "deg",
+     "note": "first planted frame; lowest point at the heel"
+    }
+   },
+   "swing_ankle": {
+    "count": 5,
+    "clips": [
+     "run",
+     "walk"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [
+      [
+       32,
+       37
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     "value": 53.5,
+     "limit": "within +-15",
+     "unit": "deg",
+     "note": "pulled up"
+    }
+   },
+   "toe_flat": {
+    "count": 20,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "victory_celebration",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       125
+      ],
+      [
+       145,
+       170
+      ]
+     ],
+     "value": 39.8,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "152 of 152 must-be-flat frames; median +32.3"
+    }
+   },
+   "toes_on_floor": {
+    "count": 4,
+    "clips": [
+     "walk"
+    ],
+    "worst": {
+     "action": "walk",
+     "foot": "L",
+     "frames": [
+      [
+       37,
+       43
+      ]
+     ],
+     "value": 34.7,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "the toes should stay on the floor while the heel rises (toe-off frame excluded)"
+    }
+   }
+  },
+  "S2": {
+   "ankle_roll": {
+    "count": 1,
+    "clips": [
+     "turn"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "L",
+     "frames": [
+      [
+       34,
+       44
+      ],
+      [
+       51,
+       94
+      ]
+     ],
+     "value": -46.3,
+     "limit": "<= 25",
+     "unit": "deg",
+     "note": "the foot rolled against the calf (inversion or eversion), worst at frame 55"
+    }
+   },
+   "ball_touch": {
+    "count": 2,
+    "clips": [
+     "victory_celebration"
+    ],
+    "worst": {
+     "action": "victory_celebration",
+     "foot": "L",
+     "frames": [
+      [
+       0,
+       170
+      ]
+     ],
+     "value": -8.6,
+     "limit": "-3 to +5",
+     "unit": "mm",
+     "note": "171 of 171 must-be-flat frames; median -5.6"
+    }
+   },
+   "floor_scrape": {
+    "count": 1,
+    "clips": [
+     "jump"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "L",
+     "frames": [
+      [
+       31,
+       31
+      ]
+     ],
+     "value": 16.4,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "heel touching the floor (deepest -9.1 mm) while moving at up to 0.49 m/s against the still motion, just after the lift at frame 30"
+    }
+   },
+   "heel_touch": {
+    "count": 4,
+    "clips": [
+     "cheer",
+     "clap",
+     "run"
+    ],
+    "worst": {
+     "action": "cheer",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       5
+      ],
+      [
+       7,
+       12
+      ],
+      [
+       126,
+       126
+      ],
+      [
+       134,
+       135
+      ],
+      [
+       315,
+       319
+      ],
+      [
+       361,
+       362
+      ]
+     ],
+     "value": 10.8,
+     "limit": "-3 to +5",
+     "unit": "mm",
+     "note": "22 of 363 must-be-flat frames; median +0.8"
+    }
+   },
+   "hover": {
+    "count": 4,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "idle"
+    ],
+    "worst": {
+     "action": "chalk_cross",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       125
+      ]
+     ],
+     "value": 10.2,
+     "limit": "<= +5 (standing on the floor)",
+     "unit": "mm",
+     "note": "the foot hangs 10.1 to 10.2 mm above the floor for 126 frames without stepping (0.1 mm of travel); a standing foot that isn't stepping should stand on the floor"
+    }
+   },
+   "knee_foot": {
+    "count": 13,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "idle",
+     "jump",
+     "look_around",
+     "standing_relax",
+     "walk"
+    ],
+    "worst": {
+     "action": "chalk_cross",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       125
+      ]
+     ],
+     "value": 29.8,
+     "limit": "within +-15",
+     "unit": "deg",
+     "note": "while bent 10 deg or more, the boot within 45 deg of level and the leg bending in a plane within 45 deg of upright; at rest the knee faces +14 deg from the boot; at the same frames the joints' own bend (the knee's offset from the hip-ankle line, where it bends 30 deg or more) reads +33 deg"
+    }
+   },
+   "land_pitch": {
+    "count": 2,
+    "clips": [
+     "run"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "R",
+     "frames": [
+      [
+       36,
+       36
+      ]
+     ],
+     "value": 25.0,
+     "limit": "+0 to +12",
+     "unit": "deg",
+     "note": "first planted frame; lowest point at the heel"
+    }
+   },
+   "penetration": {
+    "count": 1,
+    "clips": [
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "wave_goodbye_01",
+     "foot": "L",
+     "frames": [
+      [
+       146,
+       151
+      ]
+     ],
+     "value": -3.3,
+     "limit": ">= -3",
+     "unit": "mm",
+     "note": "deepest at frame 148 (heel)"
+    }
+   },
+   "planted_spin": {
+    "count": 1,
+    "clips": [
+     "look_around"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       381
+      ]
+     ],
+     "value": 10.1,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "the flat boot turns 5.4 deg on the floor (shown as the slide at its heel and toe)"
+    }
+   },
+   "skating": {
+    "count": 20,
+    "clips": [
+     "clap",
+     "greet_01",
+     "jump",
+     "run"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "L",
+     "frames": [
+      [
+       40,
+       44
+      ]
+     ],
+     "value": 19.3,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "worst at frame 43, sideways 4.4 mm; most in frames 40-44 (25.9 mm of travel, lowest point -21.2 to -12.8 mm)"
+    }
+   },
+   "sole_pitch": {
+    "count": 3,
+    "clips": [
+     "clap",
+     "standing_relax"
+    ],
+    "worst": {
+     "action": "clap",
+     "foot": "L",
+     "frames": [
+      [
+       0,
+       410
+      ]
+     ],
+     "value": -9.9,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "411 of 411 must-be-flat frames; median -9.5"
+    }
+   },
+   "sole_roll": {
+    "count": 8,
+    "clips": [
+     "cheer",
+     "clap",
+     "look_around",
+     "standing_relax",
+     "victory_celebration"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       357
+      ],
+      [
+       374,
+       379
+      ],
+      [
+       386,
+       467
+      ]
+     ],
+     "value": -9.0,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "446 of 462 must-be-flat frames; median -7.1"
+    }
+   },
+   "toe_flat": {
+    "count": 5,
+    "clips": [
+     "clap",
+     "look_around",
+     "standing_relax"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       8,
+       26
+      ],
+      [
+       38,
+       379
+      ],
+      [
+       386,
+       393
+      ],
+      [
+       404,
+       422
+      ]
+     ],
+     "value": 11.6,
+     "limit": "-3 to +3",
+     "unit": "deg",
+     "note": "388 of 462 must-be-flat frames; median +7.2"
+    }
+   },
+   "toe_off_from_toe": {
+    "count": 8,
+    "clips": [
+     "run",
+     "walk"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [
+      [
+       12,
+       12
+      ]
+     ],
+     "value": "heel",
+     "limit": "toe",
+     "unit": "",
+     "note": "the last planted frame should leave from the toe"
+    }
+   }
+  },
+  "S3": {
+   "ankle_roll": {
+    "count": 4,
+    "clips": [
+     "jump",
+     "run",
+     "turn"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "L",
+     "frames": [
+      [
+       12,
+       15
+      ]
+     ],
+     "value": -38.6,
+     "limit": "<= 25",
+     "unit": "deg",
+     "note": "the foot rolled against the calf (inversion or eversion), worst at frame 14"
+    }
+   },
+   "boot_rigidity": {
+    "count": 8,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "clap",
+     "look_around",
+     "standing_relax"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       467
+      ]
+     ],
+     "value": 5.0,
+     "limit": "<= 2",
+     "unit": "mm",
+     "note": "boot body off the Foot bone's rigid motion, worst at frame 377"
+    }
+   },
+   "cloth_drift": {
+    "count": 66,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "-",
+     "frames": [
+      [
+       60,
+       60
+      ]
+     ],
+     "value": 18.02,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "cloth (sweater_bib) slides 18.02 mm (p95 17.91) against bell, which rides Spine01; worst at frame 60"
+    }
+   },
+   "cloth_stretch": {
+    "count": 2,
+    "clips": [
+     "run"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "-",
+     "frames": [
+      [
+       0,
+       0
+      ]
+     ],
+     "value": 2.63,
+     "limit": "<= 2.43 (the source's 1.93 + 0.5)",
+     "unit": "x",
+     "note": "cloth within 60 mm of bell stretches more than in the source clip, worst at frame 0"
+    }
+   },
+   "crease_band": {
+    "count": 2,
+    "clips": [
+     "(model)"
+    ],
+    "worst": {
+     "action": "(model)",
+     "foot": "R",
+     "frames": [],
+     "value": 210.6,
+     "limit": "<= 22",
+     "unit": "mm",
+     "note": "Foot/ToeBase blended skin from -136.4 to 74.2 mm around the crease (91.4% of the boot's vertices)"
+    }
+   },
+   "half_frame_drift": {
+    "count": 42,
+    "clips": [
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk"
+    ],
+    "worst": {
+     "action": "look_around",
+     "foot": "R",
+     "frames": [
+      [
+       0,
+       381
+      ]
+     ],
+     "value": 155.42,
+     "limit": "<= 5",
+     "unit": "mm",
+     "note": "read between keys; 155.4 mm at the keys"
+    }
+   },
+   "half_frame_penetration": {
+    "count": 26,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "R",
+     "frames": [
+      [
+       18,
+       19
+      ]
+     ],
+     "value": -25.18,
+     "limit": ">= -3",
+     "unit": "mm",
+     "note": "between keys (at frame 18.5, as an engine interpolates); at the keys themselves the deepest is -24.6 mm"
+    }
+   },
+   "hard_part_rigidity": {
+    "count": 116,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "clap",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "-",
+     "frames": [],
+     "value": 15.0,
+     "limit": "<= 1",
+     "unit": "mm",
+     "note": "strap_buckles#3 bends (largest gap from its own best rigid motion); it strays 29.9 mm from its main bone Spine01, worst at frame 29"
+    }
+   },
+   "knee_pop": {
+    "count": 4,
+    "clips": [
+     "greet_01",
+     "walk"
+    ],
+    "worst": {
+     "action": "walk",
+     "foot": "R",
+     "frames": [
+      [
+       6,
+       6
+      ],
+      [
+       27,
+       27
+      ],
+      [
+       41,
+       41
+      ]
+     ],
+     "value": 9607.0,
+     "limit": "<= 6000",
+     "unit": "deg/s2",
+     "note": "the knee snaps straight: bend 17.3 -> 5.6 -> 4.6 deg on frames 40-42 (straightening at 350 deg/s, then at 29 deg/s)"
+    }
+   },
+   "knee_side": {
+    "count": 2,
+    "clips": [
+     "victory_celebration"
+    ],
+    "worst": {
+     "action": "victory_celebration",
+     "foot": "L",
+     "frames": [
+      [
+       11,
+       21
+      ]
+     ],
+     "value": -13.8,
+     "limit": "within +-10",
+     "unit": "deg",
+     "note": "bending sideways (relative to the rest pose)"
+    }
+   },
+   "landing_ball_first": {
+    "count": 9,
+    "clips": [
+     "jump"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "R",
+     "frames": [
+      [
+       55,
+       55
+      ]
+     ],
+     "value": 40.8,
+     "limit": "ball lower",
+     "unit": "mm",
+     "note": "the first planted frame after the flight ending at 54 should touch with the ball (value: ball height above the heel)"
+    }
+   },
+   "pop": {
+    "count": 14,
+    "clips": [
+     "greet_01",
+     "jump",
+     "turn"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "R",
+     "frames": [
+      [
+       10,
+       10
+      ]
+     ],
+     "value": 22353.6,
+     "limit": "<= 22297 (6x the clip's median, at least 3000)",
+     "unit": "deg/s2",
+     "note": "foot pitch jolt at a plant: 6.0x the clip's median of 3716.2 deg/s2"
+    }
+   },
+   "shaft_squeeze": {
+    "count": 5,
+    "clips": [
+     "jump",
+     "run",
+     "turn"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [
+      [
+       6,
+       6
+      ]
+     ],
+     "value": 0.381,
+     "limit": ">= 0.4",
+     "unit": "edge ratio",
+     "note": "the shaft's shortest edge against rest where the ankle bends 45 deg or less, worst at frame 6 (ankle 43 deg)"
+    }
+   },
+   "shaft_squeeze_over_45": {
+    "count": 6,
+    "clips": [
+     "jump",
+     "run",
+     "turn"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "R",
+     "frames": [
+      [
+       1,
+       11
+      ],
+      [
+       23,
+       28
+      ],
+      [
+       41,
+       47
+      ],
+      [
+       50,
+       87
+      ],
+      [
+       94,
+       104
+      ]
+     ],
+     "value": 0.313,
+     "limit": ">= 0.4",
+     "unit": "edge ratio",
+     "note": "the shaft's shortest edge where the ankle bends past 45 deg (73 frames, largest 56 deg), worst at frame 59 (ankle 52 deg)"
+    }
+   },
+   "stance_fraction": {
+    "count": 2,
+    "clips": [
+     "run"
+    ],
+    "worst": {
+     "action": "run",
+     "foot": "L",
+     "frames": [],
+     "value": 26.3,
+     "limit": "30-45",
+     "unit": "%",
+     "note": "planted frames / all frames"
+    }
+   },
+   "swing_ankle": {
+    "count": 3,
+    "clips": [
+     "walk"
+    ],
+    "worst": {
+     "action": "walk",
+     "foot": "L",
+     "frames": [
+      [
+       12,
+       18
+      ]
+     ],
+     "value": 32.6,
+     "limit": "within +-15",
+     "unit": "deg",
+     "note": "pulled up"
+    }
+   },
+   "swing_boot_clearance": {
+    "count": 1,
+    "clips": [
+     "walk"
+    ],
+    "worst": {
+     "action": "walk",
+     "foot": "R",
+     "frames": [
+      [
+       66,
+       70
+      ],
+      [
+       1,
+       4
+      ]
+     ],
+     "value": -4.1,
+     "limit": ">= 0",
+     "unit": "mm",
+     "note": "some part of the boot touches the floor in mid-swing"
+    }
+   },
+   "takeoff_heels_up": {
+    "count": 9,
+    "clips": [
+     "jump"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "R",
+     "frames": [
+      [
+       12,
+       12
+      ]
+     ],
+     "value": -40.0,
+     "limit": ">= 5",
+     "unit": "mm",
+     "note": "heel above the ball at the last planted frame before the flight at 13"
+    }
+   },
+   "takeoff_toe_bend": {
+    "count": 9,
+    "clips": [
+     "jump"
+    ],
+    "worst": {
+     "action": "jump",
+     "foot": "R",
+     "frames": [
+      [
+       45,
+       45
+      ]
+     ],
+     "value": -32.7,
+     "limit": ">= 5",
+     "unit": "deg",
+     "note": "ToeBase at the takeoff into the flight at 46"
+    }
+   },
+   "toe_twist": {
+    "count": 28,
+    "clips": [
+     "chalk_cross",
+     "chalk_mark",
+     "chalk_write",
+     "cheer",
+     "greet_01",
+     "idle",
+     "jump",
+     "look_around",
+     "run",
+     "standing_relax",
+     "turn",
+     "victory_celebration",
+     "walk",
+     "wave_goodbye_01"
+    ],
+    "worst": {
+     "action": "turn",
+     "foot": "L",
+     "frames": [
+      [
+       0,
+       115
+      ]
+     ],
+     "value": 32.5,
+     "limit": "<= 5",
+     "unit": "deg",
+     "note": "the toes turned against the foot off the boot's side axis (yaw 25, roll 33 deg), worst at frame 53"
+    }
+   }
+  }
+ },
+ "clips": {
+  "chalk_cross": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    125
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": 24.4,
+     "flat_pitch_worst": 24.5,
+     "flat_roll_worst": -11.6,
+     "flat_heel_mm": [
+      -16.1,
+      -15.8
+     ],
+     "flat_ball_mm": [
+      27.0,
+      27.0
+     ],
+     "deepest_mm": -16.1,
+     "deepest_frame": 0,
+     "deepest_region": "heel",
+     "drift_max_mm": 0.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 0.0,
+     "touch_pct": 0.0,
+     "flat_pitch_med": null,
+     "flat_pitch_worst": null,
+     "flat_roll_worst": null,
+     "flat_heel_mm": null,
+     "flat_ball_mm": null,
+     "deepest_mm": 10.1,
+     "deepest_frame": 124,
+     "deepest_region": "heel",
+     "drift_max_mm": null,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "chalk_mark": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    120
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": 24.4,
+     "flat_pitch_worst": 24.5,
+     "flat_roll_worst": -11.6,
+     "flat_heel_mm": [
+      -16.1,
+      -15.8
+     ],
+     "flat_ball_mm": [
+      27.0,
+      27.0
+     ],
+     "deepest_mm": -16.1,
+     "deepest_frame": 0,
+     "deepest_region": "heel",
+     "drift_max_mm": 0.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 0.0,
+     "touch_pct": 0.0,
+     "flat_pitch_med": null,
+     "flat_pitch_worst": null,
+     "flat_roll_worst": null,
+     "flat_heel_mm": null,
+     "flat_ball_mm": null,
+     "deepest_mm": 10.1,
+     "deepest_frame": 119,
+     "deepest_region": "heel",
+     "drift_max_mm": null,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "chalk_write": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    180
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": 24.4,
+     "flat_pitch_worst": 24.5,
+     "flat_roll_worst": -11.6,
+     "flat_heel_mm": [
+      -16.1,
+      -15.8
+     ],
+     "flat_ball_mm": [
+      27.0,
+      27.0
+     ],
+     "deepest_mm": -16.1,
+     "deepest_frame": 0,
+     "deepest_region": "heel",
+     "drift_max_mm": 0.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 0.0,
+     "touch_pct": 0.0,
+     "flat_pitch_med": null,
+     "flat_pitch_worst": null,
+     "flat_roll_worst": null,
+     "flat_heel_mm": null,
+     "flat_ball_mm": null,
+     "deepest_mm": 10.1,
+     "deepest_frame": 179,
+     "deepest_region": "heel",
+     "drift_max_mm": null,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "cheer": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    362
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -10.1,
+     "flat_pitch_worst": -14.5,
+     "flat_roll_worst": 7.0,
+     "flat_heel_mm": [
+      -6.6,
+      5.2
+     ],
+     "flat_ball_mm": [
+      -19.2,
+      -9.8
+     ],
+     "deepest_mm": -20.4,
+     "deepest_frame": 216,
+     "deepest_region": "crease",
+     "drift_max_mm": 80.6,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -11.8,
+     "flat_pitch_worst": -16.8,
+     "flat_roll_worst": -3.9,
+     "flat_heel_mm": [
+      -1.2,
+      10.8
+     ],
+     "flat_ball_mm": [
+      -20.4,
+      -10.8
+     ],
+     "deepest_mm": -22.4,
+     "deepest_frame": 306,
+     "deepest_region": "toe",
+     "drift_max_mm": 69.4,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "clap": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    410
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.07,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -9.5,
+     "flat_pitch_worst": -9.9,
+     "flat_roll_worst": -0.9,
+     "flat_heel_mm": [
+      -0.1,
+      0.2
+     ],
+     "flat_ball_mm": [
+      -13.8,
+      -12.9
+     ],
+     "deepest_mm": -15.0,
+     "deepest_frame": 114,
+     "deepest_region": "toe",
+     "drift_max_mm": 15.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -4.4,
+     "flat_pitch_worst": -4.9,
+     "flat_roll_worst": -3.3,
+     "flat_heel_mm": [
+      -4.4,
+      -3.7
+     ],
+     "flat_ball_mm": [
+      -10.1,
+      -8.7
+     ],
+     "deepest_mm": -10.6,
+     "deepest_frame": 11,
+     "deepest_region": "toe",
+     "drift_max_mm": 15.2,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "greet_01": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    105
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 69.27,
+    "deg": 18.35,
+    "verdict": "one step short: the last frame is a step before the first, so the wrap skips a step",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 11.3,
+     "touch_pct": 84.0,
+     "flat_pitch_med": 9.7,
+     "flat_pitch_worst": -49.8,
+     "flat_roll_worst": 24.9,
+     "flat_heel_mm": [
+      -10.0,
+      115.2
+     ],
+     "flat_ball_mm": [
+      8.4,
+      46.7
+     ],
+     "deepest_mm": -24.4,
+     "deepest_frame": 79,
+     "deepest_region": "toe",
+     "drift_max_mm": 11.5,
+     "slide_max_mm": 501.2,
+     "swing_clear_min_mm": -3.9
+    },
+    "R": {
+     "contact_pct": 7.5,
+     "touch_pct": 74.5,
+     "flat_pitch_med": 7.8,
+     "flat_pitch_worst": -43.9,
+     "flat_roll_worst": -20.4,
+     "flat_heel_mm": [
+      -10.7,
+      86.8
+     ],
+     "flat_ball_mm": [
+      2.1,
+      24.7
+     ],
+     "deepest_mm": -22.7,
+     "deepest_frame": 25,
+     "deepest_region": "toe",
+     "drift_max_mm": 10.2,
+     "slide_max_mm": 540.1,
+     "swing_clear_min_mm": -20.3
+    }
+   }
+  },
+  "idle": {
+   "class": "standing",
+   "cyclic": true,
+   "frames": [
+    0,
+    460
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.3,
+    "deg": 0.06,
+    "verdict": "seamless",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 98.9,
+     "touch_pct": 91.1,
+     "flat_pitch_med": 24.4,
+     "flat_pitch_worst": 27.3,
+     "flat_roll_worst": -12.5,
+     "flat_heel_mm": [
+      -17.5,
+      6.7
+     ],
+     "flat_ball_mm": [
+      19.1,
+      34.0
+     ],
+     "deepest_mm": -17.5,
+     "deepest_frame": 169,
+     "deepest_region": "heel",
+     "drift_max_mm": 140.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": 31.0
+    },
+    "R": {
+     "contact_pct": 97.2,
+     "touch_pct": 66.8,
+     "flat_pitch_med": 24.8,
+     "flat_pitch_worst": 27.7,
+     "flat_roll_worst": -13.3,
+     "flat_heel_mm": [
+      -17.8,
+      9.9
+     ],
+     "flat_ball_mm": [
+      21.3,
+      41.4
+     ],
+     "deepest_mm": -17.8,
+     "deepest_frame": 390,
+     "deepest_region": "heel",
+     "drift_max_mm": 130.2,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": 24.6
+    }
+   }
+  },
+  "jump": {
+   "class": "jump",
+   "cyclic": false,
+   "frames": [
+    0,
+    66
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 46.04,
+    "deg": 8.77,
+    "verdict": "one step short: the last frame is a step before the first, so the wrap skips a step",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 19.4,
+     "touch_pct": 37.3,
+     "flat_pitch_med": 23.1,
+     "flat_pitch_worst": 23.2,
+     "flat_roll_worst": -13.4,
+     "flat_heel_mm": [
+      -21.2,
+      -5.4
+     ],
+     "flat_ball_mm": [
+      19.4,
+      24.3
+     ],
+     "deepest_mm": -21.2,
+     "deepest_frame": 41,
+     "deepest_region": "heel",
+     "drift_max_mm": 19.3,
+     "slide_max_mm": 65.6,
+     "swing_clear_min_mm": 31.7
+    },
+    "R": {
+     "contact_pct": 25.4,
+     "touch_pct": 35.8,
+     "flat_pitch_med": 24.4,
+     "flat_pitch_worst": 24.8,
+     "flat_roll_worst": -13.0,
+     "flat_heel_mm": [
+      -22.4,
+      -2.1
+     ],
+     "flat_ball_mm": [
+      18.1,
+      29.8
+     ],
+     "deepest_mm": -22.4,
+     "deepest_frame": 41,
+     "deepest_region": "heel",
+     "drift_max_mm": 19.3,
+     "slide_max_mm": 60.0,
+     "swing_clear_min_mm": 36.1
+    }
+   }
+  },
+  "look_around": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    467
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -10.8,
+     "flat_pitch_worst": -14.1,
+     "flat_roll_worst": 5.7,
+     "flat_heel_mm": [
+      -6.4,
+      14.3
+     ],
+     "flat_ball_mm": [
+      -20.5,
+      -6.4
+     ],
+     "deepest_mm": -22.1,
+     "deepest_frame": 455,
+     "deepest_region": "toe",
+     "drift_max_mm": 135.3,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 99.6,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -2.7,
+     "flat_pitch_worst": -10.5,
+     "flat_roll_worst": -9.0,
+     "flat_heel_mm": [
+      -16.1,
+      12.8
+     ],
+     "flat_ball_mm": [
+      -18.1,
+      -1.5
+     ],
+     "deepest_mm": -18.1,
+     "deepest_frame": 64,
+     "deepest_region": "ball",
+     "drift_max_mm": 155.4,
+     "slide_max_mm": 25.1,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "run": {
+   "class": "run",
+   "cyclic": true,
+   "frames": [
+    0,
+    37
+   ],
+   "travel_speed_mps": 1.688,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 26.3,
+     "touch_pct": 26.3,
+     "flat_pitch_med": 19.0,
+     "flat_pitch_worst": 24.8,
+     "flat_roll_worst": -17.4,
+     "flat_heel_mm": [
+      -8.8,
+      0.8
+     ],
+     "flat_ball_mm": [
+      18.1,
+      35.7
+     ],
+     "deepest_mm": -13.5,
+     "deepest_frame": 8,
+     "deepest_region": "heel",
+     "drift_max_mm": 31.7,
+     "slide_max_mm": 53.6,
+     "swing_clear_min_mm": 18.6
+    },
+    "R": {
+     "contact_pct": 15.8,
+     "touch_pct": 28.9,
+     "flat_pitch_med": 25.3,
+     "flat_pitch_worst": 27.6,
+     "flat_roll_worst": -16.4,
+     "flat_heel_mm": [
+      -24.2,
+      -9.6
+     ],
+     "flat_ball_mm": [
+      13.9,
+      34.5
+     ],
+     "deepest_mm": -24.6,
+     "deepest_frame": 18,
+     "deepest_region": "heel",
+     "drift_max_mm": 9.1,
+     "slide_max_mm": 77.0,
+     "swing_clear_min_mm": 25.4
+    }
+   }
+  },
+  "standing_relax": {
+   "class": "standing",
+   "cyclic": true,
+   "frames": [
+    0,
+    527
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -4.4,
+     "flat_pitch_worst": -11.4,
+     "flat_roll_worst": 7.6,
+     "flat_heel_mm": [
+      -11.1,
+      10.7
+     ],
+     "flat_ball_mm": [
+      -15.7,
+      -5.4
+     ],
+     "deepest_mm": -15.7,
+     "deepest_frame": 409,
+     "deepest_region": "ball",
+     "drift_max_mm": 148.2,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -4.7,
+     "flat_pitch_worst": -7.5,
+     "flat_roll_worst": -6.7,
+     "flat_heel_mm": [
+      -11.6,
+      -1.4
+     ],
+     "flat_ball_mm": [
+      -19.0,
+      -7.7
+     ],
+     "deepest_mm": -19.2,
+     "deepest_frame": 136,
+     "deepest_region": "toe",
+     "drift_max_mm": 128.8,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "turn": {
+   "class": "turn",
+   "cyclic": false,
+   "frames": [
+    0,
+    115
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 917.82,
+    "deg": 176.89,
+    "verdict": "pop: the pose jumps at the wrap",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 79.3,
+     "touch_pct": 92.2,
+     "flat_pitch_med": 23.1,
+     "flat_pitch_worst": 23.3,
+     "flat_roll_worst": -14.0,
+     "flat_heel_mm": [
+      -22.5,
+      -19.5
+     ],
+     "flat_ball_mm": [
+      17.2,
+      21.3
+     ],
+     "deepest_mm": -22.9,
+     "deepest_frame": 59,
+     "deepest_region": "heel",
+     "drift_max_mm": 66.0,
+     "slide_max_mm": 263.1,
+     "swing_clear_min_mm": 41.3
+    },
+    "R": {
+     "contact_pct": 79.3,
+     "touch_pct": 100.0,
+     "flat_pitch_med": 24.5,
+     "flat_pitch_worst": 24.6,
+     "flat_roll_worst": -12.7,
+     "flat_heel_mm": [
+      -21.9,
+      -19.1
+     ],
+     "flat_ball_mm": [
+      17.5,
+      20.8
+     ],
+     "deepest_mm": -22.3,
+     "deepest_frame": 44,
+     "deepest_region": "heel",
+     "drift_max_mm": 47.8,
+     "slide_max_mm": 924.8,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "victory_celebration": {
+   "class": "standing",
+   "cyclic": false,
+   "frames": [
+    0,
+    170
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.0,
+    "deg": 0.0,
+    "verdict": "seamless",
+    "worst_point": "L_Calf"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -17.3,
+     "flat_pitch_worst": -25.5,
+     "flat_roll_worst": 10.9,
+     "flat_heel_mm": [
+      20.0,
+      31.0
+     ],
+     "flat_ball_mm": [
+      -8.6,
+      -4.0
+     ],
+     "deepest_mm": -10.7,
+     "deepest_frame": 19,
+     "deepest_region": "crease",
+     "drift_max_mm": 30.5,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 100.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": -20.3,
+     "flat_pitch_worst": -27.9,
+     "flat_roll_worst": 7.2,
+     "flat_heel_mm": [
+      23.7,
+      33.3
+     ],
+     "flat_ball_mm": [
+      -8.1,
+      -2.2
+     ],
+     "deepest_mm": -10.5,
+     "deepest_frame": 16,
+     "deepest_region": "crease",
+     "drift_max_mm": 30.9,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  },
+  "walk": {
+   "class": "walk",
+   "cyclic": true,
+   "frames": [
+    0,
+    70
+   ],
+   "travel_speed_mps": 0.649,
+   "seam": {
+    "mm": 0.55,
+    "deg": 0.09,
+    "verdict": "seamless",
+    "worst_point": "R boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 54.9,
+     "touch_pct": 66.2,
+     "flat_pitch_med": 23.5,
+     "flat_pitch_worst": 26.4,
+     "flat_roll_worst": -14.4,
+     "flat_heel_mm": [
+      -17.9,
+      -17.1
+     ],
+     "flat_ball_mm": [
+      23.1,
+      27.8
+     ],
+     "deepest_mm": -18.6,
+     "deepest_frame": 63,
+     "deepest_region": "heel",
+     "drift_max_mm": 47.8,
+     "slide_max_mm": 235.8,
+     "swing_clear_min_mm": 22.8
+    },
+    "R": {
+     "contact_pct": 56.3,
+     "touch_pct": 63.4,
+     "flat_pitch_med": 24.9,
+     "flat_pitch_worst": 25.1,
+     "flat_roll_worst": -13.2,
+     "flat_heel_mm": [
+      -19.4,
+      -18.3
+     ],
+     "flat_ball_mm": [
+      22.0,
+      23.0
+     ],
+     "deepest_mm": -19.5,
+     "deepest_frame": 47,
+     "deepest_region": "heel",
+     "drift_max_mm": 47.8,
+     "slide_max_mm": 138.6,
+     "swing_clear_min_mm": 25.7
+    }
+   }
+  },
+  "wave_goodbye_01": {
+   "class": "seated",
+   "cyclic": false,
+   "frames": [
+    0,
+    197
+   ],
+   "travel_speed_mps": 0.0,
+   "seam": {
+    "mm": 0.73,
+    "deg": 0.05,
+    "verdict": "seamless",
+    "worst_point": "L boot"
+   },
+   "feet": {
+    "L": {
+     "contact_pct": 0.0,
+     "touch_pct": 100.0,
+     "flat_pitch_med": null,
+     "flat_pitch_worst": null,
+     "flat_roll_worst": null,
+     "flat_heel_mm": null,
+     "flat_ball_mm": null,
+     "deepest_mm": -3.3,
+     "deepest_frame": 148,
+     "deepest_region": "heel",
+     "drift_max_mm": null,
+     "slide_max_mm": 49.5,
+     "swing_clear_min_mm": null
+    },
+    "R": {
+     "contact_pct": 0.0,
+     "touch_pct": 0.0,
+     "flat_pitch_med": null,
+     "flat_pitch_worst": null,
+     "flat_roll_worst": null,
+     "flat_heel_mm": null,
+     "flat_ball_mm": null,
+     "deepest_mm": 213.0,
+     "deepest_frame": 152,
+     "deepest_region": "heel",
+     "drift_max_mm": null,
+     "slide_max_mm": null,
+     "swing_clear_min_mm": null
+    }
+   }
+  }
+ },
+ "conventions": "mm at the file's size; pitch + = toe up; heel/ball = the lowest boot point of that region above the floor (negative = in the floor) on the frames the sole should be flat; drift = how far a planted boot moves within one stance, after the clip's steady travel is taken out"
+}

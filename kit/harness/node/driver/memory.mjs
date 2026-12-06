@@ -11,7 +11,10 @@
 //   lifetime_max, cpu_ns }], tab, gpu }, where tab and gpu are { pid, footprint, lifetime_max } of the
 //   process in that role (null until it is known), the short form the report reads. Resident is the tab's
 //   and the GPU process's footprint in the last round at the end of the measured routes; peak is the
-//   highest lifetime_max seen (gap 27). MB = 10^6 bytes.
+//   highest footprint sampled from the soak's start (a round is taken there) up to and including the resident
+//   round, so loading and a lifetime high-water mark from before the soak don't count (measurement.memory: "through
+//   the soak and the routes"; gap 27; review finding, 2026-11-05). Sampling still starts at navigation, so the tab
+//   is found; memory.json's peak_window says which window gave the peak. MB = 10^6 bytes.
 import { footprint } from './proc.mjs';
 import { chromeProcesses } from './launch.mjs';
 import { ndjsonSink } from '../lib/util.mjs';
@@ -50,14 +53,20 @@ export function pickByCpu(firstRound, lastRound) {
   return best ? best.pid : null;
 }
 
-// Summary for memory_mb (§9.4): { tab: { pid, resident, peak }, gpu: { pid, resident, peak } } in bytes.
-export function summarize(rounds, { tabPid, residentRound = null }) {
+// Summary for memory_mb (§9.4): { tab: { pid, resident, peak }, gpu: { pid, resident, peak }, peak_window } in
+// bytes. Peak is the highest footprint in the rounds from windowStart (the soak's start, wall ms) up to and including
+// the resident round; with no soak start, every round up to it (peak_window says which).
+export function summarize(rounds, { tabPid, residentRound = null, windowStart = null }) {
   const last = residentRound ?? rounds[rounds.length - 1];
+  // the rounds up to the resident one (by place in the list, else by time), from the soak's start when it is known
+  const at = residentRound ? rounds.indexOf(residentRound) : rounds.length - 1;
+  const upTo = at >= 0 ? rounds.slice(0, at + 1) : rounds.filter((r) => typeof r.t !== 'number' || typeof last?.t !== 'number' || r.t <= last.t);
+  const inWindow = upTo.filter((r) => windowStart == null || (typeof r.t === 'number' && r.t >= windowStart));
   const pick = (role, pidOf) => {
     const pid = pidOf;
     if (pid == null) return { pid: null, resident: null, peak: null };
     let peak = null;
-    for (const r of rounds) for (const p of r.procs) if (p.pid === pid && p.lifetime_max != null) peak = Math.max(peak ?? 0, p.lifetime_max);
+    for (const r of inWindow) for (const p of r.procs) if (p.pid === pid && p.footprint != null) peak = Math.max(peak ?? 0, p.footprint);
     const res = last ? last.procs.find((p) => p.pid === pid) : null;
     return { pid, resident: res ? res.footprint ?? null : null, peak };
   };
@@ -66,7 +75,8 @@ export function summarize(rounds, { tabPid, residentRound = null }) {
     const g = rounds[i].procs.find((p) => p.role === 'gpu');
     if (g) gpuPid = g.pid;
   }
-  return { tab: pick('tab', tabPid), gpu: pick('gpu', gpuPid) };
+  const peakWindow = `${windowStart == null ? 'first round' : 'soak start'} to ${residentRound ? 'resident round' : 'last round'}`;
+  return { tab: pick('tab', tabPid), gpu: pick('gpu', gpuPid), peak_window: peakWindow, peak_rounds: inWindow.length };
 }
 
 // A sampler. listProcs() resolves [{ pid, type }]; every_ms is mem_every_ms. Call start(), mark phases with
@@ -77,6 +87,7 @@ export function sampler({ listProcs, every_ms, out, log = () => {} }) {
   let phase = null, timer = null, stopped = false, busy = null;
   let tabPid = null, foundBy = null, burstInfo = null;
   let residentRound = null;
+  let windowStart = null;
 
   async function round(label = null) {
     let procs;
@@ -114,7 +125,17 @@ export function sampler({ listProcs, every_ms, out, log = () => {} }) {
     rounds,
     get tabPid() { return tabPid; },
     start() { timer = setTimeout(tick, 0); },
-    phase(name, edge) { phase = edge === 'start' ? name : (edge === 'end' && phase === name ? null : phase); },
+    // the soak's start opens peak's window, with a round of its own there (gap 27)
+    phase(name, edge) {
+      phase = edge === 'start' ? name : (edge === 'end' && phase === name ? null : phase);
+      if (name === 'soak' && edge === 'start' && windowStart == null && !stopped) {
+        windowStart = Date.now();
+        const prev = busy;
+        busy = (async () => { if (prev) await prev; return round('soak start'); })().catch(() => null);
+        return busy;
+      }
+      return null;
+    },
     // A round at a moment that matters (the end of the measured routes): it becomes the resident round.
     async mark(label, { resident = false } = {}) {
       if (busy) await busy;
@@ -149,7 +170,7 @@ export function sampler({ listProcs, every_ms, out, log = () => {} }) {
         if (tabPid != null) foundBy = 'cpu';
       }
       await sink.close();
-      return { ...summarize(rounds, { tabPid, residentRound }), found_by: foundBy, burst: burstInfo, rounds: rounds.length, resident_at: residentRound ? residentRound.label : 'last round' };
+      return { ...summarize(rounds, { tabPid, residentRound, windowStart }), found_by: foundBy, burst: burstInfo, rounds: rounds.length, resident_at: residentRound ? residentRound.label : 'last round', window_start: windowStart };
     },
   };
 }

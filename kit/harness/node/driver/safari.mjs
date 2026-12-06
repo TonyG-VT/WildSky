@@ -16,8 +16,10 @@
 // recorded (run.json safari_60fps, measurement.window).
 //
 // `--builds A=DIR,B=DIR,… --ports A-B` runs the builds one after another, holding the machine lock (kind
-// safari) for the whole round, and prints the moment the round's last report is written (§7.8). Before
-// anything starts it refuses when `lsof -nP -iTCP -sTCP:LISTEN` shows a listener on --team-ports.
+// safari) for the whole round, and prints the moment the round's last report is written (§7.8). Each team gets
+// one report, at hour 36 of its own building (kit/m1-scoring.yaml, timeline); a round is the teams whose hour 36
+// falls together, so the teams that start on 2026-11-07 share a round and the one from 03:00 on 2026-11-08 has
+// its own. Before anything starts it refuses when `lsof -nP -iTCP -sTCP:LISTEN` shows a listener on --team-ports.
 //
 // `--stand-in webkit` (tests only): Playwright's WebKit, headless, does the lead's steps (the three tabs,
 // then the build URL), with no binding, as Safari would; its processes are found by their path in
@@ -133,7 +135,7 @@ export async function safariRun(env, o, { say }) {
   const rounds = [];
   const memSink = ndjsonSink(join(dir, 'memory.ndjson'));
   const history = [];
-  const state = { timeOrigin: null, phase: null, burst: {}, tabPid: null, foundBy: null, burstInfo: null, resident: null, end: null, envLine: null };
+  const state = { timeOrigin: null, phase: null, burst: {}, tabPid: null, foundBy: null, burstInfo: null, resident: null, end: null, envLine: null, soakAt: null, soakStart: null };
   let endResolve;
   const ended = new Promise((r) => { endResolve = r; });
   try {
@@ -168,6 +170,8 @@ export async function safariRun(env, o, { say }) {
         if (stream === 'phases' && typeof l.name === 'string') {
           state.phase = l.edge === 'start' ? l.name : (l.edge === 'end' && state.phase === l.name ? null : state.phase);
           if (l.name === 'burst' && !state.burst.done) state.burst[l.edge === 'start' ? 'start' : 'end'] = l.t;
+          // the soak's start opens peak's window (memory.mjs summarize, gap 27): its page time, mapped to wall ms
+          if (l.name === 'soak' && l.edge === 'start' && state.soakAt == null) state.soakAt = l.t;
         }
         if (stream === 'end') { state.end = l; endResolve('end'); }
       }
@@ -280,10 +284,11 @@ export async function safariRun(env, o, { say }) {
       if (pid != null) { state.tabPid = pid; state.foundBy = 'cpu'; }
     }
     if (rounds.length) {
-      const sum = summarize(rounds, { tabPid: state.tabPid, residentRound: state.resident });
+      const windowStart = state.soakAt != null && state.timeOrigin != null ? state.soakAt + state.timeOrigin : null;
+      const sum = summarize(rounds, { tabPid: state.tabPid, residentRound: state.resident, windowStart });
       const json = {
         format: 'm1-memory/1', run: runObj.id, every_ms: num(kit, 'mem_every_ms'), found_by: state.foundBy, burst: state.burstInfo, rounds: rounds.length,
-        resident_at: state.resident ? state.resident.label : 'last round', tab: sum.tab, gpu: sum.gpu,
+        resident_at: state.resident ? state.resident.label : 'last round', peak_window: sum.peak_window, peak_rounds: sum.peak_rounds, window_start: windowStart, tab: sum.tab, gpu: sum.gpu,
         mb: { tab: { resident: MB(sum.tab.resident), peak: MB(sum.tab.peak) }, gpu: { resident: MB(sum.gpu.resident), peak: MB(sum.gpu.peak) } },
       };
       writeFileSync(join(dir, 'memory.json'), JSON.stringify(json, null, 2) + '\n');
@@ -323,7 +328,7 @@ export async function safari(o, { say = (m) => process.stdout.write(`${m}\n`), o
   } finally {
     if (outer) outer.release();
   }
-  if (o.many) say(`the round's last report was written at ${isoNow()}: every team gets its report now (§7.8)`);
+  if (o.many) say(`the round's last report was written at ${isoNow()}: each team in this round gets its report now, at hour 36 of its own building (§7.8)`);
   for (const r of results) say(`  ${r.build}: ${r.result}${r.why ? ` (${r.why})` : ''} ${r.dir}`);
   if (results.some((r) => r.result === 'void')) {
     say('a void run: mend the harness or the machine and run it again (§7.9)');

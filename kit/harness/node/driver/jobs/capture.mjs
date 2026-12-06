@@ -1,13 +1,13 @@
 // m1 run capture (kit/harness/DESIGN.md §7.6; capture_routes): headless Chrome at the kit's window, the route
-// at its tier (each tier kit data gives it: R9 at both, gap 35), stepped by the probe (§5.8), with sound=mute
-// and, in every route but R7 and R8, captions=hide (capture_routes.recording). Every frame the probe sends
-// becomes a video frame (capture/<route>.mp4); stills and crops as capture.mjs says; R7 and R8 then get the
-// sound the harness mixes (mix.mjs). capture.json sums up the capture.
+// at its tier (each tier kit data gives it: R9 at both, gap 35), stepped by the probe (§5.8), with sound=mute.
+// Every frame the probe sends becomes a video frame (capture/<route>.mp4); stills and crops as capture.mjs
+// says; R7 and R10 then get the sound the harness mixes (mix.mjs; capture_routes.recording). capture.json sums
+// up the capture.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startCapture, probeVideo } from '../capture.mjs';
 import { mixCapture } from '../mix.mjs';
-import { sequence, sequencesFor, captionsShown, soundMixed } from '../sequences.mjs';
+import { sequence, sequencesFor, soundMixed } from '../sequences.mjs';
 import { withRetries } from './session.mjs';
 import { cut } from '../../lib/util.mjs';
 
@@ -27,7 +27,7 @@ export async function captureJob(env, o) {
   let anyVoid = false;
   for (const { id, tier } of captureSpecs(env, o)) {
     const res = await withRetries(env, {
-      job: 'capture', seq: id, tier, browser: o.browser ?? 'chrome', mode: 'capture', input: o.input ?? null, sound: 'mute', captions: captionsShown(id) ? null : 'hide',
+      job: 'capture', seq: id, tier, browser: o.browser ?? 'chrome', mode: 'capture', input: o.input ?? null, sound: 'mute',
       noMemory: true, round: o.round ?? null, rerun_of: o.rerun_of ?? null,
       hooks: {
         async beforeGoto(r) { r.cap = await startCapture({ r, route: id, video: true }); },
@@ -49,7 +49,7 @@ export async function captureJob(env, o) {
               }
             }
           }
-          writeFileSync(join(r.dir, 'capture.json'), JSON.stringify({ format: 'm1-capture/1', run: r.id, tier, captions: captionsShown(id), sound: soundMixed(id) ? 'mixed by the harness' : 'none', ...sum }, null, 2) + '\n');
+          writeFileSync(join(r.dir, 'capture.json'), JSON.stringify({ format: 'm1-capture/1', run: r.id, tier, sound: soundMixed(id) ? 'mixed by the harness' : 'none', ...sum }, null, 2) + '\n');
           r.files.capture = 'capture.json';
           r.capture = sum;
         },

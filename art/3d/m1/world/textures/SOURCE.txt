@@ -1,0 +1,16 @@
+Textures for the M1 world (haven-ground, islet, far islands).
+
+Poly Haven sets, CC0 (https://polyhaven.com/license), copied byte for byte from
+~/Code/nerdy-games/.helpers/bld-proto/proto/textures/, whose SOURCE.txt says: "Poly Haven CC0 textures
+(https://polyhaven.com/license), 1K maps, fetched 2026-10-26 by the lead from api.polyhaven.com for the bakery
+prototype." Each set: _diff (base colour, sRGB), _nor_gl (normal, OpenGL), _arm (R AO, G roughness, B metal).
+
+- coast_sand_rocks_02/: the ground under the grass (mossy earth with stones) (https://polyhaven.com/a/coast_sand_rocks_02)
+- cobblestone_floor_04/: the paths, the plaza round the deck and the two pads (https://polyhaven.com/a/cobblestone_floor_04)
+- weathered_brown_planks/: the roost's wooden deck (https://polyhaven.com/a/weathered_brown_planks)
+- rustic_stone_wall_02/: the stone wall (https://polyhaven.com/a/rustic_stone_wall_02)
+- rock/: the island's rocky underside and the islet's; made by tools/art/m1/world/make_textures.py
+  (tileable spectral noise, strata and Voronoi cracks; no download and no generator). 1024 x 1024; build_world.py
+  lays it every 6 m (TILE), and uses it twice: m1-rock as it is, m1-rock-b darker and cooler through baseColorFactor.
+- far/: the far islands' textures, cut down from the Tripo islands island-a, island-b and island-c
+  (art/3d/source/tripo/props/island-*/low/) by tools/art/m1/world/build_world.py.

@@ -204,16 +204,37 @@ export class CollisionWorld {
     return best < tMax ? best : Infinity;
   }
 
-  /** Whether a point lies inside a solid's bounds (used to keep Tassel and the camera out of things). */
-  insideBounds(p, pad = 0, opts = {}) {
+  /**
+   * The solid a point lies inside, or within pad of, or null (used to keep Tassel out of things). Inside is
+   * by the crossings of a ray from the point (each solid is a closed mesh), so a hollow solid, such as the
+   * bakery's walls round its room, holds only its walls, not the room inside them. The ground is left out.
+   */
+  insideSolid(p, pad = 0, opts = {}) {
     for (const s of [...this.solids, ...this.dynamic.values()]) {
       if (this.off.has(s.id) || (opts.skip && (opts.skip.has(s.role) || opts.skip.has(s.id)))) continue;
       if (s.role === 'ground') continue;
-      if (p[0] > s.lo[0] - pad && p[0] < s.hi[0] + pad && p[1] > s.lo[1] - pad && p[1] < s.hi[1] + pad && p[2] > s.lo[2] - pad && p[2] < s.hi[2] + pad) return s;
+      if (!(p[0] > s.lo[0] - pad && p[0] < s.hi[0] + pad && p[1] > s.lo[1] - pad && p[1] < s.hi[1] + pad && p[2] > s.lo[2] - pad && p[2] < s.hi[2] + pad)) continue;
+      let crossings = 0;
+      let near = false;
+      for (let t = 0; t < s.count; t++) {
+        if (rayTri(p, INSIDE_RAY, s.tris, t) < Infinity) crossings++;
+        if (!near && pad > 0) {
+          const c = closestOnTri(p, s.tris, t);
+          near = Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) < pad;
+        }
+      }
+      if (near || crossings % 2 === 1) return s;
     }
     return null;
   }
 }
+
+// a direction no stand-in's faces or edges line up with, for insideSolid's crossings
+const INSIDE_RAY = (() => {
+  const d = [0.3141, 0.8642, 0.3929];
+  const l = Math.hypot(...d);
+  return d.map((v) => v / l);
+})();
 
 // ---- triangle maths ---------------------------------------------------------------------------------------
 

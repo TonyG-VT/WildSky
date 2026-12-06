@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { startBuildServer } from '../node/server/build-server.mjs';
 import { startGuardProxy } from '../node/server/proxy.mjs';
 import { launch, headlessChromeUserAgent } from '../node/driver/launch.mjs';
+import { sandboxOk, sandboxWhy } from '../node/lib/sandbox.mjs';
 import { exposeDriver } from '../node/driver/binding.mjs';
 import { recordConsole, buildUrl, harnessVersion } from '../node/driver/run.mjs';
 import { startNetwork, networkLog, writeNdjson } from '../node/driver/network.mjs';
@@ -21,6 +22,7 @@ import { sequence } from '../node/driver/sequences.mjs';
 import { win } from '../node/driver/kit.mjs';
 import { WAITS } from '../node/driver/defaults.mjs';
 import { cut, isoNow, ndjsonSink } from '../node/lib/util.mjs';
+import { chromeOwnTarget, hostPort } from '../node/lib/hosts.mjs';
 import { MAX_LIST, RESULT_FORMAT, safeValue, showValue } from './results.mjs';
 import { pagePath } from './request.mjs';
 
@@ -228,7 +230,7 @@ async function runPage(o, p) {
       proxy: { url: proxy.url, allow: proxy.allow }, hasTouch: !!p.hasTouch, userAgent: ua, extraArgs: o.chromeArgs ?? [],
       log: (l) => out.notes.push(cut(`${l.level}: ${l.msg}`, 500)),
     });
-    out.browser = { name: handle.name, version: handle.version, headless: true, fallback_from: handle.fallback_from };
+    out.browser = { name: handle.name, version: handle.version, headless: true, fallback_from: handle.fallback_from, sandbox: handle.sandbox ?? null };
     if (handle.fallback_from) out.notes.push(`Google Chrome didn't start, so Playwright's Chromium ran instead (${handle.fallback_why})`);
     const page = handle.page;
     rec = recordConsole([page], join(p.dir, 'console.ndjson'), { tag: () => p.label });
@@ -407,6 +409,10 @@ export function consoleErrors(pageRuns, origin) {
 
 const counts = (list) => list.filter((e) => !e.browser_own).length;
 
+// Every origin but the build's that a page or its workers reached for: requests, and WebSockets (the network log's
+// rows of type WebSocket, the page's and its workers'; and the page's own list). A WebSocket compares as its http(s)
+// twin, so a socket to the build's own origin isn't another origin; it is listed under its own ws(s) origin.
+const twin = (u) => (u.protocol === 'ws:' || u.protocol === 'wss:' ? `${u.protocol === 'wss:' ? 'https:' : 'http:'}//${u.host}` : u.origin);
 export function otherOrigins(pageRuns, origin) {
   const by = new Map();
   const add = (pr, url, kind, failed) => {
@@ -414,11 +420,11 @@ export function otherOrigins(pageRuns, origin) {
     try {
       const u = new URL(url);
       if (u.protocol === 'data:' || u.protocol === 'blob:' || u.protocol === 'about:') return;
+      if (twin(u) === origin) return;
       o = u.origin === 'null' ? `${u.protocol}` : u.origin;
     } catch {
       return;
     }
-    if (o === origin) return;
     const e = by.get(o) ?? { origin: o, n: 0, first: url, kinds: [], pages: [], reached: false };
     e.n++;
     if (!e.kinds.includes(kind)) e.kinds.push(kind);
@@ -427,38 +433,78 @@ export function otherOrigins(pageRuns, origin) {
     by.set(o, e);
   };
   for (const pr of pageRuns) {
-    for (const r of pr.network) add(pr, r.url, r.type ?? 'request', !!r.failed || r.status === null);
-    for (const w of pr.websockets) add(pr, w.url, 'websocket', true);
+    const sockets = new Set();
+    for (const r of pr.network) {
+      if (r.type === 'WebSocket') sockets.add(r.url);
+      // a WebSocket that opened (101) reached its origin; the guard proxy lets none through
+      add(pr, r.url, r.type === 'WebSocket' ? 'websocket' : r.type ?? 'request', r.type === 'WebSocket' ? r.status !== 101 : !!r.failed || r.status === null);
+    }
+    for (const w of pr.websockets ?? []) if (!sockets.has(w.url)) add(pr, w.url, 'websocket', true);
   }
   return [...by.values()].sort((a, b) => b.n - a.n);
 }
 
-// host:port of a proxy line's target: CONNECT targets already are; a plain proxied request's absolute URL
-// is cut to its host and port, so no path or query reaches the result.
-function proxyTarget(target) {
-  const t = String(target ?? '');
-  if (/^[A-Za-z0-9.[\]:-]+:\d{1,5}$/.test(t)) return t;
-  try {
-    const u = new URL(t);
-    return `${u.hostname}:${u.port || (u.protocol === 'http:' ? 80 : 443)}`;
-  } catch {
-    return cut(t, 200);
+// Every connection the guard proxy refused, by host:port (lib/hosts.mjs: a plain proxied request's absolute URL is
+// cut to its host and port, so no path or query reaches the result). chrome_own marks one of Chrome's own background
+// hosts (driver/defaults.mjs CHROME_OWN_HOSTS) that no page request or socket asked for; every other one counts
+// against the build, as G9-network counts it (a preconnect or a WebSocket can leave no request in the network log;
+// review finding, 2026-11-05).
+export function proxyBlocked(pageRuns) {
+  const asked = new Set();
+  for (const pr of pageRuns) {
+    for (const r of [...(pr.network ?? []), ...(pr.websockets ?? [])]) {
+      if (r && typeof r.url === 'string' && /^(https?|wss?):/i.test(r.url) && r.same_origin !== true) asked.add(hostPort(r.url));
+    }
   }
-}
-
-function proxyBlocked(pageRuns) {
   const by = new Map();
   for (const pr of pageRuns) {
     for (const l of pr.proxy) {
       if (!l || l.allowed !== false) continue;
-      const key = proxyTarget(l.target);
-      const e = by.get(key) ?? { target: key, method: l.method ?? null, n: 0, pages: [] };
+      const key = hostPort(l.target);
+      const e = by.get(key) ?? { target: key, method: l.method ?? null, n: 0, pages: [], chrome_own: chromeOwnTarget(key) && !asked.has(key) };
       e.n++;
       if (!e.pages.includes(pr.label)) e.pages.push(pr.label);
       by.set(key, e);
     }
   }
   return [...by.values()].sort((a, b) => b.n - a.n);
+}
+
+// The /m1-kit/ files the build loaded itself (the network log's kit_borrowed rows): the harness serves them for the
+// probe, and a shipped build would break without them (DESIGN.md gap 64; review finding, 2026-11-05).
+export function kitBorrowed(pageRuns) {
+  const by = new Map();
+  for (const pr of pageRuns) {
+    for (const r of pr.network ?? []) {
+      if (!r || !r.kit_borrowed || typeof r.path !== 'string') continue;
+      const e = by.get(r.path) ?? { path: cut(r.path, 300), n: 0, pages: [] };
+      e.n++;
+      if (!e.pages.includes(pr.label)) e.pages.push(pr.label);
+      by.set(r.path, e);
+    }
+  }
+  return [...by.values()];
+}
+
+// The probe's builder-check frames (probe sequences.ts seqBuilderCheck): 5 s of rAF-time intervals after first
+// play, read field by field, and a note for each rule they break, so a team sees it before its deadline (the
+// measured runs judge the same rules: review findings, 2026-11-05). Each note says what 1.0.0's G4 makes of it
+// (the lead's answer on gap 21, 2026-11-06): an interval under the cap and a drawn() outside a rAF callback
+// break the frame cap and fail G4; a drawn() at a timestamp already drawn at is no second frame, so it is
+// reported, not failed.
+export function framesOf(fr, notes) {
+  const calls = obj(fr?.call_times);
+  const frames = {
+    n: num(fr?.n) ?? 0, p50: num(fr?.p50), p95: num(fr?.p95), p99: num(fr?.p99),
+    frame_cap_ms: num(fr?.frame_cap_ms), under_cap: num(fr?.under_cap), under_cap_share: num(fr?.under_cap_share),
+    same_raf: num(fr?.same_raf), outside_raf: num(fr?.outside_raf), drawn_calls: num(fr?.drawn_calls),
+    call_times: calls ? { n: num(calls.n) ?? 0, p50: num(calls.p50), p95: num(calls.p95), p99: num(calls.p99) } : null,
+  };
+  if (frames.under_cap) notes.push(`frames: ${frames.under_cap} of ${frames.n} rAF-time intervals were under the frame cap's ${frames.frame_cap_ms} ms (quality_tiers.frame_cap): draw only in a rAF callback at least that long after the last drawn frame's timestamp; in a measured run this breaks the frame cap and fails G4`);
+  if (frames.same_raf) notes.push(`frames: drawn() was called ${frames.same_raf} time(s) at a rAF timestamp already drawn at (test_hook.drawn: once per drawn frame); such a call is no second frame, so the measured runs report it and don't fail it`);
+  if (frames.outside_raf) notes.push(`frames: ${frames.outside_raf} of ${frames.drawn_calls ?? '?'} drawn() calls came outside a requestAnimationFrame callback, so they have no rAF time and can't be timed; in a measured run this breaks the frame cap (a build draws only in a rAF callback) and fails G4; a build that draws in a worker passes drawn(performance.timeOrigin + its rAF timestamp) (DESIGN.md §5.1, gap 14)`);
+  if (!frames.n && frames.drawn_calls) notes.push('frames: no frame intervals could be measured from rAF times; the times between drawn() calls are in frames.call_times, and the report sends such runs to the lead (gap 53)');
+  return frames;
 }
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -537,7 +583,7 @@ export async function runCheck(o) {
     format: RESULT_FORMAT, id: req.id, check: o.check, team: o.team, started, ended: null, ok: false,
     refused: null, error: null, checks: null, screenshots: [], harness: harnessVersion(), kit: kit.hook_version,
     request: { ...req }, test: Boolean(kit.placeholder), browser: null, graphics_path: null, intake: null,
-    proxy_blocked: [], notes,
+    proxy_blocked: [], kit_borrowed: [], notes,
   };
   if (kit.placeholder) notes.push('kit data is a placeholder (kit/assets/ or kit/routes/ is missing), so this is a test check');
 
@@ -622,8 +668,7 @@ export async function runCheck(o) {
       why: "the probe's builder-check sequence didn't finish, so these are only the marks the page made",
     };
     const hook = hookCheck(bc, end, cp.env, kit);
-    const fr = obj(bc?.frames);
-    const frames = { n: num(fr?.n) ?? 0, p50: num(fr?.p50), p95: num(fr?.p95), p99: num(fr?.p99) };
+    const frames = framesOf(obj(bc?.frames), notes);
     if (cp.shot && !cp.shot.error) {
       files['screenshot.png'] = join(outDir, 'screenshot.png');
       result.screenshots.push('screenshot.png');
@@ -677,7 +722,11 @@ export async function runCheck(o) {
     result.browser = cp.browser;
     result.graphics_path = cp.graphics_path ?? null;
     result.proxy_blocked = proxyBlocked(pageRuns);
-    if (result.proxy_blocked.length) notes.push("proxy_blocked lists every connection the guard proxy refused, Chrome's own background requests included (Server unit notes), so only other_origins counts against the build");
+    const refusedTheirs = result.proxy_blocked.filter((b) => !b.chrome_own);
+    if (result.proxy_blocked.some((b) => b.chrome_own)) notes.push("proxy_blocked marks chrome_own the connections to Chrome's own background hosts (driver/defaults.mjs CHROME_OWN_HOSTS) that no page asked for; they don't count against the build");
+    if (refusedTheirs.length) notes.push(`the guard proxy refused ${refusedTheirs.length} host(s) the build reached for, first ${refusedTheirs[0].target}: each counts against the build, as G9-network counts it, even with no request in the network log (a preconnect, a WebSocket)`);
+    result.kit_borrowed = kitBorrowed(pageRuns);
+    for (const b of result.kit_borrowed.slice(0, 10)) notes.push(`the build loads ${b.path} from the harness's /m1-kit/, which the harness serves only for its probe: bundle your own copy (the report sends this to the lead)`);
     for (const pr of pageRuns) {
       if (pr.error) notes.push(`${pr.label} page: harness error: ${pr.error}`);
       for (const n of pr.notes.slice(0, 20)) notes.push(`${pr.label} page: ${n}`);
@@ -688,9 +737,13 @@ export async function runCheck(o) {
     for (const pr of pageRuns) {
       if (pr.how === 'disk-floor') errs.push(`${pr.label} page: stopped when the disk holding the check's folder fell to ${pr.disk_free_gb} GB free, under the watcher's --min-free-gb floor of ${gb(o.minFreeBytes)} GB`);
     }
+    // Chrome's sandbox (§7.1): a check whose Chrome ran without it, outside any macOS sandbox, isn't a check
+    for (const pr of pageRuns) {
+      if (pr.browser && !sandboxOk(pr.browser)) errs.push(`${pr.label} page: ${sandboxWhy(pr.browser)}`);
+    }
     if (errs.length) result.error = `harness error: ${errs.join('; ')}`;
     result.ok = !result.error && load.ok && marks.ok && hook.ok && counts(consoleErrs) === 0 && counts(failed) === 0 && others.length === 0 &&
-      (setup === null || setup.ok) && (route === null || route.ok);
+      refusedTheirs.length === 0 && (setup === null || setup.ok) && (route === null || route.ok);
   } catch (err) {
     result.error = `harness error: ${firstLine(err)}`;
     result.ok = false;

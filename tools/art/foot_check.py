@@ -181,7 +181,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-TOOL_VERSION = "1.6"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
+TOOL_VERSION = "1.8"  # 1.1 (2026-10-31): with a part map, the crease can be the ToeBase joint. 1.2 (2026-11-01):
 # --motion (loops, classes, travel speed and curve, raised surfaces), climb contacts and skating, planted needs
 # the boot on its floor or not descending, seams in world space, pops in their units, --sub between keys, boot
 # folds, cloth drift under hard parts and beside boots, wrap steps, the whole body's seam, hard parts at any
@@ -215,6 +215,26 @@ TOOL_VERSION = "1.6"  # 1.1 (2026-10-31): with a part map, the crease can be the
 # rebound is read on its middle fifth without its last frame; the push lands flat or heel first
 # (push_strike_pitch_deg, ruling R3); a standing boot's heel raise with its ball on the floor is allowed (ruling R6),
 # its first and last frames too (the heel 1.5 mm or more above the ball and the toes bent by the sole's own tilt)
+# 1.7 (2026-11-05, fix round 5): knee_whip, the knee's move against the Hip joint per frame against the source
+# clip's same knee where that moves more than 10 mm a frame (the lead's kneewhip reading, S2 above 1.5x: review-5
+# gait-r5-1); landing_speed, each contact's lowest point coming down into its first frame against the source boot's
+# (review-5 ground-r5-1; judged S3 above 1.5x where it comes down more than 5 mm a frame); swing_heading, a turn's
+# swing boot heading turning back against its way, read on the sole's heading and on the line from the ankle to the
+# ball joint, the larger counting (review-5 integ-r5-8 read the line: review set 5's L turned back 18.2 deg on it
+# while its sole's heading went one way; S3 past 3 deg); one pop row per clip, side,
+# frame and kind, naming every plant or lift in it (review-5 ground-r5-10: a plant and a lift two frames apart gave
+# two rows for one jolt). The source clip's knees, Hip joint and boot lowest points are sampled with its boots. A
+# turn's planted-flat frames also leave out a pivot's heel on its way up or down about the ball (the heel 1.5 mm or
+# more above the ball, toe down, the toes on the floor: the standing class's R6 rule), as feet 1.6 ramps it
+# (review-5 gait-r5-3).
+# 1.8 (2026-11-05, fix round 6, review-6 gait-r6-10): knee_whip divides the build's knee speed by the source's largest
+# speed within KNEE_WHIP_WINDOW (2) frames either side, on the frames 1.7 reads (where the source's own knee moves
+# more than 10 mm a frame), so a pause in the source or a one-frame shift no longer reads as a whip, and gives the
+# single-frame ratio and the peaks' ratio (the build's fastest knee over the source's) beside it; S2 stays above
+# 1.5x, now on the windowed ratio. On fix round 6's Skywright 1.7's 16 knee_whip S2 rows become 3: the jump's R
+# landing (2.04x either way), the fall's R as it comes to rest (1.99x) and the push's L late swing (1.57x), which
+# --source-last now lets the tool judge. --source-last FILE: a source file looked in after the part map's mesh
+# source, for clips no Tripo file has (the driver's no-feet build, for the push).
 try:
     TOOL_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 except NameError:
@@ -278,6 +298,9 @@ SPEC = {
     "weight_slide_mm": (100.0, "spec"),       # 1.6: a sliding contact's travel while its boot bears weight ...
     "weight_slide_mps": (0.5, "spec"),        # ... and its speed then (the lead's ruling R1, fix round 4: S2 past either)
     "fast_near_floor_x": (1.5, "spec"),       # 1.5: a boot off its contact near the floor, against the source clip
+    "knee_whip_x": (1.5, "spec"),             # 1.7: the knee against the hip, against the source clip (S2 above)
+    "landing_speed_x": (1.5, "tool"),         # 1.7: a contact's lowest point coming down into its first frame
+    "swing_heading_reversal_deg": (3.0, "tool"),  # 1.7: a turn's swing boot heading turning back
     "hard_sink_share": (0.10, "tool"),        # spec: hard parts "move rigidly"; cloth "keeps smooth weights"
 }
 SPEC_NOTES = {
@@ -333,6 +356,15 @@ SPEC_NOTES = {
     "the cloth around it, beyond its share at rest, stays within the source clip's own worst plus this margin: the "
     "part does not sink into the cloth it hangs on, and a moving leg does not come through it; a clip with no "
     "source clip is read, not judged)",
+    "knee_whip_x": "Smooth everywhere: no pop when a foot plants or lifts; keep the character of the original "
+    "motion (read as: the knee's move against the Hip joint from the frame before, on frames where the source "
+    "clip's same knee moves more than 10 mm a frame, at most this many times the source's: the lead's kneewhip "
+    "reading, S2 above it; a clip with no source clip is not read)",
+    "landing_speed_x": "landing on the balls then the heels; smooth everywhere: no pop when a foot plants (read "
+    "as: a contact's lowest point coming down into its first frame at most this many times the source boot's own, "
+    "where it comes down more than 5 mm a frame)",
+    "swing_heading_reversal_deg": "Turn: the stepping foot lifts and lands flat (read as: a swing boot's heading "
+    "moves one way, from its lift-off heading toward its landing heading, turning back at most this far)",
 }
 # Suggested S1 when a value is past its limit by more than this (same unit as the rule)
 S1_MARGIN = {
@@ -363,6 +395,8 @@ SLIDE_H = 0.002  # a boot at or below this height while sliding faster than a pl
 TOUCH_H = 0.005  # touching the floor: lowest boot point at or below the spec's +5 mm
 SLIDE_HIP_FRAC = 0.97  # a sliding contact moving while the hips stand above this share of their highest so far skates
 FAST_FLOOR_H = 0.030  # 1.5: fast_near_floor reads a boot off its contact whose lowest point is within this of its floor
+KNEE_WHIP_SRC_MM = 10.0  # 1.7: knee_whip reads the frames where the source's knee moves more than this against its hip
+KNEE_WHIP_WINDOW = 2  # 1.8: ... against the source's largest speed within this many frames either side (0: frame by frame)
 FAST_MIN_EXCESS = 0.15  # m/s: ... and flags it only when it is also this much faster than the source's boot
 MOVE_SPEED = 0.05  # m/s off the steady motion: a planted foot moving faster than this is "moving" (slide episodes)
 HOVER_H = 0.030  # standing clips: an unplanted foot hanging between +5 mm and this, ...
@@ -1142,9 +1176,12 @@ SEAMS = {}  # part name: the cloth parts its weights may reach (segment.py's "se
 # out of its drift
 MESH_SOURCE = [None]  # the part map's source mesh file (repo-relative): its clips are the stretch reference
 SOURCES = []  # more source clip files (--source): clips the mesh source lacks are looked up in these, in order
+SOURCES_LAST = []  # 1.8: --source-last files, looked in after the part map's mesh source
 SRC_USED = {}  # action name: the source clip file it was compared with (filled by source_stretch)
 SRC_BOOT = {}  # 1.5: action name: {side: the source clip's boot centre per frame (m, the build's size and frames)}
 SRC_FOOT = {}  # 1.6: action name: {side: (the source's Foot bone world rotation per frame (T, 3, 3), its head (T, 3))}
+SRC_KNEE = {}  # 1.7: action name: {"L"/"R": the source's knee (Calf head) per frame (T, 3), "hip": its Hip head (T, 3)}
+SRC_LOW = {}  # 1.7: action name: {side: the source boot's lowest point per frame (m, the build's size)}
 
 
 def parse_studio_map(js):
@@ -1793,6 +1830,10 @@ def source_stretch(stretch, P0, root, names, arm, sinks=None, boot=None):
         q = os.path.abspath(os.path.join(root, src))
         if q not in paths:
             paths.append(q)
+    for q in SOURCES_LAST:  # 1.8
+        q = os.path.abspath(q)
+        if os.path.exists(q) and q not in paths:
+            paths.append(q)
     out, out_sink = {}, {}
     todo = list(names)
     for path in paths:
@@ -1874,12 +1915,21 @@ def source_clips(stretch, P0, path, names, sinks, boot=None):
             fbn = {sd: f"{sd}_Foot" for sd in bj if f"{sd}_Foot" in sarm.pose.bones}
             frot = {sd: np.zeros((len(frames), 3, 3)) for sd in fbn}
             fhead = {sd: np.zeros((len(frames), 3)) for sd in fbn}
+            kbn = {sd: f"{sd}_Calf" for sd in "LR" if f"{sd}_Calf" in sarm.pose.bones}
+            hbn = next((n for n in ("Hip", "Pelvis") if n in sarm.pose.bones), None)
+            kser = {sd: np.zeros((len(frames), 3)) for sd in kbn}
+            hser = np.zeros((len(frames), 3))
+            lser = {sd: np.zeros(len(frames)) for sd in bj}
             for t_, f in enumerate(frames):
                 scene.frame_set(f + off)
                 for sd, bn in fbn.items():
                     Mw = np.array(sarm.matrix_world @ sarm.pose.bones[bn].matrix)
                     frot[sd][t_] = Mw[:3, :3] / np.maximum(np.linalg.norm(Mw[:3, :3], axis=0), 1e-12)
                     fhead[sd][t_] = Mw[:3, 3] * k
+                for sd, bn in kbn.items():
+                    kser[sd][t_] = np.array(sarm.matrix_world @ sarm.pose.bones[bn].matrix)[:3, 3] * k
+                if hbn:
+                    hser[t_] = np.array(sarm.matrix_world @ sarm.pose.bones[hbn].matrix)[:3, 3] * k
                 dg = bpy.context.evaluated_depsgraph_get()
                 ev = sm.evaluated_get(dg)
                 me = ev.to_mesh()
@@ -1900,7 +1950,12 @@ def source_clips(stretch, P0, path, names, sinks, boot=None):
                     sser[nm][t_] = sink_frame(sk, Pf)[0]
                 for sd, jx in bj.items():
                     bser[sd][t_] = c2[jx].mean(axis=0) * k
+                    lser[sd][t_] = float(c2[jx][:, 2].min()) * k
             out[name] = series
+            if kbn and hbn:
+                SRC_KNEE[name] = dict(kser, hip=hser)
+            if bj:
+                SRC_LOW[name] = lser
             if bj:
                 SRC_BOOT[name] = bser
             if fbn:
@@ -2002,7 +2057,7 @@ def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
                                   "toe_mesh", "toe_bone", "ankle", "knee_flex", "knee_side", "knee_yaw",
                                   "knee_foot", "knee_tilt", "knee_geo_yaw", "knee_geo_foot", "body_dev", "body_dev95",
                                   "body_nonrigid", "cap_dev", "body_strain", "shin_tilt", "support_x",
-                                  "ankle_roll", "toe_yaw", "toe_roll")}
+                                  "ankle_roll", "toe_yaw", "toe_roll", "yaw_joint")}
     S["low_region"] = [""] * T
     support = np.zeros((T, len(foot.idx)), bool)
     P0 = foot.P0
@@ -2035,6 +2090,10 @@ def foot_series(foot, pos, mats, rest_inv, knee, fps, edges_body=None):
         Af = mats[leg["Foot"]][t] @ rest_inv[leg["Foot"]]
         At = mats[leg["ToeBase"]][t] @ rest_inv[leg["ToeBase"]]
         Ac = mats[leg["Calf"]][t] @ rest_inv[leg["Calf"]]
+        # 1.7: the heading of the line from the ankle (Foot's head) to the ball joint (ToeBase's head), as review-5's
+        # integ-r5-8 read a turn's swing boot (the sole's own heading, "yaw", can stay one way while it turns back)
+        hj = mats[leg["ToeBase"]][t][:3, 3] - mats[leg["Foot"]][t][:3, 3]
+        S["yaw_joint"][t] = math.degrees(math.atan2(hj[1], hj[0]))
         Rf, Rt_, Rca = ortho(Af[:3, :3]), ortho(At[:3, :3]), ortho(Ac[:3, :3])
         v = (Rf.T @ Rt_) @ foot.d0
         S["toe_bone"][t] = math.degrees(math.atan2(v[2], v @ foot.d0))
@@ -2342,6 +2401,24 @@ def analyze_action(name, cls, cyclic, cyc_why, frames, fps, feet, pos, mats, res
                 fast["read_in"] = "world (clip plus the motion JSON's travel curve)"
             rep["feet"][s]["fast_near_floor"] = fast
             slide_vs_source(rep["feet"][s]["slide_contacts"], pos[s], src_c, frames, fps, travel=world)
+        sk = SRC_KNEE.get(name) or {}
+        if rig.hip and s in sk and len(sk[s]) == T:
+            kw = knee_whip(mats[rig.leg[s]["Calf"]][:, :3, 3], mats[rig.hip][:, :3, 3], sk[s], sk["hip"], frames)
+            if kw is not None:
+                rep["feet"][s]["knee_whip"] = kw
+        sl_ = (SRC_LOW.get(name) or {}).get(s)
+        if sl_ is not None and len(sl_) == T:
+            rep["feet"][s]["landing_speed"] = landing_speeds(series[s]["low"], sl_, contact[s], frames)
+        if cls == "turn":
+            # each swing read on the sole's heading and on the ankle-to-ball-joint line's; the larger turn back counts
+            sw_ = swing_heading(series[s]["yaw"], contact[s], frames)
+            for a_, b_ in zip(sw_, swing_heading(series[s]["yaw_joint"], contact[s], frames)):
+                a_["sole_reversal_deg"], a_["joint_reversal_deg"] = a_["reversal_deg"], b_["reversal_deg"]
+                a_["measure"] = "the sole"
+                if b_["reversal_deg"] > a_["reversal_deg"]:
+                    a_.update(reversal_deg=b_["reversal_deg"], frame=b_["frame"], turn_deg=b_["turn_deg"],
+                              measure="the ankle-to-ball-joint line")
+            rep["feet"][s]["swing_heading"] = sw_
     # hard parts
     if hard:
         rep["hard_parts"] = {nm: {"bone": hard_parts[nm]["bone"], "max_nonrigid_mm": r1(mm * hard[nm].max()),
@@ -3011,6 +3088,100 @@ def slide_vs_source(slides, P, src_c, frames, fps, travel=None):
         sc["speed_x_source_mps"] = [r1(float(vb[j]), 3), r1(float(vs[j]), 3)]
 
 
+def knee_whip(knee, hip, knee_s, hip_s, frames):
+    """1.7 (review-5 gait-r5-1): the knee's speed against the hip (the knee's position minus the Hip joint's, so a
+    clip's travel cancels), per frame, against the source clip's same knee: read where the source's knee moves more
+    than KNEE_WHIP_SRC_MM a frame; the largest ratio, its frame and both speeds, and every run of frames over the
+    limit (the lead's kneewhip.py: a turn's L knee whipped 109 mm a frame against the source's 49). None where the
+    source's knee never moves that fast."""
+    kb = (np.asarray(knee, float) - np.asarray(hip, float)) * 1000.0
+    ks = (np.asarray(knee_s, float) - np.asarray(hip_s, float)) * 1000.0
+    vb = np.r_[0.0, np.linalg.norm(np.diff(kb, axis=0), axis=1)]
+    vs1 = np.r_[0.0, np.linalg.norm(np.diff(ks, axis=0), axis=1)]
+    # 1.8 (review-6 gait-r6-10): against the source's largest speed within KNEE_WHIP_WINDOW frames either side (frame
+    # 0 has no speed and is left out of the window)
+    w = int(KNEE_WHIP_WINDOW)
+    vs = vs1.copy()
+    for i in range(1, len(vs1)):
+        vs[i] = vs1[max(1, i - w):i + w + 1].max()
+    read = vs1 > KNEE_WHIP_SRC_MM  # the frames 1.7 read (the source's knee itself moving that fast)
+    read[0] = False
+    if not read.any():
+        return None
+    x = np.where(read, vb / np.maximum(vs, 1e-9), 0.0)
+    x1 = np.where(read, vb / np.maximum(vs1, 1e-9), 0.0)
+    j = int(np.argmax(x))
+    lim = SPEC["knee_whip_x"][0]
+    bad = np.where(x > lim)[0].tolist()
+    runs = []
+    for i in bad:
+        if runs and i == runs[-1][-1] + 1:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    return {"worst_x": r1(float(x[j]), 2), "frame": int(frames[j]), "build_mm": r1(float(vb[j]), 1),
+            "source_mm": r1(float(vs[j]), 1), "source_frame_mm": r1(float(vs1[j]), 1),
+            "frame_x": r1(float(x1[j]), 2), "worst_frame_x": r1(float(x1.max()), 2), "window": w,
+            "peak_mm": r1(float(vb.max()), 1), "source_peak_mm": r1(float(vs1.max()), 1),
+            "peak_x": r1(float(vb.max() / max(vs1.max(), 1e-9)), 2),
+            "frames_read": int(read.sum()), "source_floor_mm": KNEE_WHIP_SRC_MM,
+            "runs": [{"frames": [int(frames[g[0]]), int(frames[g[-1]])], "worst_x": r1(float(x[g].max()), 2),
+                      "frame": int(frames[g[int(np.argmax(x[g]))]]),
+                      "frame_x": r1(float(x1[g[int(np.argmax(x[g]))]]), 2)} for g in runs]}
+
+
+def landing_speeds(low, low_s, planted, frames):
+    """1.7 (review-5 ground-r5-1): each contact's lowest point coming down into its first frame (mm a frame, the move
+    from the frame before) against the source clip's boot (its own lowest point, uncorrected: the source's height
+    is off by its boot's own lift, the speed is not). Read for every contact that starts after the clip's first
+    frame."""
+    low = np.asarray(low, float)
+    low_s = np.asarray(low_s, float)
+    c = np.asarray(planted, bool)
+    out = []
+    for i in range(1, len(c)):
+        if c[i] and not c[i - 1]:
+            vb = 1000.0 * (low[i - 1] - low[i])
+            vs = 1000.0 * (low_s[i - 1] - low_s[i])
+            out.append({"frame": int(frames[i]), "down_mm": r1(vb, 1), "source_down_mm": r1(vs, 1),
+                        "x": (r1(vb / vs, 2) if vs > 1.0 else None),
+                        "before_mm": [r1(1000.0 * (low[k - 1] - low[k]), 1) for k in range(max(1, i - 2), i + 1)],
+                        "source_before_mm": [r1(1000.0 * (low_s[k - 1] - low_s[k]), 1) for k in range(max(1, i - 2), i + 1)]})
+    return out
+
+
+def swing_heading(yaw, planted, frames):
+    """1.7 (review-5 integ-r5-8): in a turn, each swing's boot heading should move one way, from its lift-off heading
+    toward its landing heading: the largest turn back against that way (degrees) per swing of 3 frames or more. The
+    caller reads it on the sole's heading and on the ankle-to-ball-joint line's, and keeps the larger."""
+    y = np.unwrap(np.radians(np.asarray(yaw, float)))
+    c = np.asarray(planted, bool)
+    out = []
+    i = 0
+    T = len(c)
+    while i < T:
+        if c[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < T and not c[j + 1]:
+            j += 1
+        a, b = max(0, i - 1), min(T - 1, j + 1)
+        if j - i + 1 >= 3:
+            seg = np.degrees(y[a:b + 1])
+            d = 1.0 if seg[-1] >= seg[0] else -1.0
+            best, rev, at = seg[0], 0.0, a
+            for k, v in enumerate(seg):
+                if d * (v - best) > 0:
+                    best = v
+                if d * (best - v) > rev:
+                    rev, at = d * (best - v), a + k
+            out.append({"frames": [int(frames[i]), int(frames[j])], "turn_deg": r1(float(seg[-1] - seg[0]), 1),
+                        "reversal_deg": r1(float(rev), 1), "frame": int(frames[at])})
+        i = j + 1
+    return out
+
+
 def pops(S, contact, fps):
     """Jolts: second differences far above the clip's own norm (foot path, foot pitch, knee)."""
     T = len(S["low"])
@@ -3409,7 +3580,14 @@ def spec_check(rep):
                         ww = ww[fall_upright(pitch[ww], roll[ww], shin[ww])]
                     if cls == "turn":  # pivoting on the ball is allowed
                         pivot = (ball[ww] * 1000 >= tch[0]) & (ball[ww] * 1000 <= tch[1]) & (heel[ww] * 1000 > tch[1])
-                        ww = ww[~pivot]
+                        # 1.7 (review-5 gait-r5-3): and the heel on its way up or down about the ball, as the standing
+                        # class's resting heel (ruling R6): the heel 1.5 mm or more above the ball, toe down, the toes
+                        # lying on the floor. feet 1.6 ramps a pivot's heel over PIVOT_HEEL_RAMP_S as the critic asked,
+                        # so its last frame down reads 4.5 mm and -3.1 deg (Skywright's R, f67)
+                        on_b = (ball[ww] * 1000 >= tch[0]) & (ball[ww] * 1000 <= tch[1])
+                        ramp = on_b & ((heel[ww] - ball[ww]) * 1000 >= 1.5) & (pitch[ww] < 0) & (
+                            np.abs(toe_b[ww] + pitch[ww]) <= 1.5)
+                        ww = ww[~(pivot | ramp)]
                     if cls == "standing":
                         # 1.6 (review-4 decision 4, ruling R6): a heel raised with the ball on the floor (a resting
                         # leg, as the source stands) is allowed; the ball's stillness is the stance's skating rule.
@@ -3487,6 +3665,32 @@ def spec_check(rep):
                     "fast_near_floor_x", rn["speed_x_max"] - lim,
                     f"off its contact {rn['low_mm']} mm above the floor at frame {rn['frame']}, the boot moves "
                     f"{rn['speed_mps']} m/s against the source clip's {rn['source_mps']} m/s ({rn['n']} frames)")
+            kw = fr.get("knee_whip") or {}
+            for rn in kw.get("runs", []):
+                lim = SPEC["knee_whip_x"][0]
+                add(name, s, "knee_whip", [rn["frames"]], rn["worst_x"], f"<= {lim:g}x the source", "x",
+                    "knee_whip_x", rn["worst_x"] - lim,
+                    f"the knee against the hip moves {rn['worst_x']}x the source clip's fastest within "
+                    f"{kw.get('window', 0)} frames at frame {rn['frame']} ({rn.get('frame_x', rn['worst_x'])}x frame by "
+                    f"frame; clip worst {kw['worst_x']}x at {kw['frame']}: {kw['build_mm']} mm a frame against "
+                    f"{kw['source_mm']}; peak {kw['peak_mm']} against the source's {kw['source_peak_mm']}, "
+                    f"{kw.get('peak_x', '-')}x)", sev="S2")
+            for ls in fr.get("landing_speed") or []:
+                lim = SPEC["landing_speed_x"][0]
+                if ls["x"] is not None and ls["down_mm"] > 5.0 and ls["x"] > lim:
+                    add(name, s, "landing_speed", [[ls["frame"], ls["frame"]]], ls["x"], f"<= {lim:g}x the source",
+                        "x", "landing_speed_x", ls["x"] - lim,
+                        f"the lowest point comes down {ls['down_mm']} mm into the contact's first frame against the "
+                        f"source boot's {ls['source_down_mm']} (the 3 frames before: {ls['before_mm']} against "
+                        f"{ls['source_before_mm']})")
+            for sh in fr.get("swing_heading") or []:
+                lim = SPEC["swing_heading_reversal_deg"][0]
+                if sh["reversal_deg"] > lim:
+                    add(name, s, "swing_heading", [sh["frames"]], sh["reversal_deg"], f"<= {lim:g}", "deg",
+                        "swing_heading_reversal_deg", sh["reversal_deg"] - lim,
+                        f"the swing's boot heading ({sh.get('measure', 'the sole')}) turns {sh['turn_deg']} deg in "
+                        f"all and back {sh['reversal_deg']} "
+                        f"deg against that way (at frame {sh['frame']})")
             for hv in fr.get("hovers", []):
                 lim = SPEC["touch_mm"][0][1]
                 add(name, s, "hover", [hv["frames"]], hv["median_mm"], f"<= {lim:+.0f} (standing on the floor)", "mm",
@@ -3696,11 +3900,17 @@ def spec_check(rep):
                 for key in ("foot_path_mps2", "pitch_dps2"):
                     a = pp[key]["a"]
                     med = max(pp[key]["median"], 1e-9)
+                    hits = {}  # 1.7 (review-5 ground-r5-10): one row per frame and kind, naming every event in it
                     for i in edges_i:
                         lo_, hi_ = max(0, i - 3), min(len(a), i + 2)
                         if hi_ <= lo_:
                             continue
                         j = lo_ + int(np.argmax(a[lo_:hi_]))
+                        ev_ = slide_edge[i] if i in slide_edge else ('plant' if c[i] else 'lift')
+                        hits.setdefault(j, [])
+                        if ev_ not in hits[j]:
+                            hits[j].append(ev_)
+                    for j, evs in sorted(hits.items()):
                         ratio = a[j] / med
                         floor_ = 5.0 if key == "foot_path_mps2" else 3000.0
                         if ratio > SPEC["pop_ratio"][0] and a[j] > floor_:
@@ -3710,7 +3920,7 @@ def spec_check(rep):
                                 f"<= {max(SPEC['pop_ratio'][0] * med, floor_):.0f} ({SPEC['pop_ratio'][0]:.0f}x the "
                                 f"clip's median, at least {floor_:.0f})", u_, "pop_ratio", 0,
                                 f"{'foot path' if key.startswith('foot') else 'foot pitch'} jolt at a "
-                                f"{slide_edge[i] if i in slide_edge else ('plant' if c[i] else 'lift')}: "
+                                f"{' and a '.join(evs)}: "
                                 + (f"the clip's median is {med:.1f} {u_} (its feet are mostly still), so the limit is "
                                    f"the floor of {floor_:.0f}" if still else
                                    f"{ratio:.1f}x the clip's median of {med:.1f} {u_}"))
@@ -4636,6 +4846,9 @@ def main(argv):
                    help="a source clip file the build's clips came from (repeatable; looked in first, in the order "
                         "given, then the part map's mesh source): the clips cloth_stretch and hard_sink are judged "
                         "against")
+    p.add_argument("--source-last", action="append", default=[],
+                   help="1.8: a source clip file looked in after the part map's mesh source (repeatable): for clips "
+                        "no Tripo file has, such as the driver's push (its no-feet build)")
     p.add_argument("--sub", type=int, default=1, help="also sample N-1 points between keys (2: half frames)")
     p.add_argument("--class", dest="classes", help="name=class,... (walk, push, run, turn, jump, climb, fall, seated, standing, other)")
     p.add_argument("--cyclic", default="", help="comma-separated actions to treat as loops")
@@ -4658,6 +4871,7 @@ def main(argv):
     print(f"foot_check {TOOL_VERSION}: {a.model} at {fps} fps")
     measure.keep_scale = True  # the CLI keeps the final size for the renders
     SOURCES[:] = [os.path.abspath(x) for x in a.source]
+    SOURCES_LAST[:] = [os.path.abspath(x) for x in a.source_last]
     rep = measure(arm, height=a.height, actions=[x for x in (a.actions or "").split(",") if x] or None,
                   parts=a.parts, classes=_kv_list(a.classes), cyclic=[x for x in a.cyclic.split(",") if x],
                   not_cyclic=[x for x in a.not_cyclic.split(",") if x], part_roles=_kv_list(a.part_roles),

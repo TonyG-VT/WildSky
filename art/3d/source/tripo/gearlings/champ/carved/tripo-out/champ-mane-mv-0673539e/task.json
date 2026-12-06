@@ -1,0 +1,43 @@
+{
+  "task_id": "0673539e-ff47-4e4d-950c-611a25c0dc6f",
+  "type": "edit_multiview",
+  "status": "success",
+  "input": {
+    "prompts": [
+      {
+        "view": "front",
+        "prompt": "Change only the mane, forelock and tail into hand-carved wood, like an antique carved rocking horse: the mane is a row of smooth, wavy, S-shaped carved locks lying flat along the neck, each lock a flat-topped strand with crisp V-shaped chisel grooves between the locks, and the forelock is one carved curl between the ears. The tail is a short carved curl with crisp chisel grooves following the curl. Satin cream paint with fine beech wood grain showing through. No braid, no twisted ropes, no puffy rounded lobes. Keep the pony's body, head, face, eyes, colours, leaves, rockers, tulip key and pose exactly the same."
+      },
+      {
+        "view": "left",
+        "prompt": "Change only the mane, forelock and tail into hand-carved wood, like an antique carved rocking horse: the mane is a row of smooth, wavy, S-shaped carved locks lying flat along the back of the neck from the ears to the withers, each lock a flat-topped strand with crisp V-shaped chisel grooves between the locks; the tail is a short carved curl with crisp chisel grooves following the curl. Satin cream paint with fine beech wood grain showing through. No braid, no twisted ropes, no puffy rounded lobes. Keep everything else exactly the same."
+      },
+      {
+        "view": "back",
+        "prompt": "Change only the mane and tail into hand-carved wood, like an antique carved rocking horse: seen from behind, the mane is a row of smooth, wavy carved locks lying flat along the back of the neck and falling to both sides, each lock a flat-topped strand with crisp V-shaped chisel grooves between the locks, not a braid; the tail is a short carved curl with crisp chisel grooves following the curl. Satin cream paint with fine beech wood grain showing through. No braid, no twisted ropes, no puffy rounded lobes. Keep everything else exactly the same."
+      },
+      {
+        "view": "right",
+        "prompt": "Change only the mane, forelock and tail into hand-carved wood, like an antique carved rocking horse: the mane is a row of smooth, wavy, S-shaped carved locks lying flat along the neck, each lock a flat-topped strand with crisp V-shaped chisel grooves between the locks, and the forelock is one carved curl between the ears; the tail is a short carved curl with crisp chisel grooves following the curl. Satin cream paint with fine beech wood grain showing through. No braid, no twisted ropes, no puffy rounded lobes. Keep everything else exactly the same."
+      }
+    ],
+    "model_version": "default",
+    "original_task_id": "27afd0d7-2abc-46c4-acbb-40ad99ad5b4e"
+  },
+  "output_fields": [
+    "generate_multiview_image.front_view_url",
+    "generate_multiview_image.left_view_url",
+    "generate_multiview_image.back_view_url",
+    "generate_multiview_image.right_view_url"
+  ],
+  "credits_consumed": 20,
+  "created_at": "2026-11-05T19:44:43.553Z",
+  "completed_at": "2026-11-05T19:45:14.140789Z",
+  "files": [
+    "generate_multiview_image.front_view.jpeg",
+    "generate_multiview_image.left_view.jpeg",
+    "generate_multiview_image.back_view.jpeg",
+    "generate_multiview_image.right_view.jpeg",
+    "preview.png"
+  ]
+}

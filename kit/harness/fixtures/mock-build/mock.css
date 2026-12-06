@@ -101,49 +101,6 @@ body {
   top: 32px;
 }
 
-/* Tassel's touch area, kept over Tassel on screen by the page */
-#tassel-area {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 2px dashed rgba(255, 220, 80, 0.7);
-  box-sizing: border-box;
-  z-index: 24;
-  touch-action: none;
-}
-
-/* audio.captions.style */
-#caption {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 48px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: 1200px;
-  padding: 8px 16px;
-  color: #ffffff;
-  background-color: rgba(0, 0, 0, 0.6);
-  font-family: system-ui, sans-serif;
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 400;
-  text-align: center;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  outline: none;
-  animation: none;
-  transition: none;
-  opacity: 1;
-  z-index: 25;
-  pointer-events: none;
-}
-
 #error-text {
   position: fixed;
   left: 50%;

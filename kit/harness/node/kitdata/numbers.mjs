@@ -1,16 +1,39 @@
-// The kit's numbers, read from kit/m1-roost.yaml's own words (kit/harness/DESIGN.md §3). Each name has a
-// YAML path and a pattern; the pattern must match exactly once in the text at that path, or kit-data fails
-// and names the path. So a spec edit that changes a number needs no code change, and one that rewords a
-// sentence fails loudly instead of being read wrong.
+// The kit's numbers, read from the kit's own words (kit/harness/DESIGN.md §3). Each name has a YAML path
+// and a pattern; the pattern must match exactly once in the text at that path, or kit-data fails and names
+// the path. So a spec edit that changes a number needs no code change, and one that rewords a sentence fails
+// loudly instead of being read wrong. A path is in kit/m1-roost.yaml, or, written `sheet:<path>`, in
+// kit/m1-scoring.yaml (the movement and contact measures' numbers live there since 1.0.0, M5).
 //
-// Written against kit/m1-roost.yaml 0.12.0. AGREES lists the places where the kit states one of these
-// numbers a second time; kit-data fails if the two ever differ.
+// Written against kit/m1-roost.yaml and kit/m1-scoring.yaml 1.0.0. AGREES lists the places where the kit
+// states one of these numbers a second time; kit-data fails if the two ever differ.
 
 export class KitDataError extends Error {
   constructor(path, message) {
     super(`${path}: ${message}`);
     this.name = 'KitDataError';
     this.path = path;
+    this.detail = message;
+  }
+}
+
+// `sheet:<path>` is a path in kit/m1-scoring.yaml; any other path is in kit/m1-roost.yaml.
+export const SHEET = 'sheet:';
+
+// The document a path is in, and the path inside it. A sheet path with no sheet read fails, naming it.
+function docFor(docs, path) {
+  if (!path.startsWith(SHEET)) return [docs.spec, path];
+  if (!docs.sheet) throw new KitDataError(path, 'needs kit/m1-scoring.yaml, which was not read');
+  return [docs.sheet, path.slice(SHEET.length)];
+}
+
+// Runs fn(doc, innerPath) for a path in either document; an error comes back named by the whole path.
+function inDoc(docs, path, fn) {
+  const [doc, inner] = docFor(docs, path);
+  try {
+    return fn(doc, inner);
+  } catch (err) {
+    if (err instanceof KitDataError && inner !== path) throw new KitDataError(path, err.detail);
+    throw err;
   }
 }
 
@@ -146,26 +169,14 @@ export const NUMBERS = [
   ['follow_m', 'gearlings.follow.near', String.raw`within ${N} m of it\b`, 1, 'm'],
   ['home_m', 'gearlings.going_home.what', String.raw`within ${N} m of the roost's front`, 1, 'm'],
   ['hop_ms', 'gearlings.going_home.what', String.raw`takes ${N} ${S} from setting off`, 1, 's'],
-  ['found_line_ms', 'rafi.reactions.when.what', String.raw`${N} ${S} after the landing that finishes the group`, 1, 's'],
-  ['chime1_ms', 'audio.counting_chimes.timing.what', String.raw`Chime 1 starts ${N} ${S} after`, 1, 's'],
+  ['chime1_ms', 'audio.counting_chimes.timing.what', String.raw`Chime 1 starts ${N} ${S} after Rafi chalks the tenth mark \(the tally event whose marks are 10\)`, 1, 's'],
   ['chime_gap_ms', 'audio.counting_chimes.timing.what', String.raw`chimes start ${N} ${S} apart`, 1, 's'],
   ['bell_ms', 'audio.counting_chimes.timing.what', String.raw`bell\.ten starts ${N} ${S} after chime 10`, 1, 's'],
   ['cheer_ms', 'audio.counting_chimes.timing.what', String.raw`cheer starts ${N} ${S} after bell\.ten`, 1, 's'],
   ['wind_edge_far_m', 'audio.wind.mix.what', String.raw`silent more than ${N} m from the edge`, 1, 'm'],
   ['wind_edge_near_m', 'audio.wind.mix.what', String.raw`delivered level within ${N} m of it`, 1, 'm'],
   ['wind_gust_from', 'audio.wind.mix.what', String.raw`silent at ${N} or less`, 1, 'num'],
-  ['caption_font_px', 'audio.captions.style.what', String.raw`\bsize ${N} CSS pixels`, 1, 'px'],
-  ['caption_line_px', 'audio.captions.style.what', String.raw`line height ${N} CSS pixels`, 1, 'px'],
-  ['caption_pad_y_px', 'audio.captions.style.what', String.raw`padding of ${N} CSS pixels above and below`, 1, 'px'],
-  ['caption_pad_x_px', 'audio.captions.style.what', String.raw`above and below and ${N} at the sides`, 1, 'px'],
-  ['caption_max_w_px', 'audio.captions.style.what', String.raw`at most ${N} CSS pixels wide`, 1, 'px'],
-  ['caption_bottom_px', 'audio.captions.style.what', String.raw`bottom edge ${N} CSS pixels above the bottom of the page`, 1, 'px'],
-  ['tap_gap_ms', 'tassel.asking.what', String.raw`less than ${N} ${S} after the last tap`, 1, 's'],
   ['point_deg', 'tassel.pointing_the_way.goal', String.raw`the tail points within ${N} degrees`, 1, 'num'],
-  ['first_cue_ms', 'tassel.help.offers.first_cue.what', String.raw`in the first ${N} ${S}`, 1, 's'],
-  ['stuck_ms', 'tassel.help.offers.stuck.what', String.raw`stuck after ${N} ${S}`, 1, 's'],
-  ['offer_open_ms', 'tassel.help.offers.declined.what', String.raw`not taken within ${N} ${S}`, 1, 's'],
-  ['declined_quiet_ms', 'tassel.help.offers.declined.what', String.raw`no new offer comes for ${N} ${S}`, 1, 's'],
   ['fall_ms', 'tassel.fall_return.says', String.raw`within ${N} ${S}`, 1, 's'],
   ['fall_depth_m', 'tassel.fall_return.fall', String.raw`ends up more than ${N} m below`, 1, 'm'],
   ['safe_edge_m', 'tassel.fall_return.safe_ground', String.raw`at least ${N} m from any edge`, 1, 'm'],
@@ -196,7 +207,6 @@ export const NUMBERS = [
   ['r3_max_ms', 'capture_routes.routes[R3-homecoming].seconds', String.raw`at most ${N}`, 1, 's'],
   ['r6_r1_ms', 'capture_routes.routes[R6-lowest].action', String.raw`R1's first ${N} ${S}`, 1, 's'],
   ['r6_r2_ms', 'capture_routes.routes[R6-lowest].action', String.raw`R2's first ${N} ${S}`, 1, 's'],
-  ['r8_tap_ms', 'capture_routes.routes[R8-help].action', String.raw`taps ${N} ${S} apart`, 1, 's'],
   ['r9_last_ms', 'capture_routes.routes[R9-busiest].action', String.raw`For the last ${N} ${S}`, 1, 's'],
   ['repeats', 'measurement.repeats', String.raw`runs ${N} times`, 1, 'count'],
   ['spread', 'measurement.repeats', String.raw`differ by more than ${N}%`, 1, 'pct'],
@@ -211,8 +221,7 @@ export const NUMBERS = [
   ['slow_down_bps', 'measurement.download', String.raw`; and ${N} Mbps down, ${N} Mbps up and ${N} ms latency`, 1, 'Mbps'],
   ['slow_up_bps', 'measurement.download', String.raw`; and ${N} Mbps down, ${N} Mbps up and ${N} ms latency`, 2, 'Mbps'],
   ['slow_rtt_ms', 'measurement.download', String.raw`; and ${N} Mbps down, ${N} Mbps up and ${N} ms latency`, 3, 'ms'],
-  ['tally_ms', 'gates.list[G1-roost-end-to-end].check', String.raw`comes within ${N} ${S} and before`, 1, 's'],
-  ['g1_seen', 'gates.list[G1-roost-end-to-end].check', String.raw`at least ${N}% of the points`, 1, 'pct'],
+  ['tally_ms', 'rafi.tally.each_gearling_home', String.raw`comes within ${N} ${S} and before`, 1, 's'],
   ['g4_17_share', 'gates.list[G4-frame-rate].check', String.raw`${N}% of frames under ${N} ms and ${N}% under ${N} ms`, 1, 'pct'],
   ['g4_17_ms', 'gates.list[G4-frame-rate].check', String.raw`${N}% of frames under ${N} ms and ${N}% under ${N} ms`, 2, 'ms'],
   ['g4_20_share', 'gates.list[G4-frame-rate].check', String.raw`${N}% of frames under ${N} ms and ${N}% under ${N} ms`, 3, 'pct'],
@@ -225,15 +234,14 @@ export const NUMBERS = [
   ['view_share', 'gates.list[G10-feel].check', String.raw`at least ${N}% of it in at least ${N}% of frames`, 1, 'pct'],
   ['view_frames', 'gates.list[G10-feel].check', String.raw`at least ${N}% of it in at least ${N}% of frames`, 2, 'pct'],
   ['g10_falls', 'gates.list[G10-feel].check', String.raw`over ${N} falls`, 1, 'count'],
-  ['g10_jumps', 'gates.list[G10-feel].check', String.raw`tested ${N} times each way`, 1, 'count'],
-  ['jump_grace_ms', 'gates.list[G10-feel].jump_forgiveness.what', String.raw`up to ${N} ${S} after walking off`, 1, 's'],
-  ['g12_tap_ms', 'gates.list[G12-help-ladder].check', String.raw`then taps ${N} ${S} apart`, 1, 's'],
-  ['g12_merge_ms', 'gates.list[G12-help-ladder].check', String.raw`taps twice ${N} ${S} apart`, 1, 's'],
-  ['g12_frames', 'gates.list[G12-help-ladder].check', String.raw`within (one|two|three|\d+) frames? of the roost-core-call event`, 1, 'word'],
-  ['sweep_m_per_s', 'gates.list[G14-movement].check', String.raw`, at ${N} m/s, each aimed through`, 1, 'num'],
-  ['sweep_hz', 'gates.list[G14-movement].check', String.raw`at ${N} frames a second of piece time`, 1, 'count'],
-  ['route_fault_m', 'gates.list[G14-movement].check', String.raw`of the same sequence, within ${N} m,`, 1, 'm'],
-  ['contact_mm', 'gates.list[G15-contact].check', String.raw`is ever more than ${N} mm inside one of those shapes`, 1, 'num'],
+  // jump forgiveness: K26's since 1.0.0 (M7); g10_jumps keeps its name
+  ['g10_jumps', 'player.jump_forgiveness.checked', String.raw`tested ${N} times each way`, 1, 'count'],
+  ['jump_grace_ms', 'player.jump_forgiveness.what', String.raw`up to ${N} ${S} after walking off`, 1, 's'],
+  // the movement and contact measures, scored in the sheet since 1.0.0 (M5)
+  ['sweep_m_per_s', `${SHEET}feel.measures.list[G14-movement].measured`, String.raw`, at ${N} m/s, each aimed through`, 1, 'num'],
+  ['sweep_hz', `${SHEET}feel.measures.list[G14-movement].measured`, String.raw`at ${N} frames a second of piece time`, 1, 'count'],
+  ['route_fault_m', `${SHEET}feel.measures.list[G14-movement].measured`, String.raw`of the same sequence, within ${N} m,`, 1, 'm'],
+  ['contact_mm', `${SHEET}feel.measures.list[G15-contact].measured`, String.raw`is ever more than ${N} mm inside one of those shapes`, 1, 'num'],
 ];
 
 // Where the kit states a number a second time: [name, path, pattern, group, unit, times]. The pattern must
@@ -245,20 +253,21 @@ export const AGREES = [
   ['view_share', 'camera.keep_in_view.rule', String.raw`shows at least ${N}% of it in ${N}% of frames`, 1, 'pct'],
   ['view_frames', 'camera.keep_in_view.rule', String.raw`shows at least ${N}% of it in ${N}% of frames`, 2, 'pct'],
   ['r3_after_cheer_ms', 'capture_routes.routes[R3-homecoming].seconds', String.raw`until ${N} ${S} after the cheer starts`, 1, 's'],
-  ['offer_open_ms', 'gates.list[G12-help-ladder].check', String.raw`closes as declined after ${N} ${S}`, 1, 's'],
-  ['declined_quiet_ms', 'gates.list[G12-help-ladder].check', String.raw`no new offer for the next ${N} ${S}`, 1, 's'],
-  ['r8_tap_ms', 'gates.list[G12-help-ladder].check', String.raw`then taps ${N} ${S} apart`, 1, 's'],
-  ['jump_grace_ms', 'gates.list[G10-feel].jump_forgiveness.what', String.raw`up to ${N} ${S} before landing`, 1, 's'],
-  ['contact_mm', 'gates.list[G15-contact].check', String.raw`never more than ${N} mm into the surface beneath them`, 1, 'num'],
-  ['contact_mm', 'gates.list[G14-movement].check', String.raw`more than ${N} mm (?:inside|under)\b`, 1, 'num', 3],
+  ['jump_grace_ms', 'player.jump_forgiveness.what', String.raw`up to ${N} ${S} before landing`, 1, 's'],
+  ['tally_ms', `${SHEET}feel.checklist.items[K10-rafi].check`, String.raw`comes within ${N} ${S} and before`, 1, 's'],
+  ['g10_jumps', `${SHEET}feel.checklist.items[K26-jump-forgiveness].check`, String.raw`tested ${N} times each way`, 1, 'count'],
+  ['contact_mm', `${SHEET}feel.measures.list[G15-contact].measured`, String.raw`never more than ${N} mm into the surface beneath them`, 1, 'num'],
+  ['contact_mm', `${SHEET}feel.measures.list[G14-movement].measured`, String.raw`more than ${N} mm (?:inside|under)\b`, 1, 'num', 3],
 ];
 
-export function extractNumbers(doc) {
+// doc: kit/m1-roost.yaml; sheet: kit/m1-scoring.yaml, for the `sheet:` paths (null when it wasn't read).
+export function extractNumbers(doc, sheet = null) {
+  const docs = { spec: doc, sheet };
   const n = {};
   const errors = [];
   for (const [name, path, re, group, unit] of NUMBERS) {
     try {
-      const m = matchOnce(doc, path, re);
+      const m = inDoc(docs, path, (d, p) => matchOnce(d, p, re));
       n[name] = UNITS[unit](path, m[group]);
     } catch (err) {
       errors.push(err instanceof KitDataError ? err : new KitDataError(path, err.message));
@@ -267,7 +276,7 @@ export function extractNumbers(doc) {
   for (const [name, path, re, group, unit, times = 1] of AGREES) {
     if (!(name in n)) continue; // its own failure is already reported
     try {
-      const text = textAt(doc, path);
+      const text = inDoc(docs, path, (d, p) => textAt(d, p));
       const all = [...text.matchAll(new RegExp(re, 'g'))];
       if (all.length !== times) throw new KitDataError(path, `/${re}/ matches ${all.length} times, not ${times} (it restates ${name})`);
       for (const m of all) {

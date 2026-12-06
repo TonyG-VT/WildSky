@@ -1,0 +1,2055 @@
+{
+ "format": "m1-world/1",
+ "made_by": "tools/art/m1/world/build_world.py (numbers in tools/art/m1/world/layout.py)",
+ "frame": "metres, glTF axes (+Y up). The origin is anchor.roost, the front middle of the roost at deck height; the roost faces +Z; +X is on the right of someone standing in front of the roost and facing it (kit layout.frame)",
+ "files": {
+  "haven-ground.glb": {
+   "bytes": 16052828,
+   "sha256": "028284ae10199842310a744b503849aeadf523d6ace3ca2f9b58aefa6844c853"
+  },
+  "haven-ground.blend": {
+   "bytes": 6965030,
+   "sha256": "7998c928bfa2046daefbabbc9b1e36eff23c3f3820786accfd79eb979a158e2b"
+  },
+  "islet.glb": {
+   "bytes": 8545304,
+   "sha256": "78bc659b2cdb1cd74a6bf120fbca8487a65ca0be44892478dfb8034b4a4d0616"
+  },
+  "islet.blend": {
+   "bytes": 893800,
+   "sha256": "355541f18f77a449b7d8fa1d09ca6729f77fcbf3840f16684d3492d8d31aaa0d"
+  },
+  "far-islands.glb": {
+   "bytes": 5805760,
+   "sha256": "93abcb5d40dc1d36b465000818062afc64688d1d06c696956f3f3c88dffa7a9c"
+  },
+  "far-islands.blend": {
+   "bytes": 2231795,
+   "sha256": "21e57bfe034a08e0b0c1e45cbbe63dd2b497f7b220991ecbad61ec1677f45990"
+  }
+ },
+ "anchors": {
+  "anchor.bank": {
+   "position": [
+    16.5,
+    -1.501123,
+    -26.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": true,
+   "what": "the middle of the bank's slope (it falls toward +X)"
+  },
+  "anchor.barrel": {
+   "position": [
+    26.262409,
+    1.026916,
+    13.042095
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": -90.0,
+   "z_axis": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "where the barrel stands on the dock, with gearling.06 inside (place.dock x spot.barrel)",
+   "from_prop": "place.dock x dock.glb spot.barrel"
+  },
+  "anchor.chalk_board": {
+   "position": [
+    3.622647,
+    0.822,
+    0.289687
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.130526,
+    0.0,
+    0.991445
+   ],
+   "yaw_deg": -15.0,
+   "z_axis": [
+    -0.258819,
+    0.0,
+    0.965926
+   ],
+   "on_ground": false,
+   "what": "the middle of the chalk board's writing face; its +Z faces out (place.chalk-board x spot.chalk_board)",
+   "from_prop": "place.chalk-board x chalk-board.glb spot.chalk_board"
+  },
+  "anchor.collision_post": {
+   "position": [
+    -2.0,
+    0.0,
+    12.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": true,
+   "what": "the middle of the collision post's foot, 2 m to the left of the start"
+  },
+  "anchor.edge_walk_end": {
+   "position": [
+    23.0,
+    -3.026771,
+    -20.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 180.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "on_ground": true,
+   "what": "the end of that walk, at the foot of the bank"
+  },
+  "anchor.edge_walk_start": {
+   "position": [
+    23.0,
+    0.035141,
+    -1.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 180.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "on_ground": true,
+   "what": "the start of the walk along the edge in R4"
+  },
+  "anchor.far.1": {
+   "position": [
+    -200.0,
+    25.0,
+    -440.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.976296,
+    0.0,
+    0.21644
+   ],
+   "yaw_deg": -155.0,
+   "z_axis": [
+    -0.422618,
+    0.0,
+    -0.906308
+   ],
+   "on_ground": false,
+   "what": "far island 1 (far-islands.glb node far.1)"
+  },
+  "anchor.far.2": {
+   "position": [
+    420.0,
+    -30.0,
+    -850.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.965926,
+    0.0,
+    0.258819
+   ],
+   "yaw_deg": 150.0,
+   "z_axis": [
+    0.5,
+    0.0,
+    -0.866026
+   ],
+   "on_ground": false,
+   "what": "far island 2 (far-islands.glb node far.2)"
+  },
+  "anchor.far.3": {
+   "position": [
+    -380.0,
+    120.0,
+    -1950.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.996195,
+    0.0,
+    0.087156
+   ],
+   "yaw_deg": -170.0,
+   "z_axis": [
+    -0.173648,
+    0.0,
+    -0.984808
+   ],
+   "on_ground": false,
+   "what": "far island 3 (far-islands.glb node far.3)"
+  },
+  "anchor.far.4": {
+   "position": [
+    760.0,
+    -105.0,
+    -280.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.819152,
+    0.0,
+    0.573577
+   ],
+   "yaw_deg": -110.0,
+   "z_axis": [
+    -0.939693,
+    0.0,
+    -0.34202
+   ],
+   "on_ground": false,
+   "what": "far island 4 (far-islands.glb node far.4)"
+  },
+  "anchor.gearling.04": {
+   "position": [
+    -21.535,
+    3.61088,
+    -1.75
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "where gearling.04 (Boing) waits on the roof's stone top (place.bakery x spot.gearling.04)",
+   "from_prop": "place.bakery x bakery.glb spot.gearling.04"
+  },
+  "anchor.gearling.05": {
+   "position": [
+    -21.334999,
+    3.61088,
+    -3.4
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "where gearling.05 (Dandy) waits on the roof's stone top (place.bakery x spot.gearling.05)",
+   "from_prop": "place.bakery x bakery.glb spot.gearling.05"
+  },
+  "anchor.gearling.07": {
+   "position": [
+    -2.5,
+    -0.028251,
+    -17.5
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.173648,
+    0.0,
+    0.984808
+   ],
+   "yaw_deg": 20.0,
+   "z_axis": [
+    0.34202,
+    0.0,
+    0.939693
+   ],
+   "on_ground": true,
+   "what": "where gearling.07 wanders in the long grass"
+  },
+  "anchor.gearling.08": {
+   "position": [
+    1.5,
+    0.032662,
+    -17.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.21644,
+    0.0,
+    0.976296
+   ],
+   "yaw_deg": -25.0,
+   "z_axis": [
+    -0.422618,
+    0.0,
+    0.906308
+   ],
+   "on_ground": true,
+   "what": "where gearling.08 wanders in the long grass"
+  },
+  "anchor.gearling.09": {
+   "position": [
+    2.0,
+    0.08803,
+    -21.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.087156,
+    0.0,
+    0.996195
+   ],
+   "yaw_deg": 10.0,
+   "z_axis": [
+    0.173648,
+    0.0,
+    0.984808
+   ],
+   "on_ground": true,
+   "what": "where gearling.09 wanders in the long grass"
+  },
+  "anchor.gearling.10": {
+   "position": [
+    -1.5,
+    0.095332,
+    -21.5
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.130526,
+    0.0,
+    0.991445
+   ],
+   "yaw_deg": -15.0,
+   "z_axis": [
+    -0.258819,
+    0.0,
+    0.965926
+   ],
+   "on_ground": true,
+   "what": "where gearling.10 wanders in the long grass"
+  },
+  "anchor.grass_far": {
+   "position": [
+    0.0,
+    0.061618,
+    -27.5
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": true,
+   "what": "the middle of the long grass's far side"
+  },
+  "anchor.grass_near": {
+   "position": [
+    0.0,
+    -0.004892,
+    -12.5
+   ],
+   "rotation_xyzw": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 180.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "on_ground": true,
+   "what": "the middle of the long grass's near side, toward the roost"
+  },
+  "anchor.islet": {
+   "position": [
+    40.0,
+    -11.5,
+    -24.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.173648,
+    0.0,
+    0.984808
+   ],
+   "yaw_deg": 20.0,
+   "z_axis": [
+    0.34202,
+    0.0,
+    0.939693
+   ],
+   "on_ground": false,
+   "what": "the middle of the islet's top"
+  },
+  "anchor.player_start": {
+   "position": [
+    0.0,
+    0.0,
+    12.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 180.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "on_ground": true,
+   "what": "where the player starts, facing the roost"
+  },
+  "anchor.rafi": {
+   "position": [
+    2.6,
+    0.0,
+    0.6
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": true,
+   "what": "where Rafi stands"
+  },
+  "anchor.roost": {
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": false,
+   "what": "the front middle of the roost at deck height; the roost faces +Z"
+  },
+  "anchor.sun": {
+   "position": [
+    -22.725973,
+    38.302223,
+    22.725973
+   ],
+   "rotation_xyzw": [
+    -0.390448,
+    -0.346829,
+    -0.161729,
+    0.837319
+   ],
+   "yaw_deg": -45.0,
+   "z_axis": [
+    -0.454519,
+    0.766045,
+    0.454519
+   ],
+   "on_ground": false,
+   "what": "its -Z points along the sunlight"
+  },
+  "anchor.trellis_bottom": {
+   "position": [
+    -20.790001,
+    0.03,
+    -2.6
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "the foot of the trellis in the yard (place.bakery x the bakery's spot.trellis_bottom)",
+   "from_prop": "place.bakery x bakery.glb spot.trellis_bottom"
+  },
+  "anchor.trellis_top": {
+   "position": [
+    -20.835001,
+    3.61088,
+    -2.6
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "the top of the trellis at the roof's edge: on the stone top, at the coping's front edge, between the rails (place.bakery x spot.trellis_top)",
+   "from_prop": "place.bakery x bakery.glb spot.trellis_top"
+  },
+  "anchor.wind": {
+   "position": [
+    0.0,
+    1.5,
+    -20.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.447214,
+    0.0,
+    0.894427
+   ],
+   "yaw_deg": 53.13,
+   "z_axis": [
+    0.8,
+    0.0,
+    0.6
+   ],
+   "on_ground": false,
+   "what": "its -Z points the way the wind blows"
+  },
+  "anchor.yard_gate": {
+   "position": [
+    -17.200001,
+    0.03,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "the middle of the yard's gate gap, on the paving (place.bakery x spot.yard_gate)",
+   "from_prop": "place.bakery x bakery.glb spot.yard_gate"
+  }
+ },
+ "placements": {
+  "place.bakery": {
+   "position": [
+    -17.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": true,
+   "what": "the bakery: the middle of its pad's front edge, its yard's gate gap; its +Z (the yard) faces the roost"
+  },
+  "place.barrel": {
+   "position": [
+    26.262409,
+    1.026916,
+    13.042095
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": -90.0,
+   "z_axis": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "the barrel (barrel.glb): place.dock x the dock's spot.barrel, on the deck near the land end; its +Z faces the stairs",
+   "from_prop": "place.dock x dock.glb spot.barrel"
+  },
+  "place.chalk-board": {
+   "position": [
+    3.6,
+    0.0,
+    0.2
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.130526,
+    0.0,
+    0.991445
+   ],
+   "yaw_deg": -15.0,
+   "z_axis": [
+    -0.258819,
+    0.0,
+    0.965926
+   ],
+   "on_ground": true,
+   "what": "Rafi's chalk board, turned a little toward the start"
+  },
+  "place.collision-post": {
+   "position": [
+    -2.0,
+    0.0,
+    12.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": true,
+   "what": "the collision post's foot"
+  },
+  "place.dock": {
+   "position": [
+    24.0,
+    0.0,
+    13.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": true,
+   "what": "the dock: the middle of its land end, on the ground; its +Z reaches out over the edge"
+  },
+  "place.islet": {
+   "position": [
+    40.0,
+    -11.5,
+    -24.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.173648,
+    0.0,
+    0.984808
+   ],
+   "yaw_deg": 20.0,
+   "z_axis": [
+    0.34202,
+    0.0,
+    0.939693
+   ],
+   "on_ground": false,
+   "what": "the islet (islet.glb), at the middle of its top"
+  },
+  "place.roost-frame": {
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "yaw_deg": 0.0,
+   "z_axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "on_ground": false,
+   "what": "the roost frame"
+  },
+  "place.trellis": {
+   "position": [
+    -20.790001,
+    0.03,
+    -2.6
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ],
+   "yaw_deg": 90.0,
+   "z_axis": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "on_ground": false,
+   "what": "the trellis (trellis.glb): place.bakery x the bakery's trellis.mount; its +Z, the climber's side, faces the yard",
+   "from_prop": "place.bakery x bakery.glb trellis.mount"
+  }
+ },
+ "anchors_from_props": {
+  "what": "nodes the props bring, written by prop_nodes.py: the place node (as built) x the prop's own marker node, read from the props job's .glb files, so each sits exactly where the prop puts it",
+  "nodes": {
+   "place.trellis": "place.bakery x bakery.glb trellis.mount",
+   "anchor.trellis_bottom": "place.bakery x bakery.glb spot.trellis_bottom",
+   "anchor.trellis_top": "place.bakery x bakery.glb spot.trellis_top",
+   "anchor.yard_gate": "place.bakery x bakery.glb spot.yard_gate",
+   "anchor.gearling.04": "place.bakery x bakery.glb spot.gearling.04",
+   "anchor.gearling.05": "place.bakery x bakery.glb spot.gearling.05",
+   "place.barrel": "place.dock x dock.glb spot.barrel",
+   "anchor.barrel": "place.dock x dock.glb spot.barrel",
+   "anchor.chalk_board": "place.chalk-board x chalk-board.glb spot.chalk_board"
+  }
+ },
+ "layout": {
+  "deck": {
+   "x": [
+    -4.0,
+    4.0
+   ],
+   "z": [
+    -3.0,
+    3.0
+   ],
+   "top_y": 0.0,
+   "material": "m1-deck",
+   "note": "flush with the plaza round it; no grass"
+  },
+  "plaza": {
+   "x": [
+    -5.5,
+    5.5
+   ],
+   "z": [
+    -5.0,
+    4.2
+   ],
+   "corner_radius_m": 1.6,
+   "y": 0.0,
+   "material": "m1-path",
+   "note": "cobbles round the deck, covering the no-grass zone within 3 m of the roost's footprint"
+  },
+  "roost_footprint_assumed": {
+   "x": [
+    -2.1,
+    2.1
+   ],
+   "z": [
+    -1.2,
+    0.3
+   ]
+  },
+  "pads": {
+   "bakery": {
+    "x": [
+     -33.0,
+     -17.0
+    ],
+    "z": [
+     -7.0,
+     7.0
+    ],
+    "y": 0.0,
+    "size_m": [
+     16.0,
+     14.0
+    ],
+    "note": "exactly 14 m along the bakery's X (world Z) by 16 m along its Z (world X); place.bakery is the middle of its front edge (x = -17)"
+   },
+   "dock": {
+    "x": [
+     21.0,
+     25.0
+    ],
+    "z": [
+     11.0,
+     15.0
+    ],
+    "y": 0.0,
+    "size_m": [
+     4.0,
+     4.0
+    ],
+    "note": "flat land end of the dock; its right side is the rim (x = 25), straight from z 8.5 to 17.5"
+   }
+  },
+  "flat_areas": {
+   "chalk_board": {
+    "centre": [
+     3.6,
+     0.2
+    ],
+    "size_m": [
+     2.0,
+     1.5
+    ],
+    "yaw_deg": -15.0,
+    "y": 0.0
+   },
+   "start_and_post": {
+    "centre": [
+     -1.0,
+     12.0
+    ],
+    "radius_m": 2.8,
+    "y": 0.0
+   }
+  },
+  "paths": {
+   "start-roost": {
+    "through": [
+     [
+      0.0,
+      13.2
+     ],
+     [
+      0.05,
+      8.6
+     ],
+     [
+      0.0,
+      3.6
+     ]
+    ],
+    "width_m": 2.0,
+    "material": "m1-path"
+   },
+   "roost-bakery": {
+    "through": [
+     [
+      -4.6,
+      0.9
+     ],
+     [
+      -8.6,
+      1.7
+     ],
+     [
+      -13.2,
+      0.7
+     ],
+     [
+      -17.8,
+      0.0
+     ]
+    ],
+    "width_m": 2.0,
+    "material": "m1-path"
+   },
+   "roost-dock": {
+    "through": [
+     [
+      4.4,
+      2.4
+     ],
+     [
+      9.6,
+      5.8
+     ],
+     [
+      15.6,
+      10.4
+     ],
+     [
+      21.8,
+      13.0
+     ]
+    ],
+    "width_m": 2.0,
+    "material": "m1-path"
+   },
+   "roost-grass": {
+    "through": [
+     [
+      -0.4,
+      -4.4
+     ],
+     [
+      -1.3,
+      -8.1
+     ],
+     [
+      -0.3,
+      -10.9
+     ]
+    ],
+    "width_m": 2.0,
+    "material": "m1-path"
+   }
+  },
+  "long_grass": {
+   "x": [
+    -10.0,
+    10.0
+   ],
+   "z": [
+    -27.5,
+    -12.5
+   ],
+   "corner_radius_m": 3.0,
+   "edge": "pushed in and out up to about 0.7 m by noise, but not at grass_near and grass_far; lawn to long grass over 1.2 m"
+  },
+  "bank": {
+   "x": [
+    11.0,
+    22.0
+   ],
+   "drop_m": 3.0,
+   "falls_toward": "+X",
+   "slope_mid_deg": 18.43,
+   "fades_in_z": [
+    -2.0,
+    -16.0
+   ],
+   "foot": "x 22 to the rim, at y -3"
+  },
+  "edge": {
+   "open": "behind (-Z, the rim at about z -39.5) and to the right (+X, the rim at about x 25)",
+   "cloud_sea": "about 150 m below the deck (the teams' own; not in these files)",
+   "rim_lip": "the ground rounds down 0.1 m over the last 1.2 m (not on the dock pad)"
+  },
+  "wall": {
+   "left_centre_x": -38.3,
+   "left_z": [
+    -40.5,
+    20.3
+   ],
+   "front_centre_z": 20.3,
+   "front_x": [
+    -38.3,
+    26.0
+   ],
+   "thickness_m": 0.6,
+   "top_y": 2.7,
+   "piers_top_y": 2.8200000000000003,
+   "collision_top_y": 9.5,
+   "ends": "each end runs 1.0 m past the rim, on a rock buttress",
+   "beyond": "the land rises about 3.2 m toward the town (unwalkable, no collision, lawn)"
+  },
+  "islet": {
+   "place": [
+    40.0,
+    -11.5,
+    -24.0
+   ],
+   "yaw_deg": 20.0,
+   "radius_m": 4.0
+  }
+ },
+ "grass": {
+  "where": "COLOR_0 red channel (linear, as glTF defines it) on haven-ground.surface and on islet.top; no other mesh has COLOR_0 or grows grass",
+  "values": {
+   "0": "no grass",
+   "0 to 0.5": "lawn thickening from none to full",
+   "0.5": "full lawn",
+   "0.5 to 1": "lawn height growing to long-grass height",
+   "1": "long grass"
+  },
+  "long_grass": "the field (layout.long_grass), 1.0 inside",
+  "lawn": "0.5 everywhere else on the ground, the hill beyond the walls included",
+  "none": [
+   "the deck (its own mesh, no COLOR_0)",
+   "the plaza and within 3 m of the roost's assumed footprint",
+   "the paths: 0 to 0.15 m past their edges, back to full by 0.9 m",
+   "the bakery pad and the dock pad: back to full 1 m past their edges",
+   "the collision post: 0 within 0.45 m of its middle, full by 1.0 m",
+   "the wall's foot: 0 within 0.3 m of its footprint, full by 1.0 m"
+  ],
+  "stats": {
+   "vertices": 18035,
+   "zero": 3118,
+   "lawn_0.5": 12558,
+   "long_1.0": 1031
+  }
+ },
+ "edge_points": {
+  "count": 112,
+  "spacing_m": 1.0,
+  "where": "haven-ground node extras, key m1_edge_points",
+  "skipped": "only where the harness's straight walk 2 m out past a point would run into a solid (a 0.3 m capsule round the walk, against wall.collision and the placed props): the back rim by the left wall's end (x up to -36.5), the right rim at the dock's land end (z 10.6 to 14.85) and by the front wall's end (z 18.8 on): 8.15 m of the 120.1 m rim, 1.2 m of it under the walls"
+ },
+ "islet": {
+  "across_m": 8.08,
+  "top_y_local": 0.0,
+  "depth_m": 10.4,
+  "grass": {
+   "lawn_vertices": 298,
+   "long_vertices": 60
+  }
+ },
+ "far_islands": {
+  "far.1": {
+   "source": "art/3d/source/tripo/props/island-c/low/tripo-out/island-c-low-decimate-c6f44ac2/model.glb",
+   "triangles_source": 8517,
+   "triangles": 3500,
+   "across_m": 46.0,
+   "scale": 52.0789,
+   "top_to_bottom_m": 51.0,
+   "above_pivot_m": 27.1,
+   "below_pivot_m": 23.8,
+   "textures": {
+    "basecolor": "textures/far/far_island-c_basecolor.jpg",
+    "metalrough": "textures/far/far_island-c_metalrough.png",
+    "normal": "textures/far/far_island-c_normal.png"
+   },
+   "node": "far.1",
+   "anchor": "anchor.far.1",
+   "position": [
+    -200.0,
+    25.0,
+    -440.0
+   ],
+   "yaw_deg": 205.0,
+   "distance_m": 484.0
+  },
+  "far.2": {
+   "source": "art/3d/source/tripo/props/island-a/low/tripo-out/island-a-low-decimate-88982918/model.glb",
+   "triangles_source": 8866,
+   "triangles": 3498,
+   "across_m": 48.0,
+   "scale": 62.2664,
+   "top_to_bottom_m": 61.0,
+   "above_pivot_m": 32.8,
+   "below_pivot_m": 28.2,
+   "textures": {
+    "basecolor": "textures/far/far_island-a_basecolor.jpg",
+    "metalrough": "textures/far/far_island-a_metalrough.png",
+    "normal": "textures/far/far_island-a_normal.png"
+   },
+   "node": "far.2",
+   "anchor": "anchor.far.2",
+   "position": [
+    420.0,
+    -30.0,
+    -850.0
+   ],
+   "yaw_deg": 150.0,
+   "distance_m": 948.6
+  },
+  "far.3": {
+   "source": "art/3d/source/tripo/props/island-b/low/tripo-out/island-b-low-decimate-570fd9b2/model.glb",
+   "triangles_source": 8698,
+   "triangles": 3500,
+   "across_m": 56.0,
+   "scale": 113.8544,
+   "top_to_bottom_m": 100.2,
+   "above_pivot_m": 43.7,
+   "below_pivot_m": 56.5,
+   "textures": {
+    "basecolor": "textures/far/far_island-b_basecolor.jpg",
+    "metalrough": "textures/far/far_island-b_metalrough.png",
+    "normal": "textures/far/far_island-b_normal.png"
+   },
+   "node": "far.3",
+   "anchor": "anchor.far.3",
+   "position": [
+    -380.0,
+    120.0,
+    -1950.0
+   ],
+   "yaw_deg": 190.0,
+   "distance_m": 1990.3
+  },
+  "far.4": {
+   "source": "made by build_world.py (rock_island)",
+   "triangles": 3894,
+   "across_m": 42.0,
+   "below_pivot_m": 48.3,
+   "materials": [
+    "m1-far-turf",
+    "m1-far-rock",
+    "m1-far-rock-b"
+   ],
+   "node": "far.4",
+   "anchor": "anchor.far.4",
+   "position": [
+    760.0,
+    -105.0,
+    -280.0
+   ],
+   "yaw_deg": 250.0,
+   "distance_m": 816.7
+  }
+ },
+ "undersides": {
+  "how": "hung from the top's own outer rim (no gap, nothing past it seen from above): a soil lip, the rock tucked in under it, then strata that each swell out a little and step in under a shelf, vertical ribs and gullies, lobes growing with depth, a tapering tip and hanging spurs (build_world.cliff_underside)",
+  "haven-ground.underside": {
+   "strata": 6,
+   "strata_heights_m": [
+    2.6,
+    3.0,
+    3.4,
+    3.8,
+    4.4,
+    5.2
+   ],
+   "tip_depth_below_deck_m": 94.0,
+   "spurs": 5,
+   "tuck_under_lip_m": [
+    0.35,
+    0.8
+   ]
+  },
+  "islet.underside": {
+   "strata": 4,
+   "tip_depth_m": 10.4,
+   "spurs": 2
+  }
+ },
+ "known_flaws": [
+  "COLOR_0 holds the grass amounts as data (grey, the amount in all three channels). glTF says COLOR_0 multiplies the base colour, and three.js's GLTFLoader turns vertexColors on for any mesh that has it, so unless the build turns that off on haven-ground.surface and islet.top, the paths, the plaza and the bare ground there render black and the lawn at half brightness.",
+  "far.1 to far.3 are the Tripo islands decimated to 3500 triangles: far.1 (island-c) shows jagged shards close up through a long lens, island-a's waterfall is a stub, their materials stay double-sided and their textures are cut to 1024 (base colour) and 512 (the rest). far.4 has plain colours.",
+  "Texture repetition: the ground (2.5 m tile), the cobbles (1.6 m) and the rock (6 m) repeat visibly over big areas, most in the underside seen from far off; there is no second, larger-scale layer to break it up (the darker strata material and per-band offsets help only on the rock).",
+  "The rock maps are made by script (textures/rock/, 1024 px over 6 m, about 170 px per metre): layered rock at mid range, soft and a little regular close up. No photographed rock set was on disk.",
+  "The underside's strata run as even bands all round the island, and its lower half (below about 45 m) is smoother and plainer than the top.",
+  "haven-ground.collision's skirt drops straight down 4.5 m at the rim while the visible rock tucks in 0.35 to 0.8 m under the soil lip, so something sliding off the edge can touch an invisible wall just outside the rock for its first few metres.",
+  "The wall ends' rock buttresses are scenery only (no collision).",
+  "wall.collision stands 9.5 m high over the drawn wall's 2.7 m (6.8 m of it unseen), so nothing can jump or mantle over it from the bakery's walkable main roof and chimney, or from the dock's crane if a build lets the player climb it; a jump or a camera high over the coping meets it.",
+  "Edge points leave out 6.95 m of the 118.9 m of open rim, where the harness's straight fall walk would run into a solid: 1.5 m by the left wall's end, 4.25 m at the dock's land end (z 10.6 to 14.85) and 1.2 m by the front wall's end.",
+  "The islet has no collision (it is out of reach by design).",
+  "Where no grass is drawn, the ground texture reads dark and even; the renders show no grass blades (the builds draw them from COLOR_0; see renders/grass-map.png).",
+  "The .glb files carry JPEG and PNG textures (haven-ground about 16 MB, islet 8.5 MB, far-islands 5.8 MB); the KTX2 and meshopt copies are the kit's step. islet.glb holds its own copies of the ground and rock maps.",
+  "The ground's own review renders (renders/) use grey stand-ins for the bakery, the dock and the barrel (the assembled piece, with the real props, is rendered by assemble.py into art/3d/m1/renders/), a stand-in cloud sea and no haze or clouds, so the far islands look sharper than a build with distance fog will show them."
+ ],
+ "meshes": {
+  "haven-ground.surface": {
+   "vertices": 18035,
+   "triangles": 35434,
+   "materials": [
+    "m1-ground",
+    "m1-path"
+   ],
+   "triangles_by_material": {
+    "m1-ground": 31499,
+    "m1-path": 3935
+   }
+  },
+  "haven-ground.underside": {
+   "vertices": 10046,
+   "triangles": 19496,
+   "materials": [
+    "m1-ground",
+    "m1-rock",
+    "m1-rock-b"
+   ],
+   "depth_m": 94.0,
+   "strata": 6,
+   "spurs": 5
+  },
+  "haven-ground.deck": {
+   "vertices": 36,
+   "triangles": 18,
+   "materials": [
+    "m1-deck"
+   ]
+  },
+  "haven-ground.collision": {
+   "vertices": 16863,
+   "triangles": 33722,
+   "closed": true,
+   "volume_m3": 16452.4,
+   "walkable_triangles": 32254,
+   "bottom_y": -4.5
+  },
+  "wall": {
+   "vertices": 456,
+   "triangles": 292,
+   "materials": [
+    "m1-stone-wall",
+    "m1-rock"
+   ]
+  },
+  "wall.collision": {
+   "vertices": 264,
+   "triangles": 524,
+   "closed": true,
+   "volume_m3": 807.5,
+   "top_y": 9.5,
+   "bottom_y": -0.6,
+   "drawn_wall_top_y": 2.7
+  },
+  "islet.top": {
+   "vertices": 475,
+   "triangles": 864,
+   "materials": [
+    "m1-ground"
+   ]
+  },
+  "islet.underside": {
+   "vertices": 1269,
+   "triangles": 2444,
+   "materials": [
+    "m1-ground",
+    "m1-rock",
+    "m1-rock-b"
+   ],
+   "depth_m": 10.4
+  },
+  "far.1": {
+   "triangles": 3500
+  },
+  "far.2": {
+   "triangles": 3498
+  },
+  "far.3": {
+   "triangles": 3500
+  },
+  "far.4": {
+   "triangles": 3894
+  }
+ },
+ "materials": {
+  "m1-ground": {
+   "textures": "textures/coast_sand_rocks_02/ (diff, nor_gl, arm)",
+   "tile_m": 2.5,
+   "texels_per_m": 410,
+   "on": "the ground (lawn, long grass, the hill), the soil lip under the rim, the islet's top"
+  },
+  "m1-path": {
+   "textures": "textures/cobblestone_floor_04/",
+   "tile_m": 1.6,
+   "texels_per_m": 640,
+   "on": "paths, plaza, pads"
+  },
+  "m1-deck": {
+   "textures": "textures/weathered_brown_planks/",
+   "tile_m": 1.6,
+   "texels_per_m": 640,
+   "on": "the roost's deck (boards about 12 cm wide)"
+  },
+  "m1-stone-wall": {
+   "textures": "textures/rustic_stone_wall_02/",
+   "tile_m": 2.0,
+   "texels_per_m": 512,
+   "on": "the wall"
+  },
+  "m1-rock": {
+   "textures": "textures/rock/ (made by make_textures.py)",
+   "tile_m": 6.0,
+   "texels_per_m": 171,
+   "on": "the undersides of the haven and the islet (its lighter strata), the wall's buttresses"
+  },
+  "m1-rock-b": {
+   "textures": "textures/rock/ (the same maps as m1-rock)",
+   "tile_m": 6.0,
+   "base_color_factor": [
+    0.76,
+    0.77,
+    0.8
+   ],
+   "on": "the darker, cooler strata of the undersides"
+  },
+  "m1-far-turf, m1-far-rock, m1-far-rock-b": {
+   "textures": null,
+   "on": "far.4 only (plain colours)"
+  },
+  "far.1 to far.3": {
+   "textures": "textures/far/ (the Tripo islands' own maps, cut to 1024 base colour and 512 metal-roughness and normal)"
+  },
+  "all": "glTF metallic-roughness; occlusion shares the ORM map (R AO, G roughness, B metal); normal maps are OpenGL (+Y up), as glTF expects"
+ },
+ "checks": {
+  "made_by": "tools/art/m1/world/check_world.py",
+  "passed": 53,
+  "failed": 0,
+  "results": [
+   {
+    "what": "every output file is there",
+    "ok": true,
+    "detail": {
+     "missing": []
+    }
+   },
+   {
+    "what": "every spec anchor (layout.anchors, with anchor.far.1 to .4) is a node in haven-ground.glb, once, with exactly its name",
+    "ok": true,
+    "detail": {
+     "missing": [],
+     "repeated": [],
+     "count": 27
+    }
+   },
+   {
+    "what": "the placement nodes (layout.placing) are there, once each, and no others",
+    "ok": true,
+    "detail": {
+     "missing": [],
+     "extra": [],
+     "count": 8
+    }
+   },
+   {
+    "what": "no other anchor nodes",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "what": "the nine nodes the props bring sit where the props put them: place node x the prop's marker, within 0.01 mm and 1e-5 in rotation",
+    "ok": true,
+    "detail": {
+     "place.trellis": {
+      "position_mm": 0.0002,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb trellis.mount"
+     },
+     "anchor.trellis_bottom": {
+      "position_mm": 0.0002,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb spot.trellis_bottom"
+     },
+     "anchor.trellis_top": {
+      "position_mm": 0.0002,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb spot.trellis_top"
+     },
+     "anchor.yard_gate": {
+      "position_mm": 0.0007,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb spot.yard_gate"
+     },
+     "anchor.gearling.04": {
+      "position_mm": 0.0014,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb spot.gearling.04"
+     },
+     "anchor.gearling.05": {
+      "position_mm": 0.002,
+      "rotation": 2e-07,
+      "from": "place.bakery x bakery.glb spot.gearling.05"
+     },
+     "place.barrel": {
+      "position_mm": 0.0004,
+      "rotation": 2e-07,
+      "from": "place.dock x dock.glb spot.barrel"
+     },
+     "anchor.barrel": {
+      "position_mm": 0.0004,
+      "rotation": 2e-07,
+      "from": "place.dock x dock.glb spot.barrel"
+     },
+     "anchor.chalk_board": {
+      "position_mm": 0.0001,
+      "rotation": 0.0,
+      "from": "place.chalk-board x chalk-board.glb spot.chalk_board"
+     }
+    }
+   },
+   {
+    "what": "anchors and placement nodes are empty nodes (no mesh, no children)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "what": "haven-ground.glb has one root node, haven-ground, at the origin with no rotation",
+    "ok": true,
+    "detail": [
+     "haven-ground"
+    ]
+   },
+   {
+    "what": "collision nodes in haven-ground.glb are haven-ground.collision and wall.collision",
+    "ok": true,
+    "detail": [
+     "haven-ground.collision",
+     "wall.collision"
+    ]
+   },
+   {
+    "what": "anchor.roost and place.roost-frame are at the origin, facing +Z",
+    "ok": true,
+    "detail": null
+   },
+   {
+    "what": "the player's start is about 12 m in front of the roost (+Z), facing it (-Z)",
+    "ok": true,
+    "detail": {
+     "position": [
+      0.0,
+      0.0,
+      12.0
+     ],
+     "yaw_deg": 180.0
+    }
+   },
+   {
+    "what": "the collision post is 2 m to the player's left (-X), off the walk to the roost",
+    "ok": true,
+    "detail": {
+     "anchor.collision_post": [
+      -2.0,
+      0.0,
+      12.0
+     ],
+     "place.collision-post": [
+      -2.0,
+      0.0,
+      12.0
+     ]
+    }
+   },
+   {
+    "what": "anchor.rafi is just to the right of the roost (+X), facing +Z",
+    "ok": true,
+    "detail": {
+     "position": [
+      2.6,
+      0.0,
+      0.6
+     ],
+     "yaw_deg": 0.0
+    }
+   },
+   {
+    "what": "place.chalk-board is at about (3.6, 0, 0.2), turned a little toward the start",
+    "ok": true,
+    "detail": {
+     "position": [
+      3.6,
+      0.0,
+      0.2
+     ],
+     "yaw_deg": -15.0,
+     "yaw_straight_at_the_start_deg": -16.97
+    }
+   },
+   {
+    "what": "the bakery is 20 to 25 m to the left (-X); place.bakery is the middle of its pad's front edge, about 17 m from the roost, its +Z toward the roost",
+    "ok": true,
+    "detail": {
+     "place.bakery": [
+      -17.0,
+      0.0,
+      0.0
+     ],
+     "front_edge_m": 17.0,
+     "pad_middle_m": 25.0,
+     "yaw_deg": 90.0
+    }
+   },
+   {
+    "what": "the bakery pad is exactly 14 m along the bakery's X by 16 m along its Z",
+    "ok": true,
+    "detail": {
+     "world_x": [
+      -33.0,
+      -17.0
+     ],
+     "world_z": [
+      -7.0,
+      7.0
+     ]
+    }
+   },
+   {
+    "what": "place.dock is 25 to 30 m to the front right, at its land end, its +Z out over the right-hand edge",
+    "ok": true,
+    "detail": {
+     "position": [
+      24.0,
+      0.0,
+      13.0
+     ],
+     "distance_m": 27.29,
+     "yaw_deg": 90.0
+    }
+   },
+   {
+    "what": "the long grass is about 20 m behind the roost, about 20 m by 15 m",
+    "ok": true,
+    "detail": {
+     "x": [
+      -10.0,
+      10.0
+     ],
+     "z": [
+      -27.5,
+      -12.5
+     ]
+    }
+   },
+   {
+    "what": "anchor.grass_near and anchor.grass_far are the middles of the field's near and far sides",
+    "ok": true,
+    "detail": {
+     "grass_near": [
+      0.0,
+      -0.005,
+      -12.5
+     ],
+     "grass_far": [
+      0.0,
+      0.062,
+      -27.5
+     ]
+    }
+   },
+   {
+    "what": "anchor.gearling.07 to .10 are inside the long grass, 2 to 6 m apart",
+    "ok": true,
+    "detail": {
+     "nearest_m": [
+      4.03,
+      4.03,
+      3.54,
+      3.54
+     ],
+     "closest_pair_m": 3.54,
+     "inside_long_grass": [
+      true,
+      true,
+      true,
+      true
+     ]
+    }
+   },
+   {
+    "what": "haven-ground.surface faces up everywhere",
+    "ok": true,
+    "detail": {
+     "lowest_normal_y": 0.883
+    }
+   },
+   {
+    "what": "the deck covers x -4 to 4 and z -3 to 3 with its top at y 0",
+    "ok": true,
+    "detail": {
+     "top_y_max_abs": 0.0
+    }
+   },
+   {
+    "what": "every ground anchor and placement node stands on haven-ground.collision (within 2 mm)",
+    "ok": true,
+    "detail": {
+     "worst_m": 0.0,
+     "bad": {}
+    }
+   },
+   {
+    "what": "haven-ground.collision is one closed shell facing outward",
+    "ok": true,
+    "detail": {
+     "triangles": 33722,
+     "shells": 1,
+     "edges_without_opposite": 0,
+     "repeated_directed_edges": 0,
+     "volume_m3": 16452.394,
+     "degenerate_triangles": 0
+    }
+   },
+   {
+    "what": "wall.collision is one closed shell facing outward",
+    "ok": true,
+    "detail": {
+     "triangles": 524,
+     "shells": 1,
+     "edges_without_opposite": 0,
+     "repeated_directed_edges": 0,
+     "volume_m3": 807.499,
+     "degenerate_triangles": 0
+    }
+   },
+   {
+    "what": "every walkable surface of haven-ground.collision lies within 2 mm of the visible ground (surface or deck)",
+    "ok": true,
+    "detail": {
+     "points": 48627,
+     "max_m": 0.0,
+     "points_with_no_visible_ground": 0
+    }
+   },
+   {
+    "what": "haven-ground.collision is under the whole bakery pad (its yard) and the dock's land end, flat at y 0",
+    "ok": true,
+    "detail": {
+     "bakery_samples": 3584,
+     "dock_samples": 256,
+     "max_abs_y_m": 0.0
+    }
+   },
+   {
+    "what": "flat ground round place.chalk-board (2 m by 1.5 m), at the collision post (1 m round it) and at the dock's land end (4 m by 4 m)",
+    "ok": true,
+    "detail": {
+     "chalk_board_range_m": 0.0,
+     "post_range_m": 0.0,
+     "dock_range_m": 0.0
+    }
+   },
+   {
+    "what": "no walkable slope is steeper than 35 degrees",
+    "ok": true,
+    "detail": {
+     "steepest_deg": 22.43,
+     "where": [
+      19.49,
+      -2.58,
+      -38.63
+     ]
+    }
+   },
+   {
+    "what": "the bank slopes 15 to 20 degrees down toward the edge (+X) beside the long grass; anchor.bank is the middle of its slope",
+    "ok": true,
+    "detail": {
+     "slope_at_anchor_deg": 18.06,
+     "anchor_y": -1.501,
+     "top_y": 0.005,
+     "foot_y": -2.986,
+     "falls_toward": "+X"
+    }
+   },
+   {
+    "what": "edge points: every metre along the walkable rim, in the root's extras (m1_edge_points), at the rim's height, missing only where the harness's straight fall walk would run into a solid (layout.edge_skipped: the wall ends and the dock's land end)",
+    "ok": true,
+    "detail": {
+     "count": 112,
+     "spacing_m": [
+      0.9982,
+      1.0
+     ],
+     "gaps_along_the_rim_m": [
+      [
+       109.5,
+       114.5
+      ]
+     ],
+     "rim_m": 120.14,
+     "open_rim_between_the_walls_m": 118.94,
+     "open_rim_with_points_m": 111.99,
+     "open_rim_left_out_m": 6.95,
+     "farthest_from_a_point_along_the_rim_m": 0.835,
+     "max_off_rim_m": 0.0,
+     "max_height_error_m": 1e-06
+    }
+   },
+   {
+    "what": "the harness's 100 fall tests: 3 m inland is walkable ground, 2 m past the edge has no ground within 3 m below, no wall in the way",
+    "ok": true,
+    "detail": {
+     "bad": [],
+     "bad_count": 0
+    }
+   },
+   {
+    "what": "the visible ground stops at the rim: one outer rim loop, the deck its only hole",
+    "ok": true,
+    "detail": {
+     "loops": 2
+    }
+   },
+   {
+    "what": "the stone wall closes the left (-X) and the front (+Z), joined at the corner, both ends past the rim, with no gap",
+    "ok": true,
+    "detail": {
+     "samples": 500,
+     "gaps": []
+    }
+   },
+   {
+    "what": "the wall is too high to jump or mantle over: its coping and wall.collision's top at least 2.5 m (mantle 1.3 + jump 1.0 + 0.2) over the highest walkable ground within 3 m of it",
+    "ok": true,
+    "detail": {
+     "collision_top_y": 9.5,
+     "coping_top_y": 2.7,
+     "highest_ground_within_3_m_y": 0.143,
+     "collision_over_it_m": 9.357,
+     "coping_over_it_m": 2.557,
+     "samples": 5880
+    }
+   },
+   {
+    "what": "COLOR_0 (the grass amounts) is on haven-ground.surface and islet.top only",
+    "ok": true,
+    "detail": [
+     "haven-ground.surface",
+     "islet.top"
+    ]
+   },
+   {
+    "what": "the grass amount is the red channel, greyscale, alpha 1, values 0 to 1",
+    "ok": true,
+    "detail": {
+     "min": 0.0,
+     "max": 1.0
+    }
+   },
+   {
+    "what": "no grass on the paths, the plaza, the pads, the post's foot, the wall's foot or within 3 m of the roost's footprint (and the deck has no COLOR_0)",
+    "ok": true,
+    "detail": {
+     "paths": {
+      "vertices": 1115,
+      "max_amount": 0.0
+     },
+     "plaza": {
+      "vertices": 516,
+      "max_amount": 0.0
+     },
+     "pads": {
+      "vertices": 1283,
+      "max_amount": 0.0
+     },
+     "within 3 m of the roost's footprint": {
+      "vertices": 151,
+      "max_amount": 0.0
+     },
+     "the collision post": {
+      "vertices": 4,
+      "max_amount": 0.0
+     },
+     "the wall's foot": {
+      "vertices": 744,
+      "max_amount": 0.0
+     }
+    }
+   },
+   {
+    "what": "long grass (1.0) fills the field and full lawn (0.5) the rest of the ground",
+    "ok": true,
+    "detail": {
+     "field_vertices": 1031,
+     "field_min": 1.0,
+     "lawn_vertices": 12526,
+     "lawn_range": [
+      0.50001,
+      0.50001
+     ]
+    }
+   },
+   {
+    "what": "the four long-grass Gearlings stand in long grass (1.0)",
+    "ok": true,
+    "detail": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   {
+    "what": "paths about 2 m wide from the start to the roost, and from the roost to the bakery's gate, the dock and the long grass",
+    "ok": true,
+    "detail": {
+     "widths_m": {
+      "start-roost": 1.99,
+      "roost-bakery": 1.99,
+      "roost-dock": 2.0,
+      "roost-grass": 1.99
+     },
+     "joined": {
+      "start-roost": true,
+      "roost-bakery": true,
+      "roost-dock": true,
+      "roost-grass": true
+     }
+    }
+   },
+   {
+    "what": "the props job's roost-frame.glb (as it is now) fits inside the footprint the no-grass zone is drawn round",
+    "ok": true,
+    "detail": {
+     "roost_frame_xz": [
+      -1.894,
+      1.975,
+      -0.535,
+      0.0
+     ],
+     "footprint_used": [
+      -2.1,
+      2.1,
+      -1.2,
+      0.3
+     ]
+    }
+   },
+   {
+    "what": "anchor.edge_walk_start and _end run along the edge (within 3 m of the rim), the end at the foot of the bank",
+    "ok": true,
+    "detail": {
+     "start": [
+      23.0,
+      0.035,
+      -1.0
+     ],
+     "end": [
+      23.0,
+      -3.027,
+      -20.0
+     ],
+     "start_to_rim_m": 2.41,
+     "end_to_rim_m": 2.08
+    }
+   },
+   {
+    "what": "the islet: about 8 m across, its top's middle at its origin, 10 to 15 m out from the edge, 6 to 12 m lower, beside the bank's foot",
+    "ok": true,
+    "detail": {
+     "across_m": 8.08,
+     "gap_to_rim_m": 10.54,
+     "middle_to_rim_m": 14.81,
+     "lower_than_the_nearest_rim_m": 8.4,
+     "lower_than_the_deck_m": 11.5
+    }
+   },
+   {
+    "what": "the islet is out of reach: no collision, and the gap is wider than any jump",
+    "ok": true,
+    "detail": {
+     "collision_nodes": []
+    }
+   },
+   {
+    "what": "the islet carries its own grass: lawn at its edge, long grass in its middle",
+    "ok": true,
+    "detail": {
+     "range": [
+      0.5,
+      1.0
+     ]
+    }
+   },
+   {
+    "what": "haven-ground.underside: no holes (its one open edge is the rim it hangs from), and no rock out past the rim seen from above",
+    "ok": true,
+    "detail": {
+     "open_loops": 1,
+     "open_edge_off_the_rim_m": 0.0,
+     "points_past_the_rim": 0,
+     "depth_m": 97.45,
+     "triangles": 19496
+    }
+   },
+   {
+    "what": "islet.underside: no holes (its one open edge is the rim it hangs from), and no rock out past the rim seen from above",
+    "ok": true,
+    "detail": {
+     "open_loops": 1,
+     "open_edge_off_the_rim_m": 0.0,
+     "points_past_the_rim": 0,
+     "depth_m": 10.11,
+     "triangles": 2444
+    }
+   },
+   {
+    "what": "3 to 5 far islands, each its own node at its anchor.far.N, 400 m to 3 km away, some higher and some lower, a few thousand triangles each",
+    "ok": true,
+    "detail": {
+     "far.1": {
+      "distance_m": 484.0,
+      "y": 25.0,
+      "triangles": 3500,
+      "at_its_anchor": true,
+      "lowest_y": 1.2,
+      "highest_y": 52.8
+     },
+     "far.2": {
+      "distance_m": 948.6,
+      "y": -30.0,
+      "triangles": 3498,
+      "at_its_anchor": true,
+      "lowest_y": -57.5,
+      "highest_y": 2.5
+     },
+     "far.3": {
+      "distance_m": 1990.3,
+      "y": 120.0,
+      "triangles": 3500,
+      "at_its_anchor": true,
+      "lowest_y": 63.5,
+      "highest_y": 163.4
+     },
+     "far.4": {
+      "distance_m": 816.7,
+      "y": -105.0,
+      "triangles": 3894,
+      "at_its_anchor": true,
+      "lowest_y": -154.8,
+      "highest_y": -105.0
+     }
+    }
+   },
+   {
+    "what": "anchor.sun: its -Z along the sunlight, about 50 degrees up, lighting the roost's front from the front left (toward +Z and -X, azimuth -45; ruling M15)",
+    "ok": true,
+    "detail": {
+     "to_the_sun": [
+      -0.454519,
+      0.766045,
+      0.454519
+     ],
+     "light_travels": [
+      0.454519,
+      -0.766045,
+      -0.454519
+     ],
+     "elevation_deg": 50.0,
+     "azimuth_deg_from_+Z_toward_+X": -45.0
+    }
+   },
+   {
+    "what": "anchor.wind: its -Z level, blowing in from the cloud sea's side (an open edge upwind), across the long grass and on toward an open edge",
+    "ok": true,
+    "detail": {
+     "travels": [
+      -0.8,
+      -0.0,
+      -0.6
+     ],
+     "upwind_exits": [
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim"
+     ],
+     "downwind_exits": [
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim",
+      "rim"
+     ]
+    }
+   },
+   {
+    "what": "triangle counts",
+    "ok": true,
+    "detail": {
+     "haven-ground.collision": 33722,
+     "haven-ground.deck": 18,
+     "haven-ground.surface": 35434,
+     "haven-ground.underside": 19496,
+     "wall": 292,
+     "wall.collision": 524,
+     "islet.top": 864,
+     "islet.underside": 2444,
+     "far.1": 3500,
+     "far.2": 3498,
+     "far.3": 3500,
+     "far.4": 3894
+    }
+   },
+   {
+    "what": "ground materials: base colour, normal and one ORM map (occlusion, roughness, metal) each, single-sided",
+    "ok": true,
+    "detail": {
+     "materials": 9
+    }
+   },
+   {
+    "what": "Khronos glTF validator: no errors",
+    "ok": true,
+    "detail": {
+     "haven-ground.glb": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+     },
+     "islet.glb": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+     },
+     "far-islands.glb": {
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+     }
+    }
+   }
+  ]
+ }
+}

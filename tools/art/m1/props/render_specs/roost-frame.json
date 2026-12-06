@@ -1,0 +1,139 @@
+{
+ "out_dir": "roost-frame/renders",
+ "res": [
+  1600,
+  1000
+ ],
+ "items": [
+  {
+   "glb": "roost-frame/roost-frame.glb",
+   "loc": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "skywright": {
+  "loc": [
+   2.55,
+   -0.55,
+   0
+  ],
+  "rot_z_deg": -90,
+  "clip": "idle",
+  "frame": 1
+ },
+ "extra": [
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    -1.28,
+    0.2745,
+    1.2
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    -0.64,
+    0.2745,
+    1.2
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    0.0,
+    0.2745,
+    1.2
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    0.64,
+    0.2745,
+    1.2
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    1.28,
+    0.2745,
+    1.2
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    -1.28,
+    0.2745,
+    0.4
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    -0.64,
+    0.2745,
+    0.4
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    0.0,
+    0.2745,
+    0.4
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    0.64,
+    0.2745,
+    0.4
+   ]
+  },
+  {
+   "glb": "perch/perch.glb",
+   "loc": [
+    1.28,
+    0.2745,
+    0.4
+   ]
+  }
+ ],
+ "views": [
+  {
+   "name": "roost_front",
+   "loc": [
+    0.5,
+    -6.6,
+    1.35
+   ],
+   "target": [
+    0.25,
+    0.27,
+    0.85
+   ],
+   "lens": 35
+  },
+  {
+   "name": "roost_three_quarter",
+   "loc": [
+    -4.4,
+    -4.6,
+    2.7
+   ],
+   "target": [
+    0.2,
+    0.27,
+    0.75
+   ],
+   "lens": 35
+  }
+ ]
+}

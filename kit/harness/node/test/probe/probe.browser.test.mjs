@@ -90,7 +90,6 @@ for (const name of BROWSERS) {
             native: {
               raf: native(window.requestAnimationFrame),
               getContext: native(HTMLCanvasElement.prototype.getContext),
-              attachShadow: native(Element.prototype.attachShadow),
               getGamepads: native(navigator.getGamepads),
               fetch: native(window.fetch),
             },
@@ -102,7 +101,7 @@ for (const name of BROWSERS) {
         assert.ok(r.counted >= 200_000, JSON.stringify(r));
         assert.ok(r.perCallMs < 0.002, `drawn() took ${r.perCallMs} ms a call`);
         assert.equal(r.golden, 'rejected');
-        assert.deepEqual(r.native, { raf: true, getContext: true, attachShadow: true, getGamepads: true, fetch: true });
+        assert.deepEqual(r.native, { raf: true, getContext: true, getGamepads: true, fetch: true });
         const probeAsked = asked.filter((p) => p.startsWith('/m1-kit/') && !['/m1-kit/probe.js', '/m1-kit/kit-data.json', '/m1-kit/roost-core.mjs'].includes(p));
         assert.deepEqual(probeAsked, [], 'the inert probe fetched or posted nothing');
 
@@ -344,22 +343,38 @@ for (const name of BROWSERS) {
       }
     });
 
-    test('g3-skip with the caption in a closed shadow root: the caption search finds it, with its style', async () => {
+    test('R10-bakery in check mode: setup at-roost, the walk through puppet.walk, the run ending once the walk settles, and the frame-rate count over the run', async () => {
       const context = await newContext(browser, server);
       try {
-        const run = await runPage(context, server, tmp.dir, { route: 'g3-skip', 'fake-caption': 'shadow' }, { label: `${name}-captions`, ms: 180_000 });
+        const run = await runPage(context, server, tmp.dir, { route: 'R10-bakery', 'm1-mode': 'check', 'm1-hz': 60 }, { label: `${name}-r10`, ms: 240_000 });
         assert.ok(run.end?.ok, said(run));
-        const found = run.lines('captions').flatMap((l) => l.found);
-        assert.ok(found.length > 0, 'a caption was found');
-        const f = found[0];
-        const variants = kit.lines[f.line]?.variants ?? [];
-        assert.ok(variants.some((v) => v.caption === f.text), JSON.stringify(f));
-        assert.equal(f.style.color, 'rgb(255, 255, 255)');
-        assert.equal(f.style['background-color'], 'rgba(0, 0, 0, 0.6)');
-        assert.equal(f.style['font-size'], '28px');
-        assert.equal(f.visible, true);
-        assert.ok(Math.abs(f.rect[0] + f.rect[2] / 2 - kit.window.w / 2) <= 1, `centred: ${JSON.stringify(f.rect)}`);
-        assert.equal(f.on_top, true, JSON.stringify(f));
+        const log = run.lines('log');
+        assert.deepEqual(log.filter((l) => l.msg?.kind === 'setup').map((l) => l.msg.name), ['at-roost'], said(run));
+        const walks = log.filter((l) => l.msg?.kind === 'puppet-walk');
+        // the fake's bakery is a solid block with no door, so on it the walk settles blocked at the bakery's wall;
+        // the walk in through the door and back out is the mock build's (test/e2e/sequences.test.mjs)
+        assert.equal(walks.length, 1, said(run));
+        assert.equal(walks[0].level, 'probe', JSON.stringify(walks[0]));
+        assert.ok(['arrived', 'blocked'].includes(walks[0].msg.settled), JSON.stringify(walks[0]));
+        assert.equal(log.some((l) => l.msg?.kind === 'walk-not-settled'), false);
+        // the check runs' frame-rate rule (§5.4): counted from the first interactive frame to the end of the load
+        assert.equal(run.end.summary.mode, 'check');
+        const rc = run.end.summary.raf_check;
+        assert.equal(rc.expect_hz, 60);
+        assert.equal(rc.floor_hz, 58.2);
+        assert.deepEqual([rc.window_ms, rc.slow_ms], [consts.RAF_CHECK_WINDOW_MS, consts.RAF_CHECK_SLOW_MS]);
+        assert.ok(rc.from_ms >= run.end.summary.marks['m1:first-interactive-frame'] - 1, JSON.stringify([rc.from_ms, run.end.summary.marks]));
+        assert.ok(rc.to_ms > walks[0].t && rc.to_ms - walks[0].t < 10_000, `the run ended once the walk settled: ${JSON.stringify([rc.to_ms, walks[0].t])}`);
+        assert.ok(rc.callbacks > 0, JSON.stringify(rc));
+        // each slow stretch is logged as it closes and kept in the summary; on a busy Mac there may be some
+        const slow = log.filter((l) => l.msg?.kind === 'raf-slow').map((l) => l.msg);
+        assert.equal(slow.length, rc.slow.length, JSON.stringify(rc));
+        assert.ok(rc.slow_count >= rc.slow.length);
+        slow.forEach((x, i) => {
+          assert.deepEqual([x.from_ms, x.to_ms, x.open], [rc.slow[i].from_ms, rc.slow[i].to_ms, rc.slow[i].open]);
+          assert.ok(x.ms > rc.slow_ms && x.min_hz < rc.floor_hz && x.wall_to > x.wall_from, JSON.stringify(x));
+          assert.deepEqual([x.expect_hz, x.floor_hz], [60, 58.2]);
+        });
         await run.done();
       } finally {
         await context.close();
@@ -416,21 +431,37 @@ describe('chrome only', { skip: !BROWSERS.includes('chrome') }, () => {
     await browser?.close();
   });
 
-  test('R7-playthrough in check mode: the bot plays the whole piece to done', async () => {
+  test('R7-playthrough in check mode: the bot plays the whole piece to done, with the frame-rate count over the run', async () => {
     const context = await newContext(browser, server);
     try {
-      const run = await runPage(context, server, tmp.dir, { route: 'R7-playthrough', 'm1-mode': 'check' }, { label: 'chrome-r7', ms: 600_000 });
+      const run = await runPage(context, server, tmp.dir, { route: 'R7-playthrough', 'm1-mode': 'check', 'm1-hz': 60 }, { label: 'chrome-r7', ms: 600_000 });
       assert.ok(run.end?.ok, said(run));
       const types = new Set(run.lines('events').map((e) => e.type));
       // R7 starts from setup('start'), "as just after the start control", so no start event is asked of it
       for (const t of ['reach-roost', 'framing-start', 'framing-end', 'ask-way', 'follow', 'going-home', 'perch', 'tally', 'chime', 'bell', 'cheer', 'done']) assert.ok(types.has(t), t);
       assert.equal(run.lines('events').filter((e) => e.type === 'perch').length, kit.ids.gearlings.length - kit.ids.groups.home.length);
-      const captions = run.lines('captions').flatMap((l) => l.found);
-      assert.ok(captions.length > 0, 'the caption search found the plain caption too');
-      const shown = captions.filter((c) => c.visible);
-      assert.ok(shown.length > 0, 'a caption showed');
-      // fake.css gives the caption pointer-events: none, which elementFromPoint passes over
-      assert.ok(shown.every((c) => c.on_top), JSON.stringify(shown.find((c) => !c.on_top)));
+      const rc = run.end.summary.raf_check;
+      assert.equal(rc.expect_hz, 60);
+      assert.ok(rc.from_ms !== null && rc.to_ms > rc.from_ms && rc.callbacks > 0, JSON.stringify(rc));
+      await run.done();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('R10-bakery as a capture run: stepped from setup at-roost until the walk settles, with no frame-rate count', async () => {
+    const context = await newContext(browser, server);
+    try {
+      const run = await runPage(context, server, tmp.dir, { route: 'R10-bakery' }, { label: 'chrome-r10-capture', ms: 600_000 });
+      assert.ok(run.end?.ok, said(run));
+      assert.equal(run.end.summary.mode, 'capture', JSON.stringify(run.end.summary));
+      const log = run.lines('log');
+      assert.deepEqual(log.filter((l) => l.msg?.kind === 'setup').map((l) => l.msg.name), ['at-roost'], said(run));
+      const walks = log.filter((l) => l.msg?.kind === 'puppet-walk');
+      assert.equal(walks.length, 1, said(run));
+      assert.ok(['arrived', 'blocked'].includes(walks[0].msg.settled), JSON.stringify(walks[0]));
+      assert.equal(log.some((l) => l.msg?.kind === 'walk-not-settled'), false);
+      assert.equal(run.end.summary.raf_check, undefined, 'the frame-rate count is for check runs');
       await run.done();
     } finally {
       await context.close();

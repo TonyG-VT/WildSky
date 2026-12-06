@@ -142,17 +142,6 @@ export function groupOf(kit: KitData, gearling: string): 'home' | 'roof' | 'barr
   return null;
 }
 
-/** The caption texts of kit-data lines: collapsed text → line and variant (from 1). */
-export function captionTable(kit: KitData): Map<string, { line: string; variant: number }> {
-  const out = new Map<string, { line: string; variant: number }>();
-  for (const [line, def] of Object.entries(kit.lines ?? {})) {
-    (def?.variants ?? []).forEach((v, i) => {
-      if (typeof v?.caption === 'string' && v.caption.trim()) out.set(collapse(v.caption), { line, variant: i + 1 });
-    });
-  }
-  return out;
-}
-
 export function collapse(s: string): string {
   return s.replace(/\s+/g, ' ').trim();
 }

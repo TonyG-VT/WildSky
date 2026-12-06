@@ -1,22 +1,31 @@
 // m1 run gpu (kit/harness/DESIGN.md §7.5; measurement.gpu_time, gap 26; gates.no_g13): headed Chrome with the
 // other tabs, gpu-r9 at the top tier (burst, soak, R7 once, R9 three times), then the same tab sent to
-// ?tier=lowest&route=gpu-r9-lowest (R9 three times), a run of its own with its own folder.
+// ?tier=lowest&route=gpu-r9-lowest (one unmeasured R9 to warm that tier, then R9 three times), a run of its own with
+// its own folder.
 //
 // Each R7 and R9 phase is traced from the probe's phase start to its end (the probe waits for the driver's
 // answer at each, so the trace covers the phase): frames for the cross-check, and with chrome-trace the GPU
-// process's tasks. With iokit, gpustat.py samples at 20 Hz over each R9 phase; with xctrace (unverified), a
-// Metal System Trace records each R9 phase. gpu.json (m1-gpu/1) then holds:
+// process's tasks. With gpu-process-time (and beside chrome-trace), gpuproc.py samples the GPU process's own GPU time
+// at GAPS.gpuproc_hz over each R9 phase; with iokit, gpustat.py samples at 20 Hz; with xctrace (unverified), a
+// Metal System Trace records each R9 phase. Every method splits its time at the build's own drawn frames (gpu.mjs
+// probeFrames; review findings, 2026-11-05). gpu.json (m1-gpu/1) then holds:
 //   phases       GPU time per frame for each R9 phase (R9-busiest#k, R9-last15#k):
-//                { tier, median, p95, n, method, traced_in }
+//                { tier, median, p95, n, method, traced_in, frames_by, cross_check, also? }, cross_check being that
+//                window's { pass, trace_frames, probe_frames, count_share, p95_diff_ms } and also chrome-trace's
+//                gpu-process-time beside it
 //   traces       each traced phase (R7-playthrough#k, R9-busiest#k): { trace_file, events, data_loss, error,
-//                window_ms, cross_check }, the cross-check being trace frames against the probe's (§7.5, gap 29)
-//   cross_check  { phases, pass }: every traced phase's check passed
+//                window_ms, cross_check }, the cross-check being trace frames against the probe's (§7.5, gap 29),
+//                with coverage: the share of the phase's frames inside the traced window
+//   cross_check  { phases, pass, failed?, uncovered? }: every traced phase's check passed; failed lists those that
+//                didn't (the report shows them to the lead, and nothing is voided: the build causes them, §7.9);
+//                uncovered lists each phase its trace saw under GAPS.traceCover of, or not at all, and voids the run
+//                (a harness fault, Integration item 14)
 // and trace-<phase>.json.gz keeps each trace.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAPS, TOOLS, TRACE } from '../defaults.mjs';
 import { startTrace, alignment, presentedFrames, gpuProcessTasks } from '../trace.mjs';
-import { readMethod, phaseWindows, probeFrameTimes, crossCheck, perFrame, perFrameIokit, summary, startXctrace, exportXctrace, parseGpuIntervals, xctraceStartWall } from '../gpu.mjs';
+import { readMethod, phaseWindows, probeFrames, probeFrameTimes, crossCheck, perFrame, perFrameIokit, perFrameGpuProc, watchGpuProc, summary, startXctrace, exportXctrace, parseGpuIntervals, xctraceStartWall } from '../gpu.mjs';
 import { ndjsonChild } from '../proc.mjs';
 import { chromeProcesses } from '../launch.mjs';
 import { readStream, withRetries, closeKept } from './session.mjs';
@@ -24,6 +33,12 @@ import { readStream, withRetries, closeKept } from './session.mjs';
 const R7 = /^R7-playthrough#\d+$/;
 const R9 = /^R9-busiest#\d+$/;
 const fileName = (phase) => `trace-${phase.replace(/[^A-Za-z0-9._-]+/g, '-')}.json.gz`;
+// Chrome names its GPU process 'GPU' in SystemInfo.getProcessInfo (review finding, 2026-11-05)
+const isGpuProcess = (x) => /^gpu$/i.test(String(x?.type ?? ''));
+async function gpuPidOf(r) {
+  try { return (await chromeProcesses(r.handle)).find(isGpuProcess)?.pid ?? null; } catch { return null; }
+}
+const cc = (c) => (c ? { pass: c.pass, trace_frames: c.trace_frames, probe_frames: c.probe_frames, count_share: c.count_share, p95_diff_ms: c.p95_diff_ms } : null);
 
 export function gpuHooks(method) {
   return {
@@ -45,8 +60,16 @@ export function gpuHooks(method) {
           p.samples = [];
           p.iokit = ndjsonChild(TOOLS.python, ['-I', TOOLS.gpustat, '--hz', String(GAPS.iokit_hz), '--seconds', '0'], (l) => { if (typeof l.device === 'number') p.samples.push({ wall_ms: l.t, device: l.device }); });
         }
+        if (r9 && (method.method === 'gpu-process-time' || method.method === 'chrome-trace')) {
+          // the GPU process's own GPU time (gpuproc.py): the method itself, or recorded beside chrome-trace
+          const pid = await gpuPidOf(r);
+          if (pid == null) p.gpuprocError = 'no GPU process listed (SystemInfo.getProcessInfo)';
+          else {
+            try { p.gpuproc = await watchGpuProc(pid, { hz: GAPS.gpuproc_hz }); } catch (err) { p.gpuprocError = `gpuproc: ${String(err.message || err).slice(0, 300)}`; }
+          }
+        }
         if (r9 && method.method === 'xctrace') {
-          try { r.gpu.gpuPid = (await chromeProcesses(r.handle)).find((x) => x.type === 'gpu')?.pid ?? null; } catch { r.gpu.gpuPid = null; }
+          r.gpu.gpuPid = await gpuPidOf(r);
           p.xctracePath = join(r.dir, `xctrace-${m.name.replace(/[^A-Za-z0-9._-]+/g, '-')}.trace`);
           p.xctrace = startXctrace(p.xctracePath, { log: (l) => r.notes.push(l.msg) });
         }
@@ -81,6 +104,7 @@ export function gpuHooks(method) {
         })();
         await p.ending;
       }
+      if (p.gpuproc && !p.gpuprocDone) { await p.gpuproc.stop(); p.gpuprocDone = true; }
       if (p.iokit) { await p.iokit.stop(); p.iokit = null; }
       if (p.xctrace) { p.xctraceResult = await p.xctrace.stop(); p.xctrace = null; }
       return { ok: true };
@@ -90,6 +114,7 @@ export function gpuHooks(method) {
       // (a run that ended inside a phase)
       await Promise.all(Object.values(r.gpu?.phases ?? {}).map((p) => p.ending).filter(Boolean));
       for (const p of Object.values(r.gpu?.phases ?? {})) {
+        if (p.gpuproc && !p.gpuprocDone) { await p.gpuproc.stop(); p.gpuprocDone = true; }
         if (p.tracer) {
           try { const e = await p.tracer.end(); p.data_loss = e.data_loss; p.reading = e.read(null).then(() => null); } catch (err) { p.error = p.error ?? `trace: ${String(err.message || err).slice(0, 300)}`; }
           p.tracer = null;
@@ -102,6 +127,8 @@ export function gpuHooks(method) {
       const win = phaseWindows(phases);
       const out = { format: 'm1-gpu/1', run: r.id, method: method.method, method_decided: method.decided ?? null, tier: r.spec.tier, tolerance: GAPS.crossCheck, phases: {}, traces: {} };
       const timeOrigin = r.timeOrigin;
+      // the traced phases the trace didn't cover (Changes during build, Integration item 14)
+      const uncovered = [];
       for (const [name, p] of Object.entries(r.gpu?.phases ?? {})) {
         const w = win.get(name);
         const entry = { trace_file: p.trace_file ?? null, events: p.events ?? null, data_loss: p.data_loss ?? null, error: p.error, window_ms: w ?? null };
@@ -111,7 +138,19 @@ export function gpuHooks(method) {
           const cw = cutTo(w);
           const tf = p.frames.filter((t) => t >= cw[0] && t <= cw[1]);
           const pf = probeFrameTimes(frames, cw[0], cw[1]);
-          entry.cross_check = { ...crossCheck(tf, pf), window_ms: cw, traced_ms: p.window ?? null };
+          if (!pf.length && phaseHasCalls(frames, cw)) entry.worker_note = "the build's drawn() calls had no rAF time here: Chrome's trace may not see a canvas drawn in a worker (gap 53)";
+          // how much of the phase the trace saw: the probe's frames inside the traced window, as a share of the
+          // phase's. A trace that starts late (the earlier phase's Tracing.end outlasting the gap between them)
+          // measures only the rest of the phase, and the cross-check alone, cut to the traced window, can't see it.
+          const phaseFrames = probeFrameTimes(frames, w[0], w[1]).length;
+          const coverage = phaseFrames ? Math.round((pf.length / phaseFrames) * 1000) / 1000 : null;
+          entry.cross_check = { ...crossCheck(tf, pf), window_ms: cw, traced_ms: p.window ?? null, phase_frames: phaseFrames, coverage };
+          if (coverage !== null && coverage < GAPS.traceCover) {
+            entry.cross_check.pass = false;
+            uncovered.push(`${name}'s trace saw ${pf.length} of the phase's ${phaseFrames} frames (${Math.round(coverage * 1000) / 10}%, traced from ${Math.round(cw[0] - w[0])} ms after its start)`);
+          }
+        } else if (w) {
+          uncovered.push(`${name} has no trace (${p.error ?? 'no frames in it'})`);
         }
         if (R9.test(name) && w) {
           const k = name.split('#')[1];
@@ -122,10 +161,20 @@ export function gpuHooks(method) {
           entry.gpu_ms = gpuMs;
           for (const [label, ww0] of Object.entries(sub)) {
             const ww = method.method === 'chrome-trace' ? cutTo(ww0) : ww0;
-            const pf = probeFrameTimes(frames, ww[0], ww[1]);
+            const fr = probeFrames(frames, ww[0], ww[1]);
+            const pf = fr.times;
+            // the trace's frames only cross-check the build's (review findings, 2026-11-05)
+            const cwl = cutTo(ww0);
+            const check = p.frames ? crossCheck(p.frames.filter((t) => t >= cwl[0] && t <= cwl[1]), probeFrameTimes(frames, cwl[0], cwl[1])) : null;
+            const gp = p.gpuproc && timeOrigin != null ? (() => {
+              const g = perFrameGpuProc(pf, p.gpuproc.samples.filter((x) => x.wall_ms - timeOrigin >= ww0[0] && x.wall_ms - timeOrigin <= ww0[1]), timeOrigin);
+              return { ...summary(g.values, 'gpu-process-time'), mean: g.mean == null ? null : Math.round(g.mean * 1000) / 1000, samples: p.gpuproc.samples.length, pid: p.gpuproc.pid, clients: p.gpuproc.clients, ...(p.gpuproc.error ? { error: p.gpuproc.error } : {}) };
+            })() : null;
             if (method.method === 'chrome-trace' && p.tasks) {
-              const tf = (p.frames || []).filter((t) => t >= ww[0] && t <= ww[1]);
-              entry.gpu_ms[label] = summary(perFrame(tf.length > 1 ? tf : pf, p.tasks), 'chrome-trace');
+              entry.gpu_ms[label] = summary(perFrame(pf, p.tasks), 'chrome-trace');
+              entry.gpu_ms[label].also = gp ? { 'gpu-process-time': gp } : { 'gpu-process-time': { error: p.gpuprocError ?? 'no samples' } };
+            } else if (method.method === 'gpu-process-time' && gp) {
+              entry.gpu_ms[label] = gp;
             } else if (method.method === 'iokit' && p.samples && timeOrigin != null) {
               entry.gpu_ms[label] = { ...summary(perFrameIokit(pf, p.samples, timeOrigin), 'iokit'), samples: p.samples.length };
             } else if (method.method === 'xctrace' && p.xctracePath) {
@@ -140,8 +189,10 @@ export function gpuHooks(method) {
                 entry.gpu_ms[label] = { median: null, p95: null, n: 0, method: 'xctrace', error: String(err.message || err).slice(0, 300), recording: p.xctraceResult ?? null };
               }
             } else {
-              entry.gpu_ms[label] = { median: null, p95: null, n: 0, method: method.method, error: p.error ?? 'no data' };
+              entry.gpu_ms[label] = { median: null, p95: null, n: 0, method: method.method, error: (method.method === 'gpu-process-time' ? p.gpuprocError : null) ?? p.error ?? 'no data' };
             }
+            entry.gpu_ms[label].frames_by = fr.by;
+            entry.gpu_ms[label].cross_check = cc(check);
           }
         }
         // GPU time per frame, by R9 phase, at the top of the file (the report reads phases); the trace's own
@@ -152,11 +203,24 @@ export function gpuHooks(method) {
       }
       const checks = Object.values(out.traces).map((e) => e.cross_check).filter(Boolean);
       out.cross_check = { phases: checks.length, pass: checks.length > 0 && checks.every((c) => c.pass) };
+      // a failed check is the build's (its frames against Chrome's): shown to the lead, never a void (§7.9)
+      const failed = Object.entries(out.traces).filter(([, e]) => e.cross_check && !e.cross_check.pass).map(([name, e]) => ({ phase: name, ...cc(e.cross_check), ...(e.worker_note ? { note: e.worker_note } : {}) }));
+      if (failed.length) out.cross_check.failed = failed;
+      if (uncovered.length) {
+        out.cross_check.uncovered = uncovered;
+        // a phase its trace didn't cover is a harness or machine fault, so the run is void and runs again (§7.9)
+        r.voidWhy = `trace: ${uncovered.join('; ')}`.slice(0, 500);
+      }
       writeFileSync(join(r.dir, 'gpu.json'), JSON.stringify(out, null, 2) + '\n');
       r.files.gpu = 'gpu.json';
       r.gpuSummary = out;
     },
   };
+}
+
+// Whether any drawn() call (with or without a rAF time) falls inside the window.
+function phaseHasCalls(frameRows, w) {
+  return frameRows.some((row) => Array.isArray(row) && typeof row[2] === 'number' && row[2] >= w[0] && row[2] <= w[1]);
 }
 
 export async function gpuJob(env, o) {

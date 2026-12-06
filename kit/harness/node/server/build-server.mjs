@@ -15,8 +15,7 @@
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { gunzip } from 'node:zlib';
-import { promisify } from 'node:util';
+import { createGunzip } from 'node:zlib';
 import { defaults, fromRepo } from '../lib/paths.mjs';
 import { checkPort } from '../lib/ports.mjs';
 import { cut, cutDeep, isoNow, ndjsonSink, sha256 } from '../lib/util.mjs';
@@ -26,11 +25,14 @@ import { decodePath, listenSecure, memEntry, sendBuffer, sendError, sendFile, se
 import { loadCert } from './tls.mjs';
 import { TAB_PAGES } from './tabs-server.mjs';
 
-const gunzipAsync = promisify(gunzip);
-
 // The probe's streams (DESIGN.md §5.9).
-export const STREAMS = Object.freeze(['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'captions', 'golden', 'log', 'end']);
+export const STREAMS = Object.freeze(['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'golden', 'log', 'end']);
 export const MAX_POST_BYTES = 64e6; // "413 for a body over 64 MB", with MB = 10^6 bytes (DESIGN.md §2, §6.2)
+// The post bytes the server holds at once, across every run and connection: each post's body as it is read, and
+// its unzipped lines (review finding, 2026-11-05). A post that would take the total over gets 503, which the probe
+// retries (probe/src/post.ts), so a page can't make the server, which runs outside every sandbox in the builder
+// check, hold more than this. Four whole posts at the 64 MB limit; the probe sends one post at a time.
+export const POST_INFLIGHT_BYTES = 4 * MAX_POST_BYTES;
 export const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/;
 export const ROUTE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 export const KIT_PREFIX = `/${REFUSED_TOP}/`;
@@ -167,23 +169,63 @@ function rememberTaken(taken, load, seq, hash) {
   if (taken.size > TAKEN_KEEP) taken.delete(taken.keys().next().value);
 }
 
-function readBody(req, limit) {
+// The server's post budget (POST_INFLIGHT_BYTES): take(n) reserves n bytes if they fit, give(n) returns them.
+export function byteBudget(max) {
+  let used = 0;
+  return {
+    max,
+    get used() { return used; },
+    take(n) {
+      if (used + n > max) return false;
+      used += n;
+      return true;
+    },
+    give(n) { used = Math.max(0, used - n); },
+  };
+}
+
+// A post's body, at most limit bytes (413 past it), each chunk held in the budget as it comes (503 when it doesn't fit).
+function readBody(req, limit, hold) {
   return new Promise((resolvePromise, reject) => {
     const chunks = [];
     let n = 0;
-    let over = false;
+    let failed = null;
     req.on('data', (c) => {
-      if (over) return;
+      if (failed) return;
       n += c.length;
-      if (n > limit) {
-        over = true;
-        chunks.length = 0;
-        return;
-      }
+      if (n > limit) failed = 413;
+      else if (!hold(c.length)) failed = 503;
+      if (failed) chunks.length = 0;
+      else chunks.push(c);
+    });
+    req.on('end', () => (failed ? reject(Object.assign(new Error(failed === 413 ? 'too large' : 'busy'), { status: failed })) : resolvePromise(Buffer.concat(chunks))));
+    req.on('error', reject);
+  });
+}
+
+// A gzip body's lines, at most limit bytes unzipped (413 past it), each piece held in the budget (503).
+function gunzipHeld(body, limit, hold) {
+  return new Promise((resolvePromise, reject) => {
+    const z = createGunzip();
+    const chunks = [];
+    let n = 0;
+    let failed = null;
+    const fail = (status) => {
+      failed = Object.assign(new Error(status === 413 ? 'too large' : 'busy'), { status });
+      chunks.length = 0;
+      z.destroy();
+      reject(failed);
+    };
+    z.on('data', (c) => {
+      if (failed) return;
+      n += c.length;
+      if (n > limit) return fail(413);
+      if (!hold(c.length)) return fail(503);
       chunks.push(c);
     });
-    req.on('end', () => (over ? reject(Object.assign(new Error('too large'), { status: 413 })) : resolvePromise(Buffer.concat(chunks))));
-    req.on('error', reject);
+    z.on('end', () => { if (!failed) resolvePromise(Buffer.concat(chunks)); });
+    z.on('error', (err) => { if (!failed) reject(Object.assign(err, { status: 400 })); });
+    z.end(body);
   });
 }
 
@@ -210,6 +252,7 @@ export async function startBuildServer(opts = {}) {
   const golden = defaultGoldenJob(opts.roostCoreDir ?? d.roostCore);
   const goldenDefaultBody = Buffer.from(JSON.stringify({ format: golden.format, id: golden.id, cases: golden.cases }));
   const goldenJobs = new Map(); // run id → Buffer
+  const postBudget = byteBudget(opts.postInflightBytes ?? POST_INFLIGHT_BYTES);
   const runs = new Map();
   const listeners = new Set();
   let order = 0;
@@ -228,6 +271,21 @@ export async function startBuildServer(opts = {}) {
   // 200 and is not appended again; a post whose seq is ahead waits up to postGapMs for the posts before it and
   // is then taken in order; any other seq, or a taken seq with different lines, gets 409.
   async function handlePost(req, res, url, info) {
+    // the bytes this post holds in the server's budget, given back however it ends
+    let held = 0;
+    const hold = (n) => {
+      if (!postBudget.take(n)) return false;
+      held += n;
+      return true;
+    };
+    try {
+      return await takePost(req, res, url, info, hold);
+    } finally {
+      postBudget.give(held);
+    }
+  }
+
+  async function takePost(req, res, url, info, hold) {
     const refuse = (status, message, extra) => {
       req.resume(); // drain an unread body, so an HTTP/1.1 connection stays usable
       return sendError(req, res, status, message, extra);
@@ -248,21 +306,22 @@ export async function startBuildServer(opts = {}) {
     if (!STREAMS.includes(stream)) return refuse(400, `unknown stream ${JSON.stringify(cut(stream ?? ''))}`);
     const declared = Number(req.headers['content-length']);
     if (Number.isFinite(declared) && declared > MAX_POST_BYTES) return refuse(413, `body over ${MAX_POST_BYTES} bytes`);
+    const busy = (what) => sendError(req, res, 503, `the server holds ${postBudget.max} bytes of posts at most and is full: send ${what} again later`, { 'retry-after': '1' });
     let body;
     try {
-      body = await readBody(req, MAX_POST_BYTES);
+      body = await readBody(req, MAX_POST_BYTES, hold);
     } catch (err) {
+      if (err.status === 503) return busy('this post');
       return sendError(req, res, err.status ?? 400, err.status === 413 ? `body over ${MAX_POST_BYTES} bytes` : 'bad body');
     }
     const enc = String(req.headers['content-encoding'] ?? 'identity').trim().toLowerCase();
     let raw;
     if (enc === 'gzip') {
       try {
-        raw = await gunzipAsync(body, { maxOutputLength: MAX_POST_BYTES });
+        raw = await gunzipHeld(body, MAX_POST_BYTES, hold);
       } catch (err) {
-        if (err.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
-          return sendError(req, res, 413, `body over ${MAX_POST_BYTES} bytes once unzipped`);
-        }
+        if (err.status === 413) return sendError(req, res, 413, `body over ${MAX_POST_BYTES} bytes once unzipped`);
+        if (err.status === 503) return busy('this post');
         return sendError(req, res, 400, 'bad gzip body');
       }
     } else if (enc === 'identity') raw = body;

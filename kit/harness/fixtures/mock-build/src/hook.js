@@ -31,7 +31,6 @@ export function stateOf({ frame, tier, ps, cam, touchTargets, renderSize, assets
     gearlings: ps.gearlings,
     perches: ps.perches,
     tally: ps.tally,
-    line: ps.line,
     render_size: [renderSize[0], renderSize[1]],
     roost_core: ps.roost_core,
   };

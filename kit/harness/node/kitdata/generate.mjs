@@ -1,15 +1,15 @@
 // m1 kit-data: everything the harness needs from the kit, in one file (kit/harness/DESIGN.md §3).
 //
-// It reads kit/m1-roost.yaml (with yaml 2.9.1), kit/assets/ (manifest.json, lines.json, wind.json and the
-// plain glTF copies of the ground, the props and the Gearlings), kit/routes/ and kit/roost-core/ (golden/
-// and roost-core.mjs, to check that both follow the same spec). While kit/assets/ or kit/routes/ is
-// missing, it reads fixtures/placeholder/ instead and sets placeholder: true; runs made from that are test
-// runs (§2).
+// It reads kit/m1-roost.yaml and kit/m1-scoring.yaml (with yaml 2.9.1), kit/assets/ (manifest.json,
+// wind.json and the plain glTF copies of the ground, the props, the bakery among them, and the Gearlings),
+// kit/routes/ and kit/roost-core/ (golden/ and roost-core.mjs, to check that both follow the same spec).
+// While kit/assets/ or kit/routes/ is missing, it reads fixtures/placeholder/ instead and sets
+// placeholder: true; runs made from that are test runs (§2).
 //
 // Every name, number and route comes from the kit's own words. Each problem is a KitDataError naming the
 // YAML path or file it is about; generateKitData() collects them all, so one run lists every problem.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { defaults, repoRel } from '../lib/paths.mjs';
@@ -18,7 +18,7 @@ import { byName, findExtra, nodeTree, position, readGltfJson, trs, mul, yaw } fr
 import { KitDataError, extractNumbers, matchOnce, select, textAt } from './numbers.mjs';
 
 export const FORMAT = 'm1-kit-data/1';
-export const ACTIONS = Object.freeze(['move_forward', 'move_back', 'move_left', 'move_right', 'walk', 'jump', 'call_tassel', 'tap_tassel', 'skip_camera_help', 'start']);
+export const ACTIONS = Object.freeze(['move_forward', 'move_back', 'move_left', 'move_right', 'walk', 'jump', 'call_tassel', 'skip_camera_help', 'start']);
 export const GROUP_KEYS = Object.freeze({ home: 'home', roof: 'roof', barrel: 'barrel', long_grass: 'long-grass' });
 const TIERS = ['top', 'lowest'];
 const GOALS = ['roof', 'barrel', 'long-grass', 'roost'];
@@ -125,11 +125,6 @@ function readIds(doc, sink) {
   if (ids.gearlings.length && !sameList([...grouped].sort(), [...ids.gearlings].sort())) {
     sink.error('gearlings.who_is_where', `its groups hold ${grouped.length} Gearlings, not each of gearlings.count's ${ids.gearlings.length} once`);
   }
-  ids.lines = sink.try('audio.lines.ids', () => {
-    const v = select(doc, 'audio.lines.ids');
-    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) throw new KitDataError('audio.lines.ids', 'is not a list of ids');
-    return v.slice();
-  }, []);
   ids.sounds = sink.try('assets.list.sounds', () => {
     const out = [];
     for (const item of select(doc, 'assets.list.sounds')) {
@@ -169,17 +164,6 @@ function readTexts(doc, sink) {
     const m = matchOnce(doc, 'measurement.window', String.raw`A page of (\d+) by (\d+) CSS pixels at the main display's pixel ratio \((\d+(?:\.\d+)?),`);
     return { w: Number(m[1]), h: Number(m[2]), dpr: Number(m[3]) };
   });
-  const cap = 'audio.captions.style.what';
-  t.caption = {
-    color: sink.try(cap, () => matchOnce(doc, cap, String.raw`text is color (#[0-9a-fA-F]{6})\b`)[1].toLowerCase()),
-    background: sink.try(cap, () => matchOnce(doc, cap, String.raw`background is (rgba?\([^)]*\))`)[1]),
-    weight: sink.try(cap, () => Number(matchOnce(doc, cap, String.raw`font weight (\d+)`)[1])),
-    family: sink.try(cap, () => matchOnce(doc, cap, String.raw`font family ([a-z][a-z-]*)`)[1]),
-    align: sink.try(cap, () => {
-      const w = matchOnce(doc, cap, String.raw`font family [a-z][a-z-]*, (centred|centered|left|right)\b`)[1];
-      return w === 'centred' || w === 'centered' ? 'center' : w;
-    }),
-  };
   return t;
 }
 
@@ -211,7 +195,7 @@ function readInputs(doc, ids, hookState, sink) {
     if (/\barrow keys\b/.test(move)) dirs.push(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
     if (!dirs.length) throw new KitDataError(`${kbPath}.move`, `names neither W A S D nor the arrow keys: ${JSON.stringify(move)}`);
     ['move_forward', 'move_back', 'move_left', 'move_right'].forEach((a, i) => (keys[a] = dirs.map((d) => d[i])));
-    for (const a of ['walk', 'jump', 'call_tassel', 'tap_tassel', 'skip_camera_help', 'start']) {
+    for (const a of ['walk', 'jump', 'call_tassel', 'skip_camera_help', 'start']) {
       const text = String(kb[a] ?? '');
       if (!text) throw new KitDataError(`${kbPath}.${a}`, 'is missing');
       if (/\bany key\b/.test(text)) any.keys.push(a);
@@ -225,7 +209,7 @@ function readInputs(doc, ids, hookState, sink) {
     const m = /^(left|right) stick\b/.exec(move);
     if (!m) throw new KitDataError(`${padPath}.move`, `names no stick: ${JSON.stringify(move)}`);
     for (const a of ['move_forward', 'move_back', 'move_left', 'move_right']) stick[a] = m[1];
-    for (const a of ['jump', 'call_tassel', 'tap_tassel', 'skip_camera_help', 'start']) {
+    for (const a of ['jump', 'call_tassel', 'skip_camera_help', 'start']) {
       const text = String(c[a] ?? '');
       if (/\bany button\b/.test(text)) any.pad.push(a);
       else {
@@ -260,11 +244,11 @@ function readRoutes(doc, ids, sink) {
   return routes;
 }
 
+// Each setup's roost: whether it counts as reached, and its followers in follow order. Help offers are off in
+// every setup since 1.0.0 (roost_core.interface[createRoost]; M2), so setups carry no offers.
 function readSetups(doc, ids, sink) {
   const every = 'test_hook.setups.every_setup_but_start';
-  const exceptOffers = sink.try(every, () => matchOnce(doc, every, String.raw`help offers are off\b[^.]*?, except in ([a-z][a-z-]*)`)[1]);
   const reachedAll = sink.try(every, () => Boolean(matchOnce(doc, every, String.raw`The roost counts as reached`)));
-  if (exceptOffers && !ids.setups.includes(exceptOffers)) sink.error(every, `${exceptOffers} isn't a setup`);
   const first = ids.setups[0];
   const out = {};
   const texts = new Map(sink.try('test_hook.setups.list', () => select(doc, 'test_hook.setups.list').map((s) => [String(s.name), String(s.what ?? '')]), []));
@@ -280,7 +264,6 @@ function readSetups(doc, ids, sink) {
   for (const name of ids.setups) {
     const isStart = name === first;
     out[name] = {
-      offers: isStart || name === exceptOffers,
       reached: !isStart && reachedAll === true,
       followers: sink.try(`test_hook.setups.list[${name}]`, () => followersOf(name), []),
     };
@@ -344,7 +327,10 @@ function readShapes(doc, shapesFile, sink) {
   return out;
 }
 
-// roost-core.mjs (the kit's own code, an ES module with no imports) must follow the same spec as the YAML.
+// roost-core.mjs (the kit's own code, an ES module with no imports) must follow the same spec as the YAML:
+// its version, ids and groups, its setups (each one's reached roost and followers, and the offers that
+// roost_core.interface[createRoost] gives for the start and every setup) and the timings the number table
+// shares with it.
 async function checkRoostCore(roostCoreDir, doc, ids, setups, n, sources, sink) {
   const abs = join(roostCoreDir, 'roost-core.mjs');
   const where = repoRel(abs);
@@ -362,17 +348,19 @@ async function checkRoostCore(roostCoreDir, doc, ids, setups, n, sources, sink) 
   }
   if (rc.spec !== doc.version) sink.error(where, `follows spec ${rc.spec}, but kit/m1-roost.yaml is ${doc.version}`);
   const I = rc.IDS ?? {};
-  for (const k of ['gearlings', 'perches', 'lines']) if (!sameList(I[k], ids[k])) sink.error(where, `IDS.${k} differs from the YAML's ${k}`);
+  for (const k of ['gearlings', 'perches']) if (!sameList(I[k], ids[k])) sink.error(where, `IDS.${k} differs from the YAML's ${k}`);
   for (const g of Object.keys(ids.groups)) if (!sameList(I.groups?.[g], ids.groups[g])) sink.error(where, `IDS.groups['${g}'] differs from gearlings.who_is_where`);
   const S = rc.SETUPS ?? {};
   if (!sameList(Object.keys(S), ids.setups)) sink.error(where, `SETUPS names ${Object.keys(S).join(', ')}, not the YAML's setups`);
+  const offersPath = 'roost_core.interface[createRoost].what';
+  const offers = sink.try(offersPath, () => matchOnce(doc, offersPath, String.raw`offers is (false|true) at the start and in every setup`)[1] === 'true');
   for (const [name, s] of Object.entries(setups)) {
     const r = S[name];
     if (!r) continue;
     const calls = Array.isArray(r.calls) ? r.calls : [];
     const reached = calls.some((c) => c[0] === 'reachRoost');
     const followers = calls.filter((c) => c[0] === 'follow').map((c) => c[1]);
-    if (r.offers !== s.offers) sink.error(`test_hook.setups.list[${name}]`, `offers ${s.offers} here, but roost-core's SETUPS has ${r.offers}`);
+    if (offers !== null && Object.hasOwn(r, 'offers') && r.offers !== offers) sink.error(`test_hook.setups.list[${name}]`, `roost-core's SETUPS has offers ${r.offers}, but ${offersPath} gives offers ${offers} in every setup`);
     if (reached !== s.reached) sink.error(`test_hook.setups.list[${name}]`, `reached ${s.reached} here, but roost-core's SETUPS ${reached ? 'calls' : "doesn't call"} reachRoost`);
     if (!sameList(followers, s.followers)) sink.error(`test_hook.setups.list[${name}]`, `followers ${s.followers.join(', ') || 'none'} here, but roost-core's SETUPS follows ${followers.join(', ') || 'none'}`);
   }
@@ -411,19 +399,29 @@ function placeholderWorld(dir, sources, sink) {
   const doc = sink.try(repoRel(abs), () => JSON.parse(body.toString('utf8')));
   if (!doc) return null;
   if (doc.format !== 'm1-placeholder-nodes/1') sink.error(repoRel(abs), `format is ${JSON.stringify(doc.format)}, not m1-placeholder-nodes/1`);
+  // p and yaw are in the table's own frame; parent, when given, names the node it hangs under, as in the
+  // real file, so a part that turns with another (the door's collision shape with the door) is known.
   const table = (obj, where) => {
     const nodes = new Map();
+    const parents = new Map();
     for (const [name, v] of Object.entries(obj ?? {})) {
       if (!v || !isV3(v.p) || !isNum(v.yaw)) {
         sink.error(`${repoRel(abs)}: ${where}.${name}`, 'needs { p: [x, y, z], yaw }');
         continue;
       }
       nodes.set(name, trs(v.p, yawQuat(v.yaw)));
+      parents.set(name, v.parent ?? null);
     }
-    return nodes;
+    for (const [name, parent] of parents) {
+      if (parent !== null && (typeof parent !== 'string' || parent === name || !nodes.has(parent))) {
+        sink.error(`${repoRel(abs)}: ${where}.${name}`, `parent ${JSON.stringify(parent)} isn't another node of ${where}`);
+        parents.set(name, null);
+      }
+    }
+    return { nodes, parents };
   };
   const props = new Map();
-  for (const [id, nodes] of Object.entries(doc.props ?? {})) props.set(id, { id, file: repoRel(abs), nodes: table(nodes, `props.${id}`) });
+  for (const [id, nodes] of Object.entries(doc.props ?? {})) props.set(id, { id, file: repoRel(abs), ...table(nodes, `props.${id}`) });
   const edgeAbs = join(dir, 'edge-points.json');
   let edge = [];
   if (!existsSync(edgeAbs)) sink.error(repoRel(edgeAbs), 'is missing (the placeholder edge points)');
@@ -434,7 +432,7 @@ function placeholderWorld(dir, sources, sink) {
   }
   return {
     placeholder: true,
-    ground: { id: doc.ground?.id ?? 'haven-ground', file: repoRel(abs), sha256: sha256(body), nodes: table(doc.ground?.nodes, 'ground.nodes') },
+    ground: { id: doc.ground?.id ?? 'haven-ground', file: repoRel(abs), sha256: sha256(body), ...table(doc.ground?.nodes, 'ground.nodes') },
     props,
     edge,
     edgeWhere: repoRel(edgeAbs),
@@ -468,8 +466,14 @@ function loadModel(assetsDir, manifest, id, sources, sink) {
     const json = readGltfJson(abs);
     const tree = nodeTree(json);
     const nodes = new Map();
-    for (const [name, nd] of byName(tree)) nodes.set(name, nd.world);
-    return { id, file: repoRel(abs), sha256: sha256(body), nodes, json };
+    const parents = new Map(); // each named node's nearest named ancestor, or null
+    for (const [name, nd] of byName(tree)) {
+      nodes.set(name, nd.world);
+      let up = nd.parent;
+      while (up !== null && !tree[up].name) up = tree[up].parent;
+      parents.set(name, up === null ? null : tree[up].name);
+    }
+    return { id, file: repoRel(abs), sha256: sha256(body), nodes, parents, json };
   });
 }
 
@@ -492,8 +496,59 @@ function realWorld(assetsDir, manifest, ids, sources, sink) {
   return { placeholder: false, ground, props, edge: edge ?? null, edgeWhere: `${ground.file} (extras ${EDGE_POINTS_EXTRA})`, gearlings };
 }
 
+// The bakery's and the barrel's asset ids (layout.placing: place.bakery, place.barrel): the parts that move in
+// play are the barrel and the bakery's door leaf (DESIGN.md §3, colliders).
+const BAKERY = 'bakery';
+const BARREL = 'barrel';
+const MARKED = 'assets.details.marked_nodes';
+
+// Whether a node is the door leaf or hangs under it (its shape turns with the door: assets.details.collisions).
+function underNode(prop, name, top) {
+  const seen = new Set();
+  for (let n = name; n !== null && n !== undefined && !seen.has(n); n = prop.parents?.get(n) ?? null) {
+    if (n === top) return true;
+    seen.add(n);
+  }
+  return false;
+}
+
+// The bakery's marked nodes, placed by place.bakery (piece.walk_in; assets.details.marked_nodes): the corners of
+// its walkable roof part, and its door leaf with the door's own collision shape at or under it.
+function bakeryParts(world, doc, doorNode, sink) {
+  const g = world.ground;
+  const bakery = world.props.get(BAKERY);
+  const place = g.nodes.get(`place.${BAKERY}`);
+  if (!bakery || !place) {
+    sink.error('piece.walk_in', `needs the ${BAKERY} and place.${BAKERY} in the ground (${g.file})`);
+    return null;
+  }
+  const corners = sink.try(MARKED, () => {
+    const list = expandIds(textAt(doc, MARKED), 'roof.corner');
+    if (list.length < 3) throw new KitDataError(MARKED, `names ${list.length} roof.corner.N nodes, not the corners of the roof's walkable part`);
+    return list;
+  }, []);
+  const roof_corners = [];
+  for (const c of corners) {
+    const m = bakery.nodes.get(c);
+    if (!m) sink.error(MARKED, `${c} isn't a node in ${bakery.file}`);
+    else roof_corners.push(position(mul(place, m)));
+  }
+  let door = null;
+  if (doorNode) {
+    const m = bakery.nodes.get(doorNode);
+    if (!m) sink.error(MARKED, `the door leaf, ${doorNode}, isn't a node in ${bakery.file}`);
+    else {
+      const w = mul(place, m);
+      door = { node: doorNode, p: position(w), yaw: yaw(w) };
+      const own = [...bakery.nodes.keys()].filter((x) => x.endsWith('.collision') && underNode(bakery, x, doorNode));
+      if (!own.length) sink.error('assets.details.collisions', `${bakery.file} has no .collision node at or under the door leaf (${doorNode}), so the door's shape doesn't turn with it`);
+    }
+  }
+  return { gltf: bakery.file, roof_corners, door };
+}
+
 function worldParts(world, doc, ids, sink) {
-  const out = { anchors: {}, perch_spots: [], edge_points: [], colliders: [], areas: null, gearlings: {}, nodeNames: new Set(), propNodes: new Map() };
+  const out = { anchors: {}, perch_spots: [], edge_points: [], colliders: [], bakery: null, gearlings: {}, nodeNames: new Set(), propNodes: new Map() };
   if (!world) return out;
   const g = world.ground;
   for (const name of g.nodes.keys()) out.nodeNames.add(name);
@@ -525,23 +580,28 @@ function worldParts(world, doc, ids, sink) {
   // Edge points.
   if (!Array.isArray(world.edge) || !world.edge.length || !world.edge.every(isV3)) sink.error(world.edgeWhere, 'needs a non-empty list of [x, y, z] edge points');
   else out.edge_points = world.edge.map((p) => p.slice());
-  if (world.placeholder) return out; // no geometry: no colliders, areas or Gearling shapes to load
-  // Colliders: every *.collision node, with the node that places it.
-  for (const name of g.nodes.keys()) if (name.endsWith('.collision')) out.colliders.push({ gltf: g.file, node: name, place: null });
+  // Colliders: every *.collision node, with the node that places it and whether it moves in play: the
+  // barrel's, and the bakery door's own shape, which turns with the door (assets.details.collisions). The
+  // measures and G10's ray caster leave both out (gates.list[G10-feel].check; kit/m1-scoring.yaml,
+  // feel.measures). From the placeholder they are names with no geometry behind them.
+  const doorNode = sink.try(MARKED, () => matchOnce(doc, MARKED, String.raw`its door leaf is a node of its own \(([a-z][a-z0-9.-]*)\)`)[1]);
+  const movesOf = (id, p, name) => (id === BARREL ? 'barrel' : id === BAKERY && doorNode && underNode(p, name, doorNode) ? 'door' : null);
+  for (const name of g.nodes.keys()) if (name.endsWith('.collision')) out.colliders.push({ gltf: g.file, node: name, place: null, moves: null });
   for (const [id, p] of world.props) {
     for (const name of p.nodes.keys()) {
       if (!name.endsWith('.collision')) continue;
-      if (id === 'perch') for (const s of spotNames) out.colliders.push({ gltf: p.file, node: name, place: s });
-      else out.colliders.push({ gltf: p.file, node: name, place: `place.${id}` });
+      const moves = movesOf(id, p, name);
+      if (id === 'perch') for (const s of spotNames) out.colliders.push({ gltf: p.file, node: name, place: s, moves });
+      else out.colliders.push({ gltf: p.file, node: name, place: `place.${id}`, moves });
     }
   }
-  // The chalk board's areas.
+  out.bakery = bakeryParts(world, doc, doorNode, sink);
+  // The chalk board's areas: kit data no longer carries them (nothing reads them since 1.0.0, M7), but the kit
+  // still names them, so they must be there.
   const board = world.props.get('chalk-board');
-  if (!board) sink.error('assets.details.marked_nodes', 'needs the chalk board');
-  else {
-    for (const node of ['tally-area', 'number-area']) if (!board.nodes.has(node)) sink.error('assets.details.marked_nodes', `${node} isn't a node in ${board.file}`);
-    out.areas = { tally: { gltf: board.file, node: 'tally-area' }, number: { gltf: board.file, node: 'number-area' } };
-  }
+  if (!board) sink.error(MARKED, 'needs the chalk board');
+  else for (const node of ['tally-area', 'number-area']) if (!board.nodes.has(node)) sink.error(MARKED, `${node} isn't a node in ${board.file}`);
+  if (world.placeholder) return out; // no Gearling files behind the placeholder
   // Each Gearling's own collision node.
   for (const [gid, m] of world.gearlings) {
     if (!m.nodes.has(gid)) sink.error(`assets.details.gearling_parts`, `${m.file} has no root node named ${gid}`);
@@ -552,44 +612,7 @@ function worldParts(world, doc, ids, sink) {
   return out;
 }
 
-// --- Lines and sounds -------------------------------------------------------------------------------
-
-function readLines(abs, ids, sources, sink) {
-  const where = repoRel(abs);
-  const out = {};
-  if (!existsSync(abs)) {
-    sink.error(where, 'is missing');
-    return out;
-  }
-  const doc = readJsonSource(abs, sources, sink);
-  if (!doc) return out;
-  const list = Array.isArray(doc) ? doc : Array.isArray(doc.lines) ? doc.lines : doc.lines && typeof doc.lines === 'object' ? Object.entries(doc.lines).map(([id, l]) => ({ id, ...l })) : null;
-  if (!list) {
-    sink.error(where, 'needs a lines list');
-    return out;
-  }
-  for (const l of list) {
-    const id = String(l?.id ?? '');
-    if (!ids.lines.includes(id)) {
-      sink.error(where, `line ${JSON.stringify(id)} isn't in audio.lines.ids`);
-      continue;
-    }
-    const variants = Array.isArray(l.variants) ? l.variants : [];
-    if (!variants.length) sink.error(where, `${id} has no variants`);
-    out[id] = {
-      variants: variants.map((v, i) => {
-        const caption = v?.caption ?? l.caption;
-        if (typeof v?.file !== 'string' || !Number.isInteger(v?.length_ms) || v.length_ms <= 0 || typeof caption !== 'string' || !caption) {
-          sink.error(where, `${id} variant ${i + 1} needs file, a whole length_ms above 0 and a caption`);
-        }
-        return { file: String(v?.file ?? ''), length_ms: v?.length_ms ?? 0, caption: String(caption ?? '') };
-      }),
-    };
-  }
-  for (const id of ids.lines) if (!(id in out)) sink.error(where, `has no entry for ${id} (audio.lines.ids)`);
-  // In the kit's order (audio.lines.ids), each line's variants in the file's order.
-  return Object.fromEntries(ids.lines.filter((id) => id in out).map((id) => [id, out[id]]));
-}
+// --- Sounds -----------------------------------------------------------------------------------------
 
 function readSounds(manifest, manifestWhere, baseDir, ids, sink) {
   const sound_ms = {};
@@ -636,6 +659,7 @@ export function checkRouteFile(where, file, id, ctx, sink) {
   const tiers = ctx.routes[id]?.tiers ?? TIERS;
   if (!Array.isArray(file.parts) || !file.parts.length) return sink.error(where, 'needs parts');
   const stills = new Set();
+  const moments = new Set();
   file.parts.forEach((p, i) => {
     const w = `${where}: parts[${i}]`;
     if (!ctx.setups.includes(p?.setup)) sink.error(w, `setup ${JSON.stringify(p?.setup)} isn't in test_hook.setups.list`);
@@ -656,6 +680,19 @@ export function checkRouteFile(where, file, id, ctx, sink) {
     if (p?.stills === 'r3-events') stills.add('*');
     else if (!Array.isArray(p?.stills)) sink.error(w, "stills must be a list or 'r3-events'");
     else p.stills.forEach((s, j) => { if (typeof s?.name !== 'string' || !isNum(s?.at_ms)) sink.error(`${w}.stills[${j}]`, 'needs { name, at_ms }'); else stills.add(s.name); });
+    // moments: the frames the critics get cut from the capture (R10's for K27), in the part's own time
+    if (p?.moments !== undefined) {
+      if (!Array.isArray(p.moments)) sink.error(w, 'moments must be a list');
+      else p.moments.forEach((m, j) => {
+        const mw = `${w}.moments[${j}]`;
+        if (typeof m?.name !== 'string' || !m.name || !isNum(m?.at_ms) || m.at_ms < 0) sink.error(mw, 'needs { name, at_ms } with at_ms 0 or more');
+        else if (moments.has(m.name)) sink.error(mw, `moment ${m.name} is named twice in the file`);
+        else {
+          moments.add(m.name);
+          if (isNum(p.ms) && m.at_ms > p.ms) sink.error(mw, `at_ms ${m.at_ms} is after the part's ${p.ms} ms`);
+        }
+      });
+    }
     if (!Array.isArray(p?.crops)) sink.error(w, 'crops must be a list');
     else p.crops.forEach((c, j) => {
       const cw = `${w}.crops[${j}]`;
@@ -667,6 +704,9 @@ export function checkRouteFile(where, file, id, ctx, sink) {
   });
   for (const p of file.parts) for (const c of Array.isArray(p?.crops) ? p.crops : []) {
     if (c?.still !== '*' && !stills.has(c?.still) && !stills.has('*')) sink.error(where, `crop ${c?.name} names still ${JSON.stringify(c?.still)}, which no part takes`);
+  }
+  if (ctx.momentRoutes?.includes(id) && !moments.size) {
+    sink.error(where, `needs moments: the frames K27's critics get from this route (capture_routes.routes[${id}].shows; kit/m1-scoring.yaml, feel.checklist.items[K27-bakery-light])`);
   }
   if (!Array.isArray(file.critic_stills) || !file.critic_stills.every((s) => typeof s === 'string')) sink.error(where, 'critic_stills must be a list of still names');
   else for (const s of file.critic_stills) if (!stills.has(s) && !stills.has('*')) sink.error(where, `critic still ${s} isn't a still the file takes`);
@@ -711,7 +751,6 @@ export function checkG14File(where, file, ctx, sink) {
       if (!ctx.setups.includes(x?.setup)) sink.error(ww, `setup ${JSON.stringify(x?.setup)} isn't in test_hook.setups.list`);
       if (!Array.isArray(x?.points) || !x.points.length || !x.points.every(isV3)) sink.error(ww, 'needs points');
       if (!isV3(x?.beyond)) sink.error(ww, 'needs beyond: [x, y, z]');
-      checkCamSamples(`${ww}.side_camera`, x?.side_camera, sink);
     });
   });
   if (!Array.isArray(file.spots) || !file.spots.length) sink.error(where, 'needs spots');
@@ -746,30 +785,17 @@ function readRouteFiles(routesDir, botPath, placeholder, ctx, ids, sources, sink
     if (f) checkRouteFile(repoRel(abs), f, id, ctx, sink);
     route_files[id] = repoRel(abs);
   }
+  // the movement measure's spots and solids (kit/m1-scoring.yaml, feel.measures.list[G14-movement])
   const g14 = join(routesDir, 'g14.json');
-  if (need(g14, 'gates.list[G14-movement]')) {
+  if (need(g14, 'the spots and solids of kit/m1-scoring.yaml feel.measures.list[G14-movement]')) {
     const f = readJsonSource(g14, sources, sink);
     if (f) checkG14File(repoRel(g14), f, ctx, sink);
     route_files.g14 = repoRel(g14);
   }
   const names = existsSync(routesDir) ? readdirSync(routesDir).filter((x) => x.endsWith('.json')).sort() : [];
-  const g15 = names.filter((x) => /^g15-[a-z0-9][a-z0-9-]*\.json$/.test(x));
-  if (!g15.length) {
-    const where = repoRel(join(routesDir, 'g15-<moment>.json'));
-    if (placeholder) pending.push(where);
-    else sink.error(where, 'is missing: no close moment for gates.list[G15-contact]');
-    missing.push(where);
-  }
-  for (const name of g15) {
-    const abs = join(routesDir, name);
-    const id = name.slice(0, -'.json'.length);
-    const f = readJsonSource(abs, sources, sink);
-    if (f) checkRouteFile(repoRel(abs), f, id, ctx, sink);
-    route_files[id] = repoRel(abs);
-  }
   for (const name of names) {
     const id = name.slice(0, -'.json'.length);
-    if (!ids.routes.includes(id) && id !== 'g14' && id !== 'bot' && !g15.includes(name)) sink.warnings.push(`${repoRel(join(routesDir, name))} isn't a file the harness reads`);
+    if (!ids.routes.includes(id) && id !== 'g14' && id !== 'bot') sink.warnings.push(`${repoRel(join(routesDir, name))} isn't a file the harness reads`);
   }
   if (need(botPath, 'the bot file')) {
     const f = readJsonSource(botPath, sources, sink);
@@ -780,11 +806,15 @@ function readRouteFiles(routesDir, botPath, placeholder, ctx, ids, sources, sink
 
 // --- All of it --------------------------------------------------------------------------------------
 
-// opts: { yaml, assets, routes, roostCore, placeholderDir, hookShapes, shapes, allowPlaceholder (true) }.
+// The scoring sheet beside the spec, unless opts.scoring names another.
+export const defaultScoring = (yamlPath) => join(dirname(yamlPath), 'm1-scoring.yaml');
+
+// opts: { yaml, scoring, assets, routes, roostCore, placeholderDir, hookShapes, shapes, allowPlaceholder (true) }.
 // Returns { data, errors: KitDataError[], warnings: string[], placeholder, pending: string[], ground }.
 export async function generateKitData(opts = {}) {
   const d = defaults();
   const yamlPath = resolve(opts.yaml ?? d.yaml);
+  const scoringPath = resolve(opts.scoring ?? defaultScoring(yamlPath));
   const assetsDir = resolve(opts.assets ?? d.assets);
   const kitRoutesDir = resolve(opts.routes ?? d.routes);
   const roostCoreDir = resolve(opts.roostCore ?? d.roostCore);
@@ -807,7 +837,19 @@ export async function generateKitData(opts = {}) {
   }
   if (!doc || typeof doc !== 'object' || typeof doc.version !== 'string') throw new KitDataError(repoRel(yamlPath), 'has no version');
 
-  const { n, errors: numberErrors } = extractNumbers(doc);
+  // The scoring sheet: the measures' numbers and the checklist's restatements (numbers.mjs, `sheet:` paths).
+  let sheet = null;
+  if (!existsSync(scoringPath)) sink.error(repoRel(scoringPath), 'is missing (the scoring sheet)');
+  else {
+    sheet = sink.try(repoRel(scoringPath), () => {
+      const s = YAML.parse(readSource(scoringPath, sources).toString('utf8'), { prettyErrors: true, uniqueKeys: true });
+      if (!s || typeof s !== 'object' || typeof s.version !== 'string') throw new KitDataError(repoRel(scoringPath), 'has no version');
+      return s;
+    });
+    if (sheet && sheet.version !== doc.version) sink.error(repoRel(scoringPath), `is ${sheet.version}, but kit/m1-roost.yaml is ${doc.version}`);
+  }
+
+  const { n, errors: numberErrors } = extractNumbers(doc, sheet);
   sink.errors.push(...numberErrors);
   const texts = readTexts(doc, sink);
   const ids = readIds(doc, sink);
@@ -831,11 +873,9 @@ export async function generateKitData(opts = {}) {
     for (const m of [...missing]) sink.error(m, 'is missing, and placeholders are off (--no-placeholder)');
   }
   let world;
-  let lines = {};
   let sounds = { sound_ms: {}, sound_files: {} };
   if (placeholder) {
     world = placeholderWorld(placeholderDir, sources, sink);
-    lines = readLines(join(placeholderDir, 'lines.json'), ids, sources, sink);
     const mAbs = join(placeholderDir, 'manifest.json');
     if (!existsSync(mAbs)) sink.error(repoRel(mAbs), 'is missing');
     else sounds = readSounds(readJsonSource(mAbs, sources, sink), repoRel(mAbs), placeholderDir, ids, sink);
@@ -848,18 +888,11 @@ export async function generateKitData(opts = {}) {
       if (manifest && manifest.schema !== 'aetherwild-asset-manifest/1') sink.error(repoRel(mAbs), `schema is ${JSON.stringify(manifest.schema)}, not aetherwild-asset-manifest/1`);
     }
     world = manifest ? realWorld(assetsDir, manifest, ids, sources, sink) : null;
-    lines = readLines(join(assetsDir, 'lines.json'), ids, sources, sink);
     sounds = manifest ? readSounds(manifest, repoRel(mAbs), assetsDir, ids, sink) : sounds;
     const windAbs = join(assetsDir, 'wind.json');
     if (!existsSync(windAbs)) sink.error(repoRel(windAbs), 'is missing (sky.wind)');
     else readJsonSource(windAbs, sources, sink);
-    for (const l of Object.values(lines)) for (const v of l.variants) {
-      const abs = resolve(assetsDir, ...v.file.split('/'));
-      if (!existsSync(abs)) sink.error(repoRel(abs), 'is missing (a line variant in lines.json)');
-      v.file = repoRel(abs);
-    }
   }
-  if (placeholder) for (const l of Object.values(lines)) for (const v of l.variants) v.file = repoRel(resolve(placeholderDir, ...v.file.split('/')));
   const parts = worldParts(world, doc, ids, sink);
 
   const routesDir = placeholder ? join(placeholderDir, 'routes') : kitRoutesDir;
@@ -872,6 +905,8 @@ export async function generateKitData(opts = {}) {
     setups: ids.setups,
     routes,
     bodies: ['tassel', 'rafi', ...ids.gearlings],
+    // the routes whose frames K27's critics judge (capture_routes.routes[].shows names K27): their files give moments
+    momentRoutes: sink.try('capture_routes.routes', () => select(doc, 'capture_routes.routes').filter((r) => /\bK27\b/.test(String(r.shows ?? ''))).map((r) => String(r.id)), []),
   };
   const rf = readRouteFiles(routesDir, botPath, placeholder, ctx, ids, sources, sink, missing);
 
@@ -892,14 +927,12 @@ export async function generateKitData(opts = {}) {
     anchors: parts.anchors,
     perch_spots: parts.perch_spots,
     edge_points: parts.edge_points,
-    lines,
     sound_ms: sounds.sound_ms,
     sound_files: sounds.sound_files,
-    caption: texts.caption,
     hook,
     shapes: { ...shapes, gearlings: parts.gearlings },
     colliders: parts.colliders,
-    areas: parts.areas,
+    bakery: parts.bakery,
     route_files: rf.route_files,
     bot_file: rf.bot_file,
     golden,

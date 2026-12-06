@@ -1,8 +1,9 @@
 // m1 report on real run folders of the stand-in build (the mock build, TEST VALUES; kit/harness/DESIGN.md §11):
-// the runs this unit made with m1 run on 2026-11-03, kept in H/rg/runs/mock with the kit data they were served
-// and the stand-in world. It skips when those folders aren't there. It checks the picture those runs give: what
-// the harness can decide passes, what needs the lead's Safari runs and eyes says so, and the GPU reruns the 5%
-// rule asks for are due.
+// runs made with m1 run (check all, load-check, golden, warm, gpu, download, two captures, then golden with a job
+// made from them), most recently on 2026-11-06 after the review fixes, kept in H/rg/runs/mock with the kit data
+// they were served and the stand-in world. It skips when those folders aren't there. It checks the picture those
+// runs give: what the harness can decide passes, what needs the lead's Safari runs and eyes says so, and the GPU
+// reruns the 5% rule asks for are due.
 
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ const WORLD = join(RG, 'mock-staged', 'world.json');
 const KIT = join(RG, 'kit-data.json');
 const TEAM = join(RG, 'mock-staged', 'm1-report.yaml');
 const have = [RUNS, WORLD, KIT, TEAM].every((p) => existsSync(p));
-const skip = have ? false : `the stand-in build's runs aren't in ${RG} (made by this unit with m1 run on 2026-11-03)`;
+const skip = have ? false : `the stand-in build's runs aren't in ${RG} (made with m1 run, most recently on 2026-11-06)`;
 
 let tmp;
 let res;

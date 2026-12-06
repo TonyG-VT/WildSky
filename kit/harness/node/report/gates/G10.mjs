@@ -1,10 +1,12 @@
-// G10-feel (kit/m1-roost.yaml gates.list[G10-feel]; kit/harness/DESIGN.md §9.3, §5.5, gaps 43 to 46). Runs:
-// g10-response and g10-baseline in Chrome and WebKit; the R7, R8 and R9 check runs and the g1-* runs (the
-// view); g10-falls; g10-jump. Each run is read on its own (perRun gives what judge needs); judge reads press
-// k of g10-response against no-op k of g10-baseline in the same browser.
+// G10-feel (kit/m1-roost.yaml gates.list[G10-feel]; kit/harness/DESIGN.md §9.3, §5.5, gaps 43 to 45). Runs:
+// g10-response and g10-baseline in Chrome and WebKit; the R7, R9 and R10 check runs and the g1-* runs (the
+// view); g10-falls. Each run is read on its own (perRun gives what judge needs); judge reads press k of
+// g10-response against no-op k of g10-baseline in the same browser. The view's ray caster leaves out the bakery's
+// door leaf and the barrel (viewLeftOut: state() reports neither's pose; gap 44). The jumps (g10-jump) are K26's
+// (report/checks/k26.mjs), no longer G10's.
 
 import { SEQUENCES } from '../../driver/sequences.mjs';
-import { visible } from '../../vis/visible.mjs';
+import { viewLeftOut, visible } from '../../vis/visible.mjs';
 import { eventsOf, stateAt } from '../inputs.mjs';
 import { FAIL, LEAD, PASS, check, dist3, endProblem, facingDiff, gn, guard, judged, kn, missingEvidence, runN } from '../run-tools.mjs';
 import { pick } from '../select.mjs';
@@ -12,8 +14,8 @@ import { pick } from '../select.mjs';
 export const number = 10;
 export const states = true;
 
-const VIEW_SEQ = /^(R7-playthrough|R8-help|R9-busiest|g1-.+)$/;
-export const wants = (r) => r.job === 'check' && (r.sequence === 'g10-response' || r.sequence === 'g10-baseline' || r.sequence === 'g10-falls' || r.sequence === 'g10-jump' || VIEW_SEQ.test(r.sequence ?? ''));
+const VIEW_SEQ = /^(R7-playthrough|R9-busiest|R10-bakery|g1-.+)$/;
+export const wants = (r) => r.job === 'check' && (r.sequence === 'g10-response' || r.sequence === 'g10-baseline' || r.sequence === 'g10-falls' || VIEW_SEQ.test(r.sequence ?? ''));
 
 /** The state of a drawn frame by the probe's count (state line n), or, for a run without counts, by the build's frame. */
 function drawnState(run, load, n, frame) {
@@ -128,6 +130,7 @@ function responseCheck(ctx, resp, base, rp, bp, browser) {
 function viewOf(run, ctx) {
   if (!ctx.scene) return { lead: `the harness can't work out what the camera sees: ${(ctx.sceneWhy ?? ['no scene']).join('; ')}` };
   const share = kn(ctx, 'view_share');
+  const exclude = ['player', ...viewLeftOut(ctx.scene)];
   const frames = [];
   let unreadable = 0;
   let firstBad = null;
@@ -138,24 +141,26 @@ function viewOf(run, ctx) {
       if (firstBad === null) firstBad = s.frame ?? x.n;
       continue;
     }
-    const v = visible(ctx.scene, s, s.vis_points, { exclude: ['player'] });
+    const v = visible(ctx.scene, s, s.vis_points, { exclude });
     frames.push([x.load, s.frame, Math.round((v.filter(Boolean).length / v.length) * 1000) / 1000]);
   }
-  return { frames, unreadable, firstBad, ok: frames.filter((f) => f[2] >= share).length, zero: frames.filter((f) => f[2] === 0).slice(0, 5) };
+  return { frames, unreadable, firstBad, ok: frames.filter((f) => f[2] >= share).length, zero: frames.filter((f) => f[2] === 0).slice(0, 5), left_out: exclude.slice(1) };
 }
 
 function viewChecks(ctx, per, runs) {
   const checks = [];
-  if (!runs.length) return [missingEvidence('the view', 'no R7, R8, R9 or g1-* check run, whose every frame G10 reads for the view')];
+  if (!runs.length) return [missingEvidence('the view', 'no R7, R9, R10 or g1-* check run, whose every frame G10 reads for the view')];
   const leads = [];
   let total = 0;
   let ok = 0;
   let zero = [];
   const fails = [];
   const all = [];
+  let leftOut = [];
   for (const r of runs) {
     const v = per.get(r.id)?.view;
     if (!v) continue;
+    if (v.left_out) leftOut = [...new Set([...leftOut, ...v.left_out])];
     if (v.lead) {
       leads.push(v.lead);
       continue;
@@ -173,7 +178,7 @@ function viewChecks(ctx, per, runs) {
   else if (ok / total < needFrames) fails.push(`${((ok / total) * 100).toFixed(2)}% of ${total} frames show at least ${needShare * 100}% of the player, not ${needFrames * 100}%`);
   if (zero.length) fails.push(`${zero.length >= 5 ? 'frames' : `${zero.length} frame(s)`} show none of the player: ${zero.slice(0, 5).join('; ')}`);
   const min = all.length ? Math.min(...all.map((f) => f[3])) : null;
-  checks.push(judged('the view', null, fails, { frames: total, at_least_share: ok, share_of_frames: total ? Math.round((ok / total) * 100000) / 100000 : null, lowest_share: min, runs: runs.map((r) => r.id) }, { view_share: needShare, view_frames: needFrames }));
+  checks.push(judged('the view', null, fails, { frames: total, at_least_share: ok, share_of_frames: total ? Math.round((ok / total) * 100000) / 100000 : null, lowest_share: min, runs: runs.map((r) => r.id), left_out: leftOut }, { view_share: needShare, view_frames: needFrames }));
   // the sample frames for the lead's eyes, spread evenly over every frame read
   const n = gn(ctx, 'g10_view_samples');
   const samples = [];
@@ -184,7 +189,7 @@ function viewChecks(ctx, per, runs) {
   return checks;
 }
 
-// ---- falls (check[2]) and jumps (check[3]) -----------------------------------------------------------------------
+// ---- falls (check[2]) -----------------------------------------------------------------------------------------------
 
 function fallsCheck(run, ctx) {
   const fallMs = kn(ctx, 'fall_ms');
@@ -217,54 +222,6 @@ function fallsCheck(run, ctx) {
   return judged('falls', run, fails, { falls: falls.length, returns_s: returns.map((r) => r.seconds) }, { fall_ms: fallMs, falls: want });
 }
 
-function jumpsCheck(run, ctx) {
-  const want = runN(run, ctx, 'g10_jumps');
-  const held = gn(ctx, 'g10_jump_press_frames');
-  const fails = [];
-  const lead = [];
-  const p = endProblem(run);
-  if (p) fails.push(p);
-  const jumps = Array.isArray(run.summary.jumps) ? run.summary.jumps : [];
-  for (const kind of ['coyote', 'buffer']) {
-    const n = jumps.filter((j) => j.kind === kind).length;
-    if (n < want) lead.push(`${n} ${kind} jumps, not ${want} (g10_jumps): the probe makes one at each of bot.json's jumps.${kind} spots, and the lead picks the points (BOC-70)`);
-  }
-  const starts = eventsOf(run, 'jump-start');
-  for (const j of jumps) {
-    const x = typeof j.press_n === 'number' ? [...run.byN.values()].find((y) => y.n === j.press_n) : null;
-    if (!x) {
-      fails.push(`${j.kind} ${j.id}: ${j.left === false ? 'the player never left the ground' : j.dry_run === false ? 'the dry run found no landing' : `no state at the press (drawn frame ${j.press_n})`}`);
-      continue;
-    }
-    const load = x.load;
-    const f0 = x.s.frame;
-    if (j.kind === 'coyote') {
-      const ok = starts.some((e) => e.load === load && e.frame >= f0 && e.frame < f0 + held);
-      if (!ok) fails.push(`coyote ${j.id}: no jump-start while the press was held (from frame ${f0})`);
-    } else {
-      const within = j.landing_after - j.press_at + 2;
-      const e = starts.find((y) => y.load === load && y.frame >= f0 && y.frame <= f0 + within);
-      if (!e) {
-        fails.push(`buffer ${j.id}: no jump-start within ${within} frames of the press (frame ${f0})`);
-        continue;
-      }
-      // it jumped on landing: never grounded two frames running between the press and the jump-start
-      let grounded = 0;
-      for (let f = f0; f < e.frame; f++) {
-        grounded = stateAt(run, load, f)?.player?.grounded ? grounded + 1 : 0;
-        if (grounded >= 2) {
-          fails.push(`buffer ${j.id}: stood on the ground before it jumped`);
-          break;
-        }
-      }
-    }
-  }
-  if (!jumps.length) fails.push('no jumps in the run\'s summary');
-  if (fails.length) return judged('jumps', run, fails, { jumps: jumps.length }, { per_way: want });
-  if (lead.length) return check('jumps', run, LEAD, { jumps: jumps.length }, { per_way: want }, lead);
-  return check('jumps', run, PASS, { jumps: jumps.length }, { per_way: want });
-}
-
 export async function perRun(run, ctx) {
   const out = { checks: [] };
   if (run.sequence === 'g10-response' || run.sequence === 'g10-baseline') {
@@ -277,7 +234,6 @@ export async function perRun(run, ctx) {
     );
     out.presses ??= [];
   } else if (run.sequence === 'g10-falls') out.checks.push(...guard('falls', run, () => fallsCheck(run, ctx)));
-  else if (run.sequence === 'g10-jump') out.checks.push(...guard('jumps', run, () => jumpsCheck(run, ctx)));
   else {
     const r = guard('view', run, () => {
       out.view = viewOf(run, ctx);
@@ -306,7 +262,7 @@ export function judge(ctx, per) {
   const viewRuns = ctx.chosen.filter((r) => r.job === 'check' && VIEW_SEQ.test(r.sequence ?? ''));
   for (const r of viewRuns) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${r.sequence}: ${c.id}` });
   checks.push(...guard('the view', null, () => viewChecks(ctx, per, viewRuns)));
-  for (const seq of ['g10-falls', 'g10-jump']) {
+  for (const seq of ['g10-falls']) {
     const runs = pick(ctx.chosen, { job: 'check', sequence: seq, browser: 'chrome' });
     if (!runs.length) checks.push(missingEvidence(seq, `no ${seq} run in Chrome (m1 run check --sequence ${seq})`));
     for (const r of runs) for (const c of per.get(r.id)?.checks ?? []) checks.push({ ...c, id: `${seq}: ${c.id}` });

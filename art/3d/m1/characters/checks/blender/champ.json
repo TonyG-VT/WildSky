@@ -1,0 +1,113 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/champ.glb",
+ "name": "champ",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.06,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 11
+  },
+  "meshes_blender": {
+   "body": 4764,
+   "head": 15012,
+   "eye.L": 130,
+   "eyelid.L": 265,
+   "eye.R": 130,
+   "eyelid.R": 265,
+   "smile": 168,
+   "key-collar": 226,
+   "key": 402,
+   "tail": 4288,
+   "champ.collision": 24
+  },
+  "triangles_blender": 26796,
+  "triangles_gltf": 26796,
+  "vertices_blender": 25674,
+  "vertices_gltf": 25674,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 10,
+  "animations_gltf": 10,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "drop t=1.533 eyelid.R"
+  },
+  "per_clip_worst_node_mm": {
+   "move": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   },
+   "excited": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "toss": {
+    "other_nodes": 0.0
+   },
+   "look_around": {
+    "other_nodes": 0.0
+   },
+   "greet_nod": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.0672,
+   -0.1654,
+   0.0
+  ],
+  "max": [
+   0.0672,
+   0.1653,
+   0.334
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/champ_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/champ_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "move",
+  "perch",
+  "excited",
+  "run",
+  "drop",
+  "toss",
+  "look_around",
+  "greet_nod",
+  "blink",
+  "key_turn"
+ ],
+ "tiles": 44,
+ "engine": "BLENDER_EEVEE"
+}

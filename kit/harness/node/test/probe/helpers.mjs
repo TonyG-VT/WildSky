@@ -73,7 +73,7 @@ const CHROME_ARGS = [
 ];
 
 export function launch(name) {
-  if (name === 'chrome') return chromium.launch({ channel: 'chrome', headless: true, args: CHROME_ARGS });
+  if (name === 'chrome') return chromium.launch({ channel: 'chrome', headless: true, chromiumSandbox: true, args: CHROME_ARGS });
   if (name === 'webkit') return webkit.launch({ headless: true });
   if (name === 'firefox') return firefox.launch({ headless: true });
   throw new Error(`unknown browser ${name}`);

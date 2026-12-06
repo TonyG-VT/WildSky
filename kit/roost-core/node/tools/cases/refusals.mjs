@@ -1,7 +1,9 @@
-// Every refusal reason and detail (kit/roost-core/DESIGN.md, the call table, Reasons, Arguments, Order of
-// checks), the 16 refusals snapshot() keeps, and the unknown call names Roost.call refuses.
+// Every refusal reason and detail the calls builds make can give (kit/roost-core/DESIGN.md, the call table,
+// Reasons, Arguments, Order of checks), and the 16 refusals snapshot() keeps. time-backwards, done and
+// unknown-line come only from the real game's advance, tapTassel and say, which builds never call
+// (roost_core.not_called), so no golden case has them.
 
-import { LINE, ROOST, SPOTS, T_MAX, adv, ask, create, follow, g, goHome, kase, landed, p, reach, refused, refusalsAfter, say, silent, snap, tap, target, where, xz } from '../golden-dsl.mjs';
+import { ROOST, SPOTS, ask, create, follow, g, goHome, kase, landed, reach, refused, refusalsAfter, snap, where, xz } from '../golden-dsl.mjs';
 
 const W = where(0, 4000, 'ground', []);
 const ALL = [4, 5, 6, 7, 8, 9, 10];
@@ -10,10 +12,7 @@ const beforeBegin = [
   refused('follow', [g(4)], 'not-begun'),
   refused('goHome', [], 'not-begun'),
   refused('landed', [g(4)], 'not-going-home', 'lost'), // landed has no not-begun: the Gearling isn't going home
-  refused('tapTassel', [W], 'not-begun'),
   ask(W, 'roost', ROOST, xz(0, 0)), // before reachRoost no position is needed
-  target(W, 0, null),
-  say(LINE.intro, 5000, 0, 0), // lines need no roost
   reach(),
   refused('reachRoost', [], 'already-begun'),
   refused('follow', [g(1)], 'not-lost', 'perched'),
@@ -29,6 +28,8 @@ const beforeBegin = [
 
 const P0 = { x: 0, z: 0, on: 'ground' };
 const badArgs = [
+  refused('follow', [5], 'bad-argument'), // the argument is checked before the state (not-begun)
+  refused('follow', ['gearling.11'], 'unknown-gearling'), // and so is the id
   reach(),
   refused('follow', [5], 'bad-argument'),
   refused('follow', [null], 'bad-argument'),
@@ -38,23 +39,15 @@ const badArgs = [
   refused('follow', ['Gearling.04'], 'unknown-gearling'),
   refused('follow', [''], 'unknown-gearling'),
   refused('landed', [4], 'bad-argument'),
+  refused('landed', [], 'bad-argument'),
   refused('landed', ['gearling.00'], 'unknown-gearling'),
-  refused('advance', [-1, false], 'bad-argument'),
-  refused('advance', [1.5, false], 'bad-argument'),
-  refused('advance', ['100', false], 'bad-argument'),
-  refused('advance', [100, 'false'], 'bad-argument'),
-  refused('advance', [100], 'bad-argument'),
-  refused('advance', [100, 0], 'bad-argument'),
-  refused('advance', [T_MAX + 1, false], 'bad-argument'), // past the bound in DESIGN.md, Changes during build
-  refused('advance', [9007199254740992, false], 'bad-argument'), // 2^53: not a safe integer
-  adv(0, false, [], 20000), // t equal to the clock is fine
   refused('askWay', [], 'bad-argument'),
   refused('askWay', [null], 'bad-argument'),
   refused('askWay', [{}], 'bad-argument'),
   refused('askWay', [{ player: P0 }], 'bad-argument'), // no lost
   refused('askWay', [{ player: { x: 0, z: 0, on: 'sky' }, lost: {} }], 'bad-argument'),
   refused('askWay', [{ player: { x: 0, z: 0 }, lost: {} }], 'bad-argument'), // no on
-  refused('askWay', [{ player: { x: 0.5, z: 0, on: 'ground' }, lost: {} }], 'bad-argument'),
+  refused('askWay', [{ player: { x: 0.5, z: 0, on: 'ground' }, lost: {} }], 'bad-argument'), // before missing-position
   refused('askWay', [{ player: { x: 10000001, z: 0, on: 'ground' }, lost: {} }], 'bad-argument'),
   refused('askWay', [{ player: { x: 0, z: -10000001, on: 'ground' }, lost: {} }], 'bad-argument'),
   refused('askWay', [{ player: { x: '0', z: 0, on: 'ground' }, lost: {} }], 'bad-argument'),
@@ -62,23 +55,7 @@ const badArgs = [
   refused('askWay', [{ player: P0, lost: { 'gearling.11': { x: 0, z: 0 } } }], 'bad-argument'), // a key that isn't a Gearling id
   refused('askWay', [{ player: P0, lost: { [g(4)]: { x: 0 } } }], 'bad-argument'),
   refused('askWay', [{ player: P0, lost: { [g(1)]: { x: 'a', z: 0 } } }], 'bad-argument'), // every value must be XZ, even a home Gearling's
-  refused('tapTassel', [null], 'bad-argument'),
-  refused('tapTassel', [{ player: { x: 0, z: 0, on: 'water' }, lost: {} }], 'bad-argument'),
-  refused('helpTarget', ['here'], 'bad-argument'),
-  refused('helpTarget', [{ player: P0, lost: { [g(6)]: null } }], 'bad-argument'),
-  refused('say', [5, 1000], 'bad-argument'),
-  refused('say', [LINE.intro, 0], 'bad-argument'),
-  refused('say', [LINE.intro, -5], 'bad-argument'),
-  refused('say', [LINE.intro, 1.5], 'bad-argument'),
-  refused('say', [LINE.intro, T_MAX + 1], 'bad-argument'),
-  refused('say', [LINE.intro], 'bad-argument'),
-  refused('say', ['line.nope', 1000], 'unknown-line'),
-  refused('say', ['line.nope', 0], 'bad-argument'), // the arguments are checked before the line's id
-  refused('fly', [], 'bad-argument'), // Roost.call with a name that isn't a call
-  refused('createRoost', [], 'bad-argument'),
-  refused('constructor', [], 'bad-argument'),
-  refused('toString', [], 'bad-argument'),
-  refused('__proto__', [], 'bad-argument'),
+  refused('askWay', [{ player: P0, lost: { [g(6)]: null } }], 'bad-argument'), // a lost value that isn't an object
   // the edges that are allowed
   ask(
     { player: { x: 10000000, z: -10000000, on: 'trellis' }, lost: where(0, 0, 'ground', ALL).lost },
@@ -90,74 +67,57 @@ const badArgs = [
   ),
 ];
 
-// 21 refusals, a silent advance (not logged) and an advance that only changes quiet (logged).
+// 21 refusals among 6 accepted calls, so the kept refusals' seq isn't their count.
 const kept = [
   refused('goHome', [], 'not-begun'),
   refused('follow', [g(4)], 'not-begun'),
-  refused('tapTassel', [W], 'not-begun'),
   refused('landed', [g(4)], 'not-going-home', 'lost'),
-  refused('say', ['line.x', 1], 'unknown-line'),
-  refused('advance', [-5, false], 'bad-argument'),
+  refused('follow', [10], 'bad-argument'),
+  ask(W, 'roost', ROOST, xz(0, 0)),
   reach(),
   refused('reachRoost', [], 'already-begun'),
   refused('follow', [g(2)], 'not-lost', 'perched'),
   refused('follow', ['gearling.99'], 'unknown-gearling'),
   refused('goHome', [], 'no-followers'),
-  silent(10, false),
-  refused('advance', [5, false], 'time-backwards', 10),
-  adv(10, true, [], null), // quiet changes: logged, so the seq moves on
-  refused('advance', [9, true], 'time-backwards', 10),
+  follow(5, 1),
+  refused('landed', [g(5)], 'not-going-home', 'following'),
   refused('landed', [g(1)], 'not-going-home', 'perched'),
-  refused('askWay', [where(0, 0, 'ground', [4, 5, 6, 7, 8, 9])], 'missing-position', g(10)),
-  refused('say', [LINE.cheer, 0], 'bad-argument'),
-  refused('helpTarget', [{}], 'bad-argument'),
-  refused('tapTassel', [{}], 'bad-argument'),
-  refused('follow', [10], 'bad-argument'),
-  refused('landed', [g(5)], 'not-going-home', 'lost'),
+  refused('askWay', [where(0, 0, 'ground', [4, 6, 7, 8, 9])], 'missing-position', g(10)),
+  refused('askWay', [{}], 'bad-argument'),
+  follow(4, 2),
+  goHome([[5, 4], [4, 5]]),
+  refused('landed', [g(4)], 'out-of-order', g(5)),
+  refused('follow', [g(4)], 'not-lost', 'going-home'),
+  landed(5, 4),
+  refused('landed', [g(6)], 'not-going-home', 'lost'),
   refused('goHome', [], 'no-followers'),
-  refused('fly', [1, 2], 'bad-argument'),
-];
-
-const backwards = [
-  refused('advance', [4999, false], 'time-backwards', 5000),
-  adv(5000, false, [], null), // nothing due before reachRoost
-  reach(),
-  adv(25000, false, [[25000, 'help-offer', 2]], 35000),
-  refused('advance', [24999, true], 'time-backwards', 25000), // refused: quiet stays false
-  snap({ t: 25000, quiet: false, help: { offer: { level: 2, opened_at: 25000, closes_at: 35000 } } }),
-  adv(25000, true, [], 35000), // an open offer's time runs on while quiet
-  adv(35000, true, [[35000, 'offer-declined', 2]], null), // the next offer isn't counted while quiet
-  snap({ help: { offer: null, no_offer_until: 125000, next_offer_at: 125000 }, next_at: null, quiet: true }),
-  adv(130000, false, [[130000, 'help-offer', 2]], 140000), // due at 125000 while quiet, so it opens as quiet clears
+  refused('landed', ['gearling.4'], 'unknown-gearling'),
+  refused('follow', [null], 'bad-argument'),
+  refused('askWay', [null], 'bad-argument'),
+  refused('reachRoost', [], 'already-begun'),
+  refused('landed', [g(5)], 'not-going-home', 'perched'),
 ];
 
 export default [
   kase({
     name: 'refusals-state',
-    about: 'not-begun, already-begun, not-lost and not-going-home with each state as detail; what needs no roost (askWay, helpTarget, say) before reachRoost',
+    about: 'not-begun, already-begun, not-lost and not-going-home with each state as detail; askWay needs no roost and no position before reachRoost',
     covers: ['roost_core.rules', 'roost_core.interface[follow]', 'roost_core.interface[landed]', 'roost_core.interface[reachRoost]', 'gearlings.follow.when'],
-    create: create({ offers: true }),
+    create: create({ offers: false }),
     steps: [...beforeBegin, snap({ tally: 4, ...refusalsAfter(beforeBegin) })],
   }),
   kase({
     name: 'refusals-arguments',
-    about: 'bad-argument for every argument rule, unknown-gearling and unknown-line, arguments checked before ids, unknown call names, and the edges that are allowed',
-    covers: ['roost_core.rules', 'roost_core.numbers', 'roost_core.where', 'roost_core.interface[advance]', 'roost_core.interface[say]'],
-    create: create({ offers: true }),
+    about: 'bad-argument for every argument rule of the calls builds make, unknown-gearling, arguments checked before the state and before missing-position, and the edges that are allowed',
+    covers: ['roost_core.rules', 'roost_core.numbers', 'roost_core.where', 'roost_core.interface[follow]', 'roost_core.interface[landed]', 'roost_core.interface[askWay]'],
+    create: create({ offers: false }),
     steps: [...badArgs, snap({ ...refusalsAfter(badArgs) })],
   }),
   kase({
     name: 'refusals-kept-16',
-    about: 'snapshot keeps the last 16 refusals with their seq; refused_calls counts every one; a silent advance takes no seq, an advance that changes quiet does',
+    about: 'snapshot keeps the last 16 refusals with their seq; refused_calls counts every one; accepted calls take a seq too',
     covers: ['roost_core.rules'],
     create: create({ offers: false }),
     steps: [...kept, snap({ ...refusalsAfter(kept) })],
-  }),
-  kase({
-    name: 'refusals-time-backwards',
-    about: 'time-backwards with the clock as detail changes nothing, quiet included; an open offer runs on while quiet, and an offer due while quiet opens as quiet clears',
-    covers: ['roost_core.interface[advance]', 'tassel.quiet_during.held_by', 'tassel.help.offers.declined'],
-    create: create({ t: 5000, offers: true }),
-    steps: backwards,
   }),
 ];

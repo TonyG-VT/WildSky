@@ -1,12 +1,16 @@
-// G1-roost-end-to-end (kit/m1-roost.yaml gates.list[G1-roost-end-to-end]; kit/harness/DESIGN.md §9.3, §9.2).
-// Runs: the g1-* check runs at the top tier, and g1-roof-barrel-grass at the lowest (gap 37), as the driver's
-// sequence table lists them. Every check below is per run; the gate passes when every run passes them all.
+// G1-roost-end-to-end (kit/m1-roost.yaml gates.list[G1-roost-end-to-end]; kit/harness/DESIGN.md §9.3). Runs: the
+// g1-* check runs at the top tier, and g1-roof-barrel-grass at the lowest, as the driver's sequence table lists
+// them. Every check below is per run; the gate passes when every run passes them all: done; the seven runaways
+// reached the way the piece says (piece.numbers.runaways, their follow events against the bot's own steps and
+// state()); the perch events filling the perches in fill order; all ten perches full at the end; the tally's end;
+// and the chimes, the bell and the cheer in order. The tally's steps are K10's chalking part (checks/k10.mjs) and
+// the stillness during the count K09's measured part, which has no check here yet (letters.mjs UNCHECKED_PARTS).
 
 import { SEQUENCES } from '../../driver/sequences.mjs';
-import { bodyPoints, markInArea, objectPoints, quadPoints, visible } from '../../vis/visible.mjs';
 import { eventsOf, stateAt } from '../inputs.mjs';
-import { FAIL, LEAD, PASS, check, dist3, endProblem, facingDiff, gn, groundDist, guard, judged, kn, missingEvidence } from '../run-tools.mjs';
+import { FAIL, KitMissing, LEAD, check, endProblem, gn, groundDist, guard, isNewRoost, isV3, judged, kn, missingEvidence } from '../run-tools.mjs';
 import { pick } from '../select.mjs';
+import { runawayWays, SpecError } from '../spec.mjs';
 
 export const number = 1;
 export const states = true;
@@ -20,8 +24,109 @@ function initialPerched(run) {
   return new Map((first?.gearlings ?? []).filter((g) => g.state === 'perched').map((g) => [g.id, g.perch]));
 }
 
-function bellSound(kit) {
-  return (kit.ids?.sounds ?? []).find((s) => /^bell\./.test(s)) ?? 'bell.ten';
+/** The first frame of the piece an event belongs to: the frame of the last new roost (createRoost) before it in its load, or 0. */
+function pieceFrom(run, e) {
+  const starts = run.events.filter((x) => x.load === e.load && isNewRoost(x) && typeof x.frame === 'number' && x.frame <= e.frame);
+  return starts.length ? starts[starts.length - 1].frame : 0;
+}
+
+/** The distance across the ground from p to a convex quad of corners (0 inside it). */
+function quadDistance(corners, p) {
+  const pts = corners.map((c) => [c[0], c[2]]);
+  const q = [p[0], p[2]];
+  let sign = 0;
+  let inside = true;
+  let best = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const ab = [b[0] - a[0], b[1] - a[1]];
+    const aq = [q[0] - a[0], q[1] - a[1]];
+    const cr = ab[0] * aq[1] - ab[1] * aq[0];
+    if (cr !== 0) {
+      if (sign === 0) sign = Math.sign(cr);
+      else if (Math.sign(cr) !== sign) inside = false;
+    }
+    const l2 = ab[0] * ab[0] + ab[1] * ab[1];
+    const u = l2 > 0 ? Math.max(0, Math.min(1, (aq[0] * ab[0] + aq[1] * ab[1]) / l2)) : 0;
+    best = Math.min(best, Math.hypot(q[0] - (a[0] + ab[0] * u), q[1] - (a[1] + ab[1] * u)));
+  }
+  return inside ? 0 : best;
+}
+
+const fmt = (p) => p.map((v) => v.toFixed(2)).join(', ');
+
+/**
+ * G1's "reached the way the piece says": each runaway's first follow event, against the bot's own steps as state()
+ * shows them. The way comes from the spec (piece.numbers.runaways[].reach): climb (the roof pair: the player
+ * grounded and not climbing on the roof's walkable part, inside bakery.roof_corners and at their height within
+ * g1_roof_m, with a climbing frame earlier in the same piece); push (gearling.06: the player within g1_barrel_m of
+ * anchor.barrel across the ground in some frame of the piece up to the follow); near (the long-grass four: the
+ * Gearling within follow_m and g1_near_m of the player across the ground, the player grounded and not climbing).
+ */
+function reachedCheck(run, ctx, states) {
+  const kit = ctx.kit;
+  let ways;
+  try {
+    ways = runawayWays(ctx.spec);
+  } catch (err) {
+    if (err instanceof SpecError) return check('reached', run, LEAD, {}, null, err.message);
+    throw err;
+  }
+  const groups = kit.ids?.groups;
+  if (!groups || typeof groups !== 'object') throw new KitMissing('ids.groups');
+  const need = new Set(ways.map((w) => w.way));
+  const corners = kit.bakery?.roof_corners;
+  if (need.has('climb') && !(Array.isArray(corners) && corners.length >= 3 && corners.every(isV3))) throw new KitMissing('bakery.roof_corners');
+  const barrel = kit.anchors?.['anchor.barrel']?.p;
+  if (need.has('push') && !isV3(barrel)) throw new KitMissing('anchors.anchor.barrel');
+  const followM = need.has('near') ? kn(ctx, 'follow_m') : null;
+  const roofM = gn(ctx, 'g1_roof_m');
+  const barrelM = gn(ctx, 'g1_barrel_m');
+  const nearM = gn(ctx, 'g1_near_m');
+  const ys = need.has('climb') ? corners.map((c) => c[1]) : [];
+  const follows = eventsOf(run, 'follow');
+  const fails = [];
+  const reached = {};
+  for (const w of ways) {
+    const ids = groups[w.group];
+    if (!Array.isArray(ids)) throw new KitMissing(`ids.groups.${w.group}`);
+    for (const id of ids) {
+      const e = follows.find((f) => f.gearling === id);
+      if (!e) {
+        fails.push(`${id} never followed`);
+        reached[id] = null;
+        continue;
+      }
+      const s = stateAt(run, e.load, e.frame);
+      if (!s?.player || !isV3(s.player.position)) {
+        fails.push(`${id}: no state with the player for its follow event's frame ${e.frame}`);
+        continue;
+      }
+      const p = s.player.position;
+      const from = pieceFrom(run, e);
+      const before = states.filter((x) => x.load === e.load && x.s.player && x.s.frame >= from && x.s.frame <= e.frame);
+      if (w.way === 'climb') {
+        const off = quadDistance(corners, p);
+        const high = p[1] >= Math.min(...ys) - roofM && p[1] <= Math.max(...ys) + roofM;
+        const onRoof = s.player.grounded === true && s.player.climbing !== true && off <= roofM && high;
+        const climbed = before.some((x) => x.s.player.climbing === true);
+        reached[id] = { way: w.way, frame: e.frame, at: p, on_roof: onRoof, climbed };
+        if (!onRoof) fails.push(`${id} followed in frame ${e.frame} with the player at ${fmt(p)} (grounded ${s.player.grounded}, climbing ${s.player.climbing}), not on the roof's walkable part (${w.reach})`);
+        else if (!climbed) fails.push(`${id} followed on the roof with no climb in the piece before it (${w.reach})`);
+      } else if (w.way === 'push') {
+        const at = before.find((x) => isV3(x.s.player.position) && groundDist(x.s.player.position, barrel) <= barrelM);
+        reached[id] = { way: w.way, frame: e.frame, at_barrel_frame: at ? at.s.frame : null };
+        if (!at) fails.push(`${id} followed in frame ${e.frame} with the player never within ${barrelM} m of anchor.barrel before it in its piece (${w.reach})`);
+      } else {
+        const g = (s.gearlings ?? []).find((x) => x.id === id);
+        const d = g && isV3(g.position) ? groundDist(p, g.position) : Infinity;
+        reached[id] = { way: w.way, frame: e.frame, m: Number.isFinite(d) ? Math.round(d * 1000) / 1000 : null };
+        if (!(d <= followM + nearM) || s.player.climbing === true || s.player.grounded !== true) fails.push(`${id} followed in frame ${e.frame} ${Number.isFinite(d) ? d.toFixed(2) : '?'} m from the player across the ground (follow_m ${followM}), grounded ${s.player.grounded}, climbing ${s.player.climbing} (${w.reach})`);
+      }
+    }
+  }
+  return judged('reached', run, fails, { reached }, { roof_m: roofM, barrel_m: barrelM, near_m: nearM, follow_m: followM });
 }
 
 export async function perRun(run, ctx) {
@@ -32,7 +137,6 @@ export async function perRun(run, ctx) {
   const states = startedStates(run);
   const last = states.length ? states[states.length - 1].s : null;
   const perchEvents = eventsOf(run, 'perch');
-  const tallies = eventsOf(run, 'tally');
   const init = initialPerched(run);
 
   checks.push(
@@ -42,6 +146,8 @@ export async function perRun(run, ctx) {
       return judged('done', run, [...(p ? [p] : []), ...(done ? [] : ['the run never reached done'])], { done });
     }),
   );
+
+  checks.push(...guard('reached', run, () => reachedCheck(run, ctx, states)));
 
   checks.push(
     ...guard('fill-order', run, () => {
@@ -57,10 +163,25 @@ export async function perRun(run, ctx) {
   );
 
   checks.push(
+    ...guard('full', run, () => {
+      const ps = last?.perches ?? [];
+      const perched = (last?.gearlings ?? []).filter((g) => g.state === 'perched');
+      const notFull = perches.filter((p) => !ps.some((x) => x && x.id === p && x.full === true));
+      const empty = perches.filter((p) => !perched.some((g) => g.perch === p));
+      const fails = [];
+      if (notFull.length) fails.push(`${N - notFull.length} of ${N} perches full at the end (state().perches: ${notFull.join(', ')} not full)`);
+      if (empty.length) fails.push(`no Gearling perched on ${empty.join(', ')} at the end`);
+      return judged('full', run, fails, { full: N - notFull.length, perched: perched.length }, { perches: N });
+    }),
+  );
+
+  checks.push(
     ...guard('tally-end', run, () => {
       const t = last?.tally;
       const ok = t && t.marks === N && t.number === N;
-      return judged('tally-end', run, ok ? [] : [`the tally ends at ${t?.marks} marks with the number ${t?.number}, not ${N} and ${N}`], { marks: t?.marks ?? null, number: t?.number ?? null }, { marks: N, number: N });
+      // "ten tally marks in fives": state().tally has the marks and the number only, so how they are drawn is
+      // for the lead's eye on the captures (DESIGN.md gap 69)
+      return judged('tally-end', run, ok ? [] : [`the tally ends at ${t?.marks} marks with the number ${t?.number}, not ${N} and ${N}`], { marks: t?.marks ?? null, number: t?.number ?? null, in_fives: 'not in state() (test_hook.state_fields[tally]: marks and number only)' }, { marks: N, number: N });
     }),
   );
 
@@ -69,172 +190,6 @@ export async function perRun(run, ctx) {
       const seq = run.events.filter((e) => e.type === 'chime' || e.type === 'bell' || e.type === 'cheer').map((e) => (e.type === 'chime' ? `chime ${e.n}` : e.type));
       const want = [...Array.from({ length: N }, (_, i) => `chime ${i + 1}`), 'bell', 'cheer'];
       return judged('count-order', run, seq.join(',') === want.join(',') ? [] : [`the chimes, the bell and the cheer came as ${seq.join(', ') || 'none'}`], { order: seq }, { order: want });
-    }),
-  );
-
-  checks.push(
-    ...guard('instances', run, () => {
-      const fails = [];
-      const gs = last?.gearlings ?? [];
-      const ps = last?.perches ?? [];
-      const perched = gs.filter((g) => g.state === 'perched');
-      if (gs.length !== N || new Set(gs.map((g) => g.id)).size !== N) fails.push(`${gs.length} Gearling instances with ${new Set(gs.map((g) => g.id)).size} distinct ids at the end`);
-      if (ps.length !== N || new Set(ps.map((p) => p.id)).size !== N) fails.push(`${ps.length} perch instances with ${new Set(ps.map((p) => p.id)).size} distinct ids at the end`);
-      if (new Set(perched.map((g) => g.id)).size !== N || new Set(perched.map((g) => g.perch)).size !== N) fails.push(`${new Set(perched.map((g) => g.id)).size} distinct Gearlings perched on ${new Set(perched.map((g) => g.perch)).size} distinct perches at the end`);
-      return judged('instances', run, fails, { gearlings: gs.length, perches: ps.length, perched: perched.length }, { each: N });
-    }),
-  );
-
-  checks.push(
-    ...guard('tally-instances', run, () => {
-      const fails = [];
-      const ids = kit.ids?.tally ?? [];
-      for (const x of states) {
-        const t = x.s.tally;
-        const drawn = (t.drawn ?? []).map((d) => d.id);
-        const want = ids.slice(0, t.marks);
-        if (drawn.length !== t.marks || drawn.join(',') !== want.join(',')) fails.push(`frame ${x.s.frame}: tally.drawn holds ${drawn.join(', ') || 'nothing'} with ${t.marks} marks`);
-      }
-      const end = (last?.tally?.drawn ?? []).map((d) => d.id);
-      if (end.join(',') !== ids.join(',')) fails.push(`at the end tally.drawn holds ${end.join(', ') || 'nothing'}, not ${ids.join(', ')}`);
-      return judged('tally-instances', run, fails, { frames: states.length });
-    }),
-  );
-
-  checks.push(
-    ...guard('tally-events', run, () => {
-      const tallyMs = kn(ctx, 'tally_ms');
-      const fails = [];
-      perchEvents.forEach((p, i) => {
-        const next = perchEvents[i + 1];
-        const want = init.size + i + 1;
-        const ok = tallies.some((t) => t.load === p.load && t.marks === want && t.number === want && t.time_ms >= p.time_ms && t.time_ms - p.time_ms <= tallyMs && (!next || next.load !== p.load || t.time_ms <= next.time_ms));
-        if (!ok) fails.push(`no tally of ${want} came within ${tallyMs} ms of the perch event for ${p.gearling}, before the next perch event`);
-      });
-      return judged('tally-events', run, fails, { perch_events: perchEvents.length, tally_events: tallies.length }, { within_ms: tallyMs });
-    }),
-  );
-
-  checks.push(
-    ...guard('marks-number', run, () => {
-      const bad = states.filter((x) => x.s.tally.marks !== x.s.tally.number);
-      return judged('marks-number', run, bad.length ? [`the marks and the number differ in ${bad.length} frame(s), first at frame ${bad[0].s.frame}`] : [], { frames: states.length });
-    }),
-  );
-
-  checks.push(
-    ...guard('station', run, () => {
-      const stationM = kn(ctx, 'station_m');
-      const roost = kit.anchors?.['anchor.roost']?.p;
-      const lastPerch = perchEvents[perchEvents.length - 1];
-      const cheer = eventsOf(run, 'cheer')[0];
-      if (!roost) return check('station', run, LEAD, {}, null, 'kit data has no anchor.roost');
-      if (!lastPerch || !cheer) return check('station', run, FAIL, {}, { within_m: stationM }, 'the run has no last landing or no cheer');
-      let worst = 0;
-      let at = null;
-      for (const x of states) {
-        if (x.load !== lastPerch.load || x.s.frame < lastPerch.frame || x.s.frame > cheer.frame) continue;
-        const d = groundDist(x.s.player.position, roost);
-        if (d > worst) {
-          worst = d;
-          at = x.s.frame;
-        }
-      }
-      // The bot is the harness's: if it strays, the run doesn't test what G1 asks, and the lead looks.
-      return check('station', run, worst <= stationM ? PASS : LEAD, { farthest_m: Math.round(worst * 1000) / 1000, at_frame: at }, { within_m: stationM }, worst <= stationM ? null : `the bot was ${worst.toFixed(2)} m from anchor.roost at frame ${at}, between the last landing and the cheer`);
-    }),
-  );
-
-  checks.push(
-    ...guard('seen', run, () => {
-      if (!ctx.scene) return check('seen', run, LEAD, {}, null, `the harness can't work out what the camera sees: ${(ctx.sceneWhy ?? ['no scene']).join('; ')}`);
-      const seenShare = kn(ctx, 'g1_seen');
-      const tallyGrid = gn(ctx, 'tally_grid');
-      const shrink = gn(ctx, 'vis_shrink');
-      const scene = ctx.scene;
-      const fails = [];
-      const leadWhy = [];
-      const at = [];
-      const fe = eventsOf(run, 'framing-end')[0];
-      if (fe) at.push({ why: 'the framing\'s last frame', load: fe.load, frame: fe.frame - 1 });
-      for (const c of eventsOf(run, 'chime')) at.push({ why: `chime ${c.n}`, load: c.load, frame: c.frame });
-      if (!fe) fails.push('no framing-end event, so the framing\'s last frame is unknown');
-      let worst = 1;
-      const perchObjects = scene.objects.filter((o) => o.kind === 'perch');
-      for (const a of at) {
-        const s = stateAt(run, a.load, a.frame);
-        if (!s) {
-          fails.push(`${a.why}: no state for frame ${a.frame}`);
-          continue;
-        }
-        const share = (v) => v.filter(Boolean).length / Math.max(1, v.length);
-        for (const po of perchObjects) {
-          // a perch's own Gearling sits on it; the gate names what may not hide it: Tassel, Rafi, the player, the frame or another Gearling
-          const own = (s.gearlings ?? []).filter((g) => g.state === 'perched' && g.perch === po.id).map((g) => g.id);
-          const sh = share(visible(scene, s, objectPoints(scene, po), { exclude: [po.id, ...own] }));
-          worst = Math.min(worst, sh);
-          if (sh < seenShare) fails.push(`${a.why} (frame ${a.frame}): ${po.id} ${(sh * 100).toFixed(0)}% seen`);
-        }
-        for (const g of (s.gearlings ?? []).filter((x) => x.state === 'perched')) {
-          const body = (s.bodies ?? []).find((b) => b.id === g.id);
-          if (!body) {
-            fails.push(`${a.why}: no body for ${g.id}`);
-            continue;
-          }
-          const pts = bodyPoints(scene, body);
-          if (!pts) {
-            leadWhy.push(`no collision shape for ${g.id}`);
-            continue;
-          }
-          const sh = share(visible(scene, s, pts, { exclude: [g.id] }));
-          worst = Math.min(worst, sh);
-          if (sh < seenShare) fails.push(`${a.why} (frame ${a.frame}): ${g.id} ${(sh * 100).toFixed(0)}% seen`);
-        }
-        for (const m of s.tally?.drawn ?? []) {
-          const sh = share(visible(scene, s, quadPoints(m.corners, tallyGrid, shrink)));
-          worst = Math.min(worst, sh);
-          if (sh < seenShare) fails.push(`${a.why} (frame ${a.frame}): ${m.id} ${(sh * 100).toFixed(0)}% seen`);
-          const inside = markInArea(scene, m.corners);
-          if (inside === null) leadWhy.push('the chalk board\'s tally-area rectangle is unknown');
-          else if (!inside) fails.push(`${a.why} (frame ${a.frame}): ${m.id} lies outside the chalk board's tally-area`);
-        }
-      }
-      if (!perchObjects.length) leadWhy.push('the scene has no perches');
-      const values = { frames: at.length, worst_share: Math.round(worst * 1000) / 1000 };
-      if (fails.length) return judged('seen', run, fails, values, { share: seenShare });
-      if (leadWhy.length) return check('seen', run, LEAD, values, { share: seenShare }, [...new Set(leadWhy)]);
-      return check('seen', run, PASS, values, { share: seenShare });
-    }),
-  );
-
-  checks.push(
-    ...guard('still', run, () => {
-      const mm = gn(ctx, 'g1_still_mm') / 1000;
-      const deg = gn(ctx, 'g1_still_deg');
-      const c1 = eventsOf(run, 'chime').find((c) => c.n === 1);
-      const bell = eventsOf(run, 'bell')[0];
-      const bellMs = kit.sound_ms?.[bellSound(kit)];
-      if (typeof bellMs !== 'number') return check('still', run, LEAD, {}, null, `kit data has no length for ${bellSound(kit)} (sound_ms)`);
-      if (!c1 || !bell) return check('still', run, FAIL, {}, null, 'no chime 1 or no bell');
-      const until = bell.time_ms + bellMs;
-      const first = new Map();
-      const fails = [];
-      let frames = 0;
-      for (const x of states) {
-        if (x.load !== c1.load || x.s.frame < c1.frame || x.s.time_ms > until) continue;
-        frames++;
-        for (const g of (x.s.gearlings ?? []).filter((y) => y.state === 'perched')) {
-          const b = (x.s.bodies ?? []).find((y) => y.id === g.id);
-          if (!b) continue;
-          const f = first.get(g.id);
-          if (!f) first.set(g.id, b);
-          else if (dist3(f.position, b.position) > mm || facingDiff(f.facing ?? 0, b.facing ?? 0) > deg) {
-            fails.push(`${g.id} moved ${(dist3(f.position, b.position) * 1000).toFixed(2)} mm or turned ${facingDiff(f.facing ?? 0, b.facing ?? 0).toFixed(2)}° by frame ${x.s.frame}`);
-            first.set(g.id, b);
-          }
-        }
-      }
-      return judged('still', run, fails, { frames, until_ms: until }, { mm: mm * 1000, deg });
     }),
   );
 

@@ -1,16 +1,22 @@
 // The log, replay and logToCase (DESIGN.md, The log, replay and the golden route; roost_core.rules): what
-// onCall gets, that a log made frame by frame replays exactly and turns into the golden case
-// log-skipped-advances, and that replay catches a log that doesn't match.
+// onCall gets, that a log made frame by frame replays exactly and turns into the real game's case
+// log-skipped-advances (test/real-game/cases/log.mjs), and that replay catches a log that doesn't match.
+// Most of these logs hold the real game's calls (advance, tapTassel and say; roost_core.not_called), which M1's
+// builds never make: a build's log holds every call it makes but snapshot. test/golden.test.mjs logs and replays
+// every golden case, which make only the calls builds make.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { g, jsonSafeProblems, loadBoth, options, readGolden } from './helpers.mjs';
+import { checkCases, loadCases } from '../tools/write-golden.mjs';
+import { REAL_GAME_CASES_DIR, g, jsonSafeProblems, loadBoth, options } from './helpers.mjs';
 
 const builds = await loadBoth();
-const golden = readGolden().find((c) => c.name === 'log-skipped-advances');
+const realGame = checkCases(builds.esm, (await loadCases(REAL_GAME_CASES_DIR)).filter(({ c }) => c.name === 'log-skipped-advances'));
+if (realGame.problems.length || !realGame.files.has('log-skipped-advances.json')) throw new Error(`log-skipped-advances: ${realGame.problems.join('; ')}`);
+const golden = JSON.parse(realGame.files.get('log-skipped-advances.json'));
 const W = { player: { x: 0, z: 4000, on: 'ground' }, lost: Object.fromEntries([5, 6, 7, 8, 9, 10].map((n) => [g(n), golden.steps.find((s) => s.call === 'askWay').args[0].lost[g(n)]])) };
 
-/** Plays log-skipped-advances as a build would: advance every 100 ms frame, quiet while jumping. */
+/** Plays log-skipped-advances as the real game might: advance every 100 ms frame, quiet while jumping. */
 function playFrames(core, extra = {}) {
   const entries = [];
   const r = core.createRoost({ ...options({ offers: true }), onCall: (e) => entries.push(e), ...extra });
@@ -66,7 +72,7 @@ for (const [name, core] of Object.entries(builds)) {
     assert.equal(JSON.stringify(result.snapshot), JSON.stringify(r.snapshot()));
   });
 
-  test(`${name}: logToCase turns that log into the golden case log-skipped-advances`, () => {
+  test(`${name}: logToCase turns that log into the real game's case log-skipped-advances`, () => {
     const { entries } = playFrames(core);
     const c = JSON.parse(JSON.stringify(core.logToCase(entries, 'log-skipped-advances')));
     assert.equal(c.format, 'm1-roost-golden/1');

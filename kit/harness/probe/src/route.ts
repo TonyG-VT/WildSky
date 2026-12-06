@@ -1,7 +1,7 @@
-// The route player (DESIGN.md §5.7 R1 to R9 and g15-close, §5.8): a route file's parts, each a setup, the
-// camera (camera.play samples and camera.auto spans), puppet walks, inputs, a bot plan, stills and crops.
-// Stepped (capture, and the stepped check sequences), every time is piece time from the part's setup;
-// otherwise it is page time from the setup.
+// The route player (DESIGN.md §5.7 R1 to R7, R9 and R10-bakery, §5.8): a route file's parts, each a setup,
+// the camera (camera.play samples and camera.auto spans), puppet walks, inputs, a bot plan, stills and crops.
+// Stepped (capture), every time is piece time from the part's setup; otherwise it is page time from the setup.
+// A part with no `ms` lasts until its bot plan ends (R7) or, with no bot, until its walks settle (R10-bakery).
 
 import { CROP_SIZE, R7_TAIL_MS } from './consts.ts';
 import { type Ctx, callHook, doSetup, playerPos, sleep, waitReady } from './ctx.ts';
@@ -20,12 +20,24 @@ export interface StillMsg {
 
 export interface PlayOptions {
   stepped: boolean;
-  /** The driver gets every frame (capture), or only frames with stills (stepped check runs). */
+  /** The driver gets every frame (capture); otherwise only frames with stills. */
   everyFrame: boolean;
   /** Phases over each played part: [name, start ms in the part or null for the part start]. */
   phases?: { name: string; from_ms: number | null }[];
   /** R7: the part ends this long after done. */
   tailAfterDone?: boolean;
+}
+
+/** How long a puppet walk may take before the part gives up on it: twice its time plus 15 s, as g14-sweep allows. */
+export function walkLimitMs(from: V3 | null, points: V3[], speed: number): number {
+  let length = 0;
+  let prev = from;
+  for (const p of points) {
+    if (prev && isV3(p)) length += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+    if (isV3(p)) prev = p;
+  }
+  const secs = speed > 0 ? length / speed : 0;
+  return (secs * 2 + 15) * 1000;
 }
 
 /** The samples from part time `from` on, re-timed from 0, with the camera's place at `from` first. */
@@ -151,6 +163,11 @@ async function playPart(ctx: Ctx, file: RouteFile, part: RoutePart, index: numbe
   let doneAt: number | null = null;
   let botDone = part.bot === null;
   let botError: unknown = null;
+  // a part with no ms and no bot (R10-bakery) lasts as long as its walks: until the timeline has run and every walk
+  // it started has settled, or until a walk outlasts g14-sweep's limit for a walk (twice its time plus 15 s)
+  const untilWalks = part.ms === null && part.bot === null && !r3 && (part.walk ?? []).length > 0;
+  const walks: { at_ms: number; limit: number; settled: boolean }[] = [];
+  let timelineDone = false;
   const seenR3 = new Set<number>();
   let lastEvent = -1;
   const phaseState = (opts.phases ?? []).map((p) => ({ ...p, started: false }));
@@ -190,11 +207,19 @@ async function playPart(ctx: Ctx, file: RouteFile, part: RoutePart, index: numbe
     timeline.push({
       at: w.at_ms,
       run: () => {
+        const walk = { at_ms: w.at_ms, limit: partTime() + walkLimitMs(playerPos(ctx.rt.read), w.points, w.speed), settled: false };
+        walks.push(walk);
         void Promise.resolve()
           .then(() => ctx.hook.puppet.walk(w.points, w.speed))
           .then(
-            (v) => ctx.log('probe', { kind: 'puppet-walk', part: label, at_ms: w.at_ms, settled: typeof v === 'string' ? v : null, t: round3(partTime()) }),
-            (err) => ctx.log('error', { kind: 'puppet-walk', part: label, error: errText(err) }),
+            (v) => {
+              walk.settled = true;
+              ctx.log('probe', { kind: 'puppet-walk', part: label, at_ms: w.at_ms, settled: typeof v === 'string' ? v : null, t: round3(partTime()) });
+            },
+            (err) => {
+              walk.settled = true;
+              ctx.log('error', { kind: 'puppet-walk', part: label, error: errText(err) });
+            },
           );
       },
     });
@@ -227,6 +252,7 @@ async function playPart(ctx: Ctx, file: RouteFile, part: RoutePart, index: numbe
         ctx.log('error', { kind: 'route-step', part: label, at: item.at, error: errText(err) });
       }
     }
+    timelineDone = true;
   })().catch((err) => {
     if (!(err instanceof Aborted)) ctx.log('error', { kind: 'route-timeline', error: errText(err) });
   });
@@ -280,7 +306,11 @@ async function playPart(ctx: Ctx, file: RouteFile, part: RoutePart, index: numbe
     if (r3) end = (cheerAt !== null && t >= cheerAt + r3AfterCheer && stills.every((s) => s.done)) || t >= r3Max;
     else if (part.ms !== null) end = t >= part.ms && stills.every((s) => s.done || s.at > part.ms!);
     else if (r7Tail) end = (doneAt !== null && t >= doneAt + R7_TAIL_MS) || (botDone && doneAt === null);
-    else end = botDone;
+    else if (untilWalks) {
+      const late = walks.find((w) => !w.settled && t >= w.limit);
+      if (late) ctx.log('probe', { kind: 'walk-not-settled', part: label, at_ms: late.at_ms, limit_ms: round3(late.limit), t: round3(t) });
+      end = Boolean(late) || (timelineDone && walks.every((w) => w.settled));
+    } else end = botDone;
     return { still, end };
   };
 

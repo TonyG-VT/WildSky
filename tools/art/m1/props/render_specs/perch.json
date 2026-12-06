@@ -1,0 +1,8 @@
+{"out_dir": "perch/renders",
+ "res": [1400, 1000],
+ "items": [{"glb": "perch/perch.glb", "loc": [0, 0, 0.4]}],
+ "skywright": {"loc": [0.72, -0.05, 0], "rot_z_deg": -120, "clip": "idle", "frame": 1},
+ "extra": [{"glb": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/nugget.glb", "loc": [0, 0, 0.4], "rot_z_deg": 0}],
+ "views": [{"name": "perch_three_quarter", "loc": [1.9, -2.6, 1.45], "target": [0.3, 0, 0.5], "lens": 40},
+           {"name": "perch_side", "loc": [-0.2, -2.9, 0.55], "target": [0.25, 0, 0.45], "lens": 45},
+           {"name": "perch_close", "loc": [0.55, -0.75, 0.75], "target": [0, 0, 0.36], "lens": 40}]}

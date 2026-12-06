@@ -15,11 +15,11 @@ import {
 } from './consts.ts';
 import { cut, errText, safeJson } from './util.ts';
 
-export const STREAMS = ['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'captions', 'golden', 'log', 'end'] as const;
+export const STREAMS = ['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'golden', 'log', 'end'] as const;
 export type Stream = (typeof STREAMS)[number];
 
 /** The order the pagehide post sends streams in: what a recovery check needs first. */
-const UNLOAD_ORDER: Stream[] = ['env', 'events', 'loss', 'log', 'phases', 'inputs', 'graphics', 'golden', 'end', 'state', 'captions', 'frames'];
+const UNLOAD_ORDER: Stream[] = ['env', 'events', 'loss', 'log', 'phases', 'inputs', 'graphics', 'golden', 'end', 'state', 'frames'];
 
 interface Item {
   i: number; // queue age; env is -1

@@ -10,6 +10,7 @@
 // test file at a time. Every browser and server a run starts is closed when the run ends.
 import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import YAML from 'yaml';
 import { kitDataText } from '../../kitdata/cli.mjs';
 import { generateKitData } from '../../kitdata/generate.mjs';
 import { defaults, fromRepo, HARNESS_DIR, KIT_DIR, NODE_DIR } from '../../lib/paths.mjs';
@@ -49,7 +50,7 @@ let fixed = null;
  * What the checks judge by, read once: the kit data as the repo's YAML makes it (never the shortened copy a
  * run is served), the mock's world (its stand-in shapes), the scene made from it, G14's route file, the bot
  * file, the R route files, the mock's test report, the engine names G11 looks for, roost-core and its golden
- * folder.
+ * folder, and the roost-core calls a build may make (kit/m1-roost.yaml roost_core.interface, by name).
  */
 export async function fixtures() {
   if (fixed) return fixed;
@@ -69,6 +70,7 @@ export async function fixtures() {
     engineNames: JSON.parse(readFileSync(join(NODE_DIR, 'report', 'engine-names.json'), 'utf8')).names,
     RC: await import('../../../../roost-core/roost-core.mjs'),
     goldenDir: join(KIT_DIR, 'roost-core', 'golden'),
+    roostCalls: YAML.parse(readFileSync(join(KIT_DIR, 'm1-roost.yaml'), 'utf8')).roost_core.interface.map((c) => c.call.replace(/\(.*$/, '')),
   };
   return fixed;
 }
@@ -211,6 +213,45 @@ export async function onPorts(tasks, width = E2E_PORTS.length) {
   };
   await Promise.all(Array.from({ length: Math.min(width, tasks.length) }, worker));
   return out;
+}
+
+/**
+ * A test that needs a part another unit of the 1.0.0 follow-up brings (the probe's R10-bakery sequence, say) is
+ * written as the work list says it will be and skipped with why, until M1_E2E_PENDING=run, which the
+ * integration step sets to run them: test(name, { skip: pending('why') }, fn).
+ */
+export const RUN_PENDING = process.env.M1_E2E_PENDING === 'run';
+export function pending(why) {
+  return RUN_PENDING ? false : `pending: ${why} (M1_E2E_PENDING=run runs it)`;
+}
+
+/**
+ * Walks the player along points with puppet.walk from a fresh setup, through the hook in the page itself (no
+ * sequence of the probe's), recording state() once a frame until the walk settles; gives { settled, frames }
+ * for checks.mjs's framesRun. Only the fields the state-only checks read are kept.
+ */
+export async function walkInPage(page, { setup, points, speed, timeoutMs = 120_000 }) {
+  return page.evaluate(
+    async ({ setup, points, speed, timeoutMs }) => {
+      const h = window.__m1;
+      h.setup(setup);
+      const frames = [];
+      let on = true;
+      const keep = (s) => ({ frame: s.frame, time_ms: s.time_ms, started: s.started, player: s.player, camera: s.camera, vis_points: s.vis_points, bodies: s.bodies, gearlings: s.gearlings, tassel: s.tassel });
+      const rec = () => {
+        if (!on) return;
+        const s = h.state();
+        if (s) frames.push(JSON.parse(JSON.stringify(keep(s))));
+        requestAnimationFrame(rec);
+      };
+      requestAnimationFrame(rec);
+      const settled = await Promise.race([h.puppet.walk(points, speed), new Promise((res) => setTimeout(() => res('test-timeout'), timeoutMs))]);
+      await new Promise((res) => setTimeout(res, 300));
+      on = false;
+      return { settled, frames };
+    },
+    { setup, points, speed, timeoutMs },
+  );
 }
 
 /** One line about a check result, for assertion messages. */

@@ -1,0 +1,52 @@
+{
+  "task_id": "541396d2-9c98-40d7-ae03-623461d5440a",
+  "type": "multiview_to_model",
+  "status": "success",
+  "input": {
+    "pbr": true,
+    "files": [
+      {
+        "object": {
+          "key": "tcli_bf140436da6242729a313c30e472a4e1/20261105/0673539e-ff47-4e4d-950c-611a25c0dc6f/edited_front.jpeg",
+          "bucket": "tripo-data"
+        }
+      },
+      {
+        "object": {
+          "key": "tcli_bf140436da6242729a313c30e472a4e1/20261105/0673539e-ff47-4e4d-950c-611a25c0dc6f/edited_left.jpeg",
+          "bucket": "tripo-data"
+        }
+      },
+      {
+        "object": {
+          "key": "tcli_bf140436da6242729a313c30e472a4e1/20261105/0673539e-ff47-4e4d-950c-611a25c0dc6f/edited_back.jpeg",
+          "bucket": "tripo-data"
+        }
+      },
+      {
+        "object": {
+          "key": "tcli_bf140436da6242729a313c30e472a4e1/20261105/0673539e-ff47-4e4d-950c-611a25c0dc6f/edited_right.jpeg",
+          "bucket": "tripo-data"
+        }
+      }
+    ],
+    "texture": true,
+    "export_uv": true,
+    "model_version": "v3.1-20260211",
+    "texture_quality": "extreme",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url"
+  ],
+  "credits_consumed": 70,
+  "created_at": "2026-11-05T19:46:09.557591Z",
+  "completed_at": "2026-11-05T19:51:24.334311Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "preview.png"
+  ]
+}

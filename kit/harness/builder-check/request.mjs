@@ -9,8 +9,9 @@ export const REQUEST_KEYS = Object.freeze(['format', 'id', 'build_dir', 'page', 
 // quality_tiers.choosing: "?tier=top or ?tier=lowest picks the tier at load"; only these two are measured
 // (quality_tiers.more_tiers), and kit data carries no list of tiers.
 export const TIERS = Object.freeze(['top', 'lowest']);
-// §10.1: besides R1 to R9 (kit data's ids.routes), these check sequences of the probe (§5.7).
-export const ROUTE_SEQUENCES = Object.freeze(['g2-targets', 'g3-skip', 'g10-response', 'g10-baseline', 'g12-merge', 'g12-decline']);
+// §10.1: besides kit data's routes (ids.routes: R1 to R7, R9 and R10-bakery in 1.0.0), these check sequences of
+// the probe (§5.7). g12-merge and g12-decline went with G12 (gates.no_g12).
+export const ROUTE_SEQUENCES = Object.freeze(['g2-targets', 'g3-skip', 'g10-response', 'g10-baseline']);
 export const SECONDS = Object.freeze({ min: 1, max: 120 });
 export const ID_RE = /^[a-z0-9-]{1,40}$/;
 // The team's folder under engine-tests/ (the watcher's --team): one plain name.
@@ -73,7 +74,7 @@ function relPath(v, field, reasons, depthLeft) {
 }
 
 // What a request may name, from kit data (§3): its setups and routes. Returns the route ids a request may
-// ask for (R1 to R9 from kit data, then the check sequences).
+// ask for (kit data's routes, then the check sequences).
 export function allowed(kit) {
   const setups = Array.isArray(kit?.ids?.setups) ? kit.ids.setups.filter((s) => typeof s === 'string') : [];
   const kitRoutes = Array.isArray(kit?.ids?.routes) ? kit.ids.routes.filter((s) => typeof s === 'string') : [];

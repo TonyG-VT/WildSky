@@ -1,0 +1,209 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb",
+ "name": "skywright",
+ "kind": "person",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.51,
+  "objects": {
+   "ARMATURE": 1,
+   "MESH": 2,
+   "EMPTY": 32
+  },
+  "meshes_blender": {
+   "tripo_node_95523797-43b2-4d59-9075-12306dc4b079": 30539,
+   "Icosphere": 42
+  },
+  "triangles_blender": 20119,
+  "triangles_gltf": 20039,
+  "vertices_blender": 30581,
+  "vertices_gltf": 30539,
+  "bones": 82,
+  "joints_gltf": 82,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 22,
+  "animations_gltf": 22,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0,
+  "vis_nodes": 32,
+  "vis_parented_to_their_bones": true
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "children_of_joints": 31.774,
+   "joints": 0.004,
+   "other_nodes": 0.0
+  },
+  "where": {
+   "children_of_joints": "climb_off_top t=3.933 vis.29",
+   "joints": "climb_on_top t=3.900 R_PinchSocket",
+   "other_nodes": "climb_up t=1.400 Armature"
+  },
+  "per_clip_worst_node_mm": {
+   "mantle": {
+    "children_of_joints": 31.773,
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "fall": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "hand_cup": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_flat_press": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_grip": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_open": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_pinch": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_point": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_relaxed": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_soft_fist": {
+    "children_of_joints": 31.773,
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "idle": {
+    "children_of_joints": 31.773,
+    "joints": 0.001,
+    "other_nodes": 0.0
+   },
+   "jump": {
+    "children_of_joints": 31.773,
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "push": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "run": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "turn": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "walk": {
+    "children_of_joints": 31.773,
+    "joints": 0.001,
+    "other_nodes": 0.0
+   },
+   "climb_down": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "climb_off_bottom": {
+    "children_of_joints": 31.773,
+    "joints": 0.001,
+    "other_nodes": 0.0
+   },
+   "climb_off_top": {
+    "children_of_joints": 31.774,
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "climb_on_bottom": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "climb_on_top": {
+    "children_of_joints": 31.773,
+    "joints": 0.004,
+    "other_nodes": 0.0
+   },
+   "climb_up": {
+    "children_of_joints": 31.773,
+    "joints": 0.002,
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes",
+  "worst_skin_vertex_mm": 0.0041,
+  "skin_where": "climb_on_top t=3.900",
+  "skin_what": "at each clip's middle, every skinned vertex by the spec's skinning, to the nearest vertex of Blender's armature-deformed mesh",
+  "skinned_vertices_gltf": 30539
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1455,
+   -0.4807,
+   0.0
+  ],
+  "max": [
+   0.1456,
+   0.4807,
+   1.25
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/skywright_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/skywright_2.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/skywright_3.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/skywright_4.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "mantle",
+  "fall",
+  "hand_cup",
+  "hand_flat_press",
+  "hand_grip",
+  "hand_open",
+  "hand_pinch",
+  "hand_point",
+  "hand_relaxed",
+  "hand_soft_fist",
+  "idle",
+  "jump",
+  "push",
+  "run",
+  "turn",
+  "walk",
+  "climb_down",
+  "climb_off_bottom",
+  "climb_off_top",
+  "climb_on_bottom",
+  "climb_on_top",
+  "climb_up"
+ ],
+ "tiles": 92,
+ "engine": "BLENDER_EEVEE"
+}

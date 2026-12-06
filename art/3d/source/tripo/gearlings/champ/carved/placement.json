@@ -1,0 +1,88 @@
+{
+ "what": "Where the carved model sits on the old one, in the build's Blender metres (kit cm = (x, z, -y) / 0.01), as 4x4 matrices on the Blender-axes points of each Tripo GLB as imported.",
+ "old_tripo_to_kit_blender_m": [
+  [
+   0.4174507804344977,
+   0.10099196349496395,
+   -5.98064983431184e-10,
+   0.003500004687267518
+  ],
+  [
+   -0.10099196349496402,
+   0.41745078043449785,
+   -1.769188107006779e-09,
+   0.003046291667817176
+  ],
+  [
+   1.6528528017382587e-10,
+   1.86021195393662e-09,
+   0.42949334194599503,
+   0.2100017524212701
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "new_tripo_to_kit_blender_m": [
+  [
+   0.41247580720146915,
+   0.1371893536781898,
+   0.005723123846200682,
+   0.0024906433261397158
+  ],
+  [
+   -0.13718630435908474,
+   0.4125149014441445,
+   -0.0011569003960776793,
+   0.0043654198735131105
+  ],
+  [
+   -0.005795757542806668,
+   -0.0007083499067512337,
+   0.4346905472524296,
+   0.20843030347080876
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "new_is_spec": "champ.transplant.matrix in specs/champ.json is new_tripo_to_kit_blender_m",
+ "icp": {
+  "how": "fitted once by trimmed ICP (a turn, a move and one scale) taking the carved model's Tripo frame onto the old model's (../tripo-out/gearling-champ-hi-33ee2c97), on the head and neck (the faces neither cream nor red); new_tripo_to_kit_blender_m = old_tripo_to_kit_blender_m x matrix_blender; residuals in kit cm",
+  "matrix_blender": [
+   [
+    1.0085573691858651,
+    0.08461850539349258,
+    0.013585051933802685,
+    -0.003006431824399941
+   ],
+   [
+    -0.08463300831487293,
+    1.0086475105176937,
+    0.0005152283181047425,
+    0.0024326286924314378
+   ],
+   [
+    -0.013494406050186888,
+    -0.0016492730570073712,
+    1.0121007820044023,
+    -0.003658843574546544
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "scale": 1.0121920825763193,
+  "median_kitcm": 0.1142,
+  "p90_kitcm": 0.3331
+ }
+}

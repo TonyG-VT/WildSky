@@ -1,0 +1,11 @@
+{
+ "size_px": [
+  128,
+  1024
+ ],
+ "stroke": "vertical, drawn top to bottom",
+ "stroke_width_fraction_of_image_width": 0.76,
+ "stroke_length_fraction_of_image_height": 0.9883,
+ "colour": "near-white chalk; the transparency carries the chalk's grain",
+ "use": "stretch it over a quad for each tally mark (a 9 cm mark about 1.3 cm wide), or over the cross"
+}

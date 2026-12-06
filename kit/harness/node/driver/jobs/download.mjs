@@ -6,8 +6,11 @@
 //
 // download.json: { speed, throttle, rep, marks_ms: { first_interactive_frame, first_play }, ttfp_s,
 //   bytes: { first_interactive_frame, first_play, engine_runtime, total }, engine_files, requests,
-//   other_origins, workers, first_play_check } with bytes as network bytes (encodedDataLength, headers
-//   included), /m1-kit/ requests left out. network.ndjson keeps every request with its byte timeline.
+//   other_origins, workers, first_play_check, marks_made, marks_seen, at_seen } with bytes as network bytes
+//   (encodedDataLength, headers included), /m1-kit/ requests left out. network.ndjson keeps every request with its
+//   byte timeline. marks_made and marks_seen are the probe's record of when each m1: mark was made and seen, and
+//   at_seen the time to first play and the bytes before each mark at the time the probe saw it, next to the
+//   startTime ones, for the report's marks check (DESIGN.md §9.3 Marks, gap 63; review finding, 2026-11-05).
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
@@ -45,6 +48,10 @@ export function downloadSummary(r, { speed, rep, throttle, engine }) {
   const marks = r.end?.end?.summary?.marks ?? {};
   const fif = typeof marks[FIF] === 'number' ? marks[FIF] : null;
   const fp = typeof marks[FP] === 'number' ? marks[FP] : null;
+  const seen = r.end?.end?.summary?.marks_seen ?? null;
+  const seenAt = (name) => (seen && typeof seen[name]?.seen_ms === 'number' ? seen[name].seen_ms : null);
+  const seenFif = seenAt(FIF);
+  const seenFp = seenAt(FP);
   const log = r.netLog || [];
   const build = log.filter((x) => !x.harness);
   const code = engine.paths ? runtimeCode(engine.paths) : null;
@@ -65,6 +72,12 @@ export function downloadSummary(r, { speed, rep, throttle, engine }) {
     other_origins: otherOrigins(log, allowed).map((x) => ({ url: x.url, status: x.status, failed: x.failed })),
     workers: r.netWorkers ?? [],
     first_play_check: r.end?.end?.summary?.first_play ?? null,
+    marks_made: r.end?.end?.summary?.marks_made ?? null,
+    marks_seen: seen ?? null,
+    at_seen: {
+      ttfp_s: seenFp == null ? null : Math.round(seenFp) / 1000,
+      bytes: { first_interactive_frame: seenFif == null ? null : bytesBefore(log, seenFif), first_play: seenFp == null ? null : bytesBefore(log, seenFp) },
+    },
   };
 }
 

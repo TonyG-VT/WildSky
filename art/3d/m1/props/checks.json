@@ -1,0 +1,4478 @@
+[
+ {
+  "prop": "roost-frame",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "roost-frame.beam.high.collision",
+   "roost-frame.beam.low.collision",
+   "roost-frame.footing.L.collision",
+   "roost-frame.footing.R.collision",
+   "roost-frame.pennant-lantern.collision",
+   "roost-frame.post.L.collision",
+   "roost-frame.post.R.collision"
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.beam.high.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.06849,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.beam.low.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.06849,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.footing.L.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.04335,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.footing.R.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.04289,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.pennant-lantern.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.09832,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.post.L.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.10303,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "roost-frame.post.R.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.12234,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 7,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "roost-frame"
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker roost-frame (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.01 (an empty node)",
+  "ok": true,
+  "detail": [
+   -1.28,
+   1.2,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.02 (an empty node)",
+  "ok": true,
+  "detail": [
+   -0.64,
+   1.2,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.03 (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   1.2,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.04 (an empty node)",
+  "ok": true,
+  "detail": [
+   0.64,
+   1.2,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.05 (an empty node)",
+  "ok": true,
+  "detail": [
+   1.28,
+   1.2,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.06 (an empty node)",
+  "ok": true,
+  "detail": [
+   -1.28,
+   0.4,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.07 (an empty node)",
+  "ok": true,
+  "detail": [
+   -0.64,
+   0.4,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.08 (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.4,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.09 (an empty node)",
+  "ok": true,
+  "detail": [
+   0.64,
+   0.4,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "marker perch-spot.10 (an empty node)",
+  "ok": true,
+  "detail": [
+   1.28,
+   0.4,
+   -0.27447
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "roost-frame_normal",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "roost-frame_basecolor",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "roost-frame_metallic-roughness",
+    "image/png",
+    [
+     2048,
+     2048
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "roost-frame",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 1,
+   "textured": 1,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor)",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": 0.0,
+   "below_the_floor": {}
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "perch spots in fill order (top row left to right from the front, then the bottom row), at the layout's columns and rows, one depth, no turn",
+  "ok": true,
+  "detail": {
+   "largest_error_m": 0.0,
+   "spot_z_m": [
+    -0.27447
+   ]
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "each perch spot is 0.06 m (the perch's depth) over the collision's beam top, so the perch rests on its beam",
+  "ok": true,
+  "detail": {
+   "spot_height_minus_0.06_minus_beam_top_m": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "the whole frame lies behind its pivot (anchor.roost is its front)",
+  "ok": true,
+  "detail": {
+   "frontmost_z_m": 0.0
+  }
+ },
+ {
+  "prop": "roost-frame",
+  "what": "about 3.4 m wide: the posts' outer faces (their collision boxes)",
+  "ok": true,
+  "detail": {
+   "across_posts_m": 3.54,
+   "posts_x_m": [
+    -1.754,
+    1.786
+   ],
+   "overall_x_m_with_footings_and_lantern": [
+    -1.894,
+    1.975
+   ]
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "perch.collision"
+  ]
+ },
+ {
+  "prop": "perch",
+  "what": "perch.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 36,
+   "shells": 1,
+   "volume_m3": 0.01208,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 1,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "perch"
+  ]
+ },
+ {
+  "prop": "perch",
+  "what": "marker perch (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "perch",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "tex.brass_normal",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.brass_basecolor",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.brass_metallic-roughness",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.wood_normal",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.wood_basecolor",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.wood_metallic-roughness",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "perch",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 2,
+   "textured": 2,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "hangs 0.06 m below its pivot (the pivot is on its standing surface, so it rests on the frame's beams)",
+  "ok": true,
+  "detail": {
+   "lowest_y_m": -0.06
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "standing surface 0.44 m x 0.44 m at y = 0, its middle on the pivot",
+  "ok": true,
+  "detail": {
+   "size_m": [
+    0.44,
+    0.44
+   ],
+   "middle_m": [
+    0.0,
+    0.0
+   ],
+   "top_y_m": 0.0
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "walkable standing surface (perch.collision): collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.005,
+   "points": 7744,
+   "left_out_under_other_solids": 0,
+   "measured": 7744,
+   "within_2mm": 7744,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    0.2175,
+    -0.2125
+   ],
+   "collision_top_there_m": -0.0005
+  }
+ },
+ {
+  "prop": "perch",
+  "what": "dressed in tex.brass and tex.wood",
+  "ok": true,
+  "detail": [
+   "tex.brass",
+   "tex.wood"
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "chalk-board.board.collision",
+   "chalk-board.bucket.collision",
+   "chalk-board.footing.collision",
+   "chalk-board.post.collision"
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "chalk-board.board.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.09263,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "chalk-board.bucket.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00408,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "chalk-board.footing.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01489,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "chalk-board.post.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.03574,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 4,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "chalk-board"
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "marker chalk-board (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "marker tally-area (an empty node)",
+  "ok": true,
+  "detail": [
+   0.04509,
+   0.8,
+   0.08077
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "marker number-area (an empty node)",
+  "ok": true,
+  "detail": [
+   0.04509,
+   0.695,
+   0.08077
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "marker spot.chalk_board (an empty node)",
+  "ok": true,
+  "detail": [
+   0.04509,
+   0.822,
+   0.08077
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "chalk-board_normal",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "chalk-board_basecolor",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "chalk-board_metallic-roughness",
+    "image/png",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "weathered_brown_planks_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "chalk-board_tray_basecolor",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "weathered_brown_planks_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "chalk-board",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 2,
+   "textured": 2,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor)",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": 0.0,
+   "below_the_floor": {}
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "tally-area: an empty on the writing face, facing out (+Z), its rectangle (width_m, height_m) inside the face",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    0.04509,
+    0.8,
+    0.08077
+   ],
+   "width_m": 0.34,
+   "height_m": 0.12,
+   "face_x_m": [
+    -0.1899,
+    0.2801
+   ],
+   "face_y_m": [
+    0.64,
+    1.004
+   ]
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "number-area: an empty on the writing face, facing out (+Z), its rectangle (width_m, height_m) inside the face",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    0.04509,
+    0.695,
+    0.08077
+   ],
+   "width_m": 0.14,
+   "height_m": 0.09,
+   "face_x_m": [
+    -0.1899,
+    0.2801
+   ],
+   "face_y_m": [
+    0.64,
+    1.004
+   ]
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "spot.chalk_board: an empty on the writing face, facing out (+Z), its rectangle (width_m, height_m) inside the face",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    0.04509,
+    0.822,
+    0.08077
+   ],
+   "width_m": 0.47,
+   "height_m": 0.364,
+   "face_x_m": [
+    -0.1899,
+    0.2801
+   ],
+   "face_y_m": [
+    0.64,
+    1.004
+   ]
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "tally and number areas don't overlap",
+  "ok": true,
+  "detail": {
+   "tally_bottom_m": 0.74,
+   "number_top_m": 0.74
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "tally area fits ten marks in two groups of five (marks 0.09 m tall, 0.032 m apart, the fifth across +-0.06 m, groups 0.18 m apart, strokes 1.3 cm wide)",
+  "ok": true,
+  "detail": {
+   "needs_m": [
+    0.321,
+    0.103
+   ],
+   "has_m": [
+    0.34,
+    0.12
+   ]
+  }
+ },
+ {
+  "prop": "chalk-board",
+  "what": "the chalk tray where Rafi's clips need it: top 0.60 m up, 0.07 m out from the slate, 2 cm thick; the chalk's hole 4 mm deep, 6 cm right of his chalk anchor (the tally area's middle) and 5 cm out from the slate",
+  "ok": true,
+  "detail": {
+   "top_y_m": 0.6,
+   "front_from_slate_m": 0.07,
+   "thickness_m": 0.02,
+   "hole_floor_y_m": 0.596,
+   "beside_hole_y_m": [
+    0.6,
+    0.6
+   ],
+   "hole_from_chalk_anchor_m": [
+    0.06,
+    0.05
+   ]
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "trellis.collision",
+   "trellis.rail.L.collision",
+   "trellis.rail.R.collision"
+  ]
+ },
+ {
+  "prop": "trellis",
+  "what": "trellis.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.33451,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "trellis.rail.L.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00074,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "trellis.rail.R.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00074,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 3,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "trellis"
+  ]
+ },
+ {
+  "prop": "trellis",
+  "what": "marker trellis (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "trellis",
+  "what": "marker climb.trellis (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   1.79044,
+   0.0
+  ]
+ },
+ {
+  "prop": "trellis",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "tex.brass_normal",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.brass_basecolor",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.brass_metallic-roughness",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "trellis",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 1,
+   "textured": 1,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor)",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": 0.0,
+   "below_the_floor": {}
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "every rung, rail and bracket within 1 mm of skywright-test-trellis.glb, in the trellis's frame (the test's turned a quarter turn about +Y)",
+  "ok": true,
+  "detail": {
+   "bars": 27,
+   "largest_vertex_distance_mm": 0.0001,
+   "at": "rung.10",
+   "missing": []
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "17 rungs 0.21064 m apart, 30 mm thick, the first rung's top at 0.21064 m, the top rung's top at the roof's top (3.58088 m)",
+  "ok": true,
+  "detail": {
+   "spacing_m": [
+    0.21064,
+    0.21064
+   ],
+   "rung_radius_m": [
+    0.015,
+    0.015
+   ],
+   "first_top_m": 0.21064,
+   "top_rung_top_m": 3.58088
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "rails at x = -0.25 (rail.L, the climber's left) and +0.25, running 0.737 m past the roof's top",
+  "ok": true,
+  "detail": {
+   "rail.L": [
+    -0.25,
+    4.31788
+   ],
+   "rail.R": [
+    0.25,
+    4.31788
+   ]
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "root extras give rung spacing, count, radius and the first rung's height",
+  "ok": true,
+  "detail": {
+   "rung_spacing_m": 0.21064,
+   "rung_count": 17,
+   "rung_radius_m": 0.015,
+   "first_rung_center_height_m": 0.19564,
+   "first_rung_top_height_m": 0.21064,
+   "roof_top_m": 3.58088,
+   "rail_top_m": 4.31788
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "collision leaves the roof's walkable top clear: the main box stops at the slab's underside, the rails' boxes stand in front of the coping",
+  "ok": true,
+  "detail": {
+   "trellis.collision": [
+    [
+     -0.273,
+     0.0,
+     -0.16
+    ],
+    [
+     0.273,
+     3.5009,
+     0.015
+    ]
+   ],
+   "trellis.rail.L.collision": [
+    [
+     -0.265,
+     3.5009,
+     -0.015
+    ],
+    [
+     -0.235,
+     4.3179,
+     0.015
+    ]
+   ],
+   "trellis.rail.R.collision": [
+    [
+     0.235,
+     3.5009,
+     -0.015
+    ],
+    [
+     0.265,
+     4.3179,
+     0.015
+    ]
+   ]
+  }
+ },
+ {
+  "prop": "trellis",
+  "what": "climb.trellis marks the climbable face (the rung axes' plane, facing +Z)",
+  "ok": true,
+  "detail": {
+   "position": [
+    0.0,
+    1.79044,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "local_plus_z_points": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "extras": {
+    "what": "the trellis's climbable face: the plane of the rung axes, facing +Z (the climber's side)",
+    "width_m": 0.5,
+    "height_m": 3.58088,
+    "bottom_m": 0.0,
+    "top_m": 3.58088,
+    "rail_top_m": 4.31788,
+    "faces": "+Z"
+   }
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "barrel.bottom.collision",
+   "barrel.wall.01.collision",
+   "barrel.wall.02.collision",
+   "barrel.wall.03.collision",
+   "barrel.wall.04.collision",
+   "barrel.wall.05.collision",
+   "barrel.wall.06.collision",
+   "barrel.wall.07.collision",
+   "barrel.wall.08.collision",
+   "barrel.wall.09.collision",
+   "barrel.wall.10.collision",
+   "barrel.wall.11.collision",
+   "barrel.wall.12.collision"
+  ]
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.bottom.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 124,
+   "shells": 1,
+   "volume_m3": 0.2004,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.01.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.02.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.03.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.04.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.05.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.06.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.07.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.08.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.09.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.10.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.11.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "barrel.wall.12.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.00396,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 13,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "barrel"
+  ]
+ },
+ {
+  "prop": "barrel",
+  "what": "marker barrel (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "barrel",
+  "what": "marker spot.inside (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.48,
+   0.0
+  ]
+ },
+ {
+  "prop": "barrel",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "barrel_normal",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "barrel_basecolor",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "barrel_metallic-roughness",
+    "image/png",
+    [
+     2048,
+     2048
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "barrel",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 1,
+   "textured": 1,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor)",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": 0.0,
+   "below_the_floor": {}
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "open at the top: straight down into it within 0.24 m of the axis, the first thing met is the cavity's floor",
+  "ok": true,
+  "detail": {
+   "floor_m": 0.48,
+   "first_hit_m": [
+    0.48,
+    0.48
+   ]
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "collision for the outside and the rim: the walls' pieces reach the rim's height",
+  "ok": true,
+  "detail": {
+   "collision_top_m": 0.95,
+   "barrel_height_m": 0.95
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "room inside for every Gearling (the largest 0.40 m tall, 0.36 m wide): each, standing on the cavity's floor at spot.inside and turned every 30 degrees, stays out of the barrel's collision and below its rim",
+  "ok": true,
+  "detail": {
+   "boing": {
+    "height_m": 0.398,
+    "top_below_rim_m": 0.072,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "champ": {
+    "height_m": 0.334,
+    "top_below_rim_m": 0.136,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "cubby": {
+    "height_m": 0.32,
+    "top_below_rim_m": 0.15,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "dandy": {
+    "height_m": 0.3719,
+    "top_below_rim_m": 0.0981,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "hike": {
+    "height_m": 0.3995,
+    "top_below_rim_m": 0.0705,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "nugget": {
+    "height_m": 0.3183,
+    "top_below_rim_m": 0.1517,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "tock": {
+    "height_m": 0.372,
+    "top_below_rim_m": 0.098,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "wag": {
+    "height_m": 0.3207,
+    "top_below_rim_m": 0.1493,
+    "deepest_into_barrel_collision_mm": -0.57
+   },
+   "yawn": {
+    "height_m": 0.3673,
+    "top_below_rim_m": 0.1027,
+    "deepest_into_barrel_collision_mm": 0.0
+   },
+   "zoom": {
+    "height_m": 0.368,
+    "top_below_rim_m": 0.102,
+    "deepest_into_barrel_collision_mm": 0.0
+   }
+  }
+ },
+ {
+  "prop": "barrel",
+  "what": "walkable the cavity's floor (barrel.bottom.collision, inside the cavity): collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0089,
+   "points": 4962,
+   "left_out_under_other_solids": 1214,
+   "measured": 3748,
+   "within_2mm": 3748,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    0.0696,
+    -0.2703
+   ],
+   "collision_top_there_m": 0.48
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "dock.bollard.1.collision",
+   "dock.bollard.2.collision",
+   "dock.bollard.3.collision",
+   "dock.bollard.4.collision",
+   "dock.bollard.5.collision",
+   "dock.coil.collision",
+   "dock.crane-arm.collision",
+   "dock.crane-handle.collision",
+   "dock.crane.collision",
+   "dock.crate.collision",
+   "dock.deck.collision",
+   "dock.lamp-post.collision",
+   "dock.lantern.collision",
+   "dock.pier.1.collision",
+   "dock.pier.2.collision",
+   "dock.pier.3.collision",
+   "dock.rail.1.collision",
+   "dock.rail.2.collision",
+   "dock.rail.3.collision",
+   "dock.sack.2.collision",
+   "dock.sack.collision",
+   "dock.stair.1.collision",
+   "dock.stair.2.collision",
+   "dock.stair.3.collision",
+   "dock.stringer.L.1.collision",
+   "dock.stringer.L.10.collision",
+   "dock.stringer.L.11.collision",
+   "dock.stringer.L.12.collision",
+   "dock.stringer.L.2.collision",
+   "dock.stringer.L.3.collision",
+   "dock.stringer.L.4.collision",
+   "dock.stringer.L.5.collision",
+   "dock.stringer.L.6.collision",
+   "dock.stringer.L.7.collision",
+   "dock.stringer.L.8.collision",
+   "dock.stringer.L.9.collision",
+   "dock.stringer.R.1.collision",
+   "dock.stringer.R.10.collision",
+   "dock.stringer.R.11.collision",
+   "dock.stringer.R.12.collision",
+   "dock.stringer.R.2.collision",
+   "dock.stringer.R.3.collision",
+   "dock.stringer.R.4.collision",
+   "dock.stringer.R.5.collision",
+   "dock.stringer.R.6.collision",
+   "dock.stringer.R.7.collision",
+   "dock.stringer.R.8.collision",
+   "dock.stringer.R.9.collision"
+  ]
+ },
+ {
+  "prop": "dock",
+  "what": "dock.bollard.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 166,
+   "shells": 1,
+   "volume_m3": 0.09087,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.bollard.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 154,
+   "shells": 1,
+   "volume_m3": 0.10778,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.bollard.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 142,
+   "shells": 1,
+   "volume_m3": 0.0785,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.bollard.4.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 126,
+   "shells": 1,
+   "volume_m3": 0.07624,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.bollard.5.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 146,
+   "shells": 1,
+   "volume_m3": 0.06846,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.coil.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 86,
+   "shells": 1,
+   "volume_m3": 0.00834,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.crane-arm.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 92,
+   "shells": 1,
+   "volume_m3": 0.25335,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.crane-handle.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 3e-05,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.crane.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 168,
+   "shells": 1,
+   "volume_m3": 0.82865,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.crate.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 102,
+   "shells": 1,
+   "volume_m3": 0.27839,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.deck.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 1.88297,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.lamp-post.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 134,
+   "shells": 1,
+   "volume_m3": 0.18688,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.lantern.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 94,
+   "shells": 1,
+   "volume_m3": 0.10589,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.pier.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 110,
+   "shells": 1,
+   "volume_m3": 0.61901,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.pier.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 184,
+   "shells": 1,
+   "volume_m3": 0.54915,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.pier.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 116,
+   "shells": 1,
+   "volume_m3": 0.82832,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.rail.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21809,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.rail.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21543,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.rail.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.07918,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.sack.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 114,
+   "shells": 1,
+   "volume_m3": 0.08303,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.sack.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 194,
+   "shells": 1,
+   "volume_m3": 0.16288,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stair.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.05984,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stair.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.13659,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stair.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.27844,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 110,
+   "shells": 1,
+   "volume_m3": 0.00279,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 48,
+   "shells": 1,
+   "volume_m3": 0.00461,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 30,
+   "shells": 1,
+   "volume_m3": 0.00459,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.4.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 46,
+   "shells": 1,
+   "volume_m3": 0.00389,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.5.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 32,
+   "shells": 1,
+   "volume_m3": 0.00237,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.6.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 38,
+   "shells": 1,
+   "volume_m3": 0.00561,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.7.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 40,
+   "shells": 1,
+   "volume_m3": 0.00463,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.8.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 54,
+   "shells": 1,
+   "volume_m3": 0.00627,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.9.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 46,
+   "shells": 1,
+   "volume_m3": 0.00604,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.10.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 54,
+   "shells": 1,
+   "volume_m3": 0.00699,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.11.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 54,
+   "shells": 1,
+   "volume_m3": 0.00839,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.L.12.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 36,
+   "shells": 1,
+   "volume_m3": 0.00265,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 26,
+   "shells": 1,
+   "volume_m3": 0.00021,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 82,
+   "shells": 1,
+   "volume_m3": 0.00204,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 42,
+   "shells": 1,
+   "volume_m3": 0.00188,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.4.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 54,
+   "shells": 1,
+   "volume_m3": 0.00577,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.5.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 40,
+   "shells": 1,
+   "volume_m3": 0.00546,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.6.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 42,
+   "shells": 1,
+   "volume_m3": 0.00404,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.7.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 48,
+   "shells": 1,
+   "volume_m3": 0.00532,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.8.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 22,
+   "shells": 1,
+   "volume_m3": 0.00558,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.9.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 32,
+   "shells": 1,
+   "volume_m3": 0.00676,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.10.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 38,
+   "shells": 1,
+   "volume_m3": 0.00777,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.11.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 66,
+   "shells": 1,
+   "volume_m3": 0.00864,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "dock.stringer.R.12.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 36,
+   "shells": 1,
+   "volume_m3": 0.00651,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 48,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "dock"
+  ]
+ },
+ {
+  "prop": "dock",
+  "what": "marker dock (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "dock",
+  "what": "marker spot.barrel (an empty node)",
+  "ok": true,
+  "detail": [
+   -0.0421,
+   1.02692,
+   2.26241
+  ]
+ },
+ {
+  "prop": "dock",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "weathered_brown_planks_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "dock_deck_basecolor",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "weathered_brown_planks_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "dock_kerb_basecolor",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "dock_normal",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "dock_basecolor",
+    "image/jpeg",
+    [
+     2048,
+     2048
+    ]
+   ],
+   [
+    "dock_metallic-roughness",
+    "image/png",
+    [
+     2048,
+     2048
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "dock",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 3,
+   "textured": 3,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "the deck in one collision node; the crane and the rails apart from it",
+  "ok": true,
+  "detail": {
+   "deck": "dock.deck.collision",
+   "crane": [
+    "dock.crane-arm.collision",
+    "dock.crane-handle.collision",
+    "dock.crane.collision"
+   ],
+   "rails": [
+    "dock.rail.1.collision",
+    "dock.rail.2.collision",
+    "dock.rail.3.collision"
+   ]
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "walkable dock.deck.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0396,
+   "points": 8037,
+   "left_out_under_other_solids": 971,
+   "measured": 7066,
+   "within_2mm": 7066,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.46,
+   "largest_gap_at_xz": [
+    1.0356,
+    4.8038
+   ],
+   "collision_top_there_m": 1.0269
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "walkable dock.stair.1.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0066,
+   "points": 5437,
+   "left_out_under_other_solids": 0,
+   "measured": 5437,
+   "within_2mm": 5437,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 1.43,
+   "largest_gap_at_xz": [
+    -0.5818,
+    0.3026
+   ],
+   "collision_top_there_m": 0.2567
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "walkable dock.stair.2.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.007,
+   "points": 5386,
+   "left_out_under_other_solids": 6,
+   "measured": 5380,
+   "within_2mm": 5380,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 1.25,
+   "largest_gap_at_xz": [
+    -0.3371,
+    0.5162
+   ],
+   "collision_top_there_m": 0.5135
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "walkable dock.stair.3.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0072,
+   "points": 6902,
+   "left_out_under_other_solids": 0,
+   "measured": 6902,
+   "within_2mm": 6902,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    0.5209,
+    0.6661
+   ],
+   "collision_top_there_m": 0.7702
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "spot.barrel on the deck near its land end, the barrel standing there clear of the rails and of every other collision",
+  "ok": true,
+  "detail": {
+   "spot_m": [
+    -0.0421,
+    1.0269,
+    2.2624
+   ],
+   "from_deck_land_edge_m": 1.4,
+   "barrel_to_nearest_side_rail_m": 0.709,
+   "into_other_collision_mm": "none"
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "every rise from the ground to the deck at most 0.3 m (step_up_m)",
+  "ok": true,
+  "detail": {
+   "rises_m": [
+    0.2567,
+    0.2568,
+    0.2567,
+    0.2567
+   ]
+  }
+ },
+ {
+  "prop": "dock",
+  "what": "the dock reaches out along +Z from its pivot (the land end's middle, on the ground)",
+  "ok": true,
+  "detail": {
+   "z_m": [
+    0.0,
+    6.7946
+   ],
+   "stairs_foot_z_m": 0.0568
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "collision-post.collision"
+  ]
+ },
+ {
+  "prop": "collision-post",
+  "what": "collision-post.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 252,
+   "shells": 1,
+   "volume_m3": 0.10586,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 1,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "collision-post"
+  ]
+ },
+ {
+  "prop": "collision-post",
+  "what": "marker collision-post (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "collision-post",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": []
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "tex.wood_normal",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.wood_basecolor",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tex.wood_metallic-roughness",
+    "image/png",
+    [
+     1024,
+     1024
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "collision-post",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 1,
+   "textured": 1,
+   "untextured": {},
+   "wrong": []
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor)",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": 0.0,
+   "below_the_floor": {}
+  }
+ },
+ {
+  "prop": "collision-post",
+  "what": "a post 0.3 m across and 1.5 m high, its collision the same",
+  "ok": true,
+  "detail": {
+   "collision_size_m": [
+    0.3,
+    1.5,
+    0.3
+   ],
+   "visible_size_m": [
+    0.3,
+    1.5,
+    0.3
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "has collision nodes, each named *.collision",
+  "ok": true,
+  "detail": [
+   "bakery.barrel.collision",
+   "bakery.chimney.collision",
+   "bakery.counter.collision",
+   "bakery.door.collision",
+   "bakery.door_frame.left.collision",
+   "bakery.door_frame.right.collision",
+   "bakery.door_jamb.left.1.collision",
+   "bakery.door_jamb.left.2.collision",
+   "bakery.door_jamb.left.3.collision",
+   "bakery.door_jamb.right.1.collision",
+   "bakery.door_jamb.right.2.collision",
+   "bakery.door_jamb.right.3.collision",
+   "bakery.door_step.collision",
+   "bakery.door_threshold.collision",
+   "bakery.floor.collision",
+   "bakery.flower_box.left.collision",
+   "bakery.gate_pillar.left.collision",
+   "bakery.gate_pillar.right.collision",
+   "bakery.oven.collision",
+   "bakery.peel.collision",
+   "bakery.planter.corner.collision",
+   "bakery.planter.door.collision",
+   "bakery.plinth.back.collision",
+   "bakery.plinth.front-left.collision",
+   "bakery.plinth.front-right.collision",
+   "bakery.plinth.left.collision",
+   "bakery.plinth.right.collision",
+   "bakery.post.back-left.collision",
+   "bakery.post.back-right.collision",
+   "bakery.post.front-left.collision",
+   "bakery.post.front-right.collision",
+   "bakery.pot.door.collision",
+   "bakery.ridge.01.collision",
+   "bakery.ridge.02.collision",
+   "bakery.ridge.03.collision",
+   "bakery.ridge.04.collision",
+   "bakery.ridge.05.collision",
+   "bakery.ridge.06.collision",
+   "bakery.ridge.07.collision",
+   "bakery.ridge.08.collision",
+   "bakery.ridge.09.collision",
+   "bakery.roof_part.collision",
+   "bakery.roof_slab.left.collision",
+   "bakery.roof_slab.right.collision",
+   "bakery.roof_tiles.left.01.collision",
+   "bakery.roof_tiles.left.02.collision",
+   "bakery.roof_tiles.left.03.collision",
+   "bakery.roof_tiles.left.04.collision",
+   "bakery.roof_tiles.left.05.collision",
+   "bakery.roof_tiles.left.06.collision",
+   "bakery.roof_tiles.left.07.collision",
+   "bakery.roof_tiles.left.08.collision",
+   "bakery.roof_tiles.left.09.collision",
+   "bakery.roof_tiles.left.10.collision",
+   "bakery.roof_tiles.left.11.collision",
+   "bakery.roof_tiles.right.01.collision",
+   "bakery.roof_tiles.right.02.collision",
+   "bakery.roof_tiles.right.03.collision",
+   "bakery.roof_tiles.right.04.collision",
+   "bakery.roof_tiles.right.05.collision",
+   "bakery.roof_tiles.right.06.collision",
+   "bakery.roof_tiles.right.07.collision",
+   "bakery.roof_tiles.right.08.collision",
+   "bakery.roof_tiles.right.09.collision",
+   "bakery.roof_tiles.right.10.collision",
+   "bakery.roof_tiles.right.11.collision",
+   "bakery.sacks.collision",
+   "bakery.shelves.collision",
+   "bakery.shop_display.inside.collision",
+   "bakery.shop_display.outside.collision",
+   "bakery.shop_post.1.collision",
+   "bakery.shop_post.2.collision",
+   "bakery.table.collision",
+   "bakery.trellis_wing.collision",
+   "bakery.wall.back.collision",
+   "bakery.wall.front-gable.collision",
+   "bakery.wall.front-left.collision",
+   "bakery.wall.front-over-door.collision",
+   "bakery.wall.front-right.collision",
+   "bakery.wall.left.collision",
+   "bakery.wall.right.collision",
+   "bakery.window_sill.left-small.collision",
+   "bakery.window_sill.right.collision",
+   "bakery.window_sill.shop.collision",
+   "bakery.yard.collision",
+   "bakery.yard_wall.front-left.collision",
+   "bakery.yard_wall.front-right.collision",
+   "bakery.yard_wall.left.collision",
+   "bakery.yard_wall.right.collision"
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.barrel.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 124,
+   "shells": 1,
+   "volume_m3": 0.23358,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.chimney.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 2.43,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.counter.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 2.75286,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.26386,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_frame.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.08772,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_frame.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.08772,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.left.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01512,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.left.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01109,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.left.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01404,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.right.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01512,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.right.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01109,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_jamb.right.3.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01404,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_step.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.636,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_threshold.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.02952,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.floor.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 7.056,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.flower_box.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.05667,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.gate_pillar.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.16,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.gate_pillar.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.16,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.oven.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 10.48782,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.peel.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 24,
+   "shells": 1,
+   "volume_m3": 0.03063,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.planter.corner.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 130,
+   "shells": 1,
+   "volume_m3": 0.2451,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.planter.door.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 152,
+   "shells": 1,
+   "volume_m3": 0.25374,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.plinth.back.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.28248,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.plinth.front-left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.06116,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.plinth.front-right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.12276,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.plinth.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.40568,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.plinth.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.40568,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.post.back-left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21644,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.post.back-right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21644,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.post.front-left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21644,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.post.front-right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.21644,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.pot.door.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 122,
+   "shells": 1,
+   "volume_m3": 0.06002,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.01.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.47959,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.02.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.53447,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.03.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.54354,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.04.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.52274,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.05.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.54936,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.06.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.52249,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.07.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.54251,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.08.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.49956,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.ridge.09.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.47182,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_part.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.52614,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_slab.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 7.02446,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_slab.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 7.02446,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.01.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.02.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.03.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.04.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.05.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.06.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.07.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.08.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.09.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.10.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.left.11.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.23442,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.01.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.02.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.03.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.04.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.05.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.06.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.07.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.08.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.09.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.10.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.2716,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.roof_tiles.right.11.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.23442,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.sacks.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 130,
+   "shells": 1,
+   "volume_m3": 0.265,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.shelves.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 2.646,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.shop_display.inside.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.0532,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.shop_display.outside.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 20,
+   "shells": 1,
+   "volume_m3": 0.35454,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.shop_post.1.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.09603,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.shop_post.2.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.09603,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.table.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 1.152,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.trellis_wing.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 20.30256,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.back.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 6.95801,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.front-gable.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 16,
+   "shells": 1,
+   "volume_m3": 1.58831,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.front-left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 1.5904,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.front-over-door.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.7175,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.front-right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 3.3299,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 11.30675,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.wall.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 11.30675,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.window_sill.left-small.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.0105,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.window_sill.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.01155,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.window_sill.shop.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.0315,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.yard.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 3.15,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.yard_wall.front-left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.312,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.yard_wall.front-right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.648,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.yard_wall.left.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 1.428,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.yard_wall.right.collision is closed",
+  "ok": true,
+  "detail": {
+   "triangles": 12,
+   "shells": 1,
+   "volume_m3": 0.876,
+   "edges_without_opposite": 0,
+   "edges_used_twice_same_way": 0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "collision nodes that are one convex piece",
+  "ok": true,
+  "detail": {
+   "convex": 89,
+   "not_convex": []
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "one root node named after the prop, at the origin with no turn",
+  "ok": true,
+  "detail": [
+   "bakery"
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker bakery (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker trellis.mount (an empty node)",
+  "ok": true,
+  "detail": [
+   2.6,
+   0.03,
+   -3.79
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker spot.trellis_bottom (an empty node)",
+  "ok": true,
+  "detail": [
+   2.6,
+   0.03,
+   -3.79
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker spot.trellis_top (an empty node)",
+  "ok": true,
+  "detail": [
+   2.6,
+   3.61088,
+   -3.835
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker spot.yard_gate (an empty node)",
+  "ok": true,
+  "detail": [
+   0.0,
+   0.03,
+   -0.2
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker spot.gearling.04 (an empty node)",
+  "ok": true,
+  "detail": [
+   1.75,
+   3.61088,
+   -4.535
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker spot.gearling.05 (an empty node)",
+  "ok": true,
+  "detail": [
+   3.4,
+   3.61088,
+   -4.335
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker roof.corner.1 (an empty node)",
+  "ok": true,
+  "detail": [
+   1.235,
+   3.61088,
+   -3.835
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker roof.corner.2 (an empty node)",
+  "ok": true,
+  "detail": [
+   3.85,
+   3.61088,
+   -3.835
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker roof.corner.3 (an empty node)",
+  "ok": true,
+  "detail": [
+   3.85,
+   3.61088,
+   -6.25
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "marker roof.corner.4 (an empty node)",
+  "ok": true,
+  "detail": [
+   1.235,
+   3.61088,
+   -6.25
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "plain glTF 2.0 binary (no mesh or texture compression)",
+  "ok": true,
+  "detail": {
+   "extensions": [
+    "KHR_materials_emissive_strength"
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "textures are PNG or JPEG",
+  "ok": true,
+  "detail": [
+   [
+    "castle_brick_02_red_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "castle_brick_02_red_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "castle_brick_02_red_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "rustic_stone_wall_02_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "rustic_stone_wall_02_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "rustic_stone_wall_02_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "brown_planks_03_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "brown_planks_03_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "brown_planks_03_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "weathered_brown_planks_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "weathered_brown_planks_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "weathered_brown_planks_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "cobblestone_floor_04_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "cobblestone_floor_04_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "cobblestone_floor_04_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "rustic_stone_wall_02_diff_grey_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "roof_09_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "roof_09_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "roof_09_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "painted_plaster_wall_nor_gl_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "painted_plaster_wall_diff_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "painted_plaster_wall_arm_1k",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tripo_part_15_normal",
+    "image/jpeg",
+    [
+     256,
+     256
+    ]
+   ],
+   [
+    "tripo_part_15_base_color",
+    "image/jpeg",
+    [
+     512,
+     512
+    ]
+   ],
+   [
+    "tripo_part_15_metallic-tripo_part_15_roughness",
+    "image/png",
+    [
+     256,
+     256
+    ]
+   ],
+   [
+    "tripo_part_7_normal",
+    "image/jpeg",
+    [
+     256,
+     256
+    ]
+   ],
+   [
+    "tripo_part_7_base_color",
+    "image/jpeg",
+    [
+     512,
+     512
+    ]
+   ],
+   [
+    "tripo_part_7_metallic-tripo_part_7_roughness",
+    "image/png",
+    [
+     256,
+     256
+    ]
+   ],
+   [
+    "tripo_oven_baked_color",
+    "image/jpeg",
+    [
+     1024,
+     1024
+    ]
+   ],
+   [
+    "tripo_part_4_normal",
+    "image/jpeg",
+    [
+     256,
+     256
+    ]
+   ],
+   [
+    "tripo_part_4_base_color",
+    "image/jpeg",
+    [
+     512,
+     512
+    ]
+   ],
+   [
+    "tripo_part_4_metallic-tripo_part_4_roughness",
+    "image/png",
+    [
+     256,
+     256
+    ]
+   ]
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "PBR materials (metallic-roughness; those without a base colour texture are a plain colour or vertex colours)",
+  "ok": true,
+  "detail": {
+   "materials": 23,
+   "textured": 16,
+   "untextured": {
+    "brass": [
+     0.75,
+     0.52,
+     0.22,
+     1.0
+    ],
+    "soot": [
+     0.025,
+     0.02,
+     0.018,
+     1.0
+    ],
+    "iron": [
+     0.045,
+     0.04,
+     0.035,
+     1.0
+    ],
+    "glow_beads": [
+     1.0,
+     0.8,
+     0.35,
+     1.0
+    ],
+    "lamp_glow": [
+     1.0,
+     0.85,
+     0.6,
+     1.0
+    ],
+    "painted_props": "vertex colours",
+    "glass": [
+     0.72,
+     0.8,
+     0.84,
+     0.22
+    ]
+   },
+   "wrong": []
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "stands on y = 0 (nothing more than 1 mm below its floor, but for bakery.yard_paving (50 mm footing))",
+  "ok": true,
+  "detail": {
+   "lowest_visible_y_m": -0.05,
+   "below_the_floor": {
+    "bakery.yard_paving": -0.05
+   }
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "inside the ground's pad: 14 m along X (-7 to 7) by 16 m along Z (-16 to 0)",
+  "ok": true,
+  "detail": {
+   "x_m": [
+    -3.329,
+    5.37
+   ],
+   "z_m": [
+    -15.95,
+    0.0
+   ],
+   "y_m": [
+    -0.05,
+    7.388
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "the pivot is the middle of the gate gap (about 1.5 m) on the ground, the yard facing +Z",
+  "ok": true,
+  "detail": {
+   "gap_m": 1.5,
+   "gap_x_m": [
+    -0.75,
+    0.75
+   ],
+   "pillars_front_z_m": 0.0
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "spot.yard_gate: the middle of the gate gap, on the yard's paving",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    0.0,
+    0.03,
+    -0.2
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "trellis.mount on the yard's paving, no turn (the trellis's climber side faces the yard, +Z)",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    2.6,
+    0.03,
+    -3.79
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "with the trellis at trellis.mount, the wall's face, its depth, the roof slab, its top and its coping lie where the motion proof's test scene puts them (wall_x, wall_t, roof_edge_x, roof_t, roof_depth)",
+  "ok": true,
+  "detail": {
+   "largest_difference_mm": 0.02,
+   "test_scene_at_mount_m": {
+    "wall_face_z": -3.95,
+    "wall_back_z": -6.25,
+    "wall_top_y": 3.53088,
+    "coping_front_z": -3.835,
+    "slab_back_z": -6.35,
+    "slab_top_y": 3.61088,
+    "slab_under_y": 3.53088
+   },
+   "wall_width_m": {
+    "bakery": 2.5,
+    "test_scene": 3.2
+   }
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "the trellis's collision at the mount overlaps none of the bakery's (it meets the wing's face and the slab's underside)",
+  "ok": true,
+  "detail": "none"
+ },
+ {
+  "prop": "bakery",
+  "what": "the roof's walkable part: corners roof.corner.1 to .4 on a flat top at least 2.4 m x 2.4 m, at the trellis's top",
+  "ok": true,
+  "detail": {
+   "size_m": [
+    2.615,
+    2.415
+   ],
+   "top_m": 3.61088,
+   "corners_m": [
+    [
+     1.235,
+     3.6109,
+     -3.835
+    ],
+    [
+     3.85,
+     3.6109,
+     -3.835
+    ],
+    [
+     3.85,
+     3.6109,
+     -6.25
+    ],
+    [
+     1.235,
+     3.6109,
+     -6.25
+    ]
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "the corners lie on the walkable part's collision top",
+  "ok": true,
+  "detail": {
+   "collision_top_m": [
+    3.61088,
+    3.61088,
+    3.61088,
+    3.61088
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "spot.trellis_top: at the roof's edge (the coping's front) above the trellis, on the stone top",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    2.6,
+    3.61088,
+    -3.835
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "spot.trellis_bottom: the trellis's foot in the yard",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    2.6,
+    0.03,
+    -3.79
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "spot.gearling.04 on the stone top, boing standing there (any quarter turn) on it and clear of every collision",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    1.75,
+    3.6109,
+    -4.535
+   ],
+   "turns_deg": {
+    "0": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.35
+    },
+    "90": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.35
+    },
+    "180": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.35
+    },
+    "270": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.35
+    }
+   }
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "spot.gearling.05 on the stone top, dandy standing there (any quarter turn) on it and clear of every collision",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    3.4,
+    3.6109,
+    -4.335
+   ],
+   "turns_deg": {
+    "0": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.34
+    },
+    "90": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.34
+    },
+    "180": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.34
+    },
+    "270": {
+     "on_the_walkable_part": true,
+     "deepest_into_collision_mm": -2.34
+    }
+   }
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "the door: a hinged node (bakery.door, its origin on the hinge) with its own collision as its child, exported closed, opening +88 degrees about +Y",
+  "ok": true,
+  "detail": {
+   "extras": {
+    "pivot": "the hinge line's foot: the node's origin is on the door's hinge, its +Y (glTF) the hinge axis",
+    "open": "exported closed; turn the node +88 degrees about its own +Y (glTF up) to open it, inward",
+    "open_deg": 88,
+    "opens": "inward",
+    "collision_node": "bakery.door.collision (the node's child, so it turns with the door)"
+   },
+   "hinge_m": [
+    -0.69,
+    0.155,
+    -6.44
+   ]
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "bakery.door_portal: in the doorway between the frames, no turn, so its +Z points out of the door to the yard",
+  "ok": true,
+  "detail": {
+   "position_m": [
+    0.0,
+    1.35,
+    -6.425
+   ],
+   "extras": {
+    "portal": {
+     "connects": [
+      "outside",
+      "inside"
+     ],
+     "size_m": [
+      1.4,
+      2.4
+     ]
+    },
+    "faces": "+Z (glTF): out of the door, to the yard; size_m is the opening across its local X and up its Y"
+   }
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "collision groups: the walkable nodes (yard, roof part, floor, door step, threshold) apart from every solid (walls, yard wall, door, counters, oven, ...)",
+  "ok": true,
+  "detail": {
+   "walkable": 5,
+   "main_roof": 33,
+   "solids": 51
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "collision for the walls, the door, the inside floor, the counter and the oven",
+  "ok": true,
+  "detail": [
+   "bakery.counter.collision",
+   "bakery.door.collision",
+   "bakery.floor.collision",
+   "bakery.oven.collision",
+   "bakery.roof_part.collision",
+   "bakery.wall.back.collision",
+   "bakery.wall.front-gable.collision",
+   "bakery.wall.front-left.collision",
+   "bakery.wall.front-over-door.collision",
+   "bakery.wall.front-right.collision",
+   "bakery.wall.left.collision",
+   "bakery.wall.right.collision",
+   "bakery.yard.collision"
+  ]
+ },
+ {
+  "prop": "bakery",
+  "what": "walkable bakery.yard.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0702,
+   "points": 8010,
+   "left_out_under_other_solids": 2897,
+   "measured": 5113,
+   "within_2mm": 5113,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    -2.1343,
+    -6.1448
+   ],
+   "collision_top_there_m": 0.03
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "walkable bakery.roof_part.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0287,
+   "points": 8008,
+   "left_out_under_other_solids": 273,
+   "measured": 7735,
+   "within_2mm": 7735,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    1.2493,
+    -6.2496
+   ],
+   "collision_top_there_m": 3.6109
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "walkable bakery.floor.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0767,
+   "points": 8030,
+   "left_out_under_other_solids": 1684,
+   "measured": 6346,
+   "within_2mm": 6346,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    -2.0617,
+    -14.9617
+   ],
+   "collision_top_there_m": 0.15
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "walkable bakery.door_step.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.023,
+   "points": 7935,
+   "left_out_under_other_solids": 1037,
+   "measured": 6898,
+   "within_2mm": 6898,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    -0.809,
+    -6.1924
+   ],
+   "collision_top_there_m": 0.15
+  }
+ },
+ {
+  "prop": "bakery",
+  "what": "walkable bakery.door_threshold.collision: collision top within 2 mm of the visible surface",
+  "ok": true,
+  "detail": {
+   "grid_step_m": 0.0091,
+   "points": 7964,
+   "left_out_under_other_solids": 2365,
+   "measured": 5599,
+   "within_2mm": 5599,
+   "no_visible_surface_within_0.3m": 0,
+   "largest_gap_mm": 0.0,
+   "largest_gap_at_xz": [
+    -0.6344,
+    -6.5955
+   ],
+   "collision_top_there_m": 0.175
+  }
+ }
+]

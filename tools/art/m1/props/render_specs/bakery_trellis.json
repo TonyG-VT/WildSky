@@ -1,0 +1,7 @@
+{"out_dir": "bakery/renders", "res": [1400, 1000],
+ "items": [{"glb": "bakery/bakery.glb", "loc": [0, 0, 0]},
+           {"glb": "trellis/trellis.glb", "loc": [2.6, 3.79, 0.03], "rot_z_deg": 0}],
+ "skywright": {"loc": [2.6, 3.45, 0.03], "rot_z_deg": 90, "clip": "idle", "frame": 1},
+ "ground_box": [-30, -30, 30, 40],
+ "views": [{"name": "bakery_trellis", "loc": [-0.4, 0.2, 1.5], "target": [2.6, 4.2, 2.1], "lens": 22},
+           {"name": "bakery_trellis_side", "loc": [6.2, 2.2, 2.4], "target": [2.6, 4.4, 2.0], "lens": 24}]}

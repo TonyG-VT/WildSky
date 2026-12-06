@@ -3,8 +3,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { defaults, NODE_DIR, REPO_DIR } from '../../lib/paths.mjs';
 import { generateKitData } from '../../kitdata/generate.mjs';
@@ -48,9 +48,12 @@ test('m1 kit-data --check passes on the repo, and fails on a pattern that no lon
   assert.match(ok.stdout, /PLACEHOLDER/);
   const yaml = readFileSync(defaults().yaml, 'utf8').replace('Chime 1 starts 0.5 seconds after', 'Chime 1 begins 0.5 seconds after');
   writeFileSync(join(tmp.dir, 'm1-roost.yaml'), yaml);
+  // the scoring sheet is read from beside the YAML, as kit/m1-scoring.yaml is beside kit/m1-roost.yaml
+  copyFileSync(join(dirname(defaults().yaml), 'm1-scoring.yaml'), join(tmp.dir, 'm1-scoring.yaml'));
   const bad = await m1(['kit-data', '--check', '--yaml', join(tmp.dir, 'm1-roost.yaml')]);
   assert.equal(bad.code, 1);
   assert.match(bad.stderr, /error: audio\.counting_chimes\.timing\.what: .*matches 0 times/);
+  assert.doesNotMatch(bad.stderr, /m1-scoring\.yaml/);
   assert.match(bad.stderr, /the check fails/);
   assert.equal((await m1(['kit-data', '--check', '--bogus'])).code, 2);
   const strict = await m1(['kit-data', '--check', '--no-placeholder']);

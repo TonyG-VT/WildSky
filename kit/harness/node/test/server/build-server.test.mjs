@@ -7,10 +7,12 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } 
 import { join } from 'node:path';
 import { brotliDecompressSync, gzipSync } from 'node:zlib';
 import { defaults, fromRepo } from '../../lib/paths.mjs';
-import { MAX_POST_BYTES, POST_GAP_MS, POSTS_INDEX, startBuildServer, STREAMS, streamFile } from '../../server/build-server.mjs';
+import { byteBudget, MAX_POST_BYTES, POST_GAP_MS, POST_INFLIGHT_BYTES, POSTS_INDEX, startBuildServer, STREAMS, streamFile } from '../../server/build-server.mjs';
+import { MAX_STREAMS } from '../../server/serve-common.mjs';
 import { CONTENT_TYPES, OCTET } from '../../server/headers.mjs';
 import { intake } from '../../server/intake.mjs';
-import { ALWAYS_HEADERS, ensureCerts, h1request, h2request, noise, PORT, readNdjson, scratch, waitFor, wordy, writeKitData, writeTree } from './helpers.mjs';
+import { ALWAYS_HEADERS, ensureCerts, h1request, h2request, noise, PORT, readNdjson, scratch, tlsTrust, waitFor, wordy, writeKitData, writeTree } from './helpers.mjs';
+import http2 from 'node:http2';
 
 const APP = wordy(200_000);
 const NOISE = noise(50_000);
@@ -269,9 +271,10 @@ describe('posts', () => {
     always(r.headers);
   });
 
-  test('an unknown stream, or a bad run, load or seq, gets 400', async () => {
+  test('an unknown stream (captions too, gone with kit 1.0.0), or a bad run, load or seq, gets 400', async () => {
     for (const q of [
       { run: 'run-1', load: 1, stream: 'nope', seq: 0 },
+      { run: 'run-1', load: 1, stream: 'captions', seq: 0 },
       { run: 'run-1', load: 1, seq: 0 },
       { run: '../x', load: 1, stream: 'env', seq: 0 },
       { run: 'run-1', load: 0, stream: 'env', seq: 0 },
@@ -411,13 +414,13 @@ describe('posts that reach the server out of order (integration, 2026-11-03)', (
     const q = (stream, seq) => ({ run: 'run-gap', load: 1, stream, seq });
     assert.equal((await post(q('env', 0), [{ ua: 'gap' }])).status, 200);
     // the pagehide posts go out at once (§5.7): a small seq 2 reaches the lock before a big seq 1
-    const ahead = post(q('captions', 2), [{ caption: 'two' }]);
+    const ahead = post(q('inputs', 2), [{ input: 'two' }]);
     await new Promise((r) => setTimeout(r, 300));
     const behind = await post(q('state', 1), Array.from({ length: 200 }, (_, i) => ({ frame: i, s: 'one' })));
     assert.equal(behind.status, 200, behind.body);
     const a = await ahead;
     assert.equal(a.status, 200, a.body);
-    assert.deepEqual(readNdjson(join(runDir, 'probe', POSTS_INDEX)).map((x) => [x.seq, x.stream]), [[0, 'env'], [1, 'state'], [2, 'captions']]);
+    assert.deepEqual(readNdjson(join(runDir, 'probe', POSTS_INDEX)).map((x) => [x.seq, x.stream]), [[0, 'env'], [1, 'state'], [2, 'inputs']]);
     // a late copy of seq 1 with its own lines gets 200 and isn't saved again; other lines under it get 409
     const late = await post(q('state', 1), Array.from({ length: 200 }, (_, i) => ({ frame: i, s: 'one' })));
     assert.equal(late.status, 200);
@@ -451,6 +454,58 @@ describe('the request log', () => {
     const all = readNdjson(join(tmp.dir, 'server.ndjson'));
     assert.ok(all.some((l) => l.kind === 'start' && l.files > 0));
     assert.ok(all.filter((l) => l.path).every((l) => typeof l.status === 'number' && typeof l.ms === 'number'));
+  });
+});
+
+describe("the post budget: what a page can make the server hold (review finding, 2026-11-05)", () => {
+  test('byteBudget takes what fits and gives it back', () => {
+    const b = byteBudget(10);
+    assert.equal(b.take(6), true);
+    assert.equal(b.take(5), false);
+    assert.equal(b.used, 6);
+    b.give(6);
+    assert.equal(b.take(10), true);
+    b.give(100);
+    assert.equal(b.used, 0);
+    assert.equal(POST_INFLIGHT_BYTES, 4 * MAX_POST_BYTES);
+  });
+
+  test(`a connection may open ${MAX_STREAMS} streams at once, not 1000`, async () => {
+    const session = http2.connect(origin, tlsTrust());
+    try {
+      const settings = await new Promise((resolve, reject) => {
+        session.once('remoteSettings', resolve);
+        session.once('error', reject);
+      });
+      assert.equal(settings.maxConcurrentStreams, MAX_STREAMS);
+      assert.equal(MAX_STREAMS, 100);
+    } finally {
+      session.close();
+    }
+  });
+
+  test('a post over the budget gets 503 with retry-after, plain or once unzipped; the budget comes back after it', async () => {
+    const s = await startBuildServer({ name: 'T2', staged: join(tmp.dir, 'staged'), port: PORT.build2, kitDataPath: kit.path, probePath: join(tmp.dir, 'probe.js'), postInflightBytes: 1e6 });
+    try {
+      const dir = join(tmp.dir, 'runs', 'T2', 'run-b');
+      s.registerRun({ id: 'run-b', dir });
+      const at = (q, body, headers = {}) => h2request(s.origin, `/m1-kit/api/post?${new URLSearchParams(q)}`, { method: 'POST', headers: { 'content-type': 'application/x-ndjson', ...headers }, body });
+      const lines = (bytes) => Buffer.from(`${JSON.stringify({ pad: 'x'.repeat(bytes) })}\n`);
+      const big = await at({ run: 'run-b', load: 1, stream: 'log', seq: 0 }, lines(1.5e6));
+      assert.equal(big.status, 503);
+      assert.equal(big.headers['retry-after'], '1');
+      assert.match(big.body.toString(), /holds 1000000 bytes of posts at most/);
+      // 300 KB zipped to a few KB, 1.5 MB once unzipped
+      const zipped = await at({ run: 'run-b', load: 1, stream: 'log', seq: 0 }, gzipSync(lines(1.5e6)), { 'content-encoding': 'gzip' });
+      assert.equal(zipped.status, 503);
+      assert.equal(existsSync(join(dir, 'probe', 'log.ndjson')), false, 'nothing refused was saved');
+      // each refused post gave its bytes back: posts that fit are taken, one after another
+      for (let seq = 0; seq < 3; seq++) assert.equal((await at({ run: 'run-b', load: 1, stream: 'log', seq }, lines(6e5))).status, 200, `seq ${seq}`);
+      assert.equal((await at({ run: 'run-b', load: 1, stream: 'log', seq: 3 }, gzipSync(lines(4e5)), { 'content-encoding': 'gzip' })).status, 200);
+      assert.equal(readNdjson(join(dir, 'probe', 'log.ndjson')).length, 4);
+    } finally {
+      await s.close();
+    }
   });
 });
 

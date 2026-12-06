@@ -1,101 +1,129 @@
 {
   "format": "m1-gap-numbers/1",
-  "about": "The harness's own working answers where kit/m1-roost.yaml 0.12.0 gives no number (kit/harness/DESIGN.md \u00a79 and \u00a716, by gap number). The spec's own numbers never live here: they come from kit data (\u00a73). When the lead puts one of these into the spec, it moves to kit data and leaves this file.",
+  "about": "The harness's own working answers where kit/m1-roost.yaml and kit/m1-scoring.yaml 1.0.0 give no number (kit/harness/DESIGN.md §9 and §16, by gap number). The spec's own numbers never live here: they come from kit data (§3). When the lead puts one of these into the spec, it moves to kit data and leaves this file.",
   "numbers": {
-    "g1_still_mm": {
+    "g1_roof_m": {
+      "value": 0.1,
+      "gap": 69,
+      "what": "G1's 'reached the way the piece says', the roof pair: at its follow event the player stands on the roof's walkable part, its feet within this many metres of the quad of bakery.roof_corners across the ground and of their height (gates.list[G1-roost-end-to-end].check gives no tolerance)"
+    },
+    "g1_barrel_m": {
+      "value": 1,
+      "gap": 69,
+      "what": "G1, the barrel's Gearling: before its follow event, in the same piece, the player came within this many metres of anchor.barrel across the ground, as pushing the barrel needs (state() gives no barrel pose)"
+    },
+    "g1_near_m": {
+      "value": 0.05,
+      "gap": 69,
+      "what": "G1, the long-grass four: at each one's follow event it is within follow_m plus this many metres of the player across the ground, the player grounded and not climbing (one frame's movement and rounding)"
+    },
+    "k09_still_mm": {
       "value": 1,
       "gap": 38,
-      "what": "G1: a perched body may move at most this many millimetres from chime 1 until bell.ten's length after the bell"
+      "what": "K09's measured part (no check in this harness yet, letters.mjs UNCHECKED_PARTS): a perched body may move at most this many millimetres from chime 1 until bell.ten's length after the bell"
     },
-    "g1_still_deg": {
+    "k09_still_deg": {
       "value": 0.1,
       "gap": 38,
-      "what": "G1: and turn at most this many degrees"
+      "what": "K09's measured part: and turn at most this many degrees"
     },
     "vis_slack_m": {
       "value": 0.02,
       "gap": 44,
-      "what": "visibility: a hit closer than this to the sampled point doesn't hide it (DESIGN.md \u00a79.2)"
-    },
-    "vis_shrink": {
-      "value": 0.8,
-      "gap": 44,
-      "what": "visibility: a perch's or Gearling's sample grid, and a tally mark's, spans its bounds shrunk to this share (\u00a79.2)"
-    },
-    "vis_grid": {
-      "value": 3,
-      "gap": 44,
-      "what": "visibility: a perch's or Gearling's grid is this many points along each axis, of which the surface points are sampled (26 for 3)"
-    },
-    "tally_grid": {
-      "value": 3,
-      "gap": 37,
-      "what": "visibility: a tally mark is sampled on a grid of this many points each way over the quad of its four corners (\u00a79.2)"
-    },
-    "tally_area_m": {
-      "value": 0.01,
-      "gap": 37,
-      "what": "G1: a mark is inside the tally-area when its four corners are within this many metres of the tally-area node's rectangle (\u00a79.2)"
-    },
-    "g15_moving_parts": {
-      "value": [],
-      "gap": 59,
-      "what": "G15: collision nodes or place nodes, besides the barrel and the trellis, that move in play and are left out (the YAML names no others: 'any other part that moves in play')"
+      "what": "visibility: a hit closer than this to the sampled point doesn't hide it (DESIGN.md §9.2)"
     },
     "g10_view_samples": {
       "value": 20,
       "gap": 44,
-      "what": "G10: how many frames the harness lists for the lead to check by eye (\u00a79.3)"
-    },
-    "g12_attention_m": {
-      "value": 1,
-      "gap": 48,
-      "what": "G12: at attention, Tassel comes within this many metres of the answer's perch (\u00a79.3)"
-    },
-    "g12_attention_ms": {
-      "value": 3000,
-      "gap": 48,
-      "what": "G12: within this many ms of the attention answer (\u00a79.3)"
-    },
-    "g12_tail_deg": {
-      "value": 30,
-      "gap": 48,
-      "what": "G12: at steps and together, the tail points within this many degrees of the target's direction, across the ground (\u00a79.3)"
+      "what": "G10: how many frames the harness lists for the lead to check by eye (§9.3)"
     },
     "k14_hold_ms": {
       "value": 500,
       "gap": 55,
-      "what": "K14: the tail points within point_deg for at least this many ms (\u00a79.5)"
+      "what": "K14: the tail points within point_deg for at least this many ms (§9.5)"
     },
     "k14_window_ms": {
       "value": 3000,
       "gap": 55,
-      "what": "K14: in this many ms after the ask-way event (\u00a79.5)"
+      "what": "K14: in this many ms after the ask-way event (§9.5)"
     },
     "k14_where_mm": {
       "value": 1,
       "gap": 55,
-      "what": "K14: the where the build passed matches state() within this many mm (\u00a79.5)"
+      "what": "K14: the where the build passed matches state() within this many mm (§9.5)"
     },
     "k10_frame_ms": {
       "value": 17,
-      "gap": 57,
-      "what": "K10 and K19: one frame of the piece's clock, for the timings measured in piece time (\u00a79.5: 'within one frame (17 ms of the piece's clock)')"
+      "gap": 71,
+      "what": "K10's chalking and timings parts: the least of the one frame each time between two events is allowed (each shows in the first frame drawn after its moment, so each may be up to its own frame late: the longer of the two events' frames, at least this; feel.checklist.items[K10-rafi] gives no tolerance)"
+    },
+    "k26_press_frames": {
+      "value": 3,
+      "gap": 46,
+      "what": "K26's jumps: the probe holds each jump press this many drawn frames (its JUMP_PRESS_FRAMES), so a coyote press's jump-start must come while it is held"
     },
     "g11_colour_tol": {
       "value": 2,
       "gap": 47,
-      "what": "G11: every screencast pixel before the first interactive frame is the start background within this much per channel, 0 to 255 (\u00a79.3)"
+      "what": "G11: every screencast pixel before the first interactive frame is the start background within this much per channel, 0 to 255 (§9.3)"
     },
-    "g10_jump_press_frames": {
-      "value": 3,
-      "gap": 46,
-      "what": "G10's jumps: the probe holds each jump press this many drawn frames (its JUMP_PRESS_FRAMES), so a coyote press's jump-start must come while it is held"
-    },
-    "g15_feet_probe_m": {
+    "contact_feet_probe_m": {
       "value": 0.5,
       "gap": 59,
-      "what": "G15: the surface beneath the feet is the first one a ray straight down from this many metres above the feet meets"
+      "what": "the contact measure (and the movement measure's steps and slopes): the surface beneath the feet is the first one a ray straight down from this many metres above the feet meets"
+    },
+    "walk_share_max": {
+      "value": 0.55,
+      "gap": 70,
+      "what": "the movement measure: player.movement.walk_speed is 'about half the run speed or less', read as a walk speed at most this share of the run speed"
+    },
+    "move_steady_ms": {
+      "value": 500,
+      "gap": 70,
+      "what": "the movement measure's speeds: a frame counts once the pad's stick or the keys have asked for that kind of move (run or walk) for at least this many ms, so starting and stopping stay out of the speeds"
+    },
+    "run_stick_min": {
+      "value": 0.9,
+      "gap": 70,
+      "what": "the movement measure's speeds: a pad stick at least this long asks for a run (the bot pushes it fully, 1)"
+    },
+    "walk_stick_max": {
+      "value": 0.6,
+      "gap": 70,
+      "what": "the movement measure's speeds: a pad stick longer than 0 and at most this long asks for a walk (the bot pushes it to 0.45, about halfway)"
+    },
+    "step_min_m": {
+      "value": 0.02,
+      "gap": 70,
+      "what": "the movement measure: a rise or a drop of the feet, or of the surface beneath them, smaller than this is the ground's own unevenness, not a step, a mantle or a drop"
+    },
+    "surface_sample_m": {
+      "value": 0.01,
+      "gap": 70,
+      "what": "the movement measure's steps on foot: the surface beneath the feet is sampled every this many metres along each frame's path"
+    },
+    "wall_slope_deg": {
+      "value": 80,
+      "gap": 70,
+      "what": "the movement measure's steepest slope walked: a triangle beneath the feet this steep or steeper is a step's riser or a wall's face, not a slope"
+    },
+    "k27_clip_ms": {
+      "value": 3000,
+      "gap": 72,
+      "what": "K27's critic material: each short clip cut from R10's capture is this many ms long, centred on its moment (feel.checklist.how and K27-bakery-light give no length)"
+    },
+    "post_reach_m": {
+      "value": 0.65,
+      "gap": 17,
+      "what": "the first-play check: the walk at the post must bring the player's middle within this many metres of the post's middle (its 0.15 m radius plus 0.5 m for the player's own), so a player that can't move, or stops short of the post, fails (review finding, 2026-11-05; the spec gives the player no radius)"
+    },
+    "mark_seen_slack_ms": {
+      "value": {
+        "observer": 100,
+        "poll": 250
+      },
+      "gap": 63,
+      "what": "the marks check: how late the probe may see an m1: mark that wasn't made through performance.mark, by the way it saw it (its PerformanceObserver, or its 250 ms poll), beyond one frame, before the mark's startTime needs the lead (DESIGN.md §9.3 Marks)"
     }
   }
 }

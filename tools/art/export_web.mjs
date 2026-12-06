@@ -32,8 +32,8 @@
 //     copy (path, bytes, sha256), clips, duration, extras (of the asset and every top-level glTF object that has
 //     them, for engines whose importers drop them: nodes under their names, the others under keys in parentheses
 //     that no node name takes, such as "(clip chalk_cross)"; manifestExtrasOf), each model's render scores
-//     (render_check), before-first-play flag and provenance (source path and sha256, settings, tool versions, the
-//     run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
+//     (render_check), before-first-play flag, note (the config entry's, as it is) and provenance (source path and
+//     sha256, settings, tool versions, the run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
 //     second run's manifest.json can differ in a render score, which Blender's few pixels can move by one in its
 //     last digit (two runs of the example config on 2026-11-02 differed in one of their 446: 43.58 against 43.59
 //     dB), in the side of a near view, and in its own size and the totals that count it, which depend on every
@@ -50,8 +50,12 @@
 // gltf-transform validate on every copy, measures every texture against its resized source (PSNR and SSIM with
 // ffmpeg, normal angles, color blotches in smooth regions, roughness and metalness per texel, alpha, and every mip
 // level the KTX2 holds, down to 1 x 1, with its alpha, each against an uncompressed copy of the same mip chain and
-// that chain against an independent lanczos3 chain made with the texture's own wrap mode; a metric that comes back
-// missing or not a number fails the asset, and so do mips short of the full chain). An image or mip level under
+// that chain against an independent lanczos3 chain made with the texture's own wrap mode, the chain judged with the
+// lanczos3, lanczos4 and kaiser mipmap filters and reported with the softer box, tent, bell, b-spline and mitchell,
+// the codec judged with every one (lanczos6 and catmullrom are refused, a usage error: every filter the tool accepts
+// is judged at every level, and no asset uses those two; if one is ever needed, it comes back with guards measured
+// on real assets then); a metric that comes back missing or not a number fails the asset, and so do mips short of
+// the full chain). An image or mip level under
 // 8 px on a side is too small for ffmpeg's SSIM (its 8x8 windows), so it gets SSIM in one window over the whole
 // image: ffmpeg's own formula (x264's, from the sums over the window's N texels, with c1 = (0.01 x 255)^2 x N and
 // c2 = (0.03 x 255)^2 x N x (N - 1), each rounded), on R, G and B as ffmpeg's gbrp conversion gives them (their mean
@@ -95,8 +99,9 @@
 // renames take a moment, and a stop during them can leave some files new under the old manifest. Nothing else in
 // out_dir is ever deleted. One export at a time per out folder: a run takes <out_dir>/.export-lock (made
 // exclusively, holding its PID and start time) before it reads anything there, and holds it to its end; a second
-// run into the same folder stops with a usage error naming the lock and its PID, and a lock whose PID no longer
-// runs is taken over with a warning. A run that made out_dir for its lock and wrote nothing removes it again.
+// run into the same folder stops with a usage error naming the lock and its PID, and so does a lock whose PID no
+// longer runs, which is never taken over: the person running the export deletes it once no export into the folder
+// runs. A run that made out_dir for its lock and wrote nothing removes it again.
 //
 // Usage:
 //   node tools/art/export_web.mjs CONFIG.yaml [options]
@@ -135,7 +140,8 @@
 //   --structure-only   with --compare: structure only, no values      --tolerance X   with --compare: allowed
 //                      absolute difference of values (default 0)
 // Exit codes: 0 ok; 1 an asset failed (structure, validation, encode or decode check, a metric that came back
-//             missing, or a --browser-check engine that gave no completed result), or the --only merge or the
+//             missing, a model's render job at the start sizes that failed where render_check isn't none, or a
+//             --browser-check engine that gave no completed result), or the --only merge or the
 //             publishing failed (a folder in out_dir that came to lead out of it during the run, say); 4 a quality
 //             check flagged an asset (nothing written unless --allow-quality-flags); 64 bad usage or config, a
 //             folder in out_dir that already leads out of it, or another export holds out_dir's lock. Sizes never
@@ -200,7 +206,7 @@ const QUALITY = {
   normal: { meanDeg: 5, p99Deg: 18 },
   data: { psnr: 18, roughnessOffPct: 5, metalFlipPct: 1 },
   alpha: { psnr: 32 },
-  mip: { codecColorPsnr: 26, codecColorSsimY: 0.93, codecColorSsimYSmall: 0.8, codecNormalMeanDeg: 8, codecDataPsnr: 18, chainColorPsnr: 31, chainNormalP99Deg: 10, chainDataPsnr: 30, codecAlphaPsnr: 32, chainAlphaPsnr: 27 },
+  mip: { codecColorPsnr: 28, codecColorSsimY: 0.93, codecColorSsimYSmall: 0.8, codecNormalMeanDeg: 8, codecDataPsnr: 18, chainColorPsnr: 31, chainNormalP99Deg: 10, chainDataPsnr: 30, codecAlphaPsnr: 32, chainAlphaPsnr: 32, chainAlphaPsnrBelow3: 25 },
   render: { ssimY: 0.97, psnr: 35, halveSsimY: 0.975, halvePsnr: 36 },
   sound: { lsdMeanDb: 1.0, lsdP95Db: 3.0, hfLossDb: 6, levelDb: 0.1, silentBandDb: -60 },
   seam: { clickRatioMax: 2.0, sourceFactor: 1.25, gapDbMin: -3, edgeErrorDb: 6, edgeFloorDb: -45, edgeWaveformDb: -30 },
@@ -230,7 +236,7 @@ const QUALITY_WHY = {
   color: 'Base color and emissive, against the resized source: PSNR >= 28 dB (RGB) and luma SSIM >= 0.93, a guard against broken encodes (ETC1S at quality 64-255 measured 27.6-33.7 dB and 0.907-0.976 on two Tripo atlases and two tiling textures at 2048 px; UASTC 39.3-42.0 dB and 0.994-0.996). The blotch checks over smooth areas (chroma shift <= 1.5, worst 4x4 block error <= 12) tell the codecs apart rather than their settings: ETC1S measured a chroma shift of 2.35-3.34 at every quality from 64 to 255, UASTC 0.46-1.16. They flag standalone textures and models with render_check none; for a model whose renders are judged they are reported, and the renders judge that error where it is seen.',
   normal: 'Normal maps, against the resized source: mean angle error <= 5 degrees and 99th percentile <= 18 degrees. UASTC measured 0.7-3.4 degrees mean (p99 6-13.5) at 512-4096 px on the Tripo maps and Tassel; ETC1S measured 6-12 degrees mean (p99 31-43) on 2026-10-27, blocky in the crops, so normal maps are never ETC1S.',
   data: 'Metal-rough, against the resized source: at most 5% of texels with roughness off by more than 0.1 and at most 1% flipped between metal and non-metal; occlusion and any other data map PSNR >= 18 dB per used channel (a broken-encode guard). UASTC measured 0-0.22% and 0.04-0.84% at 512-4096 px; ETC1S at quality 192 measured 13-28% and 0.75-5.1%.',
-  mip: 'Every mip level of every KTX2, from level 1 down to 1 x 1 (the level count its header gives, every one of which ktx extract must give): what an engine samples once a texture is minified (the renders build their own mips from level 0, so they cannot show them). Two checks at each level. The codec: the decoded level against the same level of an uncompressed KTX2 that ktx create makes with the same chain settings (format, transfer function, filter, wrap), so the codec alone. The chain: that uncompressed level against the same level of an independent lanczos3 chain of the encoded PNG (mipReference: each level from the one above in floating point, in linear light for sRGB color, as stored for data, renormalized for normal maps, alpha on its own, with the encode\'s own wrap mode at the edges, as ktx create\'s --mipmap-wrap reads them). A level under 8 px on a side, too small for ffmpeg\'s SSIM, gets SSIM in one window over the whole level (windowSsim: ffmpeg\'s own formula). Until 2026-11-02 only levels 1 to 3 were checked, and the chain against a sharp lanczos3 downscale; at every level that reference drifts from every correct chain, because sharp clamps the edges where these textures wrap (and shrinks with a box filter first at factors of 4 and more): correct chains measured down to 22.6 dB for color and 23.2 dB for data at 2-4 px against it. Measured 2026-11-03 at every level of the example config\'s 71 textures (740 levels, 213 of them under 8 px on a side, 75 of those in color textures, where luma SSIM is taken in one window; ~/ai-runs/export-test/fix-6/writer-2/scratch/mips-all/). The codec: UASTC\'s loss grows as the levels shrink toward 32-128 px (each 4x4 block holds more of the image) and eases below that: color 27.71 dB or better (Wag\'s base color at 64 px, UASTC level 2 without RDO; 28.97 at level 3 and 29.25 at level 4), luma SSIM 0.9676 or better where ffmpeg measures it and 0.834 or better in one window over a level under 8 px (Tassel\'s base color at 4 x 4, one block holding alpha: 0.828 at UASTC level 4 and 0.826 at level 0, so no setting does better), data 23.74 dB or better, normal maps a mean of 5.35 degrees or less (99th percentile up to 18.5, reported) and alpha 38.69 dB or better; ETC1S at every quality from 64 to 255 measured 17.99-24.51 dB at its worst level on Wag\'s, the Skywright\'s, Cubby\'s and Tassel\'s base colors, and UASTC level 0 24.57-28.12. Guards: color PSNR >= 26 dB (the level-0 guard is 28, which UASTC level 2 meets down to 128 px and misses by 0.3 dB at Wag\'s 64 px level), luma SSIM >= 0.93 where ffmpeg measures it (the level-0 guard) and >= 0.8 in one window over a level under 8 px, data PSNR >= 18 dB in the lowest used channel (the level-0 guard), normal maps a mean <= 8 degrees (ETC1S measured 9.6-15.1 on the bakery on 2026-10-31; its normal maps are caught at level 0 in any case) and alpha >= 32 dB (the level-0 alpha guard; the chalk stroke test texture at RDO 2 measured 29.8 dB at 16 x 4, which flags, and 34.1 at RDO 1). While only levels 1 to 3 were judged, Wag\'s halved base color (512 px) was kept at 1024 for its 64 px level (27.7 dB, level 3 at 512), which the 1024 px copy holds as its level 4 with the same loss. With every level judged, a guard of 28 flags that 1024 px copy too; at 26 both pass, and the renders decide Wag\'s base color as they decide every other texture\'s: its half keeps the margin in every judged view (worst 0.9857 / 37.91 dB, its eye from the right) and is kept, 2,251,788 bytes for the model against 2,970,068 (2026-11-03). The chain, against the reference above: correct chains measured 34.2 dB or better for color (Wag\'s base color at 64 px), a normal 99th percentile of 2.48 degrees or less, data 32.05 dB or better (Yawn\'s metal-rough map at 8 px) and alpha 45.7 dB or better (Tassel), and on the four alpha test textures (chalk digits, chalk stroke, grass blade and key outline, ~/ai-runs/export-test/fix-1/mipfilter/) alpha 28.8 dB or better at every level, the lowest where a side has reached 1 or 2 px. Deliberately broken chains fail at some level: color filtered in its stored sRGB values 17.5-25.3 dB at its worst level (Tassel\'s base color 36.4 dB at level 3 and 29.9 at level 6, so levels 1 to 3 alone passed it), a normal map filtered as sRGB a 99th percentile of 13.7-28.4 degrees, data filtered as sRGB 11.4-23.2 dB, a point-sampled alpha chain 23.2-28.5 dB at level 1 and 23.6 dB or worse at level 2 on the test textures and 22.9 dB at 4 x 4 on Tassel, and a chain that clamps where the texture wraps 20.0-23.9 dB for color and data at 2-4 px (a clamped normal map measured a 99th percentile of 5.0 degrees, within its guard). Guards: color PSNR >= 31 dB, normal maps 99th percentile <= 10 degrees, data PSNR >= 30 dB and alpha >= 27 dB (32 while only levels 1 to 3 were judged, where the test textures\' correct chains measured 35.1 dB or better); luma SSIM is reported. ktx filters RGB without weighting it by alpha, so the reference does the same, and where the alpha is transparency (a base color used only by BLEND or MASK materials, and standalone color textures unless alpha_bleed is false) transparent texels first take the nearest visible color (bleedAlpha), so that filtering cannot pull their usually black color into visible edges. Every mipmap filter the config accepts, against the reference at every level (2026-11-03: 22 of the example\'s textures and the alpha test textures): lanczos3, lanczos4 (the default) and kaiser pass every chain guard (color 33.9 dB or better, data 32.1, normal 99th percentile 2.5 degrees or less, alpha 28.8), so their chains are judged; lanczos6 (color down to 30.8 dB, data 30.3, on the Skywright\'s base color and Yawn\'s metal-rough) and catmullrom (29.5 and 27.4 dB) part from lanczos3 at the smaller levels, and box, tent, bell, b-spline and mitchell are softer by design (color down to 20.0 dB, a normal 99th percentile up to 33.9 degrees), so with them the chain is measured and reported but not judged (mipChainJudged in the report); the codec check is judged whatever the filter. A metric that comes back missing or not a number fails the asset (metricProblems), and so does a KTX2 whose levels are not the full chain down to 1 x 1.',
+  mip: 'Every mip level of every KTX2, from level 1 down to 1 x 1 (the level count its header gives, every one of which ktx extract must give): what an engine samples once a texture is minified (the renders build their own mips from level 0, so they cannot show them). Two checks at each level. The codec: the decoded level against the same level of an uncompressed KTX2 that ktx create makes with the same chain settings (format, transfer function, filter, wrap), so the codec alone. The chain: that uncompressed level against the same level of an independent lanczos3 chain of the encoded PNG (mipReference: each level from the one above in floating point, in linear light for sRGB color, as stored for data, renormalized for normal maps, alpha on its own, with the encode\'s own wrap mode at the edges, as ktx create\'s --mipmap-wrap reads them). A level under 8 px on a side, too small for ffmpeg\'s SSIM, gets SSIM in one window over the whole level (windowSsim: ffmpeg\'s own formula). Until 2026-11-02 only levels 1 to 3 were checked, and the chain against a sharp lanczos3 downscale; at every level that reference drifts from every correct chain, because sharp clamps the edges where these textures wrap (and shrinks with a box filter first at factors of 4 and more): correct chains measured down to 22.6 dB for color and 23.2 dB for data at 2-4 px against it. Measured 2026-11-03 at every level of the example config\'s 71 textures (740 levels, 213 of them under 8 px on a side, 75 of those in color textures, where luma SSIM is taken in one window; ~/ai-runs/export-test/fix-6/writer-2/scratch/mips-all/). The codec: UASTC\'s loss grows as the levels shrink toward 32-128 px (each 4x4 block holds more of the image) and eases below that: color 27.71 dB or better (Wag\'s base color at 64 px, UASTC level 2 without RDO; 28.97 at level 3 and 29.25 at level 4), luma SSIM 0.9676 or better where ffmpeg measures it and 0.834 or better in one window over a level under 8 px (Tassel\'s base color at 4 x 4, one block holding alpha: 0.828 at UASTC level 4 and 0.826 at level 0, so no setting does better), data 23.74 dB or better, normal maps a mean of 5.35 degrees or less (99th percentile up to 18.5, reported) and alpha 38.69 dB or better; ETC1S at every quality from 64 to 255 measured 17.99-24.51 dB at its worst level on Wag\'s, the Skywright\'s, Cubby\'s and Tassel\'s base colors, and UASTC level 0 24.57-28.12. Guards: color PSNR >= 28 dB at every level (the level-0 guard, and fix 5\'s at levels 1 to 3), luma SSIM >= 0.93 where ffmpeg measures it (the level-0 guard) and >= 0.8 in one window over a level under 8 px, data PSNR >= 18 dB in the lowest used channel (the level-0 guard), normal maps a mean <= 8 degrees (ETC1S measured 9.6-15.1 on the bakery on 2026-10-31; its normal maps are caught at level 0 in any case) and alpha >= 32 dB (the level-0 alpha guard; the chalk stroke test texture at RDO 2 measured 29.8 dB at 16 x 4, which flags, and 34.1 at RDO 1). The color guard is one guard at the level-0 guard\'s strength, judged by the same rule at every level rather than by a level\'s index, and a texture\'s size is left to the renders, the tool\'s measure of what a player sees, not to the codec guard. With the example\'s settings until 2026-11-05, every level of its color textures met it but one: Wag\'s base color at 64 px (UASTC level 2 without RDO, the gearling preset\'s then), 27.70 dB as its 512 px half\'s level 3 and 27.71 as its 1024 px copy\'s level 4. While only levels 1 to 3 were judged, that kept Wag at 1024 px (the half\'s 64 px level was judged, the full copy\'s was not); with every level judged at 28, neither copy passed (the example exited 4). So the example\'s gearling preset encodes base color at UASTC level 3 (2026-11-05, ~/ai-runs/export-test/fix-6/runs/full-5/): every Gearling\'s color levels clear 28 dB, Wag\'s lowest by 0.97 dB (28.97 at 64 px) and the other nine\'s by 3.53 or more (Zoom\'s base color, 31.53 at 4 x 4), each Gearling\'s lowest color level 0.45 to 1.86 dB higher than at level 2, for 44,056 bytes more over the ten (760 to 9,216 each). The example\'s lowest color level is then the Skywright\'s base color at 128 px, 28.90 dB, 0.90 above the guard (UASTC level 2 with RDO 2), then Wag\'s, Tassel\'s at 8 x 8 (29.25) and Rafi\'s at 128 px (29.31). With its codec levels passing, the renders decide Wag\'s base color as they decide every other texture\'s: its half keeps the margin in every judged view (worst 0.9857 / 38.03 dB, its eye from the right) and is kept, 2,252,764 bytes for the model against 2,976,924 with that base color at 1024 px. The chain, against the reference above: correct chains measured 34.2 dB or better for color (Wag\'s base color at 64 px), a normal 99th percentile of 2.48 degrees or less, data 32.05 dB or better (Yawn\'s metal-rough map at 8 px) and alpha 45.7 dB or better (Tassel), and on the four alpha test textures (chalk digits, chalk stroke, grass blade and key outline, ~/ai-runs/export-test/fix-1/mipfilter/) alpha 35.58 dB or better at levels 1 to 3 (kaiser on the chalk digits at 128 x 16) and below them 28.8 dB or better with wrap repeat and 27.3 dB or better with wrap clamp, as the example\'s commented-out entries give them (lanczos4, the chalk stroke at 2 x 1; ~/ai-runs/export-test/fix-6/check-r2/opts/B-tex/), the lowest where a side has reached 1 or 2 px. Deliberately broken chains fail at some level: color filtered in its stored sRGB values 17.5-25.3 dB at its worst level (Tassel\'s base color 36.4 dB at level 3 and 29.9 at level 6, so levels 1 to 3 alone passed it), a normal map filtered as sRGB a 99th percentile of 13.7-28.4 degrees, data filtered as sRGB 11.4-23.2 dB, a point-sampled alpha chain 23.2-28.5 dB at level 1, 23.6 dB or worse at level 2 and 21.3 dB or worse at every level below level 3 on the test textures, and on Tassel\'s base color, which it keeps at 37.5 dB or better down to level 3, 24.1 dB at 8 x 8 and 22.9 at 4 x 4, and a chain that clamps where the texture wraps 20.0-23.9 dB for color and data at 2-4 px (a clamped normal map measured a 99th percentile of 5.0 degrees, within its guard). Guards: color PSNR >= 31 dB, normal maps 99th percentile <= 10 degrees, data PSNR >= 30 dB, and alpha >= 32 dB at levels 1 to 3 (fix 5\'s guard where fix 5 judged, which fails every point-sampled chain of the test textures at level 1) and >= 25 dB below level 3 (chainAlphaPsnrBelow3: 2.3 dB under the lowest correct chain measured there, 27.30 dB, while every point-sampled chain measured falls under it there: 21.3 dB or less at every such level of the test textures, 3.7 under the guard, and 22.9 dB on Tassel\'s base color at 4 x 4, 2.1 under it); luma SSIM is reported. ktx filters RGB without weighting it by alpha, so the reference does the same, and where the alpha is transparency (a base color used only by BLEND or MASK materials, and standalone color textures unless alpha_bleed is false) transparent texels first take the nearest visible color (bleedAlpha), so that filtering cannot pull their usually black color into visible edges. The mipmap filters, against the reference at every level (2026-11-05: all 71 of the example\'s textures with wrap repeat and with wrap clamp, ~/ai-runs/export-test/fix-6/check-r3/sweep/, and the alpha test textures): lanczos3, lanczos4 (the default) and kaiser pass every chain guard (color 33.91 dB or better, data 32.05, normal 99th percentile 2.49 degrees or less, alpha 35.58 at levels 1 to 3 and 27.30 below), so their chains are judged; box, tent, bell, b-spline and mitchell are softer by design (color down to 20.0 dB and a normal 99th percentile up to 33.9 degrees on 2026-11-03), so with them the chain is measured and reported but not judged (mipChainJudged in the report); the codec check is judged whatever the filter. lanczos6 (color down to 30.79 dB and data 30.30, on the Skywright\'s base color and Yawn\'s metal-rough map) and catmullrom (29.53 and 27.45 dB) part from lanczos3 at the smaller levels, and the tool no longer accepts them (a usage error naming lanczos3, lanczos4 and kaiser): every filter the tool accepts is judged at every level, by the chain guards with those three and by the codec check with every one, and no asset uses lanczos6 or catmullrom. If one is ever needed, it comes back with guards measured on real assets then. A metric that comes back missing or not a number fails the asset (metricProblems), and so does a KTX2 whose levels are not the full chain down to 1 x 1.',
   alpha: 'Alpha, where a texture has it: PSNR >= 32 dB over the alpha channel. Tassel\'s base color (its glass lenses are alpha-blended) measured 60.7-61.0 dB with ETC1S and UASTC at 2048 px.',
   sound: 'Sounds, against the WAV: log-spectral distance over audible frame-bands up to 20 kHz, mean <= 1 dB and 95th percentile <= 3 dB, no 1 kHz band above 12 kHz losing more than 6 dB where the source has energy (within 40 dB of its loudest third-octave band), and the level within 0.1 dB: the least-squares gain of the decoded copy against the WAV at lag 0, or, where the copy keeps less than 20 dB of the waveform (noise, such as the wind beds: the codecs keep how noise sounds, not its waveform), the ratio of their rms (above 20 dB the two agree within 0.05 dB). Apple AAC CBR measured: the chimes and the bell at 96 kbps mono 0.01-0.28 dB mean (p95 0.04-1.16), with nothing above 12 kHz to lose, and more error at 64, 80 and 128 kbps (up to 0.56, 0.43 and 0.43 dB mean); the stereo wind beds lose 62-86 dB above 16 kHz at 96 kbps (3.0-3.6 dB mean), up to 43-74 dB above 17-18 kHz at 128, up to 12 dB at 18-19 kHz and 54-67 dB at 19-20 kHz at 160, and at most 2.8-5.5 dB at 192 kbps (0.11-0.26 dB mean); two ElevenLabs voices (mono) 0.46-0.55 dB at 64 kbps, 0.32-0.37 at 80, 0.22-0.26 at 96 and 0.12-0.14 at 128; the twelve Gearling chirp drafts (mono, with energy up to 20 kHz) at 96 kbps lose 7.5-40.5 dB at 18-20 kHz in three of them, and at 128 kbps at most 0.7 dB (0.09-0.24 dB mean, p95 0.31-0.82); its level (2026-11-01, the example config\'s copies): the chimes and the bell -0.006 to 0.000 dB, the wind beds at 192 kbps -0.046 to -0.090 (rms). Waveform SNR is reported but not judged: AAC keeps how noise sounds, not its waveform. The MP3 (LAME -q 0, constant bitrate) and Ogg Vorbis (libvorbis) copies get the same checks against the WAV. LAME scales what it encodes by a gain of its own, the same in every band: on first encodes of the chimes 01, 05, 06 and 10, the bell, the twelve Gearling drafts (ten chirps, a boom and a snore), two voices and the three wind beds (2026-11-01), -0.34 to -0.74 dB from 64 to 160 kbps (-0.44 to -0.45 on the chimes and the bell), -0.24 to -0.30 at 192, -0.16 to -0.22 at 224 and at most 0.04 from 256; until then that gain was most of what the MP3s\' log-spectral distance measured (the example config\'s ten chimes and the bell at 96 kbps: 0.44-0.52 dB mean with it, 0.02-0.21 without). So the MP3 is encoded twice, the second time with --scale undoing the gain measured on the first; on those sounds every copy then decoded within 0.02 dB of its WAV at the presets\' bitrates, and within 0.1 dB at every bitrate from 64 to 320 kbps except Cubby\'s noisy chirp at 64 and 80 (-0.15 and -0.19 dB by rms). With the gain undone: MP3 at 96 kbps for the chimes and the bell (0.02-0.21 dB mean, p95 0.07-1.33; with the gain p95 was 0.50-1.17) and the voices (0.40-0.52 dB mean, p95 1.47-1.84), at 192 kbps for the chirps (0.01-0.15 dB mean, p95 0.04-0.48, at most 2.4 dB lost, Zoom\'s at 19-20 kHz; at 128 kbps all twelve pass as well, 0.10-0.85 dB mean, p95 0.36-2.42, at most 4.0 dB lost) and at 192 kbps with LAME\'s low-pass moved to 22 kHz for the wind beds (0.18-0.25 dB mean, p95 0.50-0.74, nothing lost; LAME\'s own low-pass at that bitrate loses 35-45 dB at 19-20 kHz); Ogg Vorbis at 96 kbps for the chimes, the bell and the voices (0.07-0.55 dB mean, p95 0.11-2.24 with all ten chimes; at 64 the bell and one chime fail p95 with 3.1-4.9 dB), at 128 kbps for the chirps (0.10-0.38 dB mean, p95 0.35-1.42, close to the AAC\'s; at 96 they pass with up to 2.7 dB lost at 18-20 kHz, and at 64-80 three of them lose 44-60 dB above 16 kHz) and at 192 kbps or more for the wind beds (at 192: 0.39-0.43 dB mean, at most 0.6 dB lost; at 128 they lose 8-12 dB at 19-20 kHz). Ogg Vorbis keeps the level of the chimes and the bell (+0.015 to +0.084 dB), but at 192 kbps the wind beds lose energy from 1 kHz up, a change of spectrum that no gain undoes: by rms -0.09 dB (meadow), -0.12 (gusts) and -0.27 (edge), so at 192 kbps the gusts and edge copies are flagged. More bitrate keeps more of it: gusts -0.114 dB at 224 kbps, -0.096 at 240 and -0.085 at 256 (by rms), and edge -0.27 at 320 (by rms), -0.108 at 400 (by the least-squares gain, which the check uses there, so still flagged), -0.076 at 416 and -0.004 at 500; the example config gives gusts 256 kbps and edge 416. libvorbis keeps at most 240 kbps for one channel and 500 kbps for two at 44.1 and 48 kHz (240001 and 500002 held, 240002 and 500004 fell back, 2026-11-02; above those it falls back to a lower setting: smaller files with more error; at 502 kbps and up the edge bed came out at 371,036 bytes against 1,353,606 at 500, and its level at -0.35 dB), so ogg_bitrate goes up to 500000 and a mono one above 240000 is refused. Those tops hold at 44.1 and 48 kHz, and 32 kHz and below keep less (2026-11-02, 4 s of noise through this tool; what held, and in parentheses the next bitrate tried, which fell back): two channels 500 kbps at 44.1 kHz, 380 at 32 kHz (384), 176 at 22.05 kHz (192) and 192 at 16 kHz (256); one channel 240 at 44.1 kHz (241), 190 at 32 kHz (192), 86 at 22.05 kHz (96) and 96 at 16 kHz. Below a floor it falls back as well, to a higher setting: two channels under 45 kbps at 44.1 and 48 kHz (nominal 128000) and under 36 kbps at 32 kHz (120000), while one channel at 48 kHz and two channels at 22.05 and 16 kHz kept 32 kbps (2026-11-02). libvorbis raises no error when it falls back, and the two-channel copies that fell back at 32 kHz passed every other check, so each Ogg copy\'s nominal bitrate is read back from its identification header, and any other than ogg_bitrate fails the copy. Silence (2026-11-03, ~/ai-runs/export-test/fix-6/writer-2/scratch/codec-floor/ and silent-band/). A copy that is silent where its WAV is not fails, channel by channel (silentCopyErrors, and with --browser-check on each browser\'s own decode as well): silent is every decoded sample 0, or an rms more than 20 dB under the WAV channel\'s. The codecs\' noise floor where nothing was encoded is exactly 0: digital silence, mono and stereo, decoded to exact zeros from Apple\'s AAC, LAME and libvorbis, so any decoded sample other than 0 carries something. The largest level drop a working copy showed is far inside 20 dB: noise at -60 to -120 dBFS (mono and stereo) lost at most 2.07 dB as AAC, under 0.04 dB as MP3 and 2.65 dB as Ogg Vorbis down to -110 dBFS, with -6.24 and -8.146 dB for the Ogg copies at -120 dBFS (a level no game sound plays at); tones at the same levels lost at most 0.51 dB, and the example config\'s copies keep their level within 0.09 dB; a copy 20 dB down has lost nine tenths of its amplitude, which only a broken encode or trim gives. A clip shorter than the spectral window (2048 samples) is zero-padded to one window, so every clip gets the spectral comparison: a 480-sample click (10 ms at 48 kHz) is one frame. Where the WAV has no power in a frame-band (a frame of digital silence: a silent channel, the silence after a cut or before a start), there is no level to compare, so the band is left out of the log-spectral distance (it would divide by zero: a stereo tone with a silent right channel measured an infinite distance against itself until 2026-11-03), and the decoded power in such bands is judged on its own: at most -60 dB against the loudest frame-band of the WAV (silentBandDb). What the codecs leave there was measured on sounds cut to digital silence: noise cut hard to silence leaves at most -71.8 dB as AAC (its post-echo, the worst case found; the other channel -73.0), and MP3 and Ogg Vorbis exact zeros; a chime\'s tail cut to silence leaves -93.5 dB as AAC, -100.4 as MP3 and -95.5 as Ogg; a silent channel beside a tone or noise decodes to exact zeros from all three. -60 dB is 11.8 dB above the worst of those, and far below a copy that puts sound where the source has none (a channel swapped or a wrong trim: decoded power at the level of the sound itself, 0 to -30 dB). The example config\'s sounds have no frame of digital silence (0 such frame-bands in every copy, 2026-11-03), so this check doesn\'t change their scores.',
   seam: 'Loops, decoded by ffmpeg and (with --browser-check) by Chrome, Firefox and WebKit at the WAV\'s rate and at 44.1 and 48 kHz: the step across the seam (second difference over 1 ms) at most max(2x the file\'s median 1 ms window, 1.25x the source\'s own seam), no level dip deeper than 3 dB (or the source\'s own) in the 10 ms either side, and the decoded length exactly the WAV\'s. The encoder is fed 2048 samples of the loop\'s end before its start and of its start after its end; with that, the critics\' test loops measured 1.015 (source 1.014) for a tone, 1.069 (1.065) for an odd-length tone, and for a pad 3.716 at 96 kbps (2.541: refused) and 2.587 at 192 kbps; the wind beds at 192 kbps 3.44 (3.06), 0.73 (0.64) and 1.50 (1.50). The coding error over a loop\'s first and last 256 samples is flagged more than 6 dB above the file\'s median where it can be heard: the codec keeps the waveform (median error at most -30 dB) and the error is above -45 dB. On the wind beds (noise, median error -11 to -23 dB) the ends sit at their file\'s 97-99.8th percentile at every bitrate from 96 to 256 kbps, because AAC does not keep the waveform of noise; their seams are judged by the click and gap checks. The seam\'s percentile among the file\'s windows is reported but not judged: on a steady tone every window measures nearly the same. A loop\'s MP3 and Ogg copies get the same seam, gap and edge checks from ffmpeg\'s decode.',
@@ -360,7 +366,15 @@ export function oggMonoError(channels, bitrate) {
   return `ogg_bitrate ${bitrate}: libvorbis can't keep more than ${OGG_MONO_MAX} for one channel at 44.1 and 48 kHz, and 32 kHz and below keep less (it falls back to a lower setting)`;
 }
 const CODEC_FIELDS = { etc1s: ['quality', 'effort'], uastc: ['level', 'rdo', 'zstd'] };
-const MIP_FILTERS = ['box', 'tent', 'bell', 'b-spline', 'mitchell', 'lanczos3', 'lanczos4', 'lanczos6', 'kaiser', 'catmullrom'];
+// The ktx create mipmap filters a config may name: lanczos3, lanczos4 and kaiser, whose chains are judged
+// (CHAIN_JUDGED_FILTERS), and the softer box, tent, bell, b-spline and mitchell. lanczos6 and catmullrom are refused
+// (a usage error naming the filters whose chains are judged): their chains part from the lanczos3 reference at the
+// smaller levels, so no guard judges them at every level, and no asset uses them (QUALITY_WHY.mip).
+const MIP_FILTERS = ['box', 'tent', 'bell', 'b-spline', 'mitchell', 'lanczos3', 'lanczos4', 'kaiser'];
+const REFUSED_MIP_FILTERS = ['lanczos6', 'catmullrom'];
+function refuseMipFilter(f, where) {
+  if (REFUSED_MIP_FILTERS.includes(f)) throw new UsageError(`${where}.mipmap_filter: ${f} is not accepted: its mip chain parts from the lanczos3 reference at the smaller levels, so no guard judges it at every level, and no asset uses it (the filters whose chains are judged at every level: ${CHAIN_JUDGED_FILTERS.slice(0, -1).join(', ')} and ${CHAIN_JUDGED_FILTERS.at(-1)}; QUALITY_WHY.mip)`);
+}
 const isDropValue = (d) => d === true || (d != null && typeof d === 'object');
 
 // One layer of a slot's settings (a preset's, an entry's, ...): every key checked for its type and range.
@@ -386,7 +400,8 @@ function normTextureSetting(s, where) {
   if (out.zstd != null && !intIn(out.zstd, 0, 22)) throw new UsageError(`${where}.zstd: 0 (off) or a whole number from 1 to 22`);
   if (out.rdo != null && out.rdo !== false && !(typeof out.rdo === 'number' && out.rdo >= 0.001 && out.rdo <= 10)) throw new UsageError(`${where}.rdo: false, or a lambda number from 0.001 to 10`);
   if (out.mipmaps != null && typeof out.mipmaps !== 'boolean') throw new UsageError(`${where}.mipmaps: true or false`);
-  if (out.mipmap_filter != null && !MIP_FILTERS.includes(out.mipmap_filter)) throw new UsageError(`${where}.mipmap_filter: a ktx create mipmap filter (${MIP_FILTERS.join(', ')})`);
+  refuseMipFilter(out.mipmap_filter, where);
+  if (out.mipmap_filter != null && !MIP_FILTERS.includes(out.mipmap_filter)) throw new UsageError(`${where}.mipmap_filter: a ktx create mipmap filter the tool accepts (${MIP_FILTERS.join(', ')})`);
   for (const [codec, fields] of Object.entries(CODEC_FIELDS)) {
     if (out.codec && out.codec !== codec && fields.some((k) => out[k] != null)) throw new UsageError(`${where}: ${fields.filter((k) => out[k] != null).join(', ')} ${fields.length > 1 ? 'are' : 'is'} for codec ${codec}, not ${out.codec}`);
   }
@@ -518,6 +533,7 @@ async function loadConfig(file, cli) {
   checkGeometry(doc.model_defaults?.geometry, 'model_defaults.geometry');
   checkKeys(doc.sound_defaults, SOUND_FIELDS, 'sound_defaults');
   checkKeys(doc.texture_defaults, TEXTURE_SETTING_FIELDS.concat(['color_space', 'wrap']), 'texture_defaults');
+  refuseMipFilter(doc.texture_defaults?.mipmap_filter, 'texture_defaults'); // even where no texture uses it
   // presets: named settings that entries pick with "preset: name"
   const presets = {};
   for (const [name, p] of Object.entries(doc.presets || {})) {
@@ -528,6 +544,7 @@ async function loadConfig(file, cli) {
     checkGeometry(p.geometry, `${where}.geometry`);
     checkKeys(p.sound, SOUND_FIELDS, `${where}.sound`);
     checkKeys(p.texture, TEXTURE_SETTING_FIELDS.concat(['color_space', 'wrap']), `${where}.texture`);
+    refuseMipFilter(p.texture?.mipmap_filter, `${where}.texture`);
     checkRenderCheck(p.render_check, where); checkDetailViews(p.detail_views, where); checkSeenFrom(p.seen_from_m, where); checkNearView(p.near_view, where);
     mergeQuality(QUALITY, p.quality_thresholds, `${where}.quality_thresholds`);
     presets[name] = { textures: tex, geometry: p.geometry || {}, texture: p.texture || {}, sound: p.sound || {}, quality: p.quality_thresholds || null, renderCheck: p.render_check ?? null, detailViews: p.detail_views ?? null, seenFromM: p.seen_from_m ?? null, nearView: p.near_view ?? null };
@@ -569,12 +586,14 @@ async function loadConfig(file, cli) {
     ids.add(id);
   };
   const needBfp = (e, where) => { if (typeof e.before_first_play !== 'boolean') throw new UsageError(`${where}: before_first_play must be true or false`); };
+  // An entry's note goes into its manifest record as it is: a string, or a list of strings (one point each).
+  const checkNote = (e, where) => { const n = e.note; if (n === undefined || (typeof n === 'string' && n.trim()) || (Array.isArray(n) && n.length && n.every((x) => typeof x === 'string' && x.trim()))) return; throw new UsageError(`${where}.note: a string, or a list of strings`); };
   for (const [i, m] of (doc.models || []).entries()) {
     const where = `models[${i}]`;
     checkKeys(m, ['id', 'source', 'preset', 'before_first_play', 'textures', 'geometry', 'expect_nodes', 'expect_markers', 'manifest_extras', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m', 'near_view', 'size_m', 'note'], where);
     claim(m.id, where);
     if (!m.source) throw new UsageError(`${where}: source is required`);
-    needBfp(m, where);
+    needBfp(m, where); checkNote(m, where);
     const p = presetOf(m, where, 'model');
     const tex = {};
     checkSlots(m.textures, `${where}.textures`);
@@ -610,7 +629,7 @@ async function loadConfig(file, cli) {
     checkKeys(t, TEXTURE_SETTING_FIELDS.concat(['id', 'source', 'preset', 'before_first_play', 'color_space', 'wrap', 'alpha_bleed', 'quality_thresholds', 'note']), where);
     claim(t.id, where);
     if (!t.source) throw new UsageError(`${where}: source is required`);
-    needBfp(t, where);
+    needBfp(t, where); checkNote(t, where);
     const p = presetOf(t, where, 'texture');
     const { id, source, preset, before_first_play: bfp, color_space: cs0, wrap: wrap0, alpha_bleed: bleed0, note, quality_thresholds: qt, ...rest } = { ...texDefaults, ...(p?.texture || {}), ...t };
     if (bleed0 != null && typeof bleed0 !== 'boolean') throw new UsageError(`${where}.alpha_bleed: true or false`);
@@ -630,7 +649,7 @@ async function loadConfig(file, cli) {
     checkKeys(s, SOUND_FIELDS.concat(['id', 'source', 'preset', 'before_first_play', 'quality_thresholds', 'note']), where);
     claim(s.id, where);
     if (!s.source) throw new UsageError(`${where}: source is required`);
-    needBfp(s, where);
+    needBfp(s, where); checkNote(s, where);
     const p = presetOf(s, where, 'sound');
     const st = { ...sound0, ...(p?.sound || {}), ...Object.fromEntries(SOUND_FIELDS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]])) };
     if (!['cbr', 'abr', 'cvbr', 'vbr'].includes(st.mode)) throw new UsageError(`${where}.mode: cbr, abr, cvbr or vbr`);
@@ -650,7 +669,7 @@ async function loadConfig(file, cli) {
     checkKeys(f, ['id', 'source', 'path', 'before_first_play', 'note'], where);
     claim(f.id, where);
     if (!f.source) throw new UsageError(`${where}: source is required`);
-    needBfp(f, where);
+    needBfp(f, where); checkNote(f, where);
     const rel = String(f.path || path.basename(String(f.source)));
     if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new UsageError(`${where}.path: a path inside out_dir`);
     cfg.files.push({ id: f.id, source: resolveFrom(base, f.source), path: path.posix.normalize(rel.split(path.sep).join('/')), beforeFirstPlay: f.before_first_play, note: f.note });
@@ -712,7 +731,7 @@ async function loadConfig(file, cli) {
   // recorded with the entry, so that --only can tell whether an entry it keeps still matches the config.
   const hashOf = (kind, a) => { const { beforeFirstPlay, note, preset, ...rest } = a; return sha256(Buffer.from(JSON.stringify(canon({ kind, ...rest, render: kind === 'model' ? cfg.render : undefined, plainDir: cfg.plainDir, ktx2FloatDir: kind === 'model' ? cfg.ktx2FloatDir : undefined })))); };
   cfg.allAssets = new Map();
-  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds], ['file', cfg.files]]) for (const a of list) cfg.allAssets.set(a.id, { kind, source: a.source, beforeFirstPlay: a.beforeFirstPlay, settingsSha256: hashOf(kind, a) });
+  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds], ['file', cfg.files]]) for (const a of list) cfg.allAssets.set(a.id, { kind, source: a.source, beforeFirstPlay: a.beforeFirstPlay, note: a.note, settingsSha256: hashOf(kind, a) });
   if (cli.only) {
     const only = new Set(cli.only);
     for (const id of only) if (!ids.has(id)) throw new UsageError(`--only: no asset "${id}" in the config`);
@@ -1176,10 +1195,12 @@ export async function mipMetrics(ktxFile, refPng, kind, used, work, encArgs) {
   return out;
 }
 
-// Mip filters whose chains the lanczos3 reference (mipReference) is measured to match within the chain guards at
-// every level (QUALITY_WHY.mip). The others differ from lanczos3 by design: box, tent, bell, b-spline and mitchell
-// blur more, catmullrom less at the smaller levels, lanczos6 sharpens more; their chains are measured and reported
-// but not judged. The codec check is judged whatever the filter.
+// Mip filters whose chains are judged: the lanczos3 reference (mipReference) is measured to match their chains within
+// the chain guards at every level (QUALITY_WHY.mip). box, tent, bell, b-spline and mitchell blur more than lanczos3 by
+// design, so their chains are measured and reported but not judged; the codec check is judged whatever the filter.
+// lanczos6 and catmullrom, whose chains part from lanczos3 at the smaller levels, are not accepted (REFUSED_MIP_FILTERS):
+// every filter the tool accepts is judged at every level (the codec with every one, the chain with these three), and
+// no asset uses those two. If one is ever needed, it comes back with guards measured on real assets then.
 const CHAIN_JUDGED_FILTERS = ['lanczos3', 'lanczos4', 'kaiser'];
 
 // The mip levels against their guards (QUALITY_WHY.mip): the codec's own loss at each level, and the
@@ -1202,7 +1223,9 @@ export function judgeMips(kind, mips, q = QUALITY, filter = 'lanczos4') {
       if (judgeChain && h.psnr < g.chainDataPsnr) flags.push(`${at}: PSNR ${h.psnr} dB < ${g.chainDataPsnr} in the lowest used channel ${chain}`);
     }
     if (c.alpha && c.alpha.psnr < g.codecAlphaPsnr) flags.push(`${at}: alpha PSNR ${c.alpha.psnr} dB < ${g.codecAlphaPsnr} (the codec)`);
-    if (judgeChain && h.alpha && h.alpha.psnr < g.chainAlphaPsnr) flags.push(`${at}: alpha PSNR ${h.alpha.psnr} dB < ${g.chainAlphaPsnr} ${chain}`);
+    // the alpha chain: chainAlphaPsnr at levels 1 to 3, chainAlphaPsnrBelow3 at every level below them (QUALITY_WHY.mip)
+    const alphaGuard = m.level > 3 ? g.chainAlphaPsnrBelow3 : g.chainAlphaPsnr;
+    if (judgeChain && h.alpha && h.alpha.psnr < alphaGuard) flags.push(`${at}: alpha PSNR ${h.alpha.psnr} dB < ${alphaGuard} ${chain}`);
   }
   return flags;
 }
@@ -2919,6 +2942,7 @@ async function processModel(asset, ctx) {
 const BLENDER_SCRIPT = String.raw`
 import bpy, sys, math, os, json
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 cfg = json.load(open(sys.argv[sys.argv.index('--') + 1]))
 out_dir, size = cfg['out_dir'], int(cfg['size'])
 os.makedirs(out_dir, exist_ok=True)
@@ -2933,7 +2957,13 @@ def pick_engine(scene):
     return scene.render.engine
 
 def hidden(ob):
-    if ob.name.endswith('.collision') or ob.hide_render:
+    # a collision shell: a node named *.collision and everything under one (as the tool's own measures leave them out)
+    p = ob
+    while p is not None:
+        if p.name.endswith('.collision'):
+            return True
+        p = p.parent
+    if ob.hide_render:
         return True
     # objects the importer keeps out of the render, such as the bone shapes in its glTF_not_exported collection
     for c in bpy.data.collections:
@@ -2987,6 +3017,31 @@ def detail_points(name, dg):
         return pts, 'node'
     return [], 'missing'
 
+aim_trees = None
+def shown_trees(scene, dg):
+    # one BVH tree for each mesh the render shows (hidden() leaves out the collision shells), in the mesh's own space,
+    # with its world matrix and its inverse, and for each face whether the render culls it from behind (its material
+    # has backface culling; a face with no material is drawn from both sides)
+    global aim_trees
+    if aim_trees is None:
+        aim_trees = []
+        for ob in scene.objects:
+            if ob.type != 'MESH' or hidden(ob):
+                continue
+            ev = ob.evaluated_get(dg)
+            m = ev.matrix_world.copy()
+            if abs(m.determinant()) < 1e-30:
+                continue
+            me = ev.to_mesh()
+            mats = [s.material for s in ev.material_slots]
+            polys = [tuple(p.vertices) for p in me.polygons]
+            cull = [p.material_index < len(mats) and mats[p.material_index] is not None and bool(mats[p.material_index].use_backface_culling) for p in me.polygons]
+            verts = [v.co.copy() for v in me.vertices]
+            ev.to_mesh_clear()
+            if polys:
+                aim_trees.append((BVHTree.FromPolygons(verts, polys), m, m.inverted(), cull))
+    return aim_trees
+
 fixed = None
 fixed_views = None
 report = {'jobs': {}, 'details': {}}
@@ -3003,6 +3058,7 @@ for job in cfg['jobs']:
             ob.hide_render = True
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
+    aim_trees = None
     if fixed is None:
         pts = []
         for ob in scene.objects:
@@ -3068,22 +3124,40 @@ for job in cfg['jobs']:
         # pixels for a frame that holds a sphere of radius r at p pixels per unit (whole multiple of 4)
         return int(max(64, min(size, math.ceil(2 * r * p / math.cos(fov / 2) * 1.04 / 4) * 4)))
     def aim_for(direction):
-        # the first surface a ray from outside meets on its way to the middle of the upper half (then the middle,
-        # then points around it), so a close view looks at the model from outside it
+        # the first surface a camera on this side sees on a ray from outside to the middle of the upper half (then
+        # to the middle, then to points around it), so a close view looks at the model from outside it: the nearest
+        # face of a mesh the render shows that faces the camera, or whose material draws its back too. A hidden
+        # mesh is never in the way (a collision shell can lie exactly on the ground it covers, and stepping past it
+        # stepped past the ground too), and a face the render culls from behind is looked through, as the render does.
         aim = center + Vector((0, 0, (mx.z - center.z) * 0.5))
         side = direction.cross(Vector((0, 0, 1))).normalized()
         up = side.cross(direction).normalized()
         tries = [aim, center] + [aim + side * (radius * 0.25 * i) + up * (radius * 0.25 * j) for i in (-2, -1, 1, 2) for j in (-1, 0, 1)]
+        step = max(radius * 1e-5, 1e-7)
         for t in tries:
             origin = t + direction * (radius * 4)
-            for _ in range(32):
-                hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, origin, -direction)
-                if not hit:
-                    break
-                if hidden(ob) or (ob.parent is not None and hidden(ob.parent)):
-                    origin = loc - direction * max(radius * 1e-4, 1e-6)
+            best = None
+            for tree, m, mi, cull in shown_trees(scene, dg):
+                # the ray in the mesh's own space: a step of eps there is a step of step along the ray in the world
+                o, d = mi @ origin, mi.to_3x3() @ -direction
+                if d.length == 0:
                     continue
-                return loc
+                eps = step * d.length
+                d = d.normalized()
+                for _ in range(64):
+                    loc, nrm, idx, _dist = tree.ray_cast(o, d)
+                    if loc is None:
+                        break
+                    # drawn: facing the camera, or not culled; a drawn face within eps of the hit (one lying on it)
+                    # counts too
+                    if any(n.dot(d) < 0 or not cull[i] for _l, n, i, _e in [(loc, nrm, idx, 0)] + tree.find_nearest_range(loc, eps)):
+                        w = m @ loc
+                        if best is None or (w - origin).length < (best - origin).length:
+                            best = w
+                        break
+                    o = loc + d * eps
+            if best is not None:
+                return best
         return aim
     if fixed_views is None:
         fit_dist = radius / math.sin(fov / 2) * 1.02
@@ -4825,14 +4899,11 @@ async function selftest() {
     // a soft filter's chain is reported, not judged (b-spline on the bakery measured 22.3 dB at level 3); the codec still is
     && judgeMips('color', [lvl(3, { psnr: 32.3, ssimY: 0.9931 }, { psnr: 22.3, ssimY: 0.95 })], QUALITY, 'b-spline').length === 0
     && judgeMips('color', [lvl(3, { psnr: 22.3, ssimY: 0.9931 }, { psnr: 22.3, ssimY: 0.95 })], QUALITY, 'box').length === 1
-    // and so are catmullrom's and lanczos6's at every level (the Skywright's base color at level 5: 29.5 and 30.8 dB)
-    && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 29.5, ssimY: 0.99 })], QUALITY, 'catmullrom').length === 0
-    && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 30.8, ssimY: 0.99 })], QUALITY, 'lanczos6').length === 0
+    // a judged filter's chain is judged at every level: 30.8 dB at level 5 (lanczos6's chain on the Skywright's base
+    // color) flags with lanczos4
     && judgeMips('color', [lvl(5, { psnr: 35, ssimY: 0.99 }, { psnr: 30.8, ssimY: 0.99 })], QUALITY, 'lanczos4').length === 1
-    // every level: UASTC's own loss at 64 px (gearling.08's base color, 27.71 dB) passes, ETC1S's worst levels (21.5 dB
-    // at quality 255) don't; one window over a 4 x 4 level (Tassel's base color, 0.8344) passes its own guard and
-    // would not pass the windowed one
-    && judgeMips('color', [lvl(4, { psnr: 27.71, ssimY: 0.9807 }, { psnr: 34.2, ssimY: 0.99 })]).length === 0
+    // every level: ETC1S's worst levels (21.5 dB at quality 255) don't pass; one window over a 4 x 4 level (Tassel's base
+    // color, 0.8344) passes its own guard and would not pass the windowed one
     && judgeMips('color', [lvl(4, { psnr: 21.48, ssimY: 0.9707 }, { psnr: 34.2, ssimY: 0.99 })]).length === 1
     && judgeMips('color', [lvl(8, { psnr: 29.69, ssimY: 0.8344, ssimWindow: 'whole image' }, { psnr: 45.7, ssimY: 0.99, ssimWindow: 'whole image' })]).length === 0
     && judgeMips('color', [lvl(8, { psnr: 29.69, ssimY: 0.79, ssimWindow: 'whole image' }, { psnr: 45.7, ssimY: 0.99, ssimWindow: 'whole image' })]).length === 1
@@ -4842,6 +4913,109 @@ async function selftest() {
     && judgeMips('color', [lvl(9, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 29.05 } })]).length === 0
     && judgeMips('color', [lvl(1, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 25.4 } })]).length === 1
     && judgeMips('color', [lvl(1, { psnr: 40, ssimY: 0.99, alpha: { psnr: 31 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } })]).length === 1, 'judgeMips');
+  // the codec's color guard (Y1): 28 dB, the level-0 guard, at every level below level 0, as small as 1 x 1: UASTC
+  // level 3's loss at 64 px (gearling.08's base color, 28.97 dB) passes; level 2's there (27.71 dB at the 1024 px copy's
+  // level 4, 27.70 at the 512 px copy's level 3) doesn't, nor does 27.9 dB at 2 x 2; and at each level of a 16384 px
+  // texture's chain (the largest numeric max_size: level 1, 8192 px, to level 14, 1 x 1), 28 dB passes and 27.99 dB
+  // gives the guard's one flag
+  {
+    const small = { ssimWindow: 'whole image' };
+    const cc = (level, psnr) => judgeMips('color', [lvl(level, { psnr, ssimY: 0.98, ...(level >= 8 ? small : {}) }, { psnr: 40, ssimY: 0.99, ...(level >= 8 ? small : {}) })]);
+    const r = { l3: cc(3, 28.97), l4: cc(4, 28.97), l10: cc(10, 28), l4lo: cc(4, 27.71), l3lo: cc(3, 27.7), l9lo: cc(9, 27.9) };
+    const wrongAt = []; // the levels of that chain where the guard is not 28 dB
+    for (let level = 1; level <= 14; level++) {
+      const s = 16384 >> level, w = s < 8 ? small : {};
+      const at = (psnr) => judgeMips('color', [{ level, size: [s, s], codec: { psnr, ssimY: 0.98, ...w }, chain: { psnr: 40, ssimY: 0.99, ...w } }]);
+      const pass = at(28), fail = at(27.99);
+      if (pass.length !== 0 || fail.length !== 1 || fail[0] !== `mip level ${level} (${s}x${s}): PSNR 27.99 dB < 28 (the codec)`) wrongAt.push(level);
+    }
+    ok(wrongAt.length === 0 && r.l3.length === 0 && r.l4.length === 0 && r.l10.length === 0 && r.l4lo.length === 1 && r.l4lo[0] === 'mip level 4 (64x64): PSNR 27.71 dB < 28 (the codec)' && r.l3lo.length === 1 && r.l9lo.length === 1, `judgeMips: the codec's color guard is 28 dB at every level (${JSON.stringify({ ...r, wrongAt })})`);
+  }
+  // the alpha chain's guards (Y2), for lanczos3, lanczos4 and kaiser: 32 dB at levels 1 to 3, where the lowest correct
+  // chain measured 35.58 dB (kaiser on the chalk digits at level 3) and a point-sampled one at level 1 up to 28.5 dB
+  // (which 27 passed); 25 dB below level 3, where correct chains measured down to 27.30 dB (lanczos4 on the clamped
+  // chalk stroke at 2 x 1), so one at 25 to 27 dB passes, and a point-sampled one (21.3 dB or less) doesn't
+  {
+    const al = (level, psnr, filter = 'lanczos4') => judgeMips('color', [lvl(level, { psnr: 40, ssimY: 0.99, alpha: { psnr: 45 } }, { psnr: 40, ssimY: 0.99, alpha: { psnr } })], QUALITY, filter).length;
+    const upper = { kaiserL3: al(3, 35.58, 'kaiser'), at32: al(2, 32), pointL1: al(1, 28.5), pointL2: al(2, 28.5, 'lanczos3'), l3: al(3, 31.9, 'kaiser') };
+    ok(upper.kaiserL3 === 0 && upper.at32 === 0 && upper.pointL1 === 1 && upper.pointL2 === 1 && upper.l3 === 1, `judgeMips: the alpha chain at levels 1 to 3 is judged at 32 dB (flags per case: ${JSON.stringify(upper)})`);
+    const lower = { strokeL7: al(7, 27.3), l4: al(4, 26), l9: al(9, 25.5, 'lanczos3'), at25: al(10, 25, 'kaiser'), under: al(4, 24.9), pointL9: al(9, 21.3) };
+    ok(lower.strokeL7 === 0 && lower.l4 === 0 && lower.l9 === 0 && lower.at25 === 0 && lower.under === 1 && lower.pointL9 === 1, `judgeMips: the alpha chain below level 3 is judged at 25 dB (flags per case: ${JSON.stringify(lower)})`);
+  }
+  // every level of a chain given in one call is judged (X15: the mip checks account for every level the KTX2 holds),
+  // each once and in order, by every guard, with every mipmap filter the tool accepts and with and without alpha (Y2:
+  // the chain's guards with lanczos3, lanczos4 and kaiser, the codec's with every filter): a 16384 px texture's levels
+  // 1 to 14 (8192 px to 1 x 1) in one call, each level just past every guard of its kind at that level (QUALITY.mip's
+  // value less 0.01, less 0.0001 for luma SSIM, or 0.01 over it for the normal angles), give the same flags, in the
+  // same order, as fourteen one-level calls, each of which gives every guard's flag: the codec's PSNR and luma SSIM
+  // for color, its mean angle for a normal map or its PSNR for data; with a judged filter the chain's PSNR (color,
+  // data) or p99 (a normal map); with alpha the codec's alpha and, with a judged filter, the chain's
+  {
+    const g = QUALITY.mip, small = { ssimWindow: 'whole image' };
+    const past = (kind, level, alpha) => {
+      const s = 16384 >> level, w = s < 8 ? small : {};
+      const [codec, chain] = {
+        color: [{ psnr: g.codecColorPsnr - 0.01, ssimY: (s < 8 ? g.codecColorSsimYSmall : g.codecColorSsimY) - 0.0001, ...w }, { psnr: g.chainColorPsnr - 0.01, ssimY: 0.99, ...w }],
+        normal: [{ normal: { meanDeg: g.codecNormalMeanDeg + 0.01, p99Deg: 1 } }, { normal: { meanDeg: 1, p99Deg: g.chainNormalP99Deg + 0.01 } }],
+        data: [{ psnr: g.codecDataPsnr - 0.01 }, { psnr: g.chainDataPsnr - 0.01 }],
+      }[kind];
+      if (!alpha) return { level, size: [s, s], codec, chain };
+      return { level, size: [s, s], codec: { ...codec, alpha: { psnr: g.codecAlphaPsnr - 0.01 } }, chain: { ...chain, alpha: { psnr: (level > 3 ? g.chainAlphaPsnrBelow3 : g.chainAlphaPsnr) - 0.01 } } };
+    };
+    const wrong = {}; // per kind, filter and alpha: the levels whose one-level call misses a guard's flag, and the one call's flag count
+    for (const kind of ['color', 'normal', 'data']) for (const filter of MIP_FILTERS) for (const alpha of [true, false]) {
+      const judged = CHAIN_JUDGED_FILTERS.includes(filter), n = (kind === 'color' ? 2 : 1) + (judged ? 1 : 0) + (alpha ? (judged ? 2 : 1) : 0);
+      const levels = Array.from({ length: 14 }, (_, i) => past(kind, i + 1, alpha));
+      const one = levels.map((m) => judgeMips(kind, [m], QUALITY, filter)), whole = judgeMips(kind, levels, QUALITY, filter);
+      const partial = levels.filter((m, i) => one[i].length !== n || one[i].some((f) => !f.startsWith(`mip level ${m.level} (${m.size[0]}x${m.size[1]}): `))).map((m) => m.level);
+      if (partial.length || JSON.stringify(whole) !== JSON.stringify(one.flat())) wrong[`${kind} ${filter}${alpha ? ' alpha' : ''}`] = { partial, flags: whole.length, of: 14 * n };
+    }
+    ok(Object.keys(wrong).length === 0, `judgeMips: every level of a chain given in one call is judged, each once and in order, by every guard, with every filter and with and without alpha (${JSON.stringify(wrong)})`);
+  }
+  // lanczos6 and catmullrom are not accepted (Y2): a setting that names either is a usage error naming the filters whose
+  // chains are judged; every filter the tool keeps is accepted
+  for (const f of ['lanczos6', 'catmullrom']) {
+    let why = 'taken';
+    try { normTextureSetting({ mipmap_filter: f }, 't'); } catch (e) { why = e instanceof UsageError ? e.message : `not a usage error: ${e.message}`; }
+    ok(why.startsWith(`t.mipmap_filter: ${f} is not accepted:`) && why.includes('judged at every level: lanczos3, lanczos4 and kaiser'), `normTextureSetting: mipmap_filter ${f} is refused, naming the filters whose chains are judged (${why})`);
+  }
+  {
+    const keep = ['box', 'tent', 'bell', 'b-spline', 'mitchell', 'lanczos3', 'lanczos4', 'kaiser'];
+    const refused = keep.filter((f) => { try { return normTextureSetting({ mipmap_filter: f }, 't').mipmap_filter !== f; } catch { return true; } });
+    ok(MIP_FILTERS.join() === keep.join() && !refused.length, `normTextureSetting: the filters the tool keeps are accepted (${MIP_FILTERS.join(', ')}${refused.length ? `; refused: ${refused.join(', ')}` : ''})`);
+  }
+  // ... wherever a config names one (a model slot in model_defaults, a preset or an entry; a standalone texture, its
+  // preset's texture block, or texture_defaults, used or not), and the command line exits 64 with nothing written
+  {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const places = {
+        'model_defaults.textures.baseColor': (f) => `model_defaults: { textures: { baseColor: { mipmap_filter: ${f} } } }\nmodels:\n  - { id: a, source: a.glb, before_first_play: true }\n`,
+        'presets.p.textures.normal': (f) => `presets:\n  p: { textures: { normal: { mipmap_filter: ${f} } } }\nmodels:\n  - { id: a, source: a.glb, before_first_play: true, preset: p }\n`,
+        'models[0].textures.metallicRoughness': (f) => `models:\n  - { id: a, source: a.glb, before_first_play: true, textures: { metallicRoughness: { mipmap_filter: ${f} } } }\n`,
+        'textures[0]': (f) => `textures:\n  - { id: t, source: t.png, before_first_play: true, max_size: 64, mipmap_filter: ${f} }\n`,
+        'presets.s.texture': (f) => `presets:\n  s: { texture: { max_size: 64, mipmap_filter: ${f} } }\nmodels:\n  - { id: a, source: a.glb, before_first_play: true }\n`,
+        texture_defaults: (f) => `texture_defaults: { mipmap_filter: ${f} }\nmodels:\n  - { id: a, source: a.glb, before_first_play: true }\n`,
+      };
+      const conf = async (name, body) => { const file = path.join(dir, `${name}.yaml`); await fsp.writeFile(file, `schema: aetherwild-web-export/1\nout_dir: out\n${body}`); return file; };
+      const loadWhy = async (file) => { try { await loadConfig(file, {}); return 'taken'; } catch (x) { return x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; } };
+      for (const f of ['lanczos6', 'catmullrom']) {
+        const missed = [];
+        for (const [where, body] of Object.entries(places)) {
+          const why = await loadWhy(await conf(`${f}-${where.replace(/[^A-Za-z0-9]+/g, '_')}`, body(f)));
+          if (!(why.startsWith(`${where}.mipmap_filter: ${f} is not accepted:`) && why.includes('lanczos3, lanczos4 and kaiser'))) missed.push(`${where}: ${why}`);
+        }
+        ok(!missed.length, `loadConfig: mipmap_filter ${f} is refused wherever the config names it (${missed.join(' | ') || `all ${Object.keys(places).length} places`})`);
+        const file = await conf(`${f}-command-line`, places['models[0].textures.metallicRoughness'](f));
+        const child = await new Promise((res) => { execFile(process.execPath, [TOOL_FILE, file, '--no-renders'], { cwd: dir }, (err, stdout, stderr) => res({ code: err ? err.code : 0, stderr })); });
+        ok(child.code === 64 && child.stderr.includes(`models[0].textures.metallicRoughness.mipmap_filter: ${f} is not accepted:`) && child.stderr.includes('lanczos3, lanczos4 and kaiser') && !fs.existsSync(path.join(dir, 'out')), `the command line: a config whose mipmap_filter is ${f} exits 64 and writes nothing (exit ${child.code}; ${child.stderr.trim().split('\n').pop()})`);
+      }
+      // the same places with a filter the tool keeps load
+      const kept = [];
+      for (const [where, body] of Object.entries(places)) { const why = await loadWhy(await conf(`kept-${where.replace(/[^A-Za-z0-9]+/g, '_')}`, body('kaiser'))); if (why !== 'taken') kept.push(`${where}: ${why}`); }
+      ok(!kept.length, `loadConfig: mipmap_filter kaiser is taken in every place (${kept.join(' | ') || 'all taken'})`);
+    } catch (x) { fails.push(`refused mipmap filters in the config: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
   throwsUsage(() => normTextureSetting({ max_size: 'big' }, 't'), 'max_size big');
   throwsUsage(() => normTextureSetting({ texel_ratio: 0 }, 't'), 'texel_ratio 0');
   // renders: identical images score 1, a darker patch scores lower
@@ -5271,6 +5445,23 @@ async function selftest() {
         const kept1 = await keptOf();
         ok(why && m0.renderMetrics === undefined && JSON.stringify(kept1) === JSON.stringify(kept0), `a render job that ${what} fails the renders, and no earlier report or render is read or replaced (${why ?? `passed: scores ${JSON.stringify(m0.renderMetrics)}`}; evidence ${JSON.stringify(kept1) === JSON.stringify(kept0) ? 'unchanged' : 'changed'})`);
       }
+      // through main (X1): a render job that fails at the start sizes, without and with --allow-quality-flags (main
+      // with renders on needs every tool, Blender included, as the command line does)
+      if (Object.values(TOOLS).every(Boolean)) {
+        const said = [], put = process.stderr.write, say = console.log;
+        const quiet = async (fn) => { said.length = 0; process.stderr.write = (s) => { said.push(String(s)); return true; }; console.log = (...x) => { said.push(`${x.join(' ')}\n`); }; try { return await fn(); } finally { process.stderr.write = put; console.log = say; } };
+        const boom = async () => { throw new Error('Blender ... failed (1): RuntimeError: stand-in'); };
+        const outQ = path.join(dir, 'out');
+        const c4 = await quiet(() => main([f, '--jobs', '1'], { renderJob: boom }));
+        const t4 = said.join(''), none4 = !fs.existsSync(outQ);
+        const c0 = await quiet(() => main([f, '--jobs', '1', '--allow-quality-flags'], { renderJob: boom }));
+        const t0 = said.join('');
+        let flags0 = null; try { flags0 = JSON.parse(fs.readFileSync(path.join(outQ, 'manifest.json'), 'utf8')).files.find((e) => e.id === 'quad')?.quality_flags ?? []; } catch { /* not written */ }
+        const lines = (t) => t.split('\n').filter((l) => /FAILED|FLAGGED|written anyway|render check not run|render failed/.test(l)).map((l) => l.trim().slice(0, 160)).join(' | ');
+        const msg = `main: a render job that fails at the start sizes (exit ${c4}, ${none4 ? 'nothing written' : 'written'}: ${lines(t4)}; with --allow-quality-flags exit ${c0}, manifest flags ${JSON.stringify(flags0)}: ${lines(t0)})`;
+        ok(c4 === 1 && none4 && t4.includes('FAILED: quad') && t4.includes('render failed quad: Blender ... failed (1): RuntimeError: stand-in') && c0 === 1 && flags0 === null && t0.includes('FAILED: quad'), msg);
+        await fsp.rm(outQ, { recursive: true, force: true });
+      }
       // a judged view in which neither the source's render nor the web copy's shows a pixel (X9): flagged; the step-up and
       // the halvings decide as without it, and the model keeps the flag
       blank = 'left-full';
@@ -5366,6 +5557,52 @@ async function selftest() {
       ok(why && why.includes('failed (1)'), `runRenderJob: a render script that raises makes Blender exit with an error (${why ? why.split('\n').slice(-2).join(' ').slice(0, 160) : 'Blender exited 0'})`);
     } catch (x) { fails.push(`Blender's exit status: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
+  // a close view's aim (X23), in Blender with the render script: a collision shell just above the ground is never in
+  // the way (the old aim stepped past it and past the ground with it, landed on the culled back of the rock below, and
+  // the view showed nothing), a face the render culls from behind is looked through, and a double-sided one is not
+  if (TOOLS.blender) {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const io = await getIO();
+      // a 60 m square at height y (glTF's up), facing up or down, drawn from one side or both, and mirrored (its node's
+      // scale -1 along x, a negative determinant) or not
+      const square = (d, b, name, y, faceUp, twoSided, mirrored = false) => {
+        const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+        const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([-30, y, 30, 30, y, 30, 30, y, -30, -30, y, -30]))).setIndices(acc('SCALAR', new Uint16Array(faceUp ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]))).setMaterial(d.createMaterial(name).setBaseColorFactor([0.6, 0.5, 0.4, 1]).setDoubleSided(twoSided));
+        return d.createNode(name).setMesh(d.createMesh(name).addPrimitive(prim)).setScale(mirrored ? [-1, 1, 1] : [1, 1, 1]);
+      };
+      // the left close view of the squares: its aim's height and the share of its pixels the render drew
+      const closeView = async (name, parts) => {
+        const d = new Document(); const b = d.createBuffer(); const s = d.createScene('s');
+        for (const p of parts) s.addChild(square(d, b, ...p));
+        const glb = path.join(dir, `${name}.glb`), out = path.join(dir, `out-${name}`), job = path.join(dir, `${name}.json`), py = path.join(dir, 'render.py');
+        await fsp.writeFile(glb, await io.writeBinary(d));
+        await fsp.writeFile(py, BLENDER_SCRIPT);
+        await fsp.writeFile(job, JSON.stringify({ size: 64, hdri: null, sun: 2.0, details: [], px_per_unit: 20, metres_per_unit: 1, sides: [RENDER_SIDES[1]], jobs: [['source', glb]], out_dir: out, report: 'report.json' }));
+        const ran = await runRenderJob(py, job, {});
+        if (!/^RENDER-DONE$/m.test(String(ran?.stdout ?? ''))) throw new Error(`${name}: the render script did not finish`);
+        const v = JSON.parse(await fsp.readFile(path.join(out, 'report.json'), 'utf8')).views?.['left-close'];
+        if (!v) throw new Error(`${name}: the report has no left-close view`);
+        const { data } = await rgbaOf(path.join(out, 'source-left-close.png'));
+        let drawn = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) drawn++;
+        return { z: v.target[2], drawn: drawn / (data.length / 4) };
+      };
+      // the ground facing up, its collision shell 1 mm above it, the rock 5 m below facing down
+      const a = await closeView('shell', [['ground', 0, true, false], ['ground.collision', 0.001, true, false], ['rock', -5, false, false]]);
+      ok(Math.abs(a.z) < 1e-3 && a.drawn > 0.99, `close view's aim: a collision shell just above the ground isn't in the way (aimed at height ${round(a.z, 4)}, the ground is at 0; ${round(a.drawn * 100, 1)}% of the view drawn)`);
+      // the same, with two squares above the ground seen from behind: at 3 m one culled from behind, at 2 m one drawn from both sides
+      const c = await closeView('backs', [['ground', 0, true, false], ['rock', -5, false, false], ['culled', 3, false, false], ['drawn', 2, false, true]]);
+      ok(Math.abs(c.z - 2) < 1e-3, `close view's aim: a face culled from behind is looked through and a double-sided one is not (aimed at height ${round(c.z, 4)}, the double-sided square is at 2)`);
+      // mirrored squares (glTF: a negative determinant makes the clockwise faces the front ones): first what the render
+      // draws, a mirrored single-sided square facing up seen from above with nothing behind it; then the aim, with a
+      // mirrored one facing down at 3 m (culled from above) and a mirrored one facing up at 2 m (drawn)
+      const m = await closeView('mirror-draw', [['mirrored', 2, true, false, true]]);
+      ok(m.drawn > 0.99, `close view's render: a mirrored single-sided square is drawn from its front (${round(m.drawn * 100, 1)}% of the view drawn)`);
+      const n = await closeView('mirror-aim', [['ground', 0, true, false], ['rock', -5, false, false], ['m-culled', 3, false, false, true], ['m-drawn', 2, true, false, true]]);
+      ok(Math.abs(n.z - 2) < 1e-3, `close view's aim: under a mirror, the face culled from behind is looked through and the drawn one is not (aimed at height ${round(n.z, 4)}, the drawn mirrored square is at 2)`);
+    } catch (x) { fails.push(`a close view's aim: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
   // the resize cache (X2): two .gltf sources with the same JSON whose separate image differs get different keys, so
   // each gets its own resize
   {
@@ -5446,6 +5683,25 @@ async function selftest() {
       try { done = await publish(out, items('metadata/manifest.json')); } catch (x) { e4 = x; }
       const after4 = await listing();
       ok(!e4 && done?.files === 4 && after4['a.glb'] === sha256('new a') && after4['plain/a.glb'] === sha256('new pa') && after4['sub/b.glb'] === sha256('new b') && after4['metadata/manifest.json'] === sha256('{"new":true}\n') && after4['notes.txt'] === sha256('not the export\'s') && !Object.keys(after4).some((k) => k.includes('.export-tmp-')), `publish: a manifest in a new folder is published with the rest, and other files are left alone (${e4 ? `failed: ${e4.message}` : JSON.stringify(after4)})`);
+      // a file or link already under a temporary name (Codex's review, 2026-11-06), here a link to a file outside
+      // out_dir where the manifest's temporary file goes, and then one where a copied file's goes: nothing is written
+      // through it, it is left alone, the temporary files this run made are removed, and out_dir is as it was
+      {
+        const outside = path.join(dir, 'outside.txt');
+        await fsp.writeFile(outside, 'not the export\'s either');
+        const results = [];
+        for (const name of ['manifest.json', 'a.glb']) {
+          const planted = path.join(out, `.${name}.export-tmp-${process.pid}`);
+          await fsp.symlink(outside, planted);
+          const before6 = JSON.stringify(await listing());
+          let e6 = null;
+          try { await publish(out, items()); } catch (x) { e6 = x; }
+          const after6 = JSON.stringify(await listing());
+          results.push(e6?.publishPhase === 'staging' && e6.message.includes('is already there') && (await fsp.readFile(outside, 'utf8')) === 'not the export\'s either' && (await fsp.readlink(planted)) === outside && after6 === before6 ? null : `${name}: ${e6 ? `${e6.publishPhase}, ${e6.message}` : 'published'}; ${after6 === before6 ? 'unchanged' : `${before6} -> ${after6}`}`);
+          await fsp.rm(planted, { force: true }); // the link itself (gone if a broken publish renamed it into place)
+        }
+        ok(results.every((r) => r === null), `publish: a link already under a temporary name is left alone, nothing is written through it, and out_dir is as it was (${results.filter(Boolean).join(' | ') || 'both cases'})`);
+      }
       // a folder in out_dir that is a link to a folder elsewhere (X5): nothing is written, there or in out_dir
       const elsewhere = path.join(dir, 'elsewhere');
       await fsp.mkdir(elsewhere);
@@ -5463,7 +5719,8 @@ async function selftest() {
     } catch (x) { fails.push(`publishing: ${x.stack?.split('\n').slice(0, 2).join(' ') || x.message}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
   // out_dir's lock (X3): made exclusively with the run's PID and start time; a second run is refused, naming the lock
-  // and the PID; a lock whose process has ended is taken over with a warning
+  // and the PID; a lock whose process has ended, or that names none, is refused too and left as it was (never taken
+  // over: Codex's review, 2026-11-06)
   {
     const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
     try {
@@ -5477,13 +5734,18 @@ async function selftest() {
       const gone = !fs.existsSync(lockFile);
       // a lock left by a process that has ended
       const ended = await new Promise((res, rej) => { const c = execFile(process.execPath, ['-e', ''], (err) => (err ? rej(err) : res(c.pid))); });
-      await fsp.writeFile(lockFile, `${JSON.stringify({ pid: ended, started: '2026-11-02T08:00:00.000Z', config: 'old.yaml' })}\n`);
-      const warned = [];
-      let l2 = null, e6 = null;
-      try { l2 = await takeLock(dir, {}, (m) => warned.push(m)); } catch (x) { e6 = x; }
-      const now = JSON.parse(await fsp.readFile(lockFile, 'utf8'));
-      ok(!e6 && gone && !pidRunning(ended) && warned.length === 1 && warned[0].includes('took over') && warned[0].includes(`process ${ended}`) && now.pid === process.pid && (await fsp.readdir(dir)).join() === LOCK_NAME, `takeLock: a lock whose process has ended is taken over with a warning (${e6 ? `refused: ${e6.message}` : `${warned.join(' | ') || 'no warning'}; now held by ${now.pid}`}; ${(await fsp.readdir(dir)).join(', ')})`);
-      await releaseLock(l2);
+      const stale = `${JSON.stringify({ pid: ended, started: '2026-11-02T08:00:00.000Z', config: 'old.yaml' })}\n`;
+      await fsp.writeFile(lockFile, stale);
+      let why3 = 'taken';
+      try { await takeLock(dir); } catch (x) { why3 = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      const left3 = (await fsp.readdir(dir)).join(', ');
+      ok(gone && !pidRunning(ended) && why3.includes(lockFile) && why3.includes(`process ${ended}`) && why3.includes('never taken over') && (await fsp.readFile(lockFile, 'utf8')) === stale && left3 === LOCK_NAME, `takeLock: a lock whose process has ended is refused, naming the lock and its PID, and left as it was (${why3}; ${left3})`);
+      // a lock that names no process
+      await fsp.writeFile(lockFile, 'not a lock this tool wrote\n');
+      let why4 = 'taken';
+      try { await takeLock(dir); } catch (x) { why4 = x instanceof UsageError ? x.message : `not a usage error: ${x.message}`; }
+      const left4 = (await fsp.readdir(dir)).join(', ');
+      ok(why4.includes(lockFile) && why4.includes('it names no process') && (await fsp.readFile(lockFile, 'utf8')) === 'not a lock this tool wrote\n' && left4 === LOCK_NAME, `takeLock: a lock that names no process is refused and left as it was (${why4}; ${left4})`);
       await fsp.rm(lockFile, { force: true });
       // the lock's name is the export's own: no output may take it
       const f = path.join(dir, 'lock.yaml');
@@ -5985,40 +6247,33 @@ export function manifestBuilder({ files, missing, generated, toolSha, versions, 
 
 // One export at a time per out folder: <out_dir>/.export-lock, holding the run's PID and start time. It is made
 // exclusively: written whole under a name of this run's own and linked to .export-lock, which fails when a lock is
-// there, so a lock never appears half-written. A lock whose PID no longer runs is taken over with a warning: moved
-// aside under a name of this run's own and dropped only if what was moved is the lock that was read (otherwise
-// another run took it over first, and it goes back), so two runs that find one stale lock can't both take it. A
-// lock whose PID runs stops the run with a usage error naming the lock and its PID.
+// there, so a lock never appears half-written. A lock that is there always stops the run with a usage error naming
+// it: a lock whose PID runs belongs to another export, and a lock whose PID no longer runs (or that names none) was
+// left by an export that ended without letting go of it. That one is never taken over, because two runs that each
+// found it stale could both go ahead (Codex's review, 2026-11-06): the message says to check that no export into the
+// folder runs and delete it.
 const LOCK_NAME = '.export-lock';
 function pidRunning(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
-async function takeLock(outDir, info = {}, warn = log) {
-  const file = path.join(outDir, LOCK_NAME), tag = () => `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+async function takeLock(outDir, info = {}) {
+  const file = path.join(outDir, LOCK_NAME);
   const body = `${JSON.stringify({ pid: process.pid, started: new Date().toISOString(), ...info })}\n`;
-  const mine = path.join(outDir, `${LOCK_NAME}.new-${tag()}`);
-  await fsp.writeFile(mine, body);
+  const mine = path.join(outDir, `${LOCK_NAME}.new-${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
+  await fsp.writeFile(mine, body, { flag: 'wx' });
   try {
-    let tookOver = null;
+    // a lock that goes between the link and the read (its export just let go of it) is tried again
     for (let k = 0; k < 8; k++) {
-      try {
-        await fsp.link(mine, file);
-        if (tookOver) warn(`  warning: took over ${file}: the export that held it (process ${tookOver.pid ?? 'unknown: the lock recorded none'}${tookOver.started ? `, started ${tookOver.started}` : ''}) is no longer running`);
-        return { file, body, released: false };
-      } catch (e) { if (e.code !== 'EEXIST') throw e; }
+      try { await fsp.link(mine, file); return { file, body, released: false }; } catch (e) { if (e.code !== 'EEXIST') throw e; }
       let text;
       try { text = await fsp.readFile(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
       let held = null;
       try { held = JSON.parse(text); } catch { /* not a lock this tool wrote: nothing runs it */ }
       if (pidRunning(held?.pid)) throw new UsageError(`out_dir is in use: ${file} is held by process ${held.pid}${held.started ? ` (started ${held.started})` : ''}, another export into ${outDir}; wait for it to finish (if process ${held.pid} is not an export, delete the lock)`);
-      const aside = path.join(outDir, `${LOCK_NAME}.stale-${tag()}`);
-      try { await fsp.rename(file, aside); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
-      if ((await fsp.readFile(aside, 'utf8').catch(() => null)) !== text) { await fsp.link(aside, file).catch(() => {}); await fsp.rm(aside, { force: true }); continue; }
-      await fsp.rm(aside, { force: true });
-      tookOver = held || {};
+      throw new UsageError(`out_dir: ${file} was left by an export that is no longer running (${Number.isInteger(held?.pid) ? `process ${held.pid}` : 'it names no process'}${held?.started ? `, started ${held.started}` : ''}); a lock is never taken over, so check that no export into ${outDir} is running, then delete the lock and run again`);
     }
-    throw new UsageError(`out_dir: ${file} could not be taken (other exports took it each time)`);
+    throw new UsageError(`out_dir: ${file} could not be taken (it came and went each time)`);
   } finally { await fsp.rm(mine, { force: true }); }
 }
 // Lets go of a lock takeLock gave: the file is deleted only while it is still this run's.
@@ -6069,20 +6324,24 @@ function destinationErrors(outDir, rels) {
 
 // Publishing. Every file, the manifest last, is first written under a temporary name beside its place
 // (.NAME.export-tmp-PID, which the list of files not in the manifest skips), and only once all of them are there is
-// each renamed over its place, in order, so the manifest is renamed last. A failure or a stop before the renames
-// removes the temporary files and any folder made for them, and leaves out_dir as it was. The renames take a
+// each renamed over its place, in order, so the manifest is renamed last. Each temporary file is made exclusively
+// (never written through a link): a file or link already under its name (left by an earlier run that had this PID,
+// or put there by something else) stops the publishing before anything is written, and is left alone (Codex's
+// review, 2026-11-06). A failure or a stop before the renames removes the temporary files this run made and any
+// folder made for them, and leaves out_dir as it was. The renames take a
 // moment, and a stop during them can leave some files new under the old manifest (the temporary files not renamed
 // yet are still removed). items: { rel, from } (a file to copy) or { rel, text }, the manifest last. copy and
 // rename stand in for the file system in the self-test. A failure is thrown with publishPhase (checking, staging or
 // renaming), renamed (how many files were renamed into place) and, from the check, pathErrors.
-async function publish(outDir, items, { copy = (from, to) => fsp.copyFile(from, to, fs.constants.COPYFILE_FICLONE), rename = fsp.rename } = {}) {
+async function publish(outDir, items, { copy = (from, to) => fsp.copyFile(from, to, fs.constants.COPYFILE_FICLONE | fs.constants.COPYFILE_EXCL), rename = fsp.rename } = {}) {
   const staged = [], made = [];
   let renamed = 0, phase = 'checking';
-  // the temporary files not renamed yet, then the folders made for them that are empty again
+  // the temporary files this run made that aren't renamed yet, then the folders made for them that are empty again
   const cleanup = () => {
-    for (const s of staged) if (!s.done) { try { fs.unlinkSync(s.tmp); } catch { /* not made yet, or gone */ } }
+    for (const s of staged) if (s.mine && !s.done) { try { fs.unlinkSync(s.tmp); } catch { /* not made yet, or gone */ } }
     for (const [dir, first] of [...made].reverse()) removeMadeDirsSync(dir, first);
   };
+  const leftover = (tmp) => new Error(`not published: ${path.relative(outDir, tmp)} is already there (a file or link left by an earlier run, or put there by something else); it was left alone: delete it and run again`);
   onStop.add(cleanup);
   try {
     const away = destinationErrors(outDir, items.map((it) => it.rel));
@@ -6092,10 +6351,15 @@ async function publish(outDir, items, { copy = (from, to) => fsp.copyFile(from, 
       const dest = path.join(outDir, it.rel), dir = path.dirname(dest);
       const first = await fsp.mkdir(dir, { recursive: true });
       if (first) made.push([dir, first]);
-      const s = { tmp: path.join(dir, `.${path.basename(dest)}.export-tmp-${process.pid}`), dest, done: false };
+      const s = { tmp: path.join(dir, `.${path.basename(dest)}.export-tmp-${process.pid}`), dest, mine: false, done: false };
       staged.push(s);
-      if (it.text != null) await fsp.writeFile(s.tmp, it.text);
-      else await copy(it.from, s.tmp);
+      if (await fsp.lstat(s.tmp).then(() => true, () => false)) throw leftover(s.tmp);
+      // the run's own from here, so a stop while it is written removes it, unless something else made it first
+      s.mine = true;
+      try {
+        if (it.text != null) await fsp.writeFile(s.tmp, it.text, { flag: 'wx' });
+        else await copy(it.from, s.tmp);
+      } catch (e) { if (e.code === 'EEXIST') { s.mine = false; throw leftover(s.tmp); } throw e; }
     }
     phase = 'renaming';
     for (const s of staged) { await rename(s.tmp, s.dest); s.done = true; renamed++; }
@@ -6198,7 +6462,7 @@ async function main(argv = process.argv.slice(2), hooks = {}) {
   armStopHandlers();
   onStop.add(stop);
   try {
-    state.lock = await takeLock(cfg.outDir, { config: relRepo(cfg.path) }, log);
+    state.lock = await takeLock(cfg.outDir, { config: relRepo(cfg.path) });
     // every folder in out_dir that the config's files go into must stay inside it once links are followed: checked
     // here, so a run that could never publish stops at once, and again just before publishing
     const away = destinationErrors(cfg.outDir, cfg.outputRels);
@@ -6214,11 +6478,12 @@ async function main(argv = process.argv.slice(2), hooks = {}) {
 
 // One export run, between taking out_dir's lock and letting it go (main): returns the exit code. state.tmpDir: its
 // temporary folder, which main removes; state.published: whether it wrote out_dir. hooks.browserCheck stands in for
-// browserCheck, and hooks.publish for publish's file system calls (copy, rename), in the self-test.
+// browserCheck, hooks.publish for publish's file system calls (copy, rename) and hooks.renderJob for Blender's render
+// jobs (runRenderJob), in the self-test.
 async function runExport(cfg, cli, state, hooks = {}) {
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-'));
   state.tmpDir = tmpDir;
-  const ctx = { jobs: cli.jobs, tmpDir, cacheDir: cli.cache, evidenceDir: cfg.evidenceDir, crops: cli.crops && !!cfg.evidenceDir, keepTextures: cli.keepTextures, renderSize: cli.renderSize, ktx2Float: !!cfg.ktx2FloatDir, render: cfg.render };
+  const ctx = { jobs: cli.jobs, tmpDir, cacheDir: cli.cache, evidenceDir: cfg.evidenceDir, crops: cli.crops && !!cfg.evidenceDir, keepTextures: cli.keepTextures, renderSize: cli.renderSize, ktx2Float: !!cfg.ktx2FloatDir, render: cfg.render, renderJob: hooks.renderJob };
   // the macOS build: part of every cached AAC encode's key (afconvertCached)
   if (ctx.cacheDir) { try { ctx.osBuild = (await run('/usr/bin/sw_vers', ['-buildVersion'])).stdout.trim() || null; } catch { ctx.osBuild = null; } }
   if (ctx.evidenceDir) await fsp.mkdir(ctx.evidenceDir, { recursive: true });
@@ -6279,7 +6544,7 @@ async function runExport(cfg, cli, state, hooks = {}) {
     await pool(models.filter((m) => m.files), Math.min(3, cli.jobs + 1), async (m) => {
       const asset = assetOf(m.id);
       try { await renderModel(m, asset, ctx); log(`  rendered ${m.id}${m.flags.some((f) => f.startsWith('render ')) ? ' (render check flagged at the start sizes)' : ''}`); }
-      catch (e) { if (asset.renderCheck !== 'none') m.flags.push(`render check not run: Blender failed (${e.message.split('\n').slice(0, 2).join(' ')})`); else m.warnings.push(`render failed: ${e.message.split('\n')[0]}`); log(`  render failed ${m.id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
+      catch (e) { if (asset.renderCheck !== 'none') m.errors.push(`render check not run: Blender failed (${e.message.split('\n').slice(0, 2).join(' ')})`); else m.warnings.push(`render failed: ${e.message.split('\n')[0]}`); log(`  render failed ${m.id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
       m.ok = m.errors.length === 0;
       if (m.ok) { replace(m, await sizeByRenders(m, asset, ctx)); logTrials(m); }
     });
@@ -6321,6 +6586,7 @@ async function runExport(cfg, cli, state, hooks = {}) {
     const exported = { at: new Date(started).toISOString(), tool_sha256: toolSha, config: { path: relRepo(cfg.path), sha256: cfg.sha256 }, settings_sha256: cfg.allAssets.get(r.id).settingsSha256 };
     if (r.kind === 'file') {
       entries.push({ id: r.id, kind: 'file', path: asset.path, bytes: r.web.bytes, brotli_bytes: br('web'), served_bytes: served(r.web.bytes, br('web')), sha256: r.web.sha256, before_first_play: asset.beforeFirstPlay, source: { path: relRepo(r.source.path), sha256: r.source.sha256, bytes: r.source.bytes }, settings: { copied: true }, exported });
+      if (asset.note !== undefined) entries[entries.length - 1].note = asset.note;
       continue;
     }
     const [we, pe] = ext[r.kind];
@@ -6365,6 +6631,7 @@ async function runExport(cfg, cli, state, hooks = {}) {
     if (r.source.resources) e.source.resources = r.source.resources;
     e.settings = r.settings;
     if (r.flags.length) e.quality_flags = r.flags;
+    if (asset.note !== undefined) e.note = asset.note;
     e.exported = exported;
     entries.push(e);
   }
@@ -6379,6 +6646,8 @@ async function runExport(cfg, cli, state, hooks = {}) {
     if (old) ({ kept, errors: mergeErrors, bfpChanged } = await mergeKept(old, new Set(entries.map((e) => e.id)), cfg, bq));
     if (mergeErrors.length) mergeErrors.push('--only merges into the manifest only when every other file still matches it: run the whole config (or use --out for a separate folder)');
   }
+  // A kept entry's note is the config's now (notes are not part of what an entry's files depend on).
+  for (const k of kept) { const n = cfg.allAssets.get(k.id)?.note; if (n === undefined) delete k.note; else k.note = n; }
   const order = new Map(cfg.allIds.map((id, i) => [id, i]));
   const files = [...entries, ...kept].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9) || (a.id < b.id ? -1 : 1));
   const missing = cfg.allIds.filter((id) => !files.some((e) => e.id === id));

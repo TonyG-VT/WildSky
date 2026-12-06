@@ -2,33 +2,46 @@
 // measurement.frame_times, gap 29).
 //
 // The method is chosen once, with `m1 gpu-method`, into H/gpu-method.json { method, decided, by, evidence }:
-//   xctrace       xcrun xctrace record --template 'Metal System Trace' --all-processes over each R9 phase,
-//                 exported (table metal-gpu-intervals) and filtered to the browser's GPU process: the GPU's busy
-//                 time in each frame interval. NOT VERIFIED on this Mac: recording needs the admin right
-//                 com.apple.dt.instruments.process.analysis, which asks for a password on every recording, so
-//                 no recording was ever made (see probeMethod).
-//   chrome-trace  Chrome's own trace (categories gpu, disabled-by-default-gpu.service, viz,
-//                 disabled-by-default-devtools.timeline.frame, plus toplevel for the tasks): the GPU process's
-//                 task time in each frame interval. It measures the GPU process's CPU work, not the GPU's own
-//                 time (gap 26).
-//   iokit         gpustat.py at 20 Hz: the device's utilisation × the frame interval.
-// Frames are the build's presented frames from the trace (PipelineReporter, trace.mjs); the probe's frames are
-// its drawn() calls (stream frames, [n, raf_ts, call_ts]). The check passes when the counts are within 1% and
-// the p95 intervals within 1 ms (GAPS.crossCheck).
+//   xctrace           xcrun xctrace record --template 'Metal System Trace' --all-processes over each R9 phase,
+//                     exported (table metal-gpu-intervals) and filtered to the browser's GPU process: the GPU's busy
+//                     time in each frame interval. NOT VERIFIED on this Mac: recording needs the admin right
+//                     com.apple.dt.instruments.process.analysis, which asks for a password on every recording, so
+//                     no recording was ever made (see probeMethod).
+//   gpu-process-time  the GPU process's own GPU time: the sum of AppUsage[].accumulatedGPUTime over its IOKit user
+//                     clients (AGXDeviceUserClient), read by macos/gpuproc.py at GAPS.gpuproc_hz through each R9
+//                     phase with no permission; the rise over each sample interval, over the build's drawn frames in
+//                     it. GPU-side, so render size and shader cost show, the browser's own compositing included, as
+//                     the spec says of xctrace. The spec's method when Instruments can't record without a password
+//                     (measurement.gpu_time in kit 1.0.0, BOC-71; gap 26 settled), so probeMethod picks it then.
+//   chrome-trace      Chrome's own trace (categories gpu, disabled-by-default-gpu.service, viz,
+//                     disabled-by-default-devtools.timeline.frame, plus toplevel for the tasks): the GPU process's
+//                     task time in each frame interval. It measures the GPU process's CPU work, not the GPU's own
+//                     time, so the spec uses Chrome's trace only for the frame cross-check (measurement.frame_times).
+//                     As a method it stays for the harness's tests (`m1 gpu-method --set chrome-trace`); the report
+//                     and the decision record use the method the spec names. The gpu job records gpu-process-time
+//                     beside it (gpu.json phases[].also).
+//   iokit             gpustat.py at 20 Hz: the device's utilisation × the frame interval. For the harness's tests
+//                     only, as chrome-trace is.
+// Every method splits its time at the build's own frames, the probe's drawn() calls (stream frames, [n, raf_ts,
+// call_ts]), one frame per distinct rAF timestamp as the report counts them (§9.1): the trace's presented frames
+// (PipelineReporter, trace.mjs) only cross-check them, so extra compositor frames can't cut a build's GPU time per
+// frame (review findings, 2026-11-05). The check passes when the counts are within 1% and the p95 intervals within
+// 1 ms (GAPS.crossCheck); a failed check never voids a run (the build causes it, §7.9): the report shows it to the
+// lead.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { spawn } from 'node:child_process';
 import { TOOLS, GAPS } from './defaults.mjs';
-import { run } from './proc.mjs';
+import { run, ndjsonChild as spawnNdjson } from './proc.mjs';
 import { cut, isoNow } from '../lib/util.mjs';
 
-export const METHODS = Object.freeze(['xctrace', 'chrome-trace', 'iokit']);
+export const METHODS = Object.freeze(['xctrace', 'gpu-process-time', 'chrome-trace', 'iokit']);
 
 // ---- the method file ----------------------------------------------------------------------------------
 
 export function readMethod(path) {
   if (!existsSync(path)) {
-    const err = new Error(`no GPU method chosen: ${path} is missing (run \`m1 gpu-method --probe\` or \`m1 gpu-method --set chrome-trace\` first, DESIGN.md §7.5)`);
+    const err = new Error(`no GPU method chosen: ${path} is missing (run \`m1 gpu-method --probe\` first, DESIGN.md §7.5)`);
     err.code = 'NO_METHOD';
     throw err;
   }
@@ -95,16 +108,27 @@ export async function probeMethod() {
   ev.rights = rights;
   const analysis = rights['com.apple.dt.instruments.process.analysis'];
   const silent = ev.developer_mode && rightIsSilent(analysis);
+  // the GPU-side fallback: the GPU processes' own GPU time from IOKit, read with no permission (gpuproc.py list)
+  const gp = await sh(TOOLS.python, ['-I', TOOLS.gpuproc, 'list']);
+  let gpList = null;
+  try { gpList = gp.code === 0 ? JSON.parse(gp.out) : null; } catch { gpList = null; }
+  ev.gpuproc = Array.isArray(gpList) ? { processes: gpList.length, with_gpu_time: gpList.filter((x) => x.ns > 0).length } : { error: cut(gp.out, 300) };
+  const gpOk = Array.isArray(gpList) && gpList.some((x) => x.ns > 0);
+  // measurement.gpu_time (kit 1.0.0): when Instruments can't record without a password, the GPU time macOS counts
+  // for Chrome's GPU process, for every build alike; Chrome's own trace serves only the frame cross-check
+  const fallback = 'gpu-process-time';
+  const fallbackWhy = "so the method is the GPU time macOS counts for Chrome's GPU process, read from IOKit with no permission (gpu-process-time, macos/gpuproc.py), as measurement.gpu_time says for that case; Chrome's own trace serves only the frame cross-check (measurement.frame_times)."
+    + (gpOk ? '' : ` Warning: gpuproc.py found no process with GPU time just now (${JSON.stringify(ev.gpuproc).slice(0, 200)}), so check that a gpu run's gpu.json has its GPU process samples.`);
   let method, why;
   if (!ev.xctrace) {
-    method = 'chrome-trace';
-    why = 'xctrace is not installed';
+    method = fallback;
+    why = `xctrace is not installed, ${fallbackWhy}`;
   } else if (!silent) {
-    method = 'chrome-trace';
+    method = fallback;
     why = [
       ev.developer_mode ? null : 'Developer Mode is off (DevToolsSecurity -status)',
       rightIsSilent(analysis) ? null : `the right com.apple.dt.instruments.process.analysis asks an administrator for a password${analysis && analysis.shared === false ? ' on every recording (shared: false)' : ''}`,
-    ].filter(Boolean).join('; ') + '. Metal System Trace over all processes would put a macOS password prompt in front of every recording, so the fallback, Chrome\'s GPU-process trace, is the method.';
+    ].filter(Boolean).join('; ') + `. Metal System Trace over all processes would put a macOS password prompt in front of every recording, ${fallbackWhy}`;
   } else {
     method = 'xctrace';
     why = 'Developer Mode is on and the Instruments analysis right needs no password';
@@ -130,16 +154,29 @@ export function intervals(times) {
   return out;
 }
 
-// The probe's frame times (page ms) inside [from, to]: raf_ts where the probe has it, else call_ts.
-export function probeFrameTimes(frameRows, from, to) {
-  const t = [];
+// The build's frames (page ms) inside [from, to], as the report counts them (§9.1, frames.mjs): one frame per
+// distinct rAF timestamp of its drawn() calls, a further call at a timestamp already drawn at, or one with no rAF
+// time (outside a rAF callback), being no frame. A window none of whose calls had a rAF time (a worker build that
+// passes no time, gap 53) falls back to the calls' own times, so its GPU time is still split: { times, by }.
+export function probeFrames(frameRows, from, to) {
+  const raf = [];
+  const call = [];
   for (const row of frameRows) {
     if (!Array.isArray(row)) continue;
-    const v = row[1] != null ? row[1] : row[2];
-    if (typeof v === 'number' && v >= from && v <= to) t.push(v);
+    const r = row[1];
+    const c = row[2];
+    const at = typeof r === 'number' ? r : c;
+    if (typeof at !== 'number' || at < from || at > to) continue;
+    if (typeof r === 'number') raf.push(r);
+    else if (typeof c === 'number') call.push(c);
   }
-  return t.sort((a, b) => a - b);
+  if (!raf.length) return { times: call.sort((a, b) => a - b), by: call.length ? 'call' : 'none' };
+  raf.sort((a, b) => a - b);
+  const times = [];
+  for (const t of raf) if (!times.length || t > times[times.length - 1]) times.push(t);
+  return { times, by: 'raf' };
 }
+export const probeFrameTimes = (frameRows, from, to) => probeFrames(frameRows, from, to).times;
 
 // Phase windows from the probe's phases stream: Map(name → [start_ms, end_ms]).
 export function phaseWindows(phaseRows) {
@@ -223,6 +260,54 @@ export function perFrameIokit(frameTimes, samples, timeOrigin) {
     out.push((s[j].device / 100) * (frameTimes[i] - frameTimes[i - 1]));
   }
   return out;
+}
+
+// GPU ms per frame from the GPU process's GPU time (gpu-process-time): for each interval between consecutive samples,
+// the counter's rise over the build's frames in it; an interval with no frame carries its rise into the next, so no
+// GPU time is dropped. samples: [{ wall_ms, ns }]; frame times in page ms; timeOrigin maps page ms to wall ms.
+// Gives { values, mean } (mean: the whole rise over every frame the samples span).
+export function perFrameGpuProc(frameTimes, samples, timeOrigin) {
+  const s = samples.filter((x) => typeof x.ns === 'number' && typeof x.wall_ms === 'number').sort((a, b) => a.wall_ms - b.wall_ms);
+  const values = [];
+  if (s.length < 2) return { values, mean: null };
+  const f = [...frameTimes].sort((a, b) => a - b);
+  let j = 0;
+  let carry = 0;
+  let total = 0;
+  let frames = 0;
+  // frames before the first sample belong to no interval
+  const first = s[0].wall_ms - timeOrigin;
+  while (j < f.length && f[j] < first) j++;
+  for (let i = 1; i < s.length; i++) {
+    const b = s[i].wall_ms - timeOrigin;
+    let k = 0;
+    while (j < f.length && f[j] < b) { j++; k++; }
+    const rise = Math.max(0, s[i].ns - s[i - 1].ns) / 1e6 + carry;
+    if (!k) { carry = rise; continue; }
+    carry = 0;
+    values.push(rise / k);
+    total += rise;
+    frames += k;
+  }
+  return { values, mean: frames ? total / frames : null };
+}
+
+// Starts gpuproc.py watching one process's GPU time at hz; resolves once its first sample is in (or after
+// wait_ms). Gives { samples, clients, stop() }; samples are { wall_ms, ns }.
+export async function watchGpuProc(pid, { hz, wait_ms = 2000, ndjsonChild = spawnNdjson }) {
+  const w = { pid, samples: [], clients: null, error: null };
+  let first;
+  const got = new Promise((res) => { first = res; });
+  w.child = ndjsonChild(TOOLS.python, ['-I', TOOLS.gpuproc, 'watch', '--hz', String(hz), '--pid', String(pid)], (l) => {
+    if (typeof l.clients === 'number') { w.clients = l.clients; return; }
+    const ns = l?.ns?.[String(pid)];
+    if (typeof l.t === 'number' && typeof ns === 'number') { w.samples.push({ wall_ms: l.t, ns }); first(); }
+  });
+  const timer = new Promise((res) => setTimeout(res, wait_ms));
+  await Promise.race([got, timer]);
+  if (!w.samples.length) w.error = `gpuproc.py gave no sample within ${wait_ms} ms${w.child.stderr() ? `: ${cut(w.child.stderr(), 200)}` : ''}`;
+  w.stop = async () => { await w.child.stop(); return w; };
+  return w;
 }
 
 export function summary(values, method) {

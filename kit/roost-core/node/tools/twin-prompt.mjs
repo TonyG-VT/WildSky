@@ -2,7 +2,10 @@
 // from the spec alone (kit/roost-core/DESIGN.md, The twin). The prompt holds only spec text, copied word for
 // word from the files at run time: the interface parts of kit/roost-core/DESIGN.md, the roost_core gaps of
 // kit/harness/DESIGN.md, the parts of kit/m1-roost.yaml that roost-core serves, and the slice contract's roost
-// mission and Tassel rules. It never holds roost-core's source, built files or golden cases.
+// mission and Tassel rules. It never holds roost-core's source, built files or golden cases. Since kit 1.0.0 the
+// YAML holds nothing of Tassel's help ladder or the lines, which builds never call for (roost_core.not_called):
+// the twin gets the real game's numbers from the design (API, The real game's numbers) and its rules from there
+// and from the contract.
 //
 //   node tools/twin-prompt.mjs [--out FILE]      (default: ~/ai-runs/harness/twin/prompt.md, or $M1_HOME/twin/)
 //
@@ -143,19 +146,15 @@ const gaps = mdSection(harness, '### roost_core', 'kit/harness/DESIGN.md');
 const KIT_PATHS = [
   ['piece', 'numbers'],
   ['piece', 'start'],
+  ['piece', 'out', { key: 'build_off_choice', is: 'BOC-103' }],
+  ['piece', 'out', { key: 'build_off_choice', is: 'BOC-104' }],
   ['roost_core'],
-  ['tassel', 'asking'],
   ['tassel', 'pointing_the_way'],
-  ['tassel', 'help'],
-  ['tassel', 'quiet_during'],
-  ['tassel', 'lines_never_overlap'],
   ['gearlings', 'count'],
   ['gearlings', 'who_is_where'],
   ['gearlings', 'follow'],
   ['gearlings', 'going_home'],
   ['roost', 'perches', 'what'],
-  ['rafi', 'reactions'],
-  ['audio', 'lines', 'ids'],
   ['test_hook', 'golden'],
   ['test_hook', 'state_fields', { key: 'field', is: 'roost_core' }],
   ['test_hook', 'event_types', { key: 'type', is: 'roost-core-call' }],
@@ -180,7 +179,7 @@ const intro = `You are a helper started by the lead Claude; nobody can answer qu
 
 # The job
 
-Write an independent twin of roost-core: one standalone JavaScript ES module that behaves exactly as the specification below says roost-core behaves. roost-core is a small engine-free module, written separately by the lead, that decides the numbers, the help, the way and the line queue of the roost piece in Aetherwild, a browser 3D game for first graders. Your twin will run side by side with roost-core on 100,000 random call sequences, legal and illegal calls mixed, and every answer, every log entry and the snapshot after every call will be compared as JSON text, so that each disagreement shows where one of the two misreads the spec. Your reading of the spec must be your own: there is no roost-core code in this folder, and you must not look for any anywhere else.
+Write an independent twin of roost-core: one standalone JavaScript ES module that behaves exactly as the specification below says roost-core behaves. roost-core is a small engine-free module, written separately by the lead, that decides the numbers and the way of the roost piece in Aetherwild, a browser 3D game for first graders, and keeps a help ladder and a line queue for the real game, calls the piece's builds never make (part 3, roost_core.not_called). Your twin models all of it, those calls included. It will run side by side with roost-core on 100,000 random call sequences, legal and illegal calls mixed, and every answer, every log entry and the snapshot after every call will be compared as JSON text, so that each disagreement shows where one of the two misreads the spec. Your reading of the spec must be your own: there is no roost-core code in this folder, and you must not look for any anywhere else.
 
 # Where
 
@@ -210,7 +209,7 @@ It has four parts, each copied word for word from its file:
 
 const outro = `# Checking it
 
-- \`node\` is on your PATH. Import your module and try it: make roosts, run calls and check each answer against the spec. For example: each of the six orders of the three groups ends with tally 10 and done true; the help timeline (the first offer 20 s after reaching the roost, a decline 10 s after an offer opens and no offer for the 90 s after it, taps 3999 and 4000 ms apart); the line queue, with Tassel lines pausing and resuming while quiet; every refusal reason and detail; every setup; and replay and logToCase giving back a log that onCall made.
+- \`node\` is on your PATH. Import your module and try it: make roosts, run calls and check each answer against the spec. For example: each of the six orders of the three groups ends with tally 10 and done true; the real game's help timeline (the first offer 20 s after reaching the roost, a decline 10 s after an offer opens and no offer for the 90 s after it, taps 3999 and 4000 ms apart); its line queue, with Tassel lines pausing and resuming while quiet; every refusal reason and detail; every setup; and replay and logToCase giving back a log that onCall made.
 
 Reply with a short summary and the list of files you changed.
 
@@ -239,7 +238,7 @@ for (const f of readdirSync(SRC).filter((n) => n.endsWith('.ts') && n !== 'types
     if (prompt.includes(line)) fail(`the prompt holds a line of src/${f}: ${line}`);
   }
 }
-for (const banned of ['src/core.ts', 'src/guide.ts', 'src/golden.ts', 'src/index.ts', 'roost-core.mjs', 'roost-core.js', 'golden/order-']) {
+for (const banned of ['src/core.ts', 'src/guide.ts', 'src/golden.ts', 'src/index.ts', 'src/real-game.ts', 'src/spec-data.ts', 'roost-core.mjs', 'roost-core.js', 'golden/order-', 'real-game/cases']) {
   if (prompt.includes(banned)) fail(`the prompt names "${banned}"`);
 }
 

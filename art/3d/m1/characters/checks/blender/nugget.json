@@ -1,0 +1,106 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/nugget.glb",
+ "name": "nugget",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.04,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 8
+  },
+  "meshes_blender": {
+   "body": 12391,
+   "eye.L": 130,
+   "eyelid.L": 265,
+   "eye.R": 130,
+   "eyelid.R": 265,
+   "key-collar": 86,
+   "key": 250,
+   "nugget.collision": 98
+  },
+  "triangles_blender": 10394,
+  "triangles_gltf": 10394,
+  "vertices_blender": 13615,
+  "vertices_gltf": 13615,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 9,
+  "animations_gltf": 9,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "run t=1.600 eyelid.R"
+  },
+  "per_clip_worst_node_mm": {
+   "move": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   },
+   "happy": {
+    "other_nodes": 0.0
+   },
+   "idle": {
+    "other_nodes": 0.0
+   },
+   "peek": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1113,
+   -0.1093,
+   0.0
+  ],
+  "max": [
+   0.1092,
+   0.178,
+   0.3183
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/nugget_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/nugget_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "move",
+  "perch",
+  "happy",
+  "idle",
+  "peek",
+  "run",
+  "drop",
+  "blink",
+  "key_turn"
+ ],
+ "tiles": 40,
+ "engine": "BLENDER_EEVEE"
+}

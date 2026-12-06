@@ -64,7 +64,8 @@
     "remove": [
       "old-key",
       "old-eyes"
-    ]
+    ],
+    "max_texture": 4096
   },
   "champ": {
     "straighten_head": {
@@ -91,6 +92,18 @@
       "proud": 0.5,
       "cover_margin_cm": 0.1,
       "why": "Tripo's sockets are 1.5 to 1.6 cm in radius. The kit's 2.0 cm eyes, 60 percent proud, look bulging on Champ's small head next to the reference, where the eyes are smaller and sit half in the head under a brass hood. 1.78 cm is the smallest eye that still covers each socket's rim with 0.1 cm to spare; each eye is centred on its own socket. Remove this block to get the kit's own eyes."
+    },
+    "grin": {
+      "x_cm": -0.15,
+      "step_cm": 0.05,
+      "min_green_ratio": 0.6,
+      "max_step_cm": 0.4,
+      "margin_cm": 0.05,
+      "points_per_half": 12,
+      "end_fade": 0.12,
+      "end_radius": 0.6,
+      "end_sink": 0.35,
+      "why": "DC-24's grin with both corners on the muzzle. The kit lays face.smile through rays cast straight back across its width, centred on x 0, but Tripo's muzzle is lopsided: its middle is about 0.15 cm to Champ's right (the eyes' middle is at -0.1, the nostrils' at -0.16, the snout's crease at -0.25) and on the left it ends about 0.4 cm sooner, so the kit's left corner landed on the cheek behind the muzzle's bulge and the grin ran back about 1 cm across the brown cheek to a blunt end, seen from the side and the three-quarter views (the reference's grin turns up at the muzzle's edge). So the curve is laid again from x_cm, each half as long as it can be, up to half the width, while every ray along it lands on the muzzle's tan paint (G/R over min_green_ratio: the tan is about 0.67, the coat 0.51) without stepping back off its bulge (max_step_cm), less margin_cm where the paint cut it short; each half curves up the full drop_cm to its own corner, and over the last end_fade of each half the tube narrows to end_radius and sinks to end_sink radius under the muzzle, so the corners end carved into the wood, not in flat caps."
     },
     "tulip": {
       "middle_proud_cm": 0.3,
@@ -123,7 +136,14 @@
             0
           ],
           "mirror": false,
-          "sprig_cm": 5.6
+          "sprig_cm": 5.6,
+          "donor": {
+            "offset_cm": [
+              0.0,
+              0.0,
+              -6.5
+            ]
+          }
         },
         {
           "centre": [
@@ -142,7 +162,14 @@
             0
           ],
           "mirror": true,
-          "sprig_cm": 5.4
+          "sprig_cm": 5.4,
+          "donor": {
+            "offset_cm": [
+              0.0,
+              0.0,
+              6.5
+            ]
+          }
         },
         {
           "centre": [
@@ -161,7 +188,15 @@
             0
           ],
           "mirror": true,
-          "sprig_cm": 5.6
+          "sprig_cm": 5.6,
+          "donor": {
+            "mirror_x": true,
+            "offset_cm": [
+              0.0,
+              0.0,
+              -6.5
+            ]
+          }
         },
         {
           "centre": [
@@ -180,15 +215,26 @@
             0
           ],
           "mirror": false,
-          "sprig_cm": 5.4
+          "sprig_cm": 5.4,
+          "donor": {
+            "mirror_x": true,
+            "offset_cm": [
+              0.0,
+              0.0,
+              6.5
+            ]
+          },
+          "ring": {
+            "ring_cm": 0.8
+          }
         }
       ],
       "edge_soft_cm": 0.06,
       "neck": {
         "axis": [
-          0.065,
-          0.874,
-          0.481
+          0.0,
+          0.96,
+          0.28
         ],
         "body_centre": [
           0.49,
@@ -203,15 +249,562 @@
         "cap_radius_cm": 6.0,
         "hidden_radius_cm": 6.5,
         "inset_cm": 0.4,
-        "body_rise_cm": 0.6,
-        "head_rise_cm": 0.3
+        "body_rise_cm": 0.0,
+        "head_rise_cm": 0.3,
+        "body_dome_cm": 0.0,
+        "head_sleeve": {
+          "length_cm": 2.0,
+          "shrink_cm": 0.1,
+          "dome_cm": 0.6,
+          "segments": 64
+        },
+        "plane": {
+          "max_seg_cm": 0.3,
+          "falloff_cm": 2.0,
+          "body_inset_cm": 0.1,
+          "reshade_min_cm": 0.01
+        }
       },
-      "why": "Tripo carved the design's 'few simple cream folk-painted leaves' as crumpled spiky shards, one with a see-through hole and inside-out faces, and left the neck open on both sides of its seam, so a nod or a turn showed the hollow inside. The four leaf patches (boxes from the cream faces of the build: shoulders at y 15.3-21.8, z 4.3-9.1; haunches at y 16.3-22.1, z -10.1 to -4.4) are laid back onto the body's smooth surface and repainted as one flat cream sprig each, mirrored on the right side; faces that show their backs are turned. The neck: each part's opening is cleared back to the split's seam (on the body, the faces the outer skin can't reach without crossing the seam or a doubled edge; on the head, the flat split caps and the fins, bowties and specks within hidden_radius_cm), and nothing else of the skin is cut, so the front of the neck keeps its carved surface. Each opening is closed by a plug: a fill out to a circle inset_cm inside its rim, a collar rising body_rise_cm up into the head (head_rise_cm down into the body for the head's) and a dome a third of the circle's radius, painted with the plain chestnut under the rim.",
+      "doubled_max_faces": 8,
+      "fan_offset_cm": 0.001,
+      "untwist_rings": 0,
+      "untwist_fill_cm": 8.0,
+      "why": "Tripo carved the design's 'few simple cream folk-painted leaves' as crumpled spiky shards, one with a see-through hole and inside-out faces, and left the neck open on both sides of its seam, so a nod or a turn showed the hollow inside. The four leaf patches (boxes from the cream faces of the build: shoulders at y 15.3-21.8, z 4.3-9.1; haunches at y 16.3-22.1, z -10.1 to -4.4) are laid back onto the body's smooth surface and repainted as one flat cream sprig each, mirrored on the right side, on clean chestnut wood (base colour, normal map and roughness) taken from the flank's clean middle (donor: offset_cm, mirror_x) and meeting Tripo's paint over rim_band_cm (rim_band_normal_cm for the normal map); faces that show their backs are turned (AQ-21). Round the right haunch's patch Tripo's old leaf left its outline in the normal map and paint just outside the patch, so a ring ring_cm wide there is painted from the same donor (the patch is then the donor's up to its rim). clone paints the right flank's smeared streaks over (DC-20). The neck: each part's opening is cleared back to the split's seam (on the body, the faces the outer skin can't reach without crossing the seam or a doubled edge; on the head, the flat split caps and the fins, bowties and specks within hidden_radius_cm), and nothing else of the skin is cut, so the front of the neck keeps its carved surface. Both rims are first drawn onto one joint plane square to axis (plane), the circle the head turns in; skin that moves less than reshade_min_cm keeps its own shading (re-deriving it far out in the falloff turned a sliver in a crease of the right shoulder inside out and darkened the faces round it: a dark notch). The body's opening is closed by a flat plug inset_cm inside its rim (body_rise_cm and body_dome_cm 0); the head's by a sleeve (head_sleeve: a tube length_cm long, shrink_cm inside the rim, down into the body, closed by a dome_cm dome), painted plain chestnut, so a nod or a turn shows painted wood, never the hollow inside or a ledge (AQ-19, AQ-29, MOT3-02). spike_fill_cm: the largest loop filled where a face hung by two open edges was dropped (AQ-20). Before that, every edge with three or more faces is undone, so the body is closed and can be drawn single-sided (AQ-26): a patch of up to doubled_max_faces faces bounded all round by such edges (Tripo laid one quad at the back of the right hind leg twice, once on each diagonal) loses the layer whose going leaves the flatter surface; where two sheets touch along one edge (the front of that leg, a speck by the right front leaf), each sheet gets its own edge, its copy of the edge's end set fan_offset_cm into its own faces so no later weld joins them again. Where the skin turns over through itself (a knot of slivers in the left front leaf's patch that no winding can pair up), the shortest loop of faces along which the winding turns over (and untwist_rings rings of faces round it) is cut out and the hole, if it is no more than untwist_fill_cm round, is filled.",
       "decal": {
         "px": 512,
         "pad_px": 6
       },
-      "fill_max_cm": 16.0
+      "fill_max_cm": 16.0,
+      "rim_band_cm": 1.0,
+      "source_radius_cm": 9.0,
+      "clone": [
+        {
+          "centre": [
+            -6.4,
+            19.4,
+            -0.2
+          ],
+          "radii": [
+            3.2,
+            4.6,
+            4.4
+          ],
+          "mirror_x": true,
+          "offset_cm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fade": 0.3,
+          "why": "DC-20: the right flank's smeared horizontal streaks between its two sprigs, painted from the left flank's clean wood at the mirrored place"
+        }
+      ],
+      "spike_fill_cm": 3.0,
+      "rim_band_normal_cm": 0.35
+    },
+    "texture_sets": {
+      "sets": [
+        {
+          "parts": [
+            "head"
+          ],
+          "name": "head",
+          "size": 1024,
+          "px_per_cm": 32.0
+        },
+        {
+          "parts": [
+            "body"
+          ],
+          "name": "body",
+          "size": 1024,
+          "px_per_cm": 16.5
+        },
+        {
+          "parts": [
+            "tail",
+            "mane"
+          ],
+          "name": "carved",
+          "size": 1024,
+          "px_per_cm": 19.5
+        }
+      ],
+      "why": "AQ-17: Tripo's one atlas, at the kit's 1024 px, gave the head only 13.5 px per game cm (the body 18.7), cut into many small islands, with the leaves on a 512 px texture of their own. Each kept part now gets a fresh unwrap and a 1024 px texture set of its own, baked from what it looks like after the repairs: the head 32.5, the body 16.6 and the tail with the carved mane 21.8 px per game cm, the most each part's area packs into 1024 px (px_per_cm is the target the build checks); the mane's shell joins the head after its bake. source.max_texture 4096 keeps Tripo's own maps at full size for these bakes; the file's textures are 1024. No object goes into a bake with more than 10000 faces: past that Blender's tangent space (MikkTSpace) adds up its sums in an order that changes from run to run, and the carved set's normal map came out one step different in one texel from one build to the next. So the mane shell's caps are baked as an object of their own (the shell is 11462 faces with them, 9482 without) and welded back on after."
+    },
+    "transplant": {
+      "source": "art/3d/source/tripo/gearlings/champ/carved/tripo-out/champ-mane-hi-541396d2/model.glb",
+      "matrix": [
+        [
+          0.41247580720146915,
+          0.1371893536781898,
+          0.005723123846200682,
+          0.0024906433261397158
+        ],
+        [
+          -0.13718630435908474,
+          0.4125149014441445,
+          -0.0011569003960776793,
+          0.0043654198735131105
+        ],
+        [
+          -0.005795757542806668,
+          -0.0007083499067512337,
+          0.4346905472524296,
+          0.20843030347080876
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "sink_cm": 0.3,
+      "skip_near": [
+        [
+          4.15,
+          32.65,
+          13.0,
+          2.6
+        ],
+        [
+          -4.15,
+          32.65,
+          13.0,
+          2.6
+        ]
+      ],
+      "head": {
+        "faces": 10000,
+        "min_faces": 2000,
+        "old_min_faces": 40,
+        "membrane_rounds": 80,
+        "smooth_rounds": 40,
+        "island_max_faces": 0,
+        "old_cone": {
+          "slope": 1.0,
+          "soft_deg": 6.0,
+          "band_cm": 2.0,
+          "fade_cm": 0.5,
+          "fade_deg": 20.0
+        }
+      },
+      "tail": {
+        "faces": 4500,
+        "min_faces": 2000,
+        "old_min_faces": 40,
+        "membrane_rounds": 80,
+        "smooth_rounds": 40,
+        "island_max_faces": 400
+      },
+      "reach_cm": 3.0,
+      "closing_rings": 8,
+      "roughness_median": 0.63,
+      "detail_px": 2048,
+      "bake_reach_cm": 0.6,
+      "why": "DC-17: the mane, forelock and tail carved as wood, not piped icing. source is a new Tripo model (task 541396d2, multiview to model from Champ's own four views with only the mane, forelock and tail edited into hand-carved wood, edit task 0673539e; art/3d/source/tripo/gearlings/champ/carved/), placed on the old one by matrix (fitted once by ICP on the head and neck: median 0.11 cm, 90% within 0.33 cm). From it the cream mane-and-forelock and tail-curl faces within reach_cm of their old part, away from the eyes (skip_near), with the chisel grooves between them (closing_rings), in groups of at least min_faces, become shells of their own: smoothed (smooth_rounds, Taubin), decimated to faces and given a detail_px normal map baked from the full-detail shell (bake_reach_cm), roughness shifted to roughness_median (the model came out glossy). The old mane and tail curl are pulled onto a membrane inside them (membrane_rounds); in the tail the small unpainted islands inside the old curl (island_max_faces) go with them, so the old curl's eye no longer pokes out through the new one. Where a shell's open edge comes within sink_near_cm of the old skin (sink_open.near_cm for a wide opening, width_cm or more across: the shell's foot) it sinks sink_cm under it and the shell bends in over sink_rings rings, so nothing folds or spikes; the slits left in the deepest grooves stay where they are. closing_rings is 8 (at 4 the grooves left slits up to 24 cm long). Every open loop is then capped, so both shells are closed; a cap over a loop that lies along the old skin (cap_skin: at least min_near_share of it within near_cm: the mane's foot, the tail's base) is refined to edge_cm and laid depth_cm under the part's surface (smoothed over rounds, kept above the head's joint plane), because one flat fan over the mane's long, winding foot cut through the air in places and showed through a slit by the ear. At the back of the neck the old mane's skin hung past the circle the head turns in and below its plane (out to 1.3 cm, down to 0.7 cm): hidden in the body at rest, it lifted out under the shell's lowest lock as a pale jagged flap when the head nodded or tossed; so once the shell is sunk and capped against it (moving it first crumpled the lowest lock's foot, which was laid on it), every old vertex outside that circle and under head.old_cone.band_cm is swung up about the circle until it lies above the cone rising from it at old_cone.slope (a softplus of the angle, soft_deg, so no face turns over; the seam on the circle stays put).",
+      "sink_near_cm": [
+        0.35,
+        0.7
+      ],
+      "sink_rings": 6,
+      "sink_open": {
+        "width_cm": 0.8,
+        "near_cm": [
+          1.0,
+          1.6
+        ]
+      },
+      "cap_skin": {
+        "edge_cm": 1.5,
+        "depth_cm": 0.4,
+        "near_cm": 0.7,
+        "min_near_share": 0.5,
+        "smooth": 0.5,
+        "rounds": 60,
+        "max_rounds": 12
+      }
+    },
+    "face_shape": {
+      "crease": {
+        "x_cm": -0.25,
+        "y_cm": [
+          24.8,
+          33.0
+        ],
+        "z_min_cm": 12.0,
+        "half_width_cm": 0.6,
+        "min_deg": 20.0,
+        "rounds": 12,
+        "lam": 0.5,
+        "mu": -0.53
+      },
+      "nostrils": [
+        {
+          "xy_cm": [
+            -2.1,
+            29.75
+          ]
+        },
+        {
+          "xy_cm": [
+            1.78,
+            29.8
+          ]
+        }
+      ],
+      "why": "CH-1 and DC-24: Tripo cut each nostril as a small square pocket (under 1 cm across, up to 0.9 cm deep) that reads as a hole and, from the front, as a second pair of eyes; each pocket is taken out and closed with a patch on the muzzle's own surface, and champ.face_paint paints it from the muzzle beside it and presses a small shallow oval dimple into the normal map, in the muzzle's own paint. CH-2's dark smudge down the snout is a fold Tripo left along the face's middle (45-80 degrees between faces over the nose and the muzzle's front); it is smoothed out with Taubin's two-step, so the snout keeps its shape and size."
+    },
+    "face_paint": {
+      "zones": [
+        {
+          "xy_cm": [
+            -3.3,
+            28.15
+          ],
+          "radii_cm": [
+            0.75,
+            0.5
+          ],
+          "clone_cm": [
+            0.9,
+            0.35,
+            0.0
+          ],
+          "z_min_cm": 14.0
+        },
+        {
+          "xy_cm": [
+            3.1,
+            28.2
+          ],
+          "radii_cm": [
+            0.75,
+            0.5
+          ],
+          "clone_cm": [
+            -0.9,
+            0.35,
+            0.0
+          ],
+          "z_min_cm": 14.0
+        },
+        {
+          "at_cm": [
+            3.27,
+            28.5,
+            17.6
+          ],
+          "radius_cm": 0.7,
+          "fade_cm": 0.2,
+          "inpaint": {
+            "dark": 0.75,
+            "grow_px": 1
+          }
+        },
+        {
+          "at_cm": [
+            -3.55,
+            28.3,
+            17.6
+          ],
+          "radius_cm": 0.75,
+          "fade_cm": 0.2,
+          "inpaint": {
+            "dark": 0.75,
+            "grow_px": 1
+          }
+        },
+        {
+          "along": "smile",
+          "radius_cm": 1.0,
+          "fade_cm": 0.3,
+          "inpaint": {
+            "dark": 0.75,
+            "grow_px": 1
+          }
+        },
+        {
+          "xy_cm": [
+            -2.1,
+            29.75
+          ],
+          "patch": true,
+          "fade_cm": 0.3,
+          "clone_cm": [
+            0.0,
+            -1.2,
+            0.0
+          ],
+          "dimple": {
+            "radii_cm": [
+              0.26,
+              0.32
+            ],
+            "depth_cm": 0.08
+          }
+        },
+        {
+          "xy_cm": [
+            1.78,
+            29.8
+          ],
+          "patch": true,
+          "fade_cm": 0.3,
+          "clone_cm": [
+            0.0,
+            -1.2,
+            0.0
+          ],
+          "dimple": {
+            "radii_cm": [
+              0.26,
+              0.32
+            ],
+            "depth_cm": 0.08
+          }
+        }
+      ],
+      "why": "The nostril patches and the old mouth's two dashes (DC-24's 'two short, separate dark dashes') are painted from the muzzle beside them (base colour, roughness and the normal map's grain), so the dimples and the new grin are the only marks on the muzzle; each nostril's dimple (0.52 x 0.64 cm, 0.08 cm deep) is pressed into the normal map, in the muzzle's own colour (CH-1: small, shallow, never a second pair of eyes). The old mouth's dark marks left round the new grin are filled in from the paint round them (the zones with inpaint: texels darker than dark times the coat's lightness, grown by grow_px, filled from their neighbours): a ball at each corner of the grin (at_cm, radius_cm) and a band along the kit's smile (along: smile)."
+    },
+    "wear": {
+      "color": "#CFA06A",
+      "coat": "#6F381A",
+      "coat_tol": 0.12,
+      "bare_roughness": 0.78,
+      "grain": {
+        "colour": 0.1,
+        "roughness": 0.05,
+        "relief": 0.035
+      },
+      "edges": {
+        "from": 0.55,
+        "full": 1.3,
+        "breakup_cm": 0.35,
+        "breakup": 0.45
+      },
+      "chips": {
+        "size_cm": 0.22,
+        "from": 0.93
+      },
+      "parts": {
+        "body": {
+          "grain_dirs": [
+            [
+              -1000000000.0,
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            [
+              4.5,
+              [
+                0.0,
+                1.0,
+                0.0
+              ]
+            ],
+            [
+              12.5,
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          ],
+          "grain_blend_cm": 1.0,
+          "across_cm": 0.45,
+          "along_cm": 3.0,
+          "hooves": {
+            "below_cm": 10.0,
+            "band_cm": 1.5,
+            "ragged_cm": 1.1
+          },
+          "seed": 7
+        },
+        "head": {
+          "grain_dirs": [
+            [
+              -1000000000.0,
+              [
+                0.0,
+                -0.42,
+                0.91
+              ]
+            ]
+          ],
+          "across_cm": 0.3,
+          "along_cm": 2.0,
+          "seed": 13,
+          "edges": {
+            "from": 0.3,
+            "full": 0.75
+          }
+        }
+      },
+      "why": "CH-2 (the reference's 'fine wood grain and pale worn edges around the hooves, legs, ears, and neck joint'): painted into the body's and the head's new texture sets. grain: a fine grain along the wood in the base colour, roughness and normal map. Where the paint wears through to the pale beech (color, roughness bare_roughness), only on the chestnut coat (coat, coat_tol): edges (from, full: the surface's convexity; the head's own lower thresholds reach the ears' rims and tips), a ragged band round the hooves above the rockers (parts.body.hooves), a ragged, broken band each side of the neck's joint circle (joint: centre and axis as the head's pivot, band_cm, ragged_cm, breakup), fine scratches along the grain (scratches) and a few small chips (chips).",
+      "joint": {
+        "centre": [
+          0.32,
+          24.04,
+          6.8
+        ],
+        "axis": [
+          0.0,
+          0.96,
+          0.28
+        ],
+        "band_cm": 0.3,
+        "ragged_cm": 0.3,
+        "radius_cm": 6.5,
+        "breakup_cm": 0.6,
+        "breakup": 0.35
+      },
+      "scratches": {
+        "width_cm": 0.09,
+        "length_cm": 1.1,
+        "from": 0.9,
+        "strength": 0.75
+      }
+    },
+    "triangles": {
+      "ratio": 0.25,
+      "rock_deg": [
+        -21,
+        0,
+        21
+      ],
+      "poses": [
+        {},
+        {
+          "head": {
+            "x": 14
+          },
+          "tail": {
+            "x": 9
+          }
+        },
+        {
+          "head": {
+            "x": -14
+          },
+          "tail": {
+            "x": -9
+          }
+        },
+        {
+          "head": {
+            "y": 22
+          },
+          "tail": {
+            "y": 15
+          }
+        },
+        {
+          "head": {
+            "y": -22
+          },
+          "tail": {
+            "y": -15
+          }
+        },
+        {
+          "head": {
+            "x": 14,
+            "y": 22
+          },
+          "tail": {
+            "x": 9,
+            "y": 15
+          }
+        },
+        {
+          "head": {
+            "x": 14,
+            "y": -22
+          },
+          "tail": {
+            "x": -9,
+            "y": 15
+          }
+        },
+        {
+          "head": {
+            "x": -14,
+            "y": 22
+          },
+          "tail": {
+            "x": 9,
+            "y": -15
+          }
+        },
+        {
+          "head": {
+            "x": -14,
+            "y": -22
+          },
+          "tail": {
+            "x": -9,
+            "y": -15
+          }
+        }
+      ],
+      "rides": {
+        "head": [
+          "eye.L",
+          "eye.R",
+          "eyelid.L",
+          "eyelid.R",
+          "smile"
+        ]
+      },
+      "parts": {
+        "head": {
+          "with": [
+            "eye.L",
+            "eye.R",
+            "eyelid.L",
+            "eyelid.R",
+            "smile",
+            "body",
+            "key-collar"
+          ]
+        },
+        "body": {
+          "with": [
+            "head",
+            "eye.L",
+            "eye.R",
+            "eyelid.L",
+            "eyelid.R",
+            "smile",
+            "tail",
+            "key-collar"
+          ]
+        },
+        "tail": {
+          "with": [
+            "body",
+            "key-collar"
+          ]
+        }
+      },
+      "why": "AQ-16: decimate what rarely shows. The faces no camera sees in any of these poses (the clips' extremes of the head and tail, rocked either way) go down to a quarter of their triangles."
+    },
+    "winding": {
+      "parts": [
+        "head",
+        "tail",
+        "body"
+      ],
+      "unfold_deg": 150,
+      "cap_deg": 150,
+      "collapse_max_cm": 0.5,
+      "why": "AQ-26: a part with no open edge and no edge with three faces gets its faces wound one consistent way, outward, so the kit draws it single-sided (back-face culling then hides nothing that should show); a part that isn't closed is left two-sided. A sliver folded over all its neighbours (each bend over unfold_deg) shows its back once the winding agrees, so it is taken out first: one whose shortest edge is under collapse_max_cm has that edge collapsed (its corners move a few millimetres at most); a longer cap (its widest corner over cap_deg, lying on the edge across from it, as on the legs, where a collapse moved vertices a centimetre and left a facet) goes and the face across that edge runs round that corner instead (or, where that face is a needle, the corner goes onto the edge), so nothing moves by more than the cap's height; a longer sliver that can't be closed so is left lying on the faces round it."
     }
   },
   "materials": {
@@ -240,9 +833,9 @@
     },
     "head": {
       "pivot": [
-        0.5,
-        23.53,
-        8.8
+        0.32,
+        24.04,
+        6.8
       ],
       "axes": {
         "x": [
@@ -252,8 +845,8 @@
         ],
         "y": [
           0.0,
-          0.874,
-          0.481
+          0.96,
+          0.28
         ]
       },
       "parent": "body",
@@ -264,7 +857,7 @@
         "tilt": "z"
       },
       "extras": {
-        "joint": "the centre of the neck seam ring; local y runs up the neck (29 degrees forward of vertical), so turning about it keeps the seam in its plane",
+        "joint": "the centre of the neck's joint circle; local y runs up the neck (16 degrees forward of vertical), square to the circle both parts' rims are drawn onto, so turning about it keeps the seam closed",
         "never_above_rest_deg": 0
       }
     },
@@ -340,13 +933,29 @@
     "lids": {
       "rest_deg": 26
     },
-    "why": "x and y are the middle of the two sockets after the head is straightened; champ.face_fit centres each eye on its own socket. rest_deg 26 lets the brass lid hood the top of each eye as in the reference while the eyes stay bright and wide open (32 looked sleepy), and tilt_deg 5 lowers the lids' outer corners a touch for a kind face."
+    "why": "x and y are the middle of the two sockets after the head is straightened; champ.face_fit centres each eye on its own socket. rest_deg 26 lets the brass lid hood the top of each eye as in the reference while the eyes stay bright and wide open (32 looked sleepy), and tilt_deg 5 lowers the lids' outer corners a touch for a kind face. smile (DC-24): the kit's closed grin in the dark paint the other smiles use, one continuous line up to 6.6 cm across the lower front of the muzzle, curving up 1.0 cm at both corners, 0.36 cm thick (2.9 mm in the game) so it reads from the roost; champ.grin lays it again on the muzzle's middle with each corner where the muzzle's paint ends.",
+    "smile": {
+      "y": 28.25,
+      "width_cm": 6.6,
+      "drop_cm": 1.0,
+      "radius_cm": 0.18
+    }
   },
   "carry_spot": {
-    "at": [0.3, 24.42, -8.9],
+    "at": [
+      0.3,
+      24.42,
+      -8.9
+    ],
     "parent": "body",
     "snap": false,
-    "seat": {"margin_cm": 0.12, "flat_cm": 1.2, "falloff_cm": 1.2, "edge_cm": 1.2, "refine_cm": 0.5},
+    "seat": {
+      "margin_cm": 0.12,
+      "flat_cm": 1.2,
+      "falloff_cm": 1.2,
+      "edge_cm": 1.2,
+      "refine_cm": 0.5
+    },
     "why": "The design: it carries its bun on its rump, behind the key. MOT-06: the old spot, on the level back 5.1 cm behind the key's shank, was inside the turning tulip's sweep for the motion critic's 5.6 x 3.5 cm bun (the tulip reaches 4.3 cm from its shank as it turns). The spot is now 5.8 cm behind the shank, at the top of the rump where it starts to curve down (20 degrees), as far back as the bigger bun stays clear of the tail: both buns stand clear of the key through its whole turn, the collar and the tail (the kit's carry check). The kit presses a shallow level seat into the rump there (seat): shaped to the buns' round undersides lowered by 0.12 cm, pressed down up to 0.3 cm toward the key and raised up to 0.4 cm toward the tail within 1.2 cm of the spot, with a 1.2 cm fall-off that keeps it clear of the collar. The node is level (snap false), 0.1 cm above the seat's bottom; without the bun the seat doesn't show."
   },
   "chirp": {
@@ -381,15 +990,37 @@
     "key_turns_per_rock": 0.5,
     "key_turns_while": "the forward rock (still on the back rock)",
     "perch": "rockers level, head up at rest, perfectly still",
-    "loop_cycles": {"move": 2, "excited": 6},
+    "loop_cycles": {
+      "move": 2,
+      "excited": 6
+    },
     "run_gait": "a proud leaping gallop: lands on the back of its rockers, rolls forward over them (rolling, not sliding) and leaps off the front, rocking back in the air to land again; head nod, tail flick, the key half a turn on each forward rock (clip run)",
     "run_top_rate_cycles_per_s": 3,
     "run_stride_grows_from_m_per_s": 0.321,
     "run_contact_sweep_m": 0.1072,
-    "run_hop": {"3.5": {"length_m": 1.1667, "rise_m": 0.1124, "contact_s": 0.0306}, "4.0": {"length_m": 1.3333, "rise_m": 0.1152, "contact_s": 0.0268}, "5.0": {"length_m": 1.6667, "rise_m": 0.1193, "contact_s": 0.0214}},
+    "run_hop": {
+      "3.5": {
+        "length_m": 1.1667,
+        "rise_m": 0.1124,
+        "contact_s": 0.0306
+      },
+      "4.0": {
+        "length_m": 1.3333,
+        "rise_m": 0.1152,
+        "contact_s": 0.0268
+      },
+      "5.0": {
+        "length_m": 1.6667,
+        "rise_m": 0.1193,
+        "contact_s": 0.0214
+      }
+    },
     "run_lean_deg": 0,
     "walk_to_run": "Below 0.321 m/s code plays move, its cycle rate rising with the speed (v / 0.107 m a cycle) up to 3 cycles a second, which it reaches at 0.321 m/s. Above that the rate holds and the stride grows: code plays run at 3 cycles a second (3 hops a second), crossfading from move over 0.25 s with the two in step, and moves the root at the speed v. Each hop is v / 3 m long and rises 9.81 x (1/3 - 0.1072/v)^2 / 8 m, so at 3.5 m/s 1.17 m long, 11.2 cm high; at 4.0 m/s 1.33 m long, 11.5 cm high; at 5.0 m/s 1.67 m long, 11.9 cm high; code scales the clip's root rise (up_keys_m, made at 4.0 m/s) by that rise over the clip's own and stretches each contact to 0.1072 / v s (the ground the body covers over a planted rocker roll), taking the time from the flight after it, so every contact still plants without sliding. Below 0.321 m/s it crossfades back to move.",
-    "drop_made_for_m": [0.1, 4.0],
+    "drop_made_for_m": [
+      0.1,
+      4.0
+    ],
     "drop_fit": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower",
     "why": {
       "stride_m": "forward travel per rock cycle: the 10-degree forward rock rolled out on the 0.306 m rockers (2 x 0.306 x 0.1745 rad); the design: each forward rock scoots it a little way, like a slow gallop. Every Gearling takes the same time to the gate and round its lap, so code sets the rocks per second from that time and this stride",
@@ -435,18 +1066,72 @@
     }
   },
   "clips": {
-    "move": {"seconds": 2.0, "channels": [
-      {"node": "body", "rotate": "x", "deg": 10, "cycles": 2},
-      {"node": "body", "move": "z", "cm": 6.68, "cycles": 2},
-      {"node": "head", "rotate": "x", "deg": 7, "wave": "bounce", "phase": 0.25, "cycles": 2},
-      {"node": "key", "rotate": "y", "turns": 1.0, "steps": 2, "hold": 0.5}
-    ], "note": "two rock cycles: each forward rock rolls the rockers (code moves the root as they roll, stride_m a cycle) and turns the key half a turn; it holds on the back rock, where the rockers scoot (the design's rocking gallop). Two cycles make one whole key turn, so the loop has no jump"},
-    "excited": {"seconds": 3.6, "channels": [
-      {"node": "body", "rotate": "x", "deg": 18, "cycles": 6},
-      {"node": "body", "move": "z", "cm": 12.03, "cycles": 6},
-      {"node": "head", "rotate": "x", "deg": 6, "wave": "bounce", "cycles": 6, "phase": 0.25},
-      {"node": "key", "rotate": "y", "turns": 3.0, "steps": 6, "hold": 0.5}
-    ], "note": "a wild rock on the spot, 18 degrees each way, six rocks, the key turning half a turn on each forward rock: three whole turns over the clip, so the loop has no jump"},
+    "move": {
+      "seconds": 2.0,
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 10,
+          "cycles": 2
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "cm": 6.68,
+          "cycles": 2
+        },
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 7,
+          "wave": "bounce",
+          "phase": 0.25,
+          "cycles": 2
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 1.0,
+          "steps": 2,
+          "hold": 0.5
+        }
+      ],
+      "note": "two rock cycles: each forward rock rolls the rockers (code moves the root as they roll, stride_m a cycle) and turns the key half a turn; it holds on the back rock, where the rockers scoot (the design's rocking gallop). Two cycles make one whole key turn, so the loop has no jump"
+    },
+    "excited": {
+      "seconds": 3.6,
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "x",
+          "deg": 18,
+          "cycles": 6
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "cm": 12.03,
+          "cycles": 6
+        },
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 6,
+          "wave": "bounce",
+          "cycles": 6,
+          "phase": 0.25
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 3.0,
+          "steps": 6,
+          "hold": 0.5
+        }
+      ],
+      "note": "a wild rock on the spot, 18 degrees each way, six rocks, the key turning half a turn on each forward rock: three whole turns over the clip, so the loop has no jump"
+    },
     "toss": {
       "seconds": 0.6,
       "channels": [
@@ -485,26 +1170,356 @@
         }
       ]
     },
-    "run": {"recipe": "bound", "speed_m_per_s": 4.0, "rate_cycles_per_s": 3, "cycles": 2, "dofs": {"rock": {"node": "body", "rotate": "x"}, "by": {"node": "body", "move": "y"}}, "contacts": [
-      {"at": 0.0, "parts": ["body"], "advance": ["rock", -10, 10], "height": "by"}
-    ], "channels": [
-      {"node": "head", "rotate": "x", "deg": 9, "wave": "bounce", "cycles": 2, "phase": 0.12},
-      {"node": "tail", "rotate": "x", "deg": 9, "cycles": 2, "phase": 0.6},
-      {"node": "key", "rotate": "y", "turns": 1, "steps": 2, "hold": 0.5}
-    ], "note": "the run at 4.0 m/s, looping: a proud leaping gallop, three leaps a second, 1.33 m each: it lands on the back of its rockers, nose up, rolls forward over them (rolling, not sliding), 10 degrees each way like its walk's rock, and leaps off the front, nose down, rocking back in the air to land again; the head nods on every leap, the tail flicks, and the key turns half a turn on each forward rock"},
-    "drop": {"recipe": "drop", "drop_m": 1.0, "edge_forward_m": 0.08, "made_for_m": [0.1, 4.0], "phases": [
-      {"stance": "ready", "seconds": 0.75, "stands_on": ["body"]},
-      {"flight": "hop", "launch_m_per_s": [1.0, 1.4], "to_m": -1.0, "fit": true, "from": ["body"]},
-      {"stance": "landing", "seconds": 1.7, "stands_on": ["body"]}
-    ], "channels": [
-      {"node": "body", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.3, -10.0], [0.75, 12.0], [1.366252, 12.0], [1.726252, 33.0], [2.056252, 19.0], [2.356252, 26.5], [2.626252, 24.0]], "ease": true},
-      {"node": "body", "rotate": "x", "keys_deg": [[0.75, 0.0], [1.366252, -24.0]]},
-      {"node": "body", "move": "z", "keys_cm": [[0.0, 0.0], [0.3, -6.675884], [0.75, 8.011061], [1.366252, 8.011061], [1.726252, 22.030418], [2.056252, 12.68418], [2.356252, 17.691094], [2.626252, 16.022123]], "ease": true},
-      {"node": "body", "move": "z", "keys_cm": [[0.75, 0.0], [1.366252, -16.022123]]},
-      {"node": "head", "rotate": "x", "keys_deg": [[0.0, 0.0], [0.3, -6.0], [0.75, 6.0], [1.05, -5.0], [1.366252, -4.0], [1.726252, 8.0], [2.056252, -3.0], [2.356252, 3.0], [2.626252, 0.0], [2.816252, 14.0], [3.016252, 0.0]], "ease": true},
-      {"node": "tail", "rotate": "x", "keys_deg": [[0.75, 0.0], [1.0, -8.0], [1.366252, 0.0], [1.566252, 8.0], [1.816252, 0.0]], "ease": true},
-      {"node": "tail", "rotate": "y", "keys_deg": [[2.626252, 0.0], [2.816252, 15.0], [3.016252, 0.0]], "ease": true},
-      {"node": "key", "rotate": "y", "keys_deg": [[0.3, 0.0], [0.75, 180.0], [1.366252, 360.0], [1.726252, 540.0], [2.056252, 540.0], [2.356252, 720.0]], "ease": true}
-    ], "fit": {"flight": "hop", "launch_m_per_s": [1.0, 1.4], "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"}, "note": "its own way down a drop where the player dropped, a proud show jump: it rocks back on its rockers (10 degrees) and forward (12), and leaps off the front of them (rising 10 cm), rocking back in the air to land on the back of its rockers, nose up (12 degrees); it rolls forward over them and rocks to a stop (9, 5, 2.5 degrees), rolling, never sliding (the body moves 0.668 cm drawn per degree of rock on the ground, rocker_radius_m), then tosses its head proudly and flicks its tail; the head nods with each forward rock and the key turns half a turn on each, and one through the leap (two turns in all). Made for a 1.0 m drop; fit says how code fits it to another height"}
+    "run": {
+      "recipe": "bound",
+      "speed_m_per_s": 4.0,
+      "rate_cycles_per_s": 3,
+      "cycles": 2,
+      "dofs": {
+        "rock": {
+          "node": "body",
+          "rotate": "x"
+        },
+        "by": {
+          "node": "body",
+          "move": "y"
+        }
+      },
+      "contacts": [
+        {
+          "at": 0.0,
+          "parts": [
+            "body"
+          ],
+          "advance": [
+            "rock",
+            -10,
+            10
+          ],
+          "height": "by"
+        }
+      ],
+      "channels": [
+        {
+          "node": "head",
+          "rotate": "x",
+          "deg": 9,
+          "wave": "bounce",
+          "cycles": 2,
+          "phase": 0.12
+        },
+        {
+          "node": "tail",
+          "rotate": "x",
+          "deg": 9,
+          "cycles": 2,
+          "phase": 0.6
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "turns": 1,
+          "steps": 2,
+          "hold": 0.5
+        }
+      ],
+      "note": "the run at 4.0 m/s, looping: a proud leaping gallop, three leaps a second, 1.33 m each: it lands on the back of its rockers, nose up, rolls forward over them (rolling, not sliding), 10 degrees each way like its walk's rock, and leaps off the front, nose down, rocking back in the air to land again; the head nods on every leap, the tail flicks, and the key turns half a turn on each forward rock"
+    },
+    "drop": {
+      "recipe": "drop",
+      "drop_m": 1.0,
+      "edge_forward_m": 0.08,
+      "made_for_m": [
+        0.1,
+        4.0
+      ],
+      "phases": [
+        {
+          "stance": "ready",
+          "seconds": 0.75,
+          "stands_on": [
+            "body"
+          ]
+        },
+        {
+          "flight": "hop",
+          "launch_m_per_s": [
+            1.0,
+            1.4
+          ],
+          "to_m": -1.0,
+          "fit": true,
+          "from": [
+            "body"
+          ]
+        },
+        {
+          "stance": "landing",
+          "seconds": 1.7,
+          "stands_on": [
+            "body"
+          ]
+        }
+      ],
+      "channels": [
+        {
+          "node": "body",
+          "rotate": "x",
+          "keys_deg": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.3,
+              -10.0
+            ],
+            [
+              0.75,
+              12.0
+            ],
+            [
+              1.366252,
+              12.0
+            ],
+            [
+              1.726252,
+              33.0
+            ],
+            [
+              2.056252,
+              19.0
+            ],
+            [
+              2.356252,
+              26.5
+            ],
+            [
+              2.626252,
+              24.0
+            ]
+          ],
+          "ease": true
+        },
+        {
+          "node": "body",
+          "rotate": "x",
+          "keys_deg": [
+            [
+              0.75,
+              0.0
+            ],
+            [
+              1.366252,
+              -24.0
+            ]
+          ]
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "keys_cm": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.3,
+              -6.675884
+            ],
+            [
+              0.75,
+              8.011061
+            ],
+            [
+              1.366252,
+              8.011061
+            ],
+            [
+              1.726252,
+              22.030418
+            ],
+            [
+              2.056252,
+              12.68418
+            ],
+            [
+              2.356252,
+              17.691094
+            ],
+            [
+              2.626252,
+              16.022123
+            ]
+          ],
+          "ease": true
+        },
+        {
+          "node": "body",
+          "move": "z",
+          "keys_cm": [
+            [
+              0.75,
+              0.0
+            ],
+            [
+              1.366252,
+              -16.022123
+            ]
+          ]
+        },
+        {
+          "node": "head",
+          "rotate": "x",
+          "keys_deg": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.3,
+              0.0
+            ],
+            [
+              0.75,
+              6.0
+            ],
+            [
+              1.05,
+              0.0
+            ],
+            [
+              1.366252,
+              0.0
+            ],
+            [
+              1.726252,
+              8.0
+            ],
+            [
+              2.056252,
+              0.0
+            ],
+            [
+              2.356252,
+              3.0
+            ],
+            [
+              2.626252,
+              0.0
+            ],
+            [
+              2.816252,
+              14.0
+            ],
+            [
+              3.016252,
+              0.0
+            ]
+          ],
+          "ease": true
+        },
+        {
+          "node": "tail",
+          "rotate": "x",
+          "keys_deg": [
+            [
+              0.75,
+              0.0
+            ],
+            [
+              1.0,
+              -8.0
+            ],
+            [
+              1.366252,
+              0.0
+            ],
+            [
+              1.566252,
+              8.0
+            ],
+            [
+              1.816252,
+              0.0
+            ]
+          ],
+          "ease": true
+        },
+        {
+          "node": "tail",
+          "rotate": "y",
+          "keys_deg": [
+            [
+              2.626252,
+              0.0
+            ],
+            [
+              2.816252,
+              15.0
+            ],
+            [
+              3.016252,
+              0.0
+            ]
+          ],
+          "ease": true
+        },
+        {
+          "node": "key",
+          "rotate": "y",
+          "keys_deg": [
+            [
+              0.3,
+              0.0
+            ],
+            [
+              0.75,
+              180.0
+            ],
+            [
+              1.366252,
+              360.0
+            ],
+            [
+              1.726252,
+              540.0
+            ],
+            [
+              2.056252,
+              540.0
+            ],
+            [
+              2.356252,
+              720.0
+            ]
+          ],
+          "ease": true
+        }
+      ],
+      "fit": {
+        "flight": "hop",
+        "launch_m_per_s": [
+          1.0,
+          1.4
+        ],
+        "rule": "for a drop of H m (0.1 to 4.0), code plays the clip as made up to the hop event; from hop to landing it maps the clip's flight onto the air time (1.4 + sqrt(1.96 + 19.62 H)) / 9.81 s, the root rising 1.4 tau - 4.905 tau^2 m from the ledge and going 1 tau m forward (tau: the time since the hop event), the flight's channels stretched to fit; from the landing event on it plays the rest as made, H m lower"
+      },
+      "note": "its own way down a drop where the player dropped, a proud show jump: it rocks back on its rockers (10 degrees) and forward (12), and leaps off the front of them (rising 10 cm), rocking back in the air to land on the back of its rockers, nose up (12 degrees); it rolls forward over them and rocks to a stop (9, 5, 2.5 degrees), rolling, never sliding (the body moves 0.668 cm drawn per degree of rock on the ground, rocker_radius_m), then tosses its head proudly and flicks its tail; the head nods with each forward rock and comes back to rest, never above it (head_up_max_deg: lifting the face sank the carved mane's lowest locks 2.3 mm into the withers and opened the neck's dome behind them), and the key turns half a turn on each, and one through the leap (two turns in all). Made for a 1.0 m drop; fit says how code fits it to another height"
+    }
+  },
+  "collision": {
+    "shape": "box",
+    "size_cm": [
+      16.8,
+      42.45,
+      42.5
+    ],
+    "center": [
+      0.0,
+      21.225,
+      0.58
+    ],
+    "why": "G-11: the fitted box (16.79 x 41.75 x 41.35 cm) holds the rest and perch poses and key_turn; toss and greet_nod put the head's nose up to 8.2 mm (game) past its front and look_around an ear 4.5 mm past its top, so its front and top are widened by those and 1 mm. It is not widened for the rocking clips: move, excited, run and drop rock the whole body up to 21 degrees and roll it along its rockers, up to 79 mm forward and back and 36 mm up; a box round all of that would be about 0.48 m deep, half as deep again as Champ and well past its 0.33 m perch footprint, so it would bump its neighbours on the roost and block paths it never touches. Code that plays those clips can carry the box with the roll (the personality's rocker_radius_m, in the root's extras)."
   }
 }

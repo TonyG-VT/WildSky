@@ -3,7 +3,7 @@
   "name": "way-before-reach",
   "about": "before the roost is reached the way is the roost, from anywhere and needing no positions; just after it, the nearest group",
   "covers": ["tassel.pointing_the_way.goal","roost_core.interface[askWay]"],
-  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":true},
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":{"roost":{"x":0,"z":0},"trellis_bottom":{"x":-21000,"z":3000},"perches":[{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0},{"x":-1280,"z":0},{"x":-640,"z":0},{"x":0,"z":0},{"x":640,"z":0},{"x":1280,"z":0}]},"t":0,"offers":false},
   "create_throws": null,
   "steps": [
     {"call":"askWay","args":[{"player":{"x":5000,"z":30000,"on":"ground"},"lost":{}}],"answer":{"ok":true,"goal":"roost","point":"anchor.roost","at":{"x":0,"z":0}}},

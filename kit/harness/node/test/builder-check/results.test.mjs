@@ -1,12 +1,13 @@
 // The builder check's result (DESIGN.md §10.2): strings cut to 2 KB, lists to 200 items and the file to
 // 1 MB, every cut named; values the page wrote made safe before they reach the result; and the parts of
-// check.mjs that read the page's lines back (capped reads, the hook check, the event count, the requests).
+// check.mjs that read the page's lines back (capped reads, the hook check, the event count, the requests, the
+// guard proxy's refusals, the /m1-kit/ files the build borrowed and the frames' rules).
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MAX_LIST, MAX_RESULT_BYTES, MAX_STRING_BYTES, refusedResult, resultText, safeValue, shapeResult, showValue, RESULT_FORMAT } from '../../../builder-check/results.mjs';
-import { consoleErrors, countEvents, failedRequests, hookCheck, otherOrigins, readLines } from '../../../builder-check/check.mjs';
+import { consoleErrors, countEvents, failedRequests, framesOf, hookCheck, kitBorrowed, otherOrigins, proxyBlocked, readLines } from '../../../builder-check/check.mjs';
 import { kitData, scratch } from './helpers.mjs';
 
 let tmp;
@@ -151,4 +152,81 @@ test('failed requests, console errors and other origins: the probe\'s posts are 
   assert.deepEqual(cons.map((c) => !!c.browser_own), [true, false]);
   const others = otherOrigins([pr], origin);
   assert.deepEqual(others.map((o) => [o.origin, o.reached]), [['https://outside.invalid', false], ['wss://outside.invalid', false]]);
+});
+
+test("a WebSocket to the build's own origin isn't another origin; one that opened (101) reached its origin", () => {
+  const origin = 'https://localhost:9450';
+  const pr = {
+    label: 'check',
+    network: [
+      { url: 'wss://localhost:9450/live', type: 'WebSocket', status: 101, same_origin: true },
+      { url: 'wss://sockets.example/live', type: 'WebSocket', status: 101 },
+      { url: 'wss://refused.example/live', type: 'WebSocket', status: null },
+    ],
+    websockets: [{ url: 'wss://sockets.example/live' }, { url: 'ws://other.example/x' }],
+    console: [],
+  };
+  const others = otherOrigins([pr], origin);
+  assert.deepEqual(others.map((o) => [o.origin, o.kinds, o.reached, o.n]), [
+    ['wss://sockets.example', ['websocket'], true, 1],
+    ['wss://refused.example', ['websocket'], false, 1],
+    ['ws://other.example', ['websocket'], false, 1],
+  ]);
+});
+
+test("the guard proxy's refusals by host and port: Chrome's own hosts are marked, unless a page asked for them", () => {
+  const refused = (target, method = 'CONNECT') => ({ t: 't', method, target, allowed: false });
+  const a = {
+    label: 'check',
+    network: [{ url: 'https://www.gstatic.com/x.css', type: 'Stylesheet', status: null }],
+    proxy: [refused('update.googleapis.com:443'), refused('http://update.googleapis.com/service/update2/json?cup2key=9', 'POST'), refused('www.gstatic.com:443'), refused('fonts.example.com:443'), { t: 't', method: 'CONNECT', target: 'localhost:9451', allowed: true }],
+  };
+  const b = { label: 'route', network: [], proxy: [refused('fonts.example.com:443')] };
+  const got = proxyBlocked([a, b]);
+  assert.deepEqual(got.map((e) => [e.target, e.n, e.chrome_own, e.pages]), [
+    ['fonts.example.com:443', 2, false, ['check', 'route']],
+    ['update.googleapis.com:443', 1, true, ['check']],
+    // a plain proxied request is cut to its host and port: no path or query reaches the result
+    ['update.googleapis.com:80', 1, true, ['check']],
+    // the page asked for www.gstatic.com itself, so its refusal is the build's
+    ['www.gstatic.com:443', 1, false, ['check']],
+  ]);
+  assert.ok(!JSON.stringify(got).includes('cup2key'));
+});
+
+test('the /m1-kit/ files a build loads itself are listed by path, with the pages that loaded them', () => {
+  const got = kitBorrowed([
+    { label: 'check', network: [{ path: '/m1-kit/roost-core.mjs', kit_borrowed: true }, { path: '/m1-kit/probe.js', harness: true }, { path: '/m1-kit/roost-core.mjs', kit_borrowed: true }] },
+    { label: 'route', network: [{ path: '/m1-kit/kit-data.json', kit_borrowed: true }, { path: '/m1-kit/roost-core.mjs', kit_borrowed: true }] },
+  ]);
+  assert.deepEqual(got, [
+    { path: '/m1-kit/roost-core.mjs', n: 3, pages: ['check', 'route'] },
+    { path: '/m1-kit/kit-data.json', n: 1, pages: ['route'] },
+  ]);
+});
+
+test("the frames are read field by field, and each frame rule they break gets a note", () => {
+  const notes = [];
+  const fr = framesOf({ n: 290, p50: 8.3, p95: 9, p99: 10, frame_cap_ms: 15, under_cap: 280, under_cap_share: 0.9655, same_raf: 4, outside_raf: 2, drawn_calls: 296, evil: { deep: 1 } }, notes);
+  assert.deepEqual(Object.keys(fr), ['n', 'p50', 'p95', 'p99', 'frame_cap_ms', 'under_cap', 'under_cap_share', 'same_raf', 'outside_raf', 'drawn_calls', 'call_times']);
+  assert.equal(fr.call_times, null);
+  assert.equal(notes.length, 3);
+  assert.match(notes[0], /^frames: 280 of 290 rAF-time intervals were under the frame cap's 15 ms/);
+  assert.match(notes[1], /drawn\(\) was called 4 time\(s\) at a rAF timestamp already drawn at/);
+  assert.match(notes[2], /2 of 296 drawn\(\) calls came outside a requestAnimationFrame callback/);
+  // what 1.0.0's G4 makes of each (the lead's answer on gap 21): the cap and outside_raf fail G4, same_raf is only reported
+  assert.match(notes[0], /breaks the frame cap and fails G4/);
+  assert.match(notes[1], /no second frame, so the measured runs report it and don't fail it/);
+  assert.doesNotMatch(notes[1], /fails G4/);
+  assert.match(notes[2], /breaks the frame cap .*and fails G4/);
+  const none = [];
+  const worker = framesOf({ n: 0, frame_cap_ms: 15, under_cap: 0, same_raf: 0, outside_raf: 300, drawn_calls: 300, call_times: { n: 299, p50: 16.7, p95: 17, p99: 18, x: 'y' } }, none);
+  assert.deepEqual(worker.call_times, { n: 299, p50: 16.7, p95: 17, p99: 18 });
+  assert.equal(none.length, 2);
+  assert.match(none[1], /no frame intervals could be measured from rAF times/);
+  const clean = [];
+  framesOf({ n: 299, p50: 16.7, p95: 17, p99: 18, frame_cap_ms: 15, under_cap: 0, under_cap_share: 0, same_raf: 0, outside_raf: 0, drawn_calls: 300 }, clean);
+  assert.deepEqual(clean, []);
+  // what a page wrote that isn't a number is dropped
+  assert.equal(framesOf({ n: 'lots', p50: '1' }, []).n, 0);
 });

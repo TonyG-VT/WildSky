@@ -1,0 +1,10 @@
+{"out_dir": "bakery/renders",
+ "res": [1600, 1000],
+ "show_collision": true,
+ "items": [{"glb": "bakery/bakery.glb", "loc": [0, 0, 0]}],
+ "skywright": {"loc": [-0.4, 1.7, 0.03], "rot_z_deg": -60, "clip": "idle", "frame": 1},
+ "ground_box": [-30, -30, 30, 40],
+ "views": [{"name": "bakery_collision_front", "loc": [10.5, -10.0, 7.0], "target": [0.9, 5.5, 1.8], "lens": 28},
+           {"name": "bakery_collision_top", "loc": [0.0, 8.0, 40.0], "target": [0.0, 8.0, 0.0], "ortho": 18.5, "res": [1100, 1400]}],
+ "rects": [[-7.0, 0.0, 7.0, 16.0, 0.0]],
+ "collision_inflate": 0.012}

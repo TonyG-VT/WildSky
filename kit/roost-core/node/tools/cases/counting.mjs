@@ -1,8 +1,9 @@
 // Counting: fill order across batches, goHome with nobody following, a second landed for the same Gearling,
-// what happens at done and after it (roost_core.interface, gearlings.going_home, roost.perches).
-// Every answer below is worked out by hand from the spec; the comments give the reasoning where it isn't plain.
+// and what the calls do once all ten perches are full (roost_core.interface, gearlings.going_home,
+// roost.perches). Every answer below is worked out by hand from the spec; the comments give the reasoning
+// where it isn't plain.
 
-import { LINE, ROOST, adv, ask, create, follow, g, goHome, kase, landed, p, reach, refused, refusalsAfter, say, snap, tap, target, where, xz } from '../golden-dsl.mjs';
+import { ROOST, ask, create, follow, g, goHome, kase, landed, p, reach, refused, refusalsAfter, snap, where, xz } from '../golden-dsl.mjs';
 
 const W = where(0, 4000, 'ground', []);
 
@@ -87,50 +88,11 @@ const allHome = [
 ];
 const afterDone = [
   ...allHome,
-  refused('tapTassel', [W], 'done'),
   refused('follow', [g(4)], 'not-lost', 'perched'),
   refused('goHome', [], 'no-followers'),
   refused('landed', [g(4)], 'not-going-home', 'perched'),
-  ask(W, 'roost', ROOST, xz(0, 0)), // every runaway home: the roost
-  target(W, 0, null),
-  say(LINE.cheer, 4200, 0, 0),
-  adv(4200, false, [[4200, 'line-end', LINE.cheer]], null), // no offers after done
-];
-
-// An offer open at done closes with no event, and the lasting levels end (DESIGN.md, landed).
-const doneClosesOffer = [
-  reach(),
-  follow(4, 1),
-  follow(5, 2),
-  follow(6, 3),
-  follow(7, 4),
-  follow(8, 5),
-  follow(9, 6),
-  goHome([[4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9]]),
-  landed(4, 4),
-  landed(5, 5, 'roof'),
-  landed(6, 6, 'barrel'),
-  landed(7, 7),
-  landed(8, 8),
-  landed(9, 9),
-  // last progress at 0, so the first offer is due at 20000
-  adv(1000, false, [], 20000),
-  tap(W, 2, 'climbed', p(10)), // the only perch not yet full
-  adv(5000, false, [], 20000),
-  tap(W, 3, 'climbed'),
-  adv(9000, false, [], 20000),
-  tap(W, 4, 'climbed'),
-  adv(13000, false, [], 20000),
-  tap(W, 5, 'climbed'),
-  adv(20000, false, [[20000, 'help-offer', 6]], 30000), // the level just above the highest used
-  snap({ help: { level: 5, lasting: [4, 5], offer: { level: 6, opened_at: 20000, closes_at: 30000 }, next_offer_at: null }, next_at: 30000 }),
-  follow(10, 7), // progress doesn't close an open offer
-  goHome([[10, 10]]),
-  adv(21500, false, [], 30000),
-  landed(10, 10, 'long-grass'),
-  snap({ done: true, help: { level: 5, lasting: [], offer: null, next_offer_at: null }, next_at: null }),
-  adv(30000, false, [], null), // the closed offer gives no offer-declined
-  target(W, 0, null),
+  refused('reachRoost', [], 'already-begun'),
+  ask(W, 'roost', ROOST, xz(0, 0)), // every runaway home: the roost, and no position is needed
 ];
 
 export default [
@@ -179,16 +141,9 @@ export default [
   }),
   kase({
     name: 'edge-after-done',
-    about: 'once all ten perches are full: taps are refused as done, follow, goHome and landed have nothing to act on, the way is the roost, helpTarget gives level 0, lines still play and no offer comes',
-    covers: ['roost_core.interface[landed]', 'roost_core.interface[tapTassel]', 'tassel.asking', 'tassel.pointing_the_way.goal', 'rafi.cheer'],
-    create: create({ offers: true }),
-    steps: [...afterDone, snap({ done: true, tally: 10, help: { next_offer_at: null, lasting: [], offer: null }, next_at: null, ...refusalsAfter(afterDone) })],
-  }),
-  kase({
-    name: 'edge-done-closes-offer',
-    about: 'an offer open at done closes with no event, offers stop, and the lasting levels end',
-    covers: ['roost_core.interface[landed]', 'tassel.help.offers.lasting', 'tassel.help.offers.climbing'],
-    create: create({ offers: true }),
-    steps: doneClosesOffer,
+    about: 'once all ten perches are full: follow, goHome and landed have nothing to act on, reachRoost has been made, the way is the roost, and no help offer has come',
+    covers: ['roost_core.interface[landed]', 'roost_core.interface[askWay]', 'tassel.pointing_the_way.goal', 'roost_core.rules'],
+    create: create({ offers: false }),
+    steps: [...afterDone, snap({ done: true, tally: 10, found: ['roof', 'barrel', 'long-grass'], help: { level: 0, next_offer_at: null, lasting: [], offer: null }, next_at: null, ...refusalsAfter(afterDone) })],
   }),
 ];

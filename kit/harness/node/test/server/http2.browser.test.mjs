@@ -89,6 +89,7 @@ const LAUNCH = {
     chromium.launch({
       channel: 'chrome',
       headless: true,
+      chromiumSandbox: true,
       args: [
         `--proxy-server=http://127.0.0.1:${PORT.proxy}`,
         '--proxy-bypass-list=<-loopback>',

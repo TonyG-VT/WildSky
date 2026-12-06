@@ -21,7 +21,11 @@ const norm = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** One closed solid: its id, role, triangles (9 numbers each, world space) and bounds. */
+/**
+ * One closed solid: its id, role, triangles (9 numbers each, world space) and bounds; whether the movement
+ * measure's sweep walks into it (g14) and what it moves with in play (moves: 'door', 'barrel' or null, kit data
+ * colliders[].moves), which the contact measure and G10's view leave out.
+ */
 function makeSolid(src) {
   const tris = Float64Array.from(src.tris);
   const lo = [Infinity, Infinity, Infinity];
@@ -32,7 +36,7 @@ function makeSolid(src) {
       hi[k] = Math.max(hi[k], tris[i + k]);
     }
   }
-  return { id: src.id, role: src.role, node: src.node ?? null, g14: !!src.g14, tris, lo, hi, count: tris.length / 9 };
+  return { id: src.id, role: src.role, node: src.node ?? null, g14: !!src.g14, moves: src.moves ?? null, tris, lo, hi, count: tris.length / 9 };
 }
 
 /** The mock's scene from world.json: every solid, plus the barrel standing at its place (a capsule). */
@@ -347,29 +351,6 @@ export function visible(scene, s, points, { exclude = [] } = {}) {
     }
     return true;
   });
-}
-
-/** The 26 surface points of a 3 × 3 × 3 grid over a box, shrunk to 80% about its middle (§9.2). */
-export function gridPoints(lo, hi) {
-  const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-  const h = [((hi[0] - lo[0]) / 2) * 0.8, ((hi[1] - lo[1]) / 2) * 0.8, ((hi[2] - lo[2]) / 2) * 0.8];
-  const out = [];
-  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) if (i || j || k) out.push([c[0] + h[0] * i, c[1] + h[1] * j, c[2] + h[2] * k]);
-  return out;
-}
-
-/** A 3 × 3 grid over a quad of four corners, shrunk to 80% about its middle (§9.2, tally marks). */
-export function quadPoints(corners) {
-  const out = [];
-  // the grid's 0, 1/2 and 1, shrunk to 80% about the middle
-  for (const u of [0.1, 0.5, 0.9]) {
-    for (const v of [0.1, 0.5, 0.9]) {
-      const a = corners[0].map((x, k) => x + (corners[1][k] - x) * u);
-      const b = corners[3].map((x, k) => x + (corners[2][k] - x) * u);
-      out.push(a.map((x, k) => x + (b[k] - x) * v));
-    }
-  }
-  return out;
 }
 
 export const geom = { sub, dot, cross, len, norm };

@@ -12,7 +12,7 @@ import { goldenJobCommand, loadRoostCore } from '../../report/golden-job.mjs';
 import { expandRunDirs, loadRun, loadRunMeta } from '../../report/inputs.mjs';
 import { runReport } from '../../report/report.mjs';
 import { DEFAULT_SPEC } from '../../report/spec.mjs';
-import { BUILD, endLine, gpuRun, madeUpWorld, readJson, scratch, stateLines, writeKit, writeRun } from './fixtures.mjs';
+import { BUILD, endLine, gpuRun, intervals, madeUpWorld, readJson, scratch, stateLines, warmRun, writeKit, writeRun } from './fixtures.mjs';
 
 let tmp;
 before(() => {
@@ -137,6 +137,28 @@ describe('G6: losses, recoveries and device_loss_recovery', () => {
     assert.equal(s.gate('G6-stability').result, 'fail');
   });
 
+  test('a test run shortened by --test-overrides is held to the loss wait it was served', async () => {
+    const s = await setup('g6-short');
+    const short = (r) => {
+      const kitPath = join(r.dir, 'kit-data.json');
+      const k = JSON.parse(readFileSync(kitPath, 'utf8'));
+      k.n.loss_wait_ms = 20000;
+      writeFileSync(kitPath, JSON.stringify(k));
+    };
+    short(lossRun(s, { browser: 'chrome', moment: 'chimes', way: 'none' }));
+    short(lossRun(s, { browser: 'chrome', moment: 'follow', way: 'in-page', afterMs: 25000 }));
+    lossRun(s, { browser: 'webkit', moment: 'follow', way: 'in-page', afterMs: 25000 });
+    await s.report();
+    const never = s.checkOf('G6-stability', 'chrome g6-loss-chimes: recovery');
+    assert.equal(never.result, 'fail');
+    assert.match(never.why[0], /never recovered \(way none\) within 20000 ms/);
+    const late = s.checkOf('G6-stability', 'chrome g6-loss-follow: recovery');
+    assert.equal(late.result, 'fail');
+    assert.match(late.why[0], /recovered 25000 ms after the loss/);
+    // a run served the kit's own wait is held to it
+    assert.equal(s.checkOf('G6-stability', 'webkit g6-loss-follow: recovery').result, 'pass');
+  });
+
   test('new words on the screen, or a perched Gearling moved, fail the loss', async () => {
     const s = await setup('g6-bad');
     lossRun(s, { browser: 'chrome', moment: 'follow', newText: 'GPU error' });
@@ -148,6 +170,71 @@ describe('G6: losses, recoveries and device_loss_recovery', () => {
     const moved = s.checkOf('G6-stability', 'webkit g6-loss-follow: roost-unchanged');
     assert.equal(moved.result, 'fail');
     assert.match(moved.why.join(' '), /the perched Gearlings changed/);
+  });
+});
+
+// ---- G6: the soak, with lines playing ---------------------------------------------------------------------------------
+
+/**
+ * A soak's events (the warm fixture's soak runs from 1000 ms on the page's clock): a new roost, the intro said and
+ * started, and the roof group found, its found line asked for found_line_ms later and started. `drop` leaves out
+ * events by name: 'starts' (every line-start), 'found-say' (the found line's say and its line-start).
+ */
+function soakEvents(kit, { drop = [] } = {}) {
+  const found = kit.data.ids.lines.find((l) => /\.found-roof$/.test(l));
+  const intro = kit.data.ids.lines.find((l) => /\.intro$/.test(l));
+  const wait = kit.data.n.found_line_ms;
+  const ev = (frame, time_ms, e) => ({ frame, time_ms, t: time_ms - 1000, ...e });
+  const out = [
+    ev(2, 1016.667, { type: 'roost-core-call', call: 'createRoost', args: [], answer: {} }),
+    ev(10, 1150, { type: 'roost-core-call', call: 'say', args: [intro], answer: { starts_at: 150 } }),
+    ev(10, 1150, { type: 'line-start', line: intro, name: 'starts' }),
+    ev(40, 1650, { type: 'roost-core-call', call: 'landed', args: [], answer: { found: 'roof' } }),
+    ev(40 + Math.round(wait / 16.667), 1650 + wait, { type: 'roost-core-call', call: 'say', args: [found], answer: { starts_at: 650 + wait }, name: 'found-say' }),
+    ev(40 + Math.round(wait / 16.667), 1650 + wait, { type: 'line-start', line: found, name: 'found-say' }),
+  ];
+  return out.filter((e) => !drop.some((d) => e.name === d || (d === 'starts' && e.type === 'line-start'))).map(({ name, ...e }) => e);
+}
+
+describe('G6: the soak runs with lines playing', () => {
+  const steady = () => ({ r7: intervals(30), r9: intervals(30) });
+  // a test run's soak is held to the soak_ms it was served (runN)
+  const served = (s, ms) => {
+    const k = structuredClone(s.kit.data);
+    k.n.soak_ms = ms;
+    return k;
+  };
+
+  test('a soak whose lines start passes; say answers with starts_at and no line-start fail, naming the frames', async () => {
+    const s = await setup('g6-lines');
+    warmRun(s.runs, s.kit, { reps: [steady()], soakMs: 4000, served: served(s, 4000), events: soakEvents(s.kit) });
+    warmRun(s.runs, s.kit, { browser: 'safari', reps: [steady()], soakMs: 4000, served: served(s, 4000), events: soakEvents(s.kit, { drop: ['starts'] }) });
+    await s.report();
+    const good = s.checkOf('G6-stability', 'chrome warm: soak lines');
+    assert.equal(good.result, 'pass', JSON.stringify(good.why));
+    assert.deepEqual([good.values.line_starts, good.values.starts_given, good.values.groups_found], [2, 2, 1]);
+    assert.equal(s.checkOf('G6-stability', 'chrome warm: soak').result, 'pass');
+    const bad = s.checkOf('G6-stability', 'safari warm: soak lines');
+    assert.equal(bad.result, 'fail');
+    const why = bad.why.join(' | ');
+    assert.match(why, /frame 10: roost-core's say answer for line\.rafi\.roost\.intro started 1 line\(s\) with no line-start event/);
+    assert.match(why, /no line started during the soak/);
+    // the soak itself (one load, no crash, the whole time) still passes: the lines are their own check
+    assert.equal(s.checkOf('G6-stability', 'safari warm: soak').result, 'pass');
+  });
+
+  test("a group found with no found line asked for fails, unless the soak's end comes first", async () => {
+    const s = await setup('g6-found');
+    warmRun(s.runs, s.kit, { reps: [steady()], soakMs: 4000, served: served(s, 4000), events: soakEvents(s.kit, { drop: ['found-say'] }) });
+    // the soak ends 300 ms after the landing: before found_line_ms and a frame, so the missing line is excused
+    warmRun(s.runs, s.kit, { browser: 'safari', reps: [steady()], soakMs: 950, served: served(s, 950), events: soakEvents(s.kit, { drop: ['found-say'] }) });
+    await s.report();
+    const bad = s.checkOf('G6-stability', 'chrome warm: soak lines');
+    assert.equal(bad.result, 'fail');
+    assert.match(bad.why.join(' | '), /frame 40: the roof group was found and no found line was asked for/);
+    const cut = s.checkOf('G6-stability', 'safari warm: soak lines');
+    assert.equal(cut.result, 'pass', JSON.stringify(cut.why));
+    assert.equal(cut.values.excused.found_lines, 1);
   });
 });
 
@@ -311,8 +398,8 @@ describe('G14 and G15: the feet and the vis points against the scene', () => {
     await s.report({ standInScene: join(s.root, 'world.json') });
     assert.equal(s.checkOf('G14-movement', 'g1-roof-barrel-grass chrome: feet in solids').result, 'pass');
     assert.equal(s.checkOf('G14-movement', 'g1-roof-barrel-grass chrome: feet through solids').result, 'pass');
-    assert.equal(s.checkOf('G15-contact', 'g1-roof-barrel-grass: vis points in shapes').result, 'pass');
-    assert.equal(s.checkOf('G15-contact', 'g1-roof-barrel-grass: grounded feet').result, 'pass');
+    assert.equal(s.checkOf('G15-contact', 'g1-roof-barrel-grass chrome: vis points in shapes').result, 'pass');
+    assert.equal(s.checkOf('G15-contact', 'g1-roof-barrel-grass chrome: grounded feet').result, 'pass');
     const into = s.checkOf('G14-movement', 'g1-roof-grass-barrel chrome: feet in solids');
     assert.equal(into.result, 'fail');
     assert.match(into.why[0], /mm inside collision-post/);
@@ -320,10 +407,10 @@ describe('G14 and G15: the feet and the vis points against the scene', () => {
     const sunk = s.checkOf('G14-movement', 'g1-barrel-roof-grass chrome: feet under the ground');
     assert.equal(sunk.result, 'fail');
     assert.match(sunk.why[0], /frame 31: the feet are 50\.0 mm under the ground's top/);
-    const vis = s.checkOf('G15-contact', 'g1-barrel-roof-grass: vis points in shapes');
+    const vis = s.checkOf('G15-contact', 'g1-barrel-roof-grass chrome: vis points in shapes');
     assert.equal(vis.result, 'fail');
     assert.match(vis.why[0], /frame 41: vis point 0 is 300\.0 mm inside collision-post/);
-    assert.equal(s.checkOf('G15-contact', 'g1-barrel-roof-grass: grounded feet').result, 'fail');
+    assert.equal(s.checkOf('G15-contact', 'g1-barrel-roof-grass chrome: grounded feet').result, 'fail');
     assert.equal(s.gate('G14-movement').result, 'fail');
     assert.equal(s.gate('G15-contact').result, 'fail');
   });
@@ -333,7 +420,7 @@ describe('G14 and G15: the feet and the vis points against the scene', () => {
     walkRun(s);
     const res = await s.report();
     assert.ok(res.problems.some((p) => /no scene for visibility and contact/.test(p)));
-    const c = s.checkOf('G15-contact', 'g1-roof-barrel-grass: contact');
+    const c = s.checkOf('G15-contact', 'g1-roof-barrel-grass chrome: contact');
     assert.equal(c.result, 'needs-lead');
     assert.match(c.why, /the harness can't work out contact/);
   });

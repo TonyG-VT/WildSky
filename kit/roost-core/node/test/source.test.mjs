@@ -120,7 +120,7 @@ test('the scanner leaves out comments and strings and keeps code inside ${}', ()
 
 test('src/ uses no clock, randomness, timers or outside code, and only whole-number arithmetic', () => {
   const files = readdirSync(SRC_DIR).filter((f) => f.endsWith('.ts')).sort();
-  assert.deepEqual(files, ['core.ts', 'golden.ts', 'guide.ts', 'index.ts', 'spec-data.ts', 'types.ts']);
+  assert.deepEqual(files, ['core.ts', 'golden.ts', 'guide.ts', 'index.ts', 'real-game.ts', 'spec-data.ts', 'types.ts']);
   const problems = [];
   for (const f of files) {
     const text = readFileSync(join(SRC_DIR, f), 'utf8');

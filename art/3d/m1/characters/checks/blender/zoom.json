@@ -1,0 +1,116 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/zoom.glb",
+ "name": "zoom",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.05,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 18
+  },
+  "meshes_blender": {
+   "axle.rear": 390,
+   "body": 4023,
+   "eye.L": 130,
+   "eyelid.L": 265,
+   "eye.R": 130,
+   "eyelid.R": 265,
+   "fork-mount": 130,
+   "fork.front": 694,
+   "wheel.front": 1320,
+   "key-collar": 114,
+   "key": 390,
+   "mast": 294,
+   "sail": 401,
+   "mast-step": 453,
+   "smile": 168,
+   "wheel.rear.L": 1317,
+   "wheel.rear.R": 1317,
+   "zoom.collision": 24
+  },
+  "triangles_blender": 11470,
+  "triangles_gltf": 11470,
+  "vertices_blender": 11825,
+  "vertices_gltf": 11825,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 9,
+  "animations_gltf": 9,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "drop t=1.489 smile"
+  },
+  "per_clip_worst_node_mm": {
+   "gust": {
+    "other_nodes": 0.0
+   },
+   "lap": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   },
+   "oops": {
+    "other_nodes": 0.0
+   },
+   "move": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.0963,
+   -0.1442,
+   0.0
+  ],
+  "max": [
+   0.0963,
+   0.1957,
+   0.368
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/zoom_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/zoom_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "gust",
+  "lap",
+  "run",
+  "drop",
+  "blink",
+  "oops",
+  "move",
+  "key_turn",
+  "perch"
+ ],
+ "tiles": 40,
+ "engine": "BLENDER_EEVEE"
+}

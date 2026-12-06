@@ -1,4 +1,6 @@
-// Shared by the tests: the two builds, the golden cases, and small whole-number helpers.
+// Shared by the tests: the two builds, the golden cases, and small whole-number helpers. options() makes a roost
+// with offers true unless told otherwise, for the tests that try the real game's help; M1's builds make theirs with
+// offers false.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -8,6 +10,8 @@ import vm from 'node:vm';
 export const NODE_DIR = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const ROOST_CORE_DIR = resolve(NODE_DIR, '..');
 export const GOLDEN_DIR = join(ROOST_CORE_DIR, 'golden');
+/** The real game's cases (test/real-game.test.mjs): 0.12.0's golden-case sources, which make the calls builds never make. */
+export const REAL_GAME_CASES_DIR = join(NODE_DIR, 'test', 'real-game', 'cases');
 export const MJS = join(ROOST_CORE_DIR, 'roost-core.mjs');
 export const JS = join(ROOST_CORE_DIR, 'roost-core.js');
 

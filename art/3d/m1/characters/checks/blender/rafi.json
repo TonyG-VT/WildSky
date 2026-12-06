@@ -1,0 +1,187 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/rafi.glb",
+ "name": "rafi",
+ "kind": "person",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.58,
+  "objects": {
+   "ARMATURE": 1,
+   "MESH": 2
+  },
+  "meshes_blender": {
+   "tripo_node_f3e8ff5c-eb37-442a-8044-619c9dbca610": 28158,
+   "Icosphere": 42
+  },
+  "triangles_blender": 19745,
+  "triangles_gltf": 19665,
+  "vertices_blender": 28200,
+  "vertices_gltf": 28158,
+  "bones": 82,
+  "joints_gltf": 82,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 23,
+  "animations_gltf": 23,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "joints": 0.004,
+   "other_nodes": 0.0
+  },
+  "where": {
+   "joints": "greet_01 t=1.750 R_Ring3",
+   "other_nodes": "wave_goodbye_01 t=6.567 Armature"
+  },
+  "per_clip_worst_node_mm": {
+   "chalk_cross": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "chalk_mark": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "chalk_write": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "cheer": {
+    "joints": 0.001,
+    "other_nodes": 0.0
+   },
+   "clap": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "greet_01": {
+    "joints": 0.004,
+    "other_nodes": 0.0
+   },
+   "hand_cup": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_flat_press": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_grip": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_open": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_pinch": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_point": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_relaxed": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "hand_soft_fist": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "idle": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "jump": {
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "look_around": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "run": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "standing_relax": {
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "turn": {
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "victory_celebration": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   },
+   "walk": {
+    "joints": 0.002,
+    "other_nodes": 0.0
+   },
+   "wave_goodbye_01": {
+    "joints": 0.003,
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes",
+  "worst_skin_vertex_mm": 0.0043,
+  "skin_where": "greet_01 t=1.750",
+  "skin_what": "at each clip's middle, every skinned vertex by the spec's skinning, to the nearest vertex of Blender's armature-deformed mesh",
+  "skinned_vertices_gltf": 28158
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1388,
+   -0.4424,
+   0.0
+  ],
+  "max": [
+   0.1389,
+   0.4424,
+   1.1
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/rafi_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/rafi_2.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/rafi_3.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/rafi_4.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "chalk_cross",
+  "chalk_mark",
+  "chalk_write",
+  "cheer",
+  "clap",
+  "greet_01",
+  "hand_cup",
+  "hand_flat_press",
+  "hand_grip",
+  "hand_open",
+  "hand_pinch",
+  "hand_point",
+  "hand_relaxed",
+  "hand_soft_fist",
+  "idle",
+  "jump",
+  "look_around",
+  "run",
+  "standing_relax",
+  "turn",
+  "victory_celebration",
+  "walk",
+  "wave_goodbye_01"
+ ],
+ "tiles": 96,
+ "engine": "BLENDER_EEVEE"
+}

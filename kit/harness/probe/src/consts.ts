@@ -17,6 +17,10 @@ export const MEASURE_DRAIN_MS = 1000; // events drained once a second
 export const WINDOW_RAF_MS = 2000; // the rAF rate is taken over 2 s
 export const WINDOW_RAF_TOLERANCE = 0.03; // within ±3% of m1-hz
 export const DEFAULT_HZ = 120; // §5.2: m1-hz default
+// §5.4: the check runs' frame-rate rule (the lead's addendum for kit 1.0.0, 2026-11-06)
+export const RAF_CHECK_SLOW_MS = 1000; // addendum: below the window check's floor for more than one second
+export const RAF_CHECK_WINDOW_MS = 500; // probe: the rate is counted over the trailing half second
+export const RAF_CHECK_MAX_STRETCHES = 20; // probe: slow stretches logged and kept per load, at most
 
 // §5.5 (design): the DOM sequences
 export const KEY_REPEAT_DELAY_MS = 500;
@@ -100,9 +104,6 @@ export const PUSH_HOLD_MS = 3000; // walking on into the barrel after its path e
 export const HOME_EXTRA_MS = 30_000; // going home: hop_ms per follower, plus this
 export const DONE_WAIT_MS = 180_000; // after the last group is home, how long done may take
 export const FRAMING_WAIT_MS = 15_000; // how long the bot waits for the framing to end
-export const HELP_OFFER_WAIT_MS = 120_000; // help plans: the first offer (first_cue_ms in the spec, 8 s)
-export const HELP_TARGET_WAIT_MS = 15_000; // help plans: a helpTarget answer once together is on
-export const HELP_MAX_TAPS = 8; // help plans: taps before together is given up on
 export const STEP_DRAW_TIMEOUT_MS = 20_000; // a step() that never draws
 export const HOOK_CALL_WAIT_MS = 20_000; // a hook promise the probe waits for (puppet.walk has its own)
 export const SETUP_FRAME_WAIT_MS = 10_000; // the first drawn frame after a setup
@@ -121,8 +122,6 @@ export const STICK_LOG_DELTA = 0.05; // inputs stream: a stick change bigger tha
 export const G2_ANSWER_WAIT_MS = 1500; // g2-targets: how long a tap has to answer
 export const G2_WALK_WAIT_MS = 60_000; // g2-targets: walking to the framing for the skip taps
 export const G3_MOVE_HOLD_MS = 500; // g3-skip: the move during the framing
-export const G12_MERGE_WAIT_MS = 6000; // g12-merge: reads after the second tap
-export const G12_DECLINE_EXTRA_MS = 1000; // g12-decline: after the offer plus open time plus quiet time
 export const CROP_SIZE: [number, number] = [480, 270]; // a crop by body or anchor with no size (CSS px)
 export const ROOF_MARGIN_M = 0.6; // on the roof: within this of anchor.trellis_top's height
 export const GROUND_MARGIN_M = 0.6; // back on the ground: within this of anchor.trellis_bottom's height

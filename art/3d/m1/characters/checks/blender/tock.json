@@ -1,0 +1,109 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tock.glb",
+ "name": "tock",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.03,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 11
+  },
+  "meshes_blender": {
+   "body": 2345,
+   "eye.L": 130,
+   "eyelid.L": 265,
+   "eye.R": 130,
+   "eyelid.R": 265,
+   "key-collar": 114,
+   "key": 924,
+   "pendulum": 310,
+   "pendulum-mount": 388,
+   "tock.collision": 24,
+   "wheel": 1258
+  },
+  "triangles_blender": 8047,
+  "triangles_gltf": 8047,
+  "vertices_blender": 6153,
+  "vertices_gltf": 6153,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 9,
+  "animations_gltf": 9,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "move t=1.000 key"
+  },
+  "per_clip_worst_node_mm": {
+   "move": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   },
+   "listen": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "start_stop": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   },
+   "tick": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1479,
+   -0.0707,
+   0.0
+  ],
+  "max": [
+   0.0942,
+   0.0923,
+   0.372
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/tock_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/tock_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "move",
+  "perch",
+  "listen",
+  "run",
+  "start_stop",
+  "drop",
+  "blink",
+  "key_turn",
+  "tick"
+ ],
+ "tiles": 40,
+ "engine": "BLENDER_EEVEE"
+}

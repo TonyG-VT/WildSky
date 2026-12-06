@@ -1,0 +1,259 @@
+{
+  "what": "Shared day-sky environment map (the lead's ruling L3): Blender's physical sky, the sun 50 degrees up, the sun's disc left out. Pair it with the sun below and Khronos PBR Neutral tone mapping at exposure 1.",
+  "made_by": "tools/art/make_sky.py in Blender 5.2.3 LTS",
+  "remake": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/art/make_sky.py   (run from aetherwild/)",
+  "files": {
+    "day-sky.hdr": {
+      "width": 4096,
+      "height": 2048,
+      "bytes": 1524372,
+      "sha256": "8cd4dc61d763806d8b84826366dda58c214d10d98a1efbc4afd76ed8f37d7c80"
+    },
+    "day-sky-256.hdr": {
+      "width": 256,
+      "height": 128,
+      "bytes": 35794,
+      "sha256": "45a5c323dbf69f5a747a4b8d429ac462ecd2cfbc23f990405f8568d4c4e71d41"
+    },
+    "orientation-check.hdr": {
+      "width": 256,
+      "height": 128,
+      "bytes": 71779,
+      "sha256": "460eca0b2fbf1b72fb139416cdb9a026422e352df426d273ca197cc8a02a0e41"
+    }
+  },
+  "pixels": "linear Rec.709 / sRGB primaries, scene-referred radiance; 1.0 is the radiance of a white matte surface that faces the roost camera (+Z) under this light",
+  "orientation": {
+    "axes": "glTF / the kit's: +Y up, the roost faces +Z, +X is on the right of someone in front of the roost facing it",
+    "centre_column_faces": "+Z",
+    "quarter_from_left_faces": "+X",
+    "three_quarters_from_left_faces": "-X",
+    "left_and_right_edges_face": "-Z",
+    "top_row": "+Y (straight up)",
+    "formula": "u = 0.5 + atan2(-x, z) / (2 pi), v = acos(y) / pi; u from the left edge, v from the top row",
+    "sun_glow_at_uv": [
+      0.625,
+      0.222222
+    ]
+  },
+  "sun": {
+    "elevation_deg": 50.0,
+    "azimuth": "45 degrees from +Z toward -X: in front of the roost, on the left of someone facing it",
+    "direction_to_sun": [
+      -0.454519,
+      0.766044,
+      0.454519
+    ],
+    "light_travels_along": [
+      0.454519,
+      -0.766044,
+      -0.454519
+    ],
+    "irradiance_rgb": [
+      5.352,
+      4.97451,
+      4.31208
+    ],
+    "irradiance_note": "on a surface facing the sun, in the map's units: from the sun alone, a white matte surface facing it shows a radiance of this / pi",
+    "colour_linear": [
+      1.0,
+      0.929466,
+      0.805694
+    ],
+    "colour_srgb_hex": "#FFF7E8",
+    "colour_gamma22_hex": "#FFF7E7",
+    "intensity_irradiance": 5.352,
+    "intensity_over_pi": 1.7036,
+    "angular_diameter_deg": 0.53739,
+    "blender_rotation_euler_deg": [
+      40.0,
+      0.0,
+      -45.0
+    ]
+  },
+  "sky_model": {
+    "blender_node": "ShaderNodeTexSky",
+    "sky_type": "MULTIPLE_SCATTERING",
+    "sun_disc": false,
+    "sun_elevation_deg": 50.0,
+    "sun_rotation_deg": -135.0,
+    "altitude": 100.0,
+    "air_density": 1.0,
+    "aerosol_density": 1.0,
+    "ozone_density": 1.0,
+    "sun_intensity": 1.0,
+    "sun_size": 0.545,
+    "samples_per_pixel": 16,
+    "seed": 0
+  },
+  "ground": {
+    "albedo": 0.2,
+    "radiance_rgb": [
+      0.278314,
+      0.275218,
+      0.274691
+    ],
+    "note": "below the horizon the map is a plain neutral ground lit by the sun and the sky"
+  },
+  "scaling": {
+    "white_balance": true,
+    "white_balance_gains": [
+      0.927921,
+      1.01154,
+      1.1309
+    ],
+    "exposure_scale": 0.0362251,
+    "meter": "a surface facing +Z receives irradiance pi (sun + sky + ground), neutral grey"
+  },
+  "irradiance_by_facing": {
+    "+X": {
+      "map": [
+        0.632276,
+        0.777258,
+        1.03544
+      ],
+      "map_and_sun": [
+        0.632276,
+        0.777258,
+        1.03544
+      ]
+    },
+    "-X": {
+      "map": [
+        0.70748,
+        0.88085,
+        1.18277
+      ],
+      "map_and_sun": [
+        3.14007,
+        3.14186,
+        3.14269
+      ]
+    },
+    "+Y": {
+      "map": [
+        0.271862,
+        0.512409,
+        1.01158
+      ],
+      "map_and_sun": [
+        4.37174,
+        4.3231,
+        4.31483
+      ]
+    },
+    "-Y": {
+      "map": [
+        0.871301,
+        0.865165,
+        0.865165
+      ],
+      "map_and_sun": [
+        0.871301,
+        0.865165,
+        0.865165
+      ]
+    },
+    "+Z": {
+      "map": [
+        0.707481,
+        0.88085,
+        1.18277
+      ],
+      "map_and_sun": [
+        3.14007,
+        3.14186,
+        3.14269
+      ]
+    },
+    "-Z": {
+      "map": [
+        0.632276,
+        0.777258,
+        1.03544
+      ],
+      "map_and_sun": [
+        0.632276,
+        0.777258,
+        1.03544
+      ]
+    }
+  },
+  "diffuse_light_sh9": {
+    "what": "the map's diffuse light, E(n) / pi, as 9 spherical-harmonic coefficients (RGB each)",
+    "basis_gltf_axes": "1: 0.282095; 2: 0.488603 y; 3: 0.488603 z; 4: 0.488603 x; 5: 1.092548 x y; 6: 1.092548 y z; 7: 0.315392 (3 z^2 - 1); 8: 1.092548 x z; 9: 0.546274 (x^2 - y^2)",
+    "coefficients": [
+      [
+        0.726146,
+        0.891481,
+        1.19468
+      ],
+      [
+        -0.195259,
+        -0.114905,
+        0.047693
+      ],
+      [
+        0.0244966,
+        0.0337437,
+        0.0479903
+      ],
+      [
+        -0.0244966,
+        -0.0337436,
+        -0.0479902
+      ],
+      [
+        -0.00941319,
+        -0.0131936,
+        -0.0194914
+      ],
+      [
+        0.00941319,
+        0.0131936,
+        0.0194914
+      ],
+      [
+        0.0140516,
+        0.0208003,
+        0.0264935
+      ],
+      [
+        -0.00889086,
+        -0.0120754,
+        -0.0159696
+      ],
+      [
+        0.024338,
+        0.0360271,
+        0.0458881
+      ]
+    ],
+    "max_error_on_the_six_axes": 0.0598003
+  },
+  "radiance_range": {
+    "max": 0.806136,
+    "zenith": [
+      0.0472045,
+      0.099162,
+      0.220436
+    ],
+    "horizon_mean": [
+      0.502989,
+      0.53915,
+      0.590801
+    ]
+  },
+  "blender_measure": {
+    "sun_irradiance_unscaled": [
+      159.22,
+      135.756,
+      105.258
+    ],
+    "sky_irradiance_up_unscaled": [
+      8.08787,
+      13.9839,
+      24.6928
+    ]
+  }
+}

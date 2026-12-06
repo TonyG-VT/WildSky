@@ -14,7 +14,7 @@
 // no process in it is running. resume: SIGCONT to every process stopped, children before parents.
 //
 // Only the agent runner of the team-speed runs pauses whole runs; it comes with the sealed add-on after the
-// deadline (§15). This module is what it uses, and what the stub proof (test/driver-and-measure/
+// last team's deadline (§7.10, §15). This module is what it uses, and what the stub proof (test/driver-and-measure/
 // pause.browser.test.mjs) exercises before 1.0.0.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';

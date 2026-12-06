@@ -1,7 +1,10 @@
-// The API rules (kit/roost-core/DESIGN.md, Rules, API, Snapshot): the exports and their data from the YAML,
-// no call throws for any argument, every number is a safe integer, answers survive a JSON round trip as
-// the same text, answers are fresh objects, keys come in the documented order, createRoost throws only
-// TypeError or RangeError, and the classic script sets only globalThis.M1RoostCore.
+// The API rules (kit/roost-core/DESIGN.md, Rules, API, Snapshot): the exports and their data from the YAML
+// (and the real game's numbers, from 0.12.0), no call throws for any argument, every number is a safe integer,
+// answers survive a JSON round trip as the same text, answers are fresh objects, keys come in the documented
+// order, createRoost throws only TypeError or RangeError, the classic script sets only globalThis.M1RoostCore,
+// and with only the calls builds make and offers false, as in M1, the clock and the help and line state never
+// move. Every call is tried, the real game's too (advance, tapTassel, helpTarget and say; roost_core.not_called),
+// since roost-core keeps them working.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +16,11 @@ import { API_NAMES, JS, g, jsonSafeProblems, lcg, loadBoth, options, p, readGold
 const builds = await loadBoth();
 const spec = readSpec();
 
+// The real game's numbers (src/real-game.ts; DESIGN.md, API, The real game's numbers): kit/m1-roost.yaml 0.12.0's
+// audio.lines.ids and tassel.help timings, which 1.0.0 no longer holds. Written out again here, so a change shows.
+const REAL_GAME_LINES = ['line.rafi.roost.intro', 'line.rafi.roost.found-roof', 'line.rafi.roost.found-barrel', 'line.rafi.roost.found-grass', 'line.rafi.roost.cheer', 'line.tassel.roost.attention', 'line.tassel.roost.strategy'];
+const REAL_GAME_TIMINGS = { first_cue_ms: 8000, stuck_ms: 20000, offer_open_ms: 10000, declined_quiet_ms: 90000, tap_gap_ms: 4000 };
+
 // --- exports ---------------------------------------------------------------------------------------------
 
 function deepFrozen(v) {
@@ -21,21 +29,25 @@ function deepFrozen(v) {
 }
 
 for (const [name, core] of Object.entries(builds)) {
-  test(`${name}: version, spec, IDS, TIMINGS and SETUPS come from the YAML and are frozen`, () => {
+  test(`${name}: version, spec, IDS's ids and groups and SETUPS come from the YAML, IDS.lines and TIMINGS are the real game's, and all are frozen`, () => {
     assert.equal(core.version, '1.0.0');
     assert.equal(core.spec, spec.version);
     const ids = JSON.parse(JSON.stringify(core.IDS));
+    assert.deepEqual(Object.keys(ids), ['gearlings', 'perches', 'groups', 'lines']);
     assert.deepEqual(ids.gearlings, spec.gearlings);
     assert.deepEqual(ids.perches, spec.perches);
     assert.deepEqual(ids.groups, spec.groups);
-    assert.deepEqual(ids.lines, spec.lines);
-    assert.deepEqual(JSON.parse(JSON.stringify(core.TIMINGS)), spec.timings);
+    assert.deepEqual(ids.lines, REAL_GAME_LINES);
+    assert.deepEqual(JSON.parse(JSON.stringify(core.TIMINGS)), REAL_GAME_TIMINGS);
     assert.deepEqual(JSON.parse(JSON.stringify(core.SETUPS)), spec.setups);
+    for (const [k, s] of Object.entries(core.SETUPS)) assert.equal(s.offers, false, `${k}: offers is false in every setup`);
     for (const k of ['IDS', 'TIMINGS', 'SETUPS']) assert.ok(deepFrozen(core[k]), `${k} is frozen`);
   });
 
-  test(`${name}: SETUPS gives the calls the setup golden cases make`, () => {
-    for (const c of readGolden().filter((x) => x.name.startsWith('setup-'))) {
+  test(`${name}: SETUPS gives the calls the setup golden cases make, and every setup has one`, () => {
+    const setupCases = readGolden().filter((x) => x.name.startsWith('setup-'));
+    assert.deepEqual(setupCases.map((c) => c.name.slice('setup-'.length)).sort(), Object.keys(core.SETUPS).sort());
+    for (const c of setupCases) {
       const setup = core.SETUPS[c.name.slice('setup-'.length)];
       assert.ok(setup, c.name);
       assert.equal(setup.offers, c.create.offers, `${c.name} offers`);
@@ -335,5 +347,50 @@ for (const [name, core] of Object.entries(builds)) {
     assert.equal(r.call('snapshot', [1, 2]).core, '1.0.0');
     const s = r.snapshot();
     assert.deepEqual(Array.from(s.refusals, (x) => x.call), ['follow', 'fly', 'call', 'createRoost', 'hasOwnProperty', '__proto__', '', '?', '?', '?']);
+  });
+}
+
+// --- the calls builds make, with offers false, as in M1 ----------------------------------------------------
+
+const BUILD_STEPS = ['follow', 'goHome', 'landed', 'snapshot', 'reachRoost', 'askWay'];
+
+/** The help state of a roost given only the calls builds make, with offers false: as made, the last progress aside. */
+const stillHelp = (progress) => ({ level: 0, lasting: [], offer: null, no_offer_until: null, next_offer_at: null, last_progress_at: progress, last_tap_at: null, last_offer_taken_at: null });
+
+for (const [name, core] of Object.entries(builds)) {
+  test(`${name}: with only the calls builds make and offers false, the clock stays at createRoost's t and the help and line state never move`, () => {
+    const rng = lcg(name === 'esm' ? 7 : 8);
+    let begun = 0;
+    let progressed = 0;
+    for (let i = 0; i < 1500; i++) {
+      const t0 = rng.pick([0, 0, 1, 4000, 20000, 1000000000]);
+      const log = [];
+      const r = core.createRoost(options({ offers: false, t: t0, onCall: (e) => log.push(e) }));
+      const steps = rng.int(60);
+      for (let j = 0; j < steps; j++) {
+        const k = rng.int(10);
+        if (k < 3) r.follow(g(1 + rng.int(10)));
+        else if (k === 3) r.goHome();
+        else if (k < 6) {
+          const q = r.snapshot().landing_queue;
+          r.landed(q.length && rng.chance(4, 5) ? q[0] : g(1 + rng.int(10)));
+        } else if (k === 6) r.reachRoost();
+        else if (k === 7) r.askWay(goodWhere());
+        else if (k === 8) r.call(rng.pick(BUILD_STEPS), weirdArgs(rng));
+        else r.snapshot();
+        const s = JSON.parse(JSON.stringify(r.snapshot()));
+        assert.equal(s.t, t0, 'the clock');
+        assert.ok(s.begun_at === null || s.begun_at === t0, 'begun_at');
+        assert.ok(s.help.last_progress_at === null || s.help.last_progress_at === t0, 'last_progress_at');
+        assert.deepEqual(s.help, stillHelp(s.help.last_progress_at), 'the help state');
+        assert.deepEqual([s.offers_on, s.line, s.line_queue, s.quiet, s.next_at], [false, null, [], false, null], 'the line state and next_at');
+      }
+      const s = r.snapshot();
+      if (s.begun) begun += 1;
+      if (s.help.last_progress_at !== null) progressed += 1;
+      assert.ok(log.every((e) => e.t === t0), "every entry is logged at createRoost's t");
+      assert.ok(log.every((e) => e.call !== 'snapshot'), 'snapshot is never logged');
+    }
+    assert.ok(begun > 500 && progressed > 300, `coverage: ${begun} roosts reached, ${progressed} with progress`);
   });
 }

@@ -116,6 +116,45 @@ toe there (TOE_GUARD_SKIN: after the solve, a cut stance whose boot's lowest poi
 toe region is planned and solved again as planned). Rafi v1's run R, cut a frame by 1.5's knee_fit, had left from
 its ball with its toes 9 deg up (Tripo's own weights bend them up with the ankle); every other build is unchanged.
 
+1.6 (fix round 5, 2026-11-05, review-5): a turn's swing leaves and lands as the source's does. Its knee lead fades one
+way, only as the source's boot turns the same way (TURN_LEAD_FADE: the boot had turned back 18 deg, then whipped on);
+the retime reads the path's speeds with the clip's heading only where the landing caps hold it (TURN_RETIME_HEADING
+"land"); a departure is held only over its first frame (TURN_DEPART_FINAL); and a landing starts at the source's heel
+touch as its skin shows it (TURN_TOUCH_ON "skin", ruling R1). TURN_LEAVE_ROLL_S, TURN_YAW_EARLY_S and
+TURN_TOUCH_DELAY_S are test settings, off. A pivot's heel rises and comes down over PIVOT_HEEL_RAMP_S, starting
+PIVOT_RAISE_LEAD_S before its turn (1.5 raised it 8.9 deg in a frame). A jump's boot eases off its air pitch cap over
+JUMP_LAND_EASE_S (0.2 s) before its landing, onto the corrected source's own pitch as it comes down (ruling R2, "ease
+the approach to the landing the same way"); JUMP_LAND_TOE_PIVOT (turning that ease about the toe tip over the landing
+hold) is a test setting, off: it brought the toe down closer to the source's but whipped the knee 3.97x and 4.96x the
+source's. The run's heel rises and its toe pivots where the planted knee needs them (the gait's roll_knee,
+_knee_roll): from the heel-off to the toe-off, key by key, the hip-to-ankle distance of the source's own knee bend
+sets how far the heel lifts with the toes flat, then how far the boot turns on its toe tip with the ToeBase bent the
+gait's bend, so the knee follows the source's through the toe-off instead of jolting off a canned roll (review-5
+gait-r5-2: the canned roll had parked the toes at -48 deg and the knee jolted 2.2-2.5x the source's on Rafi). A stance
+whose solved roll bends the toes outside roll_knee's window (25-45 deg, the spec's push-off) keeps the canned roll.
+ROLL_KNEE_BEND and ROLL_KNEE_END_SOURCE are test settings, off. roll_source and roll_pick (1.6's first try: the
+corrected source's own roll, as the jump's take-off) stay for other gaits; on the run they bent the toes 1.9-9.2 deg
+at push-off (S1).
+
+1.7 (fix round 6, 2026-11-05, review-6): a jump's landing hold (the last JUMP_HOLD_S before a landing) comes down as
+the corrected source's boot does (JUMP_LAND_SOURCE, ground-r6-1): the foot and toe take the corrected source's own
+pitch and roll at the build's ankle there, the air pitch cap's ease ends where the hold starts and the ankle caps'
+spread stops there, the hold's turn onto the landing plant comes in on the touchdown frame only, the boot's lowest
+point follows the corrected source boot's lowered by JUMP_LAND_GAP_SHARE (0.7) of the gap that boot still has on the
+touchdown frame, and the leg may straighten as far as the source's does. A frame before each touchdown Skywright's
+boot now sits 6.0-29.3 mm up against 4.7-28.2 for the corrected source with its toe kept on its foot (1.6: 15.7-35.9
+against 3.2-21.2 read the critic's way), and drops 0.78-1.30x the source's into the touchdown frame. On every key
+with no plant the ToeBase turns against the Foot only about the boot's side axis (TOE_HINGE, deform-r6-1; not on a
+climb's or a fall's keys), and a swing's toes curl down at most TOE_CURL_MAX_AIR (5 deg; deform-r6-3). Records: each
+contact's events are put inside it and in order, in the clip's own frames (an event past its contact's end is
+clamped to the end_frame; a contact that wraps a loop's seam keeps the events after the seam at the clip's frames,
+the walk's L heel_off at 2.92), and check_records fails a record whose events are not, or lie outside the clip's
+frames (event_order_fails; integ-r6-5); every record has
+body_yaw_start_deg and body_yaw_end_deg, the skeleton root's heading on its first and last exported frame (degrees,
++ toward the character's left; 0 at the root's rest), written by fix_action, re-read by refresh_records and compared
+by check_records within 0.5 deg, so an engine turns a clip it starts by the clip it leaves's heading at the frame it
+leaves minus the new clip's body_yaw_start_deg (integ-r6-1: idle into turn +46.3 deg, turn into idle +130.4).
+
 THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the armature object is scaled)
   close_loops(arm, actions=None, kinds=None, loops=None, log=print)
       Closes the legs of every loop before fix_all: the cycles, and the clips named in loops (the hand
@@ -132,13 +171,15 @@ THE CALLS (Blender 5.2, in character_kit.py, on the raw-size rig before the arma
   refresh_records(arm, motion, actions=None)
       After the last step that writes keys (next to check_loops): a clip whose legs a later step changed gets
       its contacts' points, and its boots' end headings (yaw_start_deg, yaw_end_deg), measured again on the
-      final action. Returns {action name: "unchanged" or what}.
+      final action; every record's body_yaw_start_deg and body_yaw_end_deg are read again (1.7). Returns
+      {action name: "unchanged" or what}.
   check_records(arm, motion, actions=None, stop=True)
       Then: every locked point (lock_stretches) carried through its stretch on the final action must hold
       within 3 mm, ball_joint_m sit within 2 mm of the ToeBase head, planted boots stand on their ground
       within 3 mm, no frame of a sliding contact may be flagged planted, and yaw_start_deg and yaw_end_deg
-      must be within 0.5 deg of the boots' headings on the first and last exported frame; stop=True raises
-      ValueError (the build stops). Returns {"clips", "fails", "summary"}.
+      must be within 0.5 deg of the boots' headings on the first and last exported frame, body_yaw_start_deg and
+      body_yaw_end_deg within 0.5 deg of the skeleton root's, and every contact's events inside it and in order
+      (1.7); stop=True raises ValueError (the build stops). Returns {"clips", "fails", "summary"}.
   lock_stretches(contact)
       Which point an engine locks over which frames, on which bone: [(key, from frame, to frame, bone)].
   fix_all(arm, meshes, final_height, kinds=None, reference=None, log=print)
@@ -187,12 +228,13 @@ never touched.
 import bisect
 import json
 import math
+import os
 import re
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-VERSION = "1.5"  # 1.3 (2026-11-01): fix round 2; 1.4 (2026-11-02): fix round 3; 1.5 (2026-11-02): fix round 4 (see the header's notes)
+VERSION = "1.7"  # 1.3 (2026-11-01): fix round 2; 1.4 (2026-11-02): fix round 3; 1.5 (2026-11-02): fix round 4; 1.6 (2026-11-05): fix round 5; 1.7 (2026-11-05): fix round 6 (see the header's notes)
 SIDES = ("L", "R")
 UP = Vector((0.0, 0.0, 1.0))
 FWD = Vector((1.0, 0.0, 0.0))
@@ -233,7 +275,17 @@ PARAMS = {
                     # shift; with one_roll the loop's seam then steps as the stride before it: no wrap_step over
                     # 1.3x on either character (review-4: two on Skywright, one on Rafi), the knees within 8.3 deg of
                     # the source's on Skywright and 11 on Rafi (review-4: 10.7 and 15.7)
-                    knee_fit=True),
+                    knee_fit=True,
+                    # 1.6 (review-5 gait-r5-2, gait-r5-9): after the canned roll's heel-off the heel rises as far as the
+                    # planted knee needs to keep the source's bend (roll_knee: the toes flat up to the gait's bend,
+                    # then the toe tip), where that bends the ToeBase within this window at the push-off; else the
+                    # canned shape. The canned shape lifted Rafi's L heel a frame early and parked the boot at its
+                    # -48 deg toe-off pitch (-12.3, -35.7, -48.0 against the source's corrected -7.5, -19.3, -38.7; the
+                    # heel 80 mm up against 39), and his knee then straightened 24 deg in one frame. The source's own
+                    # roll (roll_source True, the toe pivoting on its tip as a jump's take-off; fix round 5's first
+                    # build) kept the knee but bent the ToeBase only 2-9 deg at the push-off (the spec's 25-45) and
+                    # lifted Rafi's R heel 12.6 mm inside its flat window
+                    roll_knee=(25.0, 45.0), roll_toe_off=-4.0),
         # spec: longer stance, strong toe push-off, no skating
         "push": dict(stance=(0.63, 0.68), ff=0.14, ho=(0.52, 0.82), strike=(12.0, 16.0), bend=34.0,
                      off_q=-14.0, off_bend=32.0, toe_phase=0.40, land_soft=0.125, rock=2.0, stance_knee_min=4.0,
@@ -247,6 +299,11 @@ PARAMS = {
                      # window then go unused
                      lift_cap=True, toe_knee_guard=8.0, roll_source="heel", roll_toe_off=-4.0),
     },
+    "ROLL_KNEE_BEND": None,         # 1.6 test setting: roll_knee's ToeBase bend before the toe tip pivots (None: the
+                                    # gait's bend; on Rafi's run 26, 30, 34, 40 and 44 gave knee jolts at the toe-off
+                                    # of 1.77, 1.78, 1.68, 1.57 and 1.51x the source's on his L, fix-5's INDEX)
+    "ROLL_KNEE_END_SOURCE": False,  # 1.6 test setting: roll_knee's toe-off key takes the corrected source's own roll
+                                    # (Rafi's jolt 1.35-1.51x, but the toes then curled 14-24 deg down in the swing)
     # contacts
     "CONTACT_FINAL": 0.010,         # a foot within 10 mm of the floor counts as on it (detection on the source)
     "CONTACT_DOWN_FINAL": 0.003,    # cycles: a heel strike waits until the source's boot is this close to the floor
@@ -275,17 +332,42 @@ PARAMS = {
                                     # (review-4 ground-26 S1: the weight-bearing boots skated 0.2-0.6 m at up to
                                     # 2.6 m/s). In a double support the weight passes from the boot that came down
                                     # first to the other over the frames both are down. False: TURN_SKID's slides
-    "TURN_TOUCH_FINAL": 0.003,      # 1.5: a turn's landing starts at the source's own touch: its boot's lowest point
-    "TURN_TOUCH_DESC_FINAL": 0.002, # within this of the floor and coming down slower than this a frame (central
-                                    # difference), never after the other boot's last planted frame (one stays down)
+    "TURN_TOUCH_FINAL": 0.003,      # 1.5: a turn's landing starts at the source's own touch: its heel point within
+    "TURN_TOUCH_DESC_FINAL": 0.002, # this of its planted level (the median over the contact's last two thirds) and
+                                    # coming down slower than this a frame (central difference), never after the
+                                    # other boot's last planted frame (one stays down). Which heel: TURN_TOUCH_ON
     "TURN_LAND_TAPER_FINAL": (0.002, 0.008, 0.022, 0.045, 0.075, 0.11),
                                     # 1.5: a turn's swing in the world (the clip plus its root motion): its ball point's
                                     # speed (m per frame at 30 fps) at most this 0, 1, 2 ... frames before it lands
                                     # (frame by frame about 5, 15, 33 and 60 mm: review-4 ground-9/26), the time it
                                     # loses there made up higher in the swing (_WorldSwing)
-    "TURN_DEPART_FINAL": (0.0, 0.002, 0.03, 0.08),
+    "TURN_DEPART_FINAL": (0.0, 0.002, 0.04),
                                     # ... and this 0, 1, 2 ... frames after it leaves (1 mm in its first frame while it
-                                    # rises 9 mm, then 16 and 55: the boot rises before it moves, review-4 ground-28)
+                                    # rises, then free: the boot rises before it moves, review-4 ground-28). 1.6: one
+                                    # frame (1.5's 0, 2, 30, 80 mm held the L still 3 frames while the source's knee
+                                    # swung on, so it whipped round after: review-5 gait-r5-1)
+    "TURN_LEAD_FADE": 0.25,         # 1.6: after the lift, the knee lead a turn's boot left with (TURN_KNEE_LEAD) fades
+                                    # by at most this share of the source boot's own turn each key, none on the first
+                                    # key after the lift, so the boot's heading moves one way from its lift-off heading
+                                    # to its landing's (1.5 eased it out over SWING_ROT_FADE_S: the boot turned back
+                                    # 18 deg against the turn, then whipped on at 39 deg a frame: review-5 integ-r5-8)
+    "TURN_LEAVE_ROLL_S": 0.0,       # 1.6: a turn's boot that leaves from a pivot tips onto its sole's edge with the
+                                    # source's boot over this before the lift (the corrected source's roll, a frame
+                                    # ahead), so the swing doesn't catch the roll up in the air (0: off)
+    "TURN_YAW_EARLY_S": 0.0,        # 1.6: a turn's swing reaches its landing heading this long before it touches down
+                                    # (its heading clock runs ahead by this over its last 3x this, eased in), so the
+                                    # touchdown frame doesn't turn (the R turned 2.9 deg in its touchdown frame:
+                                    # review-5 ground-r5-4). Off: 1/30 s took the R's touchdown twist to 0 deg but sped
+                                    # its turn before it to 17.9 deg a frame, and its knee to 2.3x the source's (1.98x
+                                    # without); fix-5's INDEX has the numbers
+    "TURN_TOUCH_ON": "skin",        # 1.6: which heel the source's touch (TURN_TOUCH_FINAL) is read on: "skin", the
+                                    # source boot as its skin shows it (the raw rotation: ruling R1 takes gait-r4-2's
+                                    # rule, whose own reading on it was GLB 57-58), or "corrected" (1.5: the corrected
+                                    # source, GLB 56: the L then had to cover the source's later creep before it
+                                    # touched, and its knee whipped round at 3.8x the source's: review-5 gait-r5-1;
+                                    # ground-r5-3 asks for this one). fix-5's INDEX has both builds' numbers
+    "TURN_TOUCH_DELAY_S": 0.0,      # 1.6: and a turn's landing starts this long after that touch (a test setting),
+                                    # never after the other boot's last planted frame
     "TURN_LAND_SOFT_S": 0.1,        # 1.5: a turn's step comes down onto its next plant over this (as a gait's
                                     # land_soft), close to the source's own descent onto its touch
     "TURN_SWING_ROT_CLOCK": "yaw",  # 1.5: a turn's swing in the world keeps its heading on the clip's clock (its
@@ -294,6 +376,13 @@ PARAMS = {
                                     # middle, its knee with it at 1.5-1.6x the source's knee (gait-r2-2); 'clip':
                                     # its whole rotation on the clip's clock (broke the landing caps); None: all
                                     # retimed
+    "TURN_RETIME_HEADING": "land",  # 1.6: the retime reads the path's speeds with the clip's heading (True, 1.5) only
+                                    # where the landing caps hold it ("land": the heading's own turn counts against the
+                                    # touchdown cap), with the path's own heading elsewhere (False: everywhere). Read
+                                    # with the clip's heading at the departure, the boot turning on the clip's clock
+                                    # while the caps held it back moved its ball and heel, so the caps held it back
+                                    # further (the L stood 3 frames after its lift, then whipped round: review-5
+                                    # gait-r5-1)
     "TURN_SWING_SPEEDUP_MAX": 3.0,  # 1.5: the most a turn's swing may speed up between those ends to make up the time
                                     # (past it the caps are raised instead, and the log says so)
     "TURN_MERGE_LIFT_FINAL": 0.005, # 1.5: a step the planner made inside one source contact is no step when the source
@@ -392,6 +481,10 @@ PARAMS = {
     "LEAVE_WIN_S": 0.45,            # how far back from the lift-off the roll may start
     "LEAVE_WIN_STAND_FRAMES": 3.0,  # standing and other clips: the heel peels up only over the last frames
     "PIVOT_HEEL_DEG": 12.0,         # heel lift while a foot turns on its ball (turns)
+    "PIVOT_HEEL_RAMP_S": 0.25,      # 1.6: a pivot's heel rises and comes down again each over this (smoothstep: at most
+                                    # about 2.6 deg and 5 mm a frame); 1.5's 2.5 frames raised it 8.9 deg in a frame
+                                    # (review-5 gait-r5-3)
+    "PIVOT_RAISE_LEAD_S": 0.12,     # 1.6: ... and its heel starts up this long before its turn starts
     "PIVOT_TURN_RATE": 30.0,        # 1.5: deg/s: a pivot turns (heel up) only where its source boot turns faster than
                                     # this (smoothed); its slower creep either side is left out (None: from 2% to 98%
                                     # of its whole turn, which kept a turn's R on its ball 17 frames after its turn)
@@ -414,6 +507,33 @@ PARAMS = {
     "JUMP_TOE_KNEE_GUARD": 5.0,     # 1.5: ... and a frame earlier where holding the toe that long would straighten the
                                     # planted knee more than this many degrees below the source's own bend on the toe-off
                                     # frame (the run's toe_knee_guard; review-4 gait-r4-5 step 4)
+    "JUMP_LAND_EASE_S": 0.2,        # 1.6: over a jump's last this before its landing the air pitch cap eases out onto the
+                                    # corrected source's pitch (0: off; review-5 ground-r5-1). Skywright's 8 landings
+                                    # come down 15.5-32.3 mm a frame into the touch (0.1 s: 15.8-36.1; off: 16.7-41.2;
+                                    # the source 0.4-9.0) with the knee as before
+    "JUMP_LAND_TOE_PIVOT": False,   # 1.6 test setting: over a jump's landing hold the eased cap turns the boot about its
+                                    # toe tip (9.8-30.1 mm a frame, but the knee whipped 3.97x and 4.96x the source's)
+    "JUMP_LAND_PIVOT_RAMP_S": 0.0333,  # 1.6: ... coming in over this before the hold (from turning about the ankle)
+    "JUMP_LAND_SOURCE": True,       # 1.7 (review-6 ground-r6-1): over a jump's landing hold (the last JUMP_HOLD_S
+                                    # before the landing) the boot comes down as the corrected source's does: its foot
+                                    # and toe take the corrected source's own pitch and roll at the build's ankle (the
+                                    # air pitch cap's ease, JUMP_LAND_EASE_S, ends where the hold starts and the cap's
+                                    # spread stops there; the hold's turn onto the landing plant comes in on the
+                                    # touchdown frame only, its heading part as before), its clearance there is the
+                                    # source boot's own (the landing profile's 12 mm a frame before the touch had held
+                                    # it 15.7-35.9 mm up where the source's was 3.2-21.2), the leg may straighten there
+                                    # as far as the source's does (KNEE_LAND_SWING otherwise), and the landing plant
+                                    # lands at the source's own pitch where the source's boot is already flatter than
+                                    # 7 deg on the contact's first frame (it touched between frames; landed at 7 deg,
+                                    # the boot hung its ankle 10 mm over the source's through the hold). False: 1.6
+    "JUMP_LAND_GAP_SHARE": 0.7,     # 1.7 (review-6 ground-r6-1): over a jump's landing hold the boot's lowest point
+                                    # follows the corrected source boot's, lowered by this share of the gap the
+                                    # source's boot still has to the floor on the touchdown frame (it touches between
+                                    # frames: up to 4.9 mm over the floor there). 1: the source's descent moved down by
+                                    # the whole gap (a frame before the touch the boot sat up to 6 mm under the
+                                    # source's); 0: the source's own heights (the last frame's drop grew to 1.6-1.9x
+                                    # the source's on Rafi's L52 and R28). Where the source's boot is already under the
+                                    # floor on the touchdown frame (Skywright L53, R53), its own heights. None: off
     "JUMP_HOLD_S": 0.1,             # 1.5: a jump's boot moves with the source's own boot (its offset held) over the
                                     # first this after it leaves and the last this before it lands (3 frames at 30
                                     # fps); the offset changes only higher up
@@ -483,6 +603,27 @@ PARAMS = {
                                     # a planted foot needs the bend to keep its toes on the floor, a dangling one not)
     "TOE_AIR_EASE_S": 0.15,         # next to a plant a swing's toe limit eases from TOE_BEND_MAX to TOE_BEND_MAX_AIR
                                     # over this
+    "TOE_HINGE": True,              # 1.7 (review-6 deform-r6-1): on every key with no plant (swings, free keys) the
+                                    # ToeBase turns against the Foot only about the boot's side axis (the ball
+                                    # crease): the source's own yaw and roll of the toes against the foot are left out
+                                    # (the turn's L swing copied the source's 35 deg of toe roll and 17 of yaw, and
+                                    # the part weights put all of it into the ball crease: the forefoot tread turned
+                                    # against the heel and the sole folded under). Not on a climb's keys (ruling R7)
+                                    # nor a fall's: its free keys are the lying boot (FALL_LIE_REST, decision 8);
+                                    # hinged there, the lying R toe curled 3.6 deg further and foot_check read that
+                                    # boot's lying stance drifting 30.0 mm (17.6 unhinged) with a new pitch pop at
+                                    # f65, though the boot itself lay where it had.
+                                    # False: the source's toes as they are
+    "TOE_CURL_MAX_AIR": 5.0,        # 1.7 (review-6 deform-r6-3): and in a swing the toes bend down against the foot at
+                                    # most this far (softly, from 0): the source's toes curled 22-25 deg down in the
+                                    # jump's air and the turn's L swing, and the toe cap kinked down at the ball (its
+                                    # sole squeezed to 0.25-0.30 of its edges). Not on a fall's or a climb's keys (the
+                                    # fall's lying curl is FALL_LIE_REST's, decision 8; R7). None: off
+    "TOE_CURL_EASE_S": 0.0,         # 1.7: ... coming in over this after a plant (0: from the first swing key; a plant's
+                                    # toes are flat or bent up, never curled, so nothing jumps there). Eased over
+                                    # TOE_AIR_EASE_S (0.15 s) the jump's toes still curled to -22 and -25 deg two and
+                                    # three frames after the takeoff, and the turn's L to -12 three frames before it
+                                    # landed
     "JUMP_AIR_PITCH": -28.0,        # jumps: in the air the boot points down at most this far (the spec's "a little"),
                                     # eased in over the first frames after takeoff; None: off. 1.5: from a takeoff
                                     # that points less far (JUMP_TAKEOFF_SOURCE) it holds from the first air frame,
@@ -1738,6 +1879,30 @@ def _boot_yaw_deg(rig, s, Rf):
     return math.degrees(math.atan2(h.y, h.x))
 
 
+def _body_yaw_deg(arm, root, M):
+    """1.7 (review-6 integ-r6-1): which way the body points over the floor, from the skeleton root's pose matrix M
+    (armature space): the turn about +Z of its side axis from the root's rest (0 at rest; degrees, + toward the
+    character's left, as yaw_deg), read from its long axis instead when the side axis is the steeper one."""
+    G = (M.to_quaternion() @ arm.data.bones[root].matrix_local.to_quaternion().inverted()).normalized()
+    lat, fwd = G @ Vector((0.0, 1.0, 0.0)), G @ Vector((1.0, 0.0, 0.0))
+    if abs(lat.z) <= abs(fwd.z) and Vector((lat.x, lat.y)).length > 1e-6:
+        return math.degrees(math.atan2(-lat.x, lat.y))
+    return math.degrees(math.atan2(fwd.y, fwd.x))
+
+
+def _body_yaws(arm, rig, action, rec):
+    """The skeleton root's heading (_body_yaw_deg) at the record's first and last exported frame, on `action` as
+    it is now: {"body_yaw_start_deg": .., "body_yaw_end_deg": ..}, or {} when the record has no export range."""
+    ef = rec.get("export_frames")
+    if not ef:
+        return {}
+    root = _carriers(arm, rig.legs)[-1]
+    e0, e1 = ef
+    P = _pose_frames(arm, action, sorted({float(e0), float(e1)}), [root])
+    return {key: round(_body_yaw_deg(arm, root, P[float(f)][root]), 2)
+            for key, f in (("body_yaw_start_deg", e0), ("body_yaw_end_deg", e1))}
+
+
 def _sole_edges(rig, s):
     """The sole's two side edges, as offsets along the boot's side axis from its ball point (rest, raw)."""
     g = rig.geo[s]
@@ -1897,6 +2062,9 @@ class _Swing:
         # does; the offset changes between them, with no speed of its own at either end
         self.hold = hold
         self.kw = {"hold": hold} if hold is not None else {}
+        # 1.7 (JUMP_LAND_SOURCE): a jump's landing hold comes down as the corrected source's boot does
+        self.jump_land = bool(hold is not None and plant_b is not None and getattr(plant_b, "kind", None) == "jump"
+                              and PARAMS.get("JUMP_LAND_SOURCE"))
         # src: the source's own lift-off and next strike. The swing's height then follows the source's swing
         # retimed onto its own [t_a, t_b] (a stance that ends later than the source's would otherwise start its
         # swing from a source foot already high in the air, and carry that difference down through the swing);
@@ -2007,6 +2175,16 @@ class _Swing:
     def contains(self, t):
         return self.t_a - 1e-6 <= t <= self.t_b + 1e-6
 
+    def land_hold(self):
+        """1.7: the length (frames) of a jump's landing hold as _raw holds it (0: none)."""
+        if not getattr(self, "jump_land", False) or self.hold is None:
+            return 0.0
+        return min(self.hold[1], 0.4 * self.T)
+
+    def in_land_hold(self, t):
+        hb = self.land_hold()
+        return hb > 0.0 and t > self.tb_ - hb - 1e-6
+
     def in_approach(self, t):
         return self.pre > 0 and t >= self.tb_ - 1e-9
 
@@ -2107,7 +2285,15 @@ class _Swing:
                 if a is not None:
                     dv = dv + Vector(a[0]) * (1.0 - smoothstep((t - self.ta_ - min(ha, 0.4 * T)) / F))
                 if b is not None:
-                    dv = dv + Vector(b[0]) * smoothstep((t - (self.tb_ - min(hb, 0.4 * T) - F)) / F)
+                    w_b = smoothstep((t - (self.tb_ - min(hb, 0.4 * T) - F)) / F)
+                    if self.jump_land:
+                        # 1.7: over the landing hold the foot and toe keep the corrected source's own pitch and
+                        # roll; the turn onto the landing plant comes in on the touchdown frame only (its heading
+                        # part as before, over rot_fade)
+                        bz = Vector((0.0, 0.0, b[0][2]))
+                        dv = dv + bz * w_b + (Vector(b[0]) - bz) * smoothstep(t - (self.tb_ - 1.0))
+                    else:
+                        dv = dv + Vector(b[0]) * w_b
             else:
                 dv = self._blend(a, b, t, self.win["rot"], fade=self.rot_fade,
                                  cap=math.radians(PARAMS["SWING_ROT_SLOPE_CAP"]))
@@ -2139,10 +2325,24 @@ class _WorldSwing(_Swing):
                                                                               or plant_b is not None):
             self._retime()
 
+    def _yaw_clock(self, tc):
+        """1.6 (review-5 ground-r5-4): the clip time whose heading the boot has at clip time tc: run ahead of tc by
+        up to TURN_YAW_EARLY_S (eased in from the lift), so the boot reaches its landing heading that long before it
+        touches down and the touchdown frame doesn't turn."""
+        e = (PARAMS.get("TURN_YAW_EARLY_S") or 0.0) * _fps()
+        T = self.t_b - self.t_a
+        W = 3.0 * e  # the clock gains its lead over the last frames only (spread over the whole swing, it turned the
+        #             R faster mid-swing and its knee with it)
+        if self.pb is None or e <= 0.0 or T < W + 1.0:
+            return tc
+        return min(self.t_b, tc + e * smoothstep((tc - (self.t_b - W)) / (W - e)))
+
     def _hyb(self, tau, tc):
         """The base swing's boot at time tau, turned to the heading it has at clip time tc when
-        TURN_SWING_ROT_CLOCK is 'yaw' (its whole rotation from tc when 'clip')."""
+        TURN_SWING_ROT_CLOCK is 'yaw' (its whole rotation from tc when 'clip'). 1.6: the heading's clip time runs
+        ahead near the landing (_yaw_clock)."""
         A, Rf, Rt = _Swing.eval(self, tau)
+        tc = self._yaw_clock(tc)
         mode = PARAMS.get("TURN_SWING_ROT_CLOCK")
         if abs(tau - tc) > 1e-9 and mode in ("yaw", "clip"):
             _, Rf0, Rt0 = _Swing.eval(self, tc)
@@ -2261,7 +2461,8 @@ class _WorldSwing(_Swing):
         res = solve()
         if res is None:
             return  # the caps never hold it back
-        if PARAMS.get("TURN_SWING_ROT_CLOCK") in ("yaw", "clip"):
+        rh = PARAMS.get("TURN_RETIME_HEADING", True)
+        if PARAMS.get("TURN_SWING_ROT_CLOCK") in ("yaw", "clip") and rh:
             # its heading keeps the clip's clock, so its world points depend on both clocks: the path's speeds are
             # read again along the retimed clock (each base time with the clip time that reaches it) and the clock
             # solved again, until it settles
@@ -2273,7 +2474,9 @@ class _WorldSwing(_Swing):
                         if taus[j] <= x <= taus[j + 1]:
                             return t_a + h * (j + (x - taus[j]) / max(taus[j + 1] - taus[j], 1e-12))
                     return t_a if x <= taus[0] else t_b
-                pts = [self._world_pts(t_a + j * h, clip_time(t_a + j * h)) for j in range(N + 1)]
+                win_l = (len(lnd) - 1) if (rh == "land" and lnd) else math.inf
+                pts = [self._world_pts(t_a + j * h, clip_time(t_a + j * h) if t_b - (t_a + j * h) <= win_l + 1e-9
+                                       else None) for j in range(N + 1)]
                 box[0] = speeds(pts)
                 r2 = solve()
                 if r2 is None:
@@ -2303,7 +2506,9 @@ class _WorldSwing(_Swing):
 
     def eval(self, t):
         if self.tm is None:
-            return _Swing.eval(self, t)
+            if self.trk is None or self._yaw_clock(t) == t:
+                return _Swing.eval(self, t)
+            return self._hyb(t, t)
         tt = self.tau(t)
         A, Rf, Rt = self._hyb(tt, t)
         if abs(tt - t) > 1e-9:
@@ -2682,10 +2887,11 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
                             else:
                                 roll_hr.pop(j, None)
                         fho_one = median([_clamp(_ho_frac(*st[j]), G["ho"][0], G["ho"][1]) for j in range(nst)])
-        def _build(i, ta, tbb, ha, hb, hr=None):
+        def _build(i, ta, tbb, ha, hb, hr=None, use_src=None):
             """The roll plant of stance i over ha..hb (exported frames), with its events. hr: where the roll's own
             timing ends (default hb); a plant that ends before it (the toe-off knee guard) leaves the floor partway
-            through the same roll. Returns (plant, events)."""
+            through the same roll. use_src: the source's own roll (the gait's roll_source) or, False, the canned
+            one (roll_pick). Returns (plant, events)."""
             hr = hb if hr is None else hr
             S_o = tbb - ta
             S = hr - ha
@@ -2708,7 +2914,8 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
                         d0=-rock * p_hs / max(t_ff - ha, 1e-6))
             qf = _pchip([ha, t_b, hr], [0.0, 0.0, q_to], d0=0.0)
             src_roll = None
-            if G.get("roll_source"):
+            use_src = bool(G.get("roll_source")) if use_src is None else use_src
+            if use_src:
                 # 1.5 (review-4 gait-r4-3): the heel rise is the corrected source's own, from its heel-off to the
                 # toe-off: the heel rises with the source's pitch and the toe pivots on its tip as far as the
                 # source's toe points down (its pitch over the floor: the foot's pitch plus the toe's bend), both
@@ -2826,6 +3033,43 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
                 if dlt > 0.0:
                     pl.c_xy += fwd_xy * dlt
                 ev["reach_shift_mm_raw"] = round(1000 * dlt, 2)
+            if G.get("roll_knee") and not use_src and "roll_source_fit" in ev:
+                # 1.6 (review-5 gait-r5-2): the canned roll's shape after its heel-off is re-solved so the planted
+                # knee keeps the source's bend (_knee_roll), where that still bends the ToeBase within the gait's
+                # roll_knee window at the push-off (the spec's 25-45 deg); else the canned shape stays
+                src_end = None
+                if PARAMS.get("ROLL_KNEE_END_SOURCE"):
+                    # test setting: the toe-off key (and after) takes the corrected source's own roll
+                    flat_k = [t for t, p_ in zip(pts, pit) if ff_o - 1e-6 <= t <= ho_o + 1e-6] or pts
+                    p_md = median([tr["pitch"].at(t) for t in flat_k])
+                    q_md = median([tr["pitch"].at(t) + tr["bend"].at(t) for t in flat_k])
+
+                    def src_end(t):
+                        return (min(0.0, tr["pitch"].at(t) - p_md),
+                                min(0.0, tr["pitch"].at(t) + tr["bend"].at(t) - q_md))
+                kn = _knee_roll(rig, s, pl, thigh_tr[s], sb_r, rz, t_ho, hb, hr, warp,
+                                PARAMS.get("ROLL_KNEE_BEND") or G["bend"], math.radians(G.get("roll_toe_off", 0.0)),
+                                src_end)
+                win = G["roll_knee"] if isinstance(G["roll_knee"], (tuple, list)) else (25.0, 45.0)
+                if kn is not None and win[0] <= kn[3] <= win[1]:
+                    keys, ps, qs, bmax = kn
+                    kp = [ha, t_ff] if keys[0] > t_ff + 1e-6 else [ha]
+                    vp = [p_hs, 0.0] if keys[0] > t_ff + 1e-6 else [p_hs]
+                    pl.pfun = _pchip(kp + keys, vp + ps, d0=-rock * p_hs / max(t_ff - ha, 1e-6))
+                    pl.qfun = _pchip([ha] + keys, [0.0] + qs, d0=0.0)
+                    j_h = next((j for j, v in enumerate(ps) if v < -1e-4), len(ps)) - 1
+                    j_t = next((j for j, v in enumerate(qs) if v < -1e-4), len(qs)) - 1
+                    ev["heel_off"] = min(keys[max(0, j_h)], hb)
+                    ev["toe_pivot"] = min(keys[max(0, j_t)], hb)
+                    w_ = 0.0
+                    for t in ks_fit:
+                        S_ = thigh_tr[s].at(t) + Vector((0.0, 0.0, rz))
+                        w_ = max(w_, abs(_bend_deg(leg_.L1, leg_.L2, (pl.pose(t)[0] - S_).length) - sb_r.at(t)))
+                    ev["roll_knee"] = (round(bmax, 1), round(math.degrees(qs[-1]), 1),
+                                       ev["roll_source_fit"][1], round(w_, 1))
+                    ev["roll_source_fit"] = (ev["roll_source_fit"][0], round(w_, 1))
+                else:
+                    ev["roll_knee"] = ("canned", round(kn[3], 1) if kn is not None else None)
             return pl, ev
         guard = G.get("toe_knee_guard")
         if guard is not None:
@@ -2836,7 +3080,34 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
         for i, (ta, tbb) in enumerate(st):
             ha, hb = hab[i]
             hr0 = roll_hr.get(i, hb)
-            pl, ev = _build(i, ta, tbb, ha, hb, hr0)
+            use_src = bool(G.get("roll_source"))
+            # roll_pick's second look (fix_one): the canned roll for every stance (a trial plan), or for a stance
+            # whose solved knee came out further from the source's around its toe-off than the canned roll's did
+            force_c = use_src and G.get("roll_pick") and (
+                getattr(rig, "roll_force", None) == clip.name
+                or (clip.name, s, round(ha, 3)) in getattr(rig, "roll_veto", ()))
+            if force_c:
+                use_src = False
+            pl, ev = _build(i, ta, tbb, ha, hb, hr0, use_src=use_src)
+            if force_c:
+                ev["roll_pick"] = ("canned", None, None)
+                if log and getattr(rig, "roll_force", None) != clip.name:
+                    log(f"FEET {clip.name}: {s} stance {i}: the canned roll (solved, the source roll's knee came out "
+                        f"further from the source's around the toe-off)")
+            if use_src and G.get("roll_pick") and ev.get("roll_source_fit"):
+                # 1.6 (review-5 gait-r5-2): the source's roll where it keeps the planted knee closer to the source's
+                # bend (the knee fit's worst frame) than the canned roll does, else the canned roll (Skywright's run R:
+                # the canned roll's 3.7 and 5.5 deg against the source roll's 3.9 and 7.1)
+                pl_c, ev_c = _build(i, ta, tbb, ha, hb, hr0, use_src=False)
+                if ev_c.get("roll_source_fit") and ev_c["roll_source_fit"][1] < ev["roll_source_fit"][1]:
+                    ev_c["roll_pick"] = ("canned", ev_c["roll_source_fit"][1], ev["roll_source_fit"][1])
+                    pl, ev, use_src = pl_c, ev_c, False
+                else:
+                    ev["roll_pick"] = ("source", ev["roll_source_fit"][1],
+                                       ev_c["roll_source_fit"][1] if ev_c.get("roll_source_fit") else None)
+                if log:
+                    log(f"FEET {clip.name}: {s} stance {i}: the {ev['roll_pick'][0]} roll (the planted knee within "
+                        f"{ev['roll_pick'][1]:.1f} deg of the source's against {ev['roll_pick'][2]})")
             if hr0 > hb + 1e-6:
                 ev["roll_end"] = hr0
             if guard is not None and (clip.name, s, round(ha, 3)) in getattr(rig, "toe_guard_veto", ()):
@@ -2862,7 +3133,7 @@ def _plan_cycle(rig, clip, k_final, gait, log=None):
                 ok = first[1] >= first[2] - guard
                 while not ok and hb - warp >= lo_hb - 1e-6 and (hb - warp - ha) / warp >= 3.0 - 1e-6:
                     hb -= warp
-                    pl, ev = _build(i, ta, tbb, ha, hb, hr0)
+                    pl, ev = _build(i, ta, tbb, ha, hb, hr0, use_src=use_src)
                     ok = _knee(pl, hb) >= sb_tr.at(hb) - guard
                 cut = int(round((hb0 - hb) / warp))
                 if not ok:
@@ -2918,6 +3189,66 @@ def _smooth_seam(orig, clip, M, stride=None):
             new = _hermite_close(vals + [E], K, rot, v_out)[:-1]
             tr[key] = _Track(clip.t0, clip.dt, new, True, "q" if rot else "v")
     return out
+
+
+def _knee_roll(rig, s, pl, thigh, sb, rz, t_ho, t_off, hr, step, bend_deg, q_off, src_end=None):
+    """roll_knee (1.6, review-5 gait-r5-2): a canned stance's roll from its heel-off on, re-solved so the planted
+    knee keeps the source's bend: at each key (step apart) the boot's pitch that puts its ankle the source knee's
+    hip-to-ankle distance from the planned hip (the thigh track raised by rz, as the knee fit reads it). The heel
+    rises about the ball with the toes flat (the ToeBase bending) up to bend_deg, past that the boot tips onto its
+    toe tip with that bend held; the pitch never comes back down, and the toe-off key (t_off) tips the toes at
+    least q_off (radians, <= 0). The canned shape (the heel up at the gait's ho, -bend at toe_phase, the -48 deg park
+    at the toe-off) raised Rafi's heel 80 mm where the source's rose 39, so his knee stayed bent, then straightened
+    24 deg in one frame. Returns (keys, foot pitches, toe pitches, the largest ToeBase bend in degrees) or None."""
+    leg = rig.legs[s]
+    lim = math.radians(bend_deg)
+    q_min = math.radians(-80.0)
+    if hr <= t_ho + 1e-6:
+        return None
+    n = max(2, int(math.ceil((hr - t_ho) / step - 1e-6)))
+    keys = [t_ho + (hr - t_ho) * j / n for j in range(n + 1)]
+
+    def root(f, a, b):
+        # f decreasing from a (f > 0) to b (f <= 0): bisection
+        for _ in range(40):
+            m = 0.5 * (a + b)
+            if f(m) > 0.0:
+                a = m
+            else:
+                b = m
+        return 0.5 * (a + b)
+    ps, qs = [0.0], [0.0]
+    for t in keys[1:]:
+        S = thigh.at(t) + Vector((0.0, 0.0, rz))
+        d = _knee_dist(leg.L1, leg.L2, sb.at(t))
+        W = pl.W(t)
+
+        def g(p, q):
+            return (stance_matrices(rig, s, W, p, q)[0].translation - S).length - d
+        if g(0.0, 0.0) <= 0.0:
+            p, q = 0.0, 0.0
+        elif g(-lim, 0.0) <= 0.0:
+            p, q = root(lambda x: g(-x, 0.0), 0.0, lim) * -1.0, 0.0
+        elif g(q_min - lim, q_min) > 0.0:
+            p, q = q_min - lim, q_min
+        else:
+            q = -root(lambda x: g(-x - lim, -x), 0.0, -q_min)
+            p = q - lim
+        if src_end is not None and t >= t_off - 1e-6:
+            p, q = src_end(t)
+            q = min(q, q_off)
+        elif t >= t_off - 1e-6 and q > q_off:
+            q = q_off
+            if g(q, q) <= 0.0:
+                p = q
+            elif g(q - lim, q) > 0.0:
+                p = q - lim
+            else:
+                p = q - root(lambda b: g(q - b, q), 0.0, lim)
+        ps.append(min(p, ps[-1]))
+        qs.append(min(q, qs[-1]))
+    bmax = max(math.degrees(q - p) for p, q in zip(ps, qs))
+    return keys, ps, qs, bmax
 
 
 def _reach_shift(rig, s, pl, thigh, strike, push, fwd_xy, knee_deg, max_shift):
@@ -3706,9 +4037,26 @@ def _turn_knee_lead(rig, clip, orig, plans, pivot_plants, sliding_idx, log=None)
                 # back to the source's heading without a jump (ended at its plant, the source's tracks jumped 41 deg
                 # in a frame and the swing turned the boot back 26 deg before it whipped on at 36 deg a frame)
                 c = nxt[1] if nxt is not None else n
-                F = max(1.0, PARAMS["SWING_ROT_FADE_S"] * _fps() / clip.dt)
-                for i in range(b + 1, c):
-                    ext[i] = rel[-1] * (1.0 - smoothstep((i - b) / F))
+                kap = PARAMS.get("TURN_LEAD_FADE")
+                if kap is None:
+                    F = max(1.0, PARAMS["SWING_ROT_FADE_S"] * _fps() / clip.dt)
+                    for i in range(b + 1, c):
+                        ext[i] = rel[-1] * (1.0 - smoothstep((i - b) / F))
+                else:
+                    # 1.6 (review-5 integ-r5-8): the lead fades only as the source's boot turns the same way, by at
+                    # most kap of that turn a key (none on the first key after the lift: the boot leaves without
+                    # turning), so the boot's heading (the source's plus the lead) moves one way; whatever is left
+                    # by the next plant the swing's own blend takes in
+                    e = rel[-1]
+                    sg = 1.0 if e > 0.0 else -1.0
+                    ys = orig[s]["yaw"].v
+                    for i in range(b + 1, c):
+                        d_src = sg * wrap_pi(ys[i] - ys[i - 1])
+                        if i > b + 1:
+                            e = sg * max(0.0, sg * e - kap * max(0.0, d_src))
+                        else:
+                            e = sg * max(0.0, sg * e - d_src)  # held: the lead takes the source's whole turn
+                        ext[i] = e
             if not led[s]:
                 continue
         else:
@@ -3839,10 +4187,24 @@ def _turn_touch(clip, masks, k_final, log=None):
     n, dt = clip.n, clip.dt
     tol = PARAMS["TURN_TOUCH_FINAL"] / k_final
     desc = PARAMS["TURN_TOUCH_DESC_FINAL"] / k_final
-    floor = clip.rig.floor
+    rig = clip.rig
+    floor = rig.floor
+    skin = PARAMS.get("TURN_TOUCH_ON", "corrected") == "skin"
     for s in SIDES:
         o = "R" if s == "L" else "L"
-        low = [hp.z - floor for hp in clip.side[s]["heel"]]  # the heel's height (review-4 gait-r4-2)
+        if skin:
+            # 1.6: the heel point of the source boot as its skin shows it (its raw rotation, before the offsets come
+            # off; the height error still removed)
+            leg = rig.legs[s]
+            low = []
+            for M in clip.M:
+                A = M[leg.foot].translation.copy()
+                A.z += clip.h0
+                hp = contact_points(rig, s, A, M[leg.foot].to_quaternion().normalized(),
+                                    M[leg.toe].to_quaternion().normalized())[0]
+                low.append(hp.z - floor)
+        else:
+            low = [hp.z - floor for hp in clip.side[s]["heel"]]  # the heel's height (review-4 gait-r4-2)
         m = list(masks[s])
         for a, b in _runs(masks[s], False):
             if a == 0 or b - a < 3:
@@ -3858,6 +4220,9 @@ def _turn_touch(clip, masks, k_final, log=None):
                     break
             if i_t is None or i_t <= a:
                 continue
+            dly = int(round((PARAMS.get("TURN_TOUCH_DELAY_S") or 0.0) * _fps() / dt))
+            if dly > 0:
+                i_t = min(i_t + dly, b - 2)
             capped = False
             if masks[o][a]:
                 e = a
@@ -3872,7 +4237,8 @@ def _turn_touch(clip, masks, k_final, log=None):
             if log:
                 log(f"FEET   {clip.name}: {s} lands at frame {clip.times[i_t]:g} (TURN_ROOT: "
                     + ("the other boot's last planted frame, before the source's touch" if capped else
-                       "the source's own touch") + f"; its contact test said frame {clip.times[a]:g})")
+                       "the source's own touch" + (" on its skin" if skin else " on the corrected source"))
+                    + f"; its contact test said frame {clip.times[a]:g})")
         masks[s] = m
 
 
@@ -4118,6 +4484,23 @@ def _turn_root(rig, clip, k_final, plants_by, slide_steps=None, orig=None, log=N
                         pl.events.pop(key, None)
                     pl.events.update(ev2)
                     pl.kind = "pivot"
+                    rl_s = PARAMS.get("TURN_LEAVE_ROLL_S") or 0.0
+                    if leaving and led and rl_s > 0.0 and pl.t_b - pl.t_a > 2.0 * dt:
+                        # 1.6 (review-5 gait-r5-3, integ-r5-8): the boot it leaves from tips onto its sole's edge
+                        # as the source's boot does as it lifts (the corrected source's roll, a frame ahead: the
+                        # departure frame holds it), eased in over TURN_LEAVE_ROLL_S before the lift, so the swing
+                        # doesn't catch the roll up in the air (it rolled 18 deg in one frame, and the ankle->ball
+                        # heading turned back 13 deg against the turn)
+                        R_ = max(dt, min(rl_s * _fps(), pl.t_b - pl.t_a - dt))
+                        tr_r = _Track(clip.t0, dt, list(d["roll"]), False, "f")
+                        tb_r, t1_r = pl.t_b, clip.t1
+                        r_base = tr_r.at(tb_r - R_)
+
+                        def roll_f(t, tr_r=tr_r, tb_r=tb_r, R_=R_, r_base=r_base, t1_r=t1_r, dt_=dt):
+                            w = smoothstep((t - (tb_r - R_)) / R_)
+                            return w * (tr_r.at(min(t + dt_, t1_r)) - r_base) if w > 0.0 else 0.0
+                        pl.roll = roll_f
+                        pl.events["leave_roll_deg"] = round(math.degrees(roll_f(tb_r)), 1)
                 else:
                     if prev is not None:
                         psi = end_yaw(prev)
@@ -4464,9 +4847,15 @@ def _pivot_profile(clip, idx, yaws, ta, tb, landing, leaving):
                 w0, w1 = t_at(0.02), t_at(0.98)
     if leaving:
         w1 = ts[-1]  # 1.5: it turns on until it leaves (its heel stays up to the lift-off)
-    if w0 < ta + 1.5 * dt and w1 > ta + 2.5 * dt:
-        w0 = ta + 1.5 * dt  # 1.5: its heel is up before it turns (a turn from its first key spun it flat)
     ramp = 2.5 * dt
+    lead_r = 1.5 * dt
+    if PARAMS.get("PIVOT_HEEL_RAMP_S"):
+        # 1.6 (review-5 gait-r5-3): the heel rises over PIVOT_HEEL_RAMP_S, starting PIVOT_RAISE_LEAD_S before the
+        # turn (the turn waits for it where the pivot starts with the turn), and comes down over the same
+        ramp = max(2.5 * dt, PARAMS["PIVOT_HEEL_RAMP_S"] * _fps())
+        lead_r = max(1.5 * dt, (PARAMS.get("PIVOT_RAISE_LEAD_S") or 0.0) * _fps())
+    if w0 < ta + lead_r and w1 > ta + lead_r + dt:
+        w0 = ta + lead_r  # 1.5: its heel is up before it turns (a turn from its first key spun it flat)
     tr_y = _Track(ta, dt, sm, False, "f")
 
     y_0 = yaws[0]
@@ -4483,14 +4872,27 @@ def _pivot_profile(clip, idx, yaws, ta, tb, landing, leaving):
             return tr_y.at(w1)
         return tr_y.at(t) - creep * (1.0 - smoothstep((t - w0) / max(w1 - w0, 1e-9)))
     lift = math.radians(PARAMS["PIVOT_HEEL_DEG"])
-    r0 = max(ta, w0 - ramp)
-    r1 = tb if leaving else min(tb, w1 + ramp)
+    if PARAMS.get("PIVOT_HEEL_RAMP_S"):
+        # 1.6: the raise starts lead_r before the turn and takes the whole ramp (it may go on into the turn); the
+        # drop starts where the turn ends and takes the whole ramp (squeezed only where the plant ends sooner)
+        r0 = max(ta, w0 - lead_r)
+        up_len = ramp
+        r1 = tb if leaving else min(tb, w1 + ramp)
 
-    def pitch(t):
-        up = smoothstep((t - r0) / max(w0 - r0, 1.5 * dt))
-        if not leaving:
-            up *= 1.0 - smoothstep((t - w1) / max(r1 - w1, 1.5 * dt))
-        return -lift * up
+        def pitch(t):
+            up = smoothstep((t - r0) / max(up_len, 1.5 * dt))
+            if not leaving:
+                up = min(up, 1.0 - smoothstep((t - w1) / max(r1 - w1, 1.5 * dt)))
+            return -lift * up
+    else:
+        r0 = max(ta, w0 - ramp)
+        r1 = tb if leaving else min(tb, w1 + ramp)
+
+        def pitch(t):
+            up = smoothstep((t - r0) / max(w0 - r0, 1.5 * dt))
+            if not leaving:
+                up *= 1.0 - smoothstep((t - w1) / max(r1 - w1, 1.5 * dt))
+            return -lift * up
     return yaw, pitch, {"turn_from": round(w0, 3), "turn_to": round(w1, 3),
                         "turn_deg": round(math.degrees(sm[-1] - sm[0]), 1)}
 
@@ -4607,7 +5009,10 @@ def _jump_profile(clip, s, a, b, k, nplants, times, tr, ta=None, tb=None):
     t_flat = ta
     if landing:
         p_ic = d["pitch"][a]
-        p_land = math.radians(_clamp(math.degrees(p_ic), -16.0, -7.0))
+        # 1.7 (JUMP_LAND_SOURCE): a source boot already flatter than 7 deg here touched between frames: the plant
+        # lands at its own pitch (landed at 7 deg, the boot hung its ankle 10 mm over the source's through the hold)
+        p_hi = 0.0 if PARAMS.get("JUMP_LAND_SOURCE") else -7.0
+        p_land = math.radians(_clamp(math.degrees(p_ic), -16.0, p_hi))
         t_flat = min(ta + edge, ta + 0.45 * (tb - ta))
         pv[0] = p_land
         pk.append(t_flat)
@@ -5256,6 +5661,15 @@ def _ankle_caps(rig, clip, res, prev, periodic, dup):
                 sm_f = _spread([0.0 if is_pl[j] else body[j] for j in range(m)])
                 sm = [sm[j] if is_pl[j] else sm_f[j] for j in range(m)]
             sm = [max(a_, b_) for a_, b_ in zip(sm, body)]
+            if PARAMS.get("JUMP_LAND_SOURCE"):
+                # 1.7 (review-6 ground-r6-1): a jump's landing hold keeps the corrected source's own pitch, so the
+                # caps' spread from the air keys before it stops at the hold (it flattened Skywright's R53 boot 2.7 deg
+                # a frame before the touch, where the source's own ankle was within the cap); a hold key past a cap
+                # still takes its own turn
+                for j in range(m):
+                    st_j = res.tgt[s][j][3]
+                    if st_j[0] == "swing" and hasattr(st_j[1], "in_land_hold") and st_j[1].in_land_hold(st_j[3]):
+                        sm[j] = body[j]
             if ring:
                 sm.append(sm[0])
             sms.append(sm)
@@ -5325,22 +5739,68 @@ def _toe_limit(st):
     return air + (lim - air) * (1.0 - smoothstep(max(d, 0.0) / ease))
 
 
-def _cap_toe(rig, s, Rf, Rt, lim=None):
-    """The toes bent up at most lim (default TOE_BEND_MAX) against the foot, easing in from 5 degrees below it.
-    Returns Rt."""
+def _toe_curl_limit(st, kind=None):
+    """1.7: how far the toes may bend down against the foot (degrees) for a key in state st: TOE_CURL_MAX_AIR in a
+    swing away from its plants, eased out over TOE_AIR_EASE_S next to each (no limit at the plant); None: no limit
+    (plants, free keys, falls and climbs, or TOE_CURL_MAX_AIR None)."""
+    air = PARAMS.get("TOE_CURL_MAX_AIR")
+    if air is None or st[0] != "swing" or kind in ("fall", "climb", "keep"):
+        return None
+    sw, tt = st[1], st[3]
+    d = math.inf
+    if sw.pa is not None:
+        d = min(d, tt - sw.t_a)
+    if sw.pb is not None:
+        d = min(d, sw.t_b - tt)
+    if d <= 1e-6:
+        return None
+    ease = PARAMS.get("TOE_CURL_EASE_S", 0.0) * _fps()
+    if ease <= 1e-6:
+        return air
+    w = smoothstep(d / ease)
+    if w <= 1e-6:
+        return None
+    return air + 85.0 * (1.0 - w)
+
+
+def _hinge_toe(rig, s, Rf, Rt):
+    """1.7 (TOE_HINGE): the toes turned against the foot only about the boot's side axis (the ball crease, level and
+    square to the sole's long axis at rest, the axis foot_check reads toe_yaw and toe_roll about): their yaw and roll
+    against the foot are taken out, their bend kept. Returns Rt."""
+    leg = rig.legs[s]
+    Gf = Rf @ leg.restq[leg.foot].inverted()
+    Gt = Rt @ leg.restq[leg.toe].inverted()
+    ax = UP.cross(rig.geo[s]["heading"])
+    if ax.length < 1e-9:
+        return Rt
+    _, tw = swing_twist(Gf.inverted() @ Gt, ax.normalized())
+    return (Gf @ tw @ leg.restq[leg.toe]).normalized()
+
+
+def _cap_toe(rig, s, Rf, Rt, lim=None, curl=None):
+    """The toes bent up at most lim (default TOE_BEND_MAX) against the foot, easing in from 5 degrees below it; 1.7:
+    and down at most curl degrees (None: no limit), easing in from 5 degrees inside it. Returns Rt."""
     lim = PARAMS["TOE_BEND_MAX"] if lim is None else lim
-    if not lim:
+    if not lim and curl is None:
         return Rt
     leg = rig.legs[s]
     fwd = rig.geo[s]["fwd"].normalized()
     Gf = Rf @ leg.restq[leg.foot].inverted()
     v = (Gf.inverted() @ (Rt @ leg.restq[leg.toe].inverted())) @ fwd  # the boot's forward, turned by the toes
-    bend, soft = math.degrees(math.atan2(v.z, v.dot(fwd))), lim - 5.0  # against the foot (as foot_check reads)
-    if bend <= soft:
-        return Rt
-    ex = bend - (soft + 5.0 * math.tanh((bend - soft) / 5.0))
+    bend = math.degrees(math.atan2(v.z, v.dot(fwd)))  # against the foot (as foot_check reads)
     lat = Gf @ rig.geo[s]["lat"]
-    return (Quaternion(lat, math.radians(ex)) @ Rt).normalized()
+    if lim:
+        soft = lim - 5.0
+        if bend > soft:
+            ex = bend - (soft + 5.0 * math.tanh((bend - soft) / 5.0))
+            return (Quaternion(lat, math.radians(ex)) @ Rt).normalized()
+    if curl is not None:
+        soft = max(0.0, curl - 5.0)
+        if bend < -soft:
+            span = max(curl - soft, 1e-6)
+            ex = bend + (soft + span * math.tanh((-bend - soft) / span))
+            return (Quaternion(lat, math.radians(ex)) @ Rt).normalized()
+    return Rt
 
 
 def _hip_rise(rig, clip, timelines, phases, median=False, drop=False):
@@ -5485,6 +5945,35 @@ def _skinned_low(rig, s, S, Rth, Rc, Rf, Rt, M, dh):
         return float(V[:, 2].min()) - rig.floor
     _, A, _ = _fk(rig, s, S, Rth, Rc, Rf)
     return boot_low(rig, s, A, Rf, Rt)[0] - rig.floor
+
+
+def _key_at(clip, t):
+    """1.7: the index of the clip key at time t (None if no key sits within 0.01 frame of it)."""
+    ts = clip.times
+    j = bisect.bisect_left(ts, t - 0.01)
+    if j < len(ts) and abs(ts[j] - t) <= 0.01:
+        return j
+    return None
+
+
+def _src_skin_low(rig, clip, s, i):
+    """1.7: the corrected source's skinned lower boot at key i, its lowest point above the floor (raw m): the source's
+    own leg with the clip's foot and toe offsets taken out and its height error (cached on the clip)."""
+    cache = clip.__dict__.setdefault("_src_low", {})
+    key = (s, i)
+    if key not in cache:
+        leg = rig.legs[s]
+        M = clip.M[i]
+        d = clip.side[s]
+        S = M[leg.thigh].translation.copy()
+        Rth, Rc = M[leg.thigh].to_quaternion(), M[leg.calf].to_quaternion()
+        if s in getattr(rig, "skin", {}):
+            V = skin_verts(rig, s, S, Rth, Rc, d["Rf"][i], d["Rt"][i], M, Vector((0.0, 0.0, 0.0)))
+            _, A, _ = _fk(rig, s, S, Rth, Rc, d["Rf"][i])
+            cache[key] = float(V[:, 2].min()) + (d["A"][i].z - A.z) - rig.floor
+        else:
+            cache[key] = boot_low(rig, s, d["A"][i], d["Rf"][i], d["Rt"][i])[0] - rig.floor
+    return cache[key]
 
 
 def _ankle_angle(rig, s, Rc, Rf):
@@ -5702,7 +6191,9 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
             if t[3][0] != "plant":
                 if caps is not None and abs(caps[s][i]) > 1e-6:
                     t[1], t[2] = _toe_down(rig, s, t[1], t[2], caps[s][i])
-                t[2] = _cap_toe(rig, s, t[1], t[2], _toe_limit(t[3]))
+                if PARAMS.get("TOE_HINGE") and kind not in ("climb", "keep", "fall"):
+                    t[2] = _hinge_toe(rig, s, t[1], t[2])
+                t[2] = _cap_toe(rig, s, t[1], t[2], _toe_limit(t[3]), _toe_curl_limit(t[3], kind))
     src_bend = _src_bends(rig, clip)
     ank = {s: {} for s in SIDES}  # the swing ankle turn _swing_limits has given each key so far
     dhip = [d.copy() for d in dhip0]
@@ -5796,6 +6287,10 @@ def _solve_once(rig, clip, timelines, k_final, kind, phases, dhip0, periodic, du
                         elif (kind in ("jump", "fall") and sw_.pb is not None
                               and sw_.t_b - st[3] <= PARAMS["LAND_SWING_S"] * _fps() + 1e-6):
                             k_hard, k_soft = PARAMS["KNEE_LAND_SWING"], PARAMS["KNEE_LAND_SWING"] + 14.0
+                            if sw_.in_land_hold(st[3]):
+                                # 1.7 (JUMP_LAND_SOURCE): the leg straightens as far as the source's does there
+                                k_hard = max(PARAMS["KNEE_MIN_SWING"], min(k_hard, src_bend[s][i] - 2.0))
+                                k_soft = k_hard + 6.0
                     d_max = _knee_dist(leg.L1, leg.L2, k_hard)
                     d_soft = _knee_dist(leg.L1, leg.L2, k_soft)
                     pre[s][i] = A.copy()
@@ -6114,7 +6609,9 @@ def _solve_extra(rig, arm, action, clip, timelines, res, cycle_info, kind="other
                 Rt = (quat_exp(cT) @ Rt).normalized()
             S = M[leg.thigh].translation + dh
             if st[0] in ("free", "swing"):  # (a swing's toes also take the cap from its neighbouring keys'
-                Rt = _cap_toe(rig, s, Rf, Rt, _toe_limit(st))  # corrections, which can leave a whole frame past it)
+                if PARAMS.get("TOE_HINGE") and kind not in ("climb", "keep", "fall"):  # corrections, which can
+                    Rt = _hinge_toe(rig, s, Rf, Rt)                    # leave a whole frame past it)
+                Rt = _cap_toe(rig, s, Rf, Rt, _toe_limit(st), _toe_curl_limit(st, kind))
             # the knee's turn: the smoothed turns of the two neighbouring keys, interpolated
             tn = getattr(res, "turns", None)
             turn = (tn[s][i] * (1.0 - f) + tn[s][i2] * f) if tn else None
@@ -6160,6 +6657,28 @@ def _leg_verts(rig, clip, s, i, out_i, dhip_i, A_target=None):
         d = A_target - A
         V = V + (d.x, d.y, d.z)
     return V
+
+
+def _roll_err(rig, clip, timelines, res):
+    """roll_pick (1.6, review-5 gait-r5-2): per stance of a cycle, {(side, stance index): the largest difference
+    in degrees between the solved knee (its hip-to-ankle distance, the hips as solved) and the source's own
+    over the stance's last two keys and the three after them (its toe-off and the swing's start)}."""
+    out = {}
+    n = clip.n
+    for s in SIDES:
+        leg = rig.legs[s]
+        sb = _src_bends(rig, clip)[s]
+        kn = [_bend_deg(leg.L1, leg.L2, (res.tgt[s][i][0] - (clip.M[i][leg.thigh].translation + res.dhip[i])).length)
+              for i in range(n)]
+        for j, pl in enumerate(timelines[s].plants):
+            keys = [(res.tgt[s][i][3][4], i) for i in range(n)
+                    if res.tgt[s][i][3][0] == "plant" and res.tgt[s][i][3][1] is pl]
+            if not keys:
+                continue
+            _, i_l = max(keys)
+            win = [i for i in range(i_l - 1, i_l + 4) if 0 <= i < n]
+            out[(s, j)] = max(abs(kn[i] - sb[i]) for i in win)
+    return out
 
 
 def _toe_guard_veto(rig, clip, timelines, res, k_final, log=None):
@@ -6510,6 +7029,13 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                     # a jump's boot in the air points down at most JUMP_AIR_PITCH (eased in after the takeoff,
                     # whose pose points further)
                     w = 1.0 if (air_now or sw.pa is None) else smoothstep((tts[k] - sw.t_a) / (0.1 * _fps()))
+                    le = PARAMS.get("JUMP_LAND_EASE_S") or 0.0
+                    if le > 0.0 and sw.pb is not None:
+                        # 1.6 (review-5 ground-r5-1, ruling R2 "ease the approach to the landing the same way"):
+                        # over its last JUMP_LAND_EASE_S the boot eases from the cap onto the corrected source's
+                        # own pitch, as it comes down onto its touch; 1.7: the ease ends where the landing hold
+                        # starts (JUMP_LAND_SOURCE)
+                        w *= smoothstep((sw.t_b - sw.land_hold() - tts[k]) / (le * _fps()))
                     c = max(c, (air - p_res) * w)
                 if both and kind == "cycle":
                     # raising the toes raises the ankle angle as much: never past step 1's toes-up limit
@@ -6518,6 +7044,16 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                 need.append(c)
             if any(c > 0.2 for c in need):
                 env = _envelope(need, 0, 0.7, False)
+                if sw.land_hold() > 0.0:
+                    # 1.7: the cap's spread stops at a jump's landing hold (its Gaussian carried the cap into it)
+                    env = [0.0 if sw.in_land_hold(tts[k]) else c for k, c in enumerate(env)]
+                # 1.6 (review-5 ground-r5-1): over a jump's landing hold (the source's own descent onto its touch)
+                # the boot turns up about its toe tip, not its ankle, so the toe, the point that touches first,
+                # follows the corrected source's path down (turned about the ankle, the toe hung 20-43 mm above the
+                # source's one frame before the touch and dropped 33-41 mm in the last half frame)
+                hb_l = (sw.hold[1] if sw.hold is not None else 0.0) if (kind == "jump" and sw.pb is not None
+                                                                         and PARAMS.get("JUMP_LAND_TOE_PIVOT")) \
+                    else 0.0
                 for k, i in enumerate(idx):
                     c = env[k]
                     if c < 1e-3:
@@ -6525,8 +7061,16 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                     A, Rf, Rt, st = tgt[i]
                     lat = (Rf @ Rf0.inverted()) @ rig.geo[s]["lat"]
                     r = Quaternion(lat, -math.radians(c))
-                    tgt[i][1] = (r @ Rf).normalized()
-                    tgt[i][2] = (r @ Rt).normalized()
+                    Rf2, Rt2 = (r @ Rf).normalized(), (r @ Rt).normalized()
+                    if hb_l > 0.0:
+                        rmp = max(1.0, (PARAMS.get("JUMP_LAND_PIVOT_RAMP_S") or 0.0) * _fps())
+                        wpiv = smoothstep((hb_l + rmp - (sw.t_b - tts[k])) / rmp)
+                        if wpiv > 0.0:
+                            tip0 = contact_points(rig, s, A, Rf, Rt)[2]
+                            tip1 = contact_points(rig, s, A, Rf2, Rt2)[2]
+                            tgt[i][0] = A + (tip0 - tip1) * wpiv
+                    tgt[i][1] = Rf2
+                    tgt[i][2] = Rt2
                 changed = True
         # 3) clearance. Next to each plant the boot's lowest point must rise at least along a landing /
         #    lift-off profile (0 at the plant, LAND_CLEAR_FINAL after LAND_WIN_S), so it never sinks into or
@@ -6550,6 +7094,7 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
             z_a = getattr(sw.pa, "z", 0.0) if sw.pa is not None else 0.0
             z_b = getattr(sw.pb, "z", 0.0) if sw.pb is not None else 0.0
             need = []
+            hold_adj = {}  # 1.7: a jump's landing hold: signed height changes, by position in idx
             for k, i in enumerate(idx):
                 tt = tts[k]
                 if sw.in_approach(tt) or sw.in_departure(tt):
@@ -6568,6 +7113,23 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                     req_low = min(req_low, _lift_profile(sw, tt - sw.t_a, acc_lift, land_clear))
                 if sw.pb is not None:
                     req_low = min(req_low, _land_profile(sw, sw.t_b - tt, acc, land_clear))
+                if sw.in_land_hold(tt):
+                    # 1.7 (JUMP_LAND_SOURCE): over a jump's landing hold the boot only stays as high as the corrected
+                    # source's (the profile held it 12 mm up a frame before the touch, where the source's was 3)
+                    req_low = min(req_low, max(0.0, _src_skin_low(rig, clip, s, i) - rig.u(0.001)))
+                    share = PARAMS.get("JUMP_LAND_GAP_SHARE")
+                    if share is not None:
+                        # ... and its lowest point goes onto the source's, less JUMP_LAND_GAP_SHARE of the gap the
+                        # source's boot still has on the touchdown frame (raised or lowered: the hold's held offset
+                        # carried the whole touchdown-frame difference up into the air)
+                        i_b = _key_at(clip, sw.t_b)
+                        gap = max(0.0, _src_skin_low(rig, clip, s, i_b)) if i_b is not None else 0.0
+                        target = max(0.0, _src_skin_low(rig, clip, s, i) - share * gap)
+                        hb_ = sw.land_hold()
+                        w_h = smoothstep((tt - (sw.t_b - hb_)) / max(1.0, 0.5 * hb_))
+                        hold_adj[k] = (target - zlow) * w_h
+                        need.append(0.0)
+                        continue
                 if not both:
                     # an open end (clip edge): only the stretch next to the plant must clear the floor
                     dt_p = (tt - sw.t_a) if sw.pa is not None else (sw.t_b - tt)
@@ -6591,9 +7153,16 @@ def _swing_limits(rig, s, clip, tgt, out, k_final, kind, dhip, ring=False, dup=T
                 sm = _gauss(need, 0.7, False)
                 lift = [max(a, b) for a, b in zip(sm, need)]
                 for k, i in enumerate(idx):
+                    if k in hold_adj:
+                        continue  # 1.7: a landing hold's height is its own (below)
                     if lift[k] > 1e-7:
                         tgt[i][0] = tgt[i][0] + Vector((0.0, 0.0, lift[k]))
                 changed = True
+            for k, dz in hold_adj.items():
+                if abs(dz) > 1e-7:
+                    tgt[idx[k]][0] = tgt[idx[k]][0] + Vector((0.0, 0.0, dz))
+                    if abs(dz) > rig.u(0.0002):
+                        changed = True
     if ring and dup and changed:
         tgt[n - 1][0], tgt[n - 1][1], tgt[n - 1][2] = tgt[0][0].copy(), tgt[0][1].copy(), tgt[0][2].copy()
     return changed
@@ -7289,6 +7858,8 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
         contact's ground (0, or its surface_height_m).
     And for every foot: no frame of a sliding contact is flagged planted (sliding_flag_fails), and yaw_start_deg and
     yaw_end_deg are within tol_yaw_deg of the boot's heading on the first and last exported frame (fix round 4).
+    1.7: every contact's events lie inside it and in order (event_order_fails), and the body's heading,
+    body_yaw_start_deg and body_yaw_end_deg, is within tol_yaw_deg of the Root bone's on those frames.
     Every number is in mm at final size. stop: raise ValueError when anything is over (the build stops). Returns
     {"clips": {name: {...}}, "fails": [...], "summary": text}."""
     rig = _rig_for(arm, log=log)
@@ -7296,8 +7867,20 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
     by_name = {a.name: a for a in (actions if actions is not None else armature_actions(arm))}
     clips, fails = {}, []
     n_ct = 0
+    body = (0.0, "")
     for name, rec in motion.get("actions", {}).items():
         act = by_name.get(name) or bpy.data.actions.get(name)
+        if act is not None and ("body_yaw_start_deg" in rec or "body_yaw_end_deg" in rec):
+            now = _body_yaws(arm, rig, act, rec)  # 1.7 (integ-r6-1)
+            for key, y in now.items():
+                if key not in rec:
+                    continue
+                d = abs((y - rec[key] + 180.0) % 360.0 - 180.0)
+                if d > body[0]:
+                    body = (d, f"{name} {key}")
+                if d > tol_yaw_deg:
+                    fails.append(f"{name}: {key} {rec[key]:.2f} is {d:.2f} deg off the skeleton root's heading "
+                                 f"({y:.2f}) at f{rec['export_frames'][0 if key.endswith('start_deg') else 1]}")
         if act is None or rec.get("kind") == "keep" or not rec.get("feet"):
             continue
         e0, e1 = rec["export_frames"]
@@ -7313,6 +7896,8 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
             F = rec["feet"][s]
             per = F.get("planted_per_export_frame") or []
             fails.extend(sliding_flag_fails(rec, s, name))
+            if s == SIDES[0]:
+                fails.extend(event_order_fails(rec, name))  # 1.7 (integ-r6-5)
             for key, f in (("yaw_start_deg", e0), ("yaw_end_deg", e1)):
                 if key not in F or float(f) not in P:
                     continue
@@ -7380,7 +7965,8 @@ def check_records(arm, motion, actions=None, stop=True, tol_lock_mm=3.0, tol_joi
     yaw = max((v["yaw"]["mm"], n) for n, v in clips.items()) if clips else (0.0, "")
     summary = (f"{len(clips)} clips, {n_ct} contacts: worst locked-point drift {lock[0]:.2f} mm ({lock[1]}), "
                f"ball joint {joint[0]:.2f} mm ({joint[1]}), planted boot off its ground {ground[0]:.2f} mm "
-               f"({ground[1]}), end headings {yaw[0]:.2f} deg ({yaw[1]}); limits {tol_lock_mm:g} / "
+               f"({ground[1]}), end headings {yaw[0]:.2f} deg ({yaw[1]}), body headings {body[0]:.2f} deg "
+               f"({body[1] or 'all'}); limits {tol_lock_mm:g} / "
                f"{tol_joint_mm:g} / {tol_ground_mm:g} mm, {tol_yaw_deg:g} deg: "
                + ("OK" if not fails else f"{len(fails)} over"))
     if log:
@@ -7400,13 +7986,17 @@ def refresh_records(arm, motion, actions=None, tol_mm=0.5, tol_deg=0.2, log=prin
     moved more than tol_mm at final size, or turned more than tol_deg, on any exported frame) gets each contact's
     points measured again on the final action at at_frame (heel_m, ball_m, toe_tip_m on its ground, ball_joint_m,
     ball_gltf, yaw_deg), so the record describes the clip that ships; check_records then says whether its
-    contacts still hold. Returns {action name: "unchanged" or what changed}."""
+    contacts still hold. 1.7: every record's body_yaw_start_deg and body_yaw_end_deg (the skeleton root's heading
+    at its first and last exported frame) are read again from the final action, keep clips' too.
+    Returns {action name: "unchanged" or what changed}."""
     rig = _rig_for(arm, log=log)
     k = motion.get("scale") or getattr(rig, "k_final", 1.0)
     by_name = {a.name: a for a in (actions if actions is not None else armature_actions(arm))}
     out = {}
     for name, rec in motion.get("actions", {}).items():
         act = by_name.get(name) or bpy.data.actions.get(name)
+        if act is not None:
+            rec.update(_body_yaws(arm, rig, act, rec))  # 1.7 (integ-r6-1): every record, keep clips too
         if act is None or rec.get("kind") == "keep" or not rec.get("feet"):
             continue
         base = _BAKED.get(name)
@@ -7505,6 +8095,7 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
                   "export_frames": [int(math.floor(times[0] + 1e-6)), int(math.floor(times[-1] + 1e-6))],
                   "note": "left exactly as the source by the caller's choice (kind 'keep'): no foot fix, no "
                           "contact data"}
+        motion.update(_body_yaws(arm, rig, action, motion))  # 1.7 (integ-r6-1)
         LAST.update(kind="keep", motion=motion)
         if log:
             log(f"FEET {action.name}: kept as it is (kind 'keep')")
@@ -7554,6 +8145,38 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
         if log:
             log(f"FEET WARNING {action.name}: {w2}")
     res = _solve_clip(rig, clip, timelines, k_final, kind, cycle_info, log)
+    if kind == "cycle" and PARAMS["GAITS"].get(gait, {}).get("roll_pick"):
+        # 1.6 (review-5 gait-r5-2): roll_pick chose each stance's roll by its planned knee, but the solve (the hips
+        # raised for the clip, the run's reach shifts) can straighten a source-roll stance's toe-off further than
+        # the plan saw (Skywright's run L at GLB 32: 24.6 deg against the source's 33.6, planned 30.3). So the clip
+        # is planned and solved with every roll canned too, and a stance keeps the source's roll only where its
+        # solved knee stays closer to the source's around its toe-off (_roll_err) than the canned one's does
+        picks = [(s, j, pl) for s in SIDES for j, pl in enumerate(timelines[s].plants)
+                 if ((pl.events or {}).get("roll_pick") or ("",))[0] == "source"]
+        if picks:
+            err_s = _roll_err(rig, clip, timelines, res)
+            rig.roll_force = clip.name
+            try:
+                tl_c, ci_c = _plan_cycle(rig, clip, k_final, gait, None)
+                err_c = _roll_err(rig, clip, tl_c, _solve_clip(rig, clip, tl_c, k_final, kind, ci_c, None))
+            finally:
+                rig.roll_force = None
+            veto = set()
+            for s, j, pl in picks:
+                a, c = err_s.get((s, j)), err_c.get((s, j))
+                if a is not None and c is not None:
+                    pl.events["roll_pick_solved"] = (round(a, 1), round(c, 1))
+                    if c < a:
+                        veto.add((clip.name, s, round(pl.t_a, 3)))
+                    if log:
+                        log(f"FEET {clip.name}: {s} stance {j}: solved, the knee around its toe-off within {a:.1f} deg "
+                            f"of the source's on the source roll, {c:.1f} on the canned one: the "
+                            f"{'canned' if c < a else 'source'} roll")
+            if veto:
+                rig.roll_veto = set(getattr(rig, "roll_veto", ())) | veto
+                timelines, cycle_info = _plan_cycle(rig, clip, k_final, gait, log)
+                info = cycle_info
+                res = _solve_clip(rig, clip, timelines, k_final, kind, cycle_info, log)
     if kind == "cycle" and PARAMS.get("TOE_GUARD_SKIN") and getattr(rig, "skin", None):
         veto = _toe_guard_veto(rig, clip, timelines, res, k_final, log)
         if veto:
@@ -7566,6 +8189,10 @@ def fix_action(arm, action, final_height, kind=None, rig=None, log=print):
     wrote = _bake(rig, arm, action, clip, res, ext, log)
     motion = _motion_record(rig, clip, kind, gait, info, res, k_final, ext)
     motion["source_last_key"] = _SOURCE_LAST.get(action.name, clip.t1)
+    # 1.7 (review-6 integ-r6-1): the body's heading where the clip starts and ends (the skeleton root's turn from
+    # rest), so an engine blending from one clip into the next turns the new one by body_yaw_end_deg (of the clip
+    # it leaves, or that clip's heading at the frame it leaves on) minus the new one's body_yaw_start_deg
+    motion.update(_body_yaws(arm, rig, action, motion))
     if seated:
         motion["kind"] = "seated"
         seat = _seat_height(rig, arm, action, clip.times, k_final)
@@ -7856,7 +8483,89 @@ def _motion_record(rig, clip, kind, gait, info, res, k_final, ext=None):
         if edge is not None:
             rec["ledge_edge"] = edge
     rec["baked_times"] = len(rows)
+    _order_record_events(rec)
     return rec
+
+
+_EVENT_ORDER = ("heel_strike", "foot_flat", "heel_off", "toe_pivot", "toe_off")
+
+
+def _event_span(rec):
+    """Frames a contact that wraps a loop's end (end_frame < start_frame) runs past it: the export range's length."""
+    e0, e1 = rec.get("export_frames") or (0, 0)
+    return float(e1 - e0)
+
+
+def _order_record_events(rec):
+    """1.7 (review-6 integ-r6-5, decision 6): every contact's events_frame inside its own [start_frame, end_frame]
+    (a contact that wraps a loop's end runs on past it; its events after the seam keep the clip's own frame numbers)
+    and in order, heel_strike <= foot_flat <= heel_off <= toe_pivot <= toe_off, takeoff last: an event past its
+    contact's end is clamped to the end (a walk forced to the turn's planner, --feet-kinds walk=turn, wrote a toe_off
+    past the end of the stance the loop wraps). Returns the number of values moved."""
+    span = _event_span(rec)
+    e_last = float((rec.get("export_frames") or (0, 0))[1])
+    moved = 0
+    for s in SIDES:
+        for c in (rec.get("feet") or {}).get(s, {}).get("contacts", []):
+            ev = c.get("events_frame")
+            if not ev:
+                continue
+            a, b = float(c["start_frame"]), float(c["end_frame"])
+            wrap = b < a and span > 0
+            hi = b + span if wrap else b
+
+            def un(v):
+                return v + span if (wrap and v < a - 1e-6) else v
+
+            def back(u):  # past the loop's last frame: the same frame of the clip (the walk's L heel_off 2.92)
+                return u - span if (wrap and u > e_last + 1e-6) else u
+            last = a
+            for key in _EVENT_ORDER + ("takeoff",):
+                if key not in ev or not isinstance(ev[key], (int, float)):
+                    continue
+                u = min(max(un(float(ev[key])), last), hi)
+                if key == "takeoff":
+                    u = max(u, max([un(float(ev[k])) for k in _EVENT_ORDER if isinstance(ev.get(k), (int, float))]
+                                   or [a]))
+                    u = min(u, hi)
+                last = u
+                v = round(back(u), 3)
+                if abs(v - float(ev[key])) > 1e-6:
+                    ev[key] = v
+                    moved += 1
+    return moved
+
+
+def event_order_fails(rec, name=""):
+    """1.7: the events of each contact outside its [start_frame, end_frame], outside the clip's own frames
+    (export_frames), or out of order (see _order_record_events), as check_records lists them."""
+    span = _event_span(rec)
+    e_first, e_last = (float(x) for x in (rec.get("export_frames") or (0, 0)))
+    out = []
+    for s in SIDES:
+        for ci, c in enumerate((rec.get("feet") or {}).get(s, {}).get("contacts", [])):
+            ev = c.get("events_frame") or {}
+            a, b = float(c["start_frame"]), float(c["end_frame"])
+            wrap = b < a and span > 0
+            hi = b + span if wrap else b
+
+            def un(v):
+                return v + span if (wrap and v < a - 1e-6) else v
+            tag = f"{name} {s}{ci} f{c['start_frame']:g}-{c['end_frame']:g}"
+            vals = []
+            for key in _EVENT_ORDER + ("takeoff",):
+                v = ev.get(key)
+                if not isinstance(v, (int, float)):
+                    continue
+                u = un(float(v))
+                if u < a - 1e-3 or u > hi + 1e-3:
+                    out.append(f"{tag}: {key} {v:g} lies outside its contact")
+                if span > 0 and (float(v) < e_first - 1e-3 or float(v) > e_last + 1e-3):
+                    out.append(f"{tag}: {key} {v:g} lies outside the clip's frames {e_first:g}-{e_last:g}")
+                if vals and u < vals[-1][1] - 1e-3:
+                    out.append(f"{tag}: {key} {v:g} comes before {vals[-1][0]} {ev[vals[-1][0]]:g}")
+                vals.append((key, u))
+    return out
 
 
 def _ledge_edge(rig, rows, info, k_final):

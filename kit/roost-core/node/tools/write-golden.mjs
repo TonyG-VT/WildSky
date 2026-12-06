@@ -1,30 +1,61 @@
 // Writes kit/roost-core/golden/<name>.json from the hand-written cases in node/tools/cases/*.mjs, after
-// checking that roost-core (the built roost-core.mjs) gives every answer the case says it must.
+// checking that they keep the golden rule and that roost-core (the built roost-core.mjs) gives every answer the
+// case says it must.
 //   node tools/write-golden.mjs           check, then write every case
 //   node tools/write-golden.mjs --check   exit 1 if a case fails, or a file in golden/ isn't what its case writes
-// A step made with snap() is checked on the fields its case names, and its file gets the whole snapshot; a
-// step made with silent() must give no events and leave quiet as it was, and its file gets answer null.
+// The golden rule (roost_core.rules): a golden case makes only the calls builds make (roost_core.interface),
+// never those of roost_core.not_called, and never makes its roost with offers true (offers is false at the start
+// and in every setup, roost_core.interface[createRoost]); and every path it covers is in the YAML.
+// A step made with snap() is checked on the fields its case names, and its file gets the whole snapshot. The
+// real game's cases (node/test/real-game/cases/) go through the same checkCases, in a Node test; there a step
+// made with silent() must give no events and leave quiet as it was, and gets answer null.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ROOST_CORE_DIR } from './spec.mjs';
+import { ROOST_CORE_DIR, at, readDoc, readSpec } from './spec.mjs';
 import { PARTIAL, SILENT } from './golden-dsl.mjs';
 
 export const GOLDEN_DIR = resolve(ROOST_CORE_DIR, 'golden');
-const CASES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'cases');
+export const CASES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'cases');
 
-/** Every case, from every source in tools/cases/, in file then source order. */
-export async function loadCases() {
+/** Every case, from every source in a folder of case sources (tools/cases/ unless named), in file then source order. */
+export async function loadCases(dir = CASES_DIR) {
   const out = [];
   const seen = new Map();
-  for (const f of readdirSync(CASES_DIR).filter((x) => x.endsWith('.mjs')).sort()) {
-    const m = await import(pathToFileURL(join(CASES_DIR, f)).href);
-    if (!Array.isArray(m.default)) throw new Error(`write-golden: tools/cases/${f} must export a list of cases as its default`);
+  const label = relative(resolve(ROOST_CORE_DIR, 'node'), dir);
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.mjs')).sort()) {
+    const m = await import(pathToFileURL(join(dir, f)).href);
+    if (!Array.isArray(m.default)) throw new Error(`write-golden: ${label}/${f} must export a list of cases as its default`);
     for (const c of m.default) {
       if (seen.has(c.name)) throw new Error(`write-golden: case ${c.name} is in both ${seen.get(c.name)} and ${f}`);
       seen.set(c.name, f);
       out.push({ source: f, c });
+    }
+  }
+  return out;
+}
+
+/**
+ * The golden rule's problems: a step whose call isn't one of `calls` (createRoost aside, which is the case's
+ * create), a roost made with offers true, and a covered path the YAML doesn't have.
+ */
+export function goldenRuleProblems(cases, calls, doc) {
+  const steps = new Set(calls.filter((c) => c !== 'createRoost'));
+  const out = [];
+  for (const { source, c } of cases) {
+    const where = `${source} ${c.name}`;
+    const o = c.create;
+    if (o !== null && typeof o === 'object' && !Array.isArray(o) && o.offers === true) out.push(`${where}: makes its roost with offers true`);
+    c.steps.forEach((s, i) => {
+      if (!steps.has(s.call)) out.push(`${where}: step ${i} calls ${s.call}, which isn't a call builds make (roost_core.interface)`);
+    });
+    for (const path of c.covers) {
+      try {
+        at(doc, path);
+      } catch (e) {
+        out.push(`${where}: covers ${path}: ${e.message}`);
+      }
     }
   }
   return out;
@@ -126,6 +157,11 @@ async function main() {
     cases = await loadCases();
   } catch (e) {
     console.error(e.message);
+    process.exit(1);
+  }
+  const rule = goldenRuleProblems(cases, readSpec().calls, readDoc().doc);
+  if (rule.length) {
+    console.error(`write-golden: ${rule.length} problem(s) with the golden rule (roost_core.rules):\n  ${rule.join('\n  ')}`);
     process.exit(1);
   }
   const { problems, files } = checkCases(core, cases);

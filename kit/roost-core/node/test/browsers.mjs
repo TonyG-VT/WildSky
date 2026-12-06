@@ -9,7 +9,8 @@
 //   - runs the whole golden job through runJob in both builds, as JSON text;
 //   - runs each case again through createRoost with onCall, and replays the log it made.
 // Node then checks each answer against the golden files, and that each browser gave exactly the text
-// Node's own run of the job gives, null answers and all.
+// Node's own run of the job gives. The golden cases make only the calls builds make (roost_core.rules), so
+// each log is what a build's would be.
 //
 //   node test/browsers.mjs                       all four browsers
 //   node test/browsers.mjs --browsers webkit,chrome
@@ -67,7 +68,6 @@ async function inPage(jobText) {
       const log = [];
       const r = core.createRoost(Object.assign({}, c.create, { onCall: (e) => log.push(e) }));
       for (const s of c.steps) r.call(s.call, s.args);
-      r.call('fly', []); // one last logged call (refused), so the advances skipped at the end come back too
       const rep = core.replay(JSON.parse(JSON.stringify(log)));
       logs += 1;
       if (!rep.ok || JSON.stringify(rep.snapshot) !== JSON.stringify(r.snapshot())) bad.push(`${c.name}: ${JSON.stringify(rep.mismatches).slice(0, 400)}`);

@@ -1,9 +1,11 @@
 // TEST FIXTURE ONLY (kit/harness/DESIGN.md §11): the mock build's piece: the roost, the Gearlings, Tassel,
-// Rafi's lines, the camera and the parts of state() they own. The roost's numbers, help, lines and offers all
-// come from roost-core (createRoost; the setups from roost-core's SETUPS); the player is player.js's capsule.
-// Everything state() reports is read from the running piece. The faults (?m1-fault=<name>, DESIGN.md §11) are
-// marked FAULT where they act. Not an example of good work: it exists so the harness has a build to prove
-// itself on.
+// Rafi's tally, the chimes, the bell and the cheer, the camera and the parts of state() they own. The roost's
+// numbers and the way Tassel points come from roost-core, through the calls builds make (roost_core.interface:
+// createRoost with offers false, follow, goHome, landed, snapshot, reachRoost and askWay; the setups from
+// roost-core's SETUPS); the player is player.js's capsule. It plays no lines and shows no captions (the lead's
+// rulings M2 to M4). Everything state() reports is read from the running piece. The faults (?m1-fault=<name>,
+// DESIGN.md §11) are marked FAULT where they act. Not an example of good work: it exists so the harness has a
+// build to prove itself on.
 
 import { createPlayer } from './player.js';
 import { add, clamp, cross, dirOf, dot, facingOf, groundDist, len, lerp3, norm, norm2, rightOf, seeded, sub } from './util.js';
@@ -13,8 +15,7 @@ const FOLLOW_SPREAD_M = 3; // the followers' line, first to last, while followin
 const HOP_ARC = 1.2;
 const CHALK_TURN_MS = 800;
 const ASK_POINT_MS = 4000; // the tail points at the goal this long after an ask (K14 reads 3 s)
-const ATTENTION_MS = 3500;
-const HELP_TARGET_EVERY_MS = 500;
+const ROOF_FAULT_M = 4.5; // FAULT roof-from-ground: the roof pair follow from the ground this far away, across it
 const CAM_DIST = 5.5;
 const CAM_UP = 1.8;
 const CAM_LOOK = 1.0;
@@ -58,7 +59,7 @@ function windStrength(tMs) {
 }
 
 export function createPiece(world, coll, RC, opts) {
-  const { faults, captionsHidden, seed, onCallEvent } = opts;
+  const { faults, seed, onCallEvent } = opts;
   const N = world.n;
   const ids = world.ids;
   const A = (id) => world.anchors[`anchor.${id}`].p;
@@ -76,10 +77,10 @@ export function createPiece(world, coll, RC, opts) {
   const queue = (type, fields = {}) => pending.push({ type, ...fields, time_ms: performance.now() });
 
   let roost = null;
-  // the current roost's log as roost-core hands it to onCall (every call but snapshot and the silent
-  // advances), which replays the roost exactly (roost_core.rules): kept for the reload snapshot
+  // the current roost's log as roost-core hands it to onCall (every call but snapshot), which replays the
+  // roost exactly (roost_core.rules): kept for the reload snapshot
   let roostCalls = [];
-  let roostOffers = true;
+  let roostOffers = false;
   let roostT0 = 0;
   let W = null;
 
@@ -163,20 +164,14 @@ export function createPiece(world, coll, RC, opts) {
       nuggetOut: null, // { at, from, to }
       tally: { marks: 3, number: 3, pending: [] },
       chalkAt: null,
-      foundAsks: [],
-      ending: null, // { lastFoundLine, endAt, chimes, bellAt, cheerAsked }
-      countQuiet: null, // [from, to]
-      line: null, // { id, variant, paused }
-      pendingVariants: {},
-      turns: {},
-      tassel: { p: null, tail: [0, -1, 0], level: 0, offer: false, askUntil: 0, askAt: null, attention: null, flickUntil: 0, helpAt: null, nextHelpCall: 0 },
+      ending: null, // { first, chimes, bellAt, bellRung, cheerAt, countTo }: from the tally event of the tenth mark
+      tassel: { p: null, tail: [0, -1, 0], askUntil: 0, askAt: null },
       cam: { mode: 'auto', samples: [], from: 0, dir: null, last: null },
       camNow: null, // the camera of the frame the last step made
       puppet: null,
       touch: null,
       trail: [],
       lastInput: 'keys',
-      helpOn: false,
     };
   }
 
@@ -227,7 +222,6 @@ export function createPiece(world, coll, RC, opts) {
     const pose = {
       start: [A('player_start'), world.anchors['anchor.player_start'].yaw],
       'at-roost': [[0, 0, 4], 180],
-      'at-roost-help': [[0, 0, 4], 180],
       'grass-four-following': [A('grass_near'), facingOf(A('grass_far')[0] - A('grass_near')[0], A('grass_far')[2] - A('grass_near')[2])],
       'all-following': [A('grass_far'), facingOf(A('grass_near')[0] - A('grass_far')[0], A('grass_near')[2] - A('grass_far')[2])],
       'seven-at-roost': [[0, 0, 6], 180],
@@ -258,11 +252,12 @@ export function createPiece(world, coll, RC, opts) {
   }
 
   /**
-   * The start control: the piece's clock starts at 0, with the roost the page made for it (offers on, clock 0,
+   * The start control: the piece's clock starts at 0, with the roost the page made for it (offers off, clock 0,
    * no calls yet), or a new one if that roost has been used.
    */
   function startPiece() {
     resetTo('start', roostCalls.length === 0 && roostT0 === 0 && roostOffers === RC.SETUPS.start.offers);
+    W.byStartControl = true; // this world began at the start control, not a setup (FAULT frozen-start, player.js)
   }
 
   function lineUpFollowers() {
@@ -285,7 +280,7 @@ export function createPiece(world, coll, RC, opts) {
     const near = W.tassel.askUntil > W.t ? 1.0 : N.setup_tassel_m;
     let p = [W.p[0] + rx * near, W.p[1] + TASSEL_UP, W.p[2] + rz * near];
     // never inside a solid (tassel.following): come in toward the player until clear
-    for (let k = 0; k < 6 && coll.insideBounds(p, 0.08, { skip: new Set(['perch']) }); k++) p = lerp3(p, [W.p[0], W.p[1] + TASSEL_UP, W.p[2]], 0.35);
+    for (let k = 0; k < 6 && coll.insideSolid(p, 0.08, { skip: new Set(['perch']) }); k++) p = lerp3(p, [W.p[0], W.p[1] + TASSEL_UP, W.p[2]], 0.35);
     return p;
   }
 
@@ -297,12 +292,12 @@ export function createPiece(world, coll, RC, opts) {
     const dt = ms / 1000;
     W.t += ms;
     const t = W.t;
-    const deferred = [];
+    let ask = false;
     for (const a of input.presses) {
       if (a === 'jump') player.pressJump();
       else if (a === 'skip_camera_help') {
         if (W.framing) endFraming(true);
-      } else if (a === 'call_tassel' || a === 'tap_tassel') deferred.push(a);
+      } else if (a === 'call_tassel') ask = true;
     }
     for (const tap of input.taps) player.touchAt(tap);
     if (W.framing && (t >= W.framing.until || groundDist(W.p, A('roost')) > FRAMING_LEAVE_M)) endFraming(false);
@@ -311,30 +306,13 @@ export function createPiece(world, coll, RC, opts) {
     player.movePlayer(dt, wish);
     pushBarrel(dt);
     moveGearlings(dt);
-    // roost-core's clock moves first, with quiet as this frame left it, so every other call this frame is
-    // made at this frame's time (roost_core.calls, advance: "before any other call at a new time")
-    const quiet = isQuiet();
-    const adv = roost.advance(Math.round(t), quiet);
-    if (adv.ok) for (const ev of adv.events) roostEvent(ev);
     roostRules();
     ending();
-    for (const a of deferred) {
-      if (a === 'call_tassel') askWay();
-      else tapTassel();
-    }
-    helpTargets();
+    if (ask) askWay();
     moveTassel(dt);
     W.safe = player.isSafe();
     if (W.safe) W.lastSafe = [...W.p];
     W.camNow = viewNow(true);
-  }
-
-  /** tassel.quiet_during: a jump, a climb (and a mantle), a fall until safe ground, and the count. */
-  function isQuiet() {
-    const t = W.t;
-    const jump = W.jumping && !faults.has('no-pause'); // FAULT no-pause: a Tassel line plays on through a jump
-    const count = W.countQuiet && t >= W.countQuiet[0] && t < W.countQuiet[1];
-    return jump || W.climbing || !!W.mantle || !!W.falling || !!count;
   }
 
   // ---- the barrel (gearlings.follow.barrel) ------------------------------------------------------------
@@ -396,8 +374,8 @@ export function createPiece(world, coll, RC, opts) {
       const g = W.gearlings[id];
       let target;
       if (playerUp && g.p[1] < tb[1] + 1) {
-        // followers on the ground wait near the trellis's foot (gearlings.following)
-        target = [tb[0] - into[0] * (1.4 + 0.7 * (i % 3)), tb[1], tb[2] + 1.2 + 0.7 * Math.floor(i / 3)];
+        // followers on the ground wait near the trellis's foot (gearlings.following), inside the yard's low wall
+        target = [tb[0] - into[0] * (1.4 + 0.6 * (i % 3)), tb[1], tb[2] + 1.2 + 0.55 * Math.floor(i / 3)];
         const s = coll.surfaceAt(target[0], target[2], tb[1] + 1, tb[1] - 1);
         if (s) target[1] = s.y;
       } else {
@@ -478,7 +456,6 @@ export function createPiece(world, coll, RC, opts) {
           W.framingDone = true;
           queue('framing-start');
         }
-        say('line.rafi.roost.intro');
       }
     }
     const begun = roost.snapshot().begun;
@@ -489,16 +466,20 @@ export function createPiece(world, coll, RC, opts) {
         if (g.state !== 'lost') continue;
         const grp = groupOf(id);
         if (grp === 'barrel' && !(W.nuggetOut && t - W.nuggetOut.at >= 600)) continue;
-        if (grp === 'roof' && !(W.on === 'roof' && W.grounded)) continue;
         if (W.climbing || W.falling) continue;
-        if (groundDist(W.p, g.p) > N.follow_m || Math.abs(W.p[1] - g.p[1]) > 1.2) continue;
+        if (grp === 'roof' && faults.has('roof-from-ground')) {
+          // FAULT roof-from-ground: the roof pair follow the player from the ground below them, not the roof
+          if (!(W.on === 'ground' && W.grounded) || groundDist(W.p, g.p) > ROOF_FAULT_M) continue;
+        } else {
+          if (grp === 'roof' && !(W.on === 'roof' && W.grounded)) continue;
+          if (groundDist(W.p, g.p) > N.follow_m || Math.abs(W.p[1] - g.p[1]) > 1.2) continue;
+        }
         const a = call('follow', id);
         if (a.ok) {
           g.state = 'following';
           W.followers.push(id);
           queue('follow', { gearling: id });
           queue('chirp', { gearling: id });
-          W.tassel.nextHelpCall = t; // helpTarget again after every follow (roost_core.calls, helpTarget)
         }
       }
     }
@@ -531,18 +512,9 @@ export function createPiece(world, coll, RC, opts) {
         g.state = 'perched';
         queue('perch', { gearling: id, perch: g.perch });
         queue('chirp', { gearling: id });
-        W.tassel.nextHelpCall = t; // and after every landing
         chalk(a.tally);
-        if (a.found) W.foundAsks.push({ at: t + N.found_line_ms, line: `line.rafi.roost.found-${a.found === 'long-grass' ? 'grass' : a.found}`, last: a.done });
       }
       if (W.homeQueue.length) W.hop = { id: W.homeQueue[0], from: [...W.gearlings[W.homeQueue[0]].p], to: perchSpot(W.gearlings[W.homeQueue[0]].perch), at: t };
-    }
-    for (const f of [...W.foundAsks]) {
-      if (t >= f.at) {
-        W.foundAsks.splice(W.foundAsks.indexOf(f), 1);
-        say(f.line);
-        if (f.last) W.ending = { lastFoundLine: f.line, endAt: null, chimes: 0, bellAt: null, cheerAsked: false, cheerAt: null };
-      }
     }
     // the tally's lag (FAULT tally-lag)
     for (const p of [...W.tally.pending]) {
@@ -571,77 +543,34 @@ export function createPiece(world, coll, RC, opts) {
       W.tally.numberNext = n;
     } else W.tally.number = n;
     queue('tally', { marks: n, number: n });
+    // the ending's times, all from this tally event's piece time (audio.counting_chimes.timing, BOC-48): chime 1
+    // chime1_ms after it, the chimes chime_gap_ms apart, bell.ten bell_ms after chime 10, the cheer cheer_ms after
+    // bell.ten; the count lasts from chime 1 until bell.ten has rung out (gearlings.on_the_perch, BOC-27)
+    if (n === ids.perches.length && !W.ending) {
+      const first = W.t + N.chime1_ms;
+      const bellAt = first + 9 * N.chime_gap_ms + N.bell_ms;
+      W.ending = { first, chimes: 0, bellAt, bellRung: false, cheerAt: bellAt + N.cheer_ms, countTo: bellAt + (world.sound_ms['bell.ten'] ?? 0) };
+    }
   }
 
   function ending() {
     const e = W.ending;
     if (!e || W.done) return;
     const t = W.t;
-    if (e.endAt === null) return;
-    const first = e.endAt + N.chime1_ms;
-    if (!W.countQuiet) W.countQuiet = [first, 1e15]; // until the bell's end is known (1e15, not Infinity: the snapshot is JSON)
-    while (e.chimes < 10 && t >= first + e.chimes * N.chime_gap_ms) {
+    while (e.chimes < 10 && t >= e.first + e.chimes * N.chime_gap_ms) {
       e.chimes++;
       // FAULT skip-chime: chime 7 never sounds (9 chimes)
       if (!(faults.has('skip-chime') && e.chimes === 7)) queue('chime', { n: e.chimes });
-      if (e.chimes === 10) e.bellAt = first + 9 * N.chime_gap_ms + N.bell_ms;
     }
-    if (e.bellAt !== null && !e.bellRung && t >= e.bellAt) {
+    if (!e.bellRung && t >= e.bellAt) {
       e.bellRung = true;
       queue('bell');
-      W.countQuiet = [first, e.bellAt + (world.sound_ms['bell.ten'] ?? 0)];
-      e.cheerAt = e.bellAt + N.cheer_ms;
     }
-    if (e.cheerAt !== null && !e.cheerAsked && t >= e.cheerAt) {
-      e.cheerAsked = true;
-      say('line.rafi.roost.cheer');
-    }
-  }
-
-  // ---- lines (roost-core keeps the queue; BOC-28, BOC-49, BOC-97) ------------------------------------------
-
-  function say(line) {
-    const variants = world.lines[line]?.variants ?? [{ length_ms: 1000 }];
-    const n = (W.turns[line] ?? 0) + 1;
-    W.turns[line] = n;
-    const variant = ((n - 1) % variants.length) + 1;
-    const a = call('say', line, variants[variant - 1].length_ms);
-    if (!a.ok) return;
-    if (a.starts_at !== null) lineStart(line, variant);
-    else (W.pendingVariants[line] ??= []).push(variant);
-  }
-
-  function lineStart(line, variant) {
-    W.line = { id: line, variant, paused: false };
-    queue('line-start', { line, variant });
-    if (line === 'line.rafi.roost.cheer' && W.ending && !W.done) {
+    if (e.bellRung && t >= e.cheerAt) {
+      // Rafi cheers (rafi.cheer): the roost is done
       queue('cheer');
       W.done = true;
       queue('done');
-    }
-  }
-
-  function roostEvent(ev) {
-    if (ev.type === 'line-start') {
-      const v = W.pendingVariants[ev.line]?.shift() ?? 1;
-      lineStart(ev.line, v);
-    } else if (ev.type === 'line-end') {
-      if (W.line && W.line.id === ev.line) W.line = null;
-      queue('line-end', { line: ev.line });
-      if (W.ending && W.ending.endAt === null && ev.line === W.ending.lastFoundLine) W.ending.endAt = ev.at;
-    } else if (ev.type === 'line-pause') {
-      if (W.line && W.line.id === ev.line) W.line.paused = true;
-      queue('line-pause', { line: ev.line });
-    } else if (ev.type === 'line-resume') {
-      if (W.line && W.line.id === ev.line) W.line.paused = false;
-      queue('line-resume', { line: ev.line });
-    } else if (ev.type === 'help-offer') {
-      W.tassel.offer = true;
-      W.tassel.flickUntil = W.t + 600; // the tail flick (the offer chime is a kit sound the mock doesn't play)
-      queue('help-offer', { level: ev.level });
-    } else if (ev.type === 'offer-declined') {
-      W.tassel.offer = false;
-      queue('offer-declined');
     }
   }
 
@@ -655,36 +584,6 @@ export function createPiece(world, coll, RC, opts) {
     W.tassel.p = tasselHome(); // Tassel comes to the child at once: part of its answer shows this frame
     pointTail(W.tassel.askAt);
     queue('ask-way', { goal: a.goal });
-  }
-
-  function tapTassel() {
-    const a = call('tapTassel', where());
-    if (!a.ok) return;
-    if (a.took_offer) W.tassel.offer = false;
-    if (!a.climbed) return;
-    W.tassel.level = a.level;
-    W.tassel.offer = false;
-    queue('help-level', { level: a.level, took_offer: a.took_offer });
-    if (a.level === 2) {
-      W.tassel.attention = { perch: a.perch, until: W.t + ATTENTION_MS };
-      say('line.tassel.roost.attention');
-    } else if (a.level === 3) say('line.tassel.roost.strategy');
-    if (a.level >= 5) W.tassel.nextHelpCall = W.t;
-  }
-
-  function helpTargets() {
-    const snap = roost.snapshot();
-    const lasting = snap.help.lasting ?? [];
-    W.helpOn = lasting.includes(4);
-    if (!lasting.includes(5) && !lasting.includes(6)) {
-      W.tassel.helpAt = null;
-      return;
-    }
-    if (W.t < W.tassel.nextHelpCall) return;
-    W.tassel.nextHelpCall = W.t + HELP_TARGET_EVERY_MS;
-    const a = call('helpTarget', where());
-    if (a.ok && a.target) W.tassel.helpAt = [a.target.at.x / 1000, 0, a.target.at.z / 1000];
-    else W.tassel.helpAt = null;
   }
 
   function pointTail(at) {
@@ -702,28 +601,14 @@ export function createPiece(world, coll, RC, opts) {
 
   function moveTassel(dt) {
     const T = W.tassel;
-    let target;
-    if (T.attention && W.t < T.attention.until) {
-      const s = perchSpot(T.attention.perch);
-      target = [s[0], s[1] + 0.35, s[2] + 0.5];
-    } else {
-      T.attention = null;
-      target = tasselHome();
-    }
+    const target = tasselHome();
     if (!T.p) T.p = target;
     const d = sub(target, T.p);
     const l = len(d);
     const stepLen = Math.min(l, 9 * dt);
     if (l > 1e-6) T.p = add(T.p, [(d[0] / l) * stepLen, (d[1] / l) * stepLen, (d[2] / l) * stepLen]);
     if (T.askUntil > W.t && T.askAt) pointTail(T.askAt);
-    else if (T.helpAt) pointTail(T.helpAt);
-    else if (T.attention) pointTail(perchSpot(T.attention.perch));
-    else {
-      const w = wind();
-      const flick = W.t < T.flickUntil ? Math.sin((W.t - T.flickUntil) / 40) * 0.6 : 0;
-      const dir = [w.direction[0] + flick * -w.direction[2], 0, w.direction[2] + flick * w.direction[0]];
-      T.tail = norm(dir);
-    }
+    else T.tail = norm(wind().direction); // between asks the tail streams with the wind (tassel.tail)
   }
 
   // ---- the framing and the camera --------------------------------------------------------------------------
@@ -738,8 +623,9 @@ export function createPiece(world, coll, RC, opts) {
     return { position: add(r, STATION.pos), target: add(r, STATION.target), fov: STATION.fov };
   }
 
+  /** The count (gearlings.on_the_perch.count_in_progress): from chime 1 until bell.ten has rung out. */
   function counting() {
-    return !!W.countQuiet && W.t >= W.countQuiet[0] && W.t < W.countQuiet[1];
+    return !!W.ending && W.t >= W.ending.first && W.t < W.ending.countTo;
   }
 
   /** The camera of the last frame stepped (the one on screen): { position, target, fov, help }. */
@@ -893,7 +779,8 @@ export function createPiece(world, coll, RC, opts) {
     return { position: best.pos, target, fov: CAM_FOV, help: false };
   }
 
-  function tallyDrawn() {
+  /** The tally's marks as drawn on the board (world.js draws them): four upright and the fifth across, in fives. */
+  function tallyMarks() {
     const area = world.tally_area;
     const c = area.centre;
     const out = [];
@@ -917,8 +804,6 @@ export function createPiece(world, coll, RC, opts) {
       }
       out.push({ id: ids.tally[i], corners: corners.map((p) => p.map((v) => Math.round(v * 1e6) / 1e6)) });
     }
-    // FAULT tally-lost: tally.drawn leaves out one mark (the seventh)
-    if (faults.has('tally-lost') && out.length >= 7) out.splice(6, 1);
     return out;
   }
 
@@ -959,7 +844,7 @@ export function createPiece(world, coll, RC, opts) {
     placeGearlingsAtStart,
     syncBarrel,
     visPoints: () => player.visPoints(),
-    tallyDrawn,
+    tallyMarks,
     rafiFacing,
     wind,
     where,
@@ -978,7 +863,6 @@ export function createPiece(world, coll, RC, opts) {
       const c = cameraNow();
       const tasselP = W.tassel.p ?? tasselHome();
       const snap = roost.snapshot();
-      const line = W.line && !W.line.paused ? W.line : null;
       const marks = W.tally.marks;
       let number = W.tally.number;
       if (W.tally.numberNext !== undefined) {
@@ -998,7 +882,7 @@ export function createPiece(world, coll, RC, opts) {
           { id: 'rafi', position: [...A('rafi')], facing: rafiFacing() },
           ...ids.gearlings.map((id) => ({ id, position: [...W.gearlings[id].p], facing: W.gearlings[id].facing })),
         ],
-        tassel: { position: [...tasselP], tail: [...W.tassel.tail], help_level: W.tassel.level, offer: W.tassel.offer, speaking: !!line && line.id.startsWith('line.tassel.') },
+        tassel: { position: [...tasselP], tail: [...W.tassel.tail] },
         wind: wind(),
         gearlings: ids.gearlings.map((id) => {
           const g = W.gearlings[id];
@@ -1008,8 +892,7 @@ export function createPiece(world, coll, RC, opts) {
           const full = ids.gearlings.some((g) => W.gearlings[g].state === 'perched' && W.gearlings[g].perch === id);
           return { id, full, glowing: !full };
         }),
-        tally: { marks, number, drawn: tallyDrawn() },
-        line: { id: line ? line.id : null, caption: !!line && !captionsHidden },
+        tally: { marks, number },
         roost_core: snap,
       };
     },

@@ -1,12 +1,14 @@
 // G5-busiest-scene (kit/m1-roost.yaml gates.list[G5-busiest-scene]; kit/harness/DESIGN.md §9.3). Runs: warm
 // (the R9-last15#k phases, in Chrome and Safari, on the same graphics path as G4), plus the R9 check run, whose
-// every frame of R9-last15 must hold every body and the player on screen.
+// every frame of R9-last15 must hold every body and the player on screen. "The same as G4", so the frame cap is
+// G5's too over R9's last 15 seconds (G4.mjs capCheck; gap 21, settled by 1.0.0).
 
 import { inView } from '../../vis/visible.mjs';
 import { phaseWindows } from '../frames.mjs';
 import { check, endProblem, guard, judged, missingEvidence } from '../run-tools.mjs';
 import { pick } from '../select.mjs';
-import { BROWSERS, pathCheck, sharesCheck } from './G4.mjs';
+import { BROWSERS, capCheck, pathCheck, sharesCheck } from './G4.mjs';
+import { R9_LAST15 } from './frame-cap.mjs';
 
 export const number = 5;
 export const states = true;
@@ -44,6 +46,7 @@ export function judge(ctx, per) {
   const checks = [];
   for (const b of BROWSERS) {
     checks.push(sharesCheck(ctx, b, 'R9-last15', `${b}: R9 last 15 s shares`));
+    checks.push(capCheck(ctx, b, `${b}: frame cap over R9's last 15 s`, R9_LAST15));
     checks.push({ ...pathCheck(ctx, b, `${b}: graphics path (the same as G4's)`) });
   }
   const runs = pick(ctx.chosen, { job: 'check', sequence: 'R9-busiest', browser: 'chrome', tier: 'top' });

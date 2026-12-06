@@ -1,0 +1,2357 @@
+{
+ "inputs": {
+  "newest": {
+   "path": "/Users/tony.guillaro/ai-runs/hands/fix-5/r6/final7/sky_final7.glb",
+   "sha256": "fe68eb51b078ca58f198429a1225e60250b7841db9e9a8b0446a3f206e0c6989"
+  },
+  "climb": {
+   "path": "/Users/tony.guillaro/Code/nerdy-games/.helpers/motion-proof/local/out/skywright-climb.glb",
+   "sha256": "8f45c85644d6ac7cb3056954ba6455020a5974767cbc00b278e9684bf6ec0e94"
+  }
+ },
+ "skeleton_comparison": {
+  "joints_a": 82,
+  "joints_b": 82,
+  "names_and_order_equal": true,
+  "parent_differences": [],
+  "rest_translation_worst_mm": [
+   0.04425559430242313,
+   "R_PinchSocket"
+  ],
+  "rest_rotation_worst_deg": [
+   0.000690378792136441,
+   "R_Forearm"
+  ],
+  "rest_scale_worst": [
+   5.364418029785156e-07,
+   "R_Thumb1"
+  ],
+  "ibm_bind_position_worst_mm": [
+   0.0566123547333735,
+   "R_PinchSocket"
+  ],
+  "ibm_bind_rotation_worst_deg": [
+   0.0006496092857414741,
+   "R_Forearm"
+  ],
+  "skin_skeleton_equal": true,
+  "match": true
+ },
+ "tolerances": {
+  "mm": 0.1,
+  "deg": 0.01
+ },
+ "build": {
+  "newest": "/Users/tony.guillaro/ai-runs/hands/fix-5/r6/final7/sky_final7.glb",
+  "climb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/motion-proof/local/out/skywright-climb.glb",
+  "mantle": {
+   "index": 0,
+   "renamed_from": "climb"
+  },
+  "climb_clips_copied": [
+   "climb_down",
+   "climb_off_bottom",
+   "climb_off_top",
+   "climb_on_bottom",
+   "climb_on_top",
+   "climb_up"
+  ],
+  "vis_frames_checked": 1729,
+  "vis_points": [
+   {
+    "name": "vis.00",
+    "where": "head, top",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 1641,
+    "rest_world_m": [
+     0.008579,
+     1.210893,
+     -0.008573
+    ],
+    "local_translation": [
+     -0.07360160608462585,
+     0.1220443716412819,
+     0.06142493454418113
+    ],
+    "weights": {
+     "Head": 0.9649,
+     "L_Clavicle": 0.0188,
+     "R_Clavicle": 0.0103,
+     "Spine02": 0.0061
+    },
+    "origin_m": [
+     -0.0073,
+     1.0767,
+     -0.0025
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.017,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 18085,
+    "candidates": 7,
+    "drift": {
+     "max_mm": 8.05,
+     "p95_mm": 6.52,
+     "outside_max_mm": 2.24,
+     "inside_max_mm": 2.87,
+     "by_clip_max_mm": {
+      "mantle": 8.0,
+      "fall": 5.8,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.8,
+      "jump": 5.5,
+      "push": 6.8,
+      "run": 4.6,
+      "turn": 5.7,
+      "walk": 2.2,
+      "climb_down": 3.7,
+      "climb_off_bottom": 4.0,
+      "climb_off_top": 4.2,
+      "climb_on_bottom": 4.3,
+      "climb_on_top": 2.7,
+      "climb_up": 4.5
+     }
+    },
+    "node": 84
+   },
+   {
+    "name": "vis.01",
+    "where": "face, between the eyes",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 15245,
+    "rest_world_m": [
+     0.116212,
+     1.081245,
+     -0.006127
+    ],
+    "local_translation": [
+     0.023695182557689154,
+     0.10463204478090027,
+     -0.025783521503006168
+    ],
+    "weights": {
+     "Head": 1.0
+    },
+    "origin_m": [
+     -0.0073,
+     1.0767,
+     -0.0025
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0059,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 15250,
+    "candidates": 12,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 85
+   },
+   {
+    "name": "vis.02",
+    "where": "back of the head",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 30153,
+    "rest_world_m": [
+     -0.123515,
+     1.076353,
+     -0.013466
+    ],
+    "local_translation": [
+     -0.07953486131983012,
+     -0.025364763572261584,
+     0.061693925319939114
+    ],
+    "weights": {
+     "Head": 0.9238,
+     "L_Clavicle": 0.04,
+     "Spine02": 0.0225,
+     "R_Clavicle": 0.0136
+    },
+    "origin_m": [
+     -0.0073,
+     1.0767,
+     -0.0025
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.011,
+    "below_outermost_m": 0.0098,
+    "outermost_vertex": 30452,
+    "candidates": 14,
+    "drift": {
+     "max_mm": 10.7,
+     "p95_mm": 8.99,
+     "outside_max_mm": 4.84,
+     "inside_max_mm": 2.76,
+     "by_clip_max_mm": {
+      "mantle": 10.7,
+      "fall": 7.5,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 2.1,
+      "jump": 7.1,
+      "push": 9.6,
+      "run": 6.7,
+      "turn": 8.4,
+      "walk": 3.2,
+      "climb_down": 5.8,
+      "climb_off_bottom": 5.4,
+      "climb_off_top": 5.3,
+      "climb_on_bottom": 5.6,
+      "climb_on_top": 4.4,
+      "climb_up": 6.2
+     }
+    },
+    "node": 86
+   },
+   {
+    "name": "vis.03",
+    "where": "left side of the head",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 1116,
+    "rest_world_m": [
+     0.006133,
+     1.069014,
+     -0.128436
+    ],
+    "local_translation": [
+     -0.08291646772992439,
+     0.03920105770537108,
+     -0.05756928202737721
+    ],
+    "weights": {
+     "Head": 0.9673,
+     "L_Clavicle": 0.0295,
+     "Spine02": 0.002,
+     "R_Clavicle": 0.0013
+    },
+    "origin_m": [
+     -0.0073,
+     1.0767,
+     -0.0025
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0155,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 17280,
+    "candidates": 35,
+    "drift": {
+     "max_mm": 4.93,
+     "p95_mm": 3.36,
+     "outside_max_mm": 4.37,
+     "inside_max_mm": 2.49,
+     "by_clip_max_mm": {
+      "mantle": 4.9,
+      "fall": 4.9,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.9,
+      "jump": 3.4,
+      "push": 3.0,
+      "run": 2.3,
+      "turn": 3.5,
+      "walk": 2.1,
+      "climb_down": 2.7,
+      "climb_off_bottom": 2.4,
+      "climb_off_top": 2.0,
+      "climb_on_bottom": 3.1,
+      "climb_on_top": 1.9,
+      "climb_up": 2.5
+     }
+    },
+    "node": 87
+   },
+   {
+    "name": "vis.04",
+    "where": "right side of the head",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 1584,
+    "rest_world_m": [
+     0.008579,
+     1.07146,
+     0.128413
+    ],
+    "local_translation": [
+     0.05343254852292856,
+     0.04190485017950041,
+     0.08998272878435537
+    ],
+    "weights": {
+     "Head": 0.972,
+     "R_Clavicle": 0.0237,
+     "L_Clavicle": 0.0027,
+     "Spine02": 0.0016
+    },
+    "origin_m": [
+     -0.0073,
+     1.0767,
+     -0.0025
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0167,
+    "below_outermost_m": 0.0024,
+    "outermost_vertex": 17702,
+    "candidates": 49,
+    "drift": {
+     "max_mm": 3.66,
+     "p95_mm": 2.68,
+     "outside_max_mm": 0.91,
+     "inside_max_mm": 2.84,
+     "by_clip_max_mm": {
+      "mantle": 3.7,
+      "fall": 2.4,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.6,
+      "jump": 2.6,
+      "push": 2.8,
+      "run": 1.8,
+      "turn": 3.1,
+      "walk": 1.8,
+      "climb_down": 1.5,
+      "climb_off_bottom": 2.8,
+      "climb_off_top": 2.4,
+      "climb_on_bottom": 2.6,
+      "climb_on_top": 1.8,
+      "climb_up": 2.3
+     }
+    },
+    "node": 88
+   },
+   {
+    "name": "vis.05",
+    "where": "chest",
+    "joint": "Spine01",
+    "joint_node": 78,
+    "vertex": 11750,
+    "rest_world_m": [
+     0.077073,
+     0.861088,
+     -0.003681
+    ],
+    "local_translation": [
+     0.0732881047597139,
+     0.05057225086388539,
+     0.009499494866700913
+    ],
+    "weights": {
+     "Spine01": 0.5778,
+     "Spine02": 0.1762,
+     "Waist": 0.1671,
+     "R_Clavicle": 0.0789
+    },
+    "origin_m": [
+     -0.0171,
+     0.8821,
+     -0.0025
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.021,
+    "below_outermost_m": -0.022,
+    "outermost_vertex": 8904,
+    "candidates": 47,
+    "drift": {
+     "max_mm": 9.5,
+     "p95_mm": 7.54,
+     "outside_max_mm": 7.27,
+     "inside_max_mm": 0.47,
+     "by_clip_max_mm": {
+      "mantle": 9.0,
+      "fall": 9.5,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 2.3,
+      "jump": 8.0,
+      "push": 7.6,
+      "run": 4.1,
+      "turn": 7.7,
+      "walk": 4.5,
+      "climb_down": 5.1,
+      "climb_off_bottom": 6.4,
+      "climb_off_top": 7.0,
+      "climb_on_bottom": 7.6,
+      "climb_on_top": 3.6,
+      "climb_up": 8.0
+     }
+    },
+    "node": 89
+   },
+   {
+    "name": "vis.06",
+    "where": "upper back",
+    "joint": "Spine02",
+    "joint_node": 77,
+    "vertex": 30382,
+    "rest_world_m": [
+     -0.130853,
+     0.887997,
+     0.001211
+    ],
+    "local_translation": [
+     -0.08498335793362002,
+     0.03806076102088307,
+     -0.0068731443964618055
+    ],
+    "weights": {
+     "Spine02": 0.3756,
+     "R_Clavicle": 0.3013,
+     "L_Clavicle": 0.2425,
+     "Spine01": 0.0805
+    },
+    "origin_m": [
+     -0.0171,
+     0.8821,
+     -0.0025
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.007,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 30384,
+    "candidates": 3,
+    "drift": {
+     "max_mm": 20.71,
+     "p95_mm": 12.28,
+     "outside_max_mm": 4.86,
+     "inside_max_mm": 5.38,
+     "by_clip_max_mm": {
+      "mantle": 20.1,
+      "fall": 10.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 4.7,
+      "jump": 11.8,
+      "push": 5.3,
+      "run": 11.4,
+      "turn": 9.6,
+      "walk": 6.4,
+      "climb_down": 20.7,
+      "climb_off_bottom": 17.0,
+      "climb_off_top": 13.7,
+      "climb_on_bottom": 16.3,
+      "climb_on_top": 14.2,
+      "climb_up": 19.0
+     }
+    },
+    "node": 90
+   },
+   {
+    "name": "vis.07",
+    "where": "belly",
+    "joint": "Spine01",
+    "joint_node": 78,
+    "vertex": 12718,
+    "rest_world_m": [
+     0.084411,
+     0.795042,
+     -0.006127
+    ],
+    "local_translation": [
+     0.07195144896025082,
+     -0.0013813835318108314,
+     0.007375745333210223
+    ],
+    "weights": {
+     "Waist": 0.5667,
+     "Spine01": 0.3591,
+     "Spine02": 0.0554,
+     "L_Thigh": 0.0188
+    },
+    "origin_m": [
+     -0.0073,
+     0.7837,
+     -0.0025
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.02,
+    "off_ray_m": 0.0119,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 13700,
+    "candidates": 10,
+    "drift": {
+     "max_mm": 18.45,
+     "p95_mm": 15.96,
+     "outside_max_mm": 3.03,
+     "inside_max_mm": 8.64,
+     "by_clip_max_mm": {
+      "mantle": 17.9,
+      "fall": 15.5,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 2.4,
+      "jump": 16.0,
+      "push": 16.9,
+      "run": 11.9,
+      "turn": 18.4,
+      "walk": 6.8,
+      "climb_down": 9.7,
+      "climb_off_bottom": 10.8,
+      "climb_off_top": 11.9,
+      "climb_on_bottom": 14.0,
+      "climb_on_top": 7.2,
+      "climb_up": 11.7
+     }
+    },
+    "node": 91
+   },
+   {
+    "name": "vis.08",
+    "where": "lower back",
+    "joint": "Spine01",
+    "joint_node": 78,
+    "vertex": 27682,
+    "rest_world_m": [
+     -0.089268,
+     0.797488,
+     -0.001235
+    ],
+    "local_translation": [
+     -0.06145454600042934,
+     0.019724794724689687,
+     -0.007816678839828662
+    ],
+    "weights": {
+     "Spine01": 0.5823,
+     "Waist": 0.3082,
+     "Spine02": 0.0795,
+     "R_Clavicle": 0.03
+    },
+    "origin_m": [
+     -0.0073,
+     0.7837,
+     -0.0025
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.02,
+    "off_ray_m": 0.0138,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 27682,
+    "candidates": 2,
+    "drift": {
+     "max_mm": 6.38,
+     "p95_mm": 5.23,
+     "outside_max_mm": 1.24,
+     "inside_max_mm": 3.05,
+     "by_clip_max_mm": {
+      "mantle": 6.4,
+      "fall": 4.9,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.8,
+      "jump": 5.8,
+      "push": 5.3,
+      "run": 4.6,
+      "turn": 6.0,
+      "walk": 2.4,
+      "climb_down": 3.8,
+      "climb_off_bottom": 4.7,
+      "climb_off_top": 5.3,
+      "climb_on_bottom": 5.8,
+      "climb_on_top": 3.0,
+      "climb_up": 5.3
+     }
+    },
+    "node": 92
+   },
+   {
+    "name": "vis.09",
+    "where": "left side of the waist",
+    "joint": "Waist",
+    "joint_node": 79,
+    "vertex": 19386,
+    "rest_world_m": [
+     -0.023221,
+     0.782811,
+     -0.108867
+    ],
+    "local_translation": [
+     -0.0013234838372747498,
+     0.058733768820058874,
+     -0.08414874433825305
+    ],
+    "weights": {
+     "Waist": 0.3434,
+     "Spine01": 0.3395,
+     "L_Thigh": 0.1683,
+     "L_Upperarm": 0.1488
+    },
+    "origin_m": [
+     -0.0073,
+     0.7837,
+     -0.0025
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0159,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 18156,
+    "candidates": 13,
+    "drift": {
+     "max_mm": 45.81,
+     "p95_mm": 35.79,
+     "outside_max_mm": 37.06,
+     "inside_max_mm": 24.85,
+     "by_clip_max_mm": {
+      "mantle": 45.8,
+      "fall": 38.3,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 22.1,
+      "jump": 20.4,
+      "push": 23.2,
+      "run": 35.3,
+      "turn": 40.5,
+      "walk": 25.1,
+      "climb_down": 28.1,
+      "climb_off_bottom": 42.3,
+      "climb_off_top": 34.2,
+      "climb_on_bottom": 44.8,
+      "climb_on_top": 37.7,
+      "climb_up": 34.8
+     }
+    },
+    "node": 93
+   },
+   {
+    "name": "vis.10",
+    "where": "right side of the waist",
+    "joint": "Waist",
+    "joint_node": 79,
+    "vertex": 17579,
+    "rest_world_m": [
+     -0.01099,
+     0.763241,
+     0.103951
+    ],
+    "local_translation": [
+     -0.015929439609832348,
+     0.04229684771575437,
+     0.08184070026527555
+    ],
+    "weights": {
+     "Waist": 0.4024,
+     "R_Thigh": 0.2696,
+     "Spine01": 0.2249,
+     "R_Upperarm": 0.1031
+    },
+    "origin_m": [
+     -0.0073,
+     0.7837,
+     -0.0025
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0208,
+    "below_outermost_m": 0.0098,
+    "outermost_vertex": 18154,
+    "candidates": 10,
+    "drift": {
+     "max_mm": 47.36,
+     "p95_mm": 33.55,
+     "outside_max_mm": 45.22,
+     "inside_max_mm": 27.29,
+     "by_clip_max_mm": {
+      "mantle": 38.6,
+      "fall": 30.6,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 14.0,
+      "jump": 20.7,
+      "push": 19.8,
+      "run": 44.4,
+      "turn": 40.3,
+      "walk": 23.2,
+      "climb_down": 38.0,
+      "climb_off_bottom": 29.5,
+      "climb_off_top": 47.4,
+      "climb_on_bottom": 40.4,
+      "climb_on_top": 35.5,
+      "climb_up": 29.1
+     }
+    },
+    "node": 94
+   },
+   {
+    "name": "vis.11",
+    "where": "front of the hips",
+    "joint": "Pelvis",
+    "joint_node": 18,
+    "vertex": 14802,
+    "rest_world_m": [
+     0.106427,
+     0.694748,
+     -0.001235
+    ],
+    "local_translation": [
+     0.08295274737802938,
+     -0.003532257786662829,
+     0.013400355677799902
+    ],
+    "weights": {
+     "Waist": 0.5544,
+     "Pelvis": 0.1802,
+     "L_Thigh": 0.1542,
+     "R_Thigh": 0.1112
+    },
+    "origin_m": [
+     0.0005,
+     0.6763,
+     -0.0025
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0185,
+    "below_outermost_m": -0.0073,
+    "outermost_vertex": 14386,
+    "candidates": 38,
+    "drift": {
+     "max_mm": 37.44,
+     "p95_mm": 24.63,
+     "outside_max_mm": 24.27,
+     "inside_max_mm": 16.97,
+     "by_clip_max_mm": {
+      "mantle": 37.4,
+      "fall": 25.2,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 10.6,
+      "jump": 23.6,
+      "push": 22.0,
+      "run": 20.7,
+      "turn": 14.8,
+      "walk": 6.7,
+      "climb_down": 33.5,
+      "climb_off_bottom": 35.4,
+      "climb_off_top": 19.4,
+      "climb_on_bottom": 28.7,
+      "climb_on_top": 28.4,
+      "climb_up": 22.6
+     }
+    },
+    "node": 95
+   },
+   {
+    "name": "vis.12",
+    "where": "seat",
+    "joint": "Pelvis",
+    "joint_node": 18,
+    "vertex": 26756,
+    "rest_world_m": [
+     -0.077037,
+     0.670286,
+     0.001211
+    ],
+    "local_translation": [
+     -0.060514858703083124,
+     -0.0031695609089467947,
+     -0.006089042895444652
+    ],
+    "weights": {
+     "Pelvis": 0.4456,
+     "Waist": 0.2136,
+     "R_Thigh": 0.1846,
+     "L_Thigh": 0.1561
+    },
+    "origin_m": [
+     0.0005,
+     0.6463,
+     -0.0025
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0243,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 26753,
+    "candidates": 6,
+    "drift": {
+     "max_mm": 32.36,
+     "p95_mm": 22.76,
+     "outside_max_mm": 26.05,
+     "inside_max_mm": 4.98,
+     "by_clip_max_mm": {
+      "mantle": 32.4,
+      "fall": 25.8,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 6.9,
+      "jump": 17.4,
+      "push": 12.6,
+      "run": 16.5,
+      "turn": 27.6,
+      "walk": 8.8,
+      "climb_down": 16.4,
+      "climb_off_bottom": 14.2,
+      "climb_off_top": 27.6,
+      "climb_on_bottom": 18.5,
+      "climb_on_top": 21.8,
+      "climb_up": 17.2
+     }
+    },
+    "node": 96
+   },
+   {
+    "name": "vis.13",
+    "where": "neck, front",
+    "joint": "Head",
+    "joint_node": 48,
+    "vertex": 12812,
+    "rest_world_m": [
+     0.084411,
+     0.976059,
+     -0.001235
+    ],
+    "local_translation": [
+     0.053866620899107764,
+     0.027304542903403117,
+     -0.048426215533918626
+    ],
+    "weights": {
+     "Head": 1.0
+    },
+    "origin_m": [
+     -0.0171,
+     0.9766,
+     -0.0025
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0013,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 12817,
+    "candidates": 27,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 97
+   },
+   {
+    "name": "vis.14",
+    "where": "left shoulder, top",
+    "joint": "L_Clavicle",
+    "joint_node": 44,
+    "vertex": 22272,
+    "rest_world_m": [
+     -0.04279,
+     0.98829,
+     -0.103975
+    ],
+    "local_translation": [
+     -0.012478077418379158,
+     0.04950049060163904,
+     0.052964393553635025
+    ],
+    "weights": {
+     "L_Clavicle": 0.688,
+     "L_Upperarm": 0.2145,
+     "Head": 0.0915,
+     "Spine02": 0.006
+    },
+    "origin_m": [
+     -0.0268,
+     0.9204,
+     -0.1001
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0164,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 18761,
+    "candidates": 9,
+    "drift": {
+     "max_mm": 31.73,
+     "p95_mm": 23.29,
+     "outside_max_mm": 17.64,
+     "inside_max_mm": 11.3,
+     "by_clip_max_mm": {
+      "mantle": 31.7,
+      "fall": 30.1,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 8.5,
+      "jump": 10.2,
+      "push": 6.0,
+      "run": 21.0,
+      "turn": 12.5,
+      "walk": 12.4,
+      "climb_down": 20.4,
+      "climb_off_bottom": 26.4,
+      "climb_off_top": 24.8,
+      "climb_on_bottom": 27.1,
+      "climb_on_top": 25.1,
+      "climb_up": 28.9
+     }
+    },
+    "node": 98
+   },
+   {
+    "name": "vis.15",
+    "where": "left upper arm, back",
+    "joint": "L_Upperarm",
+    "joint_node": 43,
+    "vertex": 24814,
+    "rest_world_m": [
+     -0.059914,
+     0.917351,
+     -0.17736
+    ],
+    "local_translation": [
+     -0.02794158125154919,
+     0.05784147911861409,
+     0.014141212284414006
+    ],
+    "weights": {
+     "L_Upperarm": 0.9572,
+     "L_Forearm": 0.0428
+    },
+    "origin_m": [
+     -0.0244,
+     0.9009,
+     -0.1685
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0187,
+    "below_outermost_m": 0.0098,
+    "outermost_vertex": 26036,
+    "candidates": 5,
+    "drift": {
+     "max_mm": 6.64,
+     "p95_mm": 5.28,
+     "outside_max_mm": 3.8,
+     "inside_max_mm": 1.65,
+     "by_clip_max_mm": {
+      "mantle": 4.9,
+      "fall": 6.6,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.7,
+      "jump": 6.2,
+      "push": 3.5,
+      "run": 5.3,
+      "turn": 4.7,
+      "walk": 1.7,
+      "climb_down": 5.3,
+      "climb_off_bottom": 5.5,
+      "climb_off_top": 5.6,
+      "climb_on_bottom": 5.0,
+      "climb_on_top": 5.7,
+      "climb_up": 4.9
+     }
+    },
+    "node": 99
+   },
+   {
+    "name": "vis.16",
+    "where": "left forearm, outside",
+    "joint": "L_ForearmTwist01",
+    "joint_node": 21,
+    "vertex": 20801,
+    "rest_world_m": [
+     -0.033006,
+     0.912458,
+     -0.299669
+    ],
+    "local_translation": [
+     -0.011008998486961054,
+     0.00016540402465362036,
+     0.02902459152438497
+    ],
+    "weights": {
+     "L_ForearmTwist01": 0.9964,
+     "L_ForearmTwist02": 0.0036
+    },
+    "origin_m": [
+     -0.019,
+     0.8756,
+     -0.2951
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0147,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 17955,
+    "candidates": 12,
+    "drift": {
+     "max_mm": 0.13,
+     "p95_mm": 0.08,
+     "outside_max_mm": 0.02,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.1,
+      "fall": 0.1,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.1,
+      "climb_off_bottom": 0.1,
+      "climb_off_top": 0.1,
+      "climb_on_bottom": 0.1,
+      "climb_on_top": 0.1,
+      "climb_up": 0.1
+     }
+    },
+    "node": 100
+   },
+   {
+    "name": "vis.17",
+    "where": "left hand, back",
+    "joint": "L_Hand",
+    "joint_node": 39,
+    "vertex": 18275,
+    "rest_world_m": [
+     -0.015882,
+     0.887997,
+     -0.380393
+    ],
+    "local_translation": [
+     -1.2301450479675416e-05,
+     0.02130346671962119,
+     0.013991316682593125
+    ],
+    "weights": {
+     "L_Hand": 0.9893,
+     "L_Thumb1": 0.0062,
+     "L_Ring1": 0.0045
+    },
+    "origin_m": [
+     -0.0146,
+     0.871,
+     -0.3874
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0071,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 18277,
+    "candidates": 13,
+    "drift": {
+     "max_mm": 0.27,
+     "p95_mm": 0.27,
+     "outside_max_mm": 0.17,
+     "inside_max_mm": 0.19,
+     "by_clip_max_mm": {
+      "mantle": 0.2,
+      "fall": 0.2,
+      "hand_cup": 0.2,
+      "hand_flat_press": 0.2,
+      "hand_grip": 0.3,
+      "hand_open": 0.1,
+      "hand_pinch": 0.2,
+      "hand_point": 0.2,
+      "hand_relaxed": 0.2,
+      "hand_soft_fist": 0.2,
+      "idle": 0.2,
+      "jump": 0.2,
+      "push": 0.2,
+      "run": 0.2,
+      "turn": 0.2,
+      "walk": 0.2,
+      "climb_down": 0.3,
+      "climb_off_bottom": 0.3,
+      "climb_off_top": 0.3,
+      "climb_on_bottom": 0.3,
+      "climb_on_top": 0.3,
+      "climb_up": 0.3
+     }
+    },
+    "node": 101
+   },
+   {
+    "name": "vis.18",
+    "where": "right shoulder, top",
+    "joint": "R_Clavicle",
+    "joint_node": 76,
+    "vertex": 20823,
+    "rest_world_m": [
+     -0.033006,
+     0.983398,
+     0.084382
+    ],
+    "local_translation": [
+     -0.0048246306030434935,
+     0.0386692987490239,
+     -0.04755126947307531
+    ],
+    "weights": {
+     "R_Clavicle": 0.5207,
+     "Head": 0.2853,
+     "R_Upperarm": 0.1728,
+     "Spine02": 0.0212
+    },
+    "origin_m": [
+     -0.0268,
+     0.9204,
+     0.0952
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0125,
+    "below_outermost_m": 0.0098,
+    "outermost_vertex": 19547,
+    "candidates": 12,
+    "drift": {
+     "max_mm": 29.21,
+     "p95_mm": 21.85,
+     "outside_max_mm": 13.0,
+     "inside_max_mm": 12.36,
+     "by_clip_max_mm": {
+      "mantle": 28.8,
+      "fall": 21.3,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 8.3,
+      "jump": 13.8,
+      "push": 6.7,
+      "run": 20.5,
+      "turn": 22.3,
+      "walk": 6.6,
+      "climb_down": 21.9,
+      "climb_off_bottom": 22.4,
+      "climb_off_top": 28.9,
+      "climb_on_bottom": 29.2,
+      "climb_on_top": 22.2,
+      "climb_up": 29.1
+     }
+    },
+    "node": 102
+   },
+   {
+    "name": "vis.19",
+    "where": "right upper arm, back",
+    "joint": "R_Upperarm",
+    "joint_node": 75,
+    "vertex": 26556,
+    "rest_world_m": [
+     -0.074591,
+     0.88555,
+     0.150429
+    ],
+    "local_translation": [
+     -0.04132939677673976,
+     0.04772146486964937,
+     0.004527913504265624
+    ],
+    "weights": {
+     "R_Upperarm": 0.9171,
+     "R_Clavicle": 0.0576,
+     "R_Forearm": 0.0253
+    },
+    "origin_m": [
+     -0.0244,
+     0.9009,
+     0.1636
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.02,
+    "off_ray_m": 0.0202,
+    "below_outermost_m": -0.0024,
+    "outermost_vertex": 26277,
+    "candidates": 4,
+    "drift": {
+     "max_mm": 8.26,
+     "p95_mm": 6.86,
+     "outside_max_mm": 6.94,
+     "inside_max_mm": 2.86,
+     "by_clip_max_mm": {
+      "mantle": 5.3,
+      "fall": 6.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 3.0,
+      "jump": 8.3,
+      "push": 5.0,
+      "run": 4.9,
+      "turn": 3.5,
+      "walk": 1.7,
+      "climb_down": 6.8,
+      "climb_off_bottom": 6.8,
+      "climb_off_top": 7.8,
+      "climb_on_bottom": 7.6,
+      "climb_on_top": 8.0,
+      "climb_up": 7.4
+     }
+    },
+    "node": 103
+   },
+   {
+    "name": "vis.20",
+    "where": "right forearm, outside",
+    "joint": "R_ForearmTwist01",
+    "joint_node": 53,
+    "vertex": 17947,
+    "rest_world_m": [
+     -0.013436,
+     0.919797,
+     0.292308
+    ],
+    "local_translation": [
+     0.029951665620692847,
+     -0.0003952370348778711,
+     -0.018315601957839878
+    ],
+    "weights": {
+     "R_ForearmTwist01": 0.99,
+     "R_Forearm": 0.0089,
+     "R_Upperarm": 0.0012
+    },
+    "origin_m": [
+     -0.0191,
+     0.8754,
+     0.2884
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0069,
+    "below_outermost_m": 0.0049,
+    "outermost_vertex": 19114,
+    "candidates": 11,
+    "drift": {
+     "max_mm": 0.36,
+     "p95_mm": 0.25,
+     "outside_max_mm": 0.14,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.4,
+      "fall": 0.2,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.3,
+      "push": 0.2,
+      "run": 0.1,
+      "turn": 0.1,
+      "walk": 0.1,
+      "climb_down": 0.3,
+      "climb_off_bottom": 0.3,
+      "climb_off_top": 0.3,
+      "climb_on_bottom": 0.3,
+      "climb_on_top": 0.3,
+      "climb_up": 0.3
+     }
+    },
+    "node": 104
+   },
+   {
+    "name": "vis.21",
+    "where": "right hand, back",
+    "joint": "R_Hand",
+    "joint_node": 71,
+    "vertex": 18292,
+    "rest_world_m": [
+     -0.015882,
+     0.892889,
+     0.365693
+    ],
+    "local_translation": [
+     -0.014646342176559801,
+     0.016296603600637727,
+     -0.010865430620388694
+    ],
+    "weights": {
+     "R_Hand": 0.9876,
+     "R_Thumb1": 0.0096,
+     "R_ForearmTwist02": 0.0028
+    },
+    "origin_m": [
+     -0.0147,
+     0.8709,
+     0.3832
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0175,
+    "below_outermost_m": -0.0049,
+    "outermost_vertex": 18273,
+    "candidates": 16,
+    "drift": {
+     "max_mm": 0.37,
+     "p95_mm": 0.33,
+     "outside_max_mm": 0.35,
+     "inside_max_mm": 0.16,
+     "by_clip_max_mm": {
+      "mantle": 0.3,
+      "fall": 0.4,
+      "hand_cup": 0.3,
+      "hand_flat_press": 0.3,
+      "hand_grip": 0.3,
+      "hand_open": 0.1,
+      "hand_pinch": 0.3,
+      "hand_point": 0.4,
+      "hand_relaxed": 0.3,
+      "hand_soft_fist": 0.2,
+      "idle": 0.3,
+      "jump": 0.3,
+      "push": 0.3,
+      "run": 0.2,
+      "turn": 0.3,
+      "walk": 0.3,
+      "climb_down": 0.3,
+      "climb_off_bottom": 0.3,
+      "climb_off_top": 0.3,
+      "climb_on_bottom": 0.3,
+      "climb_on_top": 0.3,
+      "climb_up": 0.3
+     }
+    },
+    "node": 105
+   },
+   {
+    "name": "vis.22",
+    "where": "left thigh, front",
+    "joint": "L_Thigh",
+    "joint_node": 8,
+    "vertex": 9112,
+    "rest_world_m": [
+     0.057503,
+     0.530854,
+     -0.084405
+    ],
+    "local_translation": [
+     0.037364205512700185,
+     0.10197582189788951,
+     0.009628839931042701
+    ],
+    "weights": {
+     "L_Thigh": 1.0
+    },
+    "origin_m": [
+     0.0091,
+     0.5315,
+     -0.0742
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0102,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 10031,
+    "candidates": 15,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 106
+   },
+   {
+    "name": "vis.23",
+    "where": "left thigh, outside",
+    "joint": "L_Thigh",
+    "joint_node": 8,
+    "vertex": 541,
+    "rest_world_m": [
+     0.003687,
+     0.540639,
+     -0.123544
+    ],
+    "local_translation": [
+     -0.005866456393009929,
+     0.09537491585928387,
+     0.03887366817895589
+    ],
+    "weights": {
+     "L_Thigh": 1.0
+    },
+    "origin_m": [
+     0.0091,
+     0.5315,
+     -0.0742
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "ray_radius_m": 0.02,
+    "off_ray_m": 0.0106,
+    "below_outermost_m": 0.0073,
+    "outermost_vertex": 522,
+    "candidates": 12,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 107
+   },
+   {
+    "name": "vis.24",
+    "where": "left knee, front",
+    "joint": "L_Calf",
+    "joint_node": 5,
+    "vertex": 10581,
+    "rest_world_m": [
+     0.069734,
+     0.36696,
+     -0.084405
+    ],
+    "local_translation": [
+     0.04117639736785831,
+     0.004817192045817376,
+     -0.008838207043849522
+    ],
+    "weights": {
+     "L_Calf": 0.9106,
+     "L_Thigh": 0.0894
+    },
+    "origin_m": [
+     0.0171,
+     0.3785,
+     -0.0903
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0129,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 10593,
+    "candidates": 11,
+    "drift": {
+     "max_mm": 9.1,
+     "p95_mm": 6.3,
+     "outside_max_mm": 7.58,
+     "inside_max_mm": 0.07,
+     "by_clip_max_mm": {
+      "mantle": 9.1,
+      "fall": 4.6,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 2.7,
+      "jump": 4.9,
+      "push": 5.1,
+      "run": 7.1,
+      "turn": 6.3,
+      "walk": 4.8,
+      "climb_down": 6.8,
+      "climb_off_bottom": 8.0,
+      "climb_off_top": 7.8,
+      "climb_on_bottom": 6.8,
+      "climb_on_top": 7.1,
+      "climb_up": 6.8
+     }
+    },
+    "node": 108
+   },
+   {
+    "name": "vis.25",
+    "where": "left calf, back",
+    "joint": "L_Calf",
+    "joint_node": 5,
+    "vertex": 23981,
+    "rest_world_m": [
+     -0.055021,
+     0.261774,
+     -0.081959
+    ],
+    "local_translation": [
+     -0.04998586516291341,
+     0.09394956784090897,
+     -0.015162657982784739
+    ],
+    "weights": {
+     "L_Calf": 1.0
+    },
+    "origin_m": [
+     0.0073,
+     0.2632,
+     -0.106
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0241,
+    "below_outermost_m": 0.0049,
+    "outermost_vertex": 24590,
+    "candidates": 10,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 109
+   },
+   {
+    "name": "vis.26",
+    "where": "left boot, top of the toe",
+    "joint": "L_Foot",
+    "joint_node": 3,
+    "vertex": 7501,
+    "rest_world_m": [
+     0.045272,
+     0.095433,
+     -0.130883
+    ],
+    "local_translation": [
+     0.02313131077726356,
+     0.028239073336197202,
+     0.019388818477311137
+    ],
+    "weights": {
+     "L_Foot": 0.9472,
+     "L_Calf": 0.0272,
+     "L_ToeBase": 0.0256
+    },
+    "origin_m": [
+     0.0611,
+     0.0318,
+     -0.1489
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.024,
+    "below_outermost_m": -0.0049,
+    "outermost_vertex": 8725,
+    "candidates": 34,
+    "drift": {
+     "max_mm": 1.96,
+     "p95_mm": 1.61,
+     "outside_max_mm": 1.84,
+     "inside_max_mm": 0.65,
+     "by_clip_max_mm": {
+      "mantle": 1.6,
+      "fall": 1.9,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.3,
+      "jump": 1.6,
+      "push": 1.8,
+      "run": 1.5,
+      "turn": 2.0,
+      "walk": 1.2,
+      "climb_down": 1.1,
+      "climb_off_bottom": 1.9,
+      "climb_off_top": 1.7,
+      "climb_on_bottom": 0.9,
+      "climb_on_top": 1.7,
+      "climb_up": 0.7
+     }
+    },
+    "node": 110
+   },
+   {
+    "name": "vis.27",
+    "where": "right thigh, front",
+    "joint": "R_Thigh",
+    "joint_node": 17,
+    "vertex": 9364,
+    "rest_world_m": [
+     0.059949,
+     0.530854,
+     0.084382
+    ],
+    "local_translation": [
+     0.040275730121709104,
+     0.10247486509942916,
+     -0.0093357288117311
+    ],
+    "weights": {
+     "R_Thigh": 1.0
+    },
+    "origin_m": [
+     0.0091,
+     0.5315,
+     0.0693
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0151,
+    "below_outermost_m": 0.0049,
+    "outermost_vertex": 10030,
+    "candidates": 5,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 111
+   },
+   {
+    "name": "vis.28",
+    "where": "right thigh, outside",
+    "joint": "R_Thigh",
+    "joint_node": 17,
+    "vertex": 900,
+    "rest_world_m": [
+     0.006133,
+     0.540639,
+     0.179783
+    ],
+    "local_translation": [
+     0.00265413932272119,
+     0.10047449957710763,
+     -0.08666300815182723
+    ],
+    "weights": {
+     "R_Thigh": 0.9911,
+     "Waist": 0.008,
+     "Spine01": 0.0009
+    },
+    "origin_m": [
+     0.0091,
+     0.5315,
+     0.0693
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0096,
+    "below_outermost_m": 0.0,
+    "outermost_vertex": 902,
+    "candidates": 4,
+    "drift": {
+     "max_mm": 2.45,
+     "p95_mm": 1.27,
+     "outside_max_mm": 2.26,
+     "inside_max_mm": 0.09,
+     "by_clip_max_mm": {
+      "mantle": 2.5,
+      "fall": 1.1,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.4,
+      "jump": 0.9,
+      "push": 0.9,
+      "run": 1.5,
+      "turn": 0.6,
+      "walk": 0.7,
+      "climb_down": 1.5,
+      "climb_off_bottom": 1.9,
+      "climb_off_top": 1.5,
+      "climb_on_bottom": 1.7,
+      "climb_on_top": 1.4,
+      "climb_up": 1.3
+     }
+    },
+    "node": 112
+   },
+   {
+    "name": "vis.29",
+    "where": "right knee, front",
+    "joint": "R_Calf",
+    "joint_node": 14,
+    "vertex": 9307,
+    "rest_world_m": [
+     0.059949,
+     0.362068,
+     0.069704
+    ],
+    "local_translation": [
+     0.03550545567415846,
+     0.008173877055339507,
+     0.010542235149388499
+    ],
+    "weights": {
+     "R_Calf": 0.9316,
+     "R_Thigh": 0.0684
+    },
+    "origin_m": [
+     0.0171,
+     0.3785,
+     0.0854
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0227,
+    "below_outermost_m": 0.0098,
+    "outermost_vertex": 10589,
+    "candidates": 13,
+    "drift": {
+     "max_mm": 6.27,
+     "p95_mm": 5.3,
+     "outside_max_mm": 5.56,
+     "inside_max_mm": 0.22,
+     "by_clip_max_mm": {
+      "mantle": 5.5,
+      "fall": 2.7,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.5,
+      "jump": 3.1,
+      "push": 3.5,
+      "run": 5.2,
+      "turn": 3.2,
+      "walk": 3.3,
+      "climb_down": 4.1,
+      "climb_off_bottom": 4.3,
+      "climb_off_top": 5.7,
+      "climb_on_bottom": 3.8,
+      "climb_on_top": 6.3,
+      "climb_up": 4.2
+     }
+    },
+    "node": 113
+   },
+   {
+    "name": "vis.30",
+    "where": "right calf, back",
+    "joint": "R_Calf",
+    "joint_node": 14,
+    "vertex": 24587,
+    "rest_world_m": [
+     -0.059914,
+     0.259328,
+     0.077043
+    ],
+    "local_translation": [
+     -0.0502335958507604,
+     0.09619721681973767,
+     0.024023577532818585
+    ],
+    "weights": {
+     "R_Calf": 1.0
+    },
+    "origin_m": [
+     0.0073,
+     0.2632,
+     0.1011
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0243,
+    "below_outermost_m": 0.0024,
+    "outermost_vertex": 24954,
+    "candidates": 8,
+    "drift": {
+     "max_mm": 0.0,
+     "p95_mm": 0.0,
+     "outside_max_mm": 0.0,
+     "inside_max_mm": 0.0,
+     "by_clip_max_mm": {
+      "mantle": 0.0,
+      "fall": 0.0,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 0.0,
+      "jump": 0.0,
+      "push": 0.0,
+      "run": 0.0,
+      "turn": 0.0,
+      "walk": 0.0,
+      "climb_down": 0.0,
+      "climb_off_bottom": 0.0,
+      "climb_off_top": 0.0,
+      "climb_on_bottom": 0.0,
+      "climb_on_top": 0.0,
+      "climb_up": 0.0
+     }
+    },
+    "node": 114
+   },
+   {
+    "name": "vis.31",
+    "where": "right boot, top of the toe",
+    "joint": "R_Foot",
+    "joint_node": 12,
+    "vertex": 7808,
+    "rest_world_m": [
+     0.047719,
+     0.095434,
+     0.128413
+    ],
+    "local_translation": [
+     0.01761427708998485,
+     0.030063038094314952,
+     0.025757791128608307
+    ],
+    "weights": {
+     "R_Foot": 0.9448,
+     "R_ToeBase": 0.0381,
+     "R_Calf": 0.0171
+    },
+    "origin_m": [
+     0.0611,
+     0.0318,
+     0.144
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "ray_radius_m": 0.01,
+    "off_ray_m": 0.0205,
+    "below_outermost_m": -0.0049,
+    "outermost_vertex": 8722,
+    "candidates": 36,
+    "drift": {
+     "max_mm": 2.38,
+     "p95_mm": 1.81,
+     "outside_max_mm": 1.1,
+     "inside_max_mm": 0.71,
+     "by_clip_max_mm": {
+      "mantle": 1.9,
+      "fall": 2.2,
+      "hand_cup": 0.0,
+      "hand_flat_press": 0.0,
+      "hand_grip": 0.0,
+      "hand_open": 0.0,
+      "hand_pinch": 0.0,
+      "hand_point": 0.0,
+      "hand_relaxed": 0.0,
+      "hand_soft_fist": 0.0,
+      "idle": 1.5,
+      "jump": 2.4,
+      "push": 1.4,
+      "run": 1.2,
+      "turn": 1.5,
+      "walk": 1.4,
+      "climb_down": 0.8,
+      "climb_off_bottom": 0.9,
+      "climb_off_top": 1.3,
+      "climb_on_bottom": 0.5,
+      "climb_on_top": 1.9,
+      "climb_up": 0.4
+     }
+    },
+    "node": 115
+   }
+  ]
+ },
+ "verify": {
+  "original_nodes_unchanged": true,
+  "original_node_differences": [],
+  "newest_clips_byte_identical": true,
+  "newest_clips": [
+   [
+    "climb",
+    "mantle",
+    true
+   ],
+   [
+    "fall",
+    "fall",
+    true
+   ],
+   [
+    "hand_cup",
+    "hand_cup",
+    true
+   ],
+   [
+    "hand_flat_press",
+    "hand_flat_press",
+    true
+   ],
+   [
+    "hand_grip",
+    "hand_grip",
+    true
+   ],
+   [
+    "hand_open",
+    "hand_open",
+    true
+   ],
+   [
+    "hand_pinch",
+    "hand_pinch",
+    true
+   ],
+   [
+    "hand_point",
+    "hand_point",
+    true
+   ],
+   [
+    "hand_relaxed",
+    "hand_relaxed",
+    true
+   ],
+   [
+    "hand_soft_fist",
+    "hand_soft_fist",
+    true
+   ],
+   [
+    "idle",
+    "idle",
+    true
+   ],
+   [
+    "jump",
+    "jump",
+    true
+   ],
+   [
+    "push",
+    "push",
+    true
+   ],
+   [
+    "run",
+    "run",
+    true
+   ],
+   [
+    "turn",
+    "turn",
+    true
+   ],
+   [
+    "walk",
+    "walk",
+    true
+   ]
+  ],
+  "climb_clips_byte_identical": true,
+  "climb_clips": [
+   [
+    "climb_down",
+    true
+   ],
+   [
+    "climb_off_bottom",
+    true
+   ],
+   [
+    "climb_off_top",
+    true
+   ],
+   [
+    "climb_on_bottom",
+    true
+   ],
+   [
+    "climb_on_top",
+    true
+   ],
+   [
+    "climb_up",
+    true
+   ]
+  ],
+  "vis_rest_worst_offset_mm": 0.0008,
+  "mesh_skin_materials_unchanged": true,
+  "original_binary_prefix_identical": true
+ },
+ "output": {
+  "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb",
+  "sha256": "6ddb0045c3197c02e7d21bf02f3164eb4f2111c58260265ab247d1bee18cc591",
+  "bytes": 42680044
+ }
+}

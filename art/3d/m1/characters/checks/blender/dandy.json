@@ -1,0 +1,111 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/dandy.glb",
+ "name": "dandy",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.06,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 17
+  },
+  "meshes_blender": {
+   "body": 1164,
+   "canopy": 1090,
+   "canopy.panel.1": 698,
+   "canopy.panel.2": 698,
+   "canopy.panel.3": 698,
+   "canopy.panel.4": 698,
+   "canopy.panel.5": 698,
+   "canopy.panel.6": 698,
+   "key-collar": 114,
+   "key": 596,
+   "eye.L": 130,
+   "eyelid.L": 265,
+   "eye.R": 130,
+   "eyelid.R": 265,
+   "foot.L": 248,
+   "foot.R": 247,
+   "dandy.collision": 98
+  },
+  "triangles_blender": 11564,
+  "triangles_gltf": 11564,
+  "vertices_blender": 8535,
+  "vertices_gltf": 8535,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 8,
+  "animations_gltf": 8,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "run t=0.500 canopy.panel.1"
+  },
+  "per_clip_worst_node_mm": {
+   "move": {
+    "other_nodes": 0.0
+   },
+   "breeze": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "float_down": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1573,
+   -0.1615,
+   0.0
+  ],
+  "max": [
+   0.1493,
+   0.1417,
+   0.3719
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/dandy_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/dandy_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "move",
+  "breeze",
+  "run",
+  "drop",
+  "float_down",
+  "perch",
+  "key_turn",
+  "blink"
+ ],
+ "tiles": 36,
+ "engine": "BLENDER_EEVEE"
+}

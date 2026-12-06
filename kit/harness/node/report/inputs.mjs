@@ -18,7 +18,7 @@ import { basename, join, resolve } from 'node:path';
 import { cutDeep } from '../lib/util.mjs';
 import { isDir, isFile, readJsonIf, readNdjson, sha256File } from './util.mjs';
 
-export const STREAMS = ['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'captions', 'golden', 'log', 'end'];
+export const STREAMS = ['env', 'graphics', 'frames', 'phases', 'events', 'state', 'inputs', 'loss', 'golden', 'log', 'end'];
 
 /** Expands --runs arguments: a run folder (it has run.json or probe/), or a folder of run folders, recursively one level. */
 export function expandRunDirs(dirs) {
@@ -133,14 +133,14 @@ export async function loadRunMeta(dir) {
 
 /**
  * Reads a whole run: every stream of every page load, and the driver's files. With { states: false } the
- * state and captions streams are skipped (the measured runs' reports never need them).
+ * state stream is skipped (the measured runs' reports never need it).
  */
 export async function loadRun(dir, { states = true } = {}) {
   const run = await loadRunMeta(dir);
   run.loads = loadsOf(dir);
   for (const s of STREAMS) {
     run[s] = [];
-    if (!states && (s === 'state' || s === 'captions')) continue;
+    if (!states && s === 'state') continue;
     for (const L of run.loads) {
       let core;
       const lines = await readNdjson(streamPath(dir, s, L), {
@@ -231,7 +231,7 @@ export function runOrigin(run) {
   return null;
 }
 
-/** Whether the run is a check run that records state() every frame (§9.3 G14, G15): mode check, with state lines. */
+/** Whether the run is a check run that records state() every frame (the movement and contact measures, §9.5): mode check, with state lines. */
 export function everyFrame(run) {
   return run.job === 'check' && run.state.length > 0 && run.summary?.mode !== 'measure';
 }

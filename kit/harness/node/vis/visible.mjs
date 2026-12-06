@@ -1,21 +1,26 @@
 // What the camera sees, and what lies inside what, worked out by the harness itself from what state() reports
-// against the kit's collision shapes (kit/m1-roost.yaml gates G1, G5, G10, G14 and G15; kit/harness/DESIGN.md
-// §9.2, gaps 44, 58 and 59). Engine free: a BVH of triangles and Möller–Trumbore rays (bvh.mjs).
+// against the kit's collision shapes (kit/m1-roost.yaml gates G5 and G10; kit/m1-scoring.yaml feel.measures, the
+// movement and contact measures; kit/harness/DESIGN.md §9.2, gaps 44, 58 and 59). Engine free: a BVH of
+// triangles and Möller–Trumbore rays (bvh.mjs).
 //
-//   loadScene(kit, assetsDir)          → Scene: every .collision node at its place node, the ground's at its
-//                                        origin, each perch's at its perch spot (kit data `colliders`), the
-//                                        Gearlings' own collision shapes, the capsules and the tally-area
+//   loadScene(kit, assetsDir)          → Scene: every .collision node at its place node (the bakery's at
+//                                        place.bakery, the door's own shape among them), the ground's at its
+//                                        origin, each perch's at its perch spot (kit data `colliders`, with what
+//                                        moves in play: colliders[].moves), the Gearlings' own collision shapes
+//                                        and the capsules
 //   standInScene(world)                → Scene from the mock build's dist/world.json (its stand-in solids, TEST
 //                                        VALUES), for runs of the stand-in build while kit data is a placeholder
 //   visible(scene, state, points, { exclude })   → boolean[] (§9.2)
+//   viewLeftOut(scene)                 → the ids G10's ray caster leaves out: what moves in play, the bakery's
+//                                        door leaf and the barrel (gates.list[G10-feel].check, gap 44)
+//   contactShapes(scene)               → the shapes the contact measure measures against: all but the barrel,
+//                                        the moving parts (the door) and the trellis (feel.measures.list[G15-contact])
 //   inView(camera, point)              → inside the view frustum and beyond near (G5's "on screen")
 //   depthIn(object, p), segmentDepth(object, a, b)   → how far inside a closed shape (gap 59; 0 = outside)
 //   surfaceBelow(scene, x, z, fromY, objects)        → the first surface a ray straight down meets
 //   groundTop(scene, x, z)             → the top of haven-ground.collision at x, z (gap 58)
-//   gridPoints, quadPoints, markInArea → the sample points of §9.2 and the tally-area test
 //
-// The working answers (the 2 cm slack, the 80% shrink, the 3 × 3 × 3 and 3 × 3 grids, the 1 cm tally-area
-// tolerance) come from report/gap-numbers.json, never from code.
+// The working answers (the 2 cm slack) come from report/gap-numbers.json, never from code.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -68,10 +73,16 @@ function boundsOf(tris) {
   return { lo, hi };
 }
 
-function makeObject(index, { id, kind, node = null, place = null, tris, leftOut = false }) {
+/**
+ * One scene object. moves: what it moves with in play (kit data colliders[].moves: 'door', 'barrel' or null).
+ * G10's ray caster leaves out what moves (the bakery's door leaf and the barrel: state() reports neither's pose),
+ * and the contact measure leaves out the barrel, the moving parts and the trellis.
+ */
+function makeObject(index, { id, kind, node = null, place = null, tris, moves = null }) {
   const t = Float64Array.from(tris);
   const { lo, hi } = boundsOf(t);
-  return { index, id, kind, node, place, tris: t, lo, hi, count: t.length / 9, bvh: buildBvh(t), leftOutG15: leftOut };
+  const moving = moves !== null || kind === 'barrel';
+  return { index, id, kind, node, place, moves, tris: t, lo, hi, count: t.length / 9, bvh: buildBvh(t), leftOutView: moving, leftOutContact: moving || kind === 'trellis' };
 }
 
 function finishScene(scene) {
@@ -107,29 +118,31 @@ function gearlingShape(tris) {
   return { tris: t, lo, hi, bvh: buildBvh(t) };
 }
 
-/** The kind of a collision node, by its node name and place (G15 leaves out the barrel, moving parts and the trellis). */
-function kindOf(node, place, moving) {
+/** The kind of a collision node, by its node name and place (the contact measure leaves out the barrel and the trellis). */
+function kindOf(node, place) {
   const base = node.replace(/\.collision$/, '');
   if (node === 'haven-ground.collision') return 'ground';
   if (typeof place === 'string' && place.startsWith('perch-spot.')) return 'perch';
   if (place === 'place.trellis' || base.startsWith('trellis')) return 'trellis';
   if (place === 'place.barrel' || base.startsWith('barrel')) return 'barrel';
-  if (moving.some((m) => m === base || m === place || m === node)) return 'moving';
   if (place === 'place.chalk-board' || base.startsWith('chalk-board')) return 'board';
   return 'solid';
 }
 
 /**
  * Loads the scene from kit data and kit/assets/ (§9.2). Every collider is placed by its place node: null is
- * the ground's own (its origin), place.<id> a node of the ground, and perch-spot.NN a node of the roost frame,
- * itself placed by place.roost-frame (Server unit item 3). Paths in kit data are relative to the repo;
- * assetsDir, when given, stands in for kit/assets/. Throws SceneUnavailable when kit data is a placeholder or
- * a file is missing.
+ * the ground's own (its origin), place.<id> a node of the ground (the bakery's walls, roof, floor, furniture,
+ * yard and door at place.bakery), and perch-spot.NN a node of the roost frame, itself placed by
+ * place.roost-frame (Server unit item 3). Each keeps kit data's word on what it moves with in play
+ * (colliders[].moves). Paths in kit data are relative to the repo; assetsDir, when given, stands in for
+ * kit/assets/. Throws SceneUnavailable when kit data is a placeholder or a file is missing.
  */
 export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers = gapNumbers() } = {}) {
   if (!kit) throw new SceneUnavailable(['no kit data']);
   if (kit.placeholder) throw new SceneUnavailable(['kit data is a placeholder (made while kit/assets/ or kit/routes/ was missing), so it lists no collision shapes']);
   if (!Array.isArray(kit.colliders) || !kit.colliders.length) throw new SceneUnavailable(['kit data lists no collision nodes (colliders)']);
+  const unsaid = kit.colliders.filter((c) => !('moves' in c)).map((c) => c.node);
+  if (unsaid.length) throw new SceneUnavailable([`kit data doesn't say whether ${unsaid.slice(0, 3).join(', ')} move in play (colliders[].moves), so G10's view and the contact measure can't leave out the door and the barrel`]);
   const resolvePath = (rel) => {
     if (assetsDir && rel.startsWith('kit/assets/')) return join(assetsDir, ...rel.slice('kit/assets/'.length).split('/'));
     return join(repoDir, ...rel.split('/'));
@@ -167,7 +180,6 @@ export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers =
     placeCache.set(place, m);
     return m;
   };
-  const moving = numbers.g15_moving_parts ?? [];
   const perchIds = kit.ids?.perches ?? [];
   const objects = [];
   const taken = new Set();
@@ -176,7 +188,7 @@ export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers =
     const ni = findNode(f.g.json, c.node);
     if (ni < 0) throw new SceneUnavailable([`${c.gltf} has no node ${c.node}`]);
     const tris = nodeTriangles(f.g, ni, placeMatrix(c.place));
-    const kind = kindOf(c.node, c.place, moving);
+    const kind = kindOf(c.node, c.place);
     let id = c.node.replace(/\.collision$/, '');
     if (kind === 'perch') {
       const k = Number(/(\d+)$/.exec(c.place)?.[1]);
@@ -184,7 +196,7 @@ export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers =
     }
     if (taken.has(id)) id = `${id}@${c.place ?? 'ground'}`;
     taken.add(id);
-    objects.push(makeObject(objects.length, { id, kind, node: c.node, place: c.place, tris, leftOut: kind === 'trellis' || kind === 'barrel' || kind === 'moving' }));
+    objects.push(makeObject(objects.length, { id, kind, node: c.node, place: c.place, tris, moves: c.moves ?? null }));
   }
   const missing = [];
   const gearlings = new Map();
@@ -200,10 +212,6 @@ export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers =
     gearlings.set(gid, gearlingShape(nodeTriangles(f.g, col, inv ?? identity())));
   }
   for (const gid of kit.ids?.gearlings ?? []) if (!gearlings.has(gid)) missing.push(`no collision shape for ${gid} (kit data shapes.gearlings)`);
-  let tallyArea = null;
-  const area = kit.areas?.tally;
-  if (area) tallyArea = rectFromNode(file(area.gltf), area.node, placeMatrix('place.chalk-board'), missing);
-  else missing.push('kit data has no tally-area (areas.tally)');
   return finishScene({
     source: 'kit',
     objects,
@@ -211,58 +219,27 @@ export function loadScene(kit, assetsDir = null, { repoDir = REPO_DIR, numbers =
     defaultGearling: null,
     capsules: { tassel: kit.shapes?.tassel ?? null, rafi: kit.shapes?.rafi ?? null, player: kit.shapes?.player ?? null },
     fixedCapsules: [],
-    tallyArea,
     numbers,
     missing,
   });
 }
 
-/** The rectangle a node's mesh spans (its two widest axes, at the middle of the third), placed by `outer`. */
-function rectFromNode(f, name, outer, missing) {
-  const i = findNode(f.g.json, name);
-  if (i < 0) {
-    missing.push(`${f.g.path} has no node ${name}`);
-    return null;
-  }
-  const local = nodeTriangles(f.g, i, invert(f.world[i] ?? identity()) ?? identity());
-  if (!local.length) {
-    missing.push(`the ${name} node has no mesh, so its rectangle is unknown`);
-    return null;
-  }
-  const { lo, hi } = boundsOf(local);
-  const ext = [0, 1, 2].map((a) => hi[a] - lo[a]);
-  const nAxis = ext.indexOf(Math.min(...ext));
-  const [ua, va] = [0, 1, 2].filter((a) => a !== nAxis);
-  const W = multiply(outer, f.world[i] ?? identity());
-  const c = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2);
-  const toW = (p) => transformPoint(W, p);
-  const centre = toW(c);
-  const pu = c.slice();
-  pu[ua] = hi[ua];
-  const pv = c.slice();
-  pv[va] = hi[va];
-  const u = sub(toW(pu), centre);
-  const v = sub(toW(pv), centre);
-  return { centre, u: norm(u), v: norm(v), hu: len(u), hv: len(v), n: norm(cross(u, v)) };
-}
-
 /**
  * The stand-in scene from the mock build's dist/world.json (format m1-mock-world/1): its solids (TEST VALUES,
- * named after the kit's collision nodes, already placed), the barrel as a capsule standing at its anchor, each
- * Gearling as the world's box, and its tally-area. For runs of the stand-in build only (--stand-in-scene).
+ * named after the kit's collision nodes, already placed, each with kit data's moves), the barrel as a capsule
+ * standing at its anchor and each Gearling as the world's box. For runs of the stand-in build only
+ * (--stand-in-scene).
  */
 export function standInScene(world, { numbers = gapNumbers() } = {}) {
   if (!world || world.format !== 'm1-mock-world/1' || !Array.isArray(world.solids)) throw new SceneUnavailable(["the stand-in scene isn't an m1-mock-world/1 world.json"]);
   const objects = [];
   for (const s of world.solids) {
     const kind = s.role === 'ground' ? 'ground' : s.role === 'perch' ? 'perch' : s.role === 'trellis' ? 'trellis' : s.role === 'barrel' ? 'barrel' : s.id === 'chalk-board' ? 'board' : 'solid';
-    objects.push(makeObject(objects.length, { id: s.id, kind, node: s.node ?? null, place: null, tris: s.tris, leftOut: kind === 'trellis' || kind === 'barrel' }));
+    objects.push(makeObject(objects.length, { id: s.id, kind, node: s.node ?? null, place: null, tris: s.tris, moves: s.moves ?? null }));
   }
   const gb = world.gearling_box;
   const box = gb ? gearlingShape(boxTris(gb.lo, gb.hi)) : null;
-  const ta = world.tally_area;
-  const tallyArea = ta ? { centre: ta.centre, u: [1, 0, 0], v: [0, 1, 0], hu: ta.w / 2, hv: ta.h / 2, n: [0, 0, 1] } : null;
-  const fixedCapsules = world.barrel ? [{ id: 'barrel', kind: 'barrel', shape: { r: world.barrel.r, h: world.barrel.h, base: 'feet' }, at: world.barrel.at }] : [];
+  const fixedCapsules = world.barrel ? [{ id: 'barrel', kind: 'barrel', moves: 'barrel', shape: { r: world.barrel.r, h: world.barrel.h, base: 'feet' }, at: world.barrel.at }] : [];
   return finishScene({
     source: 'stand-in',
     objects,
@@ -270,7 +247,6 @@ export function standInScene(world, { numbers = gapNumbers() } = {}) {
     defaultGearling: box,
     capsules: { tassel: world.shapes?.tassel ?? null, rafi: world.shapes?.rafi ?? null, player: world.shapes?.player ?? null },
     fixedCapsules,
-    tallyArea,
     numbers,
     missing: box ? [] : ['the stand-in world has no gearling_box'],
   });
@@ -330,9 +306,17 @@ export function segmentDepth(object, a, b, step = 0.001) {
   return worst;
 }
 
+/** A triangle's slope from level, in degrees (0 flat, 90 a wall). */
+function triSlopeDeg(tris, i) {
+  const b = i * 9;
+  const n = cross([tris[b + 3] - tris[b], tris[b + 4] - tris[b + 1], tris[b + 5] - tris[b + 2]], [tris[b + 6] - tris[b], tris[b + 7] - tris[b + 1], tris[b + 8] - tris[b + 2]]);
+  const l = len(n);
+  return l > 0 ? (Math.acos(Math.min(1, Math.abs(n[1]) / l)) * 180) / Math.PI : 90;
+}
+
 /**
  * The first surface a ray straight down from (x, fromY, z) meets among `objects` (default: every object):
- * { y, object } or null.
+ * { y, object, slope_deg } or null (slope_deg: the slope of the triangle it meets).
  */
 export function surfaceBelow(scene, x, z, fromY, objects = null) {
   const list = objects ?? scene.objects;
@@ -340,8 +324,9 @@ export function surfaceBelow(scene, x, z, fromY, objects = null) {
   for (const o of list) {
     if (x < o.lo[0] || x > o.hi[0] || z < o.lo[2] || z > o.hi[2] || o.lo[1] > fromY) continue;
     const h = firstHit(o.bvh, [x, fromY, z], [0, -1, 0]);
-    if (h.object >= 0 && (!best || fromY - h.t > best.y)) best = { y: fromY - h.t, object: o };
+    if (h.object >= 0 && (!best || fromY - h.t > best.y)) best = { y: fromY - h.t, object: o, tri: h.tri };
   }
+  if (best) best.slope_deg = best.tri >= 0 ? triSlopeDeg(best.object.tris, best.tri) : null;
   return best;
 }
 
@@ -487,68 +472,18 @@ export function visible(scene, s, points, { exclude = [] } = {}) {
   });
 }
 
-/** The surface points of an n × n × n grid over a box, shrunk about its middle (§9.2: 26 points for n = 3, shrunk to 80%). */
-export function gridPoints(lo, hi, n = 3, shrink = 0.8) {
-  const c = [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2);
-  const h = [0, 1, 2].map((a) => ((hi[a] - lo[a]) / 2) * shrink);
-  const f = (i) => (n === 1 ? 0 : (2 * i) / (n - 1) - 1);
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      for (let k = 0; k < n; k++) {
-        if (![i, j, k].some((x) => x === 0 || x === n - 1)) continue;
-        out.push([c[0] + h[0] * f(i), c[1] + h[1] * f(j), c[2] + h[2] * f(k)]);
-      }
-    }
-  }
-  return out;
+/**
+ * The ids G10's ray caster leaves out (gates.list[G10-feel].check[1], gap 44): every scene object that moves in
+ * play (the bakery's door leaf, the barrel) and the stand-in's barrel capsule. state() reports neither's pose,
+ * and a build may stand the door open or tip the barrel over. Passed to visible() as `exclude`.
+ */
+export function viewLeftOut(scene) {
+  return [...scene.objects.filter((o) => o.leftOutView).map((o) => o.id), ...scene.fixedCapsules.filter((c) => c.moves).map((c) => c.id)];
 }
 
-/** The sample points of a Gearling at its body: the grid over its collision bounds, turned and moved with it. */
-export function bodyPoints(scene, body) {
-  const g = gearlingOf(scene, body.id);
-  if (!g) return null;
-  const pose = bodyPose(body);
-  return gridPoints(g.lo, g.hi, scene.numbers.vis_grid, scene.numbers.vis_shrink).map((p) => transformPoint(pose, p));
-}
-
-/** The sample points of a scene object (a perch): the grid over its collision bounds. */
-export function objectPoints(scene, object) {
-  return gridPoints(object.lo, object.hi, scene.numbers.vis_grid, scene.numbers.vis_shrink);
-}
-
-/** An n × n grid over a quad of four corners (in order), shrunk about its middle (§9.2, tally marks). */
-export function quadPoints(corners, n = 3, shrink = 0.8) {
-  const steps = Array.from({ length: n }, (_, i) => (n === 1 ? 0.5 : 0.5 + (i / (n - 1) - 0.5) * shrink));
-  const out = [];
-  for (const u of steps) {
-    for (const v of steps) {
-      const a = corners[0].map((x, k) => x + (corners[1][k] - x) * u);
-      const b = corners[3].map((x, k) => x + (corners[2][k] - x) * u);
-      out.push(a.map((x, k) => x + (b[k] - x) * v));
-    }
-  }
-  return out;
-}
-
-/** The distance from p to the tally-area rectangle (its own plane and edges). */
-export function distToRect(rect, p) {
-  const d = sub(p, rect.centre);
-  const s = Math.max(-rect.hu, Math.min(rect.hu, dot(d, rect.u)));
-  const t = Math.max(-rect.hv, Math.min(rect.hv, dot(d, rect.v)));
-  return len(sub(d, add(scale(rect.u, s), scale(rect.v, t))));
-}
-
-/** Whether a mark lies inside the tally-area: each of its four corners within the tolerance of the rectangle (§9.2). */
-export function markInArea(scene, corners) {
-  if (!scene.tallyArea) return null;
-  const tol = scene.numbers.tally_area_m;
-  return corners.every((c) => distToRect(scene.tallyArea, c) <= tol);
-}
-
-/** The shapes G15 measures against: every scene object but the barrel, the trellis and other moving parts. */
-export function g15Objects(scene) {
-  return scene.objects.filter((o) => !o.leftOutG15);
+/** The shapes the contact measure measures against: every scene object but the barrel, the moving parts (the door) and the trellis. */
+export function contactShapes(scene) {
+  return scene.objects.filter((o) => !o.leftOutContact);
 }
 
 /** The scene object for a solid of kit/routes/g14.json ({ id, node, place }): by node and place, or by node alone in the stand-in. */

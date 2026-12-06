@@ -104,6 +104,18 @@
 # resting part inside another part's full copy zone yields to it. Skywright's belt beside the bag's loop now steps
 # 0.23 at most where it stepped 0.65, and opens 14.0 mm where it opened 73.5 (_seam_field has the numbers).
 #
+# 2026-11-05 (feet fix round 5, review-5 integ-r5-6): a part map made for another of a character's files (a rig
+# v1.0 file) goes in that file's own folder. part_map_for's warning prints the whole command, with --out
+# <the file's folder>/segment/parts.json (where part_map_for finds it), and transfer refuses to write over the
+# character's own parts.json when --build names another file: run as the warning printed it before, it replaced
+# Rafi's rig v3.0 map with a map for the v1.0 mesh, and the shipping build would have stopped on the vertex count.
+# The weights apply_parts gives are unchanged.
+#
+# 2026-11-05 (feet fix round 5, review-5 deform-r5-2): _seam_field's docstring now says what a resting part inside
+# a copied part's full copy zone still does: it releases the followers of the other copied parts near it, as every
+# resting part does (Skywright's key ring and bag release the toggles' followers, so the jacket-toggles weld steps
+# 0.22 and opens 13.3 mm at most, Tripo's weights 10.1). The code and the weights apply_parts gives are unchanged.
+#
 # Characters face +X, +Y is their left, +Z is up; the floor is z = 0. Distances given in mm are at the
 # character's final size (final_height); the rig itself is raw size (about 0.98 m) when this runs.
 import argparse
@@ -331,6 +343,12 @@ def load_part_map(path):
     return pm
 
 
+def _own_map(build):
+    """Where a part map made for this file (not a character's first source file) belongs: its own folder's
+    segment/parts.json, which part_map_for finds by the map's mesh source (2026-11-05, review-5 integ-r5-6)."""
+    return _resolve(build).resolve().parent / "segment" / "parts.json"
+
+
 def part_map_for(source):
     """The part map made for this build GLB (a character's first source file), or None. It finds the map by
     file, so it warns when the file is another of a character's Tripo files (such as its rig file), whose
@@ -349,7 +367,8 @@ def part_map_for(source):
     for name, c in CHARACTERS.items():
         if (REPO / c["folder"]).parent.resolve() in src.parents:
             print(f"[segment] WARNING: no part map for {_rel(src)}, so no part weights ({name}'s part map is for "
-                  f"{c['build']}); for this file run: segment.py transfer --character {name} --build {_rel(src)}")
+                  f"{c['build']}); for this file run: segment.py transfer --character {name} --build {_rel(src)} "
+                  f"--out {_rel(_own_map(src))}")
     return None
 
 
@@ -547,15 +566,19 @@ def _seam_field(W0, W, owner, protected, wco, weld, obj, mm, seam_mm, follow_mm,
       * rest_keep_mm: a follower this close to its own part's surface never lets go (the cloth under a buckle moves
         with it, so the buckle can't sink into it).
       * Inside a copied part's full copy zone (follow_by_owner's `in`, a part that may reach the cloth) that part
-        wins: a weld there is not held, and a resting part with any vertex within that `in` is left out of these
-        rules (none of its welds held, none of that part's followers released). Skywright's key ring hangs 4-20 mm
-        from the buckle, inside its 30 mm, and stays as review set 4 had it; holding its welds past 30 mm made five
-        new one-edge steps (0.32-0.37) between them and the buckle's copied cloth. The bag's loop is outside it.
+        wins: a weld there is not held, and a resting part with any vertex within that `in` holds none of its own
+        welds and releases none of that copied part's followers. It still releases the followers of any other
+        copied part within rest_release_mm, as every resting part does. Skywright's key ring hangs 4-20 mm from the
+        buckle, inside its 30 mm, so its welds and the buckle's followers stay as review set 4 had them (holding its
+        welds past 30 mm made five new one-edge steps, 0.32-0.37, between them and the buckle's copied cloth); the
+        bag's loop is outside it. The key ring and the bag do release the toggles' followers, so that jacket takes
+        the field's blend, not the toggles' weights: the jacket-toggles weld steps 0.22 (review set 4's weights 0,
+        Tripo's 0.18) and opens 13.3 mm at most (the climb, f69; review set 4's weights 0, Tripo's 10.1).
     Before, those welds were left free and only the restricted part's own edges were dropped, so the buckle's blend
     (R_Thigh .39, L_Thigh .24, Pelvis .23, Waist .15) ran up to the bag's loop (R_Thigh .92): a .65 step on one edge
-    that opened 73.5 mm in the turn. Now that weld steps 0.23 at most and opens 14.0 mm (Tripo's weights 8.1), and
-    the belt between steps as Tripo's does (no step over 0.3 that is more than 0.15 over the source's). False: as
-    before.
+    that opened 73.5 mm in the turn. Now that weld steps 0.23 at most and opens 14.1 mm in the turn (Tripo's weights
+    8.2; 14.0 and 8.1 on review set 5's motion), and the belt between steps as Tripo's does (no step over 0.3 that
+    is more than 0.15 over the source's). False: as before.
     Returns (free welds that changed, report)."""
     ruled = owner >= 0
     D0 = np.zeros_like(W)
@@ -1282,9 +1305,17 @@ def list_parts(character, source, build=None, min_area_cm2=2.0):
 
 
 def transfer(character, build=None, labels_path=None, out=None, verbose=True):
-    """Step 4: name Tripo's parts on the build mesh with the labels.json rules, and write parts.json."""
+    """Step 4: name Tripo's parts on the build mesh with the labels.json rules, and write parts.json. For another
+    build file than the character's first source file (build=), out must name that file's own map (_own_map):
+    the character's parts.json is its first source file's and is never written over for another mesh."""
     c = CHARACTERS[character]
     folder = REPO / c["folder"]
+    if build is not None and _resolve(build).resolve() != (REPO / c["build"]).resolve():
+        dest = (Path(out) if out else folder / "parts.json").resolve()
+        if dest == (folder / "parts.json").resolve():
+            raise SystemExit(f"[segment] transfer: {_rel(folder / 'parts.json')} is {character}'s part map for "
+                             f"{c['build']}, not for {_rel(_resolve(build))}; write this file's own map: --out "
+                             f"{_rel(_own_map(build))}")
     labels_path = Path(labels_path) if labels_path else folder / "labels.json"
     rules = json.loads(labels_path.read_text())
     arm, obj, path, co, tv, tl, cent, tri_part, part_names, fits = _tri_parts(character, build, rules["sources"])
@@ -1377,6 +1408,7 @@ def transfer(character, build=None, labels_path=None, out=None, verbose=True):
         "vertex_derived": "".join("1" if d else "0" for d in vder),
     }
     out = Path(out) if out else folder / "parts.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(pm, indent=1) + "\n")
     _log(verbose, f"wrote {_rel(out)}: {len(final)} parts on {len(vlab)} vertices")
     for f in final:

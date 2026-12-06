@@ -15,6 +15,10 @@
 #   --knuckles S,MM     with --hands: knuckle pivots moved into the palm until each finger's first segment is S of
 #                       the wrist-to-knuckle length (at most MM millimetres), and the skin over each moved knuckle
 #                       given a bend zone, for a hand whose fingers otherwise bend at the webs (hands.fix_pivots).
+#   --wrist-loop MM     with --hands: one more edge loop round each forearm MM millimetres before the wrist joint
+#                       (hands.add_wrist_loops), before the weight fix, which gives it and its neighbours the hand
+#                       shares of hands.WRIST_LOOP_SHARES, for a forearm whose skin has too few rings near the wrist
+#                       to bend there smoothly (Rafi's: 8).
 #   --chalk             Rafi's chalk gestures chalk_mark, chalk_cross and chalk_write (gestures.py). Needs
 #                       --hands: only the hand system gives them the chalk hold. Their timing (chalk_touch_s,
 #                       chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_seconds,
@@ -53,6 +57,21 @@
 # - --fix-gloves (ruling H11): the bare skin Tripo baked into the Skywright's glove palms painted leather
 #   (fix_gloves). fix_straps and fix_gloves now only repaint; store_repainted stores each repainted texture
 #   once (JPEG) and packs it, after both.
+#
+# Changes 2026-11-05 (hands fix round 4, ruling H3): the chalk gestures get the hand system's keep-out on the
+# left arm (hands.BEHAVIORS' clear_sides) instead of none (clear=False is no longer passed): Rafi's left hand
+# rested 0.8 mm into his thigh as he bent to the chalk tray.
+#
+# Changes 2026-11-05 (hands fix round 5):
+# - --wrist-loop MM (deform-r4-1): Rafi's forearms had no skin 0-12 mm (left) and 0-16 mm (right) before the wrist,
+#   so a strong back-bend folded the ring 2 cm up the arm. The loop goes in before the weight fix.
+# - HAND_BODY_CHECK also counts the other arm's hand and forearm (contact-r5-2: hands.HAND_OTHER_MAX_MM, where the
+#   behaviour's other_arm is on, every clip but the clap) and the chalk tray (contact-r5-1: any skin inside it,
+#   hands.HAND_TRAY_MAX_MM).
+# - KNEE_CHECK also tests each knee's direction against the source knee's (motion5-1: hands.KNEE_DIR_MAX and
+#   KNEE_DIR_STEP), the thigh's roll against the pelvis (hands.THIGH_ROLL_MAX) and the crotch's skin (deform-r5-1:
+#   its shortest edge and turned-over triangles against the source's).
+# - New WRIST_RING_CHECK (deform-r4-1) and WRIST_MOTION_CHECK (anat-r5-3, anat-r5-4), below.
 import argparse
 import math
 import os
@@ -80,6 +99,10 @@ p.add_argument("--chalk", action="store_true", help="add Rafi's chalk gestures (
 p.add_argument("--knuckles", default="", metavar="SHARE,MAX_MM",
                help="with --hands: knuckle pivots moved into the palm until each finger's first segment is SHARE of "
                     "the wrist-to-knuckle length, at most MAX_MM (hands.fix_pivots), with bend zones in the weights")
+p.add_argument("--wrist-loop", type=float, default=0.0, metavar="MM",
+               help="with --hands: one more edge loop round each forearm MM before the wrist joint, before the weight "
+                    "fix, which gives it and its neighbours the hand shares of hands.WRIST_LOOP_SHARES "
+                    "(hands.add_wrist_loops)")
 p.add_argument("--fix-straps", action="store_true",
                help="jacket-coloured patches inside a strap's faces on the back repainted leather in the "
                     "base-colour texture (fix_straps)")
@@ -94,6 +117,8 @@ if args.chalk and not args.hands:
     p.error("--chalk needs --hands: the chalk hold comes from the hand system")
 if args.knuckles and (not args.hands or len(args.knuckles.split(",")) != 2):
     p.error("--knuckles SHARE,MAX_MM needs --hands")
+if args.wrist_loop and not args.hands:
+    p.error("--wrist-loop MM needs --hands")
 if args.retarget_actions and not args.retarget:
     p.error("--retarget-actions needs --retarget")
 
@@ -690,9 +715,12 @@ if args.only:
 if args.hands:
     import hands
     kn = [float(x) for x in args.knuckles.split(",")] if args.knuckles else [None, None]
+    loop_m = args.wrist_loop / 1000.0 if args.wrist_loop else None
+    if loop_m:
+        hands.add_wrist_loops(arm, args.height, at_m=loop_m)
     hands.fix_pivots(arm, final_height=args.height, palm_share=kn[0], max_m=kn[1] / 1000.0 if kn[1] else None)
     rig = hands.analyze(arm, final_height=args.height)
-    hands.fix_weights(arm, rig)
+    hands.fix_weights(arm, rig, wrist_loop=loop_m)
     for act in actions:
         hands.apply(arm, act, rig=rig)
     # No arm skin inside the head (the critics' ray-parity test, every whole frame): a clip carried over from
@@ -753,19 +781,22 @@ if args.hands:
         raise SystemExit(f"stopped: {bad} (HELD_WRIST_CHECK and GROUND_CHECK lines above)")
 
 # Chalk gestures, made from the idle as the hands step left it, then given the chalk hold. The hand system's
-# keep-out turn stays off for them: it could pull the chalk off its strokes.
+# keep-out turns only their left arm (hands.BEHAVIORS clear_sides): a turn of the right could pull the chalk off
+# its strokes.
 if args.chalk:
     import gestures
     gestures.CHALK.update(hands.chalk_spec(rig))  # the chalk where the hand system's pinch holds it
     chalk = gestures.make_chalk_actions(arm, height=args.height)
     for act in chalk:
-        hands.apply(arm, act, behavior=dict(hands.behavior_for(act.name), clear=False), rig=rig)
+        hands.apply(arm, act, rig=rig)
     actions += chalk
 
 # The round-4 checks (2026-11-02), on every clip the hand system wrote, the chalk gestures included. A full
 # build stops on a failure (a test build with --only reports it and goes on):
 # HAND_BODY_CHECK (ruling H3): hand skin, and forearm skin within hands.CLEAR_FOREARM_M of the wrist, inside the
-#   rest of the character (body, clothes, props) deeper than hands.HAND_BODY_MAX_MM.
+#   rest of the character (body, clothes, props) deeper than hands.HAND_BODY_MAX_MM; and (2026-11-05,
+#   contact-r5-2) inside the other arm's hand and forearm deeper than hands.HAND_OTHER_MAX_MM, where the clip's
+#   behaviour has other_arm on (every clip but the clap), and (contact-r5-1) any inside a chalk gesture's tray.
 # FINGER_MOTION_CHECK (ruling H1): a decoded finger value whose second difference is over hands.FINGER_JERK_MAX
 #   (an out-and-back spike), a lone one-frame jump of a finger bone over hands.FINGER_STEP_MAX (fingerpops, every
 #   finger bone, thumbs included), or a finger bone turning more than that in one frame while a hand lets go of
@@ -778,6 +809,13 @@ if args.chalk:
 #   source's own, a boot reaching the ground sooner than the source's, or moving more than
 #   hands.GROUND_BOOT_STEP_M a frame (or the source's own, if more) within hands.GROUND_BOOT_NEAR_M of it.
 # ARM_HAIR_CHECK (ruling H2): upper-arm and forearm skin in the head and hair, the hair counted solid: reported.
+# WRIST_RING_CHECK (2026-11-05, deform-r4-1): the least radius each 4 mm ring of forearm skin keeps about the posed
+#   forearm near the wrist, against its rest radius (the deformation critics' outline measure); with --wrist-loop
+#   a ring more than hands.WRIST_RING_BEFORE_M before the joint under hands.WRIST_RING_MIN stops the build (the
+#   joint's own ring is reported).
+# WRIST_MOTION_CHECK (2026-11-05, anat-r5-3, anat-r5-4): a free wrist's bend (flexion or sideways) whose rate
+#   changes by more than hands.WRIST_JERK_MAX in a frame, in a clip whose wrists the hand system smooths (no
+#   contact, not a clap; such clips are reported only).
 if args.hands:
     def _f(fr):
         return "-" if fr is None else f"f{fr:g}"
@@ -789,9 +827,19 @@ if args.hands:
             print("HAND_BODY_CHECK", act.name, {
                 s: f"hand {v['hand'][0]:.1f} mm at {_f(v['hand'][1])} ({v['hand'][2]} frames over "
                    f"{hands.HAND_BODY_MAX_MM:g}), forearm {v['cuff'][0]:.1f} mm at {_f(v['cuff'][1])} ({v['cuff'][2]}); "
-                   f"face-normal measure {v['raw_hand'][0]:.1f} / {v['raw_cuff'][0]:.1f}" for s, v in sorted(res.items())})
+                   f"face-normal measure {v['raw_hand'][0]:.1f} / {v['raw_cuff'][0]:.1f}"
+                   + (f"; in the other arm {v['other'][0]:.1f} mm at {_f(v['other'][1])} ({v['other'][2]} frames over "
+                      f"{hands.HAND_OTHER_MAX_MM:g}; face-normal measure {v['raw_other'][0]:.1f})" if "other" in v
+                      else "; the other arm not counted (behaviour other_arm off)")
+                   + (f"; in the chalk tray {v['tray'][0]:.2f} mm at {_f(v['tray'][1])} ({v['tray'][2]} frames)"
+                      if "tray" in v else "")
+                for s, v in sorted(res.items())})
             if any(max(v["hand"][0], v["cuff"][0]) > hands.HAND_BODY_MAX_MM for v in res.values()):
                 bad.append(f"{act.name} (hand skin in the body, HAND_BODY_CHECK)")
+            if any(v["other"][0] > hands.HAND_OTHER_MAX_MM for v in res.values() if "other" in v):
+                bad.append(f"{act.name} (hand skin in the other arm, HAND_BODY_CHECK)")
+            if any(v["tray"][0] > hands.HAND_TRAY_MAX_MM for v in res.values() if "tray" in v):
+                bad.append(f"{act.name} (hand skin in the chalk tray, HAND_BODY_CHECK)")
         res = hands.finger_motion_check(arm, act, rig)
         if res:
             print("FINGER_MOTION_CHECK", act.name, {
@@ -813,28 +861,62 @@ if args.hands:
                 bad.append(f"{act.name} (idle arms, IDLE_ARM_CHECK)")
         res = hands.knee_check(arm, act, rig)
         if res:
+            crotch = res.pop("crotch", None)
             print("KNEE_CHECK", act.name, {
                 s: f"sideways {v['side'][0]:.1f} deg at {_f(v['side'][1])} (source {v['side'][2]:.1f}); jolt "
                    f"{v['jolt'][0]:.1f} deg/frame^2 at {_f(v['jolt'][1])} (source {v['jolt'][2]:.1f}); boot on the ground "
                    f"from {_f(v['boot'][0])} (source {_f(v['boot'][1])}), {v['boot'][2]:.1f} mm a frame at most while "
-                   f"within {hands.GROUND_BOOT_NEAR_M * 1000:g} mm of it (source {v['boot'][4]:.1f})"
+                   f"within {hands.GROUND_BOOT_NEAR_M * 1000:g} mm of it (source {v['boot'][4]:.1f}); knee pointing "
+                   f"{v['dir'][0]:.1f} deg off the source's at most ({_f(v['dir'][1])}), turning {v['dir'][2]:.1f} deg a "
+                   f"frame faster than it at most ({_f(v['dir'][3])}); thigh rolled {v['roll'][0]:.1f} deg against the "
+                   f"pelvis beyond the source's at most ({_f(v['roll'][1])})"
                 for s, v in sorted(res.items())})
+            if crotch:
+                (c_s, c_sf, c_s0), (c_f, c_ff, c_f0) = crotch["short"], crotch["flips"]
+                print(f"KNEE_CHECK {act.name} crotch ({crotch['verts']} vertices, {_f(crotch['frames'][0])}-"
+                      f"{_f(crotch['frames'][1])}): shortest edge {c_s:.2f} of its rest length at {_f(c_sf)} (source "
+                      f"{c_s0:.2f}); turned-over triangles {c_f} at most at {_f(c_ff)} (source {c_f0})")
+                if (c_s < min(hands.CROTCH_SHORT_MIN, c_s0) - 1e-6 or c_f > c_f0 + hands.CROTCH_FLIPS_MORE):
+                    bad.append(f"{act.name} (the crotch's skin, KNEE_CHECK)")
             for v in res.values():
                 (sd, _, sd0), (jo, _, jo0), (b1, b0, st, _, st0) = v["side"], v["jolt"], v["boot"]
                 if (sd > sd0 + hands.KNEE_SIDE_MAX or jo > jo0 + hands.KNEE_JOLT_MAX
                         or (b1 is not None and (b0 is None or b1 < b0 - 1))
-                        or st > max(hands.GROUND_BOOT_STEP_M * 1000, st0) + 0.5):
+                        or st > max(hands.GROUND_BOOT_STEP_M * 1000, st0) + 0.5
+                        or v["dir"][0] > hands.KNEE_DIR_MAX or v["dir"][2] > hands.KNEE_DIR_STEP
+                        or v["roll"][0] > hands.THIGH_ROLL_MAX):
                     bad.append(f"{act.name} (knees and boots on the ground, KNEE_CHECK)")
                     break
         res = hands.hand_hair_check(arm, act, rig, parts="arm")
         if res:
             print("ARM_HAIR_CHECK", act.name, {s: f"{c} vertices in at {_f(f)}, {d:.1f} mm deep, {n} frames"
                                                for s, (c, f, d, n) in sorted(res.items())})
+        res = hands.wrist_ring_check(arm, act, rig)
+        if res:
+            f0 = act.frame_range[0]
+            print("WRIST_RING_CHECK", act.name, {
+                s: f"least radius kept {v['before'][0]:.2f} more than {hands.WRIST_RING_BEFORE_M * 1000:g} mm before the "
+                   f"joint (band {v['before'][1]} mm at {_f(None if v['before'][2] is None else v['before'][2] - f0)}; "
+                   f"{v['frames']} frames under {hands.WRIST_RING_MIN:g}), the joint's own {v['joint'][0]:.2f} (band "
+                   f"{v['joint'][1]} mm at {_f(None if v['joint'][2] is None else v['joint'][2] - f0)})"
+                for s, v in sorted(res.items())})
+            if args.wrist_loop and any(v["before"][0] < hands.WRIST_RING_MIN for v in res.values()):
+                bad.append(f"{act.name} (the forearm's skin above the wrist, WRIST_RING_CHECK)")
+        res = hands.wrist_motion_check(arm, act, rig)
+        if res:
+            print("WRIST_MOTION_CHECK", act.name, {
+                s: f"a free wrist's bend changes its rate by {v['free'][0]:.1f} deg a frame at most at "
+                   f"{_f(v['free'][1])} {v['free'][2]} ({v['free'][3]} frames over {hands.WRIST_JERK_MAX:g}); on any "
+                   f"frame {v['all'][0]:.1f} at {_f(v['all'][1])}"
+                   + ("" if v["smoothed"] else " (reported only: a clip with a contact or a clap)")
+                for s, v in sorted(res.items())})
+            if any(v["smoothed"] and v["free"][3] for v in res.values()):
+                bad.append(f"{act.name} (a free wrist's jerk, WRIST_MOTION_CHECK)")
     if bad and args.only:
         print(f"ROUND4_CHECKS: {bad}; a full build would stop here")
     elif bad:
-        raise SystemExit(f"stopped: {bad} (HAND_BODY_CHECK, FINGER_MOTION_CHECK, IDLE_ARM_CHECK and KNEE_CHECK lines "
-                         f"above)")
+        raise SystemExit(f"stopped: {bad} (HAND_BODY_CHECK, FINGER_MOTION_CHECK, IDLE_ARM_CHECK, KNEE_CHECK, "
+                         f"WRIST_RING_CHECK and WRIST_MOTION_CHECK lines above)")
 
 if args.hands:
     actions += hands.add_pose_actions(arm, rig)

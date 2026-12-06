@@ -1,0 +1,11 @@
+{"out_dir": "dock/renders", "res": [1600, 1000],
+ "items": [{"glb": "dock/dock.glb", "loc": [0, 0, 0], "rot_z_deg": 0},
+           {"glb": "barrel/barrel.glb", "loc": [-0.0421, -2.2624, 1.0269], "rot_z_deg": 180}],
+ "skywright": {"loc": [0.75, -1.55, 1.0269], "rot_z_deg": -120, "clip": "idle", "frame": 1},
+ "ground_box": [-30, -1.7, 30, 30],
+ "views": [{"name": "dock_three_quarter", "loc": [6.0, 3.2, 3.6], "target": [-0.2, -3.0, 0.9], "lens": 30},
+           {"name": "dock_side", "loc": [10.5, -3.6, 1.9], "target": [0, -3.6, 1.3], "lens": 32},
+           {"name": "dock_stairs_barrel", "loc": [2.6, 2.0, 1.7], "target": [0, -1.6, 0.9], "lens": 30},
+           {"name": "dock_far_end", "loc": [-2.0, -10.5, 3.6], "target": [0, -5.0, 1.2], "lens": 32},
+           {"name": "dock_top", "loc": [0, -3.4, 25], "target": [0, -3.4, 0], "ortho": 8.5, "res": [1100, 1500]},
+           {"name": "dock_deck_close", "loc": [2.6, -2.6, 3.4], "target": [-0.4, -5.0, 1.1], "lens": 28}]}

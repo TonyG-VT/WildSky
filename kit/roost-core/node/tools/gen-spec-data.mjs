@@ -2,6 +2,8 @@
 //   node tools/gen-spec-data.mjs            write it
 //   node tools/gen-spec-data.mjs --check    exit 1 if the committed file no longer matches the YAML
 //   --yaml PATH                             read another copy of the YAML
+// The real game's numbers (the help timings and levels and the line ids), which kit 1.0.0 no longer holds, are
+// in src/real-game.ts, written by hand; this never writes them.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -18,7 +20,8 @@ export function renderSpecData(s) {
   add(
     `// Generated from kit/m1-roost.yaml ${s.version} by kit/roost-core/node/tools/gen-spec-data.mjs. Do not edit by`,
     '// hand: after the YAML changes, run `npm run build` in kit/roost-core/node. `npm test` fails while this file',
-    '// no longer matches the YAML. Each value names the YAML path it was read from.',
+    '// no longer matches the YAML. Each value names the YAML path it was read from. The real game\'s numbers, which',
+    '// the YAML no longer holds (roost_core.not_called), are in src/real-game.ts.',
     '',
     "import type { Group, On, RunawayGroup } from './types';",
     '',
@@ -50,28 +53,7 @@ export function renderSpecData(s) {
     `/** ${s.paths.roofGroup}: the group whose goal point is anchor.trellis_bottom while the player is on the ground */`,
     `export const ROOF_GROUP: RunawayGroup = ${j(s.roofGroup)};`,
     '',
-    `/** ${s.paths.lines} */`,
-    `export const LINE_IDS: readonly string[] = ${j(s.lines)};`,
-    '',
-    `/** ${s.paths.tasselPrefix} */`,
-    `export const TASSEL_LINE_PREFIX = ${j(s.tasselPrefix)};`,
-    '',
-    '/** whole milliseconds, read from seconds in the YAML:',
-  );
-  for (const k of Object.keys(s.timings)) add(` *   ${k}: ${s.paths[k]}`);
-  add(' */', 'export const TIMINGS_MS = {');
-  for (const [k, v] of Object.entries(s.timings)) add(`  ${k}: ${v},`);
-  add(
-    '} as const;',
-    '',
-    `/** ${s.paths.levels}: an offer starts at attention; attention and strategy play once; scaffold, steps and together last */`,
-    'export const LEVELS = {',
-  );
-  for (const [k, v] of Object.entries(s.levels)) add(`  ${k}: ${v},`);
-  add(
-    '} as const;',
-    '',
-    `/** ${s.paths.anchors}: the anchors askWay and helpTarget point at */`,
+    `/** ${s.paths.anchors}: the anchors askWay (and the real game\'s helpTarget) point at */`,
     `export const ANCHOR_ROOST = ${j(s.anchors.roost)};`,
     `export const ANCHOR_TRELLIS_BOTTOM = ${j(s.anchors.trellis_bottom)};`,
     '',

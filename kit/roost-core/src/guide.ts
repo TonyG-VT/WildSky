@@ -1,8 +1,10 @@
-// The way, the help and the lines: askWay, tapTassel, helpTarget, say and advance (kit/roost-core/DESIGN.md:
-// Time, The way, Help, Lines; tassel.pointing_the_way, tassel.help, tassel.quiet_during, tassel.lines_never_overlap).
+// The way (askWay; tassel.pointing_the_way), and the real game's help, lines and clock: tapTassel, helpTarget,
+// say and advance (kit/roost-core/DESIGN.md: The way, Time, Help, Lines). M1's builds never call those four
+// (roost_core.not_called); they work as they did for kit/m1-roost.yaml 0.12.0, with the numbers in real-game.ts.
 // Whole numbers only: distances are squared, so nothing is ever divided or rounded.
 
-import { ANCHOR_ROOST, ANCHOR_TRELLIS_BOTTOM, GEARLING_IDS, LEVELS, LINE_IDS, PERCH_IDS, PLAYER_PLACES, ROOF_GROUP, RUNAWAY_GROUPS, TASSEL_LINE_PREFIX, TIMINGS_MS } from './spec-data';
+import { ANCHOR_ROOST, ANCHOR_TRELLIS_BOTTOM, GEARLING_IDS, PERCH_IDS, PLAYER_PLACES, ROOF_GROUP, RUNAWAY_GROUPS } from './spec-data';
+import { LEVELS, LINE_IDS, TASSEL_LINE_PREFIX, TIMINGS_MS } from './real-game';
 import type { AdvanceAnswer, AskWayAnswer, Goal, HelpTarget, HelpTargetAnswer, Refused, RoostEvent, RunawayGroup, SayAnswer, TapAnswer, XZ } from './types';
 import { dist2, firstMissing, isDone, maxInt, membersOf, minInt, okLength, okTime, okWhere, playerXZ, refuse, xz } from './core';
 import type { State, VWhere } from './core';

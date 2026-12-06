@@ -1,0 +1,3 @@
+Poly Haven CC0 textures (https://polyhaven.com/license), 1K maps, fetched 2026-10-26 by the lead from api.polyhaven.com for the bakery prototype.
+Copied 2026-11-06 from ~/Code/nerdy-games/.helpers/bld-proto/proto/textures/ (diff, arm and nor_gl maps only) for the M1 bakery and perch.
+rustic_stone_wall_02/rustic_stone_wall_02_diff_grey_1k.jpg is derived by tools/art/m1/props/textures.py: the diff map made grey (luminance, a little cool), for the bakery's flat stone roof top.

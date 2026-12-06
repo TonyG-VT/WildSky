@@ -25,6 +25,7 @@ const util = await load('util');
 const win = await load('window');
 const consts = await load('consts');
 const post = await load('post');
+const rafcheck = await load('rafcheck');
 
 let tmp;
 let kit;
@@ -127,8 +128,8 @@ describe('the sequence registry (§5.7)', () => {
     'g1-roof-barrel-grass', 'g1-roof-grass-barrel', 'g1-barrel-roof-grass', 'g1-barrel-grass-roof', 'g1-grass-roof-barrel', 'g1-grass-barrel-roof',
     'g1-pair-roof-barrel', 'g1-pair-barrel-grass',
     'g2-keys', 'g2-pad', 'g2-touch', 'g2-targets', 'g3-skip', 'g6-loss-load', 'g6-loss-follow', 'g6-loss-chimes',
-    'g10-response', 'g10-baseline', 'g10-falls', 'g10-jump', 'g12-ladder', 'g12-merge', 'g12-decline',
-    'g14-sweep', 'g14-spots-keys', 'g14-spots-pad', 'g14-spots-touch', 'g15-close', 'k14-pointing', 'builder-check',
+    'g10-response', 'g10-baseline', 'g10-falls', 'g10-jump',
+    'g14-sweep', 'g14-spots-keys', 'g14-spots-pad', 'g14-spots-touch', 'k14-pointing', 'builder-check',
   ];
 
   test("every id in §5.7's table is in the registry, and nothing else", () => {
@@ -155,26 +156,26 @@ describe('the sequence registry (§5.7)', () => {
     for (const [id, device] of [['g2-keys', 'keys'], ['g2-pad', 'pad'], ['g2-touch', 'touch'], ['g2-targets', 'touch'], ['g3-skip', 'keys'], ['g10-response', 'keys'], ['g10-baseline', 'keys'], ['g14-spots-keys', 'keys'], ['g14-spots-pad', 'pad'], ['g14-spots-touch', 'touch'], ['k14-pointing', 'keys']]) {
       assert.equal(seqs.findSequence(id).device, device, id);
     }
-    for (const id of ['g10-jump', 'g14-sweep', 'g15-close']) assert.equal(seqs.findSequence(id).stepped, true, id);
+    for (const id of ['g10-jump', 'g14-sweep']) assert.equal(seqs.findSequence(id).stepped, true, id);
     for (const id of ['warm-measure', 'gpu-r9', 'gpu-r9-lowest']) assert.deepEqual(seqs.findSequence(id).needs, ['route', 'bot'], id);
     assert.deepEqual(seqs.findSequence('g14-sweep').needs, ['g14']);
     for (const d of ['keys', 'pad', 'touch']) assert.deepEqual(seqs.findSequence(`g14-spots-${d}`).needs, ['g14', 'bot'], d);
-    assert.deepEqual(seqs.findSequence('g15-close').needs, ['g15']);
   });
 
-  test("the route ids are kit data's, R1 to R6 capture only, R8 capture or check, R7 and R9 any mode", () => {
-    assert.equal(kit.ids.routes.length, 9);
+  test("the route ids are kit data's, R1 to R6 capture only, R10-bakery capture or check, R7 and R9 any mode", () => {
+    assert.deepEqual(kit.ids.routes.map((id) => seqs.routeNumber(id)), [1, 2, 3, 4, 5, 6, 7, 9, 10]);
     for (const id of kit.ids.routes) {
       const n = seqs.routeNumber(id);
-      assert.ok(n >= 1 && n <= 9, id);
       const def = seqs.findSequence(id);
       assert.ok(def, id);
-      const want = n <= 6 ? ['capture'] : n === 8 ? ['capture', 'check'] : ['capture', 'check', 'measure'];
+      const want = n <= 6 ? ['capture'] : n === 10 ? ['capture', 'check'] : ['capture', 'check', 'measure'];
       assert.deepEqual(def.modes, want, id);
-      assert.deepEqual(def.needs, n === 7 || n === 8 ? ['route', 'bot'] : ['route'], id);
+      // only R7 plays the bot; R10-bakery is a walk through the hook (puppet.walk)
+      assert.deepEqual(def.needs, n === 7 ? ['route', 'bot'] : ['route'], id);
     }
-    assert.equal(seqs.routeNumber('R10-far'), null);
-    assert.equal(seqs.routeNumber('warm-measure'), null);
+    assert.deepEqual(seqs.findSequence('R10-bakery').modes, ['capture', 'check']);
+    assert.equal(seqs.routeNumber('R10-bakery'), 10);
+    for (const id of ['R10', 'R0-x', 'R01-x', 'r1-vista', 'warm-measure']) assert.equal(seqs.routeNumber(id), null, id);
     assert.equal(seqs.findSequence('no-such-id'), null);
   });
 
@@ -182,6 +183,112 @@ describe('the sequence registry (§5.7)', () => {
     for (const id of DESIGN_IDS.filter((i) => i.startsWith('g1-'))) assert.ok(bot.g1Plan(id), id);
     assert.equal(bot.g1Plan('g1-roof-roof-grass'), null);
     assert.equal(bot.g1Plan('g2-keys'), null);
+  });
+});
+
+describe("the check runs' frame-rate rule (§5.4: RafCheck)", () => {
+  // 64 frames a second, so every timestamp is exact: a 500 ms window holds 32 callbacks, and the floor
+  // (64 less 3%, 62.08 a second) needs 31.04 of them
+  const T = 15.625;
+  const ticks = (check, from, to) => {
+    for (let k = from; k <= to; k++) check.tick(k * T);
+  };
+  const made = (hz = 64) => {
+    const seen = [];
+    const check = new rafcheck.RafCheck(hz, { wallOf: (t) => t + 1000, onStretch: (s) => seen.push(s) });
+    return { check, seen };
+  };
+
+  test('a steady rate at the expected one has no slow stretch, and the summary says what was counted', () => {
+    const { check, seen } = made();
+    check.begin(0);
+    ticks(check, 0, 320);
+    check.close(5000);
+    assert.deepEqual(check.summary(), { expect_hz: 64, floor_hz: 62.08, window_ms: 500, slow_ms: 1000, from_ms: 0, to_ms: 5000, callbacks: 321, slow_count: 0, longest_ms: 0, slow: [] });
+    assert.deepEqual(seen, []);
+    const sixty = new rafcheck.RafCheck(60);
+    assert.equal(Math.round(sixty.floorHz * 1000) / 1000, 58.2);
+  });
+
+  test('a stall: the trailing rate is below the floor from the first callback missed until a whole window is back', () => {
+    const { check, seen } = made();
+    check.begin(0);
+    ticks(check, 0, 128); // to 2000 ms
+    ticks(check, 224, 384); // from 3500 ms: a 1.5 s gap
+    check.close(6000);
+    const want = { from_ms: 2015.625, to_ms: 3984.375, ms: 1968.75, wall_from: 3015.625, wall_to: 4984.375, min_hz: 0, open: false };
+    assert.deepEqual(check.summary().slow, [want]);
+    assert.deepEqual(seen, [want], 'each stretch is handed on as it closes');
+    assert.deepEqual([check.summary().slow_count, check.summary().longest_ms], [1, 1968.75]);
+  });
+
+  test('a single stall shows only when it lasts more than the slow time less the window (here 531.25 ms)', () => {
+    for (const [next, shows] of [[160, false], [162, false], [163, true]]) {
+      const { check } = made();
+      check.begin(0);
+      ticks(check, 0, 128);
+      ticks(check, next, next + 100);
+      check.close((next + 100) * T);
+      assert.equal(check.summary().slow_count, shows ? 1 : 0, `a gap of ${(next - 128) * T} ms`);
+    }
+  });
+
+  test('a slow rate throughout is one stretch from the first whole window to the end, still open', () => {
+    const { check } = made();
+    check.begin(0);
+    for (let k = 0; k <= 96; k++) check.tick(k * 31.25); // 32 a second, to 3000 ms
+    check.close(3000);
+    assert.deepEqual(check.summary().slow, [{ from_ms: 500, to_ms: 3000, ms: 2500, wall_from: 1500, wall_to: 4000, min_hz: 30, open: true }]);
+  });
+
+  test('a page whose requestAnimationFrame never calls back is slow from the first whole window', () => {
+    const { check } = made();
+    check.begin(0);
+    check.close(2000);
+    assert.deepEqual(check.summary().slow.map((s) => [s.from_ms, s.to_ms, s.min_hz, s.open]), [[500, 2000, 0, true]]);
+    const short = made().check;
+    short.begin(0);
+    ticks(short, 0, 10);
+    short.close(300);
+    assert.equal(short.summary().slow_count, 0, 'not judged before a whole window has passed');
+  });
+
+  test('at most RAF_CHECK_MAX_STRETCHES stretches are kept and handed on; all are counted', () => {
+    const { check, seen } = made();
+    check.begin(0);
+    let k = 0;
+    for (let c = 0; c < 25; c++) {
+      ticks(check, k, k + 63); // a second at the rate
+      k += 64 + 47; // then a 750 ms gap
+    }
+    ticks(check, k, k + 63); // and the rate back after the last gap
+    check.close((k + 63) * T);
+    const sum = check.summary();
+    assert.equal(sum.slow_count, 25);
+    assert.equal(sum.slow.length, consts.RAF_CHECK_MAX_STRETCHES);
+    assert.equal(seen.length, consts.RAF_CHECK_MAX_STRETCHES);
+    assert.equal(sum.longest_ms, 750 + 468.75);
+  });
+
+  test('begin once, callbacks only while running, close once; runRafCheck asks for frames until the check closes', () => {
+    const check = new rafcheck.RafCheck(64);
+    check.tick(10);
+    assert.equal(check.summary().from_ms, null);
+    assert.equal(check.running, false);
+    check.begin(100);
+    check.begin(200);
+    check.tick(50);
+    assert.deepEqual([check.summary().from_ms, check.callbacks], [100, 0]);
+    const queue = [];
+    rafcheck.runRafCheck(check, (cb) => queue.push(cb));
+    for (let k = 0; k < 10; k++) queue.shift()(100 + k * T);
+    assert.deepEqual([check.callbacks, queue.length], [10, 1]);
+    check.close(400);
+    check.close(900);
+    queue.shift()(100 + 10 * T);
+    assert.deepEqual([check.callbacks, queue.length, check.summary().to_ms, check.running], [10, 0, 400, false]);
+    check.begin(1000);
+    assert.equal(check.running, false, 'a closed check does not begin again');
   });
 });
 
@@ -239,12 +346,11 @@ describe("the hook's shapes (§4, test_hook.shapes)", () => {
     vis_points: [V, V],
     bodies: [{ id: 'tassel', position: V, facing: 0 }],
     touch_targets: [{ does: 'jump', rect: [0, 0, 140, 140] }],
-    tassel: { position: V, tail: [0, 0, -1], help_level: 0, offer: false, speaking: false },
+    tassel: { position: V, tail: [0, 0, -1] },
     wind: { direction: [1, 0, 0], strength: 0.5 },
     gearlings: [{ id: 'gearling.01', state: 'perched', perch: 'perch.01', position: V, key_angle: 0 }, { id: 'gearling.04', state: 'lost', perch: null, position: V, key_angle: 0 }],
     perches: [{ id: 'perch.01', full: true, glowing: true }],
-    tally: { marks: 3, number: 3, drawn: [{ id: 'tally.01', corners: [V, V, V, V] }] },
-    line: { id: null, caption: false },
+    tally: { marks: 3, number: 3 },
     render_size: [1920, 1080],
     roost_core: { begun: true },
   });
@@ -264,14 +370,22 @@ describe("the hook's shapes (§4, test_hook.shapes)", () => {
     s.tier = 'middle';
     s.player.grounded = 'yes';
     s.gearlings[1].state = 'asleep';
-    s.tally.drawn[0].corners = [V, V, V];
+    s.tally.marks = 'three';
     s.touch_targets[0].does = 'fly';
     const bad = shapes.checkState(s, kit.hook.state);
     assert.deepEqual(bad.missing, ['state().wind']);
     const paths = bad.wrong_type.map((w) => w.path);
-    for (const p of ['state().tier', 'state().player.grounded', 'state().gearlings[1].state', 'state().tally.drawn[0].corners', 'state().touch_targets[0].does']) {
+    for (const p of ['state().tier', 'state().player.grounded', 'state().gearlings[1].state', 'state().tally.marks', 'state().touch_targets[0].does']) {
       assert.ok(paths.includes(p), `${p} in ${JSON.stringify(paths)}`);
     }
+    // a build still showing what 1.0.0 removed (M2, M4, M7) fails only where it breaks what 1.0.0 still names:
+    // extra fields and keys aren't checked, but a touch target that taps Tassel is no longer one of the kit's
+    const old = { ...goodState(), line: { id: null, caption: false } };
+    Object.assign(old.tassel, { help_level: 0, offer: false, speaking: false });
+    old.tally.drawn = [{ id: 'tally.01', corners: [V, V, V, V] }];
+    assert.deepEqual(shapes.checkState(old, kit.hook.state), { missing: [], wrong_type: [], unparsed: [] });
+    old.touch_targets.push({ does: 'tap_tassel', rect: [0, 0, 140, 140] });
+    assert.deepEqual(shapes.checkState(old, kit.hook.state).wrong_type.map((w) => w.path), ['state().touch_targets[1].does']);
     assert.deepEqual(shapes.checkState(null, kit.hook.state).wrong_type, [{ path: 'state()', expected: 'object', got: 'null' }]);
   });
 

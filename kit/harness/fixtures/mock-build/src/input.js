@@ -1,6 +1,6 @@
 // TEST FIXTURE ONLY (kit/harness/DESIGN.md §11): the mock build's input. Keys, a gamepad and touch, mapped
 // as the kit's input table says (world.json inputs, from player.inputs): held moves and walk, presses for the
-// rest, the left stick, the touch buttons and Tassel's touch area, and taps on the scene. Before the piece
+// rest, the left stick, the touch buttons, and taps on the scene. Before the piece
 // starts, any key, tap, click or controller button uses the start control (start_screen). Every input waits
 // for the next frame the page draws, which takes it with take(). The late-input fault is marked FAULT where it
 // acts. Not an example of good work: it exists so the harness has a build to prove itself on.
@@ -8,10 +8,10 @@
 const HELD = new Set(['move_forward', 'move_back', 'move_left', 'move_right', 'walk']);
 
 /**
- * opts: { world, canvas, tasselArea, faults, started() (whether the piece has started), start() (the start
- * control), gesture() (a tap, click or key: the sound may start only at one, start_screen) }.
+ * opts: { world, canvas, faults, started() (whether the piece has started), start() (the start control),
+ * gesture() (a tap, click or key: the sound may start only at one, start_screen) }.
  */
-export function createInput({ world, canvas, tasselArea, faults, started, start, gesture }) {
+export function createInput({ world, canvas, faults, started, start, gesture }) {
   const codeAction = new Map();
   for (const [action, codes] of Object.entries(world.inputs.keys)) for (const c of codes) codeAction.set(c, action);
   const padAction = new Map(Object.entries(world.inputs.pad).map(([a, b]) => [b, a]));
@@ -58,10 +58,6 @@ export function createInput({ world, canvas, tasselArea, faults, started, start,
     const btn = t && t.closest ? t.closest('.btn') : null;
     if (btn) {
       pressQ.push(btn.dataset.does);
-      return;
-    }
-    if (t === tasselArea) {
-      pressQ.push('tap_tassel');
       return;
     }
     // a touch on the scene walks there, climbs, pushes or climbs down (BOC-16)

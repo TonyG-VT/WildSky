@@ -1,6 +1,6 @@
 // TEST FIXTURE ONLY (kit/harness/DESIGN.md §11): the mock build's world. world.json, which build.mjs writes
-// from the kit data (the anchors, ids, numbers, lines and the collision shapes, or their TEST VALUES stand-ins
-// while the kit is a placeholder); the collision world the player and the camera use; and what is drawn:
+// from the kit data (the anchors, ids, numbers and the collision shapes, or their TEST VALUES stand-ins while
+// the kit is a placeholder); the collision world the player and the camera use; and what is drawn:
 // the solids as flat-shaded boxes once per device, and every frame the player, Rafi, Tassel, the Gearlings,
 // the barrel, the perches' glow and the tally, each where state() says it is. The faults that take collisions
 // away are marked FAULT where they act. Not an example of good work: it exists so the harness has a build to
@@ -38,7 +38,14 @@ const ID_COLOUR = {
   wall: [0.56, 0.56, 0.6],
   'collision-post': [0.86, 0.46, 0.2],
   'bakery-walls': [0.82, 0.72, 0.56],
-  'bakery-roof': [0.62, 0.3, 0.25],
+  'bakery-roof': [0.55, 0.55, 0.57],
+  'bakery-roof-rest': [0.62, 0.3, 0.25],
+  'bakery-floor': [0.66, 0.5, 0.36],
+  'bakery-oven': [0.36, 0.3, 0.3],
+  'bakery-counter': [0.7, 0.55, 0.38],
+  'bakery-shelves': [0.6, 0.45, 0.3],
+  'bakery-table': [0.74, 0.58, 0.4],
+  door: [0.45, 0.3, 0.2],
   'bakery-yard': [0.62, 0.62, 0.6],
   'bakery-yard-wall': [0.5, 0.5, 0.52],
   'roost-frame': [0.4, 0.28, 0.18],
@@ -68,10 +75,10 @@ const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'ab
 /**
  * The moving parts of one frame, drawn where state s says they are: the player (a cylinder of the capsule's
  * size, with a nose for its facing), Rafi, Tassel's bead and tail, the Gearlings, the barrel (its collision
- * shape, upright or tipped), the empty perches' glow, the tally marks and the number under them, and the help
- * scaffold. W is the piece's world state.
+ * shape, upright or tipped), the empty perches' glow, and the tally: marks (the piece's tallyMarks(), one for
+ * each of s.tally.marks) and the number under them.
  */
-export function drawMovers(mb, s, { world, coll, W }) {
+export function drawMovers(mb, s, { world, coll, marks }) {
   const shapes = world.shapes;
   const groupOf = (id) => Object.entries(world.ids.groups).find(([, l]) => l.includes(id))?.[0] ?? 'home';
   const GB = world.gearling_box;
@@ -93,7 +100,7 @@ export function drawMovers(mb, s, { world, coll, W }) {
     const y = b[3] + 0.004;
     mb.quad([b[0] + 0.04, y, b[4] + 0.04], [b[1] - 0.04, y, b[4] + 0.04], [b[1] - 0.04, y, b[5] - 0.04], [b[0] + 0.04, y, b[5] - 0.04], [1, 0.95, 0.55]);
   });
-  for (const m of s.tally.drawn) mb.quad(m.corners[0], m.corners[1], m.corners[2], m.corners[3], [0.96, 0.96, 0.92]);
+  for (const m of marks) mb.quad(m.corners[0], m.corners[1], m.corners[2], m.corners[3], [0.96, 0.96, 0.92]);
   const na = world.number_area;
   const digits = String(s.tally.number);
   const cw = 0.07;
@@ -107,11 +114,4 @@ export function drawMovers(mb, s, { world, coll, W }) {
       mb.quad([x0 + a * cw, y0 + b * ch, z], [x0 + c * cw, y0 + b * ch, z], [x0 + c * cw, y0 + e * ch, z], [x0 + a * cw, y0 + e * ch, z], [0.96, 0.96, 0.92]);
     }
   });
-  // the help scaffold (level 4): a ring of short posts round the goal Tassel shows
-  if (W.helpOn && W.tassel.helpAt) {
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      boxAt(mb, [W.tassel.helpAt[0] + Math.sin(a) * 0.8, 0, W.tassel.helpAt[2] + Math.cos(a) * 0.8], [-0.03, 0, -0.03], [0.03, 0.05, 0.03], [1, 1, 1]);
-    }
-  }
 }

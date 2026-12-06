@@ -4,20 +4,23 @@
 // memory sampler, the watch for other work, and the end. Every job (jobs/*.mjs) is built from these.
 //
 // A run is void only for a harness or machine fault (§7.9): the probe's window checks or a hidden page
-// (end.void), other work during the run (conditions.mjs), the window not fitting (launch.mjs), or a crash of
-// the harness's own code (any exception here). Everything the build does wrong is an error, never a void.
+// (end.void), other work during the run (conditions.mjs), a check run's browser slowed below the window check's
+// frame rate while the conditions show other work (rafSlowVerdict), the window not fitting (launch.mjs), Chrome's GPU not
+// drawing in hardware on the Apple GPU right after the navigation or at the end (gpu: SystemInfo.getInfo, launch.mjs
+// gpuProblems), or a crash of the harness's own code (any exception here). Everything the build does wrong is an
+// error, never a void.
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defaults } from '../../lib/paths.mjs';
 import { cut, isoNow, ndjsonSink } from '../../lib/util.mjs';
 import { GAPS, WAITS } from '../defaults.mjs';
 import { loadKit, loadOverrides, num, KitError } from '../kit.mjs';
-import { launch, fitWindow, openOtherTabs, windowsOf, crashGpuProcess, headlessChromeUserAgent, LaunchError } from '../launch.mjs';
+import { launch, fitWindow, openOtherTabs, windowsOf, crashGpuProcess, headlessChromeUserAgent, gpuInfo, gpuProblems, LaunchError } from '../launch.mjs';
 import { exposeDriver } from '../binding.mjs';
-import { createRun, recordConsole, endWatcher, buildUrl, readStream } from '../run.mjs';
+import { createRun, recordConsole, endWatcher, buildUrl, readStream, readRafSlow } from '../run.mjs';
 import { sampler, lists, MB } from '../memory.mjs';
 import { startNetwork, networkLog, writeNdjson } from '../network.mjs';
-import { waitIdle, powerAndDisplays, writeConditions, otherWorkWatch, mainDisplay, playwrightWebkitMine } from '../conditions.mjs';
+import { waitIdle, powerAndDisplays, writeConditions, otherWorkWatch, mainDisplay, playwrightWebkitMine, rafSlowVerdict } from '../conditions.mjs';
 import { acquire, lockPath } from '../lock.mjs';
 import { LOCK_KIND, HEADED, MEASURED, OTHER_TABS } from '../sequences.mjs';
 import { startBuild, startTabs, startRunProxy } from '../servers.mjs';
@@ -97,7 +100,7 @@ export function defaultTimeout(kit, job) {
 
 // One run. spec:
 //   job, seq (the sequence id), tier, browser ('chrome'|'chromium'|'webkit'|'firefox'), input, mode (m1-mode or null)
-//   headed, measured, otherTabs, crashable, hasTouch, hz, sound, captions, urlExtra
+//   headed, measured, otherTabs, crashable, hasTouch, hz, sound, urlExtra
 //   throttle ({ down_bps, up_bps, rtt_ms } | null), round, rerun_of, retry_of, extra (run.json fields)
 //   hooks: { onPhase(run, msg), onFrame(run, msg), onPost(run, stream, lines, info), beforeGoto(run),
 //            afterEnd(run, end), files(run) }   (each optional)
@@ -110,7 +113,7 @@ export function runSpec(env, s) {
     headed: HEADED.has(job) && !env.o.headless,
     measured: MEASURED.has(job),
     otherTabs: OTHER_TABS.has(job),
-    crashable: false, hasTouch: false, hz: null, sound: null, captions: null, urlExtra: {},
+    crashable: false, hasTouch: false, hz: null, sound: null, urlExtra: {},
     throttle: null, round: null, rerun_of: null, retry_of: null, extra: {}, hooks: {}, reuse: null, keepBrowser: false,
     ...s,
   };
@@ -123,6 +126,9 @@ export async function runOnce(env, specIn) {
   // the probe's window check expects 60; such runs are marked test: true and are never measurements
   const headlessTest = HEADED.has(spec.job) && env.o.headless;
   if (headlessTest && spec.hz == null) spec.hz = 60;
+  // check runs: the probe holds the browser's rAF rate to the window check's floor over the whole run (§5.4), and
+  // headless Chrome, WebKit and Firefox call rAF at 60 Hz, so a headless check run expects 60
+  if (spec.mode === 'check' && !spec.headed && spec.hz == null) spec.hz = 60;
   const lock = await acquire({
     kind: LOCK_KIND[spec.job] ?? 'check', holder: `m1 run ${spec.job} ${env.o.build.name} ${spec.seq}`, path: env.lockFile,
     onWait: (cur) => env.say(`waiting for the machine lock (held by ${cur?.holder ?? '?'}, ${cur?.kind ?? '?'}, since ${cur?.since ?? '?'})`),
@@ -169,7 +175,7 @@ export async function runOnce(env, specIn) {
     r.conditions.tabs_open = Boolean(spec.otherTabs);
     r.conditions.safari_60fps = null;
     env.server.registerRun({ id: run.id, dir: run.dir });
-    // the probe's posts as they land: the end, and the job's own (screenshots at G6's live and G12's events)
+    // the probe's posts as they land: the end, and the job's own (the screenshot at G6's live)
     r.unlisten = env.listen(run.id, (stream, lines, info) => {
       if (stream === 'end') {
         r.markResident();
@@ -184,10 +190,12 @@ export async function runOnce(env, specIn) {
       }
     });
     await openBrowser(env, r);
-    r.conditions.browser = { name: r.handle.name, requested: r.handle.requested, version: r.handle.version, fallback_from: r.handle.fallback_from, fallback_why: r.handle.fallback_why, headless: r.handle.headless };
+    r.conditions.browser = { name: r.handle.name, requested: r.handle.requested, version: r.handle.version, fallback_from: r.handle.fallback_from, fallback_why: r.handle.fallback_why, headless: r.handle.headless, sandbox: r.handle.sandbox ?? null, dropped_defaults: r.handle.dropped ?? [] };
     writeConditions(run.dir, r.conditions);
-    run.json.browser = { name: r.handle.name, version: r.handle.version, headless: r.handle.headless, fallback_from: r.handle.fallback_from };
-    const url = spec.urlFor ? spec.urlFor(r) : buildUrl(r.origin, { page: env.o.build.page ?? 'index.html', route: spec.seq, tier: spec.tier, runIdValue: run.id, mode: spec.mode, input: spec.input, hz: spec.hz, sound: spec.sound, captions: spec.captions, extra: spec.urlExtra });
+    // browser.sandbox: Chrome's own OS sandbox, or the harness's outer one (launch.mjs); m1 report refuses a Chrome
+    // run without either (lib/sandbox.mjs)
+    run.json.browser = { name: r.handle.name, version: r.handle.version, headless: r.handle.headless, fallback_from: r.handle.fallback_from, sandbox: r.handle.sandbox ?? null };
+    const url = spec.urlFor ? spec.urlFor(r) : buildUrl(r.origin, { page: env.o.build.page ?? 'index.html', route: spec.seq, tier: spec.tier, runIdValue: run.id, mode: spec.mode, input: spec.input, hz: spec.hz, sound: spec.sound, extra: spec.urlExtra });
     run.json.url = url;
     run.save();
     r.ends = endWatcher({ dir: run.dir, page: r.page, timeout_ms: env.o.timeout_ms ?? defaultTimeout(kit, spec.job), runIdValue: run.id });
@@ -200,8 +208,10 @@ export async function runOnce(env, specIn) {
     r.gotoResponse = await r.page.goto(url, { waitUntil: 'commit', timeout: WAITS.goto_ms }).catch((err) => { r.notes.push(`goto: ${String(err.message || err).split('\n')[0].slice(0, 300)}`); return null; });
     // the build document's time origin (page ms = wall ms - timeOrigin), until the probe's lines refresh it
     if (r.gotoResponse && r.timeOrigin == null) { try { r.timeOrigin = await r.page.evaluate(() => performance.timeOrigin); } catch { /* the probe's graphics line gives it */ } }
+    await gpuCheck(r, 'start');
     r.end = await r.ends.wait();
     if (spec.hooks.afterEnd) await spec.hooks.afterEnd(r, r.end);
+    if (r.end.result !== 'void') await gpuCheck(r, 'end');
     // headless runs: the page must have been the kit's window (§7.1); the probe's env line says what it saw
     if (!spec.headed && r.end.result !== 'void') {
       const envLine = (await readStream(run.dir, 'env'))[0];
@@ -232,9 +242,29 @@ export async function runOnce(env, specIn) {
       result = 'void';
       why = `other-work: ${fin.otherWork.mean_pct}% of the machine ran outside the run (limit ${fin.otherWork.limit_pct}%)`;
     }
+    // the check runs' frame-rate rule (§7.9; the lead's addendum for kit 1.0.0): a stretch of more than a second
+    // below the window check's floor (the probe logs them in check mode only) voids the run when the conditions
+    // show other work then, and otherwise counts against the build (the run stands, with the stretches in run.json)
+    if (result !== 'void' && !r.fatal) {
+      const slow = await readRafSlow(run.dir).catch(() => []);
+      const verdict = rafSlowVerdict(slow, fin?.otherWork ?? null);
+      if (verdict) {
+        run.json.raf_slow = { void: verdict.void, stretches: verdict.stretches, longest_ms: verdict.longest_ms, busy: verdict.busy, slow: slow.slice(0, 20) };
+        if (verdict.void) {
+          result = 'void';
+          why = verdict.why;
+        } else r.notes.push(verdict.why);
+      }
+    }
     if (fin && fin.error && result === 'ok') {
       result = 'void';
       why = `harness: ${String(fin.error.message || fin.error).slice(0, 300)}`;
+    }
+    // a job's files() found its own record spoilt by the harness or the machine, e.g. a gpu run's trace that
+    // missed part of a phase (Changes during build, Integration item 14)
+    if (r.voidWhy && result === 'ok') {
+      result = 'void';
+      why = r.voidWhy;
     }
     if (r.notes.length) run.json.notes = r.notes.slice(0, 50).map((n) => cut(n, 500));
     if (Object.keys(r.files).length) run.json.files = r.files;
@@ -242,6 +272,28 @@ export async function runOnce(env, specIn) {
     lock.release();
   }
   return r;
+}
+
+// Chrome's GPU at one moment of the run (at: 'start', right after the navigation, or 'end'), kept in conditions.json
+// (gpu) and run.json (browser.gpu). A run drawn in software, or with WebGL, WebGPU, GPU compositing or GPU raster
+// unavailable, is a machine fault: VoidRun('gpu: ...') (§7.9; review finding, 2026-11-05). spec.gpuInfo(at, r) can stand in
+// for the browser's answer (the harness's own tests).
+async function gpuCheck(r, at) {
+  if (!r.handle || (r.handle.name !== 'chrome' && r.handle.name !== 'chromium')) return;
+  let info;
+  try {
+    info = r.spec.gpuInfo ? await r.spec.gpuInfo(at, r) : await gpuInfo(r.handle);
+  } catch (err) {
+    r.notes.push(`gpu info at the ${at}: ${String(err && err.message || err).slice(0, 200)}`);
+    return;
+  }
+  if (!info) return;
+  (r.conditions.gpu ??= {})[at] = info;
+  writeConditions(r.run.dir, r.conditions);
+  r.run.json.browser = { ...r.run.json.browser, gpu: { ...(r.run.json.browser?.gpu ?? {}), [at]: info } };
+  r.run.save();
+  const p = gpuProblems(info);
+  if (p.length) throw new VoidRun(`gpu: ${p.join('; ')} (SystemInfo.getInfo at the run's ${at})`, { at, info });
 }
 
 // The browser of a run: a fresh launch, or the previous run's (spec.reuse), with the binding pointed here.
@@ -372,6 +424,7 @@ async function finishRun(env, r) {
       r.memory = m;
       const json = {
         format: 'm1-memory/1', run: r.id, every_ms: num(r.kit, 'mem_every_ms'), found_by: m.found_by, burst: m.burst, rounds: m.rounds, resident_at: m.resident_at,
+        peak_window: m.peak_window, peak_rounds: m.peak_rounds, window_start: m.window_start ?? null,
         tab: m.tab, gpu: m.gpu,
         mb: { tab: { resident: MB(m.tab.resident), peak: MB(m.tab.peak) }, gpu: { resident: MB(m.gpu.resident), peak: MB(m.gpu.peak) } },
       };
@@ -384,7 +437,10 @@ async function finishRun(env, r) {
       const reqs = r.net.requests();
       let timeOrigin = r.timeOrigin;
       try { timeOrigin = await r.page.evaluate(() => performance.timeOrigin); } catch { /* keep the first */ }
-      r.netLog = networkLog(reqs, { timeOrigin, origin: r.origin });
+      // the staged build's manifest gives each file's Brotli share, for a br request with no total (network.mjs)
+      let intake = null;
+      try { intake = JSON.parse(readFileSync(join(resolve(env.o.build.staged), 'intake.json'), 'utf8')); } catch { /* no manifest: such rows stay 'decoded' */ }
+      r.netLog = networkLog(reqs, { timeOrigin, origin: r.origin, intake });
       r.netWorkers = r.net.workers();
       await writeNdjson(join(r.dir, 'network.ndjson'), r.netLog);
       r.files.network = 'network.ndjson';

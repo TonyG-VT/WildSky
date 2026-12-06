@@ -1,0 +1,92 @@
+{
+ "format": "m1-route/1",
+ "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
+ "route": "R10-bakery",
+ "ground_sha256": "85f6419815c2f48c7ae94a891da749b4e112bafa96bc4db0f805d2b9f2d365ed",
+ "parts": [
+  {
+   "setup": "at-roost",
+   "tier": "top",
+   "ms": null,
+   "camera": null,
+   "walk": [
+    {
+     "at_ms": 0,
+     "points": [
+      [
+       -6,
+       0,
+       4
+      ],
+      [
+       -12,
+       0,
+       3
+      ],
+      [
+       -18,
+       0,
+       2
+      ],
+      [
+       -20,
+       0,
+       -1
+      ],
+      [
+       -22,
+       0,
+       -0.8
+      ],
+      [
+       -23.4,
+       0,
+       0.4
+      ],
+      [
+       -22.4,
+       0,
+       0.6
+      ],
+      [
+       -22,
+       0,
+       -0.8
+      ],
+      [
+       -20,
+       0,
+       -1
+      ],
+      [
+       -19.2,
+       0,
+       0.4
+      ]
+     ],
+     "speed": 1
+    }
+   ],
+   "inputs": [],
+   "bot": null,
+   "stills": [],
+   "crops": [],
+   "moments": [
+    {
+     "name": "way-in",
+     "at_ms": 22776
+    },
+    {
+     "name": "room",
+     "at_ms": 25625
+    },
+    {
+     "name": "way-out",
+     "at_ms": 29106
+    }
+   ]
+  }
+ ],
+ "critic_stills": [],
+ "expected": {}
+}

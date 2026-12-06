@@ -5,13 +5,13 @@
 /** The four groups of Gearlings (gearlings.who_is_where): the three home at the start, and the runaways' three. */
 export type Group = 'home' | 'roof' | 'barrel' | 'long-grass';
 export type RunawayGroup = 'roof' | 'barrel' | 'long-grass';
-/** askWay's and helpTarget's goals. */
+/** askWay's goals (and the real game's helpTarget's). */
 export type Goal = RunawayGroup | 'roost';
 /** Where the player is (roost_core.where). */
 export type On = 'ground' | 'roof' | 'trellis';
 export type GearlingState = 'lost' | 'following' | 'going-home' | 'perched';
 
-/** The twelve reasons a call can be refused. */
+/** The twelve reasons a call can be refused; time-backwards, done and unknown-line come only from the real game's calls (advance, tapTassel, say). */
 export type Reason =
   | 'bad-argument'
   | 'time-backwards'
@@ -26,7 +26,7 @@ export type Reason =
   | 'missing-position'
   | 'unknown-line';
 
-/** The calls a roost takes, by name (Roost.call). */
+/** The calls a roost takes, by name (Roost.call). M1's builds make follow, goHome, landed, snapshot, reachRoost and askWay; advance, tapTassel, helpTarget and say are the real game's, which they never call (roost_core.not_called). */
 export type CallName =
   | 'follow'
   | 'goHome'
@@ -60,7 +60,7 @@ export interface RoostOptions {
   places: Places;
   /** the piece's clock now: whole ms, 0 to 1,000,000,000 */
   t: number;
-  /** false in every setup but start and at-roost-help */
+  /** false at the start and in every setup, so no help offer ever comes (roost_core.interface[createRoost]); true only for the real game's help */
   offers: boolean;
   /** gets every logged call, which the build sends as the hook event roost-core-call */
   onCall?: (entry: Entry) => void;
@@ -78,7 +78,7 @@ export interface Entry {
   roost: number;
   /** 0 for createRoost, then 1, 2, 3 ... for each logged call */
   seq: number;
-  /** the clock at the call: for an accepted advance its t; for every other call, a refused advance too, the clock it left as it was */
+  /** the clock at the call: for the real game's accepted advance its t; for every other call, a refused advance too, the clock it left as it was. With no advance (M1's builds call none) it stays createRoost's t */
   t: number;
   call: string;
   /** the arguments as roost-core read them: plain JSON, exactly as many as the call takes */
@@ -129,7 +129,7 @@ export interface OfferEvent {
   level: number;
 }
 
-/** In time order; at equal times line-end, line-start, line-pause, line-resume, offer-declined, help-offer. */
+/** The real game's events, which only advance gives: in time order; at equal times line-end, line-start, line-pause, line-resume, offer-declined, help-offer. */
 export type RoostEvent = LineEvent | OfferEvent;
 
 export interface AdvanceAnswer {
@@ -196,6 +196,7 @@ export interface Snapshot {
   core: string;
   /** the YAML version its data came from */
   spec: string;
+  /** the clock: createRoost's t, which only the real game's advance moves */
   t: number;
   perch_count: number;
   offers_on: boolean;
@@ -212,6 +213,7 @@ export interface Snapshot {
   landing_queue: string[];
   /** the groups landed answers have named, in that order */
   found: RunawayGroup[];
+  /** the real game's help; with offers false and none of its calls, it keeps its starting values but last_progress_at */
   help: {
     level: number;
     /** 4 up to min(level, 6); [] below 4 and after done */
@@ -223,7 +225,7 @@ export interface Snapshot {
     last_tap_at: number | null;
     last_offer_taken_at: number | null;
   };
-  /** ends_at is null while the line is paused; remaining_ms is null while it plays */
+  /** the real game's line (null unless say is called); ends_at is null while the line is paused; remaining_ms is null while it plays */
   line: { id: string; started_at: number; ends_at: number | null; remaining_ms: number | null } | null;
   line_queue: { id: string; length_ms: number }[];
   quiet: boolean;
@@ -239,10 +241,14 @@ export interface Roost {
   landed(gearling: string): LandedAnswer | Refused;
   snapshot(): Snapshot;
   reachRoost(): OkAnswer | Refused;
+  /** the real game's: M1's builds never call it (roost_core.not_called) */
   advance(t: number, quiet: boolean): AdvanceAnswer | Refused;
   askWay(where: Where): AskWayAnswer | Refused;
+  /** the real game's: M1's builds never call it (roost_core.not_called) */
   tapTassel(where: Where): TapAnswer | Refused;
+  /** the real game's: M1's builds never call it (roost_core.not_called) */
   helpTarget(where: Where): HelpTargetAnswer | Refused;
+  /** the real game's: M1's builds never call it (roost_core.not_called) */
   say(line: string, length_ms: number): SayAnswer | Refused;
   /** the same as roost[name](...args); an unknown name is refused as bad-argument */
   call(name: string, args: unknown[]): Answer | Snapshot;
@@ -285,7 +291,7 @@ export interface GoldenResult {
 export interface GoldenStep {
   call: string;
   args: unknown[];
-  /** null: not compared (a silent advance put back by logToCase) */
+  /** null: not compared (a silent advance of the real game's, put back by logToCase) */
   answer: Answer | Snapshot | null;
 }
 
@@ -320,9 +326,11 @@ export interface Ids {
   readonly gearlings: readonly string[];
   readonly perches: readonly string[];
   readonly groups: { readonly [G in Group]: readonly string[] };
+  /** the real game's line ids, which only say takes (kit/m1-roost.yaml 0.12.0) */
   readonly lines: readonly string[];
 }
 
+/** The real game's help timings (kit/m1-roost.yaml 0.12.0). With offers false and no tapTassel, as in M1, no answer depends on them. */
 export interface Timings {
   readonly first_cue_ms: number;
   readonly stuck_ms: number;
@@ -332,6 +340,7 @@ export interface Timings {
 }
 
 export interface Setup {
+  /** false in every setup */
   readonly offers: boolean;
   /** each call as [name, ...args], to run through roost.call on a new roost made with t 0 */
   readonly calls: readonly (readonly [string, ...unknown[]])[];

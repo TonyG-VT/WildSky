@@ -1,18 +1,21 @@
-// Critic material and the letter key (kit/m1-scoring.yaml visuals.blind, equal_completeness, feel.checklist.how;
-// kit/m1-roost.yaml gates.visual_review; kit/harness/DESIGN.md §9.6). Everything lives in H/judging/:
+// Critic material and the letter key (kit/m1-scoring.yaml visuals.blind, equal_completeness, feel.checklist.how,
+// feel.critics.material; kit/harness/DESIGN.md §9.6). Everything lives in H/judging/:
 //
-//   key.ndjson        mode 600: one line per lettered build in each pack { pack, kind, route, item, part, gate,
-//                     letter, build }. Nothing else the harness writes or prints puts a letter beside a build
-//                     until m1 letters --open.
+//   key.ndjson        mode 600: one line per lettered build in each pack { pack, kind, route, item, part, letter,
+//                     build }. Nothing else the harness writes or prints puts a letter beside a build until m1
+//                     letters --open.
 //   packs.json        each pack's kind, target, letters, folder and answers, never its builds
 //   verdicts.ndjson   each critic's verdict against a pack and letter, and each set-aside session
-//   checklist.json    each checklist item's result for each build, part by part: what the harness measured
-//                     (m1 report writes it) and what the critics' verdicts settled (by the key, here)
+//   checklist.json    each checklist item's result for each build, part by part: what the harness measured and
+//                     the items the measures fail (m1 report writes both), and what the critics' verdicts
+//                     settled (by the key, here)
 //
 // A pack folder is the empty scratch folder a critic session runs in: its lettered files and its prompt, no
 // more. Stills are saved again by ffmpeg as plain PNGs with no metadata; videos are re-encoded with one fixed set
-// of settings (H.264, CRF 14, -map_metadata -1), the same for every build. Letters are drawn afresh for every
-// pack with crypto.randomInt.
+// of settings (H.264, CRF 14, -map_metadata -1), the same for every build, and so are the frames and short clips
+// cut from a capture at its route file's moments (K27's, from R10-bakery). Letters are drawn afresh for every
+// pack with crypto.randomInt. Since 1.0.0 there is no gate pack: G14 and G15 are the sheet's movement and
+// contact measures, with no visual review (the lead's ruling M5).
 
 import { spawnSync } from 'node:child_process';
 import { randomInt, randomBytes } from 'node:crypto';
@@ -21,11 +24,11 @@ import { basename, extname, join, resolve } from 'node:path';
 import { expandRunDirs, loadRunMeta } from './inputs.mjs';
 import { routeFile } from './kit.mjs';
 import { selectRuns, pick } from './select.mjs';
-import { reviewLines, SpecError } from './spec.mjs';
+import { SpecError } from './spec.mjs';
 import { FAIL, LEAD, PASS, readJsonIf } from './util.mjs';
 
 export const FFMPEG = '/opt/homebrew/bin/ffmpeg';
-export const KINDS = ['stills', 'motion', 'feel', 'item', 'gate', 'recognize'];
+export const KINDS = ['stills', 'motion', 'feel', 'item', 'recognize'];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // ---- the judging folder ------------------------------------------------------------------------------------------
@@ -82,8 +85,8 @@ function appendKey(dir, lines) {
 // ---- which items need eyes, and when an item is settled -------------------------------------------------------------
 
 /**
- * The items with parts the critics judge (feel.checklist.how: "The parts that need eyes (in K10, K14 and K20 to
- * K24, and … as K08 and K09 do for Yawn)"), read from the sheet's words: a Set of short ids.
+ * The items with parts the critics judge (feel.checklist.how: "The parts that need eyes (in K10, K14, K20 to K24
+ * and K27, and … as K08 and K09 do for Yawn)"), read from the sheet's words: a Set of short ids.
  */
 export function eyeItems(scoring) {
   const how = String(scoring.doc?.feel?.checklist?.how ?? '');
@@ -94,29 +97,36 @@ export function eyeItems(scoring) {
   for (const k of m[1].matchAll(/K(\d+)/g)) out.add(`K${k[1]}`);
   // the harness's own lists below name parts of the sheet's items: a part the sheet no longer gives stops the run
   const items = Array.isArray(scoring.items) ? scoring.items : [];
-  for (const [k, named] of [...Object.entries(EYE_PARTS), ...Object.entries(UNCHECKED_PARTS).map(([s, o]) => [s, Object.keys(o).filter((p) => p !== 'null')])]) {
+  const lists = [EYE_PARTS, UNCHECKED_PARTS, MEASURED_PARTS].flatMap((o) => Object.entries(o).map(([k, x]) => [k, (Array.isArray(x) ? x : Object.keys(x)).filter((p) => p !== null && p !== 'null')]));
+  for (const [k, named] of lists) {
     const it = items.find((x) => x.short === k);
-    if (it && named.some((p) => !it.parts.includes(p))) throw new SpecError(`feel.checklist.items[${it.id}]`, `report/letters.mjs names ${k}'s part(s) ${named.join(', ')}, but the sheet gives ${it.parts.join(', ') || 'none'}: update EYE_PARTS and UNCHECKED_PARTS to its new words`);
+    if (it && named.some((p) => !it.parts.includes(p))) throw new SpecError(`feel.checklist.items[${it.id}]`, `report/letters.mjs names ${k}'s part(s) ${named.join(', ')}, but the sheet gives ${it.parts.join(', ') || 'none'}: update EYE_PARTS, UNCHECKED_PARTS and MEASURED_PARTS to its new words`);
   }
   return out;
 }
 
-/** The parts m1 report measures (DESIGN §9.5 and G1's tally events for K10's chalking): item short id → part (null = the item) → the checks. */
+/**
+ * The parts m1 report measures (DESIGN §9.5): item short id → part (null = the item) → the checks in checks.json,
+ * or measure:<n>, the sheet's measure of that number (G15-contact for K23's measured part). A §9.5 check that
+ * doesn't pass fails its part; a measure fails it when one of its checks that feeds the item failed, and leaves it
+ * waiting while only the harness's own faults stand (feel.checklist.how; report.mjs).
+ */
 export const MEASURED_PARTS = {
-  K10: { chalking: ['G1-roost-end-to-end: tally-events'], timings: ['k10'] },
-  K13: { null: ['k13'] },
+  K10: { chalking: ['k10-chalking'], timings: ['k10-timings'] },
   K14: { null: ['k14'] },
-  K19: { null: ['k19', 'captions'] },
+  K23: { measured: ['measure:15'] },
+  K26: { null: ['k26'] },
 };
 
 /**
  * Of an item with parts, the parts the critics judge, where feel.checklist.how names the item but not the part:
  * K08's eye clause sits in its keys part ("Yawn's key … is judged by eye instead … (the keys part)") and K10's
  * in its chalking part ("his chalk touching the board"); K08's chirps and K10's timings are events, which the
- * silent, captionless captures can't show (equal_completeness). An item with parts that isn't listed has every
- * part judged by eye.
+ * silent route captures can't show (equal_completeness). null is the item's own words outside its named parts:
+ * K23's hands, chalk and feet on close frames, beside its measured part (the contact measure's). An item with
+ * parts that isn't listed has every part judged by eye.
  */
-export const EYE_PARTS = { K08: ['keys'], K10: ['chalking'] };
+export const EYE_PARTS = { K08: ['keys'], K10: ['chalking'], K23: [null] };
 
 /**
  * Measured clauses of items the critics also judge that this harness has no check for yet (DESIGN gap 51): such
@@ -132,24 +142,50 @@ export const UNCHECKED_PARTS = {
 /** Whether the critics judge this item, or this part of it (feel.checklist.how and EYE_PARTS). */
 export function eyeNeededFor(scoring, short, part) {
   if (!eyeItems(scoring).has(short)) return false;
-  return !part || !EYE_PARTS[short] || EYE_PARTS[short].includes(part);
+  return !EYE_PARTS[short] || EYE_PARTS[short].includes(part ?? null);
 }
 
 export const itemKey = (item, part) => (part ? `${item}:${part}` : item);
 
 /**
+ * The parts an item is settled by: its named parts, and null for its own words outside them where EYE_PARTS
+ * gives that (K23); [null] for an item with no parts.
+ */
+export function partsOf(it) {
+  if (!it.parts.length) return [null];
+  return EYE_PARTS[it.short]?.includes(null) ? [...it.parts, null] : [...it.parts];
+}
+
+/**
  * Whether an item (or one part of it) is settled for a build, and its result: { settled, result, why }. It is
- * settled when it is left out, or when every source it needs has a final result: the harness's measured part
- * where m1 report measures one, and the critics' verdicts where the item needs eyes. An item with neither has
- * measured parts this harness has no check for yet (DESIGN gap 51).
+ * settled when it is left out; when a measure's check that feeds it failed (`fed`, from m1 report: "it fails the
+ * checklist item that the measure's feeds names", feel.measures.why), which fails the item whatever else it
+ * waits for; or when every source it needs has a final result: the harness's measured part where m1 report
+ * measures one, and the critics' verdicts where the item needs eyes. An item with neither has measured parts this
+ * harness has no check for yet (DESIGN gap 51). part null is the item's own words outside its named parts where
+ * EYE_PARTS gives that (K23's), and otherwise the whole item, settled by all its parts.
  */
 export function itemStatus(checklist, build, item, part, scoring) {
   const short = /^(K\d+)/.exec(item)?.[1] ?? item;
-  const e = checklist.builds?.[build]?.[itemKey(item, part)] ?? checklist.builds?.[build]?.[item] ?? {};
+  const mine = checklist.builds?.[build] ?? {};
+  const whole = mine[item] ?? {};
+  if (whole.left_out) return { settled: true, result: 'left-out', why: whole.left_out };
+  if (whole.fed?.result === FAIL) return { settled: true, result: FAIL, why: `${item} fails through ${(whole.fed.from ?? []).join(', ') || 'a measure'}` };
+  const it = scoring.items.find((x) => x.id === item || x.short === item);
+  if (!part && it?.parts.length && !EYE_PARTS[short]?.includes(null)) {
+    const each = it.parts.map((p) => itemStatus(checklist, build, item, p, scoring));
+    const open = each.filter((x) => !x.settled);
+    if (each.some((x) => x.settled && x.result === FAIL)) return { settled: true, result: FAIL, why: null };
+    if (open.length) return { settled: false, result: null, why: open.map((x) => x.why).join('; ') };
+    const kept = each.filter((x) => x.result !== 'left-out');
+    if (!kept.length) return { settled: true, result: 'left-out', why: `${item} is left out for every build alike` };
+    return { settled: true, result: PASS, why: null };
+  }
+  const e = part ? (mine[itemKey(item, part)] ?? {}) : whole;
   if (e.left_out) return { settled: true, result: 'left-out', why: e.left_out };
-  const unchecked = part ? UNCHECKED_PARTS[short]?.[part] : UNCHECKED_PARTS[short] ? Object.values(UNCHECKED_PARTS[short]).join('; ') : null;
+  const unchecked = UNCHECKED_PARTS[short]?.[part ?? 'null'];
   if (unchecked) return { settled: false, result: null, why: `${itemKey(item, part)}'s measured part (${unchecked}) has no check in this harness yet (DESIGN gap 51)` };
-  const measuredNeeded = !!MEASURED_PARTS[short]?.[part ?? 'null'] || (!part && !!MEASURED_PARTS[short]);
+  const measuredNeeded = !!MEASURED_PARTS[short]?.[part ?? 'null'];
   const eyeNeeded = eyeNeededFor(scoring, short, part);
   if (!measuredNeeded && !eyeNeeded) return { settled: false, result: null, why: `${itemKey(item, part)}'s measured parts have no check in this harness yet (DESIGN gap 51)` };
   const parts = [];
@@ -166,7 +202,7 @@ export function itemStatus(checklist, build, item, part, scoring) {
 // ---- verdicts: two critics, a third on a disagreement, set-asides with four tries ------------------------------------
 
 /**
- * The verdict for one target (a build's item part, or a build's gate line) from its sessions' verdicts:
+ * The verdict for one target (a build's item part) from its sessions' verdicts:
  * { result: pass | fail | left-out | null, needs: what is missing }.
  */
 export function settle(verdicts, setAsides) {
@@ -184,98 +220,57 @@ export function settle(verdicts, setAsides) {
 }
 
 /**
- * Recomputes every critic-settled result in checklist.json from verdicts.ndjson and the key. A set-aside session
- * counts against what it was set aside for: every build (no letters), some builds (letters), or, in a gate's
- * review, one build's line (a letter and a line). A gate line or an item part that one build loses after its
- * tries is left out for every build alike (gates.visual_review; feel.checklist.how).
+ * Recomputes every critic-settled result in checklist.json from verdicts.ndjson and the key. Only item packs get
+ * verdicts. A set-aside session counts against what it was set aside for: every build (no letters) or some
+ * builds (letters). An item part that one build loses after its tries is left out for every build alike
+ * (feel.checklist.how).
  */
 export function recomputeEye(dir) {
   const key = readKey(dir);
   const verdicts = readNd(judgingFiles(dir).verdicts);
   const checklist = readChecklist(dir);
-  checklist.gates ??= {};
+  // a gate's review before 1.0.0 (gate packs) is no longer kept (M5)
+  delete checklist.gates;
+  const packs = readPacks(dir).packs;
+  const itemPack = (id) => packs[id]?.kind === 'item';
   const targets = new Map();
   const asides = new Map();
-  const packs = readPacks(dir).packs;
   for (const v of verdicts) {
+    if (!itemPack(v.pack)) continue;
     if (v.set_aside) {
       for (const k of key.filter((x) => x.pack === v.pack && (!v.letters || v.letters.includes(x.letter)))) {
-        const ts = [];
-        if (k.gate) {
-          for (let line = 1; line <= (packs[k.pack]?.lines ?? 0); line++) if (!v.line || v.line === line) ts.push(`gate|${k.gate}|${k.build}|${line}`);
-        } else ts.push(`item|${itemKey(k.item, k.part)}|${k.build}`);
-        for (const t of ts) {
-          if (!asides.has(t)) asides.set(t, new Set());
-          asides.get(t).add(v.critic);
-          // a target with set-aside sessions and no verdict yet still counts its tries
-          if (!targets.has(t)) targets.set(t, []);
-        }
+        const t = `${itemKey(k.item, k.part)}|${k.build}`;
+        if (!asides.has(t)) asides.set(t, new Set());
+        asides.get(t).add(v.critic);
+        // a target with set-aside sessions and no verdict yet still counts its tries
+        if (!targets.has(t)) targets.set(t, []);
       }
       continue;
     }
     const k = key.find((x) => x.pack === v.pack && x.letter === v.letter);
     if (!k) continue;
-    const t = v.gate ? `gate|${v.gate}|${k.build}|${v.line}` : `item|${itemKey(v.item ?? k.item, v.part ?? k.part ?? null)}|${k.build}`;
+    const t = `${itemKey(v.item ?? k.item, v.part ?? k.part ?? null)}|${k.build}`;
     if (!targets.has(t)) targets.set(t, []);
     targets.get(t).push(v);
   }
-  const leftOut = new Set(); // gate|G|line or item|what
+  const leftOut = new Set();
   for (const [t, vs] of targets) {
-    const [kind, what, build, line] = t.split('|');
+    const [what, build] = t.split('|');
     const s = settle(vs, asides.get(t) ?? new Set());
-    if (kind === 'gate') {
-      const g = ((checklist.gates[what] ??= {})[build] ??= { lines: {} });
-      g.lines[line] = { result: s.result, needs: s.needs, sessions: vs.length };
-      if (s.result === 'left-out') leftOut.add(`gate|${what}|${line}`);
-    } else {
-      const e = ((checklist.builds[build] ??= {})[what] ??= {});
-      e.eye = { result: s.result, needs: s.needs, sessions: vs.length };
-      if (s.result === 'left-out') leftOut.add(`item|${what}`);
-    }
+    const e = ((checklist.builds[build] ??= {})[what] ??= {});
+    e.eye = { result: s.result, needs: s.needs, sessions: vs.length };
+    if (s.result === 'left-out') leftOut.add(what);
   }
   // left out for one build after its tries: left out for every build alike
-  for (const lo of leftOut) {
-    const [kind, what, line] = lo.split('|');
-    if (kind === 'gate') {
-      const builds = new Set([...Object.keys(checklist.gates[what] ?? {}), ...key.filter((k) => k.gate === what).map((k) => k.build)]);
-      for (const b of builds) {
-        const g = ((checklist.gates[what] ??= {})[b] ??= { lines: {} });
-        const was = g.lines[line];
-        if (was?.result !== 'left-out') g.lines[line] = { result: 'left-out', needs: null, sessions: was?.sessions ?? 0, why: 'left out for every build alike: another build\'s line ran out of tries' };
-      }
-    } else {
-      const builds = new Set([...Object.keys(checklist.builds), ...key.filter((k) => k.item && itemKey(k.item, k.part) === what).map((k) => k.build)]);
-      for (const b of builds) {
-        const e = ((checklist.builds[b] ??= {})[what] ??= {});
-        if (e.eye?.result !== 'left-out') e.eye = { result: 'left-out', needs: null, sessions: e.eye?.sessions ?? 0, why: 'left out for every build alike: another build ran out of tries' };
-      }
+  for (const what of leftOut) {
+    const builds = new Set([...Object.keys(checklist.builds), ...key.filter((k) => k.item && itemKey(k.item, k.part) === what).map((k) => k.build)]);
+    for (const b of builds) {
+      const e = ((checklist.builds[b] ??= {})[what] ??= {});
+      if (e.eye?.result !== 'left-out') e.eye = { result: 'left-out', needs: null, sessions: e.eye?.sessions ?? 0, why: 'left out for every build alike: another build ran out of tries' };
     }
   }
   writeChecklist(dir, checklist);
   return checklist;
-}
-
-/** A gate's visual review for one build from the recorded verdicts (G14, G15): { result, values, why }, or null when no verdict exists. */
-export function gateReview(dir, spec, gateTag, gateId, build) {
-  const c = readChecklist(dir);
-  const g = c.gates?.[gateTag]?.[build];
-  const lines = reviewLines(spec, gateId);
-  if (!g) return null;
-  const kept = [];
-  const open = [];
-  const failed = [];
-  lines.forEach((text, i) => {
-    const r = g.lines?.[String(i + 1)];
-    if (!r || r.result === null) open.push(`line ${i + 1}: ${r?.needs ?? 'no verdicts'}`);
-    else if (r.result !== 'left-out') {
-      kept.push(i + 1);
-      if (r.result === FAIL) failed.push(`line ${i + 1} failed: ${text}`);
-    }
-  });
-  const values = { lines: lines.length, kept, recorded: g.lines };
-  if (failed.length) return { result: FAIL, values, why: failed };
-  if (open.length) return { result: LEAD, values, why: open };
-  return { result: PASS, values, why: null };
 }
 
 // ---- material -----------------------------------------------------------------------------------------------------
@@ -297,7 +292,45 @@ function videoOf(run) {
   return f && existsSync(join(run.dir, f)) ? join(run.dir, f) : null;
 }
 
-/** The material for one build in a pack: { files: [path], missing: [why] }. */
+/**
+ * The capture routes whose shows names an item (capture_routes.routes[].shows: R10-bakery's names K27): their
+ * route files give the moments the item's critics get frames and clips at.
+ */
+export function momentRoutes(spec, short) {
+  const routes = spec?.doc?.capture_routes?.routes;
+  if (!Array.isArray(routes)) return [];
+  const named = new RegExp(`\\b${short}\\b`);
+  return routes.filter((r) => named.test(String(r?.shows ?? ''))).map((r) => String(r.id));
+}
+
+/** A route file's moments, part by part (parts[].moments, in each part's own time): [{ part, name, at_ms }]. */
+export function momentsOf(file) {
+  const parts = Array.isArray(file?.parts) ? file.parts : [];
+  return parts.flatMap((p, i) => (Array.isArray(p?.moments) ? p.moments : []).map((m) => ({ part: i, name: String(m?.name), at_ms: Number(m?.at_ms) })));
+}
+
+/** frames.ndjson's rows split into the route's parts: a part starts where piece_ms goes back (the probe restarts its clock at each part's setup). */
+export function framesByPart(rows) {
+  const parts = [];
+  let last = null;
+  for (const f of rows) {
+    if (typeof f?.piece_ms !== 'number') continue;
+    if (!parts.length || f.piece_ms < last) parts.push([]);
+    parts.at(-1).push(f);
+    last = f.piece_ms;
+  }
+  return parts;
+}
+
+/** The video frame a moment is cut at: the first frame at or after it that went into the video, as the probe takes a route's stills, or null. */
+export function momentFrame(parts, m) {
+  return (parts[m.part] ?? []).find((f) => f.piece_ms >= m.at_ms && Number.isInteger(f.video_frame)) ?? null;
+}
+
+/**
+ * The material for one build in a pack: { files: [path | cut], missing: [why] }. A cut is a frame or a clip of a
+ * capture video at one of its route file's moments ({ cut: 'frame' | 'clip', video, frame, from_s, ms, moment }).
+ */
 function materialFor(kind, opts, runs, kit) {
   const files = [];
   const missing = [];
@@ -316,39 +349,69 @@ function materialFor(kind, opts, runs, kit) {
     if (!v) missing.push(`no ${route} capture video`);
     else files.push(v);
   };
+  // the frames and clips at a route file's moments (K27's, from R10-bakery): each moment's frame, and a clip of
+  // k27_clip_ms centred on it with the capture's sound (gap 72: the sheet gives no length)
+  const routeMoments = (route) => {
+    const r = capture(route);
+    const v = r ? videoOf(r) : null;
+    if (!v) return void missing.push(`no ${route} capture video`);
+    const ms = momentsOf(routeFile(kit, route));
+    if (!ms.length) return void missing.push(`${route}'s route file (kit data route_files) names no moments`);
+    const fps = Number(readJsonIf(join(r.dir, 'capture.json'))?.video?.fps ?? kit?.n?.capture_fps);
+    if (!(fps > 0)) return void missing.push(`${route}'s capture gives no frame rate (capture.json video.fps, kit data n.capture_fps)`);
+    const clipMs = opts.clipMs;
+    const parts = framesByPart(readNd(join(r.dir, 'capture', 'frames.ndjson')));
+    for (const m of ms) {
+      const f = momentFrame(parts, m);
+      if (!f) {
+        missing.push(`the ${route} capture has no video frame at its moment ${m.name} (${m.at_ms} ms into part ${m.part + 1})`);
+        continue;
+      }
+      const at = f.video_frame / fps;
+      files.push({ cut: 'frame', video: v, frame: f.video_frame, moment: m.name });
+      files.push({ cut: 'clip', video: v, from_s: Math.max(0, Math.round((at - clipMs / 2000) * 1000) / 1000), ms: clipMs, moment: m.name });
+    }
+  };
   if (kind === 'stills') routeStills(opts.route);
   else if (kind === 'motion') routeVideo(opts.route);
   else if (kind === 'recognize') routeStills(opts.route ?? 'R1-vista');
   else if (kind === 'feel') {
+    // feel.critics.material: R7 and R10, with sound (the harness mixes theirs), plus six short clips
     routeVideo('R7-playthrough');
-    routeVideo('R8-help');
-    missing.push("the six feel clips aren't cut yet (kit/m1-scoring.yaml feel.critics.material gives their events, not their cut points)");
+    routeVideo('R10-bakery');
+    missing.push("the six feel clips aren't cut yet (kit/m1-scoring.yaml feel.critics.material names their events, not their cut points)");
   } else if (kind === 'item') {
     for (const route of opts.itemRoutes ?? []) {
       routeStills(route);
       routeVideo(route);
     }
-  } else if (kind === 'gate') {
-    const seq = opts.gate === 'G14' ? 'g14-sweep' : 'g15-close';
-    const r = pick(runs, { job: 'check', sequence: seq, browser: 'chrome' }).at(-1);
-    if (!r) missing.push(`no ${seq} run in Chrome`);
-    else {
-      const s = stillsOf(r);
-      if (!s.length) missing.push(`the ${seq} run saved no stills`);
-      files.push(...s);
-    }
+    for (const route of opts.momentRoutes ?? []) routeMoments(route);
   }
   return { files, missing };
+}
+
+// the fixed output settings, the same for every build: a plain PNG with no metadata, and H.264 at CRF 14 with AAC sound
+const STILL_OUT = ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-frames:v', '1', '-update', '1'];
+const VIDEO_OUT = ['-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart'];
+
+function ffmpeg(args, what) {
+  const r = spawnSync(FFMPEG, args, { encoding: 'utf8', timeout: 600000 });
+  if (r.status !== 0) throw new Error(`ffmpeg ${what}: ${String(r.stderr || r.error?.message || r.status).slice(0, 300)}`);
 }
 
 /** Saves a still again as a plain PNG with no metadata, or re-encodes a video with the fixed settings. */
 export function resave(src, dest) {
   const video = /\.(mp4|webm|mov|mkv)$/i.test(src);
-  const args = video
-    ? ['-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', dest]
-    : ['-v', 'error', '-y', '-i', src, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-frames:v', '1', '-update', '1', dest];
-  const r = spawnSync(FFMPEG, args, { encoding: 'utf8', timeout: 600000 });
-  if (r.status !== 0) throw new Error(`ffmpeg couldn't save ${basename(src)} again: ${String(r.stderr || r.error?.message || r.status).slice(0, 300)}`);
+  ffmpeg(['-v', 'error', '-y', '-i', src, ...(video ? VIDEO_OUT : STILL_OUT), dest], `couldn't save ${basename(src)} again`);
+}
+
+/**
+ * Cuts one file from a capture video with the same fixed settings: a frame, by its number in the video, as a
+ * plain PNG; or a clip of ms from from_s, with its sound.
+ */
+export function cutFrom(c, dest) {
+  if (c.cut === 'frame') ffmpeg(['-v', 'error', '-y', '-i', c.video, '-vf', `select=eq(n\\,${c.frame})`, '-fps_mode', 'passthrough', ...STILL_OUT, dest], `couldn't cut frame ${c.frame} of ${basename(c.video)}`);
+  else ffmpeg(['-v', 'error', '-y', '-ss', String(c.from_s), '-i', c.video, '-t', String(c.ms / 1000), ...VIDEO_OUT, dest], `couldn't cut ${c.ms} ms from ${c.from_s} s of ${basename(c.video)}`);
 }
 
 /** Distinct letters for n builds, drawn afresh (crypto.randomInt). */

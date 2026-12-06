@@ -1,9 +1,11 @@
-// roost-core: the M1 roost's numbers, help, way and line queue, with no engine, no clock, no randomness and
-// whole numbers only. kit/roost-core/DESIGN.md is the design; kit/m1-roost.yaml (roost_core) wins where they
-// differ. The two builds, roost-core.mjs (an ES module) and roost-core.js (a classic script that sets only
-// globalThis.M1RoostCore), are made from this file by node/tools/build.mjs.
+// roost-core: the M1 roost's numbers and way, with no engine, no clock, no randomness and whole numbers only,
+// and the real game's help and line queue, which M1's builds never call (roost_core.not_called).
+// kit/roost-core/DESIGN.md is the design; kit/m1-roost.yaml (roost_core) wins where they differ. The two builds,
+// roost-core.mjs (an ES module) and roost-core.js (a classic script that sets only globalThis.M1RoostCore), are
+// made from this file by node/tools/build.mjs.
 
-import { GEARLING_IDS, GROUPS, LINE_IDS, PERCH_IDS, SETUP_DATA, SPEC_VERSION, TIMINGS_MS } from './spec-data';
+import { GEARLING_IDS, GROUPS, PERCH_IDS, SETUP_DATA, SPEC_VERSION } from './spec-data';
+import { LINE_IDS, TIMINGS_MS } from './real-game';
 import { VERSION, newRoost } from './core';
 import { logToCase as logToCaseImpl, replay as replayImpl, runCase as runCaseImpl, runJob as runJobImpl } from './golden';
 import type { CaseInput, CaseResult, Entry, GoldenCase, GoldenJob, GoldenResult, Ids, ReplayResult, Roost, RoostOptions, Setup, Timings } from './types';
@@ -68,7 +70,7 @@ export const version: string = VERSION;
 /** The kit/m1-roost.yaml version its data came from. */
 export const spec: string = SPEC_VERSION;
 
-/** The ids roost-core knows: Gearlings in id order, perches in fill order, the four groups and the lines. */
+/** The ids roost-core knows: Gearlings in id order, perches in fill order, the four groups, and the real game's lines (kit/m1-roost.yaml 0.12.0). */
 export const IDS: Ids = deepFreeze({
   gearlings: [...GEARLING_IDS],
   perches: [...PERCH_IDS],
@@ -76,7 +78,7 @@ export const IDS: Ids = deepFreeze({
   lines: [...LINE_IDS],
 });
 
-/** The help timings, in whole ms. */
+/** The real game's help timings, in whole ms (kit/m1-roost.yaml 0.12.0); M1's builds use none of them. */
 export const TIMINGS: Timings = deepFreeze({
   first_cue_ms: TIMINGS_MS.first_cue_ms,
   stuck_ms: TIMINGS_MS.stuck_ms,
@@ -85,7 +87,7 @@ export const TIMINGS: Timings = deepFreeze({
   tap_gap_ms: TIMINGS_MS.tap_gap_ms,
 });
 
-/** test_hook.setups: each setup's offers, and the calls to run through roost.call on a new roost made at t 0. */
+/** test_hook.setups: each setup's offers (false in every one), and the calls to run through roost.call on a new roost made at t 0. */
 export const SETUPS: { readonly [name: string]: Setup } = deepFreeze(
   Object.fromEntries(Object.keys(SETUP_DATA).map((k) => [k, { offers: SETUP_DATA[k].offers, calls: SETUP_DATA[k].calls.map((c) => [...c]) }])) as { [name: string]: Setup },
 );
@@ -105,7 +107,7 @@ export function runJob(job: GoldenJob): GoldenResult {
   return runJobImpl(job);
 }
 
-/** Replays one roost's log and compares every answer, putting back the advances that weren't logged. */
+/** Replays one roost's log and compares every answer, putting back the real game's advances that weren't logged. */
 export function replay(entries: Entry[]): ReplayResult {
   return replayImpl(entries);
 }

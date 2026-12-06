@@ -48,9 +48,16 @@ export function runValues(run, kit) {
     for (const [name, p] of Object.entries(gpu.phases)) {
       if (!p || typeof p.median !== 'number') continue;
       out[name] = { median: p.median, p95: typeof p.p95 === 'number' ? p.p95 : null, method: p.method ?? gpu.method ?? null, tier: p.tier ?? gpu.tier ?? run.tier ?? null, n: p.n ?? null };
+      // each window's frame cross-check, and the other method's number beside it (review findings, 2026-11-05)
+      if (p.cross_check) out[name].cross_check = { pass: p.cross_check.pass ?? null, trace_frames: p.cross_check.trace_frames ?? null, probe_frames: p.cross_check.probe_frames ?? null, count_share: p.cross_check.count_share ?? null, p95_diff_ms: p.cross_check.p95_diff_ms ?? null };
+      if (p.frames_by) out[name].frames_by = p.frames_by;
+      if (p.also && typeof p.also === 'object') out[name].also = Object.fromEntries(Object.entries(p.also).map(([k, x]) => [k, { median: x?.median ?? null, p95: x?.p95 ?? null, n: x?.n ?? null, ...(x?.error ? { error: String(x.error).slice(0, 200) } : {}) }]));
     }
     v.gpu_ms = out;
-    if (gpu.cross_check) v.gpu_cross_check = { pass: gpu.cross_check.pass ?? null };
+    if (gpu.cross_check) {
+      v.gpu_cross_check = { pass: gpu.cross_check.pass ?? null, tolerance: gpu.tolerance ?? null };
+      if (Array.isArray(gpu.cross_check.failed)) v.gpu_cross_check.failed = gpu.cross_check.failed.slice(0, 20);
+    }
   }
   const mem = run.files.memory;
   if (mem && !mem.__unreadable && (mem.tab || mem.gpu)) {
@@ -67,6 +74,14 @@ export function runValues(run, kit) {
   }
   if (run.network) bytes.playthrough = buildBytes(run.network);
   if (Object.keys(bytes).length) v.bytes = bytes;
+  // the build's rows whose bytes are its decoded ones (no total, and an encoding the log doesn't know): they may
+  // overcount, so the report says so (network.mjs chunkBytes; review finding, 2026-11-05)
+  if (Array.isArray(run.network)) {
+    const decoded = run.network.filter((r) => r && !r.harness && !r.from_cache && r.chunk_bytes === 'decoded' && (r.received_bytes ?? 0) > 0);
+    if (decoded.length) v.decoded_rows = { n: decoded.length, bytes: decoded.reduce((t, r) => t + r.received_bytes, 0), first: String(decoded[0].path ?? decoded[0].url ?? '').slice(0, 200) };
+    const borrowed = run.network.filter((r) => r && r.kit_borrowed);
+    if (borrowed.length) v.kit_borrowed = [...new Set(borrowed.map((r) => String(r.path ?? '').slice(0, 200)))].slice(0, 20);
+  }
   const marks = dl?.marks_ms ?? null;
   const sm = run.summary?.marks ?? {};
   v.marks_ms = {
@@ -99,7 +114,7 @@ function flatChecks(per) {
 
 /**
  * Reads one run and gives { meta, run (only when keep), values, per: { <module key>: perRun result }, metrics }.
- * ctx: { kit, g, scene, sceneWhy, spec } (report.mjs and cli.mjs make it).
+ * ctx: { kit, g, scene, sceneWhy, spec, scoring } (report.mjs and cli.mjs make it; the scoring sheet keys the measures).
  */
 export async function analyzeRun(dir, ctx, { write = true, keep = false } = {}) {
   const meta = await loadRunMeta(dir);
@@ -107,11 +122,15 @@ export async function analyzeRun(dir, ctx, { write = true, keep = false } = {}) 
   // Safari stand-in's as Safari's, here as in its run list
   const as = aliasOf(meta, ctx.browserAlias);
   if (as) { meta.browserRan = meta.browser; meta.browser = as; }
-  const mods = modules(ctx.spec).filter((m) => m.wants(meta, ctx));
+  const mods = modules(ctx.spec, ctx.scoring ?? null).filter((m) => m.wants(meta, ctx));
   const states = mods.some((m) => m.states);
   const run = await loadRun(dir, { states });
   if (as) { run.browserRan = run.browser; run.browser = as; }
   const values = runValues(run, ctx.kit);
+  // a check run that stood with stretches of a slow rAF rate and no other work on the Mac (driver session.mjs;
+  // the lead's addendum: "On an idle Mac a slow rate counts against the build"): kept for the report's notes
+  const slow = meta.meta?.raf_slow;
+  if (slow && slow.void === false) values.raf_slow = { stretches: slow.stretches ?? null, longest_ms: slow.longest_ms ?? null };
   const per = {};
   for (const m of mods) {
     try {

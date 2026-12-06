@@ -19,7 +19,7 @@ import { BUILD, scratch, writeKit, writeRun } from './fixtures.mjs';
 
 const PORT = Number(process.env.M1_TEST_PORT_REPLAY ?? 9458);
 const LAUNCH = {
-  chrome: () => chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-background-networking', '--disable-component-update', '--no-first-run', '--no-default-browser-check'] }),
+  chrome: () => chromium.launch({ channel: 'chrome', headless: true, chromiumSandbox: true, args: ['--disable-background-networking', '--disable-component-update', '--no-first-run', '--no-default-browser-check'] }),
   webkit: () => webkit.launch({ headless: true }),
   firefox: () => firefox.launch({ headless: true }),
 };

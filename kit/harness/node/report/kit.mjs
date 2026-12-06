@@ -34,17 +34,12 @@ export function loadKit({ kitData = null, runs = [] } = {}) {
   return { kit, path, sha256: sha, problems };
 }
 
-/** A route file kit data names (route_files: R1-vista … R9-busiest, g14, g15-<moment>), or null. */
+/** A route file kit data names (route_files: R1-vista … R10-bakery, g14), or null. */
 export function routeFile(kit, name) {
   const rel = kit?.route_files?.[name];
   if (typeof rel !== 'string') return null;
   const doc = readJsonIf(fromRepo(rel));
   return doc && !doc.__unreadable ? doc : null;
-}
-
-/** The G15 moments kit data names: the route_files keys g15-<moment>. */
-export function g15Moments(kit) {
-  return Object.keys(kit?.route_files ?? {}).filter((k) => /^g15-/.test(k)).sort();
 }
 
 /** bot.json (kit data bot_file), or null. */

@@ -20,8 +20,12 @@ function cleanFrame(m) {
 
 // handlers: { phase(msg), frame(msg), 'crash-gpu'(msg), burst(msg), end(msg) }, each may return a value or a
 // promise; what it resolves to goes back to the page. isBuildPage(page) says whether a call may be served.
+// calls keeps the first CALLS_KEEP calls' times and kinds (a page can call as often as it likes: review finding,
+// 2026-11-05); dropped counts the rest.
+export const CALLS_KEEP = 10_000;
 export async function exposeDriver(context, handlers, { isBuildPage = () => true, log = () => {} } = {}) {
   const calls = [];
+  let dropped = 0;
   await context.exposeBinding('__m1driver', async (source, msg) => {
     if (!isBuildPage(source.page)) return { ok: false, why: 'not the build tab' };
     if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return { ok: false, why: 'bad message' };
@@ -34,7 +38,8 @@ export async function exposeDriver(context, handlers, { isBuildPage = () => true
       case 'end': clean = { type: 'end' }; break;
       default: return { ok: false, why: `unknown type ${cut(msg.type, 40)}` };
     }
-    calls.push({ t: Date.now(), type: clean.type, name: clean.name ?? null, edge: clean.edge ?? null });
+    if (calls.length < CALLS_KEEP) calls.push({ t: Date.now(), type: clean.type, name: clean.name ?? null, edge: clean.edge ?? null });
+    else dropped++;
     const h = handlers[clean.type];
     if (!h) return { ok: true };
     try {
@@ -45,5 +50,5 @@ export async function exposeDriver(context, handlers, { isBuildPage = () => true
       return { ok: false, why: String(err && err.message || err).slice(0, 200) };
     }
   });
-  return { calls };
+  return { calls, get dropped() { return dropped; } };
 }

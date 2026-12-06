@@ -6,9 +6,10 @@
 // Under ?route=golden it runs the golden job through roost-core and draws nothing.
 //
 // The parts: world.js (world.json, the collisions and what is drawn), player.js (the player's capsule),
-// piece.js (the roost, the Gearlings, Tassel, the lines and the camera), input.js, captions.js, audio.js,
+// piece.js (the roost, the Gearlings, Tassel, the tally, the ending and the camera), input.js, audio.js,
 // hook.js and faults.js. This file starts the page, runs the frame loop, shows the start screen and the
-// fixture label, and loses and recovers the graphics device.
+// fixture label, and loses and recovers the graphics device. It shows no captions and plays no lines (the
+// lead's rulings M2 to M4), so it has no ?captions switch.
 //
 // Its own switches, besides the spec's and the harness's: ?m1-gpu=webgl2, ?m1-recover=reload (recover a lost
 // device by one reload of the same URL, from a sessionStorage snapshot) and ?m1-fault=<name> (one of
@@ -16,7 +17,6 @@
 
 import * as RC from '../roost-core.mjs';
 import { createSound } from './audio.js';
-import { createCaptions } from './captions.js';
 import { rayTri } from './collide.js';
 import * as F from './faults.js';
 import { makeRenderer, makeWebGpu, MeshBuilder } from './gpu.js';
@@ -24,14 +24,13 @@ import { createClock, createHook, stateOf } from './hook.js';
 import { createInput } from './input.js';
 import { createPiece } from './piece.js';
 import * as SH from './shapes.js';
-import { lookAt, mul4, perspective, project } from './util.js';
+import { lookAt, mul4, perspective } from './util.js';
 import { drawMovers, loadWorld, makeCollisions, staticMesh } from './world.js';
 
 const q = new URLSearchParams(location.search);
 const route = q.get('route');
 const golden = route === 'golden';
 const tier = q.get('tier') === 'lowest' ? 'lowest' : 'top';
-const captionsHidden = q.get('captions') === 'hide';
 const muted = q.get('sound') === 'mute';
 const seedText = q.get('seed');
 const seed = seedText !== null && /^-?\d+$/.test(seedText) ? Number(seedText) : 1;
@@ -132,21 +131,17 @@ const els = {
   start: document.getElementById('start'),
   buttons: document.getElementById('buttons'),
   skip: document.getElementById('btn-skip'),
-  tasselArea: document.getElementById('tassel-area'),
-  caption: document.getElementById('caption'),
   error: document.getElementById('error-text'),
 };
 const renderSize = tier === 'top' ? [N.render_top_w, N.render_top_h] : [N.render_low_w, N.render_low_h];
 els.canvas.width = renderSize[0];
 els.canvas.height = renderSize[1];
-const captions = createCaptions(els.caption, world, { hidden: captionsHidden, faults });
 const sound = createSound({ muted });
 
 // ---- the collision world and the piece ----------------------------------------------------------------------
 const coll = makeCollisions(world, faults);
 piece = createPiece(world, coll, RC, {
   faults,
-  captionsHidden,
   seed,
   shapes: SH,
   rayTri,
@@ -161,9 +156,10 @@ function pushEvent(e) {
 }
 
 // The piece before the start control: the start setup's world, not started yet, and the roost the start
-// control will use (made now, with offers on, at the piece's clock 0).
+// control will use (made now, with offers off, as every roost is: roost_core.interface, createRoost; at the
+// piece's clock 0).
 piece.W = piece.freshWorld();
-piece.newRoost(true, 0);
+piece.newRoost(RC.SETUPS.start.offers, 0);
 piece.placeGearlingsAtStart();
 piece.syncBarrel();
 
@@ -175,14 +171,13 @@ if (earlySnap) {
     /* nothing to remove */
   }
   const W = earlySnap.W;
-  if (W.countQuiet) W.countQuiet = W.countQuiet.map((v) => (v === null ? 1e15 : v));
   piece.W = W;
   if (earlySnap.why === 'loss' && faults.has('lost-roost')) {
     // FAULT lost-roost: after a recovery by reload, the roost starts again (the tally back at 3)
     piece.newRoost(earlySnap.offers, Math.round(W.t));
     piece.roost.reachRoost();
     piece.placeGearlingsAtStart();
-    Object.assign(W, { followers: [], homeQueue: [], hop: null, tally: { marks: 3, number: 3, pending: [] }, foundAsks: [], ending: null, countQuiet: null, line: null, done: false });
+    Object.assign(W, { followers: [], homeQueue: [], hop: null, tally: { marks: 3, number: 3, pending: [] }, ending: null, done: false });
     W.barrel = { tipped: false, dir: [0, 1], pushMs: 0 };
     W.nuggetOut = null;
   } else piece.replayRoost(earlySnap.calls, earlySnap.offers, earlySnap.t0 ?? 0);
@@ -194,7 +189,6 @@ if (earlySnap) {
 const input = createInput({
   world,
   canvas: els.canvas,
-  tasselArea: els.tasselArea,
   faults,
   started: () => piece.W.started,
   start: useStartControl,
@@ -290,7 +284,7 @@ function rectOf(el) {
   return [r.x, r.y, r.width, r.height];
 }
 
-function updateDom(cam) {
+function updateDom() {
   const W = piece.W;
   // start_screen: the plain background until the first frame; from it on, the scene, the start control
   // over it until the piece starts, and the fixture label
@@ -300,15 +294,6 @@ function updateDom(cam) {
   const touchUi = W.started && (input.touchSeen || navigator.maxTouchPoints > 0);
   els.buttons.hidden = !touchUi;
   els.skip.hidden = !W.framing;
-  // Tassel's touch area follows Tassel on screen
-  const tp = W.tassel.p ? project(cam, W.tassel.p, innerWidth, innerHeight) : null;
-  const onScreen = !!tp && tp.x > 70 && tp.y > 70 && tp.x < innerWidth - 70 && tp.y < innerHeight - 70;
-  els.tasselArea.hidden = !(touchUi && onScreen);
-  if (!els.tasselArea.hidden) {
-    els.tasselArea.style.left = `${Math.round(tp.x - 70)}px`;
-    els.tasselArea.style.top = `${Math.round(tp.y - 70)}px`;
-  }
-  captions.show(W.line);
   if (showError && els.error.hidden) {
     els.error.textContent = 'Graphics error';
     els.error.hidden = false;
@@ -317,7 +302,6 @@ function updateDom(cam) {
   if (!W.started) touchTargets.push({ does: 'start', rect: rectOf(els.start) });
   if (touchUi) {
     for (const b of els.buttons.querySelectorAll('.btn')) if (!b.hidden) touchTargets.push({ does: b.dataset.does, rect: rectOf(b) });
-    if (!els.tasselArea.hidden) touchTargets.push({ does: 'tap_tassel', rect: rectOf(els.tasselArea) });
   }
 }
 
@@ -329,11 +313,11 @@ function frame(ms) {
   const now = input.take();
   if (piece.W.started) piece.step(ms, now);
   const cam = frameCamera();
-  updateDom(cam);
+  updateDom();
   const state = buildState(cam);
   const vp = mul4(perspective(cam.fov, innerWidth / innerHeight, NEAR, FAR, gfx.zeroToOne), lookAt(cam.position, cam.target, [0, 1, 0]));
   dyn.reset();
-  drawMovers(dyn, state, { world, coll, W: piece.W });
+  drawMovers(dyn, state, { world, coll, marks: piece.tallyMarks() });
   gfx.draw(vp, dyn.view(), SKY);
   frameNo++;
   state.frame = frameNo;
@@ -345,9 +329,11 @@ function frame(ms) {
     if (faults.has('outside')) F.fetchOutside(); // FAULT outside: one fetch to another origin
   }
   if (startedHere && !marks.firstPlay && piece.W.started) {
-    // first play: walking with collisions, the roost's framing and lines ready, every sound (none) loaded
+    // first play: walking with collisions, the roost's framing ready, every sound (none) loaded
     marks.firstPlay = true;
-    performance.mark('m1:first-play');
+    // FAULT backdate-marks: m1:first-play stamped 500 ms before the moment it is made
+    if (faults.has('backdate-marks')) performance.mark('m1:first-play', { startTime: Math.max(0, performance.now() - 500) });
+    else performance.mark('m1:first-play');
     pushEvent({ type: 'first-play', frame: frameNo, time_ms: performance.now() });
   }
   if (faults.has('slow')) F.busyWait(25); // FAULT slow: a busy wait in every frame

@@ -1,5 +1,5 @@
 /* M1 probe, built from kit/harness/probe/src/ by kit/harness/node/tools/build-probe.mjs; don't edit it here.
-   harness 0.1.0; probe/src sha256 ebaeff34135c3a5042c2c291ab53137043147e02aca4008a3daef097507f63d3 */
+   harness 0.1.0; probe/src sha256 966f0f0a4efcc35f84944e4da3bd9204de1fd680eca26e5d5dddf03cb301fe1a */
 (() => {
   var __defProp = Object.defineProperty;
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
@@ -15,6 +15,9 @@
   var WINDOW_RAF_MS = 2e3;
   var WINDOW_RAF_TOLERANCE = 0.03;
   var DEFAULT_HZ = 120;
+  var RAF_CHECK_SLOW_MS = 1e3;
+  var RAF_CHECK_WINDOW_MS = 500;
+  var RAF_CHECK_MAX_STRETCHES = 20;
   var KEY_REPEAT_DELAY_MS = 500;
   var KEY_REPEAT_EVERY_MS = 33;
   var TAP_HOLD_MS = 80;
@@ -79,9 +82,6 @@
   var HOME_EXTRA_MS = 3e4;
   var DONE_WAIT_MS = 18e4;
   var FRAMING_WAIT_MS = 15e3;
-  var HELP_OFFER_WAIT_MS = 12e4;
-  var HELP_TARGET_WAIT_MS = 15e3;
-  var HELP_MAX_TAPS = 8;
   var STEP_DRAW_TIMEOUT_MS = 2e4;
   var HOOK_CALL_WAIT_MS = 2e4;
   var SETUP_FRAME_WAIT_MS = 1e4;
@@ -99,8 +99,6 @@
   var STICK_LOG_DELTA = 0.05;
   var G2_ANSWER_WAIT_MS = 1500;
   var G3_MOVE_HOLD_MS = 500;
-  var G12_MERGE_WAIT_MS = 6e3;
-  var G12_DECLINE_EXTRA_MS = 1e3;
   var CROP_SIZE = [480, 270];
   var ROOF_MARGIN_M = 0.6;
   var GROUND_MARGIN_M = 0.6;
@@ -251,311 +249,6 @@
       return new Promise((r) => this.fns.push(r));
     }
   };
-
-  // ../probe/src/kit.ts
-  var KIT_BASE = "/m1-kit/";
-  async function fetchBytes(path) {
-    const res = await fetch(path, { cache: "no-store", credentials: "same-origin" });
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-    return res.arrayBuffer();
-  }
-  async function sha256(buf) {
-    try {
-      const subtle = globalThis.crypto?.subtle;
-      if (!subtle) return null;
-      return hex(await subtle.digest("SHA-256", buf));
-    } catch {
-      return null;
-    }
-  }
-  async function fetchJson(path, missing) {
-    let buf;
-    try {
-      buf = await fetchBytes(path);
-    } catch (err) {
-      failRun(missing, String(err));
-    }
-    try {
-      return JSON.parse(new TextDecoder().decode(buf));
-    } catch {
-      failRun(`${missing.replace(/-missing$/, "")}-not-json`, path);
-    }
-  }
-  async function fetchKit() {
-    let buf;
-    try {
-      buf = await fetchBytes(`${KIT_BASE}kit-data.json`);
-    } catch (err) {
-      failRun("kit-data-missing", String(err));
-    }
-    let kit;
-    try {
-      kit = JSON.parse(new TextDecoder().decode(buf));
-    } catch {
-      failRun("kit-data-not-json");
-    }
-    if (!isObj(kit) || kit.format !== "m1-kit-data/1") failRun("kit-data-format", isObj(kit) ? kit.format : null);
-    const k = kit;
-    if (!isObj(k.n) || !isObj(k.window) || !isObj(k.ids) || !isObj(k.inputs) || !isObj(k.anchors)) failRun("kit-data-shape");
-    return { kit: k, sha256: await sha256(buf) };
-  }
-  async function fetchRoute(id) {
-    const data = await fetchJson(`${KIT_BASE}routes/${encodeURIComponent(id)}.json`, "route-file-missing");
-    if (!isObj(data) || data.format !== "m1-route/1" || !Array.isArray(data.parts) || !data.parts.length) failRun("route-file-format", id);
-    return data;
-  }
-  async function fetchBot() {
-    const data = await fetchJson(`${KIT_BASE}bot.json`, "bot-file-missing");
-    if (!isObj(data) || data.format !== "m1-bot/1" || !isObj(data.paths)) failRun("bot-file-format");
-    return data;
-  }
-  async function fetchG14() {
-    const data = await fetchJson(`${KIT_BASE}routes/g14.json`, "g14-file-missing");
-    if (!isObj(data) || data.format !== "m1-g14/1" || !Array.isArray(data.solids) || !Array.isArray(data.spots)) failRun("g14-file-format");
-    return data;
-  }
-  async function fetchGoldenJob(run2) {
-    const q = run2 ? `?run=${encodeURIComponent(run2)}` : "";
-    const data = await fetchJson(`${KIT_BASE}golden-job${q}`, "golden-job-missing");
-    if (!isObj(data) || data.format !== "m1-golden-job/1" || !Array.isArray(data.cases)) failRun("golden-job-format");
-    return data;
-  }
-  function need(kit, name) {
-    const v = kit.n?.[name];
-    if (typeof v !== "number" || !Number.isFinite(v)) failRun("kit-number-missing", name);
-    return v;
-  }
-  function anchor(kit, id) {
-    const a = kit.anchors?.[id] ?? kit.anchors?.[`anchor.${id}`];
-    if (!a || !Array.isArray(a.p) || a.p.length < 3) failRun("kit-anchor-missing", id);
-    return [a.p[0], a.p[1], a.p[2]];
-  }
-  function anchorYaw(kit, id) {
-    const a = kit.anchors?.[id] ?? kit.anchors?.[`anchor.${id}`];
-    return a && typeof a.yaw === "number" ? a.yaw : 0;
-  }
-  function keyFor(kit, action) {
-    const list = kit.inputs?.keys?.[action];
-    if (!Array.isArray(list)) return null;
-    const code = list.find((c) => typeof c === "string" && /^[A-Za-z][A-Za-z0-9]*$/.test(c));
-    return code ?? null;
-  }
-  function buttonFor(kit, action) {
-    const b = kit.inputs?.pad?.[action];
-    return typeof b === "number" && Number.isInteger(b) && b >= 0 && b < 17 ? b : null;
-  }
-  function anyFor(kit, device, action) {
-    const list = kit.inputs?.any?.[device];
-    return Array.isArray(list) && list.includes(action);
-  }
-  function groupId(g) {
-    if (g === "grass" || g === "long-grass") return "long-grass";
-    if (g === "roof" || g === "barrel") return g;
-    failRun("bad-group", g);
-  }
-  function captionTable(kit) {
-    const out = /* @__PURE__ */ new Map();
-    for (const [line, def] of Object.entries(kit.lines ?? {})) {
-      (def?.variants ?? []).forEach((v, i) => {
-        if (typeof v?.caption === "string" && v.caption.trim()) out.set(collapse(v.caption), { line, variant: i + 1 });
-      });
-    }
-    return out;
-  }
-  function collapse(s) {
-    return s.replace(/\s+/g, " ").trim();
-  }
-
-  // ../probe/src/captions.ts
-  var STYLE_KEYS = [
-    "color",
-    "font-weight",
-    "font-size",
-    "line-height",
-    "font-family",
-    "text-align",
-    "background-color",
-    "padding-top",
-    "padding-right",
-    "padding-bottom",
-    "padding-left",
-    "border-top-width",
-    "border-right-width",
-    "border-bottom-width",
-    "border-left-width",
-    "border-top-style",
-    "border-right-style",
-    "border-bottom-style",
-    "border-left-style",
-    "border-top-left-radius",
-    "border-top-right-radius",
-    "border-bottom-right-radius",
-    "border-bottom-left-radius",
-    "box-shadow",
-    "outline-style",
-    "outline-width",
-    "animation-name",
-    "animation-duration",
-    "transition-property",
-    "transition-duration",
-    "opacity",
-    "display",
-    "visibility",
-    "white-space",
-    "position",
-    "z-index"
-  ];
-  var SKIP = /* @__PURE__ */ new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TITLE", "HEAD", "META", "LINK"]);
-  function roots(page) {
-    const out = [document];
-    for (const r of page.shadowRoots) if (r.root) out.push(r.root);
-    return out;
-  }
-  function deepElementFromPoint(page, x, y) {
-    let el = document.elementFromPoint(x, y);
-    for (let depth = 0; el && depth < 32; depth++) {
-      const host = el;
-      const root = host.shadowRoot ?? page.shadowRoots.find((r) => r.host === host)?.root ?? null;
-      if (!root || typeof root.elementFromPoint !== "function") break;
-      const inner = root.elementFromPoint(x, y);
-      if (!inner || inner === host) break;
-      el = inner;
-    }
-    return el;
-  }
-  function asHitTarget(el, fn) {
-    const st = el.style;
-    if (!st || typeof st.setProperty !== "function") return fn();
-    let hadAttr = true;
-    let old = "";
-    let prio = "";
-    try {
-      hadAttr = el.hasAttribute("style");
-      old = st.getPropertyValue("pointer-events");
-      prio = st.getPropertyPriority("pointer-events");
-      st.setProperty("pointer-events", "auto", "important");
-    } catch {
-      return fn();
-    }
-    try {
-      return fn();
-    } finally {
-      try {
-        if (old) st.setProperty("pointer-events", old, prio);
-        else st.removeProperty("pointer-events");
-        if (!hadAttr && !el.getAttribute("style")) el.removeAttribute("style");
-      } catch {
-      }
-    }
-  }
-  function within2(inner, outer) {
-    let n = inner;
-    for (let depth = 0; n && depth < 4096; depth++) {
-      if (n === outer) return true;
-      const parent = n.parentNode;
-      n = parent instanceof ShadowRoot ? parent.host : parent;
-    }
-    return false;
-  }
-  function opacityChain(el) {
-    let o = 1;
-    let n = el;
-    for (let depth = 0; n && depth < 4096; depth++) {
-      const v = parseFloat(getComputedStyle(n).opacity);
-      if (Number.isFinite(v)) o *= v;
-      const parent = n.parentNode;
-      n = parent instanceof ShadowRoot ? parent.host : parent instanceof Element ? parent : null;
-    }
-    return o;
-  }
-  function makeCaptionSearch(kit, page) {
-    const table = captionTable(kit);
-    let minLen = Infinity;
-    let maxLen = 0;
-    for (const k of table.keys()) {
-      minLen = Math.min(minLen, k.length);
-      maxLen = Math.max(maxLen, k.length);
-    }
-    return function find() {
-      if (!table.size) return [];
-      const matches = [];
-      for (const root of roots(page)) {
-        let all;
-        try {
-          all = root.querySelectorAll("*");
-        } catch {
-          continue;
-        }
-        for (const el of all) {
-          if (SKIP.has(el.tagName)) continue;
-          const raw = el.textContent;
-          if (!raw || raw.length < minLen || raw.length > maxLen * 4 + 256) continue;
-          const text = collapse(raw);
-          const hit = table.get(text);
-          if (hit) matches.push({ el, line: hit.line, variant: hit.variant, text });
-        }
-      }
-      const inner = matches.filter((m) => !matches.some((o) => o !== m && o.el !== m.el && within2(o.el, m.el)));
-      const out = [];
-      for (const m of inner) {
-        const el = m.el;
-        const cs = getComputedStyle(el);
-        const style = {};
-        for (const k of STYLE_KEYS) style[k] = cut(cs.getPropertyValue(k), 300);
-        const r = el.getBoundingClientRect();
-        let textW = 0;
-        let lineCount = 0;
-        try {
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          textW = range.getBoundingClientRect().width;
-          const tops = [...range.getClientRects()].filter((q) => q.width > 0 && q.height > 0).map((q) => q.top).sort((a, b) => a - b);
-          for (let i = 0; i < tops.length; i++) if (i === 0 || tops[i] - tops[i - 1] > 4) lineCount++;
-        } catch {
-        }
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const hitEl = r.width > 0 && r.height > 0 ? asHitTarget(el, () => deepElementFromPoint(page, cx, cy)) : null;
-        const onTop = !!hitEl && within2(hitEl, el);
-        const displayed = el.getClientRects().length > 0 && (typeof el.checkVisibility !== "function" || el.checkVisibility());
-        const visible = displayed && cs.visibility === "visible" && opacityChain(el) === 1 && r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
-        out.push({
-          line: m.line,
-          variant: m.variant,
-          text: cut(m.text, 500),
-          style,
-          rect: [round3(r.left), round3(r.top), round3(r.width), round3(r.height)],
-          text_w: round3(textW),
-          lines: lineCount,
-          on_top: onTop,
-          visible
-        });
-      }
-      return out;
-    };
-  }
-  function visibleText(kit, page) {
-    let text = "";
-    try {
-      text = document.body ? document.body.innerText : "";
-    } catch {
-      text = "";
-    }
-    for (const r of page.shadowRoots) {
-      try {
-        for (const child of r.root.children) if (child instanceof HTMLElement) text += `
-${child.innerText}`;
-      } catch {
-      }
-    }
-    let flat = collapse(text);
-    if (kit) {
-      const captions = [...captionTable(kit).keys()].sort((a, b) => b.length - a.length);
-      for (const c of captions) if (c) flat = flat.split(c).join(" ");
-      flat = collapse(flat);
-    }
-    return cut(flat, TEXT_CUT_CHARS);
-  }
 
   // ../probe/src/ctx.ts
   function sleep(ctx, ms, ctl = ctx.ctl) {
@@ -732,6 +425,111 @@ ${child.innerText}`;
   }
   function readAge(ctx, r) {
     return ctx.rt.clock.stepped ? 0 : Math.max(0, nowMs() - r.t);
+  }
+
+  // ../probe/src/kit.ts
+  var KIT_BASE = "/m1-kit/";
+  async function fetchBytes(path) {
+    const res = await fetch(path, { cache: "no-store", credentials: "same-origin" });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.arrayBuffer();
+  }
+  async function sha256(buf) {
+    try {
+      const subtle = globalThis.crypto?.subtle;
+      if (!subtle) return null;
+      return hex(await subtle.digest("SHA-256", buf));
+    } catch {
+      return null;
+    }
+  }
+  async function fetchJson(path, missing) {
+    let buf;
+    try {
+      buf = await fetchBytes(path);
+    } catch (err) {
+      failRun(missing, String(err));
+    }
+    try {
+      return JSON.parse(new TextDecoder().decode(buf));
+    } catch {
+      failRun(`${missing.replace(/-missing$/, "")}-not-json`, path);
+    }
+  }
+  async function fetchKit() {
+    let buf;
+    try {
+      buf = await fetchBytes(`${KIT_BASE}kit-data.json`);
+    } catch (err) {
+      failRun("kit-data-missing", String(err));
+    }
+    let kit;
+    try {
+      kit = JSON.parse(new TextDecoder().decode(buf));
+    } catch {
+      failRun("kit-data-not-json");
+    }
+    if (!isObj(kit) || kit.format !== "m1-kit-data/1") failRun("kit-data-format", isObj(kit) ? kit.format : null);
+    const k = kit;
+    if (!isObj(k.n) || !isObj(k.window) || !isObj(k.ids) || !isObj(k.inputs) || !isObj(k.anchors)) failRun("kit-data-shape");
+    return { kit: k, sha256: await sha256(buf) };
+  }
+  async function fetchRoute(id) {
+    const data = await fetchJson(`${KIT_BASE}routes/${encodeURIComponent(id)}.json`, "route-file-missing");
+    if (!isObj(data) || data.format !== "m1-route/1" || !Array.isArray(data.parts) || !data.parts.length) failRun("route-file-format", id);
+    return data;
+  }
+  async function fetchBot() {
+    const data = await fetchJson(`${KIT_BASE}bot.json`, "bot-file-missing");
+    if (!isObj(data) || data.format !== "m1-bot/1" || !isObj(data.paths)) failRun("bot-file-format");
+    return data;
+  }
+  async function fetchG14() {
+    const data = await fetchJson(`${KIT_BASE}routes/g14.json`, "g14-file-missing");
+    if (!isObj(data) || data.format !== "m1-g14/1" || !Array.isArray(data.solids) || !Array.isArray(data.spots)) failRun("g14-file-format");
+    return data;
+  }
+  async function fetchGoldenJob(run2) {
+    const q = run2 ? `?run=${encodeURIComponent(run2)}` : "";
+    const data = await fetchJson(`${KIT_BASE}golden-job${q}`, "golden-job-missing");
+    if (!isObj(data) || data.format !== "m1-golden-job/1" || !Array.isArray(data.cases)) failRun("golden-job-format");
+    return data;
+  }
+  function need(kit, name) {
+    const v = kit.n?.[name];
+    if (typeof v !== "number" || !Number.isFinite(v)) failRun("kit-number-missing", name);
+    return v;
+  }
+  function anchor(kit, id) {
+    const a = kit.anchors?.[id] ?? kit.anchors?.[`anchor.${id}`];
+    if (!a || !Array.isArray(a.p) || a.p.length < 3) failRun("kit-anchor-missing", id);
+    return [a.p[0], a.p[1], a.p[2]];
+  }
+  function anchorYaw(kit, id) {
+    const a = kit.anchors?.[id] ?? kit.anchors?.[`anchor.${id}`];
+    return a && typeof a.yaw === "number" ? a.yaw : 0;
+  }
+  function keyFor(kit, action) {
+    const list = kit.inputs?.keys?.[action];
+    if (!Array.isArray(list)) return null;
+    const code = list.find((c) => typeof c === "string" && /^[A-Za-z][A-Za-z0-9]*$/.test(c));
+    return code ?? null;
+  }
+  function buttonFor(kit, action) {
+    const b = kit.inputs?.pad?.[action];
+    return typeof b === "number" && Number.isInteger(b) && b >= 0 && b < 17 ? b : null;
+  }
+  function anyFor(kit, device, action) {
+    const list = kit.inputs?.any?.[device];
+    return Array.isArray(list) && list.includes(action);
+  }
+  function groupId(g) {
+    if (g === "grass" || g === "long-grass") return "long-grass";
+    if (g === "roof" || g === "barrel") return g;
+    failRun("bad-group", g);
+  }
+  function collapse(s) {
+    return s.replace(/\s+/g, " ").trim();
   }
 
   // ../probe/src/input.ts
@@ -1853,94 +1651,6 @@ ${child.innerText}`;
       if (this.following(r).length) await this.homeFromHere();
       await this.waitDone();
     }
-    /**
-     * help-one and help-all (§5.6): stand still until a help-offer event, tap, then tap every r8_tap_ms up to
-     * together; then walk to target.at in the latest helpTarget answer and take that runaway home; again for
-     * every runaway (all) or stop after one.
-     */
-    async playHelp(all) {
-      const ctx = this.ctx;
-      this.halt();
-      this.leg = "wait-offer";
-      const from = ctx.rt.eventCount;
-      const offer = await untilEvent(ctx, (e) => e.type === "help-offer", from, HELP_OFFER_WAIT_MS, this.ctl);
-      if (!offer) {
-        ctx.log("probe", { kind: "no-help-offer", waited_ms: HELP_OFFER_WAIT_MS });
-        return;
-      }
-      this.leg = "taps";
-      const tapMs = need(ctx.kit, "r8_tap_ms");
-      for (let k = 0; k < HELP_MAX_TAPS; k++) {
-        await ctx.input.press("tap_tassel", { device: this.device, detail: { bot: "help", tap: k + 1 } });
-        const r = await this.tick();
-        if (r.s?.tassel?.help_level === 6) break;
-        await sleep(ctx, tapMs, this.ctl);
-        const r2 = await this.tick();
-        if (r2.s?.tassel?.help_level === 6) break;
-      }
-      for (let guard = 0; guard < 12; guard++) {
-        const r = await this.tick();
-        const lost = (Array.isArray(r.s?.gearlings) ? r.s.gearlings : []).filter((g) => g && g.state === "lost" && !(ctx.kit.ids.groups.home ?? []).includes(g.id));
-        if (!lost.length) break;
-        const target = await this.latestHelpTarget();
-        if (!target || !target.gearling) {
-          ctx.log("probe", { kind: "no-help-target", plan: this.plan });
-          break;
-        }
-        await this.takeHome(target.gearling, target.at);
-        if (!all) return;
-      }
-      if (all) {
-        const r = await this.tick();
-        if (this.following(r).length) await this.homeFromHere();
-        await this.waitDone();
-      }
-    }
-    /** The target of the latest helpTarget answer among the roost-core-call events (at in metres). */
-    async latestHelpTarget() {
-      const clock = this.ctx.rt.clock;
-      const t0 = clock.now();
-      for (; ; ) {
-        const calls = this.ctx.rt.eventsSince(0, (e) => e.type === "roost-core-call" && e.call === "helpTarget");
-        for (let i = calls.length - 1; i >= 0; i--) {
-          const ans = calls[i].e.answer;
-          if (!isObj(ans) || ans.ok !== true || !isObj(ans.target)) continue;
-          const t = ans.target;
-          const at = t.at;
-          if (!isObj(at) || typeof at.x !== "number" || typeof at.z !== "number") continue;
-          return { gearling: typeof t.gearling === "string" ? t.gearling : null, goal: String(t.goal), at: [at.x / 1e3, 0, at.z / 1e3] };
-        }
-        if (clock.now() - t0 > HELP_TARGET_WAIT_MS) return null;
-        await this.tick();
-      }
-    }
-    /** Walks to a runaway's group by its approach path, then at the target's at, and takes it home. */
-    async takeHome(id, at) {
-      const group = ["roof", "barrel", "long-grass"].find((g) => (this.ctx.kit.ids.groups[g] ?? []).includes(id));
-      if (!group) failRun("help-target-unknown", id);
-      this.leg = `help ${id}`;
-      if (group === "roof") {
-        await this.walk("roost-yard", this.path("roost-yard"), { stop: false, fromNearest: true });
-        await this.walk("yard-trellis", this.path("yard-trellis"), { stop: false });
-        await this.climbUp();
-        await this.walk("roof-pair", this.path("roof-pair"), { stop: false });
-        await this.chase(id);
-        await this.climbDown();
-        await this.walk("trellis-roost", this.path("trellis-roost"));
-      } else if (group === "barrel") {
-        await this.walk("roost-barrel", this.path("roost-barrel"), { stop: false, fromNearest: true });
-        await this.push();
-        await this.chase(id);
-        await this.walk("barrel-roost", this.path("barrel-roost"));
-      } else {
-        await this.walk("roost-grass", this.path("roost-grass"), { stop: false, fromNearest: true });
-        const latest = await this.latestHelpTarget() ?? { at, gearling: id, goal: "long-grass" };
-        await this.walk(`help-at ${id}`, { points: [latest.at], on: "ground", speed: "run" }, { stop: false });
-        await this.chase(id);
-        await this.walk("grass-roost", this.path("grass-roost"));
-      }
-      await this.waitHome();
-    }
   };
   async function playPlan(ctx, plan, ctl, device = ctx.device) {
     const bot = new Bot(ctx, ctl, plan, device);
@@ -1950,8 +1660,6 @@ ${child.innerText}`;
       if (ord) return await bot.playOrder([groupId(ord[1]), groupId(ord[2]), groupId(ord[3])]);
       const pair = /^pair:(roof|barrel|grass)\+(roof|barrel|grass)$/.exec(plan);
       if (pair) return await bot.playPair(groupId(pair[1]), groupId(pair[2]));
-      if (plan === "help-one") return await bot.playHelp(false);
-      if (plan === "help-all") return await bot.playHelp(true);
       failRun("unknown-plan", plan);
     } finally {
       ctx.input.releaseAll();
@@ -1984,6 +1692,16 @@ ${child.innerText}`;
     } catch {
     }
     return "";
+  }
+  function rendererOf(ctx) {
+    try {
+      const gl = ctx;
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      const v = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      return typeof v === "string" ? cut(v, 200) : null;
+    } catch {
+      return null;
+    }
   }
   function installPage(emit) {
     const w2 = window;
@@ -2021,8 +1739,9 @@ ${child.innerText}`;
         if (moments[p] !== null) fn();
         else deviceFns[p].push(fn);
       },
-      shadowRoots: [],
       marks: /* @__PURE__ */ new Map(),
+      marksMade: /* @__PURE__ */ new Map(),
+      marksSeen: /* @__PURE__ */ new Map(),
       onMark: () => {
       },
       visibility: () => document.visibilityState,
@@ -2069,7 +1788,8 @@ ${child.innerText}`;
           }
           if (!seen.has(key)) {
             seen.add(key);
-            emit.graphics("context", { canvas: kind, type: ty, given: !!ctx });
+            const renderer = ctx && ty === "webgl2" && !webgl2Given ? rendererOf(ctx) : void 0;
+            emit.graphics("context", { canvas: kind, type: ty, given: !!ctx, ...renderer !== void 0 ? { renderer } : {} });
           }
           if (ctx && ty === "webgl2" && !webgl2Given) {
             webgl2Given = true;
@@ -2086,11 +1806,15 @@ ${child.innerText}`;
       gpuCtor.prototype.requestAdapter = async function requestAdapter(...a) {
         const adapter = await orig.apply(this, a);
         try {
-          const info = adapter ? adapter.info : null;
+          const a2 = adapter;
+          const info = a2 ? a2.info : null;
+          const fallback = info && typeof info.isFallbackAdapter === "boolean" ? info.isFallbackAdapter : a2 && typeof a2.isFallbackAdapter === "boolean" ? a2.isFallbackAdapter : null;
           emit.graphics("adapter", {
             given: !!adapter,
             vendor: info ? cut(String(info.vendor ?? ""), 100) : null,
-            architecture: info ? cut(String(info.architecture ?? ""), 100) : null
+            architecture: info ? cut(String(info.architecture ?? ""), 100) : null,
+            description: info ? cut(String(info.description ?? ""), 200) : null,
+            fallback
           });
         } catch {
         }
@@ -2139,18 +1863,6 @@ ${child.innerText}`;
         transferred = true;
         emit.graphics("transfer", {});
         return out;
-      };
-    }
-    const elCtor = w2.Element;
-    if (elCtor?.prototype?.attachShadow) {
-      const orig = elCtor.prototype.attachShadow;
-      elCtor.prototype.attachShadow = function attachShadow(init) {
-        const root = orig.call(this, init);
-        try {
-          page.shadowRoots.push({ host: this, root });
-        } catch {
-        }
-        return root;
       };
     }
     const dialog = (name, answer) => function(message) {
@@ -2212,10 +1924,12 @@ ${child.innerText}`;
       list.push(fn);
       markFns.set(name, list);
     };
-    const seeMark = (name, at) => {
+    const seeMark = (name, at, by) => {
       if (page.marks.has(name)) return;
       page.marks.set(name, at);
-      emit.log("mark", { name, t: round3(at) });
+      const seenMs = nowMs();
+      page.marksSeen.set(name, { seen_ms: seenMs, by });
+      emit.log("mark", { name, t: round3(at), seen: round3(seenMs), by });
       for (const fn of markFns.get(name) ?? []) {
         try {
           fn(at);
@@ -2224,10 +1938,29 @@ ${child.innerText}`;
       }
       markFns.delete(name);
     };
+    const perfCtor = w2.Performance;
+    if (perfCtor?.prototype?.mark) {
+      const origMark = perfCtor.prototype.mark;
+      perfCtor.prototype.mark = function mark(...a) {
+        const madeMs = nowMs();
+        const entry = origMark.apply(this, a);
+        try {
+          const name = cut(typeof a[0] === "string" ? a[0] : String(a[0]), 200);
+          if (name.startsWith("m1:") && !page.marksMade.has(name)) {
+            const opt = a[1];
+            const startOpt = opt && typeof opt === "object" && typeof opt.startTime === "number" ? opt.startTime : null;
+            const startTime = entry && typeof entry.startTime === "number" ? entry.startTime : null;
+            page.marksMade.set(name, { made_ms: madeMs, start_option: startOpt, start_time: startTime });
+          }
+        } catch {
+        }
+        return entry;
+      };
+    }
     try {
       const po = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          if (entry.entryType === "mark") seeMark(cut(entry.name, 200), entry.startTime);
+          if (entry.entryType === "mark") seeMark(cut(entry.name, 200), entry.startTime, "observer");
           else if (entry.entryType === "resource") {
             const r = entry;
             if (ownPost(r.name)) continue;
@@ -2256,7 +1989,7 @@ ${child.innerText}`;
     }
     const pollMarks = () => {
       try {
-        for (const m of performance.getEntriesByType("mark")) seeMark(cut(m.name, 200), m.startTime);
+        for (const m of performance.getEntriesByType("mark")) seeMark(cut(m.name, 200), m.startTime, "poll");
       } catch {
       }
     };
@@ -2310,6 +2043,15 @@ ${child.innerText}`;
   // ../probe/src/loss.ts
   var MOMENTS = { "g6-loss-load": "load", "g6-loss-follow": "follow", "g6-loss-chimes": "chimes" };
   var wallNow = () => round3(performance.timeOrigin + nowMs());
+  function visibleText() {
+    let text = "";
+    try {
+      text = document.body ? document.body.innerText : "";
+    } catch {
+      text = "";
+    }
+    return cut(collapse(text), TEXT_CUT_CHARS);
+  }
   function lossLine(k, edge, n, s, text) {
     k.poster.line("loss", { edge, wall: wallNow(), n, s, text });
   }
@@ -2329,7 +2071,7 @@ ${child.innerText}`;
     k.ensureEnv();
     k.rt.drain();
     const read = k.rt.read;
-    lossLine(k, "before", k.rt.n, read ? read.s : null, visibleText(k.kit(), k.page));
+    lossLine(k, "before", k.rt.n, read ? read.s : null, visibleText());
     const rec = { moment, lost_wall: null, before_n: k.rt.n, event_from: k.rt.eventCount, url: location.href, load: k.load };
     k.poster.small = true;
     if (moment !== "load") await k.poster.flush(LOSS_FLUSH_MS);
@@ -2432,7 +2174,7 @@ ${child.innerText}`;
         if (b0 && next && next.n === sentN + 1 && moved(b0, next, kit)) {
           const wall = wallNow();
           ctx.poster.line("loss", { edge: "live", wall, n: next.n, s: null, text: null });
-          ctx.poster.line("loss", { edge: "after", wall, n: next.n, s: next.s, text: visibleText(kit, ctx.page) });
+          ctx.poster.line("loss", { edge: "after", wall, n: next.n, s: next.s, text: visibleText() });
           void ctx.poster.flush(5e3);
           ctx.summary.loss = { moment: rec.moment, way: ctx.load > 1 ? "reload" : "in-page", seconds: round3((wall - lostWall) / 1e3), load: ctx.load, probes: probe };
           return;
@@ -2548,6 +2290,13 @@ ${child.innerText}`;
       __publicField(this, "n", 0);
       /** The page time of the last drawn() call. */
       __publicField(this, "lastDrawnAt", -Infinity);
+      /** The rAF time (page ms) of the last drawn frame that had one: drawn(rafAt) gives no time before it. */
+      __publicField(this, "lastRaf", -Infinity);
+      /** drawn(rafAt) calls whose time the probe took (a worker's frame), and those it didn't (§5.1, gap 14). */
+      __publicField(this, "rafAtUsed", 0);
+      __publicField(this, "rafAtIgnored", 0);
+      /** Called with each drawn frame's n, rAF time (or null) and call time (the builder check's frames). */
+      __publicField(this, "frameListeners", []);
       __publicField(this, "ring", new Float64Array(FRAME_RING * 3));
       __publicField(this, "ringLen", 0);
       __publicField(this, "framesPostedAt", nowMs());
@@ -2562,12 +2311,8 @@ ${child.innerText}`;
       __publicField(this, "reads", 0);
       /** Post state lines (check, capture, and measure's post walk). */
       __publicField(this, "postStates");
-      /** Post captions (check runs). */
-      __publicField(this, "postCaptions");
       /** While above 0, read every drawn frame even in measure. */
       __publicField(this, "forceReads", 0);
-      /** Captions search, set by the run once kit data is in (check runs). */
-      __publicField(this, "captions", null);
       /** Thresholds for a frame at rest: g10_move_m and g10_turn_deg, from kit data. */
       __publicField(this, "rest", { move_m: 1e-3, turn_deg: 0.5 });
       __publicField(this, "events", []);
@@ -2587,7 +2332,6 @@ ${child.innerText}`;
       this.poster = opts.poster;
       this.logFn = opts.log;
       this.postStates = opts.mode !== "measure";
-      this.postCaptions = opts.mode === "check";
       this.pressChannel.port1.onmessage = () => this.runPresses();
       this.framesTimer = setInterval(() => {
         if (nowMs() - this.framesPostedAt >= FRAMES_POST_MS) this.postFrames();
@@ -2600,11 +2344,35 @@ ${child.innerText}`;
       if (k <= LOG_EVERY_KIND) this.logFn(level, k === LOG_EVERY_KIND ? { kind, msg, last_of_kind: true } : { kind, msg });
     }
     // ---- drawn() --------------------------------------------------------------------------------------------
-    /** What window.__m1probe.drawn() does while a route is set. */
-    drawn() {
+    /**
+     * What window.__m1probe.drawn(rafAt?) does while a route is set (§5.1). The frame's time is the rAF timestamp of the
+     * callback it runs in. A build that draws in a worker (its canvas transferred, so the page's path is worker) calls
+     * drawn(performance.timeOrigin + ts) on the main thread for each frame, ts being the worker's own rAF timestamp:
+     * outside a main-thread rAF callback, and only then, that time is the frame's, when it is a finite time no later than
+     * now and no earlier than the last drawn frame's (gap 14; review finding, 2026-11-05). Every other rafAt is ignored,
+     * so a main-thread build can't name its own frame times.
+     */
+    drawn(rafAt) {
       const callTs = nowMs();
-      const raf = this.page.rafTs();
+      let raf = this.page.rafTs();
+      if (rafAt !== void 0) {
+        const t = typeof rafAt === "number" ? rafAt - performance.timeOrigin : Number.NaN;
+        if (raf === null && this.page.path() === "worker" && Number.isFinite(t) && t <= callTs + 1e-3 && t >= this.lastRaf) {
+          raf = Math.min(t, callTs);
+          this.rafAtUsed++;
+        } else {
+          this.rafAtIgnored++;
+          this.note("drawn-raf-at-ignored", { given: typeof rafAt === "number" ? round3(rafAt) : typeof rafAt, in_raf: raf !== null, path: this.page.path(), last_raf: Number.isFinite(this.lastRaf) ? round3(this.lastRaf) : null, call: round3(callTs) });
+        }
+      }
+      if (raf !== null && raf > this.lastRaf) this.lastRaf = raf;
       const n = ++this.n;
+      for (const fn of this.frameListeners) {
+        try {
+          fn(n, raf, callTs);
+        } catch {
+        }
+      }
       this.lastDrawnAt = callTs;
       const i = this.ringLen % FRAME_RING * 3;
       this.ring[i] = n;
@@ -2634,14 +2402,6 @@ ${child.innerText}`;
         if (measureRead) r = this.readState(n);
         const drain = this.mode !== "measure" || callTs - this.lastDrainAt >= MEASURE_DRAIN_MS;
         if (drain) this.drain();
-        if (r && this.postCaptions && this.captions) {
-          try {
-            const found = this.captions(n);
-            this.poster.line("captions", { n, found });
-          } catch (err) {
-            this.note("captions", errText(err));
-          }
-        }
       }
       for (const w2 of this.drawnWaiters.splice(0)) {
         if (w2.timer) clearTimeout(w2.timer);
@@ -2984,7 +2744,7 @@ ${child.innerText}`;
   };
 
   // ../probe/src/post.ts
-  var UNLOAD_ORDER = ["env", "events", "loss", "log", "phases", "inputs", "graphics", "golden", "end", "state", "captions", "frames"];
+  var UNLOAD_ORDER = ["env", "events", "loss", "log", "phases", "inputs", "graphics", "golden", "end", "state", "frames"];
   var defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function gzip(text) {
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
@@ -3285,7 +3045,151 @@ ${child.innerText}`;
     }
   };
 
+  // ../probe/src/rafcheck.ts
+  var RafCheck = class {
+    constructor(expectHz, opts = {}) {
+      __publicField(this, "expectHz");
+      __publicField(this, "floorHz");
+      __publicField(this, "windowMs");
+      __publicField(this, "slowMs");
+      /** The callbacks the trailing window must hold to be at or above the floor. */
+      __publicField(this, "need");
+      __publicField(this, "wallOf");
+      __publicField(this, "onStretch");
+      __publicField(this, "times", []);
+      __publicField(this, "head", 0);
+      __publicField(this, "startAt", null);
+      __publicField(this, "closedAt", null);
+      __publicField(this, "armed", false);
+      __publicField(this, "slowSince", null);
+      __publicField(this, "minCount", 0);
+      __publicField(this, "callbacks", 0);
+      __publicField(this, "slowCount", 0);
+      __publicField(this, "longestMs", 0);
+      __publicField(this, "stretches", []);
+      this.expectHz = expectHz;
+      this.floorHz = expectHz * (1 - WINDOW_RAF_TOLERANCE);
+      this.windowMs = opts.windowMs ?? RAF_CHECK_WINDOW_MS;
+      this.slowMs = opts.slowMs ?? RAF_CHECK_SLOW_MS;
+      this.need = this.floorHz * this.windowMs / 1e3;
+      this.wallOf = opts.wallOf ?? ((t) => t);
+      this.onStretch = opts.onStretch ?? (() => {
+      });
+    }
+    /** Counting begins at page time t. The rate is judged once a whole window has passed. */
+    begin(t) {
+      if (this.startAt === null && this.closedAt === null) this.startAt = t;
+    }
+    get running() {
+      return this.startAt !== null && this.closedAt === null;
+    }
+    /** One rAF callback, at its timestamp (page ms). */
+    tick(ts) {
+      if (!this.running || ts < this.startAt) return;
+      this.callbacks++;
+      this.advance(ts);
+      this.times.push(ts);
+      this.judge(ts);
+    }
+    /** Counting ends at page time t; a stretch still below the floor then closes there, open. */
+    close(t) {
+      if (!this.running) return;
+      const end = Math.max(t, this.startAt);
+      this.advance(end);
+      if (this.slowSince !== null) this.endStretch(end, true);
+      this.closedAt = end;
+    }
+    summary() {
+      return {
+        expect_hz: this.expectHz,
+        floor_hz: round3(this.floorHz),
+        window_ms: this.windowMs,
+        slow_ms: this.slowMs,
+        from_ms: this.startAt === null ? null : round3(this.startAt),
+        to_ms: this.closedAt === null ? null : round3(this.closedAt),
+        callbacks: this.callbacks,
+        slow_count: this.slowCount,
+        longest_ms: round3(this.longestMs),
+        slow: this.stretches.slice()
+      };
+    }
+    count() {
+      return this.times.length - this.head;
+    }
+    // Each callback leaves the trailing window windowMs after its timestamp; those up to t leave in order.
+    advance(t) {
+      while (this.head < this.times.length && this.times[this.head] + this.windowMs <= t) {
+        const at = this.times[this.head] + this.windowMs;
+        this.arm(at);
+        this.head++;
+        this.judge(at);
+      }
+      this.arm(t);
+      if (this.head > 4096) {
+        this.times = this.times.slice(this.head);
+        this.head = 0;
+      }
+    }
+    // The window is full once a whole window has passed since counting began; it is judged from then on.
+    arm(t) {
+      if (this.armed) return;
+      const at = this.startAt + this.windowMs;
+      if (t < at) return;
+      this.armed = true;
+      this.judge(at);
+    }
+    judge(t) {
+      if (!this.armed) return;
+      const n = this.count();
+      if (n < this.need) {
+        if (this.slowSince === null) {
+          this.slowSince = t;
+          this.minCount = n;
+        } else if (n < this.minCount) this.minCount = n;
+      } else if (this.slowSince !== null) this.endStretch(t, false);
+    }
+    endStretch(t, open) {
+      const from = this.slowSince;
+      this.slowSince = null;
+      const ms = t - from;
+      if (ms <= this.slowMs) return;
+      this.slowCount++;
+      if (ms > this.longestMs) this.longestMs = ms;
+      const s = {
+        from_ms: round3(from),
+        to_ms: round3(t),
+        ms: round3(ms),
+        wall_from: round3(this.wallOf(from)),
+        wall_to: round3(this.wallOf(t)),
+        min_hz: round3(this.minCount * 1e3 / this.windowMs),
+        open
+      };
+      if (this.stretches.length < RAF_CHECK_MAX_STRETCHES) {
+        this.stretches.push(s);
+        this.onStretch(s);
+      }
+    }
+  };
+  function runRafCheck(check2, raf) {
+    const loop = (ts) => {
+      if (!check2.running) return;
+      check2.tick(ts);
+      raf(loop);
+    };
+    raf(loop);
+  }
+
   // ../probe/src/route.ts
+  function walkLimitMs(from, points, speed) {
+    let length = 0;
+    let prev = from;
+    for (const p of points) {
+      if (prev && isV3(p)) length += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+      if (isV3(p)) prev = p;
+    }
+    const secs = speed > 0 ? length / speed : 0;
+    return (secs * 2 + 15) * 1e3;
+  }
   function samplesFrom(samples, from) {
     const sorted = [...samples].sort((a, b) => a.t_ms - b.t_ms);
     if (!sorted.length) return [];
@@ -3393,6 +3297,9 @@ ${child.innerText}`;
     let doneAt = null;
     let botDone = part.bot === null;
     let botError = null;
+    const untilWalks = part.ms === null && part.bot === null && !r32 && (part.walk ?? []).length > 0;
+    const walks = [];
+    let timelineDone = false;
     const seenR3 = /* @__PURE__ */ new Set();
     let lastEvent = -1;
     const phaseState = (opts.phases ?? []).map((p) => ({ ...p, started: false }));
@@ -3428,9 +3335,17 @@ ${child.innerText}`;
       timeline.push({
         at: w2.at_ms,
         run: () => {
+          const walk = { at_ms: w2.at_ms, limit: partTime() + walkLimitMs(playerPos(ctx.rt.read), w2.points, w2.speed), settled: false };
+          walks.push(walk);
           void Promise.resolve().then(() => ctx.hook.puppet.walk(w2.points, w2.speed)).then(
-            (v) => ctx.log("probe", { kind: "puppet-walk", part: label, at_ms: w2.at_ms, settled: typeof v === "string" ? v : null, t: round3(partTime()) }),
-            (err) => ctx.log("error", { kind: "puppet-walk", part: label, error: errText(err) })
+            (v) => {
+              walk.settled = true;
+              ctx.log("probe", { kind: "puppet-walk", part: label, at_ms: w2.at_ms, settled: typeof v === "string" ? v : null, t: round3(partTime()) });
+            },
+            (err) => {
+              walk.settled = true;
+              ctx.log("error", { kind: "puppet-walk", part: label, error: errText(err) });
+            }
           );
         }
       });
@@ -3463,6 +3378,7 @@ ${child.innerText}`;
           ctx.log("error", { kind: "route-step", part: label, at: item.at, error: errText(err) });
         }
       }
+      timelineDone = true;
     })().catch((err) => {
       if (!(err instanceof Aborted)) ctx.log("error", { kind: "route-timeline", error: errText(err) });
     });
@@ -3510,7 +3426,11 @@ ${child.innerText}`;
       if (r32) end = cheerAt !== null && t >= cheerAt + r3AfterCheer && stills.every((s) => s.done) || t >= r3Max;
       else if (part.ms !== null) end = t >= part.ms && stills.every((s) => s.done || s.at > part.ms);
       else if (r7Tail) end = doneAt !== null && t >= doneAt + R7_TAIL_MS || botDone && doneAt === null;
-      else end = botDone;
+      else if (untilWalks) {
+        const late = walks.find((w2) => !w2.settled && t >= w2.limit);
+        if (late) ctx.log("probe", { kind: "walk-not-settled", part: label, at_ms: late.at_ms, limit_ms: round3(late.limit), t: round3(t) });
+        end = Boolean(late) || timelineDone && walks.every((w2) => w2.settled);
+      } else end = botDone;
       return { still, end };
     };
     try {
@@ -3804,19 +3724,15 @@ ${child.innerText}`;
     "g10-baseline",
     "g10-falls",
     "g10-jump",
-    "g12-ladder",
-    "g12-merge",
-    "g12-decline",
     "g14-sweep",
     "g14-spots-keys",
     "g14-spots-pad",
     "g14-spots-touch",
-    "g15-close",
     "k14-pointing",
     "builder-check"
   ];
   function routeNumber(id) {
-    const m = /^R([1-9])-[a-z0-9-]+$/.exec(id);
+    const m = /^R([1-9][0-9]*)-[a-z0-9-]+$/.exec(id);
     return m ? Number(m[1]) : null;
   }
   var wallNow2 = () => round3(performance.timeOrigin + nowMs());
@@ -3927,6 +3843,7 @@ ${child.innerText}`;
     for (let k = 1; k <= reps; k++) await measuredR9(ctx, k);
   }
   async function seqGpuLowest(ctx) {
+    await playRoute(ctx, routeFile(ctx, "R9-busiest"), { stepped: false, everyFrame: false, phases: [] });
     const reps = need(ctx.kit, "repeats");
     for (let k = 1; k <= reps; k++) await measuredR9(ctx, k);
   }
@@ -3942,15 +3859,30 @@ ${child.innerText}`;
     const wasPosting = ctx.rt.postStates;
     ctx.rt.postStates = true;
     let minM = Infinity;
+    let backOffM = Infinity;
+    let startM = null;
+    let last = null;
+    let stage = "back";
     const watch = (r) => {
       const p = playerPos(r);
-      if (p) minM = Math.min(minM, groundDist(p, post));
+      if (!p) return;
+      last = p;
+      if (stage === "back") backOffM = Math.min(backOffM, groundDist(p, from));
+      else minM = Math.min(minM, groundDist(p, post));
     };
     await ctx.phase("first-play-check", "start");
     const walks = [];
+    const now0 = ctx.rt.read ? playerPos(ctx.rt.read) : null;
+    if (now0) last = now0;
     try {
-      walks.push(await callHook(ctx, "puppet.walk(back off)", () => ctx.hook.puppet.walk([from], POST_WALK_SPEED)));
       ctx.rt.readListeners.push(watch);
+      walks.push(await callHook(ctx, "puppet.walk(back off)", () => ctx.hook.puppet.walk([from], POST_WALK_SPEED)));
+      const at = ctx.rt.read ? playerPos(ctx.rt.read) : null;
+      if (at) last = at;
+      const here = last;
+      startM = here ? groundDist(here, post) : null;
+      if (here) minM = Math.min(minM, groundDist(here, post));
+      stage = "post";
       walks.push(await callHook(ctx, "puppet.walk(at the post)", () => ctx.hook.puppet.walk([[post[0], start2[1], post[2]]], POST_WALK_SPEED)));
     } finally {
       ctx.rt.readListeners.splice(ctx.rt.readListeners.indexOf(watch), 1);
@@ -3965,6 +3897,9 @@ ${child.innerText}`;
       walks: walks.map((w2) => typeof w2 === "string" ? w2 : null),
       from: from.map(round3),
       min_m: Number.isFinite(minM) ? round3(minM) : null,
+      back_off_m: Number.isFinite(backOffM) ? round3(backOffM) : null,
+      start_m: startM === null ? null : round3(startM),
+      end_m: last ? round3(groundDist(last, post)) : null,
       post_min_m: need(kit, "post_min_m")
     };
   }
@@ -4043,12 +3978,6 @@ ${child.innerText}`;
         taps.push({ does: "jump", axis: o.axis, sent: s2, answered: !!ans });
         await untilRead(ctx, (x) => x.s?.player?.grounded === true, 5e3);
         await sleep(ctx, 300);
-      }
-      for (const o of offsets) {
-        const from = ctx.rt.eventCount;
-        const s3 = await tap("tap_tassel", o.d);
-        const ev = s3 ? await untilEvent(ctx, (e) => e.type === "roost-core-call" && e.call === "tapTassel", from, G2_ANSWER_WAIT_MS) : null;
-        taps.push({ does: "tap_tassel", axis: o.axis, sent: s3, answered: !!ev });
       }
       for (const o of offsets) {
         await doSetup(ctx, "at-roost");
@@ -4304,28 +4233,6 @@ ${child.innerText}`;
     }
     ctx.summary.jumps = results;
   }
-  async function seqG12(ctx, kind) {
-    await doSetup(ctx, "at-roost-help");
-    if (kind === "ladder") {
-      await playPlan(ctx, "help-all", ctx.ctl);
-      return;
-    }
-    const from = ctx.rt.eventCount;
-    const offer = await untilEvent(ctx, (e) => e.type === "help-offer", from, HELP_OFFER_WAIT_MS);
-    if (!offer) {
-      ctx.summary.g12 = { offer: false };
-      return;
-    }
-    if (kind === "merge") {
-      await ctx.input.press("tap_tassel", { detail: { g12: "merge", tap: 1 } });
-      await sleep(ctx, need(ctx.kit, "g12_merge_ms"));
-      await ctx.input.press("tap_tassel", { detail: { g12: "merge", tap: 2 } });
-      await sleep(ctx, G12_MERGE_WAIT_MS);
-    } else {
-      await sleep(ctx, need(ctx.kit, "offer_open_ms") + need(ctx.kit, "declined_quiet_ms") + G12_DECLINE_EXTRA_MS);
-    }
-    ctx.summary.g12 = { offer: true, kind };
-  }
   async function seqSweep(ctx) {
     const g14 = ctx.files.g14;
     if (!g14) failRun("g14-file-missing");
@@ -4340,16 +4247,6 @@ ${child.innerText}`;
       const r = await clock.stepOnce();
       if (clock.failure) failRun("step-failed", clock.failure);
       return r;
-    };
-    const still = async (name) => {
-      await step();
-      if (ctx.driver) {
-        try {
-          await ctx.driver({ type: "frame", n: ctx.rt.n, piece_ms: round3(clock.now()), still: { name, crops: [] } });
-        } catch (err) {
-          ctx.log("probe", { kind: "driver-frame", error: errText(err) });
-        }
-      }
     };
     try {
       for (const solid of g14.solids ?? []) {
@@ -4376,13 +4273,6 @@ ${child.innerText}`;
           );
           const limit = Math.ceil((length / speed * 2 + 15) * hz);
           for (let k = 0; k < limit && settled === null; k++) await step();
-          await still(`${solid.id}-${wi + 1}-auto`);
-          if (Array.isArray(walk.side_camera) && walk.side_camera.length) {
-            ctx.hook.camera.play(walk.side_camera);
-            await step();
-            await still(`${solid.id}-${wi + 1}-side`);
-            ctx.hook.camera.auto();
-          }
           results.push({ solid: solid.id, walk: wi + 1, settled: settled ?? "not settled", at: playerPos(ctx.rt.read)?.map(round3) ?? null });
         }
       }
@@ -4446,17 +4336,6 @@ ${child.innerText}`;
     }
     ctx.summary.spots = results;
   }
-  async function seqG15(ctx) {
-    const ids = Object.keys(ctx.kit.route_files ?? {}).filter((k) => k.startsWith("g15-"));
-    if (!ids.length) failRun("g15-files-missing");
-    for (const id of ids) {
-      const file = ctx.files.routes.get(id) ?? await fetchRoute(id);
-      await ctx.phase(id, "start");
-      await playRoute(ctx, file, { stepped: true, everyFrame: false });
-      await ctx.phase(id, "end");
-    }
-    ctx.summary.g15 = { moments: ids };
-  }
   async function seqK14(ctx) {
     const bot = ctx.files.bot;
     if (!bot) failRun("bot-file-missing");
@@ -4511,21 +4390,54 @@ ${child.innerText}`;
     const fp = await waitMark(ctx, "m1:first-play", BUILDER_MARK_WAIT_MS);
     marks.first_play_ms = fp === null ? null : round3(fp);
     marks.ok = fif !== null && fp !== null && started;
+    const capMs = need(kit, "frame_cap_ms");
     const times = [];
-    const t0 = nowMs();
-    let lastN = ctx.rt.n;
-    let last = null;
-    while (nowMs() - t0 < BUILDER_FRAMES_MS) {
-      await ctx.rt.nextDrawn(1e3);
-      if (ctx.rt.n !== lastN) {
-        lastN = ctx.rt.n;
-        const t = ctx.rt.lastDrawnAt;
-        if (last !== null) times.push(t - last);
-        last = t;
+    const callTimes = [];
+    let prevRaf = null;
+    let prevCall = null;
+    let sameRaf = 0;
+    let outside = 0;
+    let calls = 0;
+    const onFrame = (_n, raf, call) => {
+      calls++;
+      if (prevCall !== null) callTimes.push(call - prevCall);
+      prevCall = call;
+      if (raf === null) {
+        outside++;
+        return;
       }
+      if (prevRaf !== null) {
+        if (raf <= prevRaf) {
+          sameRaf++;
+          return;
+        }
+        times.push(raf - prevRaf);
+      }
+      prevRaf = raf;
+    };
+    ctx.rt.frameListeners.push(onFrame);
+    try {
+      const t0 = nowMs();
+      while (nowMs() - t0 < BUILDER_FRAMES_MS) await ctx.rt.nextDrawn(1e3);
+    } finally {
+      ctx.rt.frameListeners.splice(ctx.rt.frameListeners.indexOf(onFrame), 1);
     }
     const sorted = [...times].sort((a, b) => a - b);
-    const frames = { n: times.length, p50: pct(sorted, 0.5), p95: pct(sorted, 0.95), p99: pct(sorted, 0.99) };
+    const underCap = sorted.filter((v) => v < capMs).length;
+    const callSorted = [...callTimes].sort((a, b) => a - b);
+    const frames = {
+      n: times.length,
+      p50: pct(sorted, 0.5),
+      p95: pct(sorted, 0.95),
+      p99: pct(sorted, 0.99),
+      frame_cap_ms: capMs,
+      under_cap: underCap,
+      under_cap_share: sorted.length ? round3(underCap / sorted.length) : null,
+      same_raf: sameRaf,
+      outside_raf: outside,
+      drawn_calls: calls,
+      call_times: { n: callTimes.length, p50: pct(callSorted, 0.5), p95: pct(callSorted, 0.95), p99: pct(callSorted, 0.99) }
+    };
     const st = stateReport;
     const hookOk = !missing.length && !wrong.length && !!st && Array.isArray(st.missing) && !st.missing.length && Array.isArray(st.wrong_type) && !st.wrong_type.length && !eventsReport.missing.length && !eventsReport.wrong_type.length;
     const report = {
@@ -4573,9 +4485,6 @@ ${child.innerText}`;
     "g10-baseline": { modes: check, device: "keys", needs: [], run: (c) => seqG10(c, true) },
     "g10-falls": { modes: check, needs: [], run: seqFalls },
     "g10-jump": { modes: check, stepped: true, needs: ["bot"], run: seqJump },
-    "g12-ladder": { modes: check, needs: ["bot"], run: (c) => seqG12(c, "ladder") },
-    "g12-merge": { modes: check, needs: [], run: (c) => seqG12(c, "merge") },
-    "g12-decline": { modes: check, needs: [], run: (c) => seqG12(c, "decline") },
     "g14-sweep": { modes: check, stepped: true, needs: ["g14"], run: seqSweep },
     "g14-spots-keys": { modes: check, device: "keys", needs: ["g14", "bot"], run: seqSpots },
     // the bot steers, so it needs bot.json too
@@ -4583,7 +4492,6 @@ ${child.innerText}`;
     // the bot steers, so it needs bot.json too
     "g14-spots-touch": { modes: check, device: "touch", needs: ["g14", "bot"], run: seqSpots },
     // the bot steers, so it needs bot.json too
-    "g15-close": { modes: check, stepped: true, needs: ["g15"], run: seqG15 },
     "k14-pointing": { modes: check, device: "keys", needs: ["bot"], run: seqK14 },
     "builder-check": { modes: check, needs: [], run: seqBuilderCheck }
   };
@@ -4591,8 +4499,8 @@ ${child.innerText}`;
   function routeDef(id) {
     const n = routeNumber(id);
     if (n === null) return null;
-    const modes = n <= 6 ? ["capture"] : n === 8 ? ["capture", "check"] : ["capture", "check", "measure"];
-    return { modes, needs: n === 7 || n === 8 ? ["route", "bot"] : ["route"], run: seqRoute };
+    const modes = n <= 6 ? ["capture"] : n === 10 ? ["capture", "check"] : ["capture", "check", "measure"];
+    return { modes, needs: n === 7 ? ["route", "bot"] : ["route"], run: seqRoute };
   }
   function findSequence(id) {
     const def = TABLE[id] ?? routeDef(id);
@@ -4763,6 +4671,7 @@ ${child.innerText}`;
           rt.drain();
         } catch {
         }
+        if (rafCheck) rafCheck.close(nowMs());
         poster.pagehide();
       },
       pageshow: () => {
@@ -4783,7 +4692,8 @@ ${child.innerText}`;
     const goldenDone = new Latch();
     w.__m1probe = Object.freeze({
       version: PROBE_VERSION,
-      drawn: () => rt.drawn(),
+      // drawn(rafAt?): a worker build's frame time, used only outside a main-thread rAF callback (§5.1, gap 14)
+      drawn: (rafAt) => rafAt === void 0 ? rt.drawn() : rt.drawn(rafAt),
       golden: route === "golden" ? () => goldenJob.wait() : notGolden,
       goldenDone: (result) => {
         if (route !== "golden") return;
@@ -4820,6 +4730,16 @@ ${child.innerText}`;
         kit_sha256: kitSha
       });
     };
+    const rafCheck = plan.mode === "check" ? new RafCheck(sw.hz ?? DEFAULT_HZ, {
+      wallOf: (t) => performance.timeOrigin + t,
+      onStretch: (s) => logLine("probe", { kind: "raf-slow", expect_hz: rafCheck?.expectHz ?? null, floor_hz: rafCheck ? round3(rafCheck.floorHz) : null, ...s })
+    }) : null;
+    if (rafCheck) {
+      page.onMark("m1:first-interactive-frame", () => {
+        rafCheck.begin(nowMs());
+        runRafCheck(rafCheck, page.origRaf);
+      });
+    }
     const early = rafRate(page.origRaf).then((r) => {
       earlyHz = r.hz;
       return r;
@@ -4896,9 +4816,6 @@ ${child.innerText}`;
         const ids = routeNumber(route) !== null ? [route] : ["R7-playthrough", "R9-busiest"];
         for (const id of ids) files.routes.set(id, await fetchRoute(id));
       }
-      if (sequence.needs.includes("g15")) {
-        for (const id of Object.keys(kit.route_files ?? {}).filter((k) => k.startsWith("g15-"))) files.routes.set(id, await fetchRoute(id));
-      }
       if (sequence.needs.includes("bot")) files.bot = await fetchBot();
       if (sequence.needs.includes("g14")) files.g14 = await fetchG14();
       const found = await hookFound;
@@ -4915,7 +4832,6 @@ ${child.innerText}`;
       if (version !== kit.hook_version) {
         failRun("hook", { why: "version", got: typeof version === "string" ? cut(version, 64) : typeof version, want: kit.hook_version });
       }
-      if (plan.mode === "check") rt.captions = makeCaptionSearch(kit, page);
       const ctx = {
         sw,
         route,
@@ -5008,9 +4924,17 @@ ${child.innerText}`;
       }
     }
     ensureEnv();
+    if (rafCheck) {
+      rafCheck.close(nowMs());
+      summary.raf_check = rafCheck.summary();
+    }
     if (voided) summary.void_detail = voided.detail;
-    summary.counts = { drawn: rt.n, reads: rt.reads, events: rt.eventCount, raf_frames: page.rafFrames, errors: page.errors, csp_violations: page.cspViolations, dialogs: page.dialogs };
+    summary.counts = { drawn: rt.n, reads: rt.reads, events: rt.eventCount, raf_frames: page.rafFrames, errors: page.errors, csp_violations: page.cspViolations, dialogs: page.dialogs, raf_at_used: rt.rafAtUsed, raf_at_ignored: rt.rafAtIgnored };
     summary.marks = Object.fromEntries([...page.marks.entries()].map(([k, v2]) => [k, round3(v2)]));
+    summary.marks_made = Object.fromEntries(
+      [...page.marksMade.entries()].map(([k, v2]) => [k, { made_ms: round3(v2.made_ms), start_option: v2.start_option === null ? null : round3(v2.start_option), start_time: v2.start_time === null ? null : round3(v2.start_time) }])
+    );
+    summary.marks_seen = Object.fromEntries([...page.marksSeen.entries()].map(([k, v2]) => [k, { seen_ms: round3(v2.seen_ms), by: v2.by }]));
     rt.stop();
     poster.line("graphics", { t: round3(nowMs()), wall: wallNow3(), kind: "path", path: page.path() });
     const v = voided;

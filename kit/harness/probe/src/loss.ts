@@ -12,21 +12,35 @@ import {
   HOOK_WAIT_MS,
   LOSS_DRAIN_MS,
   LOSS_FLUSH_MS,
+  TEXT_CUT_CHARS,
 } from './consts.ts';
 import { playPlan } from './bot.ts';
-import { visibleText } from './captions.ts';
 import { type Ctx, doSetup, pressStart, sleep, untilEvent, untilRead, waitMark } from './ctx.ts';
-import { need } from './kit.ts';
+import { collapse, need } from './kit.ts';
 import type { Read, Runtime } from './modes.ts';
 import type { Poster } from './post.ts';
 import type { Hook, KitData } from './types.ts';
-import { Aborted, Ctl, errText, isV3, Latch, nowMs, round3, turnDeg } from './util.ts';
+import { Aborted, Ctl, cut, errText, isV3, Latch, nowMs, round3, turnDeg } from './util.ts';
 import { type Page, type PathName, writePosition } from './wrap.ts';
 
 export type Moment = 'load' | 'follow' | 'chimes';
 export const MOMENTS: Record<string, Moment> = { 'g6-loss-load': 'load', 'g6-loss-follow': 'follow', 'g6-loss-chimes': 'chimes' };
 
 export const wallNow = (): number => round3(performance.timeOrigin + nowMs());
+
+/**
+ * The page's visible text (§5.7, the recovery): the whole document.body.innerText, white space collapsed, cut to
+ * 2 KB. Kit 1.0.0 has no captions to take out of it (M4).
+ */
+export function visibleText(): string {
+  let text = '';
+  try {
+    text = document.body ? document.body.innerText : '';
+  } catch {
+    text = '';
+  }
+  return cut(collapse(text), TEXT_CUT_CHARS);
+}
 
 /** What a loss needs, before the run's context exists (the loading loss comes before the hook may). */
 export interface LossKit {
@@ -80,7 +94,7 @@ export async function loseNow(k: LossKit, moment: Moment): Promise<LossRecord> {
   k.ensureEnv();
   k.rt.drain();
   const read = k.rt.read;
-  lossLine(k, 'before', k.rt.n, read ? read.s : null, visibleText(k.kit(), k.page));
+  lossLine(k, 'before', k.rt.n, read ? read.s : null, visibleText());
   const rec: LossRecord = { moment, lost_wall: null, before_n: k.rt.n, event_from: k.rt.eventCount, url: location.href, load: k.load };
   k.poster.small = true;
   // The loading loss comes in the task the device moment queued (§5.7), so nothing is awaited before it; the
@@ -199,7 +213,7 @@ export async function recover(ctx: Ctx, rec: { moment: Moment; lost_wall: number
       if (b0 && next && next.n === sentN + 1 && moved(b0, next, kit)) {
         const wall = wallNow();
         ctx.poster.line('loss', { edge: 'live', wall, n: next.n, s: null, text: null });
-        ctx.poster.line('loss', { edge: 'after', wall, n: next.n, s: next.s, text: visibleText(kit, ctx.page) });
+        ctx.poster.line('loss', { edge: 'after', wall, n: next.n, s: next.s, text: visibleText() });
         void ctx.poster.flush(5000);
         ctx.summary.loss = { moment: rec.moment, way: ctx.load > 1 ? 'reload' : 'in-page', seconds: round3((wall - lostWall) / 1000), load: ctx.load, probes: probe };
         return;

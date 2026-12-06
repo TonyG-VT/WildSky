@@ -3,7 +3,7 @@
   "name": "create-throws-places-type",
   "about": "createRoost throws a TypeError: places given as a list",
   "covers": ["roost_core.interface[createRoost]"],
-  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":[],"t":0,"offers":true},
+  "create": {"perchCount":10,"homeAtStart":["gearling.01","gearling.02","gearling.03"],"places":[],"t":0,"offers":false},
   "create_throws": "TypeError",
   "steps": []
 }

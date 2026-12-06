@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Builds and tests kit/roost-core, the M1 roost's engine-free numbers, help and line queue",
+  "description": "Builds and tests kit/roost-core, the M1 roost's engine-free numbers and way, and the real game's help and line queue",
   "engines": {
     "node": ">=22"
   },

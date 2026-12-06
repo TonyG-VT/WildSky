@@ -1,6 +1,8 @@
 // Shapes the probe reads and writes. They follow kit/harness/DESIGN.md: §3 (kit data, route, bot and G14
 // files, with the server unit's changes 1, 2 and 5), §4 (the hook's state and events), §5 (the probe) and
-// kit/roost-core/DESIGN.md (the golden job and roost-core's answers).
+// kit/roost-core/DESIGN.md (the golden job and roost-core's answers). Brought to kit 1.0.0 on 2026-11-06: no
+// tap_tassel, lines, captions or help offers, Tassel's state is its position and tail, the tally has no drawn
+// marks, route parts may give moments, and G14's walks have no side camera.
 
 export type V3 = [number, number, number];
 export type XZ = [number, number];
@@ -13,11 +15,10 @@ export type Action =
   | 'walk'
   | 'jump'
   | 'call_tassel'
-  | 'tap_tassel'
   | 'skip_camera_help'
   | 'start';
 
-export type TouchDoes = 'start' | 'jump' | 'call_tassel' | 'tap_tassel' | 'skip_camera_help';
+export type TouchDoes = 'start' | 'jump' | 'call_tassel' | 'skip_camera_help';
 export type DeviceName = 'pad' | 'keys' | 'touch';
 export type ModeName = 'measure' | 'check' | 'capture';
 export type Group = 'home' | 'roof' | 'barrel' | 'long-grass';
@@ -45,7 +46,6 @@ export interface KitData {
     perches: string[];
     tally?: string[];
     groups: Record<Group, string[]>;
-    lines?: string[];
     sounds?: string[];
     anchors?: string[];
     setups: string[];
@@ -67,12 +67,10 @@ export interface KitData {
   };
   n: Record<string, number>;
   routes: Record<string, { kind: string; tiers: Tier[]; seconds: number | null; setups: string[] }>;
-  setups?: Record<string, { offers: boolean; reached: boolean; followers: string[] }>;
+  setups?: Record<string, { reached: boolean; followers: string[] }>;
   anchors: Record<string, { p: V3; yaw: number }>;
   perch_spots?: V3[];
   edge_points: V3[];
-  lines?: Record<string, { variants: { file: string; length_ms: number; caption: string }[] }>;
-  caption?: { color: string; background: string; weight: number; family: string; align: string };
   hook?: { state: Record<string, string>; events: Record<string, string | null> };
   shapes?: { tassel: Capsule; rafi: Capsule; player: Capsule; gearlings: Record<string, { gltf: string; node: string }> };
   route_files?: Record<string, string>;
@@ -106,12 +104,13 @@ export interface RouteCrop {
 export interface RoutePart {
   setup: string;
   tier: Tier;
-  ms: number | null; // null: until the bot's plan ends
+  ms: number | null; // null: until the bot's plan ends or the walk settles
   camera: { samples: CamSample[]; auto: [number, number][] } | null;
   walk: { at_ms: number; points: V3[]; speed: number }[];
   inputs: RouteInput[];
   bot: string | null;
   stills: { name: string; at_ms: number }[] | 'r3-events';
+  moments?: { name: string; at_ms: number }[]; // frames cut from the capture for critics judging by eye (R10-bakery's for K27), in the part's time
   crops: RouteCrop[];
 }
 
@@ -173,7 +172,7 @@ export type Verb = 'walk' | 'run' | 'climb' | 'auto-mantle' | 'climb-down' | 'pu
 export interface G14File {
   format: 'm1-g14/1';
   ground_sha256: string;
-  solids: { id: string; node: string; place: string; walks: { setup: string; points: V3[]; beyond: V3; side_camera: CamSample[] }[] }[];
+  solids: { id: string; node: string; place: string; walks: { setup: string; points: V3[]; beyond: V3 }[] }[];
   spots: { id: string; at: V3; verbs: Record<DeviceName, Verb[]>; there: BotPath[]; back: BotPath[] }[];
 }
 
@@ -203,12 +202,11 @@ export interface HookState {
   vis_points: V3[];
   bodies: { id: string; position: V3; facing: number }[];
   touch_targets: TouchTarget[];
-  tassel: { position: V3; tail: V3; help_level: number; offer: boolean; speaking: boolean };
+  tassel: { position: V3; tail: V3 };
   wind: { direction: V3; strength: number };
   gearlings: GearlingState[];
   perches: { id: string; full: boolean; glowing: boolean }[];
-  tally: { marks: number; number: number; drawn: { id: string; corners: [V3, V3, V3, V3] }[] };
-  line: { id: string | null; caption: boolean };
+  tally: { marks: number; number: number };
   render_size: [number, number];
   roost_core: unknown;
 }

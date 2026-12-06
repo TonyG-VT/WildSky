@@ -1,7 +1,7 @@
 {
  "format": "m1-bot/1",
  "about": "TEST VALUES ONLY, made by kit/harness/test/probe/make-placeholders.mjs on the placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is ground_sha256). A stand-in for the lead's kit/routes/ (kit/harness/DESIGN.md sections 3 and 15), so the formats, m1 kit-data --check and the probe's tests have something to run on. Not the lead's routes, which are made on the ground asset.",
- "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+ "ground_sha256": "85f6419815c2f48c7ae94a891da749b4e112bafa96bc4db0f805d2b9f2d365ed",
  "paths": {
   "start-roost": {
    "points": [

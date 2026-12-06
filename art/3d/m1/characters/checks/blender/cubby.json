@@ -1,0 +1,108 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/cubby.glb",
+ "name": "cubby",
+ "kind": "gearling",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.05,
+  "objects": {
+   "EMPTY": 3,
+   "MESH": 10
+  },
+  "meshes_blender": {
+   "body": 3782,
+   "eye.L": 546,
+   "eyelid.L": 786,
+   "eye.R": 546,
+   "eyelid.R": 786,
+   "key-collar": 578,
+   "key": 1145,
+   "cubby.collision": 24,
+   "wheel.L": 1826,
+   "wheel.R": 1826
+  },
+  "triangles_blender": 19392,
+  "triangles_gltf": 19392,
+  "vertices_blender": 11845,
+  "vertices_gltf": 11845,
+  "bones": 0,
+  "joints_gltf": 0,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 9,
+  "animations_gltf": 9,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "other_nodes": 0.0
+  },
+  "where": {
+   "other_nodes": "run t=0.503 eyelid.R"
+  },
+  "per_clip_worst_node_mm": {
+   "move": {
+    "other_nodes": 0.0
+   },
+   "perch": {
+    "other_nodes": 0.0
+   },
+   "park": {
+    "other_nodes": 0.0
+   },
+   "repark": {
+    "other_nodes": 0.0
+   },
+   "run": {
+    "other_nodes": 0.0
+   },
+   "drop": {
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "other_nodes": 0.0
+   },
+   "key_turn": {
+    "other_nodes": 0.0
+   },
+   "turn_on_spot": {
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes"
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.1592,
+   -0.16,
+   0.0
+  ],
+  "max": [
+   0.1592,
+   0.216,
+   0.32
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/cubby_1.jpg",
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/cubby_2.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "move",
+  "perch",
+  "park",
+  "repark",
+  "run",
+  "drop",
+  "blink",
+  "key_turn",
+  "turn_on_spot"
+ ],
+ "tiles": 40,
+ "engine": "BLENDER_EEVEE"
+}

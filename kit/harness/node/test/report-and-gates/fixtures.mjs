@@ -79,7 +79,7 @@ export function writeRun(root, meta, files = {}) {
     build: { name: build, staged: meta.staged ?? null },
     job: meta.job,
     sequence: meta.sequence,
-    browser: { name: browser, version: meta.browserVersion ?? (browser === 'chrome' ? '156.0.8078.80' : '26.0') },
+    browser: { name: browser, version: meta.browserVersion ?? (browser === 'chrome' ? '156.0.8078.80' : '26.0'), ...(browser === 'chrome' || browser === 'chromium' ? { sandbox: meta.sandbox === undefined ? { chrome: true, harness_sandboxed: false } : meta.sandbox } : {}) },
     tier,
     input: meta.input ?? null,
     mode: meta.mode ?? null,
@@ -167,15 +167,22 @@ export function intervals(n, { fastMs = 16.667, slow = 0, slowMs = 25 } = {}) {
   return out;
 }
 
-/** A warm run (job warm, sequence warm-measure) with its frames, graphics path, memory and conditions. */
-export function warmRun(root, kit, { browser = 'chrome', reps, path = 'webgpu', rerun_of = null, memory = { tab: [150e6, 160e6], gpu: [700e6, 760e6] }, soakMs = 2000 } = {}) {
-  const { frames, phases } = warmStreams(reps, { soakMs });
+/**
+ * A warm run (job warm, sequence warm-measure) with its frames, graphics path, memory and conditions (and events,
+ * and kit data served instead, if given). rows(frames, phases) may rewrite the frames stream's [n, raf, call] rows
+ * first (a second drawn() at a timestamp, one outside rAF).
+ */
+export function warmRun(root, kit, { browser = 'chrome', reps, path = 'webgpu', rerun_of = null, memory = { tab: [150e6, 160e6], gpu: [700e6, 760e6] }, soakMs = 2000, events = null, served = null, rows = null } = {}) {
+  const made = warmStreams(reps, { soakMs });
+  const phases = made.phases;
+  const frames = rows ? rows(made.frames, phases) : made.frames;
   return writeRun(
     root,
-    { job: 'warm', sequence: 'warm-measure', browser, kit, rerun_of, mode: 'measure' },
+    { job: 'warm', sequence: 'warm-measure', browser, kit, rerun_of, mode: 'measure', ...(served ? { kitServed: served } : {}) },
     {
       'probe/frames.ndjson': frames,
       'probe/phases.ndjson': phases,
+      ...(events ? { 'probe/events.ndjson': events } : {}),
       'probe/graphics.ndjson': [{ kind: 'path', path, t: 900 }],
       'probe/env.ndjson': [{ inner: [kit.data.window.w, kit.data.window.h], dpr: kit.data.window.dpr, load: 1, nav_type: 'navigate' }],
       'probe/end.ndjson': [endLine({ sequence: 'warm-measure', mode: 'measure', load: 1 })],
@@ -185,8 +192,8 @@ export function warmRun(root, kit, { browser = 'chrome', reps, path = 'webgpu', 
   );
 }
 
-/** A gpu run for a tier: one R9-busiest#k phase per median given. */
-export function gpuRun(root, kit, { tier = 'top', medians, rerun_of = null } = {}) {
+/** A gpu run for a tier: one R9-busiest#k phase per median given, and its frame cross-check (gpu.json cross_check). */
+export function gpuRun(root, kit, { tier = 'top', medians, rerun_of = null, cross = { pass: true } } = {}) {
   const phases = {};
   medians.forEach((m, i) => {
     phases[`R9-busiest#${i + 1}`] = { tier, median: m, p95: Math.round(m * 1.3 * 1000) / 1000, n: 2700, method: 'chrome-trace', traced_in: 'chrome' };
@@ -195,7 +202,7 @@ export function gpuRun(root, kit, { tier = 'top', medians, rerun_of = null } = {
     root,
     { job: 'gpu', sequence: tier === 'lowest' ? 'gpu-r9-lowest' : 'gpu-r9', tier, kit, rerun_of, mode: 'measure' },
     {
-      'gpu.json': { format: 'm1-gpu/1', tier, method: 'chrome-trace', phases, cross_check: { pass: true } },
+      'gpu.json': { format: 'm1-gpu/1', tier, method: 'chrome-trace', phases, cross_check: cross },
       'probe/end.ndjson': [endLine({ sequence: 'gpu-r9', mode: 'measure' })],
       'conditions.json': conditions(),
     },

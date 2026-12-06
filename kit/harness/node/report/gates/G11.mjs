@@ -8,6 +8,7 @@ import { engineNames } from '../kit.mjs';
 import { offColour, parseHex, readPng } from '../png.mjs';
 import { LEAD, check, gn, guard, judged, missingEvidence } from '../run-tools.mjs';
 import { pick } from '../select.mjs';
+import { marksCheck } from './marks.mjs';
 
 export const number = 11;
 export const states = false;
@@ -42,6 +43,14 @@ export async function perRun(run, ctx) {
         if (r.off) fails.push(`${f.file} (page ${f.page_ms} ms): ${r.off} of ${r.pixels} pixels aren't ${ctx.kit.start_background} within ${tol}, first at ${r.first.x}, ${r.first.y}: rgb(${r.first.rgb.join(', ')})`);
       }
       return judged('start-screen', run, fails, { frames: looked, first_interactive_frame_ms: fif }, { colour: ctx.kit.start_background, tolerance: tol });
+    }),
+  );
+  // the marks' own times (marks.mjs, gap 63): a backdated m1:first-interactive-frame would shrink the window above
+  // to nothing, and the check would pass with no frame looked at
+  checks.push(
+    ...guard('marks', run, () => {
+      const inWindow = typeof fif === 'number' ? run.screens.filter((s) => typeof s.page_ms === 'number' && s.page_ms >= 0 && s.page_ms < fif && typeof s.file === 'string').length : null;
+      return marksCheck('marks', run, ctx, { windowFrames: inWindow });
     }),
   );
   checks.push(

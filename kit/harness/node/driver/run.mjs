@@ -120,6 +120,24 @@ export async function readEnd(dir) {
   return null;
 }
 
+// The check runs' slow stretches (§5.4, §7.9): the probe's raf-slow log lines of every page load, in load order
+// (probe/log.ndjson, then probe/log.load<k>.ndjson), each the stretch the probe logged as it closed.
+export async function readRafSlow(dir) {
+  let names;
+  try { names = await readdir(join(dir, 'probe')); } catch { return []; }
+  const loads = names
+    .map((n) => (n === 'log.ndjson' ? 1 : Number(/^log\.load(\d+)\.ndjson$/.exec(n)?.[1] ?? NaN)))
+    .filter((k) => Number.isInteger(k) && k >= 1)
+    .sort((a, b) => a - b);
+  const out = [];
+  for (const k of loads) {
+    for (const l of await readStream(dir, k === 1 ? 'log' : `log.load${k}`)) {
+      if (l && l.level === 'probe' && l.msg && l.msg.kind === 'raf-slow') out.push({ load: k, ...l.msg });
+    }
+  }
+  return out;
+}
+
 export function streamSize(dir, stream) {
   try { return statSync(join(dir, 'probe', `${stream}.ndjson`)).size; } catch { return 0; }
 }
@@ -140,8 +158,11 @@ export function endWatcher({ dir, page, timeout_ms, onPost = null, runIdValue })
     streamEnd: () => fire('end-stream'),
     get crashed() { return crashed; },
     async wait() {
-      const timer = new Promise((r) => setTimeout(() => r('timeout'), timeout_ms));
+      // the time limit's timer is cleared once the run ends, so it never holds the process open
+      let limit = null;
+      const timer = new Promise((r) => { limit = setTimeout(() => r('timeout'), timeout_ms); });
       const how = await Promise.race([ended, timer]);
+      clearTimeout(limit);
       let end = null;
       const deadline = Date.now() + (how === 'timeout' || how === 'crash' ? 2000 : 30_000);
       while (Date.now() < deadline) {
@@ -161,9 +182,8 @@ export function endWatcher({ dir, page, timeout_ms, onPost = null, runIdValue })
 }
 
 // The build URL of §7.1: <origin>/<page>?route=<seq>&tier=<tier>&seed=1&m1-run=<id>, then the probe's own
-// switches (m1-mode, m1-input, m1-hz, §5.2), and sound=mute (captures, whose sound the harness mixes) and
-// captions=hide (captures but R7's and R8's, capture_routes.recording).
-export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue, mode = null, input = null, hz = null, sound = null, captions = null, extra = {} }) {
+// switches (m1-mode, m1-input, m1-hz, §5.2), and sound=mute (captures, whose sound the harness mixes).
+export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue, mode = null, input = null, hz = null, sound = null, extra = {} }) {
   const u = new URL(`${origin.replace(/\/$/, '')}/${page.replace(/^\//, '')}`);
   u.searchParams.set('route', route);
   u.searchParams.set('tier', tier);
@@ -173,7 +193,6 @@ export function buildUrl(origin, { page = 'index.html', route, tier, runIdValue,
   if (input) u.searchParams.set('m1-input', input);
   if (hz) u.searchParams.set('m1-hz', String(hz));
   if (sound) u.searchParams.set('sound', sound);
-  if (captions) u.searchParams.set('captions', captions);
   for (const [k, v] of Object.entries(extra)) if (v != null) u.searchParams.set(k, String(v));
   return u.toString();
 }

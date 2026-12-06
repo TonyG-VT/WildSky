@@ -1,0 +1,1265 @@
+[
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 116,
+   "weight_sum_worst": 1.1920928955078125e-07,
+   "triangles": 20039,
+   "animations": [
+    {
+     "index": 0,
+     "name": "mantle",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "fall",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "hand_cup",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "hand_flat_press",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "hand_grip",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "hand_open",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "hand_pinch",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "hand_point",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "hand_relaxed",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 9,
+     "name": "hand_soft_fist",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 10,
+     "name": "idle",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 11,
+     "name": "jump",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 12,
+     "name": "push",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 13,
+     "name": "run",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 14,
+     "name": "turn",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 15,
+     "name": "walk",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 16,
+     "name": "climb_down",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 17,
+     "name": "climb_off_bottom",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 18,
+     "name": "climb_off_top",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 19,
+     "name": "climb_on_bottom",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 20,
+     "name": "climb_on_top",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 21,
+     "name": "climb_up",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 42680044,
+   "meshes": 1,
+   "materials": 1,
+   "images": 3,
+   "skins": 1,
+   "accessors": 4038,
+   "generator": "Khronos glTF Blender I/O v5.2.41; clips and vis nodes added by aetherwild tools/art/m1/characters/assemble_skywright.py"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/rafi.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 84,
+   "weight_sum_worst": 1.1920928955078125e-07,
+   "triangles": 19665,
+   "animations": [
+    {
+     "index": 0,
+     "name": "chalk_cross",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "chalk_mark",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "chalk_write",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "cheer",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "clap",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "greet_01",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "hand_cup",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "hand_flat_press",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "hand_grip",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 9,
+     "name": "hand_open",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 10,
+     "name": "hand_pinch",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 11,
+     "name": "hand_point",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 12,
+     "name": "hand_relaxed",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 13,
+     "name": "hand_soft_fist",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 14,
+     "name": "idle",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 15,
+     "name": "jump",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 16,
+     "name": "look_around",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 17,
+     "name": "run",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 18,
+     "name": "standing_relax",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 19,
+     "name": "turn",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 20,
+     "name": "victory_celebration",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 21,
+     "name": "walk",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 22,
+     "name": "wave_goodbye_01",
+     "channels": 246,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 40279732,
+   "meshes": 1,
+   "materials": 1,
+   "images": 3,
+   "skins": 1,
+   "accessors": 3601,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 41,
+   "weight_sum_worst": 2.9802322387695312e-08,
+   "triangles": 59423,
+   "animations": [
+    {
+     "index": 0,
+     "name": "idle",
+     "channels": 65,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "point",
+     "channels": 66,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "look_left_right",
+     "channels": 67,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "happy_wiggle",
+     "channels": 67,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "blink",
+     "channels": 2,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 9444280,
+   "meshes": 15,
+   "materials": 3,
+   "images": 4,
+   "skins": 1,
+   "accessors": 284,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/cubby.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 13,
+   "triangles": 19392,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "park",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "repark",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "run",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "drop",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "turn_on_spot",
+     "channels": 9,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 3831052,
+   "meshes": 10,
+   "materials": 4,
+   "images": 3,
+   "skins": 0,
+   "accessors": 86,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/yawn.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 16,
+   "triangles": 25276,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 15,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 15,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "lap",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "doze",
+     "channels": 15,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "snore",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "wake",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "yawn",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "run",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "drop",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 9,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 10,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 3874964,
+   "meshes": 13,
+   "materials": 6,
+   "images": 4,
+   "skins": 0,
+   "accessors": 164,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/champ.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 14,
+   "triangles": 26796,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 9,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "excited",
+     "channels": 9,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "run",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "drop",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "toss",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "look_around",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "greet_nod",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 9,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 10469976,
+   "meshes": 11,
+   "materials": 8,
+   "images": 9,
+   "skins": 0,
+   "accessors": 93,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/boing.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 13,
+   "triangles": 13238,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "boing",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "idle",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "run",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "trellis",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "drop",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 5463532,
+   "meshes": 10,
+   "materials": 5,
+   "images": 7,
+   "skins": 0,
+   "accessors": 109,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/dandy.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 20,
+   "triangles": 11564,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 33,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "breeze",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "run",
+     "channels": 33,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "drop",
+     "channels": 33,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "float_down",
+     "channels": 30,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "perch",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 5721816,
+   "meshes": 17,
+   "materials": 8,
+   "images": 5,
+   "skins": 0,
+   "accessors": 216,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/nugget.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 11,
+   "triangles": 10394,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "happy",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "idle",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "peek",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "run",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "drop",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 5417316,
+   "meshes": 8,
+   "materials": 4,
+   "images": 3,
+   "skins": 0,
+   "accessors": 67,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/zoom.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 21,
+   "triangles": 11470,
+   "animations": [
+    {
+     "index": 0,
+     "name": "gust",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "lap",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "run",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "drop",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "oops",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "move",
+     "channels": 15,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "perch",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 5030660,
+   "meshes": 18,
+   "materials": 8,
+   "images": 5,
+   "skins": 0,
+   "accessors": 132,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/wag.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 18,
+   "triangles": 10689,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 27,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 18,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "bound",
+     "channels": 27,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "run",
+     "channels": 27,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "drop",
+     "channels": 27,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "tilt",
+     "channels": 9,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "sniff",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 4600296,
+   "meshes": 15,
+   "materials": 6,
+   "images": 3,
+   "skins": 0,
+   "accessors": 153,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/hike.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 17,
+   "triangles": 8256,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 24,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 21,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "lap",
+     "channels": 24,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "stretch_peer",
+     "channels": 27,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "run",
+     "channels": 15,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "drop",
+     "channels": 30,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 4210016,
+   "meshes": 14,
+   "materials": 6,
+   "images": 3,
+   "skins": 0,
+   "accessors": 141,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ },
+ {
+  "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tock.glb",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "notes": [],
+  "stats": {
+   "nonfinite_values": 0,
+   "nodes": 14,
+   "triangles": 8047,
+   "animations": [
+    {
+     "index": 0,
+     "name": "move",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 1,
+     "name": "perch",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 2,
+     "name": "listen",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 3,
+     "name": "run",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 4,
+     "name": "start_stop",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 5,
+     "name": "drop",
+     "channels": 12,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 6,
+     "name": "blink",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 7,
+     "name": "key_turn",
+     "channels": 3,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    },
+    {
+     "index": 8,
+     "name": "tick",
+     "channels": 6,
+     "missing_target_nodes": 0,
+     "nonfinite": 0
+    }
+   ],
+   "bytes": 4246344,
+   "meshes": 11,
+   "materials": 7,
+   "images": 3,
+   "skins": 0,
+   "accessors": 87,
+   "generator": "Khronos glTF Blender I/O v5.2.41"
+  }
+ }
+]

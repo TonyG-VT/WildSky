@@ -1,0 +1,1973 @@
+{
+ "format": "aetherwild.m1.assembly/1",
+ "made_by": "tools/art/m1/world/assemble.py",
+ "date": "2026-11-06",
+ "frame": "glTF axes, metres, +Y up; the origin is anchor.roost (the ground's origin), the roost faces +Z",
+ "spec": "/Users/tony.guillaro/ai-runs/m1-min/kit-0.12.0/m1-roost.yaml",
+ "trellis_spec": "/Users/tony.guillaro/Code/nerdy-games/.helpers/motion-proof/tools/anim/specs/trellis.json",
+ "movement": {
+  "run_speed_m_per_s.min": 3.5,
+  "run_speed_m_per_s.max": 5.0,
+  "jump_height_m.min": 0.7,
+  "jump_height_m.max": 1.0,
+  "auto_mantle_ledge_m.min": 0.5,
+  "auto_mantle_ledge_m.max": 1.3,
+  "step_up_m.max": 0.3,
+  "walkable_slope_deg.max": 35.0
+ },
+ "contents": [
+  {
+   "what": "haven-ground",
+   "file": "art/3d/m1/world/haven-ground.glb",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 55240,
+   "collision_nodes": 2
+  },
+  {
+   "what": "islet",
+   "file": "art/3d/m1/world/islet.glb",
+   "at": [
+    40.0,
+    -11.5,
+    -24.0
+   ],
+   "yaw_deg": 20.0,
+   "drawn_triangles": 3308,
+   "collision_nodes": 0
+  },
+  {
+   "what": "far-islands",
+   "file": "art/3d/m1/world/far-islands.glb",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 14392,
+   "collision_nodes": 0
+  },
+  {
+   "what": "roost-frame",
+   "file": "art/3d/m1/props/roost-frame/roost-frame.glb",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 15025,
+   "collision_nodes": 7
+  },
+  {
+   "what": "chalk-board",
+   "file": "art/3d/m1/props/chalk-board/chalk-board.glb",
+   "at": [
+    3.6,
+    0.0,
+    0.2
+   ],
+   "yaw_deg": -15.0,
+   "drawn_triangles": 7673,
+   "collision_nodes": 4
+  },
+  {
+   "what": "bakery",
+   "file": "art/3d/m1/props/bakery/bakery.glb",
+   "at": [
+    -17.0,
+    0.0,
+    0.0
+   ],
+   "yaw_deg": 90.0,
+   "drawn_triangles": 29713,
+   "collision_nodes": 89
+  },
+  {
+   "what": "trellis",
+   "file": "art/3d/m1/props/trellis/trellis.glb",
+   "at": [
+    -20.79,
+    0.03,
+    -2.6
+   ],
+   "yaw_deg": 90.0,
+   "drawn_triangles": 2708,
+   "collision_nodes": 3
+  },
+  {
+   "what": "barrel",
+   "file": "art/3d/m1/props/barrel/barrel.glb",
+   "at": [
+    26.2624,
+    1.0269,
+    13.0421
+   ],
+   "yaw_deg": -90.0,
+   "drawn_triangles": 6244,
+   "collision_nodes": 13
+  },
+  {
+   "what": "dock",
+   "file": "art/3d/m1/props/dock/dock.glb",
+   "at": [
+    24.0,
+    0.0,
+    13.0
+   ],
+   "yaw_deg": 90.0,
+   "drawn_triangles": 18428,
+   "collision_nodes": 48
+  },
+  {
+   "what": "collision-post",
+   "file": "art/3d/m1/props/collision-post/collision-post.glb",
+   "at": [
+    -2.0,
+    0.0,
+    12.0
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 252,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.01",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    -1.28,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.02",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    -0.64,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.03",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    0.0,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.04",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    0.64,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.05",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    1.28,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.06",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    -1.28,
+    0.4,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.07",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    -0.64,
+    0.4,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.08",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    0.0,
+    0.4,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.09",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    0.64,
+    0.4,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "perch.10",
+   "file": "art/3d/m1/props/perch/perch.glb",
+   "at": [
+    1.28,
+    0.4,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 80,
+   "collision_nodes": 1
+  },
+  {
+   "what": "gearling.01",
+   "file": "art/3d/gearlings/cubby.glb",
+   "at": [
+    -1.28,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 19380,
+   "collision_nodes": 1,
+   "pose": "perch",
+   "spot": "roost-frame:perch-spot.01"
+  },
+  {
+   "what": "gearling.02",
+   "file": "art/3d/gearlings/yawn.glb",
+   "at": [
+    -0.64,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 25212,
+   "collision_nodes": 1,
+   "pose": "perch",
+   "spot": "roost-frame:perch-spot.02"
+  },
+  {
+   "what": "gearling.03",
+   "file": "art/3d/gearlings/champ.glb",
+   "at": [
+    0.0,
+    1.2,
+    -0.2745
+   ],
+   "yaw_deg": 0.0,
+   "drawn_triangles": 26784,
+   "collision_nodes": 1,
+   "pose": "perch",
+   "spot": "roost-frame:perch-spot.03"
+  },
+  {
+   "what": "gearling.04",
+   "file": "art/3d/gearlings/boing.glb",
+   "at": [
+    -21.535,
+    3.6109,
+    -1.75
+   ],
+   "yaw_deg": 90.0,
+   "drawn_triangles": 13174,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.04"
+  },
+  {
+   "what": "gearling.05",
+   "file": "art/3d/gearlings/dandy.glb",
+   "at": [
+    -21.335,
+    3.6109,
+    -3.4
+   ],
+   "yaw_deg": 90.0,
+   "drawn_triangles": 11500,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.05"
+  },
+  {
+   "what": "gearling.06",
+   "file": "art/3d/gearlings/nugget.glb",
+   "at": [
+    26.2624,
+    1.5069,
+    13.0421
+   ],
+   "yaw_deg": -90.0,
+   "drawn_triangles": 10330,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "barrel:spot.inside"
+  },
+  {
+   "what": "gearling.07",
+   "file": "art/3d/gearlings/zoom.glb",
+   "at": [
+    -2.5,
+    -0.0283,
+    -17.5
+   ],
+   "yaw_deg": 20.0,
+   "drawn_triangles": 11458,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.07"
+  },
+  {
+   "what": "gearling.08",
+   "file": "art/3d/gearlings/wag.glb",
+   "at": [
+    1.5,
+    0.0327,
+    -17.0
+   ],
+   "yaw_deg": -25.0,
+   "drawn_triangles": 10677,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.08"
+  },
+  {
+   "what": "gearling.09",
+   "file": "art/3d/gearlings/hike.glb",
+   "at": [
+    2.0,
+    0.088,
+    -21.0
+   ],
+   "yaw_deg": 10.0,
+   "drawn_triangles": 8244,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.09"
+  },
+  {
+   "what": "gearling.10",
+   "file": "art/3d/gearlings/tock.glb",
+   "at": [
+    -1.5,
+    0.0953,
+    -21.5
+   ],
+   "yaw_deg": -15.0,
+   "drawn_triangles": 8035,
+   "collision_nodes": 1,
+   "pose": "rest",
+   "spot": "anchor.gearling.10"
+  },
+  {
+   "what": "skywright",
+   "file": "/Users/tony.guillaro/ai-runs/hands/fix-5/r6/final7/sky_final7.glb",
+   "at": "moved for each render (see renders)"
+  }
+ ],
+ "import_check": {
+  "props_root_vs_place_node_largest": 1.19e-07,
+  "prop_markers_vs_their_anchors_largest_m": 1.97e-06
+ },
+ "checks": {
+  "passed": 18,
+  "failed": 0,
+  "results": [
+   {
+    "id": "C1",
+    "what": "every anchor in the spec's layout.anchors (with anchor.far.2 and on, as placed) and every placement node in layout.placing is in haven-ground.glb once, with exactly its name, and no other file of the piece has a node of that name",
+    "ok": true,
+    "numbers": {
+     "anchors": 27,
+     "far_islands": [
+      "anchor.far.1",
+      "anchor.far.2",
+      "anchor.far.3",
+      "anchor.far.4"
+     ],
+     "placement_nodes": [
+      "place.roost-frame",
+      "place.chalk-board",
+      "place.bakery",
+      "place.trellis",
+      "place.barrel",
+      "place.dock",
+      "place.collision-post",
+      "place.islet"
+     ],
+     "missing": [],
+     "more_than_once": [],
+     "other_place_nodes": [],
+     "other_anchor_nodes": [],
+     "in_other_files": []
+    }
+   },
+   {
+    "id": "C2",
+    "what": "the nine nodes that come from the props sit exactly where the props put them (place node x the prop's marker, in float64)",
+    "ok": true,
+    "numbers": {
+     "nodes": {
+      "place.trellis": {
+       "at": [
+        -20.79,
+        0.03,
+        -2.6
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb trellis.mount",
+       "off_mm": 0.0002
+      },
+      "anchor.trellis_bottom": {
+       "at": [
+        -20.79,
+        0.03,
+        -2.6
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb spot.trellis_bottom",
+       "off_mm": 0.0002
+      },
+      "anchor.trellis_top": {
+       "at": [
+        -20.835,
+        3.61088,
+        -2.6
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb spot.trellis_top",
+       "off_mm": 0.0002
+      },
+      "anchor.yard_gate": {
+       "at": [
+        -17.2,
+        0.03,
+        0.0
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb spot.yard_gate",
+       "off_mm": 0.0007
+      },
+      "anchor.gearling.04": {
+       "at": [
+        -21.535,
+        3.61088,
+        -1.75
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb spot.gearling.04",
+       "off_mm": 0.0014
+      },
+      "anchor.gearling.05": {
+       "at": [
+        -21.335,
+        3.61088,
+        -3.4
+       ],
+       "yaw_deg": 90.0,
+       "from": "place.bakery x bakery.glb spot.gearling.05",
+       "off_mm": 0.002
+      },
+      "place.barrel": {
+       "at": [
+        26.26241,
+        1.02692,
+        13.0421
+       ],
+       "yaw_deg": -90.0,
+       "from": "place.dock x dock.glb spot.barrel",
+       "off_mm": 0.0004
+      },
+      "anchor.barrel": {
+       "at": [
+        26.26241,
+        1.02692,
+        13.0421
+       ],
+       "yaw_deg": -90.0,
+       "from": "place.dock x dock.glb spot.barrel",
+       "off_mm": 0.0004
+      },
+      "anchor.chalk_board": {
+       "at": [
+        3.62265,
+        0.822,
+        0.28969
+       ],
+       "yaw_deg": -15.0,
+       "from": "place.chalk-board x chalk-board.glb spot.chalk_board",
+       "off_mm": 0.0001
+      }
+     },
+     "largest_offset_mm": 0.002,
+     "largest_rotation_difference": 1.69e-07
+    }
+   },
+   {
+    "id": "C3",
+    "what": "every collision node in every file of the piece (ground, props, perch, Gearlings) is closed: every edge has its opposite, none repeated, the volume positive (it faces outward)",
+    "ok": true,
+    "numbers": {
+     "closed_collision_nodes_per_file": {
+      "art/3d/m1/world/haven-ground.glb": 2,
+      "art/3d/m1/world/islet.glb": 0,
+      "art/3d/m1/world/far-islands.glb": 0,
+      "art/3d/m1/props/roost-frame/roost-frame.glb": 7,
+      "art/3d/m1/props/chalk-board/chalk-board.glb": 4,
+      "art/3d/m1/props/bakery/bakery.glb": 89,
+      "art/3d/m1/props/trellis/trellis.glb": 3,
+      "art/3d/m1/props/barrel/barrel.glb": 13,
+      "art/3d/m1/props/dock/dock.glb": 48,
+      "art/3d/m1/props/collision-post/collision-post.glb": 1,
+      "art/3d/m1/props/perch/perch.glb": 1,
+      "art/3d/gearlings/boing.glb": 1,
+      "art/3d/gearlings/champ.glb": 1,
+      "art/3d/gearlings/cubby.glb": 1,
+      "art/3d/gearlings/dandy.glb": 1,
+      "art/3d/gearlings/hike.glb": 1,
+      "art/3d/gearlings/nugget.glb": 1,
+      "art/3d/gearlings/tock.glb": 1,
+      "art/3d/gearlings/wag.glb": 1,
+      "art/3d/gearlings/yawn.glb": 1,
+      "art/3d/gearlings/zoom.glb": 1
+     },
+     "total": 178,
+     "not_closed": []
+    }
+   },
+   {
+    "id": "C4",
+    "what": "nothing floats or sinks: every base point of every prop (its collision's vertices at its base level), each perch's underside where its beam is under it (a plate on a beam), and every Gearling's lowest points are within 2 cm of what they stand on",
+    "ok": true,
+    "numbers": {
+     "largest_gap_or_depth_m": 0.0068,
+     "pieces": {
+      "roost-frame": {
+       "on": "the deck",
+       "base_points": 8,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "haven-ground": 8
+       }
+      },
+      "chalk-board": {
+       "on": "the deck and the plaza",
+       "base_points": 4,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "haven-ground": 4
+       }
+      },
+      "bakery": {
+       "on": "its pad",
+       "base_points": 73,
+       "highest_gap_m": 0.0,
+       "deepest_m": -0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "haven-ground": 73
+       }
+      },
+      "trellis": {
+       "on": "the yard's paving",
+       "base_points": 4,
+       "highest_gap_m": -0.0,
+       "deepest_m": -0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "bakery": 4
+       }
+      },
+      "barrel": {
+       "on": "the dock's deck",
+       "base_points": 32,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "dock": 32
+       }
+      },
+      "dock": {
+       "on": "its pad (its land end)",
+       "base_points": 138,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "haven-ground": 138
+       }
+      },
+      "collision-post": {
+       "on": "the ground at the start",
+       "base_points": 64,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "with_nothing_under": 0,
+       "standing_on": {
+        "haven-ground": 64
+       }
+      },
+      "perch.01": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.high.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.02": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.high.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.03": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.high.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.04": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.high.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.05": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.high.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.06": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.low.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.07": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.low.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.08": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.low.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.09": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.low.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "perch.10": {
+       "on": "its roost-frame beam",
+       "underside_samples": 121,
+       "resting_share": 0.455,
+       "highest_gap_m": 0.0,
+       "deepest_m": 0.0,
+       "resting_on": {
+        "roost-frame.beam.low.collision": 55
+       },
+       "base_y": -0.06
+      },
+      "gearling.01": {
+       "on": "roost-frame:perch-spot.01",
+       "pose": "perch",
+       "contact_points": 64,
+       "highest_gap_m": 0.0038,
+       "deepest_m": 0.0
+      },
+      "gearling.02": {
+       "on": "roost-frame:perch-spot.02",
+       "pose": "perch",
+       "contact_points": 132,
+       "highest_gap_m": 0.0041,
+       "deepest_m": -0.0
+      },
+      "gearling.03": {
+       "on": "roost-frame:perch-spot.03",
+       "pose": "perch",
+       "contact_points": 60,
+       "highest_gap_m": 0.0046,
+       "deepest_m": 0.0
+      },
+      "gearling.04": {
+       "on": "anchor.gearling.04",
+       "pose": "rest",
+       "contact_points": 129,
+       "highest_gap_m": 0.0023,
+       "deepest_m": 0.0
+      },
+      "gearling.05": {
+       "on": "anchor.gearling.05",
+       "pose": "rest",
+       "contact_points": 110,
+       "highest_gap_m": 0.0047,
+       "deepest_m": 0.0
+      },
+      "gearling.06": {
+       "on": "barrel:spot.inside",
+       "pose": "rest",
+       "contact_points": 7,
+       "highest_gap_m": 0.0047,
+       "deepest_m": -0.0
+      },
+      "gearling.07": {
+       "on": "anchor.gearling.07",
+       "pose": "rest",
+       "contact_points": 349,
+       "highest_gap_m": 0.0058,
+       "deepest_m": -0.0026
+      },
+      "gearling.08": {
+       "on": "anchor.gearling.08",
+       "pose": "rest",
+       "contact_points": 206,
+       "highest_gap_m": 0.0068,
+       "deepest_m": -0.0019
+      },
+      "gearling.09": {
+       "on": "anchor.gearling.09",
+       "pose": "rest",
+       "contact_points": 219,
+       "highest_gap_m": 0.0034,
+       "deepest_m": -0.0016
+      },
+      "gearling.10": {
+       "on": "anchor.gearling.10",
+       "pose": "rest",
+       "contact_points": 70,
+       "highest_gap_m": 0.0054,
+       "deepest_m": -0.0001
+      }
+     },
+     "intended_below_the_base": "the dock's stone piers (down to 0.76 m below the stairs' foot, over the island's edge) and the bakery's paving footing (0.05 m) reach below their props' base level by design (the props report); their vertices are not base points"
+    }
+   },
+   {
+    "id": "C5",
+    "what": "every pad is flat under its prop: over each prop's footprint (its base's extent, every 0.1 m) the ground's collision and its drawn surface vary by at most 2 cm",
+    "ok": true,
+    "numbers": {
+     "largest_range_m": 0.0,
+     "props": {
+      "roost-frame": {
+       "footprint_m": [
+        3.8,
+        0.53
+       ],
+       "samples": 234,
+       "on_ground": 234,
+       "collision_height_range_m": 0.0,
+       "surface_height_range_m": null,
+       "height_m": 0.0
+      },
+      "chalk-board": {
+       "footprint_m": [
+        0.35,
+        0.35
+       ],
+       "samples": 16,
+       "on_ground": 16,
+       "collision_height_range_m": 0.0,
+       "surface_height_range_m": null,
+       "height_m": 0.0
+      },
+      "bakery": {
+       "footprint_m": [
+        7.19,
+        15.41
+       ],
+       "samples": 11160,
+       "on_ground": 11160,
+       "collision_height_range_m": 0.0,
+       "surface_height_range_m": 0.0,
+       "height_m": 0.0
+      },
+      "dock": {
+       "footprint_m": [
+        1.85,
+        0.84
+       ],
+       "samples": 171,
+       "on_ground": 171,
+       "collision_height_range_m": 0.0,
+       "surface_height_range_m": 0.0,
+       "height_m": 0.0
+      },
+      "collision-post": {
+       "footprint_m": [
+        0.3,
+        0.3
+       ],
+       "samples": 9,
+       "on_ground": 9,
+       "collision_height_range_m": 0.0,
+       "surface_height_range_m": 0.0,
+       "height_m": 0.0
+      }
+     }
+    }
+   },
+   {
+    "id": "C6",
+    "what": "the paths meet the yard's gate gap and the dock's land end: path cobbles across the whole 1.5 m gap just outside the gate, the gap clear, and the roost-dock path running onto the dock's paved pad in front of the stairs",
+    "ok": true,
+    "numbers": {
+     "gate": {
+      "samples": 93,
+      "materials": {
+       "m1-path": 93
+      },
+      "clear_width_m_at_0.3_0.6_0.9_m": [
+       1.5,
+       1.5,
+       1.5
+      ]
+     },
+     "dock": {
+      "samples_before_the_stairs_foot": 39,
+      "materials": {
+       "m1-path": 39
+      },
+      "stairs_width_m": 1.897,
+      "path_end": [
+       21.8,
+       13.0
+      ],
+      "path_end_inside_the_pad_by_m": 0.8
+     }
+    }
+   },
+   {
+    "id": "C7",
+    "what": "walkable slopes: the paths, the plaza, the roost's deck, the pads, the yard, the roof part, the bakery's floor and the dock's deck and treads are at most 30 degrees; the bank's slope is 15 to 20 degrees",
+    "ok": true,
+    "numbers": {
+     "at_most_30": {
+      "paths": {
+       "samples": 1600,
+       "steepest_deg": 2.88
+      },
+      "plaza": {
+       "samples": 1522,
+       "steepest_deg": 0.0
+      },
+      "deck (under the roost)": {
+       "samples": 713,
+       "steepest_deg": 0.0
+      },
+      "pads (bakery, dock)": {
+       "samples": 3690,
+       "steepest_deg": 0.0
+      },
+      "yard": {
+       "nodes": [
+        "bakery.yard.collision"
+       ],
+       "top_faces": 2,
+       "steepest_deg": 0.0
+      },
+      "roof part (the stone top)": {
+       "nodes": [
+        "bakery.roof_part.collision"
+       ],
+       "top_faces": 2,
+       "steepest_deg": 0.0
+      },
+      "floor, door step and threshold": {
+       "nodes": [
+        "bakery.floor.collision",
+        "bakery.door_step.collision",
+        "bakery.door_threshold.collision"
+       ],
+       "top_faces": 6,
+       "steepest_deg": 0.0
+      },
+      "dock deck": {
+       "nodes": [
+        "dock.deck.collision"
+       ],
+       "top_faces": 2,
+       "steepest_deg": 0.0
+      },
+      "dock stairs' treads": {
+       "nodes": [
+        "dock.stair.1.collision",
+        "dock.stair.2.collision",
+        "dock.stair.3.collision"
+       ],
+       "top_faces": 6,
+       "steepest_deg": 0.0
+      }
+     },
+     "bank": {
+      "band": "x 13 to 20, z -36 to -16 (its full slope; it eases to flat over 2 m at each end, as planned)",
+      "samples": 2349,
+      "min_deg": 16.83,
+      "median_deg": 18.32,
+      "max_deg": 19.33,
+      "at_anchor.bank_deg": 18.06
+     },
+     "walkable_limit_deg": 35.0
+    }
+   },
+   {
+    "id": "C8",
+    "what": "the stone wall is too high to jump or mantle over: wall.collision's top at least 2.5 m (mantle 1.3 + jump 1.0 + 0.2) over the highest ground within 3 m of its inner faces, and no prop within 12 m of them from which a running jump and a mantle reach that top (with 0.2 m to spare)",
+    "ok": true,
+    "numbers": {
+     "wall_collision_top_y": 9.5,
+     "drawn_wall_top_y": 2.7,
+     "highest_ground_within_3_m_y": 0.143,
+     "over_it_m": 9.357,
+     "needs_m": 2.5,
+     "props_that_reach_over_it": {},
+     "highest_reach_at_the_walls": {
+      "prop": "bakery",
+      "node": "bakery.ridge.01.collision",
+      "top_y": 5.569,
+      "to_the_wall_m": 5.11,
+      "feet_at_the_wall_y": 4.97,
+      "feet_plus_mantle_y": 6.27,
+      "under_the_wall_top_by_m": 3.23
+     },
+     "highest_standable_prop_top_within_12_m": {
+      "prop": "bakery",
+      "node": "bakery.chimney.collision",
+      "top_y": 7.0,
+      "to_the_wall_m": 6.2,
+      "highest_reach_anywhere_y": 9.3,
+      "under_the_wall_top_by_m": 0.2
+     },
+     "arc": "a running jump at 5.0 m/s, 1.0 m high, gravity 9.81 m/s2; a mantle reaches 1.3 m",
+     "bakery_main_roof": {
+      "walkable_collision_top_faces_deg": {
+       "ridge": [
+        0.0
+       ],
+       "slab": [
+        30.0
+       ],
+       "tiles": [
+        23.5
+       ]
+      },
+      "steeper_faces_between_the_tile_courses_up_to_m": 0.046,
+      "slab_top_beside_the_stone_tops_back_right_corner_y": 3.704,
+      "step_from_the_stone_top_m": 0.093
+     }
+    }
+   },
+   {
+    "id": "C9",
+    "what": "the dock's low rails can be stepped over (at most the 0.3 m step-up; the spec leaves them off the solids for that) and the yard's low wall cannot (the spec lists it among the solids)",
+    "ok": true,
+    "numbers": {
+     "step_up_m": 0.3,
+     "dock_rails_over_the_deck_m": {
+      "dock.rail.1.collision": 0.25,
+      "dock.rail.2.collision": 0.25,
+      "dock.rail.3.collision": 0.25
+     },
+     "yard_wall_and_gate": {
+      "bakery.gate_pillar.left.collision": {
+       "over_the_paving_m": 0.97,
+       "over_the_ground_m": 1.0
+      },
+      "bakery.gate_pillar.right.collision": {
+       "over_the_paving_m": 0.97,
+       "over_the_ground_m": 1.0
+      },
+      "bakery.yard_wall.front-left.collision": {
+       "over_the_paving_m": 0.77,
+       "over_the_ground_m": 0.8
+      },
+      "bakery.yard_wall.front-right.collision": {
+       "over_the_paving_m": 0.77,
+       "over_the_ground_m": 0.8
+      },
+      "bakery.yard_wall.left.collision": {
+       "over_the_paving_m": 0.77,
+       "over_the_ground_m": 0.8
+      },
+      "bakery.yard_wall.right.collision": {
+       "over_the_paving_m": 0.77,
+       "over_the_ground_m": 0.8
+      }
+     },
+     "yard_wall_in_the_mantle_range": true,
+     "mantle_range_m": [
+      0.5,
+      1.3
+     ],
+     "note": "the yard wall (0.77 m over the paving, 0.8 m over the ground) is inside the auto-mantle range, so a player can climb onto it as well as walk through the gate; the spec doesn't forbid it (the props report lists it)"
+    }
+   },
+   {
+    "id": "C10",
+    "what": "the placed trellis matches the trellis spec within 1 mm: its 17 rungs, the two rails and their run past the roof, the brackets, the wall face behind it and the stone top with its coping (in place.trellis's frame, the bakery measured by ray casts on its drawn meshes and its collision)",
+    "ok": true,
+    "numbers": {
+     "largest_off_mm": {
+      "rungs": 0.0,
+      "rails": 0.0,
+      "brackets": 0.0,
+      "wall face (drawn)": 0.0,
+      "roof top (drawn)": 0.0,
+      "roof slab underside over the wall face (drawn)": 0.0,
+      "coping's front face (drawn)": 0.0,
+      "wall face (collision)": 0.0,
+      "roof top (collision)": 0.0,
+      "roof slab underside over the wall face (collision)": 0.0,
+      "coping's front face (collision)": 0.0
+     },
+     "measured": 182,
+     "sizes": {
+      "stone_top_open_depth_m": 2.415,
+      "spec_roof_depth_m": 2.4,
+      "stone_top_width_m": 2.615,
+      "wing_face_width_m": 2.5,
+      "spec_wall_width_m": 3.2,
+      "rung_ends_x_m": [
+       -0.25,
+       0.25
+      ]
+     },
+     "worst_items": {
+      "rungs": {
+       "what": "rung.01 top",
+       "got": 0.21064,
+       "spec": 0.21064,
+       "off_mm": 0.0
+      },
+      "rails": {
+       "what": "rail.L centre, across",
+       "got": 0.25,
+       "spec": 0.25,
+       "off_mm": -0.0
+      },
+      "brackets": {
+       "what": "bracket.L.0.35 height",
+       "got": 0.35,
+       "spec": 0.35,
+       "off_mm": -0.0
+      },
+      "wall face (drawn)": {
+       "what": "x -1.0 y 0.3",
+       "got": 0.16,
+       "spec": 0.16,
+       "off_mm": -0.0
+      },
+      "roof top (drawn)": {
+       "what": "x -1.0 z -0.1",
+       "got": 3.58088,
+       "spec": 3.58088,
+       "off_mm": -0.0
+      },
+      "roof slab underside over the wall face (drawn)": {
+       "what": "x -1.0",
+       "got": 3.50088,
+       "spec": 3.50088,
+       "off_mm": -0.0
+      },
+      "coping's front face (drawn)": {
+       "what": "x -1.0",
+       "got": 0.045,
+       "spec": 0.045,
+       "off_mm": 0.0
+      },
+      "wall face (collision)": {
+       "what": "x -1.0 y 0.3",
+       "got": 0.16,
+       "spec": 0.16,
+       "off_mm": -0.0
+      },
+      "roof top (collision)": {
+       "what": "x -1.0 z -0.1",
+       "got": 3.58088,
+       "spec": 3.58088,
+       "off_mm": -0.0
+      },
+      "roof slab underside over the wall face (collision)": {
+       "what": "x -1.0",
+       "got": 3.50088,
+       "spec": 3.50088,
+       "off_mm": -0.0
+      },
+      "coping's front face (collision)": {
+       "what": "x -1.0",
+       "got": 0.045,
+       "spec": 0.045,
+       "off_mm": 0.0
+      }
+     }
+    }
+   },
+   {
+    "id": "C11",
+    "what": "the roof's walkable part is reached from the trellis's top as the spec's roof is: the top rung's top level with the stone top, the coping 0.045 m behind the rungs (C10), the rails standing 0.737 m above it with the spec's opening between them, and a clear landing behind the coping (no collision 1.6 m up, the stone top under it)",
+    "ok": true,
+    "numbers": {
+     "opening_between_the_rails_collision_m": 0.47,
+     "spec_opening_m": 0.47,
+     "rails_above_the_top_m": [
+      0.737,
+      0.737
+     ],
+     "landing_points": 40,
+     "landing_blocked": [],
+     "landing_on": [
+      "bakery.roof_part.collision"
+     ],
+     "roof_part_m": [
+      2.415,
+      2.615
+     ],
+     "roof_part_area_m2": 6.32,
+     "spec_test_roof_m": [
+      3.2,
+      2.4
+     ],
+     "anchor.trellis_top_y": 3.61088,
+     "spot.trellis_top_y": 3.61088
+    }
+   },
+   {
+    "id": "C12",
+    "what": "the two roof Gearling anchors sit on the stone top (within 1 mm of its collision), each Gearling's footprint at least 0.2 m from every edge, clear of the trellis's landing and with 2 m of headroom",
+    "ok": true,
+    "numbers": {
+     "gearlings": {
+      "gearling.04": {
+       "anchor": [
+        -21.535,
+        3.6109,
+        -1.75
+       ],
+       "on": "bakery.roof_part.collision",
+       "height_off_mm": 0.0,
+       "footprint_m": [
+        0.14,
+        0.138
+       ],
+       "margins_to_the_edges_m": {
+        "left": 0.45,
+        "right": 2.025,
+        "front (the coping)": 0.625,
+        "back (the gable)": 1.652
+       },
+       "headroom_2_m_clear": true,
+       "to_the_trellis_axis_m": 0.775,
+       "clear_of_the_landing": true
+      },
+      "gearling.05": {
+       "anchor": [
+        -21.335,
+        3.6109,
+        -3.4
+       ],
+       "on": "bakery.roof_part.collision",
+       "height_off_mm": 0.0,
+       "footprint_m": [
+        0.307,
+        0.303
+       ],
+       "margins_to_the_edges_m": {
+        "left": 2.008,
+        "right": 0.301,
+        "front (the coping)": 0.338,
+        "back (the gable)": 1.773
+       },
+       "headroom_2_m_clear": true,
+       "to_the_trellis_axis_m": 0.643,
+       "clear_of_the_landing": true
+      }
+     },
+     "apart_m": 1.662
+    }
+   },
+   {
+    "id": "C13",
+    "what": "the islet is out of reach: 6 to 12 m lower than the edge and 10 to 15 m out from it, farther than a running jump carries, and with no collision",
+    "ok": true,
+    "numbers": {
+     "across_m": 8.31,
+     "gap_from_the_rim_m": 10.54,
+     "middle_from_the_rim_m": 14.81,
+     "lower_than_the_rim_m": 8.37,
+     "jump_reach_m": 9.17,
+     "jump": "5.0 m/s, 1.0 m high, gravity 9.81 m/s2, falling 8.37 m",
+     "gravity_at_which_it_would_reach_m_s2": 7.43,
+     "islet_collision_nodes": 0
+    }
+   },
+   {
+    "id": "C14",
+    "what": "the edge points run every metre along the whole walkable edge, apart from the three stretches where the harness's straight walk out would hit a solid; the harness's fall test passes from every point with every prop's collision in place (3 m inland is walkable ground, the walk 2 m out past the edge is clear for a 0.3 m capsule, nothing within 3 m below)",
+    "ok": true,
+    "numbers": {
+     "points": 112,
+     "same_as_layout": true,
+     "spacing_m": [
+      1.0,
+      1.0
+     ],
+     "gaps_along_the_rim_m": [
+      [
+       109.5,
+       114.5
+      ]
+     ],
+     "rim_m": 120.14,
+     "left_out": {
+      "by the left wall's end": [
+       0.0,
+       2.1
+      ],
+      "at the dock's land end (z)": [
+       10.6,
+       14.85
+      ],
+      "by the front wall's end (z)": [
+       18.8,
+       20.6
+      ]
+     },
+     "fall_tests": 112,
+     "failing": [],
+     "setup_walk_in_from_anchor.grass_far_blocked": [],
+     "note": "the walk in is the setup's straight line from anchor.grass_far; a blocked one is reported, not failed (the harness steers its walks)"
+    }
+   },
+   {
+    "id": "C15",
+    "what": "the ten perch spots sit at the spec's layout (roost.perches.layout: columns x -1.28 to 1.28, rows 1.2 and 0.4 m) within 1 cm, in fill order, each facing +Z, in anchor.roost's frame (the ground's origin)",
+    "ok": true,
+    "numbers": {
+     "largest_off_cm": 0.0,
+     "largest_yaw_deg": 0.0,
+     "anchor.roost_is_the_origin": true,
+     "z_m": -0.2745,
+     "spots": {
+      "perch-spot.01": {
+       "at": [
+        -1.28,
+        1.2,
+        -0.2745
+       ],
+       "spec_x_y": [
+        -1.28,
+        1.2
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.02": {
+       "at": [
+        -0.64,
+        1.2,
+        -0.2745
+       ],
+       "spec_x_y": [
+        -0.64,
+        1.2
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.03": {
+       "at": [
+        0.0,
+        1.2,
+        -0.2745
+       ],
+       "spec_x_y": [
+        0.0,
+        1.2
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.04": {
+       "at": [
+        0.64,
+        1.2,
+        -0.2745
+       ],
+       "spec_x_y": [
+        0.64,
+        1.2
+       ],
+       "off_cm": [
+        -0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.05": {
+       "at": [
+        1.28,
+        1.2,
+        -0.2745
+       ],
+       "spec_x_y": [
+        1.28,
+        1.2
+       ],
+       "off_cm": [
+        -0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.06": {
+       "at": [
+        -1.28,
+        0.4,
+        -0.2745
+       ],
+       "spec_x_y": [
+        -1.28,
+        0.4
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.07": {
+       "at": [
+        -0.64,
+        0.4,
+        -0.2745
+       ],
+       "spec_x_y": [
+        -0.64,
+        0.4
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.08": {
+       "at": [
+        0.0,
+        0.4,
+        -0.2745
+       ],
+       "spec_x_y": [
+        0.0,
+        0.4
+       ],
+       "off_cm": [
+        0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.09": {
+       "at": [
+        0.64,
+        0.4,
+        -0.2745
+       ],
+       "spec_x_y": [
+        0.64,
+        0.4
+       ],
+       "off_cm": [
+        -0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      },
+      "perch-spot.10": {
+       "at": [
+        1.28,
+        0.4,
+        -0.2745
+       ],
+       "spec_x_y": [
+        1.28,
+        0.4
+       ],
+       "off_cm": [
+        -0.0,
+        0.0
+       ],
+       "yaw_deg": 0.0
+      }
+     }
+    }
+   },
+   {
+    "id": "C16",
+    "what": "the barrel holds every Gearling, the largest included, inside its cavity (clear of its staves, drawn and collision, at every height, and below the rim)",
+    "ok": true,
+    "numbers": {
+     "cavity_floor_y": 1.5069,
+     "depth_m": 0.47,
+     "inner_radius_m": {
+      "collision": {
+       "floor": 0.348,
+       "min": 0.2821,
+       "rim": 0.2821
+      },
+      "drawn": {
+       "floor": 0.355,
+       "min": 0.2797,
+       "rim": 0.2846
+      }
+     },
+     "largest_by_box_volume": "gearling.01",
+     "gearlings": {
+      "gearling.04": {
+       "height_m": 0.398,
+       "widest_from_its_axis_m": 0.08,
+       "clear_of_the_staves_m": {
+        "collision": 0.228,
+        "drawn": 0.229
+       },
+       "below_the_rim_m": 0.072,
+       "fits": true
+      },
+      "gearling.03": {
+       "height_m": 0.334,
+       "widest_from_its_axis_m": 0.174,
+       "clear_of_the_staves_m": {
+        "collision": 0.149,
+        "drawn": 0.151
+       },
+       "below_the_rim_m": 0.136,
+       "fits": true
+      },
+      "gearling.01": {
+       "height_m": 0.32,
+       "widest_from_its_axis_m": 0.216,
+       "clear_of_the_staves_m": {
+        "collision": 0.107,
+        "drawn": 0.11
+       },
+       "below_the_rim_m": 0.15,
+       "fits": true
+      },
+      "gearling.05": {
+       "height_m": 0.372,
+       "widest_from_its_axis_m": 0.164,
+       "clear_of_the_staves_m": {
+        "collision": 0.152,
+        "drawn": 0.154
+       },
+       "below_the_rim_m": 0.098,
+       "fits": true
+      },
+      "gearling.09": {
+       "height_m": 0.4,
+       "widest_from_its_axis_m": 0.165,
+       "clear_of_the_staves_m": {
+        "collision": 0.183,
+        "drawn": 0.189
+       },
+       "below_the_rim_m": 0.07,
+       "fits": true
+      },
+      "gearling.06": {
+       "height_m": 0.318,
+       "widest_from_its_axis_m": 0.178,
+       "clear_of_the_staves_m": {
+        "collision": 0.15,
+        "drawn": 0.154
+       },
+       "below_the_rim_m": 0.152,
+       "fits": true
+      },
+      "gearling.10": {
+       "height_m": 0.372,
+       "widest_from_its_axis_m": 0.148,
+       "clear_of_the_staves_m": {
+        "collision": 0.17,
+        "drawn": 0.172
+       },
+       "below_the_rim_m": 0.098,
+       "fits": true
+      },
+      "gearling.08": {
+       "height_m": 0.321,
+       "widest_from_its_axis_m": 0.208,
+       "clear_of_the_staves_m": {
+        "collision": 0.116,
+        "drawn": 0.119
+       },
+       "below_the_rim_m": 0.149,
+       "fits": true
+      },
+      "gearling.02": {
+       "height_m": 0.367,
+       "widest_from_its_axis_m": 0.171,
+       "clear_of_the_staves_m": {
+        "collision": 0.158,
+        "drawn": 0.162
+       },
+       "below_the_rim_m": 0.103,
+       "fits": true
+      },
+      "gearling.07": {
+       "height_m": 0.368,
+       "widest_from_its_axis_m": 0.196,
+       "clear_of_the_staves_m": {
+        "collision": 0.134,
+        "drawn": 0.138
+       },
+       "below_the_rim_m": 0.102,
+       "fits": true
+      }
+     }
+    }
+   },
+   {
+    "id": "C2b",
+    "what": "in Blender, after importing the .glb files, every prop's root sits on its place node's empty and every prop marker on its anchor's empty",
+    "ok": true,
+    "numbers": {
+     "props_root_vs_place_node_largest": 1.19e-07,
+     "prop_markers_vs_their_anchors_largest_m": 1.97e-06
+    }
+   },
+   {
+    "id": "C17",
+    "what": "the bakery's door and room take the Skywright with room for the camera (the bakery report's rig: a 0.56 m capsule, the camera 3 m behind and 2 m above the feet): the door's clear width and height, the room's size and clear height, the clear run toward the oven, and the boom line clear at the door and down the room (door open)",
+    "ok": true,
+    "numbers": {
+     "skywright": {
+      "pose": "idle (frame 10 of its idle clip), facing +Z",
+      "height_m": 1.254,
+      "width_m": 0.471,
+      "depth_m": 0.312
+     },
+     "door_clear_width_m_by_height_over_the_floor": {
+      "at the hinge line, the leaf open": {
+       "collision": {
+        "0.1": 1.31,
+        "0.5": 1.31,
+        "1.0": 1.31,
+        "1.25": 1.31,
+        "1.5": 1.31,
+        "1.8": 1.31,
+        "2.0": 1.31,
+        "2.1": 1.31
+       },
+       "drawn": {
+        "0.1": 1.31,
+        "0.5": 1.31,
+        "1.0": 1.31,
+        "1.25": 1.31,
+        "1.5": 1.31,
+        "1.8": 1.38,
+        "2.0": 1.259,
+        "2.1": 1.146
+       }
+      },
+      "between the frames": {
+       "collision": {
+        "0.1": 1.4,
+        "0.5": 1.4,
+        "1.0": 1.4,
+        "1.25": 1.4,
+        "1.5": 1.4,
+        "1.8": 1.4,
+        "2.0": 1.4,
+        "2.1": 1.4
+       },
+       "drawn": {
+        "0.1": 1.4,
+        "0.5": 1.4,
+        "1.0": 1.4,
+        "1.25": 1.4,
+        "1.5": 1.4,
+        "1.8": 1.38,
+        "2.0": 1.259,
+        "2.1": 1.146
+       }
+      }
+     },
+     "door_clear_height_over_the_floor_m": {
+      "collision": 2.15,
+      "drawn (the arch's crown)": 2.4
+     },
+     "report": {
+      "door_clear_m": [
+       1.4,
+       2.4
+      ],
+      "capsule_width_m": 0.56,
+      "child_height_m": 1.2,
+      "camera_up_m": 2.0,
+      "boom_m": 3.0,
+      "lens_mm": 22.0,
+      "arch_width_at_camera_m": 1.39,
+      "clear_at_eaves_m": 3.2,
+      "tie_beams_clear_m": 3.1,
+      "room_m": [
+       8.4,
+       5.6
+      ],
+      "clear_run_m": 6.0
+     },
+     "arch_width_at_the_camera_m": 1.259,
+     "room_inside_m": {
+      "across (x)": 5.6,
+      "long (z)": 8.4
+     },
+     "room_wall_distances_from_the_middle_m": {
+      "+x": 1.5,
+      "-x": 4.1,
+      "+z": 4.2,
+      "-z": 4.2
+     },
+     "clear_height_over_the_floor_m": {
+      "along the door's line (x 0)": {
+       "lowest_m": 3.1,
+       "median_m": 4.615,
+       "highest_m": 4.615
+      },
+      "along the middle (x 0.7)": {
+       "lowest_m": 3.1,
+       "median_m": 4.599,
+       "highest_m": 4.599
+      },
+      "by the left wall (x -1.95)": {
+       "lowest_m": 0.8,
+       "median_m": 3.489,
+       "highest_m": 3.489
+      }
+     },
+     "clear_run_from_the_door_m": 8.4,
+     "camera_rig": {
+      "feet z -5.0": {
+       "boom_clear": true,
+       "blocked_at_m": null,
+       "camera_clear_of_collision_m": ">1",
+       "camera_clear_of_drawn_m": ">1"
+      },
+      "feet z -7.2": {
+       "boom_clear": true,
+       "blocked_at_m": null,
+       "camera_clear_of_collision_m": ">1",
+       "camera_clear_of_drawn_m": ">1"
+      },
+      "feet z -8.5": {
+       "boom_clear": true,
+       "blocked_at_m": null,
+       "camera_clear_of_collision_m": 0.765,
+       "camera_clear_of_drawn_m": 0.823
+      },
+      "feet z -10.0": {
+       "boom_clear": true,
+       "blocked_at_m": null,
+       "camera_clear_of_collision_m": 0.427,
+       "camera_clear_of_drawn_m": 0.59
+      },
+      "feet z -11.5": {
+       "boom_clear": true,
+       "blocked_at_m": null,
+       "camera_clear_of_collision_m": 0.885,
+       "camera_clear_of_drawn_m": 0.91
+      }
+     }
+    }
+   }
+  ]
+ },
+ "renders": [
+  {
+   "file": "renders/overview.png",
+   "what": "the whole piece from above the front right: the roost and its deck, the paths, the bakery, the dock, the long grass, the bank, the wall, the islet",
+   "camera": [
+    28.0,
+    44.0,
+    48.0
+   ],
+   "looking_at": [
+    -4.0,
+    -4.0,
+    -6.5
+   ],
+   "lens_mm": 24.0
+  },
+  {
+   "file": "renders/start.png",
+   "what": "the view from the start, as the game's camera sees it (3 m behind and 2 m above the Skywright, 22 mm): the roost, the chalk board, the collision post",
+   "camera": [
+    0.0,
+    2.0,
+    15.0
+   ],
+   "looking_at": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "lens_mm": 22.0
+  },
+  {
+   "file": "renders/roost.png",
+   "what": "the roost close up: the ten perches at their spots, Cubby, Yawn and Champ perched, the chalk board, the Skywright in front of it",
+   "camera": [
+    1.0,
+    1.55,
+    6.2
+   ],
+   "looking_at": [
+    0.7,
+    0.75,
+    -0.3
+   ],
+   "lens_mm": 30.0
+  },
+  {
+   "file": "renders/bakery-yard.png",
+   "what": "the bakery's yard from the path: the gate gap, the low wall, the trellis on the wing, the door",
+   "camera": [
+    -11.0,
+    2.6,
+    4.0
+   ],
+   "looking_at": [
+    -20.0,
+    1.7,
+    -1.6
+   ],
+   "lens_mm": 26.0
+  },
+  {
+   "file": "renders/roof-part.png",
+   "what": "the roof's walkable part: the stone top with Boing and Dandy, the rails, the coping, the Skywright stepped off the trellis",
+   "camera": [
+    -15.8,
+    6.6,
+    1.8
+   ],
+   "looking_at": [
+    -21.8,
+    3.9,
+    -2.6
+   ],
+   "lens_mm": 30.0
+  },
+  {
+   "file": "renders/bakery-inside.png",
+   "what": "inside the bakery with the door open, from the camera's place 3 m behind and 2 m above the Skywright",
+   "camera": [
+    -24.0,
+    2.15,
+    0.0
+   ],
+   "looking_at": [
+    -31.9,
+    1.0,
+    -0.4
+   ],
+   "lens_mm": 22.0
+  },
+  {
+   "file": "renders/dock.png",
+   "what": "the dock with the barrel (Nugget inside), the stairs from the pad, the low rails and the crane",
+   "camera": [
+    19.5,
+    3.2,
+    8.0
+   ],
+   "looking_at": [
+    27.5,
+    1.1,
+    13.2
+   ],
+   "lens_mm": 28.0
+  },
+  {
+   "file": "renders/long-grass.png",
+   "what": "the long grass with the four runaways (gearling.07 to .10) and the Skywright at its near side",
+   "camera": [
+    1.5,
+    2.4,
+    -8.5
+   ],
+   "looking_at": [
+    0.0,
+    0.2,
+    -20.0
+   ],
+   "lens_mm": 26.0
+  },
+  {
+   "file": "renders/bank-edge.png",
+   "what": "the bank from the side, falling toward the right edge (+X), with the Skywright at anchor.bank in the middle of its slope, its flat foot and the open rim beyond",
+   "camera": [
+    16.5,
+    0.6,
+    -13.0
+   ],
+   "looking_at": [
+    17.5,
+    -1.8,
+    -26.0
+   ],
+   "lens_mm": 24.0
+  },
+  {
+   "file": "renders/islet.png",
+   "what": "the islet from the edge at the bank's foot, with the Skywright on the rim",
+   "camera": [
+    20.5,
+    1.5,
+    -21.0
+   ],
+   "looking_at": [
+    40.0,
+    -12.5,
+    -24.5
+   ],
+   "lens_mm": 30.0
+  },
+  {
+   "file": "renders/far.png",
+   "what": "out to the far islands from behind the roost",
+   "camera": [
+    -1.5,
+    2.4,
+    7.5
+   ],
+   "looking_at": [
+    60.0,
+    8.0,
+    -700.0
+   ],
+   "lens_mm": 18.0
+  }
+ ],
+ "choices": [
+  "The nine nodes the props bring (place.trellis, place.barrel and seven anchors) are composed in float64 from the ground's place node and the prop's own marker in its exported .glb (prop_nodes.py) and written by build_world.py, so a rebuild of either side keeps them exact.",
+  "Every prop stands at its place node with the node's position and rotation, as the spec's layout.placing says: the trellis at place.trellis, the barrel at place.barrel, the perches at the roost frame's perch spots.",
+  "The ten perches are the props job's shared perch.glb, the real perch mesh, used as the brief's placeholder perches.",
+  "Gearlings 01 to 03 (Cubby, Yawn, Champ: the anchors list has no spot for them) sit on perches 01 to 03 in their perch pose (the last frame of their perch clip); 04 and 05 stand at their roof anchors, 06 in the barrel at its spot.inside, 07 to 10 at their long-grass anchors, in their rest pose.",
+  "The Skywright is ~/ai-runs/hands/fix-5/r6/final7/sky_final7.glb (ruling M12), in its idle pose, moved for each render.",
+  "The bakery's door is open (+88 degrees, as its extras say) in the renders and in the door and room check; every other check uses the file as exported (closed).",
+  "Renders use render_world.py's light: the kit's day sky turned to the sun, the sun lamp along anchor.sun, Khronos PBR Neutral, EEVEE; the cloud sea is the same stand-in plane 150 m down. Only the inside shot adds one warm point light in the room (the bakery report's renders did the same), since EEVEE's glowing lamps light little.",
+  "Jump arcs use 9.81 m/s2 gravity, since the spec sets the jump's height (at most 1.0 m) and the run's speed (at most 5.0 m/s) but not gravity; C13 also gives the gravity at which a jump would reach the islet.",
+  "No assembly .blend is saved (the brief names no such output): assemble.py rebuilds the scene from the .glb files.",
+  "wall.collision stands 9.5 m high over the drawn wall's 2.7 m (layout.WALL_COLLISION_TOP; S1-1). The bakery's main roof can be walked on from the stone top (23.5 degree tile courses with 4.6 cm steps, 30 degree slabs, a flat ridge), and perhaps the dock's crane climbed (its tops are 0.27 to 0.30 m wide); a running jump from them carried over the old 2.71 m top into the hills past the walls, which have no collision. 9.5 m is the chimney's 7.0 m top plus the jump's 1.0 m, the mantle's 1.3 m and 0.2 m, so no jump reaches over it at any run speed or gravity. The bakery and the spec are unchanged."
+ ],
+ "known_flaws": [
+  "Rafi (S1-2, for the lead's ruling): the chalk board's rafi_chalk_anchor stands his origin at [3.608, 0.0, 0.587], facing the board (yaw 165.0), 1.01 m from anchor.rafi [2.6, 0.0, 0.6], where the spec has him stand for the whole piece (BOC-38, ruling M3). His chalk clips reach the board only from that spot, and standing there he would hide the tally from the station camera (G1). Played whole, his clips can't keep up with marks due within 1 s of landings 1.5 s apart: chalk_mark lasts 4.0 s, its chalk touching the board at 1.4333 s and lifting at 1.9 s. anchor.rafi is not moved here: where Rafi stands to chalk, and how the clips are cut, is the lead's ruling.",
+  "The yard's low wall (0.77 m over its paving, 0.8 m over the ground) is inside the 0.5 to 1.3 m auto-mantle range, so a player can climb onto it as well as walk in through the gate (the props report lists it; the spec doesn't forbid it).",
+  "The trellis wing's face is 2.5 m wide where the test scene's wall is 3.2 m, and the stone top 2.615 m; its open depth is 2.415 m (2.4 m in the test scene), the slab running 0.1 m on under the gable (the props report). Everything the climb touches (rungs, rails, brackets, the wall face, the stone top, the slab and its coping) matches the trellis spec within 1 mm (C10).",
+  "The door's arch is 1.259 m wide at the camera's height (2.0 m over the floor), where the bakery report gives 1.39 m: the boom line still clears it from every spot checked (C17). With the leaf open the clear width at the hinge line is 1.31 m (1.40 m between the frames).",
+  "The islet is out of a running jump's reach (9.17 m against a 10.54 m gap at 9.81 m/s2) only while a build's gravity is at least 7.43 m/s2; it has no collision, so no build can stand on it either way.",
+  "Edge points: 6.95 m of the 118.9 m of open rim carry none (1.5 m by the left wall's end, 4.25 m at the dock's land end, 1.2 m by the front wall's end), where the harness's straight walk out would hit a solid; all 112 fall tests pass with every prop in place (C14).",
+  "The renders show no grass blades (the grass amounts are data for the builds), so the long grass reads as bare ground; the cloud sea is the world job's flat stand-in plane with no haze, so the edge and the far islands look starker than a build with fog will show them; inside the bakery the sacks read as white jugs and outside the flower boxes as green blobs (the props report).",
+  "bakery.glb's materials glow_beads and lamp_glow use KHR_materials_emissive_strength (10 and 2.5), an optional extension (the only glTF extension in the piece's files): an importer that drops it draws them 10 and 2.5 times dimmer. After import, check their emissive strength and set it to 10 and 2.5 if the importer dropped it (S1-3: a note for every build, for the lead's M16 and the briefs).",
+  "The props' and the world's own known flaws stand as their reports list them (art/3d/m1/props/README.md, art/3d/m1/world/README.md), among them the dock's Tripo shards and the braces with no collision, the bakery's boxed arch collision, the collision skirt at the rim and wall.collision's unseen 6.8 m over the drawn wall."
+ ]
+}

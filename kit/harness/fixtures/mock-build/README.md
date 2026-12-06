@@ -3,7 +3,8 @@
 **This is a test fixture for the harness, not an example of good work.** It is not a build of the game, its
 looks and feel are not what any team should aim for, and nothing in it is a game decision. It exists so the
 harness (kit/harness/) has a build it can prove its own checks on: every check must pass on it with no fault
-switched on, and each fault below must fail the check named for it (kit/harness/DESIGN.md §11).
+switched on, and each fault below must fail the check named for it (kit/harness/DESIGN.md §11; backdate-marks
+must send the marks check to the lead, since that check never fails a build on its own).
 
 ## What it is
 
@@ -11,22 +12,32 @@ switched on, and each fault below must fail the check named for it (kit/harness/
   through WebGPU, falling back to WebGL2 (`?m1-gpu=webgl2` forces WebGL2). It loads `/m1-kit/probe.js` as its
   first script, after the CSP meta tag, calls the probe's `drawn()` once for every frame it draws, and caps
   itself at one frame per `frame_cap_ms` of rAF time (60 frames a second).
-- It implements the whole test hook (`window.__m1`, kit/m1-roost.yaml `test_hook`) from its running state:
-  every function, state field, event, setup, switch and mark, both quality tiers, the start screen, captions
-  in the kit's style, device loss and recovery (inside the page, or with `?m1-recover=reload` by one reload
-  from a `sessionStorage` snapshot), and `?route=golden`, which runs the golden job through roost-core and
-  draws nothing.
-- Its roost math is `kit/roost-core/roost-core.mjs`, copied in unchanged. The build logs every roost-core
-  call as a `roost-core-call` event, so its runs replay exactly.
+- It implements the whole test hook of kit 1.0.0 (`window.__m1`, kit/m1-roost.yaml `test_hook`) from its
+  running state: every function, state field, event, setup, switch and mark, both quality tiers, the start
+  screen, device loss and recovery (inside the page, or with `?m1-recover=reload` by one reload from a
+  `sessionStorage` snapshot), and `?route=golden`, which runs the golden job through roost-core and draws
+  nothing. As 1.0.0 has it, the tally is its marks and number, Tassel its position and tail, and there are no
+  lines, captions or help (the lead's rulings M2 to M4 and M7): the page shows no captions, plays no lines and
+  has no tap on Tassel.
+- Its roost math is `kit/roost-core/roost-core.mjs`, copied in unchanged, which it calls only through
+  `roost_core.interface` (createRoost with offers off, follow, goHome, landed, snapshot, reachRoost and
+  askWay), never through the help and line calls `roost_core.not_called` names. The build logs every
+  roost-core call as a `roost-core-call` event, so its runs replay exactly.
 - Its player is a capsule of the kit's player size that walks and runs (keys, gamepad, touch), jumps (with
   coyote time and a jump buffer of `jump_grace_ms`), climbs the trellis, auto-mantles onto the roof and onto
   the ground's 1 m ledges, climbs down, pushes the barrel over, falls off the edge and is returned to safe
   ground. Ten Gearling stand-ins wait, follow, go home through roost-core, hop onto their perches and are
-  chalked on the tally; a Tassel stand-in answers calls and taps with roost-core's help levels.
+  chalked on the tally (marks and number together); then the ten chimes, the bell and Rafi's cheer, timed from
+  the tenth mark's tally event. A Tassel stand-in follows the player and, when called, points its tail the way
+  roost-core's askWay answer gives.
 - The world is laid out from kit data (anchors, perch spots, edge points, the placeholder ground's nodes).
   While kit data is a placeholder there are no collision shapes in the kit, so `build.mjs` makes stand-ins
-  (TEST VALUES) named after the kit's collision nodes. `dist/world.json` holds them, with everything else the
-  page reads.
+  (TEST VALUES) named after the kit's collision nodes, the walkable bakery's among them (kit/m1-roost.yaml
+  `piece.walk_in`: its walls with the door's gap, the door leaf standing open, the one room's floor and
+  furniture, the trellis on the yard-facing wall, the roof's walkable part and the rest of the roof, and the
+  yard with its low wall and gate gap). Each solid carries the kit's word on whether it moves (kit data
+  `colliders[].moves`: the door) and whether the movement measure's sweep walks into it (one of `g14.json`'s
+  solids). `dist/world.json` holds them, with everything else the page reads.
 - The page shows a "test fixture" label in its top-left corner from the first frame on, and says so in an
   HTML comment at the top of `index.html`. The label's words are CSS content (`#fixture-label::before` in
   `mock.css`), so they aren't part of the page's text, which G6 compares before and after a loss that can
@@ -51,20 +62,19 @@ switched on, and each fault below must fail the check named for it (kit/harness/
 
 | File | What it holds |
 |---|---|
-| `index.html` | the page: the CSP meta tag first in the head, then the probe, the title, the canvas, the start control, the touch buttons, the caption and the corner label |
-| `mock.css` | the page's style: the start screen, the label, the touch buttons and the caption style (`audio.captions.style`) |
+| `index.html` | the page: the CSP meta tag first in the head, then the probe, the title, the canvas, the start control, the touch buttons and the corner label |
+| `mock.css` | the page's style: the start screen, the label and the touch buttons |
 | `src/main.js` | starts the page, runs the frame loop and the 60 fps cap, shows the start screen and the label, loses and recovers the graphics device, and the reload snapshot |
 | `src/gpu.js` | the WebGPU renderer and its WebGL2 fallback, and how each loses and gets back its device |
 | `src/world.js` | `world.json`, the collision world and what is drawn |
 | `src/player.js` | the player's capsule: walking, running, jumping, climbing, mantling, falling, touch walks, puppet walks and the 32 vis points |
-| `src/piece.js` | the roost through roost-core, the Gearlings, Tassel, the lines, the chase camera, camera paths and the piece's part of `state()` |
+| `src/piece.js` | the roost through roost-core, the Gearlings, the tally and the ending, Tassel, the chase camera, camera paths and the piece's part of `state()` |
 | `src/hook.js` | `window.__m1`: every function, `state()` in its shape, and the pause and step clock |
 | `src/input.js` | keys, the gamepad and touch, as the kit's input table maps them |
-| `src/captions.js` | the caption of the line playing |
 | `src/audio.js` | the generated tone, played by an `<audio>` element |
 | `src/faults.js` | the fault switch, and the faults that change the page as a whole |
 | `src/collide.js`, `src/shapes.js`, `src/util.js` | collision queries, the stand-in meshes (shared with `build.mjs`) and vector maths |
-| `build.mjs` | `npm run build:mock`: `dist/` and `dist/csp-wide/`, with `world.json` made from kit data |
+| `build.mjs` | `npm run build:mock`: `dist/` and `dist/csp-wide/`, with `world.json` made from kit data and the stand-in solids |
 
 ## Build and run
 
@@ -79,12 +89,16 @@ The end-to-end tests (`node/test/e2e/`, about 30 minutes) build the mock, serve 
 build server and the real probe, and run it headless in Google Chrome (a fresh profile) and Playwright's
 WebKit (and Firefox for the golden job) through the probe's own switches, up to four runs at a time on
 ports 9442 to 9445 (`M1_TEST_PORT_E2E` moves them). They play every sequence the probe knows and judge each
-run from the probe's streams with their own checks (`checks.mjs`, `scene.mjs`, written from DESIGN.md §9.3
-and §9.5 because `node/report/` predates hook 0.12): the mock with no fault passes G1 to G15's checks that
-can run headless and the spec's own (the captions, K10's timings, K13, K14, K19, the render size), and each
-fault fails the check named below. In Chrome a device loss is a real GPU process crash (the driver's
-`crash-gpu`, as CDP `Browser.crashGpuProcess`). Their runs go to `H/scratch/e2e-tests/` and are removed when
-a test passes.
+run from the probe's streams with their own checks (`checks.mjs`, `scene.mjs`, written from the spec's words
+and DESIGN.md §9.3 and §9.5): the mock with no fault passes the gates' checks that can run headless (G1 to G6
+and G8 to G11), the movement and contact measures (kit/m1-scoring.yaml `feel.measures`, scored, not gated, in
+1.0.0) and the spec's own (K09's stillness, K10's chalking and timings, K14, K18's camera, K26's jumps, the
+render size), and each fault fails the check named below; a measure's part fails the checklist item its feeds
+name. R10-bakery's walk is also driven through the hook in the page, into the bakery and back out. In Chrome a
+device loss is a real GPU process crash (the driver's `crash-gpu`, as CDP `Browser.crashGpuProcess`). Their
+runs go to `H/scratch/e2e-tests/` and are removed when a test passes. A test that waits on another part's
+1.0.0 work (the probe's R10-bakery sequence, and its G2 offset taps with no tap_tassel target) is skipped as
+pending; `M1_E2E_PENDING=run` runs it.
 
 `build:mock` writes `dist/index.html`, `dist/mock.css`, `dist/src/`, `dist/roost-core.mjs`,
 `dist/world.json`, `dist/m1-report.yaml` (a test report naming the graphics path, WebGPU) and
@@ -99,10 +113,10 @@ Besides the spec's and the harness's switches: `?m1-gpu=webgl2`, `?m1-recover=re
 |---|---|---|
 | slow | a 25 ms busy wait in every frame | G4 shares |
 | no-webgpu | draws through WebGL2 while its test report names WebGPU | G4 graphics path |
-| tally-lag | each tally 1.5 s late | G1 tally events |
-| tally-wrong | marks and number differ in one frame (at the fifth mark) | G1 marks = number |
-| tally-lost | `tally.drawn` leaves out the seventh mark | G1 tally instances |
+| tally-lag | each tally 1.5 s late | K10's chalking part |
+| tally-wrong | marks and number differ in one frame (at the fifth mark) | K10's chalking part |
 | skip-chime | chime 7 never sounds (9 chimes) | G1 order |
+| roof-from-ground | the roof pair follow the player from the ground below them, within 4.5 m, not from the roof | G1 reached (the way the piece says) |
 | outside | one fetch to another origin | G9 network |
 | csp-wide (`dist/csp-wide/`) | `connect-src *` | G9 CSP |
 | reload | one `location.reload()` 5 s after the start or a setup, once a session | G6 soak |
@@ -115,13 +129,13 @@ Besides the spec's and the harness's switches: `?m1-gpu=webgl2`, `?m1-recover=re
 | late-input | every input lands one frame late | G10 response |
 | brand | an engine name in the title | G11 text |
 | bad-golden | one golden answer changed | G8 golden |
-| caption-style | captions at 24 CSS px | captions (§9.5) |
-| no-pause | a Tassel line plays on through a jump | K13 (§9.5) |
-| walk-through | the collision post has no collision | G14 sweep |
-| fall-through | no ground collision within 1 m of anchor.grass_near, and no fall-start until 1 m under | G14 below the ground |
-| no-reach | the trellis can't be climbed | G14 spots |
-| sink | grounded feet 5 mm under the surface | G15 feet |
-| clip | a vis point 5 mm inside the collision post while the player stands against it | G15 vis points |
+| walk-through | the collision post has no collision | the movement measure's sweep (K05) |
+| fall-through | no ground collision within 1 m of anchor.grass_near, and no fall-start until 1 m under | the movement measure's below-ground rule (K05) |
+| no-reach | the trellis can't be climbed | the movement measure's spots: bot-stuck on the way to the roof (K05, and K02 and K01) |
+| sink | grounded feet 5 mm under the surface | the contact measure's feet (K23) |
+| clip | a vis point 5 mm inside the collision post while the player stands against it | the contact measure's vis points (K23) |
+| frozen-start | for 5 s after the start control the player walks nowhere (a puppet walk settles 'blocked') | the first-play check's walks |
+| backdate-marks | `m1:first-play` stamped 500 ms before it is made (`performance.mark`'s `startTime`) | the marks check (the lead) |
 
 ## Stand-in numbers (TEST VALUES)
 
@@ -139,6 +153,19 @@ on it. None of them is a game decision.
   second, looping every 60 s, from the piece's clock 0), blowing along `anchor.wind`'s -Z. Tassel's tail
   streams with it between asks.
 - The Gearling stand-in: a 0.24 x 0.3 x 0.24 m box on its feet. The tally area is 0.6 x 0.3 m.
+- The bakery (boxes at place.bakery, turned by its quarter turns): walls 0.2 m thick up to 0.1 m under the
+  roof's height; the door's gap 1.1 m wide and 2.2 m high, from the hinge `bakery.door` gives toward the wall's
+  middle; the door leaf 1.1 m long and 2.1 m high, standing open into the room along the gap's hinge side; the
+  floor's top flush with the ground; the oven 0.8 x 1.4 x 0.8 m, the counter 1.4 x 0.9 x 0.6 m, the shelves
+  0.4 x 1.8 x 1.2 m and the table 0.6 x 0.75 x 0.9 m (local x, height, local z) at the props' places; the
+  roof's walkable part a 0.1 m slab between the roof corners, with 0.3 m eaves on the other three sides as the
+  rest of the roof.
+- The yard: paved from the door's wall out to the gate wall's far face. Its low wall, 0.8 m high and 0.2 m
+  thick, runs out from the bakery's wall 0.5 m beyond the bakery's sides (1.5 m on the trellis's side, where
+  the followers wait while the player is up the trellis, inside the wall) and across at the gate's x, with
+  one gap 1.6 m wide (the kit's "about 1.5 m": at 1.5 m the placeholder's walks would pass 8 cm from its side)
+  centred on anchor.yard_gate. The placeholder gate is 3 m from the door's wall, so the yard is 3 m deep, not
+  the spec's "about 6 m" (the real bakery file brings its own yard).
 - The dock: a deck between the barrel and the edge, with rails 0.23 m above it (low enough to step over).
 - The trellis: the player holds on 0.15 m off its face, at its middle. The probe's bot climbs with the
   trellis's directions (into it to go up, away to go down) only within 0.3 m on the ground of its route

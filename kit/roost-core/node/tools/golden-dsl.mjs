@@ -1,10 +1,14 @@
 // Helpers for writing the golden cases by hand (node/tools/cases/*.mjs). Each step helper takes a call's
 // arguments and the answer the spec says it must give, worked out by hand from kit/m1-roost.yaml and
 // kit/roost-core/DESIGN.md; write-golden.mjs then checks that roost-core gives exactly that answer before it
-// writes golden/<name>.json. Two step kinds hold less than a whole answer, and write-golden says so:
+// writes golden/<name>.json. A snapshot step holds less than a whole answer, and write-golden says so:
 //   snap(partial)      a snapshot step; the fields given are checked, and the file gets the whole snapshot
+//
+// The golden cases make only the calls builds make (roost_core.interface), with offers false (roost_core.rules;
+// write-golden refuses any other). adv, silent, tap, target, say and LINE are for the real game's calls (advance,
+// tapTassel, helpTarget and say, roost_core.not_called), which only the cases in node/test/real-game/cases/ use:
 //   silent(t, quiet)   an advance whose answer isn't compared (null in the file, as logToCase writes it);
-//                      write-golden checks that it gives no events and leaves quiet as it was
+//                      checkCases checks that it gives no events and leaves quiet as it was
 
 export const PARTIAL = Symbol('partial');
 export const SILENT = Symbol('silent');
@@ -13,6 +17,7 @@ export const g = (n) => `gearling.${String(n).padStart(2, '0')}`;
 export const p = (n) => `perch.${String(n).padStart(2, '0')}`;
 export const HOME = [g(1), g(2), g(3)];
 export const RUNAWAYS = [4, 5, 6, 7, 8, 9, 10];
+/** The real game's line ids (kit/m1-roost.yaml 0.12.0), for the cases in node/test/real-game/cases/. */
 export const LINE = {
   intro: 'line.rafi.roost.intro',
   foundRoof: 'line.rafi.roost.found-roof',
@@ -50,7 +55,8 @@ export const SPOTS = Object.freeze({
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
-export function create({ t = 0, offers = true, places = STD_PLACES } = {}) {
+/** createRoost's options; offers is false at the start and in every setup (roost_core.interface[createRoost]). */
+export function create({ t = 0, offers = false, places = STD_PLACES } = {}) {
   return { perchCount: 10, homeAtStart: [...HOME], places: copy(places), t, offers };
 }
 
@@ -69,6 +75,11 @@ export const reach = () => step('reachRoost', [], { ok: true });
 export const follow = (n, order) => step('follow', [g(n)], { ok: true, order });
 export const goHome = (pairs) => step('goHome', [], { ok: true, home: pairs.map(([n, k]) => ({ gearling: g(n), perch: p(k) })) });
 export const landed = (n, tally, found = null) => step('landed', [g(n)], { ok: true, tally, done: tally === 10, found });
+export const ask = (w, goal, point, at) => step('askWay', [w], { ok: true, goal, point, at });
+export const refused = (call, args, reason, detail) => step(call, args, detail === undefined ? { ok: false, refused: reason } : { ok: false, refused: reason, detail });
+export const snap = (partial = {}) => ({ call: 'snapshot', args: [], answer: { [PARTIAL]: partial } });
+
+// --- the real game's calls, for node/test/real-game/cases/ only -----------------------------------------
 
 /** An event: [at, type, line id or level]. */
 function event([at, type, what]) {
@@ -76,8 +87,6 @@ function event([at, type, what]) {
 }
 export const adv = (t, quiet, events, next_at) => step('advance', [t, quiet], { ok: true, events: events.map(event), next_at });
 export const silent = (t, quiet) => ({ call: 'advance', args: [t, quiet], answer: null, [SILENT]: true });
-
-export const ask = (w, goal, point, at) => step('askWay', [w], { ok: true, goal, point, at });
 
 /** flags: 'merged', 'took', 'climbed', separated by spaces; perch at attention. */
 export function tap(w, level, flags = '', perch = null) {
@@ -92,12 +101,11 @@ export function target(w, level, t = null) {
 }
 
 export const say = (line, lengthMs, starts_at, queued) => step('say', [line, lengthMs], { ok: true, starts_at, queued });
-export const refused = (call, args, reason, detail) => step(call, args, detail === undefined ? { ok: false, refused: reason } : { ok: false, refused: reason, detail });
-export const snap = (partial = {}) => ({ call: 'snapshot', args: [], answer: { [PARTIAL]: partial } });
 
 /**
  * refused_calls and the refusals snapshot() keeps after these steps, by the logging rule: every call but
- * snapshot is logged, except an accepted advance that gave no events and left quiet as it was.
+ * snapshot is logged, except (for the real game's cases) an accepted advance that gave no events and left
+ * quiet as it was.
  */
 export function refusalsAfter(steps, { quiet = false } = {}) {
   let seq = 0;

@@ -1,8 +1,8 @@
-// roost-core 1.0.0 (classic script: sets globalThis.M1RoostCore), from kit/m1-roost.yaml 0.12.0. src/ sha256 1674bab7b3b8497d376d1c4db82d59dd71edbc9e723595a004bb06c88f2f391f
+// roost-core 1.0.0 (classic script: sets globalThis.M1RoostCore), from kit/m1-roost.yaml 1.0.0. src/ sha256 07ef3187345d052b238a5144c5d4ba9fce90d6e1d472a080ab0bbc966e0a6f8b
 // Built from kit/roost-core/src/ by kit/roost-core/node/tools/build.mjs; do not edit. kit/roost-core/DESIGN.md is the design.
 (() => {
   // src/spec-data.ts
-  var SPEC_VERSION = "0.12.0";
+  var SPEC_VERSION = "1.0.0";
   var PERCH_COUNT = 10;
   var GEARLING_IDS = ["gearling.01", "gearling.02", "gearling.03", "gearling.04", "gearling.05", "gearling.06", "gearling.07", "gearling.08", "gearling.09", "gearling.10"];
   var PERCH_IDS = ["perch.01", "perch.02", "perch.03", "perch.04", "perch.05", "perch.06", "perch.07", "perch.08", "perch.09", "perch.10"];
@@ -15,7 +15,29 @@
   };
   var RUNAWAY_GROUPS = ["roof", "barrel", "long-grass"];
   var ROOF_GROUP = "roof";
-  var LINE_IDS = ["line.rafi.roost.intro", "line.rafi.roost.found-roof", "line.rafi.roost.found-barrel", "line.rafi.roost.found-grass", "line.rafi.roost.cheer", "line.tassel.roost.attention", "line.tassel.roost.strategy"];
+  var ANCHOR_ROOST = "anchor.roost";
+  var ANCHOR_TRELLIS_BOTTOM = "anchor.trellis_bottom";
+  var PLAYER_PLACES = ["ground", "roof", "trellis"];
+  var REFUSALS_KEPT = 16;
+  var SETUP_DATA = {
+    "start": { offers: false, calls: [] },
+    "at-roost": { offers: false, calls: [["reachRoost"]] },
+    "grass-four-following": { offers: false, calls: [["reachRoost"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
+    "all-following": { offers: false, calls: [["reachRoost"], ["follow", "gearling.04"], ["follow", "gearling.05"], ["follow", "gearling.06"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
+    "seven-at-roost": { offers: false, calls: [["reachRoost"], ["follow", "gearling.04"], ["follow", "gearling.05"], ["follow", "gearling.06"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
+    "edge-walk": { offers: false, calls: [["reachRoost"]] }
+  };
+
+  // src/real-game.ts
+  var LINE_IDS = [
+    "line.rafi.roost.intro",
+    "line.rafi.roost.found-roof",
+    "line.rafi.roost.found-barrel",
+    "line.rafi.roost.found-grass",
+    "line.rafi.roost.cheer",
+    "line.tassel.roost.attention",
+    "line.tassel.roost.strategy"
+  ];
   var TASSEL_LINE_PREFIX = "line.tassel.";
   var TIMINGS_MS = {
     first_cue_ms: 8e3,
@@ -30,19 +52,6 @@
     scaffold: 4,
     steps: 5,
     together: 6
-  };
-  var ANCHOR_ROOST = "anchor.roost";
-  var ANCHOR_TRELLIS_BOTTOM = "anchor.trellis_bottom";
-  var PLAYER_PLACES = ["ground", "roof", "trellis"];
-  var REFUSALS_KEPT = 16;
-  var SETUP_DATA = {
-    "start": { offers: true, calls: [] },
-    "at-roost": { offers: false, calls: [["reachRoost"]] },
-    "at-roost-help": { offers: true, calls: [["reachRoost"]] },
-    "grass-four-following": { offers: false, calls: [["reachRoost"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
-    "all-following": { offers: false, calls: [["reachRoost"], ["follow", "gearling.04"], ["follow", "gearling.05"], ["follow", "gearling.06"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
-    "seven-at-roost": { offers: false, calls: [["reachRoost"], ["follow", "gearling.04"], ["follow", "gearling.05"], ["follow", "gearling.06"], ["follow", "gearling.07"], ["follow", "gearling.08"], ["follow", "gearling.09"], ["follow", "gearling.10"]] },
-    "edge-walk": { offers: false, calls: [["reachRoost"]] }
   };
 
   // src/guide.ts

@@ -20,9 +20,9 @@
 #                        (Ogg Vorbis, libvorbis through Blender's bundled FFmpeg), as the kit asks (BOC-53)
 #   files     copied as they are (lines.json, wind.json)
 #   manifest.json        every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory, plain copies, clips,
-#                        duration, extras, before-first-play flag and provenance, each model's texel densities and
-#                        render scores, and the totals: before first play and in all, raw and Brotli, the manifest
-#                        itself included
+#                        duration, extras, before-first-play flag, note (the entry's) and provenance, each model's
+#                        texel densities and render scores, and the totals: before first play and in all, raw and
+#                        Brotli, the manifest itself included
 # There is no size limit: the user dropped every download limit (docs/decisions.md), so sizes are measured and
 # reported, never judged. Nothing goes into out_dir unless every asset passed (exit 1 otherwise) and no quality
 # check flagged one (exit 4; --allow-quality-flags writes anyway, for trying settings). With --only, the run
@@ -118,8 +118,12 @@
 #   scores and, for each measure, the judged view nearest the margin and how far it is from it, and on the
 #   console.
 # Mip levels: every level of every KTX2, down to 1 x 1, is decoded and checked twice, against an uncompressed
-#   KTX2 made with the same chain (the codec alone) and that against an independent lanczos3 chain made with the
-#   texture's own wrap mode (the chain itself, judged with the lanczos3, lanczos4 and kaiser filters).
+#   KTX2 made with the same chain (the codec alone, judged with every filter) and that against an independent
+#   lanczos3 chain made with the texture's own wrap mode (the chain itself, judged with the lanczos3, lanczos4 and
+#   kaiser filters, and measured and reported with the softer box, tent, bell, b-spline and mitchell). lanczos6
+#   and catmullrom are refused (a usage error naming lanczos3, lanczos4 and kaiser): every filter the tool accepts
+#   is judged at every level, and no asset uses those two. If one is ever needed, it comes back with guards
+#   measured on real assets then.
 # Alpha: where a texture's alpha is transparency (a base color used only by BLEND or MASK materials, and
 #   standalone color textures unless their entry says alpha_bleed: false), fully transparent texels take the
 #   nearest visible color before encoding, so the mip chain and bilinear filtering can't darken visible edges.
@@ -161,16 +165,20 @@
 #     (32.5-32.7 dB, the resize alone 33.0-33.9; Zoom's brass rim goes dull). With their normal and metal-rough
 #     maps kept at the sources' 1024 px all ten pass with margin (worst 0.9939 / 39.7), 2.8-3.4 MB each and
 #     30.3 MB for the ten. Keeping only the two failing maps at 1024 (20.4 MB) leaves Yawn's eye at the floor
-#     (0.9704), so every Gearling keeps both. Four sides, with 1024 px base colors: worst 0.9902 / 37.8 (Nugget's
+#     (0.9704), so every Gearling keeps both. Four sides, with 1024 px base colors: worst 0.9903 / 37.8 (Nugget's
 #     eye from the right); near (0.75 m) 0.9894 or better. Three base colors' 1024 px sources are below their texel
 #     target, so the tool tries half: Cubby's (gearling.01) kept the margin in every view at 512 px (worst 0.979 /
 #     40.5; it looked the same at actual size) and is halved, 2.15 MB; Wag's (gearling.08) kept it too (worst
-#     0.986 / 37.9, its eye from the right) and is halved, 2.25 MB, so the ten come to 28.8 MB. Until 2026-11-03
-#     Wag kept 1024 for its half's 64 px mip level (27.7 dB from the codec, under the guard of 28 then); every
-#     level is judged now, the 1024 px copy has the same loss at 64 px, and the codec's guard below level 0 is
-#     26 dB (the tool's QUALITY_WHY.mip). Wag's half looked the same at actual size; enlarged three times, the thin
-#     painted rim around its eye is a little lighter and softer than the source's. Nugget's half failed every
-#     view (0.918-0.971), so it keeps 1024.
+#     0.986 / 38.0, its eye from the right) and is halved, 2.25 MB, so the ten come to 28.8 MB. At UASTC level 2,
+#     Wag's base color measured 27.7 dB from the codec at its 64 px mip level (the half's level 3, the 1024 px
+#     copy's level 4), under the tool's guard of 28 dB: until 2026-11-03 only levels 1 to 3 were judged, so Wag
+#     kept 1024, and with every level judged neither copy passed. Since 2026-11-05 the preset's base color is UASTC
+#     level 3, and the codec's guard is 28 dB at every level (the tool's QUALITY_WHY.mip): every Gearling's color
+#     levels clear it, Wag's lowest by 1.0 dB (29.0 at 64 px) and the other nine's by 3.5 or more (Zoom's, 31.5 at
+#     4 x 4), for 44 KB more over the ten. With its codec levels passing, the renders decide Wag's size as they do
+#     every texture's, and its half meets the targets. Wag's half looked the same at actual size; enlarged three
+#     times, the thin painted rim around its eye is a little lighter and softer than the source's. Nugget's half
+#     failed every view (0.918-0.971), so it keeps 1024.
 #   - Tassel, 1.5 m (the kit has it fly 1 to 3 m from the child, BOC-20): its own entry, below.
 #   - Hero props, 3 m (estimate: walked up to; the station camera frames the 3.4 m roost). UASTC with auto: the
 #     roost frame 4096 / 2048 / 1024 px (19.1 MB), the chalk board and barrel 2048 / 1024 / 512 (5.4 MB each) and
@@ -301,12 +309,14 @@ presets:
       emissive: { max_size: auto, codec: uastc, level: 2, rdo: 1, zstd: 20, drop: if_flat }
   gearling:
     note: The ten Gearlings, 0.28 to 0.40 m tall, carried and perched in front of the camera. Their normal and
-      metal-rough maps keep the sources' 1024 px (auto's smaller picks failed on Zoom and Tock). Flat maps are
-      dropped.
+      metal-rough maps keep the sources' 1024 px (auto's smaller picks failed on Zoom and Tock). Base color is
+      UASTC level 3 (since 2026-11-05) so that every mip level clears the codec's guard of 28 dB, which the tool
+      judges at every level; at level 2, Wag's 64 px level measured 27.7 dB. Level 3 lifts each Gearling's lowest
+      color level by 0.45 to 1.86 dB (Wag's to 28.97), for 44 KB more over the ten. Flat maps are dropped.
     seen_from_m: 1.5
     detail_views: [eye.L]
     textures:
-      baseColor: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
       normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }

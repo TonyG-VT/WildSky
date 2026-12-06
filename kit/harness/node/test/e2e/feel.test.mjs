@@ -1,6 +1,7 @@
-// G10 on the mock build (kit/harness/DESIGN.md §9.3, §11, §14): g10-response finds each of the mock's
-// responses in the first frame drawn after the input and none in g10-baseline, and late-input fails; the
-// falls return in time and slow-fall fails; the coyote and buffered jumps jump.
+// G10 and K26 on the mock build (kit/harness/DESIGN.md §9.3, §9.5, §11, §14): g10-response finds each of the
+// mock's responses in the first frame drawn after the input and none in g10-baseline, and late-input fails; the
+// falls return in time and slow-fall fails; g10-jump's coyote and buffered jumps jump (K26-jump-forgiveness,
+// which 1.0.0 moves from G10 to the feel score: the lead's ruling M7).
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import * as C from './checks.mjs';
@@ -31,7 +32,7 @@ test('g10-response shows each press in the next frame drawn and g10-baseline sho
   for (const r of [resp, base, late]) r.remove();
 });
 
-test('g10-falls returns every fall within fall_ms with the roost unchanged, and slow-fall fails; g10-jump jumps on coyote and buffered presses', async () => {
+test('g10-falls returns every fall within fall_ms with the roost unchanged, and slow-fall fails; g10-jump jumps on coyote and buffered presses (K26)', async () => {
   const [falls, slow, jump] = await onPorts([
     (port) => mockRun('g10-falls', { port }),
     (port) => mockRun('g10-falls', { port, query: { 'm1-fault': 'slow-fall' }, label: 'slow-fall' }),
@@ -45,7 +46,7 @@ test('g10-falls returns every fall within fall_ms with the roost unchanged, and 
   assert.equal(sf.pass, false, told(sf, slow));
   assert.ok(sf.fails.some((f) => /took 2\.\d+ s|fall-return 2\.\d+ s/.test(f)), told(sf, slow));
   ok(jump);
-  for (const c of [C.runEnded(jump.run), C.g10Jumps(jump.run, F.kit), C.g14Frames(jump.run, F.kit, F.scene, F.g14)]) assert.ok(c.pass, told(c, jump));
+  for (const c of [C.runEnded(jump.run), C.k26Jumps(jump.run, F.kit), C.g14Frames(jump.run, F.kit, F.scene, F.g14)]) assert.ok(c.pass, told(c, jump));
   const kinds = new Set(jump.end.summary.jumps.map((j) => j.kind));
   assert.deepEqual([...kinds].sort(), ['buffer', 'coyote']);
   for (const r of [falls, slow, jump]) r.remove();

@@ -1,15 +1,12 @@
 // The capture's sound (kit/harness/DESIGN.md §7.6; capture_routes.recording; audio.wind.mix, gap 52): the
-// harness mixes R7's and R8's sound itself, from the kit's own sound files (kit-data sound_files and lines),
-// placed by video frame, so it stays in step with the stepped frames whatever the build plays. The build runs
-// muted (sound=mute).
+// harness mixes R7's and R10's sound itself (and so the feel clips cut from them carry it), from the kit's own
+// sound files (kit-data sound_files), placed by video frame, so it stays in step with the stepped frames
+// whatever the build plays. The build runs muted (sound=mute). Kit 1.0.0 has no voice lines (M4), and Rafi's
+// cheer has no sound of its own (rafi.cheer: he cheers with his cheer clip).
 //
 // - A sound starts at the first video frame whose state().frame equals its event's frame (frames.ndjson joined
 //   with the probe's state lines by n). Video frame k starts at sample k × (48000 / capture_fps).
-// - Lines: line-start plays the variant it names (counting from 1 in lines.json's order); line-pause stops it
-//   and line-resume plays on from where it stopped; a line still sounding at its line-end stops there. A new
-//   line-start of a line still sounding stops the old one.
-// - chirp → chirp.<gearling id>; chime → chime.count.<n, two digits>; bell → bell.ten; help-offer →
-//   chime.tassel.offer. Each plays to its end.
+// - chirp → chirp.<gearling id>; chime → chime.count.<n, two digits>; bell → bell.ten. Each plays to its end.
 // - The wind beds loop throughout: amb.wind.meadow at its delivered level; amb.wind.edge at a gain from the
 //   player's distance across the ground to the polyline through kit-data.edge_points (1 within
 //   wind_edge_near_m, 0 beyond wind_edge_far_m, a smoothstep between); amb.wind.gusts at a gain from
@@ -107,49 +104,19 @@ export function planMix(kit, { frames, states, events }) {
     return rel;
   };
   const sounds = [];
-  const openLines = new Map();
   const sorted = events.filter((e) => e && typeof e.type === 'string' && typeof e.frame === 'number').map((e, i) => ({ e, i })).sort((a, b) => a.e.frame - b.e.frame || a.i - b.i).map((x) => x.e);
   for (const e of sorted) {
     const k = kOf(e.frame);
     if (k === null) continue;
     switch (e.type) {
-      case 'line-start': {
-        const prev = openLines.get(e.line);
-        if (prev) closeLine(prev, k);
-        const v = kit.lines?.[e.line]?.variants?.[(e.variant ?? 1) - 1];
-        if (!v || !v.file) { missing.push(`${e.line}#${e.variant}`); break; }
-        const s = { id: e.line, variant: e.variant ?? 1, file: v.file, start_k: k, parts: [[k, null]], kind: 'line' };
-        sounds.push(s);
-        openLines.set(e.line, s);
-        break;
-      }
-      case 'line-pause': {
-        const s = openLines.get(e.line);
-        if (s) { const last = s.parts[s.parts.length - 1]; if (last[1] === null) last[1] = k; }
-        break;
-      }
-      case 'line-resume': {
-        const s = openLines.get(e.line);
-        if (s) { const last = s.parts[s.parts.length - 1]; if (last[1] !== null) s.parts.push([k, null]); }
-        break;
-      }
-      case 'line-end': {
-        const s = openLines.get(e.line);
-        if (s) { closeLine(s, k); openLines.delete(e.line); }
-        break;
-      }
-      case 'chirp': case 'chime': case 'bell': case 'help-offer': {
-        const id = e.type === 'chirp' ? `chirp.${e.gearling}` : e.type === 'chime' ? `chime.count.${String(e.n).padStart(2, '0')}` : e.type === 'bell' ? 'bell.ten' : 'chime.tassel.offer';
+      case 'chirp': case 'chime': case 'bell': {
+        const id = e.type === 'chirp' ? `chirp.${e.gearling}` : e.type === 'chime' ? `chime.count.${String(e.n).padStart(2, '0')}` : 'bell.ten';
         const file = fileOf(id);
         if (file) sounds.push({ id, file, start_k: k, parts: [[k, null]], kind: 'once' });
         break;
       }
       default: break;
     }
-  }
-  function closeLine(s, k) {
-    const last = s.parts[s.parts.length - 1];
-    if (last[1] === null) last[1] = k;
   }
   const pts = kit.edge_points || [];
   const beds = {
@@ -249,7 +216,7 @@ export async function mixCapture({ kit, dir, route, mp4 }) {
   renameSync(tmp, mp4);
   writeFileSync(join(dir, 'capture', `${route}.mix.json`), JSON.stringify({
     format: 'm1-mix/1', route, frames: plan.frames.length, samples_per_frame: plan.samplesPerFrame, rate: RATE,
-    sounds: plan.sounds.map((s) => ({ id: s.id, variant: s.variant ?? null, file: s.file, parts: s.parts })),
+    sounds: plan.sounds.map((s) => ({ id: s.id, file: s.file, parts: s.parts })),
     missing: plan.missing, absent: [...new Set(absent)],
     beds: { meadow: plan.beds.meadow, edge: plan.beds.edgeFile, gusts: plan.beds.gustsFile },
   }, null, 1) + '\n');

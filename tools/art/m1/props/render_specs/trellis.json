@@ -1,0 +1,5 @@
+{"out_dir": "trellis/renders", "res": [1400, 1000],
+ "items": [{"glb": "trellis/trellis.glb", "loc": [0, 0, 0]}],
+ "skywright": {"loc": [0.85, -0.35, 0], "rot_z_deg": 0, "clip": "idle", "frame": 1},
+ "views": [{"name": "trellis_front", "loc": [2.6, -5.6, 2.1], "target": [0.35, 0, 1.75], "lens": 40},
+           {"name": "trellis_side", "loc": [5.5, 1.2, 1.9], "target": [0.3, 0.0, 1.8], "lens": 40}]}

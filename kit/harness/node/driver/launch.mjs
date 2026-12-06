@@ -7,11 +7,19 @@
 //   window (1600 x 900 CSS px) at the display's own pixel ratio, which must be the kit's (2).
 // - Headless jobs get the kit's window as the viewport and the pixel ratio as deviceScaleFactor.
 // - WebKit and Firefox (Playwright's builds) for the jobs that need Safari's and Firefox's engines.
+// - Chrome's own OS sandbox is on for every Chrome and Chromium launch (Playwright's chromiumSandbox), the builder
+//   check's, the measured jobs', G6's crashable runs' and the Chromium fallback's alike, so a renderer or GPU-process
+//   bug a build triggers stays inside Chrome's seatbelt (review finding SEC-1, 2026-11-05). The one exception is a
+//   harness that itself runs inside a macOS sandbox (tools/sandbox/run.sh: a team's or the team-speed agent's copy),
+//   where Chrome's sandbox can't start and the outer sandbox confines Chrome; that is decided by asking the kernel
+//   (macos/sandbox.py), never by a flag or an environment variable. A Chrome that can't start sandboxed is a
+//   LaunchError, never a launch with --no-sandbox. handle.sandbox records the state (run.json browser.sandbox).
 // The user's own browsers and profiles are never touched: every profile here is new and empty.
 import { chromium, webkit, firefox } from 'playwright';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { CHROME, FIREFOX_PROXY_PREFS, WAITS } from './defaults.mjs';
+import { CHROME, FIREFOX_PROXY_PREFS, TOOLS, WAITS } from './defaults.mjs';
 import { win } from './kit.mjs';
 import { sleep } from './proc.mjs';
 
@@ -25,6 +33,33 @@ export class LaunchError extends Error {
 
 const ENGINES = { chrome: chromium, chromium, webkit, firefox };
 
+let harnessSandboxedOnce = null;
+/**
+ * Whether this harness process runs inside a macOS sandbox: sandbox_check on macos/sandbox.py's own process, which
+ * runs in its parent's sandbox. Asked once per process. If the answer can't be had, the harness counts as not
+ * sandboxed, so Chrome's sandbox is asked for (and a Chrome that can't start that way fails to launch).
+ */
+export function harnessSandboxed() {
+  if (harnessSandboxedOnce === null) {
+    try {
+      const out = JSON.parse(execFileSync(TOOLS.python, ['-I', TOOLS.sandbox, 'self'], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'ignore'] }));
+      harnessSandboxedOnce = out.self === 1;
+    } catch {
+      harnessSandboxedOnce = false;
+    }
+  }
+  return harnessSandboxedOnce;
+}
+
+/** Chrome's sandbox state for a launch: { chrome: Chrome's own OS sandbox asked for, harness_sandboxed }. */
+export function chromeSandbox() {
+  const harness_sandboxed = harnessSandboxed();
+  return { chrome: !harness_sandboxed, harness_sandboxed };
+}
+
+/** Every Chrome switch list a launch drops from Playwright's defaults. */
+export const dropped = (measured) => [...CHROME.alwaysDrop, ...(measured ? CHROME.measuredDrop : [])];
+
 function freshProfile(profilesDir, runId) {
   const dir = join(profilesDir, runId);
   if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
@@ -32,12 +67,12 @@ function freshProfile(profilesDir, runId) {
   return dir;
 }
 
-function chromeArgs({ headed, crashable, proxy, extraArgs, w }) {
+function chromeArgs({ headed, crashable, proxy, extraArgs, w, channel }) {
   const args = [...CHROME.always];
   // Headless Chrome's window must be the viewport's size: without --window-size its composited area settles
   // at 1600 x 813 while the page is told 1600 x 900 (seen 2026-11-02 with Chrome 156: innerHeight went from 900
   // to 813 after the first navigation, and screenshots lost the page's bottom 87 px).
-  if (!headed) args.push(...CHROME.headless, `--window-size=${w.w},${w.h}`);
+  if (!headed) args.push(...CHROME.headless, ...(channel === 'chromium' ? CHROME.chromiumHeadless : []), `--window-size=${w.w},${w.h}`);
   if (crashable) args.push(...CHROME.crashable);
   if (proxy) args.push(...CHROME.proxy(proxy.url));
   if (headed) args.push('--window-position=0,40');
@@ -54,13 +89,20 @@ function chromeArgs({ headed, crashable, proxy, extraArgs, w }) {
 //   hasTouch: Playwright's touch emulation (touch runs)
 //   userAgent: the user agent for every page (headless Chrome's, with "HeadlessChrome/" read as "Chrome/",
 //     so the probe takes it for Chrome and loses the device through the driver's crash-gpu, §5.7)
-//   extraArgs: more Chrome switches (tests only)
+//   extraArgs: more Chrome switches (tests only; never --no-sandbox)
+//   chromeChannel: the channel tried for 'chrome' (tests only: a channel that isn't installed exercises the
+//     fallback to Playwright's Chromium)
 export async function launch(opts) {
   const { browser = 'chrome', runId, profilesDir, kit, headed = false, measured = false, crashable = false,
-    proxy = null, hasTouch = false, userAgent = null, extraArgs = [], log = () => {} } = opts;
+    proxy = null, hasTouch = false, userAgent = null, extraArgs = [], chromeChannel = 'chrome', log = () => {} } = opts;
   if (!ENGINES[browser]) throw new LaunchError(`unknown browser ${browser}`, 'usage');
   if (!runId || !profilesDir) throw new LaunchError('launch needs runId and profilesDir', 'usage');
+  if (extraArgs.some((a) => /^--no-sandbox(=|$)/.test(String(a)) || /^--disable-gpu-sandbox(=|$)/.test(String(a)))) {
+    throw new LaunchError('launch never turns Chrome\'s sandbox off (extraArgs named --no-sandbox or --disable-gpu-sandbox)', 'usage');
+  }
   const w = win(kit);
+  const isChrome = browser === 'chrome' || browser === 'chromium';
+  const sandbox = isChrome ? chromeSandbox() : null;
   const profileDir = freshProfile(profilesDir, runId);
   const common = {
     headless: !headed,
@@ -72,15 +114,17 @@ export async function launch(opts) {
   };
   let context, name = browser, fallback_from = null, fallback_why = null;
   try {
-    if (browser === 'chrome' || browser === 'chromium') {
-      const launchOpts = {
+    if (isChrome) {
+      const launchOpts = (channel) => ({
         ...common,
-        args: chromeArgs({ headed, crashable, proxy, extraArgs, w }),
-        ignoreDefaultArgs: measured ? [...CHROME.measuredDrop] : [],
-      };
+        channel,
+        chromiumSandbox: sandbox.chrome,
+        args: chromeArgs({ headed, crashable, proxy, extraArgs, w, channel }),
+        ignoreDefaultArgs: dropped(measured),
+      });
       if (browser === 'chrome') {
         try {
-          context = await chromium.launchPersistentContext(profileDir, { ...launchOpts, channel: 'chrome' });
+          context = await chromium.launchPersistentContext(profileDir, launchOpts(chromeChannel));
         } catch (err) {
           fallback_from = 'chrome';
           fallback_why = String(err.message || err).split('\n')[0].slice(0, 300);
@@ -88,10 +132,10 @@ export async function launch(opts) {
           rmSync(profileDir, { recursive: true, force: true });
           mkdirSync(profileDir, { recursive: true });
           name = 'chromium';
-          context = await chromium.launchPersistentContext(profileDir, { ...launchOpts, channel: 'chromium' });
+          context = await chromium.launchPersistentContext(profileDir, launchOpts('chromium'));
         }
       } else {
-        context = await chromium.launchPersistentContext(profileDir, { ...launchOpts, channel: 'chromium' });
+        context = await chromium.launchPersistentContext(profileDir, launchOpts('chromium'));
       }
     } else if (browser === 'webkit') {
       context = await webkit.launchPersistentContext(profileDir, {
@@ -108,7 +152,7 @@ export async function launch(opts) {
     }
   } catch (err) {
     rmSync(profileDir, { recursive: true, force: true });
-    throw new LaunchError(`${name} didn't start: ${String(err.message || err).split('\n')[0]}`, 'launch');
+    throw new LaunchError(`${name} didn't start${sandbox?.chrome ? ' with its sandbox on' : ''}: ${String(err.message || err).split('\n')[0]}`, 'launch');
   }
   const pwBrowser = context.browser();
   let browserSession = null;
@@ -117,9 +161,22 @@ export async function launch(opts) {
   }
   const version = pwBrowser ? pwBrowser.version() : null;
   const page = context.pages()[0] || await context.newPage();
+  // the proof that the sandbox is on: every renderer, GPU, network and storage process Chrome lists runs inside a
+  // macOS sandbox (Chrome's seatbelt, or the harness's own outer sandbox); a Chrome whose children don't is closed
+  if (sandbox && browserSession) {
+    let proof;
+    try { proof = await sandboxProof({ browserSession }); } catch (err) { proof = { error: String(err && err.message || err).slice(0, 300) }; }
+    sandbox.children = proof;
+    if (proof.unsandboxed?.length || proof.error) {
+      try { await context.close(); } catch { /* gone */ }
+      rmSync(profileDir, { recursive: true, force: true });
+      throw new LaunchError(`${name}'s ${proof.error ? `sandbox couldn't be checked: ${proof.error}` : `processes ran outside any sandbox: ${proof.unsandboxed.map((p) => `${p.type} ${p.pid}`).join(', ')}`}`, 'sandbox');
+    }
+  }
   let closed = false;
   const handle = {
-    name, requested: browser, fallback_from, fallback_why, version, headless: !headed,
+    name, requested: browser, fallback_from, fallback_why, version, headless: !headed, sandbox,
+    dropped: isChrome ? dropped(measured) : [],
     context, browser: pwBrowser, browserSession, page, profileDir, kit,
     async close() {
       if (closed) return;
@@ -129,6 +186,25 @@ export async function launch(opts) {
     },
   };
   return handle;
+}
+
+// The Chrome process types that must run sandboxed: renderers, the GPU process, and the network and storage
+// services. Chrome itself runs a few utilities outside its sandbox on macOS by design (the browser process, and
+// its notification provider), which aren't checked.
+const MUST_SANDBOX = (type) => type === 'renderer' || /^gpu$/i.test(type) || /NetworkService|StorageService/.test(type);
+
+/**
+ * Asks the kernel (macos/sandbox.py) about each of Chrome's processes (SystemInfo.getProcessInfo). Gives { checked,
+ * sandboxed, unsandboxed: [{ type, pid }], types }: checked counts the processes MUST_SANDBOX names.
+ */
+export async function sandboxProof(handle) {
+  const procs = (await chromeProcesses(handle)).filter((p) => MUST_SANDBOX(p.type));
+  if (!procs.length) return { checked: 0, sandboxed: 0, unsandboxed: [], types: [] };
+  const answer = JSON.parse(execFileSync(TOOLS.python, ['-I', TOOLS.sandbox, ...procs.map((p) => String(p.pid))], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'ignore'] }));
+  // a process that went away between the listing and the question (-1) isn't held against the launch
+  const gone = procs.filter((p) => answer[String(p.pid)] === -1);
+  const unsandboxed = procs.filter((p) => answer[String(p.pid)] === 0).map((p) => ({ type: p.type, pid: p.pid }));
+  return { checked: procs.length - gone.length, sandboxed: procs.length - gone.length - unsandboxed.length, unsandboxed, types: [...new Set(procs.map((p) => p.type))] };
 }
 
 // WebKit can't be held to the proxy with switches, so (§6.5) every request to an origin outside `allow`
@@ -225,7 +301,8 @@ export async function windowsOf(handle, pages) {
 const uaCache = new Map();
 export async function headlessChromeUserAgent(channel = 'chrome') {
   if (uaCache.has(channel)) return uaCache.get(channel);
-  const b = await chromium.launch({ channel, headless: true, args: ['--no-first-run', '--no-default-browser-check', '--disable-background-networking'] });
+  const b = await chromium.launch({ channel, headless: true, chromiumSandbox: chromeSandbox().chrome, ignoreDefaultArgs: dropped(false),
+    args: ['--no-first-run', '--no-default-browser-check', '--disable-background-networking'] });
   try {
     const c = await b.newContext();
     const p = await c.newPage();
@@ -254,4 +331,35 @@ export async function chromeProcesses(handle) {
   if (!handle.browserSession) return [];
   const { processInfo } = await handle.browserSession.send('SystemInfo.getProcessInfo');
   return processInfo.map((p) => ({ type: String(p.type), pid: p.id, cpu_s: p.cpuTime }));
+}
+
+// Chrome's own account of its GPU (SystemInfo.getInfo, browser target only; §7.9, review finding, 2026-11-05):
+// { feature_status: { webgl, webgpu, gpu_compositing, rasterization }, gl_renderer, devices }, or null with no CDP
+// session. A feature Chrome doesn't list is null.
+export const GPU_FEATURES = ['webgl', 'webgpu', 'gpu_compositing', 'rasterization'];
+export async function gpuInfo(handle) {
+  if (!handle?.browserSession) return null;
+  const { gpu } = await handle.browserSession.send('SystemInfo.getInfo');
+  const fs = gpu?.featureStatus ?? {};
+  return {
+    feature_status: Object.fromEntries(GPU_FEATURES.map((k) => [k, typeof fs[k] === 'string' ? fs[k] : null])),
+    gl_renderer: typeof gpu?.auxAttributes?.glRenderer === 'string' ? gpu.auxAttributes.glRenderer : null,
+    devices: (gpu?.devices ?? []).map((d) => ({ vendor: d.vendorString ?? null, device: d.deviceString ?? null, vendor_id: d.vendorId ?? null, device_id: d.deviceId ?? null, driver_vendor: d.driverVendor ?? null, driver_version: d.driverVersion ?? null })),
+  };
+}
+
+// Why a run's GPU was not this Mac's Apple GPU drawing in hardware: [text], empty when it was. Any of the four
+// features listed and not 'enabled' (WebGL or WebGPU unavailable, software compositing or raster), or a renderer
+// that names SwiftShader or other software, or doesn't name Apple. A feature or renderer Chrome doesn't list
+// gives nothing (a later Chrome may rename them; the run's files keep what it said).
+export function gpuProblems(info) {
+  if (!info) return [];
+  const out = [];
+  for (const [k, v] of Object.entries(info.feature_status ?? {})) if (v !== null && v !== 'enabled') out.push(`${k} is ${v}`);
+  const r = info.gl_renderer;
+  if (r) {
+    if (/swiftshader|llvmpipe|softpipe|software/i.test(r)) out.push(`the renderer is software: ${r}`);
+    else if (!/apple/i.test(r)) out.push(`the renderer isn't the Apple GPU: ${r}`);
+  }
+  return out;
 }

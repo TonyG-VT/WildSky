@@ -162,6 +162,10 @@ export function measuredFields(ctx, extra) {
     else skipped.push(k);
   }
   const problems = skipped.map((k) => `the spec's report.fields no longer lists ${k}, so it isn't written`);
+  for (const r of ctx.chosen) {
+    const d = v(r).decoded_rows;
+    if (d) problems.push(`${r.id}: ${d.n} of the build's requests are counted at their decoded bytes (${d.bytes} bytes; no total and no known encoding, first ${d.first}), which may overcount them`);
+  }
   return { fields, skipped, problems };
 }
 

@@ -8,14 +8,13 @@
 // Test switches (besides the spec's and the probe's): ?m1-gpu=webgl2, ?m1-recover=reload, ?fake-hook=old
 // (a wrong hook version), ?fake-hook-ms=N (the hook appears N ms late), ?fake-block=start (a wall across the
 // way from the start to the roost), ?fake-reload=1 (one reload of its own, 3 s after the start),
-// ?fake-record=1 (every input event the page gets, kept in window.__fake.dom), ?fake-caption=shadow (the
-// caption inside a closed shadow root). window.__fake also keeps each keydown with the frame it came in.
+// ?fake-record=1 (every input event the page gets, kept in window.__fake.dom). window.__fake also keeps each
+// keydown with the frame it came in. It gives kit 1.0.0's hook: no lines, captions, help or tap_tassel (M2, M4).
 import * as RC from '/m1-kit/roost-core.mjs';
 
 const q = new URLSearchParams(location.search);
 const route = q.get('route');
 const tier = q.get('tier') === 'lowest' ? 'lowest' : 'top';
-const captionsHidden = q.get('captions') === 'hide';
 const touchRun = q.get('m1-input') === 'touch' || /touch|targets/.test(route ?? '');
 const kit = await (await fetch('/m1-kit/kit-data.json', { cache: 'no-store' })).json();
 const N = kit.n;
@@ -187,10 +186,7 @@ const W = {
   ending: null,
   framing: null, // { until }
   framingDone: false,
-  helpLevel: 0,
-  offer: false,
   goalAt: null,
-  line: null,
   camera: { mode: 'auto', samples: [], from: 0 },
   puppet: null,
   touchTarget: null,
@@ -206,7 +202,8 @@ function gearlingHome(id) {
   return a ? [...a.p] : [0, 0, -10];
 }
 
-function newRoost(offers) {
+/** roost-core with its help off: builds don't call its help or lines in kit 1.0.0 (M2). */
+function newRoost() {
   roostId++;
   const perches = kit.perch_spots.map((s) => ({ x: Math.round(s[0] * 1000), z: Math.round(s[2] * 1000) }));
   const tb = A('trellis_bottom');
@@ -215,7 +212,7 @@ function newRoost(offers) {
     homeAtStart: HOME_IDS,
     places: { roost: { x: 0, z: 0 }, trellis_bottom: { x: Math.round(tb[0] * 1000), z: Math.round(tb[2] * 1000) }, perches },
     t: W.t,
-    offers,
+    offers: false,
     onCall: (e) => queueEvent('roost-core-call', { roost: e.roost, seq: e.seq, t: e.t, call: e.call, args: e.args, answer: e.answer }),
   });
   roostCalls = [];
@@ -223,18 +220,8 @@ function newRoost(offers) {
 }
 
 function call(name, ...args) {
-  if (name !== 'advance' && name !== 'askWay' && name !== 'helpTarget') roostCalls.push([name, args]);
+  if (name !== 'askWay') roostCalls.push([name, args]);
   return roost[name](...args);
-}
-
-/** A voice line through roost-core's say(): it starts now when nothing is playing, else it waits its turn. */
-function sayLine(id) {
-  const v = kit.lines[id]?.variants?.[0];
-  const ans = call('say', id, v ? v.length_ms : 1000);
-  if (ans && ans.ok && ans.starts_at !== null) {
-    W.line = id;
-    queueEvent('line-start', { line: id, variant: 1 });
-  }
 }
 
 function resetWorld(setupName) {
@@ -256,10 +243,7 @@ function resetWorld(setupName) {
   W.nextHopAt = null;
   W.framing = null;
   W.framingDone = setupName !== 'start';
-  W.helpLevel = 0;
-  W.offer = false;
   W.goalAt = null;
-  W.line = null;
   W.puppet = null;
   W.touchTarget = null;
   W.camera = { mode: 'auto', samples: [], from: 0 };
@@ -267,11 +251,10 @@ function resetWorld(setupName) {
   for (const id of kit.ids.gearlings) {
     W.gearlings[id] = HOME_IDS.includes(id) ? { state: 'perched', perch: `perch.${id.slice(-2)}`, p: perchPos(`perch.${id.slice(-2)}`) } : { state: 'lost', perch: null, p: gearlingHome(id) };
   }
-  roost = newRoost(s.offers);
+  roost = newRoost();
   const place = {
     start: [A('player_start'), 180],
     'at-roost': [[0, 0, 4], 180],
-    'at-roost-help': [[0, 0, 4], 180],
     'grass-four-following': [A('grass_near'), faceTo(A('grass_near'), A('grass_far'))],
     'all-following': [A('grass_far'), faceTo(A('grass_far'), A('grass_near'))],
     'seven-at-roost': [[0, 0, 6], 180],
@@ -684,13 +667,6 @@ function doPress(a) {
       W.goalAt = [ans.at.x / 1000, 0, ans.at.z / 1000];
       queueEvent('ask-way', { goal: ans.goal });
     }
-  } else if (a === 'tap_tassel') {
-    const ans = call('tapTassel', where());
-    if (ans.ok) {
-      W.helpLevel = ans.level;
-      W.offer = false;
-      queueEvent('help-level', { level: ans.level, took_offer: ans.took_offer });
-    }
   }
 }
 
@@ -746,7 +722,6 @@ function afterMove() {
     queueEvent('reach-roost', {});
     queueEvent('framing-start', {});
     W.framing = { until: W.t + N.framing_max_ms };
-    sayLine('line.rafi.roost.intro');
   }
   if (begun) {
     for (const [id, g] of Object.entries(W.gearlings)) {
@@ -785,10 +760,6 @@ function afterMove() {
     queueEvent('perch', { gearling: id, perch: g.perch });
     if (ans.ok) {
       queueEvent('tally', { marks: ans.tally, number: ans.tally });
-      if (ans.found) {
-        const line = { roof: 'line.rafi.roost.found-roof', barrel: 'line.rafi.roost.found-barrel', 'long-grass': 'line.rafi.roost.found-grass' }[ans.found];
-        sayLine(line);
-      }
       if (ans.done) W.ending = { at: W.t, chimes: 0, bell: false, cheer: false };
     }
     W.nextHopAt = W.homeQueue.length ? W.t + N.hop_ms : null;
@@ -804,61 +775,14 @@ function afterMove() {
     if (e.bell && !e.cheer && W.t >= bellAt + N.cheer_ms) {
       e.cheer = true;
       queueEvent('cheer', {});
-      sayLine('line.rafi.roost.cheer');
       W.done = true;
       queueEvent('done', {});
     }
   }
   placeFollowers();
-  // roost-core's clock, with quiet while jumping, climbing or falling (tassel.quiet_during)
-  const quiet = !W.grounded || W.climbing || !!W.falling;
-  const adv = call('advance', W.t, quiet);
-  if (adv.ok) {
-    for (const ev of adv.events) {
-      if (ev.type === 'line-start') {
-        W.line = ev.line;
-        queueEvent('line-start', { line: ev.line, variant: 1 });
-      } else if (ev.type === 'line-end') {
-        if (W.line === ev.line) W.line = null;
-        queueEvent('line-end', { line: ev.line });
-      } else if (ev.type === 'line-pause') {
-        W.line = null;
-        queueEvent('line-pause', { line: ev.line });
-      } else if (ev.type === 'line-resume') {
-        W.line = ev.line;
-        queueEvent('line-resume', { line: ev.line });
-      } else if (ev.type === 'help-offer') {
-        W.offer = true;
-        queueEvent('help-offer', { level: ev.level });
-      } else if (ev.type === 'offer-declined') {
-        W.offer = false;
-        queueEvent('offer-declined', {});
-      }
-    }
-  }
-  if (W.helpLevel >= 5 && W.t % 500 < 20) call('helpTarget', where());
 }
 
 // ---- state() --------------------------------------------------------------------------------------------
-/** The tally marks on the chalk board, in fives (the fifth across the four), each a small quad. */
-function tallyMarks(count) {
-  const cb = A('chalk_board');
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const group = Math.floor(i / 5);
-    const k = i % 5;
-    const x = cb[0] - 0.3 + group * 0.35 + (k < 4 ? k * 0.06 : 0.09);
-    const y = cb[1] + 1.2;
-    const w = k < 4 ? 0.02 : 0.24;
-    const h = k < 4 ? 0.2 : 0.02;
-    const yy = k < 4 ? y : y + 0.09;
-    const xx = k < 4 ? x : x - 0.12;
-    const z = cb[2] + 0.05;
-    out.push({ id: `tally.${String(i + 1).padStart(2, '0')}`, corners: [[xx, yy, z], [xx + w, yy, z], [xx + w, yy + h, z], [xx, yy + h, z]] });
-  }
-  return out;
-}
-
 function visPoints() {
   const out = [];
   for (let k = 0; k < 4; k++) for (let i = 0; i < 8; i++) {
@@ -909,7 +833,7 @@ function state() {
       ...kit.ids.gearlings.map((id) => ({ id, position: [...W.gearlings[id].p], facing: 0 })),
     ],
     touch_targets: touchTargets(),
-    tassel: { position: tassel, tail, help_level: W.helpLevel, offer: W.offer, speaking: !!W.line && W.line.startsWith('line.tassel') },
+    tassel: { position: tassel, tail },
     wind: { direction: [Math.cos(2.1), 0, Math.sin(2.1)], strength: 0.5 + 0.3 * Math.sin(W.t / 4000) },
     gearlings: kit.ids.gearlings.map((id) => ({ id, state: W.gearlings[id].state, perch: W.gearlings[id].perch, position: [...W.gearlings[id].p], key_angle: (W.t / 10) % 360 })),
     perches: kit.ids.perches.map((id) => {
@@ -918,9 +842,8 @@ function state() {
     }),
     tally: (() => {
       const snap = roost.snapshot();
-      return { marks: snap.tally, number: snap.tally, drawn: tallyMarks(snap.tally) };
+      return { marks: snap.tally, number: snap.tally };
     })(),
-    line: { id: W.line, caption: !!W.line && !captionsHidden },
     render_size: [canvas.width, canvas.height],
     roost_core: roost.snapshot(),
   };
@@ -931,38 +854,11 @@ const world = { ready: false };
 let paused = false;
 let stepQueue = [];
 let lastSimTs = null;
-const captionEl = (() => {
-  const plain = document.getElementById('caption');
-  if (q.get('fake-caption') !== 'shadow') return plain;
-  // the same caption inside a closed shadow root (CSSOM styles: the page's CSP allows no inline style)
-  const host = document.createElement('div');
-  host.id = 'caption-host';
-  document.body.appendChild(host);
-  const root = host.attachShadow({ mode: 'closed' });
-  const el = document.createElement('div');
-  el.hidden = true;
-  const cs = getComputedStyle(plain);
-  for (const k of ['position', 'left', 'bottom', 'max-width', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'color',
-    'background-color', 'font-family', 'font-size', 'font-weight', 'line-height', 'text-align', 'pointer-events']) {
-    el.style.setProperty(k, cs.getPropertyValue(k));
-  }
-  // the hidden caption has no box, so its computed transform is lost: fake.css's centring, set as written there
-  el.style.setProperty('transform', 'translateX(-50%)');
-  root.appendChild(el);
-  plain.remove();
-  return el;
-})();
-
 function drawFrame() {
   frameNo++;
   for (const e of pendingEvents.splice(0)) events.push({ ...e, frame: frameNo });
   const sky = W.done ? [0.95, 0.85, 0.55] : [0.49, 0.58 + (W.p[2] % 10) / 200, 0.66];
   if (gfx && !deviceLost) gfx.draw(sky);
-  if (W.line && !captionsHidden) {
-    const v = kit.lines[W.line]?.variants?.[0];
-    captionEl.textContent = v ? v.caption : '';
-    captionEl.hidden = !v;
-  } else captionEl.hidden = true;
   if (frameNo === 1 || !marks.fif) {
     if (world.ready && !marks.fif) {
       marks.fif = true;
@@ -1057,8 +953,7 @@ function restoreSnapshot() {
   sessionStorage.removeItem('fake.snapshot');
   const snap = JSON.parse(raw);
   Object.assign(W, snap.W);
-  const offers = kit.setups.start.offers;
-  roost = newRoost(offers);
+  roost = newRoost();
   for (const [name, args] of snap.calls) roost[name](...args);
   roostCalls = snap.calls;
   return true;

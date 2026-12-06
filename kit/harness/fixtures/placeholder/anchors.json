@@ -1,6 +1,6 @@
 {
   "format": "m1-placeholder-nodes/1",
-  "about": "TEST VALUES ONLY. A stand-in for the named nodes of the lead's ground asset (haven-ground) and of the props it places, used by m1 kit-data while kit/assets/ or kit/routes/ is missing; kit-data then sets placeholder: true, and every run made from it is marked test: true (kit/harness/DESIGN.md sections 2 and 3). The positions roughly follow kit/m1-roost.yaml layout.plan and roost.perches.layout, in anchor.roost's frame (metres, +Y up, the roost facing +Z, +X to the right of someone in front of it facing it); they are not the lead's layout, which only the ground asset holds. Each node is p (its position) and yaw (degrees about +Y, from +Z toward +X). A prop's nodes are in the prop's own frame, placed by the ground's place.<prop> node, as the real files are. There is no geometry here: the *.collision names exist so the route files' node checks can run. The route placeholders' ground_sha256 is the SHA-256 of this file.",
+  "about": "TEST VALUES ONLY. A stand-in for the named nodes of the lead's ground asset (haven-ground) and of the props it places, used by m1 kit-data while kit/assets/ or kit/routes/ is missing; kit-data then sets placeholder: true, and every run made from it is marked test: true (kit/harness/DESIGN.md sections 2 and 3). The positions roughly follow kit/m1-roost.yaml layout.plan and roost.perches.layout, in anchor.roost's frame (metres, +Y up, the roost facing +Z, +X to the right of someone in front of it facing it); they are not the lead's layout, which only the ground asset holds. Each node is p (its position) and yaw (degrees about +Y, from +Z toward +X). A prop's nodes are in the prop's own frame, placed by the ground's place.<prop> node, as the real files are; a node's optional parent names the node it hangs under in the real file, its p and yaw staying in the prop's frame. There is no geometry here: the *.collision names exist so the route files' node checks can run, and kit data lists them as its colliders. The bakery stands in for the walkable bakery (kit/m1-roost.yaml piece.walk_in, assets.details.collisions and assets.details.marked_nodes): its walls, the roof's walkable part (inside roof.corner.1 to roof.corner.4) and the rest of the roof, its floor and furniture (the oven, the counter, the shelves and the table), the yard and its low wall, and its door leaf, door, on the yard-facing wall with its pivot on the hinge, whose own collision shape, door.collision, hangs under it so that it turns with the door. The route placeholders' ground_sha256 is the SHA-256 of this file.",
   "ground": {
     "id": "haven-ground",
     "nodes": {
@@ -72,7 +72,15 @@
       "bakery-walls.collision": { "p": [0, 0, 0], "yaw": 0 },
       "bakery-roof.collision": { "p": [0, 3.6, 0], "yaw": 0 },
       "bakery-yard.collision": { "p": [3, 0, 0], "yaw": 0 },
-      "bakery-yard-wall.collision": { "p": [3, 0, 0], "yaw": 0 }
+      "bakery-yard-wall.collision": { "p": [3, 0, 0], "yaw": 0 },
+      "bakery-roof-rest.collision": { "p": [0, 3.6, 0], "yaw": 0 },
+      "bakery-floor.collision": { "p": [0, 0, 0], "yaw": 0 },
+      "bakery-oven.collision": { "p": [-1.1, 0, -1.4], "yaw": 0 },
+      "bakery-counter.collision": { "p": [1, 0, -1.5], "yaw": 0 },
+      "bakery-shelves.collision": { "p": [-1.6, 0, 0.6], "yaw": 0 },
+      "bakery-table.collision": { "p": [1.2, 0, -0.6], "yaw": 0 },
+      "door": { "p": [1.5, 0, 2], "yaw": 0 },
+      "door.collision": { "p": [1.5, 0, 2], "yaw": 0, "parent": "door" }
     },
     "trellis": {
       "climb.trellis": { "p": [0, 1.75, 0], "yaw": 0 },

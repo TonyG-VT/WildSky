@@ -222,12 +222,13 @@ export function allHits(bvh, o, d, tMax = Infinity, skip) {
   return out.sort((a, b) => a.t - b.t);
 }
 
-/** The nearest hit as { t, object } (object −1 and t Infinity on a miss), with the same rules as anyHit. */
+/** The nearest hit as { t, object, tri } (object and tri −1 and t Infinity on a miss; tri: the triangle's index), with the same rules as anyHit. */
 export function firstHit(bvh, o, d, tMax = Infinity, skip) {
-  if (!bvh || !bvh.count) return { t: Infinity, object: -1 };
+  if (!bvh || !bvh.count) return { t: Infinity, object: -1, tri: -1 };
   const inv = [1 / d[0], 1 / d[1], 1 / d[2]];
   let best = tMax;
   let obj = -1;
+  let tri = -1;
   const stack = [0];
   while (stack.length) {
     const node = stack.pop();
@@ -242,13 +243,14 @@ export function firstHit(bvh, o, d, tMax = Infinity, skip) {
         if (h < best) {
           best = h;
           obj = bvh.objects[i];
+          tri = i;
         }
       }
     } else {
       stack.push(r, node + 1);
     }
   }
-  return obj === -1 ? { t: Infinity, object: -1 } : { t: best, object: obj };
+  return obj === -1 ? { t: Infinity, object: -1, tri: -1 } : { t: best, object: obj, tri };
 }
 
 /** The distance from p to the nearest point of triangle i of tris (Ericson, Real-Time Collision Detection 5.1.5). */

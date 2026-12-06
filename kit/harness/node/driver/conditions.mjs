@@ -186,12 +186,15 @@ export function writeConditions(dir, conditions) {
 }
 
 // The watch for other work during a run. start() begins sampling; stop() resolves
-// { samples, mean_pct, max_pct, top: [{ comm, mean_pct }], over: boolean, limit_pct }. alsoMine(procs, resp)
+// { samples, mean_pct, max_pct, top: [{ comm, mean_pct }], over: boolean, limit_pct, every_ms,
+// series: [[wall_ms, pct], …] } (series: each sample with the wall time it was taken, for the check runs'
+// frame-rate rule, rafSlowVerdict below). alsoMine(procs, resp)
 // names more processes that are the run's own (m1 safari: Safari and what it is responsible for; Playwright's
 // WebKit: its XPC services), each with its tree; procs is this sample's ps list, resp the responsible map.
 export function otherWorkWatch({ root = process.pid, every_ms = 10_000, limit_pct = GAPS.idle.cpu_pct, list = psList, respMap = responsibleMap, alsoMine = null } = {}) {
   const n = logicalCpus();
   const samples = [];
+  const series = [];
   const perComm = new Map();
   let timer = null, stopped = false, busy = null, resp = new Map(), respAt = 0;
   const tick = async () => {
@@ -217,6 +220,7 @@ export function otherWorkWatch({ root = process.pid, every_ms = 10_000, limit_pc
           if (p.cpu > 0) perComm.set(p.comm, (perComm.get(p.comm) || 0) + p.cpu);
         }
         samples.push(other / n);
+        series.push([Date.now(), Math.round((other / n) * 100) / 100]);
       } catch { /* a missed sample */ }
     })();
     await busy;
@@ -235,9 +239,39 @@ export function otherWorkWatch({ root = process.pid, every_ms = 10_000, limit_pc
         samples: samples.length, every_ms, limit_pct,
         mean_pct: mean == null ? null : Math.round(mean * 100) / 100,
         max_pct: samples.length ? Math.round(Math.max(...samples) * 100) / 100 : null,
-        top, over: mean != null && mean >= limit_pct,
+        top, over: mean != null && mean >= limit_pct, series: series.slice(),
       };
     },
+  };
+}
+
+// The check runs' frame-rate rule (kit/harness/DESIGN.md §7.9; the lead's addendum for kit 1.0.0, 2026-11-06).
+// stretches: the probe's raf-slow lines, each a stretch of more than a second in which the browser's own
+// requestAnimationFrame rate stayed below the window check's floor ({ wall_from, wall_to, ms, min_hz, … }).
+// during: the other-work watch's summary (stop() above). A stretch while the run's conditions show other work
+// on the Mac, an other-work sample at or above the idle limit taken within one sampling interval of it, makes
+// the run void, to run again; with none, the slow rate counts against the build and the run stands. Resolves
+// null when there is no stretch, else { void, why, stretches, longest_ms, busy: [[wall_ms, pct], …] }.
+export function rafSlowVerdict(stretches, during) {
+  const list = (Array.isArray(stretches) ? stretches : []).filter((x) => x && Number.isFinite(x.wall_from) && Number.isFinite(x.wall_to));
+  if (!list.length) return null;
+  const series = Array.isArray(during?.series) ? during.series : [];
+  const every = Number.isFinite(during?.every_ms) ? during.every_ms : 10_000;
+  const limit = Number.isFinite(during?.limit_pct) ? during.limit_pct : null;
+  const longest = Math.max(...list.map((x) => Number(x.ms) || 0));
+  for (const x of list) {
+    const busy = limit === null ? [] : series.filter(([at, pct]) => at >= x.wall_from - every && at <= x.wall_to + every && pct >= limit);
+    if (busy.length) {
+      const top = Math.max(...busy.map(([, pct]) => pct));
+      return {
+        void: true, stretches: list.length, longest_ms: longest, busy: busy.slice(0, 5),
+        why: `raf-slow: the browser's frame callbacks ran below ${Number.isFinite(x.floor_hz) ? `${x.floor_hz} a second` : 'the window check\'s floor'} (down to ${x.min_hz}) for ${Math.round(x.ms)} ms while other work took ${top}% of the machine (limit ${limit}%)`,
+      };
+    }
+  }
+  return {
+    void: false, stretches: list.length, longest_ms: longest, busy: [],
+    why: `raf-slow: the browser's frame callbacks ran below the window check's floor in ${list.length} stretch${list.length === 1 ? '' : 'es'} of more than a second (the longest ${Math.round(longest)} ms) with no other work on the Mac, so the slow rate counts against the build`,
   };
 }
 

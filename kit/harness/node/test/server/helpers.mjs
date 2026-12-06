@@ -53,7 +53,7 @@ export function mkcertCa() {
   return caCache;
 }
 
-function tlsTrust() {
+export function tlsTrust() {
   const ca = mkcertCa();
   if (!ca) throw new Error("mkcert's root certificate wasn't found (mkcert -CAROOT)");
   return { ca };

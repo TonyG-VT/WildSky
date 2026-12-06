@@ -1,0 +1,109 @@
+{
+ "file": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb",
+ "name": "tassel",
+ "kind": "tassel",
+ "blender": "5.2.3 LTS",
+ "import": {
+  "result": [
+   "FINISHED"
+  ],
+  "seconds": 0.14,
+  "objects": {
+   "EMPTY": 4,
+   "MESH": 16,
+   "ARMATURE": 1
+  },
+  "meshes_blender": {
+   "bead": 1856,
+   "cap": 706,
+   "eye.L.ball": 281,
+   "eye.L.glass": 161,
+   "eye.L.rim": 512,
+   "eyelid.L": 189,
+   "eye.R.ball": 281,
+   "eye.R.glass": 161,
+   "eye.R.rim": 516,
+   "eyelid.R": 185,
+   "knot": 7342,
+   "mouth": 224,
+   "plug": 281,
+   "stem": 785,
+   "tail": 27877,
+   "Icosphere": 42
+  },
+  "triangles_blender": 59503,
+  "triangles_gltf": 59423,
+  "vertices_blender": 41399,
+  "vertices_gltf": 41357,
+  "bones": 21,
+  "joints_gltf": 21,
+  "bones_match_joints": true,
+  "gltf_nodes_not_made": [],
+  "actions": 5,
+  "animations_gltf": 5,
+  "actions_match": true,
+  "action_end_vs_clip_end_frames_worst": 0.0
+ },
+ "playback_vs_gltf_io": {
+  "worst_node_mm": {
+   "joints": 0.0,
+   "other_nodes": 0.0
+  },
+  "where": {
+   "joints": "blink t=0.400 tail.20",
+   "other_nodes": "idle t=4.000 stem"
+  },
+  "per_clip_worst_node_mm": {
+   "idle": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "point": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "look_left_right": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "happy_wiggle": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   },
+   "blink": {
+    "joints": 0.0,
+    "other_nodes": 0.0
+   }
+  },
+  "nodes_what": "world position of every node at each clip's start, middle and end: the joints (Blender's bones' heads), the children of joints that are not joints (objects Blender parents to a bone) and the other nodes",
+  "worst_skin_vertex_mm": 0.0002,
+  "skin_where": "blink t=0.200",
+  "skin_what": "at each clip's middle, every skinned vertex by the spec's skinning, to the nearest vertex of Blender's armature-deformed mesh",
+  "skinned_vertices_gltf": 27877
+ },
+ "rest_bbox_blender_m": {
+  "min": [
+   -0.0591,
+   -0.0539,
+   -0.0627
+  ],
+  "max": [
+   0.0508,
+   0.3768,
+   0.0729
+  ]
+ },
+ "sheets": [
+  "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/sheets/tassel_1.jpg"
+ ],
+ "sheet_rows": [
+  "rest",
+  "idle",
+  "point",
+  "look_left_right",
+  "happy_wiggle",
+  "blink"
+ ],
+ "tiles": 24,
+ "engine": "BLENDER_EEVEE"
+}

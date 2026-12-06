@@ -1,24 +1,50 @@
 {
   "format": "m1-g14/1",
-  "about": "TEST VALUES ONLY. A stand-in for kit/routes/g14.json (kit/harness/DESIGN.md section 3, G14File; kit/m1-roost.yaml gates.list[G14-movement]), on the placeholder ground (its ground_sha256 is the SHA-256 of fixtures/placeholder/anchors.json). The lead makes the real file on the ground asset; this one only gives the formats and the node checks of m1 kit-data --check something to run on.",
-  "ground_sha256": "5b25b41120b226db2aeef4f9fb6670bf5c52a73851f20d4997c1cceae0300435",
+  "about": "TEST VALUES ONLY. A stand-in for kit/routes/g14.json, the movement measure's spots and solids (kit/harness/DESIGN.md section 3, G14File; kit/m1-scoring.yaml feel.measures.list[G14-movement].spots_and_solids), on the placeholder ground (its ground_sha256 is the SHA-256 of fixtures/placeholder/anchors.json). The bakery's spots (its yard, its room and the roof's walkable part) and solids (its walls and furniture, and the yard's low wall; its door, which may move, is left off) use the placeholder bakery's nodes. The lead makes the real file on the ground asset; this one only gives the formats and the node checks of m1 kit-data --check something to run on.",
+  "ground_sha256": "85f6419815c2f48c7ae94a891da749b4e112bafa96bc4db0f805d2b9f2d365ed",
   "solids": [
     { "id": "collision-post", "node": "collision-post.collision", "place": "place.collision-post",
       "walks": [
-        { "setup": "start", "points": [[-1, 0, 12], [-4, 0, 12]], "beyond": [-4, 0, 12],
-          "side_camera": [{ "t_ms": 0, "position": [-2, 1.4, 16], "target": [-2, 0.75, 12], "fov": 45 }] }
+        { "setup": "start", "points": [[-1, 0, 12], [-4, 0, 12]], "beyond": [-4, 0, 12] }
       ] },
     { "id": "wall", "node": "wall.collision", "place": "ground",
       "walks": [
-        { "setup": "at-roost", "points": [[-26, 0, 4], [-34, 0, 4]], "beyond": [-34, 0, 4],
-          "side_camera": [{ "t_ms": 0, "position": [-29, 1.6, 9], "target": [-31, 1, 4], "fov": 45 }] }
+        { "setup": "at-roost", "points": [[-26, 0, 4], [-34, 0, 4]], "beyond": [-34, 0, 4] }
+      ] },
+    { "id": "bakery-walls", "node": "bakery-walls.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, 3], [-18, 0, 2], [-20, 0, 0], [-23, 0, 0]], "beyond": [-23, 0, 0] }
+      ] },
+    { "id": "bakery-yard-wall", "node": "bakery-yard-wall.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, -1], [-16, 0, -1], [-19.5, 0, -1]], "beyond": [-19.5, 0, -1] }
+      ] },
+    { "id": "bakery-oven", "node": "bakery-oven.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, 3], [-18, 0, 2], [-20, 0, -1], [-22, 0, -0.8], [-23.4, 0, 0.4], [-25, 0, 1.4]], "beyond": [-25, 0, 1.4] }
+      ] },
+    { "id": "bakery-counter", "node": "bakery-counter.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, 3], [-18, 0, 2], [-20, 0, -1], [-22, 0, -0.8], [-23, 0, -0.45], [-25, 0, -0.45]], "beyond": [-25, 0, -0.45] }
+      ] },
+    { "id": "bakery-shelves", "node": "bakery-shelves.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, 3], [-18, 0, 2], [-20, 0, -1], [-22, 0, -0.8], [-22.4, 0, 0.2], [-22.4, 0, 2.2]], "beyond": [-22.4, 0, 2.2] }
+      ] },
+    { "id": "bakery-table", "node": "bakery-table.collision", "place": "place.bakery",
+      "walks": [
+        { "setup": "at-roost", "points": [[-12, 0, 3], [-18, 0, 2], [-20, 0, -1], [-22, 0, -0.8], [-22.6, 0, 0], [-24.4, 0, -2]], "beyond": [-24.4, 0, -2] }
       ] }
   ],
   "spots": [
-    { "id": "spot.yard", "at": [-17, 0, 2],
+    { "id": "spot.yard", "at": [-19.5, 0, 0.5],
       "verbs": { "keys": ["walk", "run"], "pad": ["walk", "run"], "touch": ["walk"] },
-      "there": [{ "points": [[-8, 0, 8], [-17, 0, 2]], "on": "ground", "speed": "run" }],
-      "back": [{ "points": [[-8, 0, 8], [0, 0, 12]], "on": "ground", "speed": "run" }] },
+      "there": [{ "points": [[-8, 0, 8], [-18, 0, 2], [-19.5, 0, 0.5]], "on": "ground", "speed": "run" }],
+      "back": [{ "points": [[-18, 0, 2], [-8, 0, 8], [0, 0, 12]], "on": "ground", "speed": "run" }] },
+    { "id": "spot.room", "at": [-23, 0, 0],
+      "verbs": { "keys": ["walk", "run"], "pad": ["walk", "run"], "touch": ["walk"] },
+      "there": [{ "points": [[-8, 0, 8], [-18, 0, 2], [-20, 0, -1], [-22, 0, -0.8], [-23, 0, 0]], "on": "ground", "speed": "run" }],
+      "back": [{ "points": [[-22, 0, -0.8], [-20, 0, -1], [-18, 0, 2], [-8, 0, 8], [0, 0, 12]], "on": "ground", "speed": "run" }] },
     { "id": "spot.roof", "at": [-23, 3.6, 0],
       "verbs": { "keys": ["climb", "auto-mantle", "climb-down"], "pad": ["climb", "auto-mantle", "climb-down"], "touch": ["climb", "climb-down"] },
       "there": [

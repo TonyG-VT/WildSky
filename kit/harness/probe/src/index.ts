@@ -1,8 +1,8 @@
 // The probe (DESIGN.md §5): window.__m1probe, the switches, what it installs at load when a route is set,
 // and the run itself: kit data and the files the sequence needs, the hook check (a missing, late or wrong
-// hook ends the run as `hook`), the window check of measured runs (a mismatch voids the run), the run carried
-// on across a reload during a device loss, the sequence, and the end line. Without a route it installs
-// nothing and drawn() only counts.
+// hook ends the run as `hook`), the window check of measured runs (a mismatch voids the run), the frame-rate
+// rule of check runs (rafcheck.ts), the run carried on across a reload during a device loss, the sequence,
+// and the end line. Without a route it installs nothing and drawn() only counts.
 
 import {
   DEFAULT_HZ,
@@ -14,13 +14,13 @@ import {
   PROBE_VERSION,
   READY_WAIT_MS,
 } from './consts.ts';
-import { makeCaptionSearch } from './captions.ts';
 import { callHook, type Ctx, waitMark } from './ctx.ts';
 import { type Clock, Input } from './input.ts';
 import { fetchBot, fetchG14, fetchKit, fetchRoute, need } from './kit.ts';
 import { armLoadLoss, type LossKit, type LossRecord, resumeLoss } from './loss.ts';
 import { RealClock, Runtime } from './modes.ts';
 import { Poster } from './post.ts';
+import { RafCheck, runRafCheck } from './rafcheck.ts';
 import { findSequence, routeNumber, type SeqDef, type SeqExtra } from './sequences.ts';
 import { parseSwitches, resolveRun } from './switches.ts';
 import type { GoldenJob, GoldenResult, Hook, KitData, RouteFile } from './types.ts';
@@ -120,6 +120,8 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
       } catch {
         /* a hostile hook: the post still goes */
       }
+      // so does a slow stretch of the check runs' frame-rate rule still open as the load ends (§5.4)
+      if (rafCheck) rafCheck.close(nowMs());
       poster.pagehide();
     },
     pageshow: () => {
@@ -144,7 +146,8 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
   const goldenDone = new Latch<GoldenResult>();
   w.__m1probe = Object.freeze({
     version: PROBE_VERSION,
-    drawn: (): void => rt.drawn(),
+    // drawn(rafAt?): a worker build's frame time, used only outside a main-thread rAF callback (§5.1, gap 14)
+    drawn: (rafAt?: unknown): void => (rafAt === undefined ? rt.drawn() : rt.drawn(rafAt)),
     golden: route === 'golden' ? (): Promise<GoldenJob> => goldenJob.wait() : notGolden,
     goldenDone: (result: GoldenResult): void => {
       if (route !== 'golden') return;
@@ -183,6 +186,23 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
       kit_sha256: kitSha,
     });
   };
+
+  // §5.4, the check runs' frame-rate rule (the lead's addendum for kit 1.0.0): the browser's own rAF rate from the
+  // first interactive frame to the end of the load, against the window check's floor; each slow stretch is logged
+  // as it closes, for the driver's void rule (§7.9)
+  const rafCheck: RafCheck | null =
+    plan.mode === 'check'
+      ? new RafCheck(sw.hz ?? DEFAULT_HZ, {
+          wallOf: (t) => performance.timeOrigin + t,
+          onStretch: (s) => logLine('probe', { kind: 'raf-slow', expect_hz: rafCheck?.expectHz ?? null, floor_hz: rafCheck ? round3(rafCheck.floorHz) : null, ...s }),
+        })
+      : null;
+  if (rafCheck) {
+    page.onMark('m1:first-interactive-frame', () => {
+      rafCheck.begin(nowMs());
+      runRafCheck(rafCheck, page.origRaf);
+    });
+  }
 
   // §5.4 (download: "it records the window at the start"): the rAF rate over the page's first 2 s
   const early = rafRate(page.origRaf).then((r) => {
@@ -272,9 +292,6 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
       const ids = routeNumber(route) !== null ? [route] : ['R7-playthrough', 'R9-busiest'];
       for (const id of ids) files.routes.set(id, await fetchRoute(id));
     }
-    if (sequence.needs.includes('g15')) {
-      for (const id of Object.keys(kit.route_files ?? {}).filter((k) => k.startsWith('g15-'))) files.routes.set(id, await fetchRoute(id));
-    }
     if (sequence.needs.includes('bot')) files.bot = await fetchBot();
     if (sequence.needs.includes('g14')) files.g14 = await fetchG14();
 
@@ -293,8 +310,6 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
     if (version !== kit.hook_version) {
       failRun('hook', { why: 'version', got: typeof version === 'string' ? cut(version, 64) : typeof version, want: kit.hook_version });
     }
-
-    if (plan.mode === 'check') rt.captions = makeCaptionSearch(kit, page);
 
     const ctx: Ctx = {
       sw,
@@ -397,9 +412,19 @@ async function run(sw: ReturnType<typeof parseSwitches>): Promise<void> {
     }
   }
   ensureEnv();
+  if (rafCheck) {
+    rafCheck.close(nowMs());
+    summary.raf_check = rafCheck.summary();
+  }
   if (voided) summary.void_detail = (voided as { detail: unknown }).detail;
-  summary.counts = { drawn: rt.n, reads: rt.reads, events: rt.eventCount, raf_frames: page.rafFrames, errors: page.errors, csp_violations: page.cspViolations, dialogs: page.dialogs };
+  summary.counts = { drawn: rt.n, reads: rt.reads, events: rt.eventCount, raf_frames: page.rafFrames, errors: page.errors, csp_violations: page.cspViolations, dialogs: page.dialogs, raf_at_used: rt.rafAtUsed, raf_at_ignored: rt.rafAtIgnored };
   summary.marks = Object.fromEntries([...page.marks.entries()].map(([k, v]) => [k, round3(v)]));
+  // when each m1: mark was made (the performance.mark call, with any startTime it was given) and when the probe saw
+  // it, so the report can tell a backdated mark (§5.9; review finding, 2026-11-05)
+  summary.marks_made = Object.fromEntries(
+    [...page.marksMade.entries()].map(([k, v]) => [k, { made_ms: round3(v.made_ms), start_option: v.start_option === null ? null : round3(v.start_option), start_time: v.start_time === null ? null : round3(v.start_time) }]),
+  );
+  summary.marks_seen = Object.fromEntries([...page.marksSeen.entries()].map(([k, v]) => [k, { seen_ms: round3(v.seen_ms), by: v.by }]));
   rt.stop();
   poster.line('graphics', { t: round3(nowMs()), wall: wallNow(), kind: 'path', path: page.path() });
   const v = voided as { code: string } | null;

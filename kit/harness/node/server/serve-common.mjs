@@ -6,7 +6,11 @@ import { brotliCompressSync, constants as Z } from 'node:zlib';
 import { acceptsBrotli, baseHeaders, parseRange } from './headers.mjs';
 import { sha256 } from '../lib/util.mjs';
 
-// HTTP/2 over TLS with the mkcert certificate, with allowHTTP1 for tools (DESIGN.md §6.3).
+// HTTP/2 over TLS with the mkcert certificate, with allowHTTP1 for tools (DESIGN.md §6.3). MAX_STREAMS: the
+// concurrent streams a connection may open, RFC 9113 §6.5.2's recommended least (100), as a host would allow, so a
+// build's parallel fetches load as they would there; it was 1000, which let one page hold 1000 post bodies at once
+// (review finding, 2026-11-05; the build server's in-flight budget bounds the bodies themselves).
+export const MAX_STREAMS = 100;
 export function tlsOptions({ cert, key }) {
   return {
     cert,
@@ -14,7 +18,7 @@ export function tlsOptions({ cert, key }) {
     allowHTTP1: true,
     minVersion: 'TLSv1.2',
     maxSessionMemory: 256,
-    settings: { maxConcurrentStreams: 1000, initialWindowSize: 4 * 1024 * 1024 },
+    settings: { maxConcurrentStreams: MAX_STREAMS, initialWindowSize: 4 * 1024 * 1024 },
   };
 }
 

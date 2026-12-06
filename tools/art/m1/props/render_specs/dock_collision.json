@@ -1,0 +1,6 @@
+{"out_dir": "dock/renders", "res": [1600, 1000], "show_collision": true,
+ "items": [{"glb": "dock/dock.glb", "loc": [0, 0, 0], "rot_z_deg": 0}],
+ "ground_box": [-30, -1.7, 30, 30],
+ "views": [{"name": "dock_collision_three_quarter", "loc": [6.0, 3.2, 3.6], "target": [-0.2, -3.0, 0.9], "lens": 30},
+           {"name": "dock_collision_stairs", "loc": [2.3, 2.5, 1.9], "target": [0.0, -0.45, 0.45], "lens": 35},
+           {"name": "dock_collision_top", "loc": [0, -3.4, 25], "target": [0, -3.4, 0], "ortho": 8.5, "res": [1100, 1500]}], "collision_inflate": 0.012}

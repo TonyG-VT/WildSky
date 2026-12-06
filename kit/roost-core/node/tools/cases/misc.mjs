@@ -1,8 +1,6 @@
-// Odds and ends: extra arguments and extra keys are ignored; one long advance gives every timer due in its
-// span, in time order, with equal times in the order line-end, line-start, line-pause, line-resume,
-// offer-declined, help-offer (DESIGN.md, Events).
+// Extra arguments and extra keys are ignored (DESIGN.md, Arguments), in every call builds make.
 
-import { LINE, SPOTS, adv, ask, create, follow, g, goHome, kase, reach, say, snap, step } from '../golden-dsl.mjs';
+import { SPOTS, create, g, kase, snap, step } from '../golden-dsl.mjs';
 
 export default [
   kase({
@@ -13,49 +11,22 @@ export default [
     steps: [
       step('reachRoost', [1, 2], { ok: true }),
       step('follow', [g(4), 'x', 5], { ok: true, order: 1 }),
-      ask(
-        {
-          player: { x: 0, z: 4000, on: 'ground', y: 900, facing: 'north' },
-          lost: { [g(5)]: { ...SPOTS[g(5)], y: 3 }, [g(6)]: SPOTS[g(6)], [g(7)]: SPOTS[g(7)], [g(8)]: SPOTS[g(8)], [g(9)]: SPOTS[g(9)], [g(10)]: SPOTS[g(10)] },
-          extra: 'x',
-        },
-        'barrel',
-        g(6),
-        SPOTS[g(6)],
+      // from (0, 4000) with gearling.05 still lost: the barrel 424,000,000, gearling.07 436,000,000, the trellis's foot 442,000,000
+      step(
+        'askWay',
+        [
+          {
+            player: { x: 0, z: 4000, on: 'ground', y: 900, facing: 'north' },
+            lost: { [g(5)]: { ...SPOTS[g(5)], y: 3 }, [g(6)]: SPOTS[g(6)], [g(7)]: SPOTS[g(7)], [g(8)]: SPOTS[g(8)], [g(9)]: SPOTS[g(9)], [g(10)]: SPOTS[g(10)] },
+            extra: 'x',
+          },
+          'extra',
+        ],
+        { ok: true, goal: 'barrel', point: g(6), at: SPOTS[g(6)] },
       ),
-      step('advance', [1000, false, 'extra'], { ok: true, events: [], next_at: null }),
       step('goHome', [true], { ok: true, home: [{ gearling: g(4), perch: 'perch.04' }] }),
-      step('say', [LINE.intro, 1000, 'x'], { ok: true, starts_at: 1000, queued: 0 }),
-    ],
-  }),
-  kase({
-    name: 'edge-one-long-advance',
-    about: 'one advance across 400 s gives every offer, decline, line end and line start due in it, sorted by time, equal times in the fixed order',
-    covers: ['roost_core.interface[advance]', 'tassel.help.offers.declined', 'tassel.lines_never_overlap'],
-    create: create({ offers: true }),
-    steps: [
-      reach(),
-      say(LINE.intro, 30000, 0, 0),
-      say(LINE.foundRoof, 90000, null, 1),
-      say(LINE.cheer, 5000, null, 2),
-      adv(400000, false, [
-        [20000, 'help-offer', 2],
-        [30000, 'line-end', LINE.intro],
-        [30000, 'line-start', LINE.foundRoof],
-        [30000, 'offer-declined', 2],
-        [120000, 'line-end', LINE.foundRoof],
-        [120000, 'line-start', LINE.cheer],
-        [120000, 'help-offer', 2],
-        [125000, 'line-end', LINE.cheer],
-        [130000, 'offer-declined', 2],
-        [220000, 'help-offer', 2],
-        [230000, 'offer-declined', 2],
-        [320000, 'help-offer', 2],
-        [330000, 'offer-declined', 2],
-      ], 420000),
-      snap({ t: 400000, help: { offer: null, no_offer_until: 420000, next_offer_at: 420000 }, line: null, next_at: 420000 }),
-      follow(6, 1),
-      goHome([[6, 4]]),
+      step('landed', [g(4), 'x'], { ok: true, tally: 4, done: false, found: null }),
+      { ...snap({ tally: 4, follow_count: 1, refused_calls: 0 }), args: ['x'] },
     ],
   }),
 ];

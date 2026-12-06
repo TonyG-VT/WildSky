@@ -1,0 +1,50 @@
+{
+ "out": "/private/tmp/claude-502/-Users-tony-guillaro-Code-nerdy-games/4c2ad725-fecc-4c7d-a557-1b8f83cce795/scratchpad/render/out/tassel169e.png",
+ "res": [
+  2400,
+  1350
+ ],
+ "samples": 512,
+ "floor": false,
+ "items": [
+  {
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb",
+   "clip": "happy_wiggle",
+   "t": 0.4,
+   "loc": [
+    0,
+    0,
+    0.5
+   ],
+   "emission_boost": {
+    "tassel_thread": 1.3
+   }
+  }
+ ],
+ "camera": {
+  "az": -38,
+  "el": 9,
+  "focal": 100,
+  "margin": 1.32
+ },
+ "bloom": {
+  "threshold": 0.9,
+  "sigma": 0.004,
+  "strength": 0.14
+ },
+ "backdrop": {
+  "top": "#4d73a0",
+  "mid": "#e8bf90",
+  "bottom": "#b07f5e",
+  "glow": "#ffe2bb",
+  "horizon": 0.4,
+  "glow_at": [
+   0.6,
+   0.5
+  ],
+  "glow_radius": 0.5,
+  "glow_strength": 0.45,
+  "vignette": 0.28,
+  "bokeh": 26
+ }
+}

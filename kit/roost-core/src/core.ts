@@ -1,5 +1,6 @@
 // The roost's counting (follow, goHome, landed, reachRoost), the state every call works on, the checks of
-// every argument, the log and the snapshot. guide.ts holds the way, the help, the lines and the clock.
+// every argument, the log and the snapshot. guide.ts holds the way, and the real game's help, lines and clock
+// (advance, tapTassel, helpTarget and say, which M1's builds never call: roost_core.not_called).
 //
 // Rules (roost_core.rules; kit/roost-core/DESIGN.md, Rules):
 // - no clock, no randomness, whole numbers only: no Date, performance, Math or timers anywhere, and every
@@ -477,7 +478,9 @@ function run(S: State, name: CallName, raw: ArrayLike<unknown>): Answer | Snapsh
   const args = canonArgs(name, raw);
   const quietBefore = S.quiet;
   const answer = handle(S, name, args);
-  // An accepted advance that gave no events and left quiet as it was changes nothing but the clock: not logged.
+  // The real game's advance: one that was accepted, gave no events and left quiet as it was changes nothing but
+  // the clock, so it isn't logged. M1's builds never call advance, so every call they make but snapshot() is
+  // logged (roost_core.rules).
   const silent = name === 'advance' && answer.ok && (answer as { events: unknown[] }).events.length === 0 && S.quiet === quietBefore;
   if (!silent) record(S, name, args, answer);
   return answer;

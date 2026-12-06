@@ -23,6 +23,7 @@ const MANTLE_MAX = 1.1; // the highest ledge of the ground the player auto-mantl
 const MANTLE_RISE = 3.5; // m/s up the ledge's face
 const MANTLE_IN = 0.3; // how far onto the ledge the mantle ends, past the capsule's radius
 const MANTLE_IN_MS = 160;
+const FROZEN_START_MS = 5000; // FAULT frozen-start: how long the player walks nowhere after the start control
 
 /**
  * ctx: { world, coll, faults, queue(type, fields), camera() (the camera on screen: { position, target, fov }),
@@ -206,6 +207,12 @@ export function createPlayer(ctx) {
       move = wish.d;
       speed = wish.speed;
     }
+    if (faults.has('frozen-start') && W.byStartControl && W.t < FROZEN_START_MS) {
+      // FAULT frozen-start: for 5 s after the start control the player walks nowhere (keys, stick, touch or puppet
+      // walk); a puppet walk's schedule runs on without it, so the walk settles 'blocked'
+      move = [0, 0];
+      speed = 0;
+    }
     W.moveDir = speed > 0 ? [...move] : [0, 0];
     const intoDot = move[0] * into[0] + move[1] * into[1];
     if (W.climbing) {
@@ -241,10 +248,14 @@ export function createPlayer(ctx) {
     const dist = Math.hypot(vx, vz) * dt;
     const sub = Math.max(1, Math.ceil(dist / 0.08));
     let blockedBy = null;
+    // rising in a jump, the whole capsule meets the solids: with the step-up's lift the feet would go into a solid
+    // whose top is within a step above them (the yard's low wall, as a jump carries the player at it) and stay
+    // there until the landing; on the ground or on the way down the lift lets them step up, or land on the lip
+    const lift = !W.grounded && W.v[1] > 0 ? 0 : STEP_UP;
     for (let s = 0; s < sub; s++) {
       const nx = W.p[0] + (vx * dt) / sub;
       const nz = W.p[2] + (vz * dt) / sub;
-      const r = coll.pushOut([nx, W.p[1], nz], PR, PH, STEP_UP);
+      const r = coll.pushOut([nx, W.p[1], nz], PR, PH, lift);
       if (r.moved) blockedBy = r;
       W.p[0] = r.x;
       W.p[2] = r.z;

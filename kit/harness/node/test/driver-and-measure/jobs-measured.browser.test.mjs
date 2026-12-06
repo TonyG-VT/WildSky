@@ -34,10 +34,18 @@ test('m1 gpu-method --probe decides without recording, and says why', async () =
   const res = await m1(['gpu-method', '--probe', '--out', methodPath]);
   assert.equal(res.code, 0, res.out);
   const m = readJson(methodPath);
-  assert.ok(['xctrace', 'chrome-trace', 'iokit'].includes(m.method));
+  // measurement.gpu_time (kit 1.0.0): xctrace when Instruments records without a password, else the GPU time macOS
+  // counts for Chrome's GPU process; the probe picks nothing else (chrome-trace and iokit are --set test options)
+  assert.ok(['xctrace', 'gpu-process-time'].includes(m.method), m.method);
   assert.equal(m.by, 'm1 gpu-method --probe');
   assert.ok(m.evidence && typeof m.evidence.why === 'string' && m.evidence.rights);
-  if (!m.evidence.developer_mode) assert.equal(m.method, 'chrome-trace', 'without Developer Mode, xctrace would prompt');
+  // without Developer Mode xctrace would prompt, so gpu-process-time, whatever gpuproc.py finds just now (a
+  // warning in why when it finds no process with GPU time)
+  const gpOk = (m.evidence.gpuproc?.with_gpu_time ?? 0) > 0;
+  if (!m.evidence.developer_mode) {
+    assert.equal(m.method, 'gpu-process-time', JSON.stringify(m.evidence.gpuproc));
+    assert.equal(/Warning: gpuproc\.py found no process with GPU time/.test(m.evidence.why), !gpOk, m.evidence.why);
+  }
 });
 
 test('warm: the tab found by the burst, its resident and peak footprint, the GPU process\'s, with the other tabs open', async () => {
@@ -129,7 +137,12 @@ test('download: both speeds, bytes to each mark, time to first play, the first-p
     const want = net.filter((x) => !x.harness && ['/src/main.js', '/src/gpu.js', '/roost-core.mjs'].includes(x.path)).reduce((a, x) => a + x.encoded_bytes, 0);
     assert.ok(want > 0);
     assert.equal(d.bytes.engine_runtime, want);
-    assert.ok(net.every((x) => ['encoded', 'shared', 'decoded'].includes(x.chunk_bytes)));
+    // how each request's chunk bytes were found (driver/network.mjs chunkBytes, DESIGN.md §7.4): a request with no
+    // total served as identity counts its body ('body'); this plain folder is served as is, so nothing is 'scaled'
+    // by a Brotli share (review finding, 2026-11-05)
+    const kinds = [...new Set(net.map((x) => x.chunk_bytes))];
+    assert.ok(kinds.every((k) => ['encoded', 'shared', 'scaled', 'body', 'decoded'].includes(k)), JSON.stringify(kinds));
+    assert.ok(!kinds.includes('scaled'), JSON.stringify(kinds));
     // the known file set: each build file fetched counts its size on disk (served as is: a plain folder) and
     // its response headers
     let checked = 0;

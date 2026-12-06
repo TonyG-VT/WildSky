@@ -1,7 +1,7 @@
 // What the probe installs at load, before any build script, when a route is set (DESIGN.md §5.3 steps 1 to
-// 4): the requestAnimationFrame, getContext, WebGPU, transferControlToOffscreen and attachShadow wrappers,
-// the graphics path and the device moment, the page listeners, the performance observer, and the dialog
-// wrappers of §5.7 (answered at once, every call logged).
+// 4): the requestAnimationFrame, getContext, WebGPU and transferControlToOffscreen wrappers, the graphics
+// path and the device moment, the page listeners, the performance observer, and the dialog wrappers of §5.7
+// (answered at once, every call logged).
 
 import { KIT_BASE } from './kit.ts';
 import { cut, errText, nowMs, round3 } from './util.ts';
@@ -18,8 +18,11 @@ export interface Page {
   /** The device moment (§5.3 step 3) for a path: when the probe saw the page get its graphics device. */
   deviceMoment(path: PathName): number | null;
   onDevice(path: PathName, fn: () => void): void;
-  shadowRoots: { host: Element; root: ShadowRoot }[];
   marks: Map<string, number>;
+  /** Each m1: mark as performance.mark made it: when the call ran (page ms) and the startTime option it named, if any. */
+  marksMade: Map<string, { made_ms: number; start_option: number | null; start_time: number | null }>;
+  /** Each mark as the probe first saw it: when (page ms) and by which path (the observer or the 250 ms poll). */
+  marksSeen: Map<string, { seen_ms: number; by: 'observer' | 'poll' }>;
   onMark(name: string, fn: (t: number) => void): void;
   visibility(): string;
   dialogs: number;
@@ -57,6 +60,18 @@ function describe(target: unknown): string {
     /* hostile */
   }
   return '';
+}
+
+/** The renderer a WebGL2 context names: WEBGL_debug_renderer_info's unmasked name, else RENDERER; null if neither answers. */
+function rendererOf(ctx: unknown): string | null {
+  try {
+    const gl = ctx as WebGL2RenderingContext;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL: number } | null;
+    const v = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return typeof v === 'string' ? cut(v, 200) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function installPage(emit: Emitters): Page {
@@ -98,8 +113,9 @@ export function installPage(emit: Emitters): Page {
       if (moments[p] !== null) fn();
       else deviceFns[p].push(fn);
     },
-    shadowRoots: [],
     marks: new Map(),
+    marksMade: new Map(),
+    marksSeen: new Map(),
     onMark: () => {},
     visibility: () => document.visibilityState,
     dialogs: 0,
@@ -149,7 +165,10 @@ export function installPage(emit: Emitters): Page {
         }
         if (!seen.has(key)) {
           seen.add(key);
-          emit.graphics('context', { canvas: kind, type: ty, given: !!ctx });
+          // the renderer of the first WebGL2 context given (WEBGL_debug_renderer_info only answers queries), so a
+          // run drawn by a software renderer leaves evidence in every engine (review finding, 2026-11-05)
+          const renderer = ctx && ty === 'webgl2' && !webgl2Given ? rendererOf(ctx) : undefined;
+          emit.graphics('context', { canvas: kind, type: ty, given: !!ctx, ...(renderer !== undefined ? { renderer } : {}) });
         }
         if (ctx && ty === 'webgl2' && !webgl2Given) {
           webgl2Given = true;
@@ -169,11 +188,15 @@ export function installPage(emit: Emitters): Page {
     gpuCtor.prototype.requestAdapter = async function requestAdapter(this: unknown, ...a: unknown[]) {
       const adapter = await orig.apply(this, a);
       try {
-        const info = adapter ? (adapter as { info?: { vendor?: string; architecture?: string; device?: string } }).info : null;
+        const a = adapter as { info?: { vendor?: string; architecture?: string; device?: string; description?: string; isFallbackAdapter?: boolean }; isFallbackAdapter?: boolean } | null;
+        const info = a ? a.info : null;
+        const fallback = info && typeof info.isFallbackAdapter === 'boolean' ? info.isFallbackAdapter : a && typeof a.isFallbackAdapter === 'boolean' ? a.isFallbackAdapter : null;
         emit.graphics('adapter', {
           given: !!adapter,
           vendor: info ? cut(String(info.vendor ?? ''), 100) : null,
           architecture: info ? cut(String(info.architecture ?? ''), 100) : null,
+          description: info ? cut(String(info.description ?? ''), 200) : null,
+          fallback,
         });
       } catch {
         /* hostile */
@@ -227,21 +250,6 @@ export function installPage(emit: Emitters): Page {
       transferred = true;
       emit.graphics('transfer', {});
       return out;
-    };
-  }
-
-  // 1e. attachShadow: every shadow root the page makes, closed ones included, for the caption search (§9.5).
-  const elCtor = w.Element as { prototype?: { attachShadow?: (init: ShadowRootInit) => ShadowRoot } } | undefined;
-  if (elCtor?.prototype?.attachShadow) {
-    const orig = elCtor.prototype.attachShadow;
-    elCtor.prototype.attachShadow = function attachShadow(this: Element, init: ShadowRootInit) {
-      const root = orig.call(this, init);
-      try {
-        page.shadowRoots.push({ host: this, root });
-      } catch {
-        /* hostile */
-      }
-      return root;
     };
   }
 
@@ -310,10 +318,12 @@ export function installPage(emit: Emitters): Page {
     list.push(fn);
     markFns.set(name, list);
   };
-  const seeMark = (name: string, at: number): void => {
+  const seeMark = (name: string, at: number, by: 'observer' | 'poll'): void => {
     if (page.marks.has(name)) return;
     page.marks.set(name, at);
-    emit.log('mark', { name, t: round3(at) });
+    const seenMs = nowMs();
+    page.marksSeen.set(name, { seen_ms: seenMs, by });
+    emit.log('mark', { name, t: round3(at), seen: round3(seenMs), by });
     for (const fn of markFns.get(name) ?? []) {
       try {
         fn(at);
@@ -323,10 +333,35 @@ export function installPage(emit: Emitters): Page {
     }
     markFns.delete(name);
   };
+  // performance.mark itself, wrapped before any build script (the probe is the page's first script): every m1: mark's
+  // call time and any startTime it names, so a mark backdated with { startTime } shows (review finding, 2026-11-05;
+  // the report's first-play and G11 checks read marks_made and marks_seen)
+  const perfCtor = w.Performance as { prototype?: { mark?: (...a: unknown[]) => unknown } } | undefined;
+  if (perfCtor?.prototype?.mark) {
+    const origMark = perfCtor.prototype.mark;
+    perfCtor.prototype.mark = function mark(this: unknown, ...a: unknown[]): unknown {
+      const madeMs = nowMs();
+      const entry = origMark.apply(this, a);
+      try {
+        const name = cut(typeof a[0] === 'string' ? a[0] : String(a[0]), 200);
+        if (name.startsWith('m1:') && !page.marksMade.has(name)) {
+          const opt = a[1] as { startTime?: unknown } | undefined;
+          const startOpt = opt && typeof opt === 'object' && typeof opt.startTime === 'number' ? opt.startTime : null;
+          const startTime = entry && typeof (entry as PerformanceEntry).startTime === 'number' ? (entry as PerformanceEntry).startTime : null;
+          // the mark is still seen by the observer or the poll, as before: the sequences waiting on it never run
+          // inside the build's own call
+          page.marksMade.set(name, { made_ms: madeMs, start_option: startOpt, start_time: startTime });
+        }
+      } catch {
+        /* hostile */
+      }
+      return entry;
+    };
+  }
   try {
     const po = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (entry.entryType === 'mark') seeMark(cut(entry.name, 200), entry.startTime);
+        if (entry.entryType === 'mark') seeMark(cut(entry.name, 200), entry.startTime, 'observer');
         else if (entry.entryType === 'resource') {
           const r = entry as PerformanceResourceTiming;
           if (ownPost(r.name)) continue;
@@ -356,7 +391,7 @@ export function installPage(emit: Emitters): Page {
   // Marks set before the observer existed, and a safety poll for engines whose observer misses some.
   const pollMarks = (): void => {
     try {
-      for (const m of performance.getEntriesByType('mark')) seeMark(cut(m.name, 200), m.startTime);
+      for (const m of performance.getEntriesByType('mark')) seeMark(cut(m.name, 200), m.startTime, 'poll');
     } catch {
       /* no timeline */
     }

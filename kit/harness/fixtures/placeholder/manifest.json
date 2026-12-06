@@ -13,7 +13,6 @@
     {"id": "chime.count.09", "kind": "sound", "path": "chime.count.09.m4a", "duration_s": 1.2, "loop": false},
     {"id": "chime.count.10", "kind": "sound", "path": "chime.count.10.m4a", "duration_s": 1.8, "loop": false},
     {"id": "bell.ten", "kind": "sound", "path": "bell.ten.m4a", "duration_s": 2.6, "loop": false},
-    {"id": "chime.tassel.offer", "kind": "sound", "path": "chime.tassel.offer.m4a", "duration_s": 0.9, "loop": false},
     {"id": "chirp.gearling.01", "kind": "sound", "path": "chirp.gearling.01.m4a", "duration_s": 0.5, "loop": false},
     {"id": "chirp.gearling.02", "kind": "sound", "path": "chirp.gearling.02.m4a", "duration_s": 0.5, "loop": false},
     {"id": "chirp.gearling.03", "kind": "sound", "path": "chirp.gearling.03.m4a", "duration_s": 0.5, "loop": false},

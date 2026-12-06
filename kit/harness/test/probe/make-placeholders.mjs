@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes the probe unit's placeholder files (kit/harness/DESIGN.md §1 and §3): fixtures/placeholder/bot.json
-// and fixtures/placeholder/routes/R1-vista.json to R9-busiest.json. They are TEST VALUES ONLY, on the
+// and fixtures/placeholder/routes/<route>.json for the capture routes, R1-vista to R7-playthrough, R9-busiest
+// and R10-bakery (kit 1.0.0, M1 and M2). They are TEST VALUES ONLY, on the
 // placeholder ground (fixtures/placeholder/anchors.json, whose SHA-256 is their ground_sha256), so the
 // formats, `m1 kit-data --check` and the probe's tests have something to run on. The lead makes the real
 // kit/routes/ on the ground asset (§15). The fake page in test/probe/page/ uses the same placeholder world.
@@ -80,7 +81,7 @@ const bot = {
 // ---- the route files (RouteFile) --------------------------------------------------------------------------
 const cam = (t_ms, position, target, fov = 50) => ({ t_ms, position, target, fov });
 const stills12 = (prefix, ms) => Array.from({ length: 12 }, (_, i) => ({ name: `${prefix}-${String(i + 1).padStart(2, '0')}`, at_ms: Math.round(((i + 0.5) * ms) / 12) }));
-const part = (o) => ({ setup: o.setup, tier: o.tier ?? 'top', ms: o.ms ?? null, camera: o.camera ?? null, walk: o.walk ?? [], inputs: o.inputs ?? [], bot: o.bot ?? null, stills: o.stills ?? [], crops: o.crops ?? [] });
+const part = (o) => ({ setup: o.setup, tier: o.tier ?? 'top', ms: o.ms ?? null, camera: o.camera ?? null, walk: o.walk ?? [], inputs: o.inputs ?? [], bot: o.bot ?? null, stills: o.stills ?? [], crops: o.crops ?? [], ...(o.moments ? { moments: o.moments } : {}) });
 const route = (id, parts, critic_stills = [], expected = {}) => ({ format: 'm1-route/1', about: ABOUT, route: id, ground_sha256: groundSha, parts, critic_stills, expected });
 
 const r1Camera = {
@@ -103,6 +104,18 @@ const r2Camera = {
   ],
   auto: [],
 };
+// R10's walk: the yard gate (anchor.yard_gate), the door, round the room past the oven and back out.
+const R10_WALK = [[-6, 0, 4], [-12, 0, 3], A('yard_gate'), [-20, 0, -1], [-22, 0, -0.8], [-23.4, 0, 0.4], [-22.4, 0, 0.6], [-22, 0, -0.8], [-20, 0, -1], [-19.2, 0, 0.4]];
+const R10_SPEED = 1; // m/s: about 32 s in all (the route's "about 30 to 45" seconds)
+// The piece time, in whole ms, at which a walk from `from` at `speed` is `frac` of the way along its leg into
+// points[i] (the leg from points[i - 1], or from `from` for i 0).
+function alongMs(from, points, speed, i, frac) {
+  const path = [from, ...points];
+  const leg = (k) => Math.hypot(path[k + 1][0] - path[k][0], path[k + 1][1] - path[k][1], path[k + 1][2] - path[k][2]);
+  let d = 0;
+  for (let k = 0; k < i; k++) d += leg(k);
+  return Math.round(((d + frac * leg(i)) / speed) * 1000);
+}
 const routes = {
   'R1-vista': route(
     'R1-vista',
@@ -170,7 +183,6 @@ const routes = {
     ['r6-02', 'r6-09'],
   ),
   'R7-playthrough': route('R7-playthrough', [part({ setup: 'start', bot: 'full' })]),
-  'R8-help': route('R8-help', [part({ setup: 'at-roost-help', bot: 'help-one' })]),
   'R9-busiest': route(
     'R9-busiest',
     ['top', 'lowest'].map((tier) =>
@@ -186,6 +198,17 @@ const routes = {
       }),
     ),
   ),
+  // R10 (capture_routes.routes[R10-bakery]): from at-roost's spot (0, 0, 4) to the yard, in through the yard
+  // gate and the door (the placeholder bakery's door node, on the yard-facing wall at x -21), round the room
+  // past the oven and back out through the door into the yard, nobody following; the automatic camera
+  // throughout (camera null), no stills, and ms null: until the walk settles. Its moments are K27's frames
+  // (kit/m1-scoring.yaml, K27-bakery-light), in part time: on the way in, in the room by the oven, and on the
+  // way back out.
+  'R10-bakery': route('R10-bakery', [part({ setup: 'at-roost', walk: [{ at_ms: 0, points: R10_WALK, speed: R10_SPEED }], moments: [
+    { name: 'way-in', at_ms: alongMs([0, 0, 4], R10_WALK, R10_SPEED, 4, 0.5) },
+    { name: 'room', at_ms: alongMs([0, 0, 4], R10_WALK, R10_SPEED, 5, 1) },
+    { name: 'way-out', at_ms: alongMs([0, 0, 4], R10_WALK, R10_SPEED, 8, 0.5) },
+  ] })]),
 };
 
 // ---- write ------------------------------------------------------------------------------------------------

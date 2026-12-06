@@ -1,7 +1,7 @@
 // The mock build's page, its start screen and its loading (kit/harness/DESIGN.md §11, §14): the page source
 // against G9's CSP check, the page with no switches at all, its tone in Chrome and WebKit, load-check in
 // Chrome and WebKit, the golden job, every switch the kit lists at once, and the faults that must fail G9,
-// G11, G4's graphics path and G8.
+// G11, G4's graphics path, G8 and the first-play walks, and the one that must send the marks check to the lead.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -174,7 +174,7 @@ test('load-check passes in Chrome and WebKit, the golden job passes G8 in Chrome
     (port) => mockRun('load-check', { port, during: words }),
     (port) => mockRun('load-check', { port, browser: 'webkit', during: words }),
     (port) => mockRun('golden', { port }),
-    (port) => mockRun('load-check', { port, query: { tier: 'lowest', captions: 'hide', sound: 'mute', seed: 7 }, label: 'load-check-switches', during: (page) => page.evaluate(() => document.documentElement.dataset.m1Sound) }),
+    (port) => mockRun('load-check', { port, query: { tier: 'lowest', sound: 'mute', seed: 7 }, label: 'load-check-switches', during: (page) => page.evaluate(() => document.documentElement.dataset.m1Sound) }),
     // the golden page must start and answer in Chrome, Safari and Firefox (test_hook.switches[?route=golden])
     (port) => mockRun('golden', { port, browser: 'webkit', label: 'golden-webkit' }),
     (port) => mockRun('golden', { port, browser: 'firefox', label: 'golden-firefox' }),
@@ -183,7 +183,7 @@ test('load-check passes in Chrome and WebKit, the golden job passes G8 in Chrome
     [ok(chrome), 'chrome'],
     [ok(webkit), 'safari'],
   ]) {
-    for (const c of [C.runEnded(r.run), C.firstPlay(r.run, F.kit), C.g4Path(r.run, F.reportText, browser), C.g9Network(r.run, { blocked: r.blocked, consoleLines: r.console }), C.g11(r.extra.words, F.kit, F.engineNames), C.renderSize(r.run, F.kit), C.g14Frames(r.run, F.kit, F.scene, F.g14), C.g15(r.run, F.kit, F.scene).visPoints]) {
+    for (const c of [C.runEnded(r.run), C.firstPlay(r.run, F.kit), C.marks(r.run), C.g4Path(r.run, F.reportText, browser), C.g9Network(r.run, { blocked: r.blocked, consoleLines: r.console }), C.g11(r.extra.words, F.kit, F.engineNames), C.renderSize(r.run, F.kit), C.g14Frames(r.run, F.kit, F.scene, F.g14), C.g15(r.run, F.kit, F.scene).visPoints]) {
       assert.ok(c.pass, told(c, r));
     }
     assert.deepEqual(r.errors, [], r.said());
@@ -236,4 +236,32 @@ test('brand fails G11, outside fails G9, no-webgpu fails the graphics path, bad-
   // every other check still passes on the fault runs: each fault fails only its own
   for (const r of [brand, outside, noWebgpu]) assert.ok(C.firstPlay(r.run, F.kit).pass, told(C.firstPlay(r.run, F.kit), r));
   for (const r of [brand, outside, noWebgpu, badGolden, webgl2]) r.remove();
+});
+
+test('frozen-start fails the first-play walks; backdate-marks sends the marks check to the lead; each passes the other', async () => {
+  const [frozen, backdated] = await onPorts([
+    (port) => mockRun('load-check', { port, query: { 'm1-fault': 'frozen-start' }, label: 'frozen-start' }),
+    (port) => mockRun('load-check', { port, query: { 'm1-fault': 'backdate-marks' }, label: 'backdate-marks' }),
+  ]);
+  ok(frozen);
+  assert.ok(C.runEnded(frozen.run).pass, told(C.runEnded(frozen.run), frozen));
+  const fp = C.firstPlay(frozen.run, F.kit);
+  assert.equal(fp.pass, false, told(fp, frozen));
+  assert.equal(fp.info.first_play.walks[0], 'blocked', told(fp, frozen));
+  assert.ok(fp.fails.some((f) => /the back-off walk settled as blocked, not arrived/.test(f)), told(fp, frozen));
+  // the ready flags at the mark are all true: only the walks show the player never moved
+  assert.ok(Object.values(fp.info.first_play.ready_at_mark).every((v) => v === true), told(fp, frozen));
+  assert.ok(C.marks(frozen.run).pass, told(C.marks(frozen.run), frozen));
+  ok(backdated);
+  assert.ok(C.runEnded(backdated.run).pass, told(C.runEnded(backdated.run), backdated));
+  assert.ok(C.firstPlay(backdated.run, F.kit).pass, told(C.firstPlay(backdated.run, F.kit), backdated));
+  const m = C.marks(backdated.run);
+  assert.equal(m.pass, false, told(m, backdated));
+  const e = m.info.marks['m1:first-play'];
+  // stamped 500 ms early, or at 0 when the page is younger than that (a mark's startTime can't be negative)
+  assert.ok(e.early_ms > 0 && Math.abs(e.made_ms - e.start_ms - Math.min(500, e.made_ms)) < 1, told(m, backdated));
+  assert.equal(typeof e.start_option, 'number', told(m, backdated));
+  assert.ok(m.fails.some((f) => /^m1:first-play's startTime is .* ms before performance\.mark was called for it/.test(f)), told(m, backdated));
+  assert.equal(m.info.marks['m1:first-interactive-frame'].early_ms, 0, told(m, backdated));
+  for (const r of [frozen, backdated]) r.remove();
 });

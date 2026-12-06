@@ -1,0 +1,82 @@
+{
+ "out_dir": "barrel/renders",
+ "res": [
+  1600,
+  1000
+ ],
+ "items": [
+  {
+   "glb": "barrel/barrel.glb",
+   "loc": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "skywright": {
+  "loc": [
+   -0.665,
+   0.0,
+   0
+  ],
+  "rot_z_deg": 0,
+  "clip": "push",
+  "frame": 30
+ },
+ "extra": [
+  {
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/nugget.glb",
+   "loc": [
+    0,
+    0,
+    0.48
+   ],
+   "rot_z_deg": 0
+  }
+ ],
+ "views": [
+  {
+   "name": "barrel_three_quarter",
+   "loc": [
+    1.7,
+    -2.3,
+    1.6
+   ],
+   "target": [
+    -0.2,
+    0,
+    0.55
+   ],
+   "lens": 38
+  },
+  {
+   "name": "barrel_side",
+   "loc": [
+    -0.3,
+    -3.2,
+    0.8
+   ],
+   "target": [
+    -0.25,
+    0,
+    0.55
+   ],
+   "lens": 40
+  },
+  {
+   "name": "barrel_into_cavity",
+   "loc": [
+    0.35,
+    -0.75,
+    1.75
+   ],
+   "target": [
+    0,
+    0,
+    0.6
+   ],
+   "lens": 35
+  }
+ ]
+}

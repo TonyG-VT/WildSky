@@ -17,13 +17,26 @@ test('a good request passes, with exactly its eight keys', () => {
   assert.equal(r.request.seconds, 7.5);
 });
 
-test('every route the design names is allowed: R1 to R9 from kit data and the six check sequences', () => {
+test("every route the design names is allowed: kit data's routes (R1 to R7, R9, R10-bakery) and the four check sequences", () => {
   const a = allowed(kit);
-  assert.deepEqual(a.routes.slice(0, 9), kit.ids.routes);
-  assert.deepEqual(ROUTE_SEQUENCES, ['g2-targets', 'g3-skip', 'g10-response', 'g10-baseline', 'g12-merge', 'g12-decline']);
+  assert.deepEqual(a.routes.slice(0, kit.ids.routes.length), kit.ids.routes);
+  assert.ok(kit.ids.routes.includes('R10-bakery'));
+  assert.deepEqual(ROUTE_SEQUENCES, ['g2-targets', 'g3-skip', 'g10-response', 'g10-baseline']);
+  assert.deepEqual(a.routes.slice(kit.ids.routes.length), [...ROUTE_SEQUENCES]);
   for (const route of a.routes) assert.equal(parse(request({ route })).ok, true, route);
   for (const setup of kit.ids.setups) assert.equal(parse(request({ setup })).ok, true, setup);
   assert.equal(parse(request({ tier: 'lowest' })).ok, true);
+});
+
+test('what 1.0.0 removed is refused: R8-help, g12-merge, g12-decline and the at-roost-help setup', () => {
+  for (const route of ['R8-help', 'g12-merge', 'g12-decline', 'g12-ladder']) {
+    const r = parse(request({ route }));
+    assert.equal(r.ok, false, route);
+    assert.match(r.reasons.join('\n'), /route must be null or one of/);
+  }
+  const help = parse(request({ setup: 'at-roost-help' }));
+  assert.equal(help.ok, false);
+  assert.match(help.reasons.join('\n'), /setup must be null or one of/);
 });
 
 test('extra keys, missing keys and repeated keys are refused, each named', () => {

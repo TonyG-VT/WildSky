@@ -1,12 +1,14 @@
 // G6-stability (kit/m1-roost.yaml gates.list[G6-stability]; kit/harness/DESIGN.md §9.3, §5.7, gap 41). Runs:
-// warm in Chrome and Safari (the soak: one load, no crash, no reload); g6-loss-load, g6-loss-follow and
-// g6-loss-chimes, each its own run outside the soak, in Chrome and WebKit (Safari's are the lead's). Every
-// recovery's seconds and way go into device_loss_recovery, with no limit on the time.
+// warm in Chrome and Safari (the soak: one load, no crash, no reload; it plays no lines in 1.0.0, only chirps,
+// which are the lead's, gap 65); g6-loss-load, g6-loss-follow and g6-loss-chimes, each its own run outside the
+// soak, in Chrome and WebKit (Safari's are the lead's). After every recovery no error shows (no dialog, and no
+// new word in the page's whole visible text, the probe's innerText at the before and after edges) and the
+// controls are live. Every recovery's seconds and way go into device_loss_recovery, with no limit on the time.
 
 import { SEQUENCES } from '../../driver/sequences.mjs';
 import { phaseWindows } from '../frames.mjs';
 import { eventsOf, pageLoads } from '../inputs.mjs';
-import { FAIL, LEAD, PASS, check, endProblem, groupsFound, guard, judged, kn, missingEvidence, perchedMap, runN } from '../run-tools.mjs';
+import { FAIL, LEAD, PASS, check, endProblem, groupsFound, guard, judged, missingEvidence, perchedMap, runN } from '../run-tools.mjs';
 import { pick } from '../select.mjs';
 
 export const number = 6;
@@ -69,7 +71,9 @@ function loss(run, ctx) {
   );
   checks.push(
     ...guard('recovery', run, () => {
-      const wait = kn(ctx, 'loss_wait_ms');
+      // the wait the run was served: a test run shortened by --test-overrides gave up at its own loss_wait_ms
+      // (Changes during build, Integration item 13)
+      const wait = runN(run, ctx, 'loss_wait_ms');
       const fails = [];
       if (way === 'none') fails.push(`the build never recovered (way none) within ${wait} ms`);
       else if (lost && live && live.wall - lost.wall > wait) fails.push(`recovered ${live.wall - lost.wall} ms after the loss`);
@@ -92,6 +96,8 @@ function loss(run, ctx) {
       if (dialogs) fails.push(`${dialogs} dialog call(s)`);
       if (!before || !after) fails.push('no before or after edge, so the visible text can\'t be compared');
       else {
+        // the page's whole visible text at each edge (probe loss.ts: document.body.innerText, cut to 2 KB): 1.0.0
+        // builds show no captions, so nothing is taken out before the words are compared
         const had = words(before.text);
         const extra = [...words(after.text)].filter((w) => !had.has(w));
         if (extra.length) fails.push(`new visible text after the loss: ${extra.join(' ').slice(0, 200)}`);

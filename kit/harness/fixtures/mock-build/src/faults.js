@@ -5,18 +5,17 @@
 //   slow, outside, brand, reload, bad-golden, hide-player   here (called from main.js)
 //   no-webgpu, no-recover, reload-twice, lost-roost,
 //   error-text                                            main.js (the graphics device and its recovery)
+//   backdate-marks                                        main.js (the m1:first-play mark)
 //   late-input                                            input.js
-//   caption-style                                         captions.js
 //   walk-through, fall-through                            world.js (and player.js's fall rule)
-//   no-reach, sink, slow-fall, clip                       player.js
-//   tally-lag, tally-wrong, tally-lost, skip-chime,
-//   no-pause                                              piece.js
+//   no-reach, sink, slow-fall, clip, frozen-start         player.js (frozen-start's start flag: piece.js)
+//   tally-lag, tally-wrong, skip-chime, roof-from-ground  piece.js
 //   csp-wide                                              build.mjs (the dist/csp-wide/ copy of the page)
 //
 // Not an example of good work: it exists so the harness has a build to prove itself on.
 
 /** Every fault DESIGN.md §11 names but csp-wide, which is a copy of the page rather than a switch. */
-export const FAULT_NAMES = ['slow', 'no-webgpu', 'tally-lag', 'tally-wrong', 'tally-lost', 'skip-chime', 'outside', 'reload', 'no-recover', 'reload-twice', 'lost-roost', 'error-text', 'hide-player', 'slow-fall', 'late-input', 'brand', 'bad-golden', 'caption-style', 'no-pause', 'walk-through', 'fall-through', 'no-reach', 'sink', 'clip'];
+export const FAULT_NAMES = ['slow', 'no-webgpu', 'tally-lag', 'tally-wrong', 'skip-chime', 'roof-from-ground', 'outside', 'reload', 'no-recover', 'reload-twice', 'lost-roost', 'error-text', 'hide-player', 'slow-fall', 'late-input', 'brand', 'bad-golden', 'walk-through', 'fall-through', 'no-reach', 'sink', 'clip', 'frozen-start', 'backdate-marks'];
 
 /** The faults the page's address switches on: one at most (?m1-fault=<name>). */
 export function readFaults(params) {

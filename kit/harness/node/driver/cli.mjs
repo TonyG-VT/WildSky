@@ -402,7 +402,7 @@ async function safariCommand(argv) {
 // ---- m1 gpu-method ---------------------------------------------------------------------------------------
 
 const GPU_FLAGS = { probe: { type: 'boolean' }, set: { type: 'string' }, out: { type: 'string' }, help: { type: 'boolean', short: 'h' } };
-const GPU_USAGE = 'gpu-method (--probe | --set xctrace|chrome-trace|iokit) [--out FILE]';
+const GPU_USAGE = 'gpu-method (--probe | --set xctrace|gpu-process-time|chrome-trace|iokit) [--out FILE]   (--probe picks xctrace when Instruments records without a password, else gpu-process-time, as measurement.gpu_time says; chrome-trace and iokit are for the harness\'s tests)';
 
 async function gpuMethodCommand(argv) {
   const { values, positionals } = parseFlags(argv, GPU_FLAGS, { positionals: true });
@@ -425,6 +425,11 @@ async function gpuMethodCommand(argv) {
     const p = await probeMethod();
     evidence = { probe_said: p.method, why: p.why, ...p.evidence };
     if (p.method !== 'xctrace') say(`warning: the probe would choose ${p.method}: ${p.why}`);
+  }
+  if (values.set === 'chrome-trace' || values.set === 'iokit') {
+    // kit 1.0.0 (measurement.gpu_time): the report and the decision record use the method the spec names
+    say(`warning: ${values.set} is for the harness's tests: the spec's method is xctrace when Instruments records without a password, else gpu-process-time (DESIGN.md §7.5)`);
+    evidence = { for_tests: true };
   }
   const body = writeMethod(out, { method: values.set, by: 'm1 gpu-method --set (the lead)', evidence });
   say(`GPU method: ${body.method}, written to ${out}`);

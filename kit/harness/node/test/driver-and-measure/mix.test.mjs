@@ -2,7 +2,8 @@
 // checked against a mix made by hand here, sample by sample, from sound files made for the test (the kit's own
 // sound files are placeholders that don't exist yet): steady levels and a ramp, so every placement, offset,
 // gain and ramp shows in the numbers. The numbers (capture_fps, the edge and gust limits) come from kit data
-// made from the repo's YAML; the sound files, lines and edge are the test's own.
+// made from the repo's YAML; the sound files and edge are the test's own. Kit 1.0.0 has no voice lines or offer
+// chime (M4, M13), so their events, like Rafi's cheer, place no sound.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -36,13 +37,15 @@ function makeSounds() {
   }
 }
 
-// The test's kit: the repo's numbers, the test's sounds, lines and edge.
+// The test's kit: the repo's numbers, the test's sounds and edge.
 async function testKit() {
   const { kit } = await kitFiles(s.dir);
   return {
     ...structuredClone(kit),
-    sound_files: { 'amb.wind.meadow': file('meadow'), 'amb.wind.edge': file('edge'), 'amb.wind.gusts': file('gusts'), 'chime.count.03': file('chime'), 'bell.ten': file('bell'), 'chirp.gearling.02': file('deep') },
-    lines: { 'line.a': { variants: [{ file: file('low') }, { file: file('ramp') }] }, 'line.d': { variants: [{ file: file('low') }] }, 'line.c': { variants: [{ file: file('low') }] } },
+    sound_files: {
+      'amb.wind.meadow': file('meadow'), 'amb.wind.edge': file('edge'), 'amb.wind.gusts': file('gusts'),
+      'chime.count.03': file('chime'), 'chime.count.05': file('low'), 'bell.ten': file('bell'), 'chirp.gearling.02': file('deep'), 'chirp.gearling.03': file('ramp'),
+    },
     edge_points: [[0, 0, 0], [100, 0, 0]],
   };
 }
@@ -61,19 +64,16 @@ function records() {
     states.push({ n, t: k, s: { frame: gameFrame(k), player: { position: [50, 0, zOf(k)] }, wind: { strength: windOf(k) } } });
   }
   const events = [
-    { type: 'line-end', line: 'line.a', frame: gameFrame(100) },
-    { type: 'line-start', line: 'line.a', variant: 2, frame: gameFrame(10) },
-    { type: 'line-pause', line: 'line.a', frame: gameFrame(30) },
-    { type: 'line-resume', line: 'line.a', frame: gameFrame(50) },
+    { type: 'chirp', gearling: 'gearling.03', frame: gameFrame(10) }, // a ramp, cut at the video's end
     { type: 'chime', n: 3, frame: gameFrame(20) + 1 }, // between video frames: the first after it, k 21
     { type: 'bell', frame: gameFrame(60) },
+    { type: 'chime', n: 5, frame: gameFrame(70) },
     { type: 'chirp', gearling: 'gearling.02', frame: gameFrame(90) },
     { type: 'chirp', gearling: 'gearling.07', frame: gameFrame(5) }, // no file: missing
-    { type: 'line-start', line: 'line.d', frame: gameFrame(70) },
-    { type: 'line-start', line: 'line.d', frame: gameFrame(80) }, // a new start stops the old one
-    { type: 'line-start', line: 'line.c', variant: 5, frame: gameFrame(12) }, // no such variant: missing
-    { type: 'line-pause', line: 'line.b', frame: gameFrame(15) }, // never started: nothing
-    { type: 'help-offer', frame: gameFrame(K + 50) }, // after the last video frame: nothing
+    { type: 'chime', n: 10, frame: gameFrame(K + 50) }, // after the last video frame: nothing
+    { type: 'cheer', frame: gameFrame(75) }, // Rafi cheers with his cheer clip, no sound of its own (rafi.cheer)
+    { type: 'line-start', line: 'line.a', variant: 1, frame: gameFrame(30) }, // no lines in kit 1.0.0 (M4): nothing
+    { type: 'help-offer', frame: gameFrame(40) }, // no offer chime in kit 1.0.0 (M4, M13): nothing
     { type: 'roost-core-call', frame: gameFrame(3) }, // not a sound
   ];
   return { frames, states, events };
@@ -103,13 +103,11 @@ function handMix(kit) {
     const n = Math.min(count, lengthOf(name) - fromSample, total - at);
     for (let j = 0; j < n; j++) out[at + j] += level[name](fromSample + j);
   };
-  place('ramp', 10, 0, 20 * spf); // line.a until its pause
-  place('ramp', 50, 20 * spf, 50 * spf); // and on from where it stopped, until its end
+  place('ramp', 10, 0, Infinity);
   place('chime', 21, 0, Infinity);
   place('bell', 60, 0, Infinity);
+  place('low', 70, 0, Infinity);
   place('deep', 90, 0, Infinity);
-  place('low', 70, 0, 10 * spf); // line.d, stopped by its second start
-  place('low', 80, 0, Infinity);
   return { samples: out.map((v) => Math.max(-1, Math.min(1, v))), spf, edgeG, gustG };
 }
 
@@ -119,19 +117,19 @@ test.before(async () => {
   KIT = await testKit();
 });
 
-test('the plan: sounds placed by video frame, the line paused and resumed, beds\' gains, missing sounds named', () => {
+test('the plan: sounds placed by video frame, beds\' gains, missing sounds named, no lines or offer chime', () => {
   const plan = planMix(KIT, records());
   const hand = handMix(KIT);
   assert.equal(plan.samplesPerFrame, hand.spf);
   assert.equal(plan.frames.length, K, 'video frames only');
   assert.deepEqual(plan.frames.slice(0, 2).map((f) => [f.k, f.frame]), [[0, 1000], [1, 1002]]);
   const byId = (id) => plan.sounds.filter((x) => x.id === id);
-  assert.deepEqual(byId('line.a').map((x) => [x.variant, x.file, x.parts]), [[2, file('ramp'), [[10, 30], [50, 100]]]]);
+  assert.deepEqual(byId('chirp.gearling.03').map((x) => [x.file, x.parts]), [[file('ramp'), [[10, null]]]]);
   assert.deepEqual(byId('chime.count.03').map((x) => x.parts), [[[21, null]]]);
-  assert.deepEqual(byId('line.d').map((x) => x.parts), [[[70, 80]], [[80, null]]]);
   assert.deepEqual(byId('chirp.gearling.02').map((x) => x.start_k), [90]);
-  assert.equal(byId('chime.tassel.offer').length, 0, 'an event after the last video frame places nothing');
-  assert.deepEqual(plan.missing.sort(), ['chirp.gearling.07', 'line.c#5']);
+  assert.equal(byId('chime.count.10').length, 0, 'an event after the last video frame places nothing');
+  assert.deepEqual(plan.sounds.map((x) => [x.id, x.start_k]), [['chirp.gearling.03', 10], ['chime.count.03', 21], ['bell.ten', 60], ['chime.count.05', 70], ['chirp.gearling.02', 90]], 'no line, offer chime or cheer sound');
+  assert.deepEqual(plan.missing.sort(), ['chirp.gearling.07']);
   for (let k = 0; k < K; k++) {
     assert.ok(Math.abs(plan.beds.edge[k] - hand.edgeG[k]) < 1e-12, `edge gain at ${k}`);
     assert.ok(Math.abs(plan.beds.gusts[k] - hand.gustG[k]) < 1e-12, `gust gain at ${k}`);
@@ -170,7 +168,7 @@ test('mixCapture muxes the mix into the video as AAC at 256 kb/s without touchin
   const videoMd5 = () => execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', mp4, '-map', '0:v:0', '-c', 'copy', '-f', 'md5', '-']).toString().trim();
   const before = videoMd5();
   const res = await mixCapture({ kit: KIT, dir, route: 'R7-playthrough', mp4 });
-  assert.deepEqual([res.frames, res.sounds], [K, 6], "line.a, the chime, the bell, the chirp and line.d twice");
+  assert.deepEqual([res.frames, res.sounds], [K, 5], 'the two chirps, the two chimes and the bell');
   assert.deepEqual(res.absent, []);
   assert.equal(videoMd5(), before, 'the video stream is copied unchanged');
   const probe = JSON.parse(execFileSync(FFPROBE, ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', mp4]).toString());
@@ -183,7 +181,8 @@ test('mixCapture muxes the mix into the video as AAC at 256 kb/s without touchin
   assert.ok(kbps > 150 && kbps < 300, `audio at ${kbps} kb/s`);
   const mix = JSON.parse(readFileSync(join(dir, 'capture', 'R7-playthrough.mix.json'), 'utf8'));
   assert.equal(mix.format, 'm1-mix/1');
-  assert.deepEqual(mix.missing.sort(), ['chirp.gearling.07', 'line.c#5']);
+  assert.deepEqual(mix.missing.sort(), ['chirp.gearling.07']);
+  assert.deepEqual(mix.sounds.map((x) => Object.keys(x)), Array(5).fill(['id', 'file', 'parts']));
   assert.deepEqual(readdirSync(join(dir, 'capture')).sort(), ['R7-playthrough.mix.json', 'R7-playthrough.mp4', 'frames.ndjson'], 'no raw mix or half-made video left behind');
   // the sound in the video is the mix. AAC is lossy, so the level of each frame's samples is compared, not each
   // sample, and frames at full scale (where the mix is clamped, which AAC rounds off) only have to stay loud.

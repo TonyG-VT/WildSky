@@ -66,6 +66,13 @@ export class Runtime {
   n = 0;
   /** The page time of the last drawn() call. */
   lastDrawnAt = -Infinity;
+  /** The rAF time (page ms) of the last drawn frame that had one: drawn(rafAt) gives no time before it. */
+  private lastRaf = -Infinity;
+  /** drawn(rafAt) calls whose time the probe took (a worker's frame), and those it didn't (§5.1, gap 14). */
+  rafAtUsed = 0;
+  rafAtIgnored = 0;
+  /** Called with each drawn frame's n, rAF time (or null) and call time (the builder check's frames). */
+  frameListeners: ((n: number, raf: number | null, call: number) => void)[] = [];
   private ring = new Float64Array(FRAME_RING * 3);
   private ringLen = 0;
   private framesPostedAt = nowMs();
@@ -82,12 +89,8 @@ export class Runtime {
 
   /** Post state lines (check, capture, and measure's post walk). */
   postStates: boolean;
-  /** Post captions (check runs). */
-  postCaptions: boolean;
   /** While above 0, read every drawn frame even in measure. */
   forceReads = 0;
-  /** Captions search, set by the run once kit data is in (check runs). */
-  captions: ((n: number) => unknown) | null = null;
   /** Thresholds for a frame at rest: g10_move_m and g10_turn_deg, from kit data. */
   rest = { move_m: 0.001, turn_deg: 0.5 };
 
@@ -112,7 +115,6 @@ export class Runtime {
     this.poster = opts.poster;
     this.logFn = opts.log;
     this.postStates = opts.mode !== 'measure';
-    this.postCaptions = opts.mode === 'check';
     this.pressChannel.port1.onmessage = () => this.runPresses();
     // frames go out every 10 s even when the build draws nothing for a while
     this.framesTimer = setInterval(() => {
@@ -129,11 +131,36 @@ export class Runtime {
 
   // ---- drawn() --------------------------------------------------------------------------------------------
 
-  /** What window.__m1probe.drawn() does while a route is set. */
-  drawn(): void {
+  /**
+   * What window.__m1probe.drawn(rafAt?) does while a route is set (§5.1). The frame's time is the rAF timestamp of the
+   * callback it runs in. A build that draws in a worker (its canvas transferred, so the page's path is worker) calls
+   * drawn(performance.timeOrigin + ts) on the main thread for each frame, ts being the worker's own rAF timestamp:
+   * outside a main-thread rAF callback, and only then, that time is the frame's, when it is a finite time no later than
+   * now and no earlier than the last drawn frame's (gap 14; review finding, 2026-11-05). Every other rafAt is ignored,
+   * so a main-thread build can't name its own frame times.
+   */
+  drawn(rafAt?: unknown): void {
     const callTs = nowMs();
-    const raf = this.page.rafTs();
+    let raf = this.page.rafTs();
+    if (rafAt !== undefined) {
+      const t = typeof rafAt === 'number' ? rafAt - performance.timeOrigin : Number.NaN;
+      if (raf === null && this.page.path() === 'worker' && Number.isFinite(t) && t <= callTs + 0.001 && t >= this.lastRaf) {
+        raf = Math.min(t, callTs);
+        this.rafAtUsed++;
+      } else {
+        this.rafAtIgnored++;
+        this.note('drawn-raf-at-ignored', { given: typeof rafAt === 'number' ? round3(rafAt) : typeof rafAt, in_raf: raf !== null, path: this.page.path(), last_raf: Number.isFinite(this.lastRaf) ? round3(this.lastRaf) : null, call: round3(callTs) });
+      }
+    }
+    if (raf !== null && raf > this.lastRaf) this.lastRaf = raf;
     const n = ++this.n;
+    for (const fn of this.frameListeners) {
+      try {
+        fn(n, raf, callTs);
+      } catch {
+        /* the probe's own listener */
+      }
+    }
     this.lastDrawnAt = callTs;
     const i = (this.ringLen % FRAME_RING) * 3;
     this.ring[i] = n;
@@ -170,14 +197,6 @@ export class Runtime {
       if (measureRead) r = this.readState(n);
       const drain = this.mode !== 'measure' || callTs - this.lastDrainAt >= MEASURE_DRAIN_MS;
       if (drain) this.drain();
-      if (r && this.postCaptions && this.captions) {
-        try {
-          const found = this.captions(n);
-          this.poster.line('captions', { n, found });
-        } catch (err) {
-          this.note('captions', errText(err));
-        }
-      }
     }
     for (const w of this.drawnWaiters.splice(0)) {
       if (w.timer) clearTimeout(w.timer);

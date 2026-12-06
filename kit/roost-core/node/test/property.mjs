@@ -1,5 +1,5 @@
 // npm run test:property -- [--seed N] [--runs N] [--twin PATH] [--require-twin] [--out DIR] [--survey N] [--width N]
-// (kit/roost-core/DESIGN.md, Tests, and Changes during build 9 to 14). npm test runs it with --require-twin.
+// (kit/roost-core/DESIGN.md, Tests, and Changes during build 9 to 15). npm test runs it with --require-twin.
 //
 // The twin is test/twin.mjs, written by Kimi from the spec alone (DESIGN.md, Changes during build 9). Each run
 // is one random call sequence, legal and illegal calls mixed, made from the seed below (100,000 runs by
@@ -35,6 +35,16 @@
 // of each group's example it prints (1500 unless given).
 //
 // While the twin isn't there (and --require-twin isn't given) it says so and compares roost-core's two builds.
+//
+// The twin was written for kit/m1-roost.yaml 0.12.0, and it stays as it is (DESIGN.md, Changes during build 15).
+// 1.0.0 changed only what the YAML says roost-core is served from: the spec version, start's offers (false now)
+// and the setups (at-roost-help is gone). So against a twin whose spec isn't roost-core's, the comparison leaves
+// out exactly those: in everything the twin gives, a snapshot's spec (an object whose first two keys are core and
+// spec) is read as roost-core's; its spec export isn't compared; and its SETUPS are compared setup by setup for
+// roost-core's setups, in roost-core's order, start's offers aside, the twin's other setups being listed as left
+// out. Everything else is compared as before: every call, the real game's (advance, tapTassel, helpTarget and say,
+// which builds never call: roost_core.not_called) and roosts made with offers true included, since roost-core
+// keeps them working for the real game.
 
 import fc from 'fast-check';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -340,6 +350,11 @@ function text(v) {
   return JSON.stringify(v);
 }
 
+/** An output's JSON text as the comparison reads it: the twin's through its read (the header's narrowing). */
+function readText(m, t) {
+  return m.read ? m.read(t) : t;
+}
+
 /** A copy of a JSON value with every object's keys in the reverse order. */
 function keysReversed(v) {
   if (Array.isArray(v)) return v.map(keysReversed);
@@ -467,7 +482,7 @@ function firstDiff(aText, bText) {
 function entryText(m, e) {
   const t = text(e);
   const lead = `{"roost":${m.roostNo},`;
-  if (typeof t === 'string' && t.startsWith(lead)) return `{"roost":"(this roost)",${t.slice(lead.length)}`;
+  if (typeof t === 'string' && t.startsWith(lead)) return readText(m, `{"roost":"(this roost)",${t.slice(lead.length)}`);
   let c;
   try {
     c = JSON.parse(JSON.stringify(e));
@@ -477,7 +492,7 @@ function entryText(m, e) {
   if (c && typeof c === 'object' && 'roost' in c) {
     if (c.roost === m.roostNo) c.roost = '(this roost)';
   }
-  return text(c);
+  return readText(m, text(c));
 }
 
 function check(kind, made, outs, at) {
@@ -500,13 +515,14 @@ function check(kind, made, outs, at) {
 }
 
 /** An output as JSON text; for the twin, first checked to be plain JSON with safe whole numbers (roost-core's own
- * builds are checked so in test/api.test.mjs), since JSON text hides -0, NaN and undefined. */
+ * builds are checked so in test/api.test.mjs), since JSON text hides -0, NaN and undefined, then read as the
+ * header's narrowing says. */
 function safeText(m, f) {
   try {
     const v = f();
     const p = m.checkJson ? jsonSafeProblems(v) : [];
     if (p.length) return `not plain JSON with safe whole numbers: ${p.slice(0, 3).join('; ')}`;
-    return text(v);
+    return readText(m, text(v));
   } catch (e) {
     return `threw ${e && e.name}: ${e && e.message}`;
   }
@@ -633,7 +649,7 @@ function runSequence(impls, input, record = null) {
       return { threw: `${e && e.name}: ${e && e.message}` };
     }
   });
-  check('logToCase', made, cases.map(caseText), { ...end, call: 'logToCase' });
+  check('logToCase', made, cases.map((c, k) => readText(made[k], caseText(c))), { ...end, call: 'logToCase' });
   check('runCase', made, made.map((m, k) => safeText(m, () => m.core.runCase({ name: 'property', create: cases[k].create, steps: cases[k].steps.map((s) => ({ call: s.call, args: s.args })) }))), { ...end, call: 'runCase' });
   const res = head.core.runCase({ name: 'property', create: cases[0].create, steps: cases[0].steps.map((s) => ({ call: s.call, args: s.args })) });
   cases[0].steps.forEach((s, j) => {
@@ -692,7 +708,7 @@ function runSequence(impls, input, record = null) {
         return { threw: `${err && err.name}: ${err && err.message}` };
       }
     });
-    check('tampered logToCase', made, tcases.map(caseText), { step: steps.length, call: what.replace('replay', 'logToCase'), args: [] });
+    check('tampered logToCase', made, tcases.map((c, k) => readText(made[k], caseText(c))), { step: steps.length, call: what.replace('replay', 'logToCase'), args: [] });
     const tc = tcases[0];
     const tr0 = head.core.runCase({ name: 'property', create: tc.create, steps: (tc.steps ?? []).map((s) => ({ call: s.call, args: s.args })) });
     if (tr0.threw !== tc.create_throws || (tc.create_throws !== null && tc.steps.length !== 0)) {
@@ -724,15 +740,26 @@ function runSequence(impls, input, record = null) {
 // checks below; the runs leave it out, since it is made from the same source and test/orders.test.mjs and the
 // golden tests already run it on every case. Without a twin, the runs compare the two builds instead.
 const esm = await loadEsm();
-const REF = { name: 'roost-core', core: esm, state: { lastRoost: null }, checkJson: false };
-const CLASSIC = { name: 'roost-core.js', core: loadClassic().api, state: { lastRoost: null }, checkJson: false };
+const REF = { name: 'roost-core', core: esm, state: { lastRoost: null }, checkJson: false, read: null };
+const CLASSIC = { name: 'roost-core.js', core: loadClassic().api, state: { lastRoost: null }, checkJson: false, read: null };
 let impls;
 let checked;
 if (existsSync(TWIN)) {
-  const twin = { name: 'twin', core: await import(pathToFileURL(TWIN).href), state: { lastRoost: null }, checkJson: true };
+  const core = await import(pathToFileURL(TWIN).href);
+  const twin = { name: 'twin', core, state: { lastRoost: null }, checkJson: true, read: null };
+  if (core.spec !== esm.spec) {
+    // The header's narrowing. In JSON text a key's quotes can't be inside a string, so this finds the objects whose
+    // first two keys are core and spec, with the twin's own version and spec (its snapshots), and nothing else.
+    const from = `{"core":${text(core.version)},"spec":${text(core.spec)},`;
+    const to = `{"core":${text(core.version)},"spec":${text(esm.spec)},`;
+    twin.read = (t) => (typeof t === 'string' ? t.replaceAll(from, to) : t);
+  }
   impls = [REF, twin];
   checked = [CLASSIC, twin];
   console.log(`test:property: roost-core against the twin (${TWIN}); seed ${SEED}`);
+  if (twin.read) {
+    console.log(`test:property: the twin was written for kit/m1-roost.yaml ${core.spec} and roost-core is from ${esm.spec}, so the comparison leaves out what ${esm.spec} changed (DESIGN.md, Changes during build 15): the twin's snapshots' spec is read as ${text(esm.spec)}, its spec export isn't compared, and its SETUPS are compared setup by setup, start's offers aside`);
+  }
 } else if (process.argv.includes('--require-twin')) {
   console.error(`test:property: the twin isn't there (${TWIN})`);
   process.exit(1);
@@ -753,12 +780,50 @@ for (const m of checked) {
     console.log(`  ${m.name}: exports differ: missing ${missing.join(', ') || 'none'}, extra ${extra.join(', ') || 'none'}`);
   }
   for (const k of ['version', 'spec', 'IDS', 'TIMINGS', 'SETUPS']) {
+    if (m.read && (k === 'spec' || k === 'SETUPS')) continue; // the narrowing: below
     if (text(m.core[k]) !== text(esm[k])) {
       failures += 1;
       console.log(`  ${m.name}: ${k} differs: ${text(m.core[k]).slice(0, 300)} | roost-core ${text(esm[k]).slice(0, 300)}`);
     }
   }
+  if (m.read) {
+    const { problems, leftOut } = narrowedSetups(m.core.SETUPS, esm.SETUPS);
+    for (const p of problems) console.log(`  ${m.name}: ${p}`);
+    failures += problems.length;
+    console.log(`test:property: ${m.name}: left out of the comparison: its spec, ${text(m.core.spec)} (roost-core's is ${text(esm.spec)}), as its export and in every snapshot; ${leftOut.join('; ')}`);
+  }
 }
+
+/**
+ * The narrowing's SETUPS check (header): every one of roost-core's setups must be in the twin's, in the same order,
+ * with the same keys and calls, and with the same offers but start's. Gives the problems, and what was left out.
+ */
+function narrowedSetups(twins, ours) {
+  const problems = [];
+  const leftOut = [];
+  if (twins === null || typeof twins !== 'object') return { problems: [`SETUPS is ${text(twins)}`], leftOut };
+  const names = Object.keys(ours);
+  const shared = Object.keys(twins).filter((k) => names.includes(k));
+  if (text(shared) !== text(names)) problems.push(`SETUPS: roost-core's setups, in the twin's order: ${text(shared)} | roost-core ${text(names)}`);
+  for (const k of names) {
+    const a = twins[k];
+    const b = ours[k];
+    if (a === null || typeof a !== 'object') {
+      if (a === undefined) continue; // reported just above
+      problems.push(`SETUPS['${k}'] is ${text(a)}`);
+      continue;
+    }
+    if (text(Object.keys(a)) !== text(Object.keys(b))) problems.push(`SETUPS['${k}'] keys: ${text(Object.keys(a))} | roost-core ${text(Object.keys(b))}`);
+    if (text(a.calls) !== text(b.calls)) problems.push(`SETUPS['${k}'].calls: ${text(a.calls)} | roost-core ${text(b.calls)}`);
+    if (a.offers !== b.offers) {
+      if (k === 'start') leftOut.push(`SETUPS.start.offers, ${text(a.offers)} (roost-core's is ${text(b.offers)})`);
+      else problems.push(`SETUPS['${k}'].offers: ${text(a.offers)} | roost-core ${text(b.offers)}`);
+    }
+  }
+  for (const k of Object.keys(twins)) if (!names.includes(k)) leftOut.push(`SETUPS['${k}'], ${text(twins[k])}, a setup roost-core's spec doesn't have`);
+  return { problems, leftOut };
+}
+
 const golden = readGolden();
 const job = { format: 'm1-golden-job/1', id: 'property', cases: golden.map(asJobCase) };
 for (const m of checked) {
@@ -766,7 +831,8 @@ for (const m of checked) {
   for (const c of golden) {
     let problems;
     try {
-      problems = compareCase(c, m.core.runCase(asJobCase(c)));
+      const result = m.core.runCase(asJobCase(c));
+      problems = compareCase(c, m.read ? JSON.parse(m.read(text(result))) : result);
     } catch (e) {
       problems = [`runCase threw ${e && e.name}: ${e && e.message}`];
     }
@@ -777,7 +843,7 @@ for (const m of checked) {
   }
   let jobText;
   try {
-    jobText = text(m.core.runJob(JSON.parse(JSON.stringify(job))));
+    jobText = readText(m, text(m.core.runJob(JSON.parse(JSON.stringify(job)))));
   } catch (e) {
     jobText = `threw ${e && e.name}`;
   }
@@ -832,10 +898,10 @@ function wrongShapes() {
   return out;
 }
 
-function shapeText(f, core) {
+function shapeText(f, m) {
   try {
-    const v = f(core);
-    return v && v.format === 'm1-roost-golden/1' ? caseText(v) : text(v);
+    const v = f(m.core);
+    return readText(m, v && v.format === 'm1-roost-golden/1' ? caseText(v) : text(v));
   } catch (e) {
     return `threw ${e && e.name}: ${e && e.message}`;
   }
@@ -848,8 +914,8 @@ for (const m of checked) m.core.createRoost(options());
 for (const m of checked) {
   let bad = 0;
   for (const [what, f] of shapes) {
-    const want = shapeText(f, esm);
-    const got = shapeText(f, m.core);
+    const want = shapeText(f, REF);
+    const got = shapeText(f, m);
     if (got !== want) {
       bad += 1;
       if (bad <= 20) console.log(`  ${m.name}: ${what}: ${got.slice(0, 400)} | roost-core ${want.slice(0, 400)}`);

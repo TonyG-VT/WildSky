@@ -1,7 +1,7 @@
 // The bot (DESIGN.md §5.6): closed-loop control from state(). It steers along kit/routes/bot.json's paths
 // (and G14's), climbs, pushes and chases from what each read shows, and gives up with bot-stuck after three
 // tries at a point, naming the sequence, the plan, the path and the point, so the report can apply the
-// route-fault rule (§5.6, §9.3 G14, gap 58).
+// route-fault rule (§5.6, gap 58). A bot-stuck feeds the movement measure (K05), not a gate.
 
 import {
   BOT_PROGRESS_M,
@@ -16,9 +16,6 @@ import {
   DONE_WAIT_MS,
   FRAMING_WAIT_MS,
   GROUND_MARGIN_M,
-  HELP_MAX_TAPS,
-  HELP_OFFER_WAIT_MS,
-  HELP_TARGET_WAIT_MS,
   HOME_EXTRA_MS,
   LEG_TIMEOUT_MS,
   NEAR_PLACE_M,
@@ -29,7 +26,7 @@ import {
   TOUCH_RETAP_MS,
   TOUCH_TAP_LIFT_M,
 } from './consts.ts';
-import { type Ctx, nextDrawn, playerPos, readAge, sleep, untilEvent, untilRead } from './ctx.ts';
+import { type Ctx, nextDrawn, playerPos, readAge, untilEvent, untilRead } from './ctx.ts';
 import {
   add,
   aroundCircle,
@@ -48,7 +45,7 @@ import {
 } from './geom.ts';
 import { anchor, anchorYaw, groupId, need } from './kit.ts';
 import type { Read } from './modes.ts';
-import type { BotFile, BotPath, BotPathName, DeviceName, GearlingState, HookEvent, Speed, V3, XZ } from './types.ts';
+import type { BotFile, BotPath, BotPathName, DeviceName, GearlingState, Speed, V3, XZ } from './types.ts';
 import { Ctl, failRun, isObj, isV3, nowMs, round3 } from './util.ts';
 
 type GroupName = 'roof' | 'barrel' | 'long-grass';
@@ -671,97 +668,6 @@ export class Bot {
     if (this.following(r).length) await this.homeFromHere();
     await this.waitDone();
   }
-
-  /**
-   * help-one and help-all (§5.6): stand still until a help-offer event, tap, then tap every r8_tap_ms up to
-   * together; then walk to target.at in the latest helpTarget answer and take that runaway home; again for
-   * every runaway (all) or stop after one.
-   */
-  async playHelp(all: boolean): Promise<void> {
-    const ctx = this.ctx;
-    this.halt();
-    this.leg = 'wait-offer';
-    const from = ctx.rt.eventCount;
-    const offer = await untilEvent(ctx, (e) => e.type === 'help-offer', from, HELP_OFFER_WAIT_MS, this.ctl);
-    if (!offer) {
-      ctx.log('probe', { kind: 'no-help-offer', waited_ms: HELP_OFFER_WAIT_MS });
-      return;
-    }
-    this.leg = 'taps';
-    const tapMs = need(ctx.kit, 'r8_tap_ms');
-    for (let k = 0; k < HELP_MAX_TAPS; k++) {
-      await ctx.input.press('tap_tassel', { device: this.device, detail: { bot: 'help', tap: k + 1 } });
-      const r = await this.tick();
-      if (r.s?.tassel?.help_level === 6) break;
-      await sleep(ctx, tapMs, this.ctl);
-      const r2 = await this.tick();
-      if (r2.s?.tassel?.help_level === 6) break;
-    }
-    for (let guard = 0; guard < 12; guard++) {
-      const r = await this.tick();
-      const lost = (Array.isArray(r.s?.gearlings) ? r.s.gearlings : []).filter((g) => g && g.state === 'lost' && !(ctx.kit.ids.groups.home ?? []).includes(g.id));
-      if (!lost.length) break;
-      const target = await this.latestHelpTarget();
-      if (!target || !target.gearling) {
-        ctx.log('probe', { kind: 'no-help-target', plan: this.plan });
-        break;
-      }
-      await this.takeHome(target.gearling, target.at);
-      if (!all) return;
-    }
-    if (all) {
-      const r = await this.tick();
-      if (this.following(r).length) await this.homeFromHere();
-      await this.waitDone();
-    }
-  }
-
-  /** The target of the latest helpTarget answer among the roost-core-call events (at in metres). */
-  async latestHelpTarget(): Promise<{ gearling: string | null; goal: string; at: V3 } | null> {
-    const clock = this.ctx.rt.clock;
-    const t0 = clock.now();
-    for (;;) {
-      const calls = this.ctx.rt.eventsSince(0, (e: HookEvent) => e.type === 'roost-core-call' && e.call === 'helpTarget');
-      for (let i = calls.length - 1; i >= 0; i--) {
-        const ans = calls[i].e.answer;
-        if (!isObj(ans) || ans.ok !== true || !isObj(ans.target)) continue;
-        const t = ans.target as Record<string, unknown>;
-        const at = t.at as Record<string, unknown> | undefined;
-        if (!isObj(at) || typeof at.x !== 'number' || typeof at.z !== 'number') continue;
-        return { gearling: typeof t.gearling === 'string' ? t.gearling : null, goal: String(t.goal), at: [at.x / 1000, 0, at.z / 1000] };
-      }
-      if (clock.now() - t0 > HELP_TARGET_WAIT_MS) return null;
-      await this.tick();
-    }
-  }
-
-  /** Walks to a runaway's group by its approach path, then at the target's at, and takes it home. */
-  async takeHome(id: string, at: V3): Promise<void> {
-    const group = (['roof', 'barrel', 'long-grass'] as GroupName[]).find((g) => (this.ctx.kit.ids.groups[g] ?? []).includes(id));
-    if (!group) failRun('help-target-unknown', id);
-    this.leg = `help ${id}`;
-    if (group === 'roof') {
-      await this.walk('roost-yard', this.path('roost-yard'), { stop: false, fromNearest: true });
-      await this.walk('yard-trellis', this.path('yard-trellis'), { stop: false });
-      await this.climbUp();
-      await this.walk('roof-pair', this.path('roof-pair'), { stop: false });
-      await this.chase(id);
-      await this.climbDown();
-      await this.walk('trellis-roost', this.path('trellis-roost'));
-    } else if (group === 'barrel') {
-      await this.walk('roost-barrel', this.path('roost-barrel'), { stop: false, fromNearest: true });
-      await this.push();
-      await this.chase(id);
-      await this.walk('barrel-roost', this.path('barrel-roost'));
-    } else {
-      await this.walk('roost-grass', this.path('roost-grass'), { stop: false, fromNearest: true });
-      const latest = (await this.latestHelpTarget()) ?? { at, gearling: id, goal: 'long-grass' };
-      await this.walk(`help-at ${id}`, { points: [latest.at], on: 'ground', speed: 'run' }, { stop: false });
-      await this.chase(id);
-      await this.walk('grass-roost', this.path('grass-roost'));
-    }
-    await this.waitHome();
-  }
 }
 
 /** Plays a plan by name (§5.6). Throws SeqError bot-stuck and friends; Aborted when ctl is aborted. */
@@ -773,8 +679,6 @@ export async function playPlan(ctx: Ctx, plan: string, ctl: Ctl, device: DeviceN
     if (ord) return await bot.playOrder([groupId(ord[1]), groupId(ord[2]), groupId(ord[3])] as GroupName[]);
     const pair = /^pair:(roof|barrel|grass)\+(roof|barrel|grass)$/.exec(plan);
     if (pair) return await bot.playPair(groupId(pair[1]) as GroupName, groupId(pair[2]) as GroupName);
-    if (plan === 'help-one') return await bot.playHelp(false);
-    if (plan === 'help-all') return await bot.playHelp(true);
     failRun('unknown-plan', plan);
   } finally {
     ctx.input.releaseAll();

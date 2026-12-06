@@ -1,7 +1,7 @@
 // Reads kit/m1-roost.yaml and kit/m1-scoring.yaml at run time for what report-and-gates takes straight from the
-// spec: the gates (their ids, numbers and check wording), the report's field list, and from the scoring sheet
-// the visuals routes, the checklist items and their parts, what each route needs (equal_completeness) and the
-// critics' prompts. The numbers come from kit data (§3), made from the same file; kitAgainstSpec checks that
+// spec: the gates (their ids, numbers and check wording), the report's field list, the runaways' ways and the
+// movement ranges, and from the scoring sheet the visuals routes, the checklist items and their parts, the
+// measures, what each route needs (equal_completeness) and the critics' prompts. The numbers come from kit data (§3), made from the same file; kitAgainstSpec checks that
 // both come from the same version of it. A pattern that no longer matches the YAML's words throws, naming the
 // path, as m1 kit-data does (§3).
 
@@ -57,10 +57,60 @@ export function gateByNumber(spec, n) {
   return spec.gates.find((g) => g.number === n) ?? null;
 }
 
-/** A gate's review lines (G14's and G15's `review`), from the YAML. */
-export function reviewLines(spec, id) {
-  const g = gateById(spec, id);
-  return Array.isArray(g?.raw?.review) ? g.raw.review.map(String) : [];
+/**
+ * How the piece's runaways are reached (piece.numbers.runaways): [{ group, count, reach, way }], way 'climb' (the
+ * trellis), 'push' (the barrel) or 'near' (walk near them), read from each reach's words. G1 judges each group's
+ * follow events by its way; words this reading doesn't know throw, naming the path.
+ */
+export function runawayWays(spec) {
+  const list = spec?.doc?.piece?.numbers?.runaways;
+  if (!Array.isArray(list) || !list.length) throw new SpecError('piece.numbers.runaways', 'is missing or empty');
+  return list.map((r, i) => {
+    const reach = String(r?.reach ?? '');
+    const way = /\bclimb\b/i.test(reach) ? 'climb' : /\bpush\b/i.test(reach) ? 'push' : /\bwalk near\b/i.test(reach) ? 'near' : null;
+    if (typeof r?.group !== 'string' || !way) throw new SpecError(`piece.numbers.runaways[${i}]`, `reach "${reach.slice(0, 80)}" isn't one G1 knows (climb, push or walk near): the pattern in report/spec.mjs needs updating to the new words`);
+    return { group: r.group, count: typeof r.count === 'number' ? r.count : null, reach, way };
+  });
+}
+
+/** The scoring sheet's measures (feel.measures.list): [{ id, number, raw }], number from the id's G<n>- (G14-movement, G15-contact). */
+export function measuresOf(scoring) {
+  const list = scoring?.doc?.feel?.measures?.list;
+  if (!Array.isArray(list) || !list.length) throw new SpecError('feel.measures.list', 'is missing or empty (m1-scoring.yaml)');
+  return list.map((m, i) => {
+    const n = /^G(\d+)-/.exec(String(m?.id ?? ''));
+    if (!n) throw new SpecError(`feel.measures.list[${i}]`, `id ${JSON.stringify(m?.id)} doesn't start with G<number>`);
+    return { id: m.id, number: Number(n[1]), raw: m };
+  });
+}
+
+/**
+ * The movement ranges (player.movement), the target the movement measure reports each build against:
+ * { run_speed_m_per_s, walk_share, jump_height_m, auto_mantle_ledge_m, step_up_m, walkable_slope_deg, drop_m }, each
+ * { min, max } (null where the YAML gives no bound); walk_share is the walk speed as a share of the run speed ("about
+ * half the run speed or less": max 0.5, which "about" loosens, DESIGN.md gap 58). Unknown words throw, naming the path.
+ */
+export function movementRanges(spec) {
+  const m = spec?.doc?.player?.movement;
+  if (!m || typeof m !== 'object') throw new SpecError('player.movement', 'is missing');
+  const range = (key, need) => {
+    const v = m[key];
+    if (!v || typeof v !== 'object' || need.some((b) => typeof v[b] !== 'number')) throw new SpecError(`player.movement.${key}`, `isn't a range with ${need.join(' and ')}`);
+    return { min: typeof v.min === 'number' ? v.min : null, max: typeof v.max === 'number' ? v.max : null };
+  };
+  const walk = String(m.walk_speed ?? '');
+  if (!/\bhalf the run speed or less\b/.test(walk)) throw new SpecError('player.movement.walk_speed', `says "${walk.slice(0, 80)}", not "about half the run speed or less": the pattern in report/spec.mjs needs updating to the new words`);
+  const drop = /\bdrops of up to (\d+(?:\.\d+)?) m\b/.exec(String(m.drops ?? ''));
+  if (!drop) throw new SpecError('player.movement.drops', 'gives no "drops of up to N m"');
+  return {
+    run_speed_m_per_s: range('run_speed_m_per_s', ['min', 'max']),
+    walk_share: { min: null, max: 0.5, about: /\babout\b/.test(walk) },
+    jump_height_m: range('jump_height_m', ['min', 'max']),
+    auto_mantle_ledge_m: range('auto_mantle_ledge_m', ['min', 'max']),
+    step_up_m: range('step_up_m', ['max']),
+    walkable_slope_deg: range('walkable_slope_deg', ['max']),
+    drop_m: { min: null, max: Number(drop[1]) },
+  };
 }
 
 /** Problems that make kit data and the spec disagree. Each is a sentence for the lead. */

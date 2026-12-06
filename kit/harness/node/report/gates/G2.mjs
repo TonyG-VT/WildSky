@@ -1,6 +1,8 @@
 // G2-inputs (kit/m1-roost.yaml gates.list[G2-inputs]; kit/harness/DESIGN.md §9.3, gap 39). Runs: g2-keys,
 // g2-pad and g2-touch (the bot finishes the piece with that device alone) and g2-targets (each touch
-// target's size, and a tap touch_offset_px from its middle along each axis).
+// target's size, and a tap touch_offset_px from its middle along each axis). The offset taps are the probe's
+// (probe/src/sequences.ts g2-targets: start, jump, call_tassel and skip_camera_help, on the touch targets state()
+// reports); since 1.0.0 they no longer include tap_tassel's target (player.inputs.mapping; gap 39).
 
 import { SEQUENCES } from '../../driver/sequences.mjs';
 import { eventsOf } from '../inputs.mjs';

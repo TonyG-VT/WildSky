@@ -1,8 +1,12 @@
-// Every setup (test_hook.setups; DESIGN.md, Setups): a new roost made at t 0 with the setup's offers, and
-// the setup's calls run through roost.call, as the build does on setup(name). The calls are written out
-// here from the YAML's words; a Node test checks that SETUPS gives the same.
+// Every setup (test_hook.setups; DESIGN.md, Setups): a new roost made at t 0 with offers false, as in every
+// setup (roost_core.interface[createRoost]), and the setup's calls run through roost.call, as the build does on
+// setup(name). The calls are written out here from the YAML's words; a Node test checks that SETUPS gives the same.
 
-import { ROOST, SPOTS, TRELLIS, adv, ask, create, follow, g, goHome, kase, landed, reach, snap, where, xz } from '../golden-dsl.mjs';
+import { ROOST, SPOTS, TRELLIS, ask, create, follow, g, goHome, kase, landed, reach, snap, where, xz } from '../golden-dsl.mjs';
+import { readSpec } from '../spec.mjs';
+
+/** The snapshot's spec: the kit's version. */
+const SPEC = readSpec().version;
 
 const HOME_PERCHES = [
   { id: 'perch.01', full: true, gearling: g(1) },
@@ -10,6 +14,7 @@ const HOME_PERCHES = [
   { id: 'perch.03', full: true, gearling: g(3) },
 ];
 const SEVEN = [follow(4, 1), follow(5, 2), follow(6, 3), follow(7, 4), follow(8, 5), follow(9, 6), follow(10, 7)];
+const ALL = [4, 5, 6, 7, 8, 9, 10];
 
 /** The whole snapshot of a roost just made at t 0, worked out by hand. */
 function freshSnapshot(offers) {
@@ -22,7 +27,7 @@ function freshSnapshot(offers) {
   for (let k = 4; k <= 10; k++) perches.push({ id: `perch.${String(k).padStart(2, '0')}`, full: false, gearling: null });
   return {
     core: '1.0.0',
-    spec: '0.12.0',
+    spec: SPEC,
     t: 0,
     perch_count: 10,
     offers_on: offers,
@@ -48,24 +53,22 @@ function freshSnapshot(offers) {
 export default [
   kase({
     name: 'setup-start',
-    about: 'setup start: as just after the start control, offers on; the whole snapshot of a new roost; nothing comes due before the roost is reached',
+    about: 'setup start: as just after the start control, offers off; the whole snapshot of a new roost; before the roost is reached the way is the roost',
     covers: ['test_hook.setups.list[start]', 'roost_core.interface[createRoost]', 'roost_core.interface[snapshot]'],
-    create: create({ t: 0, offers: true }),
-    steps: [snap(freshSnapshot(true)), adv(100000, false, [], null), ask(where(0, 30000, 'ground', []), 'roost', ROOST, xz(0, 0))],
+    create: create({ t: 0, offers: false }),
+    steps: [snap(freshSnapshot(false)), ask(where(0, 30000, 'ground', []), 'roost', ROOST, xz(0, 0))],
   }),
   kase({
     name: 'setup-at-roost',
-    about: 'setup at-roost: the roost reached, offers off, so nothing ever comes due',
+    about: 'setup at-roost: the roost reached, nobody following, offers off, so no offer is ever due; from 4 m in front of the roost the way is the barrel',
     covers: ['test_hook.setups.list[at-roost]', 'test_hook.setups.every_setup_but_start'],
     create: create({ t: 0, offers: false }),
-    steps: [reach(), snap({ offers_on: false, begun: true, begun_at: 0, tally: 3, help: { next_offer_at: null }, next_at: null }), adv(600000, false, [], null)],
-  }),
-  kase({
-    name: 'setup-at-roost-help',
-    about: 'setup at-roost-help: as at-roost with the help timers running from the setup, so the first offer comes at 20 s',
-    covers: ['test_hook.setups.list[at-roost-help]', 'tassel.help.offers.stuck'],
-    create: create({ t: 0, offers: true }),
-    steps: [reach(), snap({ offers_on: true, begun: true, begun_at: 0, help: { next_offer_at: 20000 }, next_at: 20000 }), adv(20000, false, [[20000, 'help-offer', 2]], 30000)],
+    steps: [
+      reach(),
+      snap({ offers_on: false, begun: true, begun_at: 0, tally: 3, help: { next_offer_at: null }, next_at: null }),
+      // from (0, 4000): the barrel 424,000,000; gearling.07 436,000,000; the trellis's foot 442,000,000
+      ask(where(0, 4000, 'ground', ALL), 'barrel', g(6), SPOTS[g(6)]),
+    ],
   }),
   kase({
     name: 'setup-grass-four-following',
@@ -113,28 +116,21 @@ export default [
   }),
   kase({
     name: 'setup-seven-at-roost',
-    about: 'setup seven-at-roost: the same seven following, offers off; they go home and land in follow order, 1.5 s apart, to done',
+    about: 'setup seven-at-roost: the same seven following, offers off; they go home and land in follow order, to done',
     covers: ['test_hook.setups.list[seven-at-roost]', 'gearlings.going_home', 'roost.perches'],
     create: create({ t: 0, offers: false }),
     steps: [
       reach(),
       ...SEVEN,
       goHome([[4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [10, 10]]),
-      adv(1500, false, [], null),
       landed(4, 4),
-      adv(3000, false, [], null),
       landed(5, 5, 'roof'),
-      adv(4500, false, [], null),
       landed(6, 6, 'barrel'),
-      adv(6000, false, [], null),
       landed(7, 7),
-      adv(7500, false, [], null),
       landed(8, 8),
-      adv(9000, false, [], null),
       landed(9, 9),
-      adv(10500, false, [], null),
       landed(10, 10, 'long-grass'),
-      snap({ done: true, tally: 10, found: ['roof', 'barrel', 'long-grass'], help: { last_progress_at: 10500, next_offer_at: null }, next_at: null }),
+      snap({ done: true, tally: 10, found: ['roof', 'barrel', 'long-grass'], help: { last_progress_at: 0, next_offer_at: null }, next_at: null }),
     ],
   }),
   kase({
@@ -144,9 +140,8 @@ export default [
     create: create({ t: 0, offers: false }),
     steps: [
       reach(),
-      adv(300000, false, [], null),
       // from (-15000, 9000): the trellis's foot 72,000,000; the long grass and the barrel much further
-      ask(where(-15000, 9000, 'ground', [4, 5, 6, 7, 8, 9, 10]), 'roof', TRELLIS, xz(-21000, 3000)),
+      ask(where(-15000, 9000, 'ground', ALL), 'roof', TRELLIS, xz(-21000, 3000)),
     ],
   }),
 ];

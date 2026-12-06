@@ -500,6 +500,9 @@ export class HandSettle {
             if (M.dot(n, z) > Math.cos(70 * M.RAD)) palm.push(v);
         }
         this.palmVerts = Int32Array.from(palm);
+        // the hand without its fingers (palm, back, wrist): what limits how close the hand itself may come
+        const fingerSet = new Set(F.flatMap((f) => [...this.fingerVerts[f]]));
+        this.bodyVerts = Int32Array.from([...this.handVerts].filter((v) => !fingerSet.has(v)));
         this.curl = Object.fromEntries(F.map((f) => [f, 0]));
     }
 
@@ -514,15 +517,17 @@ export class HandSettle {
     measure(shape) {
         const pts = this.ch.skin(this.handVerts);
         const g = (list) => { let m = Infinity; for (const v of list) m = Math.min(m, shape.sdf([pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]])); return m; };
-        return { deepest: g(this.handVerts), palm: g(this.palmVerts), fingers: Object.fromEntries(this.F.map((f) => [f, g(this.fingerVerts[f])])) };
+        return { deepest: g(this.handVerts), body: g(this.bodyVerts), palm: g(this.palmVerts), fingers: Object.fromEntries(this.F.map((f) => [f, g(this.fingerVerts[f])])) };
     }
 
-    /** Moves the hand by `d` (world metres) with the arm's solve, the hand's own turn kept. */
+    /**
+     * Moves the hand by `d` (world metres) with the arm's solve, the hand's own turn kept, the elbow on the clip's
+     * own side, and the arm allowed the clip's own reach (a cap below it would pull a straight arm's hand back).
+     */
     shift(d) {
         const q = R(this.hand);
         const target = M.add(P(this.hand), d);
-        const down = [0, -1, 0];
-        twoBone(this.upper, this.fore, this.hand, target, poleOf(this.upper, this.fore, this.hand, down, 0.02), 0.99);
+        twoBone(this.upper, this.fore, this.hand, target, poleOf(this.upper, this.fore, this.hand, [0, -1, 0], 0.002), 0.9995);
         setWorldRot(this.hand, q);
     }
 
@@ -543,12 +548,42 @@ export class HandSettle {
         }
     }
 
+    /** Frees a finger that is inside `shape`: each step tries both ways and keeps the way that brings it out. */
+    free(shape, f, maxIn, steps = 25, deg = 2) {
+        let g = this.gaps(shape, this.fingerVerts[f]).min;
+        for (let it = 0; it < steps && g < -maxIn; it++) {
+            this.bend(f, -deg);
+            const a = this.gaps(shape, this.fingerVerts[f]).min;
+            this.bend(f, 2 * deg);
+            const b = this.gaps(shape, this.fingerVerts[f]).min;
+            if (a >= b) { this.bend(f, -2 * deg); g = a; } else g = b;
+            if (Math.max(a, b) <= g - 1e-6 && Math.max(a, b) < -maxIn && it > 3) break;
+        }
+        return g;
+    }
+
+    /** A hand that isn't holding `shape` kept out of it: fingers inside it freed, the hand moved out if still inside. */
+    clear(shape, maxIn = 0.0009) {
+        for (const f of this.F) this.free(shape, f, maxIn);
+        for (let it = 0; it < 3; it++) {
+            const m = this.gaps(shape, this.handVerts);
+            if (m.min >= -maxIn) break;
+            const e = 1e-4, p = m.at;
+            const n = M.norm([shape.sdf(M.add(p, [e, 0, 0])) - shape.sdf(M.add(p, [-e, 0, 0])), shape.sdf(M.add(p, [0, e, 0])) - shape.sdf(M.add(p, [0, -e, 0])), shape.sdf(M.add(p, [0, 0, e])) - shape.sdf(M.add(p, [0, 0, -e]))]);
+            this.shift(M.scale(n, -m.min - maxIn + 0.0002));
+        }
+    }
+
     settle(shape, { palmGap = 0.0024, fingerGap = 0.0024, maxIn = 0.0009, maxShift = 0.03, maxCurl = 40, fingers = true } = {}) {
         // 1. the hand along the surface's normal at the palm's nearest point
         let m = this.measure(shape);
         for (let it = 0; it < 4; it++) {
-            const want = Math.min(m.palm - palmGap, m.deepest + maxIn);   // > 0: toward the surface
-            if (Math.abs(want) < 0.0002) break;
+            // the palm within 3 mm (to palmGap when it's further), the hand itself (not its fingers, which open
+            // after) never more than maxIn inside; a hand already inside that band is left where the clip has it
+            let want = 0;
+            if (m.body < -maxIn) want = m.body + maxIn - 0.0002;
+            else if (m.palm > 0.0029) want = Math.min(m.palm - palmGap, m.body + maxIn);
+            if (Math.abs(want) < 0.0001) break;
             const near = this.gaps(shape, this.palmVerts).at;
             const e = 1e-4;
             const n = M.norm([shape.sdf(M.add(near, [e, 0, 0])) - shape.sdf(M.add(near, [-e, 0, 0])), shape.sdf(M.add(near, [0, e, 0])) - shape.sdf(M.add(near, [0, -e, 0])), shape.sdf(M.add(near, [0, 0, e])) - shape.sdf(M.add(near, [0, 0, -e]))]);
@@ -569,11 +604,7 @@ export class HandSettle {
                     if (g2 < -maxIn) { this.bend(f, -stepDeg); break; }
                     total += stepDeg; g = g2;
                 }
-                for (let it = 0; it < 20 && g < -maxIn && total > -maxCurl; it++) {
-                    this.bend(f, -2);
-                    total -= 2;
-                    g = this.gaps(shape, this.fingerVerts[f]).min;
-                }
+                if (g < -maxIn) g = this.free(shape, f, maxIn);
                 curled[f] = total;
             }
         }
@@ -632,7 +663,7 @@ export function gripTarget(hs, bar, grip) {
 export function placeHand(hs, target, w = 1) {
     const pos = M.lerp3(P(hs.hand), target.pos, w);
     const rot = M.qSlerp(R(hs.hand), target.rot, w);
-    twoBone(hs.upper, hs.fore, hs.hand, pos, poleOf(hs.upper, hs.fore, hs.hand, [0, -1, 0], 0.02), 0.99);
+    twoBone(hs.upper, hs.fore, hs.hand, pos, poleOf(hs.upper, hs.fore, hs.hand, [0, -1, 0], 0.002), 0.9995);
     // the forearm twist bones take half and all of the hand's turn about the forearm (the README's step 4)
     const foreQ = R(hs.fore);
     const axis = M.norm(M.sub(P(hs.hand), P(hs.fore)));

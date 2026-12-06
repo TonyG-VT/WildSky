@@ -200,8 +200,11 @@ export async function debug_climb(ctx, { id = 'skywright' } = {}) {
             const parts = [];
             if (p[1] > TRELLIS.roofTop - TRELLIS.slab - 0.05 && p[2] < TRELLIS.copingZ + 0.05) parts.push(['roof', sh.roof.sdf(p)]);
             if (p[2] < TRELLIS.wallZ + 0.05) parts.push(['wall', sh.wall.sdf(p)]);
+            if (Math.abs(p[2]) < 0.06) {
+                for (const b of [...sh.rungs, ...sh.rails]) { const d = b.sdf(p); if (d < -0.002) parts.push([b.name, d]); }
+            }
             for (const [name, d] of parts) {
-                const key = `${st.seg.clip}:${name}`;
+                const key = `${st.seg.clip}:${name}:${owner(v)}`;
                 if (!worst[key] || d < worst[key].d) worst[key] = { d, frame: i, f: M.round(st.f, 1), v, bone: owner(v), p: p.map((x) => M.round(x, 3)) };
             }
         }
@@ -239,4 +242,58 @@ export async function debug_grab2(ctx, { id = 'skywright' } = {}) {
     }
     ch.root.destroy();
     return { out, palmVerts: hs.palmVerts.length, handVerts: hs.handVerts.length };
+}
+
+export async function debug_settle(ctx, { id = 'skywright', seg = 0, f = 27, side = 'L' } = {}) {
+    const p3 = await import('./p3.js');
+    const { HandSettle } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-ds');
+    ch.lean();
+    const sc = new p3.ClimbScene(ctx, ch, { engine: false });
+    const s0 = sc.segs[seg];
+    ch.root.setPosition(0, s0.offset, 0); ch.root.setEulerAngles(0, 90, 0);
+    ch.pose([{ clip: s0.clip, time: f / 30 }]);
+    const hs = new HandSettle(ch, side);
+    const bar = sc.shapes.rungs[4];
+    const log = [];
+    const mm = (x) => M.round(x * 1000, 2);
+    let m = hs.measure(bar);
+    log.push(['start', mm(m.palm), mm(m.body), mm(m.deepest)]);
+    for (let it = 0; it < 4; it++) {
+        const want = Math.min(m.palm - 0.0024, m.body + 0.0009);
+        const near = hs.gaps(bar, hs.palmVerts).at;
+        const e = 1e-4;
+        const n = M.norm([bar.sdf(M.add(near, [e, 0, 0])) - bar.sdf(M.add(near, [-e, 0, 0])), bar.sdf(M.add(near, [0, e, 0])) - bar.sdf(M.add(near, [0, -e, 0])), bar.sdf(M.add(near, [0, 0, e])) - bar.sdf(M.add(near, [0, 0, -e]))]);
+        const before = ch.pos(`${side}_Hand`);
+        hs.shift(M.scale(n, -want));
+        const after = ch.pos(`${side}_Hand`);
+        m = hs.measure(bar);
+        log.push([`it${it}`, 'want', mm(want), 'moved', mm(M.dist(before, after)), 'palm', mm(m.palm), 'body', mm(m.body), 'deep', mm(m.deepest), 'n', n.map((x) => M.round(x, 2))]);
+    }
+    ch.root.destroy();
+    return { log };
+}
+
+export async function debug_scene_frame(ctx, { id = 'skywright', f = 27, side = 'L', rung = 5 } = {}) {
+    const p3 = await import('./p3.js');
+    const { HandSettle } = await import('./ik.js');
+    const out = {};
+    for (const engine of [false, true]) {
+        const ch = ctx.make(id, id + '-dsf' + engine);
+        ch.lean();
+        const sc = new p3.ClimbScene(ctx, ch, { engine });
+        const hs = new HandSettle(ch, side);
+        const bar = sc.shapes.rungs[rung - 1];
+        const mm = (x) => M.round(x * 1000, 2);
+        const rows = [];
+        for (let k = 0; k < f - 1; k++) sc.step(k / 30);   // the frames before, in order, as the proof steps them
+        for (const ff of [f - 1, f, f + 1]) {
+            const st = sc.step(ff / 30);
+            const m = hs.measure(bar);
+            rows.push({ f: ff, palm: mm(m.palm), body: mm(m.body), deep: mm(m.deepest), settled: st.settled[side] ? { palm: mm(st.settled[side].palm), body: mm(st.settled[side].body) } : null });
+        }
+        out[engine ? 'engine' : 'clip'] = rows;
+        ch.root.destroy();
+    }
+    return out;
 }

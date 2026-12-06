@@ -236,7 +236,9 @@ export class Character {
     pose(layers) {
         const lean = !!this.leanTracks && layers.length === 1;
         const sig = (lean ? 'L:' : 'F:') + layers.map((l) => l.clip).join('|');
-        if (sig !== this.lastSig) { this.resetPose(); this.lastSig = sig; }
+        // a lean track leaves the joints it doesn't move alone, so they go back to rest first, every pose: any
+        // change made to them after the last pose (an IK turn) would otherwise carry into this one
+        if (lean || sig !== this.lastSig) { this.resetPose(); this.lastSig = sig; }
         for (const c of this.clips.values()) c.blendWeight = 0;
         layers.forEach((l, i) => {
             const c = this.clip(l.clip, lean);

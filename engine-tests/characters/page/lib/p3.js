@@ -259,6 +259,12 @@ export class ClimbScene {
                 const bar = heldBar(seg, `${s}_hand`, f, this.shapes) || (grabW[s] > 0 ? lastBar(seg, `${s}_hand`, f, this.shapes) : null);
                 if (bar && grabW[s] > 0) placeHand(this.hands[s], gripTarget(this.hands[s], bar, this.grip[s]), grabW[s]);
                 if (heldBar(seg, `${s}_hand`, f, this.shapes)) settled[s] = this.hands[s].settle(bar);
+                else {
+                    // a free hand near a bar: none of it inside the bar
+                    const sp = P(this.hands[s].socket);
+                    const near = [...this.shapes.rungs, ...this.shapes.rails].filter((b) => b.sdf(sp) < 0.12);
+                    for (const b of near) this.hands[s].clear(b);
+                }
             }
         }
         return { seg, index, local, f, settled };
@@ -342,7 +348,11 @@ export async function p3_climb(ctx, { id = 'skywright', fps = 60, engine = true 
                 L.finger = Math.max(L.finger, ...FINGERS.map((f) => fingerGap[f] * 1000));
                 L.palm = Math.max(L.palm, palmGap * 1000);
             }
-            if (miss && res.grips.length < 200) res.grips.push({ frame: i, clip: st.seg.clip, f: M.round(st.f, 1), hand: s, bar: bar.name, insideMm: M.round(-deepest * 1000, 2), palmMm: M.round(palmGap * 1000, 2), fingersMm: Object.fromEntries(FINGERS.map((f) => [f, M.round(fingerGap[f] * 1000, 2)])) });
+            if (miss && st.seg.clip === 'climb_on_bottom' && !res.dbg) {
+                const hs = sc.hands ? sc.hands[s] : null;
+                res.dbg = { i, t: i / fps, f: st.f, local: st.local, hsPalm: hs ? M.round(hs.measure(bar).palm * 1000, 3) : null, palmGap: M.round(palmGap * 1000, 3), palmCount: g.palm.length, hsCount: hs ? hs.palmVerts.length : null, settled: st.settled[s] ? M.round(st.settled[s].palm * 1000, 3) : null };
+            }
+            if (miss && res.grips.length < 200) res.grips.push({ settledPalm: st.settled[s] ? M.round(st.settled[s].palm * 1000, 2) : 'none', settledDeep: st.settled[s] ? M.round(st.settled[s].deepest * 1000, 2) : 'none', frame: i, clip: st.seg.clip, f: M.round(st.f, 1), hand: s, bar: bar.name, insideMm: M.round(-deepest * 1000, 2), palmMm: M.round(palmGap * 1000, 2), fingersMm: Object.fromEntries(FINGERS.map((f) => [f, M.round(fingerGap[f] * 1000, 2)])) });
         }
         // P3.4: how far the skin moves this frame, against the frames on either side at a join or seam
         if (prevPts) {
@@ -370,7 +380,7 @@ export async function p3_climb(ctx, { id = 'skywright', fps = 60, engine = true 
     const out = {
         id, engine, frames, seconds: M.round(sc.total, 2), heldHandFrames: res.held, gripMissFrames: res.gripMiss,
         worstInsideHeldMm: r(res.worstInsideHeldMm), worstPalmGapMm: r(res.worstPalmGapMm), worstFingerGapMm: Object.fromEntries(FINGERS.map((f) => [f, r(res.worstFingerGapMm[f])])),
-        clearWorstMm: r(res.clearWorstMm), clearWhere: res.clearWhere, drift, joins, missKinds: res.missKinds, worstJoinExcessMm: Math.max(...joins.map((j) => j.excessMm)), gripSamples: res.grips
+        clearWorstMm: r(res.clearWorstMm), clearWhere: res.clearWhere, drift, joins, missKinds: res.missKinds, dbg: res.dbg, worstJoinExcessMm: Math.max(...joins.map((j) => j.excessMm)), gripSamples: res.grips
     };
     out.marks = {
         '3.1': res.gripMiss === 0,

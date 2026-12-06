@@ -87,7 +87,7 @@ function solePlane(sole, pts) {
  * frames in a row, their move along the ground between the frames (the median of them, so a foot rolling
  * over its ball, whose touching points stay put, reads as still).
  */
-function contactSlide(ground, boot, pts, prev) {
+export function contactSlide(ground, boot, pts, prev) {
     const now = new Map();
     for (const v of boot) {
         const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]];
@@ -193,14 +193,22 @@ export function measureScene(ctx, sc, seconds) {
     return out;
 }
 
-export async function p2_slopes(ctx, { id = 'skywright', slopes = [0, 10, 20, 30, 35], dirs = ['up', 'down', 'across'], clips = ['idle', 'walk'], idleSeconds = 4, walkCycles = 3, file = null } = {}) {
+export async function p2_slopes(ctx, { id = 'skywright', slopes = [0, 10, 20, 30, 35], dirs = ['up', 'down', 'across'], clips = ['idle', 'walk'], idleSeconds = 4, walkCycles = 3, shareFrom = null } = {}) {
     await ctx.ensure(id).catch(() => {});
     const ch = ctx.make(id, id + '-p2');
     ch.lean();
+    if (shareFrom) {
+        // the source rig's clips shared onto this one (P6), played in their place
+        const { shareClip } = await import('./p6.js');
+        const named = [];
+        for (const c of clips) named.push(await shareClip(ctx, shareFrom, ch, c));
+        clips = named;
+        ch.shareKey = shareFrom;
+    }
     const runs = [];
     for (const clip of clips) {
         const facts = clipFacts(ch, clip);
-        const seconds = clip === 'idle' ? idleSeconds : walkCycles * facts.duration;
+        const seconds = /^idle/.test(clip) ? idleSeconds : walkCycles * facts.duration;
         for (const slope of slopes) for (const dir of dirs) {
             if (slope === 0 && dir !== 'up') continue;   // flat ground has one way
             const sc = new SlopeScene(ctx, ch, { slope, dir, clip });
@@ -209,5 +217,5 @@ export async function p2_slopes(ctx, { id = 'skywright', slopes = [0, 10, 20, 30
     }
     ch.root.destroy();
     const all = (k) => runs.every((r) => r.marks[k] !== false);
-    return { id, runs: runs.length, marks: { '2.1': all('2.1'), '2.2': all('2.2'), '2.3': all('2.3'), '2.4': all('2.4'), '2.4slope': all('2.4slope'), '2.5': all('2.5') }, list: runs };
+    return { id, shareFrom, runs: runs.length, marks: { '2.1': all('2.1'), '2.2': all('2.2'), '2.3': all('2.3'), '2.4': all('2.4'), '2.4slope': all('2.4slope'), '2.5': all('2.5') }, list: runs };
 }

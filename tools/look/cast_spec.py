@@ -63,16 +63,19 @@ skywrights = [
     fig(LOOK1, 1.25, "Look 1", "the design sheet you passed"),
     fig("skywright-look-2", look("skywright-look-2"), "Look 2", ""),
     fig("skywright-look-3", look("skywright-look-3"), "Look 3", ""),
-    fig("skywright-look-4", look("skywright-look-4"), "Look 4", "",
+    fig("skywright-look-4", look("skywright-look-4"), "Look 4", ""),
+    # Look 5, added by the user on 2026-12-06 ("Yes add the girl"; their pick "A, blonde braids"): her design
+    # picture cut out with cutout.swift (box 147,60 529x1126); her pupils sit 1000 px above her soles, like looks 2-4.
+    fig("skywright-look-5", look("skywright-look-5"), "Look 5", "",
         extras=[dict(tassel_small, dx=0.66, up=0.95, label="Tassel|real size")]),
 ]
 people = [
     fig("rafi-original", HEIGHTS["rafi-original"], "Rafi", "7 years old|keeps the Gearlings", gapAfter=190,
         extras=[dict(cubby_small, dx=0.62, label="Cubby|real size")]),
-    fig("captain-gale", HEIGHTS["captain-gale"], "Captain Gale", "about 60|sails the sky-ferry"),
+    fig("captain-gale", HEIGHTS["captain-gale"], "Captain Gale", "about 60|sails the sky-ferry", gapAfter=40),
     fig("mara", HEIGHTS["mara"], "Mara", "about 35|the town's engineer"),
     fig("plum", HEIGHTS["plum"], "Plum", "about 45|the baker"),
-    fig("orin", HEIGHTS["orin"], "Orin", "about 70|the clockmaker"),
+    fig("orin", HEIGHTS["orin"], "Orin", "about 70|the clockmaker", gapAfter=40),
     fig("bea", HEIGHTS["bea"], "Bea", "about 50|keeps the market"),
 ]
 background = [
@@ -90,14 +93,14 @@ tail_c = {"file": os.path.join(cut, "tassel-tail-50.png"),
 
 spec = {
     "title": "Aetherwild: the cast",
-    "subtitle": "Everyone at real size beside the Skywright, who is 1.25 m tall. The child picks one of the four looks.",
+    "subtitle": "Everyone at real size beside the Skywright, who is 1.25 m tall. The child picks one of the five looks.",
     "lineup": {
-        "pxPerM": 336, "groundY": 1005, "left": 222, "groupY": 232,
+        "pxPerM": 316, "groundY": 1005, "left": 222, "groupY": 232,  # 336 with four looks; 316 fits five
         "ticks": [{"metres": 0.5, "label": "50 cm"}, {"metres": 1.0, "label": "1 m"},
                   {"metres": 1.25, "label": "1.25 m"}, {"metres": 1.5, "label": "1.5 m"}],
         "groups": [
-            {"title": "The Skywright: four looks", "gap": 4, "gapAfter": 150, "figures": skywrights},
-            {"title": "The people the child meets", "gap": 24, "gapAfter": 60, "figures": people},
+            {"title": "The Skywright: five looks", "gap": 4, "gapAfter": 150, "figures": skywrights},
+            {"title": "The people the child meets", "gap": 16, "gapAfter": 60, "figures": people},
             {"title": "In the background", "gap": 14, "figures": background},
         ],
     },
@@ -130,9 +133,9 @@ spec = {
         },
     },
     "closeUps": [
-        {"file": "cast-skywright-looks.png", "title": "The Skywright: four looks",
-         "subtitle": "The child picks one. All four share one body, one set of clothes and the same moves; each has its own face, hair and colours.",
-         "pxPerM": 610, "groundY": 960, "gap": 46,
+        {"file": "cast-skywright-looks.png", "title": "The Skywright: five looks",
+         "subtitle": "The child picks one. All five share one body, one set of clothes and the same moves; each has its own face, hair and colours.",
+         "pxPerM": 520, "groundY": 960, "gap": 30,  # 610 and 46 with four looks
          "ticks": [{"metres": 0.5, "label": "50 cm"}, {"metres": 1.0, "label": "1 m"}, {"metres": 1.25, "label": "1.25 m"}],
          "figures": [dict(f, extras=[]) for f in skywrights]},
         {"file": "cast-people.png", "title": "The people the child meets",

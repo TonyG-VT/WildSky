@@ -1,0 +1,58 @@
+{
+ "_note": "Which draft was picked for each view (the look5-windmill job, 2026-12-06: look 5, the windmill and the new sky-ferry). Paths are under ~/ai-runs/aetherwild-demo/look/look5-windmill/work unless they start with cut: (look-art's cut-outs) or ~/. Build with TURN_OUT=~/ai-runs/aetherwild-demo/look/look5-windmill TURN_PICKS=tools/look/turnarounds/picks-look5-windmill.json.",
+ "skywright-look-5": {
+  "turnaround": {
+   "height": 1200,
+   "views": {
+    "front": "~/ai-runs/aetherwild-demo/look/look5-windmill/work/cut/skywright-look-5.png@alpha",
+    "left": "gen/look-5/left-a-1.jpg",
+    "back": "gen/look-5/back-fix-a-1.jpg",
+    "right": "gen/look-5/right-a-1.jpg"
+   }
+  },
+  "strips": {
+   "head": "gen/look-5/head-fix-a-1.jpg"
+  },
+  "copies": {
+   "design-picture.jpg": "gen/look-5/refs/skywright-look-5.jpg",
+   "eyes.jpg": "gen/look-5/eyes-a-1.jpg",
+   "cloth.jpg": "gen/look-5/cloth-a-1.jpg"
+  }
+ },
+ "windmill": {
+  "copies": {
+   "design-picture.jpg": "gen/mill/hero-fix-a-2.jpg",
+   "design-picture-first-drawing.jpg": "gen/mill/hero-a-2.jpg",
+   "water-across-the-island.jpg": "gen/mill/island-a-1.jpg",
+   "owner-pick-E-big-mill.jpg": "gen/mill/refs/E-big-mill.jpg",
+   "owner-pick-D-the-fall.jpg": "gen/mill/refs/D-the-fall.jpg",
+   "front.png": "codex-mill/out/front.png",
+   "wheel-side.png": "codex-mill/out/wheel_side.png",
+   "back.png": "codex-mill/out/back.png",
+   "scaffold-side.png": "codex-mill/out/scaffold_side.png",
+   "top.png": "codex-mill/out/top.png",
+   "wheel.png": "codex-mill/out/wheel.png",
+   "spring.png": "codex-mill/out/spring.png",
+   "sail.png": "codex-mill/out/sail.png",
+   "spring-A-beads-of-light.jpg": "gen/mill/spring-A.jpg",
+   "spring-B-glow-only.jpg": "gen/mill/spring-B.jpg",
+   "whole-mill.png": "codex-mill/out/hero.png"
+  }
+ },
+ "ferry": {
+  "copies": {
+   "design-picture.jpg": "gen/ferry2/hero-grow-a-1.jpg",
+   "owner-pick-C1.jpg": "gen/ferry2/refs/C1-balloon-galleon.jpg",
+   "whole-ferry.png": "codex-ferry2/out/hero.png",
+   "side-right.png": "codex-ferry2/out/side_right.png",
+   "side-left.png": "codex-ferry2/out/side_left.png",
+   "top.png": "codex-ferry2/out/top.png",
+   "bow.png": "codex-ferry2/out/bow.png",
+   "stern.png": "codex-ferry2/out/stern.png",
+   "cabin-front.png": "codex-ferry2/out/cabin_front.png",
+   "hull-from-below.png": "codex-ferry2/out/hull_below.png",
+   "balloon.png": "codex-ferry2/out/balloon.png",
+   "parts.png": "codex-ferry2/out/parts.png"
+  }
+ }
+}

@@ -13,7 +13,9 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { title, foot, head, para, cap, tag, plate, chips, crop, render, size, fileUrl, gridCells } from './boards_lib.mjs';
 
-const OUT = path.join(os.homedir(), 'ai-runs/aetherwild-demo/look/turnarounds');
+// TURN_OUT points a later job at its own folder (the look5-windmill job, 2026-12-06); copy work/refs/boy there
+// first (the passed boy's views, used for the child drawn for scale).
+const OUT = process.env.TURN_OUT ?? path.join(os.homedir(), 'ai-runs/aetherwild-demo/look/turnarounds');
 const SH = path.join(OUT, 'sheets');
 const WORK = path.join(OUT, 'work');
 const CROPS = path.join(WORK, 'crops');
@@ -61,6 +63,8 @@ const LOOKS = {
     words: 'Light golden-tan skin, dark brown eyes and rosy cheeks. Straight black hair in a chin-length bob with a fringe, tucked behind her right ear. A moss-green jacket, a scarf in rose, cream and mustard, and stone-grey trousers with moss-green knee patches.' },
   4: { they: 'he', their: 'his', Their: 'His', who: 'A boy of about eight.',
     words: 'Medium brown skin, dark brown eyes and thick dark eyebrows. Thick wavy black hair, short at the sides and back and swept across on top. A saffron-yellow jacket, a scarf in indigo, cream and rust-orange, and chestnut trousers with indigo knee patches.' },
+  5: { they: 'she', their: 'her', Their: 'Her', who: 'A girl of about eight, the look you added on 6 December.',
+    words: 'Fair skin with freckles and rosy cheeks, and blue-grey eyes. Light golden-blonde hair in two long braids that hang forward over her shoulders, each tied with a cream band. A plum-purple jacket, a scarf in mustard, cream and sky blue, and deep navy trousers with plum knee patches.' },
 };
 
 async function lookTurnaround(n) {
@@ -80,7 +84,8 @@ async function lookTurnaround(n) {
   h += head(COL.x, y, COL.w, `${L.Their} look in words`);
   h += para(COL.x, y + 92, COL.w, L.words);
   y += 520;
-  h += head(COL.x, y, COL.w, 'What your yes covers');
+  // look 5 came after the user's word of 2026-12-06, about 4:30 PM, that concept pictures are Claude's calls, not theirs to approve
+  h += head(COL.x, y, COL.w, n === 5 ? 'What this settles' : 'What your yes covers');
   h += para(COL.x, y + 92, COL.w, `<ul><li>${L.Their} face and hair from every side.</li><li>${L.Their} colours.</li><li>That ${L.they} wears look 1's clothes and gear, unchanged in shape.</li></ul>`);
   y += 400;
   h += para(COL.x, y, COL.w, `The close-ups of ${L.their} face, hair, eyes and cloth are on the next sheet.`, 'small');
@@ -193,12 +198,13 @@ const LOOK_CLOTH = {
   2: [['Jacket', 'coral-red wool'], ['Sleeve lining', 'cream, patterned'], ['Scarf', 'teal, cream, mustard'], ['Trousers', 'slate-blue canvas'], ['Knee patch', 'cream, hand-stitched'], ['Cuff and sock', 'cream']],
   3: [['Jacket', 'moss-green wool'], ['Sleeve lining', 'cream, patterned'], ['Scarf', 'rose, cream, mustard'], ['Trousers', 'stone-grey canvas'], ['Knee patch', 'moss green, hand-stitched'], ['Cuff and sock', 'cream']],
   4: [['Jacket', 'saffron-yellow wool'], ['Sleeve lining', 'cream, patterned'], ['Scarf', 'indigo, cream, rust-orange'], ['Trousers', 'chestnut canvas'], ['Knee patch', 'indigo, hand-stitched'], ['Cuff and sock', 'cream']],
+  5: [['Jacket', 'plum-purple wool'], ['Sleeve lining', 'cream, patterned'], ['Scarf', 'mustard, cream, sky blue'], ['Trousers', 'deep navy canvas'], ['Knee patch', 'plum, hand-stitched'], ['Cuff and sock', 'cream']],
 };
-const LOOK_EYES = { 2: 'dark brown', 3: 'dark brown', 4: 'dark brown' };
+const LOOK_EYES = { 2: 'dark brown', 3: 'dark brown', 4: 'dark brown', 5: 'blue-grey' };
 
 // Close-ups of one character: the head strip (front, profile, back), the eyes, the cloth, and at the lower
 // right either a note or a picture of the things the character carries.
-async function closeups({ name, dir, key, titleText, subText, backCap, eyesWord, clothNames, note, covers, things, thingsCap }) {
+async function closeups({ name, dir, key, titleText, subText, backCap, eyesWord, clothNames, note, covers, coversHead, things, thingsCap }) {
   const headStrip = path.join(dir, 'head.png'); const eyes = path.join(dir, 'eyes.jpg'); const cloth = path.join(dir, 'cloth.jpg');
   if (!have(headStrip, eyes, cloth) || (things && !have(things))) return null;
   let h = title(titleText, subText);
@@ -234,7 +240,7 @@ async function closeups({ name, dir, key, titleText, subText, backCap, eyesWord,
     h += head(ex, y3, ew, 'Gear');
     h += para(ex, y3 + 100, ew, note);
     if (covers) {
-      h += head(ex, y3 + 300, ew, 'What your yes covers');
+      h += head(ex, y3 + 300, ew, coversHead ?? 'What your yes covers');
       h += para(ex, y3 + 400, ew, covers);
     }
   }
@@ -249,6 +255,7 @@ const lookCloseups = (n) => closeups({
   backCap: 'Hair from behind', eyesWord: LOOK_EYES[n], clothNames: LOOK_CLOTH[n],
   note: `${LOOKS[n].they === 'he' ? 'He' : 'She'} carries the same satchel, belt tool, gloves and boots as look 1, in the same leather and brass. They are drawn larger on the gear sheet.`,
   covers: `${LOOKS[n].Their} face from the front and the side, ${LOOKS[n].their} hair from behind, ${LOOKS[n].their} eye colour, and the colour of each cloth. The shapes of the clothes are look 1's.`,
+  coversHead: n === 5 ? 'What this settles' : undefined,
 });
 
 async function gearBoard() {
@@ -506,6 +513,8 @@ const all = {
   'skywright-look-3-closeups': () => lookCloseups(3),
   'skywright-look-4-turnaround': () => lookTurnaround(4),
   'skywright-look-4-closeups': () => lookCloseups(4),
+  'skywright-look-5-turnaround': () => lookTurnaround(5),
+  'skywright-look-5-closeups': () => lookCloseups(5),
   'skywright-gear': gearBoard,
   'rafi-turnaround': rafiTurnaround,
   'rafi-closeups': rafiCloseups,

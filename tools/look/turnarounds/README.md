@@ -19,3 +19,23 @@ the studio's Node on the PATH (`PATH="$HOME/.local/share/fnm/aliases/default/bin
 | `sample_points.mjs`, `patch_marks.mjs`, `stretch_right.mjs` | Colour chips at named points; paint stray marks on the background back to it; lengthen a tail |
 
 Rebuild every board from the picks: `node tools/look/turnarounds/build_sheets.mjs && node tools/look/turnarounds/boards.mjs`.
+
+## Look 5, the windmill and the new sky-ferry (the look5-windmill job, 2026-12-06)
+
+The user's changes at look check 1: a fifth Skywright look ("A, blonde braids"), the windmill as a windmill and
+watermill in one ("E's Big mill, D's fall"; "The water source is magical and bubbles up from within the island"), and
+the sky-ferry redesigned (C1, its balloon raised up and back). Outputs in `~/ai-runs/aetherwild-demo/look/look5-windmill/`.
+
+| File | What it does |
+|---|---|
+| `briefs.py` (look 5 added) | Look 5's sheet, views, head, eyes and cloth briefs, with her fixes (`look-5.back.fix`, `look-5.head.fix`) |
+| `briefs_mill_ferry.py OUT_DIR` | Briefs for the windmill (design picture, flat views, spring A and B, the island with the water's path), the new ferry's design picture, the two style frames, and the "change only this" edits used on them |
+| `picks-look5-windmill.json` | Which draft was picked for look 5, the windmill and the ferry |
+| `boards_mill_ferry.mjs [NAME ...]` | The windmill's boards (design, flat views, the spring's two looks) and the ferry's (outside, views) |
+| `patch_region.mjs BASE EDIT OUT --box --poly` | Puts an edited part back onto a whole picture only inside a drawn outline; prints the pixels changed inside and outside it (outside must be 0) |
+| `pass_sheet.mjs SPEC.json OUT.png` | One numbered sheet of thumbnails with a title, a plain note and a call under each |
+
+`build_sheets.mjs` and `boards.mjs` take `TURN_OUT` (and `build_sheets.mjs` `TURN_PICKS`) so a later job writes to its own
+folder: `TURN_OUT=~/ai-runs/aetherwild-demo/look/look5-windmill TURN_PICKS=tools/look/turnarounds/picks-look5-windmill.json
+node tools/look/turnarounds/build_sheets.mjs`, then `node tools/look/turnarounds/boards.mjs skywright-look-5-turnaround
+skywright-look-5-closeups` and `node tools/look/turnarounds/boards_mill_ferry.mjs` with the same `TURN_OUT`.

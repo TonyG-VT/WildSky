@@ -183,7 +183,31 @@ svg += house(-58, -13, 8, 7, '#c98964', -6) + house(-49, -12, 7, 6.5, '#bd7d5c',
 // the windmill and Mara's scaffold
 svg += `<circle cx="${px(-83)}" cy="${pz(-45)}" r="${4.2 * S}" fill="#e7dcc4" ${proposed}/>`;
 svg += `<g transform="rotate(24 ${px(-83)} ${pz(-45)})"><path d="M${px(-83)} ${pz(-45) - 150} L${px(-83)} ${pz(-45) + 150} M${px(-83) - 150} ${pz(-45)} L${px(-83) + 150} ${pz(-45)}" stroke="#8f7e62" stroke-width="9" stroke-linecap="round"/><path d="M${px(-83) + 10} ${pz(-45) - 150} l46 0 l0 96 l-46 0z M${px(-83) - 10} ${pz(-45) + 150} l-46 0 l0 -96 l46 0z M${px(-83) + 150} ${pz(-45) + 10} l0 46 l-96 0 l0 -46z M${px(-83) - 150} ${pz(-45) - 10} l0 -46 l96 0 l0 46z" fill="#f3ead8" stroke="#8f7e62" stroke-width="3" opacity=".9"/></g>`;
-svg += rect(-78.6, -43.5, 3.4, 4.6, `fill="none" stroke="#7a5a3a" stroke-width="5" stroke-dasharray="8 6"`); // scaffold
+svg += rect(-91.0, -47.3, 3.4, 4.6, `fill="none" stroke="#7a5a3a" stroke-width="5" stroke-dasharray="8 6"`); // scaffold, on the mill's west side (the user's pick E, 2026-12-06)
+// ---- the water (the user, 2026-12-06: "It needs to have water, and the water will overflow over the archipelago and
+// fall into the openness", "E's Big mill, D's fall", "The water source is magical and bubbles up from within the island").
+// Its route is this job's proposal: the spring behind the wheel on the hilltop, the wheel on the mill's east side, the
+// channel down the hill's north-east slope and along the island's north side, over the north rim in one long fall.
+{
+  const water = 'fill="none" stroke="#6fb3d8" stroke-linecap="round" stroke-linejoin="round"';
+  const edge = 'fill="none" stroke="#8a8274" stroke-linecap="round" stroke-linejoin="round"';
+  const chan = [[-77.4, -43.2], [-72, -46.5], [-66, -50.5], [-58, -55.5], [-50, -60], [-43, -63.6], [-37.5, -66.3], [-33.6, -68.6], [-31.6, -70.4]];
+  svg += `<path d="${curve(chan)}" ${edge} stroke-width="${2.4 * S + 10}" stroke-dasharray="30 10" opacity=".85"/>`;
+  svg += `<path d="${curve(chan)}" ${water} stroke-width="${1.5 * S}"/>`;
+  // the water wheel on the mill's east side (seen from above: a thick bar across the channel's head)
+  svg += `<rect x="${px(-79.0)}" y="${pz(-46.2)}" width="${1.3 * S}" height="${4.4 * S}" rx="6" fill="#9a7550" stroke="#5d5142" stroke-width="4" stroke-dasharray="10 6"/>`;
+  // the flume from the spring onto the top of the wheel
+  svg += `<path d="${line([[-76.2, -50.4], [-78.3, -46.4]])}" stroke="#a07a52" stroke-width="${0.9 * S}" stroke-linecap="round" fill="none"/>`;
+  svg += `<path d="${line([[-76.2, -50.4], [-78.3, -46.4]])}" stroke="#8ccbe8" stroke-width="${0.4 * S}" stroke-linecap="round" fill="none"/>`;
+  // the spring: a round basin of mossy stones with a brass rim, lit from below
+  svg += `<circle cx="${px(-75.4)}" cy="${pz(-52)}" r="${2.6 * S}" fill="#fff6c8" opacity=".55" filter="url(#softer)"/>`;
+  svg += `<circle cx="${px(-75.4)}" cy="${pz(-52)}" r="${1.55 * S}" fill="#b5b0a4" stroke="#b8923e" stroke-width="5"/>`;
+  svg += `<circle cx="${px(-75.4)}" cy="${pz(-52)}" r="${1.15 * S}" fill="#9fd6ee"/>`;
+  svg += `<circle cx="${px(-75.4)}" cy="${pz(-52)}" r="${0.55 * S}" fill="#fff3b0" opacity=".9"/>`;
+  // the long fall over the north rim, into the clouds
+  svg += `<path d="M${P(-33.2, -69.8)} C${P(-33.6, -73)} ${P(-34.5, -77)} ${P(-36.5, -82)} L${P(-29.5, -82.6)} C${P(-29.2, -77)} ${P(-29.4, -73)} ${P(-30, -70.9)}Z" fill="#e6f3fa" stroke="#8fc4e0" stroke-width="3" opacity=".95"/>`;
+  svg += `<ellipse cx="${px(-33)}" cy="${pz(-83)}" rx="${5.5 * S}" ry="${2.4 * S}" fill="#ffffff" opacity=".85" filter="url(#softer)"/>`;
+}
 // the bridge, later
 svg += `<path d="${line([[-112, 2], [-124, 0]])}" stroke="#8f7e62" stroke-width="16" stroke-dasharray="14 10" opacity=".55"/>`;
 
@@ -213,7 +237,7 @@ html += portrait('rafi', 7.6, 0.6, 'rafi-original', 486, 250, 215);
 html += portrait('plum', -28, 10.4, 'plum', 428, 215, 160);
 html += portrait('bea', -60.4, 13, 'bea', 430, 215, 165);
 html += portrait('orin', -84.8, 16.6, 'orin', 426, 195, 140);
-html += portrait('mara', -73.4, -41, 'mara', 430, 215, 150);
+html += portrait('mara', -95.6, -38.2, 'mara', 430, 215, 150); // on the scaffold, now on the mill's west side
 html += portrait('trader', 36.5, 18.8, 'background-trader', 428, 250, 130, 76);
 html += portrait('p1', 42.5, 19.6, 'background-passenger-1', 440, 215, 150, 76);
 html += portrait('p2', 48.5, 18.8, 'background-passenger-2', 420, 195, 130, 76);
@@ -239,7 +263,13 @@ html += label(46.4, -26.4, 'a small islet,<br>out of reach', 'small');
 html += label(-78.6, -4.6, '<b>the square</b> and Bea\'s market', 'place prop');
 html += label(-112.5, -3.6, '<b>Orin\'s clock tower</b>', 'place prop');
 html += label(-69.6, 36.2, '<b>Lio\'s map room</b>', 'place prop');
-html += label(-106, -73.6, '<b>the Crooked Windmill</b>, with Mara\'s scaffold', 'place prop');
+html += label(-121, -84.2, '<b>the Crooked Windmill</b>, a windmill and watermill in one, with Mara\'s scaffold', 'place prop');
+html += label(-77.5, -73.0, 'the spring: the water<br>bubbles up from<br>within the island', 'water');
+svg += leader(-73.4, -64.4, -75.1, -53.8);
+html += label(-66.4, -44.6, 'the water wheel', 'water');
+svg += leader(-66.8, -42.8, -77.6, -43.6);
+html += label(-58.6, -52.6, 'the channel', 'water');
+html += label(-27.4, -80.6, 'the long fall,<br>into the clouds', 'water');
 html += label(-63.5, -17.4, 'houses', 'small');
 html += label(-24.5, 49, 'houses', 'small');
 html += label(-123, -9.4, 'the bridge<br>(a later copy)', 'small');
@@ -259,6 +289,7 @@ const panel = `
   <div class="key"><span class="sw solid"></span>Solid outline: built and measured. That is the roost corner: the roost, Plum's bakery, the dock, the long grass, the walls and the paths.</div>
   <div class="key"><span class="sw dash"></span>Dashed outline: proposed here, not built. That is the square, the clock tower, the map room, the houses, the windmill's hill, the two gates, the ferry and the way in from the dock.</div>
   <div class="key"><span class="sw route"></span>Red dashes: the way the child comes in. Red dots: the last look, at the end.</div>
+  <div class="key"><span class="sw water"></span>Blue: the windmill's water, new today. Its route is my proposal.</div>
   <div class="key"><span class="sw num">3</span>How many Gearlings are there when the child arrives. People and Gearlings are drawn much bigger than life.</div>
   <div class="h">What the child can walk into</div>
   <div class="p">The ferry's deck and cabin, and Plum's bakery. Every other door stays shut, with its windows lit.</div>
@@ -268,8 +299,10 @@ const panel = `
   <div class="p">Captain Gale on the ferry. Rafi at the roost. Plum at the bakery. Bea at her scale and Orin at the clock tower, on the square. Mara up on the windmill's scaffold.</div>
   <div class="h">How far</div>
   <div class="p">Dock to roost: 27 m. Roost to the trellis: 21 m. Roost to the long grass: 13 m. Roost to the square: about 50 m.</div>
+  <div class="h">The windmill's water (new)</div>
+  <div class="p">It bubbles up from within the island in a spring on the hilltop, turns the big water wheel, runs in a stone channel across the island's north side and falls off the edge into the clouds, in sight of the roost and of the ferry coming in.</div>
   <div class="h">For your yes</div>
-  <div class="p">The dashed parts. The square sits past a gate by the bakery; the windmill stands on its hill beyond, in sight of the roost for the ending. Say if the town should sit differently.</div>
+  <div class="p">The dashed parts and the water's route: the square past a gate by the bakery, the windmill on its hill beyond, in sight of the roost for the ending. Say if anything should sit differently.</div>
 </div>`;
 
 const css = `
@@ -285,17 +318,19 @@ svg{position:absolute;left:0;top:0}
 .lab.route{color:#8c3f27;font-size:28px;line-height:34px}
 .lab.route b{color:#8c3f27;font-family:inherit;font-size:28px}
 .lab.prop b{font-style:italic}
+.lab.water{color:#2f6f93;font-size:27px;line-height:32px}
 .badge{position:absolute;width:46px;height:46px;border-radius:50%;background:#a8472c;color:#fff;font-weight:700;font-size:30px;line-height:46px;text-align:center;box-shadow:0 2px 6px rgba(40,30,20,.45);border:3px solid #fffaf0}
 .panel{position:absolute;left:2806px;top:50px;width:990px;height:2060px;border-radius:36px;background:rgba(250,246,238,.95);box-shadow:0 8px 30px rgba(60,50,40,.22);padding:38px 44px}
 .title{font-family:"Baskerville","Georgia",serif;font-size:88px;font-weight:600;color:#34291f}
 .sub{font-size:32px;color:#6a5d4f;margin-top:2px}
-.h{font-family:"Baskerville","Georgia",serif;font-size:45px;font-weight:600;color:#7a4a2a;margin-top:38px;margin-bottom:8px;border-bottom:3px solid rgba(122,74,42,.35);padding-bottom:4px}
-.p,.key{font-size:32px;line-height:44px;margin-top:12px}
+.h{font-family:"Baskerville","Georgia",serif;font-size:43px;font-weight:600;color:#7a4a2a;margin-top:22px;margin-bottom:6px;border-bottom:3px solid rgba(122,74,42,.35);padding-bottom:4px}
+.p,.key{font-size:30px;line-height:40px;margin-top:10px}
 .key{padding-left:92px;position:relative}
 .sw{position:absolute;left:0;top:8px;width:72px;height:28px;border-radius:6px}
 .sw.solid{border:5px solid #5d5142;background:#c56a4a}
 .sw.dash{border:4px dashed #5d5142;background:#c98964}
 .sw.route{border-top:8px dashed #b4573a;top:18px;height:0;border-radius:0}
+.sw.water{border-top:14px solid #6fb3d8;top:14px;height:0;border-radius:0}
 .sw.num{left:14px;top:0;width:44px;height:44px;border-radius:50%;background:#a8472c;color:#fff;font-weight:700;font-size:28px;line-height:44px;text-align:center}
 `;
 

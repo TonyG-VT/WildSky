@@ -19,10 +19,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(os.homedir(), 'ai-runs/aetherwild-demo/look/turnarounds');
+// TURN_OUT and TURN_PICKS point a later job at its own folder and picks (the look5-windmill job, 2026-12-06).
+const OUT = process.env.TURN_OUT ?? path.join(os.homedir(), 'ai-runs/aetherwild-demo/look/turnarounds');
 const WORK = path.join(OUT, 'work');
 const CUT = path.join(os.homedir(), 'ai-runs/aetherwild-demo/look/work/cut');
-const picks = JSON.parse(fs.readFileSync(path.join(HERE, 'picks.json'), 'utf8'));
+const picks = JSON.parse(fs.readFileSync(process.env.TURN_PICKS ?? path.join(HERE, 'picks.json'), 'utf8'));
 const want = process.argv.slice(2);
 
 function resolve(spec) {

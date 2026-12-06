@@ -78,6 +78,23 @@ LOOKS = {
         "colours": ("saffron-yellow jacket with a cream lining patterned in saffron; scarf in bands of indigo, "
                     "cream and rust-orange with a mixed fringe; chestnut-brown trousers with indigo knee patches"),
     },
+    "look-5": {
+        "who": "a girl of about eight",
+        "they": "she", "their": "her", "them": "her",
+        "head": ("fair skin with light freckles across the nose and rosy cheeks, big blue-grey eyes, a cheerful "
+                 "closed-mouth smile; light golden-blonde hair with a soft parting just off the middle and a soft "
+                 "side-swept fringe framing the forehead, drawn back behind the ears (the ears showing) into two "
+                 "long three-strand braids, one on each side, that hang forward over the shoulders down the front "
+                 "of the chest to about the middle of the chest, each tied at the end with a small cream cloth band"),
+        "hair_notes": ("In the side views show where the braid starts, just below and behind the ear, and how it "
+                       "hangs forward over the shoulder and down the front of the chest, with its cream band at "
+                       "the end. In the back view show the back of the head: a straight parting running down the "
+                       "middle of the back of the head, the hair on each side drawn smoothly into a braid that "
+                       "starts just behind each ear and goes forward over the shoulder (so from behind only the "
+                       "start of each braid shows), and the neat hairline at the nape above the hood"),
+        "colours": ("plum-purple jacket with a cream lining patterned in plum; scarf in bands of mustard, cream and "
+                    "sky blue with a mustard and cream fringe; deep navy trousers with plum knee patches"),
+    },
 }
 
 VIEWS = {
@@ -123,6 +140,7 @@ The outfit, the same pieces in the same places as reference 1: {f(OUTFIT)}.
 
 VIEW_FIXES = {
     ("look-2", "right"): "There is no cargo pocket on her right leg: the one cargo pocket is on her left leg, out of sight in this view.",
+    ("look-5", "right"): "There is no cargo pocket on her right leg: the one cargo pocket is on her left leg, out of sight in this view. Her near braid hangs forward over her right shoulder and down the front of her chest, in front of the scarf's long end.",
 }
 
 
@@ -592,6 +610,7 @@ EYES = {
     "look-2": ("a girl of about eight with deep brown skin", "dark brown, almost black-brown, with a slightly lighter warm brown ring round the pupil"),
     "look-3": ("a girl of about eight with light golden-tan skin and a straight black fringe", "dark brown with a slightly lighter warm brown ring round the pupil"),
     "look-4": ("a boy of about eight with medium brown skin and thick dark eyebrows", "dark brown with a slightly lighter warm brown ring round the pupil"),
+    "look-5": ("a girl of about eight with fair skin, light freckles and light golden-blonde hair", "blue-grey with a darker blue-grey rim and fine lighter flecks round the pupil"),
     "rafi": ("Rafi, a boy of seven with warm tan skin, freckles and thick dark eyebrows", "warm brown, amber-brown toward the pupil, with a dark rim"),
 }
 
@@ -660,6 +679,9 @@ Style: the same polished 3D animated-feature look as the references: tangible, b
 
 
 CLOTH_COLOURS = {
+    "look-5": ("plum-purple jacket wool; cream lining with the print in plum; scarf in broad bands of mustard, cream "
+               "and sky blue with a mustard and cream fringe; deep navy trouser canvas; a plum knee patch on the navy "
+               "cloth; cream cuff and sock"),
     "look-3": ("moss-green jacket wool; cream lining with the print in moss green; scarf in broad bands of rose, cream "
                "and mustard with a rust fringe; stone-grey trouser canvas; a moss-green knee patch on the stone-grey "
                "cloth; cream cuff and sock"),
@@ -866,6 +888,17 @@ EDITS = {
     "look-4.cloth.fix": ("The patch in the bottom-middle sample becomes indigo canvas, a deep blue-violet like the indigo "
                          "bands of the scarf in the top-right sample, with the same big cream hand stitches round its "
                          "edge. The chestnut trouser cloth round it and the other five samples stay exactly as they are."),
+    "look-5.back.fix": ("Remove the cargo pocket from the outer side of the right-hand trouser leg (picture-right, "
+                        "her right leg): that thigh is plain deep navy trouser cloth with only its side seam. The one "
+                        "cargo pocket stays where it is, on the left-hand leg (picture-left, her left leg), with the brass "
+                        "ring tool above it. Also remove every bit of scarf fringe that shows below the jacket beside the "
+                        "satchel and the thigh: seen from behind, the scarf's hanging end is hidden by the body. Where "
+                        "the pocket and the fringe were, show the trouser leg and the plain grey background."),
+    "look-5.head.fix": ("In the right-hand view (the back of the head), the two braids go forward over her shoulders, as "
+                        "they do in the other two views: from behind, each braid shows only where it starts at the nape, "
+                        "just behind the ear, and where it goes over the top of the shoulder; the lower part of each braid "
+                        "and its cream band are out of sight in front of her. Beside the hood, below the shoulders, there "
+                        "is only the plain grey background. The other two views stay exactly as they are."),
     "looks.back.fix": ("Remove every bit of scarf and scarf fringe that shows below the jacket: beside the satchel, "
                        "beside the thigh and between the legs. Seen from behind, the scarf's hanging end is hidden by "
                        "the body, so the only scarf that shows is its wrap round the neck, above the hood. Where the "
@@ -877,6 +910,7 @@ BRIEFS = {
     "look-2.sheet": lambda: look_sheet("look-2"),
     "look-3.sheet": lambda: look_sheet("look-3"),
     "look-4.sheet": lambda: look_sheet("look-4"),
+    "look-5.sheet": lambda: look_sheet("look-5"),
     "rafi.sheet": rafi_sheet,
     "tassel.sheet": tassel_sheet,
     "tassel.face": tassel_face,
@@ -889,6 +923,7 @@ BRIEFS = {
     "tassel.full-c": tassel_full_c,
     "look-3.cloth-like": lambda: cloth_like("look-3"),
     "look-4.cloth-like": lambda: cloth_like("look-4"),
+    "look-5.cloth-like": lambda: cloth_like("look-5"),
     "tassel.face-a2": lambda: tassel_face_option("a"),
     "tassel.face-b2": lambda: tassel_face_option("b"),
     "tassel.face-c2": lambda: tassel_face_option("c"),

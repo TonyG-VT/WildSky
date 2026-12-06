@@ -1,0 +1,10 @@
+{
+ "child": {"a": "Are we there yet?", "b": "I'll help you look!", "c": "What do they look like?", "n": "Four. Five. Six.",
+           "h1": "Hi!", "h3": "Hello!", "h4": "Hiya!", "d": "My bed kept moving.", "e": "I'll find them all!", "f": "That doesn't look like me!"},
+ "tassel": {"ta": "Oh! The whole loom's in a tangle!", "tb": "How many are still out?", "tc": "I'm staying with you. You're the first person I ever met!",
+            "td": "Oh, hello! Did I bonk you?", "te": "Ooh. Four!", "tf": "I've never bonked anybody before. I've never been anything before!",
+            "tg": "Tassel. I'm Tassel!", "th": "Something's growling."},
+ "common": {"m1": "Look at that! The windmill's moving again.", "m2": "Where did they all go?", "m3": "There. That's much better."},
+ "first": {"kids": ["a", "b", "c", "n"], "tassel": ["ta", "tb", "tc", "td"]},
+ "source": "The child's and Tassel's lines from the story room (lane/story-room 8c093ae, content/lines/*.lines.json); the three shared lines are the first voices run's (casting/auditions.json lines.common), so its takes of Chutki and the other library children compare on the same words."
+}

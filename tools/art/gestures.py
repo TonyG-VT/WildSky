@@ -2359,6 +2359,24 @@ def make_chalk_actions(arm, board=None, height=1.1, idle="idle", numerals=None, 
 #   chalk_put:   chalk_hide_s (the stick is back in the tray), chalk_tray_s [the chalk is back in its hole, the
 #                hand leaves it], chalk_pinch_s [opening starts, open]
 # A clip with neither chalk_show_s nor chalk_hide_s holds the stick from its first frame to its last.
+#
+# CHANGES 2026-12-06 (the second chalk helper, after the first bake of the whole set: every clip warned, the arm
+# whipping at 3400-5400 deg/s, the elbow folding to 169 deg, marks 01 and 05 missing their strokes by 20-27 mm):
+# - the ready pose: the chalk's tip lower and further along (STATION ready_tip): at the first place it was 0.12 m
+#   from his shoulder (elbow 135 deg, the wrist 35 deg toward the thumb), which folded every way to and from a mark;
+# - the far group: his hips carry most of the way (STATION_REACH, up to 1.2 times it: STATION_S), the near group
+#   leans back and away from the slate (STATION_BACK, up to 1.5 times it); a cross moves his body from one posture
+#   at its start to another at its end (_Station._solve_cross);
+# - the arm's cost (STATION_ARM) is tightened toward character-motion's natural-reach numbers, and keeps the held
+#   hand's whole skin (hands.pinch_skin: the curled ring and little fingers came within 0.4 mm of the slate) and
+#   the arm's skin near the elbow (ARM_SKIN: it went 4-9 mm into the board) off the board's front;
+# - the ways to and from a mark: the body leans on the hand's own speed curve, the elbow's swing goes from one end's
+#   to the other's and swings out from the board just as far as it must (_StationClip._swing_out), the hand's path
+#   is bowed out from the shoulder where it would fold the elbow (_fold), and the via points no longer pull the hand
+#   toward his shoulder; the far marks take 13 frames to get there;
+# - chalk_take's and chalk_put's two ways are slowed each on its own (they were both 1.6 times as long);
+# - the bake's own check warns where the held hand's skin comes within 4.5 mm of the slate or the arm nearer the
+#   board than ARM_SKIN and ROOM_M allow.
 
 STATION = {
     "hips": (0.335, 0.311),     # where the idle's first frame puts his hips' centre: the board's x and z, metres
@@ -2369,10 +2387,21 @@ STATION = {
     "hole": (0.1051, 0.1308),   # the chalk hole's centre on the tray's top: the board's x and z
     "sunk": 0.004,              # metres of the chalk in its hole
     "group_gap": 0.18,          # between the middles of the two groups of five
-    "ready_tip": (0.262, 0.705, 0.045),   # the chalk's tip in the ready pose: the board's x and y, and metres in
-                                          # front of the slate (below and to the right of the tally, over the tray's
-                                          # right end)
+    "ready_tip": (0.15, 0.635, 0.05),     # the chalk's tip in the ready pose: the board's x and y, and metres in
+                                          # front of the slate: below the tally's right half, right of the number
+                                          # area, 3.5 cm over the tray (2026-12-06: at (0.262, 0.705) it was 0.12 m
+                                          # from his shoulder, which folded the elbow to 135 deg and bent the wrist
+                                          # 35 deg toward the thumb; here the elbow is at 113 and the wrist within
+                                          # 16 of straight, and the arm is 3 to 6 cm clear of both areas on screen)
     "watch": (-2.6, 1.05, 0.9),  # where he looks while he waits: toward the roost, along the board (the board's frame)
+    # (2026-12-06) the board's front around the slate, for keeping his elbow and hand off it: the slate's face, and
+    # the frame and its right stile, which stand this far proud of the slate (chalk-board.glb: the frame's front is
+    # at z 0.0998 near the right edge), over the board's whole front (x and y, the board's frame)
+    "slate_x": (-0.1899, 0.2801),
+    "slate_y": (0.64, 1.004),
+    "board_x": (-0.24, 0.335),
+    "board_y": (0.58, 1.07),
+    "frame_proud": 0.019,
 }
 
 # The ready posture and the two ways his upper body goes to a mark, as _post() values (metres and degrees): "along"
@@ -2385,10 +2414,17 @@ STATION = {
 _POST_KEYS = ("along", "wall", "sink", "pelvis", "twist", "lean_along", "lean_wall", "clav_fwd", "clav_lift",
               "breath")
 STATION_READY = dict(wall=0.02, sink=0.006, pelvis=4.0, twist=10.0)
-STATION_REACH = dict(along=0.035, sink=0.012, pelvis=-2.0, twist=-8.0, lean_along=26.0, clav_fwd=12.0)
-STATION_BACK = dict(along=-0.02, pelvis=2.0, twist=8.0, lean_along=-10.0)
+# (2026-12-06) The far group needs his right shoulder about 14 cm nearer the tally than at rest. Leaning the back
+# alone moves it little (the lean pivots at the waist, 15 cm under the shoulder) and lowers it, and leaning toward
+# the slate brought his head within 20 mm of it; so the hips carry most of the way (9 cm along the board, the feet
+# held where they stand), with a smaller lean and the shoulder brought forward and up. The near group sat so close
+# to his shoulder that the elbow folded to 117-125 deg; leaning back and away from the slate gives the arm room.
+STATION_REACH = dict(along=0.09, wall=0.01, sink=0.028, pelvis=-4.0, twist=-8.0, lean_along=22.0, lean_wall=2.0,
+                     clav_fwd=20.0, clav_lift=9.0)
+STATION_BACK = dict(along=-0.03, wall=-0.025, pelvis=4.0, twist=-4.0, lean_along=-8.0, lean_wall=-6.0)
 STATION_TRAY = dict(along=0.02, sink=0.02, lean_along=16.0, clav_fwd=6.0)   # bending to the tray, as far as needed
 STATION_EFFORT = 25.0
+STATION_S = (-1.5, 1.2)   # the postures a mark may take: from 1.5 times STATION_BACK to 1.2 times STATION_REACH
 HEAD_LEVEL = 0.7   # share of his back's lean that his neck takes back, so his head stays upright as he leans
 
 STATION_TIMING = {  # seconds; each a whole number of frames at 30 fps
@@ -2401,7 +2437,7 @@ STATION_TIMING = {  # seconds; each a whole number of frames at 30 fps
     "put_put": 6 / 30,         # the hand holds still while the fingers let go
     "put_back": 15 / 30,       # back to where the idle has it
     "put_release": 4 / 30,     # the arm settles into the idle's own pose
-    "reach": (9 / 30, 12 / 30),   # chalk_mark_NN: from the ready pose to the mark, the nearest mark's and the furthest's
+    "reach": (9 / 30, 13 / 30),   # chalk_mark_NN: from the ready pose to the mark, the nearest mark's and the furthest's
     "land": 1 / 30,            # the chalk on the slate before the stroke moves
     "mark": 7 / 30,            # an upright mark
     "cross": 8 / 30,           # the stroke across four
@@ -2419,18 +2455,35 @@ STATION_TIMING = {  # seconds; each a whole number of frames at 30 fps
 # as a share of the arm's length): inside each first pair it costs nothing, and outside the second pair a lot. The
 # sideways limits stay inside the hand system's own (hands.WRIST_LIM: 15 toward the thumb, 30 toward the little
 # finger), so its wrist pass has nothing to turn and the chalk stays on its strokes.
+# (2026-12-06) Tightened toward character-motion's natural-reach numbers (elbow 20 to 115, the wrist within 20 of
+# straight, the forearm turned 40 to 65 for a pinch): the first numbers had marks at 69-83 deg of forearm turn and
+# the wrist at up to 40. knuckles_w weighs the knuckles' room (the default 4 let the cross 05 bring them to 17 mm).
 STATION_ARM = {
     "reach": ((0.55, 0.90), (0.47, 0.955)),
-    "flexion": ((-22.0, 28.0), (-36.0, 40.0)),      # + toward the palm
-    "deviation": ((-16.0, 6.0), (-23.0, 11.0)),     # + toward the thumb
-    "pronation": ((25.0, 68.0), (8.0, 78.0)),
-    "elbow": ((35.0, 105.0), (18.0, 122.0)),
-    "chalk": (28.0, 50.0),          # degrees off square to the slate: free up to the first, dear past the second
+    "flexion": ((-15.0, 15.0), (-22.0, 22.0)),      # + toward the palm
+    "deviation": ((-12.0, 6.0), (-20.0, 11.0)),     # + toward the thumb
+    "pronation": ((30.0, 58.0), (20.0, 65.0)),
+    "elbow": ((30.0, 100.0), (20.0, 114.0)),
+    "chalk": (30.0, 55.0),          # degrees off square to the slate: free up to the first, dear past the second
     "knuckles_m": 0.024,            # the knuckle joints at least this far in front of the slate
+    "knuckles_w": 15.0,             # ... weighed this much per millimetre squared short of it
     "elbow_wall_m": 0.06,           # the elbow joint at least this far in front of the slate
     "elbow_body_m": 0.115,          # ... and from the line of his back
     "head_m": 0.055,                # his upright head at least this far in front of the slate's plane
+    # (2026-12-06) the held hand's whole skin (hands.pinch_skin), not only its knuckle joints, at least skin_m off
+    # the slate on a stroke (the curled ring and little fingers came within 0.4 mm of it); and the elbow joint far
+    # enough off the board for the elbow's own skin, which reaches ELBOW_SKIN_M from the joint (it went 4 to 9 mm
+    # into the board as the arm reached for the far group): elbow_room is how far the joint is beyond that need
+    "skin_m": 0.0065,
+    "skin_w": 80.0,
+    "arm_room_w": 200.0,
 }
+# (2026-12-06) Rafi's arm near the slate as a tube about its bones: how far its skin reaches out from the line through
+# the elbow joint, at shares of the forearm's length past the elbow (negative: up the upper arm). Measured on his file:
+# his sleeve stands 40-65 mm out around the elbow (the points that faced the slate when it touched: 40-51 mm), and
+# the forearm is 21-26 mm thick from 0.6 of the way to the wrist (the hand's own skin is hands.pinch_skin's).
+ARM_SKIN = ((-0.15, 0.050), (0.0, 0.050), (0.15, 0.050), (0.3, 0.050), (0.45, 0.050), (0.6, 0.027), (0.8, 0.023))
+ROOM_M = 0.006         # skin kept this far off the slate and the board's front (the brief's 4 mm, and 2 mm to spare)
 
 
 def _over(x, lo, hi):
@@ -2608,6 +2661,7 @@ def _station_pose(rig, b, post, arm_w=1.0, look=None, w_head=0.0, effort=0.0, le
     return basis, pose
 
 
+FOLD_SLACK_M = 0.004   # a way to or from a mark may bring the wrist this much nearer the shoulder than its ends do
 BETA_SLOPE = 80.0   # degrees per metre: along a stroke the hand points more along the board for points further from him
 UP_SLOPE = 60.0     # ... and its fingers tip up more for higher points (as hand_rot above)
 
@@ -2616,11 +2670,18 @@ class _Station:
     """The station's fixed answers, worked out once for all its clips: the ready pose, the hand at the tray, and
     for every mark its stroke on the slate, the posture his body takes for it and the hand's turn along it."""
 
-    ARM_BOUNDS = ((-10.0, 85.0), (0.0, 55.0), (-15.0, 35.0), (-70.0, 100.0))   # beta, up, roll, phi
+    ARM_BOUNDS = ((-10.0, 85.0), (0.0, 55.0), (-35.0, 35.0), (-70.0, 100.0))   # beta, up, roll, phi
 
-    def __init__(self, rig, b, verbose=True):
+    def __init__(self, rig, b, verbose=True, hand_skin=None):
         self.rig, self.b, self.k = rig, b, rig.k
         self.arm_len = rig.upper_len + rig.fore_len
+        # the held hand's skin (hands.pinch_skin: chalk_spec's frame, metres) in R_Hand's bone space, armature units
+        hand_rot = rig.rest["R_Hand"].to_3x3()
+        self.skin_local = [hand_rot.inverted() @ (rig.hand_rest_axes @ (Vector(p_) / rig.k)) for p_ in (hand_skin or ())]
+        st0 = b["station"]
+        self._sx, self._sy = st0["slate_x"], st0["slate_y"]
+        self._bx, self._by = st0["board_x"], st0["board_y"]
+        self._proud = st0["frame_proud"]
         self._bodies = {}
         self.notes = []
         st = b["station"]
@@ -2648,6 +2709,39 @@ class _Station:
         if verbose:
             for line in self.report():
                 print(line)
+
+    def arm_room(self, S, el, wr):
+        """How far (metres) the arm's skin near the board (ARM_SKIN, a tube about the bones from just above the
+        elbow to near the wrist) stands beyond ROOM_M off the board's front: the slate's face, or the frame where it is
+        over the frame; inf where none of it is over the board."""
+        b, k = self.b, self.k
+        ax, ay, _az = b["station"]["anchor"]
+        fore = wr - el
+        up = S - el
+        up = up.normalized() if up.length > 1e-9 else Vector((0.0, 0.0, 1.0))
+        best = math.inf
+        band = 0.02   # the frame's step and the board's edges fade over this much, so the room has no jumps
+        for t, r in ARM_SKIN:
+            p = el + fore * t if t >= 0.0 else el + up * (-t * fore.length)
+            d = p - b["anchor"]
+            x, y = ax + d.dot(b["r"]) * k, ay + d.dot(b["u"]) * k
+            on = (_smooth01((x - self._bx[0] + r) / band + 0.5) * _smooth01((self._bx[1] + r - x) / band + 0.5)
+                  * _smooth01((y - self._by[0] + r) / band + 0.5) * _smooth01((self._by[1] + r - y) / band + 0.5))
+            if on <= 0.0:
+                continue
+            inner = (_smooth01((x - self._sx[0] - r) / band + 0.5) * _smooth01((self._sx[1] - r - x) / band + 0.5)
+                     * _smooth01((y - self._sy[0] - r) / band + 0.5) * _smooth01((self._sy[1] - r - y) / band + 0.5))
+            room = d.dot(b["n"]) * k - self._proud * (1.0 - inner) - r - ROOM_M
+            best = min(best, room + (1.0 - on) * 0.2)
+        return best
+
+    def skin_off(self, wrist, rot):
+        """The held hand's skin's least distance in front of the slate's plane (metres), or None without it."""
+        if not self.skin_local:
+            return None
+        b = self.b
+        a, n = b["anchor"], b["n"]
+        return min((wrist + rot @ p_ - a).dot(n) for p_ in self.skin_local) * self.k
 
     # -- the body in a posture
     def body(self, post, arm_w=1.0):
@@ -2703,7 +2797,8 @@ class _Station:
         return dict(wrist=wrist, elbow_at=el, reach=(wrist - S).length / self.arm_len, elbow=elbow, flexion=flex,
                     deviation=dev, pronation=pron, chalk=math.degrees(rig.chalk_dir(rot).angle(-b["n"])),
                     knuckles=min((wrist + rot @ p - b["anchor"]).dot(b["n"]) for p in rig.knuckles_local) * k,
-                    elbow_wall=(el - b["anchor"]).dot(b["n"]) * k,
+                    elbow_wall=(el - b["anchor"]).dot(b["n"]) * k, arm_room=self.arm_room(S, el, wrist),
+                    skin=self.skin_off(wrist, rot),
                     elbow_body=(el - (a0 + ab * t)).length * k, elbow_up=(el.z - S.z) * k)
 
     @staticmethod
@@ -2723,7 +2818,11 @@ class _Station:
         c += band(e["elbow"], "elbow", 0.25, 5.0)
         if slate:
             c += 0.5 * max(0.0, e["chalk"] - A["chalk"][0]) ** 2 + 30.0 * max(0.0, e["chalk"] - A["chalk"][1]) ** 2
-            c += 4.0 * (1000 * max(0.0, A["knuckles_m"] - e["knuckles"])) ** 2
+            c += A.get("knuckles_w", 4.0) * (1000 * max(0.0, A["knuckles_m"] - e["knuckles"])) ** 2
+            if e.get("skin") is not None:
+                c += A.get("skin_w", 15.0) * (1000 * max(0.0, A.get("skin_m", 0.0065) - e["skin"])) ** 2
+        if e.get("arm_room") is not None and e["arm_room"] < 0.0:
+            c += A.get("arm_room_w", 20.0) * (1000 * e["arm_room"]) ** 2
         c += 0.5 * (1000 * max(0.0, A["elbow_wall_m"] - e["elbow_wall"])) ** 2
         c += 0.5 * (1000 * max(0.0, A["elbow_body_m"] - e["elbow_body"])) ** 2
         c += 0.3 * max(0.0, 100 * e["elbow_up"] + 2.0) ** 2
@@ -2736,16 +2835,18 @@ class _Station:
     def solve_arm(self, tips, post, prior=None, prior_w=(0.02, 0.02, 0.02, 0.01), slate=True):
         """The hand's turn (beta, up, roll: see hand) and the elbow's swing phi that strain the arm least with the
         chalk's tip at every one of tips (("slate", (right, up)) points of one stroke, or ("free", point)) and his
-        body in posture post. Returns dict(x=(beta, up, roll, phi), cost, rows)."""
-        body = self.body(post)
-        S, spine = body["S"], body["spine"]
+        body in posture post (or a list of postures, one for each tip: a body that moves along the stroke).
+        Returns dict(x=(beta, up, roll, phi), cost, rows)."""
+        posts = post if isinstance(post, list) else [post] * len(tips)
+        bodies = [self.body(p_) for p_ in posts]
         pts = [p for kind, p in tips if kind == "slate"]
         mid = (0.5 * (pts[0][0] + pts[-1][0]), 0.5 * (pts[0][1] + pts[-1][1])) if pts else None
         rig = self.rig
 
         def cost(x, rows=None):
             worst = 0.0
-            for kind, p in tips:
+            for (kind, p), body in zip(tips, bodies):
+                S, spine = body["S"], body["spine"]
                 if kind == "slate":
                     rot = self.stroke_hand(x, p, mid)
                     tip = _on_board(self.b, p, self.rim_off(rot))
@@ -2764,7 +2865,7 @@ class _Station:
         best = None
         for beta in range(0, 81, 10):
             for up in (10, 20, 30, 40):
-                for roll in (0, 10, 20):
+                for roll in (-20, 0, 10, 20):
                     for phi in (-30, 0, 30, 60):
                         c = cost((beta, up, roll, phi))
                         if best is None or c < best[0]:
@@ -2794,6 +2895,8 @@ class _Station:
         kind, a, c = self.strokes[i]
         mid = (0.5 * (a[0] + c[0]), 0.5 * (a[1] + c[1]))
         tips = [("slate", a), ("slate", mid), ("slate", c)]
+        if kind == "cross":
+            return self._solve_cross(i, a, c, prev)
         best = None
         tried = {}
 
@@ -2807,13 +2910,54 @@ class _Station:
                 tried[s] = (total, got, head)
             return tried[s]
 
-        grid = [x / 8.0 for x in range(-8, 9)]
+        lo, hi = STATION_S
+        grid = [x / 8.0 for x in range(int(math.ceil(lo * 8)), int(math.floor(hi * 8)) + 1)]
         s = min(grid, key=lambda v: at(v)[0])
         for step in (0.0625, 0.03125):
-            s = min((s - step, s, s + step), key=lambda v: at(max(-1.0, min(1.0, v)))[0])
-            s = max(-1.0, min(1.0, s))
+            s = min((s - step, s, s + step), key=lambda v: at(max(lo, min(hi, v)))[0])
+            s = max(lo, min(hi, s))
         total, got, head = at(s)
-        got.update(s=s, total=total, head=head, kind=kind, start=a, end=c, index=i)
+        got.update(s=s, s_end=s, total=total, head=head, kind=kind, start=a, end=c, index=i)
+        return got
+
+    CROSS_SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+    def _solve_cross(self, i, a, c, prev=None):
+        """A cross runs from the far end of its group to the near one (toward him), 0.14 m across: one posture
+        through it leaves the elbow folded past 115 deg and the knuckles near the slate at its near end (the
+        2026-12-06 bake: 125 deg and 16 mm). So his body goes from one posture at its start (s) to another at its
+        end (s_end) while he draws it, as a child straightens up pulling a long stroke toward himself."""
+        us = self.CROSS_SHARES
+        tips = [("slate", (a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u)) for u in us]
+        tried = {}
+
+        def at(sa, sc):
+            key = (round(sa, 4), round(sc, 4))
+            if key not in tried:
+                posts = [self.post_for(sa + (sc - sa) * u) for u in us]
+                head = min(self.body(p_)["head"] for p_ in posts)
+                got = self.solve_arm(tips, posts, prior=prev, prior_w=(0.004, 0.004, 0.004, 0.002))
+                total = (got["cost"] + STATION_EFFORT * 0.5 * (sa * sa + sc * sc) + STATION_EFFORT * 0.5 * (sc - sa) ** 2
+                         + 4.0 * (1000 * max(0.0, STATION_ARM["head_m"] - head)) ** 2)
+                tried[key] = (total, got, head)
+            return tried[key]
+
+        def clamp(v):
+            return max(STATION_S[0], min(STATION_S[1], v))
+
+        grid = [x / 4.0 for x in range(int(math.ceil(STATION_S[0] * 4)), int(math.floor(STATION_S[1] * 4)) + 1)]
+        sa, sc = min(((x, y) for x in grid for y in grid), key=lambda q: at(*q)[0])
+        for step in (0.125, 0.0625, 0.03125):
+            moved = True
+            while moved:
+                moved = False
+                for da, dc in ((step, 0.0), (-step, 0.0), (0.0, step), (0.0, -step)):
+                    na, nc = clamp(sa + da), clamp(sc + dc)
+                    if at(na, nc)[0] < at(sa, sc)[0] - 1e-9:
+                        sa, sc, moved = na, nc, True
+        total, got, head = at(sa, sc)
+        got.update(s=sa, s_end=sc, total=total, head=head, kind="cross", start=a, end=c, index=i,
+                   post=self.post_for(sa))
         return got
 
     def solve_pick(self):
@@ -2899,12 +3043,12 @@ class _Station:
         for i in sorted(self.marks):
             m = self.marks[i]
             rows = m["rows"]
-            out.append("CHALK mark %02d (%s): body s %+.2f; hand beta %.0f up %.0f roll %.0f, elbow swing %.0f; reach "
+            out.append("CHALK mark %02d (%s): body s %+.2f to %+.2f; hand beta %.0f up %.0f roll %.0f, elbow swing %.0f; reach "
                        "%.0f-%.0f %%, elbow %.0f-%.0f, wrist %.0f..%.0f toward the palm, %.0f..%.0f toward the thumb, "
                        "forearm %.0f-%.0f palm-down; chalk %.0f-%.0f deg off square; knuckles %.0f mm, elbow %.0f mm "
                        "off the slate and %.0f mm from his back's line; head %.0f mm; strain %.1f (with the body's "
                        "effort %.1f)" % (
-                           i, m["kind"], m["s"], *m["x"],
+                           i, m["kind"], m["s"], m["s_end"], *m["x"],
                            100 * min(r["reach"] for r in rows), 100 * max(r["reach"] for r in rows),
                            min(r["elbow"] for r in rows), max(r["elbow"] for r in rows),
                            min(r["flexion"] for r in rows), max(r["flexion"] for r in rows),
@@ -2966,8 +3110,10 @@ class _StationClip(_Plan):
             self.moves["to_tray"] = dict(
                 t=(self.t_reach0, self.t_tray0), q=(q0, qp), pole=(self.pole0, S.pick["pole"]),
                 pts=[self.wrist0, self.wrist0 + d * 0.3 + upz * (0.07 / k) + n * (0.025 / k), above, self.pick_wrist])
+            # (the last way point on the line from the ready wrist toward the one above the tray: one pushed off the
+            # slate pulled the hand toward his shoulder and folded the elbow past the ready pose's)
             self.moves["up"] = dict(t=(self.t_up0, self.t_ready), q=(qp, qr), pole=(S.pick["pole"], rp),
-                                    pts=[self.pick_wrist, above, rw + n * (0.02 / k) + upz * (0.015 / k), rw])
+                                    pts=[self.pick_wrist, above, rw.lerp(above, 0.3) + n * (0.005 / k), rw])
         elif kind == "put":
             self.t_down0 = T["look"]
             self.t_tray1 = self.t_down0 + whole(T["put_down"], scales[0])
@@ -2976,7 +3122,7 @@ class _StationClip(_Plan):
             self.t_end = self.t_release + T["put_release"]
             d = self.wrist0 - self.pick_wrist
             self.moves["down"] = dict(t=(self.t_down0, self.t_tray1), q=(qr, qp), pole=(rp, S.pick["pole"]),
-                                      pts=[rw, rw + n * (0.02 / k) + upz * (0.015 / k), above, self.pick_wrist])
+                                      pts=[rw, rw.lerp(above, 0.3) + n * (0.005 / k), above, self.pick_wrist])
             self.moves["back"] = dict(
                 t=(self.t_back0, self.t_release), q=(qp, q0), pole=(S.pick["pole"], self.pole0),
                 pts=[self.pick_wrist, above, self.wrist0 - d * 0.3 + upz * (0.07 / k) + n * (0.025 / k), self.wrist0])
@@ -2988,6 +3134,7 @@ class _StationClip(_Plan):
             self.stroke = _Stroke([[tuple(a), tuple(c)]], duration=T["mark" if m["kind"] == "mark" else "cross"])
             # how long the ways there and back take: by how far the hand goes
             self.post_mark = S.post_for(m["s"])
+            self.post_mark_end = S.post_for(m["s_end"]) if m["s_end"] != m["s"] else None
             self._shoulders = {}
             far = 0.0
             for _ in range(2):   # the times set the body's timing, which moves the contact a little: twice settles it
@@ -3011,11 +3158,13 @@ class _StationClip(_Plan):
             w0, w1 = rig.wrist_for_tip(tip0, rot0), rig.wrist_for_tip(tip1, rot1)
             d3 = (_on_board(b, c) - _on_board(b, a))
             d3 = d3.normalized() if d3.length > 1e-9 else Vector((0.0, 0.0, -1.0))
+            phis = (S.ready["x"][3], m["x"][3])
             self.moves["reach"] = dict(t=(self.t_reach0, self.t_touch), q=(qr, rot0.to_quaternion()), pole=(rp, pole0),
-                                       pts=[rw, rw + (w0 - rw) * 0.35 + n * (0.03 / k), w0 + n * (0.035 / k), w0])
+                                       pts=[rw, rw + (w0 - rw) * 0.35 + n * (0.008 / k), w0 + n * (0.035 / k), w0],
+                                       phi=phis)
             self.moves["return"] = dict(t=(self.t_lift, self.t_home), q=(rot1.to_quaternion(), qr), pole=(pole1, rp),
                                         pts=[w1, w1 + n * (0.04 / k) + d3 * (0.02 / k),
-                                             rw + (w1 - rw) * 0.3 + n * (0.025 / k), rw])
+                                             rw + (w1 - rw) * 0.3 + n * (0.008 / k), rw], phi=(phis[1], phis[0]))
         for name in self.moves:
             self._fit_move(name)
         self.path_push = self._clear_station_paths()
@@ -3032,7 +3181,76 @@ class _StationClip(_Plan):
         pa, pb = m["pole"]
         px0, px1 = m["pole_x"]
         f = _minjerk((x - px0) / max(1e-6, px1 - px0))
+        phi = m.get("phi")
+        if phi is not None:
+            # (2026-12-06) a way between the ready pose and a mark: the elbow's swing about the shoulder-to-wrist line
+            # (the solver's phi) goes from one end's to the other's. A blend of the two ends' directions in space let
+            # the elbow swing past both, into the board, while that line turned under it.
+            t = m["t"][0] + x * (m["t"][1] - m["t"][0])
+            sh, w = self.shoulder_at(t), self._path_at(name, x)
+            ph = phi[0] + (phi[1] - phi[0]) * f + self._swing_out(name, x)
+            return self.S.pole(sh, w, ph)
         return (_q_part(pa.rotation_difference(pb), f) @ pa).normalized()
+
+    def _fit_move(self, name):
+        self.moves[name].pop("swing", None)   # the elbow's swing out from the board is worked out again for the new way
+        return _Plan._fit_move(self, name)
+
+    def _swing_out(self, name, x):
+        """(2026-12-06) Degrees the elbow swings out from the board at fraction x of a way between the ready pose and
+        a mark, on top of the solver's swing (phi) going from one end's to the other's: where the arm would come
+        nearer the board than at the nearer of the way's ends (ARM_SKIN, ROOM_M; never asking for more than they
+        allow), it swings just as far as it needs (+ swings it away from the slate: _Station.pole). Worked out at 41
+        points, spread with a smooth bump that never falls below what a point needs, and tapered to nothing at the
+        ends, so the elbow neither snaps out nor whips the arm (applied point by point, it turned the arm at up to
+        1100 deg/s)."""
+        m = self.moves[name]
+        tab = m.get("swing")
+        if tab is None:
+            m["swing"] = [0.0] * 41   # (while it is worked out, the poles asked for are the unswung ones)
+            S, rig = self.S, self.rig
+            phi = m["phi"]
+            px0, px1 = m["pole_x"]
+            t0, t1 = m["t"]
+
+            def room(xx, ph):
+                sh = self.shoulder_at(t0 + xx * (t1 - t0))
+                w = self._path_at(name, xx)
+                return S.arm_room(sh, rig.elbow_for(sh, w, S.pole(sh, w, ph)), w)
+
+            need = min(0.0, room(0.0, phi[0]), room(1.0, phi[1]))
+            raw = []
+            for i in range(41):
+                xx = i / 40.0
+                ph = phi[0] + (phi[1] - phi[0]) * _minjerk((xx - px0) / max(1e-6, px1 - px0))
+                extra = 0.0
+                if room(xx, ph) < need:
+                    lo, hi = 0.0, 70.0
+                    if room(xx, ph + hi) < need:
+                        extra = hi
+                    else:
+                        for _ in range(14):
+                            mid = 0.5 * (lo + hi)
+                            if room(xx, ph + mid) >= need:
+                                hi = mid
+                            else:
+                                lo = mid
+                        extra = hi
+                raw.append(extra)
+            span = 0.3 * 40.0
+            tab = []
+            for i in range(41):
+                v = 0.0
+                for j, r in enumerate(raw):
+                    if r > 0.0:
+                        d = abs(i - j) / span
+                        if d < 1.0:
+                            v = max(v, r * (1.0 - d * d * (3.0 - 2.0 * d)))
+                tab.append(v * _smooth01(min(i, 40 - i) / 4.0))
+            m["swing"] = tab
+        u = min(1.0, max(0.0, x)) * 40.0
+        i = min(39, int(u))
+        return tab[i] + (tab[i + 1] - tab[i]) * (u - i)
 
     def share_at(self, name, x):
         """How much of the forearm's turn the forearm bone carries (0 at the idle, 1 holding the chalk)."""
@@ -3070,8 +3288,16 @@ class _StationClip(_Plan):
             st["look"] = S.watch + (self.b["u"] * 0.35 + self.b["n"] * 0.5) * (g / self.k)
             st["sway"], st["breath"] = sway, breath
         else:
-            wp = _ramp(t, 0.0, self.t_touch) * (1.0 - _ramp(t, self.t_lift + 1.0 / 30.0, self.t_end - 1.0 / 30.0))
-            st["post"] = _post_mix(S.ready_post, self.post_mark, wp)
+            # the body leans to the mark and back on the hand's own speed curve (_early_peak, the same times), so it
+            # carries the hand: on a minimum-jerk ramp of its own it lagged the hand home and the wrist passed 8 cm
+            # from his shoulder (the elbow at 142 deg)
+            wp = _early_peak((t - self.t_reach0) / max(1e-6, self.t_touch - self.t_reach0)) * (
+                1.0 - _early_peak((t - self.t_lift) / max(1e-6, self.t_home - self.t_lift)))
+            at_mark = self.post_mark
+            if self.post_mark_end is not None:   # a cross: the body moves along with the stroke (_solve_cross)
+                at_mark = _post_mix(self.post_mark, self.post_mark_end,
+                                    _smooth01((t - self.t_s0) / max(1e-6, self.t_s1 - self.t_s0)))
+            st["post"] = _post_mix(S.ready_post, at_mark, wp)
             a, c = self.mark["start"], self.mark["end"]
             if t < self.t_s0:
                 st["look"] = _on_board(self.b, a)
@@ -3173,11 +3399,13 @@ class _StationClip(_Plan):
         tip_l, knuckles = rig.chalk_tip_local, rig.knuckles_local
         depth = b["spec"]["tray_depth"]
         d_tip = d_kn = math.inf
+        self._room = [math.inf, math.inf]   # (2026-12-06) the hand's skin off the slate, the elbow's room (metres)
         sunk = 0.0
         tray_move = name in self.TRAY_MOVES
+        mv = self.moves[name]
         for i in range(1, 80):
             x = i / 80.0
-            w, m, _ = self.move_hand(name, x)
+            w, m, pole = self.move_hand(name, x)
             tip = w + m @ tip_l
             d_tip = min(d_tip, (tip - b["anchor"]).dot(b["n"]) * k)
             board_end = (name == "reach" and x > 0.8) or (name == "return" and x < 0.2)
@@ -3185,6 +3413,14 @@ class _StationClip(_Plan):
             kns = [w + m @ p for p in knuckles]
             if not (board_end or tray_end):
                 d_kn = min(d_kn, min((p - b["anchor"]).dot(b["n"]) for p in kns) * k)
+            if not tray_end and 0.1 <= x <= 0.9:   # the ends are the strokes' and the ready pose's own (the solver's)
+                sk = self.S.skin_off(w, m)
+                if sk is not None:
+                    self._room[0] = min(self._room[0], sk)
+                t = mv["t"][0] + x * (mv["t"][1] - mv["t"][0])
+                sh = self.shoulder_at(t)
+                el = rig.elbow_for(sh, w, self.bend_dir(pole))
+                self._room[1] = min(self._room[1], self.S.arm_room(sh, el, w))
             if tray_end:
                 continue
             pts = kns + ([] if (tip - self.tray_tip).length * k < 0.03 else [tip])
@@ -3193,15 +3429,49 @@ class _StationClip(_Plan):
                     sunk = max(sunk, (self.tray_top_z - p.z) * k + 0.01)
         return d_tip, d_kn, sunk
 
+    def _fold(self, name):
+        """How much nearer his right shoulder the wrist comes on a move than at the nearer of the move's two ends
+        (metres), and the way out from the shoulder at that moment, square to the move's chord (pose space)."""
+        m = self.moves[name]
+        t0, t1 = m["t"]
+        best = None
+        ends = []
+        for i in range(41):
+            x = i / 40.0
+            w = self._path_at(name, x)
+            sh = self.shoulder_at(t0 + x * (t1 - t0))
+            d = (w - sh).length * self.k
+            if i in (0, 40):
+                ends.append(d)
+            elif 3 <= i <= 37 and (best is None or d < best[0]):   # the ends themselves can't be bowed out
+                best = (d, w - sh)
+        chord = m["pts"][3] - m["pts"][0]
+        away = best[1]
+        if chord.length > 1e-9:
+            c = chord.normalized()
+            away = away - c * away.dot(c)
+        n_ = self.b["n"]
+        if away.dot(n_) < 0.0:   # never bowed toward the slate (it took the elbow into the board)
+            away = away - n_ * away.dot(n_)
+        return min(ends) - best[0], (away.normalized() if away.length > 1e-9 else None)
+
     def _clear_station_paths(self, knuckle_gap=0.02):
         pushed = {}
         for name, m in self.moves.items():
             pushed[name] = 0.0
-            for _ in range(15):
+            last = None
+            for _ in range(12):
                 d_tip, d_kn, sunk = self._clearance(name)
-                deficit = max(-d_tip, knuckle_gap - d_kn)
+                deficit = max(-d_tip, knuckle_gap - d_kn, STATION_ARM.get("skin_m", 0.0065) - self._room[0])
+                if deficit > 0.0005 and last is not None and deficit > last[0] - 0.0005:
+                    # the last push off the slate did not help (what is near is at the path's ends): take it back
+                    m["pts"][1], m["pts"][2] = last[1], last[2]
+                    pushed[name] -= last[3]
+                    self._fit_move(name)
+                    break
                 if deficit > 0.0005:
                     step = self.b["n"] * ((deficit + 0.005) / self.k)
+                    last = (deficit, m["pts"][1].copy(), m["pts"][2].copy(), deficit + 0.005)
                     m["pts"][1], m["pts"][2] = m["pts"][1] + step, m["pts"][2] + step
                     pushed[name] += deficit + 0.005
                 elif sunk > 0.0005:
@@ -3209,7 +3479,14 @@ class _StationClip(_Plan):
                     m["pts"][1], m["pts"][2] = m["pts"][1] + step, m["pts"][2] + step
                     pushed[name] += sunk + 0.005
                 else:
-                    break
+                    # (a way to or from a mark that passes nearer his shoulder than both its ends folds the elbow
+                    # past both: bowed out from the shoulder until it does not, by FOLD_SLACK_M at most)
+                    dip, away = self._fold(name) if name in ("reach", "return") else (0.0, None)
+                    if dip <= FOLD_SLACK_M or away is None:
+                        break
+                    step = away * ((dip + 0.003) / self.k)
+                    m["pts"][1], m["pts"][2] = m["pts"][1] + step, m["pts"][2] + step
+                    pushed[name] += dip + 0.003
                 self._fit_move(name)
         return pushed
 
@@ -3266,7 +3543,8 @@ def _station_bake(rig, sess, plan, first=None, last=None, states=None):
     check = {"flexion": 0.0, "extension": 0.0, "radial": 0.0, "ulnar": 0.0, "pronation": 0.0, "supination": 0.0,
              "elbow_model_mm": 0.0, "tip_behind_mm": 0.0, "knuckles_mm": math.inf, "chalk_off_square": 0.0,
              "elbow_max": 0.0, "elbow_min": math.inf, "arm_speed": 0.0, "head_mm": math.inf, "head_eased": 0.0,
-             "tray_mm": 0.0, "wrist_step": 0.0, "wrist_jerk": 0.0, "reach": 0.0, "rim_mm": [math.inf, -math.inf]}
+             "tray_mm": 0.0, "wrist_step": 0.0, "wrist_jerk": 0.0, "reach": 0.0, "rim_mm": [math.inf, -math.inf],
+             "skin_mm": math.inf, "elbow_room_mm": math.inf}
     worst_t = {}
     prev_q = prev_w = None
     hand_local = []
@@ -3311,6 +3589,16 @@ def _station_bake(rig, sess, plan, first=None, last=None, states=None):
             check["tray_mm"] = max(check["tray_mm"], (tip_now - st["tip"]).length * rig.k * 1000)
         sh, el, wr = (P[n].matrix.translation.copy() for n in ("R_Upperarm", "R_Forearm", "R_Hand"))
         quats = [P[n].matrix.to_quaternion() for n in ("R_Upperarm", "R_Forearm", "R_Hand")]
+        # (2026-12-06) the held hand's skin off the slate (away from the tray) and the elbow's room off the board
+        if not st.get("tray"):
+            sk = plan.S.skin_off(wr, hand_rot)
+            if sk is not None and sk * 1000 < check["skin_mm"]:
+                check["skin_mm"] = sk * 1000
+                worst_t["skin_mm"] = t
+        er = plan.S.arm_room(sh, el, wr) * 1000
+        if er < check["elbow_room_mm"]:
+            check["elbow_room_mm"] = er
+            worst_t["elbow_room_mm"] = t
         if prev_q is not None:
             note("arm_speed", max(_angle_deg(a_, c_) for a_, c_ in zip(prev_q, quats)) * fps, t)
         prev_q = quats
@@ -3410,6 +3698,13 @@ def _station_warnings(name, plan, reach_err, check):
         out.append("the arm whips round at %.0f deg/s at %.2f s" % (check["arm_speed"], check["worst_t"]["arm_speed"]))
     if check["head_mm"] < HEAD_CLEARANCE[1] * 1000.0 - 5.0:
         out.append("the head comes within %.0f mm of the slate's plane" % check["head_mm"])
+    # (2026-12-06) the brief's "no skin within 4 mm of the slate", with 0.5 mm to spare for the fingers' own motion
+    if check.get("skin_mm", math.inf) < 4.5:
+        out.append("the held hand's skin comes within %.1f mm of the slate at %.2f s" % (
+            check["skin_mm"], check["worst_t"].get("skin_mm", -1.0)))
+    if check.get("elbow_room_mm", math.inf) < -2.0:
+        out.append("the arm comes %.1f mm nearer the board than its skin allows at %.2f s" % (
+            -check["elbow_room_mm"], check["worst_t"].get("elbow_room_mm", -1.0)))
     return ["CHALK WARNING %s: %s" % (name, w) for w in out]
 
 
@@ -3509,7 +3804,7 @@ def resolve_station(arm, station=None, height=1.1, idle="idle"):
             "strokes": {i: (kind, a, c) for i, (kind, a, c) in station_strokes(b).items()}}
 
 
-def make_station_actions(arm, station=None, height=1.1, idle="idle", verbose=True, only=None):
+def make_station_actions(arm, station=None, height=1.1, idle="idle", verbose=True, only=None, hand_skin=None):
     """Build the station's clips on Rafi's armature and return them: chalk_take, chalk_hold, chalk_mark_01 to
     chalk_mark_10 and chalk_put (STATION_NAMES; only: a list of those names, for trying things).
 
@@ -3517,10 +3812,10 @@ def make_station_actions(arm, station=None, height=1.1, idle="idle", verbose=Tru
     first frame and chalk_put ends on it; every other end is the ready pose, the same keys in every clip, so they
     follow each other without a blend. Finger bones are not keyed: the hand system adds the chalk hold
     (hands.BEHAVIORS' station rows; apply it to chalk_hold first, whose first frame the others' fingers start or
-    end on)."""
+    end on). hand_skin: the held hand's skin (hands.pinch_skin(rig)), kept ROOM_M and more off the slate."""
     rig = _Rig(arm, height, idle)
     b = _station_board(rig, station)
-    S = _Station(rig, b, verbose=verbose)
+    S = _Station(rig, b, verbose=verbose, hand_skin=hand_skin)
     wanted = [n for n in STATION_NAMES if only is None or n in only]
     actions = []
     with _Session(rig) as sess:
@@ -3540,14 +3835,21 @@ def make_station_actions(arm, station=None, height=1.1, idle="idle", verbose=Tru
             plan = hold if kind == "hold" else _StationClip(S, kind, index)
             frames, samples, err, check = _station_bake(rig, sess, plan, first, last)
             if kind in ("take", "put"):
-                # a way on which the arm turns too fast or the wrist steps too far takes longer (as above)
-                for _ in range(WRIST_STEP_TRIES):
-                    if check["arm_speed"] <= MOVE_SPEED[0] and check["wrist_step"] <= WRIST_STEP[0] and (
-                            check["wrist_jerk"] <= 2.6):
+                # a way on which the arm turns too fast or the wrist steps too far takes longer (as above), each of the
+                # clip's two ways on its own, in steps of at most a quarter (2026-12-06: one factor for both made
+                # chalk_take and chalk_put 1.6 times as long, 1.93 and 1.90 s, where one way needed it)
+                ways = ("to_tray", "up") if kind == "take" else ("down", "back")
+                for _ in range(8):
+                    over = [(key, check[key] / aim) for key, lim, aim in (
+                        ("arm_speed", MOVE_SPEED[0], MOVE_SPEED[1]), ("wrist_step", WRIST_STEP[0], WRIST_STEP[1]),
+                        ("wrist_jerk", 2.6, 2.2)) if check[key] > lim]
+                    if not over:
                         break
-                    want = max(check["arm_speed"] / MOVE_SPEED[1], check["wrist_step"] / WRIST_STEP[1],
-                               check["wrist_jerk"] / 2.2, 1.0)
-                    new = [min(1.6, s_ * want) for s_ in scales]
+                    new = list(scales)
+                    for key, ratio in over:
+                        tw = check["worst_t"].get(key)
+                        i = 0 if (tw is not None and tw <= plan.moves[ways[0]]["t"][1] + 1.0 / 30.0) else 1
+                        new[i] = min(1.6, max(new[i], scales[i] * min(ratio, 1.25)))
                     if new == scales:
                         break
                     scales = new

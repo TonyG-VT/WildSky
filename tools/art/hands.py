@@ -329,7 +329,23 @@ BEHAVIORS = {
     "chalk_mark": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",), ends="idle"),
     "chalk_cross": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",), ends="idle"),
     "chalk_write": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",), ends="idle"),
+    # (2026-12-06) Rafi's chalk station beside the board (gestures.make_station_actions): he takes the chalk once
+    # (chalk_take: from the idle's first frame to the ready pose, the pinch closing at the tray), waits with it
+    # (chalk_hold, a loop that starts and ends on the ready pose), makes each mark from the ready pose and back
+    # (chalk_mark_01 .. _10) and puts it back (chalk_put: from the ready pose to the idle's first frame, the pinch
+    # opening at the tray). ends=(start, end): the hands start on the first one's first frame and end on the second
+    # one's (_ease_ends), so the clips follow each other with no step in the fingers; apply chalk_hold first, since
+    # the others start or end on its first frame. Same keep-out as the chalk rows above (the left arm only).
+    "chalk_take": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",),
+                       ends=("idle", "chalk_hold")),
+    "chalk_hold": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=True, clear_sides=("L",)),
+    "chalk_put": dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",),
+                      ends=("chalk_hold", "idle")),
 }
+for _i in range(1, 11):
+    BEHAVIORS["chalk_mark_%02d" % _i] = dict(L="relaxed", R="pinch", sec=0.5, alive=0.6, cyclic=False, clear_sides=("L",),
+                                             ends=("chalk_hold", "chalk_hold"))
+STATION_CLIPS = ["chalk_hold", "chalk_take"] + ["chalk_mark_%02d" % _i for _i in range(1, 11)] + ["chalk_put"]
 DEFAULT_BEHAVIOR = dict(L="auto", R="auto", sec=1.0, alive=0.6, cyclic=None)
 # Digits that close on a held object in a mode: their overlapping motion and drift are scaled by HOLD_DAMP so
 # the fingertips stay on the object (the ring and little fingers of a chalk hold still move freely).
@@ -2844,6 +2860,27 @@ def chalk_spec(rig, side="R"):
             "length": STICK_LENGTH}
 
 
+def pinch_skin(rig, side="R", directions=200):
+    """(2026-12-06) The holding hand's skin in hand_pinch as a few dozen points, in chalk_spec's frame (metres at
+    the final height; origin at the wrist, "along", "thumb side", "palm side"): of the hand's skin points
+    (_hand_points) posed in the pinch, the one furthest out in each of a spread of directions (its convex outline,
+    which is all a clearance to a plane needs). gestures.make_station_actions keeps these off the slate: the
+    knuckle joints alone let the curled ring and little fingers come within 0.4 mm of it."""
+    pose = poses(rig, side)["pinch"]
+    X = _posed_hand(rig, side, pose)
+    h = rig.hands[side]
+    wrist, along, thumb = np.array(h.origin), np.array(h.along), np.array(h.radial)
+    palm = np.cross(thumb, along) if side == "R" else np.cross(along, thumb)
+    A = (X - wrist) @ np.stack([along, thumb, palm], axis=1) * rig.m_per_unit
+    i = np.arange(directions) + 0.5
+    z = 1.0 - 2.0 * i / directions
+    r = np.sqrt(np.maximum(0.0, 1.0 - z * z))
+    a = i * math.pi * (3.0 - math.sqrt(5.0))
+    dirs = np.stack([r * np.cos(a), r * np.sin(a), z], axis=1)
+    keep = sorted(set(int(j) for j in np.argmax(A @ dirs.T, axis=0)))
+    return [tuple(float(v) for v in A[j]) for j in keep]
+
+
 def stress_poses(rig):
     """Extreme poses for the skinning stress test: full fist, full spread, flat hand."""
     out = {}
@@ -4333,19 +4370,38 @@ def _ease_ends(rig, action, src_name, side, times, fps, quats, mode):
     last frames equal it exactly. The schedule is the action's chalk_pinch_s ([close starts, closed, opening
     starts, open], seconds from the start; gestures.py writes it), else END_EASE_S at either end. Fingers
     ease in the hand system's ripple order (index first, little finger last, each knuckle before its tip),
-    and a holding hand's thumb closes over last. Changes quats in place; returns a note."""
-    src = bpy.data.actions.get(src_name)
-    cb0 = _channelbag(src) if src is not None else None
-    if cb0 is None:
-        return f"{side}: no {src_name} to start from"
+    and a holding hand's thumb closes over last. Changes quats in place; returns a note.
+    (2026-12-06) src_name may be a pair (start clip, end clip) for a clip that starts on one clip's first frame and
+    ends on another's (the chalk station's: chalk_take from the idle to chalk_hold, chalk_put the other way, the
+    marks from chalk_hold back to it). A two-number chalk_pinch_s is the station's: [close starts, closed] in a clip
+    with chalk_show_s (the pinch closes on the way in), [opening starts, open] in one with chalk_hide_s (it opens
+    on the way out); the other end eases over END_EASE_S. One clip for both ends works exactly as before."""
+    names = (src_name, src_name) if isinstance(src_name, str) else tuple(src_name)
+    srcs = []
+    for nm in names:
+        src = bpy.data.actions.get(nm)
+        cb0 = _channelbag(src) if src is not None else None
+        if cb0 is None:
+            return f"{side}: no {nm} to start from"
+        srcs.append((cb0, _key_times(src)[0]))
+    two = names[0] != names[1]
     t0f, t1f = times[0], times[-1]
     sched = action.get("chalk_pinch_s")
+    pinch_in = pinch_out = sched is not None and len(sched) == 4
     if sched is not None and len(sched) == 4:
         a, b, c, e = (t0f + float(x) * fps for x in sched)
     else:
         a, b = t0f + 1.0, t0f + 1.0 + END_EASE_S * fps
         c, e = t1f - 1.0 - END_EASE_S * fps, t1f - 1.0
-    first = _key_times(src)[0]
+        if sched is not None and len(sched) == 2:
+            if action.get("chalk_show_s") is not None:
+                a, b = (t0f + float(x) * fps for x in sched)
+                pinch_in = True
+            elif action.get("chalk_hide_s") is not None:
+                c, e = (t0f + float(x) * fps for x in sched)
+                pinch_out = True
+    cb0, first = srcs[0]
+    cb1, last = srcs[1]
     h = rig.hands[side]
     held = HOLDING.get(mode, ())
     lag_max = max(RIPPLE.values()) + max(JOINT_LAG) + (0.06 if held else 0.0)
@@ -4353,24 +4409,39 @@ def _ease_ends(rig, action, src_name, side, times, fps, quats, mode):
         g = h.digits[d]
         for i, bone in enumerate(g.bones):
             q0 = _read_quats(cb0, bone, [first])
-            if q0 is None:
+            q1 = _read_quats(cb1, bone, [last]) if two else q0
+            if q0 is None or q1 is None:
                 continue
-            q0 = q0[0]
+            q0, q1 = q0[0], q1[0]
             delay = (RIPPLE[d] + JOINT_LAG[i] + (0.06 if (held and d == "Thumb") else 0.0)) * fps
             span_in = max(1.0, (b - a) - lag_max * fps)
             span_out = max(1.0, (e - c) - lag_max * fps)
             # a finger the hold leaves free curls in first and lets go last (FREE_CURL_LEAD_S)
             d_in, d_out = delay, delay
             if held and d not in held and sched is not None:
-                d_in = delay - (RIPPLE[d] + FREE_CURL_LEAD_S) * fps
-                d_out = delay + FREE_CURL_LEAD_S * fps
+                if pinch_in:
+                    d_in = delay - (RIPPLE[d] + FREE_CURL_LEAD_S) * fps
+                if pinch_out:
+                    d_out = delay + FREE_CURL_LEAD_S * fps
             out = []
             for t, q in zip(times, quats[bone]):
-                w = _smoothstep(a + d_in, a + d_in + span_in, t) * (1.0 - _smoothstep(c + d_out, c + d_out + span_out, t))
+                if not two:
+                    w = _smoothstep(a + d_in, a + d_in + span_in, t) * (1.0 - _smoothstep(c + d_out, c + d_out + span_out, t))
+                    qq = q if q0.dot(q) >= 0 else -q
+                    out.append(q0.slerp(qq, w) if w < 1.0 else qq)
+                    continue
+                w_in = _smoothstep(a + d_in, a + d_in + span_in, t)
+                w_out = 1.0 - _smoothstep(c + d_out, c + d_out + span_out, t)
                 qq = q if q0.dot(q) >= 0 else -q
-                out.append(q0.slerp(qq, w) if w < 1.0 else qq)
+                x = q0.slerp(qq, w_in) if w_in < 1.0 else qq
+                if w_out < 1.0:
+                    qe = q1 if q1.dot(x) >= 0 else -q1
+                    x = qe.slerp(x, w_out)
+                out.append(x)
             quats[bone] = out
-    return f"{side}: from {src_name}'s first frame in {(b - a) / fps:.2f} s, back to it in {(e - c) / fps:.2f} s"
+    if two:
+        return f"{side}: from {names[0]}'s first frame in {(b - a) / fps:.2f} s, to {names[1]}'s in {(e - c) / fps:.2f} s"
+    return f"{side}: from {names[0]}'s first frame in {(b - a) / fps:.2f} s, back to it in {(e - c) / fps:.2f} s"
 
 
 # A chalk tray (2026-11-05, contact-r5-1). The hand coming down onto the chalk standing in the tray closes its
@@ -4412,12 +4483,23 @@ def _tray_fingers(arm, rig, action, times, beh):
         return None
     sched = action.get("chalk_pinch_s")
     trs = action.get("chalk_tray_s")
-    if sched is None or len(sched) != 4 or trs is None or len(trs) != 4:
+    if sched is None or trs is None:
         return None
     fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base
     t0f = times[0]
-    t_closed, t_open = t0f + float(sched[1]) * fps, t0f + float(sched[2]) * fps
-    t_mid = t0f + 0.5 * (float(trs[1]) + float(trs[2])) * fps
+    if len(sched) == 4 and len(trs) == 4:
+        t_closed, t_open = t0f + float(sched[1]) * fps, t0f + float(sched[2]) * fps
+        t_mid = t0f + 0.5 * (float(trs[1]) + float(trs[2])) * fps
+    elif len(sched) == 2 and len(trs) == 2 and action.get("chalk_show_s") is not None:
+        # (2026-12-06) the chalk station's chalk_take only takes the chalk: its digits close toward the held pinch
+        t_closed = t_open = t0f + float(sched[1]) * fps
+        t_mid = math.inf
+    elif len(sched) == 2 and len(trs) == 2 and action.get("chalk_hide_s") is not None:
+        # ... and its chalk_put only puts it back: toward the pinch as it starts to open
+        t_closed = t_open = t0f + float(sched[0]) * fps
+        t_mid = -math.inf
+    else:
+        return None
     sm = _skin_model(arm, rig)
     room = TRAY_ROOM_M / rig.m_per_unit
     near = TRAY_NEAR_M / rig.m_per_unit

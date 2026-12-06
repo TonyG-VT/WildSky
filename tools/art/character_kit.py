@@ -23,6 +23,11 @@
 #                       --hands: only the hand system gives them the chalk hold. Their timing (chalk_touch_s,
 #                       chalk_lift_s, chalk_show_s, chalk_hide_s, chalk_pinch_s, chalk_seconds,
 #                       chalk_board_anchor_m) goes in the file as each one's extras.
+#   --chalk-station     (2026-12-06) Rafi's chalk station beside the board (gestures.make_station_actions):
+#                       chalk_take, chalk_hold, chalk_mark_01 .. chalk_mark_10 and chalk_put, for a spot at the board's
+#                       right end where he stands for the whole lesson. Needs --hands. Each clip gets feet's standing
+#                       record and the chalk hold, as --chalk's do; the station (his origin and turn in the board's
+#                       frame), the strokes and the timing go in each clip's extras. --chalk can come with it.
 #   --fps N             the scene's frame rate, set before importing. Tripo keys its clips 30 times a second;
 #                       at 30 every key lands on a whole frame, so the exporter keeps each loop's last key and
 #                       loops close. Without it the scene stays at Blender's 24.
@@ -96,6 +101,8 @@ p.add_argument("--retarget-actions", default="", metavar="a,b,c",
 p.add_argument("--hands", action="store_true",
                help="natural hands on every action, hand weight fix, hand_* pose clips and palm/pinch sockets")
 p.add_argument("--chalk", action="store_true", help="add Rafi's chalk gestures (needs --hands)")
+p.add_argument("--chalk-station", action="store_true",
+               help="add Rafi's chalk station clips: chalk_take, chalk_hold, chalk_mark_01..10, chalk_put (needs --hands)")
 p.add_argument("--knuckles", default="", metavar="SHARE,MAX_MM",
                help="with --hands: knuckle pivots moved into the palm until each finger's first segment is SHARE of "
                     "the wrist-to-knuckle length, at most MAX_MM (hands.fix_pivots), with bend zones in the weights")
@@ -125,6 +132,8 @@ p.add_argument("sources", nargs="+")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 if args.chalk and not args.hands:
     p.error("--chalk needs --hands: the chalk hold comes from the hand system")
+if args.chalk_station and not args.hands:
+    p.error("--chalk-station needs --hands: the chalk hold comes from the hand system")
 if args.knuckles and (not args.hands or len(args.knuckles.split(",")) != 2):
     p.error("--knuckles SHARE,MAX_MM needs --hands")
 if args.wrist_loop and not args.hands:
@@ -758,7 +767,7 @@ if args.push:
     actions.append(make_push(walk))
 if args.only:
     keep = set(args.only.split(","))
-    actions = [a for a in actions if a.name in keep or (args.chalk and a.name == "idle")]
+    actions = [a for a in actions if a.name in keep or ((args.chalk or args.chalk_station) and a.name == "idle")]
 # Feet on every clip: leg bones (Thigh, Calf, Foot, ToeBase) and the Hip's height only. Before hands: the hand step
 # writes last, and a raised or lowered hip moves the arms it places.
 motion = None
@@ -860,6 +869,20 @@ if args.chalk:
             motion["actions"][act.name] = feet.fix_action(arm, act, args.height, kind="standing")
         hands.apply(arm, act, rig=rig)
     actions += chalk
+
+# (2026-12-06) The chalk station's clips, made the same way from the same idle. chalk_hold gets its hands first: the
+# others' fingers start or end on its first frame (hands.BEHAVIORS' station rows, ends=(start clip, end clip)).
+if args.chalk_station:
+    import gestures
+    gestures.CHALK.update(hands.chalk_spec(rig))
+    station = {act.name: act for act in gestures.make_station_actions(arm, height=args.height,
+                                                                     hand_skin=hands.pinch_skin(rig))}
+    for name in hands.STATION_CLIPS:
+        act = station[name]
+        if motion is not None:
+            motion["actions"][act.name] = feet.fix_action(arm, act, args.height, kind="standing")
+        hands.apply(arm, act, rig=rig)
+    actions += [station[n] for n in gestures.STATION_NAMES]
 
 # The round-4 checks (2026-11-02), on every clip the hand system wrote, the chalk gestures included. A full
 # build stops on a failure (a test build with --only reports it and goes on):
@@ -1027,7 +1050,7 @@ bpy.ops.export_scene.gltf(filepath=args.out, export_format="GLB", use_selection=
                           export_animations=True, export_animation_mode="ACTIONS",
                           export_force_sampling=True, export_yup=True,
                           export_anim_slide_to_zero=args.start_at_zero,
-                          export_extras=args.chalk or args.part_attribute,  # chalk timing; part_names
+                          export_extras=args.chalk or args.chalk_station or args.part_attribute,  # chalk; part_names
                           export_attributes=args.part_attribute)            # the _PART vertex attribute
 if motion is not None:
     path = feet.write_motion(os.path.splitext(args.out)[0] + ".motion.json", motion)

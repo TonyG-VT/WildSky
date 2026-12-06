@@ -20,9 +20,9 @@
 #                        (Ogg Vorbis, libvorbis through Blender's bundled FFmpeg), as the kit asks (BOC-53)
 #   files     copied as they are (lines.json, wind.json)
 #   manifest.json        every file's id, kind, path, bytes, Brotli bytes, sha256, GPU memory, plain copies, clips,
-#                        duration, extras, before-first-play flag and provenance, each model's texel densities and
-#                        render scores, and the totals: before first play and in all, raw and Brotli, the manifest
-#                        itself included
+#                        duration, extras, before-first-play flag, note (the entry's) and provenance, each model's
+#                        texel densities and render scores, and the totals: before first play and in all, raw and
+#                        Brotli, the manifest itself included
 # There is no size limit: the user dropped every download limit (docs/decisions.md), so sizes are measured and
 # reported, never judged. Nothing goes into out_dir unless every asset passed (exit 1 otherwise) and no quality
 # check flagged one (exit 4; --allow-quality-flags writes anyway, for trying settings). With --only, the run

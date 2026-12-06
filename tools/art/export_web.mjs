@@ -32,8 +32,8 @@
 //     copy (path, bytes, sha256), clips, duration, extras (of the asset and every top-level glTF object that has
 //     them, for engines whose importers drop them: nodes under their names, the others under keys in parentheses
 //     that no node name takes, such as "(clip chalk_cross)"; manifestExtrasOf), each model's render scores
-//     (render_check), before-first-play flag and provenance (source path and sha256, settings, tool versions, the
-//     run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
+//     (render_check), before-first-play flag, note (the config entry's, as it is) and provenance (source path and
+//     sha256, settings, tool versions, the run's time), plus totals: bytes before first play and in all, raw and Brotli. Besides the run's time, a
 //     second run's manifest.json can differ in a render score, which Blender's few pixels can move by one in its
 //     last digit (two runs of the example config on 2026-11-02 differed in one of their 446: 43.58 against 43.59
 //     dB), in the side of a near view, and in its own size and the totals that count it, which depend on every
@@ -586,12 +586,14 @@ async function loadConfig(file, cli) {
     ids.add(id);
   };
   const needBfp = (e, where) => { if (typeof e.before_first_play !== 'boolean') throw new UsageError(`${where}: before_first_play must be true or false`); };
+  // An entry's note goes into its manifest record as it is: a string, or a list of strings (one point each).
+  const checkNote = (e, where) => { const n = e.note; if (n === undefined || (typeof n === 'string' && n.trim()) || (Array.isArray(n) && n.length && n.every((x) => typeof x === 'string' && x.trim()))) return; throw new UsageError(`${where}.note: a string, or a list of strings`); };
   for (const [i, m] of (doc.models || []).entries()) {
     const where = `models[${i}]`;
     checkKeys(m, ['id', 'source', 'preset', 'before_first_play', 'textures', 'geometry', 'expect_nodes', 'expect_markers', 'manifest_extras', 'quality_thresholds', 'render_check', 'detail_views', 'seen_from_m', 'near_view', 'size_m', 'note'], where);
     claim(m.id, where);
     if (!m.source) throw new UsageError(`${where}: source is required`);
-    needBfp(m, where);
+    needBfp(m, where); checkNote(m, where);
     const p = presetOf(m, where, 'model');
     const tex = {};
     checkSlots(m.textures, `${where}.textures`);
@@ -627,7 +629,7 @@ async function loadConfig(file, cli) {
     checkKeys(t, TEXTURE_SETTING_FIELDS.concat(['id', 'source', 'preset', 'before_first_play', 'color_space', 'wrap', 'alpha_bleed', 'quality_thresholds', 'note']), where);
     claim(t.id, where);
     if (!t.source) throw new UsageError(`${where}: source is required`);
-    needBfp(t, where);
+    needBfp(t, where); checkNote(t, where);
     const p = presetOf(t, where, 'texture');
     const { id, source, preset, before_first_play: bfp, color_space: cs0, wrap: wrap0, alpha_bleed: bleed0, note, quality_thresholds: qt, ...rest } = { ...texDefaults, ...(p?.texture || {}), ...t };
     if (bleed0 != null && typeof bleed0 !== 'boolean') throw new UsageError(`${where}.alpha_bleed: true or false`);
@@ -647,7 +649,7 @@ async function loadConfig(file, cli) {
     checkKeys(s, SOUND_FIELDS.concat(['id', 'source', 'preset', 'before_first_play', 'quality_thresholds', 'note']), where);
     claim(s.id, where);
     if (!s.source) throw new UsageError(`${where}: source is required`);
-    needBfp(s, where);
+    needBfp(s, where); checkNote(s, where);
     const p = presetOf(s, where, 'sound');
     const st = { ...sound0, ...(p?.sound || {}), ...Object.fromEntries(SOUND_FIELDS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]])) };
     if (!['cbr', 'abr', 'cvbr', 'vbr'].includes(st.mode)) throw new UsageError(`${where}.mode: cbr, abr, cvbr or vbr`);
@@ -667,7 +669,7 @@ async function loadConfig(file, cli) {
     checkKeys(f, ['id', 'source', 'path', 'before_first_play', 'note'], where);
     claim(f.id, where);
     if (!f.source) throw new UsageError(`${where}: source is required`);
-    needBfp(f, where);
+    needBfp(f, where); checkNote(f, where);
     const rel = String(f.path || path.basename(String(f.source)));
     if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new UsageError(`${where}.path: a path inside out_dir`);
     cfg.files.push({ id: f.id, source: resolveFrom(base, f.source), path: path.posix.normalize(rel.split(path.sep).join('/')), beforeFirstPlay: f.before_first_play, note: f.note });
@@ -729,7 +731,7 @@ async function loadConfig(file, cli) {
   // recorded with the entry, so that --only can tell whether an entry it keeps still matches the config.
   const hashOf = (kind, a) => { const { beforeFirstPlay, note, preset, ...rest } = a; return sha256(Buffer.from(JSON.stringify(canon({ kind, ...rest, render: kind === 'model' ? cfg.render : undefined, plainDir: cfg.plainDir, ktx2FloatDir: kind === 'model' ? cfg.ktx2FloatDir : undefined })))); };
   cfg.allAssets = new Map();
-  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds], ['file', cfg.files]]) for (const a of list) cfg.allAssets.set(a.id, { kind, source: a.source, beforeFirstPlay: a.beforeFirstPlay, settingsSha256: hashOf(kind, a) });
+  for (const [kind, list] of [['model', cfg.models], ['texture', cfg.textures], ['sound', cfg.sounds], ['file', cfg.files]]) for (const a of list) cfg.allAssets.set(a.id, { kind, source: a.source, beforeFirstPlay: a.beforeFirstPlay, note: a.note, settingsSha256: hashOf(kind, a) });
   if (cli.only) {
     const only = new Set(cli.only);
     for (const id of only) if (!ids.has(id)) throw new UsageError(`--only: no asset "${id}" in the config`);
@@ -2940,6 +2942,7 @@ async function processModel(asset, ctx) {
 const BLENDER_SCRIPT = String.raw`
 import bpy, sys, math, os, json
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 cfg = json.load(open(sys.argv[sys.argv.index('--') + 1]))
 out_dir, size = cfg['out_dir'], int(cfg['size'])
 os.makedirs(out_dir, exist_ok=True)
@@ -2954,7 +2957,13 @@ def pick_engine(scene):
     return scene.render.engine
 
 def hidden(ob):
-    if ob.name.endswith('.collision') or ob.hide_render:
+    # a collision shell: a node named *.collision and everything under one (as the tool's own measures leave them out)
+    p = ob
+    while p is not None:
+        if p.name.endswith('.collision'):
+            return True
+        p = p.parent
+    if ob.hide_render:
         return True
     # objects the importer keeps out of the render, such as the bone shapes in its glTF_not_exported collection
     for c in bpy.data.collections:
@@ -3008,6 +3017,31 @@ def detail_points(name, dg):
         return pts, 'node'
     return [], 'missing'
 
+aim_trees = None
+def shown_trees(scene, dg):
+    # one BVH tree for each mesh the render shows (hidden() leaves out the collision shells), in the mesh's own space,
+    # with its world matrix and its inverse, and for each face whether the render culls it from behind (its material
+    # has backface culling; a face with no material is drawn from both sides)
+    global aim_trees
+    if aim_trees is None:
+        aim_trees = []
+        for ob in scene.objects:
+            if ob.type != 'MESH' or hidden(ob):
+                continue
+            ev = ob.evaluated_get(dg)
+            m = ev.matrix_world.copy()
+            if abs(m.determinant()) < 1e-30:
+                continue
+            me = ev.to_mesh()
+            mats = [s.material for s in ev.material_slots]
+            polys = [tuple(p.vertices) for p in me.polygons]
+            cull = [p.material_index < len(mats) and mats[p.material_index] is not None and bool(mats[p.material_index].use_backface_culling) for p in me.polygons]
+            verts = [v.co.copy() for v in me.vertices]
+            ev.to_mesh_clear()
+            if polys:
+                aim_trees.append((BVHTree.FromPolygons(verts, polys), m, m.inverted(), cull))
+    return aim_trees
+
 fixed = None
 fixed_views = None
 report = {'jobs': {}, 'details': {}}
@@ -3024,6 +3058,7 @@ for job in cfg['jobs']:
             ob.hide_render = True
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
+    aim_trees = None
     if fixed is None:
         pts = []
         for ob in scene.objects:
@@ -3089,22 +3124,40 @@ for job in cfg['jobs']:
         # pixels for a frame that holds a sphere of radius r at p pixels per unit (whole multiple of 4)
         return int(max(64, min(size, math.ceil(2 * r * p / math.cos(fov / 2) * 1.04 / 4) * 4)))
     def aim_for(direction):
-        # the first surface a ray from outside meets on its way to the middle of the upper half (then the middle,
-        # then points around it), so a close view looks at the model from outside it
+        # the first surface a camera on this side sees on a ray from outside to the middle of the upper half (then
+        # to the middle, then to points around it), so a close view looks at the model from outside it: the nearest
+        # face of a mesh the render shows that faces the camera, or whose material draws its back too. A hidden
+        # mesh is never in the way (a collision shell can lie exactly on the ground it covers, and stepping past it
+        # stepped past the ground too), and a face the render culls from behind is looked through, as the render does.
         aim = center + Vector((0, 0, (mx.z - center.z) * 0.5))
         side = direction.cross(Vector((0, 0, 1))).normalized()
         up = side.cross(direction).normalized()
         tries = [aim, center] + [aim + side * (radius * 0.25 * i) + up * (radius * 0.25 * j) for i in (-2, -1, 1, 2) for j in (-1, 0, 1)]
+        step = max(radius * 1e-5, 1e-7)
         for t in tries:
             origin = t + direction * (radius * 4)
-            for _ in range(32):
-                hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, origin, -direction)
-                if not hit:
-                    break
-                if hidden(ob) or (ob.parent is not None and hidden(ob.parent)):
-                    origin = loc - direction * max(radius * 1e-4, 1e-6)
+            best = None
+            for tree, m, mi, cull in shown_trees(scene, dg):
+                # the ray in the mesh's own space: a step of eps there is a step of step along the ray in the world
+                o, d = mi @ origin, mi.to_3x3() @ -direction
+                if d.length == 0:
                     continue
-                return loc
+                eps = step * d.length
+                d = d.normalized()
+                for _ in range(64):
+                    loc, nrm, idx, _dist = tree.ray_cast(o, d)
+                    if loc is None:
+                        break
+                    # drawn: facing the camera, or not culled; a drawn face within eps of the hit (one lying on it)
+                    # counts too
+                    if any(n.dot(d) < 0 or not cull[i] for _l, n, i, _e in [(loc, nrm, idx, 0)] + tree.find_nearest_range(loc, eps)):
+                        w = m @ loc
+                        if best is None or (w - origin).length < (best - origin).length:
+                            best = w
+                        break
+                    o = loc + d * eps
+            if best is not None:
+                return best
         return aim
     if fixed_views is None:
         fit_dist = radius / math.sin(fov / 2) * 1.02
@@ -5504,6 +5557,52 @@ async function selftest() {
       ok(why && why.includes('failed (1)'), `runRenderJob: a render script that raises makes Blender exit with an error (${why ? why.split('\n').slice(-2).join(' ').slice(0, 160) : 'Blender exited 0'})`);
     } catch (x) { fails.push(`Blender's exit status: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
   }
+  // a close view's aim (X23), in Blender with the render script: a collision shell just above the ground is never in
+  // the way (the old aim stepped past it and past the ground with it, landed on the culled back of the rock below, and
+  // the view showed nothing), a face the render culls from behind is looked through, and a double-sided one is not
+  if (TOOLS.blender) {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'export-web-selftest-'));
+    try {
+      const io = await getIO();
+      // a 60 m square at height y (glTF's up), facing up or down, drawn from one side or both, and mirrored (its node's
+      // scale -1 along x, a negative determinant) or not
+      const square = (d, b, name, y, faceUp, twoSided, mirrored = false) => {
+        const acc = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(b);
+        const prim = d.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array([-30, y, 30, 30, y, 30, 30, y, -30, -30, y, -30]))).setIndices(acc('SCALAR', new Uint16Array(faceUp ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]))).setMaterial(d.createMaterial(name).setBaseColorFactor([0.6, 0.5, 0.4, 1]).setDoubleSided(twoSided));
+        return d.createNode(name).setMesh(d.createMesh(name).addPrimitive(prim)).setScale(mirrored ? [-1, 1, 1] : [1, 1, 1]);
+      };
+      // the left close view of the squares: its aim's height and the share of its pixels the render drew
+      const closeView = async (name, parts) => {
+        const d = new Document(); const b = d.createBuffer(); const s = d.createScene('s');
+        for (const p of parts) s.addChild(square(d, b, ...p));
+        const glb = path.join(dir, `${name}.glb`), out = path.join(dir, `out-${name}`), job = path.join(dir, `${name}.json`), py = path.join(dir, 'render.py');
+        await fsp.writeFile(glb, await io.writeBinary(d));
+        await fsp.writeFile(py, BLENDER_SCRIPT);
+        await fsp.writeFile(job, JSON.stringify({ size: 64, hdri: null, sun: 2.0, details: [], px_per_unit: 20, metres_per_unit: 1, sides: [RENDER_SIDES[1]], jobs: [['source', glb]], out_dir: out, report: 'report.json' }));
+        const ran = await runRenderJob(py, job, {});
+        if (!/^RENDER-DONE$/m.test(String(ran?.stdout ?? ''))) throw new Error(`${name}: the render script did not finish`);
+        const v = JSON.parse(await fsp.readFile(path.join(out, 'report.json'), 'utf8')).views?.['left-close'];
+        if (!v) throw new Error(`${name}: the report has no left-close view`);
+        const { data } = await rgbaOf(path.join(out, 'source-left-close.png'));
+        let drawn = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) drawn++;
+        return { z: v.target[2], drawn: drawn / (data.length / 4) };
+      };
+      // the ground facing up, its collision shell 1 mm above it, the rock 5 m below facing down
+      const a = await closeView('shell', [['ground', 0, true, false], ['ground.collision', 0.001, true, false], ['rock', -5, false, false]]);
+      ok(Math.abs(a.z) < 1e-3 && a.drawn > 0.99, `close view's aim: a collision shell just above the ground isn't in the way (aimed at height ${round(a.z, 4)}, the ground is at 0; ${round(a.drawn * 100, 1)}% of the view drawn)`);
+      // the same, with two squares above the ground seen from behind: at 3 m one culled from behind, at 2 m one drawn from both sides
+      const c = await closeView('backs', [['ground', 0, true, false], ['rock', -5, false, false], ['culled', 3, false, false], ['drawn', 2, false, true]]);
+      ok(Math.abs(c.z - 2) < 1e-3, `close view's aim: a face culled from behind is looked through and a double-sided one is not (aimed at height ${round(c.z, 4)}, the double-sided square is at 2)`);
+      // mirrored squares (glTF: a negative determinant makes the clockwise faces the front ones): first what the render
+      // draws, a mirrored single-sided square facing up seen from above with nothing behind it; then the aim, with a
+      // mirrored one facing down at 3 m (culled from above) and a mirrored one facing up at 2 m (drawn)
+      const m = await closeView('mirror-draw', [['mirrored', 2, true, false, true]]);
+      ok(m.drawn > 0.99, `close view's render: a mirrored single-sided square is drawn from its front (${round(m.drawn * 100, 1)}% of the view drawn)`);
+      const n = await closeView('mirror-aim', [['ground', 0, true, false], ['rock', -5, false, false], ['m-culled', 3, false, false, true], ['m-drawn', 2, true, false, true]]);
+      ok(Math.abs(n.z - 2) < 1e-3, `close view's aim: under a mirror, the face culled from behind is looked through and the drawn one is not (aimed at height ${round(n.z, 4)}, the drawn mirrored square is at 2)`);
+    } catch (x) { fails.push(`a close view's aim: ${x.message.split('\n')[0]}`); } finally { await fsp.rm(dir, { recursive: true, force: true }); }
+  }
   // the resize cache (X2): two .gltf sources with the same JSON whose separate image differs get different keys, so
   // each gets its own resize
   {
@@ -6487,6 +6586,7 @@ async function runExport(cfg, cli, state, hooks = {}) {
     const exported = { at: new Date(started).toISOString(), tool_sha256: toolSha, config: { path: relRepo(cfg.path), sha256: cfg.sha256 }, settings_sha256: cfg.allAssets.get(r.id).settingsSha256 };
     if (r.kind === 'file') {
       entries.push({ id: r.id, kind: 'file', path: asset.path, bytes: r.web.bytes, brotli_bytes: br('web'), served_bytes: served(r.web.bytes, br('web')), sha256: r.web.sha256, before_first_play: asset.beforeFirstPlay, source: { path: relRepo(r.source.path), sha256: r.source.sha256, bytes: r.source.bytes }, settings: { copied: true }, exported });
+      if (asset.note !== undefined) entries[entries.length - 1].note = asset.note;
       continue;
     }
     const [we, pe] = ext[r.kind];
@@ -6531,6 +6631,7 @@ async function runExport(cfg, cli, state, hooks = {}) {
     if (r.source.resources) e.source.resources = r.source.resources;
     e.settings = r.settings;
     if (r.flags.length) e.quality_flags = r.flags;
+    if (asset.note !== undefined) e.note = asset.note;
     e.exported = exported;
     entries.push(e);
   }
@@ -6545,6 +6646,8 @@ async function runExport(cfg, cli, state, hooks = {}) {
     if (old) ({ kept, errors: mergeErrors, bfpChanged } = await mergeKept(old, new Set(entries.map((e) => e.id)), cfg, bq));
     if (mergeErrors.length) mergeErrors.push('--only merges into the manifest only when every other file still matches it: run the whole config (or use --out for a separate folder)');
   }
+  // A kept entry's note is the config's now (notes are not part of what an entry's files depend on).
+  for (const k of kept) { const n = cfg.allAssets.get(k.id)?.note; if (n === undefined) delete k.note; else k.note = n; }
   const order = new Map(cfg.allIds.map((id, i) => [id, i]));
   const files = [...entries, ...kept].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9) || (a.id < b.id ? -1 : 1));
   const missing = cfg.allIds.filter((id) => !files.some((e) => e.id === id));

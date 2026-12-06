@@ -1,0 +1,55 @@
+# The game's shell: how the parts plug in
+
+Aetherwild's page, made from Riverheart's last copy (`build/b9-10`) with Aetherwild's own names. It holds what every part of the demo shares: the game clock, the save, the settings, the sound, the captions, the places, the menu, the grown-up step, the presenter's keys, the loading page, the start screen, the plain messages and the test hooks. The demo's places, lesson, characters and sounds plug into it; they don't change it.
+
+## Running it
+
+- `npm run dev` serves it on 127.0.0.1 (port `AW_PORT`, default 5400). `npm run build` writes `dist/`.
+- `npm run gate` runs every check (below); `npm run gate:quick` leaves out the build and the browser checks and says it isn't a full gate.
+- It draws only with WebGPU. A browser without it gets a plain message naming Google Chrome and Safari; the engine's quiet fall back to WebGL2 is refused the same way.
+
+## Where things are
+
+| Folder | What | May import the engine |
+|---|---|---|
+| `src/core/` | the save and its versions, settings, volumes, places, safe spot, presenter keys, screen words, the grown-up question: plain code, compiled strictly with no page and no engine | no |
+| `src/page/` | the browser's storage for the save (IndexedDB `aetherwild`) and settings (`aetherwild.settings`), full screen, error capture, the test hooks | no |
+| `src/audio/` | the sound director over the library's mixer, and the voice index (`aetherwild/voice-index/1`) with its check | no |
+| `src/captions/` | the caption card (a fork of the library's, with `aw-` names and Bigger captions) and its wiring | no |
+| `src/ui/` | the start screen, the menu and its sliders, the grown-up step and page, the plain messages | no |
+| `src/stage/` | the engine: WebGPU-only start, the loading cover, decoders, frames on the game clock, lost-device watch, shader warm-up, the shell's stand-in view | yes |
+| `src/game/` | where the game's parts plug in: `index.ts` (`mountGame`) and the `Shell` type | yes |
+| `src/world/`, `src/actors/`, `src/render/` | free for the parts that draw | yes |
+| `library/` | the library's copies (`library use`; `library.lock.json`): the game clock, lines, captions, voice lookup, mixer, gate. Never edited: a changed copy is a fork outside `library/` | |
+| `tools/game/` | the gate's own checks: names, words, packages, and copies of the studio's engine-boundary and timer lints | |
+
+## Plugging a part in (`src/game/index.ts`)
+
+`mountGame(shell)` runs before the first picture, behind the loading cover. A part uses:
+
+- `shell.places.add({ id, enter, leave, menu })` and `shell.firstPlace(id)`: its place, and where a new player starts. `start` is the title. Play moves with `shell.places.go(id)`; a move is saved, so a reopened game carries on there.
+- `shell.save`: `current()`, `write(change)`, `section(name)`, `setSection(name, json)` for the part's own state (the lesson's is `roost`), `markSafeSpot(spot)`. Writes are stored in order. A save from a newer copy is never written over.
+- `shell.safeSpots.onReturn(handler)`: the way to put the child back on the last safe spot (the menu's "Back to safe ground" shows once there is one and a spot is marked).
+- `shell.sound`: `play(url, kind)`, `clip(url, kind, { loop })` on the game clock, `useVoices({ index, fileUrl })`, `off()` for the sound-off version of play. Kinds are `music`, `voice` and `sound`; each has its own volume in the menu.
+- `shell.captions`: `add(linesFile)` in Riverheart's lines format, `say(id, values)`, `setNames(names)`, `onLine(listener)` (who speaks and for how long, for mouths).
+- `shell.stage`: `app`, `device`, `camera`, `frames`, `deviceWatch.onRestored(cb)`, and `warm(materials, hidden)` for the shader warm-up behind the cover.
+- `shell.grownUpFacts(provider)`, `shell.startNote(text)`, `shell.hook(name, value)`, `shell.events.on('new-player' | 'quit' | 'menu-open' | 'menu-close' | 'skip-to-roost', ...)`.
+- `shell.clock`: the one game clock. No `setTimeout`, `setInterval`, `requestAnimationFrame` or `Date` in `src/` (the gate's timer step).
+
+## Test switches and hooks
+
+Switches (`src/core/params.ts`): `?fresh=1`, `?save=memory`, `?bot=1`, `?seed=N`, `?speed=N`, `?still=1`, `?place=<id>`, `?tier=high|low`.
+
+`window.__game` (version 1, `src/page/hooks.ts`): `ready`, `errors`, `build`, `device()` (`isWebGPU`), the clock (`now`, `pause`, `resume`, `speed`, `advance`, `waitFrames`, `sample`), `place`, `go`, `save`, `settings`, `sound()`, `captions()`, `say`, `addLines`, `menu`, `grownUp`, `presenter`, `start`, `safeSpot`, `events`, and each part's own hooks.
+
+## The presenter's keys
+
+Ctrl + Alt + N starts over as a new player, Ctrl + Alt + R skips ahead to the roost (once the game has one), Ctrl + Alt + G opens the grown-up page. On this Mac, Alt is the Option key.
+
+## The gate's steps
+
+typecheck, tests (Node), packages (each workspace package's own tests), boundary, timers, words (natural-lines' two scripts on every screen word), library (`library check` and the lock audit), slice (the contract's check), repo-checks (the commit checks on every file and the safety guard's tests), then the full steps: build, names (no Riverheart identifier, retired companion name or IXL name in the source or the build), browser (Chromium and WebKit, from the built page with no server). Add a step to `gate.json` when a part brings a check of its own.
+
+## Decoders
+
+`public/vendor/basis/` holds the Basis Universal transcoder from PlayCanvas's own repo at v2.24.0 (`examples/assets/wasm/`; by way of Riverheart's `test/browser/engine/vendor/basis/`): `basis.wasm.js` 60,106 bytes, sha256 `82143c21…`; `basis.wasm.wasm` 611,602 bytes, sha256 `70ed1e72…`. The meshopt decoder comes from the `meshoptimizer` package. When the engine moves to another version, take both files from that version's tag.

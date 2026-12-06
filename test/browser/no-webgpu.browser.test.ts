@@ -49,6 +49,7 @@ describe('a game whose files did not arrive', () => {
         await page.waitForSelector('#aw-load-failed', { state: 'visible', timeout: 30_000 });
         expect(await page.textContent('#aw-load-failed p')).toMatch(/didn’t finish loading/);
         expect(await page.isVisible('#aw-load-failed button')).toBe(true);
+        expect(await page.isVisible('#aw-load-failed svg')).toBe(true);
         expect(await page.$('#aw-loading')).toBeNull();
     });
 });

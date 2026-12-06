@@ -25,7 +25,7 @@ import { extname, join, relative, resolve } from 'node:path';
 const RETIRED = 'P' + 'ip';
 const RULES = [
     { id: 'riverheart', what: "Riverheart's name", re: /riverheart/i, comments: false },
-    { id: 'rh-prefix', what: "a Riverheart rh- name", re: /(?<![A-Za-z0-9_/.@-])(?:--)?rh-[a-z]/, comments: false },
+    { id: 'rh-prefix', what: "a Riverheart rh- name", re: /(?<![A-Za-z0-9_@-])(?:--)?rh-[a-z]/, comments: false },
     { id: 'retired', what: "the companion's retired name (the companion is Tassel)", re: new RegExp(`(?<![A-Za-z0-9])(?:${RETIRED}|${RETIRED.toUpperCase()})(?![A-Za-z0-9])`), comments: true },
     { id: 'ixl', what: "IXL's name", re: /(?<![A-Za-z0-9])IXL(?![A-Za-z0-9])/, comments: true }
 ];

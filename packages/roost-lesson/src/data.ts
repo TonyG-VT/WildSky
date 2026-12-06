@@ -179,6 +179,7 @@ export const LINE_KINDS = {
   'rafi.dawn.ask': { speaker: 'rafi', number: false, repeats: false, intent: 'his Gearlings blew off; some made it home; he has not chalked them yet; will the child help him count who made it home' },
   'rafi.dawn.how-many': { speaker: 'rafi', number: false, repeats: false, intent: 'after the child has counted them: how many should he put on his board (the bell bar is how the child tells him)' },
   'rafi.dawn.chalk': { speaker: 'rafi', number: true, repeats: false, intent: 'the child told him the right number: glad, he chalks it (says the number)' },
+  'rafi.dawn.again': { speaker: 'rafi', number: false, repeats: true, intent: 'the dawn count ran past ten (somebody was counted again and again): count them again from the first (no number)' },
   'rafi.count': { speaker: 'rafi', number: true, repeats: true, intent: 'one number, said as he points at or touches a Gearling (his own counts)' },
   'rafi.thats-how-many': { speaker: 'rafi', number: true, repeats: true, intent: 'after his own count: he stops on the last one and says that is how many' },
   'rafi.ask': { speaker: 'rafi', number: false, repeats: false, intent: "the contract's line as the starting point: some of my Gearlings made it home, can you find the rest" },
@@ -324,8 +325,12 @@ export const TASSEL_DOES = [
 /** What Rafi does, as the `do` of his events, besides speaking, chalking (board) and the cover (part of the word list). */
 export const RAFI_DOES = ['neutral-point'] as const;
 
-/** The lesson's own save version (inside the shell's save, sections.roost). */
-export const SAVE_VERSION = 1;
+/**
+ * The lesson's own save version (inside the shell's save, sections.roost). 2 (2026-12-06, the review fixes): the open
+ * told count's tries (`told`), Gearlings waiting apart saved as 'apart', and `lineOrder` holding the line and the ones
+ * waiting apart or beside, each in the order they came. migrate() reads version 1.
+ */
+export const SAVE_VERSION = 2;
 export const SAVE_FORMAT = 'aetherwild/roost-lesson-save';
 /** This package's version. */
 export const VERSION = '1.0.0';

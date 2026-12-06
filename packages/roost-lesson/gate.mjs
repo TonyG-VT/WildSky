@@ -1,42 +1,60 @@
 #!/usr/bin/env node
-// The roost lesson's gate: every check its package has, in one command. Exit 0 only when all pass.
+// The roost lesson's gate: every check its package has, in one command. It exits 0 only when every check ran and
+// passed; a check that can't run here (its tool or the studio script it uses is missing) fails it, and so does a
+// check that exits 0 without saying its result (Codex's review: missing checks were skipped and it still said
+// "all passed"). The game's own gate runs this (lane/game-shell's tools/game/packages-test.mjs).
 //   PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" node packages/roost-lesson/gate.mjs
-// Run from the repo root (or anywhere: it finds its own folder). The game's own gate calls this.
+//   ... gate.mjs --dry-run    only says whether every check can run here (exit 1 when one can't)
+//   ... gate.mjs --partial    runs what can run and says it is PARTIAL, not the gate (a machine without the studio
+//                             skills); it never says "all passed"
+// ROOST_SKILLS_DIR points it at another copy of the studio skills (default ~/.claude/skills).
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { homedir } from 'node:os';
+import { judge, planSteps } from './gate-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
-const SKILLS = join(homedir(), '.claude', 'skills');
-const steps = [
-  ['types (strict)', join(ROOT, 'node_modules', '.bin', 'tsc'), ['-p', join(HERE, 'tsconfig.json')]],
-  ['engine boundary', 'node', [join(SKILLS, 'game-mechanics', 'scripts', 'engine-boundary.mjs'), '--src', join(HERE, 'src'), '--engine', 'playcanvas']],
-  ['no timers or dates', 'node', [join(SKILLS, 'game-mechanics', 'scripts', 'lint-timers.mjs'), join(HERE, 'src'), '--ban', 'Date']],
-  ['tests (rules, routes, beats, help, saves, property, bots, purity)', 'node', ['--disable-warning=ExperimentalWarning', '--test', join(HERE, 'test', '*.test.ts')]],
-  ['the studio general bot runner on the told counts', 'node', ['--disable-warning=ExperimentalWarning', join(SKILLS, 'game-mechanics', 'scripts', 'bot-scenarios.mjs'), '--adapter', join(HERE, 'bots', 'general', 'adapter.mjs'), '--scenarios', join(HERE, 'bots', 'general', 'scenarios'), '--report', join(HERE, 'bots', 'general', 'report.json')]],
-  ['math set made from the lesson', 'node', ['--disable-warning=ExperimentalWarning', join(HERE, 'math', 'make-set.ts'), '--check']],
-  ['math check (blind solve, keys, mistakes, hints)', 'node', [join(SKILLS, 'math-feedback', 'scripts', 'mathcheck.mjs'), 'check', join(HERE, 'math', 'set.json'), '--strict']],
-  ['cold solve compared', 'node', [join(SKILLS, 'math-feedback', 'scripts', 'mathcheck.mjs'), 'cold-compare', join(HERE, 'math', 'set.json'), join(HERE, 'math', 'cold-answers.json')]],
-];
+const SKILLS = process.env.ROOST_SKILLS_DIR || join(homedir(), '.claude', 'skills');
+const dry = process.argv.includes('--dry-run');
+const partial = process.argv.includes('--partial');
+const steps = planSteps({ here: HERE, root: ROOT, skills: SKILLS });
+
 let failed = 0;
-for (const [name, cmd, args] of steps) {
-  const script = args.find((a) => a.endsWith('.mjs'));
-  if (script && script.includes('.claude') && !existsSync(script)) {
-    console.log(`SKIP  ${name}: ${script} is not on this machine`);
+let notRun = 0;
+for (const step of steps) {
+  if (step.missing.length > 0) {
+    notRun++;
+    console.log(`CANNOT RUN  ${step.name}: ${step.missing.join(', ')} is not on this machine`);
+    continue;
+  }
+  if (dry) {
+    console.log(`READY  ${step.name}`);
     continue;
   }
   const t0 = process.hrtime.bigint();
-  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(step.cmd, step.args, { cwd: ROOT, encoding: 'utf8' });
   const ms = Number((process.hrtime.bigint() - t0) / 1_000_000n);
-  const ok = r.status === 0;
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}`;
+  const ok = judge(step, { status: r.status, out });
   if (!ok) failed++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} (${(ms / 1000).toFixed(1)} s)`);
-  const tail = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n');
-  const show = ok ? tail.filter((l) => /^# (tests|pass|fail)|result:|cold solve|engine files|lint-timers: ok|wrote|set:|^bot-scenarios: \d/.test(l)) : tail.slice(-25);
+  const silent = r.status === 0 && !ok;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${step.name} (${(ms / 1000).toFixed(1)} s)${silent ? ': exited 0 without saying it passed' : ''}`);
+  const lines = out.trim().split('\n');
+  const show = ok ? lines.filter((l) => /^# (tests|pass|fail)|result:|cold solve|engine files|lint-timers: ok|wrote|set:|^bot-scenarios: \d/.test(l)) : lines.slice(-25);
   for (const l of show) console.log(`      ${l}`);
 }
-console.log(failed === 0 ? 'roost-lesson gate: all passed' : `roost-lesson gate: ${failed} failed`);
-process.exitCode = failed === 0 ? 0 : 1;
+
+const all = steps.length;
+if (partial) {
+  console.log(`roost-lesson gate: PARTIAL, ${notRun} of ${all} checks could not run here${dry ? '' : `, ${failed} failed`}; this is not the gate`);
+  process.exitCode = failed === 0 ? 0 : 1;
+} else if (dry) {
+  console.log(notRun === 0 ? `roost-lesson gate (dry run): all ${all} checks can run` : `roost-lesson gate (dry run): ${notRun} of ${all} checks cannot run, so the gate would fail`);
+  process.exitCode = notRun === 0 ? 0 : 1;
+} else {
+  const ok = failed === 0 && notRun === 0;
+  console.log(ok ? `roost-lesson gate: all passed (${all} checks)` : `roost-lesson gate: FAILED, ${failed} failed and ${notRun} could not run, of ${all} checks`);
+  process.exitCode = ok ? 0 : 1;
+}

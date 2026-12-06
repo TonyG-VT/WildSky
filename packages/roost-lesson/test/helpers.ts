@@ -27,6 +27,8 @@ export class Driver {
   events: LessonEvent[] = [];
   saves: Saved[] = [];
   checks = true;
+  /** the number on the bar when it was last pulled (or its rings replayed after a reopen) */
+  lastPulled: number | null = null;
   constructor(opts: LessonOptions = {}) {
     this.t = opts.t ?? 0;
     this.L = createRoostLesson({ ...opts, onEvent: (e) => this.take(e) });
@@ -35,6 +37,13 @@ export class Driver {
   private take(e: LessonEvent): void {
     this.events.push(e);
     if (e.type === 'save') this.saves.push({ reason: e['reason'] as string, data: e['data'], at: e.at });
+    if (e.type === 'bar' && e['pulled'] === true) this.lastPulled = e['set'] as number;
+    // a told count settles only on its right number: 8 at the check (5 + 3), 10 for the last two (Codex's review: after
+    // a reload a 1 passed the check)
+    if (this.checks && e.type === 'attempt' && e['state'] === 'end' && e['outcome'] === 'done') {
+      if (e['id'] === 'roost.check') assert.equal(this.lastPulled, 8, `the check settled on ${String(this.lastPulled)}`);
+      if (e['id'] === 'roost.last-two') assert.equal(this.lastPulled, 10, `the last two settled on ${String(this.lastPulled)}`);
+    }
   }
   snap(): Snapshot {
     return this.L.snapshot();
@@ -206,6 +215,29 @@ export function checkInvariants(s: Snapshot): void {
   // the help level is on the ladder
   assert.ok(s.help.level >= 0 && s.help.level <= 6);
   if (s.help.offer) assert.ok(s.help.offer.level >= 2 && s.help.offer.level <= 6);
+  // an open told question always has its whole problem in view: at dawn the three; at the check five home, three
+  // waiting (some may have landed on a try) and two at the fence; at the last two everyone but the ones waiting
+  if (s.bar.open) {
+    const waiting = s.line.length;
+    if (s.phase === 'dawn-tell') assert.equal(k, 3, `the dawn question with ${k} home at ${s.t}`);
+    if (s.phase === 'check') {
+      assert.ok(waiting >= 1, `the check open with nobody waiting at ${s.t}`);
+      assert.equal(k + waiting, 8, `the check open with ${k} home and ${waiting} waiting at ${s.t}`);
+      assert.equal(s.fence.length, 2, `the check open with ${s.fence.length} at the fence at ${s.t}`);
+    }
+    if (s.phase === 'last-two') {
+      assert.ok(waiting >= 1, `the last two open with nobody waiting at ${s.t}`);
+      assert.equal(k + waiting, PERCH_COUNT, `the last two open with ${k} home and ${waiting} waiting at ${s.t}`);
+    }
+  }
+}
+
+/** The grown-up page counts the same tries as the attempts it is made from (Codex's review: 3 tries read as 1). */
+export function checkRecord(L: RoostLesson): void {
+  const rec = L.record();
+  const tries = (id: string): number | undefined => rec.attempts.find((a) => a.id === id)?.tries;
+  if (rec.facts.check) assert.equal(rec.facts.check.tries, tries('roost.check'), 'the check: the facts and the attempt count different tries');
+  if (rec.facts.last_two) assert.equal(rec.facts.last_two.tries, tries('roost.last-two'), 'the last two: the facts and the attempt count different tries');
 }
 
 /** The event word list (data.ts): every event type and every Tassel move is listed; Tassel never says a number. */

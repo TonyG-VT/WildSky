@@ -18,8 +18,11 @@ export class FollowCamera {
         // indoors (the walk-in research's "indoor auto" rig): closer and higher than outside, so the room's walls
         // stay behind the camera; rooms are boxes in a frame's own coordinates
         this.o = { distance: 3.0, height: 2.0, look: 0.9, fov: 57, swing: 2.2, back: 0.5, heave: 1.5, radius: 0.18, margin: 0.08, out: 2.0,
-            indoorDistance: 1.5, indoorHeight: 1.65, rooms: [], ...opts };
+            indoorDistance: 1.5, indoorHeight: 1.65, rooms: [], minBoom: 0.95, ...opts };
         this.indoor = 0;
+        this.pitchExtra = 0;
+        this.pitchVel = 0;
+        this.yawOff = 0; this.yawOffVel = 0; this.wayYaw = 0; this.wayPitch = 0;
         this.yaw = 0;          // heading the camera looks along, in the frame's level copy
         this.drag = 0;         // yaw the player dragged, eased away when walking
         this.pitchDrag = 0;
@@ -39,6 +42,7 @@ export class FollowCamera {
         const l = toLocal(lv, target.pos);
         this.yaw = target.yaw - (this.frameId === 'world' ? 0 : headingOfQ(lv.rot));
         this.hy = l[1];
+        this.hv = 0;
         this.drag = 0;
         this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
         this.look = l;
@@ -64,13 +68,20 @@ export class FollowCamera {
         this.lastLevel = lv;
         const l = toLocal(lv, target.pos);
         const charYaw = wrapDeg(target.yaw - this.lastHeading);
-        // the target's height: eased (the deck's heave), with no lag on the ground when the time constant is 0
-        const k = o.heave > 0 && fid !== 'world' ? 1 - Math.exp(-dt / o.heave) : 1;
-        this.hy += (l[1] - this.hy) * k;
-        // swing round behind only while walking away from the camera
+        // the target's height: on a deck, eased over the heave's time constant; on the ground, a quick critically
+        // damped spring, so a landing or a sudden stop never jolts the picture
+        if (o.heave > 0 && fid !== 'world') { this.hy += (l[1] - this.hy) * (1 - Math.exp(-dt / o.heave)); this.hv = 0; }
+        else {
+            const w = 12;
+            this.hv = this.hv ?? 0;
+            this.hv += (-2 * w * this.hv - w * w * (this.hy - l[1])) * dt;
+            this.hy += this.hv * dt;
+        }
+        // swing round behind only while walking away from the camera, or while something blocks the boom (then
+        // behind the child is where it came from: open ground)
         if (target.moving) {
             const off = angleBetween(this.yaw, charYaw);
-            const away = Math.max(0, Math.cos(off * DEG));
+            const away = Math.max(0, Math.cos(off * DEG), this.blocked ? 0.4 : 0);
             this.yaw = wrapDeg(this.yaw + off * (1 - Math.exp(-dt * o.swing * away)));
             // a drag eases away in about half a second once the child walks
             this.drag *= Math.exp(-dt / (o.back / 3));
@@ -79,7 +90,14 @@ export class FollowCamera {
         if (input.dragYaw) this.drag = wrapDeg(this.drag + input.dragYaw);
         if (input.dragPitch) this.pitchDrag = clamp(this.pitchDrag + input.dragPitch, -20, 25);
         const yaw = this.yaw + this.drag;
+        // something to keep in view beside the child (the barrel it pushes): the look point moves toward it and
+        // the camera rises, so the body doesn't cover it; eased in and out over about half a second
+        this.focusB = this.focusB ?? 0;
+        this.focusB += ((target.focus ? 1 : 0) - this.focusB) * (1 - Math.exp(-dt / 0.35));
+        if (target.focus) this.focusL = fid === 'world' ? target.focus : toLocal(lv, target.focus);
+        const fb = this.focusB * this.focusB * (3 - 2 * this.focusB);
         const lookL = [l[0], this.hy + o.look, l[2]];
+        if (this.focusL && fb > 1e-4) { lookL[0] += (this.focusL[0] - l[0]) * 0.5 * fb; lookL[2] += (this.focusL[2] - l[2]) * 0.5 * fb; }
         const back = mul(dirOf(yaw), -1);
         // inside a room? ease toward the indoor rig over about half a second
         let inside = false;
@@ -91,25 +109,57 @@ export class FollowCamera {
         this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / 0.35));
         const b = this.indoor * this.indoor * (3 - 2 * this.indoor);
         const dist0 = o.distance + (o.indoorDistance - o.distance) * b;
-        const hgt0 = o.height + (o.indoorHeight - o.height) * b;
-        const pitch = Math.atan2(hgt0 - o.look, dist0) / DEG + this.pitchDrag;
-        const dirL = norm(add(mul(back, Math.cos(pitch * DEG)), [0, Math.sin(pitch * DEG), 0]));
+        const hgt0 = o.height + (o.indoorHeight - o.height) * b + 0.9 * fb;
+        const pitch0 = Math.atan2(hgt0 - o.look, dist0) / DEG + this.pitchDrag;
         const full = Math.hypot(dist0, hgt0 - o.look);
-        // keep out of things: a sphere swept from the look point outward. A wide sphere sees a doorway or a wall
-        // coming and sets where the boom eases to (smoothly, on a spring); a narrow one is the hard limit it never
-        // passes, so the camera is never inside anything and rarely has to jump
         const lookW = toWorld(lv, lookL);
-        const wantW = toWorld(lv, add(lookL, mul(dirL, full)));
-        const hard = this.w.sweepSphere(lookW, wantW, o.radius, CAM_MASK);
-        const hardLen = hard.hit ? Math.max(0.3, hard.fraction * full - o.margin) : Infinity;
-        const soft = this.w.sweepSphere(lookW, wantW, o.radius + 0.14, CAM_MASK);
-        const softLen = soft.hit ? Math.max(0.3, soft.fraction * full - o.margin) : full;
+        // keep out of things: a sphere swept from the look point outward. A wider sphere sees a doorway or a wall
+        // coming and sets where the boom eases to (on a spring); a narrow one is the hard limit it never passes, so
+        // the camera is never inside anything. When the boom would come
+        // closer than o.minBoom (a doorway behind the child, a wall at its back), the camera cranes up instead,
+        // looking down over the child, so it never ends up against the child's head.
+        const boomAt = (p) => {
+            const d = norm(add(mul(back, Math.cos(p * DEG)), [0, Math.sin(p * DEG), 0]));
+            const wantA = toWorld(lv, add(lookL, mul(d, full)));
+            const hard = this.w.sweepSphere(lookW, wantA, o.radius, CAM_MASK);
+            const soft = this.w.sweepSphere(lookW, wantA, o.radius + 0.14, CAM_MASK);
+            const softLen = soft.hit ? soft.fraction * full - o.margin : full;
+            return { d, hard: hard.hit ? Math.max(0.3, hard.fraction * full - o.margin) : Infinity, soft: Math.max(0.3, softLen) };
+        };
+        let extraWant = 0;
+        const need = Math.min(o.minBoom, full);
+        let pick = boomAt(pitch0 + this.pitchExtra);
+        if (Math.min(pick.soft, pick.hard) < need) {
+            let best = null;
+            for (const add2 of [0, 12, 24, 36, 48]) {
+                const pp = Math.min(78, pitch0 + add2);
+                const b2 = boomAt(pp);
+                if (!best || Math.min(b2.soft, b2.hard) > Math.min(best.b.soft, best.b.hard) + 0.05) best = { add2: pp - pitch0, b: b2 };
+                if (Math.min(b2.soft, b2.hard) >= need) { best = { add2: pp - pitch0, b: b2 }; break; }
+            }
+            extraWant = best.add2;
+        } else if (this.pitchExtra > 0) {
+            // come back down only where the lower boom is clear too
+            const lower = boomAt(pitch0 + Math.max(0, this.pitchExtra - 12));
+            extraWant = Math.min(lower.soft, lower.hard) >= need ? 0 : this.pitchExtra;
+        }
+        const wp = 6;
+        this.pitchVel += (-2 * wp * this.pitchVel - wp * wp * (this.pitchExtra - extraWant)) * dt;
+        this.pitchExtra = Math.max(0, this.pitchExtra + this.pitchVel * dt);
+        const pitch = pitch0 + this.pitchExtra;
+        pick = boomAt(pitch);
+        const dirL = pick.d;
+        const hardLen = pick.hard, softLen = pick.soft;
+        // outdoors, a boom blocked by more than half a metre swings the camera round behind the child
+        this.blocked = softLen < full - 0.5 && this.indoor < 0.5;
         const boomTo = Math.min(softLen, hardLen, full);
         const wk = 7;   // rad/s: settles in about half a second
         this.distVel = this.distVel ?? 0;
         this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;
         this.dist += this.distVel * dt;
-        if (this.dist > hardLen) { this.dist = hardLen; this.distVel = Math.min(0, this.distVel); this.clamped = (this.clamped ?? 0) + 1; }
+        // the hard limit keeps the camera's 0.18 m ball plus 8 cm off everything; the boom may pass it by up to
+        // 12 cm while the spring pulls in (still 14 cm clear), so a small intrusion eases in instead of snapping
+        if (this.dist > hardLen + 0.12) { this.dist = hardLen + 0.12; this.distVel = Math.min(0, this.distVel); this.clamped = (this.clamped ?? 0) + 1; }
         const camL = add(lookL, mul(dirL, this.dist));
         const pos = toWorld(lv, camL);
         this.pose = { pos, look: lookW, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -pitch };

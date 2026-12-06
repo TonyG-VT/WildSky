@@ -666,34 +666,31 @@ export class Controller {
             if (dir > 0 && k.u >= c.rise * c.loopsToTop - 1e-9) this.nextPhase('off_top');
             else if (dir < 0 && k.u <= 1e-9) this.nextPhase('off_bottom');
         } else if (k.phase === 'off_top') {
+            // up at the loop's own speed, easing to the top, and over onto the roof; the move over begins before
+            // the rise ends, so the body never stops between them (a stop reads as a hitch)
             const s = k.t / c.offTop;
             const top = tr.top + 0.02;
             const start = hang(c.rise * c.loopsToTop);
-            if (s < 0.6) {
-                const u = smooth(s / 0.6);
-                this.pos = [start[0], start[1] + (top - start[1]) * u, start[2]];
-            } else {
-                const u = smooth((s - 0.6) / 0.4);
-                const above = toWorld(F, [0, top, c.standoff]);
-                this.pos = lerp(above, [roof[0], top + (roof[1] - top) * u, roof[2]], u);
-                this.pos[1] = top + (roof[1] - top) * u;
-            }
+            const T1 = 0.62 * c.offTop, v0 = c.rise / c.loop;
+            let y;
+            if (s < 0.62) y = hermite(start[1], top, T1 * v0, 0, s / 0.62);
+            else y = top + (roof[1] - top) * smooth((s - 0.62) / 0.38);
+            const h = smooth((s - 0.5) / 0.5);
+            const above = toWorld(F, [0, 0, c.standoff]);
+            this.pos = [above[0] + (roof[0] - above[0]) * h, y, above[2] + (roof[2] - above[2]) * h];
             if (done('off_top', c.offTop)) this.endClimb(roof, 'top');
         } else if (k.phase === 'on_top') {
+            // a little lift, back over the edge, then down to the top loop's spot, arriving at the loop's own speed
             const s = k.t / c.onTop;
             const top = tr.top + 0.02;
-            const above = toWorld(F, [0, top, c.standoff]);
-            if (s < 0.1) {
-                const u = smooth(s / 0.1);
-                this.pos = lerp(k.from, [roof[0], top, roof[2]], u);
-            } else if (s < 0.4) {
-                const u = smooth((s - 0.1) / 0.3);
-                this.pos = lerp([roof[0], top, roof[2]], above, u);
-            } else {
-                const u = smooth((s - 0.4) / 0.6);
-                const end = hang(c.rise * c.loopsToTop);
-                this.pos = lerp(above, end, u);
-            }
+            const end = hang(c.rise * c.loopsToTop);
+            const v0 = c.rise / c.loop, T3 = 0.65 * c.onTop;
+            const h = smooth(s / 0.45);
+            const from = k.from;
+            let y;
+            if (s < 0.35) y = from[1] + (top - from[1]) * smooth(s / 0.12);
+            else y = hermite(top, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
+            this.pos = [from[0] + (end[0] - from[0]) * h, y, from[2] + (end[2] - from[2]) * h];
             if (done('on_top', c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
         } else if (k.phase === 'off_bottom') {
             const s = smooth(k.t / c.offBottom);
@@ -815,3 +812,10 @@ export class Controller {
 }
 
 function headingOfQ2(q) { const f = qRot(q, [0, 0, 1]); return headingOf(f[0], f[2]); }
+
+/** Cubic Hermite from a to b with end slopes ma and mb (per unit of t), t from 0 to 1. */
+function hermite(a, b, ma, mb, t) {
+    t = clamp(t, 0, 1);
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * b + (t3 - t2) * mb;
+}

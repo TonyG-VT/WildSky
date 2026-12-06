@@ -273,7 +273,8 @@ function clickAt(x, y, type) {
     const to = cam.screenToWorld(x, y, 200);
     const w = ctx.sim.w;
     const hit = w.ray([from.x, from.y, from.z], [to.x, to.y, to.z], CAM_MASK | G.BARREL | G.THIN);
-    hook.lastClick = { x, y, type, hit: hit.hit ? { tag: w.tagOf(hit.id), point: hit.point } : null };
+    hook.clicks = (hook.clicks ?? 0) + 1;
+    hook.lastClick = { n: hook.clicks, x, y, type, hit: hit.hit ? { tag: w.tagOf(hit.id), point: hit.point } : null };
     if (!hit.hit) return;
     const tag = w.tagOf(hit.id);
     const kind = tag === 'barrel' ? 'barrel' : tag === 'trellis' || tag === 'trellis-rail' ? 'trellis' : 'ground';
@@ -358,6 +359,30 @@ Object.assign(hook, {
         return { t: ctx.sim.t, pos: ch.pos, mode: ch.mode, frame: ch.frame.id, task: ch.task?.kind ?? null, route: ctx.pl.route ? ctx.pl.route.state : null, events: ctx.pl.events.slice(-5), cam: ctx.camPose, yaw: ch.yaw };
     },
     cost() { return cost.slice(); },
+    /** A spot of open ground 2 to 8 m from the child that the camera sees unhidden and the child can reach, with
+     * where it is on the canvas (for the mouse and touch checks). */
+    pickGround(seed) {
+        let a = seed >>> 0;
+        const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+        const ch = ctx.ch, w = ctx.sim.w, cam = camera.camera;
+        const W = canvas.clientWidth, H = canvas.clientHeight;
+        for (let tries = 0; tries < 400; tries++) {
+            const ang = rnd() * Math.PI * 2, r = 2 + rnd() * 6;
+            const p = [ch.pos[0] + Math.cos(ang) * r, 0, ch.pos[2] + Math.sin(ang) * r];
+            const v = cam.worldToScreen(new pc.Vec3(p[0], p[1], p[2]));
+            const toP = [p[0] - camera.getPosition().x, p[1] - camera.getPosition().y, p[2] - camera.getPosition().z];
+            const fwd = camera.forward;
+            if (toP[0] * fwd.x + toP[1] * fwd.y + toP[2] * fwd.z <= 0.5) continue;
+            if (v.x < 120 || v.x > W - 120 || v.y < 160 || v.y > H - 80) continue;
+            const from = cam.screenToWorld(v.x, v.y, cam.nearClip), to = cam.screenToWorld(v.x, v.y, 200);
+            const hit = w.ray([from.x, from.y, from.z], [to.x, to.y, to.z], CAM_MASK | G.BARREL | G.THIN);
+            if (!hit.hit || w.tagOf(hit.id) !== 'ground' || Math.hypot(hit.point[0] - p[0], hit.point[2] - p[2]) > 0.05) continue;
+            const res = ctx.pl.nav('world').findPath({ x: ch.pos[0], y: ch.pos[1], z: ch.pos[2] }, { x: p[0], y: 0, z: p[2] });
+            if (!res || !res.reachedGoal) continue;
+            return { x: v.x, y: v.y, point: p };
+        }
+        return null;
+    },
     /** Where a world point is on the canvas, in CSS pixels (for the mouse and touch checks). */
     screenOf(p) { const v = camera.camera.worldToScreen(new pc.Vec3(p[0], p[1], p[2])); return { x: v.x, y: v.y, z: v.z }; },
     paused: false,

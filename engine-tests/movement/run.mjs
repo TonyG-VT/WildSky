@@ -50,7 +50,12 @@ async function openPage(browserType, { touch = false, query = '?mode=manual' } =
     return { browser, context, page, log, info };
 }
 
-const report = { started: new Date().toISOString(), load: load(), runs: {}, logs: [] };
+// each step adds to the last results (a step run alone keeps the others'); --fresh starts over
+const prevFile = path.join(OUT, 'results.json');
+const report = !args.includes('--fresh') && fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, 'utf8')) : { started: new Date().toISOString(), runs: {}, logs: [] };
+report.load = load();
+report.runs = report.runs ?? {};
+report.logs = report.logs ?? [];
 const crypto = await import('node:crypto');
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const save = () => fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(report, null, 1));
@@ -118,20 +123,19 @@ if (ONLY.has('input')) {
         const { browser, page } = await openPage(chromium, { touch, query: '?mode=live&ferry=still' });
         await page.evaluate(() => { __move.live({ ferry: 'still' }, 'ob-start'); });
         await page.waitForTimeout(600);
-        // spots on the ground ahead, as the camera sees them
-        const spots = [[73, 4], [69, 6], [74, 1.5], [71, 8], [67, 3], [73, 9], [70, 2], [75, 6], [68, 8], [72, 5]];
+        // spots of open ground the camera sees, picked in the page (seeded), clicked or tapped where they show
         for (let k = 0; k < (touch ? 10 : 5); k++) {
-            const [x, z] = spots[k];
-            const scr = await page.evaluate(([x, z]) => { const cam = window.pc ? null : null; return __move.screenOf([x, 0, z]); }, [x, z]);
-            if (touch) await page.touchscreen.tap(scr.x, scr.y); else await page.mouse.click(scr.x, scr.y);
-            await page.waitForTimeout(120);
-            const st0 = await page.evaluate(() => __move.state());
-            const started = st0.route !== null || st0.events.some((e) => e.type === 'route');
-            // wait for it to arrive
+            const pick = await page.evaluate((seed) => __move.pickGround(seed), 100 + k);
+            if (!pick) { (touch ? out.touch : out.mouse).push({ k, started: false, why: 'no visible spot' }); continue; }
+            const clicksBefore = await page.evaluate(() => __move.clicks ?? 0);
+            if (touch) await page.touchscreen.tap(pick.x, pick.y); else await page.mouse.click(pick.x, pick.y);
+            await page.waitForTimeout(150);
+            const lc = await page.evaluate(() => __move.lastClick);
+            const registered = (lc?.n ?? 0) > clicksBefore && lc.hit && Math.hypot(lc.hit.point[0] - pick.point[0], lc.hit.point[2] - pick.point[2]) < 0.06;
             await page.waitForFunction(() => __move.state().route === null, null, { timeout: 30000 }).catch(() => {});
             const st = await page.evaluate(() => __move.state());
-            const d = Math.hypot(st.pos[0] - x, st.pos[2] - z);
-            (touch ? out.touch : out.mouse).push({ x, z, started, d: +d.toFixed(3), press: await page.evaluate(() => __move.lastPress), click: await page.evaluate(() => __move.lastClick) });
+            const d = Math.hypot(st.pos[0] - pick.point[0], st.pos[2] - pick.point[2]);
+            (touch ? out.touch : out.mouse).push({ k, at: pick.point.map((v) => +v.toFixed(2)), screen: [Math.round(pick.x), Math.round(pick.y)], started: registered, d: +d.toFixed(3), press: await page.evaluate(() => __move.lastPress) });
         }
         if (!touch) {
             // a drag turns the camera and doesn't walk

@@ -101,24 +101,26 @@ export const FILMS = {
         },
     },
     ferry: {
-        sim: { ferry: 'lurch', lurchAt: 14 },
+        sim: { ferry: 'lurch', lurchAt: 33 },
         *run(ctx) {
+            const F = ctx.sim.ferry;
+            const go = function* (text, spot, hold = 20) {
+                ctx.caption = text;
+                ctx.step({ click: { kind: 'ground', point: toWorld(F.pose, spot), frame: 'ferry' } }); yield;
+                yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 20);
+                yield* say(ctx, text, hold);
+            };
             ctx.place('deck-aft');
             yield* say(ctx, 'On the sailing ferry: standing still, carried by the deck', 60 * 3);
             ctx.caption = 'Walking on the deck while it sails';
-            for (const [n, d] of [[100, [1, 0]], [60, [0, -1]], [140, [1, 0]]]) for (let i = 0; i < n; i++) { ctx.step({ keysLocal: d }); yield; }
-            ctx.caption = 'Into the cabin: the camera comes closer';
-            for (const [n, d] of [[120, [1, 0]], [80, [0, 1]], [100, [-1, 0]]]) for (let i = 0; i < n; i++) { ctx.step({ keysLocal: d }); yield; }
-            ctx.caption = 'Out again';
-            for (const [n, d] of [[100, [-1, 0]], [60, [0, -1]]]) for (let i = 0; i < n; i++) { ctx.step({ keysLocal: d }); yield; }
-            yield* say(ctx, 'A gust lurches the deck; the child jumps as it hits', 20);
-            while (ctx.sim.t < 14.2) { ctx.step({ keys: null }); yield; }
+            for (const [n, d] of [[100, [1, 0]], [70, [0, 1]], [120, [-1, 0]]]) for (let i = 0; i < n; i++) { ctx.step({ keysLocal: d }); yield; }
+            yield* go('Into the cabin: the camera comes closer', [3.2, 0, 0.3], 40);
+            yield* go('Out of the cabin again', [-1.2, 0, -1.2], 20);
+            yield* say(ctx, 'A gust lurches the deck; the child jumps as it hits', 0);
+            while (ctx.sim.t < 33.15) { ctx.step({ keys: null }); yield; }
             ctx.step({ jump: true }); yield;
-            yield* say(ctx, 'A gust lurches the deck; the child jumps as it hits', 120);
-            ctx.caption = 'Up the steps to the stern';
-            ctx.step({ click: { kind: 'ground', point: toWorld(ctx.sim.ferry.pose, [-5.5, 0.6, 0]), frame: 'ferry' } }); yield;
-            yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 20);
-            yield* say(ctx, 'Up the steps to the stern', 40);
+            yield* say(ctx, 'A gust lurches the deck; the child jumps as it hits', 150);
+            yield* go('Up the steps to the stern', [-5.5, 0.6, 0], 50);
         },
     },
     dock: {

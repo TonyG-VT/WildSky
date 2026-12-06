@@ -43,7 +43,8 @@ export class Ctx {
         const dp = sim.drawnPose(sim.t);
         const moving = Math.hypot(ch.vel[0], ch.vel[2]) > 0.05 || !!ch.task;
         this.drawn = dp;
-        this.camPose = this.cam.update(dt, { pos: dp.camPos, yaw: dp.yaw, frame: ch.frame, framePose: dp.framePose, moving }, input);
+        const focus = ch.task?.kind === 'push' ? this.sim.course.barrel.centre() : null;
+        this.camPose = this.cam.update(dt, { pos: dp.camPos, yaw: dp.yaw, frame: ch.frame, framePose: dp.framePose, moving, focus }, input);
         return this.camPose;
     }
     /** One physics step with these controls: keys (world direction) or keysLocal (frame direction), run, jump,

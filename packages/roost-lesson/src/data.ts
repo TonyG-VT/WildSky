@@ -277,7 +277,6 @@ export const EVENT_TYPES = [
   'chime',
   'plate',
   'board',
-  'nod',
   'huff',
   'chirp',
   'wiggle',

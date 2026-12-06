@@ -162,8 +162,12 @@ test('counting all from one is right while every home one is in view; leaving on
   assert.equal(d.L.record().attempts.at(-1)?.codes[0], 'missed-one');
   const mark2 = d.events.length;
   d.count('count-all');
+  // counted home Gearlings hold still, a glint on each key; no habit plays during the count (DP7)
+  assert.equal(d.since(mark2).filter((e) => e.type === 'glint' && e['on'] === true).length, 4);
+  assert.ok(!d.since(mark2).some((e) => (e.type as string) === 'nod'));
   d.until(() => d.phase() !== 'turn');
   assert.equal(d.since(mark2).filter((e) => e.type === 'land').length, 2);
+  assert.ok(d.snap().gearlings.every((g) => !g.glint), 'the glints clear when the count ends');
 });
 
 test('counting a home one again leaves a gap: the newcomer peeks at the empty perch below and hops back', () => {

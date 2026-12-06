@@ -1112,6 +1112,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     const c = S.count;
     S.count = null;
     S.litThisCount = [];
+    clearGlints();
     if (!turn) return;
     let code: Code | null = null;
     if (c && c.firstNewcomer !== null) code = countCode({ start: c.start, perchedTaps: c.perchedTaps, home: c.home, covered: c.covered, first: c.firstNewcomer });
@@ -1132,6 +1133,13 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       const kind: LineKindId = h.outcome === 'bump' ? (h.muffled ? 'rafi.bump-hidden' : 'rafi.bump') : h.outcome === 'gap' ? 'rafi.gap' : 'rafi.no-perch';
       say(kind, null, { delay: TIMES.reactionDelayMs });
       S.lastRafiReactAt = S.clock;
+    }
+  }
+
+  function clearGlints(): void {
+    for (const id of GEARLINGS) if (S.g[id].glint) {
+      S.g[id].glint = false;
+      emit('glint', { id, on: false });
     }
   }
 
@@ -1612,6 +1620,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
     S.count = null;
     S.litThisCount = [];
     S.boardGlow = false;
+    clearGlints();
     saveNow('turn-done');
     if (gustDue()) {
       startBeat('gust', { then: 'after-turn' });
@@ -2340,6 +2349,7 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       const n = id === 'board' ? home() : 5;
       S.count = { id: ++S.countSeq, start: id === 'board' ? 'board' : 'cover5', next: n + 1, perchedTaps: [], firstNewcomer: null, home: home(), covered: S.cover.down };
       S.litThisCount = [];
+      clearGlints();
       if (turn.firstCount === null) turn.firstCount = S.count.id;
       turn.opened = true;
       noteAction(true);
@@ -2373,7 +2383,12 @@ export function createRoostLesson(options: LessonOptions = {}): RoostLesson {
       turn.opened = true;
       noteAction(true);
       emit('number', { id, n, by: 'child' });
-      emit('nod', { id });
+      // a counted Gearling holds perfectly still; a glint on its key shows it has had its turn (DP7, fixed after
+      // the final critic: its little habits come only after a count)
+      if (!g.glint) {
+        g.glint = true;
+        emit('glint', { id, on: true });
+      }
       say('sky.count', Math.min(n, 11));
       return answer({ n });
     }

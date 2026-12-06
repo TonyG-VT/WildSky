@@ -69,12 +69,12 @@ const quote = (t) => `<span style="font-style:italic">“${t}”</span>`;
 
 async function windmillDesign() {
   const d = path.join(SH, 'windmill');
-  const hero = path.join(d, 'design-picture.jpg'); const island = path.join(d, 'water-across-the-island.jpg');
+  const hero = path.join(d, 'whole-mill.png'); const island = path.join(d, 'water-across-the-island.jpg');
   if (!have(hero, island)) return null;
   let h = title('The Crooked Windmill: a windmill and watermill in one', 'Your picks, E\'s big mill and D\'s fall, with its water bubbling up from within the island. For the people who model it.');
   const hb = { x: 96, y: 270, w: 2300, h: 1290 };
   const ph = await plate(hero, hb);
-  h += ph.html + cap(hb.x + hb.w / 2, hb.y + hb.h + 14, 'The design picture', 'the mill on a piece of its hilltop: the spring, the water wheel, the channel and the scaffold', hb.w);
+  h += ph.html + cap(hb.x + hb.w / 2, hb.y + hb.h + 14, 'The whole mill', 'on a piece of its hilltop, the same mill as the flat views: the spring, the water wheel, the channel and the scaffold', hb.w);
   const ib = { x: 2450, y: 270, w: 1294, h: 724 };
   const pi = await plate(island, ib);
   h += pi.html + cap(ib.x + ib.w / 2, ib.y + ib.h + 14, 'The water\'s whole way', 'up from the spring, onto the wheel, across the island, over the edge', ib.w);
@@ -153,12 +153,12 @@ async function windmillSpring() {
 
 async function ferryOutside() {
   const d = path.join(SH, 'ferry');
-  const hero = path.join(d, 'design-picture.jpg'); const sr = path.join(d, 'side-right.png'); const sl = path.join(d, 'side-left.png');
+  const hero = path.join(d, 'whole-ferry.png'); const sr = path.join(d, 'side-right.png'); const sl = path.join(d, 'side-left.png');
   if (!have(hero, sr, sl)) return null;
   let h = title('Captain Gale\'s sky-ferry: from outside', 'Your pick C1, a small galleon under a big patched balloon, with the balloon raised up and back so the sky shows from the deck.');
   const hb = { x: 96, y: 270, w: 2060, h: 1330 };
   const ph = await plate(hero, hb);
-  h += ph.html + cap(hb.x + hb.w / 2, hb.y + hb.h + 14, 'The design picture', 'from its front-right quarter', hb.w);
+  h += ph.html + cap(hb.x + hb.w / 2, hb.y + hb.h + 14, 'The whole ferry', 'from its front-right quarter, the same ferry as the flat views', hb.w);
   const sx = 2200; const sw = 1544; const sh = 560;
   const p1 = await plate(sr, { x: sx, y: 270, w: sw, h: sh });
   const p2 = await plate(sl, { x: sx, y: 270 + sh + 130, w: sw, h: sh });

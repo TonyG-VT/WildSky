@@ -34,9 +34,9 @@
    "wheel.png": "codex-mill/out/wheel.png",
    "spring.png": "codex-mill/out/spring.png",
    "sail.png": "codex-mill/out/sail.png",
-   "whole-mill-flat-finish.png": "codex-mill/out/hero.png",
    "spring-A-beads-of-light.jpg": "gen/mill/spring-A.jpg",
-   "spring-B-glow-only.jpg": "gen/mill/spring-B.jpg"
+   "spring-B-glow-only.jpg": "gen/mill/spring-B.jpg",
+   "whole-mill.png": "codex-mill/out/hero.png"
   }
  },
  "ferry": {

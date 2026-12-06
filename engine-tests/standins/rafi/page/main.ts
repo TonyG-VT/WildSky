@@ -76,8 +76,22 @@ async function main(): Promise<void> {
         m.diffuse = new pc.Color(r, g, b); m.gloss = 1 - rough; m.metalness = 0; m.useMetalness = true; m.update();
         return m;
     };
+    // The floor: metre squares in two greys with a fine line every 10 cm, so a foot that slides shows.
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 1024;                       // one tile is 2 m x 2 m
+    const g2 = tile.getContext('2d') as CanvasRenderingContext2D;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+        g2.fillStyle = (i + j) % 2 ? '#8b9186' : '#7c8378';
+        g2.fillRect(i * 512, j * 512, 512, 512);
+    }
+    g2.strokeStyle = 'rgba(40,46,40,0.35)'; g2.lineWidth = 2;
+    for (let k = 0; k <= 20; k++) { const x = k * 51.2; g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, 1024); g2.moveTo(0, x); g2.lineTo(1024, x); g2.stroke(); }
+    const floorTex = new pc.Texture(device, { width: 1024, height: 1024, format: pc.PIXELFORMAT_SRGBA8, mipmaps: true, addressU: pc.ADDRESS_REPEAT, addressV: pc.ADDRESS_REPEAT, anisotropy: 8 });
+    floorTex.setSource(tile);
+    const floorMat = mat(1, 1, 1, 0.9);
+    floorMat.diffuseMap = floorTex; floorMat.diffuseMapTiling = new pc.Vec2(20, 20); floorMat.update();
     const ground = new pc.Entity('ground');
-    ground.addComponent('render', { type: 'plane', material: mat(0.47, 0.5, 0.46), castShadows: false, receiveShadows: true });
+    ground.addComponent('render', { type: 'plane', material: floorMat, castShadows: false, receiveShadows: true });
     ground.setLocalScale(40, 1, 40);
     app.root.addChild(ground);
 
@@ -173,8 +187,12 @@ async function main(): Promise<void> {
     const tip = new pc.Vec3();
     const slateN = new pc.Vec3();
     /** Pose Rafi `t` seconds into a clip, place the stick, and draw what the chalk draws. Returns what it measured. */
-    const step = (name: string, t: number, strokeKey: string): Record<string, unknown> => {
+    const step = (name: string, t: number, strokeKey: string, travelM = 0, follow = false): Record<string, unknown> => {
+        // an in-place cycle is moved by the game at the clip's own travel speed: here, along his facing (+X)
+        const yaw = (o.station.yawDeg * Math.PI) / 180;
+        rafiPlace.setLocalPosition(o.station.at[0] + Math.cos(yaw) * travelM, o.station.at[1], o.station.at[2] - Math.sin(yaw) * travelM);
         pose(name, t);
+        if (follow && lastAsk) setCamera(lastAsk);
         const f = facts.get(name);
         const held = f ? heldAt(f, t) : (state['stickHeld'] as boolean | undefined) ?? false;
         const out: Record<string, unknown> = { clip: name, t, held };
@@ -201,7 +219,9 @@ async function main(): Promise<void> {
     };
 
     const tmp = new pc.Vec3();
+    let lastAsk: CameraAsk | null = null;
     const setCamera = (ask: CameraAsk): void => {
+        lastAsk = ask;
         const base = ask.frame === 'board' ? boardRoot : ask.frame === 'rafi' ? rafi : null;
         const eye = new pc.Vec3(...ask.eye), target = new pc.Vec3(...ask.target);
         if (base) {
@@ -224,6 +244,8 @@ async function main(): Promise<void> {
         clearMarks: (): void => { for (const c of [...marks.children]) c.destroy(); last = null; },
         holdStick: (held: boolean): void => { state['stickHeld'] = held; },
         headAt: (): number[] => { const p = head.getPosition(); return [p.x, p.y, p.z]; },
+        /** Where named joints are in the world, as the last step left them (metres). */
+        where: (names: string[]): number[][] => names.map((n) => { const p = need(rafi, n).getPosition(); return [p.x, p.y, p.z]; }),
         rafiScale: (): number[] => { const s = socket.getWorldTransform().getScale(tmp); return [s.x, s.y, s.z]; },
         stickSize: (): number[] => {
             const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

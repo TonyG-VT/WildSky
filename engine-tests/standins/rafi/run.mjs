@@ -3,7 +3,8 @@
 //
 //   node engine-tests/standins/rafi/run.mjs --rafi RAFI.glb --stick STICK.glb [--board BOARD.glb] \
 //        --plan PLAN.json --out DIR --name NAME [--camera station|board|close|body|feet|head|JSON] \
-//        [--station "x,y,z,yawDeg"] [--board-pose "x,y,z,yawDeg"] [--fps 30] [--size 1920x1080] [--stills]
+//        [--station "x,y,z,yawDeg"] [--board-pose "x,y,z,yawDeg"] [--motion RAFI.motion.json] [--fps 30]
+//        [--size 1920x1080] [--stills]
 //
 //   --station      Rafi's origin and yaw in the BOARD's frame (metres, degrees about +Y; his file faces +X).
 //                  Left out: where today's game file's chalk clips expect the board (props.json, tally-area's
@@ -14,8 +15,17 @@
 //                    { "clip": "idle", "from": 0, "to": 1.5 }         part of one
 //                    { "clip": "chalk_hold", "from": 0, "to": 0.4, "stick": true }   stick: is it in his hand in a
 //                                                                     clip whose extras don't say (idle: false)
+//                    { "clip": "walk", "loops": 2, "travel": true, "follow": true }   a looping clip played twice,
+//                                                                     Rafi moved at the clip's recorded travel speed
+//                                                                     (--motion, travel_speed_mps), the camera
+//                                                                     keeping its place beside him
 //                    { "camera": "close" }                            cut to another view (a preset or an object)
 //   --stills       no film: one picture per step, at its "at" second (or its middle), named NAME-NN-CLIP.png
+//   --foot-lock    no film: for every travelling step, measure in the engine how far each planted boot's ball
+//                  joint (L_ToeBase, R_ToeBase) moves over the floor while the motion record says the ball is
+//                  locked (--motion: each foot's contacts, from foot_flat to toe_pivot, or the whole contact),
+//                  with Rafi moved at the clip's recorded speed. Writes DIR/NAME.footlock.json; fails over 3 mm,
+//                  the kit's own limit for a locked point.
 //
 // It writes DIR/NAME.mp4 (or the stills), DIR/NAME.json (what it measured on every frame: is the stick held,
 // how far the chalk's tip is off the slate during a stroke, how far the stick leans from square, the stick's
@@ -43,10 +53,11 @@ const CAMERAS = {
 };
 
 function args() {
-    const a = process.argv.slice(2), o = { fps: 30, size: '1920x1080', camera: 'station', stills: false };
+    const a = process.argv.slice(2), o = { fps: 30, size: '1920x1080', camera: 'station', stills: false, footLock: false };
     for (let i = 0; i < a.length; i++) {
         const k = a[i];
         if (k === '--stills') o.stills = true;
+        else if (k === '--foot-lock') o.footLock = true;
         else if (k.startsWith('--')) o[k.slice(2).replace(/-([a-z])/g, (_m, c) => c.toUpperCase())] = a[++i];
         else throw new Error(`what is ${k}?`);
     }
@@ -65,6 +76,7 @@ const o = args();
 const [W, H] = o.size.split('x').map(Number);
 const fps = Number(o.fps);
 const plan = JSON.parse(fs.readFileSync(o.plan, 'utf8'));
+const motion = o.motion ? JSON.parse(fs.readFileSync(o.motion, 'utf8')) : null;
 const outDir = path.resolve(o.out);
 const work = path.join(outDir, `${o.name}-frames`);
 fs.rmSync(work, { recursive: true, force: true });
@@ -120,6 +132,45 @@ try {
     if (!info.webgpu) throw new Error(`the page drew with ${info.deviceType}, not WebGPU`);
 
     await page.evaluate((c) => window.__rafi.setCamera(c), cameraOf(o.camera));
+    if (o.footLock) {
+        if (!motion) throw new Error('--foot-lock needs --motion');
+        const LOCK_MM = 3.0, results = [];
+        for (const s of plan.filter((x) => x.clip && x.travel)) {
+            const rec = motion.actions?.[s.clip];
+            if (!rec?.feet) throw new Error(`the motion record has no feet for ${s.clip}`);
+            const [e0, e1] = rec.export_frames, period = (e1 - e0), speed = rec.travel_speed_mps;
+            for (const side of ['L', 'R']) {
+                for (const c of rec.feet[side].contacts) {
+                    // The ball of the foot is locked from the moment the boot lies flat until the toes themselves start
+                    // to pivot (then the toe tip is the locked point, and the ball joint is meant to rise and move);
+                    // a contact with no such events is taken whole. Frames run on across the loop's seam.
+                    const ev = c.events_frame ?? {};
+                    const from = ev.foot_flat ?? ev.heel_strike ?? c.start_frame;
+                    let to = ev.toe_pivot ?? ev.heel_off ?? ev.toe_off ?? c.end_frame;
+                    while (to < from) to += period;
+                    const pts = [];
+                    for (let f = Math.ceil(from); f <= Math.floor(to); f++) {
+                        const played = (f - e0) / rec.fps;                       // seconds since the clip's start, unwrapped
+                        const t = (((f - e0) % period) + period) % period / rec.fps;
+                        await page.evaluate(([cl, tt, tr]) => window.__rafi.step(cl, tt, 'lock', tr, false), [s.clip, t, speed * played]);
+                        const [p] = await page.evaluate((n) => window.__rafi.where(n), [`${side}_ToeBase`]);
+                        pts.push({ frame: f, x: p[0], y: p[1], z: p[2] });
+                    }
+                    const mx = pts.reduce((a2, p) => a2 + p.x, 0) / pts.length, mz = pts.reduce((a2, p) => a2 + p.z, 0) / pts.length;
+                    const drift = Math.max(...pts.map((p) => Math.hypot(p.x - mx, p.z - mz))) * 1000;
+                    const lift = (Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y))) * 1000;
+                    results.push({ clip: s.clip, foot: side, frames: [Math.ceil(from), Math.floor(to)], samples: pts.length, speedMps: speed, driftMm: +drift.toFixed(2), ballHeightRangeMm: +lift.toFixed(2) });
+                }
+            }
+        }
+        const worst = Math.max(...results.map((r) => r.driftMm));
+        fs.writeFileSync(path.join(outDir, `${o.name}.footlock.json`), JSON.stringify({ engine: info.engine, device: info.deviceType, rafi: path.resolve(o.rafi), limitMm: LOCK_MM, worstMm: worst, results, outsideRequests: outside, problems }, null, 1));
+        for (const r of results) console.log(`  ${r.driftMm <= LOCK_MM ? 'ok  ' : 'FAIL'} ${r.clip} ${r.foot} frames ${r.frames[0]}-${r.frames[1]} (${r.samples} samples at ${r.speedMps} m/s): the planted ball joint moves ${r.driftMm} mm over the floor`);
+        console.log(`foot lock in ${info.engine} on ${info.deviceType}: worst ${worst} mm (limit ${LOCK_MM} mm): ${worst <= LOCK_MM ? 'PASS' : 'FAIL'}`);
+        fs.rmSync(work, { recursive: true, force: true });
+        await browser.close();
+        process.exit(worst <= LOCK_MM && !outside.length && !problems.length ? 0 : 1);
+    }
     const rows = [];
     let n = 0, stepNo = 0;
     const shoot = async (file) => {
@@ -141,10 +192,17 @@ try {
             await shoot(path.join(outDir, `${o.name}-${String(stepNo).padStart(2, '0')}-${s.clip}.png`));
             continue;
         }
-        const count = Math.max(1, Math.round((to - from) * fps));
+        const loops = s.loops ?? 1;
+        let speed = 0;
+        if (s.travel) {
+            speed = motion?.actions?.[s.clip]?.travel_speed_mps;
+            if (typeof speed !== 'number') throw new Error(`"travel" needs --motion with a travel_speed_mps for ${s.clip}`);
+        }
+        const count = Math.max(1, Math.round((to - from) * loops * fps));
         for (let i = 0; i < count; i++) {
-            const t = from + i / fps;
-            const row = await page.evaluate(([c, tt, k]) => window.__rafi.step(c, tt, k), [s.clip, t, `s${stepNo}`]);
+            const played = i / fps;
+            const t = from + (loops > 1 ? played % (to - from) : played);
+            const row = await page.evaluate(([c, tt, k, tr, fo]) => window.__rafi.step(c, tt, k, tr, fo), [s.clip, t, `s${stepNo}`, speed * played, Boolean(s.follow)]);
             rows.push({ frame: n, filmS: n / fps, ...row });
             await shoot(path.join(work, `${String(n).padStart(5, '0')}.png`));
             n++;

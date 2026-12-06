@@ -130,7 +130,7 @@ export function buildCourse(world, { trellisGlb = null, barrelGlb = null, ferry 
         C.block('thin-ledge', x - 1.2, x + 1.2, 6, 6.2, 1.0, { colour: RED });
         C.spots['thin-ledge'] = { pos: [x, 0, 3.5], yaw: 0 };
         x += 3;
-        C.block('rail', x - 1.2, x + 1.2, 6, 6.06, 1.0, { colour: RED, tag: 'rail' });
+        C.block('rail', x - 1.2, x + 1.2, 6, 6.06, 1.0, { colour: RED, tag: 'rail', group: G.THIN });
         C.spots['rail'] = { pos: [x, 0, 3.5], yaw: 0 };
         x += 3;
         // the jump stand: a 2 m platform with a free edge toward +z, and the 4 m drop beside it
@@ -205,10 +205,11 @@ export function buildCourse(world, { trellisGlb = null, barrelGlb = null, ferry 
         // the pen: a closed fence, 1 m tall, thin
         {
             const x0 = ox + 2, x1 = ox + 7, z0 = oz + 22, z1 = oz + 27;
-            C.block('pen-s', x0, x1, z0, z0 + 0.06, 1.0, { colour: RED, tag: 'rail' });
-            C.block('pen-n', x0, x1, z1 - 0.06, z1, 1.0, { colour: RED, tag: 'rail' });
-            C.block('pen-w', x0, x0 + 0.06, z0, z1, 1.0, { colour: RED, tag: 'rail' });
-            C.block('pen-e', x1 - 0.06, x1, z0, z1, 1.0, { colour: RED, tag: 'rail' });
+            // a thin fence: the child bumps into it, the camera passes over and through it (G.THIN)
+            C.block('pen-s', x0, x1, z0, z0 + 0.06, 1.0, { colour: RED, tag: 'rail', group: G.THIN });
+            C.block('pen-n', x0, x1, z1 - 0.06, z1, 1.0, { colour: RED, tag: 'rail', group: G.THIN });
+            C.block('pen-w', x0, x0 + 0.06, z0, z1, 1.0, { colour: RED, tag: 'rail', group: G.THIN });
+            C.block('pen-e', x1 - 0.06, x1, z0, z1, 1.0, { colour: RED, tag: 'rail', group: G.THIN });
             C.pen = { x0, x1, z0, z1 };
         }
         C.block('ob-tall', ox + 22, ox + 25, oz + 22, oz + 25, 2.0, { colour: RED });

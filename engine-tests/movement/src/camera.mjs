@@ -152,7 +152,9 @@ export class FollowCamera {
         const hardLen = pick.hard, softLen = pick.soft;
         // outdoors, a boom blocked by more than half a metre swings the camera round behind the child
         this.blocked = softLen < full - 0.5 && this.indoor < 0.5;
-        const boomTo = Math.min(softLen, hardLen, full);
+        // the wider sphere only looks ahead: it never pulls the boom under 1.2 m by itself (grazing a wall's end
+        // it would bring the camera to the child's head); only the hard limit may
+        const boomTo = Math.min(Math.max(softLen, Math.min(1.2, full)), hardLen, full);
         const wk = 7;   // rad/s: settles in about half a second
         this.distVel = this.distVel ?? 0;
         this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;
@@ -160,7 +162,8 @@ export class FollowCamera {
         // the hard limit keeps the camera's 0.18 m ball plus 8 cm off everything; the boom may pass it by up to
         // 12 cm while the spring pulls in (still 14 cm clear), so a small intrusion eases in instead of snapping
         if (this.dist > hardLen + 0.12) { this.dist = hardLen + 0.12; this.distVel = Math.min(0, this.distVel); this.clamped = (this.clamped ?? 0) + 1; }
-        const camL = add(lookL, mul(dirL, this.dist));
+        // never inside the child: closer than 0.6 m to the look point, the camera lifts above its head instead
+        const camL = add(add(lookL, mul(dirL, this.dist)), [0, Math.max(0, 0.6 - this.dist), 0]);
         const pos = toWorld(lv, camL);
         this.pose = { pos, look: lookW, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -pitch };
         return this.pose;

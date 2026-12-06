@@ -35,7 +35,7 @@ import time
 
 CLT = "/Library/Developer/CommandLineTools"
 ALLOWED_REPO = "tonyg-vt/aetherwild"
-ALLOWED_URL = re.compile(r"github\.com[:/]+tonyg-vt/aetherwild(\.git)?/*$", re.I)
+ALLOWED_URL = re.compile(r"github\.com[:/]+tonyg-vt/(aetherwild|riverheart)(\.git)?/*$", re.I)
 
 HOOK_CANARY_TOOL = "mcp__netlify__netlify-user-services-reader"
 HOOK_CANARY_TEXT = "guard-canary-hook"

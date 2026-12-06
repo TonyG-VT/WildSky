@@ -59,7 +59,15 @@ async function start() {
     const refs = { skywright: new Reference(glbs.skywright), rafi: new Reference(glbs.rafi) };
     const stage = new Stage(app, device, containers, glbs);
     const make = (id, label) => new Character(app, containers[id], glbs[id], label || id);
-    const ctx = { pc, app, device, glbs, containers, refs, stage, make, M };
+    // comparison files loaded only when a part asks for them (the feet-fixed test builds)
+    const EXTRA = { sky_full: '/compare/feetfix/sky_full.glb', rafi_full: '/compare/feetfix/rafi_full.glb' };
+    const ensure = async (id) => {
+        if (containers[id]) return;
+        if (!EXTRA[id]) throw new Error(`no model ${id}`);
+        const [glb, container] = await Promise.all([readGlb(EXTRA[id]), loadContainer(app, EXTRA[id], id + '.glb')]);
+        glbs[id] = glb; containers[id] = container; refs[id] = new Reference(glb);
+    };
+    const ctx = { pc, app, device, glbs, containers, refs, stage, make, ensure, M };
     P.ctx = ctx;
     P.run = async (part, args = {}) => {
         const fn = parts[part];

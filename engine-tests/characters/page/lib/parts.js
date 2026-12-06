@@ -109,3 +109,134 @@ export async function debug_lean(ctx, { id = 'skywright', clip = 'walk', frame =
     a.root.destroy(); b.root.destroy();
     return out;
 }
+
+/** Debug: the sole data each file gives (how many bottom points, the rigid ones' spread and rest tilt). */
+export async function debug_soles(ctx, { ids = ['skywright', 'rafi', 'sky_full', 'rafi_full'] } = {}) {
+    const { Sole } = await import('./ik.js');
+    const out = {};
+    for (const id of ids) {
+        await ctx.ensure(id).catch(() => {});
+        const ch = ctx.make(id, id + '-soles');
+        for (const s of ['L', 'R']) {
+            const sole = new Sole(ch, s);
+            const rigid = sole.bottom.filter((b) => !b.onToe && b.wf >= 0.9).map((b) => ch.bindPos(b.v));
+            const xs = rigid.map((p) => p[0]), zs = rigid.map((p) => p[2]), ys = rigid.map((p) => p[1]);
+            const all = sole.bottom.map((b) => ch.bindPos(b.v));
+            out[`${id}.${s}`] = { boot: sole.boot.length, bottom: sole.bottom.length, onToe: sole.bottom.filter((b) => b.onToe).length, rigid: rigid.length,
+                spreadX: M.round(Math.max(...xs) - Math.min(...xs), 3), spreadZ: M.round(Math.max(...zs) - Math.min(...zs), 3), spreadY: M.round(Math.max(...ys) - Math.min(...ys), 4),
+                allX: [M.round(Math.min(...all.map((p) => p[0])), 3), M.round(Math.max(...all.map((p) => p[0])), 3)], restTiltDeg: M.round(sole.restTiltDeg, 2) };
+        }
+        ch.root.destroy();
+    }
+    return out;
+}
+
+/** Debug: frame by frame, one foot of one walk on flat ground. */
+export async function debug_walk(ctx, { id = 'sky_full', side = 'L', frames = 150, slope = 0, dir = 'up', clip = 'walk' } = {}) {
+    await ctx.ensure(id).catch(() => {});
+    const { SlopeScene } = await import('./p2.js');
+    const { Sole, P } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dbg');
+    ch.lean();
+    const sc = new SlopeScene(ctx, ch, { slope, dir, clip });
+    const sole = new Sole(ch, side);
+    const rows = [];
+    let prev = null;
+    for (let i = 0; i < frames; i++) {
+        const r = sc.step(i / 60);
+        const pts = ch.skin(sole.boot);
+        const contact = [];
+        let low = Infinity;
+        for (const v of sole.boot) { const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]; const d = sc.ground.sdf(p); low = Math.min(low, d); if (d <= 0.002) contact.push([v, p]); }
+        let step = null;
+        if (prev) { const ms = []; const pm = new Map(prev); for (const [v, p] of contact) { const q = pm.get(v); if (q) ms.push(Math.hypot(p[0] - q[0], p[2] - q[2])); } if (ms.length) { ms.sort((a, b) => a - b); step = ms[Math.floor(ms.length / 2)]; } }
+        prev = contact;
+        const lk = sc.feet.lock[side];
+        const ank = P(ch.need(`${side}_Foot`));
+        rows.push([i, r.planted[side] ? 1 : 0, M.round(r.w[side].plant, 2), M.round(r.w[side].lock, 2), M.round(r.w[side].ball, 2), lk ? (lk.mode || lk.idx) : '-', contact.length, step === null ? null : M.round(step * 1000, 2), M.round(low * 1000, 2), M.round(ank[0], 4), M.round(P(ch.root)[0], 4)]);
+    }
+    ch.root.destroy();
+    return { cols: ['frame', 'planted', 'plant', 'lock', 'ball', 'mode', 'contacts', 'stepMm', 'lowMm', 'ankleX', 'rootX'], speed: sc.facts.speed, rows };
+}
+
+/** Debug: at the first held frame of each segment's hand contacts, the palm socket's distance to its listed bar. */
+export async function debug_climb_place(ctx, { id = 'skywright' } = {}) {
+    const { ClimbScene } = await import('./p3.js');
+    const ch = ctx.make(id, id + '-cp');
+    const sc = new ClimbScene(ctx, ch);
+    const out = [];
+    let acc = 0;
+    for (const seg of sc.segs) {
+        for (const hand of ['L_hand', 'R_hand']) {
+            const c = (seg.contacts[hand] || []).find((x) => x.kind === 'rung' || x.kind === 'rail');
+            if (!c) continue;
+            const f = c.held[0];
+            sc.step(acc + f / 30);
+            const p = ch.pos(hand[0] + '_PalmSocket');
+            const bar = c.kind === 'rung' ? sc.shapes.rungs[c.rung + seg.rungShift - 1] : sc.shapes.rails[c.rung === 'L' ? 0 : 1];
+            out.push({ clip: seg.clip, offset: M.round(seg.offset, 4), hand, kind: c.kind, rung: c.rung, shift: seg.rungShift, f, palmToBarAxisMm: M.round((bar.sdf(p) + bar.r) * 1000, 1), palm: p.map((x) => M.round(x, 3)) });
+        }
+        acc += seg.duration;
+    }
+    ch.root.destroy();
+    return { out };
+}
+
+/** Debug: the climb's worst clearance per part and clip, with the bone each worst point rides, and the worst grips. */
+export async function debug_climb(ctx, { id = 'skywright' } = {}) {
+    const { ClimbScene, TRELLIS } = await import('./p3.js');
+    const ch = ctx.make(id, id + '-dc');
+    ch.lean();
+    const sc = new ClimbScene(ctx, ch);
+    const sh = sc.shapes;
+    const worst = {};
+    const owner = (v) => { let b = 0, w = 0; for (let i = 0; i < 4; i++) if (ch.sd.weights[v * 4 + i] > w) { w = ch.sd.weights[v * 4 + i]; b = ch.sd.joints[v * 4 + i]; } return ch.sd.jointNames[b]; };
+    const frames = Math.round(sc.total * 60);
+    for (let i = 0; i <= frames; i++) {
+        const st = sc.step(Math.min(i / 60, sc.total - 1e-6));
+        const pts = ch.skin();
+        for (let v = 0; v < ch.sd.count; v++) {
+            const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]];
+            const parts = [];
+            if (p[1] > TRELLIS.roofTop - TRELLIS.slab - 0.05 && p[2] < TRELLIS.copingZ + 0.05) parts.push(['roof', sh.roof.sdf(p)]);
+            if (p[2] < TRELLIS.wallZ + 0.05) parts.push(['wall', sh.wall.sdf(p)]);
+            for (const [name, d] of parts) {
+                const key = `${st.seg.clip}:${name}`;
+                if (!worst[key] || d < worst[key].d) worst[key] = { d, frame: i, f: M.round(st.f, 1), v, bone: owner(v), p: p.map((x) => M.round(x, 3)) };
+            }
+        }
+    }
+    ch.root.destroy();
+    return { worst: Object.fromEntries(Object.entries(worst).filter(([, w]) => w.d < 0.002).map(([k, w]) => [k, { ...w, d: M.round(w.d * 1000, 2) }])) };
+}
+
+export async function debug_grab(ctx, { id = 'skywright' } = {}) {
+    const { ClimbScene } = await import('./p3.js');
+    const ch = ctx.make(id, id + '-dg');
+    ch.lean();
+    const sc = new ClimbScene(ctx, ch);
+    const out = sc.segs.map((s) => ({ clip: s.clip, L: s.grab.L.filter(Boolean).length, R: s.grab.R.filter(Boolean).length, firstL: s.grab.L.indexOf(true), firstR: s.grab.R.indexOf(true) }));
+    ch.root.destroy();
+    return { out };
+}
+
+export async function debug_grab2(ctx, { id = 'skywright' } = {}) {
+    const p3 = await import('./p3.js');
+    const { HandSettle } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dg2');
+    ch.lean();
+    const segs = p3.climbChain(ch);
+    const shapes = p3.trellisShapes();
+    const hs = new HandSettle(ch, 'L');
+    const seg = segs[0];
+    ch.root.setPosition(0, seg.offset, 0); ch.root.setEulerAngles(0, 90, 0);
+    const out = [];
+    for (const fr of [20, 23, 25, 27, 30, 35, 40, 45]) {
+        ch.pose([{ clip: seg.clip, time: fr / 30 }]);
+        const bar = shapes.rungs[4];
+        const m = hs.measure(bar);
+        out.push({ fr, palm: M.round(m.palm * 1000, 2), deepest: M.round(m.deepest * 1000, 2), fingers: Object.fromEntries(Object.entries(m.fingers).map(([k, v]) => [k, M.round(v * 1000, 2)])), contacts: JSON.stringify(seg.contacts.L_hand) });
+    }
+    ch.root.destroy();
+    return { out, palmVerts: hs.palmVerts.length, handVerts: hs.handVerts.length };
+}

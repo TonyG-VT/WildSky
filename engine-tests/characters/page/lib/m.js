@@ -151,3 +151,32 @@ export const pct = (xs, p) => {
     return s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))];
 };
 export const round = (x, d = 3) => (x === null || x === undefined || !Number.isFinite(x)) ? x : Math.round(x * 10 ** d) / 10 ** d;
+
+/** The unit normal of the least-squares plane through points (the covariance's smallest eigenvector, Jacobi). */
+export function planeNormal(points) {
+    const n = points.length;
+    const c = [0, 0, 0];
+    for (const p of points) { c[0] += p[0] / n; c[1] += p[1] / n; c[2] += p[2] / n; }
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const p of points) {
+        const d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) A[i][j] += d[i] * d[j];
+    }
+    const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let sweep = 0; sweep < 50; sweep++) {
+        let off = Math.abs(A[0][1]) + Math.abs(A[0][2]) + Math.abs(A[1][2]);
+        if (off < 1e-18) break;
+        for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+            if (Math.abs(A[p][q]) < 1e-20) continue;
+            const th = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+            const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+            const cs = 1 / Math.sqrt(t * t + 1), sn = t * cs;
+            for (let k = 0; k < 3; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = cs * akp - sn * akq; A[k][q] = sn * akp + cs * akq; }
+            for (let k = 0; k < 3; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = cs * apk - sn * aqk; A[q][k] = sn * apk + cs * aqk; }
+            for (let k = 0; k < 3; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = cs * vkp - sn * vkq; V[k][q] = sn * vkp + cs * vkq; }
+        }
+    }
+    let best = 0;
+    for (let i = 1; i < 3; i++) if (A[i][i] < A[best][best]) best = i;
+    return { n: norm([V[0][best], V[1][best], V[2][best]]), c };
+}

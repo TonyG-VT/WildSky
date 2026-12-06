@@ -46,6 +46,8 @@ function fileFor(urlPath, engine) {
     };
     if (urlPath.startsWith('/page/')) return safe(path.join(HERE, 'page'), urlPath.slice(6));
     if (urlPath.startsWith('/engine/')) return safe(engine.dir, urlPath.slice(8));
+    // the feet-fixed test builds of 2026-11-05 (not game files), for one comparison run only, read where they are
+    if (urlPath.startsWith('/compare/feetfix/')) return safe(path.join(process.env.HOME, 'ai-runs', 'feet', 'fix-6', 'kit', 'out'), urlPath.slice(17));
     if (urlPath.startsWith('/models/')) return safe(path.join(HERE, 'library'), urlPath.slice(8));
     return null;
 }

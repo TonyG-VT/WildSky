@@ -183,6 +183,7 @@ As the direction's sections 9 and 10 say, with these **Claude's calls**:
 - Champ stays a stand-in in Copy A; Zoom's perched sail and the other Gearling findings are fixed in the rebuilds, and listed as known in Copy A.
 - The islet and the collision post are test-only and leave the demo.
 - New characters face +Z, the glTF way; the built people's +X is a Tripo leftover fixed on import.
+- "1.25 m" is the dressed Skywright's full height, hair and boot soles included, as the built boy was measured and as the kit's rungs, ledges, perches and knee-high Gearlings were sized; the bald, barefoot base body is then about 1.18 m (by the passed sheets' proportions). Decided 2026-12-06 when the cast picture and the boy's mesh job read it differently.
 - Budgets: measured and reported for every copy, not capped, for the demo on this Mac; every piece ships with a lighter version for the lower tiers, so the game can reach 2020 iPads later.
 - Lines are data in Riverheart's lines format with its checker; the few branches (the name, the spoken replies) are ink, walked by the story-continuity skill; captions have one level.
 - Separate volumes for music, voices and sounds are the mixer's three buses; "sound off" is the game's own sound off or at zero, or sound that couldn't start (DP:98).

@@ -591,17 +591,23 @@ export class HandSettle {
             this.shift(M.scale(n, -step));
             m = this.measure(shape);
         }
-        // 2. each finger short of the surface curled onto it; any finger inside it uncurled out of it
+        // 2. each finger short of the surface curled onto it; any finger inside it uncurled out of it. Newton
+        // steps on the measured rate (gap closed per degree: a fingertip closes about 1.5 mm a degree, a base
+        // segment a fifth of that), aimed inside the band; a step that goes too far in is taken back and halved
+        // (a fixed step overshot and gave up, leaving a middle finger 4.7 mm off a barrel)
         const curled = {};
         if (fingers) {
+            const aim = Math.max(0, fingerGap - 0.0012);
             for (const f of this.F) {
-                let total = 0;
+                let total = 0, rate = null, cap = 8;
                 let g = this.gaps(shape, this.fingerVerts[f]).min;
-                for (let it = 0; it < 20 && g > fingerGap && total < maxCurl; it++) {
-                    const stepDeg = Math.min(6, Math.max(0.5, (g - fingerGap) * 1500));
+                for (let it = 0; it < 40 && g > fingerGap && total < maxCurl - 1e-6; it++) {
+                    let stepDeg = rate ? (g - aim) / rate : 2;
+                    stepDeg = Math.max(0.2, Math.min(cap, maxCurl - total, stepDeg));
                     this.bend(f, stepDeg);
                     const g2 = this.gaps(shape, this.fingerVerts[f]).min;
-                    if (g2 < -maxIn) { this.bend(f, -stepDeg); break; }
+                    if (g2 < -maxIn) { this.bend(f, -stepDeg); cap = stepDeg / 2; if (cap < 0.05) break; continue; }
+                    if (g - g2 > 1e-6) rate = (g - g2) / stepDeg;
                     total += stepDeg; g = g2;
                 }
                 if (g < -maxIn) g = this.free(shape, f, maxIn);

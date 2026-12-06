@@ -297,3 +297,53 @@ export async function debug_scene_frame(ctx, { id = 'skywright', f = 27, side = 
     }
     return out;
 }
+
+/** Debug: one frame of the barrel push, a finger's gap per segment and what extra curl does to it. */
+export async function debug_push(ctx, { id = 'skywright', i = 100, side = 'L', finger = 'Mid' } = {}) {
+    const { PushScene } = await import('./p4.js');
+    const { P } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dp');
+    ch.lean();
+    const sc = new PushScene(ctx, ch, {});
+    let st;
+    for (let k = 0; k <= i; k++) st = sc.step(k / 60);
+    const hs = sc.hands[side];
+    const mm = (x) => M.round(x * 1000, 2);
+    const seg = (k) => ch.verticesOn([`${side}_${finger}${k}`], 0.5);
+    const gapsBySeg = () => [1, 2, 3].map((k) => { const l = seg(k); return l.length ? mm(hs.gaps(sc.shape, l).min) : null; });
+    const out = { settled: { curled: st.hands[side].curled, palm: mm(st.hands[side].palm), fingers: Object.fromEntries(Object.entries(st.hands[side].fingers).map(([k, v]) => [k, mm(v)])) } };
+    out.segGaps = gapsBySeg();
+    out.tip = P(ch.need(`${side}_${finger}3`)).map((x) => M.round(x, 4));
+    out.palmSocket = P(hs.socket).map((x) => M.round(x, 4));
+    out.barrel = P(sc.barrel).map((x) => M.round(x, 4));
+    const tries = [];
+    for (let d = 0; d < 60; d += 5) {
+        if (d) hs.bend(finger, 5);
+        tries.push({ extraDeg: d, segs: gapsBySeg(), min: mm(hs.gaps(sc.shape, hs.fingerVerts[finger]).min) });
+    }
+    hs.bend(finger, -55);
+    for (let d = 5; d <= 30; d += 5) { hs.bend(finger, -5); tries.push({ extraDeg: -d, segs: gapsBySeg(), min: mm(hs.gaps(sc.shape, hs.fingerVerts[finger]).min) }); }
+    out.tries = tries;
+    ch.root.destroy(); sc.barrel.destroy();
+    return out;
+}
+
+/** Debug: the palm sockets' place in the barrel's frame over a push, before and after the hands are settled. */
+export async function debug_push_drift(ctx, { id = 'rafi', shareFrom = 'skywright', every = 6, frames = 400 } = {}) {
+    const { PushScene } = await import('./p4.js');
+    const { P } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dd');
+    ch.lean();
+    let clip = 'push';
+    if (shareFrom) { const { shareClip } = await import('./p6.js'); clip = await shareClip(ctx, shareFrom, ch, 'push'); }
+    const sc = new PushScene(ctx, ch, { clip });
+    const rows = [];
+    for (let i = 0; i <= Math.min(frames, Math.round(sc.seconds * 60)); i++) {
+        const st = sc.step(i / 60);
+        if (i % every) continue;
+        const loc = (s) => sc.shape.toLocal(P(sc.hands[s].socket)).map((x) => M.round(x * 1000, 1));
+        rows.push([i, M.round(st.ct, 3), ...loc('L'), ...loc('R'), M.round(P(ch.root)[0] * 1000, 1), M.round(P(sc.barrel)[0] * 1000, 1)]);
+    }
+    ch.root.destroy(); sc.barrel.destroy();
+    return { cols: ['i', 'clipT', 'Lx', 'Ly', 'Lz', 'Rx', 'Ry', 'Rz', 'rootX', 'barrelX'], speed: sc.facts.speed, duration: sc.facts.duration, rows };
+}

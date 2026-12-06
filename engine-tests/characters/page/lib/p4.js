@@ -31,6 +31,10 @@ export class Placed {
         const ep = this.e.getPosition(), eq = this.e.getRotation();
         return M.qRotate([-eq.x, -eq.y, -eq.z, eq.w], [p[0] - ep.x, p[1] - ep.y, p[2] - ep.z]);
     }
+    toWorld(l) {
+        const ep = this.e.getPosition(), eq = this.e.getRotation();
+        return M.add([ep.x, ep.y, ep.z], M.qRotate([eq.x, eq.y, eq.z, eq.w], l));
+    }
     sdf(p, reach = 0.06) { return this.shape.sdf(this.toLocal(p), reach); }
 }
 
@@ -45,6 +49,31 @@ function radiusAt(shape, y, dir) {
     return (lo + hi) / 2;
 }
 
+/**
+ * Where a push clip puts the palms, on this body: the median over the clip's keys of the palm skin's most forward
+ * point (+X, the built people's forward) and of the palm sockets' height, the root at the origin.
+ */
+export function palmPlane(ch, clip, hands) {
+    const keepP = ch.root.getPosition().clone(), keepR = ch.root.getRotation().clone();
+    ch.root.setPosition(0, 0, 0); ch.root.setRotation(pc.Quat.IDENTITY);
+    const n = Math.round(ch.tracks.get(clip).duration * 30);
+    const xs = [], ys = [];
+    for (let i = 0; i <= n; i++) {
+        ch.pose([{ clip, time: i / 30 }]);
+        for (const s of ['L', 'R']) {
+            const hs = hands[s];
+            const pts = ch.skin(hs.palmVerts);
+            let fx = -Infinity;
+            for (const v of hs.palmVerts) fx = Math.max(fx, pts[v * 3]);
+            xs.push(fx);
+            ys.push(P(hs.socket)[1]);
+        }
+    }
+    ch.root.setPosition(keepP); ch.root.setRotation(keepR);
+    const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+    return { x: med(xs), y: med(ys), spreadX: Math.max(...xs) - Math.min(...xs) };
+}
+
 export class PushScene {
     /**
      * @param ch the character; clip: its push clip name (its own 'push' or a shared one)
@@ -56,20 +85,25 @@ export class PushScene {
         this.ground = new Ground([0, 0, 0], [0, 1, 0]);
         this.barrel = ctx.stage.prop('barrel');
         this.shape = new Placed(barrelShape(ctx.glbs.barrel), this.barrel);
-        // the push clip plants its palms on an upright plane `wallM` in front of the origin, 0.82 m up (for the
-        // Skywright; a shared clip scales with the target): stand the barrel so its face meets that plane there
-        const k = ch.shareRatio || 1;
-        const palmH = 0.82 * k;
-        const r = radiusAt(this.shape.shape, palmH, [0, 0, -1]);
-        this.dist = wallM * k + r;   // character origin to the barrel's axis
+        this.hands = { L: new HandSettle(ch, 'L'), R: new HandSettle(ch, 'R') };
+        // the push clip plants its palms on an upright plane in front of the origin (the characters README: 0.309 m
+        // ahead, palm sockets 0.82 m up, for the Skywright's own push). The game stands a character where its own
+        // clip puts its palms, so the plane is measured from the clip as played on this body (a shared clip on a
+        // smaller body reaches less far than the hip ratio says), and the barrel's face is stood on it
+        this.palms = palmPlane(ch, clip, this.hands);
+        const r = radiusAt(this.shape.shape, this.palms.y, [-1, 0, 0]);
+        this.dist = this.palms.x + r;   // character origin to the barrel's axis
         this.facts = (() => {
             const speed = strideSpeed(ch, clip);
             return { speed, win: plantedWindows(ch, clip, speed), duration: ch.tracks.get(clip).duration };
         })();
         this.seconds = metres / Math.max(0.05, this.facts.speed);
         this.feet = new FeetOnGround(ch);
-        this.hands = { L: new HandSettle(ch, 'L'), R: new HandSettle(ch, 'R') };
         this.start = [-1.5, 0, 0];
+        // each palm pinned where it lands on the barrel (in the barrel's frame), the arm bending to it: the body
+        // may sink a little for a foot (the hips ease down 12 mm at Rafi's push seam) without the hands sliding
+        this.arrive = 0.3;
+        this.pin = { L: null, R: null };
     }
     step(t) {
         const ch = this.ch, f = this.facts;
@@ -89,8 +123,11 @@ export class PushScene {
         // the palms onto the barrel's face: the hand turned to the face, moved onto it, the fingers laid on it
         const hands = {};
         for (const s of ['L', 'R']) {
-            this.orient(this.hands[s]);
-            hands[s] = this.hands[s].settle(this.shape, { palmGap: 0.0015, fingerGap: 0.0022, maxIn: 0.0008, maxShift: 0.04 });
+            const hs = this.hands[s];
+            this.orient(hs);
+            if (this.pin[s]) hs.shift(M.sub(this.shape.toWorld(this.pin[s]), P(hs.socket)));
+            hands[s] = hs.settle(this.shape, { palmGap: 0.0015, fingerGap: 0.0022, maxIn: 0.0008, maxShift: 0.04 });
+            if (!this.pin[s] && t >= this.arrive - 1e-9) this.pin[s] = this.shape.toLocal(P(hs.socket));
         }
         return { feet, hands, w, ct };
     }
@@ -202,6 +239,7 @@ export async function p4_push(ctx, { id = 'skywright', clip = 'push', metres = 3
     const r2 = (x) => M.round(x, 2);
     const out = {
         id: label || id, clip, frames, seconds: r2(sc.seconds), speed: M.round(sc.facts.speed, 3), barrelAxisM: M.round(sc.dist, 4),
+        palmPlane: { aheadM: M.round(sc.palms.x, 4), upM: M.round(sc.palms.y, 4), spreadMm: r2(sc.palms.spreadX * 1000) },
         handContactMissFrames: m.contactMiss, worstInsideMm: r2(m.worstIn), worstPalmGapMm: r2(m.worstPalm), worstFingerGapMm: Object.fromEntries(FINGERS.map((f) => [f, r2(m.worstFinger[f])])),
         otherSkinWorstMm: r2(m.otherWorst), palmDriftMm: { L: r2(m.drift.L), R: r2(m.drift.R) },
         elbowBendDeg: [r2(m.elbow.min), r2(m.elbow.max)], elbowUpFrames: m.elbow.up, elbowBackFrames: m.elbow.back, armShareWorst: M.round(m.share, 4),

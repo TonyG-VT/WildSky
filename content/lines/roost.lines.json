@@ -7,7 +7,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "roost",
-   "text": "Some of my Gearlings stayed on their perches! I never chalked them this morning. The wind came too fast. Help me count them?",
+   "text": "Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?",
    "example": {},
    "note": "The morning job the gust interrupted, done together: Rafi holds the chalk and the blank board, the child does the counting. He means the ones on the perches, whoever else is standing by.",
    "facts": [
@@ -18,7 +18,7 @@
    ],
    "source": "writer",
    "group": "rafi.dawn.ask",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -556,9 +556,9 @@
    "speaker": "rafi",
    "intent": "thanks",
    "scene": "roost",
-   "text": "That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up!",
+   "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And you counted every one of them home.",
    "example": {},
-   "note": "He rolls the cover up to see all ten. Every route does these things, so the line is true on all of them.",
+   "note": "He rolls the cover up to see all ten, then gushes about what struck him most. Every route has the roof, the barrel and the counting, so the line is true on all of them.",
    "facts": [
     "roost.thanks",
     "roost.remembers",
@@ -568,7 +568,7 @@
    ],
    "source": "writer",
    "group": "rafi.thanks",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -705,7 +705,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "The rest are yours. My number first, then them.",
+   "text": "The rest are yours. Say my number first, then count them.",
    "example": {},
    "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
    "facts": [
@@ -713,7 +713,7 @@
    ],
    "source": "writer",
    "group": "rafi.handover",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -830,7 +830,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Your turn to count. My board first, then each of them.",
+   "text": "Your turn to count. Start at my board, then each of them.",
    "example": {},
    "note": "Rafi has just counted one or two newcomers up himself and hands the rest of the line to the child. The number on his board glows.",
    "facts": [
@@ -838,7 +838,7 @@
    ],
    "source": "writer",
    "group": "rafi.handover",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -1409,7 +1409,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "A gap! Nobody's on the perch before.",
+   "text": "A gap! Somebody's missing from the one before.",
    "example": {},
    "note": "A Gearling hopped one perch too far, looked back at the empty perch it passed (which glows), and hopped back to the line.",
    "facts": [
@@ -1418,7 +1418,7 @@
    ],
    "source": "writer",
    "group": "rafi.gap",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -2267,7 +2267,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "That's everybody in the line, home!",
+   "text": "Everybody in the line is home!",
    "example": {},
    "note": "The child rang a bell, the bell bar rang that many perches, and every Gearling in the line landed: the number and the tally match.",
    "facts": [
@@ -2276,7 +2276,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.exact",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -3201,7 +3201,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "Here, have a look underneath. Now, how many when these are up?",
+   "text": "Here, have a look underneath. Now, how many when the ones in the line are up?",
    "example": {},
    "note": "After a ring that left someone waiting, or rang nothing: Rafi lifts the cover so more is in view, and the same Gearlings still wait. Three versions fit a later try, when the cover is already up.",
    "facts": [
@@ -3210,7 +3210,7 @@
    ],
    "source": "writer",
    "group": "rafi.told.try-again",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -3461,7 +3461,7 @@
    "speaker": "rafi",
    "intent": "react",
    "scene": "roost",
-   "text": "That did it. A Gearling on every number you said.",
+   "text": "That did it. They all went where your numbers sent them.",
    "example": {},
    "note": "After a bump, a gap or a missing perch, the child counted again with no help and every Gearling landed. Rafi says what happened, never anything about the child.",
    "facts": [
@@ -3470,7 +3470,7 @@
    ],
    "source": "writer",
    "group": "rafi.fixed",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -4633,7 +4633,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Are the hidden ones part of the count?",
+   "text": "Do the hidden ones get counted too?",
    "example": {},
    "note": "After a bump under the cover: the child counted only the ones they could see.",
    "facts": [
@@ -4645,7 +4645,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.under-cover",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5139,7 +5139,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Was somebody so nice you counted them again?",
+   "text": "Is somebody sneaking in for another turn?",
    "example": {},
    "note": "After a gap, or after a count of ten that ran past ten: one Gearling was counted again.",
    "facts": [
@@ -5150,7 +5150,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.two-numbers",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -5765,7 +5765,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "The ones under the cover have theirs. What does the next one get?",
+   "text": "The ones under the cover have their numbers. What does the next one get?",
    "example": {},
    "note": "At the bells, after a ring that left someone waiting. Never played when only one Gearling is waiting.",
    "facts": [
@@ -5777,7 +5777,7 @@
    ],
    "source": "writer",
    "group": "tassel.strategy.first-new",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -6120,7 +6120,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Before anybody else, this.",
+   "text": "Before any of the others, this one.",
    "example": {},
    "note": "One step at a time: Tassel hovers at Rafi's board (or at the 5 on the cover). The child still makes the move.",
    "facts": [
@@ -6131,7 +6131,7 @@
    ],
    "source": "writer",
    "group": "tassel.steps.start-here",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -6919,7 +6919,7 @@
    "speaker": "tassel",
    "intent": "help",
    "scene": "roost",
-   "text": "Just this one first. How many with it?",
+   "text": "Just this one first. How many will that make?",
    "example": {},
    "note": "At the bells, one newcomer at a time: Tassel sits on the first Gearling in the line. It never says which number comes after.",
    "facts": [
@@ -6931,7 +6931,7 @@
    ],
    "source": "writer",
    "group": "tassel.steps.one-new",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",

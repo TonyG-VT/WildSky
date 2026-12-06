@@ -67,7 +67,7 @@ That's just Yawn. Yawn's asleep. Yawn slept through the whole wind! # speaker: r
 -> roost_three
 
 === roost_three ===
-Some of my Gearlings stayed on their perches! I never chalked them this morning. The wind came too fast. Help me count them? # speaker: rafi # id: rafi.dawn.ask.01
+Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them? # speaker: rafi # id: rafi.dawn.ask.01
 * [count the three and ring three on the bell bar] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
     How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
@@ -347,7 +347,7 @@ These ones are too jumpy to hop up one by one. But they'll come to the bell. Wil
 + [ask Tassel for help, one step after another] # did: asked Tassel for help
     How many are under the cover? # speaker: tassel # id: tassel.strategy.how-many-under.01 # group: tassel.strategy.how-many-under
     Who gets the first new number? # speaker: tassel # id: tassel.strategy.first-new.01 # group: tassel.strategy.first-new
-    Just this one first. How many with it? # speaker: tassel # id: tassel.steps.one-new.01 # group: tassel.steps.one-new
+    Just this one first. How many will that make? # speaker: tassel # id: tassel.steps.one-new.01 # group: tassel.steps.one-new
     + + [ring eight on the bell bar] # did: rang the right bell
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
@@ -383,7 +383,7 @@ Same again. How many will be home when these ones are up? # speaker: rafi # id: 
 
 === roost_thanks ===
 ~ all_home = true
-That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up! # speaker: rafi # id: rafi.thanks.01
+That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And you counted every one of them home. # speaker: rafi # id: rafi.thanks.01
 { rafi_reply == "help":
     You said you'd help me look. And you did. # speaker: rafi # id: rafi.thanks.remember-help # needs: rafi_reply == 'help'
 }

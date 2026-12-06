@@ -287,8 +287,8 @@
       "scene": "ferry",
       "group": "gale.greet",
       "source": "writer",
-      "text": "Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.",
-      "hash": "57f9eaf1331d",
+      "text": "Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.",
+      "hash": "fa7494f8a70f",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -297,8 +297,8 @@
       "scene": "ferry",
       "group": "gale.greet",
       "source": "writer",
-      "text": "A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer.",
-      "hash": "4602347ffc5b",
+      "text": "A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.",
+      "hash": "af4d9368c2dc",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -847,8 +847,8 @@
       "scene": "roost",
       "group": "rafi.dawn.ask",
       "source": "writer",
-      "text": "Some of my Gearlings stayed on their perches! I never chalked them this morning. The wind came too fast. Help me count them?",
-      "hash": "3ee1b6c3b69d",
+      "text": "Some of my Gearlings stayed on their perches! I never got to chalk my board this morning. The wind came too fast. Help me count them?",
+      "hash": "40621a35e53c",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -937,8 +937,8 @@
       "scene": "dock",
       "group": "rafi.dock.who",
       "source": "writer",
-      "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-ups, and that big wind took them.",
-      "hash": "644c98e9327d",
+      "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.",
+      "hash": "5a170f2a9976",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1017,8 +1017,8 @@
       "scene": "roost",
       "group": "rafi.fixed",
       "source": "writer",
-      "text": "That did it. A Gearling on every number you said.",
-      "hash": "a19bf6e13f06",
+      "text": "That did it. They all went where your numbers sent them.",
+      "hash": "02855bbc4806",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1147,8 +1147,8 @@
       "scene": "roost",
       "group": "rafi.gap",
       "source": "writer",
-      "text": "A gap! Nobody's on the perch before.",
-      "hash": "8119fed2192d",
+      "text": "A gap! Somebody's missing from the one before.",
+      "hash": "02de373ccdc8",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1217,8 +1217,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "The rest are yours. My number first, then them.",
-      "hash": "ef261916753a",
+      "text": "The rest are yours. Say my number first, then count them.",
+      "hash": "0141bc8e3302",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1267,8 +1267,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "Your turn to count. My board first, then each of them.",
-      "hash": "a93efcb51b95",
+      "text": "Your turn to count. Start at my board, then each of them.",
+      "hash": "03b90a0dfa1c",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1617,8 +1617,8 @@
       "scene": "roost",
       "group": "rafi.thanks",
       "source": "writer",
-      "text": "That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up!",
-      "hash": "ff114be3174b",
+      "text": "That's everybody. Cover off, I want to see all ten. You went right up on Plum's roof! And you tipped Nugget out of a barrel. And you counted every one of them home.",
+      "hash": "8a5a42bdc2f7",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1727,8 +1727,8 @@
       "scene": "roost",
       "group": "rafi.told.exact",
       "source": "writer",
-      "text": "That's everybody in the line, home!",
-      "hash": "3a0269cd02f3",
+      "text": "Everybody in the line is home!",
+      "hash": "de45b6611844",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1997,8 +1997,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "Here, have a look underneath. Now, how many when these are up?",
-      "hash": "87bfa3af7058",
+      "text": "Here, have a look underneath. Now, how many when the ones in the line are up?",
+      "hash": "aeff17d7dae2",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2747,8 +2747,8 @@
       "scene": "roost",
       "group": "tassel.steps.one-new",
       "source": "writer",
-      "text": "Just this one first. How many with it?",
-      "hash": "dd6dee66c6b0",
+      "text": "Just this one first. How many will that make?",
+      "hash": "2296e8e9471a",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2877,8 +2877,8 @@
       "scene": "roost",
       "group": "tassel.steps.start-here",
       "source": "writer",
-      "text": "Before anybody else, this.",
-      "hash": "3a35f46a5beb",
+      "text": "Before any of the others, this one.",
+      "hash": "2268aacb808a",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3077,8 +3077,8 @@
       "scene": "roost",
       "group": "tassel.strategy.first-new",
       "source": "writer",
-      "text": "The ones under the cover have theirs. What does the next one get?",
-      "hash": "fde09d1e0f6d",
+      "text": "The ones under the cover have their numbers. What does the next one get?",
+      "hash": "43137bc12fa5",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3507,8 +3507,8 @@
       "scene": "roost",
       "group": "tassel.strategy.two-numbers",
       "source": "writer",
-      "text": "Was somebody so nice you counted them again?",
-      "hash": "6450f50e3a5c",
+      "text": "Is somebody sneaking in for another turn?",
+      "hash": "249ca3e21585",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3577,8 +3577,8 @@
       "scene": "roost",
       "group": "tassel.strategy.under-cover",
       "source": "writer",
-      "text": "Are the hidden ones part of the count?",
-      "hash": "397145405bd2",
+      "text": "Do the hidden ones get counted too?",
+      "hash": "6a64ada5e50a",
       "file": "content/lines/roost.lines.json"
     },
     {

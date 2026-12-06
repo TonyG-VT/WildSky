@@ -25,8 +25,8 @@ Morning, Skywright! Sleep all right? # speaker: gale # id: gale.greet.01
 -> ferry_job
 
 === ferry_job ===
-Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked. # speaker: gale # id: gale.greet.02
-A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer. # speaker: gale # id: gale.greet.03
+Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked. # speaker: gale # id: gale.greet.02
+A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer. # speaker: gale # id: gale.greet.03
 Go on, have a look around. The whole deck's yours. Just don't climb the rail. # speaker: gale # id: gale.job.01
 * [pull the horn on the way round the deck] # did: pulled the horn early
     Ha! Good and loud. # speaker: gale # id: gale.horn.early.01 # group: gale.horn.early

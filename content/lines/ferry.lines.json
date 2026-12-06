@@ -187,7 +187,7 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.",
+   "text": "Not long now. Mara's waiting to teach you. She's wanted a Skywright ever since her windmill went crooked.",
    "example": {},
    "note": "Said after her answer, or straight after her good morning if the child says nothing. It tells the child who is waiting, what for, and what is wrong.",
    "facts": [
@@ -197,7 +197,7 @@
    ],
    "source": "writer",
    "group": "gale.greet",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "a few steps",
@@ -214,7 +214,7 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer.",
+   "text": "A Skywright, on my ferry! You count a thing right, and it works again. Me, I just steer.",
    "example": {},
    "note": "Where every child hears what a Skywright is: Gale says it as a small joke about herself, not as a lesson.",
    "facts": [
@@ -224,7 +224,7 @@
    ],
    "source": "writer",
    "group": "gale.greet",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "a few steps",

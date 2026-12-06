@@ -430,7 +430,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "dock",
-   "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-ups, and that big wind took them.",
+   "text": "No! I'm Rafi. I look after the Gearlings. They're my little wind-up friends, and that big wind took them.",
    "example": {},
    "note": "Who he is and what Gearlings are, as the answer to Tassel's question. He holds his hands a Gearling's height apart and turns a key in the air.",
    "facts": [
@@ -440,7 +440,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.who",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "Tassel and the child",
     "distance": "close",

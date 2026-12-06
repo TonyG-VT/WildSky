@@ -39,7 +39,7 @@
    ]
   },
   "does": {
-   "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, each follows the child in its own way (Boing down the trellis one bounce per rung, Dandy floating, Nugget peeking from behind their legs, Zoom in circles, Wag at their shoes, Hike striding, Tock ticking in step), lines up, and hops to the perch its number names.",
+   "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, each follows the child in its own way (Boing down the trellis one bounce per rung, Dandy floating, Nugget peeking from behind their legs, Zoom in circles, Wag at their shoes, Hike striding, Tock ticking in step), lines up, and hops to the perch with its number.",
    "facts": [
     "roost.groups",
     "roost.count-up",
@@ -67,6 +67,6 @@
   }
  },
  "sounds": "Each has its own sound (a ratchet and clack, a yawn and a snore, a creaky whinny, a twang, a soft fwoomp, a hollow boom and a giggle, a sail snap, a puffy ruff, a hinge creak, a tik-tok). None is a bell or a chime.",
- "body": "They hold perfectly still while they are counted, and a counted one's key takes a glint. Their habits play only between counts.",
+ "body": "They hold perfectly still while they are counted, and a counted one's key starts to shine. Their habits play only between counts.",
  "remembers": []
 }

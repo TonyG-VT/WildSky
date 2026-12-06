@@ -1,4 +1,4 @@
-# Aetherwild's playable demo: the script (draft 4)
+# Aetherwild's playable demo: the script (draft 5)
 
 ## The title screen and picking a look
 
@@ -84,7 +84,7 @@ The child can say:
 
 ### What Tassel is, and names
 
-*The deck, dawn. Gale points up with her chin: the gust has torn the cloud open, and the glowing threads overhead are the Skyloom, which holds the islands up. The thing blinking at the child is a loose end of it, wide awake. Tassel asks the child's name. Eight name cards appear; the child picks one, and Tassel says it back. Tassel has no name of its own until Gale, looking at its long tail, offers one: Tassel, like its tail. It takes it, and says it is staying with the child, the first person it ever met. From here on a Tassel button shows on screen (a picture of Tassel): a press asks Tassel the way. If the game is closed during the ride and opened again, the ride starts over with the look and the name kept: when Tassel asks, the one name card shows and says itself, and nothing is picked twice.*
+*The deck, dawn. Gale points up with her chin: the gust has torn the cloud open, and the glowing threads overhead are the Skyloom, which holds the islands up. The thing blinking at the child is a loose end of it, wide awake. Tassel asks the child's name. Eight name cards appear; the child picks one, and Tassel says it back. Tassel has no name of its own until Gale, looking at its long tail, offers one: Tassel, like its tail. It takes it, and says it is staying with the child, the first person it ever met. From here on a Tassel button shows on screen (a picture of Tassel): a press asks Tassel the way. If the game is closed during the ride and opened again, the ride starts over with the look and the name kept: when Tassel asks, the card they picked shows, and they hear their name again, and nothing is picked twice.*
 
 **Captain Gale:** Look at that! See those threads up there? That's the Skyloom. It holds the islands up.
 
@@ -108,7 +108,7 @@ The child can say:
 
 ### Tassel counts the islands (an optional extra)
 
-*The deck, dawn. As the ferry clears the cloud bank, Tassel counts the three far islands it can see. A fourth slides out of the cloud, and it goes on to four instead of starting again. It is surprised to find that it can count: numbers turn out to be the one thing it knows. This comes right after the names, while Tassel is still bubbling over. If the child is in the cabin, it is skipped.*
+*The deck, dawn. As the ferry clears the cloud bank, Tassel counts the three far islands it can see. A fourth slides out of the cloud, and it goes on to four instead of starting again. It is surprised to find that it can count: numbers turn out to be the one thing it knows. This comes right after the names, when Tassel has only just got its name. If the child is in the cabin, it is skipped.*
 
 *(three far islands show)*
 
@@ -130,7 +130,7 @@ The child can say:
 
 *(the windmill jerks; a ripple crosses the cloud and the deck rocks)*
 
-*(if the child said "Are we there yet?")* **Captain Gale:** And yes. Now we're there.
+*(if the child said "Are we there yet?")* **Captain Gale:** And yes. Nearly there now!
 
 *(if the child said "My bed kept moving.")* **Captain Gale:** A bed that keeps still tonight, eh?
 
@@ -226,7 +226,7 @@ The child can say:
 
 *(if Rafi is with the child)* **Rafi:** It's not waving at you. It's broken. Some bits came off this morning, so it wobbles. Then the wind goes crazy.
 
-*(the camera turns to Mara on the scaffold for a moment; the controls stay live)*
+*(the camera turns to Mara on the scaffold for a moment; the child can still move)*
 
 **Mara:** Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.
 
@@ -248,7 +248,7 @@ The child can say:
 
 *(if otherwise: Gearlings are following the child, the first time they pass Plum that way)* **Plum:** Look who's following you! Rafi's been hunting everywhere for those.
 
-*(if otherwise: the first time the child comes close to Plum)* **Plum:** Go on, touch it. Cold as a stone! The windmill's thread has gone dark, and my buns are all ready.
+*(if otherwise: the first time the child comes close to Plum)* **Plum:** Go on, feel. Nothing! The windmill's thread has gone dark, and my buns are all ready.
 
 *(if all ten are home for good, and the child comes close to Orin)* **Orin:** Now that is how a bell should ring.
 
@@ -270,7 +270,7 @@ The child can say:
 
 *(if the child comes in sight of the roost without Rafi beside them)* **Rafi:** Over here! This is the roost.
 
-*(the camera frames all ten perches for a moment; the controls stay live)*
+*(the camera frames all ten perches for a moment; the child can still move)*
 
 *(one of the three snores: its lid lifts and drops)*
 
@@ -282,11 +282,11 @@ The child can say:
 
 ### Rafi's three
 
-*The roost, morning. Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key takes a glint; when the count is done each does its own little habit. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and chimes sound at empty perches and nobody comes; ring fewer, and some of the three are not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. There is no second try at this first count: however the tapping went, what counts is the number the child rings, and either way the board ends up with a 3. (If the child taps on and on until the count passes ten, Rafi laughs and asks them to count again from the first one.) If the child walks away before telling, he counts them himself too. He never counts for a child who is only slow.*
+*The roost, morning. Rafi never chalked his morning tally: the gust came first. He holds the chalk and the blank board, and asks the child to count the ones on their perches with him. The child taps each of the three, and their Skywright says one, two, three. A counted Gearling holds still and its key starts to shine; when the count is done each goes back to what it was doing. Then Rafi asks how many, and shows his bell bar: ten bells with chalked numbers. It is how he calls Gearlings to their perches. A tap on a bell says its number, a second tap sets it, and a pull on the bar rings that many perches, one after another. Three rings, and the three answer; Rafi chalks three marks and a 3. Ring more, and chimes sound at empty perches and nobody comes; ring fewer, and some of the three are not called. Then Rafi counts the three himself, out loud, touching each, stops on the last one and chalks the 3. There is no second try at this first count: however the tapping went, what counts is the number the child rings, and either way the board ends up with a 3. (If the child taps on and on until the count passes ten, Rafi laughs and asks them to count again from the first one.) If the child walks away before picking a bell, he counts them himself too. He never counts for a child who is only slow.*
 
 **Rafi:** These ones held on! But the wind came before I could write them on my board. Count them with me?
 
-*(the child taps each of the three; the Skywright says each number; each counted key takes a glint)*
+*(the child taps each of the three; the Skywright says each number; each counted key starts to shine)*
 
 **the Skywright (the child's own character):** Four.
 
@@ -390,7 +390,7 @@ The child can say:
 
 ### The child's turns, and what the roost does
 
-*In front of the roost, morning. Each time Gearlings are waiting in the line, the child counts them up. The first time, Rafi says it is their turn and to start from his number, and the board's number glows. To count, the child taps things: a tap on the number on Rafi's board says that number and starts the count there, and each waiting Gearling tapped after it gets the next number and hops to the perch with that number. The board always shows how many are home in all. A waiting Gearling tapped first, with no start number, gets one: it hops to perch one, bumps the Gearling already sitting there and tumbles back. A Gearling already home tapped after the board takes a number too, so the first newcomer gets a number one too high, finds an empty perch below it and hops back. A count that runs past ten finds no perch. After any of these Rafi says what he saw, the Gearlings still waiting stay in the line, and the child tries again at once. Nothing is lost and nobody says "wrong". Once the cover is down there are two right ways to start: the board's number, or the cover's 5 and then each Gearling in view on the bottom row before the new ones. (Start from the cover's 5 and skip the ones in view, and the first newcomer bumps into one of them.) Tassel helps only if the child is stuck (a long pause, about twenty seconds with no progress, or two misses on the same count) or asks: it flies to the board, then asks a question (where does the counting start?), then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. That last step always gets the count home. When the last of a group lands, Rafi says where it was found. When the tenth lands, the Gearlings' ticking joins the town's music.*
+*In front of the roost, morning. Each time Gearlings are waiting in the line, the child counts them up. The first time, Rafi says it is their turn and to start from his number, and the board's number glows. To count, the child taps things: a tap on the number on Rafi's board says that number and starts the count there, and each waiting Gearling tapped after it gets the next number and hops to the perch with that number. The board always shows how many are home in all. A waiting Gearling tapped first, with no start number, gets one: it hops to perch one, bumps the Gearling already sitting there and tumbles back. A Gearling already home tapped after the board takes a number too, so the first newcomer gets a number one too high, finds an empty perch below it and hops back. A count that runs past ten finds no perch. After any of these Rafi says what he saw, the Gearlings still waiting stay in the line, and the child tries again at once. Nothing is lost and nobody says "wrong". Once the cover is down there are two right ways to start: the board's number, or the cover's 5 and then each Gearling in view on the bottom row before the new ones. (Start from the cover's 5 and skip the ones in view, and the first newcomer bumps into one of them.) Tassel helps only if the child is stuck (a long pause, about twenty seconds with no progress, or two misses on the same count) or asks: it flies to the board, then asks a question (where does the counting start?), then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. With Tassel pointing at each one, the child always finishes the count. When the last of a group lands, Rafi says where it was found. When the tenth lands, the Gearlings' ticking joins the town's music.*
 
 *(if this is the child's first turn of their own)* **Rafi** (one of 8 versions; the rest are at the end): Your turn! Start from my number.
 
@@ -438,7 +438,7 @@ The child can say:
 
 ### The gust and the cover
 
-*The roost, morning. The windmill jerks all morning, and once five or more are home, after the turn that got them there, a big jerk sends another gust through. (The game times it that way so the child meets the cover before the end.) The roost rattles, the Gearlings on it hold on, and any still waiting in the line huddle. Rafi pulls a canvas cover over the top row so they stay put, and chalks a 5 on it so he knows how many are under there. His board still shows how many are home in all; the 5 on the cover stands only for the five on the top row. The gust never comes during a count, and not after the turn that fills the roost: if the child brings one Gearling home first and then all six others in one trip, the roost fills before the cover can come, and they first meet the cover at the windmill's jolt.*
+*The roost, morning. The windmill jerks all morning, and once five or more are home, after the turn that got them there, a big jerk sends another gust through. (The game times it that way so the child meets the cover before the end.) The roost rattles, the Gearlings on it hold on, and any still waiting in the line huddle. Rafi pulls a canvas cover over the top row so they stay put, and chalks a 5 on it so he knows how many are under there. His board still shows how many are home in all; the 5 on the cover stands only for the five on the top row. The gust never comes during a count, and not after the turn that fills the roost: if the child brings one Gearling home first and then all six others in one trip, the roost fills before the cover can come, and they first see Rafi pull the cover down when the windmill jolts.*
 
 *(the windmill lurches; a gust flattens the grass and rattles the roost)*
 
@@ -450,11 +450,11 @@ The child can say:
 
 ### The count of ten
 
-*The roost, morning. The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key takes a glint, so the child can see who has had a turn. Their own tenth count rings the roost's big low bell, the bell of ten. (It is not one of the bell bar's ten small bells: only a full count of ten rings it.) If one is missed, the count stops at nine and the bell waits; if one is counted twice, the count reaches eleven, Rafi says somebody got counted again, and the child counts them again from the first. Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock.*
+*The roost, morning. The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key starts to shine, so the child can see who has had a turn. Their own tenth count rings the roost's big low bell, the bell of ten. (It is not one of the bell bar's ten small bells: only a full count of ten rings it.) If one is missed, the count stops at nine and the bell waits; if one is counted twice, the count reaches eleven, Rafi says somebody got counted again, and the child counts them again from the first. Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock.*
 
 **Rafi:** That's everybody! I think. After all that wind, I want to be sure. Count them all for me?
 
-*(the child taps each of the ten; the Skywright says each number; each counted key takes a glint)*
+*(the child taps each of the ten; the Skywright says each number; each counted key starts to shine)*
 
 **the Skywright (the child's own character):** Four.
 
@@ -492,7 +492,7 @@ The child can say:
 
 ### How many will be home?
 
-*The roost, morning. Five are under the cover, three wait in the line, two sit at the fence. Nothing chimes and nothing glows until the child answers, and there is no help yet: a press on the Tassel button only makes Tassel tie itself in a thinking knot. The child may touch each one in the line (a chalk tick appears at its feet), then sets a bell and pulls the bar, and the bar rings that many perches. Eight lands all three. Six or seven leaves someone waiting below; five or fewer rings nothing new, because those are home already. After either, Rafi lifts the cover so more is in view and asks again, as many times as it takes, and now Tassel helps if asked. Nine or ten lands all three and sounds a chime at each empty perch it rings, for nobody; Rafi says nobody came for that one, and the next count, the last two, is the next try.*
+*The roost, morning. Five are under the cover, three wait in the line, two sit at the fence. Nothing chimes and nothing glows until the child answers, and there is no help yet: a press on the Tassel button only makes Tassel tie itself in a thinking knot. The child may touch each one in the line (a chalk tick appears at its feet), then sets a bell and pulls the bar, and the bar rings that many perches. Ring eight and all three hop up. Six or seven leaves someone waiting below; five or fewer rings nothing new, because those are home already. After either, Rafi lifts the cover so more is in view and asks again, as many times as it takes, and now Tassel helps if asked. Nine or ten lands all three and sounds a chime at each empty perch it rings, for nobody; Rafi says nobody came for that one, and the next count, the last two, is the next try.*
 
 *(the child may touch each one in the line: a chalk tick appears at its feet)*
 
@@ -530,7 +530,7 @@ The child can say:
 
 ### The last two
 
-*The roost, morning. The windmill settles back to its slow lean. With the three from the line seated and eight home, Rafi calls the two from the fence over to the line and asks the same thing again: how many will be home when these are up? Ten lands both, and the bell of ten rings once. Nine leaves one waiting, and eight or fewer rings nothing new; either way Rafi says what happened and the child rings again.*
+*The roost, morning. The windmill settles back to its slow lean. With the three from the line seated and eight home, Rafi calls the two from the fence over to the line and asks the same thing again: how many will be home when these are up? Ring ten and both hop up, and the bell of ten rings once. Nine leaves one waiting, and eight or fewer rings nothing new; either way Rafi says what happened and the child rings again.*
 
 *(the windmill settles back to its lean)*
 
@@ -597,17 +597,17 @@ The child can say:
 
 ### A look at the windmill
 
-*The roost, then the windmill on its hill, late morning. When Rafi has finished, and the child is still with him, Tassel's tail swings toward the windmill, which leans as it did before. Tassel asks whether the dark thread over the town is asleep, like Yawn. Rafi says no: it is dark because the windmill is broken, and nothing works right until that is fixed. Mara has been trying all morning, but now the Skywright she sent for is here. Then the camera moves slowly toward the windmill for at most 8 seconds, with the controls live, and the Skip button skips it: the braces missing from its sail wheel, the dark thread sagging over the rooftops, and Mara on the scaffold, who waves with her elbow because her hands are full. (If the child walked off during the thanks, this waits until they come back to Rafi.)*
+*The roost, then the windmill on its hill, late morning. When Rafi has finished, and the child is still with him, Tassel's tail swings toward the windmill, which leans as it did before. Tassel asks whether the dark thread over the town is asleep, like Yawn. Rafi says no: it is dark because the windmill is broken, and nothing works right until that is fixed. Mara has been trying all morning, but now the Skywright she sent for is here. Then the camera moves slowly toward the windmill for at most 8 seconds, while the child can still move, and the Skip button skips it: the braces missing from its sail wheel, the dark thread sagging over the rooftops, and Mara on the scaffold, who waves with her elbow because her hands are full. (If the child walked off during the thanks, this waits until they come back to Rafi.)*
 
 *(Tassel's tail swings toward the windmill)*
 
 **Tassel:** That thread's gone dark. Is it asleep? Like Yawn?
 
-**Rafi:** No. It's dark because the windmill's broken. Nothing works right till that's fixed.
+**Rafi:** No. It's dark because the windmill's broken. Plum's oven won't warm up till that's fixed.
 
 **Rafi:** Mara's been trying all morning. But now she's got you.
 
-*(the camera moves slowly toward the windmill for up to 8 seconds, with the controls live; Mara waves with her elbow)*
+*(the camera moves slowly toward the windmill for up to 8 seconds, while the child can still move; Mara waves with her elbow)*
 
 ### The end card
 
@@ -699,7 +699,7 @@ The child can say:
 
 - **Captain Gale:** A bed that keeps still tonight, eh?
 - **Captain Gale:** That's the bakery, with the tall chimney. Funny. No smoke today.
-- **Captain Gale:** And yes. Now we're there.
+- **Captain Gale:** And yes. Nearly there now!
 
 ### gale.word (Captain Gale)
 
@@ -953,11 +953,11 @@ The child can say:
 ### tassel.steps.bottom-row (Tassel)
 
 - **Tassel:** Now the bottom row.
-- **Tassel:** Then along the bottom.
-- **Tassel:** Down here next.
+- **Tassel:** Down we go. The bottom ones now.
+- **Tassel:** Down here next!
 - **Tassel:** Now these lower ones.
 - **Tassel:** Bottom row. Keep going from where you were.
-- **Tassel:** And now the ones underneath.
+- **Tassel:** Don't forget the ones underneath!
 - **Tassel:** Keep going along the bottom.
 - **Tassel:** The low ones come after.
 
@@ -975,12 +975,12 @@ The child can say:
 ### tassel.steps.now-this-one (Tassel)
 
 - **Tassel:** Now this one.
-- **Tassel:** This one next.
+- **Tassel:** This one's next!
 - **Tassel:** And now this little one.
 - **Tassel:** Then this one here.
-- **Tassel:** Next comes this one.
+- **Tassel:** Over here. This one's waiting.
 - **Tassel:** Now the one I'm sitting by.
-- **Tassel:** This one's turn.
+- **Tassel:** Your turn, little one!
 - **Tassel:** And this one after that.
 
 ### tassel.steps.one-new (Tassel)
@@ -997,13 +997,13 @@ The child can say:
 ### tassel.steps.start-here (Tassel)
 
 - **Tassel:** Start here.
-- **Tassel:** This is where it begins.
+- **Tassel:** Here! Begin right here.
 - **Tassel:** First this.
-- **Tassel:** This bit comes first.
-- **Tassel:** Begin with this number.
+- **Tassel:** This is where you start. I'm sure!
+- **Tassel:** Psst. Over here first.
 - **Tassel:** Before any of the others, this one.
 - **Tassel:** Right here. This is the start.
-- **Tassel:** Touch this first.
+- **Tassel:** Touch this first. Then the rest.
 
 ### tassel.steps.top-row (Tassel)
 
@@ -1131,5 +1131,5 @@ The child can say:
 - Beats: 37
 - Spoken lines (all versions): 418
 - Groups: 149
-- Words: 3202
-- Estimated minutes of talk, including pauses: 20.90
+- Words: 3210
+- Estimated minutes of talk, including pauses: 20.95

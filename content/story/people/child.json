@@ -44,7 +44,7 @@
    ]
   },
   "childDoes": {
-   "text": "This is the child. Their character says only what the player picks: a hi at the look pick, a reply at four moments, and each number as they count. (Their name is picked from cards, not said.)",
+   "text": "This is the child. Their character says only what the player picks: hi when they are picked at the start, a reply at four moments, and each number as they count. (Their name is picked from cards, not said.)",
    "facts": [
     "child.says",
     "child.replies",
@@ -52,7 +52,7 @@
    ]
   },
   "changes": {
-   "text": "All ten Gearlings are home, the bell of ten rings, the town hears it, and Rafi draws them on his board. They have met Mara only as a shout from the scaffold: learning from her starts next time, with the windmill.",
+   "text": "All ten Gearlings are home, the bell of ten rings, the town hears it, and Rafi draws them on his board. So far Mara has only had time to call down to them from the scaffold: learning from her starts next time, with the windmill.",
    "facts": [
     "roost.ten",
     "end.earned",

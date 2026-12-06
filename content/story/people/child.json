@@ -1,0 +1,93 @@
+{
+  "format": "story-room/person@1",
+  "id": "child",
+  "name": "the Skywright (the child's own character)",
+  "speaks": true,
+  "facts": [
+    "child.skywright",
+    "child.new",
+    "child.looks",
+    "child.look-hi",
+    "child.says",
+    "child.replies",
+    "child.counts-aloud",
+    "p.mara.sent"
+  ],
+  "five": {
+    "who": {
+      "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. The child picks one of four looks and one of eight names.",
+      "facts": [
+        "child.skywright",
+        "child.new",
+        "child.looks"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "To get to Mara, who sent for them. Then a boy runs up who has lost his Gearlings, and they want to help him get them home.",
+      "facts": [
+        "child.new",
+        "p.mara.sent",
+        "dock.rafi-runs"
+      ]
+    },
+    "does": {
+      "text": "Walks the ferry, keeps watch, blows the horn, hops, climbs and slides into town, finds the seven runaways and counts them up onto their perches.",
+      "facts": [
+        "ferry.morning",
+        "dock.follow",
+        "roost.groups",
+        "roost.count-up"
+      ]
+    },
+    "childDoes": {
+      "text": "This is the child. They say only what the player picks: a hi at the look pick, a reply at five moments, and each number as they count.",
+      "facts": [
+        "child.says",
+        "child.replies",
+        "child.counts-aloud"
+      ]
+    },
+    "changes": {
+      "text": "All ten Gearlings are home, the bell of ten rings, the town hears it, and Rafi draws them on his board.",
+      "facts": [
+        "roost.ten",
+        "end.earned"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "two to six words; a real six-year-old",
+    "uses": [
+      "Okay",
+      "Yeah",
+      "What's that?",
+      "I can do it"
+    ],
+    "never": [
+      "grown-up words",
+      "teaching words",
+      "anything a player would not choose to say"
+    ],
+    "notices": "what is right in front of them",
+    "surprise": "a question",
+    "jokes": "says the plain funny thing (\"You bonked me!\")",
+    "glad": "short and loud",
+    "worried": "asks"
+  },
+  "samples": {
+    "hello": "Hi!",
+    "askHelp": "Can you show me?",
+    "goodNews": "They're all home!"
+  },
+  "voice": {
+    "age": "six or seven, four different children (two girls, two boys)",
+    "pitch": "each their own",
+    "pace": "a child's, uneven",
+    "texture": "real children, not polished",
+    "energy": "bright but not acted",
+    "not": "a grown-up doing a child, a cartoon, four copies of one voice"
+  },
+  "body": "Faces whoever they answer. When a reply is said, the mouth moves and the hands move a little, the way a child talks.",
+  "remembers": []
+}

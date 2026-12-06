@@ -1,0 +1,95 @@
+{
+  "format": "story-room/person@1",
+  "id": "bea",
+  "name": "Bea",
+  "speaks": true,
+  "facts": [
+    "bea.who",
+    "bea.want",
+    "bea.day",
+    "dock.town-troubles",
+    "town.three",
+    "town.stuck",
+    "p.bea.person",
+    "p.bea.doing",
+    "p.town.three-lines"
+  ],
+  "five": {
+    "who": {
+      "text": "The market keeper, a woman of about 50, who weighs the town's goods on her balance scale.",
+      "facts": [
+        "bea.who",
+        "bea.day",
+        "p.bea.person"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "A scale that balances fairly. Every jerk of the windmill tips the empty pan before she has put anything on it.",
+      "facts": [
+        "bea.want",
+        "p.bea.doing"
+      ]
+    },
+    "does": {
+      "text": "Holds an apple over the scale and waits for the pans to sit level, which they won't.",
+      "facts": [
+        "p.bea.doing"
+      ]
+    },
+    "childDoes": {
+      "text": "Nothing for her yet. They pass her counter, and she has to lean over it to see who is following them.",
+      "facts": [
+        "p.town.three-lines"
+      ]
+    },
+    "changes": {
+      "text": "Her scale still tips. But across the square the roost's two rows sit straight and full, and she likes the look of that.",
+      "facts": [
+        "p.town.three-lines"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "one short thing, with a look to go with it",
+    "uses": [
+      "level",
+      "straight",
+      "this high",
+      "look at that"
+    ],
+    "never": [
+      "prices",
+      "anything that sounds like an advert for the market",
+      "guessing how many",
+      "asking the child for something"
+    ],
+    "notices": "what is higher, lower, bigger or smaller, side by side",
+    "surprise": "leans right over the counter",
+    "jokes": "tells the scale off like a naughty dog",
+    "glad": "holds her hand flat and level",
+    "worried": "steadies the pan with one finger"
+  },
+  "samples": {
+    "hello": "Hello! Oh, you are new. And about this tall.",
+    "askHelp": "Is that level, would you say? From where you are standing?",
+    "goodNews": "Well, look at that. Straight as anything."
+  },
+  "voice": {
+    "age": "about 50",
+    "pitch": "middle, bright",
+    "pace": "lively",
+    "texture": "full, a laugh close to the surface",
+    "energy": "good-humoured, fair",
+    "not": "a market crier, Captain Gale's voice, Mara's voice"
+  },
+  "body": "Behind her market counter, an apple in one hand, a finger steadying the scale. Crouches to look along the pans; leans over the counter to see small things.",
+  "remembers": [
+    {
+      "what": "the line of Gearlings that went past her counter",
+      "lines": [
+        "bea.after.01"
+      ]
+    }
+  ]
+}

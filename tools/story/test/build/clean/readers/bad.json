@@ -1,0 +1,44 @@
+[
+  {
+    "id": "bad.formal",
+    "kind": "formal",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Please commence the winding procedure."
+  },
+  {
+    "id": "bad.vague",
+    "kind": "vague",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Do the thing to the thing."
+  },
+  {
+    "id": "bad.prompt",
+    "kind": "formal",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Activate the spool mechanism."
+  },
+  {
+    "id": "bad.second",
+    "kind": "formal",
+    "context": "A kite reel rolls to a stop.",
+    "speaker": "ines",
+    "text": "Initiate reel reclamation."
+  },
+  {
+    "id": "bad.lesson",
+    "kind": "lecture",
+    "context": "The loose string slides across the boards.",
+    "speaker": "ines",
+    "text": "As you know, the purpose of a reel is to function as a storage device for string."
+  },
+  {
+    "id": "bad.circular",
+    "kind": "vague",
+    "context": "Ines points to a knot under the child's shoe.",
+    "speaker": "ines",
+    "text": "The knot is where it is because that is where the knot is."
+  }
+]

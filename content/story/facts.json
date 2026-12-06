@@ -2202,6 +2202,506 @@
         "quote": "A loading picture shows from the first moment the page opens"
       },
       "status": "approved"
+    },
+    {
+      "id": "p.gale.person",
+      "kind": "person",
+      "about": [
+        "gale"
+      ],
+      "text": "Captain Gale is a woman of about 60 who has flown this crossing at dawn for years.",
+      "source": {
+        "type": "proposal",
+        "by": "look-art and story-builder",
+        "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.hums",
+      "kind": "person",
+      "about": [
+        "gale"
+      ],
+      "text": "Gale hums to herself, off-key, while she works.",
+      "source": {
+        "type": "proposal",
+        "by": "the extras design (Claude)",
+        "why": "gives her a habit a child notices; from the extras design (go-ham.md, proposal 6)"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.sails",
+      "kind": "event",
+      "about": [
+        "gale",
+        "windmill"
+      ],
+      "text": "The ferry's sails hang slack this morning: the wind has come in jerks ever since the windmill went crooked.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "shows what Gale wants (full sails) and ties her trouble to the windmill, like everyone else's"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.job",
+      "kind": "event",
+      "about": [
+        "gale",
+        "child"
+      ],
+      "text": "Gale's first small job for the child: look around the whole deck and the cabin, keep watch for a crooked windmill, and pull the horn when it shows. The one limit: the horn stays quiet until then.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says Gale gives a first small job and the child blows the horn; this says what the job is, shaped like the dad's line in the user's own Riverheart opening (a permission, a limit, one thing to do). The lookout job was also Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.stop",
+      "kind": "event",
+      "about": [
+        "gale",
+        "mara"
+      ],
+      "text": "Gale docks at Meadowwake every morning. Today she stops at Highwind Haven first, because Mara asked her to bring the new Skywright straight there.",
+      "source": {
+        "type": "proposal",
+        "by": "the extras design (Claude)",
+        "why": "settles the question the direction leaves open (the contract docks her at Meadowwake, the demo docks at Highwind Haven); from the extras design"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.stays",
+      "kind": "event",
+      "about": [
+        "gale"
+      ],
+      "text": "Gale stays tied up at the dock for the rest of the demo, so she can toot the horn back when the bell of ten rings.",
+      "source": {
+        "type": "proposal",
+        "by": "the extras design (Claude)",
+        "why": "the approved ending has the whole town hear the bell; from the extras design"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.remembers",
+      "kind": "event",
+      "about": [
+        "gale",
+        "child"
+      ],
+      "text": "Gale remembers the child's first reply and brings it up when the town comes into view.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says Gale remembers one reply; this says which and when"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.gale.word",
+      "kind": "event",
+      "about": [
+        "gale",
+        "tassel"
+      ],
+      "text": "After the gust Gale checks the child is all right, says what Tassel is (a loose end of the Skyloom, shaken free), and is the first to say the word \"tassel\", for its tail.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "so a person tells the child what Tassel and the threads are while both are in view, instead of a lecture; from the extras design and Grok's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.mara.person",
+      "kind": "person",
+      "about": [
+        "mara"
+      ],
+      "text": "Mara is a woman of about 35.",
+      "source": {
+        "type": "proposal",
+        "by": "look-art and story-builder",
+        "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.mara.sent",
+      "kind": "event",
+      "about": [
+        "mara",
+        "child"
+      ],
+      "text": "Mara has been asking for a Skywright ever since the windmill went crooked. That is why the child comes today.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the direction says the child comes to learn from Mara but not why now"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.mara.call",
+      "kind": "event",
+      "about": [
+        "mara",
+        "child",
+        "rafi"
+      ],
+      "text": "Mara calls down from the scaffold once: she can't let go of the windmill, so the child should help Rafi first.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "so the child knows why the person they came to learn from is not meeting them, and hears from her that helping Rafi comes first; the direction uses Mara speaking from the scaffold as its example of a far-off speaker"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.tassel.first-person",
+      "kind": "event",
+      "about": [
+        "tassel",
+        "child"
+      ],
+      "text": "Tassel stays with the child because the child is the first person it has ever met.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the sources never say why Tassel stays; a reason a six-year-old feels at once"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.tassel.name",
+      "kind": "event",
+      "about": [
+        "tassel",
+        "gale"
+      ],
+      "text": "Tassel has no name when it wakes. It takes the first word anyone says about it: Gale's word for its tail.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "answers how a thing that woke up a minute ago has a name to give, and teaches the word \"tassel\" while the tail is in view; Grok's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.tassel.numbers",
+      "kind": "person",
+      "about": [
+        "tassel"
+      ],
+      "text": "Numbers are the one thing Tassel always knows, because it is made of the loom's own counting thread.",
+      "source": {
+        "type": "proposal",
+        "by": "the demo design, part 9 (Claude)",
+        "why": "the design asks the story builder to put this to the user as a suggestion (part 9, extra 2)"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.tassel.mixups",
+      "kind": "event",
+      "about": [
+        "tassel"
+      ],
+      "text": "Tassel's mix-ups: it takes the sleepy Gearling's snore for a growl and hides behind the child, and it waves at the crooked windmill because it thinks the windmill is waving.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says it mixes up things it has never seen; this says which things. The snore is from the extras design, the wave from Grok's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.tassel.asks",
+      "kind": "event",
+      "about": [
+        "tassel"
+      ],
+      "text": "What Tassel asks, the way a six-year-old would: what the bright lines in the sky are (Gale answers), whether Rafi is a Gearling (Rafi answers), why Rafi's board is empty (Rafi answers), and at the end whether the dark thread over the town is resting.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says it asks what a six-year-old would ask and people answer; this says what and who. From Grok's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.rafi.shoes",
+      "kind": "event",
+      "about": [
+        "rafi",
+        "gearlings"
+      ],
+      "text": "Rafi runs to the dock when he hears the horn because one of his Gearlings loves sniffing shoes, and a ferry has just come in full of them.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design has the horn send Rafi running; this is a seven-year-old's own reason. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.rafi.busy",
+      "kind": "event",
+      "about": [
+        "rafi",
+        "town"
+      ],
+      "text": "Rafi asks the new child for help because every grown-up in town is busy with the trouble the windmill is making.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the sources never say why Rafi asks a newcomer"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.rafi.names",
+      "kind": "event",
+      "about": [
+        "rafi",
+        "gearlings"
+      ],
+      "text": "Rafi calls each Gearling by its name and knows each one's habits.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "he is their keeper; it also lets the user hear every proposed Gearling name in use"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.rafi.drawing",
+      "kind": "event",
+      "about": [
+        "rafi",
+        "child"
+      ],
+      "text": "In his chalk drawing Rafi shows the child the way the child looks, climbing, with Tassel beside them.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the approved ending has the drawing; this says what is in it, so it shows something the child really did. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.rafi.remembers",
+      "kind": "event",
+      "about": [
+        "rafi",
+        "child"
+      ],
+      "text": "Rafi remembers the child's reply at the dock and brings it up when he thanks them.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says Rafi remembers one reply; this says which and when"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.plum.person",
+      "kind": "person",
+      "about": [
+        "plum"
+      ],
+      "text": "Plum is a man of about 45.",
+      "source": {
+        "type": "proposal",
+        "by": "look-art and story-builder",
+        "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.plum.doing",
+      "kind": "event",
+      "about": [
+        "plum"
+      ],
+      "text": "This morning Plum has a tray of buns ready and an oven that won't warm. He keeps putting his hand in to feel it.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the approved plan gives him a cold chimney and the want of a warm oven; this is what a child sees him doing. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.orin.person",
+      "kind": "person",
+      "about": [
+        "orin"
+      ],
+      "text": "Orin is a man of about 70.",
+      "source": {
+        "type": "proposal",
+        "by": "look-art and story-builder",
+        "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.orin.doing",
+      "kind": "event",
+      "about": [
+        "orin"
+      ],
+      "text": "Orin is up at his clock, trying to get one clean strike. Every time the windmill jerks, the hammer stops just short of the bell, and all the clock does is click.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the contract says the clock stutters and can't strike; this is what a child sees and hears. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.bea.person",
+      "kind": "person",
+      "about": [
+        "bea"
+      ],
+      "text": "Bea is a woman of about 50.",
+      "source": {
+        "type": "proposal",
+        "by": "look-art and story-builder",
+        "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.bea.doing",
+      "kind": "event",
+      "about": [
+        "bea"
+      ],
+      "text": "Bea is trying to weigh apples for a trader. Every time the windmill jerks, the empty pan of her scale tips before she has put anything on it.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the contract says her scale tilts; this is what a child sees. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.town.three-lines",
+      "kind": "event",
+      "about": [
+        "plum",
+        "orin",
+        "bea"
+      ],
+      "text": "Plum, Orin and Bea each say one short thing about their own trouble when the child first comes close, a different thing when Gearlings are trailing behind the child, and another after the bell of ten. None of them asks the child for anything.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design approves lines that change with what they see; this says the three situations and that nobody asks for anything, so no promise is made that the demo cannot keep"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.town.background",
+      "kind": "person",
+      "about": [
+        "town"
+      ],
+      "text": "The background people do not speak. On the ferry: one passenger wiping a peephole in the misted cabin window, one chasing an apple that rolls whenever the deck tilts. In town: a trader waiting at Bea's scale with an open basket, whose crates are the ones half unloaded on the dock.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the direction asks for a few background people who each look and act differently, and leaves open whether they speak; silent is the smallest choice, and each has something to do. Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.roost.snore",
+      "kind": "event",
+      "about": [
+        "roost",
+        "tassel",
+        "rafi"
+      ],
+      "text": "On the way up to the roost, before any counting, Tassel hears the sleepy Gearling snore, takes it for a growl and hides behind the child. Rafi laughs and says who it is.",
+      "source": {
+        "type": "proposal",
+        "by": "the extras design (Claude)",
+        "why": "one mix-up, placed where it cannot disturb a count; from the extras design"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.roost.replies",
+      "kind": "event",
+      "about": [
+        "roost",
+        "child",
+        "rafi"
+      ],
+      "text": "Two of the five reply moments are at the roost: after Rafi asks the child to find the rest, and when he thanks them. Neither comes during a count, and no reply carries a number.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "the design says about five reply moments and names these two; this says exactly where"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.end.resting",
+      "kind": "event",
+      "about": [
+        "ending",
+        "tassel",
+        "rafi"
+      ],
+      "text": "At the end Tassel looks at the dark thread over the town and asks whether it is resting, like the sleepy Gearling. Rafi says it is waiting for the windmill.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "gives the last look a child's question and points at what comes next without promising anything the demo can't show; Grok's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.end.mara-waves",
+      "kind": "event",
+      "about": [
+        "ending",
+        "mara"
+      ],
+      "text": "In the last look, Mara waves from the scaffold with her elbow, because her hands are still full.",
+      "source": {
+        "type": "proposal",
+        "by": "story-builder",
+        "why": "ties the ending back to the person the child came to learn from; from the extras design and Codex's pitch"
+      },
+      "status": "proposed"
+    },
+    {
+      "id": "p.voice.plain",
+      "kind": "person",
+      "about": [
+        "screens"
+      ],
+      "text": "One plain, friendly voice that is no character says the buttons, the menus, the name options and the end card.",
+      "source": {
+        "type": "proposal",
+        "by": "the story-room design (Claude)",
+        "why": "the design's one question for the user at the checkpoint; the other way is the child's own Skywright saying them"
+      },
+      "status": "proposed"
     }
   ]
 }

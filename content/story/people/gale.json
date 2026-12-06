@@ -1,0 +1,108 @@
+{
+  "format": "story-room/person@1",
+  "id": "gale",
+  "name": "Captain Gale",
+  "speaks": true,
+  "facts": [
+    "gale.who",
+    "gale.want",
+    "gale.day",
+    "gale.calls",
+    "child.new",
+    "ferry.morning",
+    "p.gale.person",
+    "p.gale.hums",
+    "p.gale.sails",
+    "p.gale.job",
+    "p.gale.stop",
+    "p.gale.stays",
+    "p.gale.remembers",
+    "p.gale.word"
+  ],
+  "five": {
+    "who": {
+      "text": "The captain of the sky-ferry, a woman of about 60 who sails between the islands every dawn.",
+      "facts": [
+        "gale.who",
+        "gale.day",
+        "p.gale.person"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "Full sails. This morning they hang slack, because the wind has come in jerks ever since the windmill went crooked. And she wants to hand Mara her new Skywright in one piece.",
+      "facts": [
+        "gale.want",
+        "p.gale.sails",
+        "child.new"
+      ]
+    },
+    "does": {
+      "text": "Greets the child, tells them who is waiting for them, gives them the run of the deck and one small job, calls out when the gust comes, and brings the ferry in when the horn sounds.",
+      "facts": [
+        "child.new",
+        "p.gale.job",
+        "gale.calls",
+        "ferry.dock-on-horn"
+      ]
+    },
+    "childDoes": {
+      "text": "Answers her, keeps watch for the crooked windmill, and pulls the horn when it shows.",
+      "facts": [
+        "child.replies",
+        "ferry.morning"
+      ]
+    },
+    "changes": {
+      "text": "The ferry docks, and when the bell of ten rings across town she toots the horn back.",
+      "facts": [
+        "ferry.dock-on-horn",
+        "p.gale.stays",
+        "end.earned"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "short, easy sentences, said over her shoulder while she works",
+    "uses": [
+      "Morning!",
+      "Mind the rail",
+      "There she is",
+      "Go on"
+    ],
+    "never": [
+      "sailing words a child would have to stop and learn",
+      "the history of the world",
+      "a speech"
+    ],
+    "notices": "the wind, the sails, where the child is standing",
+    "surprise": "a short laugh",
+    "jokes": "dry, about herself or the wind",
+    "glad": "hums louder",
+    "worried": "goes quiet and watches the cloud"
+  },
+  "samples": {
+    "hello": "Morning! Mind your step, the deck is wet.",
+    "askHelp": "Hold this rope a second, would you? My hands are full.",
+    "goodNews": "Ha! Now that is the best thing I have heard all morning."
+  },
+  "voice": {
+    "age": "about 60",
+    "pitch": "low for a woman, warm",
+    "pace": "unhurried",
+    "texture": "a little weathered, a smile in it",
+    "energy": "calm, used to being outdoors",
+    "not": "a pirate, an announcer, a storyteller"
+  },
+  "body": "At the wheel or coiling rope, humming off-key. Turns her head and shoulders to the child when she talks, one hand still on her work.",
+  "remembers": [
+    {
+      "what": "the child's first reply to her",
+      "lines": [
+        "gale.town.remember-there-yet",
+        "gale.town.remember-windmill",
+        "gale.town.remember-wait"
+      ]
+    }
+  ]
+}

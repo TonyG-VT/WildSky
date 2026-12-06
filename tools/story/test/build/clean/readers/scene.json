@@ -1,0 +1,19 @@
+{
+  "id": "shop-reel",
+  "kind": "conversation",
+  "lines": [
+    {
+      "speaker": "Ines",
+      "text": "Quick, your foot!"
+    },
+    {
+      "speaker": "Child",
+      "text": "On the string?"
+    },
+    {
+      "speaker": "Ines",
+      "text": "On the reel!"
+    }
+  ],
+  "notes": "A reel unspools by the pier."
+}

@@ -1,0 +1,45 @@
+{
+  "format": "story-room/person@1",
+  "id": "townsfolk",
+  "name": "the background people",
+  "speaks": false,
+  "facts": [
+    "town.background",
+    "p.town.background"
+  ],
+  "five": {
+    "who": {
+      "text": "Two ferry passengers and a trader: people going about their morning.",
+      "facts": [
+        "town.background"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "One passenger wants the first look at the town; one wants to eat an apple in peace; the trader wants his apples weighed.",
+      "facts": [
+        "p.town.background"
+      ]
+    },
+    "does": {
+      "text": "The first wipes a peephole in the misted cabin window, and a second one at the child's height. The second chases an apple that rolls whenever the deck tilts. The trader waits at Bea's scale with an open basket.",
+      "facts": [
+        "p.town.background"
+      ]
+    },
+    "childDoes": {
+      "text": "Walks past them, looks through the peephole if they like, climbs the trader's crates on the dock.",
+      "facts": [
+        "dock.follow"
+      ]
+    },
+    "changes": {
+      "text": "They walk off the ferry into town, and they turn to look when the bell of ten rings.",
+      "facts": [
+        "end.earned"
+      ]
+    }
+  },
+  "sounds": "No lines.",
+  "body": "Each looks and acts differently from the others (the cast picture has a trader, an old woman and a teenage boy).",
+  "remembers": []
+}

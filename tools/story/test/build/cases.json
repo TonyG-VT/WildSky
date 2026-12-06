@@ -1,0 +1,721 @@
+[
+  {
+    "name": "unknown-line",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": ">> ines.ask.01",
+        "withText": ">> ines.missing.01"
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-line", "level": "fail"}
+  },
+  {
+    "name": "unknown-group",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": "any:ines.color",
+        "withText": "any:ines.missing"
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-group", "level": "fail"}
+  },
+  {
+    "name": "scene_build detects a duplicate across files",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/roof.lines.json", "path": ["lines", 0, "id"], "value": "ines.ask.01"}],
+    "expect": {"code": 1, "check": "dup-id", "level": "fail"}
+  },
+  {
+    "name": "index_build detects a duplicate across files",
+    "script": "index_build",
+    "patch": [{"file": "content/lines/roof.lines.json", "path": ["lines", 0, "id"], "value": "ines.ask.01"}],
+    "expect": {"code": 1, "check": "dup-id", "level": "fail"}
+  },
+  {
+    "name": "slot-no-example",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 2, "example"], "value": {}}],
+    "expect": {"code": 1, "check": "slot-no-example", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing left brace",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "Use {"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing right brace",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "Use }"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a vertical bar",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "blue|red"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing indented ink logic",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "   ~ turn"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a choice",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "* join"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a sticky choice",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "+ keep"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a gather",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "- gather"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a knot",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "= knot"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "unsafe speech containing a command",
+    "script": "scene_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": "> quote"}],
+    "expect": {"code": 1, "check": "ink-unsafe-text", "level": "fail"}
+  },
+  {
+    "name": "beat-knot-missing",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": "=== pier_meet ===",
+        "withText": "=== pier_elsewhere ==="
+      }
+    ],
+    "expect": {"code": 1, "check": "beat-knot-missing", "level": "fail"}
+  },
+  {
+    "name": "direct cue is in a different knot",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": ">> ines.ask.01",
+        "withText": "// moved to another knot"
+      },
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": "=== pier_answer ===",
+        "withText": "=== pier_answer ===\n>> ines.ask.01"
+      }
+    ],
+    "expect": {"code": 1, "check": "beat-line-not-in-scene", "level": "fail"}
+  },
+  {
+    "name": "a direct pick is not a group cue",
+    "script": "scene_build",
+    "patch": [{"file": "content/story/scenes/pier.ink", "replace": "any:ines.color", "withText": "ines.color.01"}],
+    "expect": {"code": 1, "check": "beat-line-not-in-scene", "level": "fail"}
+  },
+  {
+    "name": "line-never-used",
+    "script": "scene_build",
+    "patch": [{"file": "tools/story/story.config.json", "path": ["pools"], "value": []}],
+    "expect": {"code": 0, "check": "line-never-used", "level": "warn"}
+  },
+  {
+    "name": "scene_build check preserves a stale file",
+    "script": "scene_build",
+    "args": ["--check"],
+    "prepare": ["scene_build"],
+    "patch": [{"file": "content/story/ink/pier.ink", "text": "stale artifact\n"}],
+    "expect": {"code": 1, "check": "ink-stale", "level": "fail", "retained": "content/story/ink/pier.ink"}
+  },
+  {
+    "name": "scene_build check preserves a missing file",
+    "script": "scene_build",
+    "args": ["--check"],
+    "patch": [],
+    "expect": {"code": 1, "check": "ink-stale", "level": "fail", "absent": "content/story/ink/pier.ink"}
+  },
+  {
+    "name": "index_build check preserves a stale file",
+    "script": "index_build",
+    "args": ["--check"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "content/lines/index.json", "text": "stale artifact\n"}],
+    "expect": {"code": 1, "check": "index-stale", "level": "fail", "retained": "content/lines/index.json"}
+  },
+  {
+    "name": "index_build check preserves a missing file",
+    "script": "index_build",
+    "args": ["--check"],
+    "patch": [],
+    "expect": {"code": 1, "check": "index-stale", "level": "fail", "absent": "content/lines/index.json"}
+  },
+  {
+    "name": "no-speaker",
+    "script": "index_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "speaker"], "value": ""}],
+    "expect": {"code": 1, "check": "no-speaker", "level": "fail"}
+  },
+  {
+    "name": "no-text",
+    "script": "index_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "text"], "value": ""}],
+    "expect": {"code": 1, "check": "no-text", "level": "fail"}
+  },
+  {
+    "name": "speaker-no-card",
+    "script": "index_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "path": ["lines", 0, "speaker"], "value": "visitor"}],
+    "expect": {"code": 0, "check": "speaker-no-card", "level": "warn"}
+  },
+  {
+    "name": "absent people directory skips card warnings",
+    "script": "index_build",
+    "patch": [{"file": "tools/story/story.config.json", "path": ["people"], "value": "unwritten-cards"}],
+    "expect": {"code": 0, "equals": {"warnings": 0}}
+  },
+  {
+    "name": "script unknown-line",
+    "script": "script_view",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"line": "pier.missing"}]
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-line", "level": "fail"}
+  },
+  {
+    "name": "script unknown-group",
+    "script": "script_view",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"anyOf": "pier.missing"}]
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-group", "level": "fail"}
+  },
+  {
+    "name": "script unknown-reply",
+    "script": "script_view",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"reply": "pier.missing"}]
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-reply", "level": "fail"}
+  },
+  {
+    "name": "script checks every answer branch",
+    "script": "script_view",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 1, "replies", 1, "answer"],
+        "value": ["ines.missing.01"]
+      }
+    ],
+    "expect": {"code": 1, "check": "unknown-line", "level": "fail"}
+  },
+  {
+    "name": "timeline loses controls before beat end",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"controls": "off", "why": "camera", "seconds": 1}, {"line": "ines.ask.01"}, {"pause": 6}]
+      }
+    ],
+    "expect": {"code": 1, "check": "controls-off-too-long", "level": "fail"}
+  },
+  {
+    "name": "declared off time exceeds its own kind limit",
+    "script": "pacing",
+    "patch": [
+      {"file": "content/story/beats.json", "path": ["beats", 2, "controls"], "value": "off"},
+      {"file": "content/story/beats.json", "path": ["beats", 2, "offSeconds"], "value": 2.5},
+      {"file": "content/story/beats.json", "path": ["beats", 2, "offKind"], "value": "fall"}
+    ],
+    "expect": {"code": 1, "check": "controls-off-too-long", "level": "fail"}
+  },
+  {
+    "name": "off stretch exactly at its limit",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"controls": "off", "why": "fall", "seconds": 2}, {"controls": "live"}]
+      }
+    ],
+    "expect": {"code": 0, "equals": {"fails": 0}}
+  },
+  {
+    "name": "back-to-back with no gap",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"line": "ines.ask.01"}, {"line": "child.yes.01"}]
+      }
+    ],
+    "expect": {"code": 0, "check": "back-to-back", "level": "info"}
+  },
+  {
+    "name": "back-to-back with short pause",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"line": "ines.ask.01"}, {"pause": 0.5}, {"line": "child.yes.01"}]
+      }
+    ],
+    "expect": {"code": 0, "check": "back-to-back", "level": "info"}
+  },
+  {
+    "name": "same speaker keeps talking across a pause",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [
+          {"line": "ines.ask.01"},
+          {"line": "ines.color.01"},
+          {"pause": 1},
+          {"line": "ines.reel.01"},
+          {"line": "ines.knot.01"}
+        ]
+      }
+    ],
+    "expect": {"code": 0, "check": "one-speaker-run", "level": "info"}
+  },
+  {
+    "name": "talk stretches across a beat boundary",
+    "script": "pacing",
+    "patch": [
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 0, "timeline"],
+        "value": [{"line": "ines.ask.01"}, {"pause": 9}]
+      },
+      {
+        "file": "content/story/beats.json",
+        "path": ["beats", 1, "timeline"],
+        "value": [{"line": "ines.reel.01"}]
+      }
+    ],
+    "expect": {"code": 0, "check": "talk-no-act", "level": "info"}
+  },
+  {
+    "name": "change not current in the index",
+    "script": "stale_report",
+    "args": ["--fail-on-pending"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "content/lines/changes/morning.json", "path": ["new"], "value": "Catch the reel."}],
+    "expect": {"code": 1, "check": "change-pending", "level": "fail", "equals": {"changes.0.indexed": "pending"}}
+  },
+  {
+    "name": "voice recorded is pending",
+    "script": "stale_report",
+    "args": ["--fail-on-pending", "--voice-index", "readers/voice.json"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "readers/voice.json", "path": ["ines.ask.01", "hash"], "value": "oldhash"}],
+    "expect": {"code": 1, "check": "change-pending", "level": "fail", "equals": {"changes.0.recorded": "pending"}}
+  },
+  {
+    "name": "voice timed is pending",
+    "script": "stale_report",
+    "args": ["--fail-on-pending", "--voice-index", "readers/voice.json"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "readers/voice.json", "path": ["ines.ask.01", "timings"], "value": false}],
+    "expect": {"code": 1, "check": "change-pending", "level": "fail", "equals": {"changes.0.timed": "pending"}}
+  },
+  {
+    "name": "voice cued is pending",
+    "script": "stale_report",
+    "args": ["--fail-on-pending", "--voice-index", "readers/voice.json"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "readers/voice.json", "path": ["ines.ask.01", "cues"], "value": false}],
+    "expect": {"code": 1, "check": "change-pending", "level": "fail", "equals": {"changes.0.cued": "pending"}}
+  },
+  {
+    "name": "voice heard is pending",
+    "script": "stale_report",
+    "args": ["--fail-on-pending", "--voice-index", "readers/voice.json"],
+    "prepare": ["index_build"],
+    "patch": [{"file": "readers/voice.json", "path": ["ines.ask.01", "heard"], "value": false}],
+    "expect": {"code": 1, "check": "change-pending", "level": "fail", "equals": {"changes.0.heard": "pending"}}
+  },
+  {
+    "name": "missing voice input is not known",
+    "script": "stale_report",
+    "args": ["--fail-on-pending"],
+    "prepare": ["index_build"],
+    "patch": [],
+    "expect": {
+      "code": 0,
+      "equals": {
+        "changes.0.recorded": "not known",
+        "changes.0.timed": "not known",
+        "changes.0.cued": "not known",
+        "changes.0.heard": "not known"
+      }
+    }
+  },
+  {
+    "name": "filtered control pool too small",
+    "script": "round_build",
+    "args": [
+      "--items",
+      "readers/items.json",
+      "--bad",
+      "readers/bad.json",
+      "--good",
+      "readers/good.json",
+      "--template",
+      "readers/template.md",
+      "--out",
+      "session",
+      "--n-bad",
+      "3",
+      "--n-good",
+      "1",
+      "--kinds",
+      "formal",
+      "--exclude",
+      "readers/exclude.json"
+    ],
+    "patch": [],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "good control pool too small",
+    "script": "round_build",
+    "args": [
+      "--items",
+      "readers/items.json",
+      "--bad",
+      "readers/bad.json",
+      "--good",
+      "readers/good.json",
+      "--template",
+      "readers/template.md",
+      "--out",
+      "session",
+      "--n-bad",
+      "1",
+      "--n-good",
+      "6"
+    ],
+    "patch": [],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "reader catches controls",
+    "script": "round_score",
+    "args": ["--key", "readers/scores/key.json", "--answer", "readers/scores/flags.txt"],
+    "patch": [],
+    "expect": {
+      "code": 0,
+      "verdict": "COUNTS",
+      "equals": {
+        "realFlagged.0.why": "Which end?",
+        "realFlagged.0.id": "ines.ask.01",
+        "realFlagged.0.text": "Can you hold this?"
+      }
+    }
+  },
+  {
+    "name": "reader misses a bad control",
+    "script": "round_score",
+    "args": ["--key", "readers/scores/key.json", "--answer", "readers/scores/flags.txt"],
+    "patch": [{"file": "readers/scores/flags.txt", "text": "{\"flagged\":[]}"}],
+    "expect": {
+      "code": 1,
+      "check": "bad-catch-low",
+      "level": "fail",
+      "verdict": "VOID",
+      "equals": {"bad.caught": 0, "bad.share": 0, "bad.missed.0.kind": "formal", "bad.missed.0.id": "bad.formal"}
+    }
+  },
+  {
+    "name": "reader flags a good control",
+    "script": "round_score",
+    "args": ["--key", "readers/scores/key.json", "--answer", "readers/scores/flags.txt"],
+    "patch": [
+      {
+        "file": "readers/scores/flags.txt",
+        "text": "{\"flagged\":[{\"n\":\"L002\",\"why\":\"Stiff.\"},{\"n\":\"L004\",\"why\":\"Also stiff.\"}]}"
+      }
+    ],
+    "expect": {
+      "code": 1,
+      "check": "good-false-high",
+      "level": "fail",
+      "verdict": "VOID",
+      "equals": {"good.flagged": 1, "good.share": 1, "good.items.0.id": "good.thumb"}
+    }
+  },
+  {
+    "name": "reader names every speaker",
+    "script": "round_score",
+    "args": ["--key", "readers/scores/key.json", "--answer", "readers/scores/who.json", "--mode", "who"],
+    "patch": [],
+    "expect": {"code": 0, "verdict": "PASS"}
+  },
+  {
+    "name": "reader guesses the wrong cast",
+    "script": "round_score",
+    "args": [
+      "--key",
+      "readers/scores/key.json",
+      "--answer",
+      "readers/scores/who.json",
+      "--mode",
+      "who",
+      "--min-speaker",
+      "0"
+    ],
+    "patch": [
+      {
+        "file": "readers/scores/who.json",
+        "path": ["response"],
+        "value": "{\"speakers\":{\"L003\":\"child\"}}"
+      }
+    ],
+    "expect": {"code": 1, "check": "overall-low", "level": "fail", "verdict": "FAIL"}
+  },
+  {
+    "name": "reader misses one entire speaker",
+    "script": "round_score",
+    "args": [
+      "--key",
+      "readers/scores/key.json",
+      "--answer",
+      "readers/scores/who.json",
+      "--mode",
+      "who",
+      "--min-overall",
+      "0.75"
+    ],
+    "patch": [
+      {
+        "file": "readers/scores/who.json",
+        "path": ["response"],
+        "value": "{\"speakers\":{\"L001\":\"ines\",\"L002\":\"ines\",\"L003\":\"ines\",\"L004\":\"ines\"}}"
+      }
+    ],
+    "expect": {
+      "code": 1,
+      "check": "speaker-low",
+      "level": "fail",
+      "verdict": "FAIL",
+      "equals": {"share": 0.75, "wrong.0.speaker": "child", "wrong.0.guess": "ines"}
+    }
+  },
+  {
+    "name": "reader submitted no flags object",
+    "script": "round_score",
+    "args": ["--key", "readers/scores/key.json", "--answer", "readers/scores/flags.txt"],
+    "patch": [{"file": "readers/scores/flags.txt", "text": "I have not finished. {\"speakers\":{}}"}],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "two readers plus one recognised answer",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "readers/scores/control", "--min-picks", "2"],
+    "patch": [],
+    "expect": {
+      "code": 0,
+      "verdict": "PASS",
+      "equals": {
+        "dropped": 1,
+        "scenes.0.verdict": "PASS",
+        "scenes.0.picks": 2,
+        "scenes.0.readers": 2,
+        "controls.share": 1
+      }
+    }
+  },
+  {
+    "name": "too few independent picks",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "--min-picks", "3"],
+    "patch": [],
+    "expect": {"code": 1, "check": "not-enough-picks", "level": "fail", "verdict": "NOT ENOUGH PICKS"}
+  },
+  {
+    "name": "game scene is picked out",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "readers/scores/control", "--min-picks", "2"],
+    "patch": [
+      {
+        "file": "readers/scores/lineup/answer-robin.txt",
+        "text": "{\"pick\":2,\"recognised\":[],\"why\":\"The reel sounds too formal.\"}"
+      }
+    ],
+    "expect": {
+      "code": 1,
+      "check": "picked-out",
+      "level": "fail",
+      "verdict": "PICKED OUT",
+      "equals": {
+        "scenes.0.share": 0.5,
+        "scenes.0.whys.0.why": "The reel sounds too formal.",
+        "scenes.0.whys.0.reader": "robin"
+      }
+    }
+  },
+  {
+    "name": "reader misses the planted scene",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "readers/scores/control", "--min-picks", "2"],
+    "patch": [
+      {
+        "file": "readers/scores/control/answer-robin.txt",
+        "text": "{\"pick\":1,\"recognised\":[],\"why\":\"The opening sounds formal.\"}"
+      }
+    ],
+    "expect": {
+      "code": 1,
+      "check": "control-catch-low",
+      "level": "fail",
+      "verdict": "VOID",
+      "equals": {"controls.share": 0.5}
+    }
+  },
+  {
+    "name": "one reader with enough picks cannot pass",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "--min-picks", "1"],
+    "patch": [
+      {
+        "file": "readers/scores/lineup/answer-wren.json",
+        "path": ["result"],
+        "value": "{\"recognised\":[1],\"pick\":1,\"why\":\"Familiar.\"}"
+      }
+    ],
+    "expect": {
+      "code": 1,
+      "check": "not-enough-picks",
+      "level": "fail",
+      "verdict": "NOT ENOUGH PICKS",
+      "equals": {"scenes.0.readers": 1}
+    }
+  },
+  {
+    "name": "lineup answer with no pick",
+    "script": "lineup_score",
+    "args": ["--rounds", "readers/scores/lineup", "readers/scores/control", "--min-picks", "2"],
+    "patch": [{"file": "readers/scores/lineup/answer-robin.txt", "text": "No idea. {\"unchosen\":1}"}],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "lineup has only one matching reference",
+    "script": "lineup_build",
+    "args": ["--scene", "readers/scene.json", "--refs", "readers/refs.json", "--out", "session"],
+    "patch": [{"file": "readers/refs.json", "path": [1, "kind"], "value": "sign"}],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "malformed input JSON",
+    "script": "index_build",
+    "patch": [{"file": "content/lines/pier.lines.json", "text": "{unclosed"}],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "missing input file",
+    "script": "round_build",
+    "args": [
+      "--items",
+      "readers/items.json",
+      "--bad",
+      "readers/bad.json",
+      "--good",
+      "readers/good.json",
+      "--template",
+      "readers/template.md",
+      "--out",
+      "session",
+      "--exclude",
+      "no-such-list.json"
+    ],
+    "patch": [],
+    "expect": {"code": 2}
+  },
+  {
+    "name": "a knot inside a block comment does not open the beat",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": "=== pier_meet ===",
+        "withText": "/*\n=== pier_meet ===\n*/"
+      }
+    ],
+    "expect": {"code": 1, "check": "beat-knot-missing", "level": "fail"}
+  },
+  {
+    "name": "a cue inside a block comment is unspoken",
+    "script": "scene_build",
+    "patch": [
+      {
+        "file": "content/story/scenes/pier.ink",
+        "replace": ">> ines.ask.01",
+        "withText": "/*\n>> ines.ask.01\n*/"
+      }
+    ],
+    "expect": {"code": 1, "check": "beat-line-not-in-scene", "level": "fail"}
+  },
+  {
+    "name": "check spots an orphan without altering it",
+    "script": "scene_build",
+    "args": ["--check"],
+    "prepare": ["scene_build"],
+    "patch": [
+      {
+        "file": "content/story/ink/retired.ink",
+        "text": "// GENERATED by scene_build.mjs from content/story/scenes/retired.ink. Do not edit.\n=== retired ===\n-> END\n"
+      }
+    ],
+    "expect": {"code": 1, "check": "ink-stale", "level": "fail", "retained": "content/story/ink/retired.ink"}
+  },
+  {
+    "name": "check leaves hand-written ink alone",
+    "script": "scene_build",
+    "args": ["--check"],
+    "prepare": ["scene_build"],
+    "patch": [
+      {
+        "file": "content/story/ink/notes.ink",
+        "text": "// Scratch knot for the pier.\n=== spare_string ===\n-> END\n"
+      }
+    ],
+    "expect": {"code": 0, "retained": "content/story/ink/notes.ink"}
+  }
+]

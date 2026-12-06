@@ -1,0 +1,11 @@
+{
+  "format": "story-room/screen@1",
+  "texts": [
+    {
+      "id": "screen.wind",
+      "kind": "button",
+      "where": "pier",
+      "text": "Wind"
+    }
+  ]
+}

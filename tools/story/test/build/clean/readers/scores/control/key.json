@@ -1,0 +1,22 @@
+{
+  "seed": 1,
+  "sceneId": "planted-reel",
+  "control": true,
+  "order": [
+    {
+      "n": 1,
+      "id": "dock-hat",
+      "role": "ref"
+    },
+    {
+      "n": 2,
+      "id": "planted-reel",
+      "role": "game"
+    },
+    {
+      "n": 3,
+      "id": "gate-tail",
+      "role": "ref"
+    }
+  ]
+}

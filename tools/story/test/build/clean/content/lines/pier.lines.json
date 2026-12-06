@@ -1,0 +1,210 @@
+{
+  "format": "story-room/lines@1",
+  "scene": "pier",
+  "lines": [
+    {
+      "id": "ines.ask.01",
+      "speaker": "ines",
+      "intent": "ask",
+      "scene": "pier",
+      "text": "Can you hold this?",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.ask",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ines.color.02",
+      "speaker": "ines",
+      "intent": "color",
+      "scene": "pier",
+      "text": "See the tail?",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.color",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ines.color.01",
+      "speaker": "ines",
+      "intent": "color",
+      "scene": "pier",
+      "text": "Try the {color} one.",
+      "example": {
+        "color": "red"
+      },
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.color",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.yes.01",
+      "speaker": "child",
+      "intent": "yes",
+      "scene": "pier",
+      "text": "I have it!",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "user",
+      "group": "child.yes",
+      "rev": 1,
+      "direction": {
+        "to": "Ines",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      },
+      "userText": "I have it!",
+      "fixes": []
+    },
+    {
+      "id": "ines.reel.01",
+      "speaker": "ines",
+      "intent": "reel",
+      "scene": "pier",
+      "text": "Hold my reel.",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "plan",
+      "group": "ines.reel",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "child.why.01",
+      "speaker": "child",
+      "intent": "why",
+      "scene": "pier",
+      "text": "Which end?",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "child.why",
+      "rev": 1,
+      "direction": {
+        "to": "Ines",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ines.knot.01",
+      "speaker": "ines",
+      "intent": "knot",
+      "scene": "pier",
+      "text": "The knotted end.",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.knot",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    },
+    {
+      "id": "ines.hint.01",
+      "speaker": "ines",
+      "intent": "hint",
+      "scene": "pier",
+      "text": "Look for the knot.",
+      "example": {},
+      "note": "Ines and the child stand beside the kite shop.",
+      "facts": [
+        "pier.mender"
+      ],
+      "source": "writer",
+      "group": "ines.hint",
+      "rev": 1,
+      "direction": {
+        "to": "the child",
+        "distance": "close",
+        "feeling": "busy",
+        "after": "the wind picks up",
+        "onScreen": "a kite reel",
+        "next": "the reel turns",
+        "ifInterrupted": "keep hold of the reel",
+        "leadIn": ""
+      }
+    }
+  ]
+}

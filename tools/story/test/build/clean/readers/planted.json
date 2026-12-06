@@ -1,0 +1,15 @@
+{
+  "id": "planted-reel",
+  "kind": "conversation",
+  "notes": "A reel unspools by the pier.",
+  "lines": [
+    {
+      "speaker": "Ines",
+      "text": "Let us commence the procedural reclamation of our string."
+    },
+    {
+      "speaker": "Child",
+      "text": "I shall now perform the appropriate foot action."
+    }
+  ]
+}

@@ -107,12 +107,12 @@ function checkOff(kind, seconds, limits, label, fail) {
 
 const timelineForms = {
   line: { fields: ['line', 'if'], valid: item => text(item.line) && (!('if' in item) || text(item.if)) },
-  anyOf: { fields: ['anyOf'], valid: item => text(item.anyOf) },
+  anyOf: { fields: ['anyOf', 'if'], valid: item => text(item.anyOf) && (!('if' in item) || text(item.if)) },
   pause: { fields: ['pause'], valid: item => Number.isFinite(item.pause) && item.pause >= 0 },
   does: { fields: ['does'], valid: item => text(item.does) },
   controls: {
     fields: ['controls', 'why', 'seconds'],
-    valid: item => ['off', 'live'].includes(item.controls) && offKinds.has(item.why) && Number.isFinite(item.seconds),
+    valid: item => item.controls === 'live' || (item.controls === 'off' && offKinds.has(item.why) && Number.isFinite(item.seconds)),
   },
   reply: { fields: ['reply'], valid: item => text(item.reply) },
 };

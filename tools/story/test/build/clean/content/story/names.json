@@ -1,0 +1,15 @@
+{
+  "format": "story-room/names@1",
+  "names": [
+    {
+      "name": "Ines",
+      "what": "the kite mender",
+      "kind": "person",
+      "status": "plan",
+      "source": {
+        "file": "docs/plan.md",
+        "quote": "Ines mends kites"
+      }
+    }
+  ]
+}

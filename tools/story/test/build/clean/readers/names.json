@@ -1,0 +1,18 @@
+{
+  "shop-reel": {
+    "Ines": "Keeper",
+    "Child": "Visitor"
+  },
+  "dock-hat": {
+    "May": "Keeper",
+    "Lou": "Visitor"
+  },
+  "gate-tail": {
+    "Bo": "Keeper",
+    "Nan": "Visitor"
+  },
+  "planted-reel": {
+    "Ines": "Keeper",
+    "Child": "Visitor"
+  }
+}

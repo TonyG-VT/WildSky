@@ -1,0 +1,62 @@
+{
+  "format": "story-room/person@1",
+  "id": "gearlings",
+  "name": "the ten Gearlings",
+  "speaks": false,
+  "facts": [
+    "gearlings.what",
+    "gearlings.variety",
+    "gearlings.designs-stay",
+    "gearlings.act",
+    "gearlings.greet",
+    "gearlings.still",
+    "gearling.cubby",
+    "gearling.yawn",
+    "gearling.champ",
+    "gearling.boing",
+    "gearling.dandy",
+    "gearling.nugget",
+    "gearling.zoom",
+    "gearling.wag",
+    "gearling.hike",
+    "gearling.tock"
+  ],
+  "five": {
+    "who": {
+      "text": "Ten knee-high clockwork helpers, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them.",
+      "facts": [
+        "gearlings.what",
+        "gearlings.variety"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "Each wants what it always wants: Yawn to sleep, Boing to copy, Wag to sniff shoes, Zoom the wind. The gust gave seven of them the chance.",
+      "facts": [
+        "gearlings.act"
+      ]
+    },
+    "does": {
+      "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, they follow the child home, line up, and hop to the perch their number names.",
+      "facts": [
+        "roost.groups",
+        "roost.count-up"
+      ]
+    },
+    "childDoes": {
+      "text": "Finds them by looking and listening, leads them home, and counts them.",
+      "facts": [
+        "gearlings.act",
+        "roost.count-up"
+      ]
+    },
+    "changes": {
+      "text": "All ten are home, and their ticking joins the town's music.",
+      "facts": [
+        "roost.ticking"
+      ]
+    }
+  },
+  "sounds": "Each has its own sound (a ratchet and clack, a yawn and a snore, a creaky whinny, a twang, a soft fwoomp, a hollow boom and a giggle, a sail snap, a puffy ruff, a hinge creak, a tik-tok). None is a bell or a chime.",
+  "body": "They hold perfectly still while they are counted. Their habits play only between counts.",
+  "remembers": []
+}

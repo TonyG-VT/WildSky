@@ -1,0 +1,31 @@
+# Building and reading a story
+
+Use Node 22 from the repository root. To try the examples on a fresh copy of the kite-shop game, run these three lines in the same shell.
+
+```sh
+story="$PWD/tools/story"
+game=$(mktemp -d)
+cp -R "$story/test/build/clean/." "$game/"
+```
+
+Game commands take `--root DIR` (default is the current directory) and `--config FILE` (default is `tools/story/story.config.json`). Relative paths, including output paths, start at the selected root. Reader commands use their own input files. Add `--json` for one machine-readable report, or repeat `--off CHECK_ID` to suppress individual checks. Exit codes are 0 for success, 1 for a failed check or score, and 2 for a usage or input error. The formats and a complete config example are in [FORMATS.md](FORMATS.md).
+
+**scene_build.mjs** expands each scene’s `>>` references into spoken Ink, preserving indentation and tags. It checks the beat knots, the lines named inside them, slot examples, and unused dialogue. Run `node "$story/scene_build.mjs" --root "$game"` to write `content/story/ink/pier.ink` and `roof.ink`. The pier’s first line of dialogue becomes `Can you hold this? # speaker: ines # id: ines.ask.01`. Add `--check` to verify existing outputs without writing.
+
+**index_build.mjs** builds a sorted line index with the source file and a 12-character SHA-256 fingerprint of the speaker and original text. It checks IDs, speakers, and text, and warns about missing speaker cards when a card directory exists. Run `node "$story/index_build.mjs" --root "$game"` to write nine records to `content/lines/index.json`. The fingerprint for `ines.ask.01` is `5f014e671349`. Add `--check` to detect a missing or stale index.
+
+**script_view.mjs** prints a Markdown script in beat order with actions, reply choices, source labels, and alternate lines. Set the heading with `--title TEXT` and save the script with `--out FILE`. Run `node "$story/script_view.mjs" --root "$game" --title "The kite shop" --out script.md`. The resulting script has 3 beats, 9 authored lines across 8 groups, and 29 spoken words. Reading every authored version once and including the pauses takes an estimated 0.28 minutes. When Markdown goes to standard output, the diagnostic summary goes to standard error.
+
+**pacing.mjs** times a route through each scene using the first version in each group and the first reply and its answers. Use `--durations FILE` for recorded line lengths. Lines missing a recording use the configured words per second. Run `node "$story/pacing.mjs" --root "$game" --durations readers/durations.json`. The pier has 9 seconds of speech, a longest controls-off stretch of 6 seconds, a longest stretch without child action of 5 seconds, one reply moment, and one question to the child. A speaker change appears under “for the lead.” Only excessive controls-off time fails the pacing check.
+
+**stale_report.mjs** reads each change record and compares its new text with the generated index. Add `--voice-index FILE` for recording hashes, timing, cue, and listening status. Without voice data these four stages read `not known`. After building the index, run `node "$story/stale_report.mjs" --root "$game" --voice-index readers/voice.json --fail-on-pending`. All five stages for `ines.ask.01` read `done`. The optional `--fail-on-pending` makes pending work a failed check.
+
+**round_build.mjs** mixes the real `--items` with sampled `--bad` and `--good` controls in a `--template`. Choose the counts with `--n-bad` and `--n-good` (both default to 5), the sequence with `--seed` (default 1), and the destination with `--out DIR`. Use `--kinds a,b` to filter bad controls, `--exclude FILE` to omit quoted control IDs, or `--hide-speakers` for speaker identification. Run `node "$story/round_build.mjs" --root "$game" --items readers/items.json --bad readers/bad.json --good readers/good.json --template readers/template.md --exclude readers/exclude.json --out round --n-bad 1 --n-good 1`. It writes a five-item `round/prompt.md` and its matching `round/key.json`. Give the reader the prompt and keep the key for scoring.
+
+**round_score.mjs** scores the reader’s last matching JSON answer, including answers embedded in prose or wrapped in a `response` or `result` field. Run `node "$story/round_score.mjs" --root "$game" --key readers/scores/key.json --answer readers/scores/flags.txt` on the saved sample round. It reports 1/1 bad controls caught, 0/1 good controls flagged, `COUNTS`, and the reader’s “Which end?” note on `ines.ask.01`. Adjust `--min-catch` (0.9) and `--max-false` (0.1) for `--mode flags`, or use `--mode who` with `--min-overall` (0.8) and `--min-speaker` (0.7). Use `--out FILE` to save the full score as JSON.
+
+**lineup_build.mjs** shuffles a game scene with two references of the same kind and gives each speaker a neutral name. Run `node "$story/lineup_build.mjs" --root "$game" --scene readers/scene.json --refs readers/refs.json --out lineup`. It writes `lineup/prompt.md` with three numbered scenes and `lineup/key.json` with their identities. Use `--seed N` (default 1) to reproduce a selection, `--ref-ids id1,id2` to choose both references, `--names-map FILE` for specific speaker names, and `--control` when the supplied game scene is a planted bad example.
+
+**lineup_score.mjs** takes one or more folders after `--rounds`. Put the round key and files named `answer-READER.txt` or `answer-READER.json` in each one. Run `node "$story/lineup_score.mjs" --root "$game" --rounds readers/scores/lineup readers/scores/control --min-picks 2`. One recognised answer drops out, 0/2 remaining readers pick the game scene, and 2/2 pick the planted control. The verdict is `PASS`. The default `--min-picks` is 30, with at least two readers. `--max-picked` sets the game scene’s ceiling (0.45) and `--min-control` sets the planted scene’s floor (0.8). Save the full report with `--out FILE`.
+
+**selftest-build.mjs** copies the clean game to a temporary directory, exercises the commands, compares rebuilds byte for byte, and applies the faults in `test/build/cases.json`. Run `node "$story/selftest-build.mjs" --prove-it-can-fail` to also disable each planted check and verify its finding disappears. The clean fixture finishes with `selftest-build: 120 passed, 0 failed` in proof mode and `selftest-build: 69 passed, 0 failed` in the regular run.

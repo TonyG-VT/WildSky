@@ -1,0 +1,94 @@
+{
+  "format": "story-room/person@1",
+  "id": "plum",
+  "name": "Plum",
+  "speaks": true,
+  "facts": [
+    "plum.who",
+    "plum.want",
+    "plum.day",
+    "dock.town-troubles",
+    "town.three",
+    "town.stuck",
+    "p.plum.person",
+    "p.plum.doing",
+    "p.town.three-lines"
+  ],
+  "five": {
+    "who": {
+      "text": "The town's baker, a man of about 45.",
+      "facts": [
+        "plum.who",
+        "p.plum.person"
+      ]
+    },
+    "wantAndWhy": {
+      "text": "A warm oven. His buns are ready and the oven won't heat: its chimney is the one cold chimney in town.",
+      "facts": [
+        "plum.want",
+        "dock.town-troubles",
+        "p.plum.doing"
+      ]
+    },
+    "does": {
+      "text": "Stands at his oven with a tray on his hip, feeling for heat that isn't there.",
+      "facts": [
+        "p.plum.doing"
+      ]
+    },
+    "childDoes": {
+      "text": "Climbs the trellis on his bakery to reach the two Gearlings on his roof, and can walk into the bakery.",
+      "facts": [
+        "roost.groups",
+        "town.walk-in"
+      ]
+    },
+    "changes": {
+      "text": "His oven is still cold at the end. What changes is his roof: the two that were thumping about on it are home.",
+      "facts": [
+        "p.town.three-lines"
+      ]
+    }
+  },
+  "talk": {
+    "status": "proposed",
+    "howLong": "one short thing, half to himself",
+    "uses": [
+      "cold",
+      "warm",
+      "my buns",
+      "my roof"
+    ],
+    "never": [
+      "anything that sounds like an advert for the bakery",
+      "asking the child for something"
+    ],
+    "notices": "with his hands: what is warm, cold, floury or sticky",
+    "surprise": "looks up at his own ceiling",
+    "jokes": "talks to the oven",
+    "glad": "pats flour off his hands",
+    "worried": "feels the oven again"
+  },
+  "samples": {
+    "hello": "Morning. Mind the flour, it is everywhere.",
+    "askHelp": "Would you feel that for me? Is that warm, or am I imagining it?",
+    "goodNews": "Well, that is something. That is really something."
+  },
+  "voice": {
+    "age": "about 45",
+    "pitch": "middle to low",
+    "pace": "slow, a bit of a sigh in it",
+    "texture": "soft, round",
+    "energy": "patient, mildly fed up",
+    "not": "jolly, salesy, or Orin's voice"
+  },
+  "body": "Flour to the elbows, a tray of risen buns on one hip, the other hand in and out of the cold oven.",
+  "remembers": [
+    {
+      "what": "the two Gearlings that were on his roof",
+      "lines": [
+        "plum.after.01"
+      ]
+    }
+  ]
+}

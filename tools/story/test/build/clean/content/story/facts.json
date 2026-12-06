@@ -1,0 +1,33 @@
+{
+  "format": "story-room/facts@1",
+  "facts": [
+    {
+      "id": "pier.mender",
+      "kind": "person",
+      "about": [
+        "ines"
+      ],
+      "text": "Ines mends kites at the shop by the pier.",
+      "source": {
+        "type": "plan",
+        "file": "docs/plan.md",
+        "quote": "Ines mends kites at the shop by the pier."
+      },
+      "status": "approved"
+    },
+    {
+      "id": "pier.helper",
+      "kind": "person",
+      "about": [
+        "child"
+      ],
+      "text": "A child helps her wind the loose string.",
+      "source": {
+        "type": "plan",
+        "file": "docs/plan.md",
+        "quote": "A child helps her wind the loose string."
+      },
+      "status": "approved"
+    }
+  ]
+}

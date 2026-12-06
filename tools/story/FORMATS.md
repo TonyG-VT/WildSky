@@ -147,7 +147,7 @@ The story in order. One record per beat; small moments and reply moments are rec
 - `controls`: `live` or `off`. When `off`: `offSeconds` (a number) and `offKind` (`camera`, `fall` or `other`) are needed.
 - `trip`: optional `{ "from": "...", "to": "...", "changes": "..." }` when the beat sends the child somewhere; `changes` says what is different because they went.
 - `asks`: optional list of `{ "who": "ines", "what": "hold the string", "why": "her hands are full" }` for every ask a person makes of the child in the beat.
-- `timeline` items, in order: `{ "line": ID, "if": "plain words" }`, `{ "anyOf": GROUP }` (the game picks one line of a group), `{ "pause": SECONDS }`, `{ "does": "what the child or the world does" }`, `{ "controls": "off" | "live", "why": "camera" | "fall" | "other", "seconds": N }`, `{ "reply": BEAT_ID }` (a reply moment happens here).
+- `timeline` items, in order: `{ "line": ID, "if": "plain words" }`, `{ "anyOf": GROUP, "if": "plain words" }` (the game picks one line of a group; `if` is optional on both), `{ "pause": SECONDS }`, `{ "does": "what the child or the world does" }`, `{ "controls": "off", "why": "camera" | "fall" | "other", "seconds": N }` and `{ "controls": "live" }`, `{ "reply": BEAT_ID }` (a reply moment happens here).
 - A `moment` also has `trigger` (what on screen or what act of the child sets it off), `stopsPlay` (must be `false`) and `from` (`want: ...`, `habit: ...` or `math: ...`: what it comes from).
 - A `reply` also has `asker` (who the child answers) and `replies`: two or three of `{ "id": "...", "intent": "...", "line": LINE_ID, "answer": [LINE_ID, ...] }`. Intents in one reply moment must all differ.
 - `sources`: fact ids the beat leans on.

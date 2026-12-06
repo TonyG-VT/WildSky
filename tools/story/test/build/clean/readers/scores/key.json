@@ -1,0 +1,39 @@
+{
+  "seed": 1,
+  "nBad": 1,
+  "nGood": 1,
+  "items": [
+    {
+      "n": "L001",
+      "id": "ines.ask.01",
+      "role": "real",
+      "kind": "",
+      "speaker": "ines",
+      "text": "Can you hold this?"
+    },
+    {
+      "n": "L002",
+      "id": "bad.formal",
+      "role": "bad",
+      "kind": "formal",
+      "speaker": "ines",
+      "text": "Please commence the winding procedure."
+    },
+    {
+      "n": "L003",
+      "id": "child.yes.01",
+      "role": "real",
+      "kind": "",
+      "speaker": "child",
+      "text": "I have it!"
+    },
+    {
+      "n": "L004",
+      "id": "good.thumb",
+      "role": "good",
+      "kind": "plain",
+      "speaker": "ines",
+      "text": "Thumb on top."
+    }
+  ]
+}

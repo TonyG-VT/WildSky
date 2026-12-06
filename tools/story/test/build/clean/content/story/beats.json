@@ -1,0 +1,162 @@
+{
+  "format": "story-room/beats@1",
+  "beats": [
+    {
+      "id": "pier.meet",
+      "kind": "beat",
+      "scene": "pier",
+      "title": "A loose string",
+      "where": "the pier",
+      "when": "morning",
+      "who": [
+        "ines",
+        "child"
+      ],
+      "what": "Ines holds out the reel.",
+      "whyNow": "The loose string catches the breeze.",
+      "cause": {
+        "type": "child",
+        "of": "the child steps up to the reel"
+      },
+      "enters": [],
+      "knows": [
+        "the reel holds the string"
+      ],
+      "childDoes": "takes the reel",
+      "controls": "live",
+      "howKnows": "Ines holds out the reel.",
+      "choices": [],
+      "lesson": "none",
+      "silentTwin": "Ines points to the string.",
+      "camera": "the play camera",
+      "talkNoControlSeconds": 0,
+      "setsUp": "the kite flight",
+      "timeline": [
+        {
+          "line": "ines.ask.01"
+        },
+        {
+          "does": "the child takes the string"
+        },
+        {
+          "controls": "off",
+          "why": "camera",
+          "seconds": 1
+        },
+        {
+          "anyOf": "ines.color",
+          "if": "the child took the string"
+        },
+        {
+          "pause": 2
+        },
+        {
+          "controls": "live"
+        },
+        {
+          "reply": "pier.answer"
+        }
+      ],
+      "sources": [
+        "pier.mender",
+        "pier.helper"
+      ]
+    },
+    {
+      "id": "pier.answer",
+      "kind": "reply",
+      "scene": "pier",
+      "title": "Taking the reel",
+      "where": "the pier",
+      "when": "morning",
+      "who": [
+        "ines",
+        "child"
+      ],
+      "what": "The child picks an answer.",
+      "whyNow": "The loose string catches the breeze.",
+      "cause": {
+        "type": "child",
+        "of": "the child steps up to the reel"
+      },
+      "enters": [],
+      "knows": [
+        "the reel holds the string"
+      ],
+      "childDoes": "takes the reel",
+      "controls": "live",
+      "howKnows": "Ines holds out the reel.",
+      "choices": [],
+      "lesson": "none",
+      "silentTwin": "Ines points to the string.",
+      "camera": "the play camera",
+      "talkNoControlSeconds": 0,
+      "setsUp": "the kite flight",
+      "timeline": [],
+      "sources": [
+        "pier.mender",
+        "pier.helper"
+      ],
+      "asker": "ines",
+      "replies": [
+        {
+          "id": "take",
+          "intent": "accept",
+          "line": "child.yes.01",
+          "answer": [
+            "ines.reel.01"
+          ]
+        },
+        {
+          "id": "ask",
+          "intent": "clarify",
+          "line": "child.why.01",
+          "answer": [
+            "ines.knot.01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof.lift-off",
+      "kind": "beat",
+      "scene": "roof",
+      "title": "Above the roof",
+      "where": "the shop roof",
+      "when": "morning",
+      "who": [
+        "ines",
+        "child"
+      ],
+      "what": "The kite clears the chimney.",
+      "whyNow": "The loose string catches the breeze.",
+      "cause": {
+        "type": "child",
+        "of": "the child steps up to the reel"
+      },
+      "enters": [],
+      "knows": [
+        "the reel holds the string"
+      ],
+      "childDoes": "takes the reel",
+      "controls": "live",
+      "howKnows": "Ines holds out the reel.",
+      "choices": [],
+      "lesson": "none",
+      "silentTwin": "Ines points to the string.",
+      "camera": "the play camera",
+      "talkNoControlSeconds": 0,
+      "setsUp": "the kite flight",
+      "timeline": [
+        {
+          "line": "ines.flies.01",
+          "if": "the kite clears the roof"
+        }
+      ],
+      "sources": [
+        "pier.mender",
+        "pier.helper"
+      ]
+    }
+  ]
+}

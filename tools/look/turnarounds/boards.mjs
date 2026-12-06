@@ -383,9 +383,10 @@ async function scaleChild(platePos, pxPerMetre, label) {
   const figH = vj.height; const img = await size(cut);
   const k = (1.25 * pxPerMetre) / figH;
   const w = img.w * k; const h = img.h * k;
-  const x = platePos.x + 34; const yBottom = platePos.y + platePos.h - 30;
-  return `<img src="${fileUrl(cut)}" style="left:${x}px;top:${yBottom - h + (img.h - (vj.y1 - vj.crop.top + 1)) * k}px;width:${w}px;height:${h}px">`
-    + `<div class="tick" style="left:${x + w + 6}px;top:${yBottom - 44}px">${label}</div>`;
+  // bottom-right corner of the plate, under the bow's curve, with its label to the left
+  const x = platePos.x + platePos.w - 44 - w; const yBottom = platePos.y + platePos.h - 30;
+  const soleFromBottom = (img.h - (vj.y1 - vj.crop.top + 1)) * k;
+  return `<img src="${fileUrl(cut)}" style="left:${x}px;top:${yBottom - h + soleFromBottom}px;width:${w}px;height:${h}px">`;
 }
 
 async function ferryOutside() {
@@ -401,15 +402,16 @@ async function ferryOutside() {
   const p2 = await plate(sl, { x: x2, y: 270, w: s, h: s });
   h += p1.html + p2.html;
   // scale: the hull is about 14 m from stern post to stem; measured on the side view as a share of its width
-  const pxPerM = (p1.at.w * 0.70) / 14;
-  h += await scaleChild({ x: x1, y: 270, w: s, h: s }, pxPerM, 'a child, 1.25 m, at the ferry\'s scale');
-  h += cap(x1 + s / 2, 270 + s + 12, 'Its right-hand side', 'the bow at the right', s);
+  const pxPerM = (p1.at.w * 0.90) / 14;
+  h += await scaleChild({ x: x1, y: 270, w: s, h: s }, pxPerM, 'a child, 1.25 m');
+  h += cap(x1 + s / 2, 270 + s + 12, 'Its right-hand side', 'the bow at the right; the small figure is a child, 1.25 m tall', s);
   h += cap(x2 + s / 2, 270 + s + 12, 'Its left-hand side', 'with the boarding gate', s);
   const ty = 270 + s + 150; const cw = (3744 - x1 - 60) / 2;
   h += head(x1, ty, cw, 'In words');
   h += para(x1, ty + 92, cw, 'About 14 m long and 5 m wide. A round wooden hull with a keel and a rudder. One mast and one big patched sail. A cabin at the back, under a raised deck that carries the wheel. Nothing lifts or drives it but the sail.');
   h += head(x1 + cw + 60, ty, cw, 'What your yes covers');
   h += para(x1 + cw + 60, ty + 92, cw, '<ul><li>The hull below the rail, which no picture showed before.</li><li>A boarding gate in the left-hand rail, added here so the ferry can dock.</li><li>One mast and one sail, as the dawn frame shows.</li></ul>');
+  h += para(x1 + cw + 60, ty + 92 + 330, cw, 'A later mission in the plan counts the ferry\'s sails, up to nine. This ferry has one; more would be added for that mission.', 'small');
   h += foot(FOOT);
   return { name: 'ferry-outside', html: h };
 }
@@ -427,7 +429,7 @@ async function ferryViews() {
   h += pt.html + pb.html + ps.html;
   h += cap(96 + 2330 / 2, y + 832 + 10, 'From above', 'the bow at the right; the sail is rolled up along its yard so the deck shows', 2330);
   h += cap(2470 + pbw / 2, y + 832 + 10, 'From the front', '', pbw) + cap(2470 + pbw + 14 + pbw / 2, y + 832 + 10, 'From the back', '', pbw);
-  const y2 = 1270; const hh = 700;
+  const y2 = 1250; const hh = 690;
   const w1 = Math.round(hh * 1672 / 941); const w2 = Math.round(hh * 1536 / 1024);
   const p1 = await plate(f('cabin-front.png'), { x: 96, y: y2, w: w1, h: hh });
   const p2 = await plate(f('hull-from-below.png'), { x: 96 + w1 + 30, y: y2, w: w2, h: hh });

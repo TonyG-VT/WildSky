@@ -78,7 +78,7 @@
    }
   },
   "strips": {
-   "head": "codex-rafi-hat/out/rafi-heads.png"
+   "head": "sheets/rafi-heads-clean.png"
   },
   "copies": {
    "original-front.png": "refs/rafi-front-ref.png",

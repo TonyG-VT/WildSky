@@ -3,8 +3,10 @@
 Proof job `proof-characters`, 2026-12-06. Pass marks and time limit: `PASS-MARKS.md`, committed first (a5cb658,
 04:26 EST). Every run below drew on WebGPU (PlayCanvas 2.24.0, `device.isWebGPU` true, Apple Metal-3) in Playwright's
 Chromium (channel `chromium`), with no page errors, no console errors and no request to any other address. The
-numbers come from `out/*.json` (the run of 09:34-09:42 EST; `out/REPORT.md` lists every mark), the evidence copy is in
-`~/ai-runs/aetherwild-demo/run/proof-characters/`.
+numbers come from `out/*.json` (the runs of 09:34-10:02 EST; `out/REPORT.md` lists every mark); the evidence copy is in
+`~/ai-runs/aetherwild-demo/run/proof-characters/` (films, stills, results, the GPU silhouettes). Time limit: 12 working
+hours from the marks' commit, less the 3 h 32 min this job was stopped when the Mac's login session restarted (05:13 to
+08:45), so 19:58 EST; finished at about 10:05 EST, inside it.
 
 ## In one line
 
@@ -13,9 +15,10 @@ skins them on the GPU exactly as the bones say, carries 20 of them at 60 frames 
 placement the proof asked for (feet on slopes, hands on rungs, a barrel and a ledge, the mantle's root motion, clips
 shared between rigs). So the lead stays on PlayCanvas: no Babylon.js build is needed.
 
-**By the letter of the marks the proof is a FAIL**, because four marks miss somewhere, none of them PlayCanvas's:
-the built boots' tilt (the file), my own marks conflicting on 30-degree cross slopes, and my foot-placement code at
-the steepest slopes (code the game writes the same way on any engine). Each is below with its numbers and its owner.
+**By the letter of the marks the proof is a FAIL**, because four marks (2.2, 2.3, 2.4 and 6.4) miss somewhere, none
+of them PlayCanvas's: the built boots' tilt (the file: "engine: pass, file: fail" for 2.4 and 6.4), my own marks
+conflicting on 30-degree cross slopes (2.2), and my foot-placement code at the steepest slopes (2.3, and 2.4's knee at
+35 degrees down: code the game writes the same way on any engine). Each is below with its numbers and its owner.
 
 ## Mark by mark
 
@@ -32,7 +35,7 @@ the steepest slopes (code the game writes the same way on any engine). Each is b
 | 2.4 Natural limits | miss everywhere on the built files | the planted boots are tilted 33 (Skywright) and 27 (Rafi) degrees toes-up in the files, so taking that out alone adds 32 degrees of pitch on flat ground | **the file**: the feet fixes in `~/ai-runs/feet/integration.md` aren't in the built characters. On the feet-fixed test builds (tilt 0-7 degrees) the same placement passes on walks up to 30 degrees |
 | 2.4 (the slope's own turn) | pass except 35-degree downhill walks | slope turn at most 30 pitch and 25 roll; legs at most 0.995; knees within 43 degrees, except walking down 35 degrees: 56 (Skywright) and 50 (Rafi) | **our foot placement** at the walkable limit (the leading leg nearly straight) |
 | 2.5 No pops | pass | worst leg joint 17.6 degrees a frame, hips' drop 14.5 mm a frame | |
-| 3.1 Grip | pass at 60 and at 30 a second | 2,342 held hand-frames, 0 misses; worst 0.89 mm into a bar, palm 2.4 mm, fingers 2.9 mm | |
+| 3.1 Grip | pass at 60 and at 30 a second | 2,342 held hand-frames, 0 misses; worst 0.89 mm into a bar, palm within 2.4 mm, fingers within 2.9 mm. Between the clip's keys, 10 of the 4,000 hand-frames take the nearer key's placed hand (a blend would cut a bar) | |
 | 3.2 Clear | pass | nothing more than 1.4 mm into a rung, rail, the wall or the roof (0.8 at the clip's keys) | |
 | 3.3 No drift | pass | the five loops up and down change by 0 mm | |
 | 3.4 No pop at a join | pass | worst join 10.6 mm over its neighbours (bar 20) | |
@@ -52,9 +55,11 @@ the steepest slopes (code the game writes the same way on any engine). Each is b
 | `mantle.mp4` | both mantling onto their ledges and standing on top (P5); the stand-in clip's run-up on the spot is labelled | 9 s | pass: jitter 0.13, 0.1 reversals a second, 0 repeated |
 | `shared.mp4` | the same clips on both rigs side by side (P6) | 18 s | pass: jitter 0.28, 0.2 reversals a second, 0 repeated |
 
-All 1920 x 1080 at 30 frames a second, each picture posed on the game clock, the camera moved smoothly; one black
-picture marks each change of shot. The test stage has a neutral light of its own (no Aetherwild look is approved).
-Stills from the middle of each shot sit beside the films.
+All 1920 x 1080 at 30 frames a second, each picture posed on the game clock, the camera fixed or moved smoothly; one
+black picture marks each change of shot. The test stage has a neutral light of its own (no Aetherwild look is
+approved): a sun from the camera's side and a plain sky-over-ground environment so metal parts reflect something.
+Stills from the middle of each shot sit beside the films; the films were watched as strips at the mantle's climb and
+hand-over and the push's steps.
 
 ## What the engine side had to do (these are game code, and they carry to the game)
 
@@ -66,7 +71,8 @@ Stills from the middle of each shot sit beside the films.
 - **Feet:** the file's boot tilt taken out per clip (or per contact window), each foot turned with the slope under it,
   pinned at its lowest sole point, the hips lowered only by what the placement adds, the skinned boot put exactly on
   the ground.
-- **Hands:** palms pinned where they land on a moving barrel; a flat palm fitted to a surface by a small tilt (the
+- **Hands:** a body stood where its own push clip puts its palms (measured from the clip: the Skywright 0.311 m ahead,
+  as the README's 0.309 says; Rafi 0.257 m); palms pinned where they land on a moving barrel; a flat palm fitted to a surface by a small tilt (the
   ball of the thumb sits under the palm's plane); fingers curled down without pushing any point they move into it;
   on the trellis, hands placed and checked at the clip's keys and blended in the trellis's space between them (the
   clip's own joint blend swung hands through rungs at 60 frames a second).
@@ -80,7 +86,9 @@ Stills from the middle of each shot sit beside the films.
   (2.4, 6.4); the stand-in mantle runs up on the spot with its feet sliding (frames 0-30); Rafi's proportions differ
   from the Skywright's beyond hip height (the shared mantle puts his left toe 50 mm into a ledge scaled by hip height
   before placement fixes it); the climb's top clips move a free hand 6 cm between two keys while it turns over a rung,
-  so its keys are too far apart for 60 frames a second there.
+  so its keys are too far apart for 60 frames a second there; with the Skywright's push shared to him, Rafi's face
+  comes very close to the barrel's bulge (seen in the film, not measured; nothing goes into the barrel, 4.2 reads 0 mm),
+  the README's known issue of the push bringing the face 2.5 cm from a flat wall.
 - **The movement lane (foot placement on slopes):** 2.3 and the knee on 30-35 degree downhill walks, and the marks'
   conflict at 30-degree cross slopes (stand on a slope that steep with the ankle rolled and the weight on the sole's
   edge, or keep walkable cross slopes under 30).

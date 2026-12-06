@@ -6,7 +6,7 @@ import * as pc from 'playcanvas';
 import * as M from './m.js';
 import { Bar, Box, Ground } from './shapes.js';
 import { FINGERS } from './rig.js';
-import { FeetOnGround, HandSettle, Sole, middleHalf, plantWeight, settleFootOnBar, gripTarget, placeHand, P, R } from './ik.js';
+import { FeetOnGround, HandSettle, Sole, middleHalf, plantWeight, settleFootOnBar, gripTarget, placeHand, limbClear, P, R } from './ik.js';
 
 /** The rig's own grip on a 3 cm bar, in each palm socket's axes (art/3d/characters/README.md, Sockets table). */
 export const GRIPS = {
@@ -204,6 +204,8 @@ export class ClimbScene {
                 }
             }
             this.feet = new FeetOnGround(ch, { noDrop: true });
+            this.keyCache = new Map();
+            this.legVerts = Object.fromEntries(['L', 'R'].map((s) => [s, ch.verticesOn(['Thigh', 'Calf', 'Foot', 'ToeBase'].map((j) => `${s}_${j}`), 0.5)]));
             this.hands = { L: new HandSettle(ch, 'L'), R: new HandSettle(ch, 'R') };
             this.floors = { roof: new Ground([0, TRELLIS.roofTop, 0], [0, 1, 0]), ground: new Ground([0, 0, 0], [0, 1, 0]) };
         }
@@ -218,12 +220,11 @@ export class ClimbScene {
         }
         return null;
     }
-    step(t) {
-        const { seg, index, local } = this.at(t);
+    /** The clip at its local time with the grip laid on each grabbing hand's fingers. */
+    poseAt(seg, local) {
         const ch = this.ch;
         ch.root.setPosition(0, seg.offset, 0);
         ch.root.setEulerAngles(0, 90, 0);   // the clips face +X; the trellis's climber faces -Z
-        const f = local * 30;
         const layers = [{ clip: seg.clip, time: local }];
         const grabW = { L: 0, R: 0 };
         if (this.engine) {
@@ -233,7 +234,55 @@ export class ClimbScene {
             }
         }
         ch.pose(layers);
+        return grabW;
+    }
+    /** The hands at frame f of a segment: a holding hand gripped and settled on its bar, a free hand kept out of the bars near it. */
+    placeHands(seg, f, grabW) {
         const settled = {};
+        for (const s of ['L', 'R']) {
+            const bar = heldBar(seg, `${s}_hand`, f, this.shapes) || (grabW[s] > 0 ? lastBar(seg, `${s}_hand`, f, this.shapes) : null);
+            if (bar && grabW[s] > 0) placeHand(this.hands[s], gripTarget(this.hands[s], bar, this.grip[s]), grabW[s]);
+            if (heldBar(seg, `${s}_hand`, f, this.shapes)) settled[s] = this.hands[s].settle(bar);
+            else this.clearFree(s);
+        }
+        return settled;
+    }
+    clearFree(s) {
+        const sp = P(this.hands[s].socket);
+        const near = [...this.shapes.rungs, ...this.shapes.rails].filter((b) => b.sdf(sp) < 0.12);
+        for (const b of near) this.hands[s].clear(b);
+    }
+    /**
+     * Each hand as placed at one of a segment's keys (cached): its world place and turn and its fingers' turns.
+     * Between two keys the game blends a hand between these two placed states in the trellis's space, the arm
+     * solved to it: blending the clip's joint turns along the arm swung a holding hand through its rung between two
+     * keys that each held it (6.7 mm into rung 16 at climb_off_top's frame 34.5).
+     */
+    handsAtKey(index, k) {
+        const key = `${index}:${k}`;
+        let h = this.keyCache.get(key);
+        if (h) return h;
+        const seg = this.segs[index];
+        const local = Math.min(k / 30, this.ch.tracks.get(seg.clip).duration);
+        const grabW = this.poseAt(seg, local);
+        this.placeHands(seg, k, grabW);
+        h = {};
+        for (const s of ['L', 'R']) {
+            const hs = this.hands[s];
+            h[s] = { pos: P(hs.hand), rot: R(hs.hand), fingers: fingerJoints(s).map((n) => { const q = this.ch.need(n).getLocalRotation(); return [q.x, q.y, q.z, q.w]; }) };
+        }
+        this.keyCache.set(key, h);
+        return h;
+    }
+    step(t) {
+        const { seg, index, local } = this.at(t);
+        const ch = this.ch;
+        const f = local * 30;
+        const k0 = Math.floor(f + 1e-6), between = this.engine && f - k0 > 1e-4;
+        const A = between ? this.handsAtKey(index, k0) : null;
+        const B = between ? this.handsAtKey(index, Math.min(k0 + 1, Math.round(ch.tracks.get(seg.clip).duration * 30))) : null;
+        const grabW = this.poseAt(seg, local);
+        let settled = {};
         if (this.engine) {
             // feet standing on the roof or the ground: P2's placement (the other foot, on a rung or in the air, left as the clip has it)
             const w = {};
@@ -246,28 +295,63 @@ export class ClimbScene {
                 w[s] = { plant, lock: 0, ball: plant, fix: ff.fix, heelMin: ff.heelMin, floorY: ff.floorY };
                 floor = ff.floorY > 1 ? this.floors.roof : this.floors.ground;
             }
+            this.lastW = w;
             if (floor) this.feet.apply(floor, w, 1 / 60);
             else { this.feet.lock.L = this.feet.lock.R = null; }
-            // feet standing on a rung: lifted out of it
+            // feet standing on a rung: lifted out of it; a leg touching nothing kept out of the bars near its foot (between
+            // keys a foot swinging past the trellis can pass through a rail: the toe 8.6 mm into rail.R at climb_off_top 172.5)
             for (const s of ['L', 'R']) {
                 const bar = footBar(seg, `${s}_foot`, f, this.shapes);
-                if (bar) settleFootOnBar(ch, s, bar, this.soles[s]);
+                if (bar) { settleFootOnBar(ch, s, bar, this.soles[s]); continue; }
+                if (w[s] && !w[s].skip && w[s].plant >= 0.999) continue;   // a foot still easing onto a floor still swings
+                const fp = P(this.soles[s].foot);
+                const near = [...this.shapes.rungs, ...this.shapes.rails].filter((b) => b.sdf(fp) < 0.3);
+                if (near.length) limbClear(ch, this.soles[s].thigh, this.legVerts[s], { sdf: (p) => Math.min(...near.map((b) => b.sdf(p))) }, 0.0009);
             }
             // hands holding a bar (the clip's own held windows): where the clip's hand isn't on it, the grab (the
-            // rig's grip placed on the bar, eased in); then every holding hand settled onto it
-            for (const s of ['L', 'R']) {
-                const bar = heldBar(seg, `${s}_hand`, f, this.shapes) || (grabW[s] > 0 ? lastBar(seg, `${s}_hand`, f, this.shapes) : null);
-                if (bar && grabW[s] > 0) placeHand(this.hands[s], gripTarget(this.hands[s], bar, this.grip[s]), grabW[s]);
-                if (heldBar(seg, `${s}_hand`, f, this.shapes)) settled[s] = this.hands[s].settle(bar);
-                else {
-                    // a free hand near a bar: none of it inside the bar
-                    const sp = P(this.hands[s].socket);
-                    const near = [...this.shapes.rungs, ...this.shapes.rails].filter((b) => b.sdf(sp) < 0.12);
-                    for (const b of near) this.hands[s].clear(b);
+            // rig's grip placed on the bar, eased in); then every holding hand settled onto it. Between keys, each
+            // hand blended between its two placed key states, then checked the same way.
+            if (!between) settled = this.placeHands(seg, f, grabW);
+            else {
+                const u = f - k0;
+                const bars = [...this.shapes.rungs, ...this.shapes.rails];
+                const setHand = (hs, s, pos, rot, fingers) => {
+                    placeHand(hs, { pos, rot }, 1);
+                    fingerJoints(s).forEach((n, j) => { const q = fingers[j]; ch.need(n).setLocalRotation(q[0], q[1], q[2], q[3]); });
+                };
+                const deepestIn = (hs) => {
+                    const sp = P(hs.socket);
+                    const near = bars.filter((b) => b.sdf(sp) < 0.15);
+                    if (!near.length) return 0;
+                    const pts = ch.skin(hs.handVerts);
+                    let d = 0;
+                    for (const v of hs.handVerts) { const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]; for (const b of near) d = Math.min(d, b.sdf(p)); }
+                    return d;
+                };
+                for (const s of ['L', 'R']) {
+                    const hs = this.hands[s];
+                    setHand(hs, s, M.lerp3(A[s].pos, B[s].pos, u), M.qSlerp(A[s].rot, B[s].rot, u), A[s].fingers.map((q, j) => M.qSlerp(q, B[s].fingers[j], u)));
+                    const bar = heldBar(seg, `${s}_hand`, f, this.shapes);
+                    const gripOk = (m) => m.deepest >= -0.0009 && m.palm <= 0.0029 && Object.values(m.fingers).every((g) => g <= 0.0029);
+                    let bad;
+                    if (bar) {
+                        const m = hs.measure(bar);
+                        settled[s] = gripOk(m) ? { ...m, curled: {} } : hs.settle(bar);
+                        bad = !gripOk(settled[s]);
+                    } else { this.clearFree(s); bad = deepestIn(hs) < -0.0015; }
+                    // a hand still off its grip or in a bar after that: the nearer key's placed state (clear of every
+                    // bar), for this one frame. Between keys 126 and 127 of climb_on_top the free right hand travels
+                    // 6 cm while it turns over rung 16, and any blend of the two keys cuts through the rung
+                    if (bad) {
+                        const K = u < 0.5 ? A : B;
+                        setHand(hs, s, K[s].pos, K[s].rot, K[s].fingers);
+                        if (bar) { const m = hs.measure(bar); settled[s] = { ...m, curled: {}, heldFromKey: true }; }
+                        this.held = (this.held || 0) + 1;
+                    }
                 }
             }
         }
-        return { seg, index, local, f, settled };
+        return { seg, index, local, f, settled, feetW: this.lastW };
     }
 }
 
@@ -281,6 +365,8 @@ export async function p3_climb(ctx, { id = 'skywright', fps = 60, engine = true 
     const all = null;
     const frames = Math.round(sc.total * fps);
     const T = TRELLIS;
+    const owner = (v) => { let b = 0, w = 0; for (let q = 0; q < 4; q++) if (ch.sd.weights[v * 4 + q] > w) { w = ch.sd.weights[v * 4 + q]; b = ch.sd.joints[v * 4 + q]; } return ch.sd.jointNames[b]; };
+    const clearList = [];
     let prevPts = null, prevSeg = -1, prevDisp = 0;
     const disp = [];
     const joinFrames = [];
@@ -314,6 +400,7 @@ export async function p3_climb(ctx, { id = 'skywright', fps = 60, engine = true 
                 if (d < res.clearWorstMm / 1000) { res.clearWorstMm = d * 1000; res.clearWhere = { frame: i, clip: st.seg.clip, part: 'roof', v }; }
             }
         }
+        if (res.clearWhere && res.clearWhere.frame === i && !res.clearWhere.bone) { res.clearWhere.bone = owner(res.clearWhere.v); res.clearWhere.f = M.round(st.f, 1); }
         // P3.1: grips on held frames
         for (const s of ['L', 'R']) {
             const bar = heldBar(st.seg, `${s}_hand`, st.f, shapes);
@@ -380,7 +467,7 @@ export async function p3_climb(ctx, { id = 'skywright', fps = 60, engine = true 
     const out = {
         id, engine, frames, seconds: M.round(sc.total, 2), heldHandFrames: res.held, gripMissFrames: res.gripMiss,
         worstInsideHeldMm: r(res.worstInsideHeldMm), worstPalmGapMm: r(res.worstPalmGapMm), worstFingerGapMm: Object.fromEntries(FINGERS.map((f) => [f, r(res.worstFingerGapMm[f])])),
-        clearWorstMm: r(res.clearWorstMm), clearWhere: res.clearWhere, drift, joins, missKinds: res.missKinds, dbg: res.dbg, worstJoinExcessMm: Math.max(...joins.map((j) => j.excessMm)), gripSamples: res.grips
+        clearWorstMm: r(res.clearWorstMm), clearWhere: res.clearWhere, handFramesFromNearerKey: sc.held || 0, drift, joins, missKinds: res.missKinds, dbg: res.dbg, worstJoinExcessMm: Math.max(...joins.map((j) => j.excessMm)), gripSamples: res.grips
     };
     out.marks = {
         '3.1': res.gripMiss === 0,

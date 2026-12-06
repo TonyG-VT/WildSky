@@ -435,3 +435,36 @@ export async function debug_mantle_run(ctx, { id = 'skywright', shareFrom = null
     ch.root.destroy();
     return { rows };
 }
+
+/** Debug: one stretch of a climb segment, key by key and half-frame by half-frame: each hand's depth in the bars. */
+export async function debug_climb_between(ctx, { id = 'skywright', clip = 'climb_on_top', from = 124, to = 129, side = 'R' } = {}) {
+    const p3 = await import('./p3.js');
+    const { P } = await import('./ik.js');
+    const ch = ctx.make(id, id + '-dcb');
+    ch.lean();
+    const sc = new p3.ClimbScene(ctx, ch, {});
+    const index = sc.segs.findIndex((x) => x.clip === clip);
+    let acc = 0;
+    for (let k = 0; k < index; k++) acc += sc.segs[k].duration;
+    const seg = sc.segs[index];
+    const bars = [...sc.shapes.rungs, ...sc.shapes.rails];
+    const hs = sc.hands[side];
+    const depth = () => {
+        const pts = ch.skin(hs.handVerts);
+        let d = Infinity, bn = null, vb = null;
+        for (const v of hs.handVerts) { const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]; for (const b of bars) { const x = b.sdf(p); if (x < d) { d = x; bn = b.name; vb = v; } } }
+        return { mm: M.round(d * 1000, 2), bar: bn };
+    };
+    const rows = [];
+    for (let f2 = from * 2; f2 <= to * 2; f2++) {
+        const f = f2 / 2;
+        const t = acc + f / 30;
+        const st = sc.step(t);
+        const grab = seg.grab[side][Math.round(f)] ? 1 : 0;
+        const held = seg.contacts[`${side}_hand`].filter((c) => f >= c.held[0] && f <= c.held[1]).map((c) => `${c.kind}${c.rung}`);
+        const foot = (fs) => { const sole = sc.soles[fs]; const pts = ch.skin(sole.boot); let d = Infinity, bn = null; for (const v of sole.boot) { const p = [pts[v * 3], pts[v * 3 + 1], pts[v * 3 + 2]]; for (const b of bars) { const x = b.sdf(p); if (x < d) { d = x; bn = b.name; } } } return [M.round(d * 1000, 2), bn]; };
+        rows.push({ f, grabFlag: grab, held: held.join(','), socket: P(hs.socket).map((x) => M.round(x, 3)), ...depth(), w: JSON.stringify(st.feetW && st.feetW[side] ? { plant: st.feetW[side].plant, skip: st.feetW[side].skip } : null), footIn: foot(side), footContacts: JSON.stringify((seg.contacts[`${side}_foot`] || []).filter((c) => f >= c.frames[0] - 3 && f <= c.frames[1] + 3)) });
+    }
+    ch.root.destroy();
+    return { index, contacts: seg.contacts[`${side}_hand`], rows };
+}

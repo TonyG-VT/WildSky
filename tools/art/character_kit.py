@@ -111,6 +111,16 @@ p.add_argument("--fix-gloves", action="store_true",
                     "(fix_gloves)")
 p.add_argument("--only", default="", metavar="a,b,c",
                help="for test builds: keep only these animations (the hand pose clips and chalk gestures still come)")
+p.add_argument("--parts", action="store_true",
+               help="part weights from the character's part map (segment.py): boots bend only at the ball crease, "
+                    "hard parts stay rigid")
+p.add_argument("--part-attribute", action="store_true",
+               help="also export the part labels: vertex attribute _PART, names in the mesh extras 'part_names'")
+p.add_argument("--feet", action="store_true",
+               help="natural feet on every action (feet.py), and OUT.motion.json beside the GLB for engines")
+p.add_argument("--feet-kinds", default="", metavar="a=kind,b=kind",
+               help="feet: an action's kind (cycle, standing, seated, turn, jump, fall, climb, other; keep: leave "
+                    "as is)")
 p.add_argument("sources", nargs="+")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 if args.chalk and not args.hands:
@@ -121,6 +131,21 @@ if args.wrist_loop and not args.hands:
     p.error("--wrist-loop MM needs --hands")
 if args.retarget_actions and not args.retarget:
     p.error("--retarget-actions needs --retarget")
+if args.part_attribute and not args.parts:
+    p.error("--part-attribute needs --parts")
+if args.feet_kinds and not args.feet:
+    p.error("--feet-kinds needs --feet")
+if args.feet and not args.parts:
+    p.error("--feet needs --parts: feet plans each boot's roll on the part-weighted boot (without it check_records "
+            "stops the build)")
+feet_kinds = {}
+if args.feet:
+    import feet
+    for kv in [x for x in args.feet_kinds.split(",") if x]:
+        name, eq, kind = kv.partition("=")
+        if not eq or not name or kind not in feet.KINDS:
+            p.error(f"--feet-kinds: {kv!r} is not NAME=KIND with KIND one of {', '.join(feet.KINDS)}")
+        feet_kinds[name] = kind
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -141,6 +166,21 @@ for extra in args.sources[1:]:
     new = import_glb(extra)  # keep its actions, drop its copy of the mesh and skeleton
     for o in new:
         bpy.data.objects.remove(o, do_unlink=True)
+native = [a.name for a in bpy.data.actions]  # the first files' own clips: they set the rig's foot offsets
+
+# Part weights, right after the import and before retarget (retarget.py aims the carried-over feet at the boots'
+# Foot and ToeBase weights, so it must see the final ones). Each boot bends only at the ball crease, each hard
+# part keeps one set of weights (it doesn't bend on its own). Hand and finger vertices never change. No vertex
+# groups are added: fix_straps, later, takes each vertex's strongest vertex group for a bone.
+if args.parts:
+    import segment
+    pm = segment.part_map_for(args.sources[0])  # the character's parts.json, found from its build file
+    if not pm:
+        raise SystemExit(f"--parts: no part map for {args.sources[0]} (segment.py's CHARACTERS names each "
+                         "character's rig v3.0 build file; a rig v1.0 file has none)")
+    skin = [o for o in bpy.data.objects if o.type == "MESH"
+            and not (o.parent is None and o.name.startswith("Icosphere"))]  # not Blender's bone-shape sphere
+    segment.apply_parts(arm, skin, pm, args.height, add_groups=False, add_attribute=args.part_attribute)
 
 # Older-rig animations carried onto this skeleton; retarget_file removes everything its import brought
 carried = set()
@@ -703,12 +743,31 @@ if not arm.animation_data:
 for pb in arm.pose.bones:
     pb.rotation_mode = "QUATERNION"
 actions = list(bpy.data.actions)
+if args.feet:
+    known = {a.name for a in actions} | ({"push"} if args.push else set())
+    unknown = sorted(set(feet_kinds) - known)
+    if unknown:
+        p.error(f"--feet-kinds: no action named {', '.join(unknown)} (the actions: {', '.join(sorted(known))})")
+    loops = None  # without the hand system: feet.LOOP_NAMES (idle, standing_relax) besides the cycles
+    if args.hands:
+        import hands
+        loops = [n for n, b in hands.BEHAVIORS.items() if b.get("cyclic")]  # the clips the hand system loops
+    feet.close_loops(arm, actions, kinds=feet_kinds or None, loops=loops)  # legs and Hip only, before the push
 if args.push:
     walk = next(a for a in actions if a.name == "walk")
     actions.append(make_push(walk))
 if args.only:
     keep = set(args.only.split(","))
     actions = [a for a in actions if a.name in keep or (args.chalk and a.name == "idle")]
+# Feet on every clip: leg bones (Thigh, Calf, Foot, ToeBase) and the Hip's height only. Before hands: the hand step
+# writes last, and a raised or lowered hip moves the arms it places.
+motion = None
+if args.feet:
+    kinds = dict(feet_kinds)
+    kinds.update({a.name: "keep" for a in bpy.data.actions if a not in actions and a.name not in kinds})  # --only
+    motion = feet.fix_all(arm, meshes, final_height=args.height, kinds=kinds or None, reference=native)
+    kept = {a.name for a in actions}
+    motion["actions"] = {n: r for n, r in motion["actions"].items() if n in kept}
 
 # Hands on every clip. apply() also turns the upper arms where a hand would sink into the body, so it must be
 # the last step that writes keys into an action.
@@ -722,7 +781,16 @@ if args.hands:
     rig = hands.analyze(arm, final_height=args.height)
     hands.fix_weights(arm, rig, wrist_loop=loop_m)
     for act in actions:
-        hands.apply(arm, act, rig=rig)
+        beh = hands.behavior_for(act.name)
+        rec = (motion or {}).get("actions", {}).get(act.name) if motion is not None else None
+        if rec and rec.get("feet"):
+            # feet owns the legs of a clip with foot contacts: the hand system loops it only where feet's legs
+            # loop, puts the palms on feet's ledge, and does not carry the body over that ledge itself
+            beh["cyclic"] = bool(rec.get("legs_loop"))
+            if rec.get("surface_height_m") is not None:
+                beh["ledge"] = rec["surface_height_m"]
+                beh["mantle"] = False
+        hands.apply(arm, act, behavior=beh, rig=rig)
     # No arm skin inside the head (the critics' ray-parity test, every whole frame): a clip carried over from
     # another rig stops the build if any is; any other clip is reported
     inside = []
@@ -788,6 +856,8 @@ if args.chalk:
     gestures.CHALK.update(hands.chalk_spec(rig))  # the chalk where the hand system's pinch holds it
     chalk = gestures.make_chalk_actions(arm, height=args.height)
     for act in chalk:
+        if motion is not None:  # optional: a motion record; the gesture already stands on the idle's fixed feet
+            motion["actions"][act.name] = feet.fix_action(arm, act, args.height, kind="standing")
         hands.apply(arm, act, rig=rig)
     actions += chalk
 
@@ -922,6 +992,11 @@ if args.hands:
     actions += hands.add_pose_actions(arm, rig)
     hands.add_sockets(arm, rig)
 
+if motion is not None:
+    feet.check_loops(arm, motion)  # "loops" from the final actions: every channel's last frame against its first
+    feet.refresh_records(arm, motion)  # contacts measured again on the final actions where a later step moved legs
+    feet.check_records(arm, motion, stop=True)  # stops the build when a record does not match its clip
+
 # Every action on its own muted NLA track, so the exporter writes each as a separate animation
 ad = arm.animation_data
 ad.action = None
@@ -952,4 +1027,8 @@ bpy.ops.export_scene.gltf(filepath=args.out, export_format="GLB", use_selection=
                           export_animations=True, export_animation_mode="ACTIONS",
                           export_force_sampling=True, export_yup=True,
                           export_anim_slide_to_zero=args.start_at_zero,
-                          export_extras=args.chalk)  # the chalk actions' timing, as their extras
+                          export_extras=args.chalk or args.part_attribute,  # chalk timing; part_names
+                          export_attributes=args.part_attribute)            # the _PART vertex attribute
+if motion is not None:
+    path = feet.write_motion(os.path.splitext(args.out)[0] + ".motion.json", motion)
+    print("MOTION", path, "actions", sorted(motion["actions"]))

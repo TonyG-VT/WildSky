@@ -29,9 +29,12 @@ from mathutils import Euler  # noqa: E402
 SEGS = 16                 # a multiple of 8, so points lie on both middle planes
 R = 0.005                 # the stick's radius: gestures.CHALK_RADIUS
 LENGTH = 0.06             # gestures.CHALK["length"]
-EASE = 0.0006             # the back end's eased edge
-# the writing end, worn to a blunt cone: (distance back from the tip's face, radius there)
-WEAR = ((0.003, R), (0.001, 0.0042), (0.0, 0.0030))
+# The writing end keeps the stick's full width to within TIP_EASE of its face: Rafi's chalk clips put the rim of
+# a full-width end 0.2 mm off the slate, so a tip worn narrower would hang a millimetre clear of every mark.
+TIP_EASE = 0.0003
+# The back end, the one he doesn't write with, is the worn one: a blunt cone over its last 3 mm
+# (distance in from the back end's face, radius there)
+WEAR = ((0.0, 0.0030), (0.001, 0.0042), (0.003, R))
 COLOUR = (0.93, 0.92, 0.87)   # chalk white, a little warm; a stand-in colour until the look is approved
 
 
@@ -40,7 +43,7 @@ def build(spec, out_dir, blend=None):
     mat = K.flat_mat("chalk-stick.chalk", COLOUR, rough=0.95)
     half = LENGTH / 2
     # rings from the back end (Blender -Z) to the tip (+Z): (height, radius)
-    rings = [(-half, R - EASE), (-half + EASE, R)] + [(half - d, r) for d, r in WEAR]
+    rings = [(-half + d, r) for d, r in WEAR] + [(half - TIP_EASE, R), (half, R - TIP_EASE)]
     verts, faces, face_uv = [], [], []
     v_of = [0.8 * (z + half) / LENGTH for z, _r in rings]
     for z, r in rings:

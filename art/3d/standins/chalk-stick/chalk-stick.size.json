@@ -15,8 +15,8 @@
     },
     {
       "kind": "choice",
-      "what": "The ends: the back end's edge eased 0.6 mm, the writing end worn to a blunt cone over its last 3 mm (4.2 mm then 3 mm in radius)",
-      "why": "Nobody set how worn the stick is. The wear stays inside the 1 x 6 cm outline the hold was made for, and the same all round, so the stick may turn about its axis in the hand."
+      "what": "The ends: the writing end keeps its full width with its edge eased 0.3 mm, the back end is worn to a blunt cone over its last 3 mm (4.2 mm then 3 mm in radius)",
+      "why": "Nobody set how worn the stick is. The writing end stays full width because Rafi's chalk clips hold the rim of a full-width end 0.2 mm off the slate; the wear is at the other end, inside the 1 x 6 cm outline the hold was made for, and the same all round, so the stick may turn about its axis in the hand."
     }
   ],
   "derivation": "width = depth = 2 x CHALK_RADIUS 0.005 m = 0.010 m; height (its length, along the file's +Y) = CHALK length 0.06 m",

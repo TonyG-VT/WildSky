@@ -209,7 +209,7 @@ The user: "We have 6 Claude account, yes they are being used up but figure out h
 - **ElevenLabs:** the "growing business" plan, about 2.28 million credits left this month (resets about Dec 28). The demo's voices, retakes, music and sounds should take well under 10% of that. No top-up.
 - **ActorCore:** couldn't confirm the monthly plan renewed on Dec 1 (its site in the browser pane shows the subscribe page, so it may be signed out). Optional: MoCap Online's packs and Blender cover the demo's motion.
 - **Cascadeur:** no receipt after the trial ended on Nov 16, so it's probably back on the free version. Optional; not needed for this plan.
-- **Git LFS:** the art passes GitHub's free 10 GiB within about two weeks. After that, storage is about $0.07 per GiB a month (about $1-2 a month for the demo's art), and GitHub needs a payment method on the account (Settings, Billing).
+- **Git LFS:** the art passes GitHub's free 10 GiB within a few weeks. The lessons' sculpt stages measure about 170-195 MB each (two heavy stages per character, and every re-saved version is kept), so the demo's art and its backups may reach roughly 20-40 GiB. Past the free 10 GiB, storage is about $0.07 per GiB a month (roughly $1-3 a month at that size), and GitHub needs a payment method on the account (Settings, Billing and licensing).
 - **The $200 credits:** on accounts 4, 5 and 6 the usage credits are switched off, and on the app's account they're on but show no balance. To use credits on an account: sign in to claude.ai with it, open Settings, then Usage, and switch on usage credits; it needs a payment method on file, and leaving auto-reload off keeps it to the credits already there.
 - **The key's spend:** $0 planned.
 

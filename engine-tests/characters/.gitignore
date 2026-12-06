@@ -1,0 +1,4 @@
+# The library copies are big binaries: setup.sh copies them again with library use (the lock records them).
+library/
+# Results, pictures and films of each run (the evidence is kept in ~/ai-runs/aetherwild-demo/run/proof-characters/).
+out/

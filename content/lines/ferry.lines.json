@@ -1,1030 +1,930 @@
 {
-  "format": "story-room/lines@1",
-  "scene": "ferry",
-  "lines": [
-    {
-      "id": "gale.greet.01",
-      "speaker": "gale",
-      "intent": "greet",
-      "scene": "ferry",
-      "text": "Morning, Skywright! Sleep all right?",
-      "example": {},
-      "note": "The game's first spoken words. The child has just stepped out of the cabin onto the deck at dawn. Gale is at the wheel, humming off-key, under sails that hang slack.",
-      "facts": [
-        "child.new",
-        "gale.who",
-        "p.gale.hums"
-      ],
-      "source": "writer",
-      "group": "gale.greet",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "a few steps",
-        "feeling": "cheerful, over her shoulder",
-        "after": "the child stepped out on deck",
-        "onScreen": "the ferry's deck at dawn, cloud all round; Gale at the wheel",
-        "next": "the child answers, or walks on",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.gale.there-yet",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "Are we there yet?",
-      "example": {},
-      "note": "One of three replies to Gale's good morning.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.gale",
-      "rev": 1,
-      "direction": {
-        "to": "Gale",
-        "distance": "close",
-        "feeling": "impatient, the way a child is on a trip",
-        "after": "Gale asked how they slept",
-        "onScreen": "the child and Gale at the wheel",
-        "next": "Gale answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.gale.bed",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "My bed kept moving.",
-      "example": {},
-      "note": "One of three replies to Gale's good morning.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.gale",
-      "rev": 1,
-      "direction": {
-        "to": "Gale",
-        "distance": "close",
-        "feeling": "a small complaint, half a joke",
-        "after": "Gale asked how they slept",
-        "onScreen": "the child and Gale at the wheel",
-        "next": "Gale answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.gale.hungry",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "I'm hungry.",
-      "example": {},
-      "note": "One of three replies to Gale's good morning.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.gale",
-      "rev": 1,
-      "direction": {
-        "to": "Gale",
-        "distance": "close",
-        "feeling": "plain and true",
-        "after": "Gale asked how they slept",
-        "onScreen": "the child and Gale at the wheel",
-        "next": "Gale answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.answer.there-yet",
-      "speaker": "gale",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "Nearly! It's just behind that cloud.",
-      "example": {},
-      "note": "Gale's answer to \"Are we there yet?\". She nods at the bank of cloud ahead.",
-      "facts": [
-        "ferry.dawn",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "gale.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "amused",
-        "after": "the child asked if they are there yet",
-        "onScreen": "the cloud bank ahead of the bow",
-        "next": "she tells them who is waiting",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.answer.bed",
-      "speaker": "gale",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "Ha! That's not the bed, that's the wind. It's been all bumps lately.",
-      "example": {},
-      "note": "Gale's answer to \"My bed kept moving.\" The sails above her hang slack, then snap, then hang again.",
-      "facts": [
-        "p.gale.sails",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "gale.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "laughing",
-        "after": "the child said their bed kept moving",
-        "onScreen": "the slack sails twitching",
-        "next": "she tells them who is waiting",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.answer.hungry",
-      "speaker": "gale",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "Me too. There's a baker at Highwind Haven. We'll smell him before we see him.",
-      "example": {},
-      "note": "Gale's answer to \"I'm hungry.\" It sets up the bakery chimney she points out later, which has no smoke today.",
-      "facts": [
-        "plum.who",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "gale.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "warm",
-        "after": "the child said they are hungry",
-        "onScreen": "Gale at the wheel",
-        "next": "she tells them who is waiting",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.greet.02",
-      "speaker": "gale",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.",
-      "example": {},
-      "note": "Said after her answer, or straight after her good morning if the child says nothing. It tells the child who is waiting, what for, and what is wrong.",
-      "facts": [
-        "child.new",
-        "p.mara.sent",
-        "mara.who"
-      ],
-      "source": "writer",
-      "group": "gale.greet",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "a few steps",
-        "feeling": "easy, glad for Mara",
-        "after": "her good morning",
-        "onScreen": "the ferry's deck at dawn, cloud all round",
-        "next": "she gives them the run of the deck",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.job.01",
-      "speaker": "gale",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "Go on, have a look around. The whole deck's yours. Just mind the rail.",
-      "example": {},
-      "note": "A permission and a limit, the way a grown-up says it.",
-      "facts": [
-        "ferry.walk",
-        "p.gale.job"
-      ],
-      "source": "writer",
-      "group": "gale.job",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "a few steps",
-        "feeling": "relaxed",
-        "after": "she told them about Mara",
-        "onScreen": "the ferry's deck at dawn, cloud all round",
-        "next": "the child walks off to look around",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.job.02",
-      "speaker": "gale",
-      "intent": "ask",
-      "scene": "ferry",
-      "text": "And keep an eye out for me? When you see a crooked windmill, pull that horn. Then the dock knows we're coming.",
-      "example": {},
-      "note": "The first small job, called after the child as they wander off. She points at the horn on its post by the bow; its cord hangs at a child's height.",
-      "facts": [
-        "ferry.morning",
-        "p.gale.job"
-      ],
-      "source": "writer",
-      "group": "gale.job",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "trusting them with it",
-        "after": "the child walked off to look around",
-        "onScreen": "the horn on its post by the bow",
-        "next": "the child keeps watch",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.horn.early.01",
-      "speaker": "gale",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "That's the one! Save the big pull for the windmill.",
-      "example": {},
-      "note": "The child pulled the horn before the town showed. The horn does toot. Gale laughs; she never tells them off.",
-      "facts": [
-        "p.gale.job"
-      ],
-      "source": "writer",
-      "group": "gale.horn.early",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "laughing",
-        "after": "the horn tooted early",
-        "onScreen": "the child at the horn",
-        "next": "the child keeps watch",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.horn.early.02",
-      "speaker": "gale",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Ha! Good and loud. Not yet, though.",
-      "example": {},
-      "note": "The child pulled the horn before the town showed. The horn does toot. Gale laughs; she never tells them off.",
-      "facts": [
-        "p.gale.job"
-      ],
-      "source": "writer",
-      "group": "gale.horn.early",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "laughing",
-        "after": "the horn tooted early",
-        "onScreen": "the child at the horn",
-        "next": "the child keeps watch",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.horn.early.03",
-      "speaker": "gale",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Easy! Wait till you see the windmill.",
-      "example": {},
-      "note": "The child pulled the horn before the town showed. The horn does toot. Gale laughs; she never tells them off.",
-      "facts": [
-        "p.gale.job"
-      ],
-      "source": "writer",
-      "group": "gale.horn.early",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "laughing",
-        "after": "the horn tooted early",
-        "onScreen": "the child at the horn",
-        "next": "the child keeps watch",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.gust.01",
-      "speaker": "gale",
-      "intent": "warn",
-      "scene": "ferry",
-      "text": "Hold on! Big one coming!",
-      "example": {},
-      "note": "A wave of flattened cloud is rolling toward the bow. Gale grabs the wheel. The deck lurches a second later.",
-      "facts": [
-        "gale.calls",
-        "ferry.morning"
-      ],
-      "source": "writer",
-      "group": "gale.gust",
-      "rev": 1,
-      "direction": {
-        "to": "everyone on deck",
-        "distance": "shouted across the deck",
-        "feeling": "loud, not scared",
-        "after": "she saw the gust coming across the cloud tops",
-        "onScreen": "a wave rolling across the cloud toward the ferry",
-        "next": "the deck lurches and Tassel arrives",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.first.01",
-      "speaker": "tassel",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Oh! The whole loom's in a tangle!",
-      "example": {},
-      "note": "Tassel's first words, from the approved plan. It has just unknotted on the deck and is looking straight up at the tangled, drooping threads overhead.",
-      "facts": [
-        "tassel.first-line",
-        "tassel.entrance"
-      ],
-      "source": "plan",
-      "group": "tassel.first",
-      "rev": 1,
-      "direction": {
-        "to": "nobody: itself",
-        "distance": "close",
-        "feeling": "dismayed, still dizzy",
-        "after": "it unknotted from the tangle that bonked the child",
-        "onScreen": "Tassel looking up at the tangled threads in the sky",
-        "next": "it notices the child",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.first.02",
-      "speaker": "tassel",
-      "intent": "greet",
-      "scene": "ferry",
-      "text": "Oh, hello!",
-      "example": {},
-      "note": "It looks down and finds a face looking back at it.",
-      "facts": [
-        "tassel.nature",
-        "tassel.just-woke"
-      ],
-      "source": "writer",
-      "group": "tassel.first",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "startled, then delighted",
-        "after": "it noticed the child",
-        "onScreen": "Tassel and the child, face to face",
-        "next": "the child answers, or it asks their name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.tassel.okay",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "Are you okay?",
-      "example": {},
-      "note": "One of three replies to the thing that just landed on them.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.tassel",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel",
-        "distance": "close",
-        "feeling": "kind",
-        "after": "Tassel said hello",
-        "onScreen": "Tassel bobbing in front of the child",
-        "next": "Tassel answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.tassel.what",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "What are you?",
-      "example": {},
-      "note": "One of three replies to the thing that just landed on them.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.tassel",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel",
-        "distance": "close",
-        "feeling": "curious",
-        "after": "Tassel said hello",
-        "onScreen": "Tassel bobbing in front of the child",
-        "next": "Tassel answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "child.reply.tassel.bonk",
-      "speaker": "child",
-      "intent": "reply",
-      "scene": "ferry",
-      "text": "You bonked me!",
-      "example": {},
-      "note": "One of three replies to the thing that just landed on them.",
-      "facts": [
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "child.reply.tassel",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel",
-        "distance": "close",
-        "feeling": "teasing",
-        "after": "Tassel said hello",
-        "onScreen": "Tassel bobbing in front of the child",
-        "next": "Tassel answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.answer.okay",
-      "speaker": "tassel",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "I think so. I've never been bonked before. I've never been anything before!",
-      "example": {},
-      "note": "Tassel's answer to \"Are you okay?\". It woke up a moment ago.",
-      "facts": [
-        "tassel.just-woke",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "tassel.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "cheerful, surprised at itself",
-        "after": "the child asked if it is okay",
-        "onScreen": "Tassel checking itself over",
-        "next": "it asks their name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.answer.what",
-      "speaker": "tassel",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "I don't know yet! I only just woke up.",
-      "example": {},
-      "note": "Tassel's answer to \"What are you?\".",
-      "facts": [
-        "tassel.just-woke",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "tassel.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "cheerful",
-        "after": "the child asked what it is",
-        "onScreen": "Tassel looking at its own tail",
-        "next": "it asks their name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.answer.bonk",
-      "speaker": "tassel",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "You bonked me back! Is that how people say hello?",
-      "example": {},
-      "note": "Tassel's answer to \"You bonked me!\". Its first mix-up: it has never met anyone.",
-      "facts": [
-        "tassel.just-woke",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "tassel.answer",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "earnest",
-        "after": "the child said it bonked them",
-        "onScreen": "Tassel rubbing its bead",
-        "next": "it asks their name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.name.ask.01",
-      "speaker": "tassel",
-      "intent": "ask",
-      "scene": "ferry",
-      "text": "What's your name?",
-      "example": {},
-      "note": "Eight name cards appear. Each says its name at the first tap; a second tap picks it.",
-      "facts": [
-        "tassel.name-trade"
-      ],
-      "source": "writer",
-      "group": "tassel.name.ask",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "eager",
-        "after": "its answer, or its hello",
-        "onScreen": "Tassel close to the child",
-        "next": "the child picks a name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.name.say-back.01",
-      "speaker": "tassel",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Hi, {name}! I don't think I have a name.",
-      "example": {
-        "name": "Juno"
-      },
-      "note": "The only time anyone says the child's name. One whole recording for each of the eight names.",
-      "facts": [
-        "tassel.name-trade",
-        "child.names",
-        "p.tassel.name"
-      ],
-      "source": "writer",
-      "group": "tassel.name.say-back",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "pleased with the name, then a little lost",
-        "after": "the child picked a name",
-        "onScreen": "Tassel looking down at itself",
-        "next": "Gale speaks",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      },
-      "values": [
-        "Sam",
-        "Max",
-        "Juno",
-        "Nico",
-        "Ash",
-        "Quinn",
-        "Yuki",
-        "Charlie"
-      ]
-    },
-    {
-      "id": "gale.word.01",
-      "speaker": "gale",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Look at that. A loose end of the Skyloom, wide awake.",
-      "example": {},
-      "note": "Gale has come over from the wheel, or calls from it. She says what the glowing thing is.",
-      "facts": [
-        "tassel.who",
-        "p.gale.word",
-        "world.skyloom"
-      ],
-      "source": "writer",
-      "group": "gale.word",
-      "rev": 1,
-      "direction": {
-        "to": "the child and Tassel",
-        "distance": "close",
-        "feeling": "amazed, pleased",
-        "after": "she saw what the gust left on her deck",
-        "onScreen": "Tassel bobbing beside the child",
-        "next": "she offers it a name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.word.02",
-      "speaker": "gale",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "No name? How about Tassel? Like your tail.",
-      "example": {},
-      "note": "She points at its long tail, which is a tassel. The word is said while the tail is in view.",
-      "facts": [
-        "p.gale.word",
-        "p.tassel.name"
-      ],
-      "source": "writer",
-      "group": "gale.word",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel",
-        "distance": "close",
-        "feeling": "kind, a bit amused",
-        "after": "Tassel said it has no name",
-        "onScreen": "Tassel's long tail, streaming in the wind",
-        "next": "Tassel takes the name",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.name.own.01",
-      "speaker": "tassel",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "Tassel. I'm Tassel!",
-      "example": {},
-      "note": "It looks at its own tail, then at the child, and wiggles.",
-      "facts": [
-        "tassel.name-trade",
-        "p.tassel.name"
-      ],
-      "source": "writer",
-      "group": "tassel.name.own",
-      "rev": 1,
-      "direction": {
-        "to": "the child and Gale",
-        "distance": "close",
-        "feeling": "thrilled",
-        "after": "Gale offered it a name",
-        "onScreen": "Tassel wiggling",
-        "next": "it says it is staying",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.stay.01",
-      "speaker": "tassel",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "I'm staying with you. You're the first person I ever met!",
-      "example": {},
-      "note": "It bobs to the child's shoulder, and stays there for the rest of the game.",
-      "facts": [
-        "p.tassel.first-person",
-        "tassel.shoulder"
-      ],
-      "source": "writer",
-      "group": "tassel.stay",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "decided, happy",
-        "after": "it got its name",
-        "onScreen": "Tassel settling beside the child's shoulder",
-        "next": "the child walks on, with Tassel",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.threads.01",
-      "speaker": "gale",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "See those threads up there? That's the Skyloom. It holds the islands up.",
-      "example": {},
-      "note": "The gust has torn the cloud thinner. Bright threads run between the far islands; some hang slack and dark. Gale points up with her chin, hands on the wheel.",
-      "facts": [
-        "world.skyloom",
-        "world.threads",
-        "ferry.threads-seen"
-      ],
-      "source": "writer",
-      "group": "gale.threads",
-      "rev": 1,
-      "direction": {
-        "to": "the child and Tassel",
-        "distance": "a few steps",
-        "feeling": "matter-of-fact",
-        "after": "the child walked on after the names",
-        "onScreen": "threads of light across the sky, some taut and bright, some slack and dark",
-        "next": "Tassel answers",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.threads.01",
-      "speaker": "tassel",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "That's where I fell from! Why are some of them droopy?",
-      "example": {},
-      "note": "Tassel sees where it came from, and asks what a six-year-old would ask.",
-      "facts": [
-        "tassel.who",
-        "p.tassel.asks",
-        "world.drift"
-      ],
-      "source": "writer",
-      "group": "tassel.threads",
-      "rev": 1,
-      "direction": {
-        "to": "Gale",
-        "distance": "close",
-        "feeling": "delighted, then puzzled",
-        "after": "Gale said what the threads are",
-        "onScreen": "Tassel tipping its whole body up at the threads",
-        "next": "Gale answers",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.threads.02",
-      "speaker": "gale",
-      "intent": "answer",
-      "scene": "ferry",
-      "text": "They lost count. That's why Mara wants a Skywright. A Skywright counts things right. Then they work right.",
-      "example": {},
-      "note": "What a Skywright is, in a child's words, said as the answer to Tassel's question while the slack threads are in view.",
-      "facts": [
-        "world.skywrights",
-        "world.drift",
-        "child.new"
-      ],
-      "source": "writer",
-      "group": "gale.threads",
-      "rev": 1,
-      "direction": {
-        "to": "Tassel, with a nod at the child",
-        "distance": "a few steps",
-        "feeling": "plain, sure",
-        "after": "Tassel asked why some threads droop",
-        "onScreen": "the slack threads; the child beside Tassel",
-        "next": "the child walks on",
-        "ifInterrupted": "the child can walk away; she finishes the line",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.islands.01",
-      "speaker": "tassel",
-      "intent": "count",
-      "scene": "ferry",
-      "text": "One. Two. Three islands.",
-      "example": {},
-      "note": "An optional extra. As the ferry clears a bank of cloud, three far islands show, and Tassel's glow pulses once for each. Exactly three islands must be in view.",
-      "facts": [
-        "tassel.islands",
-        "p.tassel.numbers"
-      ],
-      "source": "writer",
-      "group": "tassel.islands",
-      "rev": 1,
-      "direction": {
-        "to": "itself, aloud",
-        "distance": "close",
-        "feeling": "calm and sure: numbers are the one thing it knows",
-        "after": "three far islands came into view",
-        "onScreen": "three far islands beyond the bow",
-        "next": "a fourth island slides out of the cloud",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "tassel.islands.02",
-      "speaker": "tassel",
-      "intent": "count",
-      "scene": "ferry",
-      "text": "Ooh. Four!",
-      "example": {},
-      "note": "A fourth island slides out of the cloud, and Tassel goes on to four instead of starting again.",
-      "facts": [
-        "tassel.islands",
-        "p.tassel.numbers"
-      ],
-      "source": "writer",
-      "group": "tassel.islands",
-      "rev": 1,
-      "direction": {
-        "to": "itself, aloud",
-        "distance": "close",
-        "feeling": "delighted",
-        "after": "a fourth island appeared",
-        "onScreen": "four far islands",
-        "next": "the ferry sails on",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.town.01",
-      "speaker": "gale",
-      "intent": "tell",
-      "scene": "ferry",
-      "text": "There it is! Highwind Haven.",
-      "example": {},
-      "note": "The cloud the gust tore open slides away and the town shows, its windmill leaning and jerking on the hill. She does not point out the windmill: spotting it is the child's job.",
-      "facts": [
-        "ferry.morning",
-        "dock.town-troubles"
-      ],
-      "source": "writer",
-      "group": "gale.town",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "glad to see it",
-        "after": "the town came out of the cloud",
-        "onScreen": "Highwind Haven ahead, the crooked windmill above it",
-        "next": "the child spots the windmill and pulls the horn",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.town.remember-there-yet",
-      "speaker": "gale",
-      "intent": "remember",
-      "scene": "ferry",
-      "text": "And yes. Now we're there.",
-      "example": {},
-      "note": "Only if the child asked \"Are we there yet?\" at the start.",
-      "facts": [
-        "p.gale.remembers",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "gale.town.remember",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "dry, smiling",
-        "after": "the town showed",
-        "onScreen": "the town ahead",
-        "next": "the child pulls the horn",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.town.remember-bed",
-      "speaker": "gale",
-      "intent": "remember",
-      "scene": "ferry",
-      "text": "A bed that keeps still tonight, eh?",
-      "example": {},
-      "note": "Only if the child said \"My bed kept moving.\" at the start.",
-      "facts": [
-        "p.gale.remembers",
-        "child.replies"
-      ],
-      "source": "writer",
-      "group": "gale.town.remember",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "teasing",
-        "after": "the town showed",
-        "onScreen": "the town ahead",
-        "next": "the child pulls the horn",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.town.remember-hungry",
-      "speaker": "gale",
-      "intent": "remember",
-      "scene": "ferry",
-      "text": "That's the bakery, with the tall chimney. Funny. No smoke today.",
-      "example": {},
-      "note": "Only if the child said \"I'm hungry.\" at the start. Every chimney in town smokes but the bakery's.",
-      "facts": [
-        "p.gale.remembers",
-        "child.replies",
-        "dock.town-troubles"
-      ],
-      "source": "writer",
-      "group": "gale.town.remember",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "pointing it out, then puzzled",
-        "after": "the town showed",
-        "onScreen": "the bakery chimney, cold, among smoking ones",
-        "next": "the child pulls the horn",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.town.hint.01",
-      "speaker": "gale",
-      "intent": "help",
-      "scene": "ferry",
-      "text": "See the windmill? That's your pull!",
-      "example": {},
-      "note": "Only if the child walks over to Gale instead of pulling the horn.",
-      "facts": [
-        "p.gale.job",
-        "ferry.morning"
-      ],
-      "source": "writer",
-      "group": "gale.town.hint",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "close",
-        "feeling": "encouraging",
-        "after": "the child came to her with the town in view",
-        "onScreen": "the windmill; the horn by the bow",
-        "next": "the child pulls the horn",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    },
-    {
-      "id": "gale.horn.01",
-      "speaker": "gale",
-      "intent": "react",
-      "scene": "ferry",
-      "text": "That's it! They'll hear that all over town.",
-      "example": {},
-      "note": "The child pulled the horn with the windmill in view: one long note. The ferry turns in to the dock.",
-      "facts": [
-        "ferry.dock-on-horn",
-        "ferry.morning"
-      ],
-      "source": "writer",
-      "group": "gale.horn",
-      "rev": 1,
-      "direction": {
-        "to": "the child",
-        "distance": "across the deck",
-        "feeling": "pleased",
-        "after": "the horn sounded",
-        "onScreen": "the ferry turning toward the dock",
-        "next": "the ferry docks",
-        "ifInterrupted": "the line finishes; nothing waits on it",
-        "leadIn": ""
-      }
-    }
-  ]
+ "format": "story-room/lines@1",
+ "scene": "ferry",
+ "lines": [
+  {
+   "id": "gale.greet.01",
+   "speaker": "gale",
+   "intent": "greet",
+   "scene": "ferry",
+   "text": "Morning, Skywright! Sleep all right?",
+   "example": {},
+   "note": "The game's first spoken words. The child has just stepped out of the cabin onto the deck at dawn. Gale is at the wheel, humming off-key, under sails that hang slack.",
+   "facts": [
+    "child.new",
+    "gale.who",
+    "p.gale.hums"
+   ],
+   "source": "writer",
+   "group": "gale.greet",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "a few steps",
+    "feeling": "cheerful, over her shoulder",
+    "after": "the child stepped out on deck",
+    "onScreen": "the ferry's deck at dawn, cloud all round; Gale at the wheel",
+    "next": "the child answers, or walks on",
+    "ifInterrupted": "the child can walk away; she finishes the line",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.gale.there-yet",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "ferry",
+   "text": "Are we there yet?",
+   "example": {},
+   "note": "One of three replies to Gale's good morning.",
+   "facts": [
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.gale",
+   "rev": 1,
+   "direction": {
+    "to": "Gale",
+    "distance": "close",
+    "feeling": "impatient, the way a child is on a trip",
+    "after": "Gale asked how they slept",
+    "onScreen": "the child and Gale at the wheel",
+    "next": "Gale answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.gale.bed",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "ferry",
+   "text": "My bed kept moving.",
+   "example": {},
+   "note": "One of three replies to Gale's good morning.",
+   "facts": [
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.gale",
+   "rev": 1,
+   "direction": {
+    "to": "Gale",
+    "distance": "close",
+    "feeling": "a small complaint, half a joke",
+    "after": "Gale asked how they slept",
+    "onScreen": "the child and Gale at the wheel",
+    "next": "Gale answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "child.reply.gale.hungry",
+   "speaker": "child",
+   "intent": "reply",
+   "scene": "ferry",
+   "text": "I'm hungry.",
+   "example": {},
+   "note": "One of three replies to Gale's good morning.",
+   "facts": [
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "child.reply.gale",
+   "rev": 1,
+   "direction": {
+    "to": "Gale",
+    "distance": "close",
+    "feeling": "plain and true",
+    "after": "Gale asked how they slept",
+    "onScreen": "the child and Gale at the wheel",
+    "next": "Gale answers",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.answer.there-yet",
+   "speaker": "gale",
+   "intent": "answer",
+   "scene": "ferry",
+   "text": "Nearly! It's just behind that cloud.",
+   "example": {},
+   "note": "Gale's answer to \"Are we there yet?\". She nods at the bank of cloud ahead.",
+   "facts": [
+    "ferry.dawn",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "gale.answer",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "amused",
+    "after": "the child asked if they are there yet",
+    "onScreen": "the cloud bank ahead of the bow",
+    "next": "she tells them who is waiting",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.answer.bed",
+   "speaker": "gale",
+   "intent": "answer",
+   "scene": "ferry",
+   "text": "Ha! That's not the bed, that's the wind. It's been all bumps lately.",
+   "example": {},
+   "note": "Gale's answer to \"My bed kept moving.\" The sails above her hang slack, then snap, then hang again.",
+   "facts": [
+    "p.gale.sails",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "gale.answer",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "laughing",
+    "after": "the child said their bed kept moving",
+    "onScreen": "the slack sails twitching",
+    "next": "she tells them who is waiting",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.answer.hungry",
+   "speaker": "gale",
+   "intent": "answer",
+   "scene": "ferry",
+   "text": "Me too. There's a baker at Highwind Haven. We'll smell him before we see him.",
+   "example": {},
+   "note": "Gale's answer to \"I'm hungry.\" It sets up the bakery chimney she points out later, which has no smoke today.",
+   "facts": [
+    "plum.who",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "gale.answer",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "warm",
+    "after": "the child said they are hungry",
+    "onScreen": "Gale at the wheel",
+    "next": "she tells them who is waiting",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.greet.02",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "Not long now. Mara's waiting for you. She's wanted a Skywright to teach ever since her windmill went crooked.",
+   "example": {},
+   "note": "Said after her answer, or straight after her good morning if the child says nothing. It tells the child who is waiting, what for, and what is wrong.",
+   "facts": [
+    "child.new",
+    "p.mara.sent",
+    "mara.who"
+   ],
+   "source": "writer",
+   "group": "gale.greet",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "a few steps",
+    "feeling": "easy, glad for Mara",
+    "after": "her good morning",
+    "onScreen": "the ferry's deck at dawn, cloud all round",
+    "next": "she gives them the run of the deck",
+    "ifInterrupted": "the child can walk away; she finishes the line",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.greet.03",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "A Skywright, on my ferry! You count things right. Then they work right. Me, I just steer.",
+   "example": {},
+   "note": "Where every child hears what a Skywright is: Gale says it as a small joke about herself, not as a lesson.",
+   "facts": [
+    "world.skywrights",
+    "p.gale.skywright",
+    "child.new"
+   ],
+   "source": "writer",
+   "group": "gale.greet",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "a few steps",
+    "feeling": "dry, pleased",
+    "after": "she said who is waiting",
+    "onScreen": "Gale at the wheel under slack sails",
+    "next": "she gives them the run of the deck",
+    "ifInterrupted": "the child can walk away; she finishes the line",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.job.01",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "Go on, have a look around. The whole deck's yours. Just mind the rail.",
+   "example": {},
+   "note": "The first thing Gale gives the child to do, shaped like the dad's line in the user's own Riverheart opening: a permission and one limit.",
+   "facts": [
+    "ferry.morning",
+    "p.gale.job",
+    "ferry.walk"
+   ],
+   "source": "writer",
+   "group": "gale.job",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "a few steps",
+    "feeling": "relaxed",
+    "after": "she told them about Mara",
+    "onScreen": "the ferry's deck at dawn, cloud all round",
+    "next": "the child walks off to look around",
+    "ifInterrupted": "the child can walk away; she finishes the line",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.horn.early.01",
+   "speaker": "gale",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Ha! Good and loud.",
+   "example": {},
+   "note": "The child pulled the horn before the town showed. The horn honks, as a horn would. Gale laughs; she never tells them off, and nothing else changes.",
+   "facts": [
+    "p.gale.job"
+   ],
+   "source": "writer",
+   "group": "gale.horn.early",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "laughing",
+    "after": "the horn honked",
+    "onScreen": "the child at the horn",
+    "next": "the child goes on looking around",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.horn.early.02",
+   "speaker": "gale",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "That'll wake the clouds up!",
+   "example": {},
+   "note": "The child pulled the horn before the town showed. The horn honks, as a horn would. Gale laughs; she never tells them off, and nothing else changes.",
+   "facts": [
+    "p.gale.job"
+   ],
+   "source": "writer",
+   "group": "gale.horn.early",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "laughing",
+    "after": "the horn honked",
+    "onScreen": "the child at the horn",
+    "next": "the child goes on looking around",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.horn.early.03",
+   "speaker": "gale",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Again? You'll scare the passengers!",
+   "example": {},
+   "note": "The child pulled the horn before the town showed. The horn honks, as a horn would. Gale laughs; she never tells them off, and nothing else changes.",
+   "facts": [
+    "p.gale.job"
+   ],
+   "source": "writer",
+   "group": "gale.horn.early",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "laughing",
+    "after": "the horn honked again",
+    "onScreen": "the child at the horn",
+    "next": "the child goes on looking around",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.gust.01",
+   "speaker": "gale",
+   "intent": "warn",
+   "scene": "ferry",
+   "text": "Hold on! Big one coming!",
+   "example": {},
+   "note": "The child is at the bow rail and can see the gust coming: a ripple racing over the cloud tops toward the ferry. Gale sees it too.",
+   "facts": [
+    "gale.calls",
+    "ferry.morning"
+   ],
+   "source": "writer",
+   "group": "gale.gust",
+   "rev": 1,
+   "direction": {
+    "to": "everyone on deck",
+    "distance": "shouted across the deck",
+    "feeling": "loud, not scared",
+    "after": "a ripple races across the cloud tops toward the ferry",
+    "onScreen": "the cloud tops rippling toward the bow",
+    "next": "the deck lurches and Tassel arrives",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.first.01",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Oh! The whole loom's in a tangle!",
+   "example": {},
+   "note": "Tassel's first words, from the approved plan. It has just unknotted on the deck and is looking straight up at the tangled, drooping threads overhead.",
+   "facts": [
+    "tassel.first-line",
+    "tassel.entrance"
+   ],
+   "source": "plan",
+   "group": "tassel.first",
+   "rev": 1,
+   "direction": {
+    "to": "nobody: itself",
+    "distance": "close",
+    "feeling": "dismayed, still dizzy",
+    "after": "it unknotted from the tangle that bonked the child",
+    "onScreen": "Tassel looking up at the tangled threads in the sky",
+    "next": "it notices the child",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.check.01",
+   "speaker": "gale",
+   "intent": "ask",
+   "scene": "ferry",
+   "text": "You all right? That was a big one.",
+   "example": {},
+   "note": "Gale checks on the child after the gust (the approved ferry morning). She has not seen Tassel yet.",
+   "facts": [
+    "p.gale.word",
+    "gale.calls"
+   ],
+   "source": "writer",
+   "group": "gale.check",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "called across the deck",
+    "feeling": "quick, caring",
+    "after": "the gust lurched the deck and something landed on the child",
+    "onScreen": "Gale leaning out from the wheel",
+    "next": "Tassel sees the child",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.first.02",
+   "speaker": "tassel",
+   "intent": "greet",
+   "scene": "ferry",
+   "text": "Oh, hello! Did I bonk you?",
+   "example": {},
+   "note": "Tassel has just unknotted in front of the child and sees them for the first time. It is the first person it has ever seen.",
+   "facts": [
+    "tassel.entrance",
+    "tassel.just-woke"
+   ],
+   "source": "writer",
+   "group": "tassel.first",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "startled, then delighted",
+    "after": "it unknotted and saw the child",
+    "onScreen": "Tassel and the child, face to face",
+    "next": "it wonders at itself",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.first.03",
+   "speaker": "tassel",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "I've never bonked anybody before. I've never been anything before!",
+   "example": {},
+   "note": "Tassel woke up a few seconds ago. It says so the way a small child would.",
+   "facts": [
+    "tassel.just-woke"
+   ],
+   "source": "writer",
+   "group": "tassel.first",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "amazed at itself",
+    "after": "its hello",
+    "onScreen": "Tassel turning to look at its own tail",
+    "next": "Gale says what it is",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.name.ask.01",
+   "speaker": "tassel",
+   "intent": "ask",
+   "scene": "ferry",
+   "text": "What's your name?",
+   "example": {},
+   "note": "Eight name cards appear. Each says its name at the first tap; a second tap picks it.",
+   "facts": [
+    "tassel.name-trade"
+   ],
+   "source": "writer",
+   "group": "tassel.name.ask",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "eager",
+    "after": "its answer, or its hello",
+    "onScreen": "Tassel close to the child",
+    "next": "the child picks a name",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.name.say-back.01",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Hi, {name}! I don't think I have a name.",
+   "example": {
+    "name": "Juno"
+   },
+   "note": "The only time anyone says the child's name. One whole recording for each of the eight names.",
+   "facts": [
+    "tassel.name-trade",
+    "child.names",
+    "p.tassel.name"
+   ],
+   "source": "writer",
+   "group": "tassel.name.say-back",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "pleased with the name, then a little lost",
+    "after": "the child picked a name",
+    "onScreen": "Tassel looking down at itself",
+    "next": "Gale speaks",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   },
+   "values": [
+    "Sam",
+    "Max",
+    "Juno",
+    "Nico",
+    "Ash",
+    "Quinn",
+    "Yuki",
+    "Charlie"
+   ]
+  },
+  {
+   "id": "gale.word.03",
+   "speaker": "gale",
+   "intent": "offer",
+   "scene": "ferry",
+   "text": "No name? How about Tassel? Like your tail.",
+   "example": {},
+   "note": "The first time anyone says the word. Gale is looking at Tassel's long tail as she says it.",
+   "facts": [
+    "p.tassel.name",
+    "p.gale.word",
+    "tassel.name-trade"
+   ],
+   "source": "writer",
+   "group": "gale.word",
+   "rev": 1,
+   "direction": {
+    "to": "Tassel",
+    "distance": "a few steps",
+    "feeling": "kind, amused",
+    "after": "Tassel said it has no name",
+    "onScreen": "Tassel's tail, long and tufted",
+    "next": "Tassel tries the name",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.word.01",
+   "speaker": "gale",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Look at that! See those threads up there? That's the Skyloom. It holds the islands up.",
+   "example": {},
+   "note": "The gust has torn the cloud open, and the glowing threads show overhead. Gale points up with her chin, so the child hears what the Skyloom is while it is in view.",
+   "facts": [
+    "world.threads",
+    "ferry.threads-seen",
+    "p.gale.word"
+   ],
+   "source": "writer",
+   "group": "gale.word",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "amazed, pleased",
+    "after": "Tassel's hello",
+    "onScreen": "glowing threads overhead, one loose end hanging where Tassel fell from",
+    "next": "she says what Tassel is",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.word.02",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "And that's a loose end of it. Wide awake.",
+   "example": {},
+   "note": "What Tassel is, in Gale's words, with Tassel right there.",
+   "facts": [
+    "tassel.who",
+    "p.gale.word"
+   ],
+   "source": "writer",
+   "group": "gale.word",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "tickled",
+    "after": "she showed them the Skyloom",
+    "onScreen": "Gale nodding at Tassel",
+    "next": "Tassel asks the child their name",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.name.own.01",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "Tassel. I'm Tassel!",
+   "example": {},
+   "note": "It looks at its own tail, then at the child, and wiggles.",
+   "facts": [
+    "tassel.name-trade",
+    "p.tassel.name"
+   ],
+   "source": "writer",
+   "group": "tassel.name.own",
+   "rev": 1,
+   "direction": {
+    "to": "the child and Gale",
+    "distance": "close",
+    "feeling": "thrilled",
+    "after": "Gale offered it a name",
+    "onScreen": "Tassel wiggling",
+    "next": "it says it is staying",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.stay.01",
+   "speaker": "tassel",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "I'm staying with you. You're the first person I ever met!",
+   "example": {},
+   "note": "It bobs to the child's shoulder, and stays there for the rest of the game.",
+   "facts": [
+    "p.tassel.first-person",
+    "tassel.shoulder"
+   ],
+   "source": "writer",
+   "group": "tassel.stay",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "decided, happy",
+    "after": "it got its name",
+    "onScreen": "Tassel settling beside the child's shoulder",
+    "next": "the child walks on, with Tassel",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.islands.01",
+   "speaker": "tassel",
+   "intent": "count",
+   "scene": "ferry",
+   "text": "One. Two. Three islands.",
+   "example": {},
+   "note": "An optional extra. As the ferry clears a bank of cloud, three far islands show, and Tassel's glow pulses once for each. Exactly three islands must be in view.",
+   "facts": [
+    "tassel.islands",
+    "p.tassel.numbers"
+   ],
+   "source": "writer",
+   "group": "tassel.islands",
+   "rev": 1,
+   "direction": {
+    "to": "itself, aloud",
+    "distance": "close",
+    "feeling": "calm and sure: numbers are the one thing it knows",
+    "after": "three far islands came into view",
+    "onScreen": "three far islands beyond the bow",
+    "next": "a fourth island slides out of the cloud",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.islands.02",
+   "speaker": "tassel",
+   "intent": "count",
+   "scene": "ferry",
+   "text": "Ooh. Four!",
+   "example": {},
+   "note": "A fourth island slides out of the cloud, and Tassel goes on to four instead of starting again.",
+   "facts": [
+    "tassel.islands",
+    "p.tassel.numbers"
+   ],
+   "source": "writer",
+   "group": "tassel.islands",
+   "rev": 1,
+   "direction": {
+    "to": "itself, aloud",
+    "distance": "close",
+    "feeling": "delighted",
+    "after": "a fourth island appeared",
+    "onScreen": "four far islands",
+    "next": "the ferry sails on",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "tassel.islands.03",
+   "speaker": "tassel",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "I can count! Did you know I could count?",
+   "example": {},
+   "note": "Tassel is surprised at itself. Numbers are the one thing it has always known (my suggestion, from the demo design).",
+   "facts": [
+    "tassel.islands",
+    "p.tassel.numbers"
+   ],
+   "source": "writer",
+   "group": "tassel.islands",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "delighted with itself",
+    "after": "it counted on to four",
+    "onScreen": "four far islands, Tassel spinning",
+    "next": "the town comes out of the cloud",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.01",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "There it is! Highwind Haven. See the windmill jerk? That's where our bumps come from.",
+   "example": {},
+   "note": "The cloud slides away and the town shows. On the hill the windmill jerks, a ripple runs out from it over the cloud, and the deck rocks: the child sees what makes the gusts.",
+   "facts": [
+    "ferry.morning",
+    "town.windmill-felt",
+    "p.gale.sails",
+    "p.windmill.order"
+   ],
+   "source": "writer",
+   "group": "gale.town",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "glad to see it",
+    "after": "the town came out of the cloud",
+    "onScreen": "Highwind Haven ahead, its windmill leaning and jerking",
+    "next": "she brings up what the child said, then offers the horn",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.remember-there-yet",
+   "speaker": "gale",
+   "intent": "remember",
+   "scene": "ferry",
+   "text": "And yes. Now we're there.",
+   "example": {},
+   "note": "Only if the child asked \"Are we there yet?\" at the start.",
+   "facts": [
+    "p.gale.remembers",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "gale.town.remember",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "dry, smiling",
+    "after": "the town showed",
+    "onScreen": "the town ahead",
+    "next": "she offers the horn",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.remember-bed",
+   "speaker": "gale",
+   "intent": "remember",
+   "scene": "ferry",
+   "text": "A bed that keeps still tonight, eh?",
+   "example": {},
+   "note": "Only if the child said \"My bed kept moving.\" at the start.",
+   "facts": [
+    "p.gale.remembers",
+    "child.replies"
+   ],
+   "source": "writer",
+   "group": "gale.town.remember",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "teasing",
+    "after": "the town showed",
+    "onScreen": "the town ahead",
+    "next": "she offers the horn",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.remember-hungry",
+   "speaker": "gale",
+   "intent": "remember",
+   "scene": "ferry",
+   "text": "That's the bakery, with the tall chimney. Funny. No smoke today.",
+   "example": {},
+   "note": "Only if the child said \"I'm hungry.\" at the start. Every chimney in town smokes but the bakery's.",
+   "facts": [
+    "p.gale.remembers",
+    "child.replies",
+    "dock.town-troubles"
+   ],
+   "source": "writer",
+   "group": "gale.town.remember",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "pointing it out, then puzzled",
+    "after": "the town showed",
+    "onScreen": "the bakery chimney, cold, among smoking ones",
+    "next": "she offers the horn",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.horn.01",
+   "speaker": "gale",
+   "intent": "ask",
+   "scene": "ferry",
+   "text": "Go on, give them the horn! Then the dock knows we're coming.",
+   "example": {},
+   "note": "Gale lets the child blow the horn that brings the ferry in (the approved ferry morning). She nods at the cord on its post by the bow.",
+   "facts": [
+    "ferry.morning",
+    "p.gale.job"
+   ],
+   "source": "writer",
+   "group": "gale.town.horn",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "generous",
+    "after": "the town showed",
+    "onScreen": "the horn on its post by the bow, its cord swinging",
+    "next": "the child pulls the horn",
+    "ifInterrupted": "nothing happens until the child pulls the horn; she never pulls it for them",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.town.hint.01",
+   "speaker": "gale",
+   "intent": "help",
+   "scene": "ferry",
+   "text": "The horn! Up at the front. Give it a big pull.",
+   "example": {},
+   "note": "Only if the child comes to Gale instead of going to the horn. She mimes the pull. Asked the way, Tassel darts to the horn.",
+   "facts": [
+    "ferry.morning",
+    "p.gale.job"
+   ],
+   "source": "writer",
+   "group": "gale.town.hint",
+   "rev": 2,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "encouraging",
+    "after": "the child came to her instead of the horn",
+    "onScreen": "the windmill; the horn by the bow",
+    "next": "the child pulls the horn",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.horn.01",
+   "speaker": "gale",
+   "intent": "react",
+   "scene": "ferry",
+   "text": "That's it! They'll hear that all over town.",
+   "example": {},
+   "note": "The child pulled the horn with the windmill in view: one long note. The ferry turns in to the dock.",
+   "facts": [
+    "ferry.dock-on-horn",
+    "ferry.morning"
+   ],
+   "source": "writer",
+   "group": "gale.horn",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "across the deck",
+    "feeling": "pleased",
+    "after": "the horn sounded",
+    "onScreen": "the ferry turning toward the dock",
+    "next": "the ferry docks",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  }
+ ]
 }

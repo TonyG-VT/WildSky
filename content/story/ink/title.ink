@@ -3,13 +3,13 @@
 -> title_start
 
 === title_start ===
-* [tap the start button] # did: tapped the start button
+* [tap the start button] # did: tapped the start button # did: started the game
     Start. # speaker: voice # id: ui.start.01
-    * * [tap it again] # did: started the game
-        -> title_look
+    -> title_look
 
 === title_look ===
-* [tap one of the four children] # did: tapped a look
+Who will you be? # speaker: voice # id: ui.look.01
+* [tap one of the four Skywrights] # did: tapped a look
     Hi! # speaker: child # id: child.hi.01 # group: child.hi
     * * [tap the same one again] # did: picked a look
         -> END

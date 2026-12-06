@@ -254,6 +254,7 @@ Where things are, and the game's own line rules. Every script takes `--config FI
 }
 ```
 
+- `pacing.defaultGapSeconds` (optional): the pause the game leaves between two different speakers when a timeline writes none. With it set, `pacing.mjs` reports a back-to-back change of speaker only where a written pause is shorter than `minGapSeconds`.
 - `pools`: groups of lines the game picks by its own rules and that no scene names (so "never used in a scene" is not a finding for them).
 - A `match` object holds any of `speaker`, `intent`, `kind`, `scene`, `group`; a line matches when every field given equals the line's (or is `"*"`, which matches any line that has that field).
 - `minVersions`: among matching lines, every `group` needs at least `min` lines. `maxWords`: a matching line has at most `max` words (a slot counts as one word). `noNumbers`: no digit, no number word (zero to twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety, hundred) and no slot. `noDigits`: no digit characters (slots are fine). `banned`: the word, whole and in any case, in a matching line. `oneSpelling`: only the first spelling of each list may be written, in any line or screen text.

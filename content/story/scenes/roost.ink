@@ -2,8 +2,13 @@
 //
 // The roost has too many independent choices to walk every combination (the three groups in any order, a miss or
 // not at each count, each answer at the bells, three reply moments). So the first choice picks what a walk
-// varies: the replies, the order the groups come home, or the counts. Everything else takes its plainest path.
-// Between them the three walks say every line, and every line is said after everything it depends on.
+// varies: the replies, the order the groups come home, the counts, a Gearling found before Rafi asked, or
+// coming without Rafi. Everything else takes its plainest path. Between them the walks say every line, and every
+// line is said after everything it depends on.
+//
+// Not walked here: the two orders that fill the roost before the cover can come (one Gearling first, then the
+// other six in one trip). The lines the lesson says on those orders (rafi.reveal, rafi.jolt.groan, rafi.jolt.ask)
+// are worded to be true with or without a cover seen before.
 VAR focus = "replies"
 VAR rafi_reply = "none"
 VAR home = 3
@@ -12,9 +17,12 @@ VAR barrel = "out"
 VAR grass = "out"
 VAR cover = false
 VAR example_done = false
+VAR handed_over = false
 VAR miss_done = false
 VAR asked_way = false
 VAR asked_help = false
+VAR alone = false
+VAR all_home = false
 -> setup
 
 === setup ===
@@ -26,6 +34,14 @@ VAR asked_help = false
     -> roost_arrive
 * [walk the counts and the bells]
     ~ focus = "counts"
+    -> roost_arrive
+* [walk a Gearling found before Rafi asked: the barrel was pushed over on the dock] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
+    ~ focus = "early"
+    ~ barrel = "beside"
+    -> roost_arrive
+* [walk coming to the roost without Rafi]
+    ~ focus = "alone"
+    ~ alone = true
     -> roost_arrive
 * [walk coming back after the game was closed]
     -> roost_reopen
@@ -42,23 +58,31 @@ VAR asked_help = false
 -> roost_arrive
 
 === roost_arrive ===
+{ alone:
+    >> rafi.roost.call.01 # needs: alone
+}
 >> tassel.growl.01
 >> rafi.growl.01
 -> roost_three
 
 === roost_three ===
 >> rafi.dawn.ask.01
-* [count the three and ring the bell for three] # did: counted the three at home
+* [count the three and ring three on the bell bar] # did: counted the three at home
     >> sky.count.01
     >> rafi.dawn.how-many.01
     >> sky.think.01
     >> sky.tell.01
     >> rafi.dawn.chalk.01
-* { focus == "counts" } [count the three and ring another bell] # did: counted the three at home
+* { focus == "counts" } [count the three and ring another number] # did: counted the three at home
     >> sky.count.01
     >> rafi.dawn.how-many.01
     >> sky.think.01
     >> sky.tell.01
+    >> rafi.count.01
+    >> rafi.thats-how-many.01
+* { focus == "counts" } [count the three, then walk away before telling] # did: counted the three at home
+    >> sky.count.01
+    >> rafi.dawn.how-many.01
     >> rafi.count.01
     >> rafi.thats-how-many.01
 -
@@ -66,6 +90,11 @@ VAR asked_help = false
 
 === roost_ask ===
 >> rafi.ask.01
+{ barrel == "beside":
+    // a runaway is already waiting beside the roost: no reply moment; it lines up and the first homecoming starts
+    ~ barrel = "coming"
+    -> roost_find.home_again
+}
 -> roost_ask_reply
 
 === roost_ask_reply ===
@@ -86,18 +115,15 @@ VAR asked_help = false
 { roof == "home" && barrel == "home" && grass == "home":
     -> roost_ten
 }
-+ { roof == "out" && (focus == "order" || barrel == "home" || home == 3) } [climb the trellis and lead the roof pair home] # did: climbed the trellis # did: got Boing and Dandy off the roof # did: got them off Plum's roof
-    ~ roof = "coming"
-    -> home_again
-+ { barrel == "out" && (focus == "order" || roof == "home") } [push the barrel over and lead that one home] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
-    ~ barrel = "coming"
-    -> home_again
-+ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [walk into the long grass and lead the four home] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
-    ~ grass = "coming"
-    -> home_again
++ { roof == "out" && (focus == "order" || barrel == "home" || home == 3) } [go to the baker's roof] # did: climbed the trellis # did: got Boing and Dandy off the roof # did: got them off Plum's roof
+    -> roost_find_roof
++ { barrel == "out" && (focus == "order" || roof == "home") } [go to the booming barrel] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
+    -> roost_find_barrel
++ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
+    -> roost_find_grass
 + { not asked_way && focus == "counts" } [press the Tassel button to ask the way] # did: asked Tassel the way
     ~ asked_way = true
-    >> any:tassel.way
+    >> any:tassel.steps.next-group
     -> roost_find
 + { not asked_help && focus == "counts" } [get stuck, and take Tassel's help] # did: asked Tassel for help
     ~ asked_help = true
@@ -111,15 +137,20 @@ VAR asked_help = false
 }
 -> roost_turns
 
-=== roost_reopen ===
-// Reached from anywhere in the roost when the game is closed and opened again; walked once here.
-* [some Gearlings are still out]
-    >> rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
-    -> END
-* [all ten are home]
-    ~ home = 10
-    >> rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
-    -> END
+=== roost_find_roof ===
+// No lines: the child climbs the trellis; Boing follows them down one bounce per rung, and Dandy floats down.
+~ roof = "coming"
+-> roost_find.home_again
+
+=== roost_find_barrel ===
+// No lines: the child pushes the barrel over; Nugget rolls out, giggles and follows.
+~ barrel = "coming"
+-> roost_find.home_again
+
+=== roost_find_grass ===
+// No lines: Zoom, Wag, Hike and Tock fall in behind the child; Wag sniffs their shoes.
+~ grass = "coming"
+-> roost_find.home_again
 
 === roost_first_home ===
 ~ example_done = true
@@ -127,23 +158,85 @@ VAR asked_help = false
 >> rafi.count.01
 >> rafi.example.last.01
 { grass == "coming":
-    // four came: Rafi counted two of them up (five home), the gust comes, and the other two are the child's
+    // four came: Rafi counted two of them up (five home), so the gust and the cover come before the child's turn
     -> roost_gust
 }
+// one or two came: Rafi counted them all up himself
 -> landed
 
-= handover
->> any:rafi.handover
+= landed
+{ roof == "coming":
+    ~ roof = "home"
+    ~ home = home + 2
+    >> rafi.found.roof.01 # needs: roof == 'home'
+}
+{ barrel == "coming":
+    ~ barrel = "home"
+    ~ home = home + 1
+    >> rafi.found.barrel.01 # needs: barrel == 'home'
+}
+{ home >= 5 && home < 10 && not cover:
+    -> roost_gust
+}
+-> roost_find
+
+=== roost_gust ===
+~ cover = true
+>> rafi.gust.01
+{ grass == "coming":
+    -> roost_turns
+}
+-> roost_find
+
+=== roost_turns ===
+{ not handed_over:
+    ~ handed_over = true
+    >> any:rafi.handover
+}
 + [tap the board's number, then each one waiting] # did: counted on from the board
     >> sky.count.01
     -> landed
-+ { focus != "replies" && not miss_done } [start again from one] # did: started again from one
++ { focus != "replies" && not miss_done && not cover } [tap a waiting one first, with no start number] # did: started again from one
+    ~ miss_done = true
+    >> sky.count.01
+    >> any:rafi.bump
+    -> try_again
++ { focus != "replies" && not miss_done && cover } [tap a waiting one first, with the top row under the cover] # did: started again from one
     ~ miss_done = true
     >> sky.count.01
     >> any:rafi.bump-hidden # needs: cover
-    + + [count again, from the board's number] # did: counted on from the board
+    -> try_again
++ { focus != "replies" && not miss_done } [tap one that is already home after the board] # did: counted one twice
+    ~ miss_done = true
+    >> sky.count.01
+    >> any:rafi.gap
+    -> try_again
++ { focus != "replies" && not miss_done && home >= 8 } [count past ten] # did: counted past ten
+    ~ miss_done = true
+    >> sky.count.01
+    >> any:rafi.no-perch
+    -> try_again
+
+= try_again
++ [count again, from the board's number] # did: counted on from the board
+    >> sky.count.01
+    >> any:rafi.fixed
+    -> landed
++ [ask Tassel for help, one step after another] # did: asked Tassel for help
+    >> any:tassel.attention
+    >> any:tassel.strategy.where-start
+    >> any:tassel.strategy.home-already
+    { cover:
+        >> any:tassel.strategy.under-cover # needs: cover
+        >> any:tassel.strategy.in-view # needs: cover
+    }
+    >> any:tassel.strategy.two-numbers
+    >> any:tassel.strategy.everyone-turn
+    >> any:tassel.steps.start-here
+    >> any:tassel.steps.now-this-one
+    >> any:tassel.together
+    + + [count again, with Tassel pointing] # did: counted on from the board
         >> sky.count.01
-        >> any:rafi.fixed
         -> landed
 
 = landed
@@ -166,61 +259,6 @@ VAR asked_help = false
     -> roost_gust
 }
 -> roost_find
-
-=== roost_gust ===
-~ cover = true
->> rafi.gust.01
-{ grass == "coming":
-    -> roost_first_home.handover
-}
--> roost_find
-
-=== roost_turns ===
-+ [tap the board's number, then each one waiting] # did: counted on from the board
-    >> sky.count.01
-    -> roost_first_home.landed
-+ { focus != "replies" && not miss_done && not cover } [start again from one] # did: started again from one
-    ~ miss_done = true
-    >> sky.count.01
-    >> any:rafi.bump
-    -> try_again
-+ { focus != "replies" && not miss_done && cover } [start again from one, with the top row under the cover] # did: started again from one
-    ~ miss_done = true
-    >> sky.count.01
-    >> any:rafi.bump-hidden # needs: cover
-    -> try_again
-+ { focus != "replies" && not miss_done } [count one of them twice] # did: counted one twice
-    ~ miss_done = true
-    >> sky.count.01
-    >> any:rafi.gap
-    -> try_again
-+ { focus != "replies" && not miss_done && home >= 8 } [count past ten] # did: counted past ten
-    ~ miss_done = true
-    >> sky.count.01
-    >> any:rafi.no-perch
-    -> try_again
-
-= try_again
-+ [count again, from the board's number] # did: counted on from the board
-    >> sky.count.01
-    >> any:rafi.fixed
-    -> roost_first_home.landed
-+ [ask Tassel for help, one step after another] # did: asked Tassel for help
-    >> any:tassel.attention
-    >> any:tassel.strategy.where-start
-    >> any:tassel.strategy.home-already
-    { cover:
-        >> any:tassel.strategy.under-cover # needs: cover
-        >> any:tassel.strategy.in-view # needs: cover
-    }
-    >> any:tassel.strategy.two-numbers
-    >> any:tassel.strategy.everyone-turn
-    >> any:tassel.steps.start-here
-    >> any:tassel.steps.now-this-one
-    >> any:tassel.together
-    + + [count again, with Tassel pointing] # did: counted on from the board
-        >> sky.count.01
-        -> roost_first_home.landed
 
 === roost_ten ===
 >> rafi.reveal.01 # did: found every one
@@ -257,29 +295,30 @@ VAR asked_help = false
 -> roost_jolt
 
 === roost_jolt ===
+~ cover = true
 >> rafi.jolt.groan.01
 >> rafi.jolt.fence.01
 >> rafi.jolt.ask.01
 -> roost_check
 
 === roost_check ===
-+ [ring the bell for how many will be home] # did: rang the right bell
++ [ring eight on the bell bar] # did: rang the right bell
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
     -> roost_last_two
-+ { focus == "counts" } [ring a bell that is too small] # did: rang too small a number
++ { focus == "counts" } [ring six or seven: too few] # did: rang too small a number
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.waiting
     >> any:rafi.told.try-again
     -> again
-+ { focus == "counts" } [ring a bell that is too big] # did: rang too big a number
++ { focus == "counts" } [ring nine or ten: too many] # did: rang too big a number
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.hollow
     -> roost_last_two
-+ { focus == "counts" } [ring the bell for the number already home] # did: rang the number already home
++ { focus == "counts" } [ring five: the number already home] # did: rang the number already home
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.nothing
@@ -287,7 +326,7 @@ VAR asked_help = false
     -> again
 
 = again
-+ [ring the bell for how many will be home] # did: rang the right bell
++ [ring eight on the bell bar] # did: rang the right bell
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
@@ -299,7 +338,7 @@ VAR asked_help = false
     >> rafi.count.01
     >> rafi.thats-how-many.01
     >> any:rafi.told.need-numbers
-    + + [ring the bell for how many will be home] # did: rang the right bell
+    + + [ring eight on the bell bar] # did: rang the right bell
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -308,7 +347,7 @@ VAR asked_help = false
     >> any:tassel.strategy.how-many-under
     >> any:tassel.strategy.first-new
     >> any:tassel.steps.one-new
-    + + [ring the bell for how many will be home] # did: rang the right bell
+    + + [ring eight on the bell bar] # did: rang the right bell
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
@@ -317,31 +356,32 @@ VAR asked_help = false
 === roost_last_two ===
 >> rafi.last-two.call.01
 >> rafi.last-two.ask.01
-+ [ring the bell for ten] # did: rang the right bell
++ [ring ten on the bell bar] # did: rang the right bell
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.exact
     -> roost_thanks
-+ { focus == "counts" } [ring the bell for nine] # did: rang too small a number
++ { focus == "counts" } [ring nine: one is left waiting] # did: rang too small a number
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.waiting
-    + + [ring the bell for ten] # did: rang the right bell
+    + + [ring ten on the bell bar] # did: rang the right bell
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
         -> roost_thanks
-+ { focus == "counts" } [ring the bell for eight again] # did: rang the number already home
++ { focus == "counts" } [ring eight again: nothing new rings] # did: rang the number already home
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.nothing
-    + + [ring the bell for ten] # did: rang the right bell
+    + + [ring ten on the bell bar] # did: rang the right bell
         >> sky.think.01
         >> sky.tell.01
         >> any:rafi.told.exact
         -> roost_thanks
 
 === roost_thanks ===
+~ all_home = true
 >> rafi.thanks.01
 { rafi_reply == "help":
     >> rafi.thanks.remember-help # needs: rafi_reply == 'help'
@@ -370,3 +410,13 @@ VAR asked_help = false
 * [say nothing]
 -
 -> END
+
+=== roost_reopen ===
+// Reached from anywhere in the roost when the game is closed and opened again; walked once here.
+* [some Gearlings are still out]
+    >> rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
+    -> END
+* [all ten are home]
+    ~ home = 10
+    >> rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
+    -> END

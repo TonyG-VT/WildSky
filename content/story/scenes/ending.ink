@@ -1,5 +1,6 @@
 // The ending: a look at the windmill, the end card, and exploring afterwards.
 VAR home = 10
+VAR all_home = true
 -> ending_windmill
 
 === ending_windmill ===
@@ -19,12 +20,14 @@ VAR home = 10
 
 === ending_explore ===
 * [go close to Plum]
-    >> any:plum.after
+    >> any:plum.after # needs: all_home
 * [go close to Orin]
-    >> any:orin.after
+    >> any:orin.after # needs: all_home
 * [go close to Bea]
-    >> any:bea.after
+    >> any:bea.after # needs: all_home
 * [go back to the ferry]
     >> any:gale.dock.back
+* [walk back up to the windmill]
+    >> mara.after.01 # enter: mara # needs: all_home
 -
 -> END

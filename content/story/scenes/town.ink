@@ -1,12 +1,12 @@
 // Plum, Orin and Bea. The first choice stands for what has happened before the child comes close.
 VAR roof_pair_seen = false
-VAR bell_rung = false
+VAR all_home = false
 VAR followers = false
 VAR home = 3
 -> town_three
 
 === town_three ===
-* [come by alone, before finding anyone]
+* [come by before finding anyone]
     -> alone
 * [come by with Gearlings from the long grass following]
     ~ followers = true
@@ -15,11 +15,11 @@ VAR home = 3
     ~ followers = true
     ~ roof_pair_seen = true
     -> with_followers
-* [come by after the bell of ten]
-    ~ bell_rung = true
+* [come by after all ten are home for good]
+    ~ all_home = true
     ~ home = 10
     ~ roof_pair_seen = true
-    -> after_bell
+    -> after_home
 
 = alone
 * [go close to Plum]
@@ -33,9 +33,10 @@ VAR home = 3
 
 = with_followers
 * [go close to Plum]
-    >> any:plum.followers # needs: followers
     { roof_pair_seen:
         >> plum.roof.01 # needs: roof_pair_seen
+    - else:
+        >> any:plum.followers # needs: followers
     }
 * [go close to Orin]
     >> any:orin.followers # needs: followers
@@ -44,12 +45,12 @@ VAR home = 3
 -
 -> END
 
-= after_bell
+= after_home
 * [go close to Plum]
-    >> any:plum.after # needs: bell_rung
+    >> any:plum.after # needs: all_home
 * [go close to Orin]
-    >> any:orin.after # needs: bell_rung
+    >> any:orin.after # needs: all_home
 * [go close to Bea]
-    >> any:bea.after # needs: bell_rung
+    >> any:bea.after # needs: all_home
 -
 -> END

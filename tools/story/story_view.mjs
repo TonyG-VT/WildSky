@@ -73,7 +73,7 @@ for (const it of items) {
     const follows = beats.find(x => x.id === b.cause.of)?.title;
     out.push(`- Why now: ${b.whyNow} What sets it off: ${b.cause.type === 'child' ? b.cause.of : b.cause.type === 'beat' ? `it follows "${follows ?? b.cause.of}"` : `a wait (${b.cause.reason})`}.`);
     if (b.tie) out.push(`- Why it is in the story: ${b.tie}`);
-    for (const e of b.enters ?? []) out.push(`- How ${name(e.who)} comes in: ${e.how}, because ${e.why}.`);
+    for (const e of b.enters ?? []) out.push(`- How ${name(e.who)} ${['gearlings', 'townsfolk'].includes(e.who) ? 'come' : 'comes'} in: ${e.how}, because ${e.why}.`);
     out.push(`- What the child does: ${b.childDoes}. How they know what to do: ${b.howKnows}`);
     for (const a of b.asks ?? []) out.push(`- ${name(a.who)[0].toUpperCase()}${name(a.who).slice(1)} asks the child to ${a.what}, because ${a.why}.`);
     if (b.kind === 'reply') out.push(`- The child's replies, each a different intent: ${list(b.replies.map(r => r.intent))}. ${name(b.asker)[0].toUpperCase()}${name(b.asker).slice(1)} answers each one.`);

@@ -1,63 +1,69 @@
 {
-  "format": "story-room/person@1",
-  "id": "gearlings",
-  "name": "the ten Gearlings",
-  "speaks": false,
-  "facts": [
+ "format": "story-room/person@1",
+ "id": "gearlings",
+ "name": "the ten Gearlings",
+ "speaks": false,
+ "facts": [
+  "gearlings.what",
+  "gearlings.variety",
+  "gearlings.designs-stay",
+  "gearlings.act",
+  "gearlings.greet",
+  "gearlings.still",
+  "gearling.cubby",
+  "gearling.yawn",
+  "gearling.champ",
+  "gearling.boing",
+  "gearling.dandy",
+  "gearling.nugget",
+  "gearling.zoom",
+  "gearling.wag",
+  "gearling.hike",
+  "gearling.tock"
+ ],
+ "five": {
+  "who": {
+   "text": "Ten knee-high clockwork helpers, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. The ten, by the names from their designs: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender metronome on one wheel.",
+   "facts": [
     "gearlings.what",
-    "gearlings.variety",
-    "gearlings.designs-stay",
-    "gearlings.act",
-    "gearlings.greet",
-    "gearlings.still",
-    "gearling.cubby",
-    "gearling.yawn",
-    "gearling.champ",
-    "gearling.boing",
-    "gearling.dandy",
-    "gearling.nugget",
-    "gearling.zoom",
-    "gearling.wag",
-    "gearling.hike",
-    "gearling.tock"
-  ],
-  "five": {
-    "who": {
-      "text": "Ten knee-high clockwork helpers, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. (Later in the game they turn a wheel at the bridge; in this part they are simply lost.) The ten, by the names from their designs: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender metronome on one wheel.",
-      "facts": [
-        "gearlings.what",
-        "gearlings.variety",
-        "gearlings.wheel"
-      ]
-    },
-    "wantAndWhy": {
-      "text": "Each wants what it always wants, and the gust gave seven of them the chance. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Cubby put its brakes on, Yawn slept through it, and Champ rocked so hard it never left its perch.",
-      "facts": [
-        "gearlings.act"
-      ]
-    },
-    "does": {
-      "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, they follow the child home, line up, and hop to the perch their number names.",
-      "facts": [
-        "roost.groups",
-        "roost.count-up"
-      ]
-    },
-    "childDoes": {
-      "text": "Finds them by looking and listening, leads them home, and counts them.",
-      "facts": [
-        "gearlings.act",
-        "roost.count-up"
-      ]
-    },
-    "changes": {
-      "text": "All ten are home, and all ten can be heard ticking in the town's music.",
-      "facts": [
-        "roost.ticking"
-      ]
-    }
+    "gearlings.variety"
+   ]
   },
-  "sounds": "Each has its own sound (a ratchet and clack, a yawn and a snore, a creaky whinny, a twang, a soft fwoomp, a hollow boom and a giggle, a sail snap, a puffy ruff, a hinge creak, a tik-tok). None is a bell or a chime.",
-  "body": "They hold perfectly still while they are counted. Their habits play only between counts.",
-  "remembers": []
+  "wantAndWhy": {
+   "text": "Each has one favourite thing to do, and the gust gave seven of them the chance to do it. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Cubby put its brakes on, Yawn slept through it, and Champ rocked so hard it never left its perch.",
+   "facts": [
+    "gearlings.act"
+   ]
+  },
+  "does": {
+   "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, each follows the child in its own way (Boing down the trellis one bounce per rung, Dandy floating, Nugget peeking from behind their legs, Zoom in circles, Wag at their shoes, Hike striding, Tock ticking in step), lines up, and hops to the perch its number names.",
+   "facts": [
+    "roost.groups",
+    "roost.count-up",
+    "gearling.boing.follows",
+    "gearling.dandy.follows",
+    "gearling.nugget.follows",
+    "gearling.zoom.follows",
+    "gearling.wag.follows",
+    "gearling.hike.follows",
+    "gearling.tock.follows"
+   ]
+  },
+  "childDoes": {
+   "text": "Finds them by looking and listening, leads them home, and counts them.",
+   "facts": [
+    "gearlings.act",
+    "roost.count-up"
+   ]
+  },
+  "changes": {
+   "text": "All ten are home, and all ten can be heard ticking in the town's music.",
+   "facts": [
+    "roost.ticking"
+   ]
+  }
+ },
+ "sounds": "Each has its own sound (a ratchet and clack, a yawn and a snore, a creaky whinny, a twang, a soft fwoomp, a hollow boom and a giggle, a sail snap, a puffy ruff, a hinge creak, a tik-tok). None is a bell or a chime.",
+ "body": "They hold perfectly still while they are counted, and a counted one's key takes a glint. Their habits play only between counts.",
+ "remembers": []
 }

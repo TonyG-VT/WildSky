@@ -55,8 +55,13 @@ function measureScene(ctx, cfg, scene, beats, byId, groups, replyBeats, duration
     const seconds = durations.get(line.id) ?? wordCount(text) / limits.wordsPerSecond;
     stats.talkSeconds += seconds;
     if (text.trimEnd().endsWith('?') && /\bchild(?:ren)?\b/i.test(line.direction?.to ?? '')) stats.questions++;
-    if (previousLine && previousLine.speaker !== line.speaker && (gap === undefined || exceeds(limits.minGapSeconds, gap))) {
-      ctx.find(cfg.beats, where, 'back-to-back', 'info', `${line.id} follows ${previousLine.id} after ${secondsText(gap ?? 0)} seconds between speakers.`);
+    // With no pause written between two speakers, the game leaves pacing.defaultGapSeconds, when the config sets one.
+    const gapNow = gap ?? (Number.isFinite(limits.defaultGapSeconds) ? limits.defaultGapSeconds : undefined);
+    if (previousLine && previousLine.speaker !== line.speaker) {
+      if (gap === undefined && gapNow !== undefined) stats.talkSeconds += gapNow;
+      if (gapNow === undefined || exceeds(limits.minGapSeconds, gapNow)) {
+        ctx.find(cfg.beats, where, 'back-to-back', 'info', `${line.id} follows ${previousLine.id} after ${secondsText(gapNow ?? 0)} seconds between speakers.`);
+      }
     }
     if (run?.speaker !== line.speaker) {
       finishRun();

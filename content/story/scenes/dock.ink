@@ -1,5 +1,7 @@
 // Docking at Highwind Haven: off the ferry, the gap, the crates and the bank, Rafi, and Mara's call.
 VAR rafi_reply = "none"
+VAR nugget = "barrel"
+VAR with_rafi = true
 -> dock_land
 
 === dock_land ===
@@ -17,15 +19,25 @@ VAR rafi_reply = "none"
     >> any:tassel.fall
     * * [jump the gap] # did: jumped the gap
 -
+* [push the booming barrel over on the way] # did: pushed the barrel over # did: found Nugget in the barrel
+    ~ nugget = "following"
+* [leave the barrel booming]
+-
 * [climb the crates and slide down the bank] # did: climbed the crates
 -
 -> dock_rafi
 
 === dock_rafi ===
->> rafi.dock.shoes.01 # enter: rafi
+{ nugget == "following":
+    >> rafi.dock.nugget.01 # enter: rafi # needs: nugget == 'following'
+- else:
+    >> rafi.dock.shoes.01 # enter: rafi
+}
 >> rafi.dock.blew.01
 >> tassel.gearling.01
 >> rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
+>> rafi.dock.ask.01
+>> rafi.dock.ask.02
 -> dock_rafi_reply
 
 === dock_rafi_reply ===
@@ -43,16 +55,22 @@ VAR rafi_reply = "none"
     >> rafi.answer.dog
 * [say nothing]
 -
--> town_mara
+>> rafi.dock.come.01
+* [go with Rafi]
+    -> town_mara
+* [wander off, and come under the windmill alone]
+    ~ with_rafi = false
+    -> town_mara
 
 === town_mara ===
->> rafi.dock.come.01
-* [the windmill jerks; Tassel has been quiet for a while]
-    >> tassel.waving.01
-    >> rafi.waving.01
-* [the windmill jerks; Tassel spoke a moment ago]
--
+{ with_rafi:
+    >> rafi.waving.01 # needs: with_rafi
+}
 >> mara.call.01 # enter: mara
->> rafi.mara.01
->> mara.call.02
+{ with_rafi:
+    >> rafi.mara.01 # needs: with_rafi
+    >> mara.call.02 # needs: with_rafi
+- else:
+    >> mara.call.alone.01 # needs: with_rafi == false
+}
 -> END

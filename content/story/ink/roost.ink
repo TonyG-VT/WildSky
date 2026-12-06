@@ -3,8 +3,13 @@
 //
 // The roost has too many independent choices to walk every combination (the three groups in any order, a miss or
 // not at each count, each answer at the bells, three reply moments). So the first choice picks what a walk
-// varies: the replies, the order the groups come home, or the counts. Everything else takes its plainest path.
-// Between them the three walks say every line, and every line is said after everything it depends on.
+// varies: the replies, the order the groups come home, the counts, a Gearling found before Rafi asked, or
+// coming without Rafi. Everything else takes its plainest path. Between them the walks say every line, and every
+// line is said after everything it depends on.
+//
+// Not walked here: the two orders that fill the roost before the cover can come (one Gearling first, then the
+// other six in one trip). The lines the lesson says on those orders (rafi.reveal, rafi.jolt.groan, rafi.jolt.ask)
+// are worded to be true with or without a cover seen before.
 VAR focus = "replies"
 VAR rafi_reply = "none"
 VAR home = 3
@@ -13,9 +18,12 @@ VAR barrel = "out"
 VAR grass = "out"
 VAR cover = false
 VAR example_done = false
+VAR handed_over = false
 VAR miss_done = false
 VAR asked_way = false
 VAR asked_help = false
+VAR alone = false
+VAR all_home = false
 -> setup
 
 === setup ===
@@ -27,6 +35,14 @@ VAR asked_help = false
     -> roost_arrive
 * [walk the counts and the bells]
     ~ focus = "counts"
+    -> roost_arrive
+* [walk a Gearling found before Rafi asked: the barrel was pushed over on the dock] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
+    ~ focus = "early"
+    ~ barrel = "beside"
+    -> roost_arrive
+* [walk coming to the roost without Rafi]
+    ~ focus = "alone"
+    ~ alone = true
     -> roost_arrive
 * [walk coming back after the game was closed]
     -> roost_reopen
@@ -43,30 +59,43 @@ VAR asked_help = false
 -> roost_arrive
 
 === roost_arrive ===
-Something's growling! # speaker: tassel # id: tassel.growl.01
+{ alone:
+    Over here! This is the roost. # speaker: rafi # id: rafi.roost.call.01 # needs: alone
+}
+Something's growling. # speaker: tassel # id: tassel.growl.01
 That's just Yawn. Yawn's asleep. Yawn slept through the whole wind! # speaker: rafi # id: rafi.growl.01
 -> roost_three
 
 === roost_three ===
-Some of my Gearlings made it home! I never chalked them this morning, the wind came too fast. Help me count who's here? # speaker: rafi # id: rafi.dawn.ask.01
-* [count the three and ring the bell for three] # did: counted the three at home
+Some of my Gearlings stayed on their perches! I never chalked them this morning. The wind came too fast. Help me count them? # speaker: rafi # id: rafi.dawn.ask.01
+* [count the three and ring three on the bell bar] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring me the bell with that number, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Three! I'm chalking it. Three home. # speaker: rafi # id: rafi.dawn.chalk.01
-* { focus == "counts" } [count the three and ring another bell] # did: counted the three at home
+* { focus == "counts" } [count the three and ring another number] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
-    How many is that? Ring me the bell with that number, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
+    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
+    Four. # speaker: rafi # id: rafi.count.01
+    Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
+* { focus == "counts" } [count the three, then walk away before telling] # did: counted the three at home
+    Four. # speaker: child # id: sky.count.01
+    How many is that? Ring that many on my bell bar, and I'll chalk it. # speaker: rafi # id: rafi.dawn.how-many.01
     Four. # speaker: rafi # id: rafi.count.01
     Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
 -
 -> roost_ask
 
 === roost_ask ===
-Only three! Can you find the rest? They can't have gone far. They've got little legs. Mostly. # speaker: rafi # id: rafi.ask.01
+Only three! Will you help me get the rest home? I have to stay here, in case one comes back by itself. # speaker: rafi # id: rafi.ask.01
+{ barrel == "beside":
+    // a runaway is already waiting beside the roost: no reply moment; it lines up and the first homecoming starts
+    ~ barrel = "coming"
+    -> roost_find.home_again
+}
 -> roost_ask_reply
 
 === roost_ask_reply ===
@@ -87,18 +116,15 @@ Only three! Can you find the rest? They can't have gone far. They've got little 
 { roof == "home" && barrel == "home" && grass == "home":
     -> roost_ten
 }
-+ { roof == "out" && (focus == "order" || barrel == "home" || home == 3) } [climb the trellis and lead the roof pair home] # did: climbed the trellis # did: got Boing and Dandy off the roof # did: got them off Plum's roof
-    ~ roof = "coming"
-    -> home_again
-+ { barrel == "out" && (focus == "order" || roof == "home") } [push the barrel over and lead that one home] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
-    ~ barrel = "coming"
-    -> home_again
-+ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [walk into the long grass and lead the four home] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
-    ~ grass = "coming"
-    -> home_again
++ { roof == "out" && (focus == "order" || barrel == "home" || home == 3) } [go to the baker's roof] # did: climbed the trellis # did: got Boing and Dandy off the roof # did: got them off Plum's roof
+    -> roost_find_roof
++ { barrel == "out" && (focus == "order" || roof == "home") } [go to the booming barrel] # did: pushed the barrel over # did: found Nugget in the barrel # did: tipped Nugget out of the barrel
+    -> roost_find_barrel
++ { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home
+    -> roost_find_grass
 + { not asked_way && focus == "counts" } [press the Tassel button to ask the way] # did: asked Tassel the way
     ~ asked_way = true
-    This way! # speaker: tassel # id: tassel.way.01 # group: tassel.way
+    This way! # speaker: tassel # id: tassel.steps.next-group.01 # group: tassel.steps.next-group
     -> roost_find
 + { not asked_help && focus == "counts" } [get stuck, and take Tassel's help] # did: asked Tassel for help
     ~ asked_help = true
@@ -112,15 +138,20 @@ Only three! Can you find the rest? They can't have gone far. They've got little 
 }
 -> roost_turns
 
-=== roost_reopen ===
-// Reached from anywhere in the roost when the game is closed and opened again; walked once here.
-* [some Gearlings are still out]
-    You're back! My board says five home. The rest are still out there. # speaker: rafi # id: rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
-    -> END
-* [all ten are home]
-    ~ home = 10
-    You're back! Look, all ten are home. # speaker: rafi # id: rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
-    -> END
+=== roost_find_roof ===
+// No lines: the child climbs the trellis; Boing follows them down one bounce per rung, and Dandy floats down.
+~ roof = "coming"
+-> roost_find.home_again
+
+=== roost_find_barrel ===
+// No lines: the child pushes the barrel over; Nugget rolls out, giggles and follows.
+~ barrel = "coming"
+-> roost_find.home_again
+
+=== roost_find_grass ===
+// No lines: Zoom, Wag, Hike and Tock fall in behind the child; Wag sniffs their shoes.
+~ grass = "coming"
+-> roost_find.home_again
 
 === roost_first_home ===
 ~ example_done = true
@@ -128,24 +159,11 @@ Watch. I start from my number. Three. # speaker: rafi # id: rafi.example.start.0
 Four. # speaker: rafi # id: rafi.count.01
 Five! That's five home now. # speaker: rafi # id: rafi.example.last.01
 { grass == "coming":
-    // four came: Rafi counted two of them up (five home), the gust comes, and the other two are the child's
+    // four came: Rafi counted two of them up (five home), so the gust and the cover come before the child's turn
     -> roost_gust
 }
+// one or two came: Rafi counted them all up himself
 -> landed
-
-= handover
-Your turn! Start from my number. # speaker: rafi # id: rafi.handover.01 # group: rafi.handover
-+ [tap the board's number, then each one waiting] # did: counted on from the board
-    Four. # speaker: child # id: sky.count.01
-    -> landed
-+ { focus != "replies" && not miss_done } [start again from one] # did: started again from one
-    ~ miss_done = true
-    Four. # speaker: child # id: sky.count.01
-    Did you hear that? Something bumped under the cover. # speaker: rafi # id: rafi.bump-hidden.01 # group: rafi.bump-hidden # needs: cover
-    + + [count again, from the board's number] # did: counted on from the board
-        Four. # speaker: child # id: sky.count.01
-        That time every one of them landed! # speaker: rafi # id: rafi.fixed.01 # group: rafi.fixed
-        -> landed
 
 = landed
 { roof == "coming":
@@ -156,12 +174,7 @@ Your turn! Start from my number. # speaker: rafi # id: rafi.handover.01 # group:
 { barrel == "coming":
     ~ barrel = "home"
     ~ home = home + 1
-    You found Nugget in the barrel! I heard it tip over from here. # speaker: rafi # id: rafi.found.barrel.01 # needs: barrel == 'home'
-}
-{ grass == "coming":
-    ~ grass = "home"
-    ~ home = home + 4
-    Grass seeds! They've got grass seeds all over them. You found them in the long grass. # speaker: rafi # id: rafi.found.long-grass.01 # needs: grass == 'home'
+    You found Nugget in the barrel! Nugget loves a good boom. # speaker: rafi # id: rafi.found.barrel.01 # needs: barrel == 'home'
 }
 { home >= 5 && home < 10 && not cover:
     -> roost_gust
@@ -172,25 +185,29 @@ Your turn! Start from my number. # speaker: rafi # id: rafi.handover.01 # group:
 ~ cover = true
 Not again. That windmill! I'm putting the cover on so they stay put. Five under here. I'll chalk it, so I know. # speaker: rafi # id: rafi.gust.01
 { grass == "coming":
-    -> roost_first_home.handover
+    -> roost_turns
 }
 -> roost_find
 
 === roost_turns ===
+{ not handed_over:
+    ~ handed_over = true
+    Your turn! Start from my number. # speaker: rafi # id: rafi.handover.01 # group: rafi.handover
+}
 + [tap the board's number, then each one waiting] # did: counted on from the board
     Four. # speaker: child # id: sky.count.01
-    -> roost_first_home.landed
-+ { focus != "replies" && not miss_done && not cover } [start again from one] # did: started again from one
+    -> landed
++ { focus != "replies" && not miss_done && not cover } [tap a waiting one first, with no start number] # did: started again from one
     ~ miss_done = true
     Four. # speaker: child # id: sky.count.01
     Oops! Somebody's already sitting there. # speaker: rafi # id: rafi.bump.01 # group: rafi.bump
     -> try_again
-+ { focus != "replies" && not miss_done && cover } [start again from one, with the top row under the cover] # did: started again from one
++ { focus != "replies" && not miss_done && cover } [tap a waiting one first, with the top row under the cover] # did: started again from one
     ~ miss_done = true
     Four. # speaker: child # id: sky.count.01
     Did you hear that? Something bumped under the cover. # speaker: rafi # id: rafi.bump-hidden.01 # group: rafi.bump-hidden # needs: cover
     -> try_again
-+ { focus != "replies" && not miss_done } [count one of them twice] # did: counted one twice
++ { focus != "replies" && not miss_done } [tap one that is already home after the board] # did: counted one twice
     ~ miss_done = true
     Four. # speaker: child # id: sky.count.01
     Look, it skipped one! There's an empty perch before it. # speaker: rafi # id: rafi.gap.01 # group: rafi.gap
@@ -205,7 +222,7 @@ Not again. That windmill! I'm putting the cover on so they stay put. Five under 
 + [count again, from the board's number] # did: counted on from the board
     Four. # speaker: child # id: sky.count.01
     That time every one of them landed! # speaker: rafi # id: rafi.fixed.01 # group: rafi.fixed
-    -> roost_first_home.landed
+    -> landed
 + [ask Tassel for help, one step after another] # did: asked Tassel for help
     Ooh, look at this! # speaker: tassel # id: tassel.attention.01 # group: tassel.attention
     Where does the counting start? # speaker: tassel # id: tassel.strategy.where-start.01 # group: tassel.strategy.where-start
@@ -221,10 +238,31 @@ Not again. That windmill! I'm putting the cover on so they stay put. Five under 
     One at a time. I'll point. # speaker: tassel # id: tassel.together.01 # group: tassel.together
     + + [count again, with Tassel pointing] # did: counted on from the board
         Four. # speaker: child # id: sky.count.01
-        -> roost_first_home.landed
+        -> landed
+
+= landed
+{ roof == "coming":
+    ~ roof = "home"
+    ~ home = home + 2
+    You got them off Plum's roof! Boing climbs up everything and then can't get down. # speaker: rafi # id: rafi.found.roof.01 # needs: roof == 'home'
+}
+{ barrel == "coming":
+    ~ barrel = "home"
+    ~ home = home + 1
+    You found Nugget in the barrel! Nugget loves a good boom. # speaker: rafi # id: rafi.found.barrel.01 # needs: barrel == 'home'
+}
+{ grass == "coming":
+    ~ grass = "home"
+    ~ home = home + 4
+    Grass seeds! They've got grass seeds all over them. You found them in the long grass. # speaker: rafi # id: rafi.found.long-grass.01 # needs: grass == 'home'
+}
+{ home >= 5 && home < 10 && not cover:
+    -> roost_gust
+}
+-> roost_find
 
 === roost_ten ===
-The cover's coming off. That's everybody! I think. Count them all for me, so I'm sure? # speaker: rafi # id: rafi.reveal.01 # did: found every one
+That's everybody! I think. After all that wind, I want to be sure. Count them all for me? # speaker: rafi # id: rafi.reveal.01 # did: found every one
 + [count all ten, one number each] # did: counted all ten # did: counted them all up # did: counted every one of them up
     Four. # speaker: child # id: sky.count.01
     -> bell
@@ -258,29 +296,30 @@ Ten! That's the bell of ten! They're all home. You found every one, and you coun
 -> roost_jolt
 
 === roost_jolt ===
-Oh no. Not the windmill again! # speaker: rafi # id: rafi.jolt.groan.01
+~ cover = true
+Oh no. Not the windmill again! Cover on, so the top row stays put. # speaker: rafi # id: rafi.jolt.groan.01
 Those two just want to watch. Leave them, they're all right there. # speaker: rafi # id: rafi.jolt.fence.01
-These ones are too jumpy to hop up one by one. And I've got to hold this cover down! You ring them up. How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
+They're too jumpy to hop up one by one. They'll come to the bell, though. I've got to hold this cover down, so you ring it! How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
 -> roost_check
 
 === roost_check ===
-+ [ring the bell for how many will be home] # did: rang the right bell
++ [ring eight on the bell bar] # did: rang the right bell
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
     -> roost_last_two
-+ { focus == "counts" } [ring a bell that is too small] # did: rang too small a number
++ { focus == "counts" } [ring six or seven: too few] # did: rang too small a number
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Somebody's still down there. # speaker: rafi # id: rafi.told.waiting.01 # group: rafi.told.waiting
     I'll lift the cover so you can see. How many will be home? # speaker: rafi # id: rafi.told.try-again.01 # group: rafi.told.try-again
     -> again
-+ { focus == "counts" } [ring a bell that is too big] # did: rang too big a number
++ { focus == "counts" } [ring nine or ten: too many] # did: rang too big a number
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Nobody came for that one. # speaker: rafi # id: rafi.told.hollow.01 # group: rafi.told.hollow
     -> roost_last_two
-+ { focus == "counts" } [ring the bell for the number already home] # did: rang the number already home
++ { focus == "counts" } [ring five: the number already home] # did: rang the number already home
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Nothing rang. Those ones are home already. # speaker: rafi # id: rafi.told.nothing.01 # group: rafi.told.nothing
@@ -288,7 +327,7 @@ These ones are too jumpy to hop up one by one. And I've got to hold this cover d
     -> again
 
 = again
-+ [ring the bell for how many will be home] # did: rang the right bell
++ [ring eight on the bell bar] # did: rang the right bell
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -300,7 +339,7 @@ These ones are too jumpy to hop up one by one. And I've got to hold this cover d
     Four. # speaker: rafi # id: rafi.count.01
     Three. That's how many are home. Three. # speaker: rafi # id: rafi.thats-how-many.01
     Those are the ones at home. These ones need numbers too. # speaker: rafi # id: rafi.told.need-numbers.01 # group: rafi.told.need-numbers
-    + + [ring the bell for how many will be home] # did: rang the right bell
+    + + [ring eight on the bell bar] # did: rang the right bell
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -309,7 +348,7 @@ These ones are too jumpy to hop up one by one. And I've got to hold this cover d
     How many are under the cover? # speaker: tassel # id: tassel.strategy.how-many-under.01 # group: tassel.strategy.how-many-under
     Who gets the first new number? # speaker: tassel # id: tassel.strategy.first-new.01 # group: tassel.strategy.first-new
     Just this one first. How many with it? # speaker: tassel # id: tassel.steps.one-new.01 # group: tassel.steps.one-new
-    + + [ring the bell for how many will be home] # did: rang the right bell
+    + + [ring eight on the bell bar] # did: rang the right bell
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
@@ -318,32 +357,33 @@ These ones are too jumpy to hop up one by one. And I've got to hold this cover d
 === roost_last_two ===
 It's stopped! Come on, you two. Back in line. # speaker: rafi # id: rafi.last-two.call.01
 Same again. How many will be home when these ones are up? # speaker: rafi # id: rafi.last-two.ask.01
-+ [ring the bell for ten] # did: rang the right bell
++ [ring ten on the bell bar] # did: rang the right bell
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
     -> roost_thanks
-+ { focus == "counts" } [ring the bell for nine] # did: rang too small a number
++ { focus == "counts" } [ring nine: one is left waiting] # did: rang too small a number
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Somebody's still down there. # speaker: rafi # id: rafi.told.waiting.01 # group: rafi.told.waiting
-    + + [ring the bell for ten] # did: rang the right bell
+    + + [ring ten on the bell bar] # did: rang the right bell
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
         -> roost_thanks
-+ { focus == "counts" } [ring the bell for eight again] # did: rang the number already home
++ { focus == "counts" } [ring eight again: nothing new rings] # did: rang the number already home
     Eight? # speaker: child # id: sky.think.01
     Eight! # speaker: child # id: sky.tell.01
     Nothing rang. Those ones are home already. # speaker: rafi # id: rafi.told.nothing.01 # group: rafi.told.nothing
-    + + [ring the bell for ten] # did: rang the right bell
+    + + [ring ten on the bell bar] # did: rang the right bell
         Eight? # speaker: child # id: sky.think.01
         Eight! # speaker: child # id: sky.tell.01
         They're all up! Every one landed. # speaker: rafi # id: rafi.told.exact.01 # group: rafi.told.exact
         -> roost_thanks
 
 === roost_thanks ===
-That's everybody. The cover can come off for good. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up! # speaker: rafi # id: rafi.thanks.01
+~ all_home = true
+That's everybody. Cover off. I want to look at all ten. You got Boing and Dandy off the roof. You tipped Nugget out of the barrel. You walked the grass ones all the way home. And you counted every one of them up! # speaker: rafi # id: rafi.thanks.01
 { rafi_reply == "help":
     You said you'd help me look. And you did. # speaker: rafi # id: rafi.thanks.remember-help # needs: rafi_reply == 'help'
 }
@@ -371,3 +411,13 @@ There. That's you, climbing. I'm never rubbing it out. # speaker: rafi # id: raf
 * [say nothing]
 -
 -> END
+
+=== roost_reopen ===
+// Reached from anywhere in the roost when the game is closed and opened again; walked once here.
+* [some Gearlings are still out]
+    You're back! My board says five home. The rest are still out there. # speaker: rafi # id: rafi.welcome-back.01 # needs: home < 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
+    -> END
+* [all ten are home]
+    ~ home = 10
+    You're back! Look, all ten are home. # speaker: rafi # id: rafi.welcome-back.02 # needs: home == 10 # ok: not-back the game was closed and opened again, so the child has been at the roost before
+    -> END

@@ -1,113 +1,117 @@
 {
-  "format": "story-room/person@1",
-  "id": "tassel",
-  "name": "Tassel",
-  "speaks": true,
-  "facts": [
+ "format": "story-room/person@1",
+ "id": "tassel",
+ "name": "Tassel",
+ "speaks": true,
+ "facts": [
+  "tassel.who",
+  "tassel.nature",
+  "tassel.entrance",
+  "tassel.name-trade",
+  "tassel.just-woke",
+  "tassel.way",
+  "tassel.knot",
+  "tassel.fall",
+  "tassel.never",
+  "tassel.offer",
+  "tassel.quiet",
+  "tassel.praise",
+  "p.tassel.first-person",
+  "p.tassel.name",
+  "p.tassel.numbers",
+  "p.tassel.mixups",
+  "p.tassel.asks"
+ ],
+ "five": {
+  "who": {
+   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. The approved plan does not say why a loose end wakes, and nobody in the story knows: Tassel itself says it has never been anything before.",
+   "facts": [
     "tassel.who",
+    "world.skyloom"
+   ]
+  },
+  "wantAndWhy": {
+   "text": "To find out what everything is, because everything is new to it, and to stay beside the child, the first person it ever met.",
+   "facts": [
     "tassel.nature",
-    "tassel.entrance",
-    "tassel.name-trade",
+    "tassel.just-woke",
+    "p.tassel.first-person"
+   ]
+  },
+  "does": {
+   "text": "Asks about what is in front of it, but only inside a moment someone else has started: while the child is free to explore it stays quiet unless asked. Asked the way, it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. It never says the answer to a count the child is doing. Numbers are the one thing it has always known (my suggestion).",
+   "facts": [
     "tassel.just-woke",
     "tassel.way",
-    "tassel.knot",
-    "tassel.fall",
-    "tassel.never",
     "tassel.offer",
-    "tassel.quiet",
-    "tassel.praise",
-    "p.tassel.first-person",
-    "p.tassel.name",
+    "tassel.never",
+    "p.tassel.finds-way",
     "p.tassel.numbers",
-    "p.tassel.mixups",
+    "tassel.quiet",
     "p.tassel.asks"
+   ]
+  },
+  "childDoes": {
+   "text": "Picks their name when it asks, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
+   "facts": [
+    "tassel.name-trade",
+    "dock.follow",
+    "tassel.button"
+   ]
+  },
+  "changes": {
+   "text": "By the end it has a name, a friend and a town, it knows who Yawn is and that a snore is not a growl, and its tail swings toward the crooked windmill.",
+   "facts": [
+    "p.tassel.mixups",
+    "p.tassel.name",
+    "end.windmill"
+   ]
+  }
+ },
+ "talk": {
+  "status": "proposed",
+  "howLong": "three to seven words, one thought, then it watches",
+  "uses": [
+   "Ooh!",
+   "What's that?",
+   "Is it supposed to do that?",
+   "Again!",
+   "I wonder"
   ],
-  "five": {
-    "who": {
-      "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. The approved plan does not say why a loose end wakes, and the story adds no reason.",
-      "facts": [
-        "tassel.who",
-        "world.skyloom"
-      ]
-    },
-    "wantAndWhy": {
-      "text": "To find out what everything is, and to stay beside the child, the first person it ever met.",
-      "facts": [
-        "tassel.nature",
-        "tassel.just-woke",
-        "p.tassel.first-person"
-      ]
-    },
-    "does": {
-      "text": "Asks about everything, shows the way when the child asks, wiggles when the child does something new, and at the roost helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child counts. It never says a number for them.",
-      "facts": [
-        "tassel.just-woke",
-        "tassel.way",
-        "tassel.offer",
-        "tassel.never"
-      ]
-    },
-    "childDoes": {
-      "text": "Picks their name when it asks, answers it with a reply if they like, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
-      "facts": [
-        "tassel.name-trade",
-        "dock.follow",
-        "tassel.button"
-      ]
-    },
-    "changes": {
-      "text": "By the end it knows a snore from a growl, has a name, a friend and a town, and its tail swings toward the crooked windmill.",
-      "facts": [
-        "p.tassel.mixups",
-        "p.tassel.name",
-        "end.windmill"
-      ]
-    }
-  },
-  "talk": {
-    "status": "proposed",
-    "howLong": "three to seven words, one thought, then it watches",
-    "uses": [
-      "Ooh!",
-      "What's that?",
-      "Is it supposed to do that?",
-      "Again!",
-      "I wonder"
-    ],
-    "never": [
-      "an answer or a total",
-      "the word \"wrong\"",
-      "an order",
-      "\"Let's\"",
-      "praise for being clever or brave",
-      "anything about yesterday"
-    ],
-    "notices": "whatever is brightest, loudest or closest, and what it looks like",
-    "surprise": "pulls into a tight knot, then peeks",
-    "jokes": "its own mix-ups, said in earnest",
-    "glad": "wiggles; wants it again",
-    "worried": "tail droops; asks if that is supposed to happen"
-  },
-  "samples": {
-    "hello": "Oh! Hello! You're a person!",
-    "askHelp": "I don't know where I go. Can I come with you?",
-    "goodNews": "Ooh! It worked! Do it again!"
-  },
-  "voice": {
-    "age": "none: small and new",
-    "pitch": "high but soft",
-    "pace": "quick when delighted, slow when it wonders",
-    "texture": "light and clear, a little breathy; neither a boy nor a girl",
-    "energy": "curious",
-    "not": "a mascot, a fairy, a baby, a robot, or a grown-up narrator pitched up"
-  },
-  "body": "Bobs beside the child's shoulder; its tail streams in the real wind. Looks at a thing first, then at the child. Ties itself into a small knot while the child thinks. Real eyes that look around, and a whole face that moves as it talks, listens and reacts.",
-  "remembers": [
-    {
-      "what": "the child's name, said once",
-      "lines": [
-        "tassel.name.say-back"
-      ]
-    }
-  ]
+  "never": [
+   "the answer to a count the child is doing",
+   "the word \"wrong\"",
+   "an order",
+   "\"Let's\"",
+   "praise for being clever or brave",
+   "anything about yesterday"
+  ],
+  "notices": "whatever is brightest, loudest or closest, and what it looks like",
+  "surprise": "pulls into a tight knot, then peeks",
+  "jokes": "its own mix-ups, said in earnest",
+  "glad": "wiggles; wants it again",
+  "worried": "tail droops; asks if that is supposed to happen"
+ },
+ "samples": {
+  "hello": "Oh! Hello! You're a person!",
+  "askHelp": "I don't know where I go. Can I come with you?",
+  "goodNews": "Ooh! It worked! Do it again!"
+ },
+ "voice": {
+  "age": "none: small and new",
+  "pitch": "high but soft",
+  "pace": "quick when delighted, slow when it wonders",
+  "texture": "light and clear, a little breathy; neither a boy nor a girl",
+  "energy": "curious",
+  "not": "a mascot, a fairy, a baby, a robot, or a grown-up narrator pitched up"
+ },
+ "body": "Bobs beside the child's shoulder; its tail streams in the real wind. Looks at a thing first, then at the child. Ties itself into a small knot while the child thinks. Real eyes that look around, and a whole face that moves as it talks, listens and reacts.",
+ "remembers": [
+  {
+   "what": "the child's name, said once",
+   "lines": [
+    "tassel.name.say-back"
+   ]
+  }
+ ]
 }

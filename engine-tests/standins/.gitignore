@@ -1,0 +1,4 @@
+# The library copies are big binaries: each test's setup.sh copies them again with `library use` (the lock records them).
+library/
+# The test pages' bundles, made by their runners with esbuild.
+*/page/build/

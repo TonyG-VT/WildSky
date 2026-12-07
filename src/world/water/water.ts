@@ -47,7 +47,7 @@ export const WATER_LOOK: Record<WaterKind, WaterLook> = {
     stream: { deep: '#2f6a7c', shallow: '#5d9ba3', foam: '#e9f1f2', opacity: 0.84, gloss: 0.9, ripple: 0.34, scale: 1.6, foamAmount: 0.16, speed: 1.4 },
     pool: { deep: '#2d6e84', shallow: '#6aa9b1', foam: '#eef5f5', opacity: 0.88, gloss: 0.92, ripple: 0.3, scale: 0.9, foamAmount: 0.5, speed: 0.6 },
     still: { deep: '#2b4f5a', shallow: '#3f6c74', foam: '#dfe8e8', opacity: 0.96, gloss: 0.94, ripple: 0.06, scale: 1.2, foamAmount: 0, speed: 0.05 },
-    fall: { deep: '#7aa9bd', shallow: '#b9d3dc', foam: '#f4f8f9', opacity: 0.78, gloss: 0.8, ripple: 0.5, scale: 2.2, foamAmount: 0.65, speed: 7.5 }
+    fall: { deep: '#6f9fb4', shallow: '#a9c9d4', foam: '#f2f6f7', opacity: 0.3, gloss: 0.8, ripple: 0.5, scale: 2.2, foamAmount: 0.95, speed: 7.5 }
 };
 
 const NOISE_WGSL = /* wgsl */ `
@@ -120,8 +120,11 @@ fn awWaterFoamAt(p: vec3f, h: f32) -> f32 {
     let kind = uniform.aw_waterFlow.w;
     let amount = uniform.aw_waterLook.x;
     if (kind > 2.5) {
-        // the fall is white where it is roped and broken, clearer between the ropes
-        return clamp(smoothstep(0.35, 0.75, h) * 1.1, 0.0, 1.0) * amount + (1.0 - amount) * 0.0;
+        // the fall: glassy where it leaves the rim, breaking into white ropes as it drops (aw_waterCentre.z is the
+        // rim's height); clear water between the ropes (the look-and-light skill: strands with gaps, 30 points of
+        // gray or more from strand to gap, or it reads as frosted glass)
+        let drop = clamp((uniform.aw_waterCentre.z - p.y) / 18.0, 0.0, 1.0);
+        return clamp(smoothstep(0.38, 0.68, h) * 1.15, 0.0, 1.0) * amount * mix(0.25, 1.0, drop);
     }
     if (kind > 0.5 && kind < 1.5) {
         let r = length(p.xz - uniform.aw_waterCentre.xy);
@@ -176,6 +179,37 @@ fn getOpacity() {
     let h = awWaterHeight(p, 1.0);
     let foam = awWaterFoamAt(p, h);
     dAlpha = mix(uniform.material_opacity, 1.0, foam);
+    if (uniform.aw_waterFlow.w > 2.5) {
+        // the fall thins away into the air before its lowest edge (it meets the cloud sea's churn, never an edge)
+        let below = uniform.aw_waterCentre.z - p.y;
+        dAlpha = dAlpha * (1.0 - smoothstep(uniform.aw_waterCentre.w * 0.72, uniform.aw_waterCentre.w * 0.97, below));
+    }
+}
+`;
+
+/**
+ * The water's own light (the look-and-light skill, sky-air-water.md section 6: water seen without ray tracing "shows
+ * the dark zenith: give it its own light (a pale body, a sky sheen by angle, glints)"): the sky drawn here (awSky, the
+ * same sky the dome and the haze show) mirrored by angle with Schlick's Fresnel, over the body where it isn't foam,
+ * and a little of the sky's light carried in the foam, so broken water stays white in shade (the fall hangs in the
+ * island's shadow by day). The sun's glints are the engine's own specular from the sun. The material's own sky
+ * reflections are off, so the sky isn't mirrored twice (the light atlas is the dimmer sky that lights things).
+ */
+const EMISSION_WGSL = /* wgsl */ `
+#include "awWaterPS"
+#include "awAirPS"
+uniform aw_waterSheen: vec4f;
+fn getEmission() {
+    let p = vPositionW;
+    let v = normalize(uniform.view_position - p);
+    let n = dNormalW;
+    let r = reflect(-v, n);
+    let cosV = clamp(dot(v, n), 0.0, 1.0);
+    let fres = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
+    let h = awWaterHeight(p, 1.0);
+    let foam = awWaterFoamAt(p, h);
+    let sky = awSky(normalize(vec3f(r.x, max(r.y, 0.03), r.z)));
+    dEmission = sky * (fres * uniform.aw_waterSheen.x * (1.0 - foam)) + uniform.aw_waterFoam * (foam * uniform.aw_waterSheen.y);
 }
 `;
 
@@ -199,7 +233,13 @@ export function waterMaterial(kind: WaterKind, look: WaterLook = WATER_LOOK[kind
     chunks.set('normalMapPS', NORMAL_WGSL);
     chunks.set('diffusePS', DIFFUSE_WGSL);
     chunks.set('opacityPS', OPACITY_WGSL);
+    chunks.set('emissivePS', EMISSION_WGSL);
     m.shaderChunksVersion = '2.24';
+    // the emission path must be on for the chunk to run (its own colour is ignored by the chunk above)
+    m.emissive.set(1, 1, 1);
+    m.emissiveIntensity = 1;
+    m.useSkybox = false;
+    m.setParameter('aw_waterSheen', [kind === 'fall' ? 0.6 : 0.9, kind === 'fall' ? 0.42 : 0.18, 0, 0]);
     const deep = displayToScene(look.deep), shallow = displayToScene(look.shallow), foam = displayToScene(look.foam);
     m.setParameter('aw_waterDeep', [...deep]);
     m.setParameter('aw_waterShallow', [...shallow]);
@@ -236,7 +276,7 @@ export class Water {
     }
 
     /** Makes `meshInstances` this kind of water, flowing along `flow` (x, z) at the look's speed. */
-    add(kind: WaterKind, meshInstances: readonly MeshInstance[], flow: (mi: MeshInstance) => { readonly x: number; readonly z: number; readonly centre?: readonly [number, number] }, look?: WaterLook): WaterPiece {
+    add(kind: WaterKind, meshInstances: readonly MeshInstance[], flow: (mi: MeshInstance) => { readonly x: number; readonly z: number; readonly centre?: readonly [number, number]; readonly rim?: number; readonly drop?: number }, look?: WaterLook): WaterPiece {
         const material = waterMaterial(kind, look);
         const l = look ?? WATER_LOOK[kind];
         for (const mi of meshInstances) {
@@ -244,7 +284,7 @@ export class Water {
             const f = flow(mi);
             const len = Math.hypot(f.x, f.z) || 1;
             mi.setParameter('aw_waterFlow', [f.x / len, f.z / len, l.speed, KIND_ID[kind]]);
-            if (f.centre) mi.setParameter('aw_waterCentre', [f.centre[0], f.centre[1], 0, 0]);
+            if (f.centre || f.rim !== undefined) mi.setParameter('aw_waterCentre', [f.centre?.[0] ?? 0, f.centre?.[1] ?? 0, f.rim ?? 0, f.drop ?? 1]);
             mi.castShadow = false;
         }
         const piece = { kind, material, meshInstances: [...meshInstances] };

@@ -17,7 +17,7 @@ import {
 import type { Rgb } from '../../core/sky/vec.ts';
 import { AirUniforms, installAir } from './air.ts';
 import { SkyEnv } from './env.ts';
-import type { AirLight } from './look.ts';
+import { engineIntensity, type AirLight } from './look.ts';
 
 /** A linear colour as PlayCanvas takes a light's colour: to the power 1/2.2 (aw-env-sky's README). */
 export function engineColour(c: Rgb, out = new Color()): Color {
@@ -64,7 +64,8 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
     installAir(device, scene);
     camera.toneMapping = TONEMAP_NEUTRAL;
     const air = new AirUniforms(device);
-    const env = new SkyEnv(device);
+    // the sky's light: a smaller cube and atlas on the low tier (the 2020 iPad), baked again less often
+    const env = new SkyEnv(device, tier === 'low' ? { cube: 32, atlas: 256, step: 0.02 } : { cube: 64, atlas: 512, step: 0.01 });
     const look = SHADOW_LOOK[tier];
 
     const sun = new Entity('aw-sky-sun');
@@ -112,7 +113,7 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
             sun.rotateLocal(0, yaw, 0);
             sun.rotateLocal(pitch, 0, 0);
             li.color = engineColour(l.sunColour, colour);
-            li.intensity = l.sunIntensity;
+            li.intensity = engineIntensity(l.sunIntensity);
             // the shadows reach over the whole island from afar, and crowd near the camera in the town
             const fromMiddle = Math.hypot(eye.x - island.x, eye.z - island.z) + Math.max(0, eye.y - 20) * 0.6;
             li.shadowDistance = Math.max(look.nearReach, Math.min(900, fromMiddle + island.radius * 1.1));

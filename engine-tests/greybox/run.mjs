@@ -22,16 +22,23 @@ const { browser, page, log, info } = await openPage({ browser: kind, query });
 console.log(browser.browserType().name(), browser.version(), JSON.stringify({ ...info, shots: undefined }));
 if (info.failed || !info.isWebGPU) { console.log('not WebGPU or failed: stopping', info.failed); await browser.close(); process.exit(2); }
 if (args.includes('--no-caption')) await page.evaluate(() => window.__grey.caption(false));
-const shots = ONLY ?? info.shots;
+// --ad all|GROUP|name,name: the art director's cameras (~/ai-runs/art-director/world/cameras.json) instead of the page's shots
+const AD = opt('ad', null);
+let list = (ONLY ?? info.shots).map((name) => ({ name, k: info.shots.indexOf(name) + 1, ad: null }));
+let follow = null;
+if (AD) {
+    const cams = JSON.parse(fs.readFileSync(path.join(process.env.HOME, 'ai-runs/art-director/world/cameras.json'), 'utf8'));
+    follow = cams.follow_camera;
+    const pick = cams.views.filter((v) => AD === 'all' || v.group === AD || AD.split(',').includes(v.name));
+    list = pick.map((v, i) => ({ name: v.name, k: i + 1, ad: v }));
+}
 const made = [];
-let k = 0;
-for (const name of info.shots) {
-    k++;
-    if (!shots.includes(name)) continue;
-    await page.evaluate((n) => window.__grey.shot(n), name);
+for (const { name, k, ad } of list) {
+    if (ad) await page.evaluate(([v, f]) => window.__grey.view(v, f), [ad, follow]);
+    else await page.evaluate((n) => window.__grey.shot(n), name);
     // let frames draw (shadows, the sky's light bake gliding in, the grass settling)
     await frames(page, settle);
-    const file = path.join(OUT, `${String(k).padStart(2, '0')}-${name}${time === 'day' ? '' : `-${time}`}${kind === 'webkit' ? '-webkit' : ''}.png`);
+    const file = path.join(OUT, `${ad ? '' : `${String(k).padStart(2, '0')}-`}${name}${time === 'day' ? '' : `-${time}`}${kind === 'webkit' ? '-webkit' : ''}.png`);
     await page.screenshot({ path: file });
     made.push(file);
     console.log('wrote', file);

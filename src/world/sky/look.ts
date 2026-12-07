@@ -176,9 +176,11 @@ export const DAWN_AIR: AirRecord = {
     sunElevationDeg: 6,
     sunAzimuthDeg: 72,
     sunColour: [1.0, 0.68, 0.44],
-    sunIntensity: 2.6,
-    envIntensity: 1.0,
-    envSaturation: 0.6,
+    // measured on the grey box's grey cards (albedo 0.35, floating in open air as the ferry is), against the frame:
+    // a face toward the low sun 72% (warm), shade 46 to 51%, an underside over the cloud sea 68%
+    sunIntensity: 1.05,
+    envIntensity: 0.66,
+    envSaturation: 0.3,
     zenith: '#91b3e0',
     upper: '#99b9e6',
     horizon: '#c9cde2',
@@ -191,15 +193,15 @@ export const DAWN_AIR: AirRecord = {
     sunHalo: [0.32, 0.18, 0.1],
     sunHaloPower: 3.5,
     sunDisc: [9.0, 7.4, 5.6],
-    hazeDensity: 0.0026,
-    hazeFalloff: 150,
+    hazeDensity: 0.0016,
+    hazeFalloff: 110,
     hazeBase: -150,
-    hazeFloor: 0.00042,
+    hazeFloor: 0.00012,
     hazeStart: 35,
     hazeFade: 90,
     hazeMost: 0.9,
     hazeSun: '#f6c99c',
-    hazeSunStrength: 0.75,
+    hazeSunStrength: 0.4,
     hazeSunPower: 5,
     cloudLit: '#f6d6c2',
     cloudShade: '#a898ab',
@@ -208,7 +210,7 @@ export const DAWN_AIR: AirRecord = {
     bounce: [0.5, 0.42, 0.42],
     skyCloudLit: '#f2d0c6',
     skyCloudShade: '#b5a3b5',
-    skyCloudCover: 0.22,
+    skyCloudCover: 0.3,
     skyCloudHeight: 720,
     wisp: '#dcc6c8',
     exposure: 1.0,
@@ -230,9 +232,12 @@ export const DAY_AIR: AirRecord = {
     sunElevationDeg: 50,
     sunAzimuthDeg: 45,
     sunColour: [1.0, 0.929466, 0.805694],
-    sunIntensity: 2.4,
-    envIntensity: 1.0,
-    envSaturation: 0.6,
+    // measured on the grey cards (albedo 0.35) against the frame's deck: flat in the sun 57.7% (the frame's lit deck
+    // 58.6%), flat in shade 39.9% (its soft deck shade 42.7%), a sun-facing wall 57%, an underside lit from the
+    // cloud sea 61%. A strong fill and a gentle sun: the painted shade sits at about half the sunlit light
+    sunIntensity: 0.57,
+    envIntensity: 0.77,
+    envSaturation: 0.25,
     zenith: '#5799ec',
     upper: '#81befd',
     horizon: '#97c8f8',
@@ -245,10 +250,10 @@ export const DAY_AIR: AirRecord = {
     sunHalo: [0.1, 0.11, 0.12],
     sunHaloPower: 5,
     sunDisc: [9.0, 8.6, 7.8],
-    hazeDensity: 0.0024,
-    hazeFalloff: 140,
+    hazeDensity: 0.0016,
+    hazeFalloff: 110,
     hazeBase: -150,
-    hazeFloor: 0.00034,
+    hazeFloor: 0.0001,
     hazeStart: 35,
     hazeFade: 90,
     hazeMost: 0.88,
@@ -262,7 +267,7 @@ export const DAY_AIR: AirRecord = {
     bounce: [0.58, 0.64, 0.74],
     skyCloudLit: '#f7faff',
     skyCloudShade: '#a6c0e6',
-    skyCloudCover: 0.36,
+    skyCloudCover: 0.42,
     skyCloudHeight: 900,
     wisp: '#dde8f6',
     exposure: 1.0,
@@ -435,6 +440,17 @@ export function hazeAmount(h: HazeSettings, eye: V3, point: V3): number {
     const fadeIn = near * near * (3 - 2 * near);
     const tau = dist * (h.density * mean + h.floor) * fadeIn;
     return Math.min(h.most, 1 - Math.exp(-tau));
+}
+
+/**
+ * A linear light strength as PlayCanvas takes a light's intensity: the engine raises an intensity under 1 to the power
+ * 2.2 before using it (PlayCanvas 2.24.0, Light._updateLinearColor: "intensity >= 1 ? intensity :
+ * Math.pow(intensity, 2.2)"), so a strength under 1 is handed over as its 2.2th root. Found by the grey cards: a sun
+ * of 0.58 lit them like 0.30 (2026-12-07).
+ */
+export function engineIntensity(linear: number): number {
+    const m = Math.max(0, linear);
+    return m >= 1 ? m : Math.pow(m, 1 / 2.2);
 }
 
 // --------------------------------------------------------------------------------------------- checks

@@ -13,7 +13,7 @@ import { islandMesh, wispOpacity, wispsFor, type Wisp } from '../../core/sky/isl
 import { fallUniforms, seaCentre, tilePlaces } from '../../core/sky/cloud-sea.ts';
 import { THREAD_GLOW, type ThreadGlow } from '../../core/sky/palette.ts';
 import { beadsOn, pointAlong, THREAD_SHAPE, threadPoints, type ThreadShape, type ThreadSpec } from '../../core/sky/threads.ts';
-import { cards, cloudSea, DOME, GLOW_LINE, type ShaderPair } from './shaders.ts';
+import { cards, cloudSea, dome, GLOW_LINE, type ShaderPair } from './shaders.ts';
 
 /** One frame of the sky with its light and air (src/world/sky/look.ts) in place of the sky model's placeholder. */
 export type AirFrame = SkyFrame & { readonly light: AirLight };
@@ -48,8 +48,8 @@ export class Dome {
     readonly material: ShaderMaterial;
     private readonly mi: MeshInstance;
 
-    constructor(device: GraphicsDevice, layer: number, parent: Entity) {
-        this.material = shaderMaterial('aw-sky-dome', DOME, { vertex_position: SEMANTIC_POSITION });
+    constructor(device: GraphicsDevice, layer: number, parent: Entity, cloudOctaves = 5) {
+        this.material = shaderMaterial(`aw-sky-dome-${cloudOctaves}`, dome(cloudOctaves), { vertex_position: SEMANTIC_POSITION });
         this.material.depthWrite = false;
         this.material.cull = CULLFACE_NONE;
         this.material.blendType = BLEND_NONE;
@@ -125,8 +125,10 @@ export interface SeaLook {
 }
 
 export const SEA_LOOK: Record<'high' | 'low', SeaLook> = {
+    // high: three sizes of puff and two thin layers above the base for the taller tops; low (the 2020 iPad): two sizes,
+    // no layers
     high: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [{ up: 6, threshold: 0.62 }, { up: 12, threshold: 0.8 }], octaves: 6, step: 32 },
-    low: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [], octaves: 4, step: 32 }
+    low: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [], octaves: 3, step: 32 }
 };
 
 export class CloudSea {

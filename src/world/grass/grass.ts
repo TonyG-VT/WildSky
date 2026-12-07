@@ -303,7 +303,9 @@ export class Grass {
         if (e?.light) {
             // a directional light shines down its entity's -Y, so the sun lies along +Y
             this.sunDir.copy(e.up);
-            const c = e.light.color, k = e.light.intensity;
+            // the engine itself raises an intensity under 1 to the power 2.2 (PlayCanvas 2.24.0, Light._updateLinearColor),
+            // so the light through the blades does the same, to stay the engine's own sun
+            const c = e.light.color, i = e.light.intensity, k = i >= 1 ? i : Math.pow(i, 2.2);
             this.sunLight = [Math.pow(c.r, 2.2) * k, Math.pow(c.g, 2.2) * k, Math.pow(c.b, 2.2) * k];
         }
         this.material.setParameter('aw_sunDir', [this.sunDir.x, this.sunDir.y, this.sunDir.z]);

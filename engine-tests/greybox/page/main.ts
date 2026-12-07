@@ -10,7 +10,7 @@
 //   ?still=1              the clock moves only when a check steps it
 //   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry), for costing
 import {
-    BoundingBox, Color, Entity, Mat4, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type MeshInstance, type RenderComponent
+    BoundingBox, Color, Entity, Mat4, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
 } from 'playcanvas';
 import { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { startStage, type StartedStage } from '../../../src/stage/stage.ts';
@@ -18,10 +18,14 @@ import { createSky, type Sky } from '../../../src/world/sky/sky.ts';
 import type { AirRecord } from '../../../src/world/sky/look.ts';
 import { Water } from '../../../src/world/water/index.ts';
 import { Sway } from '../../../src/world/sway.ts';
-import { Grass, type GroundData, type KeepOut } from '../../../src/world/grass/index.ts';
+import { applyGroundUnderGrass, Grass, type GroundData, type KeepOut } from '../../../src/world/grass/index.ts';
 import { ferryMotion, FERRY } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA, ROOST } from '../src/layout.mjs';
 import layout from '../../../art/3d/greybox/layout.json';
+import builtPieces from '../data/built-pieces.json';
+import { GreySim } from '../src/world.mjs';
+import { Bot } from '../src/route.mjs';
+import { FollowCamera } from '../../movement/src/camera.mjs';
 
 type V3 = [number, number, number];
 type Motion = ((t: number) => { pos: V3; rot: [number, number, number, number] }) & { holdAt: number };
@@ -161,7 +165,14 @@ async function main(): Promise<void> {
         water.add('stream', meshesOf(node('mill.flume.water')), () => ({ x: wheel[0] - spring[0], z: wheel[2] - spring[2] }));
         water.add('pool', meshesOf(node('mill.spring.water')), () => ({ x: 1, z: 0, centre: [spring[0], spring[2]] as const }));
         water.add('still', meshesOf(node('square.well.water')), () => ({ x: 1, z: 0 }));
-        water.add('fall', meshesOf(node('water.fall')), () => ({ x: fall.dir[0]!, z: fall.dir[1]! }));
+        const fallBox = boxOf(node('water.fall'));
+        water.add('fall', meshesOf(node('water.fall')), () => ({ x: fall.dir[0]!, z: fall.dir[1]!, rim: fallBox.getMax().y, drop: fallBox.getMax().y - fallBox.getMin().y }));
+        // The grey box's ground runs over its channel and the well's mouth, and the spring's water lies under a solid
+        // brass disc on its basin (geometry made in grey, without holes): here only, each covered water is lifted to
+        // lie just over what covers it, so the water can be seen and judged. The island's own pieces cut them.
+        for (const e of haven.find((n) => /^water\.channel\.\d+$|^mill\.flume\.water$/.test(n.name)) as Entity[]) e.translate(0, 0.56, 0);
+        node('mill.spring.water').translate(0, 0.19, 0);
+        node('square.well.water').translate(0, 0.66, 0);
     }
 
     // ------------------------------------------------------------------------------- the wind: grass and trees
@@ -174,6 +185,28 @@ async function main(): Promise<void> {
         const result = grass.plant(data, { keepOut: keepOuts() });
         grass.followSun(sky.sun);
         hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map((r) => r.blades) };
+        // the ground carries its grass amount in COLOR_0 (the drop-in spec's rule 21, as the island's built ground
+        // does), so the soil under the lawn takes the grass's own turf colour and the paths keep theirs: a copy of
+        // the grey box's ground with the amounts, in its place
+        const turfMesh = new Mesh(device);
+        turfMesh.setPositions(data.positions);
+        turfMesh.setNormals(data.normals as Float32Array);
+        const cols = new Float32Array((data.positions.length / 3) * 4);
+        for (let v = 0; v < cols.length / 4; v++) { cols[v * 4] = data.amounts[v]!; cols[v * 4 + 3] = 1; }
+        turfMesh.setColors(cols);
+        turfMesh.setIndices(data.indices);
+        turfMesh.update(PRIMITIVE_TRIANGLES);
+        const first = meshesOf(ground)[0]!;
+        const turfMat = (first.material as StandardMaterial).clone() as StandardMaterial;
+        applyGroundUnderGrass(turfMat);
+        turfMat.update();
+        const turf = new Entity('haven.ground.turf');
+        turf.addComponent('render', { castShadows: true, receiveShadows: true });
+        turf.render!.meshInstances = [new MeshInstance(turfMesh, turfMat, turf)];
+        app.root.addChild(turf);
+        for (const r of ground.findComponents('render') as RenderComponent[]) r.enabled = false;
+        // the grey box's see-through block standing for the long grass goes: the long grass itself grows there now
+        node('grass.long').enabled = false;
     }
     if (!hidden.has('trees')) {
         const trees = new Map<string, Entity[]>();
@@ -241,7 +274,8 @@ async function main(): Promise<void> {
     // --------------------------------------------------------------------------------------- the pictures
     const look = (from: V3, to: V3, fov = 50): void => { cam.setPosition(from[0], from[1], from[2]); cam.lookAt(to[0], to[1], to[2]); cam.camera!.fov = fov; };
     /** The game's follow camera behind the child (the movement proof's rig: 3 m back, 2 m up, looking at 0.9 m over the feet, 57 degrees). */
-    const behind = (child: V3, toward: V3, back = 3, up = 2, fov = 57): void => {
+    const behind = (at: V3, toward: V3, back = 3, up = 2, fov = 57): void => {
+        const child = groundAt(at);
         const dx = toward[0] - child[0], dz = toward[2] - child[2], l = Math.hypot(dx, dz) || 1;
         look([child[0] - (dx / l) * back, child[1] + up, child[2] - (dz / l) * back], [child[0] + (dx / l) * 2.0, child[1] + 0.9 - 0.25, child[2] + (dz / l) * 2.0], fov);
     };
@@ -278,6 +312,10 @@ async function main(): Promise<void> {
         'eye-fall-rim': { caption: 'From the player\'s eye at the rim where the water goes over', ferry: 'docked', child: [-36.5, 0, -66.5], cam: () => behind([-36.5, 0, -66.5], [-24, 0, -80]) },
         'eye-pier': { caption: 'From the player\'s eye on the pier, the way in ahead', ferry: 'docked', child: [27.5, 1.03, 13], cam: () => behind([27.5, 1.03, 13], [10, 1, 11]) },
         calib: { caption: 'Grey cards (albedo 0.35) in the sun, in shade, toward and away from the sun, and an overhang', ferry: 'docked', cam: () => look(calibCam.from, calibCam.to, 57) },
+        'water-channel': { caption: 'The channel close: the water flowing toward the rim', ferry: 'docked', cam: () => look([-50.2, 7.2, -57.5], [-46.0, 3.6, -63.0], 55) },
+        'water-spring': { caption: 'The spring on its mound, welling up', ferry: 'docked', cam: () => look([-75.5, 22.5, -50.5], [-80, 18.7, -54.6], 55) },
+        'water-well': { caption: 'The well in the square', ferry: 'docked', cam: () => look([-54.0, 2.3, 18.8], [-56, -0.5, 17], 55) },
+        'water-fall-down': { caption: 'The fall from out in the air beside it', ferry: 'docked', cam: () => look([-12.0, -6.0, -96.0], [-30.0, -40, -73.2], 55) },
         'afar-approach': { caption: 'Highwind Haven from the ferry\'s way in, far out', ferry: 'hold', cam: () => look([150, 12, -40], [-40, 0, -10], 45) },
         'afar-below': { caption: 'The island from below its rim: the underside over the cloud sea', ferry: 'docked', cam: () => look([110, -60, 90], [-40, -50, -10], 50) }
     };
@@ -303,6 +341,34 @@ async function main(): Promise<void> {
         return true;
     };
     hook['caption'] = (on: boolean): void => { capEl.style.display = on ? 'block' : 'none'; };
+    /**
+     * One of the art director's cameras (~/ai-runs/art-director/world/cameras.json), so its views are judged in the
+     * game's own light: given in Blender's frame (X east, Y north = -z here, Z up). "free": a position, a point looked
+     * at and a lens; "follow": a child standing there facing a way, with the follow camera's back, up and look-up.
+     */
+    hook['view'] = (v: { name: string; kind: string; pos?: number[]; look?: number[]; vfov?: number; child?: number[]; face?: number[]; ground?: boolean; what?: string },
+        follow: { back: number; up: number; look_up: number; vfov: number }): boolean => {
+        const g = (b: number[]): V3 => [b[0]!, b[2]!, -b[1]!];
+        clearFigures();
+        people();
+        placeFerry(docked, 0);
+        if (gateLeaf) gateLeaf.enabled = false;
+        showOverCabin(true);
+        figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
+        if (v.kind === 'free') {
+            look(g(v.pos!), g(v.look!), v.vfov ?? 50);
+        } else {
+            const at = g(v.child!);
+            const child = v.ground ? groundAt([at[0], 0, at[2]]) : at;
+            const fx = v.face![0]!, fz = -v.face![1]!;
+            const l = Math.hypot(fx, fz) || 1;
+            figure(child, CHILD);
+            look([child[0] - (fx / l) * follow.back, child[1] + follow.up, child[2] - (fz / l) * follow.back], [child[0], child[1] + follow.look_up, child[2]], follow.vfov);
+        }
+        capEl.innerHTML = `${v.name}<span class="small">${v.what ?? ''}</span>`;
+        hook['current'] = v.name;
+        return true;
+    };
 
     /** A point put down on whatever is under it (the ground or a deck), by the drawn meshes' boxes: rough, for figures. */
     function groundAt(p: V3): V3 {
@@ -335,46 +401,48 @@ async function main(): Promise<void> {
     cardRoot.enabled = false;
     // the camera looks across the sun's way (the sun on its left), so it sees a face toward the sun and one away
     let calibCam: { from: V3; to: V3 } = { from: [cardAt[0], 1.6, cardAt[2] + 6], to: [cardAt[0], 0.9, cardAt[2]] };
-    hook['cards'] = (on: boolean): void => {
+    /** Each card's measured face: its middle and which way it faces (the camera sees that face). */
+    const faces: Array<{ name: string; at: V3 }> = [];
+    hook['cards'] = (on: boolean, lift = 0): void => {
         cardRoot.enabled = on;
         if (!on) return;
         for (const c of [...cardRoot.children] as Entity[]) c.destroy();
-        const y = cardY();
+        faces.length = 0;
+        // lifted clear of the island (a low sun's long shadows): the cards float in open air, as the ferry does
+        const y = cardY() + lift;
         const a = sky.air().toSun;
         const sl = Math.hypot(a[0], a[2]) || 1;
         const sx = a[0] / sl, sz = a[2] / sl;               // toward the sun, across the ground
         const fx = -sz, fz = sx;                            // the camera's way: the sun on its left
         const yawOf = (nx: number, nz: number): number => (Math.atan2(nx, nz) * 180) / Math.PI;
         const at = (along: number, side: number, up: number): V3 => [cardAt[0] + fx * along + sx * side, y + up, cardAt[2] + fz * along + sz * side];
-        calibCam = { from: at(-6.5, 0, 1.6), to: at(0, 0, 0.8) };
-        // flat in the sun; flat in shade (a tall block stands right beside it on the sun's side)
-        box('card.flat-sun', at(0.3, -1.6, 0.3), [1.2, 0.04, 1.2], yawOf(sx, sz));
-        box('card.flat-shade', at(0.3, 1.6, 0.3), [1.2, 0.04, 1.2], yawOf(sx, sz));
-        box('card.blocker', at(0.3, 0.55, 1.5), [0.3, 3.0, 2.0], yawOf(sx, sz));
-        // standing: one faces the sun (turned 40 degrees toward the camera), one faces away (turned likewise)
+        calibCam = { from: at(-8, 0.2, 1.3), to: at(2, 0.2, 0.9) };
+        // in a row along the camera's way, each out of the others' shadows even at a low sun (shadows fall toward
+        // the camera's right): flat in the sun; flat in shade behind a tall block on its sun side; standing toward
+        // the sun and away from it (turned 40 degrees toward the camera); an overhang's underside
+        box('card.flat-sun', at(-2.6, 0, 0.6), [1.2, 0.04, 1.2], yawOf(sx, sz));
+        faces.push({ name: 'flat-sun', at: at(-2.6, 0, 0.62) });
+        box('card.flat-shade', at(0, 1.3, 0.6), [1.2, 0.04, 1.2], yawOf(sx, sz));
+        faces.push({ name: 'flat-shade', at: at(0, 1.3, 0.62) });
+        box('card.blocker', at(0, 2.5, 1.6), [2.2, 3.2, 0.25], yawOf(sx, sz));
         const t = (40 * Math.PI) / 180;
         const nSun: [number, number] = [sx * Math.cos(t) - fx * Math.sin(t), sz * Math.cos(t) - fz * Math.sin(t)];
         const nAway: [number, number] = [-sx * Math.cos(t) - fx * Math.sin(t), -sz * Math.cos(t) - fz * Math.sin(t)];
-        box('card.wall-sun', at(2.6, -1.4, 0.95), [1.2, 1.5, 0.05], yawOf(nSun[0], nSun[1]));
-        box('card.wall-away', at(2.6, 1.4, 0.95), [1.2, 1.5, 0.05], yawOf(nAway[0], nAway[1]));
-        // an overhang 2.4 m up: the camera, lower, sees its underside
-        box('card.overhang', at(4.2, 0, 2.4), [1.4, 0.06, 1.4], yawOf(sx, sz));
-        box('card.post', at(4.2, 0, 1.2), [0.08, 2.4, 0.08]);
+        const ws = at(2.6, -1.0, 0.95), wa = at(5.2, 0.9, 0.95);
+        box('card.wall-sun', ws, [1.2, 1.5, 0.05], yawOf(nSun[0], nSun[1]));
+        faces.push({ name: 'wall-sun', at: [ws[0] + nSun[0] * 0.03, ws[1], ws[2] + nSun[1] * 0.03] });
+        box('card.wall-away', wa, [1.2, 1.5, 0.05], yawOf(nAway[0], nAway[1]));
+        faces.push({ name: 'wall-away', at: [wa[0] + nAway[0] * 0.03, wa[1], wa[2] + nAway[1] * 0.03] });
+        box('card.overhang', at(8, -0.6, 2.0), [1.4, 0.06, 1.4], yawOf(sx, sz));
+        box('card.post', at(8, -0.6, 1.0), [0.08, 2.0, 0.08]);
+        faces.push({ name: 'overhang', at: at(8 - 0.4, -0.6, 1.965) });
     };
-    /** Where each card shows on screen this frame (for measuring), as boxes in the picture's pixels. */
+    /** Where each card's measured face shows on screen this frame: a small box round its middle, in pixels. */
     hook['cardBoxes'] = (): Record<string, number[]> => {
         const out: Record<string, number[]> = {};
-        const w = device.width, h = device.height;
-        for (const e of cardRoot.children as Entity[]) {
-            const mi = meshesOf(e)[0];
-            if (!mi) continue;
-            const b = mi.aabb, mn = b.getMin(), mx = b.getMax();
-            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            for (const cx of [mn.x, mx.x]) for (const cy of [mn.y, mx.y]) for (const cz of [mn.z, mx.z]) {
-                const sp = cam.camera!.worldToScreen(new Vec3(cx, cy, cz));
-                x0 = Math.min(x0, sp.x); x1 = Math.max(x1, sp.x); y0 = Math.min(y0, sp.y); y1 = Math.max(y1, sp.y);
-            }
-            out[e.name] = [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0), w, h];
+        for (const f of faces) {
+            const sp = cam.camera!.worldToScreen(new Vec3(f.at[0], f.at[1], f.at[2]));
+            out[f.name] = [Math.round(sp.x) - 10, Math.round(sp.y) - 8, 20, 16];
         }
         return out;
     };
@@ -402,6 +470,70 @@ async function main(): Promise<void> {
         if (what === 'haven') haven.enabled = !on;
     };
     hook['wind'] = () => grass ? grass.wind.at(clock.now / 1000, 0, 0) : null;
+    hook['waterDebug'] = (mode: string): void => {
+        const red = new StandardMaterial(); red.diffuse = new Color(1, 0, 0); red.update();
+        for (const p of water.pieces) for (const mi of p.meshInstances) {
+            if (mode === 'red') mi.material = red;
+            if (mode === 'opaque') { p.material.blendType = 0; p.material.opacity = 1; p.material.depthWrite = true; p.material.update(); }
+        }
+    };
+    hook['waterInfo'] = () => water.pieces.map((p) => ({ kind: p.kind, n: p.meshInstances.length, visible: p.meshInstances.filter((mi) => mi.visible).length,
+        first: p.meshInstances[0] ? { c: [p.meshInstances[0].aabb.center.x, p.meshInstances[0].aabb.center.y, p.meshInstances[0].aabb.center.z].map((v) => +v.toFixed(2)), h: [p.meshInstances[0].aabb.halfExtents.x, p.meshInstances[0].aabb.halfExtents.y, p.meshInstances[0].aabb.halfExtents.z].map((v) => +v.toFixed(2)), node: p.meshInstances[0].node.name, enabled: (p.meshInstances[0].node as Entity).enabled } : null }));
+
+    // ------------------------------------------------------------------------------- a walk, from the player's eye
+    // The real walking controller on the grey box's own colliders (src/world.mjs, the movement proof's controller,
+    // physics adapter and nav grid, unchanged), driven by the grey box's bot along a route, recorded at its 60 Hz
+    // step; then played back a drawn frame at a time with the movement proof's follow camera (3 m behind, 2 m up,
+    // 57 degrees), the grass pressed aside where the child walks, and the game clock stepped with the film.
+    type Rec = { pos: V3; yaw: number; speed: number; frame: unknown; framePose: unknown };
+    let walk: { rec: Rec[]; cam: InstanceType<typeof FollowCamera>; child: Entity; pusher: ReturnType<Grass['pusher']> | null } | null = null;
+    const loadScript = (src: string): Promise<void> => new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.onload = () => resolve();
+        el.onerror = () => reject(new Error(`${src} didn't load`));
+        document.head.appendChild(el);
+    });
+    hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number): Promise<unknown> => {
+        const w = window as unknown as { Ammo?: (o: object) => Promise<unknown> };
+        if (!w.Ammo) await loadScript('/engine-tests/movement/vendor/ammo/ammo.wasm.js');
+        const Ammo = await w.Ammo!({ locateFile: (f: string) => `/engine-tests/movement/vendor/ammo/${f}` });
+        const t0 = performance.now();
+        const sim = new GreySim(Ammo, { built: builtPieces, ferry: { docked: true } });
+        const bot = new Bot(sim);
+        const rec: Rec[] = [];
+        const step0 = bot.step.bind(bot);
+        bot.step = (input: unknown) => {
+            const ch = step0(input);
+            const d = sim.drawnPose(sim.t);
+            rec.push({ pos: d.pos, yaw: d.yaw, speed: Math.hypot(ch.vel[0], ch.vel[2]), frame: ch.frame, framePose: d.framePose });
+            return ch;
+        };
+        sim.place({ pos: start, yaw: startYaw });
+        bot.wait(0.8);
+        const results = legs.map((g) => bot.go(g));
+        bot.wait(1.2);
+        clearFigures();
+        people();
+        const child = figure(start, CHILD);
+        const cam = new FollowCamera(sim.w);
+        walk = { rec, cam, child, pusher: grass ? grass.pusher({ radius: 0.55, lead: true }) : null };
+        (hook['caption'] as (on: boolean) => void)(false);
+        return { steps: rec.length, seconds: rec.length / 60, ms: Math.round(performance.now() - t0), legs: results.map((r: { ok: boolean; why?: string }) => ({ ok: r.ok, why: r.why ?? null })) };
+    };
+    hook['walkFrame'] = (i: number, fps = 30): unknown => {
+        if (!walk) throw new Error('walkSetup first');
+        const k = Math.min(walk.rec.length - 1, Math.round((i * 60) / fps));
+        const r = walk.rec[k]!;
+        walk.child.setPosition(r.pos[0], r.pos[1], r.pos[2]);
+        walk.child.setEulerAngles(0, r.yaw, 0);
+        walk.pusher?.move(r.pos[0], r.pos[2], 0);
+        const pose = walk.cam.update(1 / fps, { pos: r.pos, yaw: r.yaw, moving: r.speed > 0.15, movingAway: true, frame: r.frame, framePose: r.framePose });
+        cam.setPosition(pose.pos[0], pose.pos[1], pose.pos[2]);
+        cam.lookAt(pose.look[0], pose.look[1], pose.look[2]);
+        cam.camera!.fov = pose.fov;
+        return { k, done: k >= walk.rec.length - 1 };
+    };
 
     // ------------------------------------------------------------------------------------------ the opening shot
     const opening = ferryMotion({ start: 0, goAt: null }) as Motion;
@@ -525,9 +657,10 @@ function grassAmount(x: number, _y: number, z: number): number {
     };
     a = Math.min(a, 0.46 * smooth(0, 1.2, inRect(L.sizes.square, 0.3)));
     a = Math.min(a, 0.46 * smooth(0, 1.0, inRect(ROOST.plaza, 0.2)));
-    a = Math.min(a, 0.46 * smooth(0.6, 1.6, distToPolyline(x, z, L.sizes.channel.points.map((p) => [p[0]!, p[1]!]))));
+    a = Math.min(a, 0.46 * smooth(1.4, 2.4, distToPolyline(x, z, L.sizes.channel.points.map((p) => [p[0]!, p[1]!]))));
     const lg = ROOST.longGrass;
-    const inLong = 1 - smooth(-0.8, 0.8, inRect({ x0: lg.x0 + lg.r, x1: lg.x1 - lg.r, z0: lg.z0 + lg.r, z1: lg.z1 - lg.r }, lg.r));
+    // 1 inside the patch (the distance outside it is 0 there), fading to the lawn over its last metre
+    const inLong = 1 - smooth(0, 1.0, inRect({ x0: lg.x0 + lg.r, x1: lg.x1 - lg.r, z0: lg.z0 + lg.r, z1: lg.z1 - lg.r }, lg.r));
     return Math.max(a, inLong);
 }
 function keepOuts(): KeepOut[] {

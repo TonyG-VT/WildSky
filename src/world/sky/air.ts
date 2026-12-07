@@ -35,6 +35,8 @@ export const AIR_FOG = 'awhaze';
  * threads, and the bake of the sky's light, so every one of them shows the same air.
  */
 export const AIR_WGSL = /* wgsl */ `
+#ifndef _AW_AIR_INCLUDED_
+#define _AW_AIR_INCLUDED_
 uniform aw_airSunDir: vec4f;
 uniform aw_airZenith: vec4f;
 uniform aw_airUpper: vec4f;
@@ -89,6 +91,7 @@ fn awHazeColour(view: vec3f) -> vec3f {
 fn awAirMix(color: vec3f, eye: vec3f, p: vec3f) -> vec3f {
     return mix(color, awHazeColour(p - eye), awHazeAmount(eye, p));
 }
+#endif
 `;
 
 /** The lit shaders' fog, replaced: the game's haze when the fog type is AIR_FOG, the engine's own otherwise. */

@@ -124,7 +124,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
 
     const light: SkyLight = createSkyLight(app, camera, [layer.id], options.tier);
     const tone: SkyTone | null = options.frame === false ? null : createSkyTone(app, camera, options.tier);
-    const dome = new Dome(device, layer.id, root);
+    const dome = new Dome(device, layer.id, root, options.tier === 'low' ? 3 : 5);
     const sea = new CloudSea(device, SEA_LOOK[options.tier], layer.id, root);
     const col = model.fall ? fallColumn(model.fall) : null;
     const islands = new FarIslands(device, model.islands, { wisps: options.tier === 'high' ? 6 : 3 }, col ? [{ x: col.x, z: col.z, radius: col.radius }] : [], layer.id, root);

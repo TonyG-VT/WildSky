@@ -13,6 +13,7 @@ import { openPage, frames } from '../serve.mjs';
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const time = opt('time', 'day');
+const lift = Number(opt('lift', time === 'dawn' ? '25' : '0'));
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-world/look/calib')));
 const tries = opt('tries', null) ? JSON.parse(fs.readFileSync(opt('tries'), 'utf8')) : [{ name: 'look' }];
 const REGIONS = path.join(process.env.HOME, '.claude/skills/look-and-light/scripts/regions.mjs');
@@ -20,7 +21,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const { browser, page, info } = await openPage({ query: `?time=${time}&hide=people` });
 if (info.failed || !info.isWebGPU) { console.log('page failed', info); process.exit(2); }
-await page.evaluate(() => { window.__grey.caption(false); window.__grey.cards(true); window.__grey.shot('calib'); window.__grey.caption(false); });
+await page.evaluate((l) => { window.__grey.caption(false); window.__grey.cards(true, l); window.__grey.shot('calib'); window.__grey.caption(false); }, lift);
 const rows = [];
 for (const t of tries) {
     await page.evaluate((p) => window.__grey.tune(p), { dawn: t.dawn ?? {}, day: t.day ?? {} });
@@ -28,12 +29,8 @@ for (const t of tries) {
     const boxes = await page.evaluate(() => window.__grey.cardBoxes());
     const file = path.join(OUT, `${time}-${t.name}.png`);
     await page.screenshot({ path: file });
-    // the middle of each card's box (a quarter in from each side), so the ground round it is left out
-    const regs = Object.entries(boxes).filter(([n]) => /card\.(flat|wall|overhang)/.test(n)).map(([n, b]) => {
-        const [x, y, w, h] = b;
-        const cx = Math.round(x + w * 0.3), cy = Math.round(y + h * (n.includes('overhang') ? 0.55 : 0.3)), cw = Math.max(4, Math.round(w * 0.4)), ch = Math.max(3, Math.round(h * (n.includes('overhang') ? 0.25 : 0.4)));
-        return `${n.replace('card.', '')}:${cx},${cy},${cw},${ch}`;
-    });
+    // a small box round the middle of each card's measured face (the page projects it)
+    const regs = Object.entries(boxes).map(([n, b]) => `${n}:${b[0]},${b[1]},${b[2]},${b[3]}`);
     const res = JSON.parse(execFileSync(process.execPath, [REGIONS, file, ...regs, '--json']).toString());
     const row = { name: t.name, ...Object.fromEntries((res.regions ?? res).map((r) => [r.name, `${r.mean.toFixed(1)}% ${r.colour}`])) };
     rows.push(row);

@@ -75,7 +75,12 @@ export interface ShaderPair {
  * the far plane after everything solid, so it fills only what nothing else covers. A faint dither keeps the wide
  * gradients from banding.
  */
-export const DOME: ShaderPair = {
+export const DOME: ShaderPair = dome(5);
+
+/** The dome with its sky clouds worked to `octaves` sizes (5 on the high tier, 3 on the low). */
+export function dome(octaves: number): ShaderPair {
+    const o = Math.max(2, Math.min(6, Math.round(octaves)));
+    return {
     vertexGLSL: /* glsl */ `
 attribute vec3 vertex_position;
 uniform mat4 matrix_viewProjection;
@@ -144,12 +149,40 @@ fn awFbm5(p: vec2f) -> f32 {
     var a = 0.5;
     var s = 0.0;
     var q = p;
-    for (var i = 0; i < 5; i = i + 1) {
+    var norm = 0.0;
+    for (var i = 0; i < ${o}; i = i + 1) {
         s = s + a * awNoised(q).x;
+        norm = norm + a;
         q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q;
         a = a * 0.5;
     }
-    return s / 0.96875;
+    return s / norm;
+}
+// heaps of round puffs: each cell holds a heap (kept with the cover's chance) of one big and two smaller puffs, the
+// height a soft union of them (cellular, as the cloud sea's puffs), 0 between heaps
+fn awHeaps(p: vec2f, cover: f32) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    var sumE = 0.0;
+    for (var y = -1; y <= 1; y = y + 1) {
+        for (var x = -1; x <= 1; x = x + 1) {
+            let g = vec2f(f32(x), f32(y));
+            let c = i + g;
+            let keep = step(awHash12(c + vec2f(11.3, 2.9)), cover * 1.35);
+            let o = vec2f(awHash12(c), awHash12(c + vec2f(17.31, 9.17))) * 0.6 + vec2f(0.2);
+            let r = 0.22 + 0.3 * awHash12(c + vec2f(3.71, 41.2));
+            for (var k = 0; k < 3; k = k + 1) {
+                let fk = f32(k);
+                let a = awHash12(c + vec2f(fk * 7.1, 1.3)) * 6.2832;
+                let off = vec2f(cos(a), sin(a)) * r * 0.75 * min(fk, 1.0);
+                let rk = r * (1.0 - 0.32 * fk);
+                let w = f - (g + o + off);
+                let z = sqrt(max(rk * rk - dot(w, w), 0.0)) / max(r, 1e-3);
+                sumE = sumE + exp(9.0 * z * keep);
+            }
+        }
+    }
+    return max(log(sumE) / 9.0 - 3.2958 / 9.0, 0.0);
 }
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
@@ -158,27 +191,36 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var sky = awSky(d);
     let cs = dot(d, uniform.aw_airSunDir.xyz);
     sky = sky + uniform.aw_sunDisc * smoothstep(uniform.aw_sunShape.z, uniform.aw_sunShape.y, cs);
-    // the clouds in the sky (the frames' cumulus): one layer high over the island, seen from below. Low ones show
-    // their sunlit sides, high ones their shaded bases; the edges toward the sun glow; far ones melt into the air.
+    // the clouds in the sky (the frames' cumulus): heaps of round puffs in a layer high over the island, seen from
+    // below, some cells empty so blue shows between them; their edges broken by finer noise; the side toward the
+    // sun lit and the far side and flat base in shade; edges toward the sun glowing; small and flat toward the
+    // horizon (perspective does that), and far ones melting into the air (the procedural-clouds fresh build's
+    // lessons: sizes mixed from small to large, lit by the scene's own sun, a flat base)
     let above = uniform.aw_cloudSkyShade.w - uniform.view_position.y;
     // where the line of sight meets the layer (worked out for every pixel, so the slope below is taken in uniform
     // control flow, as WGSL asks; pixels looking down use a far stand-in and are left out after)
     let t = max(above, 1.0) / max(d.y, 0.004);
-    let p = (uniform.view_position.xz + d.xz * t + uniform.aw_cloudSkyFlow.xy) / 720.0;
+    let p = (uniform.view_position.xz + d.xz * t + uniform.aw_cloudSkyFlow.xy) / 620.0;
     let foot = max(length(fwidth(p)), 1e-5);
     if (d.y > 0.004 && uniform.aw_cloudSky.w > 0.0 && above > 0.0) {
-        let warp = vec2f(awNoised(p * 0.35 + vec2f(3.1, 7.7)).x, awNoised(p * 0.35 + vec2f(9.4, 1.3)).x) - vec2f(0.5);
-        let q = p + warp * 0.9;
-        let n = awFbm5(q);
         let cover = uniform.aw_cloudSky.w;
-        let soft = 0.05 + min(foot * 2.0, 0.3);
-        let body = smoothstep(1.0 - cover - soft * 0.4, 1.0 - cover + 0.2 + soft, n);
         let sunFlat = uniform.aw_airSunDir.xz / max(length(uniform.aw_airSunDir.xz), 1e-4);
-        let toward = awFbm5(q + sunFlat * 0.08);
-        let lit = clamp(0.5 + (n - toward) * 5.0, 0.0, 1.0);
-        let side = 1.0 - smoothstep(0.02, 0.4, d.y);
-        var c = mix(uniform.aw_cloudSkyShade.rgb, uniform.aw_cloudSky.rgb, clamp(lit * 0.7 + side * 0.4, 0.0, 1.0));
-        c = c + uniform.aw_airSunGlow.rgb * (pow(max(cs, 0.0), 6.0) * (1.0 - body) * 1.5);
+        // big heaps (about 1.5 km apart), their shapes broken and eroded by finer noise so no two are alike
+        let q = p * 0.42;
+        let warp = vec2f(awNoised(q * 1.7 + vec2f(3.1, 7.7)).x, awNoised(q * 1.7 + vec2f(9.4, 1.3)).x) - vec2f(0.5);
+        let heap = awHeaps(q + warp * 0.35, cover);
+        let detail = awFbm5(p * 1.9 + warp);
+        let fade = 1.0 - min(foot * 2.5, 1.0);
+        let dens = heap * (0.55 + 0.9 * detail) - (1.0 - detail) * 0.18 * fade;
+        let soft = 0.06 + min(foot * 2.0, 0.4);
+        let body = smoothstep(0.08, 0.08 + soft + 0.12, dens);
+        // seen from below: thick middles in shade, thin edges letting the light through; the side toward the sun lit
+        let toward = awHeaps(q + warp * 0.35 + sunFlat * 0.05, cover);
+        let sunSide = clamp(0.5 + (heap - toward) * 3.0, 0.0, 1.0);
+        let thin = 1.0 - smoothstep(0.15, 0.75, dens);
+        let side = 1.0 - smoothstep(0.03, 0.35, d.y);
+        var c = mix(uniform.aw_cloudSkyShade.rgb, uniform.aw_cloudSky.rgb, clamp(thin * 0.55 + sunSide * 0.35 + side * 0.45, 0.0, 1.0));
+        c = c + uniform.aw_airSunGlow.rgb * (pow(max(cs, 0.0), 5.0) * thin * 1.4);
         let far = exp(-t / 16000.0) * smoothstep(0.004, 0.05, d.y);
         sky = mix(sky, c, body * far);
     }
@@ -187,7 +229,8 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     output.color = vec4f(col, 1.0);
     return output;
 }`
-};
+    };
+}
 
 // ------------------------------------------------------------------------------------- the cloud sea
 
@@ -324,33 +367,35 @@ fn awChurn(wp: vec2f, f: vec4f) -> f32 {
     let d = length(wp - f.xy) / max(f.z, 0.001);
     return step(0.001, f.z) * f.w * (1.0 - smoothstep(0.0, 1.0, d));
 }
-// one size of round puffs (cellular: each cell holds one puff, a sphere's cap): x its height, yz the height's
-// slope, w how far from the nearest puff's middle (0 middle, 1 its edge, over 1 between puffs)
-fn awPuffs(p: vec2f, size: f32) -> vec4f {
+// one size of round puffs (cellular: each cell holds one puff, a sphere's cap of its own size), joined softly: the
+// height is a soft maximum of the nine nearest puffs, so where two meet there is a rounded valley, never a crease.
+// x the height, yz its slope, w how far from the nearest puff's middle (0 middle, 1 its edge, over 1 between puffs)
+fn awPuffs(p: vec2f, size: f32, k: f32) -> vec4f {
     let i = floor(p);
     let f = p - i;
-    var best = 9.0;
-    var bw = vec2f(0.0);
-    var br = 1.0;
+    var sumE = 0.0;
+    var sumG = vec2f(0.0);
+    var near = 9.0;
     for (var y = -1; y <= 1; y = y + 1) {
         for (var x = -1; x <= 1; x = x + 1) {
             let g = vec2f(f32(x), f32(y));
             let c = i + g;
-            let o = vec2f(awHash12(c), awHash12(c + vec2f(17.31, 9.17))) * 0.76 + vec2f(0.12);
-            let r = size * (0.74 + 0.4 * awHash12(c + vec2f(3.71, 41.2)));
+            let o = vec2f(awHash12(c), awHash12(c + vec2f(17.31, 9.17))) * 0.8 + vec2f(0.1);
+            let r = size * (0.5 + 0.85 * awHash12(c + vec2f(3.71, 41.2)));
             let w = f - (g + o);
-            let dd = length(w) / r;
-            if (dd < best) {
-                best = dd;
-                bw = w;
-                br = r;
-            }
+            let d2 = dot(w, w);
+            let z2 = max(r * r - d2, 0.0);
+            let z = sqrt(z2);
+            let inside = step(d2, r * r);
+            let grad = -w / max(z, 0.16 * r) * inside;
+            let e = exp(k * z);
+            sumE = sumE + e;
+            sumG = sumG + grad * e;
+            near = min(near, sqrt(d2) / r);
         }
     }
-    let z2 = max(1.0 - best * best, 0.0);
-    let z = sqrt(z2) * br;
-    let slope = -bw / max(z, 0.14 * br);
-    return vec4f(z, slope * step(best, 1.0), best);
+    let h = max(log(sumE) / k - 2.1972 / k, 0.0);
+    return vec4f(h, sumG / sumE, near);
 }
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
@@ -359,35 +404,38 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var p = (wp - uniform.aw_flow.xy) / uniform.aw_seaShape.x;
     let foot = max(length(fwidth(p)), 1e-5);
     let t = uniform.aw_flow.z;
-    // rolling masses: a slow warp, and where the big puffs gather
-    let warp = vec2f(awNoised(p * 0.31 + vec2f(t * 0.002, 1.7)).x, awNoised(p * 0.31 + vec2f(4.3, -t * 0.0017)).x) - vec2f(0.5);
-    p = p + warp * 1.1;
-    let mass = smoothstep(0.2, 0.8, awNoised(p * 0.21 + vec2f(7.0, 3.0)).x);
-    // three sizes of puff, each fading out before it gets finer than a few pixels (no far shimmer)
-    let k1 = 1.0 - smoothstep(0.1, 0.3, foot * 3.1);
-    let k2 = 1.0 - smoothstep(0.1, 0.3, foot * 9.7);
-    let A = awPuffs(p, 0.82 + 0.3 * mass);
-    let B = awPuffs(p * 3.1 + vec2f(5.2, 1.3), 0.95);
-    let C = awPuffs(p * 9.7 + vec2f(2.7, 8.1), 0.95);
-    let ampA = 0.55 + 0.45 * mass;
-    var h = A.x * ampA + B.x / 3.1 * 0.9 * k1 + C.x / 9.7 * 0.8 * k2;
-    let g = A.yz * ampA + B.yz * (0.9 * k1) + C.yz * (0.8 * k2);
+    // rolling masses: a slow warp, and where the big puffs gather (masses and gaps, not an even floor)
+    let warp = vec2f(awNoised(p * 0.27 + vec2f(t * 0.002, 1.7)).x, awNoised(p * 0.27 + vec2f(4.3, -t * 0.0017)).x) - vec2f(0.5);
+    p = p + warp * 1.3;
+    let massN = awNoised(p * 0.19 + vec2f(7.0, 3.0)).x * 0.65 + awNoised(p * 0.43 + vec2f(1.0, 9.0)).x * 0.35;
+    let mass = smoothstep(0.25, 0.75, massN);
+    // three sizes of puff, small riding on big, each fading out before it gets finer than a few pixels
+    let k1 = 1.0 - smoothstep(0.1, 0.3, foot * 2.9);
+    let k2 = 1.0 - smoothstep(0.1, 0.3, foot * 8.3);
+    let A = awPuffs(p, 0.62 + 0.42 * mass, 7.0);
+    let B = ${o >= 3 ? 'awPuffs(p * 2.9 + vec2f(5.2, 1.3), 0.8, 7.0)' : 'vec4f(0.0, 0.0, 0.0, 9.0)'};
+    let C = ${o >= 5 ? 'awPuffs(p * 8.3 + vec2f(2.7, 8.1), 0.8, 7.0)' : 'vec4f(0.0, 0.0, 0.0, 9.0)'};
+    let ampA = 0.45 + 0.75 * mass;
+    let ampB = 0.75 * k1 * (0.55 + 0.45 * smoothstep(0.1, 0.6, A.x));
+    let ampC = 0.6 * k2 * (0.5 + 0.5 * smoothstep(0.1, 0.6, A.x));
+    var h = A.x * ampA + B.x / 2.9 * ampB + C.x / 8.3 * ampC;
+    let g = A.yz * ampA + B.yz * ampB + C.yz * ampC;
     let churn = max(awChurn(wp, uniform.aw_fall0), awChurn(wp, uniform.aw_fall1));
     let roll = awNoised(p * 3.3 + vec2f(t * 0.55, -t * 0.4)).x;
     h = h + churn * (0.35 + 0.3 * roll);
-    let n = normalize(vec3f(-g.x * 0.8, 1.0, -g.y * 0.8));
+    let n = normalize(vec3f(-g.x * 1.35, 1.0, -g.y * 1.35));
     let L = uniform.aw_airSunDir.xyz;
     let ndl = dot(n, L);
-    let w = clamp((ndl + 0.42) / 1.42, 0.0, 1.0);
+    let w = clamp((ndl + 0.3) / 1.3, 0.0, 1.0);
     let litK = w * w * (3.0 - 2.0 * w);
-    let hn = clamp(h / 1.25, 0.0, 1.0);
-    let ao = mix(0.35, 1.0, smoothstep(0.02, 0.7, hn));
+    let hn = clamp(h / 1.1, 0.0, 1.0);
+    let ao = mix(0.15, 1.0, smoothstep(0.0, 0.62, hn));
     var col = mix(uniform.aw_cloudShade, uniform.aw_cloudLit, vec3f(litK));
     col = mix(uniform.aw_cloudDeep, col, vec3f(ao));
     col = col + uniform.aw_airZenith.rgb * (0.06 * max(n.y, 0.0));
     let v = normalize(input.vWorld - uniform.view_position);
     let toward = pow(max(dot(v, L), 0.0), 5.0);
-    let rim = smoothstep(0.72, 1.0, A.w) + smoothstep(0.7, 1.0, B.w) * 0.5 * k1;
+    let rim = smoothstep(0.65, 1.0, A.w) * (1.0 - smoothstep(1.0, 1.25, A.w)) + smoothstep(0.65, 1.0, B.w) * 0.5 * k1;
     col = col + uniform.aw_cloudRim * (toward * min(rim, 1.0) * 0.55);
     col = mix(col, uniform.aw_cloudLit * 1.05, vec3f(churn * 0.55));
     let shellCut = smoothstep(uniform.aw_shell.z - 0.08, uniform.aw_shell.z + 0.08, hn + churn * 0.25);

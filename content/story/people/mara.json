@@ -46,7 +46,7 @@
    ]
   },
   "does": {
-   "text": "Calls once from the scaffold, across the rooftops, to welcome the child and send them to help Rafi first. In the last look she waves, with her elbow. To a child who walks up the hill afterwards she calls that she heard the bell, and that the windmill is next.",
+   "text": "Calls from the scaffold, across the rooftops, to welcome the child and send them to help Rafi first. In the last look she waves, with her elbow. To a child who walks up the hill afterwards she calls once more: she heard the bell, and the windmill is next.",
    "facts": [
     "p.mara.call",
     "p.end.mara-waves",
@@ -54,7 +54,7 @@
    ]
   },
   "childDoes": {
-   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time: the child finds the three missing braces around town and counts them back on beside the four still in place, seven in all, and the windmill turns evenly again.",
+   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time, and is not part of this story.",
    "facts": [
     "p.mara.call",
     "end.card",

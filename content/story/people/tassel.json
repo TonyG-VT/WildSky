@@ -43,7 +43,7 @@
    ]
   },
   "does": {
-   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened; while the child is free to explore, it stays quiet. (Its island count on the ferry comes right after its naming.) On the ferry and on the way to the roost, a press of the Tassel button asks the way: it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps with a count only when the child asks for it: if the child is stuck it offers, with a flick of its tail and a soft chime, and each press of the Tassel button is then one more step of help. It never says the answer to a count the child is doing. (With the sound off, Tassel also acts out what a spoken line would have said; that is the sound-off version of the line, not extra help.)",
+   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened; while the child is free to explore, it stays quiet. (Its island count on the ferry comes right after Gale gives it a name.) On the ferry and on the way to the roost, a press of the Tassel button asks the way: it bobs up, looks and listens, then shows the way: it points with its tail, or, toward a goal straight ahead, darts a little way. It wiggles when the child does something new. At the roost it helps with a count only when the child asks for it: if the child is stuck it offers, with a flick of its tail and a soft chime, and each press of the Tassel button is then one more step of help. (Two counts are different. At the very first count, of the three who stayed, there is no help. And the first time the child is asked how many will be home, there is no offer and no help until they have answered once.) It never says the answer to a count the child is doing. (With the sound off, Tassel also acts out what a spoken line would have said; that is the sound-off version of the line, not extra help.)",
    "facts": [
     "tassel.just-woke",
     "tassel.way",
@@ -65,7 +65,7 @@
    ]
   },
   "changes": {
-   "text": "By the end it has a name, a friend and a town, it knows who Yawn is and that a snore is not a growl, and its tail swings toward the crooked windmill.",
+   "text": "By the end it has a name and a friend, it knows who Yawn is and that a snore is not a growl, and its tail swings toward the crooked windmill.",
    "facts": [
     "p.tassel.mixups",
     "p.tassel.name",

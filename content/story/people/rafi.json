@@ -27,7 +27,7 @@
  ],
  "five": {
   "who": {
-   "text": "A seven-year-old boy who looks after the town's ten Gearlings and chalks a tally of them on his board every morning.",
+   "text": "A seven-year-old boy who looks after the town's ten Gearlings and chalks on his board every morning how many there are.",
    "facts": [
     "rafi.who",
     "rafi.day",
@@ -35,7 +35,7 @@
    ]
   },
   "wantAndWhy": {
-   "text": "His Gearlings home. The gust blew seven of them away before he had even chalked this morning's tally. No grown-up has looked up from their own trouble, and he stays at the roost in case one comes back by itself, because he is the one who counts each one as it comes home, and chalks it.",
+   "text": "His Gearlings home. The gust blew seven of them away before he had even chalked this morning's count. Every grown-up is busy with their own trouble, and he stays at the roost in case one comes back by itself: he keeps the board, and chalks a mark for each one that lands.",
    "facts": [
     "rafi.want",
     "roost.board-blank",
@@ -43,7 +43,7 @@
    ]
   },
   "does": {
-   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, asks if they are the Skywright Mara said was coming, and asks for their help. Then he runs ahead to the roost, counts with them, shows once how he counts on from his board, watches from the roost where the child goes, and makes a chalk mark on his board each time a Gearling lands.",
+   "text": "Runs toward the ferry when he hears the horn, meets the child at the foot of the bank, tells them who he is and what Gearlings are, asks if they are the Skywright Mara said was coming, and asks for their help. Then he runs ahead to the roost, counts with them, shows once how he counts on from his board, watches from the roost where the child goes, and makes a chalk mark on his board each time a Gearling lands.",
    "facts": [
     "dock.rafi-runs",
     "dock.rafi-says",
@@ -55,7 +55,7 @@
    ]
   },
   "childDoes": {
-   "text": "Helps him count the three at home, finds the seven, and counts each group home, each Gearling to the perch with its number.",
+   "text": "Helps him count the three at home, finds the seven, and counts them home after Rafi has shown how with the first one or two: each Gearling to the perch with its number.",
    "facts": [
     "roost.rafi-three",
     "roost.groups",

@@ -37,9 +37,8 @@ Watch the gap! That gust took the planks right out. # speaker: gale # id: gale.d
 My Gearlings blew away! # speaker: rafi # id: rafi.dock.blew.01
 Are you a Gearling? # speaker: tassel # id: tassel.gearling.01
 No! I'm Rafi. Gearlings are my wind-ups. That big wind took them. # speaker: rafi # id: rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
-That wind got me too! # speaker: tassel # id: tassel.wind.01
 Wait. Are you the Skywright? Mara said you were coming! # speaker: rafi # id: rafi.dock.ask.01
-She says you can count anything. Can you help me find them? Please? # speaker: rafi # id: rafi.dock.ask.02
+Can you help me find them? Please? # speaker: rafi # id: rafi.dock.ask.02
 -> dock_rafi_reply
 
 === dock_rafi_reply ===

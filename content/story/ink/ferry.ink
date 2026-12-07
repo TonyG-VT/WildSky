@@ -15,7 +15,7 @@ Morning, Skywright! Sleep all right? # speaker: gale # id: gale.greet.01
 * [say "My bed kept moving."] # did: said their bed kept moving
     ~ gale_reply = "bed"
     My bed kept moving. # speaker: child # id: child.reply.gale.bed
-    Ha! Mine too. Bumpy wind all night. # speaker: gale # id: gale.answer.bed
+    Ha! Mine too. It's been a bumpy night. # speaker: gale # id: gale.answer.bed
 * [say "I'm hungry."] # did: said they are hungry
     ~ gale_reply = "hungry"
     I'm hungry. # speaker: child # id: child.reply.gale.hungry
@@ -25,7 +25,8 @@ Morning, Skywright! Sleep all right? # speaker: gale # id: gale.greet.01
 -> ferry_job
 
 === ferry_job ===
-Mara's waiting at Highwind Haven. Go on, have a look around till we get there. Just don't climb the rail. # speaker: gale # id: gale.job.01
+First day with Mara! She can't wait. She fixes every machine in Highwind Haven, and now she gets to teach you. # speaker: gale # id: gale.job.01
+Go on, have a look around till we get there. Just don't climb the rail. # speaker: gale # id: gale.job.02
 * [pull the horn on the way round the deck] # did: pulled the horn early
     Ha! Good and loud. # speaker: gale # id: gale.horn.early.01 # group: gale.horn.early
     -> ferry_rail
@@ -67,7 +68,7 @@ Oh, hello! Did I bonk you? # speaker: tassel # id: tassel.first.02
 -> ferry_names
 
 === ferry_names ===
-Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that. # speaker: gale # id: gale.word.01
+Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's gone wild, with tangles like that. # speaker: gale # id: gale.word.01
 And that's a loose end of it. Wide awake. # speaker: gale # id: gale.word.02
 What's your name? # speaker: tassel # id: tassel.name.ask.01
 * [pick a name from the nine cards] # did: picked a name

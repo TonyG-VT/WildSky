@@ -137,7 +137,7 @@
    "speaker": "gale",
    "intent": "answer",
    "scene": "ferry",
-   "text": "Ha! Mine too. Bumpy wind all night.",
+   "text": "Ha! Mine too. It's been a bumpy night.",
    "example": {},
    "note": "She laughs: her own bunk rocked as well. The wind has been gusty all night.",
    "facts": [
@@ -146,7 +146,7 @@
    ],
    "source": "writer",
    "group": "gale.answer",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -189,9 +189,9 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "Mara's waiting at Highwind Haven. Go on, have a look around till we get there. Just don't climb the rail.",
+   "text": "First day with Mara! She can't wait. She fixes every machine in Highwind Haven, and now she gets to teach you.",
    "example": {},
-   "note": "Who is waiting, and the first thing to do, in one breath: the whole deck and the cabin are theirs until they get there.",
+   "note": "Who is waiting, and why the child is going to her, said the way a grown-up talks to a child on a first day. The direction has Gale say the child is coming to learn from Mara, the town's engineer; \"fixes every machine\" is what an engineer is, in words a six-year-old knows.",
    "facts": [
     "ferry.morning",
     "p.gale.job",
@@ -200,7 +200,34 @@
    ],
    "source": "writer",
    "group": "gale.job",
-   "rev": 4,
+   "rev": 6,
+   "direction": {
+    "to": "the child",
+    "distance": "a few steps",
+    "feeling": "relaxed",
+    "after": "her answer to the child, or her good morning if they said nothing",
+    "onScreen": "the ferry's deck at dawn, cloud all round",
+    "next": "she gives them the first thing to do",
+    "ifInterrupted": "the child can walk away; she finishes the line",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.job.02",
+   "speaker": "gale",
+   "intent": "tell",
+   "scene": "ferry",
+   "text": "Go on, have a look around till we get there. Just don't climb the rail.",
+   "example": {},
+   "note": "The first thing Gale gives the child to do: a permission and one limit. The whole deck and the cabin are theirs until they get there.",
+   "facts": [
+    "ferry.morning",
+    "p.gale.job",
+    "ferry.walk"
+   ],
+   "source": "writer",
+   "group": "gale.job",
+   "rev": 1,
    "direction": {
     "to": "the child",
     "distance": "a few steps",
@@ -694,7 +721,7 @@
    "speaker": "gale",
    "intent": "react",
    "scene": "ferry",
-   "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that.",
+   "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's gone wild, with tangles like that.",
    "example": {},
    "note": "She has worked out what hit the child. She points up with her chin: the gust has torn the cloud open and the glowing threads show overhead, ahead of the balloon.",
    "facts": [
@@ -704,7 +731,7 @@
    ],
    "source": "writer",
    "group": "gale.word",
-   "rev": 4,
+   "rev": 5,
    "direction": {
     "to": "the child",
     "distance": "close",

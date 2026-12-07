@@ -237,8 +237,8 @@
       "scene": "ferry",
       "group": "gale.answer",
       "source": "writer",
-      "text": "Ha! Mine too. Bumpy wind all night.",
-      "hash": "37b197cc90c0",
+      "text": "Ha! Mine too. It's been a bumpy night.",
+      "hash": "8f79f318387a",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -397,8 +397,18 @@
       "scene": "ferry",
       "group": "gale.job",
       "source": "writer",
-      "text": "Mara's waiting at Highwind Haven. Go on, have a look around till we get there. Just don't climb the rail.",
-      "hash": "064b8aac6b68",
+      "text": "First day with Mara! She can't wait. She fixes every machine in Highwind Haven, and now she gets to teach you.",
+      "hash": "13d7bc451ad4",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.job.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.job",
+      "source": "writer",
+      "text": "Go on, have a look around till we get there. Just don't climb the rail.",
+      "hash": "e22c6a74c443",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -477,8 +487,8 @@
       "scene": "ferry",
       "group": "gale.word",
       "source": "writer",
-      "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that.",
-      "hash": "6e133effece3",
+      "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's gone wild, with tangles like that.",
+      "hash": "bdbd71591f23",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -977,8 +987,8 @@
       "scene": "roost",
       "group": "rafi.dawn.ask",
       "source": "writer",
-      "text": "These ones held on! But the wind came before I could write them on my board. Count them with me?",
-      "hash": "f146cfac6636",
+      "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights can count anything. Count them with me?",
+      "hash": "c3344dcaa29b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1017,8 +1027,8 @@
       "scene": "dock",
       "group": "rafi.dock.ask",
       "source": "writer",
-      "text": "She says you can count anything. Can you help me find them? Please?",
-      "hash": "9d477cdb413a",
+      "text": "Can you help me find them? Please?",
+      "hash": "e6f2b0703f23",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1407,8 +1417,8 @@
       "scene": "roost",
       "group": "rafi.jolt.ask",
       "source": "writer",
-      "text": "These ones are too wiggly to go up one at a time. But they'll all come to the bells! How many will be home when they're up?",
-      "hash": "976874271b84",
+      "text": "These ones are too jumpy for tapping. But they'll come to the bells! How many will be home when they're up?",
+      "hash": "d1074fecca01",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3677,8 +3687,8 @@
       "scene": "roost",
       "group": "tassel.strategy.two-numbers",
       "source": "writer",
-      "text": "I saw the same one get counted again. Did you?",
-      "hash": "b88c766874e2",
+      "text": "Maybe one got counted again. Did you see?",
+      "hash": "86d570a2cf93",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3940,16 +3950,6 @@
       "text": "Nice and slow. Here's the first one.",
       "hash": "6eb97d272649",
       "file": "content/lines/roost.lines.json"
-    },
-    {
-      "id": "tassel.wind.01",
-      "speaker": "tassel",
-      "scene": "dock",
-      "group": "tassel.wind",
-      "source": "writer",
-      "text": "That wind got me too!",
-      "hash": "8706f3b04618",
-      "file": "content/lines/dock.lines.json"
     },
     {
       "id": "ui.captions-big.01",

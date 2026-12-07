@@ -31,7 +31,8 @@ const name = id => id === 'child' ? 'the child' : (people[id]?.name ?? id);
 // in a beat's "There:" list the Gearlings are whichever of them are in that beat, so the list says "Gearlings", not "the ten"
 const there = id => id === 'gearlings' ? 'Gearlings' : name(id);
 const list = (xs, and = 'and') => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${and} ${xs.at(-1)}`;
-const mark = ids => (ids ?? []).some(id => proposed.has(id)) ? ' *(includes my suggestions)*' : '';
+// the copy for the reader rounds (--controls) has no list of suggestions, so it has no marks pointing at one
+const mark = ids => !args.includes('--controls') && (ids ?? []).some(id => proposed.has(id)) ? ' *(includes my suggestions)*' : '';
 
 // a small seeded generator, so the same seed always gives the same mix
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

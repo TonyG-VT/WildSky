@@ -480,32 +480,6 @@
    }
   },
   {
-   "id": "tassel.wind.01",
-   "speaker": "tassel",
-   "intent": "say",
-   "scene": "dock",
-   "text": "That wind got me too!",
-   "example": {},
-   "note": "True: the same gust shook Tassel loose from the Skyloom. It says it brightly, as something the two of them share.",
-   "facts": [
-    "tassel.entrance",
-    "p.tassel.asks"
-   ],
-   "source": "writer",
-   "group": "tassel.wind",
-   "rev": 1,
-   "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "bright, pleased to have something in common",
-    "after": "Rafi said the big wind took his Gearlings",
-    "onScreen": "Rafi, Tassel at the child's shoulder",
-    "next": "Rafi looks at the child again",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
    "id": "rafi.dock.ask.01",
    "speaker": "rafi",
    "intent": "say",
@@ -524,7 +498,7 @@
     "to": "the child",
     "distance": "close",
     "feeling": "it dawns on him",
-    "after": "he said who he is",
+    "after": "he said who he is and what took his Gearlings",
     "onScreen": "Rafi looking the child up and down, then at Tassel",
     "next": "he asks for help",
     "ifInterrupted": "the line finishes; nothing waits on it",
@@ -536,18 +510,17 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "She says you can count anything. Can you help me find them? Please?",
+   "text": "Can you help me find them? Please?",
    "example": {},
    "note": "The ask. He points back toward the town, where his roost is. The replies change how the child says yes, never whether they were asked.",
    "facts": [
     "dock.rafi-says",
     "p.rafi.knows-skywright",
-    "p.rafi.busy",
-    "p.rafi.skywright"
+    "p.rafi.busy"
    ],
    "source": "writer",
    "group": "rafi.dock.ask",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",

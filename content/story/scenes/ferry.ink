@@ -25,6 +25,7 @@ VAR gale_reply = "none"
 
 === ferry_job ===
 >> gale.job.01
+>> gale.job.02
 * [pull the horn on the way round the deck] # did: pulled the horn early
     >> any:gale.horn.early
     -> ferry_rail

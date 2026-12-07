@@ -54,7 +54,7 @@
    ]
   },
   "childDoes": {
-   "text": "This is the child. Their character says only what the player picks: hi when they are picked at the start, a reply at five moments, and each number as they count. (Their name is picked from cards, not said by them.)",
+   "text": "This is the child. Their character says only what the player picks: hi when their look is first tapped at the start, a reply at up to five moments (four, for a child who had a runaway with them before Rafi asked for help at the roost), and each number as they count or set it on the bells. (Their name is picked from cards, not said by them.)",
    "facts": [
     "child.says",
     "child.replies",

@@ -36,7 +36,6 @@ VAR with_rafi = true
 >> rafi.dock.blew.01
 >> tassel.gearling.01
 >> rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
->> tassel.wind.01
 >> rafi.dock.ask.01
 >> rafi.dock.ask.02
 -> dock_rafi_reply

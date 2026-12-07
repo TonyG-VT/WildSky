@@ -2321,7 +2321,7 @@
     "gale",
     "tassel"
    ],
-   "text": "After the gust Gale checks the child is all right and asks what hit them. Then she sees what it is: she points up at the glowing threads the gust has uncovered, says they are the Skyloom, which holds up the islands, and that with tangles like that it is no wonder the wind is all bumps; and the thing blinking at the child is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
+   "text": "After the gust Gale checks the child is all right and asks what hit them. Then she sees what it is: she points up at the glowing threads the gust has uncovered, says they are the Skyloom, which holds up the islands, and that with tangles like that it is no wonder the wind has gone wild; and the thing blinking at the child is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -2376,7 +2376,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the direction, the plan and the contract never say why Tassel stays (I searched all three on 2026-12-06); this is the simplest reason I could find"
+    "why": "I found no reason in the direction, the plan or the contract (a word search, on 2026-12-07, of every line that names Tassel in those three files); this reason is my own, the simplest I could think of"
    },
    "status": "proposed"
   },
@@ -2401,7 +2401,7 @@
    "about": [
     "tassel"
    ],
-   "text": "Numbers turn out to be the one thing Tassel knows, because it is made of the loom's own counting thread.",
+   "text": "Besides the loom it came from, numbers turn out to be the one thing Tassel knows, because it is made of the loom's own counting thread.",
    "source": {
     "type": "proposal",
     "by": "the demo design, part 9 (Claude)",
@@ -2429,7 +2429,7 @@
    "about": [
     "tassel"
    ],
-   "text": "What Tassel says, written as a small child would: it asks whether it bonked the child, asks the child's name, asks Rafi whether he is a Gearling (he answers), tells Rafi the wind got it too, and at the end asks whether the dark thread over the town is asleep (Rafi answers). It speaks only inside a moment someone else has started. While the child is free to explore it stays quiet unless they ask.",
+   "text": "What Tassel says, written as a small child would: it asks whether it bonked the child, asks the child's name, asks Rafi whether he is a Gearling (he answers), and at the end asks whether the dark thread over the town is asleep (Rafi answers). It speaks only when someone has just spoken to it or something has just happened. While the child is free to explore it stays quiet unless they ask.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -2459,7 +2459,7 @@
     "rafi",
     "town"
    ],
-   "text": "Rafi asks the child because no grown-up has looked up from their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself stays at the roost in case a Gearling comes back by itself, because he is the one who counts each one as it comes home, and chalks it.",
+   "text": "Rafi asks the child because every grown-up is busy with their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself stays at the roost in case a Gearling comes back by itself: he keeps the board, and chalks a mark for each one that lands.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -2734,6 +2734,111 @@
     "quote": "The gust tore braces off the rotor."
    },
    "status": "approved"
+  },
+  {
+   "id": "windmill.find-braces",
+   "kind": "rule",
+   "about": [
+    "windmill"
+   ],
+   "text": "In the windmill's own lesson, the three missing braces are real objects found around town; the child finds them and attaches them.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "the braces are real objects found around town, and the rotor's balance shows the total"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
+  },
+  {
+   "id": "windmill.brace-places",
+   "kind": "rule",
+   "about": [
+    "windmill"
+   ],
+   "text": "The slice contract puts the three missing braces in Plum's yard, on the dock crane and on the clock tower's hands.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "where: Plum's yard, reach: push the flour sacks aside"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach. Written before the user's changes to the town, so the places may move."
+  },
+  {
+   "id": "windmill.attach",
+   "kind": "rule",
+   "about": [
+    "windmill"
+   ],
+   "text": "The child carries each brace, climbs the scaffold and attaches it; it snaps on.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "carry a brace, climb the scaffold, attach a brace (it snaps on within 1 m)"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
+  },
+  {
+   "id": "windmill.gauge",
+   "kind": "thing",
+   "about": [
+    "windmill"
+   ],
+   "text": "A brass gauge on the windmill lights a lamp per brace: four brass lamps, then a copper lamp for each new brace (5, 6, 7).",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "The brass gauge lights a lamp per brace: 4 brass lamps, then a copper lamp for each new brace (5, 6, 7)."
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
+  },
+  {
+   "id": "windmill.too-few",
+   "kind": "rule",
+   "about": [
+    "windmill"
+   ],
+   "text": "With fewer than seven braces the rotor still wobbles, a little less with each brace.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "the rotor still wobbles, a little less with each brace"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
+  },
+  {
+   "id": "windmill.balanced",
+   "kind": "event",
+   "about": [
+    "windmill"
+   ],
+   "text": "With all seven braces on, the rotor balances, the tower groans upright, and the gusts become long waves through the grass.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "the rotor balances, the tower groans upright, and the gusts become long waves through the grass"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
+  },
+  {
+   "id": "windmill.reactions",
+   "kind": "event",
+   "about": [
+    "windmill"
+   ],
+   "text": "When the windmill is mended there is chimney smoke at the bakery and Orin's clock strikes again.",
+   "source": {
+    "type": "contract",
+    "file": "docs/slice/contract.yaml",
+    "quote": "chimney smoke at the bakery; Orin's clock strikes again"
+   },
+   "status": "approved",
+   "note": "From the windmill's own lesson in the slice contract, which the demo does not reach: the story only says what comes next time."
   },
   {
    "id": "windmill.thread",
@@ -3012,7 +3117,7 @@
    "about": [
     "tassel"
    ],
-   "text": "Tassel has never seen the town. On the dock it darts ahead because it wants to see everything. When it points the way it first bobs up above the roofs, looks and listens, and then points with its tail.",
+   "text": "Tassel has never seen the town. On the dock it darts ahead because it wants to see everything. When it points the way it first bobs up above the roofs, looks and listens, and then shows the way: it points with its tail, or, toward a goal straight ahead, darts a little way.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3060,7 +3165,7 @@
     "rafi",
     "tassel"
    ],
-   "text": "What a child finds on opening the game again. During the ride: the ride starts over with the look and name kept; when Tassel asks, only the card they picked shows, they hear their name again, and nothing is picked twice. After docking, before the first count: the child is on the dock; Rafi's run-up and Mara's call do not play again once seen; Rafi is at his roost and calls when the child comes in sight. At the roost: Rafi says how many are home and what is still out. After the end card: the town as they left it, with Rafi's drawing still on his board.",
+   "text": "What a child finds on opening the game again. During the ride: the ride starts over with the look and name kept; when Tassel asks, only the card they picked shows, they hear their name again, and nothing is picked twice. After docking, before the child has reached the roost: the child is on the dock; Rafi's run-up and Mara's call do not play again once seen; after his run-up Rafi is at his roost and calls when the child comes in sight. At the roost: Rafi says how many are home and what is still out. After the end card: the town as they left it, with Rafi's drawing still on his board.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3075,7 +3180,7 @@
     "rafi",
     "child"
    ],
-   "text": "What a Skywright does is said by Rafi, the way a seven-year-old repeats a grown-up: when he works out who the child is, he says Mara told him Skywrights can count anything.",
+   "text": "What a Skywright does is said by Rafi, the way a seven-year-old repeats a grown-up: when he asks the child to count the three who stayed, he says Mara says Skywrights can count anything.",
    "source": {
     "type": "proposal",
     "by": "story-builder",

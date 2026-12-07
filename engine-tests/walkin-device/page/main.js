@@ -47,8 +47,24 @@ window.addEventListener('unhandledrejection', (e) => onError(`rejection: ${text(
 const consoleError = console.error.bind(console);
 console.error = (...a) => { onError(`console: ${a.map(String).join(' ')}`); consoleError(...a); };
 
+let watching = false;
+let reopenedCount = 0;
 function showMessage(kind) {
     P.problem = kind;
+    // as the game's message does (src/page/gpu-reopen.ts): it watches for the graphics to come back (Chrome's block
+    // after a second crash lasts about two minutes, measured) and opens the page again at the save then, or once
+    // after a minute anyway (a fresh WebKit page gets graphics a dead one can't), with no tap needed
+    if (kind === 'graphics' && !watching && reopenedCount < 4) {
+        watching = true;
+        const started = performance.now();
+        const watch = async () => {
+            if (performance.now() - started > 300000) return;
+            const back = await webgpuAdapter();
+            if (back.ok || performance.now() - started >= 60000) { mark(back.ok ? 'graphics back' : 'reopen after a minute'); reopenPage(reopenedCount + 1); return; }
+            setTimeout(watch, 10000);
+        };
+        setTimeout(watch, 10000);
+    }
     const box = document.getElementById('msg');
     box.hidden = false;
     box.querySelector('p').textContent = kind === 'browser'
@@ -57,21 +73,35 @@ function showMessage(kind) {
     box.querySelector('button').onclick = () => window.location.reload();
 }
 
+/** How many times in a row the page opened itself again for its graphics (0: it didn't). */
 function takeReopened() {
     try {
-        const was = window.sessionStorage.getItem(REOPENED) === '1';
+        const was = Number(window.sessionStorage.getItem(REOPENED) ?? 0) || 0;
         window.sessionStorage.removeItem(REOPENED);
         return was;
     } catch {
-        return false;
+        return 0;
     }
+}
+const waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
+function reopenPage(times) {
+    try { window.sessionStorage.setItem(REOPENED, String(times)); } catch { /* the save still carries play on */ }
+    window.location.reload();
 }
 
 async function start() {
     const reopened = takeReopened();
+    reopenedCount = reopened;
     P.reopened = reopened;
     mark('start');
-    const adapter = await webgpuAdapter();
+    let adapter = await webgpuAdapter();
+    // opened again right after a GPU crash, the browser may still be making its graphics process again (Chrome,
+    // measured): ask again for 3 s before saying the graphics keep failing (the message then watches for them)
+    for (let i = 0; reopened && !adapter.ok && i < 3; i++) {
+        await waitMs(1000);
+        adapter = await webgpuAdapter();
+        P.adapterTries = i + 2;
+    }
     if (!adapter.ok) { onError(`no WebGPU: ${adapter.why}`); showMessage(reopened ? 'graphics' : 'browser'); return; }
     const canvas = document.getElementById('app');
     const clock = new GameClock({ speed: 1, onError: (e) => onError(`clock: ${text(e)}`) });
@@ -151,6 +181,10 @@ async function start() {
     // ---------- the moment this run plays ----------
     let walker = null;
     let inRoom = () => false;
+    // a session plays the Gearlings following, then the count at the roost, in one page (D2.1); its save says which
+    let moment = MODE === 'session' ? (saved.phase === 'chimes' ? 'chimes' : 'follow') : MODE;
+    P.moment = () => moment;
+    const standAtRoost = () => { child.setPosition(0.4, 0, 3.2); child.setEulerAngles(0, 90, 0); };
     const chimes = new Chimes();
     const routeWorld = (place, route) => route.map((p) => place.toWorld(p));
     if (MODE === 'walkin') {
@@ -159,7 +193,7 @@ async function start() {
     } else if (MODE === 'cabin') {
         walker = new RouteWalker(child, playChild, routeWorld(ferry, CABIN_ROUTE), { waitAt: { 4: 1.0 } });
         inRoom = (pos) => ferry.cameraInside(pos);
-    } else if (MODE === 'follow') {
+    } else if (moment === 'follow') {
         const pts = [[0, -19.5], [0.5, -12.5], [4.5, -6.5], [6.5, 1.5], [2.5, 6.5], [-4.5, 5.5], [-6.5, -2.0], [-3.0, -8.5]]
             .map(([x, z]) => new pc.Vec3(x, heights.at(x, z, 0), z));
         // after a reload: back where the save says the child was last on safe ground
@@ -170,19 +204,18 @@ async function start() {
         if (follow.following) save.setSection(SECTION, { ...saved, following: true, found: ['zoom', 'wag', 'hike', 'tock'] }).catch(() => undefined);
     } else {
         // the chimes, boot and idle moments: the child stands in front of the roost, facing it
-        child.setPosition(0.4, 0, 3.2);
-        child.setEulerAngles(0, 90, 0);
+        standAtRoost();
     }
-    const fixedView = MODE === 'chimes' || MODE === 'boot' || MODE === 'idle';
+    const fixedView = () => moment === 'chimes' || moment === 'boot' || moment === 'idle';
     const followCam = new FollowCamera(camera, child);
     const placeCamera = (dt) => {
-        if (fixedView) {
+        if (fixedView()) {
             camera.setPosition(0.9, 2.3, 7.4);
             camera.lookAt(0.9, 0.95, 0);
             return;
         }
         const heading = walker ? walker.yaw + 90 : 0;
-        if (MODE === 'follow') {
+        if (moment === 'follow') {
             // from ahead and to the side, so the child and the four behind it are all in the picture
             const t = child.getPosition();
             const r = heading * Math.PI / 180;
@@ -210,15 +243,16 @@ async function start() {
         size: [device.width, device.height, device.maxPixelRatio]
     });
     recovery = recoverDevice({
-        app, device, plan: createRecoveryPlan({ reopened }), onError, now,
+        app, device, plan: createRecoveryPlan({ reopened: reopened > 0 }), onError, now,
         hold(kind) { P.held.push({ kind, ...snapshot() }); clock.pause('device'); lossCover ??= raiseCover(); mark('hold', kind); },
         async restore() { mark('restore'); const r = await stage.warmUp(); P.rewarm = r; mark('restored'); },
         release() { lossCover?.lift(); lossCover = null; clock.resume('device'); P.released.push(snapshot()); mark('release'); },
         async reload() {
             mark('reload asked');
             await save.settled();
-            try { window.sessionStorage.setItem(REOPENED, '1'); } catch { /* the save still carries play on */ }
-            window.location.reload();
+            // Chrome's graphics process takes a moment to come back after a crash: a page opened at once can miss it
+            await waitMs(1500);
+            reopenPage(now() >= 60000 ? 1 : reopened + 1);
         },
         message() { showMessage('graphics'); }
     });
@@ -264,7 +298,7 @@ async function start() {
     mark('ready');
 
     // ---------- play ----------
-    if (MODE === 'chimes') await chimes.load().catch((e) => onError(`chimes: ${text(e)}`));
+    if (MODE === 'chimes' || MODE === 'session') await chimes.load().catch((e) => onError(`chimes: ${text(e)}`));
     let safeEvery = 0;
     let nextChimeAt = null;
     app.on('update', (dt) => {
@@ -272,7 +306,7 @@ async function start() {
         if (walker && !walker.done) {
             const before = walker.travelled;
             walker.update(dt);
-            if (MODE === 'follow') {
+            if (moment === 'follow') {
                 const p = child.getPosition();
                 child.setPosition(p.x, heights.at(p.x, p.z, p.y), p.z);
             }
@@ -285,11 +319,19 @@ async function start() {
                 save.markSafeSpot({ place: 'proof', x: p.x, y: p.y, z: p.z, yaw: walker.yaw });
                 save.write((s) => s).catch(() => undefined);
             }
-            if (walker.done && !P.done) { P.done = true; mark('route end'); }
-        } else if (walker && MODE === 'follow') {
+            if (walker.done && MODE === 'session') {
+                // the session's second moment: the count at the roost
+                mark('route end');
+                moment = 'chimes';
+                walker = null;
+                follow.following = false;
+                standAtRoost();
+                save.setSection(SECTION, { ...(save.section(SECTION) ?? {}), phase: 'chimes', following: false }).catch(() => undefined);
+            } else if (walker.done && !P.done) { P.done = true; mark('route end'); }
+        } else if (walker && moment === 'follow') {
             follow.update(dt, 0);
         }
-        if (MODE === 'chimes') {
+        if (moment === 'chimes') {
             nextChimeAt ??= clock.now + 2000;
             if (clock.now >= nextChimeAt && roost.home < 11) {
                 if (roost.home < 10) {
@@ -299,7 +341,7 @@ async function start() {
                     mark('chime', n);
                     const entry = { n, at: Math.round(now()), stored: null };
                     P.saves.push(entry);
-                    save.setSection(SECTION, { home: n }).then(() => { entry.stored = Math.round(now()); }, () => undefined);
+                    save.setSection(SECTION, { ...(save.section(SECTION) ?? {}), home: n }).then(() => { entry.stored = Math.round(now()); }, () => undefined);
                     nextChimeAt = clock.now + CHIME_GAP * 1000;
                 } else {
                     chimes.play('bell-ten', clock.now);
@@ -334,7 +376,7 @@ async function start() {
     P.sky = () => sky.made;
     P.sun = sun.light.castShadows;
     P.frame = () => ({ samples: frame.rendering.samples, hdr: frame.hdrFormat });
-    if (MODE === 'follow' || MODE === 'walkin' || MODE === 'cabin') mark('route start');
+    if (moment === 'follow' || MODE === 'walkin' || MODE === 'cabin') mark('route start');
 }
 
 start().catch((err) => { onError(`start: ${text(err)}`); P.failed = true; });

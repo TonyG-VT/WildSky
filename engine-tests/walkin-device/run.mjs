@@ -273,6 +273,8 @@ async function walkinRun(o, n) {
 /** Waits for the page to come back after a loss: recovered in place, or reopened at its save, or the plain message. */
 async function waitBack(run, beforeNavs, timeout = 60000) {
     const t0 = Date.now();
+    // recoveries that ended before this loss don't count
+    const releasedBefore = await run.page.evaluate(() => window.__proof?.released?.length ?? 0).catch(() => 0);
     while (Date.now() - t0 < timeout) {
         const s = await run.page.evaluate(() => {
             const P = window.__proof;
@@ -282,7 +284,7 @@ async function waitBack(run, beforeNavs, timeout = 60000) {
         const reloaded = run.navigations.length > beforeNavs;
         if (s.problem) return { how: 'message', state: s, reloaded, ms: Date.now() - t0 };
         if (reloaded && s.ready) return { how: 'reopened', state: s, reloaded, ms: Date.now() - t0 };
-        if (!reloaded && s.recovery?.state === 'up' && s.released > 0 && s.held > 0) return { how: 'in place', state: s, reloaded, ms: Date.now() - t0 };
+        if (!reloaded && s.recovery?.state === 'up' && s.released > releasedBefore) return { how: 'in place', state: s, reloaded, ms: Date.now() - t0 };
         await pause(100);
     }
     return { how: 'not back', ms: Date.now() - t0, reloaded: run.navigations.length > beforeNavs };
@@ -335,9 +337,12 @@ async function lossRun(o, n) {
             await run.page.waitForTimeout(600);
             fs.writeFileSync(path.join(shots, `${tag}-B-after.png`), await run.page.screenshot());
         }
-        // let the moment play on to its end, to see the count and the followers carry on
-        if (back.how !== 'message' && back.how !== 'not back' && moment !== 'boot') {
-            await run.page.waitForFunction(() => window.__proof.done, null, { timeout: 180000, polling: 250 }).catch(() => undefined);
+        // the page says ready (a loss while loading), then 5 s of frames after the picture is back (D1.5), then the
+        // moment plays on to its end, to see the count and the followers carry on
+        if (back.how !== 'message' && back.how !== 'not back') {
+            await run.page.waitForFunction(() => window.__proof.ready, null, { timeout: 120000, polling: 100 }).catch(() => undefined);
+            await run.page.waitForTimeout(5600);
+            if (moment !== 'boot') await run.page.waitForFunction(() => window.__proof.done, null, { timeout: 180000, polling: 250 }).catch(() => undefined);
         }
         await run.page.waitForTimeout(500);
         const data = await collect(run);
@@ -351,6 +356,112 @@ async function lossRun(o, n) {
             frames: data.probe.frames.length,
             errors: data.proof.errors, consoleErrors: run.consoleErrors.slice(0, 40), outside: run.outside, missing: run.missing,
             navigations: run.navigations.map((x) => ({ at: x.at - run.startedAt, url: x.url.replace(ORIGIN, '') }))
+        };
+    } finally {
+        await run.browser.close().catch(() => undefined);
+    }
+}
+
+/**
+ * D2.1: three losses in one session, at least `--gap` seconds apart (default 25): while loading, while the
+ * Gearlings follow, and during the chimes (mode=session plays the following, then the count). After each, what
+ * the page did: back in place, opened again at its save, or the plain message. When the message shows and the
+ * browser can still make a device, its Try again is pressed once, to show that brings play back at the save.
+ */
+async function threeRun(o, n) {
+    const salt = o.salt ?? newSalt();
+    const gap = Number(o.gap ?? 25) * 1000;
+    const loadBefore = loadAverage();
+    const run = await openRun({ browserName: o.browser, query: `mode=session&warm=plan&salt=${salt}` });
+    const losses = [];
+    const snap = () => run.page.evaluate(() => {
+        const P = window.__proof;
+        if (!P) return null;
+        return { ready: P.ready, problem: P.problem, reopened: P.reopened, tries: P.adapterTries ?? 1, moment: P.moment ? P.moment() : null,
+            state: P.state ? P.state() : null, saved: P.savedAtStart, safeSpot: P.safeSpotAtStart,
+            chimes: P.chimes ? P.chimes().map((c) => c.name) : [], errors: P.errors.slice(0, 10) };
+    }).catch(() => null);
+    const until = async (fn, arg, ms) => run.page.waitForFunction(fn, arg, { timeout: ms, polling: 50 });
+    /** When the plain message shows and the browser still gives an adapter, a person presses Try again. */
+    const tryAgainIfShown = async (entry) => {
+        const now = await snap();
+        if (!now?.problem) return;
+        // first, nothing touched: does the game's message bring play back by itself when the browser gives its
+        // graphics back? (Opening another page would clear Chrome's block itself, so none is opened yet.)
+        const tWait = Date.now();
+        const navsBefore = run.navigations.length;
+        while (Date.now() - tWait < 200000) {
+            const st = await snap();
+            if (run.navigations.length > navsBefore && st?.ready) {
+                entry.cameBackByItself = { afterMs: Date.now() - tWait, after: st };
+                return;
+            }
+            await pause(1000);
+        }
+        entry.cameBackByItself = null;
+        // does the browser give WebGPU to a new page? Asked every 5 s for up to 4 minutes, as the evidence of a
+        // browser that has turned its graphics off for a while
+        const t0 = Date.now();
+        const askNewPage = async () => {
+            const p = await run.context.newPage();
+            await p.goto(`${ORIGIN}/page/build/blank.html`).catch(() => undefined);
+            const ok = await p.evaluate(async () => { try { return !!(await navigator.gpu.requestAdapter()); } catch { return false; } }).catch(() => false);
+            await p.close().catch(() => undefined);
+            return ok;
+        };
+        let canDraw = await askNewPage();
+        const firstAnswer = canDraw;
+        while (!canDraw && Date.now() - t0 < 240000) { await pause(5000); canDraw = await askNewPage(); }
+        entry.tryAgain = { newPageGotAnAdapterAtOnce: firstAnswer, browserStillGivesAnAdapter: canDraw, adapterBackAfterMs: canDraw ? Date.now() - t0 : null };
+        if (!canDraw) return;
+        const navs = run.navigations.length;
+        await run.page.click('#msg button');
+        const b = await waitBack(run, navs, 90000);
+        entry.tryAgain.back = { how: b.how, ms: b.ms };
+        entry.tryAgain.after = await snap();
+    };
+    const lose = async (moment) => {
+        const before = await snap();
+        const l = await loseDevice(run);
+        const back = await waitBack(run, run.navigations.length, 90000);
+        const entry = { moment, ...l, before, back: { how: back.how, ms: back.ms }, after: await snap() };
+        losses.push(entry);
+        if (back.how === 'message') await tryAgainIfShown(entry);
+        return entry;
+    };
+    const playing = (e) => e.back.how !== 'not back' && (e.back.how !== 'message' || !!e.cameBackByItself || e.tryAgain?.back?.how === 'reopened');
+    let failure = null;
+    try {
+        try {
+            await until(() => window.__proof && window.__proof.phase === 'warming', null, 240000);
+            await pause(250);
+            let last = await lose('loading');
+            if (playing(last)) {
+                const wait = last.at + gap - Date.now();
+                if (wait > 0) await pause(wait);
+                await until(() => window.__proof.ready && window.__proof.moment() === 'follow' && window.__proof.state().game > 3000, null, 180000);
+                last = await lose('following');
+            }
+            if (playing(last)) {
+                const wait = last.at + gap - Date.now();
+                if (wait > 0) await pause(wait);
+                await until(() => window.__proof.ready && window.__proof.moment() === 'chimes' && window.__proof.chimes().length >= 2, null, 240000);
+                last = await lose('chimes');
+            }
+            if (playing(last)) {
+                await until(() => window.__proof.ready && window.__proof.moment() === 'chimes' && window.__proof.state().home >= 10, null, 120000).catch(() => undefined);
+            }
+        } catch (e) {
+            failure = { error: String(e.message).split('\n')[0], at: await snap() };
+        }
+        await pause(3000);
+        const end = await snap();
+        const data = await collect(run).catch(() => null);
+        return {
+            part: 'three', browser: o.browser, run: n, salt, gapMs: gap, ...hostInfo(), loadBefore,
+            failure, losses, end, finalRecovery: data?.proof.recovery ?? null, chimesHeardInLastPage: data?.proof.chimes ?? null,
+            navigations: run.navigations.map((x) => ({ at: x.at - run.startedAt, url: x.url.replace(ORIGIN, '') })),
+            consoleErrors: run.consoleErrors.slice(0, 40), outside: run.outside, missing: run.missing
         };
     } finally {
         await run.browser.close().catch(() => undefined);
@@ -394,11 +505,15 @@ async function main() {
         if (part === 'walkin') result = await walkinRun(o, n);
         else if (part === 'loss') result = await lossRun(o, n);
         else if (part === 'look') { const r = await lookRun(o); console.log(JSON.stringify(r)); continue; }
+        else if (part === 'three') result = await threeRun(o, n);
         else throw new Error(`unknown part ${part}`);
         const name = part === 'walkin' ? `walkin-${o.place ?? 'bakery'}-${o.warm ?? 'plan'}-${o.browser}-${n}-${Date.now()}.json`
+            : part === 'three' ? `three-${o.browser}-gap${o.gap ?? 25}-${n}-${Date.now()}.json`
             : `loss-${o.moment}${o.flags.has('picture') ? '-picture' : ''}-${o.browser}-${n}-${Date.now()}.json`;
         const f = writeJson(o.out, name, result);
-        const brief = part === 'walkin'
+        const brief = part === 'three'
+            ? { failure: result.failure, losses: result.losses.map((l) => [l.moment, l.back.how, l.back.ms, l.after?.tries, l.cameBackByItself ? `back by itself after ${l.cameBackByItself.afterMs} ms` : '', l.tryAgain ? `try again: ${l.tryAgain.browserStillGivesAnAdapter ? l.tryAgain.back?.how : 'no adapter'}` : '']), end: { problem: result.end?.problem, ready: result.end?.ready, moment: result.end?.moment, home: result.end?.state?.home }, navs: result.navigations.length }
+            : part === 'walkin'
             ? { cover: result.behindCoverMs, pipesAfter: result.pipelinesAfterCover, modsAfter: result.modulesAfterCover, route: result.route, door: result.door, salted: result.salted, errors: result.errors.length + result.consoleErrors.length, load: result.loadBefore }
             : { back: result.back?.how, ms: result.back?.ms, compare: result.compare, afterRelease: result.afterRelease, recovery: result.proof.recovery, errors: result.errors.length, load: result.loadBefore };
         console.log(`${path.basename(f)}: ${JSON.stringify(brief)}`);

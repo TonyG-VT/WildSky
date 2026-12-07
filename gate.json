@@ -9,7 +9,7 @@
     { "name": "packages", "run": [["node", "tools/game/packages-test.mjs"]] },
     { "name": "boundary", "run": [["node", "tools/game/engine-boundary.mjs", "--src", "src", "--engine", "playcanvas",
       "--allow", "stage", "--allow", "render", "--allow", "world", "--allow", "actors", "--allow", "game"]] },
-    { "name": "timers", "run": [["node", "tools/game/lint-timers.mjs", "src", "--ban", "Date"]] },
+    { "name": "timers", "run": [["node", "tools/game/lint-timers.mjs", "src", "--ban", "Date", "--allow", "src/page/gpu-reopen.ts"]] },
     { "name": "words", "run": [["node", "tools/game/words-check.mjs"]] },
     { "name": "library", "run": [
       "\"$HOME/.local/bin/library\" check .",

@@ -302,6 +302,11 @@ def build(layout_path=LAYOUT_PATH, log=print):
             if np.any(box_sd(px, pz, x0, x1, z0, z1) < 0.8):
                 return True
         return False
+    # a worn trail up the gentle north side of the spring's mound to the basin (the art director's fix 98)
+    _sv2 = SP['mill.spring-view']['pos']
+    mound_trail = smooth_polyline([[_sv2[0], _sv2[2]], [-85.6, -59.6], [-83.3, -61.7], [-80.6, -61.0], [-79.4, -58.6], [-79.3, -57.1]], 0.5)
+    trails.append({'name': 'trail.spring-mound', 'w': 0.8, 'pts': [[float(a_), float(b_)] for a_, b_ in mound_trail]})
+    trail_sd = np.minimum(trail_sd, polyline_dist(GX, GZ, mound_trail) - 0.4)
     doors = []
     for k in sorted(SP):
         if k.startswith('house.') and k.endswith('.door'):

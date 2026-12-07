@@ -895,7 +895,15 @@ def build_boulders():
                 ob.rotation_euler = (float(rng.normal(0, 0.12)), float(rng.normal(0, 0.12)), float(rng.uniform(0, 2 * math.pi)))
                 ob.location = (bx, -bz, gy - sc * float(rng.uniform(0.28, 0.40)))
                 out.append({'centre_blender_xy': [round(bx, 2), round(-bz, 2)], 'radius': round(sc, 2)})
-    log(f'boulders: {len(out)} stones in {len(placed)} groups')
+    for (bx, bz, rad) in [(-77.2, -59.9, 0.9), (-82.5, -63.9, 1.15), (-75.5, -62.7, 0.6), (-83.4, -64.7, 0.42), (-78.0, -60.8, 0.34), (-84.9, -55.4, 0.8), (-84.6, -58.7, 0.55), (-85.5, -54.6, 0.3)]:
+        me = meshes[int(rng.integers(0, 4 if rad > 0.7 else 8))]
+        ob = bpy.data.objects.new('AW_Boulder', me); sub.objects.link(ob)
+        gy = val(I.H, bx, bz); sc = rad
+        ob.scale = (sc, sc * 0.95, sc * 0.9)
+        ob.rotation_euler = (float(rng.normal(0, 0.1)), float(rng.normal(0, 0.1)), float(rng.uniform(0, 2 * math.pi)))
+        ob.location = (bx, -bz, gy - sc * 0.42)
+        out.append({'centre_blender_xy': [round(bx, 2), round(-bz, 2)], 'radius': round(sc, 2)})
+    log(f'boulders: {len(out)} stones in {len(placed)} groups (8 of them set by hand on and round the spring\'s mound)')
     return out
 
 
@@ -960,14 +968,12 @@ def build_bed_edging():
 
 # ====================================================================================================== steps on the hill's path
 def build_hill_steps():
-    """Worn stone steps set across the path where it climbs the windmill's hill (a riser every stride on the steep
-    part), each of two or three stones a little out of line. They lie on the layout's own ground (no height changes)."""
+    """Worn stone steps set across the path where it climbs the windmill's hill, and up the trail on the spring's
+    mound (a riser every stride on the steep parts), each of one to three stones a little out of line. They lie on
+    the ground as it is (no height changes)."""
     rng = np.random.default_rng(77)
-    path = [p for p in I.main_paths if p['name'] == 'path.square-hill'][0]
-    pts = np.array(hf.resample_polyline(path['pts'], 0.1), np.float32)
-    seg = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])); arc = np.concatenate([[0], np.cumsum(seg)])
-    hgt = hf.bilinear(I.H, pts[:, 0], pts[:, 1], HF)
     V = []; Fc = []; tint = []
+    n_steps = 0
 
     def stone(c, t3, s3, n3, Ls, Ws, Hs, cham, tn):
         base = len(V)
@@ -981,31 +987,38 @@ def build_hill_steps():
                 a_ = base + r * 4 + q; b_ = base + r * 4 + (q + 1) % 4
                 Fc.append((a_, b_, b_ + 4, a_ + 4))
         Fc.append((base + 8, base + 9, base + 10, base + 11))
-    s_ = 2.0; n_steps = 0
-    half_w = path['w'] / 2
-    while s_ < arc[-1] - 1.0:
-        i = int(np.searchsorted(arc, s_)); i = min(max(i, 3), len(pts) - 4)
-        slope = float((hgt[i + 3] - hgt[i - 3]) / max(arc[i + 3] - arc[i - 3], 1e-6))
-        if abs(slope) < 0.16:
-            s_ += 0.6
-            continue
-        t2 = pts[i + 2] - pts[i - 2]; t2 = t2 / (np.linalg.norm(t2) + 1e-9)
-        s2 = np.array([-t2[1], t2[0]])
-        t3 = np.array([t2[0], 0.0, t2[1]]); s3 = np.array([s2[0], 0.0, s2[1]]); n3 = np.array([0.0, 1.0, 0.0])
-        k = int(rng.integers(2, 4))
-        edges = np.sort(rng.uniform(-half_w * 0.5, half_w * 0.5, k - 1))
-        cuts = np.concatenate([[-half_w * 0.95], edges, [half_w * 0.95]])
-        for a_, b_ in zip(cuts[:-1], cuts[1:]):
-            wst = float(b_ - a_) - 0.03
-            if wst < 0.25:
+
+    ways = [p for p in I.main_paths if p['name'] == 'path.square-hill'] + [t for t in I.trails if t['name'] == 'trail.spring-mound']
+    for path in ways:
+        wide = path['w'] > 1.2
+        pts = np.array(hf.resample_polyline(path['pts'], 0.1), np.float32)
+        seg = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])); arc = np.concatenate([[0], np.cumsum(seg)])
+        hgt = hf.bilinear(I.H, pts[:, 0], pts[:, 1], HF)
+        half_w = path['w'] / 2
+        s_ = 2.0 if wide else 0.8
+        while s_ < arc[-1] - (1.0 if wide else 0.4):
+            i = int(np.searchsorted(arc, s_)); i = min(max(i, 3), len(pts) - 4)
+            slope = float((hgt[i + 3] - hgt[i - 3]) / max(arc[i + 3] - arc[i - 3], 1e-6))
+            if abs(slope) < 0.16:
+                s_ += 0.6
                 continue
-            mid = (a_ + b_) / 2
-            dep = float(rng.uniform(0.34, 0.5))
-            cx = float(pts[i][0] + s2[0] * mid + t2[0] * rng.normal(0, 0.03)); cz = float(pts[i][1] + s2[1] * mid + t2[1] * rng.normal(0, 0.03))
-            gy = float(hf.bilinear(I.H, np.array([cx], np.float32), np.array([cz], np.float32), HF)[0])
-            stone(np.array([cx, gy + 0.075 + float(rng.uniform(-0.015, 0.02)), cz]), t3, s3, n3, dep, wst, 0.4, 0.035, float(rng.uniform(0, 1)))
-        n_steps += 1
-        s_ += 0.17 / max(abs(slope), 0.16) + float(rng.uniform(-0.05, 0.08))      # a riser of about 17 cm
+            t2 = pts[i + 2] - pts[i - 2]; t2 = t2 / (np.linalg.norm(t2) + 1e-9)
+            s2 = np.array([-t2[1], t2[0]])
+            t3 = np.array([t2[0], 0.0, t2[1]]); s3 = np.array([s2[0], 0.0, s2[1]]); n3 = np.array([0.0, 1.0, 0.0])
+            k = int(rng.integers(2, 4)) if wide else 1
+            edges = np.sort(rng.uniform(-half_w * 0.5, half_w * 0.5, k - 1))
+            cuts = np.concatenate([[-half_w * 0.95], edges, [half_w * 0.95]])
+            for a_, b_ in zip(cuts[:-1], cuts[1:]):
+                wst = float(b_ - a_) - 0.03
+                if wst < 0.25:
+                    continue
+                mid = (a_ + b_) / 2
+                dep = float(rng.uniform(0.34, 0.5))
+                cx = float(pts[i][0] + s2[0] * mid + t2[0] * rng.normal(0, 0.03)); cz = float(pts[i][1] + s2[1] * mid + t2[1] * rng.normal(0, 0.03))
+                gy = float(hf.bilinear(I.H, np.array([cx], np.float32), np.array([cz], np.float32), HF)[0])
+                stone(np.array([cx, gy + 0.075 + float(rng.uniform(-0.015, 0.02)), cz]), t3, s3, n3, dep, wst, 0.4, 0.035, float(rng.uniform(0, 1)))
+            n_steps += 1
+            s_ += max(0.17 / max(abs(slope), 0.16), 0.44 if wide else 0.50) + float(rng.uniform(-0.04, 0.08))      # a riser of about 17 cm, a tread never shorter than a foot's length
     if not V:
         return None
     Va = np.array(V, np.float32)
@@ -1020,7 +1033,7 @@ def build_hill_steps():
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
     add_float_attr(ob.data, 'tint', np.array(tint, np.float32))
     tn = np.array(tint, np.float32)[:, None]
-    add_color_attr(ob.data, 'Col', np.array([0.30, 0.25, 0.18], np.float32) * (0.8 + 0.4 * tn))
+    add_color_attr(ob.data, 'Col', np.array([0.42, 0.35, 0.25], np.float32) * (0.8 + 0.4 * tn))
     ob.data.materials.append(bpy.data.materials['AW_ChannelStone'])
     log(f'hill steps: {n_steps}')
     return ob

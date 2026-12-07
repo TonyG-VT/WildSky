@@ -170,6 +170,8 @@ def build_rim_grass(bx, bz, by, ox, oz, over):
     V[:, 0] = np.stack([rootx - tx * w, rooty, rootz - tz * w], 1); V[:, 1] = np.stack([rootx + tx * w, rooty, rootz + tz * w], 1)
     V[:, 2] = np.stack([midx - tx * w * 0.65, midy, midz - tz * w * 0.65], 1); V[:, 3] = np.stack([midx + tx * w * 0.65, midy, midz + tz * w * 0.65], 1)
     V[:, 4] = np.stack([tipx, tipy, tipz], 1)
+    keepb = hf.bilinear(I.ch_d, px, pz, HF) > 1.3            # none in the stream's mouth or through its kerb stones
+    V = V[keepb]; n = int(keepb.sum())
     base = (np.arange(n) * 5)[:, None]
     quads = (base + np.array([0, 1, 3, 2])[None, :]).tolist()
     tris = (base + np.array([2, 3, 4])[None, :]).tolist()
@@ -440,6 +442,19 @@ def build_rock():
     und_lat = (0.35 + 0.65 * (0.5 + 0.5 * vnoise2(theta2 / 26.0 + 5.0, theta2 * 0 + 1.5, 132))) * (1 - 0.9 * np.exp(-(angdiff(theta2, 10.0) / 17.0) ** 2))
     bite2 = I.bite_sd(X2, Z2)
     spout2 = I.spout_sd(X2, Z2)
+    chp = np.array(I.channel, np.float32)
+    Lc = float(np.sum(np.hypot(np.diff(chp[:, 0]), np.diff(chp[:, 1]))))
+    lip_lat, lip_t = hf.polyline_dist(X2, Z2, I.channel, want_t=True)                 # sideways distance from the stream's line, and how far along it
+    pf = (X2 - float(I.fall_rim[0])) * float(I.fall_dir[0]) + (Z2 - float(I.fall_rim[1])) * float(I.fall_dir[1])     # metres past the rim point
+    side_d = np.abs(-(X2 - float(I.fall_rim[0])) * float(I.fall_dir[1]) + (Z2 - float(I.fall_rim[1])) * float(I.fall_dir[0]))
+    lip_lat = np.where(pf > 0, side_d, lip_lat)
+    lip_arc = np.where(pf > 0, Lc + pf, lip_t)
+    wl2 = hf.bilinear(I.H_hill_plain, X2, Z2, HF) - 0.18 - 0.37 * smoothstep(Lc - 5.0, Lc - 0.5, lip_arc)       # the water's level
+    lip_top2 = (wl2 - 0.34) + (0.60 + 0.10 * smoothstep(Lc - 1.2, Lc - 0.2, lip_arc)) * smoothstep(0.71, 0.79, lip_lat)       # under the bed stones; a shoulder up behind the kerbs
+    lip_back = (Lc - 2.0) - lip_arc
+    lip_front = pf - 0.30
+    lip_noise = 0.15 * vnoise2(X2 / 0.9, Z2 / 0.9, 141)
+    lip_cut = (lip_lat < 1.45) & (lip_arc > Lc - 3.2) & (pf < 3.0)
     rimrock2 = hf.bilinear(I.rimrock, X2, Z2, HF)
     shelf_w = []
     for (a0_, a1_, ytop, wout) in SHELVES:
@@ -502,7 +517,7 @@ def build_rock():
                     sl = smin(sl, np.maximum(hd_ - rr_, yf - (yt_ + 12.0)), 2.5)
             if yf > -14:
                 sl = np.maximum(sl, -(bite2 + 0.28 * max(-yf, 0.0)))
-                sl = np.minimum(sl, np.maximum(spout2 - 0.1 + 0.16 * max(-yf, 0.0), yf + np.where(spout2 < -0.95, 1.5, 0.2)))
+                sl = np.minimum(sl, np.maximum(spout2 - 0.1 + 0.16 * max(-yf, 0.0), yf + np.where(spout2 < -0.95, 1.7, 0.5)))
             if y > -30:
                 dpt_ = min(max(-float(y), 0.0), 30.0)
                 colm = spur - 0.12 + 0.07 * dpt_ + 0.5 * max(dpt_ - 5.0, 0.0)
@@ -555,6 +570,16 @@ def build_rock():
             cap = capf[bi, bj, bk] - capamp[bi, bk] * stand_big - capsmall[bi, bk] * stand_small
             F0[bi, bj, bk] = np.maximum(body, cap)
         # the cove: open sky between the landing and the spur, down to its floor
+        if ys[-1] > -4.5 and ys[0] < 1.0:
+            for jj, y in enumerate(ys):
+                yf = float(y)
+                if yf < -4.5 or yf > 1.0:
+                    continue
+                # nothing stands above the stones' seat in the stream's last metres; then the seat itself, smooth and exact
+                F0[:, jj, :] = np.maximum(F0[:, jj, :], np.where(lip_cut, yf - lip_top2, -1e3))
+                dep = np.clip(lip_top2 - yf, 0.0, 3.0)
+                seat = np.maximum.reduce([lip_lat - (1.50 - 0.10 * dep) + lip_noise, yf - lip_top2, lip_back, (lip_top2 - 2.4) - yf, lip_front + 0.12 * dep])
+                F0[:, jj, :] = np.minimum(F0[:, jj, :], seat)
         F[:, j0:j1, :] = F0
         log(f'  rock field y {ys[0]:.0f}..{ys[-1]:.0f}: {len(bi) / 1e6:.2f} M band points')
     # caves in the cliff
@@ -752,8 +777,12 @@ def build_channel():
         s_ = float(rng.uniform(0, 0.3))
         while s_ < L:
             Ls = float(rng.uniform(0.42, 0.85))
+            if s_ + Ls > L - 0.06:
+                Ls = (L - 0.06) - s_
+                if Ls < 0.3:
+                    break
             p, t2, s2, wz, t3 = frame(s_ + Ls / 2)
-            yaw = float(rng.normal(0, 0.07))
+            yaw = float(rng.normal(0, 0.07)) * (0.0 if s_ + Ls > L - 1.0 else 1.0)
             s3 = np.array([s2[0] + t2[0] * yaw, 0.0, s2[1] + t2[1] * yaw]); s3 /= np.linalg.norm(s3)
             n3 = np.cross(s3, t3); n3 = n3 if n3[1] > 0 else -n3
             Ws = 0.40 + float(rng.uniform(-0.03, 0.07))
@@ -765,6 +794,10 @@ def build_channel():
     s_ = 0.0
     while s_ < L:
         Ls = float(rng.uniform(0.5, 0.95))
+        if s_ + Ls > L + 0.05:
+            Ls = (L + 0.05) - s_
+            if Ls < 0.3:
+                break
         p, t2, s2, wz, t3 = frame(s_ + Ls / 2)
         s3 = np.array([s2[0], 0.0, s2[1]])
         n3 = np.cross(s3, t3); n3 = n3 if n3[1] > 0 else -n3

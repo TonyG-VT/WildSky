@@ -42,6 +42,11 @@ async function conceptBoard(b) {
     h += para(rx, y + 90, rw, b.planWords.map(quote).join(' '));
     y += 90 + 46 * Math.ceil(b.planWords.join(' ').length / 50) + 60;
   }
+  if (b.kept?.length) { // optional: what stays from pictures the user already passed
+    h += head(rx, y, rw, 'Kept from the pictures you passed');
+    h += para(rx, y + 90, rw, list(b.kept));
+    y += 90 + b.kept.reduce((s, k) => s + 46 * Math.ceil(k.length / 58) + 8, 0) + 60; // about 58 characters a line
+  }
   if (b.calls?.length) {
     h += head(rx, y, rw, 'My suggestions');
     h += para(rx, y + 90, rw, list(b.calls));
@@ -62,19 +67,28 @@ async function viewsBoard(b) {
   if (missing.length) console.log(`  ${b.name}: missing ${missing.length} picture(s): ${missing.map((m) => path.basename(m)).join(', ')}`);
   const rows = b.rows ?? (tiles.length <= 4 ? [tiles.length] : [Math.ceil(tiles.length / 2), Math.floor(tiles.length / 2)]);
   const g = 26; const top = 262; const capH = 130; const avail = 2160 - top - 110;
-  const rowH = (avail - rows.length * capH - (rows.length - 1) * 30) / rows.length;
+  const plates = avail - rows.length * capH - (rows.length - 1) * 30;
+  // optional b.rowsH: each row's share of the height (default equal rows)
+  const shares = b.rowsH ?? rows.map(() => 1 / rows.length);
   let i = 0; let y = top;
-  for (const n of rows) {
+  rows.forEach((n, r) => {
+    const rowH = plates * shares[r];
     const row = tiles.slice(i, i + n); i += n;
-    // widths in proportion to each picture's own shape, so tall and wide views both fill their plates
-    const w = (3648 - g * (row.length - 1)) / row.length;
+    // equal widths, or in proportion to each tile's optional weight (t.wt), so a wide view can get a wider plate
+    const sum = row.reduce((s, t) => s + (t.wt ?? 1), 0);
     let x = 96;
     for (const t of row) {
-      const p = await plate(t.file, { x, y, w, h: rowH }, { cover: !!t.cover });
-      h += p.html + cap(x + w / 2, y + rowH + 8, t.t, t.sm ?? '', w);
+      const w = (3648 - g * (row.length - 1)) * (t.wt ?? 1) / sum;
+      t._box = { x, y, w, h: rowH };
       x += w + g;
     }
     y += rowH + capH + 30;
+  });
+  for (const t of tiles) {
+    if (!t._box) continue;
+    const { x, y: ty, w, h: rowH } = t._box;
+    const p = await plate(t.file, { x, y: ty, w, h: rowH }, { cover: !!t.cover });
+    h += p.html + cap(x + w / 2, ty + rowH + 8, t.t, t.sm ?? '', w);
   }
   h += foot(FOOT);
   return { name: b.name, html: h };
@@ -90,4 +104,5 @@ for (const b of boards) {
   if (b.kind === 'concept' && !fs.existsSync(b.pic)) { console.log(`  (skipped ${b.name}: no picture yet)`); continue; }
   out.push(b.kind === 'concept' ? await conceptBoard(b) : await viewsBoard(b));
 }
-await render(out, OUT, WORK);
+// BOARDS_OUT (optional) renders the boards somewhere else, e.g. to compare a re-render with the boards already made.
+await render(out, process.env.BOARDS_OUT ?? OUT, process.env.BOARDS_OUT ? path.join(process.env.BOARDS_OUT, 'work') : WORK);

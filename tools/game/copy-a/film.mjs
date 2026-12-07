@@ -88,7 +88,7 @@ await page.evaluate((o) => {
 const picture = join(OUT, `${NAME}.picture.mp4`);
 const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
     '-vf', 'scale=1920:1080:flags=lanczos:in_range=full:out_range=limited,format=yuv420p', '-color_range', 'tv',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-r', String(FPS), '-movflags', '+faststart', picture], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-r', String(FPS), '-movflags', '+faststart', picture], { stdio: ['pipe', 'inherit', 'inherit'] });
 const step = 1000 / FPS;
 const state = () => page.evaluate(() => {
     const r = window.__game.roost;

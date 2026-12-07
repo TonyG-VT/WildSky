@@ -74,11 +74,14 @@ window.__copyABot = async function copyABot(opts = {}) {
             await walk([n[0], n[1], n[2] + 0.9], 0.5, 60000, () => snap().following.includes('gearling.06'));
             await until(() => snap().following.includes('gearling.06'), 20000, 'Nugget to follow');
         } else if (group === 'grass') {
+            // in the long grass a child walks, looking (no running between them)
+            r.runRoutes(false);
             for (const id of ['gearling.07', 'gearling.08', 'gearling.10', 'gearling.09']) {
                 const q = r.gearling(id).pos;
                 await walk([q[0], 0, q[2] + 0.8], 0.9);
                 await until(() => snap().following.includes(id), 15000, `${id} to follow`);
             }
+            r.runRoutes(opts.run ?? false);
         }
         // home
         await walk(ROOST, 0.8, 120000);

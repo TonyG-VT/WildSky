@@ -165,8 +165,12 @@ async function loadAmmo(base: string): Promise<unknown> {
 /** The grey box's sim with what the movement proof's player reads from its own sim (course, frame). */
 function roostSim(Ammo: unknown, barrelGlb: unknown): SimLike {
     const built = builtPieces as unknown;
-    // the island and the roost corner only: the ferry's parts are the arrival's (Copy B)
-    const parts = havenParts(built);
+    // the island and the roost corner only: the ferry's parts are the arrival's (Copy B). The roost frame, Rafi's
+    // board and the new top beam are things the camera looks through (as the movement proof's rails and mast are:
+    // group THIN, which the child still bumps into and the camera ignores), so running past them never pulls the
+    // camera in against the child.
+    const parts = (havenParts(built) as Array<{ name: string; place?: string; group?: string }>).map((p) =>
+        p.place === 'roost' && p.name !== 'roost.deck' ? { ...p, group: 'thin' } : p);
     const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { docked: true }, parts }) as SimLike & {
         course?: unknown; frame?: (id: string) => unknown; ferryFrame: unknown; colliderFrame: Map<number, string>;
     };

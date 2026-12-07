@@ -123,6 +123,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     let calledOver = false;
     let frameRoostUntil = -1;
     let roostView = 0;
+    let viewGlide = { from: 0, to: 0, at: 0, seconds: 1 };
     let soundPrompt: HTMLElement | null = null;
     const ambience: Array<{ cancel?: () => void } | null> = [];
     let lastQuiet: Record<string, boolean> = {};
@@ -566,6 +567,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         if (fallingSince !== null && now - fallingSince > 0.6) {
             fallingSince = null;
             moves.place([lastSafe.pos[0], lastSafe.pos[1] + 0.05, lastSafe.pos[2]], lastSafe.yaw);
+            camTarget = null;
             tassel.wiggle();
         }
 
@@ -647,15 +649,34 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         grass.update(camera.getPosition(), now);
 
         // the camera: behind and above the child; near the roost while a count is on, the view of the whole roost
-        const followPose = moves.cameraFor(Math.min(dt, 0.1), drawn, input.drag(), ch.task?.kind === 'push' ? sim.barrel!.centre() : null);
+        // the camera's target eased with a critically damped spring (about 0.4 s): the child's sharp turns and stops
+        // reach the picture as glides, never as jolts (the build-checks skill's shake bar)
+        const cdt = Math.min(dt, 0.1);
+        if (!camTarget) { camTarget = drawn.camPos.slice() as V3; camVel = [0, 0, 0]; }
+        const wC = 9;
+        for (let k = 0; k < 3; k++) {
+            const x = camTarget[k]! - drawn.camPos[k]!;
+            camVel[k] = camVel[k]! + (-2 * wC * camVel[k]! - wC * wC * x) * cdt;
+            camTarget[k] = camTarget[k]! + camVel[k]! * cdt;
+        }
+        if (Math.hypot(camTarget[0] - drawn.camPos[0], camTarget[2] - drawn.camPos[2]) > 2.5) { camTarget = drawn.camPos.slice() as V3; camVel = [0, 0, 0]; }
+        const followPose = moves.cameraFor(cdt, { ...drawn, camPos: camTarget }, input.drag(), ch.task?.kind === 'push' ? sim.barrel!.centre() : null);
         const inFront = p[2] > 0.3 && Math.abs(p[0] - 0.8) < 4.6;
         const counting = COUNTING.has(snap.phase) && dRoost < 5.5 && inFront && speed < 0.25 && !input.walking();
         const wantRoost = now < frameRoostUntil || counting ? 1 : 0;
         if (input.walking()) frameRoostUntil = -1;
-        roostView += (wantRoost - roostView) * (1 - Math.exp(-Math.min(dt, 0.1) / 0.35));
-        placeCamera(followPose, smooth(roostView));
+        // a glide that starts and ends at rest (smootherstep over a fixed time): about 1.3 s into the roost's view,
+        // 0.9 s back behind the child when they walk; a change of mind mid-glide starts a new glide from where it is
+        if (wantRoost !== viewGlide.to) {
+            viewGlide = { from: roostView, to: wantRoost, at: now, seconds: (wantRoost > roostView ? 1.3 : 0.9) * Math.max(0.35, Math.abs(wantRoost - roostView)) };
+        }
+        const u = Math.min(1, Math.max(0, (now - viewGlide.at) / viewGlide.seconds));
+        roostView = viewGlide.from + (viewGlide.to - viewGlide.from) * u * u * u * (u * (u * 6 - 15) + 10);
+        placeCamera(followPose, roostView);
     }
 
+    let camTarget: V3 | null = null;
+    let camVel: V3 = [0, 0, 0];
     /** A check's own camera (window.__game.roost.look): pictures of one thing up close; null gives the game its camera back. */
     let lookOverride: { pos: V3; look: V3; fov: number } | null = null;
     function placeCamera(f: CameraPose, k: number): void {
@@ -689,6 +710,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         else moves.place([START.pos[0], START.pos[1] + 0.02, START.pos[2]], START.yaw);
         lastSafe = { pos: childPos(), yaw: sim.ch.yaw };
         acc = 0;
+        camTarget = null;
         reached = false; away = false; calledOver = false; nuggetOut = false; followNotified = new Set(); lastQuiet = {};
         doneAt = null; endDismissed = false;
         hook = hookUpRoost(shell, { play }, { bank, places, seed: 'roost' });
@@ -721,6 +743,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     shell.startNote(words('copy-a.note'));
     shell.safeSpots.onReturn((spot) => {
         moves.place([spot.x, spot.y + 0.02, spot.z], spot.yaw);
+        camTarget = null;
     });
     shell.grownUpFacts(() => {
         const h = hook;
@@ -743,7 +766,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         jump: () => { jumpAsked = true; return true; },
         clickTrellis: () => { pendingClick = { kind: 'trellis', point: [-20.79, 1.5, -2.6] }; return true; },
         clickBarrel: () => { const b = sim.barrel!.pos; pendingClick = { kind: 'barrel', point: [b[0], b[1] + 0.5, b[2]] }; return true; },
-        place: (x: number, y: number, z: number, yaw = 0) => { moves.place([x, y + 0.02, z], yaw); return true; },
+        place: (x: number, y: number, z: number, yaw = 0) => { moves.place([x, y + 0.02, z], yaw); camTarget = null; return true; },
         tassel: () => input.tasselPressed(),
         screenOf: (x: number, y: number, z: number) => { const s = camera.camera!.worldToScreen(new Vec3(x, y, z)); return { x: s.x, y: s.y, z: s.z }; },
         gearling: (id: string) => { const v = gearlings.views.get(id); return v ? { pos: v.pos, where: v.where } : null; },

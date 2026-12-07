@@ -169,3 +169,27 @@ describe('a stand-in island\'s shape', () => {
         expect(Array.from(islandMesh(isle).positions)).toEqual(Array.from(m.positions));
     });
 });
+
+describe('a cloud sea made of a lesson\'s repeating tile', () => {
+    it('puts a square of tiles round the camera, each on the grid the drift has moved, stepping a whole tile at a time', async () => {
+        const { tilePlaces } = await import('../../src/core/sky/cloud-sea.ts');
+        const a = tilePlaces(10, 10, [0, 0], 100, 3);
+        expect(a).toHaveLength(9);
+        expect(a).toContainEqual([0, 0]);
+        expect(a).toContainEqual([-100, -100]);
+        expect(a).toContainEqual([100, 100]);
+        // a camera that moves a little within a tile doesn't move the tiles
+        expect(tilePlaces(40, 10, [0, 0], 100, 3)).toEqual(a);
+        // past half a tile, the square steps one tile; every tile still on the same grid
+        const b = tilePlaces(60, 10, [0, 0], 100, 3);
+        expect(b).toContainEqual([200, 0]);
+        for (const [x] of b) expect(((x % 100) + 100) % 100).toBe(0);
+        // the drift moves the grid, by less than a tile (the model repeats)
+        const c = tilePlaces(0, 0, [130, -20], 100, 3);
+        for (const [x, z] of c) {
+            expect(((x - 30) % 100 + 100) % 100).toBeCloseTo(0, 9);
+            expect(((z - 80) % 100 + 100) % 100).toBeCloseTo(0, 9);
+        }
+        expect(() => tilePlaces(0, 0, [0, 0], 0, 3)).toThrow(/wider than 0/);
+    });
+});

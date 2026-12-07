@@ -90,3 +90,27 @@ export function fallUniforms(state: CloudSeaState): Float32Array {
 export function heightAboveSea(state: CloudSeaState, p: V3): number {
     return p[1] - state.level;
 }
+
+/**
+ * Where to put the tiles of a cloud sea made of a repeating model (the drop-in for a lesson's cloud sea:
+ * learn-lp1-part2's "endless moving ground"): a square of `across` by `across` tiles, each `tile` metres wide,
+ * round the camera. The tiles sit on world places (so the clouds lie still in the world as the ferry goes over),
+ * moved by the clouds' drift; when the camera crosses a tile, the square steps one tile, so a tile always lands
+ * exactly where one was (the model must repeat at its edges). Returns the middle of each tile, (x, z).
+ */
+export function tilePlaces(cameraX: number, cameraZ: number, drift: readonly [number, number], tile: number, across: number): Array<readonly [number, number]> {
+    if (!(tile > 0)) throw new Error(`cloud sea: a tile must be wider than 0, got ${tile}`);
+    const n = Math.max(1, Math.floor(across));
+    const ox = drift[0] - Math.floor(drift[0] / tile) * tile;
+    const oz = drift[1] - Math.floor(drift[1] / tile) * tile;
+    const cx = Math.round((cameraX - ox) / tile);
+    const cz = Math.round((cameraZ - oz) / tile);
+    const half = (n - 1) / 2;
+    const out: Array<readonly [number, number]> = [];
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            out.push([(cx + i - Math.floor(half)) * tile + ox, (cz + j - Math.floor(half)) * tile + oz]);
+        }
+    }
+    return out;
+}

@@ -17,6 +17,8 @@ import {
 } from 'playcanvas';
 import type { GameClock } from '../../../library/rh-game-clock/index.ts';
 import type { DockingDaylightOptions } from '../../core/sky/daylight.ts';
+import type { ThreadGlow } from '../../core/sky/palette.ts';
+import type { ThreadShape } from '../../core/sky/threads.ts';
 import type { FallSpot } from '../../core/sky/cloud-sea.ts';
 import { fallColumn } from '../../core/sky/layout.ts';
 import { SkyModel, type SkyModelOptions, type SkyState, type SkyTier } from '../../core/sky/model.ts';
@@ -62,6 +64,11 @@ export interface Sky {
     setIslandSurface(kind: 'grey' | 'own'): void;
     /** A lesson's island model in a stand-in's place (same spot). */
     useIslandModel(id: string, model: Entity): void;
+    /** A lesson's cloud sea: a model repeating every `tile` metres, laid round the camera (see CloudSea.useTile). */
+    useCloudSeaTile(template: Entity, tile: number, across?: number, keepFar?: boolean): void;
+    /** A lesson's thread shape (how threads sag, sway and tangle), and the threads' glow once a look is approved. */
+    useThreadShape(shape: ThreadShape): void;
+    setThreadLook(look: Partial<ThreadGlow>): void;
     state(): SkyState & { readonly shown: boolean; readonly builtIslands: boolean };
     destroy(): void;
 }
@@ -165,6 +172,9 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
         setSlack: (id, v, s) => model.setSlack(id, v, s ?? 0, now()),
         setIslandSurface: (kind) => islands.setSurface(kind),
         useIslandModel: (id, m) => islands.useModel(id, m),
+        useCloudSeaTile: (template, tile, across = 7, keepFar = true) => sea.useTile(template, tile, across, keepFar, layer.id, root),
+        useThreadShape: (shape) => { threads.shape = shape; },
+        setThreadLook: (look) => { threads.look = { ...threads.look, ...look }; },
         state: () => ({ ...model.state(now()), shown, builtIslands: islands.builtLoaded() }),
         destroy() {
             app.off('prerender', draw);

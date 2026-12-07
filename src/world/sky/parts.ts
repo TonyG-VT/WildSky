@@ -9,9 +9,9 @@ import {
 import type { SkyFrame } from '../../core/sky/model.ts';
 import type { FarIsland } from '../../core/sky/islands.ts';
 import { islandMesh, wispOpacity, wispsFor, type Wisp } from '../../core/sky/islands.ts';
-import { fallUniforms, seaCentre } from '../../core/sky/cloud-sea.ts';
-import { THREAD_GLOW } from '../../core/sky/palette.ts';
-import { beadsOn, pointAlong, threadPoints, type ThreadSpec } from '../../core/sky/threads.ts';
+import { fallUniforms, seaCentre, tilePlaces } from '../../core/sky/cloud-sea.ts';
+import { THREAD_GLOW, type ThreadGlow } from '../../core/sky/palette.ts';
+import { beadsOn, pointAlong, THREAD_SHAPE, threadPoints, type ThreadShape, type ThreadSpec } from '../../core/sky/threads.ts';
 import { cards, cloudSea, DOME, GLOW_LINE, type ShaderPair } from './shaders.ts';
 
 /** How big the dome's own cosine edges of the sun's disc are (about a 1.6 degree disc, softened). */
@@ -125,8 +125,9 @@ export const SEA_LOOK: Record<'high' | 'low', SeaLook> = {
 
 export class CloudSea {
     readonly materials: ShaderMaterial[] = [];
-    private readonly layers: Array<{ entity: Entity; material: ShaderMaterial; up: number }> = [];
+    private readonly layers: Array<{ entity: Entity; material: ShaderMaterial; up: number; base: boolean }> = [];
     private readonly look: SeaLook;
+    private tiles: { root: Entity; clones: Entity[]; tile: number; across: number; keepFar: boolean } | null = null;
 
     constructor(device: GraphicsDevice, look: SeaLook, layer: number, parent: Entity) {
         this.look = look;
@@ -150,18 +151,45 @@ export class CloudSea {
             // the base with the sky's solid things, early; each layer above it in order, before anything else see-through
             made.mi.drawOrder = s.base ? 10 : i;
             made.entity.setLocalScale(look.radius, 1, look.radius);
-            this.layers.push({ entity: made.entity, material: m, up: s.up });
+            this.layers.push({ entity: made.entity, material: m, up: s.up, base: s.base });
             this.materials.push(m);
         });
     }
 
+    /**
+     * The drop-in for a lesson's cloud sea (learn-lp1-part2): a model that repeats at its edges, `tile` metres
+     * across, laid as `across` by `across` tiles round the camera on the clouds' level, moved by their drift. The
+     * code's own sea stays further out, a little lower, when `keepFar` (its upper layers go), or goes entirely.
+     */
+    useTile(template: Entity, tile: number, across: number, keepFar: boolean, layer: number, parent: Entity): void {
+        this.tiles?.root.destroy();
+        const root = new Entity('aw-sky-sea-tiles');
+        const clones: Entity[] = [];
+        for (let i = 0; i < across * across; i++) {
+            const c = template.clone() as Entity;
+            for (const r of c.findComponents('render') as RenderComponent[]) {
+                r.layers = [layer];
+                for (const mi of r.meshInstances) mi.cull = false;
+            }
+            root.addChild(c);
+            clones.push(c);
+        }
+        parent.addChild(root);
+        this.tiles = { root, clones, tile, across, keepFar };
+        for (const l of this.layers) l.entity.enabled = l.base && keepFar;
+    }
+
     update(f: SkyFrame, cameraX: number, cameraZ: number): void {
         const d = f.light;
+        if (this.tiles) {
+            const t = this.tiles;
+            tilePlaces(cameraX, cameraZ, f.cloudOffset, t.tile, t.across).forEach(([x, z], i) => t.clones[i]!.setLocalPosition(x, f.cloudSea.level, z));
+        }
         const [cx, cz] = seaCentre(cameraX, cameraZ, this.look.step);
         const falls = fallUniforms(f.cloudSea);
         const sunLight = [d.sunColour[0] * d.sunIntensity, d.sunColour[1] * d.sunIntensity, d.sunColour[2] * d.sunIntensity];
         for (const l of this.layers) {
-            l.entity.setLocalPosition(cx, f.cloudSea.level + l.up, cz);
+            l.entity.setLocalPosition(cx, f.cloudSea.level + l.up - (this.tiles ? 3 : 0), cz);
             const m = l.material;
             m.setParameter('aw_toSun', [...d.toSun]);
             m.setParameter('aw_sunLight', sunLight);
@@ -360,6 +388,10 @@ export const THREAD_POINTS = 220;
 
 export class Threads {
     readonly materials: ShaderMaterial[] = [];
+    /** How threads hang and sway (the drop-in for a lesson's thread shape: learn-urban-part10's sag). */
+    shape: ThreadShape = THREAD_SHAPE;
+    /** How threads glow (the drop-in for the approved look; placeholder until then). */
+    look: ThreadGlow = THREAD_GLOW;
     private readonly line: ShaderMaterial;
     private readonly beadMaterial: ShaderMaterial;
     private readonly mesh: Mesh;
@@ -414,20 +446,21 @@ export class Threads {
     update(f: SkyFrame): void {
         const d = f.light;
         const air = [d.haze[0], d.haze[1], d.haze[2], d.hazeDensity];
-        this.line.setParameter('aw_core', [...THREAD_GLOW.tautCore]);
-        this.line.setParameter('aw_halo', [...THREAD_GLOW.tautHalo]);
-        this.line.setParameter('aw_dark', display(THREAD_GLOW.slackCore));
+        const look = this.look;
+        this.line.setParameter('aw_core', [...look.tautCore]);
+        this.line.setParameter('aw_halo', [...look.tautHalo]);
+        this.line.setParameter('aw_dark', display(look.slackCore));
         this.line.setParameter('aw_air', air);
-        this.line.setParameter('aw_line', [THREAD_GLOW.corePx, THREAD_GLOW.haloPx, THREAD_GLOW.coreMetres, 0]);
-        this.beadMaterial.setParameter('aw_colour', [...THREAD_GLOW.bead]);
+        this.line.setParameter('aw_line', [look.corePx, look.haloPx, look.coreMetres, 0]);
+        this.beadMaterial.setParameter('aw_colour', [...look.bead]);
         this.beadMaterial.setParameter('aw_shade', [0, 0, 0]);
         this.beadMaterial.setParameter('aw_air', air);
-        this.beadMaterial.setParameter('aw_card', [THREAD_GLOW.beadPx, 0, 1, 0]);
+        this.beadMaterial.setParameter('aw_card', [look.beadPx, 0, 1, 0]);
         const out: [number, number, number] = [0, 0, 0];
         let bead = 0;
         f.threads.forEach(({ spec, light }, t) => {
             if (spec.id !== this.ids[t]) throw new Error(`threads: the drawing's thread ${t} is ${this.ids[t]}, the frame's is ${spec.id}`);
-            const p = threadPoints(spec, f.timeSec, THREAD_POINTS, this.scratch);
+            const p = threadPoints(spec, f.timeSec, THREAD_POINTS, this.scratch, this.shape);
             for (let i = 0; i < THREAD_POINTS; i++) {
                 const i0 = Math.max(0, i - 1);
                 const i1 = Math.min(THREAD_POINTS - 1, i + 1);

@@ -1,6 +1,7 @@
 // The sky, plugged into the game: made once at start (its shaders built behind the loading cover), its test place
 // "sky-view", and its test hooks under window.__game.sky. The places that show the sky (Copy A's roost, the
 // arrival) call `sky.show()` when they enter and `sky.hide()` when they leave, and set its controls.
+import { Entity, StandardMaterial } from 'playcanvas';
 import type { Shell } from '../../game/shell.ts';
 import { createSky, type Sky } from './sky.ts';
 import { createSkyView, DOCK_SECONDS } from './view.ts';
@@ -27,6 +28,18 @@ export async function mountSky(shell: Shell): Promise<Sky> {
         setVeil: (v: number, s?: number) => sky.setVeil(v, s),
         setSlack: (id: string, v: number, s?: number) => sky.setSlack(id, v, s),
         setIslandSurface: (kind: 'grey' | 'own') => sky.setIslandSurface(kind),
+        /** Checks the cloud sea's drop-in: a plain grey square tile in place of a lesson's model. */
+        dropInTile: (tile: number) => {
+            const m = new StandardMaterial();
+            m.diffuse.set(0.8, 0.8, 0.82);
+            m.update();
+            const t = new Entity('stand-in.cloud-tile');
+            t.addComponent('render', { type: 'plane', material: m, castShadows: false });
+            t.setLocalScale(tile, 1, tile);
+            sky.useCloudSeaTile(t, tile, 5, true);
+        },
+        /** For measuring what the sky costs: its drawing off (its light stays) or on again. */
+        drawn: (on: boolean) => { if (sky.shown()) sky.root.enabled = on; },
         view: {
             shots: () => view.shots(),
             shot: (name: string) => view.shot(name),

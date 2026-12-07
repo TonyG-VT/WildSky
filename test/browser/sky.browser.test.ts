@@ -100,6 +100,15 @@ describe('the sky in Chromium', () => {
         expect(await g('(g) => g.errors')).toEqual([]);
     });
 
+    it('takes a lesson\'s cloud sea in place of its own (the drop-in), with no errors', async () => {
+        await g(`(g) => { g.sky.view.at(0.2); }`);
+        const own = await picture();
+        await g('(g) => g.sky.dropInTile(120)');
+        const tiled = await picture();
+        expect(changedShare(own, tiled)).toBeGreaterThan(0.05);
+        expect(await g('(g) => g.errors')).toEqual([]);
+    });
+
     it('goes away when play leaves its place', async () => {
         await g(`(g) => g.go('shell-view')`);
         expect(await g('(g) => g.sky.state().shown')).toBe(false);

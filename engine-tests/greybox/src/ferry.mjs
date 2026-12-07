@@ -19,7 +19,7 @@ export const FERRY = {
     // the deck's outline (convex), seen from above: square-ish stern, straight sides, a pointed bow
     outline: [[-7.0, -2.1], [-6.7, -2.42], [-6.2, -2.5], [3.4, -2.5], [4.8, -2.15], [5.9, -1.5], [6.7, -0.7], [7.0, 0], [6.7, 0.7], [5.9, 1.5], [4.8, 2.15], [3.4, 2.5], [-6.2, 2.5], [-6.7, 2.42], [-7.0, 2.1]],
     rail: { h: 1.0, t: 0.12 },
-    keepIn: 2.2,                          // how high above what stands next to a rail its unseen keep-in reaches
+    keepIn: 5.0,                          // how high above what stands next to a rail its unseen keep-in reaches (its top out of any jump's reach)
     cabin: { x0: -6.52, x1: -2.52, z0: -1.5, z1: 1.5, wall: 0.12, ceiling: 2.3, door: [-1.3, -0.1], doorTop: 2.1 },
     helm: { top: 2.42, x0: -7.0, x1: -2.4 },
     stair: { z0: 1.3, z1: 2.38, treads: 8, run: 0.28 },
@@ -43,7 +43,8 @@ export function ferryParts() {
     P.push(hull('ferry.hull', [...F.outline.map(([x, z]) => [x, -0.3, z]), ...belly], opt({ col: null, tag: 'decor', colour: C.ferryDark })));
     P.push(hull('ferry.keel', [[-6.0, -2.3, -0.08], [-6.0, -2.3, 0.08], [-2.6, -2.3, -0.08], [-2.6, -2.3, 0.08], [-6.6, -3.5, 0], [-5.2, -3.3, 0.05]], opt({ col: null, tag: 'decor', colour: C.fin })));
     // the rails: a solid bulwark round the deck's edge, 1 m tall, with the gate's gap on the port side; the camera
-    // looks through them (thin). Over each, an unseen keep-in to 2.2 m, so no jump from a crate carries over it.
+    // looks through them (thin). Over each, an unseen keep-in to 5 m, so no jump (from a crate, the steps or the back
+    // deck) carries over it, and its top is out of reach (a lower one, 2.2 m, was a ledge a jump could land on).
     const n = F.outline.length;
     for (let i = 0; i < n; i++) {
         const a = F.outline[i], b = F.outline[(i + 1) % n];
@@ -111,11 +112,12 @@ export function ferryParts() {
     P.push(box('ferry.wheel-stand', [F.wheel.x - 0.15, H, F.wheel.z - 0.15], [F.wheel.x + 0.15, H + 0.95, F.wheel.z + 0.15], opt({ tag: 'wall', colour: C.ferryDark })));
     P.push(movePart(cyl('ferry.wheel', 0, 0, 0.55, -0.04, 0.04, opt({ col: null, tag: 'decor', colour: C.brass }), { sides: 16 }), (p) => [F.wheel.x + 0.18 + p[1], H + 1.15 + p[2], F.wheel.z + p[0]]));
     // on the foredeck: the horn on its post at the steps' foot, two crates and a coil of rope by the starboard rail
-    P.push(box('ferry.horn-post', [xb + 0.15, 0, 1.6], [xb + 0.27, 1.3, 1.72], opt({ tag: 'thin', group: 'thin', colour: C.ferryDark })));
+    // (beside the steps' foot, on their inboard side, so the way up them is clear)
+    P.push(box('ferry.horn-post', [xb + 0.05, 0, S.z0 - 0.2], [xb + 0.17, 1.3, S.z0 - 0.08], opt({ tag: 'thin', group: 'thin', colour: C.ferryDark })));
     P.push(cyl('ferry.horn', 0, 0, 0.16, 0, 0.5, opt({ col: null, tag: 'decor', colour: C.brass }), { r1: 0.05, sides: 12 }));
-    P[P.length - 1].faces = movePart({ faces: P[P.length - 1].faces }, (p) => [xb + 0.21 + p[1], 1.3 + p[2] * 0.4, 1.66 + p[0]]).faces;
+    P[P.length - 1].faces = movePart({ faces: P[P.length - 1].faces }, (p) => [xb + 0.11 + p[1], 1.3 + p[2] * 0.4, S.z0 - 0.14 + p[0]]).faces;
     P.push(box('ferry.crate.1', [0.9, 0, 1.55], [1.5, 0.6, 2.15], opt({ tag: 'wall', colour: C.wood })));
-    P.push(box('ferry.crate.2', [1.6, 0, 1.55], [2.2, 0.6, 2.15], opt({ tag: 'wall', colour: C.wood })));
+    P.push(box('ferry.crate.2', [1.5, 0, 1.55], [2.1, 0.6, 2.15], opt({ tag: 'wall', colour: C.wood })));
     P.push(cyl('ferry.rope', 3.0, 1.85, 0.33, 0, 0.22, opt({ tag: 'thin', group: 'thin', colour: C.canvas }), { sides: 12 }));
     // the bird at the bow, outside the rail (its head just over the rail's line, so the child looks out past it)
     P.push(hull('ferry.figurehead', [[6.9, -0.6, -0.3], [6.9, -0.6, 0.3], [6.9, 0.9, -0.25], [6.9, 0.9, 0.25], [8.2, 0.2, -0.15], [8.2, 0.2, 0.15], [8.0, 1.15, 0], [7.4, 1.25, 0], [7.6, -0.4, 0]], opt({ col: null, tag: 'decor', colour: C.brass })));
@@ -179,7 +181,7 @@ export const FERRY_SPOTS = {
     'ferry.cabin-door': { pos: [-1.6, 0, -0.7], yaw: -90, moves: ['walk'], what: 'in front of the cabin door' },
     'ferry.helm': { pos: [-3.7, FERRY.helm.top, 0.5], yaw: 90, moves: ['walk'], what: "the back deck by Gale's wheel (up the steps)" },
     'ferry.gale': { pos: [-3.5, FERRY.helm.top, -0.3], yaw: 90, moves: [], what: 'where Captain Gale stands, at the wheel, facing the bow' },
-    'ferry.crates': { pos: [1.55, 0.6, 1.85], yaw: 90, moves: ['mantle'], what: 'on the crates (climbed onto)' },
+    'ferry.crates': { pos: [1.5, 0.6, 1.85], yaw: 90, moves: ['mantle'], what: 'on the crates (climbed onto)' },
 };
 
 // ------------------------------------------------------------------------------------------------ the route

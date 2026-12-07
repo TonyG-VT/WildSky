@@ -42,7 +42,9 @@ export class GreyNav extends NavGrid {
         this.reads++;
         const P = this.pose();
         const x = this.cx(i), z = this.cz(j);
-        const top = band * 0.25 + 2.0, bottom = band * 0.25 - this.drop - 0.2;
+        // look down from just above the highest ledge a child can climb onto, not 2 m up: under a low roof (the
+        // ferry's cabin) a look from 2 m up starts above the roof and never sees the floor
+        const top = band * 0.25 + this.mantle[1] + 0.12, bottom = band * 0.25 - this.drop - 0.2;
         const hit = this.w.ray(tw2(P, [x, top, z]), tw2(P, [x, bottom, z]), this.mask);
         s = null;
         if (hit.hit) {
@@ -52,9 +54,12 @@ export class GreyNav extends NavGrid {
             const tilt = tiltOf(nl);
             let ok = tilt <= this.maxSlope + 0.5;
             if (ok) {
+                // the body from a step's height up: anything lower under it (a riser, a lip, a kerb) the controller
+                // steps over, so it doesn't stop the body fitting here
                 const rest = this.radius * (1 / Math.cos(tilt * Math.PI / 180) - 1);
-                const c = tw2(P, [x, y + this.skin * 2 + rest + 0.1 + this.height / 2, z]);
-                ok = this.w.depth(c, this.radius, this.height - 0.1, this.mask) <= 0.0005;
+                const L = this.stepUp - 0.02;
+                const c = tw2(P, [x, y + this.skin * 2 + rest + L + (this.height - L) / 2, z]);
+                ok = this.w.depth(c, this.radius, this.height - L, this.mask) <= 0.0005;
             }
             if (ok) {
                 const q = this.radius * 0.9;
@@ -174,7 +179,7 @@ export class GreyNav extends NavGrid {
             if (g !== null) pts[pts.length - 1] = { x: to.x, y: g, z: to.z, act: pts[pts.length - 1].act };
         }
         pts[0] = { x: from.x, y: from.y, z: from.z, act: 'start' };
-        return { corners: this.pull(pts), reachedGoal: last.i === gi && last.j === gj, reached: best !== startKey };
+        return { corners: this.pull(pts), reachedGoal: last.i === gi && last.j === gj && Math.abs(last.y - to.y) < 0.4, reached: best !== startKey };
     }
 }
 class MinHeap {
@@ -187,7 +192,7 @@ class MinHeap {
 export function islandNav(sim, { cell = 0.25 } = {}) {
     return new GreyNav(sim.w, { bounds: ISLAND_BOUNDS, cell, mask: CHAR_MASK & ~G.FERRY, links: linksOf(sim) });
 }
-export function ferryNav(sim, { cell = 0.1 } = {}) {
+export function ferryNav(sim, { cell = 0.15 } = {}) {
     return new GreyNav(sim.w, { pose: () => sim.ferryFrame.pose, bounds: { minX: -7.2, maxX: 7.2, minZ: -2.6, maxZ: 2.6 }, cell, mask: G.FERRY | G.THIN });
 }
 
@@ -327,6 +332,23 @@ export class Bot {
             else r = this.walkTo(p, { speed, tol: i === corners.length - 1 ? 0.22 : 0.3, yTol: 0.6 });
             legs.push({ act: c.act, to: p.map((v) => +v.toFixed(2)), ok: r.ok, t: +r.t.toFixed(2), why: r.why ?? null });
             if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs, at: this.ch.pos.map((v) => +v.toFixed(2)) };
+        }
+        return { ok: true, legs };
+    }
+
+    /** Finds a route on the ferry's deck (its own frame) and plays it while the ferry sails. */
+    goFerry(goal, { speed = WALK, nav } = {}) {
+        // (a mantle corner is walked into: the controller climbs onto it)
+        const sim = this.sim;
+        const here = sim.onBoard();
+        const res = nav.findPath({ x: here[0], y: here[1], z: here[2] }, { x: goal[0], y: goal[1], z: goal[2] }, { maxOpen: 200000 });
+        if (!res || !res.reachedGoal) return { ok: false, why: 'no route on deck' };
+        const legs = [];
+        for (let i = 0; i < res.corners.length; i++) {
+            const c = res.corners[i];
+            const r = this.walkTo([c.x, c.y, c.z], { frame: 'ferry', speed, tol: i === res.corners.length - 1 ? 0.2 : 0.3, yTol: 0.6 });
+            legs.push({ act: c.act, to: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), ok: r.ok, why: r.why ?? null });
+            if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs };
         }
         return { ok: true, legs };
     }

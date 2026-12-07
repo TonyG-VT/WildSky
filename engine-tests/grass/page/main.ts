@@ -293,6 +293,7 @@ async function main(): Promise<void> {
         clearTrails(): void { grass?.trails.clearAll(); },
         showGrass(v: boolean): void { if (grass) grass.root.enabled = v; },
         setDetail(v: number): void { grass?.setDetail(v); },
+        debugParts(o: { tall?: boolean; short?: boolean; shadows?: boolean }): void { grass?.debugParts(o); },
         windAt: (x: number, z: number) => grass?.wind.at(now, x, z) ?? null,
         /** Measuring mode: everything black and unlit except each Gearling, drawn in flat colours (see measure()). */
         measureMode: makeMeasureMode(app, frame, sun, ground, gearlings.map((g) => g.model), childMat, grass),

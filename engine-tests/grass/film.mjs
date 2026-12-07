@@ -61,11 +61,12 @@ if (want('jolt')) await film('jolt', '', () => {
 }, 8, (t) => { if (Math.abs(t - 1.0) < 1e-6) __grass.jolt(26, -20, 1.6, 3); });
 
 // the child comes near Wag, who is found: the grass opens round it
+// (the child stops beside it, so the camera behind the child sees it off to the right)
 if (want('found')) await film('found', '', () => {
     __grass.setTime(90);
-    __grass.stand(0.2, -12.5, 1.2, -17);
-    __grass.walk([{ x: 0.2, z: -12.5 }, { x: 0.9, z: -15.0 }], 1.0);
-}, 6, (t) => { if (Math.abs(t - 3.0) < 1e-6) __grass.part(1, 1.5, 2.5); });
+    __grass.stand(-0.4, -12.6, -0.1, -16);
+    __grass.walk([{ x: -0.4, z: -12.6 }, { x: 0.0, z: -15.6 }], 1.0);
+}, 7, (t) => { if (Math.abs(t - 3.4) < 1e-6) __grass.part(1, 1.5, 2.5); });
 
 // the field in the island's wind: gusts pressing streaks through it
 if (want('wind')) await film('wind', '', () => {

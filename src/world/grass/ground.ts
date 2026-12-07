@@ -8,7 +8,7 @@
 import { SHADERLANGUAGE_WGSL, type StandardMaterial } from 'playcanvas';
 
 /** The turf's colour (linear), close to the grass blades' own bases (grass.ts GRASS_COLOURS). */
-export const TURF = [0.05, 0.078, 0.02] as const;
+export const TURF = [0.07, 0.095, 0.036] as const;
 
 const diffusePS = /* wgsl */ `
 uniform material_diffuse: vec3f;

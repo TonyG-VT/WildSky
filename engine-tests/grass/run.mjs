@@ -319,3 +319,16 @@ if (ONLY.has('ripple')) {
     save();
     await browser.close();
 }
+
+// ------------------------------------------------------------------------------------------------ webkit (G1)
+if (ONLY.has('webkit')) {
+    const { browser, page, log, info } = await openPage({ browser: 'webkit', query: '?still=1' });
+    await page.evaluate(() => { __grass.setTime(30); __grass.stand(0.6, -15.2, -1, -20); });
+    await page.evaluate(() => __grass.frames(6));
+    await page.screenshot({ path: path.join(SHOTS, 'webkit-inside.png') });
+    const stats = await page.evaluate(() => __grass.stats());
+    report.webkit = { version: browser.version(), info, stats, pageErrors: log.pageErrors, consoleErrors: log.consoleErrors.slice(0, 5), outside: log.outside };
+    console.log('webkit', JSON.stringify({ version: browser.version(), deviceType: info.deviceType, isWebGPU: info.isWebGPU, failed: info.failed, planted: stats?.planted, errors: log.pageErrors.length + log.consoleErrors.length }));
+    save();
+    await browser.close();
+}

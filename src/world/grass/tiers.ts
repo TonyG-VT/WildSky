@@ -55,11 +55,11 @@ export const GRASS_TIERS: Readonly<Record<TierId, GrassTier>> = {
         far: 34,
         share: 0.16,
         reach: 62,
-        tallSegments: [8, 4, 2],
+        tallSegments: [6, 3, 2],
         shortSegments: [3, 1],
         tallBlades: [3, 2, 1],
         shortBlades: [3, 2],
-        meshAt: [12, 30],
+        meshAt: [10, 26],
         trailCell: 0.15,
         trailCells: 256
     },
@@ -74,11 +74,11 @@ export const GRASS_TIERS: Readonly<Record<TierId, GrassTier>> = {
         far: 20,
         share: 0.3,
         reach: 28,
-        tallSegments: [5, 3, 1],
+        tallSegments: [4, 3, 1],
         shortSegments: [2, 1],
-        tallBlades: [3, 2, 1],
+        tallBlades: [2, 2, 1],
         shortBlades: [2, 1],
-        meshAt: [9, 18],
+        meshAt: [8, 16],
         trailCell: 0.25,
         trailCells: 160
     }

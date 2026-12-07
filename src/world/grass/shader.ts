@@ -343,7 +343,8 @@ const endVS = /* wgsl */ `
         let awFine = awNoise(awRoot2 * 0.8 + vec2f(5.0, 9.0));
         let awTallF = select(0.0, 1.0, awTall);
         let awTipC = mix(uniform.aw_colLawn, uniform.aw_colTip, awTallF);
-        var awCol = mix(uniform.aw_colBase, awTipC, smoothstep(0.25, 1.0, awT));
+        // (a pressed blade lies with its whole length to the sun, so it shows mostly its lighter colour)
+        var awCol = mix(uniform.aw_colBase, awTipC, mix(smoothstep(0.25, 1.0, awT), 0.8, awPressed * 0.85));
         awCol = mix(awCol, uniform.aw_colDry * (0.6 + 0.4 * awT), smoothstep(0.55, 0.9, awPatch) * 0.45 * awTallF);
         awCol = awCol * mix(0.8, 1.18, awH2) * (0.9 + 0.2 * awFine);
         if (awStalk) {

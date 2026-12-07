@@ -25,12 +25,12 @@ import { TrailMap } from './trails.ts';
 
 /** The grass's colours, linear, from the long-grass pictures the user passed (engine-tests/grass/tools/ref-colours.mjs). */
 export const GRASS_COLOURS = {
-    root: [0.018, 0.028, 0.008],
-    base: [0.05, 0.08, 0.02],
-    tip: [0.16, 0.185, 0.055],
-    dry: [0.21, 0.18, 0.065],
-    lawnTip: [0.085, 0.13, 0.032],
-    seed: [0.32, 0.23, 0.085]
+    root: [0.024, 0.034, 0.015],
+    base: [0.066, 0.096, 0.036],
+    tip: [0.215, 0.245, 0.095],
+    dry: [0.28, 0.25, 0.11],
+    lawnTip: [0.11, 0.155, 0.05],
+    seed: [0.42, 0.33, 0.14]
 } as const;
 
 /** Radians a blade's foot leans: per unit of wind, the most the trails press it over, the ripple's, the flutter's. */
@@ -206,9 +206,11 @@ export class Grass {
 
         const m = this.material;
         m.name = 'aw-grass';
-        m.useMetalness = true;
-        m.metalness = 0;
-        m.gloss = 0.28;
+        // diffuse only: no specular or sky reflections to work out on every blade's pixels (the grass's own sheen
+        // on its tips, in its emission, gives the glancing highlight), so the dense long grass costs less to draw
+        m.useMetalness = false;
+        m.specular = new Color(0, 0, 0);
+        m.gloss = 0;
         m.diffuse = new Color(1, 1, 1);
         m.diffuseVertexColor = true;
         m.vertexColorGamma = false;
@@ -471,7 +473,7 @@ export class Grass {
             const keep = keepAt(t, d, detail);
             const n = keep <= 0 ? 0 : Math.min(g.full, Math.ceil(g.full * keep));
             g.mi.instancingCount = n;
-            g.mi.visible = n > 0;
+            g.mi.visible = n > 0 && !(g.tall ? this.debugHidden.tall : this.debugHidden.short);
             const meshes = g.tall ? this.meshes.tall : this.meshes.short;
             const which = Math.min(d < t.meshAt[0] ? 0 : d < t.meshAt[1] ? 1 : 2, meshes.length - 1);
             const mesh = meshes[which]!;
@@ -487,6 +489,17 @@ export class Grass {
         this.drawn = drawn;
         this.drawCalls = calls;
     }
+
+    /** For costing parts one at a time: draw only the tall (long grass) or short (lawn) groups, shadows on or off. */
+    debugParts(options: { tall?: boolean; short?: boolean; shadows?: boolean }): void {
+        for (const g of this.groups) {
+            const on = g.tall ? options.tall ?? true : options.short ?? true;
+            g.mi.visible = on;
+            g.mi.receiveShadow = options.shadows ?? true;
+        }
+        this.debugHidden = { tall: !(options.tall ?? true), short: !(options.short ?? true) };
+    }
+    private debugHidden = { tall: false, short: false };
 
     /** How pressed the grass is at a point now (for bots and checks). */
     sampleTrail(x: number, z: number): { strength: number; dirX: number; dirZ: number } {

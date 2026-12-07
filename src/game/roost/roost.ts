@@ -25,6 +25,8 @@ import { CAM_MASK, G, startMoves, STEP, type CameraPose, type V3 } from './moves
 import { makeRafi, STATION } from './rafi.ts';
 import { makeInput, type RoostInput } from './input.ts';
 import { buildRoostScene, BELLS, materialsOf, PERCHES } from './scene.ts';
+import { mountEndCard } from './end-card.ts';
+import { words } from '../../ui/words.ts';
 
 export const ROOST_PLACE = 'roost';
 
@@ -500,6 +502,15 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         follow(h.lesson.snapshot());
     }
 
+    // ---------- Copy A's closing card, a few seconds after Rafi's thanks
+    const endCard = mountEndCard({
+        say: (id, text) => shell.sound.sayWord(id, text),
+        explore: () => { endDismissed = true; },
+        title: () => { endDismissed = true; void shell.places.go('start').catch(() => undefined); }
+    });
+    let doneAt: number | null = null;
+    let endDismissed = false;
+
     // ---------- each frame of the roost
     function frame(dt: number): void {
         const h = hook;
@@ -584,6 +595,10 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         follow(snap);
         if (snap.phase === 'finding') for (const id of followNotified) if (!(snap.following as readonly string[]).includes(id) && snap.gearlings.find((g) => g.id === id)?.where === 'lost') followNotified.delete(id);
         showSoundPrompt(shell.sound.off() && (snap.phase === 'before' || snap.phase === 'dawn-count' || snap.phase === 'finding'));
+        if (snap.phase === 'done') {
+            doneAt ??= now;
+            if (!endDismissed && !endCard.shown() && now - doneAt > 4 && !snap.speech) endCard.show();
+        }
 
         // the characters
         updateTip(now);
@@ -616,7 +631,8 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
 
         // the camera: behind and above the child; near the roost while a count is on, the view of the whole roost
         const followPose = moves.cameraFor(Math.min(dt, 0.1), drawn, input.drag(), ch.task?.kind === 'push' ? sim.barrel!.centre() : null);
-        const counting = COUNTING.has(snap.phase) && dRoost < 5.5 && speed < 0.25 && !input.walking();
+        const inFront = p[2] > 0.3 && Math.abs(p[0] - 0.8) < 4.6;
+        const counting = COUNTING.has(snap.phase) && dRoost < 5.5 && inFront && speed < 0.25 && !input.walking();
         const wantRoost = now < frameRoostUntil || counting ? 1 : 0;
         if (input.walking()) frameRoostUntil = -1;
         roostView += (wantRoost - roostView) * (1 - Math.exp(-Math.min(dt, 0.1) / 0.35));
@@ -649,6 +665,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         lastSafe = { pos: childPos(), yaw: sim.ch.yaw };
         acc = 0;
         reached = false; away = false; calledOver = false; nuggetOut = false; followNotified = new Set(); lastQuiet = {};
+        doneAt = null; endDismissed = false;
         hook = hookUpRoost(shell, { play }, { bank, places, seed: 'roost' });
         const s = hook.lesson.snapshot();
         // a Gearling found before closing goes back to where it was found (the lesson saves followers as lost)
@@ -663,6 +680,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     }
     function leave(): void {
         active = false;
+        endCard.hide();
         root.enabled = false;
         sky?.hide();
         for (const a of ambience) a?.cancel?.();
@@ -673,7 +691,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     }
     shell.places.add({ id: ROOST_PLACE, enter, leave });
     shell.firstPlace(ROOST_PLACE);
-    shell.startNote('Copy A: Rafi\'s roost only. Stand-in models and voices.');
+    shell.startNote(words('copy-a.note'));
     shell.safeSpots.onReturn((spot) => {
         moves.place([spot.x, spot.y + 0.02, spot.z], spot.yaw);
     });
@@ -688,7 +706,7 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     shell.hook('roost', {
         state: () => {
             const h = hook;
-            return h ? { snapshot: h.lesson.snapshot(), child: { pos: childPos(), mode: sim.ch.mode, task: sim.ch.task?.kind ?? null }, boy: boy.clip(), marks: rafi.marksDrawn(), followers: gearlings.followers(), nuggetOut, tipped } : null;
+            return h ? { snapshot: h.lesson.snapshot(), child: { pos: childPos(), mode: sim.ch.mode, task: sim.ch.task?.kind ?? null }, boy: boy.clip(), marks: rafi.marksDrawn(), followers: gearlings.followers(), nuggetOut, tipped, endCard: endCard.shown() } : null;
         },
         touchables: () => touchablesOnScreen().map((t) => ({ ...t, screen: (() => { const s = camera.camera!.worldToScreen(new Vec3(t.at[0], t.at[1], t.at[2])); return { x: s.x, y: s.y, z: s.z }; })() })),
         press: (id: string) => press(id),

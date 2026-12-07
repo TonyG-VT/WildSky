@@ -25,7 +25,7 @@ export const PERCHES: readonly V3[] = [
 ];
 
 /** The bell bar's ten bells, where the grey box drew them over the roost's new top beam (its roostParts). */
-export const BELLS: readonly V3[] = Array.from({ length: 10 }, (_, i) => [-1.62 + i * 0.34 + (i >= 5 ? 0.08 : 0) - 0.04, 1.69, -0.34] as V3);
+export const BELLS: readonly V3[] = Array.from({ length: 10 }, (_, i) => [-1.62 + i * 0.34 + (i >= 5 ? 0.08 : 0) - 0.04, 1.86, -0.16] as V3);
 
 /** Grey parts the built pieces replace (each drawn once, by its built file), and the long grass's grey outline. */
 const REPLACED = /^(roost-frame\.|chalk-board\.|bakery\.|trellis$|trellis\.|dock\.|grass\.long$|roost\.bell|roost\.cover-roller|roost\.top-beam)/;
@@ -112,6 +112,12 @@ export function buildRoostScene(app: AppBase, models: Containers, physics: { bar
     for (const mi of (ground.render?.meshInstances ?? []) as MeshInstance[]) {
         const m = mi.material as StandardMaterial | null;
         if (m && m.name === 'greybox.grass') { m.diffuse.set(0.16, 0.2, 0.09); m.update(); }
+    }
+    // the grassy bank by the way in, the same turf (it reads near white too)
+    const bank = haven.findByName('way.bank') as Entity | null;
+    for (const mi of (bank?.render?.meshInstances ?? []) as MeshInstance[]) {
+        const m = mi.material as StandardMaterial | null;
+        if (m) { m.diffuse.set(0.19, 0.24, 0.11); m.update(); }
     }
     // the roost's deck in a weathered wood tone (the grey box's own is a pale stand-in)
     const deck = haven.findByName('roost.deck') as Entity | null;

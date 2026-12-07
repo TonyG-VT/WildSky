@@ -50,7 +50,14 @@ export const STAND_IN_WORDS = {
     'save.failed': 'The game couldn’t save just now. It will try again the next time it saves.',
     'save.off': 'The game can’t save on this computer, so what happens here won’t be kept.',
     'save.newer': 'A newer copy of the game saved on this computer. This copy won’t save over it, so what happens here won’t be kept.',
-    'save.read-failed': 'The game couldn’t open the saved game. Try again to pick up where you left off.'
+    'save.read-failed': 'The game couldn’t open the saved game. Try again to pick up where you left off.',
+
+    // Copy A (the copy-A lane): what this copy leaves out, under Start and on its closing card
+    'copy-a.note': 'Copy A: Rafi’s roost only, with stand-in models and stand-in voices.',
+    'copy-a.end.title': 'That’s the end of Copy A',
+    'copy-a.end.body': 'This copy is Rafi’s roost only. The ferry, the town and the windmill come in the next copies.',
+    'copy-a.end.explore': 'Keep exploring',
+    'copy-a.end.title-screen': 'Back to the title'
 } as const;
 
 export type WordId = keyof typeof STAND_IN_WORDS;

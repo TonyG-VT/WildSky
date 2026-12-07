@@ -118,15 +118,20 @@ export function makeRoostMachine(app: AppBase, parent: Entity, board: { entity: 
     }
 
     // ---------- the empty perches' glow (a soft warm light on the pad), and the key outlines (a help step)
+    // additive light: the picture's brightness is the glow (black adds nothing), so its edge fades softly
     const glowTex = canvasTexture(device, 128, 128, (g) => {
-        const r = g.createRadialGradient(64, 64, 6, 64, 64, 62);
-        r.addColorStop(0, 'rgba(255,255,255,0.85)');
-        r.addColorStop(0.55, 'rgba(255,255,255,0.35)');
-        r.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, 128, 128);
+        const r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        r.addColorStop(0, 'rgb(150,150,150)');
+        r.addColorStop(0.5, 'rgb(70,70,70)');
+        r.addColorStop(1, 'rgb(0,0,0)');
         g.fillStyle = r;
         g.fillRect(0, 0, 128, 128);
     });
-    const glowMat = textMaterial(glowTex, [1.0, 0.74, 0.32], 0.9, true);
+    const glowMat = textMaterial(glowTex, [1.0, 0.74, 0.32], 1.0, true);
+    glowMat.opacityMap = null;
+    glowMat.update();
     materials.push(glowMat);
     const glows = PERCHES.map((p, i) => {
         const e = quad(`glow.${i + 1}`, glowMat, 0.56, 0.56, root);
@@ -199,31 +204,39 @@ export function makeRoostMachine(app: AppBase, parent: Entity, board: { entity: 
     const bells = BELLS.map((b, i) => {
         const e = new Entity(`bell.${i + 1}`);
         e.addComponent('render', { type: 'cone', material: brass, castShadows: true });
-        e.setLocalScale(0.13, 0.15, 0.13);
+        e.setLocalScale(0.17, 0.13, 0.17);
         e.setLocalPosition(b[0], b[1], b[2]);
         root.addChild(e);
         const tex = numeralTexture(device, i + 1, '#f4f1e6', true);
         const m = textMaterial(tex, [0.96, 0.95, 0.9], 1.1);
         materials.push(m);
         const tag = quad(`bell.${i + 1}.numeral`, m, 0.15, 0.19, root);
-        tag.setLocalPosition(b[0], b[1] + 0.2, b[2] + 0.07);
+        tag.setLocalPosition(b[0], b[1] + 0.2, b[2] + 0.02);
         tag.setLocalEulerAngles(90, 0, 0);
         return { e, tag, swingAt: -10 };
     });
     const bar = new Entity('bell-bar');
     bar.addComponent('render', { type: 'box', material: brass, castShadows: true });
-    bar.setLocalScale(3.6, 0.04, 0.06);
-    bar.setLocalPosition(0, 1.78, -0.34);
+    bar.setLocalScale(3.6, 0.035, 0.035);
+    bar.setLocalPosition(0, 1.955, -0.16);
     root.addChild(bar);
     const beam = new Entity('bell-bar.beam');
     beam.addComponent('render', { type: 'box', material: plainMaterial([0.42, 0.29, 0.18]), castShadows: true });
     beam.setLocalScale(3.9, 0.14, 0.16);
     beam.setLocalPosition(0, 1.69, -0.34);
+    // the bar's two brackets on the beam
+    for (const x of [-1.85, 1.85]) {
+        const br = new Entity('bell-bar.bracket');
+        br.addComponent('render', { type: 'box', material: brass, castShadows: true });
+        br.setLocalScale(0.04, 0.24, 0.2);
+        br.setLocalPosition(x, 1.86, -0.24);
+        root.addChild(br);
+    }
     root.addChild(beam);
     const cord = new Entity('pull.cord');
     cord.addComponent('render', { type: 'cylinder', material: plainMaterial([0.86, 0.8, 0.66]), castShadows: false });
-    cord.setLocalScale(0.012, 0.6, 0.012);
-    cord.setLocalPosition(PULL[0], PULL[1] + 0.33, PULL[2]);
+    cord.setLocalScale(0.012, 0.85, 0.012);
+    cord.setLocalPosition(PULL[0], PULL[1] + 0.48, PULL[2]);
     root.addChild(cord);
     const handle = new Entity('pull');
     handle.addComponent('render', { type: 'capsule', material: brass, castShadows: true });

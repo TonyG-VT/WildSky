@@ -13,6 +13,9 @@ const speed = Number(opt('speed', '1'));
 const url = opt('url', `http://127.0.0.1:5417/?save=memory&speed=${speed}`);
 const out = opt('out', null);
 const order = opt('order', 'roof,barrel,grass').split(',');
+const shots = opt('shots', null);
+const every = Number(opt('every', '0'));
+if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu'] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const logs = [];
@@ -26,9 +29,19 @@ await page.addScriptTag({ content: readFileSync(new URL('./bot.js', import.meta.
 const t0 = Date.now();
 let result = null, failed = null;
 const phases = [];
+let shotN = 0, lastShot = Date.now();
 const watch = setInterval(async () => {
-    try { const p = await page.evaluate(() => window.__game.roost.state()?.snapshot?.phase); if (p && phases[phases.length - 1] !== p) phases.push(p); } catch { /* page busy */ }
-}, 500);
+    try {
+        const p = await page.evaluate(() => window.__game.roost.state()?.snapshot?.phase);
+        const changed = p && phases[phases.length - 1] !== p;
+        if (changed) phases.push(p);
+        if (shots && (changed || (every > 0 && Date.now() - lastShot > every * 1000))) {
+            lastShot = Date.now();
+            shotN++;
+            await page.screenshot({ path: `${shots}/${String(shotN).padStart(3, '0')}-${p}.png` });
+        }
+    } catch { /* page busy */ }
+}, 400);
 try {
     result = await page.evaluate((o) => window.__copyABot(o), { teleport: flag('teleport'), order, stuckAt: opt('stuck', null) });
 } catch (e) {

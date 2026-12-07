@@ -1,0 +1,155 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-bakery": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Walkable stone bakery with yard and trellis wing (Aetherwild game file)",
+      "record_sha256": "bd35d4a86a6b85bba270ef271f5ea0f36b09822d0ecbceda0c2cfb048a1e6c96",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:29.621Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-bakery/bakery.glb",
+          "role": "game-ready",
+          "bytes": 14208036,
+          "sha256": "772cfbafb6195c1ee2e907ca6513d76f1c448074449faf997f9ee45975777f5f",
+          "from": "studio:aetherwild/art/3d/m1/props/bakery/bakery.glb"
+        }
+      ]
+    },
+    "aw-barrel": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Open oak barrel with iron hoops and a rope loop (Aetherwild game file)",
+      "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:30.240Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-barrel/barrel.glb",
+          "role": "game-ready",
+          "bytes": 7499744,
+          "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+          "from": "studio:aetherwild/art/3d/m1/props/barrel/barrel.glb"
+        }
+      ]
+    },
+    "aw-chalk-board": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Chalk board on a post with a chalk tray and tin bucket (Aetherwild game file)",
+      "record_sha256": "05725a9f9f8125cc09182f28fb3541365a3923ea3713e535294d33eab9665c59",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:29.937Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-chalk-board/chalk-board.glb",
+          "role": "game-ready",
+          "bytes": 8594656,
+          "sha256": "ee71e393e4688bcda3957f052be4b67f2a400ebfd6b8e62788b35b628533bbec",
+          "from": "studio:aetherwild/art/3d/m1/props/chalk-board/chalk-board.glb"
+        }
+      ]
+    },
+    "aw-dock": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wooden dock with a crane, lamp post and mooring posts (Aetherwild game file)",
+      "record_sha256": "64c386e893bfb6987aacfea272fda79d9509256d9f50e76154c3e49f39dd99a4",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:30.393Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-dock/dock.glb",
+          "role": "game-ready",
+          "bytes": 10832832,
+          "sha256": "30fab4ae0548f01e638ef19ac8cded7b28219c6cb2e0f2ad0cb4f3b4f950fd75",
+          "from": "studio:aetherwild/art/3d/m1/props/dock/dock.glb"
+        }
+      ]
+    },
+    "aw-roost-frame": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wooden roost frame with ten perch spots (Aetherwild game file)",
+      "record_sha256": "c68c7d6267b8b30fe501f42f6490fd3fc26ed42409c05efcba13c5eb275b3536",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:29.786Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-roost-frame/roost-frame.glb",
+          "role": "game-ready",
+          "bytes": 8259152,
+          "sha256": "37d1bb181bd37b060f8b41be8cb1c4b593d17dec9dacc118553bb7cc78645d90",
+          "from": "studio:aetherwild/art/3d/m1/props/roost-frame/roost-frame.glb"
+        }
+      ]
+    },
+    "aw-trellis": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Brass-rung trellis ladder, 4.3 m tall (Aetherwild game file)",
+      "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:20:30.091Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-trellis/trellis.glb",
+          "role": "game-ready",
+          "bytes": 3317584,
+          "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09",
+          "from": "studio:aetherwild/art/3d/m1/props/trellis/trellis.glb"
+        }
+      ]
+    }
+  }
+}

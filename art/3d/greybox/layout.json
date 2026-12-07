@@ -1,0 +1,2642 @@
+{
+ "format": "aetherwild.greybox.layout/1",
+ "made_by": "engine-tests/greybox/tools/build.mjs",
+ "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
+ "files": {
+  "haven-greybox.glb": {
+   "bytes": 4478620,
+   "sha256": "baddfac73a241c9b5a689ce70146500bb604c19f4764f9e71139ca3a34602e42",
+   "parts": 721,
+   "collision_nodes": 430
+  },
+  "ferry-greybox.glb": {
+   "bytes": 251980,
+   "sha256": "53816cdfad5909fb5cd8abfe9b77efc2814beab45c3a8f57c9a78f9ef0b7d08b",
+   "parts": 106,
+   "collision_nodes": 71
+  }
+ },
+ "built_pieces": {
+  "aw-bakery": {
+   "version": "1.0.0",
+   "sha256": "772cfbafb6195c1ee2e907ca6513d76f1c448074449faf997f9ee45975777f5f"
+  },
+  "aw-barrel": {
+   "version": "1.0.0",
+   "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664"
+  },
+  "aw-chalk-board": {
+   "version": "1.0.0",
+   "sha256": "ee71e393e4688bcda3957f052be4b67f2a400ebfd6b8e62788b35b628533bbec"
+  },
+  "aw-dock": {
+   "version": "1.0.0",
+   "sha256": "30fab4ae0548f01e638ef19ac8cded7b28219c6cb2e0f2ad0cb4f3b4f950fd75"
+  },
+  "aw-roost-frame": {
+   "version": "1.0.0",
+   "sha256": "37d1bb181bd37b060f8b41be8cb1c4b593d17dec9dacc118553bb7cc78645d90"
+  },
+  "aw-trellis": {
+   "version": "1.0.0",
+   "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
+  }
+ },
+ "sizes": {
+  "island": {
+   "across_m": 150,
+   "outline": [
+    [
+     25,
+     -38
+    ],
+    [
+     27,
+     -12
+    ],
+    [
+     24.6,
+     -1.5
+    ],
+    [
+     24.4,
+     6,
+     1
+    ],
+    [
+     19,
+     6,
+     1
+    ],
+    [
+     19,
+     20,
+     1
+    ],
+    [
+     23.6,
+     20,
+     1
+    ],
+    [
+     23.2,
+     27
+    ],
+    [
+     22,
+     38
+    ],
+    [
+     8,
+     57
+    ],
+    [
+     -20,
+     65
+    ],
+    [
+     -55,
+     63
+    ],
+    [
+     -88,
+     51
+    ],
+    [
+     -110,
+     27
+    ],
+    [
+     -119,
+     -4
+    ],
+    [
+     -113,
+     -37
+    ],
+    [
+     -97,
+     -63
+    ],
+    [
+     -70,
+     -78
+    ],
+    [
+     -40,
+     -73
+    ],
+    [
+     -18,
+     -58
+    ],
+    [
+     2,
+     -45
+    ]
+   ],
+   "town_y": 0,
+   "underside_tip_y": -110
+  },
+  "hill": {
+   "c": [
+    -86,
+    -48
+   ],
+   "top": 9.5,
+   "h": 12,
+   "foot": 34,
+   "k0": 0.12,
+   "k1": 0.04
+  },
+  "mill": {
+   "c": [
+    -86,
+    -48
+   ],
+   "base": 12,
+   "r0": 4,
+   "rEave": 2.7,
+   "eave": 12.6,
+   "finial": 16,
+   "stone": 4,
+   "door": {
+    "w": 1.2,
+    "h": 2.2
+   },
+   "hub": {
+    "up": 13.2,
+    "out": 3.4
+   },
+   "sail": {
+    "len": 9,
+    "w": 1.8,
+    "turn": 20
+   },
+   "wheel": {
+    "r": 3.5,
+    "w": 0.9,
+    "axleUp": 3.3,
+    "c": [
+     -80.89999999999999,
+     15.3,
+     -47.5
+    ]
+   },
+   "spring": {
+    "c": [
+     -80,
+     -54.6
+    ],
+    "r": 1.5,
+    "rimUp": 6.9,
+    "mound": 4.6
+   },
+   "scaffold": {
+    "x0": -93.8,
+    "x1": -90,
+    "z0": -50.4,
+    "z1": -45.6,
+    "decks": [
+     3,
+     6
+    ]
+   },
+   "lean": 2.5
+  },
+  "channel": {
+   "points": [
+    [
+     -80.4,
+     -45
+    ],
+    [
+     -75,
+     -49.5
+    ],
+    [
+     -66,
+     -50.5
+    ],
+    [
+     -58,
+     -55.5
+    ],
+    [
+     -50,
+     -60
+    ],
+    [
+     -43,
+     -63.6
+    ],
+    [
+     -37.5,
+     -66.3
+    ],
+    [
+     -33.6,
+     -68.6
+    ],
+    [
+     -31.4,
+     -71.6
+    ]
+   ],
+   "water": 1.5,
+   "kerb": 0.4,
+   "kerbUp": 0.35,
+   "sink": 0.5
+  },
+  "way_in": {
+   "z0": 12,
+   "z1": 14,
+   "board": {
+    "x0": 18,
+    "x1": 22,
+    "y": 0,
+    "gap": [
+     19.6,
+     20.4
+    ],
+    "rail": 12
+   },
+   "notch": {
+    "x0": 19,
+    "x1": 21
+   },
+   "landing": {
+    "x0": 15.9,
+    "x1": 19
+   },
+   "crates": [
+    {
+     "x0": 14.7,
+     "x1": 15.9,
+     "top": 0.6
+    },
+    {
+     "x0": 13.5,
+     "x1": 14.7,
+     "top": 1.2
+    },
+    {
+     "x0": 12.3,
+     "x1": 13.5,
+     "top": 1.8
+    }
+   ],
+   "cratesZ": [
+    12,
+    14
+   ],
+   "rise": {
+    "top": 1.8,
+    "x0": 10.3,
+    "x1": 12.3,
+    "z0": 9,
+    "z1": 17
+   },
+   "arms": {
+    "n": [
+     9,
+     11
+    ],
+    "s": [
+     15,
+     17
+    ],
+    "x1": 19
+   },
+   "bank": {
+    "deg": 27,
+    "foot": 0,
+    "x0": 6.767301090090729
+   }
+  },
+  "spur": {
+   "x0": 21,
+   "x1": 25,
+   "z0": 10.5,
+   "z1": 15.5,
+   "y": 0
+  },
+  "pier": {
+   "x0": 25,
+   "x1": 30.62,
+   "z0": 11.6,
+   "z1": 14.4,
+   "top": 1.027,
+   "stairs": {
+    "x0": 24,
+    "x1": 25,
+    "z0": 12.05,
+    "z1": 13.95,
+    "rises": 4
+   }
+  },
+  "walls": {
+   "h": 1.2,
+   "t": 0.5,
+   "west": {
+    "x": -38.3,
+    "z0": -44,
+    "z1": 20.3,
+    "gate": [
+     7.6,
+     11.4
+    ]
+   },
+   "south": {
+    "z": 20.3,
+    "x0": -38.3,
+    "x1": 18.4,
+    "gate": [
+     -1.6,
+     1.6
+    ]
+   }
+  },
+  "square": {
+   "x0": -79,
+   "x1": -49,
+   "z0": -1,
+   "z1": 25
+  },
+  "bea": {
+   "stall": {
+    "x0": -65.5,
+    "x1": -62.5,
+    "z0": -1,
+    "z1": 0.6
+   },
+   "scale": [
+    -64,
+    0,
+    3.6
+   ],
+   "spot": [
+    -62.4,
+    0,
+    3.4
+   ]
+  },
+  "clock_tower": {
+   "c": [
+    -84.75,
+    8.75
+   ],
+   "w": 5,
+   "h": 30,
+   "clock": 20.5,
+   "door": "east"
+  },
+  "map_room": {
+   "c": [
+    -63,
+    30.5
+   ],
+   "w": 7,
+   "d": 6,
+   "h": 9,
+   "door": "north"
+  },
+  "house_kinds": {
+   "A": {
+    "w": 7,
+    "d": 5,
+    "eaves": 2.3,
+    "ridge": 5.2
+   },
+   "B": {
+    "w": 5,
+    "d": 6,
+    "eaves": 5.4,
+    "ridge": 8.5
+   },
+   "C": {
+    "r": 2.5,
+    "eaves": 4.2,
+    "ridge": 7.4
+   },
+   "D": {
+    "w": 8,
+    "d": 6,
+    "eaves": 5.6,
+    "ridge": 8.6
+   }
+  },
+  "houses": [
+   {
+    "id": "house.01",
+    "kind": "D",
+    "x": -64,
+    "z": -4,
+    "door": 0,
+    "doorOff": 2.9,
+    "note": "Bea's house: her stall is built against its front, its door beside the stall"
+   },
+   {
+    "id": "house.02",
+    "kind": "B",
+    "x": -54,
+    "z": -9.5,
+    "door": 0
+   },
+   {
+    "id": "house.03",
+    "kind": "A",
+    "x": -45.5,
+    "z": -8.5,
+    "door": 0
+   },
+   {
+    "id": "house.04",
+    "kind": "A",
+    "x": -45,
+    "z": -20,
+    "door": 90
+   },
+   {
+    "id": "house.05",
+    "kind": "B",
+    "x": -55,
+    "z": -18,
+    "door": 0
+   },
+   {
+    "id": "house.06",
+    "kind": "C",
+    "x": -86,
+    "z": 39,
+    "door": 180
+   },
+   {
+    "id": "house.07",
+    "kind": "D",
+    "x": -92,
+    "z": 26.5,
+    "door": 90
+   },
+   {
+    "id": "house.08",
+    "kind": "C",
+    "x": -78,
+    "z": 33.5,
+    "door": 180
+   },
+   {
+    "id": "house.09",
+    "kind": "B",
+    "x": -52,
+    "z": 36,
+    "door": 180
+   },
+   {
+    "id": "house.10",
+    "kind": "A",
+    "x": -24,
+    "z": 43.5,
+    "door": 180
+   },
+   {
+    "id": "house.11",
+    "kind": "D",
+    "x": -8.3,
+    "z": 47.3,
+    "door": 180
+   },
+   {
+    "id": "house.12",
+    "kind": "C",
+    "x": -106,
+    "z": -6,
+    "door": 90
+   },
+   {
+    "id": "house.13",
+    "kind": "A",
+    "x": -106,
+    "z": 22,
+    "door": 90
+   },
+   {
+    "id": "house.14",
+    "kind": "B",
+    "x": -97,
+    "z": 41,
+    "door": 45
+   },
+   {
+    "id": "house.15",
+    "kind": "A",
+    "x": -70,
+    "z": 45,
+    "door": 180
+   },
+   {
+    "id": "house.16",
+    "kind": "C",
+    "x": -57,
+    "z": 51,
+    "door": 180
+   },
+   {
+    "id": "house.17",
+    "kind": "D",
+    "x": -40,
+    "z": 50,
+    "door": 180
+   },
+   {
+    "id": "house.18",
+    "kind": "B",
+    "x": -18,
+    "z": 29,
+    "door": -90
+   },
+   {
+    "id": "house.19",
+    "kind": "A",
+    "x": -27,
+    "z": 27.5,
+    "door": 180
+   },
+   {
+    "id": "house.20",
+    "kind": "C",
+    "x": 6,
+    "z": 42,
+    "door": -135
+   },
+   {
+    "id": "house.21",
+    "kind": "D",
+    "x": -97,
+    "z": -2,
+    "door": 90
+   },
+   {
+    "id": "house.22",
+    "kind": "B",
+    "x": -22,
+    "z": -52,
+    "door": 180
+   },
+   {
+    "id": "house.23",
+    "kind": "A",
+    "x": -30,
+    "z": 16,
+    "door": 180
+   }
+  ],
+  "roost": {
+   "plaza": {
+    "x0": -5.5,
+    "x1": 5.5,
+    "z0": -5,
+    "z1": 4.2
+   },
+   "deck": {
+    "x0": -2.3,
+    "x1": 2.3,
+    "z0": -1.6,
+    "z1": 1
+   },
+   "longGrass": {
+    "x0": -10,
+    "x1": 10,
+    "z0": -27.5,
+    "z1": -12.5,
+    "r": 3
+   },
+   "rafi": [
+    2.6,
+    0,
+    0.6
+   ]
+  },
+  "paths": [
+   {
+    "name": "path.roost-south-gate",
+    "w": 2,
+    "pts": [
+     [
+      0,
+      4.2
+     ],
+     [
+      0,
+      12
+     ],
+     [
+      0,
+      20.3
+     ],
+     [
+      -2,
+      30
+     ],
+     [
+      -14,
+      38
+     ],
+     [
+      -34,
+      36
+     ],
+     [
+      -49,
+      27
+     ]
+    ]
+   },
+   {
+    "name": "path.roost-bakery",
+    "w": 2,
+    "pts": [
+     [
+      -5.5,
+      0.6
+     ],
+     [
+      -9,
+      1.4
+     ],
+     [
+      -13.2,
+      0.7
+     ],
+     [
+      -17.2,
+      0
+     ]
+    ]
+   },
+   {
+    "name": "path.roost-way-in",
+    "w": 2,
+    "pts": [
+     [
+      5.2,
+      3.2
+     ],
+     [
+      6.4,
+      7.6
+     ],
+     [
+      6.367301090090729,
+      13
+     ]
+    ]
+   },
+   {
+    "name": "path.roost-long-grass",
+    "w": 2,
+    "pts": [
+     [
+      -0.4,
+      -5
+     ],
+     [
+      -1,
+      -8.5
+     ],
+     [
+      -0.3,
+      -12.5
+     ]
+    ]
+   },
+   {
+    "name": "path.bakery-square",
+    "w": 2.4,
+    "pts": [
+     [
+      -6,
+      3.5
+     ],
+     [
+      -17,
+      8
+     ],
+     [
+      -27,
+      9.5
+     ],
+     [
+      -38.3,
+      9.5
+     ],
+     [
+      -49,
+      10
+     ]
+    ]
+   },
+   {
+    "name": "path.square-hill",
+    "w": 2,
+    "pts": [
+     [
+      -75,
+      -1
+     ],
+     [
+      -70,
+      -10
+     ],
+     [
+      -67,
+      -20
+     ],
+     [
+      -73,
+      -30
+     ],
+     [
+      -81,
+      -37
+     ],
+     [
+      -86,
+      -42.6
+     ]
+    ]
+   },
+   {
+    "name": "path.square-bridge",
+    "w": 2,
+    "pts": [
+     [
+      -79,
+      15
+     ],
+     [
+      -95,
+      14
+     ],
+     [
+      -108,
+      8
+     ],
+     [
+      -115,
+      3
+     ]
+    ]
+   },
+   {
+    "name": "path.square-maproom",
+    "w": 2,
+    "pts": [
+     [
+      -63,
+      25
+     ],
+     [
+      -63,
+      27.5
+     ]
+    ]
+   }
+  ],
+  "trees": [
+   [
+    -112,
+    12,
+    3.4
+   ],
+   [
+    -98,
+    18,
+    2.8
+   ],
+   [
+    -90,
+    -14,
+    3
+   ],
+   [
+    -30,
+    52,
+    3.2
+   ],
+   [
+    -21,
+    56,
+    2.6
+   ],
+   [
+    10,
+    52,
+    3
+   ],
+   [
+    -8,
+    -50,
+    3
+   ],
+   [
+    -28,
+    -60,
+    3.4
+   ],
+   [
+    -46,
+    -54,
+    2.8
+   ],
+   [
+    -62,
+    56,
+    3
+   ],
+   [
+    -108,
+    -16,
+    2.6
+   ],
+   [
+    17,
+    44,
+    2.6
+   ],
+   [
+    -112,
+    -28,
+    3.2
+   ],
+   [
+    -90,
+    46,
+    2.8
+   ],
+   [
+    -35,
+    60,
+    2.6
+   ],
+   [
+    20,
+    -30,
+    3.6,
+    "the old tree at the rim"
+   ]
+  ],
+  "orchard": {
+   "x0": 2,
+   "x1": 16,
+   "z0": 24,
+   "z1": 37,
+   "step": 4.4
+  },
+  "ferry": {
+   "length": 14,
+   "beam": 5,
+   "outline": [
+    [
+     -7,
+     -2.1
+    ],
+    [
+     -6.7,
+     -2.42
+    ],
+    [
+     -6.2,
+     -2.5
+    ],
+    [
+     3.4,
+     -2.5
+    ],
+    [
+     4.8,
+     -2.15
+    ],
+    [
+     5.9,
+     -1.5
+    ],
+    [
+     6.7,
+     -0.7
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     6.7,
+     0.7
+    ],
+    [
+     5.9,
+     1.5
+    ],
+    [
+     4.8,
+     2.15
+    ],
+    [
+     3.4,
+     2.5
+    ],
+    [
+     -6.2,
+     2.5
+    ],
+    [
+     -6.7,
+     2.42
+    ],
+    [
+     -7,
+     2.1
+    ]
+   ],
+   "rail": {
+    "h": 1,
+    "t": 0.12
+   },
+   "keepIn": 5,
+   "cabin": {
+    "x0": -6.52,
+    "x1": -2.52,
+    "z0": -1.5,
+    "z1": 1.5,
+    "wall": 0.12,
+    "ceiling": 2.3,
+    "door": [
+     -1.3,
+     -0.1
+    ],
+    "doorTop": 2.1
+   },
+   "helm": {
+    "top": 2.42,
+    "x0": -7,
+    "x1": -2.4
+   },
+   "stair": {
+    "z0": 1.3,
+    "z1": 2.38,
+    "treads": 8,
+    "run": 0.28,
+    "rise": 0.2688888888888889
+   },
+   "gate": {
+    "x0": 2,
+    "x1": 3.2,
+    "side": -1
+   },
+   "wheel": {
+    "x": -2.95,
+    "z": 0
+   },
+   "balloon": {
+    "c": [
+     -7.25,
+     6.7,
+     0
+    ],
+    "r": [
+     4.65,
+     1.7,
+     1.7
+    ]
+   },
+   "outrigger": {
+    "x": -2,
+    "out": 5.2,
+    "y": 0.55
+   },
+   "rotor": {
+    "r": 1,
+    "hub": 5.45
+   }
+  }
+ },
+ "route": {
+  "control": [
+   [
+    640,
+    30,
+    -360
+   ],
+   [
+    500,
+    24,
+    -270
+   ],
+   [
+    360,
+    16,
+    -150
+   ],
+   [
+    240,
+    9,
+    -45
+   ],
+   [
+    150,
+    4.5,
+    6.5
+   ],
+   [
+    90,
+    2.2,
+    8.85
+   ],
+   [
+    55,
+    1.2,
+    8.85
+   ],
+   [
+    32.5,
+    1.027,
+    8.85
+   ]
+  ],
+  "length_m": 733.2092,
+  "cruise_m_s": 3,
+  "hold_back_m": 95,
+  "slow_over_m": 22,
+  "bob": {
+   "heave": 0.12,
+   "hHz": 0.18,
+   "roll": 2,
+   "rHz": 0.15,
+   "pitch": 1,
+   "pHz": 0.11
+  },
+  "berth": {
+   "pos": [
+    32.5,
+    1.027,
+    8.85
+   ],
+   "heading": 270
+  },
+  "arrives_after_s_when_going_in_at_once": 251.7364
+ },
+ "spots": {
+  "ferry.bow": {
+   "pos": [
+    5.7,
+    0,
+    0
+   ],
+   "yaw": 90,
+   "moves": [
+    "walk"
+   ],
+   "what": "the bow rail: the child looks ahead the way the ferry flies",
+   "frame": "ferry"
+  },
+  "ferry.start": {
+   "pos": [
+    5.2,
+    0,
+    -0.4
+   ],
+   "yaw": 90,
+   "moves": [],
+   "what": "where the child stands at the start (the opening shot ends here)",
+   "frame": "ferry"
+  },
+  "ferry.foredeck": {
+   "pos": [
+    1,
+    0,
+    -0.6
+   ],
+   "yaw": 90,
+   "moves": [
+    "walk",
+    "run",
+    "jump"
+   ],
+   "what": "the open foredeck",
+   "frame": "ferry"
+  },
+  "ferry.gangway": {
+   "pos": [
+    2.6,
+    0,
+    -1.8
+   ],
+   "yaw": 0,
+   "moves": [
+    "walk"
+   ],
+   "what": "inside the gate, on the port side",
+   "frame": "ferry"
+  },
+  "ferry.cabin": {
+   "pos": [
+    -4.5,
+    0,
+    0
+   ],
+   "yaw": -90,
+   "moves": [
+    "walk"
+   ],
+   "what": "inside the cabin",
+   "frame": "ferry"
+  },
+  "ferry.cabin-door": {
+   "pos": [
+    -1.6,
+    0,
+    -0.7
+   ],
+   "yaw": -90,
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the cabin door",
+   "frame": "ferry"
+  },
+  "ferry.helm": {
+   "pos": [
+    -3.7,
+    2.42,
+    0.5
+   ],
+   "yaw": 90,
+   "moves": [
+    "walk"
+   ],
+   "what": "the back deck by Gale's wheel (up the steps)",
+   "frame": "ferry"
+  },
+  "ferry.gale": {
+   "pos": [
+    -3.5,
+    2.42,
+    -0.3
+   ],
+   "yaw": 90,
+   "moves": [],
+   "what": "where Captain Gale stands, at the wheel, facing the bow",
+   "frame": "ferry"
+  },
+  "ferry.crates": {
+   "pos": [
+    1.5,
+    0.6,
+    1.85
+   ],
+   "yaw": 90,
+   "moves": [
+    "mantle"
+   ],
+   "what": "on the crates (climbed onto)",
+   "frame": "ferry"
+  },
+  "dock.gate": {
+   "pos": [
+    30,
+    1.027,
+    12.3
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "on the pier, off the ferry's gate"
+  },
+  "dock.land-end": {
+   "pos": [
+    25.5,
+    1.027,
+    12.05
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the pier's land end, at the top of its stairs"
+  },
+  "dock.barrel-push": {
+   "pos": [
+    25.48,
+    1.027,
+    13.042
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "push"
+   ],
+   "what": "behind the barrel, pushing it along the pier",
+   "push": {
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "metres": 1
+   }
+  },
+  "dock.spur": {
+   "pos": [
+    22.6,
+    0,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the dock's spur, at the foot of the pier's stairs"
+  },
+  "way.boardwalk-east": {
+   "pos": [
+    21.3,
+    0,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the boardwalk's spur end, before the gap"
+  },
+  "way.boardwalk-west": {
+   "pos": [
+    18.9,
+    0,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "jump"
+   ],
+   "what": "over the plank gap"
+  },
+  "way.landing": {
+   "pos": [
+    17.2,
+    0,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the landing at the foot of the crates"
+  },
+  "way.crate-1": {
+   "pos": [
+    15.3,
+    0.6,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "mantle"
+   ],
+   "what": "on crate step 1 (0.6 m up)"
+  },
+  "way.crate-2": {
+   "pos": [
+    14.1,
+    1.2,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "mantle"
+   ],
+   "what": "on crate step 2 (1.2 m up)"
+  },
+  "way.crate-3": {
+   "pos": [
+    12.9,
+    1.8,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "mantle"
+   ],
+   "what": "on crate step 3 (1.8 m up)"
+  },
+  "way.rise-top": {
+   "pos": [
+    11.3,
+    1.8,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the top of the rise"
+  },
+  "way.bank-foot": {
+   "pos": [
+    5.5673,
+    0,
+    13
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "slide"
+   ],
+   "what": "the foot of the grassy bank, slid down"
+  },
+  "roost.front": {
+   "pos": [
+    0,
+    0,
+    1.8
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the roost, facing it"
+  },
+  "roost.plaza": {
+   "pos": [
+    -2.5,
+    0,
+    3.4
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the roost's plaza"
+  },
+  "roost.rafi": {
+   "pos": [
+    2.6,
+    0,
+    0.6
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [],
+   "what": "where Rafi stands (the built piece's anchor.rafi)",
+   "who": "rafi"
+  },
+  "roost.chalk-board": {
+   "pos": [
+    3.34,
+    0,
+    1.17
+   ],
+   "yaw": 165,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of Rafi's chalk board"
+  },
+  "grass.gearling-07": {
+   "pos": [
+    -2.5,
+    0,
+    -17.5
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in the long grass, where Gearling 07 hides"
+  },
+  "grass.gearling-08": {
+   "pos": [
+    1.5,
+    0,
+    -17
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in the long grass, where Gearling 08 hides"
+  },
+  "grass.gearling-09": {
+   "pos": [
+    2,
+    0,
+    -21
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in the long grass, where Gearling 09 hides"
+  },
+  "grass.gearling-10": {
+   "pos": [
+    -1.5,
+    0,
+    -21.5
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in the long grass, where Gearling 10 hides"
+  },
+  "grass.far-side": {
+   "pos": [
+    0,
+    0,
+    -27
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the long grass's far side"
+  },
+  "bakery.yard-gate": {
+   "pos": [
+    -17.2,
+    0.03,
+    0
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the yard's gate"
+  },
+  "bakery.door-out": {
+   "pos": [
+    -22,
+    0.15,
+    0
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "outside the bakery's door"
+  },
+  "bakery.inside": {
+   "pos": [
+    -25.2,
+    0.15,
+    -0.8
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "inside the bakery (walked into)"
+  },
+  "bakery.oven-front": {
+   "pos": [
+    -29.3,
+    0.15,
+    -1.4
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the cold oven"
+  },
+  "bakery.trellis-foot": {
+   "pos": [
+    -20.37,
+    0.03,
+    -2.6
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the trellis's foot in the yard"
+  },
+  "bakery.roof": {
+   "pos": [
+    -21.25,
+    3.611,
+    -2.6
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "climb"
+   ],
+   "what": "the stone top, up the trellis"
+  },
+  "bakery.trellis-top": {
+   "pos": [
+    -21.255,
+    3.611,
+    -2.6
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "on the stone top at the trellis, facing the edge to climb down"
+  },
+  "bakery.gearling-04": {
+   "pos": [
+    -21.535,
+    3.611,
+    -1.75
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "where Gearling 04 waits on the roof"
+  },
+  "bakery.gearling-05": {
+   "pos": [
+    -21.335,
+    3.611,
+    -3.4
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "where Gearling 05 waits on the roof"
+  },
+  "bakery.plum": {
+   "pos": [
+    -27.2,
+    0,
+    4
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [],
+   "what": "where Plum stands, outside the shop window",
+   "who": "plum"
+  },
+  "bakery.shop-front": {
+   "pos": [
+    -27.2,
+    0,
+    5.4
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the bakery's shop window"
+  },
+  "gate.south": {
+   "pos": [
+    0,
+    0,
+    20.3
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the south gate"
+  },
+  "gate.west": {
+   "pos": [
+    -38.3,
+    0,
+    9.5
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "the west gate, toward the square"
+  },
+  "square.middle": {
+   "pos": [
+    -64,
+    0,
+    12
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk",
+    "run"
+   ],
+   "what": "the middle of the square"
+  },
+  "square.bea": {
+   "pos": [
+    -62.4,
+    0,
+    3.4
+   ],
+   "yaw": -135,
+   "frame": "world",
+   "moves": [],
+   "what": "where Bea stands, at her scale",
+   "who": "bea"
+  },
+  "square.scale-front": {
+   "pos": [
+    -64,
+    0,
+    5.2
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of Bea's scale"
+  },
+  "square.well": {
+   "pos": [
+    -56,
+    0,
+    18.6
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "beside the well"
+  },
+  "tower.door": {
+   "pos": [
+    -81.05,
+    0,
+    8.75
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the clock tower's shut door"
+  },
+  "tower.orin": {
+   "pos": [
+    -80.45,
+    0,
+    10.95
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [],
+   "what": "where Orin stands, by the tower and his cart of bells",
+   "who": "orin"
+  },
+  "maproom.door": {
+   "pos": [
+    -63,
+    0,
+    26.3
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the map room's shut door"
+  },
+  "house.01.door": {
+   "pos": [
+    -61.1,
+    0,
+    0.2
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.01's shut door"
+  },
+  "house.02.door": {
+   "pos": [
+    -54,
+    0,
+    -5.3
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.02's shut door"
+  },
+  "house.03.door": {
+   "pos": [
+    -45.5,
+    0,
+    -4.8
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.03's shut door"
+  },
+  "house.04.door": {
+   "pos": [
+    -41.3,
+    0,
+    -20
+   ],
+   "yaw": 270,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.04's shut door"
+  },
+  "house.05.door": {
+   "pos": [
+    -55,
+    0,
+    -13.8
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.05's shut door"
+  },
+  "house.06.door": {
+   "pos": [
+    -86,
+    0,
+    35.3
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.06's shut door"
+  },
+  "house.07.door": {
+   "pos": [
+    -87.8,
+    0,
+    26.5
+   ],
+   "yaw": 270,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.07's shut door"
+  },
+  "house.08.door": {
+   "pos": [
+    -78,
+    0,
+    29.8
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.08's shut door"
+  },
+  "house.09.door": {
+   "pos": [
+    -52,
+    0,
+    31.8
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.09's shut door"
+  },
+  "house.10.door": {
+   "pos": [
+    -24,
+    0,
+    39.8
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.10's shut door"
+  },
+  "house.11.door": {
+   "pos": [
+    -8.3,
+    0,
+    43.1
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.11's shut door"
+  },
+  "house.12.door": {
+   "pos": [
+    -102.3,
+    0,
+    -6
+   ],
+   "yaw": 270,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.12's shut door"
+  },
+  "house.13.door": {
+   "pos": [
+    -102.3,
+    0,
+    22
+   ],
+   "yaw": 270,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.13's shut door"
+  },
+  "house.14.door": {
+   "pos": [
+    -94.0302,
+    0,
+    43.9698
+   ],
+   "yaw": 225,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.14's shut door"
+  },
+  "house.15.door": {
+   "pos": [
+    -70,
+    0,
+    41.3
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.15's shut door"
+  },
+  "house.16.door": {
+   "pos": [
+    -57,
+    0,
+    47.3
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.16's shut door"
+  },
+  "house.17.door": {
+   "pos": [
+    -40,
+    0,
+    45.8
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.17's shut door"
+  },
+  "house.18.door": {
+   "pos": [
+    -22.2,
+    0,
+    29
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.18's shut door"
+  },
+  "house.19.door": {
+   "pos": [
+    -27,
+    0,
+    23.8
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.19's shut door"
+  },
+  "house.20.door": {
+   "pos": [
+    3.3837,
+    0,
+    39.3837
+   ],
+   "yaw": 45,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.20's shut door"
+  },
+  "house.21.door": {
+   "pos": [
+    -92.8,
+    0,
+    -2
+   ],
+   "yaw": 270,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.21's shut door"
+  },
+  "house.22.door": {
+   "pos": [
+    -22,
+    0,
+    -56.2
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.22's shut door"
+  },
+  "house.23.door": {
+   "pos": [
+    -30,
+    0,
+    12.3
+   ],
+   "yaw": 360,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of house.23's shut door"
+  },
+  "hill.path": {
+   "pos": [
+    -73,
+    5.7778,
+    -30
+   ],
+   "yaw": -45,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "halfway up the hill's path"
+  },
+  "mill.door": {
+   "pos": [
+    -86,
+    12,
+    -42.8
+   ],
+   "yaw": 180,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the windmill's shut door, on the hilltop"
+  },
+  "mill.scaffold-foot": {
+   "pos": [
+    -95.2,
+    11.9422,
+    -48
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "beside Mara's scaffold"
+  },
+  "mill.mara": {
+   "pos": [
+    -91.9,
+    18,
+    -48
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [],
+   "what": "where Mara works, on the scaffold's upper deck",
+   "who": "mara"
+  },
+  "mill.wheel-view": {
+   "pos": [
+    -77.5,
+    11.9045,
+    -44
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "beside the water wheel"
+  },
+  "mill.spring-view": {
+   "pos": [
+    -85,
+    11.9998,
+    -56.5
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "below the spring's mound"
+  },
+  "water.channel-side": {
+   "pos": [
+    -52.4767,
+    0.2922,
+    -55.2172
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "beside the channel"
+  },
+  "water.fall-rim": {
+   "pos": [
+    -34.8871,
+    0,
+    -64.3048
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "near the rim where the water falls over"
+  },
+  "bridge.footing-front": {
+   "pos": [
+    -112.6,
+    0,
+    1.6
+   ],
+   "yaw": -90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in front of the bridge's stone footing (the bridge is a later copy)"
+  },
+  "orchard": {
+   "pos": [
+    9,
+    0,
+    30.2
+   ],
+   "yaw": 0,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "in the orchard"
+  },
+  "old-tree": {
+   "pos": [
+    17.5,
+    -1.9046,
+    -27
+   ],
+   "yaw": 90,
+   "frame": "world",
+   "moves": [
+    "walk"
+   ],
+   "what": "under the old tree at the rim"
+  }
+ },
+ "places": {
+  "island": {
+   "lo": [
+    -119.0572,
+    -110,
+    -78.4432
+   ],
+   "hi": [
+    27.5876,
+    12,
+    65.4499
+   ]
+  },
+  "way-in": {
+   "lo": [
+    6.7673,
+    -14,
+    9
+   ],
+   "hi": [
+    25,
+    1.8,
+    17
+   ]
+  },
+  "dock": {
+   "lo": [
+    24,
+    -6,
+    11.6
+   ],
+   "hi": [
+    31.563,
+    4.9982,
+    16.5592
+   ]
+  },
+  "walls": {
+   "lo": [
+    -38.65,
+    -0.3,
+    -44
+   ],
+   "hi": [
+    18.4,
+    1.6,
+    20.65
+   ]
+  },
+  "roost": {
+   "lo": [
+    -2.3,
+    -0.05,
+    -1.6
+   ],
+   "hi": [
+    4.0006,
+    1.8,
+    1
+   ]
+  },
+  "bakery": {
+   "lo": [
+    -32.95,
+    -0.05,
+    -4.7285
+   ],
+   "hi": [
+    -17,
+    7,
+    3.3285
+   ]
+  },
+  "long-grass": {
+   "lo": [
+    -10,
+    0,
+    -27.5
+   ],
+   "hi": [
+    10,
+    0.55,
+    -12.5
+   ]
+  },
+  "square": {
+   "lo": [
+    -78.08,
+    -0.6,
+    -1
+   ],
+   "hi": [
+    -49.92,
+    6,
+    24.08
+   ]
+  },
+  "clock-tower": {
+   "lo": [
+    -87.45,
+    -0.3,
+    2.05
+   ],
+   "hi": [
+    -79.45,
+    31.6,
+    12.35
+   ]
+  },
+  "map-room": {
+   "lo": [
+    -66.8,
+    -0.3,
+    26.9
+   ],
+   "hi": [
+    -59.2,
+    11.4,
+    33.8
+   ]
+  },
+  "house.01": {
+   "lo": [
+    -68.4,
+    -0.3,
+    -7.4
+   ],
+   "hi": [
+    -59.6,
+    9.4,
+    -0.6
+   ]
+  },
+  "house.02": {
+   "lo": [
+    -56.9,
+    -0.3,
+    -12.9
+   ],
+   "hi": [
+    -51.1,
+    9.3,
+    -6.1
+   ]
+  },
+  "house.03": {
+   "lo": [
+    -49.4,
+    -0.3,
+    -11.4
+   ],
+   "hi": [
+    -41.6,
+    6,
+    -5.6
+   ]
+  },
+  "house.04": {
+   "lo": [
+    -47.9,
+    -0.3,
+    -23.9
+   ],
+   "hi": [
+    -42.1,
+    6,
+    -16.1
+   ]
+  },
+  "house.05": {
+   "lo": [
+    -57.9,
+    -0.3,
+    -21.4
+   ],
+   "hi": [
+    -52.1,
+    9.3,
+    -14.6
+   ]
+  },
+  "house.06": {
+   "lo": [
+    -88.9,
+    -0.3,
+    36.1441
+   ],
+   "hi": [
+    -83.1,
+    7.4,
+    41.8559
+   ]
+  },
+  "house.07": {
+   "lo": [
+    -95.4,
+    -0.3,
+    22.1
+   ],
+   "hi": [
+    -88.6,
+    9.4,
+    30.9
+   ]
+  },
+  "house.08": {
+   "lo": [
+    -80.9,
+    -0.3,
+    30.6441
+   ],
+   "hi": [
+    -75.1,
+    7.4,
+    36.3559
+   ]
+  },
+  "house.09": {
+   "lo": [
+    -54.9,
+    -0.3,
+    32.6
+   ],
+   "hi": [
+    -49.1,
+    9.3,
+    39.4
+   ]
+  },
+  "house.10": {
+   "lo": [
+    -27.9,
+    -0.3,
+    40.6
+   ],
+   "hi": [
+    -20.1,
+    6,
+    46.4
+   ]
+  },
+  "house.11": {
+   "lo": [
+    -12.7,
+    -0.3,
+    43.9
+   ],
+   "hi": [
+    -3.9,
+    9.4,
+    50.7
+   ]
+  },
+  "house.12": {
+   "lo": [
+    -108.9,
+    -0.3,
+    -8.8559
+   ],
+   "hi": [
+    -103.1,
+    7.4,
+    -3.1441
+   ]
+  },
+  "house.13": {
+   "lo": [
+    -108.9,
+    -0.3,
+    18.1
+   ],
+   "hi": [
+    -103.1,
+    6,
+    25.9
+   ]
+  },
+  "house.14": {
+   "lo": [
+    -101.4548,
+    -0.3,
+    36.5452
+   ],
+   "hi": [
+    -92.5452,
+    9.3,
+    45.4548
+   ]
+  },
+  "house.15": {
+   "lo": [
+    -73.9,
+    -0.3,
+    42.1
+   ],
+   "hi": [
+    -66.1,
+    6,
+    47.9
+   ]
+  },
+  "house.16": {
+   "lo": [
+    -59.9,
+    -0.3,
+    48.1441
+   ],
+   "hi": [
+    -54.1,
+    7.4,
+    53.8559
+   ]
+  },
+  "house.17": {
+   "lo": [
+    -44.4,
+    -0.3,
+    46.6
+   ],
+   "hi": [
+    -35.6,
+    9.4,
+    53.4
+   ]
+  },
+  "house.18": {
+   "lo": [
+    -21.4,
+    -0.3,
+    26.1
+   ],
+   "hi": [
+    -14.6,
+    9.3,
+    31.9
+   ]
+  },
+  "house.19": {
+   "lo": [
+    -30.9,
+    -0.3,
+    24.6
+   ],
+   "hi": [
+    -23.1,
+    6,
+    30.4
+   ]
+  },
+  "house.20": {
+   "lo": [
+    3.1,
+    -0.3,
+    39.1441
+   ],
+   "hi": [
+    8.9,
+    7.4,
+    44.8559
+   ]
+  },
+  "house.21": {
+   "lo": [
+    -100.4,
+    -0.3,
+    -6.4
+   ],
+   "hi": [
+    -93.6,
+    9.4,
+    2.4
+   ]
+  },
+  "house.22": {
+   "lo": [
+    -24.9,
+    -0.3,
+    -55.4
+   ],
+   "hi": [
+    -19.1,
+    9.3,
+    -48.6
+   ]
+  },
+  "house.23": {
+   "lo": [
+    -33.9,
+    -0.3,
+    13.1
+   ],
+   "hi": [
+    -26.1,
+    6,
+    18.9
+   ]
+  },
+  "windmill": {
+   "lo": [
+    -95.2823,
+    9.5,
+    -59.1301
+   ],
+   "hi": [
+    -75.4,
+    33.9699,
+    -43.7
+   ]
+  },
+  "water": {
+   "lo": [
+    -81.1854,
+    -130.25,
+    -76.6249
+   ],
+   "hi": [
+    -25.9367,
+    18,
+    -44.16
+   ]
+  },
+  "trees": {
+   "lo": [
+    -115.4,
+    -3.0385,
+    -63.3148
+   ],
+   "hi": [
+    23.6,
+    8.313,
+    62.5348
+   ]
+  },
+  "bridge": {
+   "lo": [
+    -118.8,
+    -0.4,
+    0
+   ],
+   "hi": [
+    -114.8,
+    0.7,
+    3.2
+   ]
+  },
+  "islet": {
+   "lo": [
+    36,
+    -22,
+    -28
+   ],
+   "hi": [
+    44,
+    -11.5,
+    -20
+   ]
+  }
+ }
+}

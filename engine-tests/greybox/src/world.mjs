@@ -1,0 +1,207 @@
+// world.mjs: the grey box as colliders, on the movement proof's own physics adapter and controller (imported
+// unchanged from engine-tests/movement/src): the island as static colliders, the ferry's parts under its ride
+// frame, the barrel, the trellis. Adds what the island needs that the proof's course didn't: a triangle-mesh ground
+// (the rolling island and its hill), and sliding down the grassy bank (a surface tagged 'slide').
+import { AmmoWorld, G } from '../../movement/src/ammo-world.mjs';
+import { Controller } from '../../movement/src/controller.mjs';
+import { RideFrame, WORLD_FRAME } from '../../movement/src/frames.mjs';
+import { Barrel } from '../../movement/src/course.mjs';
+import { toWorld, toLocal, dirToWorld, normH, dot, headingOf, headingOfQ, wrapDeg, lerp, DEG, qYaw } from '../../movement/src/math.mjs';
+import { havenParts, BAKERY, PIER } from './layout.mjs';
+import { ferryParts, ferryMotion, FERRY } from './ferry.mjs';
+import { spotsOf } from './spots.mjs';
+
+export const STEP = 1 / 60;
+export const GROUPS = { static: G.STATIC, thin: G.THIN, ferry: G.FERRY, trellis: G.TRELLIS, dock: G.DOCK };
+
+export class GreyWorld extends AmmoWorld {
+    /** A static triangle mesh (the ground): concave, never moved. */
+    trimesh(tris) {
+        const A = this.A;
+        const m = new A.btTriangleMesh(true, false);
+        const a = new A.btVector3(0, 0, 0), b = new A.btVector3(0, 0, 0), c = new A.btVector3(0, 0, 0);
+        for (const [p, q, r] of tris) {
+            a.setValue(p[0], p[1], p[2]); b.setValue(q[0], q[1], q[2]); c.setValue(r[0], r[1], r[2]);
+            m.addTriangle(a, b, c, false);
+        }
+        const s = new A.btBvhTriangleMeshShape(m, true, true);
+        s.setMargin(0.001);
+        this.keep = this.keep ?? [];
+        this.keep.push(m);
+        return s;
+    }
+}
+
+/** Unique points of a part's faces. */
+export function partPoints(p) {
+    const out = [], seen = new Set();
+    for (const f of p.faces) for (const q of f) { const k = q.map((v) => v.toFixed(5)).join(','); if (!seen.has(k)) { seen.add(k); out.push(q); } }
+    return out;
+}
+export function partTris(p) {
+    const tris = [];
+    for (const f of p.faces) for (let i = 1; i < f.length - 1; i++) tris.push([f[0], f[i], f[i + 1]]);
+    return tris;
+}
+
+/** The trellis the controller climbs, at the bakery's trellis mount (the M1 piece's place.trellis). */
+export function trellisOf() {
+    const pose = { pos: BAKERY.trellis.pos.slice(), rot: qYaw(BAKERY.trellis.yaw) };
+    return { name: 'trellis', pose, face: dirToWorld(pose, [0, 0, 1]), top: 3.61088 - BAKERY.trellis.pos[1], width: 0.5 };
+}
+
+/**
+ * Builds every collider of the grey box into a GreyWorld. Returns { parts, ids, colliderFrame, trellis, gateIds }.
+ * Ferry parts are kinematic and belong to the ride frame 'ferry'.
+ */
+export function buildColliders(world, parts, { trellis, ferryPose }) {
+    const colliderFrame = new Map();
+    const ids = new Map();
+    const gateIds = [];
+    for (const p of parts) {
+        if (!p.col) continue;
+        const group = GROUPS[p.tag === 'trellis' || p.tag === 'trellis-rail' ? 'trellis' : p.group] ?? G.STATIC;
+        let info = p.info ?? {};
+        if (p.tag === 'trellis' || p.tag === 'trellis-rail') info = { ...info, trellis };
+        if (p.tag === 'roof') info = { ...info, roofOf: trellis };
+        let shape;
+        if (p.col === 'trimesh') shape = world.trimesh(partTris(p));
+        else shape = world.hull(partPoints(p));
+        const onFerry = p.frame === 'ferry';
+        const pose = onFerry ? ferryPose : { pos: [0, 0, 0], rot: [0, 0, 0, 1] };
+        const id = world.add(shape, { pos: pose.pos, rot: pose.rot, group, tag: p.tag, kinematic: onFerry, info: { ...info, part: p.name, place: p.place } });
+        ids.set(p.name, id);
+        if (onFerry) colliderFrame.set(id, 'ferry');
+        if (p.tag === 'gate') gateIds.push(id);
+    }
+    return { colliderFrame, ids, gateIds };
+}
+
+// ------------------------------------------------------------------------------------------------ the controller
+/** The movement proof's controller, plus sliding down a surface tagged 'slide' (the grassy bank): walking down it
+ * starts a slide that speeds up with the slope (less a little friction) and can be steered a little across it, and
+ * runs out on the flat at its foot. Walking up it is ordinary walking (its slope is under 35 degrees). */
+export class GreyController extends Controller {
+    constructor(world, opts = {}) {
+        super(world, opts);
+        this.o.slideMax = opts.slideMax ?? 4.2;
+        this.o.slideFriction = opts.slideFriction ?? 0.22;
+        this.o.slideSteer = opts.slideSteer ?? 1.2;
+        this.o.slideRunOut = opts.slideRunOut ?? 7;      // m/s2 of slowing on the flat after a slide
+        this.sliding = false;
+        this.slideV = 0;
+        this.runOut = null;
+    }
+    stepGround(dt, input, wish) {
+        const tag = this.w.tagOf(this.groundId);
+        const ws = Math.hypot(wish[0], wish[1]);
+        if (tag === 'slide' && !input.jump) {
+            const n = this.groundNormal;
+            const fall = normH([n[0], 0, n[2]]);
+            const tilt = Math.acos(Math.max(-1, Math.min(1, n[1])));
+            const wdir = ws > 0.05 ? [wish[0] / ws, 0, wish[1] / ws] : null;
+            const down = wdir ? dot(wdir, fall) : 0;
+            if (this.sliding || down > 0.5) {
+                if (!this.sliding) { this.sliding = true; this.slideV = Math.max(ws * Math.max(0, down), 0.8); this.log('slide', { tiltDeg: +(tilt / DEG).toFixed(2) }); }
+                const g = this.o.gravity;
+                this.slideV = Math.min(this.o.slideMax, this.slideV + g * (Math.sin(tilt) - this.o.slideFriction * Math.cos(tilt)) * dt);
+                let side = [0, 0];
+                if (wdir) { const along = dot(wdir, fall); side = [(wdir[0] - fall[0] * along) * this.o.slideSteer, (wdir[2] - fall[2] * along) * this.o.slideSteer]; }
+                wish = [fall[0] * this.slideV + side[0], fall[2] * this.slideV + side[1]];
+                input = { ...input, yaw: headingOf(fall[0], fall[2]) };
+                this.runOut = { dir: fall.slice() };
+            }
+        } else if (this.sliding) {
+            // off the bank: run out along the way it slid, slowing, until the walk takes over
+            this.sliding = false;
+            this.log('slide-end', { v: +this.slideV.toFixed(3) });
+        }
+        if (!this.sliding && this.runOut && this.slideV > 0) {
+            this.slideV = Math.max(0, this.slideV - this.o.slideRunOut * dt);
+            const d = this.runOut.dir;
+            const keep = Math.max(this.slideV, 0);
+            if (keep > ws) wish = [d[0] * keep, d[2] * keep];
+            if (this.slideV <= 0 || keep <= ws) { this.runOut = null; this.slideV = 0; }
+        }
+        super.stepGround(dt, input, wish);
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ the sim
+/**
+ * The whole grey box on a fixed physics step: the island, the ferry on its route (or at the berth), the barrel,
+ * the child's controller. built: data/built-pieces.json; barrelGlb: the aw-barrel file read with readGlb.
+ */
+export class GreySim {
+    constructor(Ammo, { built, barrelGlb, ferry = { docked: true }, controller = {}, parts = null } = {}) {
+        this.w = new GreyWorld(Ammo);
+        this.trellis = trellisOf();
+        this.motion = ferryMotion(ferry);
+        this.ferryFrame = new RideFrame('ferry', this.motion, { minX: -7.2, maxX: 8.4, minZ: -2.6, maxZ: 2.6 });
+        this.parts = parts ?? [...havenParts(built), ...ferryParts()];
+        const r = buildColliders(this.w, this.parts, { trellis: this.trellis, ferryPose: this.ferryFrame.pose });
+        Object.assign(this, r);
+        this.ferryIds = [...this.colliderFrame.keys()];
+        // the barrel on the pier, at its spot (the built dock's spot.barrel)
+        this.barrel = barrelGlb ? new Barrel(this.w, barrelGlb, [26.262409, PIER.top - 0.000084, 13.042095]) : null;
+        this.ch = new GreyController(this.w, controller);
+        this.ch.setFrames([this.ferryFrame], (id) => this.colliderFrame.get(id) ?? 'world');
+        this.t = 0;
+        this.steps = 0;
+        this.gateOpen = false;
+        this.spots = spotsOf(built);
+        this.updateFrames(0);
+        this.updateFrames(0);
+        if (ferry.docked) this.openGate(true);
+    }
+
+    updateFrames(t) {
+        const F = this.ferryFrame;
+        F.update(t);
+        for (const id of this.ferryIds) this.w.setPose(id, F.pose.pos, F.pose.rot);
+    }
+
+    /** Opens (or shuts) the ferry's gate: its leaf and keep-in stop answering every query. */
+    openGate(open = true) {
+        for (const id of this.gateIds) this.w.setEnabled(id, !open);
+        this.gateOpen = open;
+    }
+
+    /** Puts the child at a named spot (or { pos, yaw, frame }), standing. */
+    place(spot) {
+        const s = typeof spot === 'string' ? this.spots[spot] : spot;
+        if (!s) throw new Error(`no spot ${spot}`);
+        const onFerry = s.frame === 'ferry';
+        const F = this.ferryFrame;
+        const pos = onFerry ? toWorld(F.pose, s.pos) : s.pos.slice();
+        const yaw = onFerry ? wrapDeg(s.yaw + headingOfQ(F.pose.rot)) : s.yaw ?? 0;
+        this.ch.place([pos[0], pos[1] + 0.02, pos[2]], yaw, onFerry ? 'ferry' : null);
+        return this;
+    }
+
+    step(input = {}) {
+        this.t += STEP;
+        this.steps++;
+        this.updateFrames(this.t);
+        this.ch.step(STEP, input);
+        return this.ch;
+    }
+
+    /** Where the child is drawn at game time tDraw (as the movement proof's Sim does). */
+    drawnPose(tDraw) {
+        const ch = this.ch;
+        const F = ch.frame;
+        const a = Math.max(0, Math.min(1, 1 - (this.t - tDraw) / STEP));
+        const l = lerp(ch.prevLocal, ch.local, a);
+        l[1] += ch.visOff - (ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0);
+        const pose = F === WORLD_FRAME ? { pos: [0, 0, 0], rot: [0, 0, 0, 1] } : F.poseAt(tDraw);
+        const yawL = ch.prevLocalYaw + wrapDeg(ch.localYaw - ch.prevLocalYaw) * a;
+        const fh = F === WORLD_FRAME ? 0 : headingOfQ(pose.rot);
+        const lc = [l[0], l[1] - ch.visOff + ch.camOff, l[2]];
+        return { pos: toWorld(pose, l), camPos: toWorld(pose, lc), yaw: wrapDeg(yawL + fh), framePose: pose };
+    }
+
+    /** The child's position in the ferry's own frame. */
+    onBoard(p = this.ch.pos) { return toLocal(this.ferryFrame.pose, p); }
+}
+export { FERRY, WORLD_FRAME };

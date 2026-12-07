@@ -1,0 +1,698 @@
+// The sky's own shaders, in GLSL (WebGL2) and WGSL (WebGPU), as PlayCanvas 2.24 takes them (the playcanvas-web
+// skill, step 4; Riverheart's src/render/lantern-glass.ts shows the same layout working on WebGPU). The game draws
+// only with WebGPU, but both are written so the materials stay whole if a check ever asks for WebGL2.
+//
+// Rules kept (the playcanvas-web and look-and-light skills' pitfalls): no sine hash (it goes blocky on WebKit's
+// WebGPU; the sine-free hash below instead); smoothstep always with the low edge first; colours worked in linear
+// light and handed to the camera's own tone mapping and gamma (toneMap, gammaCorrectOutput), so the sky is
+// tone-mapped exactly like the lit world. Every far thing fades into the same air as the engine's EXP2 fog:
+// 1 - exp(-(distance x density)^2), with the air's colour and density from the sky's one daylight record.
+
+// ------------------------------------------------------------------------------------- shared pieces
+
+const HASH_GLSL = /* glsl */ `
+float awHash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+// value noise with its slope (x: value 0..1, yz: slope), smooth to the second step
+vec3 awNoised(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = p - i;
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float a = awHash12(i);
+    float b = awHash12(i + vec2(1.0, 0.0));
+    float c = awHash12(i + vec2(0.0, 1.0));
+    float d = awHash12(i + vec2(1.0, 1.0));
+    float k1 = b - a;
+    float k2 = c - a;
+    float k4 = a - b - c + d;
+    return vec3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * (vec2(k1, k2) + k4 * u.yx));
+}
+float awHaze(vec3 world, vec3 eye, float density) {
+    float d = length(world - eye) * density;
+    return 1.0 - exp(-d * d);
+}
+`;
+
+const HASH_WGSL = /* wgsl */ `
+fn awHash12(p: vec2f) -> f32 {
+    var p3 = fract(vec3f(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fn awNoised(p: vec2f) -> vec3f {
+    let i = floor(p);
+    let f = p - i;
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = awHash12(i);
+    let b = awHash12(i + vec2f(1.0, 0.0));
+    let c = awHash12(i + vec2f(0.0, 1.0));
+    let d = awHash12(i + vec2f(1.0, 1.0));
+    let k1 = b - a;
+    let k2 = c - a;
+    let k4 = a - b - c + d;
+    return vec3f(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * (vec2f(k1, k2) + k4 * u.yx));
+}
+fn awHaze(world: vec3f, eye: vec3f, density: f32) -> f32 {
+    let d = length(world - eye) * density;
+    return 1.0 - exp(-d * d);
+}
+`;
+
+/** Shader sources for one material, both languages. */
+export interface ShaderPair {
+    readonly vertexGLSL: string;
+    readonly fragmentGLSL: string;
+    readonly vertexWGSL: string;
+    readonly fragmentWGSL: string;
+}
+
+// ------------------------------------------------------------------------------------------ the dome
+
+/**
+ * The sky you see: a gradient from the horizon to straight up, a darker band below the horizon where the cloud sea
+ * meets it, a warm glow along the horizon on the sun's side (dawn), the glow round the sun and its disc. Drawn at
+ * the far plane after everything solid, so it fills only what nothing else covers. A faint dither keeps the wide
+ * gradients from banding.
+ */
+export const DOME: ShaderPair = {
+    vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+uniform mat4 matrix_viewProjection;
+uniform vec3 view_position;
+varying vec3 vDir;
+void main(void) {
+    vDir = vertex_position;
+    vec4 p = matrix_viewProjection * vec4(view_position + vertex_position * 100.0, 1.0);
+    gl_Position = p.xyww;
+}`,
+    fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform vec3 aw_toSun;
+uniform vec3 aw_zenith;
+uniform vec3 aw_horizon;
+uniform vec3 aw_below;
+uniform vec3 aw_horizonGlow;
+uniform vec3 aw_sunGlow;
+uniform vec3 aw_sunDisc;
+uniform vec4 aw_sunShape;
+varying vec3 vDir;
+${HASH_GLSL}
+void main(void) {
+    vec3 d = normalize(vDir);
+    float h = d.y;
+    vec3 sky = mix(aw_horizon, aw_zenith, pow(clamp(h, 0.0, 1.0), 0.55));
+    sky = mix(sky, aw_below, 1.0 - smoothstep(-0.06, 0.0, h));
+    vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
+    vec2 sh = normalize(aw_toSun.xz + vec2(1e-5, 0.0));
+    float side = max(dot(dh, sh), 0.0);
+    sky += aw_horizonGlow * exp(-abs(h) * 7.0) * side * side * side;
+    float cs = dot(d, aw_toSun);
+    sky += aw_sunGlow * pow(max(cs, 0.0), aw_sunShape.x);
+    sky += aw_sunDisc * smoothstep(aw_sunShape.z, aw_sunShape.y, cs);
+    vec3 col = gammaCorrectOutput(toneMap(sky));
+    col += (awHash12(gl_FragCoord.xy) - 0.5) / 255.0;
+    gl_FragColor = vec4(col, 1.0);
+}`,
+    vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+uniform matrix_viewProjection: mat4x4f;
+uniform view_position: vec3f;
+varying vDir: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    output.vDir = input.vertex_position;
+    let p = uniform.matrix_viewProjection * vec4f(uniform.view_position + input.vertex_position * 100.0, 1.0);
+    output.position = vec4f(p.x, p.y, p.w, p.w);
+    return output;
+}`,
+    fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform aw_toSun: vec3f;
+uniform aw_zenith: vec3f;
+uniform aw_horizon: vec3f;
+uniform aw_below: vec3f;
+uniform aw_horizonGlow: vec3f;
+uniform aw_sunGlow: vec3f;
+uniform aw_sunDisc: vec3f;
+uniform aw_sunShape: vec4f;
+varying vDir: vec3f;
+${HASH_WGSL}
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let d = normalize(input.vDir);
+    let h = d.y;
+    var sky = mix(uniform.aw_horizon, uniform.aw_zenith, pow(clamp(h, 0.0, 1.0), 0.55));
+    sky = mix(sky, uniform.aw_below, 1.0 - smoothstep(-0.06, 0.0, h));
+    let dh = normalize(d.xz + vec2f(1e-5, 0.0));
+    let sh = normalize(uniform.aw_toSun.xz + vec2f(1e-5, 0.0));
+    let side = max(dot(dh, sh), 0.0);
+    sky = sky + uniform.aw_horizonGlow * (exp(-abs(h) * 7.0) * side * side * side);
+    let cs = dot(d, uniform.aw_toSun);
+    sky = sky + uniform.aw_sunGlow * pow(max(cs, 0.0), uniform.aw_sunShape.x);
+    sky = sky + uniform.aw_sunDisc * smoothstep(uniform.aw_sunShape.z, uniform.aw_sunShape.y, cs);
+    var col = gammaCorrectOutput(toneMap(sky));
+    col = col + vec3f((awHash12(pcPosition.xy) - 0.5) / 255.0);
+    output.color = vec4f(col, 1.0);
+    return output;
+}`
+};
+
+// ------------------------------------------------------------------------------------- the cloud sea
+
+/**
+ * The cloud sea: a flat disc under the camera at the clouds' level, its clouds worked out from world places (so they
+ * lie still in the world as the ferry goes over them, plus their own drift), as rounded billows lit by the sun with
+ * soft shaded hollows. Each finer layer of detail fades out before it gets smaller than a few pixels (so the far sea
+ * never turns to stripes). Thin layers above the base (shells) carry the taller tops, so near clouds have depth.
+ * Where a fall lands the clouds lift and roll faster, whiter. Far off it fades into the air and, at its edge, into
+ * the sky. `octaves` is the tier's detail (a constant in the source, so each tier has its own shader).
+ *
+ * aw_seaShape: x billow size (m), y relief (how high the billows stand, m), z the sea's reach (m), w shells' reach.
+ * aw_shell: x 0 the base / 1 a shell, y which shell (0 to 1), z how tall a cloud must be to show in it.
+ * aw_flow: x, z how far the clouds have drifted (m), z the game time (s).
+ */
+export function cloudSea(octaves: number): ShaderPair {
+    const o = Math.max(2, Math.min(7, Math.round(octaves)));
+    return {
+        vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+uniform mat4 matrix_model;
+uniform mat4 matrix_viewProjection;
+varying vec3 vWorld;
+void main(void) {
+    vec4 wp = matrix_model * vec4(vertex_position, 1.0);
+    vWorld = wp.xyz;
+    gl_Position = matrix_viewProjection * wp;
+}`,
+        fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform vec3 view_position;
+uniform vec3 aw_toSun;
+uniform vec3 aw_sunLight;
+uniform vec3 aw_cloudLit;
+uniform vec3 aw_cloudShade;
+uniform vec3 aw_skyLight;
+uniform vec4 aw_air;
+uniform vec4 aw_flow;
+uniform vec4 aw_shell;
+uniform vec4 aw_seaShape;
+uniform vec4 aw_fall0;
+uniform vec4 aw_fall1;
+varying vec3 vWorld;
+${HASH_GLSL}
+float awChurn(vec2 wp, vec4 f) {
+    float d = length(wp - f.xy) / max(f.z, 0.001);
+    return step(0.001, f.z) * f.w * (1.0 - smoothstep(0.0, 1.0, d));
+}
+void main(void) {
+    vec2 wp = vWorld.xz;
+    vec2 p = (wp - aw_flow.xy) / aw_seaShape.x;
+    float foot = max(length(fwidth(p)), 1e-5);
+    float t = aw_flow.z;
+    vec2 warp = vec2(awNoised(p * 0.43 + vec2(t * 0.003, 1.7)).x, awNoised(p * 0.43 + vec2(4.3, -t * 0.0025)).x) - 0.5;
+    p += warp * 0.75;
+    float amp = 0.5;
+    float freq = 1.0;
+    float sum = 0.0;
+    float norm = 0.0;
+    vec2 grad = vec2(0.0);
+    vec2 q = p;
+    mat2 m = mat2(1.7, 1.1, -1.1, 1.7);
+    mat2 acc = mat2(1.0, 0.0, 0.0, 1.0);
+    for (int i = 0; i < ${o}; i++) {
+        float keep = 1.0 - smoothstep(0.18, 0.45, foot * freq);
+        vec3 n = awNoised(q);
+        sum += amp * keep * n.x + amp * (1.0 - keep) * 0.5;
+        grad += amp * keep * (n.yz * acc);
+        norm += amp;
+        q = m * q;
+        acc = m * acc;
+        freq *= 2.02;
+        amp *= 0.52;
+    }
+    float f = sum / norm;
+    vec2 g = grad / norm;
+    // rounded billows: the field's middle stretched, its lows flattened into soft hollows
+    float h = smoothstep(0.28, 0.78, f);
+    float dh = 6.0 * h * (1.0 - h) / 0.5;
+    g *= dh;
+    float churn = max(awChurn(wp, aw_fall0), awChurn(wp, aw_fall1));
+    float roll = awNoised(p * 3.3 + vec2(t * 0.55, -t * 0.4)).x;
+    h = clamp(h + churn * (0.35 + 0.3 * roll), 0.0, 1.4);
+    float slope = aw_seaShape.y / aw_seaShape.x;
+    vec3 n = normalize(vec3(-g.x * slope, 1.0, -g.y * slope));
+    float ndl = dot(n, aw_toSun);
+    float lit = clamp((ndl + 0.3) / 1.3, 0.0, 1.0);
+    float hollow = mix(0.42, 1.0, smoothstep(0.02, 0.9, h));
+    vec3 col = mix(aw_cloudShade, aw_cloudLit, lit * hollow) + aw_skyLight * (1.0 - hollow) * 0.25 + aw_shell.y * 0.05;
+    vec3 v = normalize(vWorld - view_position);
+    float toward = pow(max(dot(v, aw_toSun), 0.0), 8.0);
+    col += aw_sunLight * toward * (1.0 - h) * 0.3;
+    col = mix(col, aw_cloudLit * 1.05, churn * 0.55);
+    float alpha = 1.0;
+    float shellCut = smoothstep(aw_shell.z - 0.09, aw_shell.z + 0.09, h + churn * 0.25);
+    float shellReach = 1.0 - smoothstep(aw_seaShape.w * 0.4, aw_seaShape.w, length(vWorld - view_position));
+    alpha = mix(1.0, shellCut * shellReach, step(0.5, aw_shell.x));
+    float air = awHaze(vWorld, view_position, aw_air.w);
+    float rim = smoothstep(aw_seaShape.z * 0.6, aw_seaShape.z, length(wp - view_position.xz));
+    col = mix(col, aw_air.rgb, max(air, rim));
+    gl_FragColor = vec4(gammaCorrectOutput(toneMap(col)), alpha);
+}`,
+        vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+uniform matrix_model: mat4x4f;
+uniform matrix_viewProjection: mat4x4f;
+varying vWorld: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    let wp = uniform.matrix_model * vec4f(input.vertex_position, 1.0);
+    output.vWorld = wp.xyz;
+    output.position = uniform.matrix_viewProjection * wp;
+    return output;
+}`,
+        fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform view_position: vec3f;
+uniform aw_toSun: vec3f;
+uniform aw_sunLight: vec3f;
+uniform aw_cloudLit: vec3f;
+uniform aw_cloudShade: vec3f;
+uniform aw_skyLight: vec3f;
+uniform aw_air: vec4f;
+uniform aw_flow: vec4f;
+uniform aw_shell: vec4f;
+uniform aw_seaShape: vec4f;
+uniform aw_fall0: vec4f;
+uniform aw_fall1: vec4f;
+varying vWorld: vec3f;
+${HASH_WGSL}
+fn awChurn(wp: vec2f, f: vec4f) -> f32 {
+    let d = length(wp - f.xy) / max(f.z, 0.001);
+    return step(0.001, f.z) * f.w * (1.0 - smoothstep(0.0, 1.0, d));
+}
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let wp = input.vWorld.xz;
+    var p = (wp - uniform.aw_flow.xy) / uniform.aw_seaShape.x;
+    let foot = max(length(fwidth(p)), 1e-5);
+    let t = uniform.aw_flow.z;
+    let warp = vec2f(awNoised(p * 0.43 + vec2f(t * 0.003, 1.7)).x, awNoised(p * 0.43 + vec2f(4.3, -t * 0.0025)).x) - vec2f(0.5);
+    p = p + warp * 0.75;
+    var amp = 0.5;
+    var freq = 1.0;
+    var sum = 0.0;
+    var norm = 0.0;
+    var grad = vec2f(0.0);
+    var q = p;
+    let m = mat2x2f(1.7, 1.1, -1.1, 1.7);
+    var acc = mat2x2f(1.0, 0.0, 0.0, 1.0);
+    for (var i = 0; i < ${o}; i = i + 1) {
+        let keep = 1.0 - smoothstep(0.18, 0.45, foot * freq);
+        let n = awNoised(q);
+        sum = sum + amp * keep * n.x + amp * (1.0 - keep) * 0.5;
+        grad = grad + amp * keep * (n.yz * acc);
+        norm = norm + amp;
+        q = m * q;
+        acc = m * acc;
+        freq = freq * 2.02;
+        amp = amp * 0.52;
+    }
+    let f = sum / norm;
+    var g = grad / norm;
+    var h = smoothstep(0.28, 0.78, f);
+    let dh = 6.0 * h * (1.0 - h) / 0.5;
+    g = g * dh;
+    let churn = max(awChurn(wp, uniform.aw_fall0), awChurn(wp, uniform.aw_fall1));
+    let roll = awNoised(p * 3.3 + vec2f(t * 0.55, -t * 0.4)).x;
+    h = clamp(h + churn * (0.35 + 0.3 * roll), 0.0, 1.4);
+    let slope = uniform.aw_seaShape.y / uniform.aw_seaShape.x;
+    let n = normalize(vec3f(-g.x * slope, 1.0, -g.y * slope));
+    let ndl = dot(n, uniform.aw_toSun);
+    let lit = clamp((ndl + 0.3) / 1.3, 0.0, 1.0);
+    let hollow = mix(0.42, 1.0, smoothstep(0.02, 0.9, h));
+    var col = mix(uniform.aw_cloudShade, uniform.aw_cloudLit, vec3f(lit * hollow)) + uniform.aw_skyLight * ((1.0 - hollow) * 0.25) + vec3f(uniform.aw_shell.y * 0.05);
+    let v = normalize(input.vWorld - uniform.view_position);
+    let toward = pow(max(dot(v, uniform.aw_toSun), 0.0), 8.0);
+    col = col + uniform.aw_sunLight * (toward * (1.0 - h) * 0.3);
+    col = mix(col, uniform.aw_cloudLit * 1.05, vec3f(churn * 0.55));
+    let shellCut = smoothstep(uniform.aw_shell.z - 0.09, uniform.aw_shell.z + 0.09, h + churn * 0.25);
+    let shellReach = 1.0 - smoothstep(uniform.aw_seaShape.w * 0.4, uniform.aw_seaShape.w, length(input.vWorld - uniform.view_position));
+    let alpha = mix(1.0, shellCut * shellReach, step(0.5, uniform.aw_shell.x));
+    let air = awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w);
+    let rim = smoothstep(uniform.aw_seaShape.z * 0.6, uniform.aw_seaShape.z, length(wp - uniform.view_position.xz));
+    col = mix(col, uniform.aw_air.rgb, vec3f(max(air, rim)));
+    output.color = vec4f(gammaCorrectOutput(toneMap(col)), alpha);
+    return output;
+}`
+    };
+}
+
+// ------------------------------------------------------------------------------------- the threads
+
+/**
+ * A line of light (a thread): a ribbon that always faces the camera, at least so many pixels wide (so a thread a
+ * kilometre off is still a fine line) and at least its real width close up. Across it, a bright core and a soft
+ * halo of added light; a thread whose light has gone out (slack, drifted) draws instead as a dark line, covering
+ * what is behind it. Premultiplied: glow adds, darkness covers. Far threads fade into the air.
+ *
+ * Per point: position (on the line), normal (the line's direction there), texCoord0 (x: -1 or +1, which side of
+ * the ribbon; y: how lit, 0 out to 1 full).
+ */
+export const GLOW_LINE: ShaderPair = {
+    vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+attribute vec3 vertex_normal;
+attribute vec2 vertex_texCoord0;
+uniform mat4 matrix_viewProjection;
+uniform mat4 matrix_projection;
+uniform vec4 screen_size;
+uniform vec4 aw_line;
+varying vec3 vAcross;
+varying float vLight;
+varying vec3 vWorld;
+void main(void) {
+    vec4 a = matrix_viewProjection * vec4(vertex_position, 1.0);
+    vec4 b = matrix_viewProjection * vec4(vertex_position + vertex_normal, 1.0);
+    vec2 sa = a.xy / max(a.w, 1e-4) * screen_size.xy * 0.5;
+    vec2 sb = b.xy / max(b.w, 1e-4) * screen_size.xy * 0.5;
+    vec2 dir = sb - sa;
+    dir = length(dir) > 1e-5 ? normalize(dir) : vec2(1.0, 0.0);
+    vec2 side = vec2(-dir.y, dir.x);
+    float scale = screen_size.y / 1080.0;
+    // a point beside or behind the camera (its depth near or under 0) would blow up to a huge ribbon: it gets none
+    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(a.w, 2.0);
+    float there = step(1.0, a.w);
+    float corePx = max(aw_line.x * scale, aw_line.z * pxPerMetre) * 0.5 * there;
+    float halfPx = max(aw_line.y * scale * 0.5, corePx * 4.0) * there;
+    vAcross = vec3(vertex_texCoord0.x * halfPx, corePx, halfPx);
+    vLight = vertex_texCoord0.y;
+    vWorld = vertex_position;
+    a.xy += side * vertex_texCoord0.x * halfPx / (screen_size.xy * 0.5) * a.w;
+    gl_Position = a;
+}`,
+    fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform vec3 view_position;
+uniform vec3 aw_core;
+uniform vec3 aw_halo;
+uniform vec3 aw_dark;
+uniform vec4 aw_air;
+varying vec3 vAcross;
+varying float vLight;
+varying vec3 vWorld;
+${HASH_GLSL}
+void main(void) {
+    float d = abs(vAcross.x);
+    float core = exp(-pow(d / max(vAcross.y, 0.5), 2.0) * 1.6);
+    float halo = exp(-pow(d / max(vAcross.z, 1.0), 2.0) * 3.0) * (1.0 - smoothstep(0.85, 1.0, d / max(vAcross.z, 1.0)));
+    float near = length(vWorld - view_position);
+    float clear = (1.0 - awHaze(vWorld, view_position, aw_air.w)) * smoothstep(2.0, 8.0, near);
+    vec3 glow = (aw_core * core + aw_halo * halo) * vLight * clear;
+    float dark = (1.0 - vLight) * core * 0.85 * clear;
+    vec3 col = gammaCorrectOutput(toneMap(glow)) + aw_dark * dark;
+    gl_FragColor = vec4(col, dark);
+}`,
+    vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+attribute vertex_normal: vec3f;
+attribute vertex_texCoord0: vec2f;
+uniform matrix_viewProjection: mat4x4f;
+uniform matrix_projection: mat4x4f;
+uniform screen_size: vec4f;
+uniform aw_line: vec4f;
+varying vAcross: vec3f;
+varying vLight: f32;
+varying vWorld: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    var a = uniform.matrix_viewProjection * vec4f(input.vertex_position, 1.0);
+    let b = uniform.matrix_viewProjection * vec4f(input.vertex_position + input.vertex_normal, 1.0);
+    let half = uniform.screen_size.xy * 0.5;
+    let sa = a.xy / max(a.w, 1e-4) * half;
+    let sb = b.xy / max(b.w, 1e-4) * half;
+    var dir = sb - sa;
+    if (length(dir) > 1e-5) { dir = normalize(dir); } else { dir = vec2f(1.0, 0.0); }
+    let side = vec2f(-dir.y, dir.x);
+    let scale = uniform.screen_size.y / 1080.0;
+    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(a.w, 2.0);
+    let there = step(1.0, a.w);
+    let corePx = max(uniform.aw_line.x * scale, uniform.aw_line.z * pxPerMetre) * 0.5 * there;
+    let halfPx = max(uniform.aw_line.y * scale * 0.5, corePx * 4.0) * there;
+    output.vAcross = vec3f(input.vertex_texCoord0.x * halfPx, corePx, halfPx);
+    output.vLight = input.vertex_texCoord0.y;
+    output.vWorld = input.vertex_position;
+    let off = side * (input.vertex_texCoord0.x * halfPx) / half * a.w;
+    a = vec4f(a.x + off.x, a.y + off.y, a.z, a.w);
+    output.position = a;
+    return output;
+}`,
+    fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform view_position: vec3f;
+uniform aw_core: vec3f;
+uniform aw_halo: vec3f;
+uniform aw_dark: vec3f;
+uniform aw_air: vec4f;
+varying vAcross: vec3f;
+varying vLight: f32;
+varying vWorld: vec3f;
+${HASH_WGSL}
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let d = abs(input.vAcross.x);
+    let cr = d / max(input.vAcross.y, 0.5);
+    let core = exp(-cr * cr * 1.6);
+    let hr = d / max(input.vAcross.z, 1.0);
+    let halo = exp(-hr * hr * 3.0) * (1.0 - smoothstep(0.85, 1.0, hr));
+    let near = length(input.vWorld - uniform.view_position);
+    let clear = (1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w)) * smoothstep(2.0, 8.0, near);
+    let glow = (uniform.aw_core * core + uniform.aw_halo * halo) * (input.vLight * clear);
+    let dark = (1.0 - input.vLight) * core * 0.85 * clear;
+    let col = gammaCorrectOutput(toneMap(glow)) + uniform.aw_dark * dark;
+    output.color = vec4f(col, dark);
+    return output;
+}`
+};
+
+// ------------------------------------------------------------------------- the beads and the wisps
+
+/**
+ * Soft round things that face the camera: the beads of light (added light, `GLOW` mode) and the cloud wisps round
+ * far islands (soft lit cloud covering what is behind, `CLOUD` mode). Each corner carries its card's middle
+ * (position), which corner it is (texCoord0, -1 to 1), its size and strength (texCoord1: x size in metres, y how
+ * much it shows, 0 to 1) and, for a wisp, its own pattern (normal.x). A bead never shrinks under `aw_card.x` pixels.
+ */
+export function cards(mode: 'glow' | 'cloud'): ShaderPair {
+    const glow = mode === 'glow';
+    return {
+        vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+attribute vec3 vertex_normal;
+attribute vec2 vertex_texCoord0;
+attribute vec2 vertex_texCoord1;
+uniform mat4 matrix_view;
+uniform mat4 matrix_viewProjection;
+uniform mat4 matrix_projection;
+uniform vec4 screen_size;
+uniform vec3 view_position;
+uniform vec4 aw_card;
+varying vec2 vCorner;
+varying vec2 vShow;
+varying vec3 vWorld;
+void main(void) {
+    vec3 right = vec3(matrix_view[0][0], matrix_view[1][0], matrix_view[2][0]);
+    vec3 up = vec3(matrix_view[0][1], matrix_view[1][1], matrix_view[2][1]);
+    vec4 c = matrix_viewProjection * vec4(vertex_position, 1.0);
+    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(c.w, 2.0);
+    float size = max(vertex_texCoord1.x, aw_card.x * (screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
+    // a cloud card stands in front of what it veils, seen from anywhere: pushed toward the eye by half its size
+    vec3 toEye = normalize(view_position - vertex_position);
+    vec3 wp = vertex_position + toEye * (size * 0.5 * aw_card.w) + (right * vertex_texCoord0.x + up * vertex_texCoord0.y) * size * 0.5;
+    vCorner = vertex_texCoord0;
+    vShow = vec2(vertex_texCoord1.y, vertex_normal.x);
+    vWorld = vertex_position;
+    gl_Position = matrix_viewProjection * vec4(wp, 1.0);
+}`,
+        fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform vec3 view_position;
+uniform vec3 aw_colour;
+uniform vec3 aw_shade;
+uniform vec4 aw_air;
+uniform vec4 aw_card;
+varying vec2 vCorner;
+varying vec2 vShow;
+varying vec3 vWorld;
+${HASH_GLSL}
+void main(void) {
+    float r2 = dot(vCorner, vCorner);
+    float clear = 1.0 - awHaze(vWorld, view_position, aw_air.w);
+${glow ? `
+    float a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
+    vec3 col = gammaCorrectOutput(toneMap(aw_colour * a * vShow.x * clear));
+    gl_FragColor = vec4(col, 0.0);` : `
+    vec2 p = vCorner * 2.1 + vec2(vShow.y, vShow.y * 0.37) + vec2(aw_card.y * 0.02, 0.0);
+    float n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
+    float body = (1.0 - smoothstep(0.15, 1.0, r2)) * smoothstep(0.32, 0.72, n + 0.28 * (1.0 - r2));
+    float a = body * vShow.x * aw_card.z;
+    vec3 lit = mix(aw_shade, aw_colour, clamp(0.35 + 0.65 * (vCorner.y * 0.5 + 0.5), 0.0, 1.0));
+    vec3 col = mix(lit, aw_air.rgb, 1.0 - clear);
+    gl_FragColor = vec4(gammaCorrectOutput(toneMap(col)) * a, a);`}
+}`,
+        vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+attribute vertex_normal: vec3f;
+attribute vertex_texCoord0: vec2f;
+attribute vertex_texCoord1: vec2f;
+uniform matrix_view: mat4x4f;
+uniform matrix_viewProjection: mat4x4f;
+uniform matrix_projection: mat4x4f;
+uniform screen_size: vec4f;
+uniform view_position: vec3f;
+uniform aw_card: vec4f;
+varying vCorner: vec2f;
+varying vShow: vec2f;
+varying vWorld: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    let mv = uniform.matrix_view;
+    let right = vec3f(mv[0][0], mv[1][0], mv[2][0]);
+    let up = vec3f(mv[0][1], mv[1][1], mv[2][1]);
+    let c = uniform.matrix_viewProjection * vec4f(input.vertex_position, 1.0);
+    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(c.w, 2.0);
+    let size = max(input.vertex_texCoord1.x, uniform.aw_card.x * (uniform.screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
+    let toEye = normalize(uniform.view_position - input.vertex_position);
+    let wp = input.vertex_position + toEye * (size * 0.5 * uniform.aw_card.w) + (right * input.vertex_texCoord0.x + up * input.vertex_texCoord0.y) * (size * 0.5);
+    output.vCorner = input.vertex_texCoord0;
+    output.vShow = vec2f(input.vertex_texCoord1.y, input.vertex_normal.x);
+    output.vWorld = input.vertex_position;
+    output.position = uniform.matrix_viewProjection * vec4f(wp, 1.0);
+    return output;
+}`,
+        fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform view_position: vec3f;
+uniform aw_colour: vec3f;
+uniform aw_shade: vec3f;
+uniform aw_air: vec4f;
+uniform aw_card: vec4f;
+varying vCorner: vec2f;
+varying vShow: vec2f;
+varying vWorld: vec3f;
+${HASH_WGSL}
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let r2 = dot(input.vCorner, input.vCorner);
+    let clear = 1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w);
+${glow ? `
+    let a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
+    let col = gammaCorrectOutput(toneMap(uniform.aw_colour * (a * input.vShow.x * clear)));
+    output.color = vec4f(col, 0.0);` : `
+    let p = input.vCorner * 2.1 + vec2f(input.vShow.y, input.vShow.y * 0.37) + vec2f(uniform.aw_card.y * 0.02, 0.0);
+    let n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
+    let body = (1.0 - smoothstep(0.15, 1.0, r2)) * smoothstep(0.32, 0.72, n + 0.28 * (1.0 - r2));
+    let a = body * input.vShow.x * uniform.aw_card.z;
+    let lit = mix(uniform.aw_shade, uniform.aw_colour, vec3f(clamp(0.35 + 0.65 * (input.vCorner.y * 0.5 + 0.5), 0.0, 1.0)));
+    let col = mix(lit, uniform.aw_air.rgb, vec3f(1.0 - clear));
+    output.color = vec4f(gammaCorrectOutput(toneMap(col)) * a, a);`}
+    return output;
+}`
+    };
+}
+
+// ------------------------------------------------------------------------------- the stand-in fall
+
+/**
+ * A stand-in for the windmill's long fall, only on the sky's test view: a soft white sheet from the rim to the
+ * cloud sea with streaks running down it, to show the room the sky keeps for it. The windmill's piece builds the
+ * real fall. texCoord0: x across 0 to 1, y down 0 at the rim to 1 at the sea.
+ */
+export const FALL_STANDIN: ShaderPair = {
+    vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+attribute vec2 vertex_texCoord0;
+uniform mat4 matrix_model;
+uniform mat4 matrix_viewProjection;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main(void) {
+    vec4 wp = matrix_model * vec4(vertex_position, 1.0);
+    vUv = vertex_texCoord0;
+    vWorld = wp.xyz;
+    gl_Position = matrix_viewProjection * wp;
+}`,
+    fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform vec3 view_position;
+uniform vec3 aw_colour;
+uniform vec4 aw_air;
+uniform vec4 aw_flow;
+varying vec2 vUv;
+varying vec3 vWorld;
+${HASH_GLSL}
+void main(void) {
+    float across = 1.0 - smoothstep(0.25, 0.5, abs(vUv.x - 0.5));
+    float streak = awNoised(vec2(vUv.x * 18.0, vUv.y * 6.0 - aw_flow.z * 1.6)).x;
+    float a = across * (0.45 + 0.4 * streak) * (1.0 - smoothstep(0.85, 1.0, vUv.y) * 0.6);
+    vec3 col = mix(aw_colour, aw_air.rgb, awHaze(vWorld, view_position, aw_air.w));
+    gl_FragColor = vec4(gammaCorrectOutput(toneMap(col)) * a, a);
+}`,
+    vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+attribute vertex_texCoord0: vec2f;
+uniform matrix_model: mat4x4f;
+uniform matrix_viewProjection: mat4x4f;
+varying vUv: vec2f;
+varying vWorld: vec3f;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    let wp = uniform.matrix_model * vec4f(input.vertex_position, 1.0);
+    output.vUv = input.vertex_texCoord0;
+    output.vWorld = wp.xyz;
+    output.position = uniform.matrix_viewProjection * wp;
+    return output;
+}`,
+    fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+uniform view_position: vec3f;
+uniform aw_colour: vec3f;
+uniform aw_air: vec4f;
+uniform aw_flow: vec4f;
+varying vUv: vec2f;
+varying vWorld: vec3f;
+${HASH_WGSL}
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let across = 1.0 - smoothstep(0.25, 0.5, abs(input.vUv.x - 0.5));
+    let streak = awNoised(vec2f(input.vUv.x * 18.0, input.vUv.y * 6.0 - uniform.aw_flow.z * 1.6)).x;
+    let a = across * (0.45 + 0.4 * streak) * (1.0 - smoothstep(0.85, 1.0, input.vUv.y) * 0.6);
+    let col = mix(uniform.aw_colour, uniform.aw_air.rgb, vec3f(awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w)));
+    output.color = vec4f(gammaCorrectOutput(toneMap(col)) * a, a);
+    return output;
+}`
+};

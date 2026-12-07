@@ -10,11 +10,12 @@ import { watchDevice } from './device-watch.ts';
 import { driveClock } from './frame.ts';
 import { rendererName } from './renderer.ts';
 import { ShaderWarmup, type WarmupReport } from './warmup.ts';
+import { rehearse, type Rehearsal, type RehearsalReport } from './walkin-warmup.ts';
 
 export interface StartedStage extends ShellStage {
     readonly cover: Cover;
-    /** Draws what the game gave to warm behind the cover. */
-    warmUp(): Promise<WarmupReport>;
+    /** Draws what the game gave to warm behind the cover: the proxies, then each place state (walk-ins). */
+    warmUp(): Promise<WarmupReport & { readonly rehearsals: readonly RehearsalReport[] }>;
     renderer(): string;
 }
 
@@ -42,17 +43,30 @@ export async function startStage(canvas: HTMLCanvasElement, clock: GameClock, op
 
     const toWarm: Material[] = [];
     const hidden: Entity[] = [];
+    const states: Rehearsal[] = [];
+    let warming: Promise<unknown> = Promise.resolve();
     return {
         app, device, camera, frames, deviceWatch, cover,
         warm(materials, more) {
             toWarm.push(...materials);
             if (more) hidden.push(...more);
         },
-        async warmUp() {
-            const warm = new ShaderWarmup(app, camera);
-            warm.addMaterials(toWarm);
-            for (const e of hidden) warm.addHidden(e);
-            return warm.run();
+        warmStates(more) {
+            states.push(...more);
+        },
+        warmUp() {
+            // one warm-up at a time: a lost device's recovery warms again, maybe while the first load still is
+            const run = warming.then(async () => {
+                const warm = new ShaderWarmup(app, camera);
+                warm.addMaterials(toWarm);
+                for (const e of hidden) warm.addHidden(e);
+                const report = await warm.run();
+                // each state a walk-in can be seen in, with its real meshes (engine proof 3)
+                const rehearsals = await rehearse(frames, states, { now: () => performance.now() });
+                return { ...report, rehearsals };
+            });
+            warming = run.catch(() => undefined);
+            return run;
         },
         renderer: () => rendererName(device)
     };

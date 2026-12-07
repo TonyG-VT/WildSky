@@ -6,7 +6,7 @@ WebKit "apple") in Playwright 1.64.1's Chromium (channel `chromium`) or WebKit, 
 and every shader was salted cold. The numbers come from `out/proof/*.json` and `out/proof-three/*.json` (the runs of
 00:58 to 01:35 EST; `node report.mjs out/proof out/proof-three` prints the tables); the evidence copy is in
 `~/ai-runs/aetherwild-demo/run/proof-walkin-device/`. Time limits: proof 3 by 07:11, proof 4 by 09:11; both
-finished by 01:40, inside them.
+finished by 01:45 (the last gate), inside them.
 
 ## In one line
 

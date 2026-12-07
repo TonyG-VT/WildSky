@@ -4,9 +4,9 @@ Proof job `proof-walkin-device`, 2026-12-06 and 07. Pass marks and time limits: 
 (3eea468, 23:11 EST). Every run drew on WebGPU (PlayCanvas 2.24.0, `device.isWebGPU` true; Chromium "apple metal-3",
 WebKit "apple") in Playwright 1.64.1's Chromium (channel `chromium`) or WebKit, asked nothing of any other address,
 and every shader was salted cold. The numbers come from `out/proof/*.json` and `out/proof-three/*.json` (the runs of
-00:58 to 01:42 EST; `node report.mjs out/proof out/proof-three` prints the tables); the evidence copy is in
+00:58 to 01:35 EST; `node report.mjs out/proof out/proof-three` prints the tables); the evidence copy is in
 `~/ai-runs/aetherwild-demo/run/proof-walkin-device/`. Time limits: proof 3 by 07:11, proof 4 by 09:11; both
-finished by about 01:50, inside them.
+finished by 01:40, inside them.
 
 ## In one line
 
@@ -63,9 +63,9 @@ How each browser behaved (measured here first, `experiments/`; then on the proof
 | D1.5 No stall when it comes back | pass: slowest frame 16.8 ms in the 5 s after the cover lifts, every run | - |
 | D1.6 The same size | pass: 1920 x 1080 at pixel ratio 1, before and after | - |
 | D1.7 While loading | pass: the load finished, the cover lifted once, the start view identical to a load with no loss | pass: opened again and ready in 7.1 s |
-| D2.1 Three in a row | loading: in place (7.4 s); following: Chrome's block, so the page opened itself twice and showed the message, then came back by itself at the save 92 s later (the child on its safe spot, the followers where they were found); the count: Chrome turned its graphics off, the message stays | loading: opened again (8.5 s); following, within a minute of that: the message, then back by itself at the save after 63 s; the count: opened again (5.0 s), and the count finished at ten |
+| D2.1 Three in a row | loading: in place (7.3 s); following, 25 s later: Chrome's block, so the page opened itself again after 1.5 s, still blocked, and showed the message 4.9 s after the loss; its watch opened the page again after a minute, and again when Chrome let go: play back at the save 95 s after the message (the child by its last safe spot, the four Gearlings where they were found); the count, at 191 s: the third crash turned Chrome's graphics off: the message, its watch reopening once a minute up to four times in a row, then waiting for a person | loading: opened again (8.5 s); following, within a minute of that: the message, then back by itself at the save after 63 s; the count: opened again (5.0 s), and the count finished at ten |
 | D2.1 "at most one self-started reload in the session" | **missed as written** (three reloads, each needed) | **missed as written** (one per loss: WebKit allows nothing else) |
-| D2.2 The message, never a frozen picture | pass: after the third crash the plain graphics message with Try again; the browser's limit shown (no new page got WebGPU for 4 minutes: `out/proof-three/three-chromium-gap25-1-1796621337096.json`, a session run under the earlier reopen rule, whose third loss is the same) | pass (the second loss's message) |
+| D2.2 The message, never a frozen picture | pass: after the third crash the plain graphics message with Try again; the browser's limit shown (no new page got WebGPU for the 4 minutes asked) | pass (the second loss's message) |
 | D2.3 The reload path in the built game | pass: `test/browser/device-loss.browser.test.ts`, 4 checks in the gate: a refused restore and a hung one (10 s) each open the page once and go straight back to the saved place with the same player; a loss soon after shows the graphics message with Try again and no reload loop; WebKit's GPU process killed opens the page at the saved place | |
 
 **The marks that miss, and why.**

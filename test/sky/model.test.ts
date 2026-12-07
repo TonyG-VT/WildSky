@@ -76,7 +76,7 @@ describe('the cloud sea', () => {
         const sky = new SkyModel();
         const f = sky.frame(0).cloudSea.falls;
         expect(f).toEqual([{ x: FALL.sea[0], z: FALL.sea[2], radius: FALL.splashRadius, strength: FALL.splashStrength }]);
-        expect(Array.from(fallUniforms(sky.frame(0).cloudSea))).toEqual([FALL.sea[0], FALL.sea[2], FALL.splashRadius, 1, 0, 0, 0, 0]);
+        expect(Array.from(fallUniforms(sky.frame(0).cloudSea))).toEqual(Array.from(new Float32Array([FALL.sea[0], FALL.sea[2], FALL.splashRadius, 1, 0, 0, 0, 0])));
         expect(new SkyModel({ fall: null }).frame(0).cloudSea.falls).toEqual([]);
         expect(() => sky.setFalls(new Array(MAX_FALLS + 1).fill({ x: 0, z: 0, radius: 5, strength: 1 }))).toThrow(/at most/);
         expect(() => checkCloudSea({ ...CLOUD_SEA, falls: [{ x: 0, z: 0, radius: 0, strength: 1 }] })).toThrow(/radius/);

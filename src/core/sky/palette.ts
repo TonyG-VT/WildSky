@@ -81,15 +81,16 @@ export const DAY: DaylightRecord = {
 };
 
 /**
- * Dawn: placeholder. The sun low and a little to the right of the way the stand-in ferry comes in (the opening
- * shot's guide, look/frames3/sheet-in/A1-from-behind-Gale.jpg, has the sun low ahead and to the right of the bow),
- * at nearly the day sun's bearing, so dawn turning to day is mostly the sun rising, not swinging round the sky
+ * Dawn: placeholder. The sun low and a little to the right of the ferry's bow as the ride opens (the opening shot's
+ * guide, look/frames3/sheet-in/A1-from-behind-Gale.jpg, has the sun low ahead and to the right of the bow; the
+ * world-greybox lane's draft route sets off heading about bearing 237, south-west, so the sun sits at bearing 252),
+ * near enough the day sun's bearing that dawn turning to day is mostly the sun rising, not swinging round the sky
  * (look-and-light, pitfall: a big swing makes every glide swing with it). Warm greys, darker than day.
  */
 export const DAWN: DaylightRecord = {
     name: 'dawn',
     sunElevationDeg: 6,
-    sunAzimuthDeg: 55,
+    sunAzimuthDeg: 72,
     sunColour: [1.0, 0.70, 0.46],
     sunIntensity: 1.25,
     envIntensity: 0.55,

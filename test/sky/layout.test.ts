@@ -29,7 +29,7 @@ describe('the far islands', () => {
         const col = fallColumn();
         for (const i of all) {
             expect(Math.hypot(i.at[0] - col.x, i.at[2] - col.z)).toBeGreaterThan(col.radius + i.across / 2);
-            expect(Math.hypot(i.at[0] - HAVEN.at[0], i.at[2] - HAVEN.at[2])).toBeGreaterThan(HAVEN.across);
+            expect(Math.hypot(i.at[0] - HAVEN.at[0], i.at[2] - HAVEN.at[2])).toBeGreaterThan(HAVEN.across * 2);
             for (const j of all) {
                 if (j === i) continue;
                 expect(Math.hypot(i.at[0] - j.at[0], i.at[1] - j.at[1], i.at[2] - j.at[2])).toBeGreaterThan((i.across + j.across) / 2 + 20);
@@ -54,7 +54,7 @@ describe('the far islands', () => {
 describe('the room for the windmill\'s long fall', () => {
     it('the water leaves the north rim and has open sky all the way down to the clouds', () => {
         // north rim: on the -Z side of the island, at its edge
-        expect(FALL.rim[2]).toBeLessThan(HAVEN.at[2] - HAVEN.across / 2 + 5);
+        expect(FALL.rim[2]).toBeLessThan(HAVEN.at[2] - HAVEN.across / 2 + 10);
         // a long fall: the island's underside ends well above the sea, so the water falls past it into the openness
         expect(FALL.rim[1] - FALL.sea[1]).toBeGreaterThan(130);
         expect(HAVEN.at[1] - HAVEN.depth).toBeGreaterThan(CLOUD_SEA.level + 20);

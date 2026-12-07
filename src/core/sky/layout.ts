@@ -22,14 +22,18 @@ export interface IslandOutline {
     readonly depth: number;
 }
 
-/** Stand-in: centred on the world's origin until the town's own frame says where the island's middle is. */
-export const HAVEN: IslandOutline = { at: [0, 0, 0], across: 150, depth: 110 };
+/**
+ * Stand-in: the middle of the world-greybox lane's island outline (its draft of 2026-12-06 11:49 PM,
+ * engine-tests/greybox/src/layout.mjs OUTLINE_CTRL: x from -119 to 27, z from -78 to 65, about 146 by 143 m), the
+ * town's own frame (origin anchor.roost, +X east, +Z south). One constant to move when the town settles.
+ */
+export const HAVEN: IslandOutline = { at: [-46, 0, -6], across: 150, depth: 110 };
 
 /**
  * The room for the windmill's water: where it goes over the rim, and the column of open sky kept clear from there
- * down to where it meets the cloud sea. Stand-in place: the middle of the north rim (the approved board's view
- * "From the north: the long waterfall" shows it near the middle of the north face). The windmill's piece owns the
- * fall itself and moves this when the town is laid out.
+ * down to where it meets the cloud sea. Stand-in place: where the world-greybox lane's water channel crosses the
+ * north rim (its draft's CHANNEL ends at (-31.4, -71.6), "where the water falls in one long fall into the
+ * clouds"). The windmill's piece owns the fall itself and moves this when the town is laid out.
  */
 export interface FallRoom {
     /** Where the water leaves the rim. */
@@ -44,8 +48,8 @@ export interface FallRoom {
 }
 
 export const FALL: FallRoom = {
-    rim: [-6, -1, -74],
-    sea: [-6, CLOUD_SEA.level, -82],
+    rim: [-31.4, -1, -71.6],
+    sea: [-31.4, CLOUD_SEA.level, -79.6],
     keepClear: 32,
     splashRadius: 38,
     splashStrength: 1

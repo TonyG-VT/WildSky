@@ -621,11 +621,13 @@ def build_rock():
     ratio = min(1.0, target / (len(Q) * 2.0))
     if ratio < 0.98:
         y = P[:, 1]
-        keepw = 0.25 + 0.75 * smoothstep(-34.0, -12.0, y)
-        hero = np.maximum.reduce([smoothstep(30.0, 12.0, np.hypot(P[:, 0] - 22.0, P[:, 2] - 13.0)),
-                                  smoothstep(34.0, 16.0, np.hypot(P[:, 0] + 84.0, P[:, 2] + 55.0)),
-                                  smoothstep(30.0, 12.0, np.hypot(P[:, 0] + 31.0, P[:, 2] + 71.0))])
-        keepw = np.clip(np.maximum(keepw, hero * smoothstep(-45.0, -18.0, y)), 0.05, 1.0)
+        d_dock = np.hypot(P[:, 0] - 22.0, P[:, 2] - 13.0); d_fall = np.hypot(P[:, 0] + 31.0, P[:, 2] + 72.0)
+        keepw = 0.16 + 0.50 * smoothstep(-30.0, -8.0, y)
+        keepw = np.maximum(keepw, smoothstep(36.0, 14.0, d_dock) * smoothstep(-42.0, -16.0, y))            # shot 3 passes 3 to 5 m from here
+        keepw = np.maximum(keepw, smoothstep(34.0, 12.0, d_fall) * smoothstep(-30.0, -10.0, y))            # shot 6a goes over the lip
+        keepw = np.maximum(keepw, 0.62 * smoothstep(95.0, 45.0, d_fall) * smoothstep(-100.0, -40.0, y))    # the farewell looks back at this whole face
+        keepw = np.maximum(keepw, 0.95 * smoothstep(9.0, 5.0, np.hypot(P[:, 0] + 80.9, P[:, 2] + 51.5)))   # the notch behind the wheel
+        keepw = np.clip(keepw, 0.05, 1.0)
         vg = ob.vertex_groups.new(name='keep')
         qz = np.round(keepw * 10).astype(np.int32)
         for lvl in range(1, 11):
@@ -645,7 +647,7 @@ def build_rock():
         log(f'rock after thinning: {len(me.vertices)} verts, {len(me.polygons)} faces')
     me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
     try:
-        me.set_sharp_from_angle(angle=math.radians(42.0))
+        me.set_sharp_from_angle(angle=math.radians(58.0))
     except Exception as e:
         log('sharp edges:', e)
     me.update()
@@ -1310,13 +1312,13 @@ def channel_material():
     nb = NB('AW_ChannelStone')
     tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']
     tint = nb.attr('tint')
-    base = nb.ramp(tint, [(0.0, (0.150, 0.118, 0.078)), (0.45, (0.230, 0.172, 0.100)), (0.75, (0.185, 0.160, 0.125)), (1.0, (0.270, 0.215, 0.135))])
+    base = nb.ramp(tint, [(0.0, (0.330, 0.265, 0.195)), (0.45, (0.450, 0.355, 0.245)), (0.75, (0.400, 0.335, 0.265)), (1.0, (0.520, 0.425, 0.305))])
     grain = nb.noise(pos, 6.0, 5.0, 0.65)
     base = nb.mix(1.0, base, nb.ramp(grain, [(0.25, (0.84, 0.84, 0.84)), (0.75, (1.12, 1.12, 1.12))]), 'MULTIPLY')
     lich = nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 2.4, 5.0, 0.7), 0.58, 0.72), 0.45)
-    base = nb.mix(lich, base, (0.26, 0.27, 0.17))
+    base = nb.mix(lich, base, (0.47, 0.47, 0.33))
     mossn = nb.maprange(nb.noise(pos, 1.3, 4.0, 0.7), 0.50, 0.68)
-    base = nb.mix(nb.math('MULTIPLY', mossn, 0.5), base, (0.075, 0.150, 0.030))
+    base = nb.mix(nb.math('MULTIPLY', mossn, 0.28), base, (0.150, 0.200, 0.055))
     hgt = nb.math('ADD', nb.math('MULTIPLY', nb.noise(pos, 4.0, 5.0, 0.7), 0.3), nb.math('MULTIPLY', grain, 0.08))
     nrm = nb.bump(hgt, 0.7, 0.12)
     return nb.finish(base, 0.72, nrm, 0.35)

@@ -30,7 +30,8 @@ export interface DaylightRecord {
     readonly sunIntensity: number;
     /** How strongly the day sky's light map lights everything (the engine's skyboxIntensity: 1 is as measured). */
     readonly envIntensity: number;
-    /** The sky you see: straight up, at the horizon, and below the horizon (where the cloud sea meets it). */
+    /** The sky you see: straight up, at the horizon, and below the horizon (where the cloud sea meets it: the air's
+     *  colour, so the sea's far edge and the sky meet with no seam). */
     readonly zenith: Rgb;
     readonly horizon: Rgb;
     readonly below: Rgb;
@@ -64,7 +65,7 @@ export const DAY: DaylightRecord = {
     sunColour: [1.0, 0.929466, 0.805694],
     sunIntensity: 1.7036,
     envIntensity: 1.0,
-    zenith: [0.30, 0.40, 0.55],
+    zenith: [0.24, 0.34, 0.52],
     horizon: [0.70, 0.74, 0.78],
     below: [0.70, 0.74, 0.78],
     horizonGlow: [0.0, 0.0, 0.0],
@@ -94,15 +95,15 @@ export const DAWN: DaylightRecord = {
     envIntensity: 0.55,
     zenith: [0.16, 0.18, 0.24],
     horizon: [0.66, 0.57, 0.52],
-    below: [0.58, 0.53, 0.52],
+    below: [0.62, 0.56, 0.54],
     horizonGlow: [0.55, 0.36, 0.22],
     sunGlow: [0.95, 0.70, 0.48],
     sunGlowPower: 14,
     sunDisc: [8.0, 6.4, 4.6],
     haze: [0.62, 0.56, 0.54],
     hazeDensity: 0.00042,
-    cloudLit: [0.96, 0.84, 0.74],
-    cloudShade: [0.40, 0.40, 0.46],
+    cloudLit: [1.0, 0.86, 0.74],
+    cloudShade: [0.50, 0.48, 0.55],
     wisp: [0.80, 0.74, 0.72],
     islandGrey: [0.42, 0.42, 0.42]
 };
@@ -128,19 +129,19 @@ export interface ThreadGlow {
 /** Placeholder: a pale near-white for taut threads and beads, a dim grey for slack ones. */
 export const THREAD_GLOW: ThreadGlow = {
     tautCore: [2.6, 2.45, 2.2],
-    tautHalo: [0.34, 0.32, 0.29],
+    tautHalo: [0.12, 0.115, 0.1],
     slackCore: [0.16, 0.16, 0.17],
     slackHalo: [0.0, 0.0, 0.0],
     bead: [5.5, 5.2, 4.7],
-    corePx: 1.6,
-    haloPx: 9,
+    corePx: 1.3,
+    haloPx: 6,
     beadPx: 7,
     coreMetres: 0.12
 };
 
 /**
  * The glow budget, highest first: what must read first is brightest. The sun's disc, then the beads, then a taut
- * thread's core; its halo stays under the cloud tops, so threads read as lines of light, not smears; a slack thread
- * gives almost nothing. Checked by test/sky/palette.test.ts.
+ * thread's core; its halo stays under the cloud tops, so threads read as lines of light, not smears. A slack
+ * thread gives no light at all: it is drawn dark over the sky. Checked by test/sky/model.test.ts.
  */
-export const GLOW_RANKS: readonly string[] = ['sunDisc', 'bead', 'tautCore', 'cloudLit', 'tautHalo', 'slackCore'];
+export const GLOW_RANKS: readonly string[] = ['sunDisc', 'bead', 'tautCore', 'cloudLit', 'tautHalo'];

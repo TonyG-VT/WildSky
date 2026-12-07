@@ -4,6 +4,7 @@
 // (shell.grownUpFacts), the way back to a safe spot (shell.safeSpots.onReturn) and its test hooks
 // (shell.hook). Until then the shell plays its own stand-in place, a plain 3D view.
 import { makeShellView } from '../stage/shell-view.ts';
+import { mountSky } from '../world/sky/index.ts';
 import type { Shell } from './shell.ts';
 
 /** The shell's stand-in place, for its own checks: a plain view with no game in it. */
@@ -25,4 +26,6 @@ export async function mountGame(shell: Shell): Promise<void> {
         }
     });
     shell.firstPlace(STAND_IN_PLACE);
+    // the sky (sky-threads lane): made once, its shaders warmed behind the cover; its test place is ?place=sky-view
+    await mountSky(shell);
 }

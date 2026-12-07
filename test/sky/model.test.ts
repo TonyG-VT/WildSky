@@ -122,18 +122,26 @@ describe('the placeholder colours and the glow budget', () => {
         expect(PLACEHOLDER).toBe(true);
     });
 
-    it('rank what must read first brightest: the sun, the beads, a taut thread\'s core, the clouds, the halo, a slack thread', () => {
+    it('rank what must read first brightest: the sun, the beads, a taut thread\'s core, the clouds, the halo', () => {
         const levels: Record<string, number> = {
             sunDisc: Math.min(luminance(DAWN.sunDisc), luminance(DAY.sunDisc)),
             bead: luminance(THREAD_GLOW.bead),
             tautCore: luminance(THREAD_GLOW.tautCore),
             cloudLit: Math.max(luminance(DAWN.cloudLit), luminance(DAY.cloudLit)),
-            tautHalo: luminance(THREAD_GLOW.tautHalo),
-            slackCore: luminance(THREAD_GLOW.slackCore)
+            tautHalo: luminance(THREAD_GLOW.tautHalo)
         };
+        expect(GLOW_RANKS).toEqual(Object.keys(levels));
         for (let i = 1; i < GLOW_RANKS.length; i++) {
             expect(levels[GLOW_RANKS[i - 1]!]!).toBeGreaterThan(levels[GLOW_RANKS[i]!]!);
         }
+    });
+
+    it('a slack thread is dark against the sky at every time of day (its light has gone out)', () => {
+        for (const r of [DAWN, DAY]) expect(luminance(THREAD_GLOW.slackCore)).toBeLessThan(luminance(r.horizon) * 0.4);
+    });
+
+    it('the sky below the horizon is the air\'s colour, so the cloud sea\'s far edge meets it with no seam', () => {
+        for (const r of [DAWN, DAY]) expect(r.below).toEqual(r.haze);
     });
 
     it('keep the far islands a plain neutral grey until their look is approved', () => {

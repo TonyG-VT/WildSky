@@ -226,22 +226,26 @@ export interface Wisp {
 }
 
 /**
- * The wisps that veil an island: a skirt of cloud round its underside, so it seems to float in cloud, and a drift
- * or two across its middle. `count` per island (the tier's). Never inside a kept-clear column.
+ * The wisps that veil an island: one round its middle that can hide it, a skirt of cloud round its underside so it
+ * seems to float in cloud, and drifts across it. `count` per island (the tier's; the middle one always). Never
+ * inside a kept-clear column.
  */
 export function wispsFor(island: FarIsland, count: number, keep: KeepClear['columns'] = []): Wisp[] {
     const r = createRng(`wisps/${island.id}`);
     const R = island.across / 2;
     const out: Wisp[] = [];
-    for (let i = 0; i < count; i++) {
-        const skirt = i < Math.ceil(count * 0.65);
+    const clear = (at: V3): boolean => !keep.some((c) => Math.hypot(at[0] - c.x, at[2] - c.z) < c.radius);
+    const middle: V3 = [island.at[0], island.at[1] - island.depth * 0.42, island.at[2]];
+    if (count > 0 && clear(middle)) out.push({ at: middle, size: Math.max(R * 2.6, island.depth * 1.6), opacity: 0.92, seed: r.range(0, 1000) });
+    for (let i = 1; i < count; i++) {
+        const skirt = i <= Math.ceil((count - 1) * 0.6);
         const b = r.range(0, 360);
         const v = bearingVector(b);
-        const reach = skirt ? r.range(0.45, 0.95) * R : r.range(0.2, 0.7) * R;
-        const y = skirt ? -island.depth * r.range(0.35, 0.8) : -island.depth * r.range(0.05, 0.35);
+        const reach = skirt ? r.range(0.5, 1.0) * R : r.range(0.2, 0.8) * R;
+        const y = skirt ? -island.depth * r.range(0.45, 0.95) : -island.depth * r.range(0.0, 0.3);
         const at: V3 = [island.at[0] + v[0] * reach, island.at[1] + y, island.at[2] + v[2] * reach];
-        if (keep.some((c) => Math.hypot(at[0] - c.x, at[2] - c.z) < c.radius)) continue;
-        out.push({ at, size: R * (skirt ? r.range(1.3, 2.1) : r.range(0.8, 1.4)), opacity: skirt ? r.range(0.55, 0.85) : r.range(0.3, 0.55), seed: r.range(0, 1000) });
+        if (!clear(at)) continue;
+        out.push({ at, size: R * (skirt ? r.range(1.8, 2.8) : r.range(1.2, 2.0)), opacity: skirt ? r.range(0.6, 0.9) : r.range(0.35, 0.6), seed: r.range(0, 1000) });
     }
     return out;
 }

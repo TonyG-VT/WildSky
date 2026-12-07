@@ -1,0 +1,39 @@
+// The sky, plugged into the game: made once at start (its shaders built behind the loading cover), its test place
+// "sky-view", and its test hooks under window.__game.sky. The places that show the sky (Copy A's roost, the
+// arrival) call `sky.show()` when they enter and `sky.hide()` when they leave, and set its controls.
+import type { Shell } from '../../game/shell.ts';
+import { createSky, type Sky } from './sky.ts';
+import { createSkyView, DOCK_SECONDS } from './view.ts';
+
+/** The sky's test place: open it with ?place=sky-view. */
+export const SKY_VIEW_PLACE = 'sky-view';
+
+export async function mountSky(shell: Shell): Promise<Sky> {
+    const sky = await createSky(shell.stage, shell.clock, { tier: shell.params.tier === 'low' ? 'low' : 'high', onError: shell.onError });
+    const view = createSkyView(shell.stage, shell.clock, sky);
+    shell.stage.warm([...sky.materials, ...view.materials], [sky.root, view.root]);
+    shell.places.add({
+        id: SKY_VIEW_PLACE,
+        enter() { view.enter(); },
+        leave() { view.leave(); }
+    });
+    shell.hook('sky', {
+        state: () => sky.state(),
+        threads: () => sky.model.threadIds(),
+        islands: () => sky.model.islands.map((i) => ({ id: i.id, kind: i.kind, at: i.at, across: i.across, source: i.source.kind })),
+        setTimeOfDay: (v: number) => sky.setTimeOfDay(v),
+        glideTimeOfDay: (v: number, s: number) => sky.glideTimeOfDay(v, s),
+        setDrift: (v: number) => sky.setDrift(v),
+        setVeil: (v: number, s?: number) => sky.setVeil(v, s),
+        setSlack: (id: string, v: number, s?: number) => sky.setSlack(id, v, s),
+        setIslandSurface: (kind: 'grey' | 'own') => sky.setIslandSurface(kind),
+        view: {
+            shots: () => view.shots(),
+            shot: (name: string) => view.shot(name),
+            dock: (seconds?: number) => view.dock(seconds ?? DOCK_SECONDS),
+            at: (progress: number) => view.at(progress),
+            progress: () => view.progress()
+        }
+    });
+    return sky;
+}

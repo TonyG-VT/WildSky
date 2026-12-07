@@ -76,7 +76,7 @@ export const GRASS_TIERS: Readonly<Record<TierId, GrassTier>> = {
         reach: 28,
         tallSegments: [4, 3, 1],
         shortSegments: [2, 1],
-        tallBlades: [2, 2, 1],
+        tallBlades: [3, 2, 1],
         shortBlades: [2, 1],
         meshAt: [8, 16],
         trailCell: 0.25,

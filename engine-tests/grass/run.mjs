@@ -14,7 +14,7 @@ const ONLY = new Set(opt('only', 'hide,near,wind,jolt,trails,ripple,cost,frames,
 const TIERS = opt('tier', 'high,low').split(',');
 const EXTRA = opt('query', '');
 const QUICK = args.includes('--quick');
-const PART = Number(opt('part', '1.0'));
+const PART = Number(opt('part', '1.5'));
 const OUT = path.join(process.env.HOME, 'ai-runs/aetherwild-demo/grass');
 const SHOTS = path.join(process.env.HOME, 'ai-runs/aetherwild-demo/shots/grass');
 fs.mkdirSync(OUT, { recursive: true });
@@ -141,7 +141,7 @@ if (ONLY.has('near')) {
             await page.evaluate(() => __grass.frames(3));
             await page.screenshot({ path: path.join(SHOTS, `near-${tier}-${gearlings[i].name}.png`) });
         }
-        report.near[tier + (PART === 1 ? '' : `&part=${PART}`)] = { load: load(), partRadius: PART, rows };
+        report.near[tier + (PART === 1.5 ? '' : `&part=${PART}`)] = { load: load(), partRadius: PART, rows };
         console.log('near', tier, JSON.stringify(rows));
         save();
         await browser.close();
@@ -329,6 +329,26 @@ if (ONLY.has('webkit')) {
     const stats = await page.evaluate(() => __grass.stats());
     report.webkit = { version: browser.version(), info, stats, pageErrors: log.pageErrors, consoleErrors: log.consoleErrors.slice(0, 5), outside: log.outside };
     console.log('webkit', JSON.stringify({ version: browser.version(), deviceType: info.deviceType, isWebGPU: info.isWebGPU, failed: info.failed, planted: stats?.planted, errors: log.pageErrors.length + log.consoleErrors.length }));
+    save();
+    await browser.close();
+}
+
+// ------------------------------------------------------------------------------------------------ frames (P2)
+if (ONLY.has('frames')) {
+    const { browser, page } = await openPage({ query: '?tier=high' });
+    await page.evaluate(() => { __grass.stand(-0.3, -9.5, 0, -14); });
+    await page.evaluate(() => __grass.frames(90));
+    // a 20 s walk: into the long grass, across it and back toward the roost, the follow camera behind
+    await page.evaluate(() => __grass.walk([{ x: -0.3, z: -9.5 }, { x: 0.5, z: -16 }, { x: -4, z: -22 }, { x: 4, z: -24 }, { x: 6, z: -15 }, { x: 1, z: -11 }], 1.6));
+    const times = await page.evaluate(() => __grass.frameTimes(20));
+    const s = [...times].sort((a, b) => a - b);
+    const pct = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+    report.frames = {
+        load: load(), frames: times.length,
+        p50: +pct(0.5).toFixed(2), p95: +pct(0.95).toFixed(2), p99: +pct(0.99).toFixed(2), max: +s[s.length - 1].toFixed(2),
+        under17: +(times.filter((t) => t < 17).length / times.length).toFixed(4), under20: +(times.filter((t) => t < 20).length / times.length).toFixed(4)
+    };
+    console.log('frames', JSON.stringify(report.frames));
     save();
     await browser.close();
 }

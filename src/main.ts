@@ -17,6 +17,7 @@ import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
 import { createSafeSpots } from './core/safe-spot.ts';
 import { createSettings } from './core/settings.ts';
+import { createRecoveryPlan, LOOP_GUARD_MS } from './core/device-plan.ts';
 import { mountGame } from './game/index.ts';
 import { openPlayerSave, openPlayerStore } from './game/save.ts';
 import type { Shell } from './game/shell.ts';
@@ -25,6 +26,10 @@ import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
 import { pageSettingStore } from './page/settings-store.ts';
 import { NoWebGPUError, webgpuAdapter } from './stage/boot.ts';
+import { raiseCover, type Cover } from './stage/cover.ts';
+import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
+import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
+import { removeFreshFromAddress } from './page/retry.ts';
 import { startStage } from './stage/stage.ts';
 import { mountGrownUp } from './ui/grown-up/grown-up.ts';
 import { mountMenu } from './ui/menu/menu.ts';
@@ -68,23 +73,41 @@ async function warmPage(next: () => Promise<void>, screens: readonly HTMLElement
     }
 }
 
+/**
+ * The plain graphics message, watching for the graphics to come back: it opens the page again at the last save
+ * when they do, or once after a minute (src/page/gpu-reopen.ts); Try again does it at once.
+ */
+function graphicsMessage(reopened: number): void {
+    const again = (): void => reopenPage(reopened + 1, removeFreshFromAddress);
+    const stop = reopened < MOST_REOPENS ? reopenWhenBack(webgpuAdapter, again) : () => undefined;
+    showProblem('graphics', () => { stop(); removeFreshFromAddress(); window.location.reload(); });
+}
+
 async function start(): Promise<void> {
+    // how many times in a row the game opened this page again after its graphics device was lost (engine proof 4)
+    const reopened = takeReopened();
     // ---------- WebGPU, or the plain message ----------
-    const adapter = await webgpuAdapter();
+    let adapter = await webgpuAdapter();
+    // opened again after a lost device, the browser may still be making its graphics again (src/page/gpu-reopen.ts)
+    if (reopened > 0) adapter = await askAgain(webgpuAdapter, adapter);
     if (!adapter.ok) {
         errors.push(`no WebGPU: ${adapter.why}`);
-        showProblem('browser', null);
+        // opened again after a lost device and still none: "the graphics keep failing", until the browser gives them back
+        if (reopened > 0) graphicsMessage(reopened);
+        else showProblem('browser', null);
         return;
     }
     const canvas = document.getElementById('app') as HTMLCanvasElement;
     const clock = new GameClock({ speed: params.speed, onError: (err) => onError(`clock: ${text(err)}`) });
     let stage;
+    let recovery: DeviceRecovery | null = null;
     try {
         stage = await startStage(canvas, clock, {
             still: params.still,
             maxPixelRatio: params.tier === 'low' ? 1 : 2,
             base: import.meta.env.BASE_URL,
-            onDeviceFailed: (why) => { onError(`graphics: ${why}`); showProblem('graphics'); },
+            // the device recovery decides what a failed restore does (reload at the last save, or this message)
+            onDeviceFailed: (why) => { onError(`graphics: ${why}`); if (!recovery) showProblem('graphics'); },
             onError
         });
     } catch (err) {
@@ -104,6 +127,28 @@ async function start(): Promise<void> {
     // the family sees when play isn't being saved; another window that saved since stops play here
     const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save') });
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
+
+    // ---------- a lost graphics device (engine proof 4) ----------
+    // While it's down the clock is paused and a cover hides the picture; when it's back, what the chip drew is
+    // drawn again (deviceWatch.onRestored) and the shaders are built behind the cover; when it can't come back,
+    // the page opens again at the last save, or shows the plain message if that just happened.
+    let lossCover: Cover | null = null;
+    const startedStage = stage;
+    recovery = recoverDevice({
+        app: stage.app, device: stage.device, plan: createRecoveryPlan({ reopened: reopened > 0 }), onError,
+        now: () => performance.now(),
+        hold() { clock.pause('device'); lossCover ??= raiseCover(); },
+        async restore() { await startedStage.warmUp(); },
+        release() { lossCover?.lift(); lossCover = null; clock.resume('device'); },
+        async reload() {
+            await save.settled();
+            // Chrome's graphics process takes a moment to come back after a crash: a page opened at once can miss it
+            await waitMs(1500);
+            // counted in a row only while this page hadn't played long (the plan's loop guard)
+            reopenPage(performance.now() >= LOOP_GUARD_MS ? 1 : reopened + 1, removeFreshFromAddress);
+        },
+        message() { graphicsMessage(reopened); }
+    });
 
     // ---------- sound, captions, places ----------
     const sound = createSound({ clock, audible: !params.bot, onError, look: () => save.current().look });
@@ -217,12 +262,26 @@ async function start(): Promise<void> {
     });
     Object.assign(hooks, laneHooks);
 
+    const deviceRecovery = recovery;
+    (hooks as unknown as Record<string, unknown>)['deviceRecovery'] = { report: () => deviceRecovery.report(), log: () => deviceRecovery.log() };
+
     // ---------- every shader behind the cover, then the title ----------
-    const warmed = await stage.warmUp();
+    // a device lost and made again while warming took what was built with it: warm again until none was
+    let generation = deviceRecovery.generation();
+    let warmed = await stage.warmUp();
+    await deviceRecovery.whenUp();
+    while (deviceRecovery.generation() !== generation) {
+        generation = deviceRecovery.generation();
+        warmed = await stage.warmUp();
+        await deviceRecovery.whenUp();
+    }
     hooks.warmup = warmed;
     stage.cover.thin();
     await warmPage(() => stage.frames.nextFrame(), [startView.element, menu.element, captions.card.element]);
-    const at = params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
+    // opened again after a lost device: straight back to where the save says, not the title (engine proof 4)
+    const savedPlace = save.current().place;
+    const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
+        : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
     // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
     await enterOrSay(at);
     menu.update();

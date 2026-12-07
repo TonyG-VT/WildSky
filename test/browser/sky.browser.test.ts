@@ -93,6 +93,8 @@ describe('the sky in Chromium', () => {
             const d = (window as unknown as { __game: { device(): { restored: number; down: boolean } } }).__game.device();
             return d.restored >= 1 && !d.down;
         }, undefined, { timeout: 30_000, polling: 100 });
+        // the game's recovery builds the shaders again behind a cover, then lifts it (engine proof 4): the picture is back then
+        await settle(page);
         const after = await picture();
         const top = { x: 0, y: 0, w: W, h: Math.round(H / 2) };
         expect(meanGray(after, top)).toBeGreaterThan(60);

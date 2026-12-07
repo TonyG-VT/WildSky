@@ -14,6 +14,7 @@ import type { Places } from '../core/places.ts';
 import type { SafeSpots } from '../core/safe-spot.ts';
 import type { SettingsHandle } from '../core/settings.ts';
 import type { DeviceWatch } from '../stage/device-watch.ts';
+import type { Rehearsal } from '../stage/walkin-warmup.ts';
 import type { Frames } from '../stage/frame.ts';
 
 export interface ShellStage {
@@ -25,6 +26,12 @@ export interface ShellStage {
     readonly deviceWatch: DeviceWatch;
     /** Things the warm-up draws behind the loading cover, so no shader is built in front of the child. */
     warm(materials: Iterable<Material>, hidden?: Iterable<Entity>): void;
+    /**
+     * States a place can be seen in that nothing shows at the start (a walk-in's room, its faded walls, its
+     * indoor light): the warm-up puts the place in each, draws it until frames come quickly, and puts it back
+     * (engine proof 3; engine-tests/walkin-device/WARMUP-PLAN.md).
+     */
+    warmStates(states: Iterable<Rehearsal>): void;
 }
 
 export interface Shell {

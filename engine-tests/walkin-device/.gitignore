@@ -1,0 +1,5 @@
+# The library copies are big binaries: setup.sh copies them again with library use (the lock records them).
+library/
+# The page bundle (build.mjs) and each run's results, pictures and films (the evidence copy is in ~/ai-runs/aetherwild-demo/run/proof-walkin-device/).
+page/build/
+out/

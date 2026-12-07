@@ -29,7 +29,7 @@ export function parseArgs(argv) {
     const o = { browser: 'chromium', out: path.join(HERE, 'out'), runs: 1, positional: [], flags: new Set() };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === '--picture') { o.flags.add('picture'); continue; }
+        if (a === '--picture' || a === '--noremake') { o.flags.add(a.slice(2)); continue; }
         if (a.startsWith('--')) { o[a.slice(2)] = argv[++i]; continue; }
         o.positional.push(a);
     }
@@ -296,10 +296,21 @@ async function lossRun(o, n) {
     const salt = o.salt ?? newSalt();
     const loadBefore = loadAverage();
     const mode = moment === 'boot' ? 'boot' : moment;
-    const run = await openRun({ browserName: o.browser, query: `mode=${mode}&warm=plan&salt=${salt}${picture ? '&hold=1' : ''}` });
     const shots = path.join(o.out, 'pictures');
     fs.mkdirSync(shots, { recursive: true });
-    const tag = `${moment}${picture ? '-picture' : ''}-${o.browser}-${n}`;
+    const tag = `${moment}${picture ? '-picture' : ''}${o.flags.has('noremake') ? '-noremake' : ''}-${o.browser}-${n}`;
+    if (moment === 'boot' && picture) {
+        // the reference: the same start view, the clock held at 0, in a run with no loss
+        const ref = await openRun({ browserName: o.browser, query: `mode=boot&warm=plan&salt=${newSalt()}&hold=1` });
+        try {
+            await waitReady(ref);
+            await ref.page.waitForTimeout(600);
+            fs.writeFileSync(path.join(shots, `${tag}-A-no-loss.png`), await ref.page.screenshot());
+        } finally {
+            await ref.browser.close().catch(() => undefined);
+        }
+    }
+    const run = await openRun({ browserName: o.browser, query: `mode=${mode}&warm=plan&salt=${salt}${picture ? '&hold=1' : ''}${o.flags.has('noremake') ? '&noremake=1' : ''}` });
     try {
         let loss = null, before = null;
         if (moment === 'boot') {
@@ -324,7 +335,7 @@ async function lossRun(o, n) {
         const navs = run.navigations.length;
         const back = await waitBack(run, navs, 90000);
         let compare = null;
-        if (picture && back.how === 'in place') {
+        if (picture && back.how === 'in place' && moment !== 'boot') {
             await run.page.waitForTimeout(600);
             const b = await run.page.screenshot();
             fs.writeFileSync(path.join(shots, `${tag}-B-after.png`), b);
@@ -335,7 +346,9 @@ async function lossRun(o, n) {
             // the start view, clock held at 0, against a run with no loss (made by the 'reference' part)
             await run.page.waitForFunction(() => window.__proof.ready, null, { timeout: 120000 });
             await run.page.waitForTimeout(600);
-            fs.writeFileSync(path.join(shots, `${tag}-B-after.png`), await run.page.screenshot());
+            const b = await run.page.screenshot();
+            fs.writeFileSync(path.join(shots, `${tag}-B-after.png`), b);
+            compare = comparePictures(fs.readFileSync(path.join(shots, `${tag}-A-no-loss.png`)), b);
         }
         // the page says ready (a loss while loading), then 5 s of frames after the picture is back (D1.5), then the
         // moment plays on to its end, to see the count and the followers carry on
@@ -509,7 +522,7 @@ async function main() {
         else throw new Error(`unknown part ${part}`);
         const name = part === 'walkin' ? `walkin-${o.place ?? 'bakery'}-${o.warm ?? 'plan'}-${o.browser}-${n}-${Date.now()}.json`
             : part === 'three' ? `three-${o.browser}-gap${o.gap ?? 25}-${n}-${Date.now()}.json`
-            : `loss-${o.moment}${o.flags.has('picture') ? '-picture' : ''}-${o.browser}-${n}-${Date.now()}.json`;
+            : `loss-${o.moment}${o.flags.has('picture') ? '-picture' : ''}${o.flags.has('noremake') ? '-noremake' : ''}-${o.browser}-${n}-${Date.now()}.json`;
         const f = writeJson(o.out, name, result);
         const brief = part === 'three'
             ? { failure: result.failure, losses: result.losses.map((l) => [l.moment, l.back.how, l.back.ms, l.after?.tries, l.cameBackByItself ? `back by itself after ${l.cameBackByItself.afterMs} ms` : '', l.tryAgain ? `try again: ${l.tryAgain.browserStillGivesAnAdapter ? l.tryAgain.back?.how : 'no adapter'}` : '']), end: { problem: result.end?.problem, ready: result.end?.ready, moment: result.end?.moment, home: result.end?.state?.home }, navs: result.navigations.length }

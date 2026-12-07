@@ -142,7 +142,8 @@ async function start() {
     app.root.addChild(ground);
     const sun = setUpLight(app, ground);
     const sky = new Sky(app, hdr);
-    stage.deviceWatch.onRestored(() => { sky.make(); mark('sky made again'); });
+    // ?noremake=1 (a planted fault for the picture check): the sky the chip drew is not made again after a loss
+    if (q.get('noremake') !== '1') stage.deviceWatch.onRestored(() => { sky.make(); mark('sky made again'); });
 
     const bakeryRoot = loaded.bakery.resource.instantiateRenderEntity();
     hideCollision(bakeryRoot);

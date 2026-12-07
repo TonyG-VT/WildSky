@@ -9,9 +9,10 @@ the numbers are in RESULTS.md.
 PlayCanvas 2.24 on WebGPU builds a render pipeline the first time each mesh is drawn in each state, on the spot and
 synchronously (it never uses `createRenderPipelineAsync`). With a cold cache (the CTO's first visit), each new
 pipeline costs tens to hundreds of milliseconds, and a room shown for the first time builds many at once. Measured
-on this Mac (Chromium, cold): walking into the bakery with only the street warmed built 24 pipelines in play and
-froze the picture for up to 600 ms at the door, again as the camera went in, and again on the way out. With the plan
-below, the same cold walk built none and its slowest frame was 16.8 ms.
+on this Mac (cold, three runs each): walking into the bakery with only the street warmed built 24 pipelines in play
+and froze the picture for 483 to 517 ms in Chromium (780 ms in WebKit) at the door, again as the camera went in, and
+again on the way out; the grey-box cabin froze for 1,050 ms. With the plan below, the same cold walks built none, and
+their slowest frame in Chromium was 16.8 ms.
 
 A walk-in shows things the street never drew:
 
@@ -23,14 +24,16 @@ A walk-in shows things the street never drew:
   lamps' light are new there too).
 
 Small proxy spheres (the stage's ShaderWarmup) don't cover these: a pipeline also depends on the mesh's vertex
-layout and on every pass it is drawn in. So the plan draws the real meshes.
+layout and on every pass it is drawn in. So the plan draws the real meshes (which also covers the vertex-colour
+materials the proxies skip).
 
 ## The plan
 
 1. **Everything is warmed behind the first loading cover.** The demo is small (one island, the ferry, two walk-ins),
-   so there is one cover, at the first load, and no other. The cold cost behind it, measured: about 3.5 to 4 s more
-   than warming the street alone (8.2 to 8.7 s in all against 4.9 s, at a load average of 24 to 40 from other jobs;
-   the user's rule: the wait is measured, never limited). Nothing is warmed during play.
+   so there is one cover, at the first load, and no other. The cold cost behind it, measured: about 3.7 s more than
+   warming the street alone in Chromium (8.3 to 8.6 s from the page opening to the cover lifting, against 4.6 to
+   4.7 s) and about 4.6 s more in WebKit (11.4 to 11.8 s against 7.0 s), with the Mac's load average at 8 to 16 from
+   other jobs (the user's rule: the wait is measured, never limited). Nothing is warmed during play.
 2. **The stage rehearses each state a place can be seen in** (`src/stage/walkin-warmup.ts`, run by the stage's
    `warmUp()` after its proxies): `shell.stage.warmStates([...])` takes a list of `{ name, enter(), leave() }`.
    `enter()` puts the place in the state, puts the camera where that state is seen from and switches the camera's

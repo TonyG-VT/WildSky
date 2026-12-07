@@ -164,7 +164,7 @@
    "about": [
     "child"
    ],
-   "text": "There are four looks to pick from: two girls and two boys with different skin tones and hair.",
+   "text": "The direction set four looks, two girls and two boys with different skin tones and hair. On 2026-12-06 the user added a fifth (child.five-looks).",
    "source": {
     "type": "direction",
     "file": "docs/direction.md",
@@ -198,7 +198,8 @@
     "file": "docs/direction.md",
     "quote": "About eight short, easy names that suit any child and sound like no Gearling or townsperson, shown to me at the first look checkpoint."
    },
-   "status": "approved"
+   "status": "approved",
+   "note": "The user saw the list on 2026-12-06 and said it works (child.names-ok); Ivy was added at their ask."
   },
   {
    "id": "child.says",
@@ -403,7 +404,8 @@
     "file": "docs/slice/contract.yaml",
     "quote": "want: full sails"
    },
-   "status": "approved"
+   "status": "approved",
+   "note": "The ferry the user picked on 2026-12-06 has a balloon and rotors and no sails, so the demo cannot show full sails. What it shows instead is my suggestion p.gale.steady."
   },
   {
    "id": "gale.day",
@@ -417,7 +419,8 @@
     "file": "docs/slice/contract.yaml",
     "quote": "sails the ferry between the islands, docking at Meadowwake each morning"
    },
-   "status": "approved"
+   "status": "approved",
+   "note": "The contract says \"sails\"; the ferry the user picked on 2026-12-06 flies under a balloon, so the story says \"flies\"."
   },
   {
    "id": "gale.calls",
@@ -2209,13 +2212,19 @@
    "about": [
     "gale"
    ],
-   "text": "Captain Gale is a woman of about 60 who has flown this crossing at dawn for years.",
+   "text": "Captain Gale is a woman of about 60.",
    "source": {
     "type": "proposal",
     "by": "look-art and story-builder",
     "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
    },
-   "status": "proposed"
+   "status": "approved",
+   "approved": {
+    "words": "Yes those look good",
+    "date": "2026-12-06",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+   },
+   "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
   },
   {
    "id": "p.gale.hums",
@@ -2232,17 +2241,17 @@
    "status": "proposed"
   },
   {
-   "id": "p.gale.sails",
-   "kind": "event",
+   "id": "p.gale.steady",
+   "kind": "want",
    "about": [
     "gale",
     "windmill"
    ],
-   "text": "The ferry's sails hang slack this morning: the wind has come in jerks ever since the windmill went crooked.",
+   "text": "What Gale wants, now that her ferry has a balloon and no sails: steady air to fly in. The wind has come in bumps ever since the windmill went crooked, and each bump knocks her balloon about. So after this crossing she ties up at the dock and will not fly again until the wind behaves.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "shows what Gale wants (full sails) and ties her trouble to the windmill, like everyone else's"
+    "why": "the contract gives Gale the want of full sails, and the ferry the user picked has none; this keeps her trouble tied to the windmill, like everyone else's"
    },
    "status": "proposed"
   },
@@ -2253,11 +2262,11 @@
     "gale",
     "child"
    ],
-   "text": "The first thing Gale gives the child to do is to look around: the whole deck and the cabin are theirs, with one limit, the rail. The horn comes later: when the town comes out of the cloud, she lets the child pull it, so the dock knows the ferry is coming. If the child pulls the horn before that, it honks and Gale laughs; nothing else changes.",
+   "text": "The first thing Gale gives the child to do is to look around: the whole deck and the cabin are theirs, with one limit, the rail. The horn comes later: when the town comes out of the cloud, she lets the child pull it, so the dock knows the ferry is coming. If the child pulls the horn before that, it honks and Gale laughs, and nothing else changes.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the approved ferry morning says Gale gives a first thing to do the way the dad does in the user's own Riverheart opening, and lets the child blow the horn as the town shows; this says what her words ask for. Earlier drafts gave the horn as a job at the very start, and two AI checks of the written draft 1 found it could not be done when it was given: a Claude Fable critic (an AI that read the written draft 1; nothing was played), and a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played)"
+    "why": "the approved ferry morning says Gale gives a first thing to do, the way the dad does in the user's own Riverheart opening, and lets the child blow the horn as the town shows; this says what her words ask for"
    },
    "status": "proposed"
   },
@@ -2282,11 +2291,11 @@
    "about": [
     "gale"
    ],
-   "text": "Gale stays tied up at the dock for the rest of the demo, so she can toot the horn back when the bell of ten rings.",
+   "text": "Gale stays tied up at the dock for the rest of the demo. When the big bell rings she toots the horn back, and if the child visits her afterwards she says she heard it.",
    "source": {
     "type": "proposal",
     "by": "the extras design (Claude)",
-    "why": "the approved ending has the whole town hear the bell; from the extras design"
+    "why": "the approved ending has the whole town hear the bell"
    },
    "status": "proposed"
   },
@@ -2312,11 +2321,11 @@
     "gale",
     "tassel"
    ],
-   "text": "After the gust Gale checks the child is all right. She points up at the glowing threads the gust has uncovered and says what they are (the Skyloom, which holds the islands up), and that Tassel is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
+   "text": "After the gust Gale checks the child is all right and asks what hit them. Then she sees what it is: she points up at the glowing threads the gust has uncovered, says they are the Skyloom, which holds up every island, \"tangles and all\", and that the thing blinking at the child is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "so a person tells the child what the Skyloom and Tassel are while both are in view, in a place every child passes; from the extras design and Grok's pitch"
+    "why": "so a person tells the child what the Skyloom and Tassel are while both are in view, in a place every child passes; \"tangles and all\" is there so no child worries that the islands might fall"
    },
    "status": "proposed"
   },
@@ -2332,7 +2341,13 @@
     "by": "look-art and story-builder",
     "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
    },
-   "status": "proposed"
+   "status": "approved",
+   "approved": {
+    "words": "Yes those look good",
+    "date": "2026-12-06",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+   },
+   "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
   },
   {
    "id": "p.mara.sent",
@@ -2341,7 +2356,7 @@
     "mara",
     "child"
    ],
-   "text": "Mara asked for a Skywright when her windmill first went crooked, a while ago. That is why the child comes today.",
+   "text": "Mara asked for a Skywright because her windmill has gone crooked and she cannot put it right alone. That is why the child comes today.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -2357,11 +2372,11 @@
     "child",
     "rafi"
    ],
-   "text": "Mara calls down from the scaffold once, when the child comes in sight of it, with Rafi or alone: she can't let go of the windmill, so the child should help Rafi first. (She saw the gust take his Gearlings from up there.)",
+   "text": "Mara calls once from the windmill's scaffold, across the rooftops, at the spot on the path where the windmill comes into view, whether Rafi is beside the child or not: she can't let go of the windmill, so the child should help Rafi first. She saw the gust take his Gearlings from up there.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "written so that Mara herself says why she cannot meet the child yet and asks them to help Rafi first; the direction uses Mara speaking from the scaffold as its example of a far-off speaker"
+    "why": "so that Mara herself says why she cannot meet the child yet and asks them to help Rafi first; the direction uses Mara speaking from the scaffold as its example of a far-off speaker"
    },
    "status": "proposed"
   },
@@ -2419,7 +2434,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the design says it mixes up things it has never seen; this says which things. The snore is from the extras design, the wave from Grok's pitch. The wave is wordless so that Tassel is not wrong out loud three times running, a point made by a Claude Fable critic (an AI that read the written draft 1; nothing was played)"
+    "why": "the design says it mixes up things it has never seen; this says which things, and keeps one of them wordless so Tassel is not mistaken out loud every time"
    },
    "status": "proposed"
   },
@@ -2429,11 +2444,11 @@
    "about": [
     "tassel"
    ],
-   "text": "What Tassel asks, written as a small child's questions: whether it bonked the child, what the child's name is, whether Rafi is a Gearling (Rafi answers), and at the end whether the dark thread over the town is asleep (Rafi answers). It asks only inside a moment someone else has started; while the child is free to explore it stays quiet unless asked.",
+   "text": "What Tassel says, written as a small child would: it asks whether it bonked the child, asks the child's name, asks Rafi whether he is a Gearling (he answers), tells Rafi the wind got it too, and at the end asks whether the dark thread over the town is asleep (Rafi answers). It speaks only inside a moment someone else has started. While the child is free to explore it stays quiet unless they ask.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the design says it asks what a six-year-old would ask and people answer; this says what and who, and keeps the contract's rule that Tassel is quiet in free exploring. From Grok's pitch"
+    "why": "the design says it asks what a six-year-old would ask and people answer; this says what and who, and keeps the contract's rule that Tassel is quiet while the child explores"
    },
    "status": "proposed"
   },
@@ -2448,7 +2463,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the design has the horn send Rafi running; this is a seven-year-old's own reason. Codex's pitch"
+    "why": "the design has the horn send Rafi running; this is a seven-year-old's own reason"
    },
    "status": "proposed"
   },
@@ -2459,11 +2474,11 @@
     "rafi",
     "town"
    ],
-   "text": "Rafi asks the child because no grown-up has looked up from their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself has to be at the roost when a Gearling comes back, because he is the one who counts each one up and chalks it.",
+   "text": "Rafi asks the child because no grown-up has looked up from their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself stays at the roost in case a Gearling comes back by itself, because he is the one who counts each one up and chalks it.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the direction, the plan and the contract never say why Rafi asks a newcomer, or why he does not go and look himself (I searched all three on 2026-12-06)"
+    "why": "the direction, the plan and the contract do not say why Rafi asks a newcomer, or why he does not go and look himself"
    },
    "status": "proposed"
   },
@@ -2474,11 +2489,11 @@
     "rafi",
     "gearlings"
    ],
-   "text": "Rafi calls each Gearling by its name and knows each one's habits.",
+   "text": "Rafi gave the ten Gearlings their names (the cast picture says so), calls each by its name and knows each one's habits.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "he is their keeper; it also lets the user hear every proposed Gearling name in use"
+    "why": "he is their keeper; it also lets the user hear every Gearling name in use"
    },
    "status": "proposed"
   },
@@ -2493,7 +2508,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the approved ending has the drawing; this says what is in it, so it shows something the child really did. Codex's pitch"
+    "why": "the approved ending has the drawing; this says what is in it, so it shows something the child really did"
    },
    "status": "proposed"
   },
@@ -2524,7 +2539,13 @@
     "by": "look-art and story-builder",
     "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
    },
-   "status": "proposed"
+   "status": "approved",
+   "approved": {
+    "words": "Yes those look good",
+    "date": "2026-12-06",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+   },
+   "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
   },
   {
    "id": "p.plum.doing",
@@ -2536,7 +2557,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the approved plan gives him a cold chimney and the want of a warm oven; this is what a child sees him doing. Codex's pitch"
+    "why": "the plan gives him a cold chimney and the want of a warm oven; this is what a child sees him doing"
    },
    "status": "proposed"
   },
@@ -2552,7 +2573,13 @@
     "by": "look-art and story-builder",
     "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
    },
-   "status": "proposed"
+   "status": "approved",
+   "approved": {
+    "words": "Yes those look good",
+    "date": "2026-12-06",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+   },
+   "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
   },
   {
    "id": "p.orin.doing",
@@ -2564,7 +2591,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract says the clock stutters and can't strike; this is what a child sees and hears. Codex's pitch"
+    "why": "the contract says the clock stutters and can't strike; this is what a child sees and hears"
    },
    "status": "proposed"
   },
@@ -2580,7 +2607,13 @@
     "by": "look-art and story-builder",
     "why": "look-art's choice for the cast picture, kept here so the user approves one person, not two"
    },
-   "status": "proposed"
+   "status": "approved",
+   "approved": {
+    "words": "Yes those look good",
+    "date": "2026-12-06",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+   },
+   "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
   },
   {
    "id": "p.bea.doing",
@@ -2592,7 +2625,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract says her scale tilts; this is what a child sees. Codex's pitch"
+    "why": "the contract says her scale tilts; this is what a child sees"
    },
    "status": "proposed"
   },
@@ -2622,7 +2655,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the direction asks for a few background people who each look and act differently, and leaves open whether they speak; silent is the smallest choice, and each has something to do. Codex's pitch"
+    "why": "the direction asks for a few background people who each look and act differently, and leaves open whether they speak; silent is the smallest choice, and each has something to do"
    },
    "status": "proposed"
   },
@@ -2650,11 +2683,11 @@
     "child",
     "rafi"
    ],
-   "text": "Two of the four reply moments are at the roost: after Rafi asks for help getting the rest home (only if no runaway is already waiting beside the roost), and when he shows his drawing. Neither comes during a count, and no reply carries a number.",
+   "text": "Two of the five reply moments are at the roost: after Rafi asks for help getting the rest home (only if no runaway is already waiting beside the roost), and when he shows his drawing. Neither comes during a count, and no reply carries a number.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the design says about five reply moments and names these two; this says exactly where. With the name pick, the child speaks at five moments in all"
+    "why": "the design says about five reply moments and names these two; this says exactly where"
    },
    "status": "proposed"
   },
@@ -2666,11 +2699,11 @@
     "tassel",
     "rafi"
    ],
-   "text": "At the end Tassel looks at the dark thread over the town and asks whether it is asleep, like the sleepy Gearling. Rafi says no: it has gone dark because the windmill is broken, and nothing in town works right until that is fixed.",
+   "text": "At the end Tassel looks at the dark thread over the town and asks whether it is asleep, like the sleepy Gearling. Rafi says no: it has gone dark because the windmill is broken, and Plum's oven will not warm up until that is fixed.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "gives the last look a child's question and points at what comes next without promising anything the demo can't show; Grok's pitch"
+    "why": "gives the last look a child's question and points at what comes next without promising anything the demo can't show"
    },
    "status": "proposed"
   },
@@ -2685,7 +2718,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "ties the ending back to the person the child came to learn from; from the extras design and Codex's pitch"
+    "why": "ties the ending back to the person the child came to learn from"
    },
    "status": "proposed"
   },
@@ -2695,11 +2728,11 @@
    "about": [
     "screens"
    ],
-   "text": "One plain, friendly voice that is no character says the buttons, the menus, the name options and the end card.",
+   "text": "One plain, friendly voice that is no character reads out the buttons, the menus, the name cards and the end card.",
    "source": {
     "type": "proposal",
     "by": "the story-room design (Claude)",
-    "why": "the design's one question for the user at the checkpoint; the other way is the child's own Skywright saying them"
+    "why": "somebody has to read them out for a child who cannot read; the other way is the child's own Skywright reading them"
    },
    "status": "proposed"
   },
@@ -2757,7 +2790,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the approved ending shows the dark thread and the missing braces. In round 1 an AI reader (Gemini, reading the written story) found both appearing from nowhere at the ending"
+    "why": "the approved ending shows the dark thread and the missing braces, and a thing first seen at the ending would come from nowhere"
    },
    "status": "proposed"
   },
@@ -2951,11 +2984,11 @@
     "mara",
     "town"
    ],
-   "text": "The windmill went crooked a while ago, and the wind has come in bumps since. At dawn today it threw its biggest gust yet: that one tore three braces off the wheel that carries its sails, blew seven Gearlings off the roost, tore a plank out of the dock and shook a loose end of the Skyloom down onto the ferry. Since then the windmill wobbles and jerks, and each jerk is what stops the clock, tips the scale and leaves the oven's thread dark this morning.",
+   "text": "The windmill is one of the machines that went crooked when the Skyloom lost count, and the wind has come in bumps since. At dawn today it threw its biggest gust yet. That one gust tore three braces off the wheel that carries its sails, blew seven Gearlings off the roost, tore two planks out of the dock and shook a loose end of the Skyloom down onto the ferry. Since then the windmill wobbles and jerks, and each jerk is what stops the clock, tips the scale and leaves the oven's thread dark this morning.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract says a gust tore the braces off and that the wobble is behind every problem in town; the direction has the crooked windmill throwing gusts, and Gale names it before the gust. Nothing says which came first, and a Claude Fable critic (an AI that read the written draft 1; nothing was played) found it told two ways. This puts them in one order"
+    "why": "the contract says a gust tore the braces off and that the wobble is behind every problem in town; the direction has the crooked windmill throwing gusts; the plan says machines went crooked when the loom lost count. This puts them in one order"
    },
    "status": "proposed"
   },
@@ -2966,11 +2999,11 @@
     "rafi",
     "child"
    ],
-   "text": "Rafi knows a Skywright is coming on today's ferry, because Mara told the town. Seeing the child come off the ferry with a glowing thing that talks, he guesses who they are, and asks them for help.",
+   "text": "Rafi knows a Skywright is coming on today's ferry, because Mara told the town. Seeing a new child come off the ferry, he asks if they are the Skywright, and asks them for help.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the first finding of a Claude Fable critic (an AI that read the written draft 1; nothing was played): take the word Skywright out of draft 1 and nothing changed. This lets who the child is be the reason Rafi turns to them, with no new person, place or name"
+    "why": "so that who the child is gives Rafi his reason to turn to them, with no new person, place or name"
    },
    "status": "proposed"
   },
@@ -2994,7 +3027,7 @@
    "about": [
     "tassel"
    ],
-   "text": "Tassel has never seen the town. On the dock it darts ahead because it wants to see everything. Asked the way to a runaway, it bobs up above the roofs, looks and listens, and then points with its tail.",
+   "text": "Tassel has never seen the town. On the dock it darts ahead because it wants to see everything. When it points the way it first bobs up above the roofs, looks and listens, and then points with its tail.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3010,11 +3043,11 @@
     "gale",
     "townsfolk"
    ],
-   "text": "The gap in the dock is one plank wide: a long step for a grown-up, a jump for a six-year-old. The trader's half-unloaded crates are stacked across the dock's own steps, so the child's way is over the crates and down the bank; the grown-up passengers edge round them. Once the child is ashore the gangway is roped off, and Gale talks from the rail.",
+   "text": "Why the child's way in is a jump, a climb and a slide: the gust tore the two planks out of the boardwalk, which leaves a gap that is a long step for a grown-up and a jump for a six-year-old; the three crates on the rise are the trader's, half unloaded; and the grown-up passengers step across and edge round them. Once the child is ashore the ferry's boarding gate is roped off, and Gale talks from the rail.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "a Claude Fable critic (an AI that read the written draft 1; nothing was played) asked why the passengers walk into town while the child has to jump, climb and slide; a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played) asked whether the docked ferry's horn still works"
+    "why": "the pictures the user passed show the gap, the crate steps and the bank; this says why they are there this morning, and why the grown-ups are not climbing them"
    },
    "status": "proposed"
   },
@@ -3030,7 +3063,7 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the barrel is by the dock the child lands on, and a Claude Opus continuity checker (an AI that followed the written beats of draft 1 path by path; nothing was played) found that draft 1 had no version of the meeting or the roost with a Gearling already found"
+    "why": "the barrel is by the dock the child lands on, so a child can find a Gearling before meeting Rafi, and every line still has to be true for them"
    },
    "status": "proposed"
   },
@@ -3055,14 +3088,470 @@
    "kind": "person",
    "about": [
     "rafi",
-    "tassel",
     "child"
    ],
-   "text": "Rafi is the one who says what a Skywright is, when Tassel asks at the dock: somebody who counts things right, so they work right (\"Mara says\").",
+   "text": "What a Skywright does is said by Rafi, the way a seven-year-old repeats a grown-up: when he works out who the child is, he says Mara told him Skywrights can count anything.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the plan says Skywrights keep count and that counting mends the world, but no line in it tells the child so. In round 1 an AI reader (Gemini, answering as a nine-year-old from the written story) could not say what a Skywright is. Said by Gale in drafts 3 to 5; in the first lineups AI readers picked that greeting as machine-written for explaining the game, so it became an answer to Tassel's question"
+    "why": "the plan says Skywrights keep count, but no line in it tells the child so; a child's passing remark does it without a speech"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "windmill.water",
+   "kind": "thing",
+   "about": [
+    "windmill"
+   ],
+   "text": "The windmill is a windmill and a watermill in one, and grander than before. It has water, and the water overflows across the island and falls off its edge into the open sky.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "I want the windmill to be a little bit more grandiose. It needs to have water, and the water will overflow over the archipelago and fall into the openness. So basically, like a windmill and watermill in one"
+   },
+   "status": "approved",
+   "note": "About 1:25 PM."
+  },
+  {
+   "id": "windmill.picks",
+   "kind": "thing",
+   "about": [
+    "windmill"
+   ],
+   "text": "The user picked the tall stone-and-timber mill with its big water wheel and scaffold (picture E), and the water running across the whole island and over its edge in one long fall into the clouds (picture D).",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "E's Big mill, D's fall"
+   },
+   "status": "approved",
+   "note": "About 1:50 PM. E and D are pictures in ~/ai-runs/aetherwild-demo/look/windmill/."
+  },
+  {
+   "id": "windmill.spring",
+   "kind": "thing",
+   "about": [
+    "windmill"
+   ],
+   "text": "The windmill's water is magical: it bubbles up from within the island.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "The water source is magical and bubbles up from within the island"
+   },
+   "status": "approved",
+   "note": "About 1:50 PM."
+  },
+  {
+   "id": "windmill.drawn",
+   "kind": "thing",
+   "about": [
+    "windmill",
+    "mara"
+   ],
+   "text": "As drawn in the pictures the user passed: the water wells up in a round stone spring on the hilltop just behind the water wheel, with beads of light rising in it. A wooden flume carries it onto the top of the wheel, and from the wheel a stone channel carries it across the island and over the edge. The water wheel is on the side of the tower that faces the town, and Mara's scaffold is on the other side.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes those look good"
+   },
+   "status": "approved",
+   "note": "About 5:15 PM, answering \"Do pictures 1 to 8 pass, with A (beads of light) for the spring?\". Pictures 4, 5 and 6 were the windmill's design, its flat views and its spring (~/ai-runs/aetherwild-demo/look/look5-windmill/pass-sheet-in/). Where each part sits was the look job's call, drawn on those pictures."
+  },
+  {
+   "id": "child.five-looks",
+   "kind": "person",
+   "about": [
+    "child"
+   ],
+   "text": "There are five looks to pick from: a fifth, a white girl, joins the four, and the Black girl (look 2) stays. That makes three girls and two boys.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes add the girl"
+   },
+   "status": "approved",
+   "note": "About 1:50 PM, answering \"Should I add a white girl as a fifth look (my pick), or change the Black girl (look 2) into a white girl?\"."
+  },
+  {
+   "id": "child.look-5",
+   "kind": "person",
+   "about": [
+    "child"
+   ],
+   "text": "The fifth look is the girl with light blonde braids.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "A, blonde braids"
+   },
+   "status": "approved",
+   "note": "About 1:59 PM."
+  },
+  {
+   "id": "ferry.cooler",
+   "kind": "thing",
+   "about": [
+    "ferry"
+   ],
+   "text": "The sky-ferry should look like it belongs to this world, not like a normal wooden boat that is said to fly.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "I also think we need to make the Sky ferry cooler looking, something that would fit the world / Right now it just looks like a normal wood boat we are saying can fly"
+   },
+   "status": "approved",
+   "note": "About 1:56 PM."
+  },
+  {
+   "id": "ferry.c1",
+   "kind": "thing",
+   "about": [
+    "ferry",
+    "gale"
+   ],
+   "text": "The sky-ferry is a small galleon under a big patched balloon, with brass rotors on outriggers, fins, and a gear-winged bird at the bow. The balloon sits up and back, so the view from the deck is clear.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Im thinking C1 / We can always change the camera angle or hide anything that gets in the way of the shot, we have full control. / We could also raise the ballon up and back some so the view is unobstructed"
+   },
+   "status": "approved",
+   "note": "About 2:11 PM. C1 is ~/ai-runs/aetherwild-demo/look/ferry2/sheet-in/C1-balloon-galleon.jpg. The boards the user passed at about 5:15 PM (\"Yes those look good\", pictures 7 and 8) show it with no mast and no sail, the wheel on the raised deck over the cabin at the stern, a brass horn on a post on the deck, and a boarding gate in the left-hand rail."
+  },
+  {
+   "id": "ferry.bow-first",
+   "kind": "rule",
+   "about": [
+    "ferry",
+    "child"
+   ],
+   "text": "The ferry flies bow first toward Highwind Haven, and the child looks out over the front.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Skyferry, or whatever it's called, makes no sense because why would they be looking backwards and flying backwards? Wouldn't they look out over the front?"
+   },
+   "status": "approved",
+   "note": "About 4:05 PM, about a picture where the bird at the bow had ended up behind the child."
+  },
+  {
+   "id": "ferry.opening-shot",
+   "kind": "rule",
+   "about": [
+    "ferry",
+    "child",
+    "gale"
+   ],
+   "text": "The opening shot moves. Its guide picture looks from behind Gale at the wheel, forward down the deck, to the child at the bow.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Sure, that works as an opening shot, but again, I don't know why you're so set in stone with me needing to approve this picture (when the opening shot probably isn't going to be static and needs to move, like we learned in this AI game studio for proper shots)."
+   },
+   "status": "approved",
+   "note": "About 4:30 PM, about picture A1 (~/ai-runs/aetherwild-demo/look/frames3/sheet-in/A1-from-behind-Gale.jpg). The lead's checklist words it as: it starts behind Gale at the wheel and glides forward down the deck to the child at the bow as the islands come into view."
+  },
+  {
+   "id": "child.names-ok",
+   "kind": "name",
+   "about": [
+    "child"
+   ],
+   "text": "The user said the list of names works, and asked for one more girl's name.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "For the character's name, I think that works, but I think we need to add another female name in there."
+   },
+   "status": "approved",
+   "note": "About 3:50 PM. The list was Sam, Max, Juno, Nico, Ash, Quinn, Yuki and Charlie; the lead added Ivy."
+  },
+  {
+   "id": "voices.picked",
+   "kind": "person",
+   "about": [
+    "gale",
+    "mara",
+    "plum",
+    "orin",
+    "bea"
+   ],
+   "text": "The user picked the first voice of each pair for Captain Gale, Mara, Plum, Orin and Bea.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Gale voice 1 / Mara, voice 1 / Plum voice 1 / Orin, voice 1 / Bea, voice 1."
+   },
+   "status": "approved",
+   "note": "About 3:50 PM."
+  },
+  {
+   "id": "voices.rafi",
+   "kind": "person",
+   "about": [
+    "rafi"
+   ],
+   "text": "The user picked voice B for Rafi, saying the character looks like a girl.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Raffi option B since the character looks like a girl"
+   },
+   "status": "approved",
+   "note": "Voice B is a child of about eight who could be a boy or a girl. Whether Rafi is a boy or a girl is the user's to say: the lead asked on 2026-12-06 and no answer is logged yet. The direction's approved choice says Rafi stays a boy, so the story keeps \"he\"."
+  },
+  {
+   "id": "voices.tassel",
+   "kind": "person",
+   "about": [
+    "tassel"
+   ],
+   "text": "The user picked the new voice 1 for Tassel.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Tassel voice 1 / The other voices suck"
+   },
+   "status": "approved",
+   "note": "About 7:20 PM."
+  },
+  {
+   "id": "town.refs-passed",
+   "kind": "place",
+   "about": [
+    "town"
+   ],
+   "text": "The user passed the reference pictures of Highwind Haven.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "I approve the images of the village"
+   },
+   "status": "approved",
+   "note": "About 7:25 PM: 35 boards in ~/ai-runs/aetherwild-demo/look/island-refs/. At about 7:31 PM the user said \"Yes, all OK\" to the thirteen ideas drawn into them (that folder's README lists them)."
+  },
+  {
+   "id": "dock.way-in",
+   "kind": "place",
+   "about": [
+    "dock"
+   ],
+   "text": "The way in from the dock, as drawn in the pictures the user passed: a boardwalk over a notch in the island's rim with two planks torn out, three crate steps up a grassy rise, and a bank that slopes down on the far side to the path.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes, all OK"
+   },
+   "status": "approved",
+   "note": "About 7:31 PM. One of the thirteen ideas (\"The way in\")."
+  },
+  {
+   "id": "roost.beam",
+   "kind": "thing",
+   "about": [
+    "roost"
+   ],
+   "text": "The roost as drawn in the pictures the user passed: a top beam carries the canvas cover on a roller, and the bell bar hangs on that beam, with ten bells, a gap after the fifth, a slate tag on each bell for its number and dots, a slider that sets a bell, and a rope to pull.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes, all OK"
+   },
+   "status": "approved",
+   "note": "About 7:31 PM. One of the thirteen ideas (\"The roost\")."
+  },
+  {
+   "id": "bakery.wing",
+   "kind": "place",
+   "about": [
+    "plum",
+    "gearlings"
+   ],
+   "text": "Plum's bakery has a lower wing with a flat stone roof, and that roof is where Boing and Dandy are.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes, all OK"
+   },
+   "status": "approved",
+   "note": "About 7:31 PM. One of the thirteen ideas (\"The bakery\")."
+  },
+  {
+   "id": "town.clock-tower-30",
+   "kind": "place",
+   "about": [
+    "orin"
+   ],
+   "text": "Orin's clock tower is about 30 m tall and slim, with its clocks up high.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes, make it 30 m"
+   },
+   "status": "approved",
+   "note": "About 7:27 PM."
+  },
+  {
+   "id": "town.lived-in",
+   "kind": "place",
+   "about": [
+    "town"
+   ],
+   "text": "The island is large and lived-in. It must not look sparse or barren.",
+   "source": {
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "It's a large little archipelago island, so make sure it doesn't look sparse and barren, like these characters and the rest of them aren't living there and being a part of this huge, sprawling archipelago world."
+   },
+   "status": "approved",
+   "note": "About 5:20 PM."
+  },
+  {
+   "id": "p.gale.bow-call",
+   "kind": "event",
+   "about": [
+    "gale",
+    "child"
+   ],
+   "text": "The gust comes when the child is at the bow rail, where they can see it coming. A child who stays away from the bow for a long while hears Gale call them up front to see the islands.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the child now starts at the bow, so the gust needs a moment of its own: it waits until Gale has finished talking, and nobody waits for it for nothing"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.ferry.first-sight",
+   "kind": "event",
+   "about": [
+    "ferry",
+    "windmill"
+   ],
+   "text": "The first thing the child sees of Highwind Haven from the ferry is the long fall of water off the island's edge, then the windmill on its hill.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the user picked the long fall into the clouds; this puts it where the child first sees the town, straight ahead over the bow"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.tassel.reply",
+   "kind": "event",
+   "about": [
+    "tassel",
+    "child"
+   ],
+   "text": "One more moment where the child can answer: when Tassel asks \"Did I bonk you?\", the child can say \"Ow! Yes!\", \"What are you?\" or \"You're all glowy!\", and Tassel answers each. A child who says nothing hears Tassel carry on by itself.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the child's first talk with the friend who stays with them all game; without it, two questions are put to the child in a row and nobody answers either"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.rafi.watches",
+   "kind": "event",
+   "about": [
+    "rafi",
+    "child"
+   ],
+   "text": "From the roost Rafi can see Plum's trellis, the dock and the long grass, so he watches where the child goes. That is how he knows where each Gearling was found.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the direction has Rafi say where each group was found, and he never leaves the roost"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.rafi.waits",
+   "kind": "person",
+   "about": [
+    "rafi",
+    "child"
+   ],
+   "text": "While Rafi waits for the child to count, he holds his chalk and looks at the child, with a glance up at the roost now and then.",
+   "source": {
+    "type": "proposal",
+    "by": "the lead",
+    "why": "the lead's change of 2026-12-06: a boy who waits for a friend looks at the friend, and it keeps his eyes off the answer"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.windmill.water-trouble",
+   "kind": "thing",
+   "about": [
+    "windmill"
+   ],
+   "text": "What is wrong with the windmill now that it has water: it still leans and jerks, as approved. The water keeps running. Each time the windmill jerks, its water wheel skips, and for a moment there is a gap in the long fall off the island's edge.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the user gave the windmill water and did not say what its trouble does to the water; a gap in the fall lets a child see each jerk from anywhere, even from the ferry"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.windmill.route",
+   "kind": "place",
+   "about": [
+    "windmill",
+    "town"
+   ],
+   "text": "The stone channel runs along the island's north side, so the long fall can be seen from the roost and from the ferry as it comes in.",
+   "source": {
+    "type": "proposal",
+    "by": "look-art",
+    "why": "the look job's call on the new town map (~/ai-runs/aetherwild-demo/look/look5-windmill/town-map.png), which the user has not been asked about yet"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.bell.name",
+   "kind": "thing",
+   "about": [
+    "roost"
+   ],
+   "text": "In the story and in Rafi's lines the roost's big low bell is simply called \"the big bell\".",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "three AI readers of the written story and script (Codex in round 5, Gemini in round 6, and a Claude Opus script critic; nothing was played) each read the design's own name for it as a made-up name"
+   },
+   "status": "proposed",
+   "note": "The plan and the design call it \"the low bell of ten\"."
+  },
+  {
+   "id": "p.names.ivy",
+   "kind": "name",
+   "about": [
+    "child"
+   ],
+   "text": "The ninth name on the list is Ivy.",
+   "source": {
+    "type": "proposal",
+    "by": "the lead",
+    "why": "the user asked for one more girl's name; Ivy is short, easy to say, is no number word, and sounds like no Gearling or townsperson"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.child.premise",
+   "kind": "person",
+   "about": [
+    "child"
+   ],
+   "text": "The game starts with the child already a new Skywright, on the ferry, on the way to Mara. Where they come from, who put them on the ferry and how they became a Skywright are not said in the demo.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the user has not said, and every AI reader who answered as a child asked; leaving it unsaid is the smallest choice, and the demo works without it"
    },
    "status": "proposed"
   }

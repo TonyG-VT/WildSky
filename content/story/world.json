@@ -13,7 +13,8 @@
       "Ash",
       "Quinn",
       "Yuki",
-      "Charlie"
+      "Charlie",
+      "Ivy"
     ]
   },
   "cast": {
@@ -144,7 +145,7 @@
     },
     {
       "id": "grass-found",
-      "phrase": "in the long grass",
+      "phrase": "The long grass",
       "needs": "grass == 'home'",
       "speakers": [
         "rafi"
@@ -160,13 +161,13 @@
       "source": "facts roost.ten"
     },
     {
-      "id": "bell-of-ten",
-      "phrase": "bell of ten",
+      "id": "big-bell",
+      "phrase": "the big bell",
       "needs": "home == 10",
       "speakers": [
         "rafi"
       ],
-      "why": "the bell of ten rings only when ten are home and counted",
+      "why": "the roost's big bell rings only when ten are home and counted",
       "source": "facts roost.ten"
     },
     {
@@ -189,6 +190,16 @@
       "needs": "cover",
       "why": "the same",
       "source": "facts roost.cover"
+    },
+    {
+      "id": "barrel-thanks-2",
+      "phrase": "in a barrel",
+      "needs": "barrel == 'home'",
+      "speakers": [
+        "rafi"
+      ],
+      "why": "in his thanks Rafi names the barrel only once Nugget is home",
+      "source": "facts roost.thanks"
     }
   ],
   "allow": []

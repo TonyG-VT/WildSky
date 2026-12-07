@@ -25,10 +25,10 @@ Next time: the crooked windmill. # speaker: voice # id: ui.end.01
 * [go close to Orin]
     Now that is how a bell should ring. # speaker: orin # id: orin.after.01 # group: orin.after # needs: all_home
 * [go close to Bea]
-    Two rows, all full, all straight. I wish my scale sat like that. # speaker: bea # id: bea.after.01 # group: bea.after # needs: all_home
+    Look at that roost. Every perch full! Wish my scale would sit still like that. # speaker: bea # id: bea.after.01 # group: bea.after # needs: all_home
 * [go back to the ferry]
-    Still here! I'm not sailing till this wind behaves. # speaker: gale # id: gale.dock.back.01 # group: gale.dock.back
-* [walk back up to the windmill]
-    I heard the bell! All ten home. This windmill's next, Skywright. I'll be right here. # speaker: mara # id: mara.after.01 # enter: mara # needs: all_home
+    I heard that bell! I had to toot back. # speaker: gale # id: gale.dock.after.01 # group: gale.dock.after # needs: all_home
+* [walk up the hill to the windmill]
+    Ten home! I heard the bell from up here. This windmill's next, Skywright. # speaker: mara # id: mara.after.01 # enter: mara # needs: all_home
 -
 -> END

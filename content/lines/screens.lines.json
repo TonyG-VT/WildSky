@@ -107,6 +107,32 @@
    }
   },
   {
+   "id": "child.hi.05",
+   "speaker": "child",
+   "intent": "greet",
+   "scene": "title",
+   "text": "Good morning!",
+   "example": {},
+   "note": "The fifth look's hello on the look card (each look has its own).",
+   "facts": [
+    "child.look-hi",
+    "child.looks"
+   ],
+   "source": "writer",
+   "group": "child.hi",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "friendly",
+    "after": "the child tapped this look",
+    "onScreen": "four children at the ferry rail; this one waving",
+    "next": "a second tap picks this look",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
    "id": "ui.start.01",
    "speaker": "voice",
    "intent": "button",
@@ -911,6 +937,33 @@
    ],
    "source": "writer",
    "group": "ui.name.charlie",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap on the card",
+    "onScreen": "eight name cards on the ferry deck",
+    "next": "a second tap picks the name",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.name.ivy",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Ivy.",
+   "example": {},
+   "note": "The ninth name card.",
+   "facts": [
+    "child.names-ok",
+    "p.names.ivy",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.name.ivy",
    "rev": 1,
    "direction": {
     "to": "the player",

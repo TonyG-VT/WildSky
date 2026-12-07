@@ -285,215 +285,325 @@
       "name": "Sam",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
       }
     },
     {
       "name": "Max",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
       }
     },
     {
       "name": "Juno",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
       },
-      "say": "JOO-noh"
+      "say": "JOO-noh",
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      }
     },
     {
       "name": "Nico",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
       },
-      "say": "NEE-koh"
+      "say": "NEE-koh",
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      }
     },
     {
       "name": "Ash",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
       }
     },
     {
       "name": "Quinn",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
       },
-      "say": "KWIN"
+      "say": "KWIN",
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      }
     },
     {
       "name": "Yuki",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
       },
-      "say": "YOO-kee"
+      "say": "YOO-kee",
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      }
     },
     {
       "name": "Charlie",
       "what": "a name the child can pick",
       "kind": "person",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "story-builder",
         "why": "the direction asks for about eight short, easy names that suit any child and sound like no Gearling or townsperson"
+      },
+      "approved": {
+        "words": "For the character's name, I think that works",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      }
+    },
+    {
+      "name": "Ivy",
+      "what": "a name the child can pick",
+      "kind": "person",
+      "status": "proposal",
+      "source": {
+        "by": "the lead",
+        "why": "the user asked for one more girl's name on 2026-12-06 (\"I think we need to add another female name in there\"); Ivy is short, easy to say, is no number word, and sounds like no Gearling or townsperson"
       }
     },
     {
       "name": "Cubby",
       "what": "Gearling 01: the green block on two stone wheels",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Cubby's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Yawn",
       "what": "Gearling 02: the sleepy copper kettle",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Yawn's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Champ",
       "what": "Gearling 03: the brown rocking pony",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Champ's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Boing",
       "what": "Gearling 04: the red bean on a spring",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Boing's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Dandy",
       "what": "Gearling 05: the yellow umbrella-cap",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Dandy's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Nugget",
       "what": "Gearling 06: the pink knitted egg",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Nugget's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Zoom",
       "what": "Gearling 07: the little land sailboat",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Zoom's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Wag",
       "what": "Gearling 08: the sky-blue tin puppy",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Wag's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Hike",
       "what": "Gearling 09: the tall can on three long legs",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Hike's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "Tock",
       "what": "Gearling 10: the lavender metronome on one wheel",
       "kind": "creature",
-      "status": "proposal",
+      "status": "approved-proposal",
       "source": {
         "by": "the Gearling designs of 2026-10-26 (the lead)",
         "why": "the direction keeps the ten designs, and their names wait for the user's yes in the cast picture"
       },
       "forms": [
         "Tock's"
-      ]
+      ],
+      "approved": {
+        "words": "Yes those look good",
+        "date": "2026-12-06",
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
+      },
+      "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3), under \"The ten Gearlings, with the names Rafi gave them\"."
     },
     {
       "name": "count-up turn",
@@ -562,6 +672,12 @@
         "file": "docs/direction.md",
         "quote": "it plays on this Mac in Chrome and Safari"
       }
+    },
+    {
+      "name": "bell of ten",
+      "what": "the design's phrase for the roost's big low bell; the story and the lines say \"the big bell\"",
+      "kind": "other",
+      "status": "coined-never-approved"
     }
   ]
 }

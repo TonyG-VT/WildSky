@@ -15,18 +15,17 @@ Morning, Skywright! Sleep all right? # speaker: gale # id: gale.greet.01
 * [say "My bed kept moving."] # did: said their bed kept moving
     ~ gale_reply = "bed"
     My bed kept moving. # speaker: child # id: child.reply.gale.bed
-    Ha! That's not the bed, that's the wind. It's been all bumps lately. # speaker: gale # id: gale.answer.bed
+    Ha! Mine too. Bumpy wind all night. # speaker: gale # id: gale.answer.bed
 * [say "I'm hungry."] # did: said they are hungry
     ~ gale_reply = "hungry"
     I'm hungry. # speaker: child # id: child.reply.gale.hungry
-    Me too. There's a baker at Highwind Haven. We'll smell him before we see him. # speaker: gale # id: gale.answer.hungry
+    Me too! There's a baker where we're going. We'll smell his buns before we see him. # speaker: gale # id: gale.answer.hungry
 * [say nothing and walk on]
 -
 -> ferry_job
 
 === ferry_job ===
-Not long now. Mara's waiting for you. # speaker: gale # id: gale.greet.02
-Go on, have a look around. Just don't climb the rail. # speaker: gale # id: gale.job.01
+Mara's waiting at Highwind Haven. Go on, have a look around till we get there. Just don't climb the rail. # speaker: gale # id: gale.job.01
 * [pull the horn on the way round the deck] # did: pulled the horn early
     Ha! Good and loud. # speaker: gale # id: gale.horn.early.01 # group: gale.horn.early
     -> ferry_rail
@@ -34,26 +33,45 @@ Go on, have a look around. Just don't climb the rail. # speaker: gale # id: gale
     -> ferry_rail
 
 === ferry_rail ===
-// No lines: the views open when the child stops at a rail.
-* [stop at a rail and look out] # did: looked out from a rail
+// The views open when the child stops at a rail. The gust waits until the child is at the bow rail.
+* [look out from a rail] # did: looked out from a rail
     -> ferry_gust
-* [go straight to the bow]
+* [go into the cabin]
     -> ferry_gust
 
 === ferry_gust ===
+* [be at the bow rail once Gale has finished talking]
+* [stay away from the bow for a long while]
+    Skywright! Go up to the front. You can see the islands from there. # speaker: gale # id: gale.bow.call.01
+    * * [go up to the bow] # did: went to the bow
+-
 Hold on! Big one coming! # speaker: gale # id: gale.gust.01
 Oh! The whole loom's in a tangle! # speaker: tassel # id: tassel.first.01 # enter: tassel
-You all right? That was a big one. # speaker: gale # id: gale.check.01
+You all right? What was that? # speaker: gale # id: gale.check.01
 Oh, hello! Did I bonk you? # speaker: tassel # id: tassel.first.02
-I've never bonked anybody before. I've never been anything before! # speaker: tassel # id: tassel.first.03
+-> ferry_tassel_reply
+
+=== ferry_tassel_reply ===
+* [say "Ow! Yes!"] # did: said it hurt
+    Ow! Yes! # speaker: child # id: child.reply.tassel.ow
+    Sorry! I've never bonked anybody before. I only just woke up. # speaker: tassel # id: tassel.answer.ow
+* [say "What are you?"] # did: asked what Tassel is
+    What are you? # speaker: child # id: child.reply.tassel.what
+    I don't know! I only just woke up. # speaker: tassel # id: tassel.answer.what
+* [say "You're all glowy!"] # did: said Tassel is glowy
+    You're all glowy! # speaker: child # id: child.reply.tassel.glowy
+    Am I? Ooh, I am! I only just woke up. # speaker: tassel # id: tassel.answer.glowy
+* [say nothing]
+    I've never bonked anybody before. I only just woke up. # speaker: tassel # id: tassel.first.03
+-
 -> ferry_names
 
 === ferry_names ===
-Look at that! See those threads up there? That's the Skyloom. It holds the islands up. # speaker: gale # id: gale.word.01
+Look at that! See those threads up there? That's the Skyloom. It holds up every island, tangles and all. # speaker: gale # id: gale.word.01
 And that's a loose end of it. Wide awake. # speaker: gale # id: gale.word.02
 What's your name? # speaker: tassel # id: tassel.name.ask.01
-* [pick a name from the eight cards] # did: picked a name
-* [the ride is replayed after the game was closed: the eight cards do not show again, only the one picked before] # did: picked a name
+* [pick a name from the nine cards] # did: picked a name
+* [the ride is replayed after the game was closed: the nine cards do not show again, only the one picked before] # did: picked a name
 -
 Hi, Juno! I don't think I have a name. # speaker: tassel # id: tassel.name.say-back.01
 No name? How about Tassel? Like your tail. # speaker: gale # id: gale.word.03
@@ -71,22 +89,23 @@ I can count! Did you know I could count? # speaker: tassel # id: tassel.islands.
 -> ferry_town
 
 === ferry_town ===
-There it is! Highwind Haven. See the windmill jerk? That's where our bumps come from. # speaker: gale # id: gale.town.01
+There it is! Highwind Haven. See that waterfall, going right off the edge? # speaker: gale # id: gale.town.01
+And that's Mara's windmill, up top. See it wobble? That's where our bumps come from. # speaker: gale # id: gale.town.02
 { gale_reply == "there-yet":
-    And yes. Nearly there now! # speaker: gale # id: gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
+    Told you! Right behind that cloud. # speaker: gale # id: gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
 }
 { gale_reply == "bed":
-    A bed that keeps still tonight, eh? # speaker: gale # id: gale.town.remember-bed # needs: gale_reply == 'bed'
+    So that's what kept rocking your bed! # speaker: gale # id: gale.town.remember-bed # needs: gale_reply == 'bed'
 }
 { gale_reply == "hungry":
-    That's the bakery, with the tall chimney. Funny. No smoke today. # speaker: gale # id: gale.town.remember-hungry # needs: gale_reply == 'hungry'
+    That's the bakery, with the tall chimney. Huh. No smoke today. # speaker: gale # id: gale.town.remember-hungry # needs: gale_reply == 'hungry'
 }
-Go on, pull the horn! Then the dock knows we're coming. # speaker: gale # id: gale.town.horn.01
+Go on, give the horn a pull! Then the dock knows we're coming. # speaker: gale # id: gale.town.horn.01
 * [pull the horn] # did: pulled the horn
     That's it! They'll hear that all over town. # speaker: gale # id: gale.horn.01
     -> END
 * [walk over to Gale instead]
-    The horn! Up at the front. Give it a big pull. # speaker: gale # id: gale.town.hint.01
+    The horn! On the brass post. Give it a big pull. # speaker: gale # id: gale.town.hint.01
     * * [pull the horn] # did: pulled the horn
         That's it! They'll hear that all over town. # speaker: gale # id: gale.horn.01
         -> END

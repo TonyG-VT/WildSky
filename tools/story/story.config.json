@@ -13,7 +13,8 @@
  "sourceFiles": {
   "user": [
    "docs/decisions.md",
-   "~/Code/nerdy-games/docs/decisions.md"
+   "~/Code/nerdy-games/docs/decisions.md",
+   "~/Code/nerdy-games/aetherwild/docs/decisions.md"
   ],
   "direction": [
    "docs/direction.md"
@@ -67,6 +68,7 @@
   "ui.music",
   "ui.name.ash",
   "ui.name.charlie",
+  "ui.name.ivy",
   "ui.name.juno",
   "ui.name.max",
   "ui.name.nico",

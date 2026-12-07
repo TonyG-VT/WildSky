@@ -34,7 +34,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "roost",
-   "text": "Ha! That's just Yawn. Yawn slept right through that big wind.",
+   "text": "That's just Yawn, snoring! Slept right through the whole thing.",
    "example": {},
    "note": "Rafi laughs and points at the sleeping one.",
    "facts": [
@@ -44,7 +44,7 @@
    ],
    "source": "writer",
    "group": "rafi.growl",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "Tassel",
     "distance": "close",
@@ -191,7 +191,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "roost",
-   "text": "All different! But every one has a wind-up key that turns. That's how you know a Gearling.",
+   "text": "All different! But they've all got a wind-up key that turns.",
    "example": {},
    "note": "Rafi's answer to \"What do they look like?\". He points at the keys of the three on the roost.",
    "facts": [
@@ -200,7 +200,7 @@
    ],
    "source": "writer",
    "group": "rafi.answer.roost",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -351,7 +351,7 @@
    "speaker": "rafi",
    "intent": "tell",
    "scene": "roost",
-   "text": "There. That's you, climbing. I'm never wiping it off.",
+   "text": "Look! That's you, climbing. I'm keeping it forever.",
    "example": {},
    "note": "The drawing: a chalk figure with the look the child picked, one knee up, and a squiggle with a tail beside it.",
    "facts": [
@@ -360,7 +360,7 @@
    ],
    "source": "writer",
    "group": "rafi.draw",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -455,7 +455,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "roost",
-   "text": "It is you! So the Gearlings don't forget who found them.",
+   "text": "It is you! Now they won't forget who found them.",
    "example": {},
    "note": "Rafi's answer to \"That's me!\".",
    "facts": [
@@ -464,7 +464,7 @@
    ],
    "source": "writer",
    "group": "rafi.answer.thanks",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",

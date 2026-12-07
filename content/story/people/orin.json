@@ -12,15 +12,18 @@
   "town.stuck",
   "p.orin.person",
   "p.orin.doing",
-  "p.town.three-lines"
+  "p.town.three-lines",
+  "town.clock-tower-30",
+  "voices.picked"
  ],
  "five": {
   "who": {
-   "text": "The clockmaker, a man of about 70, who winds the clock tower every morning.",
+   "text": "The clockmaker, a man of about 70, who winds the tall clock tower on the square every morning.",
    "facts": [
     "orin.who",
     "orin.day",
-    "p.orin.person"
+    "p.orin.person",
+    "town.clock-tower-30"
    ]
   },
   "wantAndWhy": {

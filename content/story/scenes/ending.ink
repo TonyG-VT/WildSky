@@ -26,8 +26,8 @@ VAR all_home = true
 * [go close to Bea]
     >> any:bea.after # needs: all_home
 * [go back to the ferry]
-    >> any:gale.dock.back
-* [walk back up to the windmill]
+    >> any:gale.dock.after # needs: all_home
+* [walk up the hill to the windmill]
     >> mara.after.01 # enter: mara # needs: all_home
 -
 -> END

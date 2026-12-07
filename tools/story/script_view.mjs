@@ -32,7 +32,9 @@ await runCli('script_view', { out: 'value', title: 'value' }, ctx => {
   }
 
   const speakerName = speaker => people?.get(speaker)?.name ?? capitalise(speaker ?? '');
-  const spoken = line => `**${speakerName(line.speaker)}:** ${fillSlots(line)}${sourceNote(line.source)}`;
+  // a timeline item may give its own example values, so a numbered line shows the number that is true at that moment
+  const withExample = (line, example) => example ? { ...line, example: { ...(line.example ?? {}), ...example } } : line;
+  const spoken = (line, example) => `**${speakerName(line.speaker)}:** ${fillSlots(withExample(line, example))}${sourceNote(line.source)}`;
   const blocks = [`# ${ctx.options.title ?? 'Story script'}`];
   let pauseSeconds = 0;
   let currentScene;
@@ -78,7 +80,7 @@ await runCli('script_view', { out: 'value', title: 'value' }, ctx => {
       const condition = item.if ? `*(if ${item.if})* ` : '';
       if ('line' in item) {
         const line = lineById(item.line, where);
-        if (line) blocks.push(condition + spoken(line));
+        if (line) blocks.push(condition + spoken(line, item.example));
       } else if ('anyOf' in item) {
         const versions = groups.get(item.anyOf);
         if (!versions?.length) {

@@ -18,8 +18,9 @@ const cfg = JSON.parse(fs.readFileSync(path.resolve(root, opt('config', 'tools/s
 const read = rel => JSON.parse(fs.readFileSync(path.resolve(root, rel), 'utf8'));
 const beats = read(cfg.beats).beats;
 const lineText = new Map();
+const lineSpeaker = new Map();
 for (const f of fs.readdirSync(path.resolve(root, 'content/lines')).filter(f => f.endsWith('.lines.json')))
-  for (const l of JSON.parse(fs.readFileSync(path.resolve(root, 'content/lines', f), 'utf8')).lines) lineText.set(l.id, l.text);
+  for (const l of JSON.parse(fs.readFileSync(path.resolve(root, 'content/lines', f), 'utf8')).lines) { lineText.set(l.id, l.text); lineSpeaker.set(l.id, l.speaker); }
 const facts = read(cfg.facts).facts;
 const peopleDir = path.resolve(root, cfg.people);
 const people = Object.fromEntries(fs.readdirSync(peopleDir).filter(f => f.endsWith('.json')).map(f => {
@@ -79,7 +80,13 @@ for (const it of items) {
     for (const e of b.enters ?? []) out.push(`- How ${name(e.who)} ${['gearlings', 'townsfolk'].includes(e.who) ? 'come' : 'comes'} in: ${e.how}, because ${e.why}.`);
     out.push(`- What the child does: ${b.childDoes}. How they know what to do: ${b.howKnows}`);
     for (const a of b.asks ?? []) out.push(`- ${name(a.who)[0].toUpperCase()}${name(a.who).slice(1)} asks the child to ${a.what}, because ${a.why}.`);
-    if (b.kind === 'reply') out.push(`- The child can pick one of these to say, or say nothing: ${list(b.replies.map(r => `"${lineText.get(r.line) ?? r.line}"`), 'or')} ${name(b.asker)[0].toUpperCase()}${name(b.asker).slice(1)} answers each one.`);
+    if (b.kind === 'reply') {
+      // each thing the child can say, with what the asker answers
+      const who = `${name(b.asker)[0].toUpperCase()}${name(b.asker).slice(1)}`;
+      out.push(`- The child can pick one of these to say, or say nothing. Each is answered:`);
+      const cap = s => `${s[0].toUpperCase()}${s.slice(1)}`;
+      for (const r of b.replies) out.push(`  - "${lineText.get(r.line) ?? r.line}" ${(r.answer ?? []).map((a, i) => `${i === 0 ? `${who} answers` : `Then ${cap(name(lineSpeaker.get(a) ?? b.asker))} says`}: "${lineText.get(a) ?? a}"`).join(' ')}`);
+    }
     if (b.lesson && b.lesson !== 'none') out.push(`- What it teaches: ${b.lesson}`);
     if (b.controls === 'off') out.push(`- The game takes the controls for ${b.offSeconds} seconds (${b.offKind}).`);
     out.push(`- With the sound off: ${b.silentTwin}`, '');
@@ -95,7 +102,7 @@ for (const it of items) {
 if (!controlsFile) {
   out.push('## What I added that the user never said', '');
   out.push('Each of these is my suggestion. Nothing is built from it until the user says yes.', '');
-  for (const f of facts.filter(f => f.status === 'proposed')) out.push(`- ${f.text} *(Why: ${f.source.why}.)*`);
+  facts.filter(f => f.status === 'proposed').forEach((f, i) => out.push(`${i + 1}. ${f.text} *(Why: ${f.source.why}.)*`));
   out.push('');
 }
 

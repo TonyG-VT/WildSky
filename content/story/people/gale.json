@@ -12,41 +12,44 @@
   "ferry.morning",
   "p.gale.person",
   "p.gale.hums",
-  "p.gale.sails",
   "p.gale.job",
   "p.gale.stop",
   "p.gale.stays",
   "p.gale.remembers",
   "p.gale.word",
-  "p.rafi.skywright"
+  "p.gale.steady",
+  "ferry.c1",
+  "ferry.bow-first",
+  "p.gale.bow-call",
+  "voices.picked"
  ],
  "five": {
   "who": {
-   "text": "The captain of the sky-ferry, a woman of about 60 who sails between the islands every dawn.",
+   "text": "The captain of the sky-ferry, a woman of about 60 who flies it between the islands every dawn. Her ferry is a small galleon under a big patched balloon, with brass rotors at its sides and a gear-winged bird at the bow.",
    "facts": [
     "gale.who",
     "gale.day",
-    "p.gale.person"
+    "p.gale.person",
+    "ferry.c1"
    ]
   },
   "wantAndWhy": {
-   "text": "Full sails. This morning they hang slack, because the wind has come in bumps ever since the windmill went crooked. And she wants to see the new Skywright safely ashore and pointed the right way.",
+   "text": "Steady air to fly in. The wind has come in bumps ever since the windmill went crooked, and each bump knocks her balloon about. And she wants to see the new Skywright safely ashore and pointed the right way.",
    "facts": [
     "gale.want",
-    "p.gale.sails",
     "child.new",
-    "p.windmill.order"
+    "p.windmill.order",
+    "p.gale.steady"
    ]
   },
   "does": {
-   "text": "Greets the child, says Mara is waiting, gives them the run of the deck, calls out when the gust comes, checks they are all right, says what the threads and Tassel are, offers Tassel its name, and when the town shows lets the child blow the horn that brings the ferry in. Then she stays with her ferry: she is not sailing in this wind.",
+   "text": "Greets the child, says Mara is waiting, sends them to look around the deck, calls out when the gust comes, asks if they are all right, says what the threads and Tassel are, offers Tassel its name, and when the town shows lets the child pull the horn that brings the ferry in. Then she stays with her ferry: she is not flying in this wind.",
    "facts": [
     "child.new",
     "p.gale.job",
     "gale.calls",
     "ferry.dock-on-horn",
     "p.gale.word",
-    "p.rafi.skywright",
     "p.dock.way",
     "p.gale.stays"
    ]
@@ -59,7 +62,7 @@
    ]
   },
   "changes": {
-   "text": "The ferry docks, and when the bell of ten rings across town she toots the horn back.",
+   "text": "The ferry docks, and when the roost's big bell rings across town she toots the horn back.",
    "facts": [
     "ferry.dock-on-horn",
     "p.gale.stays",
@@ -81,7 +84,7 @@
    "the history of the world",
    "a speech"
   ],
-  "notices": "the wind, the sails, where the child is standing",
+  "notices": "the wind, her balloon, where the child is standing",
   "surprise": "a short laugh",
   "jokes": "dry, about herself or the wind",
   "glad": "hums louder",
@@ -100,7 +103,7 @@
   "energy": "calm, used to being outdoors",
   "not": "a pirate, an announcer, a storyteller"
  },
- "body": "At the wheel or coiling rope, humming off-key. Turns her head and shoulders to the child when she talks, one hand still on her work.",
+ "body": "At the wheel on the raised deck over the cabin, humming off-key; at the dock, at the rail by the boarding gate. Turns her head and shoulders to the child when she talks, one hand still on her work.",
  "remembers": [
   {
    "what": "the child's first reply to her",

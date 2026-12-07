@@ -20,11 +20,13 @@
   "p.tassel.name",
   "p.tassel.numbers",
   "p.tassel.mixups",
-  "p.tassel.asks"
+  "p.tassel.asks",
+  "p.tassel.reply",
+  "voices.tassel"
  ],
  "five": {
   "who": {
-   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. Why a loose end wakes is a mystery in the story: nobody knows, and Tassel itself says it has never been anything before.",
+   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. Why a loose end wakes, nobody in the story knows. Tassel itself only knows that it just woke up.",
    "facts": [
     "tassel.who",
     "world.skyloom"
@@ -39,7 +41,7 @@
    ]
   },
   "does": {
-   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened: while the child is free to explore it stays quiet unless asked. (Its island count on the ferry comes in the same moment as its naming.) Asked the way, it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. It never says the answer to a count the child is doing. Numbers turn out to be the one thing it knows (my suggestion).",
+   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened; while the child is free to explore, it stays quiet. (Its island count on the ferry comes in the same moment as its naming.) On the ferry and on the way to the roost, a press of the Tassel button asks the way: it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child asks for it: if the child is stuck it offers, with a flick of its tail and a soft chime, and each press of the Tassel button is then one more step of help. It never says the answer to a count the child is doing. Numbers turn out to be the one thing it knows.",
    "facts": [
     "tassel.just-woke",
     "tassel.way",
@@ -52,11 +54,12 @@
    ]
   },
   "childDoes": {
-   "text": "Picks their name when it asks, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
+   "text": "Answers its first question if they like, picks their name when it asks, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
    "facts": [
     "tassel.name-trade",
     "dock.follow",
-    "tassel.button"
+    "tassel.button",
+    "p.tassel.reply"
    ]
   },
   "changes": {
@@ -75,8 +78,7 @@
    "Ooh!",
    "What's that?",
    "Is it supposed to do that?",
-   "Again!",
-   "I wonder"
+   "Again!"
   ],
   "never": [
    "the answer to a count the child is doing",

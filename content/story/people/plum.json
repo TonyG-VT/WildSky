@@ -12,7 +12,9 @@
   "town.stuck",
   "p.plum.person",
   "p.plum.doing",
-  "p.town.three-lines"
+  "p.town.three-lines",
+  "bakery.wing",
+  "voices.picked"
  ],
  "five": {
   "who": {
@@ -38,10 +40,11 @@
    ]
   },
   "childDoes": {
-   "text": "Climbs the trellis on his bakery to reach the two Gearlings on his roof, and can walk into the bakery.",
+   "text": "Climbs the trellis on his bakery to reach the two Gearlings on the flat roof of its low wing, and can walk into the bakery.",
    "facts": [
     "roost.groups",
-    "town.walk-in"
+    "town.walk-in",
+    "bakery.wing"
    ]
   },
   "changes": {

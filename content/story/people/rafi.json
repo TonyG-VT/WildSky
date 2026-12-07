@@ -20,7 +20,10 @@
   "p.rafi.busy",
   "p.rafi.names",
   "p.rafi.drawing",
-  "p.rafi.remembers"
+  "p.rafi.remembers",
+  "p.rafi.watches",
+  "p.rafi.waits",
+  "voices.rafi"
  ],
  "five": {
   "who": {
@@ -32,7 +35,7 @@
    ]
   },
   "wantAndWhy": {
-   "text": "His Gearlings home. The gust blew seven of them away before he had even chalked this morning's tally. No grown-up has looked up from their own trouble, and he has to be at the roost when one comes back, because he is the one who counts each one up and chalks it.",
+   "text": "His Gearlings home. The gust blew seven of them away before he had even chalked this morning's tally. No grown-up has looked up from their own trouble, and he stays at the roost in case one comes back by itself, because he is the one who counts each one up and chalks it.",
    "facts": [
     "rafi.want",
     "roost.board-blank",
@@ -40,14 +43,15 @@
    ]
   },
   "does": {
-   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, works out that they are the Skywright Mara said was coming, tells Tassel what a Skywright is, and asks for their help, runs ahead to the roost, counts with them, shows once how he counts on from his board, and chalks every Gearling that lands.",
+   "text": "Runs to the ferry when he hears the horn, tells the child who he is and what Gearlings are, asks if they are the Skywright Mara said was coming, and asks for their help. Then he runs ahead to the roost, counts with them, shows once how he counts on from his board, watches from the roost where the child goes, and chalks every Gearling that lands.",
    "facts": [
     "dock.rafi-runs",
     "dock.rafi-says",
     "roost.count-up",
     "roost.tally",
     "p.rafi.shoes",
-    "p.rafi.knows-skywright"
+    "p.rafi.knows-skywright",
+    "p.rafi.watches"
    ]
   },
   "childDoes": {
@@ -103,7 +107,7 @@
   "energy": "worried, then proud",
   "not": "a grown-up doing a child, a cartoon squeak, an announcer, the Skywright boys' voices"
  },
- "body": "Mustard beanie, patched overalls, a chalk stick. Faces the child when he talks to them, then looks back at his Gearlings. Never stands in front of his board or the perches.",
+ "body": "Mustard beanie, patched overalls, a chalk stick. Faces the child when he talks to them. While he waits for the child to count, he holds his chalk and looks at the child, with a glance up at the roost now and then. Never stands in front of his board or the perches.",
  "remembers": [
   {
    "what": "where each group was found (and still after the game is closed and reopened)",

@@ -9,7 +9,7 @@
 
 === title_look ===
 Who will you be? # speaker: voice # id: ui.look.01
-* [tap one of the four Skywrights] # did: tapped a look
+* [tap one of the five Skywrights] # did: tapped a look
     Hi! # speaker: child # id: child.hi.01 # group: child.hi
     * * [tap the same one again] # did: picked a look
         -> END

@@ -214,13 +214,13 @@
       "id": "screen.grownup.fix",
       "kind": "note",
       "where": "the grown-up page",
-      "text": "Next time, started from Rafi's number, with no help."
+      "text": "Next time, started from the number on Rafi's board, with no help."
     },
     {
       "id": "screen.grownup.ten",
       "kind": "note",
       "where": "the grown-up page",
-      "text": "Counted all {n} one by one and rang the bell of ten."
+      "text": "Counted all {n} one by one and rang the big bell."
     },
     {
       "id": "screen.grownup.check",

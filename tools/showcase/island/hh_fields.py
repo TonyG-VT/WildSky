@@ -255,7 +255,8 @@ def build(layout_path=LAYOUT_PATH, log=print):
 
     def land_sd(x, z, Dm=None):
         Dm = bilinear(Dc, x, z, HC) if Dm is None else Dm
-        return np.minimum(np.maximum(np.maximum(Dm, -cove_sd(x, z)), -bite_sd(x, z)), spur_sd(x, z))
+        mouth = polyline_dist(x, z, [[I.fall_rim[0] - I.fall_dir[0] * 1.3, I.fall_rim[1] - I.fall_dir[1] * 1.3], [I.fall_rim[0] + I.fall_dir[0] * 3.0, I.fall_rim[1] + I.fall_dir[1] * 3.0]]) - 1.22 if hasattr(I, 'fall_rim') else 1e9
+        return np.minimum(np.maximum(np.maximum(np.maximum(Dm, -cove_sd(x, z)), -bite_sd(x, z)), -mouth), spur_sd(x, z))
     I.land_sd = land_sd
     LAND = land_sd(GX, GZ, D)
     I.LAND = LAND
@@ -350,6 +351,8 @@ def build(layout_path=LAYOUT_PATH, log=print):
     over = rim_pt + dirv * 2.5
     ch_ext = chs + [[float(over[0]), float(over[1])]]
     I.channel = chs; I.fall_rim = rim_pt; I.fall_dir = dirv
+    LAND = land_sd(GX, GZ, D); I.LAND = LAND
+    I.spout_sd = lambda x, z: polyline_dist(x, z, [ch[-2], [float(rim_pt[0]), float(rim_pt[1])]]) - 1.75
     ch_d, ch_t = polyline_dist(GX, GZ, ch_ext, want_t=True)
     I.ch_d = ch_d
 
@@ -564,7 +567,7 @@ def build(layout_path=LAYOUT_PATH, log=print):
         for dzs in range(-2, 3):
             if dxs * dxs + dzs * dzs <= 4 and (dxs or dzs):
                 rzd = np.maximum(rzd, np.roll(np.roll(rz, dxs, 1), dzs, 0))
-    rzd = rzd * smoothstep(0.0, 2.5, way_zone) * smoothstep(1.5, 2.6, ch_d)
+    rzd = rzd * smoothstep(1.5, 2.6, ch_d)
     I.ridge_lift = (H_hill_exact_ridge - H_hill_exact).astype(np.float32)
     I.spring_d = np.hypot(GX - sx, GZ - sz).astype(np.float32)
     I.rockzone = rzd.astype(np.float32)

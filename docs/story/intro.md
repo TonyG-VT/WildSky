@@ -1,4 +1,4 @@
-# Aetherwild's playable demo: the story (draft 20)
+# Aetherwild's playable demo: the story (draft 21)
 
 ## In short
 

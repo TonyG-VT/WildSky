@@ -1,4 +1,4 @@
-# Aetherwild's playable demo: the story (draft 20)
+# Aetherwild's playable demo: the story (draft 21)
 
 ## In short
 
@@ -322,7 +322,7 @@ The only counting the child has to do is at Rafi's roost. Away from the roost a 
 
 **B29. The count of ten.** *The roost, morning. There: the child, Tassel, Rafi and Gearlings.*
 - What happens: The tenth is home. Rafi wants to be sure after all that wind: he pulls the cover off, if it is down, and asks the child to count them all. The child taps each one, in any order; each counted Gearling holds still and its key starts to shine, so the child can see who has had a turn. When ten different Gearlings have each been counted once, the child's own tenth count rings the roost's big bell. (The big bell is not one of the ten small bells in the row. It rings twice this morning: now, when the child's own count of all ten reaches ten, and once more at the very end, when the last two are rung home.) If one is missed, the count stops at nine, there is no bell, and after a moment the one whose key is not shining wiggles and chirps: tap it, and the count goes on to ten and the bell rings. If one is counted twice and one is missed, the count reaches ten with no bell, the missed one wiggles, and counting it makes eleven. If one is counted twice, the count reaches eleven with no bell: the keys flash again in the order they were tapped, the doubled one twice, and the child counts them again from the first. If the child is stuck here, Tassel offers as before and helps only if asked: it flies to one whose key is not shining; it asks whether everyone got a turn (or, after one was counted twice, whether one got two numbers); a frame lights round each row; it takes one row at a time, the top row first; and last it points at each one not yet counted while the child taps it. When the bell rings, Rafi cheers, people in the square turn to look, and Captain Gale toots the ferry's horn back from the dock. *(includes my suggestions)*
-- Why now: All ten perches are full, and after that gust Rafi wants to be sure. What sets it off: the tenth Gearling lands on its perch for the first time.
+- Why now: All ten perches are full, and after this morning's wind Rafi wants to be sure. What sets it off: the tenth Gearling lands on its perch for the first time.
 - Why it is in the story: Counting all ten, one number each. The big bell is rung by the child's own count, not by the game.
 - What the child does: taps each of the ten, in any order. How they know what to do: Rafi asks. Each counted Gearling's key keeps shining, so the child can see who has had a turn.
 - What it teaches: Counting ten things one by one: skip one and the count stops at nine with no bell; count one twice and the last one gets eleven, and there are only ten.

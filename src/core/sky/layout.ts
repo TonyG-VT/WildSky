@@ -1,11 +1,12 @@
 // Where the sky's pieces are: Highwind Haven's stand-in outline, the far islands, the threads between them, and
 // the room kept clear for the windmill's long fall. Engine-free data plus the sums that resolve it.
 //
-// The frame: the game's world frame, metres, glTF axes (+Y up). Until the world-greybox lane publishes the demo
-// town's own frame, the sky uses the first build's (M1: art/3d/m1/world/world.json, "The origin is anchor.roost
-// ... the roost faces +Z"), with north taken as -Z and east as +X: the approved island board puts the sky-dock on
-// the east edge (look/island-refs/01a: "the sky-dock on the east edge where the ferry ties up"), and M1's dock sat
-// on its +X rim. Every number here is a stand-in that one constant moves; nothing here is the town's layout.
+// The frame: the game's world frame, metres, glTF axes (+Y up): the world grey box's (art/3d/greybox/layout.json,
+// "the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south"), north -Z: the approved island
+// board puts the sky-dock on the east edge (look/island-refs/01a: "the sky-dock on the east edge where the ferry ties
+// up"). Highwind Haven's middle, size and depth, the fall's rim and the ferry's route are the grey box's final
+// numbers (its layout.json), and test/sky/greybox-layout.test.ts fails if they drift apart; the rest here is the
+// sky's own.
 //
 // Sizes from the approved boards (the user passed them 2026-12-06, "I approve the images of the village" and
 // "Yes, all OK" to their suggestions): the island about 150 m across, its underside about 110 m deep; the windmill
@@ -23,17 +24,18 @@ export interface IslandOutline {
 }
 
 /**
- * Stand-in: the middle of the world-greybox lane's island outline (its draft of 2026-12-06 11:49 PM,
- * engine-tests/greybox/src/layout.mjs OUTLINE_CTRL: x from -119 to 27, z from -78 to 65, about 146 by 143 m), the
- * town's own frame (origin anchor.roost, +X east, +Z south). One constant to move when the town settles.
+ * From the world grey box's final layout.json: the middle of the island it built (places.island, x from -119.06 to
+ * 27.59 and z from -78.44 to 65.45, about 147 by 144 m), its size (sizes.island.across_m) and its underside's depth
+ * (town_y less underside_tip_y), in the town's own frame (origin anchor.roost, +X east, +Z south).
  */
-export const HAVEN: IslandOutline = { at: [-46, 0, -6], across: 150, depth: 110 };
+export const HAVEN: IslandOutline = { at: [-45.735, 0, -6.497], across: 150, depth: 110 };
 
 /**
  * The room for the windmill's water: where it goes over the rim, and the column of open sky kept clear from there
- * down to where it meets the cloud sea. Stand-in place: where the world-greybox lane's water channel crosses the
- * north rim (its draft's CHANNEL ends at (-31.4, -71.6), "where the water falls in one long fall into the
- * clouds"). The windmill's piece owns the fall itself and moves this when the town is laid out.
+ * down to where it meets the cloud sea. From the world grey box's final layout.json (sizes.fall): the water leaves
+ * the rim where its channel crosses it, at the water's top, and falls out along the channel's last direction (north
+ * of north-east), out0 + out1 * sqrt(depth / drop) metres from the rim, which at the cloud sea is 7.64 m. The
+ * windmill's piece owns the fall itself; when it moves, the grey box's layout.json and this move together.
  */
 export interface FallRoom {
     /** Where the water leaves the rim. */
@@ -48,12 +50,19 @@ export interface FallRoom {
 }
 
 export const FALL: FallRoom = {
-    rim: [-31.4, -1, -71.6],
-    sea: [-31.4, CLOUD_SEA.level, -79.6],
+    rim: [-32.958, -0.25, -69.309],
+    sea: [-27.827, CLOUD_SEA.level, -74.97],
     keepClear: 32,
     splashRadius: 38,
     splashStrength: 1
 };
+
+/**
+ * The sky-ferry's route in to Highwind Haven, as control points of a smooth curve: from out over the clouds to the
+ * north-east, bow first, in along the north side of the pier to its berth (the last point), heading west. The world
+ * grey box's (art/3d/greybox/layout.json route.control); the sky's test place docks its stand-in ferry along it.
+ */
+export const FERRY_ROUTE: readonly V3[] = [[640, 30, -360], [500, 24, -270], [360, 16, -150], [240, 9, -45], [150, 4.5, 6.5], [90, 2.2, 8.85], [55, 1.2, 8.85], [32.5, 1.027, 8.85]];
 
 /** The fall's column as the stand-in islands and wisps keep clear of it. */
 export const fallColumn = (fall: FallRoom = FALL): { x: number; z: number; radius: number; bottom: number; top: number } => ({

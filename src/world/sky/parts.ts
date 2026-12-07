@@ -7,12 +7,16 @@ import {
     type GraphicsDevice, type Material, type RenderComponent
 } from 'playcanvas';
 import type { SkyFrame } from '../../core/sky/model.ts';
+import type { AirLight } from './look.ts';
 import type { FarIsland } from '../../core/sky/islands.ts';
 import { islandMesh, wispOpacity, wispsFor, type Wisp } from '../../core/sky/islands.ts';
 import { fallUniforms, seaCentre, tilePlaces } from '../../core/sky/cloud-sea.ts';
 import { THREAD_GLOW, type ThreadGlow } from '../../core/sky/palette.ts';
 import { beadsOn, pointAlong, THREAD_SHAPE, threadPoints, type ThreadShape, type ThreadSpec } from '../../core/sky/threads.ts';
-import { cards, cloudSea, DOME, GLOW_LINE, type ShaderPair } from './shaders.ts';
+import { cards, cloudSea, dome, GLOW_LINE, type ShaderPair } from './shaders.ts';
+
+/** One frame of the sky with its light and air (src/world/sky/look.ts) in place of the sky model's placeholder. */
+export type AirFrame = SkyFrame & { readonly light: AirLight };
 
 /** How big the dome's own cosine edges of the sun's disc are (about a 1.6 degree disc, softened). */
 const SUN_DISC_INNER = Math.cos((0.75 * Math.PI) / 180);
@@ -44,8 +48,8 @@ export class Dome {
     readonly material: ShaderMaterial;
     private readonly mi: MeshInstance;
 
-    constructor(device: GraphicsDevice, layer: number, parent: Entity) {
-        this.material = shaderMaterial('aw-sky-dome', DOME, { vertex_position: SEMANTIC_POSITION });
+    constructor(device: GraphicsDevice, layer: number, parent: Entity, cloudOctaves = 5) {
+        this.material = shaderMaterial(`aw-sky-dome-${cloudOctaves}`, dome(cloudOctaves), { vertex_position: SEMANTIC_POSITION });
         this.material.depthWrite = false;
         this.material.cull = CULLFACE_NONE;
         this.material.blendType = BLEND_NONE;
@@ -59,17 +63,19 @@ export class Dome {
         this.mi.drawOrder = 1000;
     }
 
-    update(f: SkyFrame): void {
+    /** The sky clouds' drift with the wind (x, z metres a second). */
+    cloudWind: readonly [number, number] = [-2.4, -1.8];
+
+    update(f: AirFrame): void {
         const d = f.light;
         const m = this.material;
-        m.setParameter('aw_toSun', [...d.toSun]);
-        m.setParameter('aw_zenith', [...d.zenith]);
-        m.setParameter('aw_horizon', [...d.horizon]);
-        m.setParameter('aw_below', [...d.below]);
-        m.setParameter('aw_horizonGlow', [...d.horizonGlow]);
-        m.setParameter('aw_sunGlow', [...d.sunGlow]);
+        // the sky's gradient, glow and halo are the air's own uniforms (air.ts), set on the scope each frame
         m.setParameter('aw_sunDisc', [...d.sunDisc]);
         m.setParameter('aw_sunShape', [d.sunGlowPower, SUN_DISC_INNER, SUN_DISC_OUTER, 0]);
+        m.setParameter('aw_cloudSky', [...d.skyCloudLit, d.skyCloudCover]);
+        m.setParameter('aw_cloudSkyShade', [...d.skyCloudShade, d.skyCloudHeight]);
+        const s = f.timeSec % 100000;
+        m.setParameter('aw_cloudSkyFlow', [this.cloudWind[0] * s, this.cloudWind[1] * s, s, 0]);
     }
 }
 
@@ -119,8 +125,10 @@ export interface SeaLook {
 }
 
 export const SEA_LOOK: Record<'high' | 'low', SeaLook> = {
+    // high: three sizes of puff and two thin layers above the base for the taller tops; low (the 2020 iPad): two sizes,
+    // no layers
     high: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [{ up: 6, threshold: 0.62 }, { up: 12, threshold: 0.8 }], octaves: 6, step: 32 },
-    low: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [], octaves: 4, step: 32 }
+    low: { feature: 340, relief: 150, radius: 9000, shellReach: 2200, shells: [], octaves: 3, step: 32 }
 };
 
 export class CloudSea {
@@ -179,7 +187,7 @@ export class CloudSea {
         for (const l of this.layers) l.entity.enabled = l.base && keepFar;
     }
 
-    update(f: SkyFrame, cameraX: number, cameraZ: number): void {
+    update(f: AirFrame, cameraX: number, cameraZ: number): void {
         const d = f.light;
         if (this.tiles) {
             const t = this.tiles;
@@ -191,11 +199,11 @@ export class CloudSea {
         for (const l of this.layers) {
             l.entity.setLocalPosition(cx, f.cloudSea.level + l.up - (this.tiles ? 3 : 0), cz);
             const m = l.material;
-            m.setParameter('aw_toSun', [...d.toSun]);
             m.setParameter('aw_sunLight', sunLight);
             m.setParameter('aw_cloudLit', [...d.cloudLit]);
             m.setParameter('aw_cloudShade', [...d.cloudShade]);
-            m.setParameter('aw_skyLight', [...d.zenith]);
+            m.setParameter('aw_cloudDeep', [...d.cloudDeep]);
+            m.setParameter('aw_cloudRim', [...d.cloudRim]);
             m.setParameter('aw_air', [d.haze[0], d.haze[1], d.haze[2], d.hazeDensity]);
             m.setParameter('aw_flow', [f.cloudOffset[0], f.cloudOffset[1], f.timeSec % 100000, 0]);
             m.setParameter('aw_seaShape', [this.look.feature, this.look.relief, this.look.radius, this.look.shellReach]);

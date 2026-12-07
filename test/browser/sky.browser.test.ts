@@ -20,6 +20,19 @@ async function picture(p: Page = page): Promise<Picture> {
     return readPng(await p.screenshot({ type: 'png' }));
 }
 
+/** How much bluer than red a box is, on average (0 to 255 levels). */
+function blueness(p: Picture, box: { x: number; y: number; w: number; h: number }): number {
+    let sum = 0, n = 0;
+    for (let y = box.y; y < box.y + box.h; y++) {
+        for (let x = box.x; x < box.x + box.w; x++) {
+            const i = (y * p.width + x) * 4;
+            sum += p.rgba[i + 2]! - p.rgba[i]!;
+            n++;
+        }
+    }
+    return sum / Math.max(1, n);
+}
+
 const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => !document.getElementById('aw-loading') && !document.querySelector('.aw-cover'), undefined, { timeout: 30_000 });
 
 beforeAll(async () => {
@@ -46,13 +59,15 @@ describe('the sky in Chromium', () => {
         expect(site.missing).toEqual([]);
     });
 
-    it('the time of day: dawn and day look different, and day is brighter overhead', async () => {
+    it('the time of day: dawn and day look different, and day is a deeper blue overhead', async () => {
+        // the passed frames (src/world/sky/look.ts): dawn's sky overhead a pale blue (#91b3e0), day's a deep one
+        // (#599cee), so day is the bluer of the two overhead (blue less red: about 149 levels against 79)
         await g(`(g) => { g.sky.view.shot('roost'); g.sky.setTimeOfDay(0); }`);
         const dawn = await picture();
         await g('(g) => g.sky.setTimeOfDay(1)');
         const day = await picture();
         const top = { x: 0, y: 0, w: W, h: Math.round(H / 4) };
-        expect(meanGray(day, top)).toBeGreaterThan(meanGray(dawn, top) + 5);
+        expect(blueness(day, top)).toBeGreaterThan(blueness(dawn, top) + 20);
         expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
     });
 

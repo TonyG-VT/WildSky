@@ -179,8 +179,11 @@ def build(layout_path=LAYOUT_PATH, log=print):
     ch = S['channel']['points']
     keep.append(('channel', polyline_dist(GXc, GZc, ch[:-3]) - 1.2, 6.0))
     keep.append(('bridge-footing', box_sd(GXc, GZc, -118.8, -114.8, 0.0, 3.2), 1.3))
+    feat = np.full(GXc.shape, 1e9, np.float32)
     for name, sd, m in keep:
         G = smin(G, sd - m, 5.0)
+        if name not in ('hill', 'bridge-footing', 'channel'):
+            feat = np.minimum(feat, sd)
     # the fall's spout: the rim reaches out under the channel's last metres
     spout = polyline_dist(GXc, GZc, [ch[-2], [ch[-1][0] + 0.25, ch[-1][1] - 0.35]]) - 1.75
     # soft lobes, outward only, so the rim wanders like the passed board's
@@ -222,9 +225,37 @@ def build(layout_path=LAYOUT_PATH, log=print):
         return box_sd(x, z, 21.0, 25.0, 9.4, 16.6, 1.0) + 0.28 * vnoise2(x / 1.9, z / 1.9, 21)
     I.cove_sd = cove_sd; I.spur_sd = spur_sd
 
+    rngb = np.random.default_rng(29)
+    bites = []
+    for ia in rngb.permutation(NA)[:900]:
+        px, pz = PM[ia]
+        if float(bilinear(wd, np.array([px]), np.array([pz]), HC)[0]) > 0.02:
+            continue
+        cfeat = float(bilinear(feat, np.array([px]), np.array([pz]), HC)[0])
+        if cfeat < 11.5 or math.hypot(px - ch[-1][0], pz - ch[-1][1]) < 10.0 or math.hypot(px + 117.0, pz - 1.6) < 9.0:
+            continue
+        if math.hypot(px - hc[0], pz - hc[1]) < 31.0:
+            continue                      # the hill's back keeps its ground
+        if any(math.hypot(px - b[0], pz - b[1]) < 15.0 for b in bites):
+            continue
+        r_ = float(rngb.uniform(2.0, min(4.6, cfeat - 7.5)))
+        ox_ = (px - CENTRE[0]); oz_ = (pz - CENTRE[1]); ol = math.hypot(ox_, oz_)
+        bites.append((px + ox_ / ol * 0.35 * r_, pz + oz_ / ol * 0.35 * r_, r_))
+        if len(bites) >= 13:
+            break
+    I.bites = bites
+    log(f'bites in the rim: {len(bites)}')
+
+    def bite_sd(x, z):
+        out = np.full(np.shape(x), 1e9, np.float32)
+        for (bx_, bz_, r_) in bites:
+            out = np.minimum(out, np.hypot(x - bx_, z - bz_) - r_)
+        return out + 0.55 * vnoise2(x / 1.8, z / 1.8, 23) + 0.25 * vnoise2(x / 0.7, z / 0.7, 24)
+    I.bite_sd = bite_sd
+
     def land_sd(x, z, Dm=None):
         Dm = bilinear(Dc, x, z, HC) if Dm is None else Dm
-        return np.minimum(np.maximum(Dm, -cove_sd(x, z)), spur_sd(x, z))
+        return np.minimum(np.maximum(np.maximum(Dm, -cove_sd(x, z)), -bite_sd(x, z)), spur_sd(x, z))
     I.land_sd = land_sd
     LAND = land_sd(GX, GZ, D)
     I.LAND = LAND
@@ -291,6 +322,11 @@ def build(layout_path=LAYOUT_PATH, log=print):
             trail_sd = np.minimum(trail_sd, polyline_dist(GX, GZ, pts[::2] + [pts[-1]]) - w / 2)
             net = np.concatenate([net, np.array(resample_polyline(pts[len(pts) // 3:], 0.5), np.float32)])
             break
+    door_d = np.full(GX.shape, 1e9, np.float32)
+    for k_ in SP:
+        if k_.endswith('.door') or k_ in ('bakery.door-out', 'tower.door', 'maproom.door', 'mill.door', 'bakery.shop-front', 'gate.south', 'gate.west'):
+            door_d = np.minimum(door_d, np.hypot(GX - SP[k_]['pos'][0], GZ - SP[k_]['pos'][2]))
+    I.door_d = door_d
     I.main_paths = main_paths; I.trails = trails
     log(f'trails from doors: {len(trails)}')
 
@@ -373,10 +409,11 @@ def build(layout_path=LAYOUT_PATH, log=print):
     flank = smoothstep(0.4, 2.5, basin_ground - H_ridge) * smoothstep(-3.0, 1.5, H_ridge - H_hill_exact)
     H_ridge = H_ridge + flank * (0.55 * fbm2(GX / 6.0 + 1.3, GZ / 6.0 + 4.1, 3, seed=45) + 0.35 * vnoise2(GX / 2.2, GZ / 2.2, 46))
     bench = 1.7
-    qn = H_ridge / bench + 0.55 * vnoise2(GX / 7.0 + 2.0, GZ / 7.0 + 9.0, 47) + 0.25 * vnoise2(GX / 2.6, GZ / 2.6, 48)
+    qn = H_ridge / bench + 1.15 * vnoise2(GX / 9.0 + 2.0, GZ / 9.0 + 9.0, 47) + 0.45 * vnoise2(GX / 3.1, GZ / 3.1, 48)
     qf = qn - np.floor(qn)
     H_bench = bench * (np.floor(qn) + 0.16 * np.clip(qf / 0.62, 0, 1) + 0.84 * smoothstep(0.62, 1.0, qf)) - bench * 0.5
     fl2 = smoothstep(0.5, 2.2, basin_ground - H_ridge)
+    fl2 = fl2 * (0.55 + 0.45 * smoothstep(-0.3, 0.4, vnoise2(GX / 11.0 + 6.0, GZ / 11.0 + 3.0, 49)))
     H_ridge = H_ridge * (1 - fl2) + np.minimum(H_bench, basin_ground - 0.05) * fl2
     # room for the wheel, its pit and the flume: the crag stops in a sheer face just behind them
     wheel_box = box_sd(GX, GZ, -82.7, -79.1, -51.95, -43.0)
@@ -534,13 +571,14 @@ def build(layout_path=LAYOUT_PATH, log=print):
     I.slope = slope_t.astype(np.float32)
 
     # ------------------------------------------------------------------ masks
-    I.path_sd = np.minimum(path_sd, trail_sd).astype(np.float32)
+    I.path_sd = np.minimum(np.minimum(path_sd, trail_sd), I.door_d - 1.25).astype(np.float32)
     I.main_path_sd = path_sd.astype(np.float32)
     I.bed_sd = bed_sd.astype(np.float32)
     I.paving_sd = sq_sd.astype(np.float32)
     I.plaza_sd = plaza_sd.astype(np.float32)
     I.bsd = bsd.astype(np.float32); I.wall_d = wall_d.astype(np.float32); I.tree_d = tree_d.astype(np.float32)
     I.fr = fr
+    I.rimrock = (smoothstep(0.30, 0.52, vnoise2(GX / 8.5 + 3.0, GZ / 8.5 + 7.0, 61)) * smoothstep(-5.5, -1.2, D) * (1 - np.clip(fr * 4, 0, 1)) * smoothstep(0.0, 4.0, way_zone) * smoothstep(2.0, 5.0, ch_d)).astype(np.float32)
     I.lgk = lgk.astype(np.float32)
     I.wheel_box = wheel_box.astype(np.float32)
     I.spring = {'c': [float(sx), float(sz)], 'rim_y': float(rim_y), 'ground_y': float(basin_ground), 'r': float(sp['r'])}

@@ -9,16 +9,18 @@ B=/Users/tony.guillaro/Code/nerdy-games/.blender-studio/blender.sh
 HERE=${0:A:h}
 cp $W/island-$TAG.blend $ISL/island-$V.blend.tmp && mv $ISL/island-$V.blend.tmp $ISL/island-$V.blend
 cp $W/island-$TAG.glb $ISL/island-$V.glb
-cp $W/heightfield.npy $W/heightfield_25cm.npy $W/longgrass_25cm.npy $W/island-guide.json $ISL/
+cp $W/heightfield.npy $W/heightfield_25cm.npy $W/longgrass_25cm.npy $W/island-guide.json $W/layout-changes.json $ISL/
 mkdir -p $ISL/textures && cp $W/textures/*.exr $ISL/textures/
 $B -b $ISL/island-$V.blend --python $HERE/render_check.py -- --out $CK --name island-$V-with-building-spots --views above --guides 2>&1 | grep -i "rendered\|error" || true
-$B -b $ISL/island-$V.blend --python $HERE/render_check.py -- --out $CK --name island-$V --views ferry,ferry-sunlit,under,dock,mill 2>&1 | grep -i "rendered\|error" || true
+$B -b $ISL/island-$V.blend --python $HERE/render_check.py -- --out $CK --name island-$V --views ferry,ferry-sunlit,under,dock,mill,east,fall 2>&1 | grep -i "rendered\|error" || true
 mv $CK/island-$V-with-building-spots-above.png $CK/island-$V-from-above-with-building-spots.png
 mv $CK/island-$V-ferry.png $CK/island-$V-from-the-ferry-approach-dawn-sun.png
 mv $CK/island-$V-ferry-sunlit.png $CK/island-$V-from-the-ferry-approach.png
 mv $CK/island-$V-under.png $CK/island-$V-underside.png
 mv $CK/island-$V-dock.png $CK/island-$V-dock-and-way-in.png
 mv $CK/island-$V-mill.png $CK/island-$V-windmill-hill.png
+mv $CK/island-$V-east.png $CK/island-$V-whole-island-from-the-east.png
+mv $CK/island-$V-fall.png $CK/island-$V-the-fall-rim-from-outside.png
 NOW=$(date "+%-I:%M %p")
 TRIS=$(python3 -c "import json;print(json.load(open('$W/work/build-$TAG.json'))['triangles'])")
 python3 - <<PY

@@ -20,14 +20,18 @@
   "p.tassel.name",
   "p.tassel.numbers",
   "p.tassel.mixups",
-  "p.tassel.asks"
+  "p.tassel.asks",
+  "p.tassel.reply",
+  "voices.tassel",
+  "p.tassel.woke"
  ],
  "five": {
   "who": {
-   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. Why a loose end wakes is a mystery in the story: nobody knows, and Tassel itself says it has never been anything before.",
+   "text": "A loose end of the Skyloom (the great loom of glowing threads that holds the islands up) that woke up this morning: an apple-sized bead in a knot of glowing thread, with big eyes and a long tail that points with the wind. The gust shook it loose, and landing on the child is what woke it. It knows the loom it came from, and it turns out to know numbers. Everything else is new to it.",
    "facts": [
     "tassel.who",
-    "world.skyloom"
+    "world.skyloom",
+    "p.tassel.woke"
    ]
   },
   "wantAndWhy": {
@@ -39,7 +43,7 @@
    ]
   },
   "does": {
-   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened: while the child is free to explore it stays quiet unless asked. (Its island count on the ferry comes in the same moment as its naming.) Asked the way, it bobs up, looks and listens, then points with its tail. It wiggles when the child does something new. At the roost it helps only when the child is stuck or asks: it flies to what matters, then asks a question, then makes the numbers glow, then goes one step at a time, and last points at each thing while the child taps it. It never says the answer to a count the child is doing. Numbers turn out to be the one thing it knows (my suggestion).",
+   "text": "Asks about what is in front of it, but only when someone has just spoken to it or something has just happened; while the child is free to explore, it stays quiet. (Its island count on the ferry comes right after Gale gives it a name.) On the ferry and on the way to the roost, a press of the Tassel button asks the way: it bobs up, looks and listens, then shows the way: it points with its tail, or, toward a goal straight ahead, darts a little way. It wiggles when the child does something new. At the roost it helps with a count only when the child asks for it: if the child is stuck it offers, with a flick of its tail and a soft chime, and each press of the Tassel button is then one more step of help. (Two counts are different. At the very first count, of the three who stayed, there is no help. And the first time the child is asked how many will be home, there is no offer and no help until they have answered once.) It never says the answer to a count the child is doing. (With the sound off, Tassel also acts out what a spoken line would have said; that is the sound-off version of the line, not extra help.)",
    "facts": [
     "tassel.just-woke",
     "tassel.way",
@@ -52,15 +56,16 @@
    ]
   },
   "childDoes": {
-   "text": "Picks their name when it asks, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
+   "text": "Answers its first question if they like, picks their name when it asks, follows it over the gap and the crates, and presses the Tassel button (a picture of Tassel that shows once it has joined them) to ask the way, or at the roost to ask for help.",
    "facts": [
     "tassel.name-trade",
     "dock.follow",
-    "tassel.button"
+    "tassel.button",
+    "p.tassel.reply"
    ]
   },
   "changes": {
-   "text": "By the end it has a name, a friend and a town, it knows who Yawn is and that a snore is not a growl, and its tail swings toward the crooked windmill.",
+   "text": "By the end it has a name and a friend, it knows who Yawn is and that a snore is not a growl, and its tail swings toward the crooked windmill.",
    "facts": [
     "p.tassel.mixups",
     "p.tassel.name",
@@ -75,8 +80,7 @@
    "Ooh!",
    "What's that?",
    "Is it supposed to do that?",
-   "Again!",
-   "I wonder"
+   "Again!"
   ],
   "never": [
    "the answer to a count the child is doing",

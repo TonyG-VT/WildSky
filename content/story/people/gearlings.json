@@ -19,18 +19,19 @@
   "gearling.zoom",
   "gearling.wag",
   "gearling.hike",
-  "gearling.tock"
+  "gearling.tock",
+  "bakery.wing"
  ],
  "five": {
   "who": {
-   "text": "Ten knee-high clockwork creatures, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. (The game's plan calls them helpers; what they help with comes later in the game, not in this demo.) The ten, by the names from their designs: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender ticker with a swinging arm, on one wheel.",
+   "text": "Ten knee-high clockwork creatures, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. The ten, by name: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender ticker with a swinging arm, on one wheel.",
    "facts": [
     "gearlings.what",
     "gearlings.variety"
    ]
   },
   "wantAndWhy": {
-   "text": "Each has one favourite thing to do, and the gust gave seven of them the chance to do it. Boing copied the gust's leaps up the trellis and can't get down; Dandy floated up to the roof to watch the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is keeping time with the grass. Of the three that stayed, Cubby did the sensible thing and put its brakes on, Yawn slept right through it, and Champ rocked as hard as it could to chase after the others and never left its perch.",
+   "text": "Each has one favourite thing to do, and the gust gave seven of them the chance to do it. Boing bounced up the trellis after the gust and can't get down; Dandy floated up to the roof and is watching the clouds; Nugget rolled into a barrel that booms nicely; Zoom is sailing the long grass; Wag chased the gust and lost it; Hike went exploring; Tock is ticking in time with the swaying grass. Three stayed home, each for its own reason: Cubby likes to stay exactly where it is put, and put its brakes on; Yawn likes a nap, and slept right through it; and Champ likes to rock, and however hard a rocking pony rocks, it never leaves its spot.",
    "facts": [
     "gearlings.act",
     "gearling.cubby",
@@ -39,7 +40,7 @@
    ]
   },
   "does": {
-   "text": "Three stayed on the roost. Two are on Plum's roof, one is booming in a barrel by the dock, four are out in the long grass. Found, each follows the child in its own way (Boing down the trellis one bounce per rung, Dandy floating, Nugget peeking from behind their legs, Zoom in circles, Wag at their shoes, Hike striding, Tock ticking in step), lines up, and hops to the perch with its number.",
+   "text": "Three stayed on the roost. Two are on the flat roof of Plum's bakery, one is booming in a barrel by the dock, four are out in the long grass. Found, each follows the child, because a runaway follows whoever walks up to it, and each in its own way (Boing down the trellis one bounce per rung, Dandy floating, Nugget peeking from behind their legs, Zoom in circles, Wag at their shoes, Hike striding, Tock ticking in step). Then they line up. A Gearling waiting in the line hops up only when somebody gives it a number, and it goes to the perch with that number. (One that is already on its perch holds still when it is counted.)",
    "facts": [
     "roost.groups",
     "roost.count-up",

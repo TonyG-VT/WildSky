@@ -24,8 +24,8 @@ VAR gale_reply = "none"
 -> ferry_job
 
 === ferry_job ===
->> gale.greet.02
 >> gale.job.01
+>> gale.job.02
 * [pull the horn on the way round the deck] # did: pulled the horn early
     >> any:gale.horn.early
     -> ferry_rail
@@ -33,26 +33,45 @@ VAR gale_reply = "none"
     -> ferry_rail
 
 === ferry_rail ===
-// No lines: the views open when the child stops at a rail.
-* [stop at a rail and look out] # did: looked out from a rail
+// The views open when the child stops at a rail. The gust waits until the child is at the bow rail.
+* [look out from a rail] # did: looked out from a rail
     -> ferry_gust
-* [go straight to the bow]
+* [go into the cabin]
     -> ferry_gust
 
 === ferry_gust ===
+* [be at the bow rail once Gale has finished talking]
+* [stay away from the bow for a long while]
+    >> gale.bow.call.01
+    * * [go up to the bow] # did: went to the bow
+-
 >> gale.gust.01
 >> tassel.first.01 # enter: tassel
 >> gale.check.01
 >> tassel.first.02
->> tassel.first.03
+-> ferry_tassel_reply
+
+=== ferry_tassel_reply ===
+* [say "Ow! Yes!"] # did: said it hurt
+    >> child.reply.tassel.ow
+    >> tassel.answer.ow
+* [say "What are you?"] # did: asked what Tassel is
+    >> child.reply.tassel.what
+    >> tassel.answer.what
+* [say "You're all glowy!"] # did: said Tassel is glowy
+    >> child.reply.tassel.glowy
+    >> tassel.answer.glowy
+* [say nothing]
+    >> tassel.first.03
+-
 -> ferry_names
 
 === ferry_names ===
 >> gale.word.01
 >> gale.word.02
 >> tassel.name.ask.01
-* [pick a name from the eight cards] # did: picked a name
-* [the ride is replayed after the game was closed: the eight cards do not show again, only the one picked before] # did: picked a name
+* [pick a name from the nine cards] # did: picked a name
+* [the ride is replayed after the game was closed: the nine cards do not show again, only the one picked before] # did: picked a name
 -
 >> tassel.name.say-back.01
 >> gale.word.03
@@ -71,6 +90,7 @@ VAR gale_reply = "none"
 
 === ferry_town ===
 >> gale.town.01
+>> gale.town.02
 { gale_reply == "there-yet":
     >> gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
 }

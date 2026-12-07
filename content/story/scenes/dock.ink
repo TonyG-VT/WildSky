@@ -37,8 +37,6 @@ VAR with_rafi = true
 >> tassel.gearling.01
 >> rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
 >> rafi.dock.ask.01
->> tassel.skywright.01
->> rafi.dock.skywright.01
 >> rafi.dock.ask.02
 -> dock_rafi_reply
 
@@ -60,7 +58,7 @@ VAR with_rafi = true
 >> rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
-* [wander off, and come under the windmill alone] # exit: rafi
+* [wander off, and reach the spot where the windmill shows alone] # exit: rafi
     ~ with_rafi = false
     -> town_mara
 

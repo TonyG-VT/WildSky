@@ -11,48 +11,59 @@
   "child.says",
   "child.replies",
   "child.counts-aloud",
-  "p.mara.sent"
+  "child.five-looks",
+  "child.look-5",
+  "child.names-ok",
+  "p.names.ivy",
+  "p.child.premise",
+  "ferry.bow-first",
+  "p.tassel.reply"
  ],
  "five": {
   "who": {
-   "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. A Skywright is someone who counts things right, so that they work right. The child picks one of four looks (two girls and two boys) and one of eight names: Sam, Max, Juno, Nico, Ash, Quinn, Yuki or Charlie (the names are my suggestion).",
+   "text": "A new Skywright, about six, arriving at Highwind Haven on the dawn ferry to learn from Mara. A Skywright keeps count: they count things right, so that the things work right. The child picks one of five looks (three girls and two boys) and one of nine names: Sam, Max, Juno, Nico, Ash, Quinn, Yuki, Charlie or Ivy. The game starts with them already a Skywright and already on the ferry.",
    "facts": [
     "child.skywright",
     "child.new",
     "child.looks",
     "world.skywrights",
     "p.rafi.skywright",
-    "child.names"
+    "child.names",
+    "child.five-looks",
+    "child.names-ok",
+    "p.names.ivy",
+    "p.child.premise"
    ]
   },
   "wantAndWhy": {
-   "text": "To get to Mara, who sent for them. (Where they come from, and who put them on the ferry, the user has not said, and the story does not make it up.) Then a boy runs up who has lost his Gearlings and asks the Skywright for help, and they want to get them home.",
+   "text": "To get to Mara, the town's engineer, and start learning Skywright work from her: counting what the town's machines need, so that they run right. That starts next time, at the windmill. This morning a boy runs up who has lost his Gearlings and asks the Skywright for help, and they want to get them home.",
    "facts": [
     "child.new",
-    "p.mara.sent",
     "dock.rafi-runs",
     "p.rafi.knows-skywright"
    ]
   },
   "does": {
-   "text": "Looks around the ferry, sees the gust coming, blows the horn that brings the ferry in, hops, climbs and slides into town, finds the seven runaways and counts them up onto their perches.",
+   "text": "Looks out from the bow, sees the gust coming, pulls the horn that brings the ferry in, jumps, climbs and slides into town, finds the seven runaways and counts them home, each to the perch with its number.",
    "facts": [
     "ferry.morning",
     "dock.follow",
     "roost.groups",
-    "roost.count-up"
+    "roost.count-up",
+    "ferry.bow-first"
    ]
   },
   "childDoes": {
-   "text": "This is the child. Their character says only what the player picks: hi when they are picked at the start, a reply at four moments, and each number as they count. (Their name is picked from cards, not said.)",
+   "text": "This is the child. Their character says only what the player picks: hi when their look is first tapped at the start, a reply at up to five moments (four, for a child who had a runaway with them before Rafi asked for help at the roost), and each number as they count or set it on the bells. (Their name is picked from cards, not said by them.)",
    "facts": [
     "child.says",
     "child.replies",
-    "child.counts-aloud"
+    "child.counts-aloud",
+    "p.tassel.reply"
    ]
   },
   "changes": {
-   "text": "All ten Gearlings are home, the bell of ten rings, the town hears it, and Rafi draws them on his board. So far Mara has only had time to call down to them from the scaffold: learning from her starts next time, with the windmill.",
+   "text": "All ten Gearlings are home, the roost's big bell rings, the town hears it, and Rafi draws them on his board. So far Mara has only had time to call to them from the scaffold: learning from her starts next time, with the windmill.",
    "facts": [
     "roost.ten",
     "end.earned",
@@ -86,12 +97,12 @@
   "goodNews": "They're all home!"
  },
  "voice": {
-  "age": "six or seven, four different children (two girls, two boys)",
+  "age": "six or seven, five different children (three girls, two boys)",
   "pitch": "each their own",
   "pace": "a child's, uneven",
   "texture": "real children, not polished",
   "energy": "bright but not acted",
-  "not": "a grown-up doing a child, a cartoon, four copies of one voice"
+  "not": "a grown-up doing a child, a cartoon, five copies of one voice"
  },
  "body": "Faces whoever they answer. When a reply is said, the mouth moves and the hands move a little, the way a child talks.",
  "remembers": []

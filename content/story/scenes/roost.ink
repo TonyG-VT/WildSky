@@ -23,6 +23,7 @@ VAR asked_way = false
 VAR asked_help = false
 VAR alone = false
 VAR all_home = false
+VAR last = "none"
 -> setup
 
 === setup ===
@@ -67,13 +68,13 @@ VAR all_home = false
 
 === roost_three ===
 >> rafi.dawn.ask.01
-* [count the three and ring three on the bell bar] # did: counted the three at home
+* [count the three and set three on the bells] # did: counted the three at home
     >> sky.count.01
     >> rafi.dawn.how-many.01
     >> sky.think.01
     >> sky.tell.01
     >> rafi.dawn.chalk.01
-* { focus == "counts" } [count the three and ring another number] # did: counted the three at home
+* { focus == "counts" } [count the three and set another number] # did: counted the three at home
     >> sky.count.01
     >> rafi.dawn.how-many.01
     >> sky.think.01
@@ -129,14 +130,13 @@ VAR all_home = false
     -> roost_find_barrel
 + { grass == "out" && (focus == "order" || (roof == "home" && barrel == "home")) } [go to the long grass] # did: walked into the long grass # did: found them in the long grass # did: walked the grass ones all the way home # did: Wag sniffed their shoes
     -> roost_find_grass
-+ { not asked_way && focus == "counts" } [press the Tassel button to ask the way] # did: asked Tassel the way
-    ~ asked_way = true
-    >> any:tassel.steps.next-group
-    -> roost_find
-+ { not asked_help && focus == "counts" } [get stuck, and take Tassel's help] # did: asked Tassel for help
++ { not asked_help && focus == "counts" } [get stuck, and take Tassel's help, one press after another] # did: asked Tassel for help
     ~ asked_help = true
     >> any:tassel.attention
     >> any:tassel.strategy.still-out # needs: home < 10
+    // the third press shows a key outline on each empty perch, with no line
+    >> any:tassel.steps.next-group
+    >> any:tassel.together
     -> roost_find
 
 = home_again
@@ -320,21 +320,29 @@ VAR all_home = false
     -> roost_last_two
 + { focus == "counts" } [ring six or seven: too few] # did: rang too small a number
     ~ home = 7
+    ~ last = "few"
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.waiting
+    // Rafi lifts the front of the cover and asks again
+    ~ cover = false
     >> any:rafi.told.try-again
     -> again
 + { focus == "counts" } [ring nine or ten: too many] # did: rang too big a number
-    ~ home = 8
+    ~ last = "many"
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.hollow
-    -> roost_last_two
+    // the three hop back down; Rafi lifts the front of the cover and asks again
+    ~ cover = false
+    >> any:rafi.told.try-again
+    -> again
 + { focus == "counts" } [ring five: the number already home] # did: rang the number already home
+    ~ last = "nothing"
     >> sky.think.01
     >> sky.tell.01
     >> any:rafi.told.nothing
+    ~ cover = false
     >> any:rafi.told.try-again
     -> again
 
@@ -359,8 +367,16 @@ VAR all_home = false
         >> any:rafi.told.exact
         -> roost_last_two
 + [ask Tassel for help, one step after another] # did: asked Tassel for help
-    >> any:tassel.strategy.how-many-under
-    >> any:tassel.strategy.first-new
+    >> any:tassel.attention
+    { last == "few":
+        >> any:tassel.strategy.everyone-turn
+    }
+    { last == "many":
+        >> any:tassel.strategy.two-numbers
+    }
+    { last == "nothing":
+        >> any:tassel.strategy.home-already
+    }
     >> any:tassel.steps.one-new
     + + [ring eight on the bell bar] # did: rang the right bell
         ~ home = 8
@@ -372,6 +388,19 @@ VAR all_home = false
 === roost_last_two ===
 >> rafi.last-two.call.01
 >> rafi.last-two.ask.01
++ { focus == "counts" } [ask Tassel for help before ringing] # did: asked Tassel for help
+    >> any:tassel.attention
+    { cover:
+        >> any:tassel.strategy.how-many-under # needs: cover
+    - else:
+        >> any:tassel.strategy.first-new
+    }
+    + + [ring ten on the bell bar] # did: rang the right bell
+        ~ home = 10
+        >> sky.think.01
+        >> sky.tell.01
+        >> any:rafi.told.exact
+        -> roost_thanks
 + [ring ten on the bell bar] # did: rang the right bell
     ~ home = 10
     >> sky.think.01

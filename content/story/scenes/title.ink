@@ -8,7 +8,7 @@
 
 === title_look ===
 >> ui.look.01
-* [tap one of the four Skywrights] # did: tapped a look
+* [tap one of the five Skywrights] # did: tapped a look
     >> any:child.hi
     * * [tap the same one again] # did: picked a look
         -> END

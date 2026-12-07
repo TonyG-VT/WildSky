@@ -7,24 +7,25 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "dock",
-   "text": "Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it.",
+   "text": "No Mara? She'll be up at her windmill, top of the hill. Off you go.",
    "example": {},
-   "note": "The ferry is tied up. Gale points up the hill.",
+   "note": "The ferry has tied up and nobody is on the dock to meet them. Gale looks along it, shrugs, and points up at the windmill.",
    "facts": [
     "child.new",
     "town.mara-scaffold",
-    "p.gale.stop"
+    "p.gale.stop",
+    "p.gale.steady"
    ],
    "source": "writer",
    "group": "gale.dock",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
     "feeling": "sending them off, dry about the windmill",
     "after": "the ferry docked",
-    "onScreen": "the gangway; the town; the windmill on its hill",
-    "next": "the child walks down the gangway",
+    "onScreen": "the boarding gate; the town; the windmill on its hill",
+    "next": "the child walks off through the boarding gate",
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
@@ -34,16 +35,17 @@
    "speaker": "gale",
    "intent": "warn",
    "scene": "dock",
-   "text": "Watch the gap! That wind took a plank right out.",
+   "text": "Watch the gap! That gust took the planks right out.",
    "example": {},
    "note": "Called after the child as they reach the dock. A plank is missing; the jump button pulses when the child stands at the gap.",
    "facts": [
     "ferry.morning",
-    "dock.follow"
+    "dock.follow",
+    "dock.way-in"
    ],
    "source": "writer",
    "group": "gale.dock",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "called from the ferry",
@@ -60,23 +62,23 @@
    "speaker": "gale",
    "intent": "greet",
    "scene": "dock",
-   "text": "Still here! I'm not sailing till this wind behaves.",
+   "text": "Still here! I'm not flying till this wind behaves.",
    "example": {},
-   "note": "Any time the child comes back to the ferry after docking. Gale is at the rail; the gangway is roped off, so the child stays ashore.",
+   "note": "Any time the child comes back to the ferry after docking. Gale is at the rail; the boarding gate is roped off, so the child stays ashore.",
    "facts": [
     "p.gale.stays",
     "gale.want",
-    "p.gale.sails"
+    "p.gale.steady"
    ],
    "source": "writer",
    "group": "gale.dock.back",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
     "feeling": "friendly, resigned",
     "after": "the child came back to the ferry",
-    "onScreen": "Gale on her deck, the sails hanging slack",
+    "onScreen": "Gale at the rail of her deck, the balloon bobbing above her",
     "next": "the child goes on their way",
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
@@ -87,24 +89,49 @@
    "speaker": "gale",
    "intent": "greet",
    "scene": "dock",
-   "text": "You're back. I'm stuck here too. Look at those sails.",
+   "text": "You're back! Look at my balloon bobbing about. I'm staying put.",
    "example": {},
-   "note": "Any time the child comes back to the ferry after docking. Gale is at the rail; the gangway is roped off, so the child stays ashore.",
+   "note": "Any time the child comes back to the ferry after docking. Gale is at the rail; the boarding gate is roped off, so the child stays ashore.",
    "facts": [
     "p.gale.stays",
     "gale.want",
-    "p.gale.sails"
+    "p.gale.steady"
    ],
    "source": "writer",
    "group": "gale.dock.back",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
     "feeling": "friendly, resigned",
     "after": "the child came back to the ferry",
-    "onScreen": "Gale on her deck, the sails hanging slack",
+    "onScreen": "Gale at the rail of her deck, the balloon bobbing above her",
     "next": "the child goes on their way",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "gale.dock.after.01",
+   "speaker": "gale",
+   "intent": "greet",
+   "scene": "dock",
+   "text": "I heard that bell! I had to toot back.",
+   "example": {},
+   "note": "Only once the big bell has rung, when the child comes back to the ferry.",
+   "facts": [
+    "p.gale.stays"
+   ],
+   "source": "writer",
+   "group": "gale.dock.after",
+   "rev": 1,
+   "direction": {
+    "to": "the child",
+    "distance": "close",
+    "feeling": "friendly, resigned",
+    "after": "all ten are home and the big bell has rung",
+    "onScreen": "Gale at the rail of her deck, the balloon bobbing above her",
+    "next": "nothing; she goes back to her ropes",
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
@@ -296,7 +323,7 @@
    "speaker": "tassel",
    "intent": "react",
    "scene": "dock",
-   "text": "You fell! I caught you. Again?",
+   "text": "You fell! Good thing I've got thread.",
    "example": {},
    "note": "After a fall: a loop of Tassel's glowing thread lifts the child back to the last safe spot within two seconds. It speaks only once they are back on safe ground.",
    "facts": [
@@ -305,7 +332,7 @@
    ],
    "source": "writer",
    "group": "tassel.fall",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -322,7 +349,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "Excuse me! Is there a little blue dog sniffing your shoes?",
+   "text": "Hey! Did a little blue wind-up dog come sniffing your shoes?",
    "example": {},
    "note": "Rafi has run up out of breath and is looking behind the child's heels. He heard the horn, and one of his Gearlings cannot leave shoes alone.",
    "facts": [
@@ -332,7 +359,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.shoes",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -349,7 +376,7 @@
    "speaker": "rafi",
    "intent": "say",
    "scene": "dock",
-   "text": "Nugget! You found Nugget. Is there a little blue dog with you too?",
+   "text": "Nugget! You found Nugget. Have you seen a little blue dog too?",
    "example": {},
    "note": "Said in place of his shoes line when the child pushed the barrel over on the dock and the pink Gearling is at their heels. He still asks after the blue one.",
    "facts": [
@@ -361,7 +388,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.nugget",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -430,7 +457,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "dock",
-   "text": "No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them.",
+   "text": "No! I'm Rafi. Gearlings are my wind-ups. That big wind took them.",
    "example": {},
    "note": "Who he is and what Gearlings are, as the answer to Tassel's question. He holds his hands a Gearling's height apart and turns a key in the air.",
    "facts": [
@@ -440,7 +467,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.who",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "Tassel and the child",
     "distance": "close",
@@ -457,75 +484,23 @@
    "speaker": "rafi",
    "intent": "say",
    "scene": "dock",
-   "text": "You came on the ferry, with a talking light. You must be the Skywright!",
+   "text": "Wait. Are you the Skywright? Mara said you were coming!",
    "example": {},
-   "note": "Rafi puts it together: the child came off the ferry, with a glowing thing that talks, and Mara told the town a Skywright was coming today.",
+   "note": "He looks at the child properly for the first time: a new child, off the ferry, on the day Mara said a Skywright would come.",
    "facts": [
     "p.rafi.knows-skywright",
     "child.new"
    ],
    "source": "writer",
    "group": "rafi.dock.ask",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",
     "feeling": "it dawns on him",
-    "after": "he said who he is",
+    "after": "he said who he is and what took his Gearlings",
     "onScreen": "Rafi looking the child up and down, then at Tassel",
     "next": "he asks for help",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "tassel.skywright.01",
-   "speaker": "tassel",
-   "intent": "ask",
-   "scene": "dock",
-   "text": "What's a Skywright?",
-   "example": {},
-   "note": "Tassel asks what a six-year-old would ask. It has never heard the word.",
-   "facts": [
-    "tassel.just-woke",
-    "p.tassel.asks"
-   ],
-   "source": "writer",
-   "group": "tassel.skywright",
-   "rev": 1,
-   "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "curious",
-    "after": "Rafi called the child the Skywright",
-    "onScreen": "Tassel bobbing up to look at Rafi",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "rafi.dock.skywright.01",
-   "speaker": "rafi",
-   "intent": "tell",
-   "scene": "dock",
-   "text": "Somebody who counts things right, so they work right! Mara says.",
-   "example": {},
-   "note": "Rafi repeats what Mara told the town, the way a seven-year-old repeats a grown-up. It ties who the child is to what he needs: his Gearlings counted.",
-   "facts": [
-    "world.skywrights",
-    "p.rafi.skywright"
-   ],
-   "source": "writer",
-   "group": "rafi.dock.skywright",
-   "rev": 1,
-   "direction": {
-    "to": "Tassel",
-    "distance": "close",
-    "feeling": "sure of himself",
-    "after": "Tassel asked what a Skywright is",
-    "onScreen": "Rafi looking the child up and down, then at Tassel",
-    "next": "he asks the child for help",
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
@@ -535,7 +510,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "dock",
-   "text": "Then you can help me find them! Please?",
+   "text": "Can you help me find them? Please?",
    "example": {},
    "note": "The ask. He points back toward the town, where his roost is. The replies change how the child says yes, never whether they were asked.",
    "facts": [
@@ -545,7 +520,7 @@
    ],
    "source": "writer",
    "group": "rafi.dock.ask",
-   "rev": 2,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",

@@ -12,31 +12,41 @@
   "mara.line-waits",
   "child.new",
   "p.mara.person",
-  "p.mara.sent",
   "p.mara.call",
-  "p.end.mara-waves"
+  "p.end.mara-waves",
+  "windmill.water",
+  "windmill.picks",
+  "windmill.spring",
+  "windmill.drawn",
+  "p.windmill.water-trouble",
+  "voices.picked"
  ],
  "five": {
   "who": {
-   "text": "Highwind Haven's engineer, a woman of about 35, and the person the child has come to learn from.",
+   "text": "Highwind Haven's engineer, a woman of about 35, and the person the child has come to learn from. She looks after the town's machines. The biggest is the windmill on the hill, which is a windmill and a watermill in one: its water bubbles up from within the island, turns its big water wheel, runs across the island in a stone channel and falls off the edge into the clouds.",
    "facts": [
     "mara.who",
     "child.new",
-    "p.mara.person"
+    "p.mara.person",
+    "windmill.water",
+    "windmill.picks",
+    "windmill.spring",
+    "windmill.drawn"
    ]
   },
   "wantAndWhy": {
-   "text": "The windmill's great sails turning again. It went crooked a while ago; at dawn today its biggest gust yet tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
+   "text": "The windmill running right again: its great sails turning evenly, and its water wheel turning without a skip. At dawn today the gust tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
    "facts": [
     "mara.want",
     "mara.day",
     "town.mara-scaffold",
     "windmill.braces",
-    "p.windmill.order"
+    "p.windmill.order",
+    "p.windmill.water-trouble"
    ]
   },
   "does": {
-   "text": "Calls down once to welcome the child and send them to help Rafi first. In the last look she waves, with her elbow. To a child who walks back up afterwards she calls that she heard the bell, and that the windmill is next.",
+   "text": "Calls from the scaffold, across the rooftops, to welcome the child and send them to help Rafi first. In the last look she waves, with her elbow. To a child who walks up the hill afterwards she calls once more: she heard the bell, and the windmill is next.",
    "facts": [
     "p.mara.call",
     "p.end.mara-waves",
@@ -44,7 +54,7 @@
    ]
   },
   "childDoes": {
-   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time: the child finds the three missing braces around town and counts them back on beside the four still in place, seven in all, and the sail wheel turns evenly again.",
+   "text": "Hears her, and goes to help Rafi. Mending the windmill with her comes next time, and is not part of this story.",
    "facts": [
     "p.mara.call",
     "end.card",
@@ -61,7 +71,7 @@
  },
  "talk": {
   "status": "proposed",
-  "howLong": "short, called down from high up, between tugs on a rope",
+  "howLong": "short, shouted from far off, between tugs on a rope",
   "uses": [
    "Hold on",
    "this thing",

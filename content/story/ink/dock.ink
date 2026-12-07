@@ -6,12 +6,12 @@ VAR with_rafi = true
 -> dock_land
 
 === dock_land ===
-Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it. # speaker: gale # id: gale.dock.01 # did: came on the ferry
-Watch the gap! That wind took a plank right out. # speaker: gale # id: gale.dock.02
+No Mara? She'll be up at her windmill, top of the hill. Off you go. # speaker: gale # id: gale.dock.01 # did: came on the ferry
+Watch the gap! That gust took the planks right out. # speaker: gale # id: gale.dock.02
 * [go straight on along the dock]
     -> dock_moves
 * [turn back to the ferry first]
-    Still here! I'm not sailing till this wind behaves. # speaker: gale # id: gale.dock.back.01 # group: gale.dock.back
+    Still here! I'm not flying till this wind behaves. # speaker: gale # id: gale.dock.back.01 # group: gale.dock.back
     -> dock_moves
 
 === dock_moves ===
@@ -30,17 +30,15 @@ Watch the gap! That wind took a plank right out. # speaker: gale # id: gale.dock
 
 === dock_rafi ===
 { nugget == "following":
-    Nugget! You found Nugget. Is there a little blue dog with you too? # speaker: rafi # id: rafi.dock.nugget.01 # enter: rafi # needs: nugget == 'following'
+    Nugget! You found Nugget. Have you seen a little blue dog too? # speaker: rafi # id: rafi.dock.nugget.01 # enter: rafi # needs: nugget == 'following'
 - else:
-    Excuse me! Is there a little blue dog sniffing your shoes? # speaker: rafi # id: rafi.dock.shoes.01 # enter: rafi
+    Hey! Did a little blue wind-up dog come sniffing your shoes? # speaker: rafi # id: rafi.dock.shoes.01 # enter: rafi
 }
 My Gearlings blew away! # speaker: rafi # id: rafi.dock.blew.01
 Are you a Gearling? # speaker: tassel # id: tassel.gearling.01
-No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them. # speaker: rafi # id: rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
-You came on the ferry, with a talking light. You must be the Skywright! # speaker: rafi # id: rafi.dock.ask.01
-What's a Skywright? # speaker: tassel # id: tassel.skywright.01
-Somebody who counts things right, so they work right! Mara says. # speaker: rafi # id: rafi.dock.skywright.01
-Then you can help me find them! Please? # speaker: rafi # id: rafi.dock.ask.02
+No! I'm Rafi. Gearlings are my wind-ups. That big wind took them. # speaker: rafi # id: rafi.dock.who.01 # ok: intro-again he blurts out his trouble first, and says who he is when Tassel asks
+Wait. Are you the Skywright? Mara said you were coming! # speaker: rafi # id: rafi.dock.ask.01
+Can you help me find them? Please? # speaker: rafi # id: rafi.dock.ask.02
 -> dock_rafi_reply
 
 === dock_rafi_reply ===
@@ -61,19 +59,19 @@ Then you can help me find them! Please? # speaker: rafi # id: rafi.dock.ask.02
 Come on, it's this way! I've got to get back, in case they come home. # speaker: rafi # id: rafi.dock.come.01
 * [go with Rafi]
     -> town_mara
-* [wander off, and come under the windmill alone] # exit: rafi
+* [wander off, and reach the spot where the windmill shows alone] # exit: rafi
     ~ with_rafi = false
     -> town_mara
 
 === town_mara ===
 { with_rafi:
-    It's not waving at you. It's broken. Some bits came off this morning, so it wobbles. Then the wind goes crazy. # speaker: rafi # id: rafi.waving.01 # needs: with_rafi
+    It's not waving. It's broken! Bits came off it this morning. Now it wobbles, and the wind goes crazy. # speaker: rafi # id: rafi.waving.01 # needs: with_rafi
 }
-Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose. # speaker: mara # id: mara.call.01 # enter: mara
+Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose! # speaker: mara # id: mara.call.01 # enter: mara
 { with_rafi:
-    Mara, my Gearlings blew away! # speaker: rafi # id: rafi.mara.01 # needs: with_rafi
-    Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.02 # needs: with_rafi
+    Mara! My Gearlings blew away! # speaker: rafi # id: rafi.mara.01 # needs: with_rafi
+    Then go on, help Rafi first! The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.02 # needs: with_rafi
 - else:
-    I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. And I'm not either! # speaker: mara # id: mara.call.alone.01 # needs: with_rafi == false
+    I saw Rafi's Gearlings blow away. Go on, help him first! He's down at his roost. I'm not going anywhere! # speaker: mara # id: mara.call.alone.01 # needs: with_rafi == false
 }
 -> END

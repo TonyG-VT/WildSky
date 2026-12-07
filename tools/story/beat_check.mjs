@@ -106,7 +106,8 @@ function checkOff(kind, seconds, limits, label, fail) {
 }
 
 const timelineForms = {
-  line: { fields: ['line', 'if'], valid: item => text(item.line) && (!('if' in item) || text(item.if)) },
+  // `example` (optional): slot values for this moment, so a numbered line shows the number that is true here
+  line: { fields: ['line', 'if', 'example'], valid: item => text(item.line) && (!('if' in item) || text(item.if)) && (!('example' in item) || object(item.example)) },
   anyOf: { fields: ['anyOf', 'if'], valid: item => text(item.anyOf) && (!('if' in item) || text(item.if)) },
   pause: { fields: ['pause'], valid: item => Number.isFinite(item.pause) && item.pause >= 0 },
   does: { fields: ['does'], valid: item => text(item.does) },

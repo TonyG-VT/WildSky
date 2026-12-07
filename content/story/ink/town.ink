@@ -24,11 +24,11 @@ VAR home = 3
 
 = alone
 * [go close to Plum]
-    Go on, feel. Nothing! The windmill's thread has gone dark, and my buns are all ready. # speaker: plum # id: plum.alone.01 # group: plum.alone
+    My oven's stone cold! See that thread? It's gone dark. And my buns are waiting to go in. # speaker: plum # id: plum.alone.01 # group: plum.alone
 * [go close to Orin]
-    Listen. There! The windmill jerks, and all I get is a click. It's meant to go bong. # speaker: orin # id: orin.alone.01 # group: orin.alone
+    Listen. There! Just a click. It's meant to go bong. That windmill. # speaker: orin # id: orin.alone.01 # group: orin.alone
 * [go close to Bea]
-    Sit still! Not you. The scale. Every time that windmill jerks, it tips. # speaker: bea # id: bea.alone.01 # group: bea.alone
+    Sit still! Not you. The scale. Every time that windmill wobbles, it tips. # speaker: bea # id: bea.alone.01 # group: bea.alone
 -
 -> END
 
@@ -40,7 +40,7 @@ VAR home = 3
         Look who's following you! Rafi's been hunting everywhere for those. # speaker: plum # id: plum.followers.01 # group: plum.followers # needs: followers
     }
 * [go close to Orin]
-    Now what's that ticking? Ah. Not my clock. Them. # speaker: orin # id: orin.followers.01 # group: orin.followers # needs: followers
+    Now what's that ticking? Not my clock. It's your little friends. # speaker: orin # id: orin.followers.01 # group: orin.followers # needs: followers
 * [go close to Bea]
     Oh! Look at them all, in a line behind you. Like ducklings. # speaker: bea # id: bea.followers.01 # group: bea.followers # needs: followers
 -
@@ -52,6 +52,6 @@ VAR home = 3
 * [go close to Orin]
     Now that is how a bell should ring. # speaker: orin # id: orin.after.01 # group: orin.after # needs: all_home
 * [go close to Bea]
-    Two rows, all full, all straight. I wish my scale sat like that. # speaker: bea # id: bea.after.01 # group: bea.after # needs: all_home
+    Look at that roost. Every perch full! Wish my scale would sit still like that. # speaker: bea # id: bea.after.01 # group: bea.after # needs: all_home
 -
 -> END

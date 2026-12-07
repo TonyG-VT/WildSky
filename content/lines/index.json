@@ -7,8 +7,8 @@
       "scene": "town",
       "group": "bea.after",
       "source": "writer",
-      "text": "Two rows, all full, all straight. I wish my scale sat like that.",
-      "hash": "abc164e70a90",
+      "text": "Look at that roost. Every perch full! Wish my scale would sit still like that.",
+      "hash": "db99b652b279",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -17,8 +17,8 @@
       "scene": "town",
       "group": "bea.alone",
       "source": "writer",
-      "text": "Sit still! Not you. The scale. Every time that windmill jerks, it tips.",
-      "hash": "959c8d7deb26",
+      "text": "Sit still! Not you. The scale. Every time that windmill wobbles, it tips.",
+      "hash": "f7a9aba22bf3",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -69,6 +69,16 @@
       "source": "writer",
       "text": "Hiya!",
       "hash": "d7c6b02ddde9",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "child.hi.05",
+      "speaker": "child",
+      "scene": "title",
+      "group": "child.hi",
+      "source": "writer",
+      "text": "Good morning!",
+      "hash": "84ded113de98",
       "file": "content/lines/screens.lines.json"
     },
     {
@@ -162,6 +172,36 @@
       "file": "content/lines/roost-story.lines.json"
     },
     {
+      "id": "child.reply.tassel.glowy",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "You're all glowy!",
+      "hash": "60b78b2423dd",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.tassel.ow",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "Ow! Yes!",
+      "hash": "371f20d4681c",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "child.reply.tassel.what",
+      "speaker": "child",
+      "scene": "ferry",
+      "group": "child.reply.tassel",
+      "source": "writer",
+      "text": "What are you?",
+      "hash": "d5dc6f85490e",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
       "id": "child.reply.thanks.me",
       "speaker": "child",
       "scene": "roost",
@@ -197,8 +237,8 @@
       "scene": "ferry",
       "group": "gale.answer",
       "source": "writer",
-      "text": "Ha! That's not the bed, that's the wind. It's been all bumps lately.",
-      "hash": "4c86536f00e4",
+      "text": "Ha! Mine too. It's been a bumpy night.",
+      "hash": "8f79f318387a",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -207,8 +247,8 @@
       "scene": "ferry",
       "group": "gale.answer",
       "source": "writer",
-      "text": "Me too. There's a baker at Highwind Haven. We'll smell him before we see him.",
-      "hash": "e4170ee64e29",
+      "text": "Me too! There's a baker where we're going. We'll smell his buns before we see him.",
+      "hash": "ee22300d6c62",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -222,13 +262,23 @@
       "file": "content/lines/ferry.lines.json"
     },
     {
+      "id": "gale.bow.call.01",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.bow.call",
+      "source": "writer",
+      "text": "Skywright! Go up to the front. You can see the islands from there.",
+      "hash": "4b1fa24be231",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
       "id": "gale.check.01",
       "speaker": "gale",
       "scene": "ferry",
       "group": "gale.check",
       "source": "writer",
-      "text": "You all right? That was a big one.",
-      "hash": "767b9a0cb632",
+      "text": "You all right? What was that?",
+      "hash": "f6c023036457",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -237,8 +287,8 @@
       "scene": "dock",
       "group": "gale.dock",
       "source": "writer",
-      "text": "Off you go. Mara's up at the windmill, top of the hill. It's the crooked one. You can't miss it.",
-      "hash": "41396a243979",
+      "text": "No Mara? She'll be up at her windmill, top of the hill. Off you go.",
+      "hash": "4a5fde33871d",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -247,8 +297,18 @@
       "scene": "dock",
       "group": "gale.dock",
       "source": "writer",
-      "text": "Watch the gap! That wind took a plank right out.",
-      "hash": "2396204738e5",
+      "text": "Watch the gap! That gust took the planks right out.",
+      "hash": "3932d0aceaef",
+      "file": "content/lines/dock.lines.json"
+    },
+    {
+      "id": "gale.dock.after.01",
+      "speaker": "gale",
+      "scene": "dock",
+      "group": "gale.dock.after",
+      "source": "writer",
+      "text": "I heard that bell! I had to toot back.",
+      "hash": "d0e6942fbbf3",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -257,8 +317,8 @@
       "scene": "dock",
       "group": "gale.dock.back",
       "source": "writer",
-      "text": "Still here! I'm not sailing till this wind behaves.",
-      "hash": "8bbd8736f8ed",
+      "text": "Still here! I'm not flying till this wind behaves.",
+      "hash": "02286b1c6cbd",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -267,8 +327,8 @@
       "scene": "dock",
       "group": "gale.dock.back",
       "source": "writer",
-      "text": "You're back. I'm stuck here too. Look at those sails.",
-      "hash": "98a6ba88c74a",
+      "text": "You're back! Look at my balloon bobbing about. I'm staying put.",
+      "hash": "319c80d60fd3",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -279,16 +339,6 @@
       "source": "writer",
       "text": "Morning, Skywright! Sleep all right?",
       "hash": "1ab83bdfca07",
-      "file": "content/lines/ferry.lines.json"
-    },
-    {
-      "id": "gale.greet.02",
-      "speaker": "gale",
-      "scene": "ferry",
-      "group": "gale.greet",
-      "source": "writer",
-      "text": "Not long now. Mara's waiting for you.",
-      "hash": "cc97d5fba37f",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -347,8 +397,18 @@
       "scene": "ferry",
       "group": "gale.job",
       "source": "writer",
-      "text": "Go on, have a look around. Just don't climb the rail.",
-      "hash": "0e2ce43415d8",
+      "text": "First day with Mara! She can't wait. She fixes every machine in Highwind Haven, and now she gets to teach you.",
+      "hash": "13d7bc451ad4",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.job.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.job",
+      "source": "writer",
+      "text": "Go on, have a look around till we get there. Just don't climb the rail.",
+      "hash": "e22c6a74c443",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -357,8 +417,18 @@
       "scene": "ferry",
       "group": "gale.town",
       "source": "writer",
-      "text": "There it is! Highwind Haven. See the windmill jerk? That's where our bumps come from.",
-      "hash": "fe34e969491e",
+      "text": "There it is! Highwind Haven. See that waterfall, going right off the edge?",
+      "hash": "0afb52dcaa8a",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "gale.town.02",
+      "speaker": "gale",
+      "scene": "ferry",
+      "group": "gale.town",
+      "source": "writer",
+      "text": "And that's Mara's windmill, up top. Look at it wobble! That gust got it too.",
+      "hash": "3f6c4f8a22ec",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -367,8 +437,8 @@
       "scene": "ferry",
       "group": "gale.town.hint",
       "source": "writer",
-      "text": "The horn! Up at the front. Give it a big pull.",
-      "hash": "2cb868e86035",
+      "text": "The horn! On the brass post. Give it a big pull.",
+      "hash": "2e06af722bfe",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -377,8 +447,8 @@
       "scene": "ferry",
       "group": "gale.town.horn",
       "source": "writer",
-      "text": "Go on, pull the horn! Then the dock knows we're coming.",
-      "hash": "7d85f4b4b924",
+      "text": "Go on, give the horn a pull! Then the dock knows we're coming.",
+      "hash": "0d8ee1709e1a",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -387,8 +457,8 @@
       "scene": "ferry",
       "group": "gale.town.remember",
       "source": "writer",
-      "text": "A bed that keeps still tonight, eh?",
-      "hash": "f96caf415ae3",
+      "text": "No more wobbly bed. We're here!",
+      "hash": "3444ecc7c89a",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -397,8 +467,8 @@
       "scene": "ferry",
       "group": "gale.town.remember",
       "source": "writer",
-      "text": "That's the bakery, with the tall chimney. Funny. No smoke today.",
-      "hash": "7e12823c1062",
+      "text": "That's the bakery, with the tall chimney. Huh. No smoke today.",
+      "hash": "c8b377b74b27",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -407,8 +477,8 @@
       "scene": "ferry",
       "group": "gale.town.remember",
       "source": "writer",
-      "text": "And yes. Nearly there now!",
-      "hash": "3cbd97ad8485",
+      "text": "Told you! Right behind that cloud.",
+      "hash": "6009c7cfc4af",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -417,8 +487,8 @@
       "scene": "ferry",
       "group": "gale.word",
       "source": "writer",
-      "text": "Look at that! See those threads up there? That's the Skyloom. It holds the islands up.",
-      "hash": "af8de4190016",
+      "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's gone wild, with tangles like that.",
+      "hash": "bdbd71591f23",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -447,8 +517,8 @@
       "scene": "town",
       "group": "mara.after",
       "source": "writer",
-      "text": "I heard the bell! All ten home. This windmill's next, Skywright. I'll be right here.",
-      "hash": "fc5ae41634df",
+      "text": "Ten home! I heard the bell from up here. This windmill's next, Skywright.",
+      "hash": "7ef3b4ce762e",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -457,8 +527,8 @@
       "scene": "town",
       "group": "mara.call",
       "source": "writer",
-      "text": "Is that my Skywright? Welcome! I've been waiting ages. But I can't come down. If I let go, this whole thing shakes loose.",
-      "hash": "7226be6344ae",
+      "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose!",
+      "hash": "3a4a95b53ef7",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -467,8 +537,8 @@
       "scene": "town",
       "group": "mara.call",
       "source": "writer",
-      "text": "Then go on, help Rafi first. The windmill's not going anywhere. And I'm not either!",
-      "hash": "d631fa27f295",
+      "text": "Then go on, help Rafi first! The windmill's not going anywhere. And I'm not either!",
+      "hash": "fd624956f252",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -477,8 +547,8 @@
       "scene": "town",
       "group": "mara.call.alone",
       "source": "writer",
-      "text": "I saw Rafi's Gearlings blow away. Go on, help him first. The windmill's not going anywhere. And I'm not either!",
-      "hash": "766ece3788d9",
+      "text": "I saw Rafi's Gearlings blow away. Go on, help him first! He's down at his roost. I'm not going anywhere!",
+      "hash": "60eb93d3acff",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -497,8 +567,8 @@
       "scene": "town",
       "group": "orin.alone",
       "source": "writer",
-      "text": "Listen. There! The windmill jerks, and all I get is a click. It's meant to go bong.",
-      "hash": "58dbacb37d92",
+      "text": "Listen. There! Just a click. It's meant to go bong. That windmill.",
+      "hash": "b80ed2cfe586",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -507,8 +577,8 @@
       "scene": "town",
       "group": "orin.followers",
       "source": "writer",
-      "text": "Now what's that ticking? Ah. Not my clock. Them.",
-      "hash": "1a2775f7ec7f",
+      "text": "Now what's that ticking? Not my clock. It's your little friends.",
+      "hash": "06f0c4f00d01",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -527,8 +597,8 @@
       "scene": "town",
       "group": "plum.alone",
       "source": "writer",
-      "text": "Go on, feel. Nothing! The windmill's thread has gone dark, and my buns are all ready.",
-      "hash": "317017379362",
+      "text": "My oven's stone cold! See that thread? It's gone dark. And my buns are waiting to go in.",
+      "hash": "3fc3f604fac8",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -587,8 +657,8 @@
       "scene": "roost",
       "group": "rafi.answer.roost",
       "source": "writer",
-      "text": "All different! But every one has a wind-up key that turns. That's how you know a Gearling.",
-      "hash": "8291d6872492",
+      "text": "All different! But they've all got a wind-up key that turns.",
+      "hash": "bda266f637f2",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -607,8 +677,8 @@
       "scene": "roost",
       "group": "rafi.answer.thanks",
       "source": "writer",
-      "text": "It is you! So the Gearlings don't forget who found them.",
-      "hash": "96c51945933f",
+      "text": "It is you! Now my Gearlings won't forget who found them.",
+      "hash": "c7d4128386b4",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -647,8 +717,8 @@
       "scene": "roost",
       "group": "rafi.ask",
       "source": "writer",
-      "text": "Only three! Will you help me get the rest home? I have to stay here, in case one comes back by itself.",
-      "hash": "e40842807209",
+      "text": "That's everybody who stayed. Will you help me get the rest home? I have to stay here, in case one comes back by itself.",
+      "hash": "f2e795ae6293",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -667,8 +737,8 @@
       "scene": "roost",
       "group": "rafi.bump-hidden",
       "source": "writer",
-      "text": "Ooh. Somebody under there just got bonked.",
-      "hash": "9eed5fb10b4d",
+      "text": "Somebody under there just got bonked!",
+      "hash": "c25bc18b0412",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -747,8 +817,8 @@
       "scene": "roost",
       "group": "rafi.bump",
       "source": "writer",
-      "text": "Ha! That perch is taken.",
-      "hash": "7bb61da6fe53",
+      "text": "Hey, that perch is taken!",
+      "hash": "d0770f6ea362",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -807,8 +877,8 @@
       "scene": "roost",
       "group": "rafi.bump",
       "source": "writer",
-      "text": "Ha ha! That perch only fits one.",
-      "hash": "31ee0c513782",
+      "text": "Oof! That perch only fits one.",
+      "hash": "c393fdf95d9b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -817,8 +887,8 @@
       "scene": "roost",
       "group": "rafi.cheer",
       "source": "writer",
-      "text": "Ten! That's the bell of ten! They're all home!",
-      "hash": "9ef98a100262",
+      "text": "Ten! That's the big bell! They're all home!",
+      "hash": "7d03b86803a7",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -847,8 +917,8 @@
       "scene": "roost",
       "group": "rafi.dawn.again",
       "source": "writer",
-      "text": "Hey, they kept getting counted! Start again, one tap each?",
-      "hash": "0cb164bd3b6c",
+      "text": "Hey, that's a lot of taps! Start again from the first one?",
+      "hash": "1b4d02f3990c",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -867,8 +937,8 @@
       "scene": "roost",
       "group": "rafi.dawn.again",
       "source": "writer",
-      "text": "Ha! You went round and round. Start again from this one.",
-      "hash": "b0f25bd2a066",
+      "text": "You went round and round! Start again from this one.",
+      "hash": "6a86d659723d",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -917,8 +987,8 @@
       "scene": "roost",
       "group": "rafi.dawn.ask",
       "source": "writer",
-      "text": "These ones held on! But the wind came before I could write them on my board. Count them with me?",
-      "hash": "f146cfac6636",
+      "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights are really good at counting. Count them with me?",
+      "hash": "f807cb3ffff5",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -927,8 +997,8 @@
       "scene": "roost",
       "group": "rafi.dawn.chalk",
       "source": "writer",
-      "text": "{N}! Got it. {N} home.",
-      "hash": "c6f3f76175bd",
+      "text": "{N}! Thanks.",
+      "hash": "0fdb0d8f5ef9",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -937,8 +1007,8 @@
       "scene": "roost",
       "group": "rafi.dawn.how-many",
       "source": "writer",
-      "text": "How many is that? Ring it on my bells, and I'll write it down.",
-      "hash": "ae29b436d8a2",
+      "text": "So how many do I write? Show me on my bells!",
+      "hash": "7f1e4dd973ff",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -947,8 +1017,8 @@
       "scene": "dock",
       "group": "rafi.dock.ask",
       "source": "writer",
-      "text": "You came on the ferry, with a talking light. You must be the Skywright!",
-      "hash": "c60101b7c985",
+      "text": "Wait. Are you the Skywright? Mara said you were coming!",
+      "hash": "746d0733cd99",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -957,8 +1027,8 @@
       "scene": "dock",
       "group": "rafi.dock.ask",
       "source": "writer",
-      "text": "Then you can help me find them! Please?",
-      "hash": "6f252531233a",
+      "text": "Can you help me find them? Please?",
+      "hash": "e6f2b0703f23",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -987,8 +1057,8 @@
       "scene": "dock",
       "group": "rafi.dock.nugget",
       "source": "writer",
-      "text": "Nugget! You found Nugget. Is there a little blue dog with you too?",
-      "hash": "53be332d818b",
+      "text": "Nugget! You found Nugget. Have you seen a little blue dog too?",
+      "hash": "3f08ac4ebe9b",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -997,18 +1067,8 @@
       "scene": "dock",
       "group": "rafi.dock.shoes",
       "source": "writer",
-      "text": "Excuse me! Is there a little blue dog sniffing your shoes?",
-      "hash": "fa78d64b54a0",
-      "file": "content/lines/dock.lines.json"
-    },
-    {
-      "id": "rafi.dock.skywright.01",
-      "speaker": "rafi",
-      "scene": "dock",
-      "group": "rafi.dock.skywright",
-      "source": "writer",
-      "text": "Somebody who counts things right, so they work right! Mara says.",
-      "hash": "4767389144bb",
+      "text": "Hey! Did a little blue wind-up dog come sniffing your shoes?",
+      "hash": "376168b4d000",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1017,8 +1077,8 @@
       "scene": "dock",
       "group": "rafi.dock.who",
       "source": "writer",
-      "text": "No! I'm Rafi. Gearlings are my wind-up friends. And that big wind took them.",
-      "hash": "4c017368d9fe",
+      "text": "No! I'm Rafi. Gearlings are my wind-ups. That big wind took them.",
+      "hash": "30e90999eedc",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -1037,8 +1097,8 @@
       "scene": "roost",
       "group": "rafi.draw",
       "source": "writer",
-      "text": "There. That's you, climbing. I'm never wiping it off.",
-      "hash": "5311eaced3ab",
+      "text": "Look! That's you, climbing. I'm keeping it forever.",
+      "hash": "fc0221bc9d82",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -1047,8 +1107,8 @@
       "scene": "roost",
       "group": "rafi.example.last",
       "source": "writer",
-      "text": "{N}! That's {n} home now.",
-      "hash": "f7dbd1056166",
+      "text": "So that's {n} home now.",
+      "hash": "a487ce821b77",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1057,8 +1117,8 @@
       "scene": "roost",
       "group": "rafi.example.start",
       "source": "writer",
-      "text": "Watch. I start from my number. {N}.",
-      "hash": "eb3de25bc202",
+      "text": "Watch. My board says {n}.",
+      "hash": "a3e49c460d08",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1087,8 +1147,8 @@
       "scene": "roost",
       "group": "rafi.fixed",
       "source": "writer",
-      "text": "You counted it again, and now they've all got a perch.",
-      "hash": "743415c84515",
+      "text": "You tried again, and now they've all got a perch.",
+      "hash": "2052460adba7",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1097,8 +1157,8 @@
       "scene": "roost",
       "group": "rafi.fixed",
       "source": "writer",
-      "text": "That did it. They all went where your numbers sent them.",
-      "hash": "02855bbc4806",
+      "text": "That did it! Look at them all sitting there.",
+      "hash": "385180df5f35",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1157,8 +1217,8 @@
       "scene": "roost",
       "group": "rafi.found.long-grass",
       "source": "writer",
-      "text": "Grass seeds! They've got grass seeds all over them. You found them in the long grass.",
-      "hash": "8a9d79b5d678",
+      "text": "Grass seeds all over them! So that's where they went. The long grass.",
+      "hash": "de15a37444d7",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1207,8 +1267,8 @@
       "scene": "roost",
       "group": "rafi.gap",
       "source": "writer",
-      "text": "Hmm. It went past an empty perch.",
-      "hash": "0e161151b249",
+      "text": "Hmm. It skipped one.",
+      "hash": "71199a1b0cbf",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1217,8 +1277,8 @@
       "scene": "roost",
       "group": "rafi.gap",
       "source": "writer",
-      "text": "It's looking at the empty perch. That one comes first.",
-      "hash": "1a00306e5026",
+      "text": "It's looking back at that empty perch.",
+      "hash": "6e9dc1a257dd",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1227,8 +1287,8 @@
       "scene": "roost",
       "group": "rafi.gap",
       "source": "writer",
-      "text": "A gap! Somebody's missing from the one before.",
-      "hash": "02de373ccdc8",
+      "text": "Uh oh. There's a hole in the row.",
+      "hash": "84c3d0d37b12",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1257,8 +1317,8 @@
       "scene": "roost",
       "group": "rafi.growl",
       "source": "writer",
-      "text": "Ha! That's just Yawn. Yawn slept right through that big wind.",
-      "hash": "00a6215ef61c",
+      "text": "That's just Yawn, snoring! Slept right through the whole thing.",
+      "hash": "36236fd0b868",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -1267,8 +1327,8 @@
       "scene": "roost",
       "group": "rafi.gust",
       "source": "writer",
-      "text": "Not again. That windmill! I'm putting the cover on so they stay put. Five under here. I'll chalk it, so I know.",
-      "hash": "a9b8554918a3",
+      "text": "Not again. That windmill! Stay put, you lot. Five under here.",
+      "hash": "3e8d0b0306af",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1277,8 +1337,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "Your turn! Start from my number.",
-      "hash": "33b930bf454c",
+      "text": "Your turn! Start from my board.",
+      "hash": "90d1e8f5ee15",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1297,8 +1357,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "The rest are yours. Say my number first, then count them.",
-      "hash": "0141bc8e3302",
+      "text": "The rest are yours. My board first, then count them.",
+      "hash": "5f06dd00ecd8",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1307,8 +1367,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "Go on, they're waiting for you. My number, then the next one.",
-      "hash": "d88513929ce3",
+      "text": "Go on, they're waiting for you. My board, then the next one.",
+      "hash": "8247b9a8adec",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1317,8 +1377,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "Off you go. Start where I stopped.",
-      "hash": "e215f721de47",
+      "text": "You go now. Start where I stopped.",
+      "hash": "e7ad6964058d",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1327,8 +1387,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "I'll hold the chalk. You count them up from my number.",
-      "hash": "684bd05068c8",
+      "text": "I'll hold the chalk. You start at my board and count them.",
+      "hash": "bddf31c2022e",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1337,8 +1397,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "See my number? That's where you start. Go!",
-      "hash": "1b708d192ed3",
+      "text": "See my board? That's where you start. Go!",
+      "hash": "260231d9d40d",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1347,8 +1407,8 @@
       "scene": "roost",
       "group": "rafi.handover",
       "source": "writer",
-      "text": "Your turn to count. Start at my board, then each of them.",
-      "hash": "03b90a0dfa1c",
+      "text": "You count now. Tap my board, then each of them.",
+      "hash": "2e2a7bdfafac",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1357,8 +1417,8 @@
       "scene": "roost",
       "group": "rafi.jolt.ask",
       "source": "writer",
-      "text": "These ones are too jumpy to hop up one by one. But they'll come to the bell. Will you ring it? How many will be home when they're all up?",
-      "hash": "2e8c5d70397a",
+      "text": "These ones are too jumpy for tapping. But they'll come to the bells! How many will be home when they're up?",
+      "hash": "d1074fecca01",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1377,8 +1437,8 @@
       "scene": "roost",
       "group": "rafi.jolt.groan",
       "source": "writer",
-      "text": "Oh no. Not the windmill again! I'll hold the cover down, so the top row stays put.",
-      "hash": "8540b9f76b74",
+      "text": "Oh no, it's doing it again. Hold on, top row!",
+      "hash": "1c9a1beff58e",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1387,8 +1447,8 @@
       "scene": "roost",
       "group": "rafi.last-two.ask",
       "source": "writer",
-      "text": "Same again. How many will be home when these ones are up?",
-      "hash": "c992b953dada",
+      "text": "Now these two. How many will be home when they're up?",
+      "hash": "3e5ef922a4ea",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1407,8 +1467,8 @@
       "scene": "town",
       "group": "rafi.mara",
       "source": "writer",
-      "text": "Mara, my Gearlings blew away!",
-      "hash": "bf4944eedf9f",
+      "text": "Mara! My Gearlings blew away!",
+      "hash": "8c19cbda8f9d",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -1427,8 +1487,8 @@
       "scene": "roost",
       "group": "rafi.no-perch",
       "source": "writer",
-      "text": "Ha! It ran out of perches.",
-      "hash": "b0ac229b7d40",
+      "text": "Uh oh. It ran out of perches.",
+      "hash": "92a11be3b828",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1467,8 +1527,8 @@
       "scene": "roost",
       "group": "rafi.no-perch",
       "source": "writer",
-      "text": "That number's too big. I've run out of perches!",
-      "hash": "7b4dfce855e7",
+      "text": "Whoa. I've run out of perches!",
+      "hash": "529d72811912",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1507,8 +1567,8 @@
       "scene": "roost",
       "group": "rafi.reveal",
       "source": "writer",
-      "text": "That's everybody! I think. After all that wind, I want to be sure. Count them all for me?",
-      "hash": "5691b3d4f08e",
+      "text": "That's everybody! I think. I want to check. Count them all for me?",
+      "hash": "a8c51724604b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1537,8 +1597,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "Somebody got counted again! Start over from the first one.",
-      "hash": "ff739c8b547f",
+      "text": "Eleven? But I've only got ten! Start over from the first one.",
+      "hash": "92410ece5b75",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1547,8 +1607,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "That's more numbers than Gearlings! Somebody got another turn. Count them again?",
-      "hash": "451c72f8b8e6",
+      "text": "Huh, that went past ten. From the first one again?",
+      "hash": "dd98fe1c6a23",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1567,8 +1627,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "Ha! Somebody got an extra number. Try from the first one.",
-      "hash": "54a2103a7055",
+      "text": "That's more numbers than Gearlings! Try from the first one.",
+      "hash": "9c54d36e34b4",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1577,8 +1637,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "Too many numbers! Somebody got another turn. Again from the beginning?",
-      "hash": "e330d9fd2438",
+      "text": "Too many numbers! Again from the beginning?",
+      "hash": "f0f36db3a85f",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1587,8 +1647,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "I think somebody got counted again. From the start, one number each.",
-      "hash": "55bd2cf4f299",
+      "text": "Eleven! I don't have that many. From the start, one number each.",
+      "hash": "8331b32a619b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1597,8 +1657,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "Eleven? I don't have that many! Somebody got counted again. Start again.",
-      "hash": "28cb51a158d5",
+      "text": "Hang on. I've only got ten perches. Start again?",
+      "hash": "01e367d73a74",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1607,8 +1667,8 @@
       "scene": "roost",
       "group": "rafi.ten.again",
       "source": "writer",
-      "text": "Somebody's had an extra turn. Count them again, one each?",
-      "hash": "ef53a53c6bdf",
+      "text": "That's one number too many. Count them again, one each?",
+      "hash": "2b6ac7d82ffb",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1617,8 +1677,8 @@
       "scene": "roost",
       "group": "rafi.ten.no-bell",
       "source": "writer",
-      "text": "No bell yet.",
-      "hash": "2407c7687458",
+      "text": "The bell's not ringing yet.",
+      "hash": "dbe42b069adb",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1637,8 +1697,8 @@
       "scene": "roost",
       "group": "rafi.ten.no-bell",
       "source": "writer",
-      "text": "It's not ringing. Somebody's still waiting for a number.",
-      "hash": "d09d152fe20a",
+      "text": "It's not ringing. Why isn't it ringing?",
+      "hash": "be4e4aa1e3ac",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1697,8 +1757,8 @@
       "scene": "roost",
       "group": "rafi.thanks",
       "source": "writer",
-      "text": "That's everybody. Cover off, I want to see them all. You went right up on Plum's roof! And Nugget was in a barrel the whole time. And they all got counted home.",
-      "hash": "40832423c31e",
+      "text": "Cover off. I want to see them all. You went right up on Plum's roof! And I'd never have looked in a barrel.",
+      "hash": "850b9d11d0d6",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1737,8 +1797,8 @@
       "scene": "roost",
       "group": "rafi.thats-how-many",
       "source": "writer",
-      "text": "{N}. That's how many are home. {N}.",
-      "hash": "a4f9e0754a04",
+      "text": "So that's {n} home.",
+      "hash": "f3a2287503e6",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -1787,8 +1847,8 @@
       "scene": "roost",
       "group": "rafi.told.exact",
       "source": "writer",
-      "text": "Every ring got its Gearling. That did it!",
-      "hash": "4ea57691a6ef",
+      "text": "One ring each. That did it!",
+      "hash": "882446d9200a",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2067,8 +2127,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "I'll lift the cover so you can see. How many will be home?",
-      "hash": "77bf4cacd4e5",
+      "text": "Look, here they are. How many will be home when the line's up?",
+      "hash": "3d2e0f86ce3c",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2077,8 +2137,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "Here, have a look underneath. Now, how many when the ones in the line are up?",
-      "hash": "aeff17d7dae2",
+      "text": "Have a look under here. Now, how many when the ones in the line are up?",
+      "hash": "bdfd74396321",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2107,8 +2167,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "Look, there they are. So how many will that make?",
-      "hash": "a27e07912201",
+      "text": "See them all now? So how many will that make?",
+      "hash": "859d05b78e89",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2117,8 +2177,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "I'll hold it open. Ring me the number. How many will be home?",
-      "hash": "b82088538794",
+      "text": "I've got the cover up. How many will be home?",
+      "hash": "4d0725289807",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2137,8 +2197,8 @@
       "scene": "roost",
       "group": "rafi.told.try-again",
       "source": "writer",
-      "text": "The line's still waiting. Ring it again?",
-      "hash": "57117bb0490f",
+      "text": "The line's still waiting. Have another go?",
+      "hash": "386f17a72007",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2227,8 +2287,8 @@
       "scene": "town",
       "group": "rafi.waving",
       "source": "writer",
-      "text": "It's not waving at you. It's broken. Some bits came off this morning, so it wobbles. Then the wind goes crazy.",
-      "hash": "02d2326e339b",
+      "text": "It's not waving. It's broken! Bits came off it this morning. Now it wobbles, and the wind goes crazy.",
+      "hash": "68ea7354a501",
       "file": "content/lines/town.lines.json"
     },
     {
@@ -2280,6 +2340,36 @@
       "text": "{N}?",
       "hash": "cab130001da7",
       "file": "content/lines/roost.lines.json"
+    },
+    {
+      "id": "tassel.answer.glowy",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "Am I? Ooh, I am! I only just woke up.",
+      "hash": "da55d3ba982e",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.answer.ow",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "Sorry! I've never bonked anybody before. I only just woke up.",
+      "hash": "3a748ae7ed9e",
+      "file": "content/lines/ferry.lines.json"
+    },
+    {
+      "id": "tassel.answer.what",
+      "speaker": "tassel",
+      "scene": "ferry",
+      "group": "tassel.answer",
+      "source": "writer",
+      "text": "I don't know! I only just woke up.",
+      "hash": "830ea39fd9af",
+      "file": "content/lines/ferry.lines.json"
     },
     {
       "id": "tassel.attention.01",
@@ -2337,8 +2427,8 @@
       "scene": "roost",
       "group": "tassel.attention",
       "source": "writer",
-      "text": "This looks interesting.",
-      "hash": "d907230eb34f",
+      "text": "Ooh. What's this?",
+      "hash": "b4ee6c2fd99b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2437,8 +2527,8 @@
       "scene": "dock",
       "group": "tassel.fall",
       "source": "writer",
-      "text": "You fell! I caught you. Again?",
-      "hash": "1fe06192ef96",
+      "text": "You fell! Good thing I've got thread.",
+      "hash": "6972b7a20443",
       "file": "content/lines/dock.lines.json"
     },
     {
@@ -2467,8 +2557,8 @@
       "scene": "ferry",
       "group": "tassel.first",
       "source": "writer",
-      "text": "I've never bonked anybody before. I've never been anything before!",
-      "hash": "642f5d0e9477",
+      "text": "I've never bonked anybody before. I only just woke up.",
+      "hash": "2a375dcf7232",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -2560,16 +2650,6 @@
       "text": "That thread's gone dark. Is it asleep? Like Yawn?",
       "hash": "e84099777e73",
       "file": "content/lines/ending.lines.json"
-    },
-    {
-      "id": "tassel.skywright.01",
-      "speaker": "tassel",
-      "scene": "dock",
-      "group": "tassel.skywright",
-      "source": "writer",
-      "text": "What's a Skywright?",
-      "hash": "6c7f375bad70",
-      "file": "content/lines/dock.lines.json"
     },
     {
       "id": "tassel.squiggle.01",
@@ -2897,8 +2977,8 @@
       "scene": "roost",
       "group": "tassel.steps.one-new",
       "source": "writer",
-      "text": "Start small. Only this one goes up.",
-      "hash": "4619c74ec3c1",
+      "text": "Only this one for now.",
+      "hash": "309214156cbc",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -2967,8 +3047,8 @@
       "scene": "roost",
       "group": "tassel.steps.start-here",
       "source": "writer",
-      "text": "Before any of the others, this one.",
-      "hash": "2268aacb808a",
+      "text": "This one starts it.",
+      "hash": "ce11de2ac464",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3207,8 +3287,8 @@
       "scene": "roost",
       "group": "tassel.strategy.first-new",
       "source": "writer",
-      "text": "I wonder what number the new ones start with.",
-      "hash": "4b5fc3b310c0",
+      "text": "So what number's next?",
+      "hash": "1d22d5570276",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3247,8 +3327,8 @@
       "scene": "roost",
       "group": "tassel.strategy.home-already",
       "source": "writer",
-      "text": "Somebody was sitting there already. How many are up there?",
-      "hash": "46047b82f110",
+      "text": "Up on the perches. How many are up there?",
+      "hash": "9ad51d4e94e9",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3267,8 +3347,8 @@
       "scene": "roost",
       "group": "tassel.strategy.home-already",
       "source": "writer",
-      "text": "I wonder how many are sitting up there now.",
-      "hash": "1613ace9bec8",
+      "text": "How many are sitting up there now?",
+      "hash": "40febde1085b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3337,8 +3417,8 @@
       "scene": "roost",
       "group": "tassel.strategy.how-many-under",
       "source": "writer",
-      "text": "I wonder how many are up there now. The covered ones count too.",
-      "hash": "7cb9fb11358d",
+      "text": "How many are up there? Even the hidden ones?",
+      "hash": "73b57dfbff9b",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3347,8 +3427,8 @@
       "scene": "roost",
       "group": "tassel.strategy.how-many-under",
       "source": "writer",
-      "text": "The ones under the cover, and the rest. How many is that?",
-      "hash": "7c0a04a592df",
+      "text": "Under the cover, and anybody else up there. How many?",
+      "hash": "22a5c89385e5",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3367,8 +3447,8 @@
       "scene": "roost",
       "group": "tassel.strategy.how-many-under",
       "source": "writer",
-      "text": "Rafi tucked some in. Who's sitting next to them?",
-      "hash": "de03ae69349a",
+      "text": "Rafi tucked some in. How many are home now?",
+      "hash": "cef75aaa1628",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3377,8 +3457,8 @@
       "scene": "roost",
       "group": "tassel.strategy.how-many-under",
       "source": "writer",
-      "text": "Under the cover, and next to it. How many altogether?",
-      "hash": "8fd50fa759f4",
+      "text": "Peek at the cover. How many altogether?",
+      "hash": "7cca0e419950",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3447,8 +3527,8 @@
       "scene": "roost",
       "group": "tassel.strategy.in-view",
       "source": "writer",
-      "text": "Do the ones out in the open count as well?",
-      "hash": "ca6f82978cac",
+      "text": "What about the ones not hiding?",
+      "hash": "2767eb55d101",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3497,8 +3577,8 @@
       "scene": "roost",
       "group": "tassel.strategy.still-out",
       "source": "writer",
-      "text": "Those empty perches. How many are still waiting?",
-      "hash": "f3c1e9fe290b",
+      "text": "Those empty perches. How many can you see?",
+      "hash": "bf03dd4ed81d",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3607,8 +3687,8 @@
       "scene": "roost",
       "group": "tassel.strategy.two-numbers",
       "source": "writer",
-      "text": "I saw the same one get counted again. Did you?",
-      "hash": "b88c766874e2",
+      "text": "Maybe one got counted again. Did you see?",
+      "hash": "86d570a2cf93",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3647,8 +3727,8 @@
       "scene": "roost",
       "group": "tassel.strategy.under-cover",
       "source": "writer",
-      "text": "Somebody squeaked under there. Did we count them?",
-      "hash": "24ee5d75bf1f",
+      "text": "Somebody's under there! Did we count them?",
+      "hash": "d7e5721b4d03",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3677,8 +3757,8 @@
       "scene": "roost",
       "group": "tassel.strategy.under-cover",
       "source": "writer",
-      "text": "There's a number chalked on that cover. I wonder why.",
-      "hash": "ceb80177fb3c",
+      "text": "What's that number on the cover for?",
+      "hash": "c7d81c4938b3",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3687,8 +3767,8 @@
       "scene": "roost",
       "group": "tassel.strategy.under-cover",
       "source": "writer",
-      "text": "Should the ones under the cover get left out?",
-      "hash": "ee8deef5413f",
+      "text": "Wait. Who's under there?",
+      "hash": "f2032004d5e9",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3707,8 +3787,8 @@
       "scene": "roost",
       "group": "tassel.strategy.under-cover",
       "source": "writer",
-      "text": "Just because they're covered up, are they gone?",
-      "hash": "afe8d77d9200",
+      "text": "Are they still in there? I can't see them!",
+      "hash": "de5b59052daf",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3727,8 +3807,8 @@
       "scene": "roost",
       "group": "tassel.strategy.where-start",
       "source": "writer",
-      "text": "I wonder what number comes first.",
-      "hash": "9d46c29ffae3",
+      "text": "What's on Rafi's board?",
+      "hash": "9f4adb38745d",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3757,8 +3837,8 @@
       "scene": "roost",
       "group": "tassel.strategy.where-start",
       "source": "writer",
-      "text": "What do you say first?",
-      "hash": "aae508b99b6f",
+      "text": "There's already a number on this board!",
+      "hash": "231acf9826f9",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3817,8 +3897,8 @@
       "scene": "roost",
       "group": "tassel.together",
       "source": "writer",
-      "text": "I'll show you which. You do the counting.",
-      "hash": "c365cc817294",
+      "text": "I'll show you which. You do the rest.",
+      "hash": "d207bbca7179",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3837,8 +3917,8 @@
       "scene": "roost",
       "group": "tassel.together",
       "source": "writer",
-      "text": "I'll fly, you count. Ready?",
-      "hash": "5a1c71151074",
+      "text": "I'll fly, you follow. Ready?",
+      "hash": "262f49c64a91",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3847,8 +3927,8 @@
       "scene": "roost",
       "group": "tassel.together",
       "source": "writer",
-      "text": "Together. I point, you count.",
-      "hash": "a5bbe1b04d55",
+      "text": "Together. I point, you go.",
+      "hash": "0ce8128735b2",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -3857,8 +3937,8 @@
       "scene": "roost",
       "group": "tassel.together",
       "source": "writer",
-      "text": "Watch where I go, and count each one.",
-      "hash": "8b2cdaccef50",
+      "text": "Watch where I go. One at a time.",
+      "hash": "64a6e9654509",
       "file": "content/lines/roost.lines.json"
     },
     {
@@ -4009,6 +4089,16 @@
       "source": "writer",
       "text": "Charlie.",
       "hash": "1d85a3c71105",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.name.ivy",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.name.ivy",
+      "source": "writer",
+      "text": "Ivy.",
+      "hash": "64062358e2d0",
       "file": "content/lines/screens.lines.json"
     },
     {

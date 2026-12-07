@@ -1,0 +1,841 @@
+{
+ "made_by": "tools/audio/roost/finish_roost.py",
+ "sounds": [
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-mark/take10.wav",
+   "kind": "stroke",
+   "edits": {
+    "cut_s": [
+     0.024,
+     0.324
+    ],
+    "stroke_s": 0.3
+   },
+   "gain_db": 25.3,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.3,
+   "loudness": {
+    "integrated": -22.3,
+    "momentaryMax": -20.6,
+    "truePeak": -1.5
+   },
+   "why": "chalk-mark take 10: passed the trusted round 2 chalk batch; cut to Rafi's 0.30 s stroke",
+   "family": "chalk-stroke",
+   "file": "audio/game/roost/chalk/mark-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-mark/take8.wav",
+   "kind": "stroke",
+   "edits": {
+    "cut_s": [
+     0.019,
+     0.319
+    ],
+    "stroke_s": 0.3
+   },
+   "gain_db": 23.8,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.3,
+   "loudness": {
+    "integrated": -20.7,
+    "momentaryMax": -18.9,
+    "truePeak": -1.5
+   },
+   "why": "chalk-mark take 8: passed the trusted round 2 chalk batch; cut to Rafi's 0.30 s stroke",
+   "family": "chalk-stroke",
+   "file": "audio/game/roost/chalk/mark-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-mark/take7.wav",
+   "kind": "stroke",
+   "edits": {
+    "cut_s": [
+     0.019,
+     0.319
+    ],
+    "stroke_s": 0.3
+   },
+   "gain_db": 28.6,
+   "capped": false,
+   "extra_gain_db": 0,
+   "seconds": 0.3,
+   "loudness": {
+    "integrated": -20.6,
+    "truePeak": -3.9,
+    "momentaryMax": -18.9
+   },
+   "why": "chalk-mark take 7: passed the trusted round 2 chalk batch; cut to Rafi's 0.30 s stroke",
+   "family": "chalk-stroke",
+   "family_trim_db": -0.9,
+   "file": "audio/game/roost/chalk/mark-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-mark/take12.wav",
+   "kind": "stroke",
+   "edits": {
+    "cut_s": [
+     0.024,
+     0.324
+    ],
+    "stroke_s": 0.3
+   },
+   "gain_db": 25.8,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.3,
+   "loudness": {
+    "integrated": -21.4,
+    "momentaryMax": -19.6,
+    "truePeak": -1.5
+   },
+   "why": "chalk-mark take 12: passed the trusted round 2 chalk batch; cut to Rafi's 0.30 s stroke",
+   "family": "chalk-stroke",
+   "file": "audio/game/roost/chalk/mark-04.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-mark/take8.wav",
+   "kind": "stroke",
+   "edits": {
+    "cut_s": [
+     0.019,
+     0.359
+    ],
+    "stroke_s": 0.34
+   },
+   "gain_db": 23.5,
+   "capped": false,
+   "extra_gain_db": 0,
+   "seconds": 0.34,
+   "loudness": {
+    "integrated": -21.3,
+    "truePeak": -2.7,
+    "momentaryMax": -18.9
+   },
+   "why": "chalk-mark take 8 (passed rounds 2 and 3) cut to 0.34 s for the cross; passed both passes of the last round. The other cross (chalk-cross take 4) was heard there as a squeal and too long, so it was dropped",
+   "family": "chalk-stroke",
+   "family_trim_db": -0.9,
+   "file": "audio/game/roost/chalk/cross-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-number/take5.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.037,
+     1.44
+    ]
+   },
+   "gain_db": 9.2,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 1.403,
+   "loudness": {
+    "integrated": -30.5,
+    "momentaryMax": -26.1,
+    "truePeak": -1.5
+   },
+   "why": "chalk-number take 5: passed round 2",
+   "family": "chalk-number",
+   "file": "audio/game/roost/chalk/number-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-number/take1.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.037,
+     1.44
+    ]
+   },
+   "gain_db": 14.1,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 1.403,
+   "loudness": {
+    "integrated": -28.1,
+    "truePeak": -4.0,
+    "momentaryMax": -26.0
+   },
+   "why": "chalk-number take 1: passed round 2",
+   "family": "chalk-number",
+   "family_trim_db": -2.5,
+   "file": "audio/game/roost/chalk/number-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-number/take2.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.0,
+     1.445
+    ]
+   },
+   "gain_db": 9.4,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 1.445,
+   "loudness": {
+    "integrated": -29.4,
+    "momentaryMax": -26.0,
+    "truePeak": -1.5
+   },
+   "why": "chalk-number take 2: passed round 2",
+   "family": "chalk-number",
+   "file": "audio/game/roost/chalk/number-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-circle/take4.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.037,
+     1.2
+    ]
+   },
+   "gain_db": 24.6,
+   "capped": false,
+   "extra_gain_db": 0,
+   "seconds": 1.163,
+   "loudness": {
+    "integrated": -20.5,
+    "momentaryMax": -18.0,
+    "truePeak": -1.6
+   },
+   "why": "chalk-circle take 4: passed round 2",
+   "file": "audio/game/roost/chalk/circle-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-rub/take4.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.027,
+     1.48
+    ]
+   },
+   "gain_db": 24.9,
+   "capped": false,
+   "extra_gain_db": 0,
+   "seconds": 1.453,
+   "loudness": {
+    "integrated": -21.3,
+    "momentaryMax": -18.0,
+    "truePeak": -7.3
+   },
+   "why": "chalk-rub take 4: passed rounds 1 and 2 (round 2 batch void): judged again in round 3",
+   "file": "audio/game/roost/chalk/rub-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/chalk-canvas/take1.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.062,
+     1.955
+    ]
+   },
+   "gain_db": 17.6,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 1.893,
+   "loudness": {
+    "integrated": -23.1,
+    "momentaryMax": -20.5,
+    "truePeak": -1.5
+   },
+   "why": "chalk-canvas take 1: passed rounds 1 and 2 (round 2 batch void): judged again in round 3",
+   "family": "chalk-canvas",
+   "file": "audio/game/roost/chalk/canvas-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-rock/take6.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.76,
+     3.105
+    ]
+   },
+   "gain_db": 23.0,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.345,
+   "loudness": {
+    "integrated": -21.3,
+    "truePeak": -2.0,
+    "momentaryMax": -19.5
+   },
+   "why": "rock-t6-01: one rock cut from move-rock take (passed rounds 1 and 2)",
+   "family": "rock",
+   "family_trim_db": -0.5,
+   "file": "audio/game/roost/gearling/rock-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-rock/take8.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.015,
+     2.345
+    ]
+   },
+   "gain_db": 13.3,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.33,
+   "loudness": {
+    "integrated": -23.7,
+    "momentaryMax": -22.0,
+    "truePeak": -1.5
+   },
+   "why": "rock-t8-02: one rock cut from move-rock take (passed rounds 1 and 2)",
+   "family": "rock",
+   "file": "audio/game/roost/gearling/rock-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-rock/take8.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.34,
+     2.775
+    ]
+   },
+   "gain_db": 21.4,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.435,
+   "loudness": {
+    "integrated": -21.8,
+    "truePeak": -2.1,
+    "momentaryMax": -19.5
+   },
+   "why": "rock-t8-03: one rock cut from move-rock take (passed rounds 1 and 2)",
+   "family": "rock",
+   "family_trim_db": -0.6,
+   "file": "audio/game/roost/gearling/rock-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-rock/take2.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.73,
+     2.06
+    ]
+   },
+   "gain_db": 28.4,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.33,
+   "loudness": {
+    "integrated": -21.3,
+    "momentaryMax": -19.5,
+    "truePeak": -1.5
+   },
+   "why": "rock-t2-04: one rock cut from move-rock take (passed rounds 1 and 2)",
+   "family": "rock",
+   "file": "audio/game/roost/gearling/rock-04.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-rock/take8.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.77,
+     3.075
+    ]
+   },
+   "gain_db": 27.8,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.305,
+   "loudness": {
+    "integrated": -22.0,
+    "momentaryMax": -20.2,
+    "truePeak": -1.5
+   },
+   "why": "rock-t8-04: one rock cut from move-rock take (passed rounds 1 and 2)",
+   "family": "rock",
+   "file": "audio/game/roost/gearling/rock-05.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring-land/take1.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.097,
+     0.485
+    ]
+   },
+   "gain_db": 3.4,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.388,
+   "loudness": {
+    "integrated": -21.9,
+    "momentaryMax": -21.9,
+    "truePeak": -1.5
+   },
+   "why": "move-spring-land take 1: passed round 2",
+   "family": "spring",
+   "file": "audio/game/roost/gearling/spring-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring-land/take2.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.032,
+     0.495
+    ]
+   },
+   "gain_db": 7.3,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.463,
+   "loudness": {
+    "integrated": -23.5,
+    "momentaryMax": -23.4,
+    "truePeak": -1.5
+   },
+   "why": "move-spring-land take 2: passed round 2",
+   "family": "spring",
+   "file": "audio/game/roost/gearling/spring-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring-land/take3.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.137,
+     0.555
+    ]
+   },
+   "gain_db": -1.1,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.418,
+   "loudness": {
+    "integrated": -23.3,
+    "momentaryMax": -22.3,
+    "truePeak": -1.5
+   },
+   "why": "move-spring-land take 3: passed round 2",
+   "family": "spring",
+   "file": "audio/game/roost/gearling/spring-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring/take10.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     0.205,
+     0.68
+    ]
+   },
+   "gain_db": 9.9,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.475,
+   "loudness": {
+    "integrated": -22.1,
+    "truePeak": -3.7,
+    "momentaryMax": -21.1
+   },
+   "why": "spring-t10-01: one hop landing cut from move-spring take (passed round 2)",
+   "family": "spring",
+   "family_trim_db": -2.25,
+   "file": "audio/game/roost/gearling/spring-04.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring/take10.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.245,
+     1.69
+    ]
+   },
+   "gain_db": 9.2,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.445,
+   "loudness": {
+    "integrated": -22.1,
+    "truePeak": -3.5,
+    "momentaryMax": -21.1
+   },
+   "why": "spring-t10-02: one hop landing cut from move-spring take (passed round 2)",
+   "family": "spring",
+   "family_trim_db": -1.95,
+   "file": "audio/game/roost/gearling/spring-05.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-spring/take11.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     0.05,
+     0.41
+    ]
+   },
+   "gain_db": 9.7,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.36,
+   "loudness": {
+    "integrated": -22.0,
+    "truePeak": -2.3,
+    "momentaryMax": -21.0
+   },
+   "why": "spring-t11-01: one hop landing cut from move-spring take (passed round 2)",
+   "family": "spring",
+   "family_trim_db": -0.85,
+   "file": "audio/game/roost/gearling/spring-06.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/help-chime/take10.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.022,
+     1.48
+    ]
+   },
+   "gain_db": 16.0,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 1.458,
+   "loudness": {
+    "integrated": -22.8,
+    "momentaryMax": -18.1,
+    "truePeak": -1.5
+   },
+   "why": "help-chime take 10: passed round 2, the round 2 pairs (3 of 3: never heard as a counting note or the hollow one), both passes of round 3 and both of the last round, the listener's pick in 3 of those 4 passes",
+   "file": "audio/game/roost/help/offer.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/help-chime/take9.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.002,
+     1.48
+    ]
+   },
+   "gain_db": 15.9,
+   "capped": false,
+   "extra_gain_db": 0,
+   "seconds": 1.478,
+   "loudness": {
+    "integrated": -20.0,
+    "momentaryMax": -18.0,
+    "truePeak": -4.2
+   },
+   "why": "help-chime take 9, the spare: passed rounds 1 and 2, both pair rounds (6 of 6), both passes of round 3 and both of the last round",
+   "file": "audio/game/roost/help/offer-alt.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/perch-land/take8.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.0,
+     0.435
+    ]
+   },
+   "gain_db": 6.0,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.435,
+   "loudness": {
+    "integrated": -21.8,
+    "momentaryMax": -20.9,
+    "truePeak": -1.5
+   },
+   "why": "perch-land take 8: passed rounds 1, 2, 3 and 4",
+   "family": "perch-land",
+   "file": "audio/game/roost/perch/land-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/perch-land/take18.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.082,
+     0.58
+    ]
+   },
+   "gain_db": 4.2,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.498,
+   "loudness": {
+    "integrated": -24.6,
+    "momentaryMax": -23.6,
+    "truePeak": -1.5
+   },
+   "why": "perch-land take 18: passed round 4 (with matched controls)",
+   "family": "perch-land",
+   "file": "audio/game/roost/perch/land-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/perch-land/take20.wav",
+   "kind": "oneshot",
+   "edits": {
+    "cut_s": [
+     0.122,
+     0.6
+    ]
+   },
+   "gain_db": 6.6,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.478,
+   "loudness": {
+    "integrated": -21.9,
+    "truePeak": -3.0,
+    "momentaryMax": -20.9
+   },
+   "why": "perch-land take 20: passed round 4, the best there",
+   "family": "perch-land",
+   "family_trim_db": -1.5,
+   "file": "audio/game/roost/perch/land-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.035,
+     1.245
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 28.6,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.21,
+   "loudness": {
+    "integrated": -23.7,
+    "momentaryMax": -23.7,
+    "truePeak": -1.5
+   },
+   "why": "one footfall from move-legs take 12 (1.035-1.245 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "file": "audio/game/roost/gearling/step-01.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.54,
+     1.765
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 25.2,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.225,
+   "loudness": {
+    "integrated": -22.6,
+    "truePeak": -4.0,
+    "momentaryMax": -22.6
+   },
+   "why": "one footfall from move-legs take 12 (1.54-1.765 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "family_trim_db": -2.5,
+   "file": "audio/game/roost/gearling/step-02.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.04,
+     2.29
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 24.1,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.25,
+   "loudness": {
+    "integrated": -22.6,
+    "truePeak": -1.9,
+    "momentaryMax": -22.6
+   },
+   "why": "one footfall from move-legs take 12 (2.04-2.29 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "family_trim_db": -0.4,
+   "file": "audio/game/roost/gearling/step-03.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.3,
+     2.44
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 27.2,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.14,
+   "loudness": {
+    "integrated": -22.9,
+    "momentaryMax": -22.9,
+    "truePeak": -1.5
+   },
+   "why": "one footfall from move-legs take 12 (2.3-2.44 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "file": "audio/game/roost/gearling/step-04.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.545,
+     2.75
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 22.7,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.205,
+   "loudness": {
+    "integrated": -22.6,
+    "momentaryMax": -22.6,
+    "truePeak": -1.5
+   },
+   "why": "one footfall from move-legs take 12 (2.545-2.75 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "file": "audio/game/roost/gearling/step-05.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take12.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     2.825,
+     2.99
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 22.5,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.165,
+   "loudness": {
+    "integrated": -22.6,
+    "truePeak": -1.8,
+    "momentaryMax": -22.6
+   },
+   "why": "one footfall from move-legs take 12 (2.825-2.99 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "family_trim_db": -0.3,
+   "file": "audio/game/roost/gearling/step-06.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take13.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     0.95,
+     1.095
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 30.0,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.145,
+   "loudness": {
+    "integrated": -24.2,
+    "momentaryMax": -24.2,
+    "truePeak": -1.5
+   },
+   "why": "one footfall from move-legs take 13 (0.95-1.095 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "file": "audio/game/roost/gearling/step-07.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take13.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.325,
+     1.575
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 30.3,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.25,
+   "loudness": {
+    "integrated": -22.6,
+    "truePeak": -2.8,
+    "momentaryMax": -22.6
+   },
+   "why": "one footfall from move-legs take 13 (1.325-1.575 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "family_trim_db": -1.3,
+   "file": "audio/game/roost/gearling/step-08.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-legs/take13.wav",
+   "kind": "event",
+   "edits": {
+    "cut_s": [
+     1.695,
+     1.945
+    ],
+    "highpass_hz": 120
+   },
+   "gain_db": 27.0,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 0.25,
+   "loudness": {
+    "integrated": -24.4,
+    "momentaryMax": -24.4,
+    "truePeak": -1.5
+   },
+   "why": "one footfall from move-legs take 13 (1.695-1.945 s), the soft-pats prompt of round 5, with a 120 Hz high-pass; this row passed both of round 5's shuffled passes",
+   "family": "step",
+   "file": "audio/game/roost/gearling/step-09.wav"
+  },
+  {
+   "from": "audio/source/elevenlabs/sfx/roost/move-shuffle/take7.wav",
+   "kind": "loop",
+   "edits": {
+    "wrap_level_step_db": -5.71,
+    "wrap_jump_x_median": 2.3,
+    "seam_crossfade_s": 0.25,
+    "lowpass_hz": 6000
+   },
+   "gain_db": 19.9,
+   "capped": true,
+   "extra_gain_db": 0,
+   "seconds": 2.35,
+   "loudness": {
+    "integrated": -24.4,
+    "momentaryMax": -22.8,
+    "truePeak": -1.5
+   },
+   "why": "move-shuffle take 7 (passed round 2) as a loop from 0.10 to 2.70 s with a 6 kHz low-pass, so the patter is soft; passed both of round 5's shuffled passes (the cut single steps were heard as hard clacks)",
+   "file": "audio/game/roost/gearling/shuffle-loop.wav"
+  }
+ ]
+}

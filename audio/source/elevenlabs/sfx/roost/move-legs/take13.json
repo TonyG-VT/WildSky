@@ -1,0 +1,15 @@
+{
+ "id": "move-legs",
+ "take": 13,
+ "round": "r5",
+ "prompt": "Soft light footsteps of a small wooden toy walking on short grass and soft earth: little muffled pats of small wooden feet at a steady trot. Close, quiet, outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 3.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 576078,
+ "character_cost": "36",
+ "made": "2026-12-07 00:00:15 EST",
+ "note": ""
+}

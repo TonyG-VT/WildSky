@@ -1,0 +1,15 @@
+{
+ "id": "move-rock",
+ "take": 2,
+ "round": "r1",
+ "prompt": "A small wooden toy on curved wooden rockers rocks forward and back across packed earth, scooting a little with each rock: a soft hollow wooden knock as each rocker rolls down, with a faint creak of wood. Close, slow steady rhythm, quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 4.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 768078,
+ "character_cost": "48",
+ "made": "2026-12-06 23:09:16 EST",
+ "note": ""
+}

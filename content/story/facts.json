@@ -3505,7 +3505,7 @@
     "gale",
     "child"
    ],
-   "text": "The gust comes when the child is at the bow rail, where they can see it coming. A child who stays away from the bow for a long while hears Gale call them up front to see the islands.",
+   "text": "The gust comes when the child is at the bow rail, where they can see it coming. A child who has still not come back to the bow after a while (the game sets how long) hears Gale call them up front to see the islands.",
    "source": {
     "type": "proposal",
     "by": "story-builder",

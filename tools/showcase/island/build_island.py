@@ -182,8 +182,8 @@ def build_rim_grass(bx, bz, by, ox, oz, over):
     add_color_attr(me, 'Col', np.array([0.16, 0.19, 0.06], np.float32)[None, :] * (0.8 + 0.6 * tipv[:, None]) * (0.85 + 0.3 * tint[:, None]))
     nb = NB('AW_RimGrass')
     tv = nb.attr('tipv'); tn = nb.attr('tint')
-    root = nb.mix(tn, (0.105, 0.130, 0.050), (0.160, 0.185, 0.062))
-    tip = nb.mix(tn, (0.250, 0.265, 0.078), (0.390, 0.350, 0.115))
+    root = nb.mix(tn, (0.135, 0.145, 0.052), (0.200, 0.205, 0.064))
+    tip = nb.mix(tn, (0.300, 0.290, 0.085), (0.440, 0.375, 0.118))
     colr = nb.mix(tv, root, tip)
     up = nb.node('ShaderNodeCombineXYZ'); up.inputs[0].default_value = 0.0; up.inputs[1].default_value = 0.0; up.inputs[2].default_value = 1.0
     me.materials.append(nb.finish(colr, 0.9, up.outputs[0], 0.05))       # lit like the lawn it grows from: never a dark fleck
@@ -681,6 +681,7 @@ def build_rock():
     rc = rc * (1 - moss) + np.array([0.12, 0.22, 0.04], np.float32) * moss
     rc = rc * ao[:, None]
     add_color_attr(me, 'Col', rc)
+    I.cave_geo = cave_geo
     return ob, cave_list
 
 
@@ -770,7 +771,7 @@ def build_channel():
         parts = ((-0.39, 0.76), (0.39, 0.76)) if rng.uniform() < 0.55 else ((-0.52, 0.5), (0.0, 0.52), (0.52, 0.5))
         for (o_, w_) in parts:
             c = np.array([p[0] + s2[0] * o_, wz - 0.30 + float(rng.uniform(-0.025, 0.02)), p[1] + s2[1] * o_])
-            stone(c, t3, s3, n3, Ls - 0.02, w_ - 0.015, 0.5, 0.05, float(rng.uniform(0, 1)))
+            stone(c + n3 * float(rng.uniform(0.0, 0.035)), t3, s3, n3, Ls - 0.035, w_ - 0.03, 0.5, 0.085, float(rng.uniform(0, 1)))
         s_ += Ls
     Va = np.array(V, np.float32)
     ob = new_mesh_object('AW_CHANNEL', to_b(Va[:, 0], Va[:, 1], Va[:, 2]), Fc, smooth=True)
@@ -1025,6 +1026,105 @@ def build_hill_steps():
     return ob
 
 
+# ====================================================================================================== small falls
+SMALL_FALLS = [0, 1, 3, 5]        # which of CAVES pour a thin fall (east-north-east, east-south-east, south, north-west)
+
+
+def build_small_falls(cave_geo):
+    """Thin falls that pour from four of the cliff's cave mouths into the cloud (boards 1 and 2): each a few crossed
+    ribbons along the water's own arc, widening and fading as they drop, their streaks sliding down by a frame driver.
+    Meshes only (no volumes); dithered, casting no shadow."""
+    rng = np.random.default_rng(131)
+    V = []; Fc = []; UV = []; fade = []
+    sources = []
+    for ci in SMALL_FALLS:
+        if ci >= len(cave_geo):
+            continue
+        cx, cy, cz, ca, sa, cw, chh, cd = cave_geo[ci]
+        out = np.array([ca, 0.0, sa]); side = np.array([-sa, 0.0, ca])
+        p0 = np.array([cx + ca * (0.35 * cd + 0.35), cy - chh * 0.62, cz + sa * (0.35 * cd + 0.35)])       # on the cave's floor, at its lip
+        y_end = -99.0
+        drop = p0[1] - y_end
+        sources.append({'source_blender_xyz': [round(float(p0[0]), 2), round(float(-p0[2]), 2), round(float(p0[1]), 2)], 'out_blender_xy': [round(ca, 3), round(-sa, 3)], 'drop_m': round(float(drop), 1)})
+        for strand in range(3):
+            off = (strand - 1) * 0.22 * (0.6 + 0.4 * rng.uniform()) + rng.normal(0, 0.04)
+            v0 = 1.7 + 0.6 * rng.uniform(); w0 = 0.15 + 0.10 * rng.uniform(); ph = rng.uniform(0, 6.28); v_shift = rng.uniform(0, 50)
+            N = 44
+            for axis_i, wax in enumerate((side, out)):
+                base = len(V)
+                for k in range(N + 1):
+                    f = k / N
+                    d = drop * f ** 1.6                                 # more points near the top, where it bends
+                    tt = math.sqrt(2.0 * d / 9.8)
+                    c = p0 + out * (v0 * tt) + side * (off * (1 + 2.6 * f) + 0.3 * math.sin(ph + f * 5.0) * f) + np.array([0.0, -d, 0.0])
+                    w = w0 * (1.0 + 4.0 * f) * (0.75 if axis_i else 1.0)
+                    V.append(c - wax * w / 2); V.append(c + wax * w / 2)
+                    UV.append((0.0, d * 0.5 + v_shift)); UV.append((1.0, d * 0.5 + v_shift))
+                    fd = min(1.0, f * 30.0) * (1.0 - 0.9 * float(smoothstep(0.30, 1.0, f))) * (1.0 - float(smoothstep(0.85, 1.0, f))) * (1.0 if axis_i == 0 else 0.8)
+                    fade.append(fd); fade.append(fd)
+                for k in range(N):
+                    a_ = base + 2 * k
+                    Fc.append((a_, a_ + 1, a_ + 3, a_ + 2))
+    if not V:
+        return None, []
+    Va = np.array(V, np.float32)
+    ob = new_mesh_object('AW_SMALL_FALLS', to_b(Va[:, 0], Va[:, 1], Va[:, 2]), Fc, smooth=True)
+    me = ob.data
+    uvl = me.uv_layers.new(name='UVMap')
+    loops = np.empty(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', loops)
+    uva = np.array(UV, np.float32)[loops]
+    uvl.data.foreach_set('uv', uva.ravel())
+    add_float_attr(me, 'fade', np.array(fade, np.float32))
+    add_color_attr(me, 'Col', np.tile(np.array([0.85, 0.93, 1.0], np.float32), (len(V), 1)))
+    mat = bpy.data.materials.new('AW_SmallFall'); mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.name = 'FallSlide'
+    mp.inputs[3].default_value = (5.0, 0.55, 1.0)
+    nt.links.new(tc.outputs['UV'], mp.inputs[0])
+    n1 = nt.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 1.0; n1.inputs['Detail'].default_value = 3.0; n1.inputs['Roughness'].default_value = 0.6
+    nt.links.new(mp.outputs[0], n1.inputs['Vector'])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'
+    mr.inputs[1].default_value = 0.42; mr.inputs[2].default_value = 0.66; mr.inputs[3].default_value = 0.0; mr.inputs[4].default_value = 1.0
+    nt.links.new(n1.outputs[0], mr.inputs[0])
+    at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'fade'
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['UV'], sep.inputs[0])
+    fr = nt.nodes.new('ShaderNodeMath'); fr.operation = 'FRACT'; nt.links.new(sep.outputs[0], fr.inputs[0])
+    e1 = nt.nodes.new('ShaderNodeMath'); e1.operation = 'SUBTRACT'; e1.inputs[0].default_value = 1.0; nt.links.new(fr.outputs[0], e1.inputs[1])
+    e2 = nt.nodes.new('ShaderNodeMath'); e2.operation = 'MULTIPLY'; nt.links.new(fr.outputs[0], e2.inputs[0]); nt.links.new(e1.outputs[0], e2.inputs[1])
+    e3 = nt.nodes.new('ShaderNodeMath'); e3.operation = 'MULTIPLY'; e3.inputs[1].default_value = 4.0; e3.use_clamp = True; nt.links.new(e2.outputs[0], e3.inputs[0])
+    a1 = nt.nodes.new('ShaderNodeMath'); a1.operation = 'MULTIPLY'; nt.links.new(mr.outputs[0], a1.inputs[0]); nt.links.new(e3.outputs[0], a1.inputs[1])
+    a2 = nt.nodes.new('ShaderNodeMath'); a2.operation = 'MULTIPLY'; nt.links.new(a1.outputs[0], a2.inputs[0]); nt.links.new(at.outputs[2], a2.inputs[1])
+    a3 = nt.nodes.new('ShaderNodeMath'); a3.operation = 'MULTIPLY'; a3.inputs[1].default_value = 0.85; a3.use_clamp = True; nt.links.new(a2.outputs[0], a3.inputs[0])
+    b = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    b.inputs['Base Color'].default_value = (0.86, 0.93, 1.0, 1.0); b.inputs['Roughness'].default_value = 0.35
+    b.inputs['Emission Color'].default_value = (0.72, 0.84, 1.0, 1.0); b.inputs['Emission Strength'].default_value = 0.3
+    nt.links.new(a3.outputs[0], b.inputs['Alpha'])
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(b.outputs[0], o.inputs[0])
+    try:
+        mat.surface_render_method = 'DITHERED'
+    except Exception as e:
+        log('fall render method:', e)
+    try:
+        mat.use_backface_culling = False
+    except Exception:
+        pass
+    try:
+        fcu = nt.driver_add('nodes["FallSlide"].inputs[1].default_value', 1)
+        fcu.driver.type = 'SCRIPTED'; fcu.driver.expression = '-frame*0.07'
+    except Exception as e:
+        log('fall driver:', e)
+    me.materials.append(mat)
+    try:
+        ob.visible_shadow = False
+    except Exception:
+        pass
+    log(f'small falls: {len(sources)}')
+    return ob, sources
+
+
 # ====================================================================================================== materials
 class NB:
     def __init__(self, name):
@@ -1159,10 +1259,10 @@ def ground_material():
     n_big = nb.noise(pos, 0.045, 3.0, 0.55); n_mid = nb.noise(pos, 0.42, 4.0, 0.6); n_fine = nb.noise(pos, 5.5, 2.0, 0.6)
     n_edge = nb.noise(pos, 1.6, 3.0, 0.6)
     gfac = nb.math('ADD', nb.math('ADD', nb.math('MULTIPLY', n_big, 0.55), nb.math('MULTIPLY', n_mid, 0.30)), nb.math('MULTIPLY', n_fine, 0.15))
-    grass = nb.ramp(gfac, [(0.30, (0.105, 0.130, 0.050)), (0.45, (0.160, 0.185, 0.062)), (0.57, (0.215, 0.235, 0.070)), (0.68, (0.280, 0.280, 0.082)), (0.80, (0.380, 0.340, 0.110))])
+    grass = nb.ramp(gfac, [(0.30, (0.135, 0.145, 0.052)), (0.45, (0.200, 0.205, 0.064)), (0.57, (0.265, 0.258, 0.074)), (0.68, (0.340, 0.310, 0.088)), (0.80, (0.440, 0.375, 0.118))])
     # meadow patches: darker clover, sun-bleached straw
     patch = nb.noise(nb.mapping(pos, (1.0, 1.0, 1.0), (37.0, 11.0, 0.0)), 0.11, 4.0, 0.62)
-    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.55, 0.68), 0.55), grass, (0.095, 0.125, 0.058))
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.55, 0.68), 0.50), grass, (0.135, 0.160, 0.066))
     grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.46, 0.30), 0.75), grass, (0.420, 0.370, 0.130))
     patch2 = nb.noise(nb.mapping(pos, (1.0, 1.0, 1.0), (-13.0, 71.0, 0.0)), 0.30, 3.0, 0.6)
     grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch2, 0.60, 0.72), 0.45), grass, (0.330, 0.320, 0.095))
@@ -1170,7 +1270,7 @@ def ground_material():
     lg_col = nb.mix(n_mid, (0.44, 0.34, 0.10), (0.62, 0.45, 0.14))
     col = nb.mix(nb.math('MULTIPLY', t_lg, 0.9), grass, lg_col)
     # damp, richer green beside the stream
-    col = nb.mix(nb.math('MULTIPLY', nb.maprange(t_wet, 0.25, 0.85), 0.60), col, nb.mix(n_mid, (0.070, 0.115, 0.050), (0.110, 0.160, 0.058)))
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(t_wet, 0.25, 0.85), 0.45), col, nb.mix(n_mid, (0.150, 0.185, 0.062), (0.215, 0.245, 0.074)))
     # worn, drier grass along the paths and by the doors
     pathw = nb.math('ADD', t_path, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.16))
     fringe = nb.math('MULTIPLY', nb.maprange(pathw, 0.36, 0.5), 0.55)
@@ -1197,13 +1297,13 @@ def ground_material():
     cobd = nb.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); nb.set(cobd.inputs['Vector'], pos); cobd.inputs['Scale'].default_value = 4.6; cobd.inputs['Randomness'].default_value = 0.72
     cob_f = cobn.outputs[0]; cob_c = nb.sep(cobn.outputs[1])
     cob_e = nb.math('MULTIPLY', nb.maprange(cob_f, 0.56, 0.70, 1.0, 0.0), nb.maprange(cobd.outputs[0], 0.025, 0.085))             # 1 on the stone, 0 in the earth between
-    cob = nb.ramp(cob_c[0], [(0.0, (0.300, 0.265, 0.245)), (0.12, (0.340, 0.255, 0.205)), (0.36, (0.400, 0.285, 0.225)), (0.56, (0.450, 0.320, 0.230)), (0.76, (0.360, 0.270, 0.225)), (0.9, (0.480, 0.360, 0.265))], 'CONSTANT')
+    cob = nb.ramp(cob_c[0], [(0.0, (0.400, 0.355, 0.325)), (0.12, (0.450, 0.340, 0.270)), (0.36, (0.530, 0.380, 0.300)), (0.56, (0.600, 0.430, 0.305)), (0.76, (0.480, 0.360, 0.300)), (0.9, (0.640, 0.480, 0.350))], 'CONSTANT')
     cob = nb.mix(1.0, cob, nb.ramp(cob_c[1], [(0.0, (0.80, 0.80, 0.80)), (1.0, (1.16, 1.16, 1.16))]), 'MULTIPLY')
     cob = nb.mix(1.0, cob, nb.ramp(n_fine, [(0.3, (0.9, 0.9, 0.9)), (0.7, (1.08, 1.08, 1.08))]), 'MULTIPLY')
-    earth_between = nb.mix(n_mid, (0.230, 0.160, 0.085), (0.330, 0.235, 0.125))
+    earth_between = nb.mix(n_mid, (0.290, 0.200, 0.105), (0.410, 0.290, 0.155))
     cob = nb.mix(cob_e, earth_between, cob)
     earthy = nb.maprange(nb.noise(pos, 0.16, 4.0, 0.62), 0.52, 0.66)
-    cob = nb.mix(nb.math('MULTIPLY', earthy, 0.8), cob, nb.mix(n_mid, (0.380, 0.270, 0.130), (0.500, 0.365, 0.180)))
+    cob = nb.mix(nb.math('MULTIPLY', earthy, 0.8), cob, nb.mix(n_mid, (0.440, 0.310, 0.150), (0.570, 0.415, 0.205)))
     pavw = nb.math('ADD', t_pav, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.10))
     v_fac = nb.maprange(pavw, 0.47, 0.53)
     col = nb.mix(v_fac, col, cob)
@@ -1218,7 +1318,7 @@ def ground_material():
     col = nb.mix(steep, col, nb.mix(n_mid, (0.085, 0.060, 0.038), (0.20, 0.15, 0.095)))
     # the turf's hanging edge: soil and roots
     soil_edge = nb.mix(nb.noise(pos, 3.0, 4.0, 0.7), (0.065, 0.040, 0.024), (0.17, 0.115, 0.07))
-    col = nb.mix(nb.math('MULTIPLY', nb.maprange(lip, 0.30, 0.70), 0.55), col, nb.mix(n_fine, (0.080, 0.105, 0.040), (0.150, 0.180, 0.058)))
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(lip, 0.30, 0.70), 0.50), col, nb.mix(n_fine, (0.110, 0.125, 0.045), (0.190, 0.200, 0.062)))
     col = nb.mix(nb.maprange(nb.math('ADD', lip, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.12)), 0.93, 0.99), col, soil_edge)
     col = nb.mix(geo.outputs['Backfacing'], col, (0.050, 0.032, 0.020))
     # bumps
@@ -1335,6 +1435,10 @@ caves = []
 if not NO_ROCK:
     rock, caves = build_rock()
     rock.data.materials.append(rock_material())
+fall_sources = []
+if not NO_ROCK and not GAME:
+    _falls, fall_sources = build_small_falls(I.cave_geo)
+GUIDE['small_falls'] = fall_sources
 chan = build_channel()
 chan.data.materials.append(channel_material())
 boulders = build_boulders()
@@ -1344,7 +1448,7 @@ GUIDE['caves'] = caves
 GUIDE['channel']['stones'] = "AW_CHANNEL: kerb stones and bed slabs to the water job's line (bed 0.30 under the water, kerb tops 0.50 above it)"
 GUIDE['channel']['water_line_blender_xyz'] = I.channel_water
 GUIDE['outcrops'] = [{'centre_blender_xy': [round(o['c'][0], 2), round(-o['c'][1], 2)], 'radius': round(o['r'], 2), 'height': round(o['h'], 2)} for o in I.outcrops]
-GUIDE['objects'] = {'AW_GROUND': 'the ground: sit things on it; vertex groups grass, long_grass, beds, paths, rim, flowers, rock; UVMap = planar; attribute lip', 'AW_ROCK': 'the cliffs, crags, outcrops and the underside down to the point', 'AW_CHANNEL': "the stream's stone kerbs and bed", 'AW_Boulder.*': 'loose stones and boulder groups on the ground (list in boulders)'}
+GUIDE['objects'] = {'AW_GROUND': 'the ground: sit things on it; vertex groups grass, long_grass, beds, paths, rim, flowers, rock; UVMap = planar; attribute lip', 'AW_ROCK': 'the cliffs, crags, outcrops and the underside down to the point', 'AW_CHANNEL': "the stream's stone kerbs and bed", 'AW_Boulder.*': 'loose stones and boulder groups on the ground (list in boulders)', 'AW_RIM_GRASS': 'thin grass blades along the rim (no shadow)', 'AW_HILL_STEPS': 'stone steps on the hill path', 'AW_BED_EDGING': 'boards round the garden beds', 'AW_SMALL_FALLS': 'four thin falls from cave mouths into the cloud; their streaks slide by a frame driver on the material AW_SmallFall (node FallSlide); dithered, no shadow'}
 GUIDE['boulders'] = boulders
 json.dump(GUIDE, open(os.path.join(OUT, 'island-guide.json'), 'w'), indent=1)
 

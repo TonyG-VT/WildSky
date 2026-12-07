@@ -75,6 +75,15 @@ def sequence(files, n, every, rng, gain, jitter=0.0, pitch=0.04, level_db=1.5, l
     return lay(t + tail, events)
 
 
+def tail_fade(x, seconds=0.4):
+    """A loop played a few times for listening ends with a short fade, not mid-sound (the listen-back heard the shuffle
+    stop dead at the end of its part)."""
+    n = min(len(x), int(seconds * SR))
+    x = x.copy()
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
 def main():
     final, aw, out = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(out, exist_ok=True)
@@ -88,7 +97,7 @@ def main():
     write(os.path.join(out, 'seq-legs.wav'), sequence(fam('step-'), 12, 0.24, rng, GAINS['gearling.step'], jitter=0.015))
     if os.path.exists(F('gearling', 'shuffle-loop.wav')):   # round 5: the shuffle is a loop (cut single steps were heard as clacks)
         x = read(F('gearling', 'shuffle-loop.wav'))
-        write(os.path.join(out, 'seq-shuffle.wav'), GAINS['gearling.shuffle'] * np.concatenate([x, x]))
+        write(os.path.join(out, 'seq-shuffle.wav'), tail_fade(GAINS['gearling.shuffle'] * np.concatenate([x, x])))
     else:
         write(os.path.join(out, 'seq-shuffle.wav'), sequence(fam('shuffle-'), 14, 0.13, rng, GAINS['gearling.shuffle'], jitter=0.01))
     write(os.path.join(out, 'seq-rock.wav'), sequence(fam('rock-'), 5, 0.6, rng, GAINS['gearling.rock'], pitch=0.03))
@@ -97,7 +106,7 @@ def main():
         if not os.path.exists(F('gearling', f'{name}-loop.wav')):
             continue
         x = read(F('gearling', f'{name}-loop.wav'))
-        write(os.path.join(out, f'seq-{name}.wav'), GAINS[key] * np.concatenate([x, x]))
+        write(os.path.join(out, f'seq-{name}.wav'), tail_fade(GAINS[key] * np.concatenate([x, x])))
     marks = sorted(os.path.join(final, 'chalk', f) for f in os.listdir(F('chalk')) if f.startswith('mark-'))
     crosses = sorted(os.path.join(final, 'chalk', f) for f in os.listdir(F('chalk')) if f.startswith('cross-'))
     m = picks(marks, 4, rng)

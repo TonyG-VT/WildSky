@@ -6,9 +6,9 @@ For the lane that plays them (copy-A, the lesson hookup): code fires the cue; th
 GAINS are linear, for the effects bus, relative to the counting chimes at 1.0 (the chimes' loudest 400 ms is about
 -12.8 LUFS; chime 5 and 10 about -8.9 with their bells). The finished files sit at the voices-and-sounds skill's
 targets (one-shots: loudest 400 ms at -18 LUFS momentary or the -1.5 dBTP cap, so short peaky ones sit lower; loops
--23 LUFS integrated), and these gains put them where they belong around the chimes: the landing about 8 dB under a
+-23 LUFS integrated), and these gains put them where they belong around the chimes: the landing about 10 dB under a
 chime, Rafi's chalk about 12 dB under, the Gearlings' moving sounds about 14 to 16 dB under (before distance), the help
-offer about 6 dB under. Set by ear in the moment round (round 3) and meant to be tuned in play.
+offer about 3 dB under. Set by ear in the moment round (round 3) and meant to be tuned in play.
 """
 import json
 import sys
@@ -16,7 +16,7 @@ import sys
 GAINS = {
     'chime': 1.0,              # the counting chimes, as they are (for the scenes only)
     'bed.wind': 1.0,           # the meadow wind bed at its file level (for the scenes only)
-    'perch.land': 1.2,
+    'perch.land': 0.75,       # 1.2 until the listen-back of 2026-12-07: the thumps sat over the chimes' attack
     'chalk.mark': 0.45,
     'chalk.cross': 0.45,
     'chalk.number': 1.1,
@@ -29,7 +29,7 @@ GAINS = {
     'gearling.spring': 0.63,
     'gearling.wheels': 0.5,
     'gearling.float': 0.5,
-    'help.offer': 0.9,
+    'help.offer': 1.3,        # 0.9 until the listen-back of 2026-12-07: too faint to notice on a laptop
 }
 
 CUES = [
@@ -37,7 +37,9 @@ CUES = [
                                   "frame as that perch's counting chime",
      'files': 'audio/game/roost/perch/land-01..03.wav', 'pick': 'random, never the same twice in a row',
      'pitch': [0.97, 1.03], 'level_db': [-1.5, 0], 'gain': GAINS['perch.land'], 'bus': 'effects',
-     'note': 'also for a hop that bumps, peeks at a gap or finds no perch: there is no landing, so no landing sound'},
+     'note': 'a hop that bumps, peeks at a gap or finds no perch has no landing, so no landing sound. The listen-back '
+             'heard the thump cover the start of the chime: if it still does in play, start the chime 30 to 40 ms after '
+             'the thump (the lead\'s call: the design has them in the same frame)'},
     {'cue': 'chalk.mark', 'when': "Rafi's chalk_mark_01..04 and 06..09 clips: at the clip's chalk_touch_s (0.433 to 0.500 s "
                                   "in), so the stroke ends at chalk_lift_s; the stroke files are 0.30 s",
      'files': 'audio/game/roost/chalk/mark-01..04.wav', 'pick': 'random, never the same twice in a row',

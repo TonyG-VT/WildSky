@@ -15,9 +15,9 @@
     -1.5,
     0
    ],
-   "gain": 1.2,
+   "gain": 0.75,
    "bus": "effects",
-   "note": "also for a hop that bumps, peeks at a gap or finds no perch: there is no landing, so no landing sound"
+   "note": "a hop that bumps, peeks at a gap or finds no perch has no landing, so no landing sound. The listen-back heard the thump cover the start of the chime: if it still does in play, start the chime 30 to 40 ms after the thump (the lead's call: the design has them in the same frame)"
   },
   {
    "cue": "chalk.mark",
@@ -174,7 +174,7 @@
    "cue": "help.offer",
    "when": "the lesson's tassel event with do: 'offer' (stuck: 20 s with no progress or two misses in a row): with the tail flick. One sound, the same every time, so a child learns it",
    "files": "audio/game/roost/help/offer.wav",
-   "gain": 0.9,
+   "gain": 1.3,
    "bus": "effects",
    "note": "never during a count, a jump, a climb or Rafi talking (the lesson already keeps Tassel quiet then)"
   }

@@ -124,6 +124,8 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     let frameRoostUntil = -1;
     let roostView = 0;
     let viewGlide = { from: 0, to: 0, at: 0, seconds: 1 };
+    let railView = 0;
+    let railGlide = { from: 0, to: 0, at: 0, seconds: 1 };
     let soundPrompt: HTMLElement | null = null;
     const ambience: Array<{ cancel?: () => void } | null> = [];
     let lastQuiet: Record<string, boolean> = {};
@@ -651,18 +653,26 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         // the camera: behind and above the child; near the roost while a count is on, the view of the whole roost
         // the camera's target eased with a critically damped spring (about 0.4 s): the child's sharp turns and stops
         // reach the picture as glides, never as jolts (the build-checks skill's shake bar)
+        // Every spring here (and the follow camera's own) is stepped at most 1/60 s at a time: a long frame (the shell
+        // allows up to 100 ms after a hitch) would otherwise make a stiff spring overshoot and fly off.
         const cdt = Math.min(dt, 0.1);
+        const subs = Math.max(1, Math.ceil(cdt / (1 / 60) - 1e-6));
+        const sdt = cdt / subs;
         if (!camTarget) { camTarget = drawn.camPos.slice() as V3; camVel = [0, 0, 0]; }
         const wC = 9;
-        for (let k = 0; k < 3; k++) {
-            const x = camTarget[k]! - drawn.camPos[k]!;
-            camVel[k] = camVel[k]! + (-2 * wC * camVel[k]! - wC * wC * x) * cdt;
-            camTarget[k] = camTarget[k]! + camVel[k]! * cdt;
+        const drag = input.drag();
+        let followPose: CameraPose | null = null;
+        for (let n = 0; n < subs; n++) {
+            for (let k = 0; k < 3; k++) {
+                const x = camTarget[k]! - drawn.camPos[k]!;
+                camVel[k] = camVel[k]! + (-2 * wC * camVel[k]! - wC * wC * x) * sdt;
+                camTarget[k] = camTarget[k]! + camVel[k]! * sdt;
+            }
+            if (Math.hypot(camTarget[0] - drawn.camPos[0], camTarget[2] - drawn.camPos[2]) > 2.5) { camTarget = drawn.camPos.slice() as V3; camVel = [0, 0, 0]; }
+            followPose = moves.cameraFor(sdt, { ...drawn, camPos: camTarget }, n === 0 ? drag : {}, ch.task?.kind === 'push' ? sim.barrel!.centre() : null);
         }
-        if (Math.hypot(camTarget[0] - drawn.camPos[0], camTarget[2] - drawn.camPos[2]) > 2.5) { camTarget = drawn.camPos.slice() as V3; camVel = [0, 0, 0]; }
-        const followPose = moves.cameraFor(cdt, { ...drawn, camPos: camTarget }, input.drag(), ch.task?.kind === 'push' ? sim.barrel!.centre() : null);
         const inFront = p[2] > 0.3 && Math.abs(p[0] - 0.8) < 4.6;
-        const counting = COUNTING.has(snap.phase) && dRoost < 5.5 && inFront && speed < 0.25 && !input.walking();
+        const counting = (COUNTING.has(snap.phase) || snap.phase === 'done') && dRoost < 5.5 && inFront && speed < 0.25 && !input.walking();
         const wantRoost = now < frameRoostUntil || counting ? 1 : 0;
         if (input.walking()) frameRoostUntil = -1;
         // a glide that starts and ends at rest (smootherstep over a fixed time): about 1.3 s into the roost's view,
@@ -672,25 +682,50 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         }
         const u = Math.min(1, Math.max(0, (now - viewGlide.at) / viewGlide.seconds));
         roostView = viewGlide.from + (viewGlide.to - viewGlide.from) * u * u * u * (u * (u * 6 - 15) + 10);
-        placeCamera(followPose, roostView);
+        // the way in (the plank gap, the crates, the bank between walls): seen side-on from above, the way a
+        // course like it is shown, so the walls never squeeze the camera against the child
+        const onWayIn = p[0] > 6.4 && p[0] < 25.2 && p[2] > 10.2 && p[2] < 15.9 && p[1] < 2.6;
+        const wantRail = onWayIn ? 1 : 0;
+        if (wantRail !== railGlide.to) railGlide = { from: railView, to: wantRail, at: now, seconds: 2.0 * Math.max(0.35, Math.abs(wantRail - railView)) };
+        const ur = Math.min(1, Math.max(0, (now - railGlide.at) / railGlide.seconds));
+        railView = railGlide.from + (railGlide.to - railGlide.from) * ur * ur * ur * (ur * (ur * 6 - 15) + 10);
+        const rx = Math.min(24.5, Math.max(8.5, p[0] + 1.2));
+        const rail: CameraPose = { pos: [rx, 4.1, 18.9], look: [rx - 0.5, 0.75, 13.0], fov: 50, yaw: 0, pitch: 0 };
+        for (let n = 0; n < subs; n++) placeCamera(followPose!, roostView, rail, railView, sdt);
     }
 
     let camTarget: V3 | null = null;
     let camVel: V3 = [0, 0, 0];
     /** A check's own camera (window.__game.roost.look): pictures of one thing up close; null gives the game its camera back. */
     let lookOverride: { pos: V3; look: V3; fov: number } | null = null;
-    function placeCamera(f: CameraPose, k: number): void {
+    const mix3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    let shot: { pos: V3; look: V3; vp: V3; vl: V3 } | null = null;
+    function placeCamera(f: CameraPose, k: number, rail: CameraPose, kr: number, dt: number): void {
         if (lookOverride) {
             camera.setPosition(lookOverride.pos[0], lookOverride.pos[1], lookOverride.pos[2]);
             camera.lookAt(lookOverride.look[0], lookOverride.look[1], lookOverride.look[2]);
             camera.camera!.fov = lookOverride.fov;
+            shot = null;
             return;
         }
-        const pos: V3 = [f.pos[0] + (ROOST_VIEW.pos[0] - f.pos[0]) * k, f.pos[1] + (ROOST_VIEW.pos[1] - f.pos[1]) * k, f.pos[2] + (ROOST_VIEW.pos[2] - f.pos[2]) * k];
-        const look: V3 = [f.look[0] + (ROOST_VIEW.look[0] - f.look[0]) * k, f.look[1] + (ROOST_VIEW.look[1] - f.look[1]) * k, f.look[2] + (ROOST_VIEW.look[2] - f.look[2]) * k];
-        camera.setPosition(pos[0], pos[1], pos[2]);
-        camera.lookAt(look[0], look[1], look[2]);
-        camera.camera!.fov = f.fov + (ROOST_VIEW.fov - f.fov) * k;
+        let pos = mix3(f.pos, rail.pos, kr), look = mix3(f.look, rail.look, kr);
+        let fov = f.fov + (rail.fov - f.fov) * kr;
+        pos = mix3(pos, ROOST_VIEW.pos, k);
+        look = mix3(look, ROOST_VIEW.look, k);
+        fov = fov + (ROOST_VIEW.fov - fov) * k;
+        // the last step: the camera eases onto that pose (critically damped), so a collision's pull-in or a quick
+        // swing reaches the picture as a glide; a jump of more than 4 m (a reload, the way back to safe ground) cuts
+        if (!shot || Math.hypot(shot.pos[0] - pos[0], shot.pos[1] - pos[1], shot.pos[2] - pos[2]) > 4) shot = { pos: pos.slice() as V3, look: look.slice() as V3, vp: [0, 0, 0], vl: [0, 0, 0] };
+        const wp = 7.5, wl = 9;
+        for (let i = 0; i < 3; i++) {
+            shot.vp[i] = shot.vp[i]! + (-2 * wp * shot.vp[i]! - wp * wp * (shot.pos[i]! - pos[i]!)) * dt;
+            shot.pos[i] = shot.pos[i]! + shot.vp[i]! * dt;
+            shot.vl[i] = shot.vl[i]! + (-2 * wl * shot.vl[i]! - wl * wl * (shot.look[i]! - look[i]!)) * dt;
+            shot.look[i] = shot.look[i]! + shot.vl[i]! * dt;
+        }
+        camera.setPosition(shot.pos[0], shot.pos[1], shot.pos[2]);
+        camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);
+        camera.camera!.fov = fov;
     }
 
     app.on('update', (dt: number) => {

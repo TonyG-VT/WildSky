@@ -122,7 +122,7 @@ for (;;) {
         frames++;
         if (frames % (FPS * 30) === 0) console.log(`${(frames / FPS).toFixed(0)} s filmed (${st.phase}), ${((Date.now() - startedReal) / 1000).toFixed(0)} s real`);
     }
-    await page.evaluate((ms) => window.__game.advance(ms), recording ? step : 100);
+    await page.evaluate((ms) => window.__game.advance(ms), recording ? step : 50);
     await page.evaluate(() => window.__game.waitFrames(1));
 }
 ff.stdin.end();

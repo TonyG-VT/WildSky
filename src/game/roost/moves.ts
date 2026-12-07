@@ -169,8 +169,12 @@ function roostSim(Ammo: unknown, barrelGlb: unknown): SimLike {
     // board and the new top beam are things the camera looks through (as the movement proof's rails and mast are:
     // group THIN, which the child still bumps into and the camera ignores), so running past them never pulls the
     // camera in against the child.
+    // The bakery yard's low walls and gate pillars too: a child runs through that gate, and a boom swept past a
+    // pillar would snap the camera in.
+    const seeThrough = (p: { name: string; place?: string }): boolean =>
+        (p.place === 'roost' && p.name !== 'roost.deck') || /^bakery\.(yard_wall|gate_pillar)/.test(p.name);
     const parts = (havenParts(built) as Array<{ name: string; place?: string; group?: string }>).map((p) =>
-        p.place === 'roost' && p.name !== 'roost.deck' ? { ...p, group: 'thin' } : p);
+        seeThrough(p) ? { ...p, group: 'thin' } : p);
     const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { docked: true }, parts }) as SimLike & {
         course?: unknown; frame?: (id: string) => unknown; ferryFrame: unknown; colliderFrame: Map<number, string>;
     };
@@ -209,6 +213,15 @@ export async function startMoves(base: string, barrelBytes: ArrayBuffer): Promis
         cameraFor(dt, drawn, input, focus = null) {
             const ch = sim.ch;
             const moving = Math.hypot(ch.vel[0], ch.vel[2]) > 0.05 || !!ch.task;
+            // The user's rule for the camera (about Riverheart, 2026-11-30): when the child walks it goes back behind
+            // and above them "so you can see where you're going". The proof's camera swings behind only while the
+            // child walks away from it; walking toward it or across, this turns it round behind too, gently.
+            const cam = camera as unknown as { yaw: number; pose: CameraPose | null };
+            if (cam.pose && Math.hypot(ch.vel[0], ch.vel[2]) > 0.3 && !ch.task) {
+                const off = ((drawn.yaw - cam.yaw + 540) % 360) - 180;
+                const toward = 1 - Math.max(0, Math.cos((off * Math.PI) / 180));
+                cam.yaw += off * (1 - Math.exp(-dt * 1.6 * toward));
+            }
             return camera.update(dt, { pos: drawn.camPos, yaw: drawn.yaw, frame: WORLD, framePose: { pos: [0, 0, 0], rot: [0, 0, 0, 1] }, moving, focus }, input);
         },
         place(pos, yaw) {

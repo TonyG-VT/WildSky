@@ -6,9 +6,14 @@ Builds are served from this Mac on the local network; nothing is published to an
 
 ## Latest build
 
-(none yet)
+**Copy A, "the lesson"** (lane/copy-A, frozen as `copy-a-<commit>` in `~/ai-runs/aetherwild-demo/copy-A/frozen/`):
+Rafi's roost alone, on the built pieces as stand-ins, with the whole first math lesson, Tassel's help, the moves, the
+long grass, saves, the menu, captions and the roost's stand-in voices and sounds. Its build report:
+`docs/copy-a/build-report.md`. To open the frozen copy: `/opt/homebrew/bin/python3 -m http.server 5417 --bind
+127.0.0.1 --directory <frozen>/site`, then `http://127.0.0.1:5417/` in Chrome.
 
 ## History
 
 | Date | Build (commit) | What it is | How to play it |
 |---|---|---|---|
+| 2026-12-07 | Copy A (lane/copy-A; see the build report for the frozen commit) | Rafi's roost alone, the first math lesson, on stand-ins (design part 5) | the frozen site on 127.0.0.1, in Chrome |

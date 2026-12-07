@@ -1,87 +1,94 @@
 // The sky is the one owner of the scene's light (the look-and-light skill, step 3.1: "One owner writes the scene
 // light every frame: sun direction, colour and strength, sky, haze, mist and the engine's ambient light. Everything
 // else reads it."). It writes, every frame the sky is shown:
-//   - the sun: a directional light along the daylight's sun, its colour and strength;
-//   - the light map: the day sky's measured map (aw-env-sky@1.0.0, day-sky-256.hdr) made into the engine's
-//     environment atlas once, and its strength for the time of day;
-//   - the air: the engine's EXP2 fog, its colour and density for the time of day.
-// The fog's type and the camera's tone mapping are set once, when the sky is made, and never change after, so no
-// material's shader is ever rebuilt as the light changes (look-and-light, step 4.3: keep the fog type and material
-// features the same at every time of day). The tone mapping is Khronos PBR Neutral, the neutral light's own
-// (drop-in spec rule 41), at exposure 1.
+//   - the sun: one directional light along the light's sun, its colour and strength, casting the island's shadows
+//     in cascades whose reach follows the camera (look-and-light step 4.1);
+//   - the sky's own light: the sky drawn here baked into the engine's light atlas (env.ts), and its strength;
+//   - the air: the game's haze on every lit surface (air.ts), its uniforms for this light.
+// The fog type, the shadow type and the tone mapping are set once, when the sky is made, and never change after,
+// so no material's shader is ever rebuilt as the light changes (look-and-light, step 4.3: keep the fog type,
+// shadow type and material features the same at every time of day).
 //
-// What the graphics chip made (the environment atlas) is made again after a lost device (the playcanvas-web skill,
+// What the graphics chip made (the light atlas) is made again after a lost device (the playcanvas-web skill,
 // step 9: "remake everything the graphics chip drew once").
 import {
-    Asset, Color, Entity, EnvLighting, FOG_EXP2, LAYERID_WORLD, TONEMAP_NEUTRAL, type AppBase, type CameraComponent, type Texture
+    Color, Entity, LAYERID_WORLD, SHADOW_PCF3_16F, SHADOW_PCF5_16F, TONEMAP_NEUTRAL, type AppBase, type CameraComponent
 } from 'playcanvas';
-import type { Daylight } from '../../core/sky/daylight.ts';
 import type { Rgb } from '../../core/sky/vec.ts';
+import { AirUniforms, installAir } from './air.ts';
+import { SkyEnv } from './env.ts';
+import type { AirLight } from './look.ts';
 
-/** The day sky's light map, copied into the game with `library use aw-env-sky` (256 x 128, for lighting). */
-const DAY_SKY_URL = new URL('../../../library/aw-env-sky/day-sky-256.hdr', import.meta.url).href;
-
-/** A linear colour as PlayCanvas takes a light's or the fog's colour: to the power 1/2.2 (aw-env-sky's README). */
+/** A linear colour as PlayCanvas takes a light's colour: to the power 1/2.2 (aw-env-sky's README). */
 export function engineColour(c: Rgb, out = new Color()): Color {
     return out.set(Math.pow(Math.max(0, c[0]), 1 / 2.2), Math.pow(Math.max(0, c[1]), 1 / 2.2), Math.pow(Math.max(0, c[2]), 1 / 2.2), 1);
 }
 
-/** Loads the day sky's light map as a texture (an HDR, RGBE). */
-function loadDaySky(app: AppBase): Promise<Texture> {
-    return new Promise((resolve, reject) => {
-        const asset = new Asset('aw-day-sky', 'texture', { url: DAY_SKY_URL }, { mipmaps: false });
-        asset.once('load', () => resolve(asset.resource as Texture));
-        asset.once('error', (err: unknown) => reject(new Error(`sky: the day sky's light map didn't load (${String(err)})`)));
-        app.assets.add(asset);
-        app.assets.load(asset);
-    });
+/** The sun's shadows on each tier. */
+export interface ShadowLook {
+    readonly resolution: number;
+    readonly cascades: number;
+    /** How the cascades share the reach: 0 even, 1 crowded near the camera. */
+    readonly distribution: number;
+    readonly type: number;
+    /** The reach when the camera is in the town (metres); from afar it stretches to cover the whole island. */
+    readonly nearReach: number;
+    readonly bias: number;
+    readonly normalBias: number;
+    /** How much of a cascade's far edge blends into the next (no line where they meet). */
+    readonly blend: number;
 }
+
+export const SHADOW_LOOK: Record<'high' | 'low', ShadowLook> = {
+    high: { resolution: 2048, cascades: 4, distribution: 0.72, type: SHADOW_PCF5_16F, nearReach: 170, bias: 0.18, normalBias: 0.045, blend: 0.12 },
+    low: { resolution: 1024, cascades: 2, distribution: 0.6, type: SHADOW_PCF3_16F, nearReach: 120, bias: 0.25, normalBias: 0.06, blend: 0 }
+};
 
 export interface SkyLight {
     readonly sun: Entity;
-    /** Writes the light for this daylight (each frame the sky is shown). */
-    apply(d: Daylight): void;
-    /** The light when the sky is put away: the sun off and no air (the light map stays, so no shader changes). */
+    readonly env: SkyEnv;
+    /** Writes the light (each frame the sky is shown). `eye`: the camera; `island`: the island's middle and radius;
+     *  `dt`: game seconds since the last frame. */
+    apply(l: AirLight, eye: { x: number; y: number; z: number }, island: { x: number; z: number; radius: number }, dt: number): void;
+    /** The light when the sky is put away: the sun off and no air (the light atlas stays, so no shader changes). */
     off(): void;
-    /** Makes the environment atlas again after a lost graphics device. */
+    /** Makes the light atlas again after a lost graphics device. */
     remake(): void;
     destroy(): void;
 }
 
-export async function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: readonly number[]): Promise<SkyLight> {
+export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: readonly number[], tier: 'high' | 'low'): SkyLight {
     const scene = app.scene;
+    const device = app.graphicsDevice;
     // set once, never changed after (see the top of this file)
-    scene.fog.type = FOG_EXP2;
-    scene.fog.density = 0;
+    installAir(device, scene);
     camera.toneMapping = TONEMAP_NEUTRAL;
-
-    const daySky = await loadDaySky(app);
-    let source: Texture | null = null;
-    let atlas: Texture | null = null;
-    const makeAtlas = (): void => {
-        const oldSource = source;
-        const oldAtlas = atlas;
-        source = EnvLighting.generateLightingSource(daySky, { size: 128 });
-        atlas = EnvLighting.generateAtlas(source);
-        scene.envAtlas = atlas;
-        oldSource?.destroy();
-        if (oldAtlas && oldAtlas !== atlas) oldAtlas.destroy();
-    };
-    makeAtlas();
+    const air = new AirUniforms(device);
+    const env = new SkyEnv(device);
+    const look = SHADOW_LOOK[tier];
 
     const sun = new Entity('aw-sky-sun');
     sun.addComponent('light', {
         type: 'directional',
         color: new Color(1, 1, 1),
         intensity: 1,
-        castShadows: false,
+        castShadows: true,
+        shadowType: look.type,
+        shadowResolution: look.resolution,
+        numCascades: look.cascades,
+        cascadeDistribution: look.distribution,
+        shadowDistance: look.nearReach,
+        shadowBias: look.bias,
+        normalOffsetBias: look.normalBias,
         layers: [LAYERID_WORLD, ...layerIds]
     });
+    sun.light!.cascadeBlend = look.blend;
     sun.enabled = false;
     app.root.addChild(sun);
+    let atlasSet = false;
 
     const colour = new Color();
-    // The light map's strength is the engine's skyboxIntensity. Its setter also marks every material's shader for
+    // The light atlas's strength is the engine's skyboxIntensity. Its setter also marks every material's shader for
     // a fresh look-up (Scene._resetSkyMesh sets updateShaders), which costs every frame of a glide; the value
     // itself is read each frame into a uniform, so the sky writes the field the setter writes (PlayCanvas 2.24.0,
     // pinned: Scene._skyboxIntensity) and falls back to the setter only if that field isn't there.
@@ -93,34 +100,41 @@ export async function createSkyLight(app: AppBase, camera: CameraComponent, laye
 
     return {
         sun,
-        apply(d) {
+        env,
+        apply(l, eye, island, dt) {
             sun.enabled = true;
-            const l = sun.light!;
+            const li = sun.light!;
             // the light shines along -toSun: turn the entity's -Y (a directional light's direction) onto it
-            const [x, y, z] = d.toSun;
+            const [x, y, z] = l.toSun;
             const pitch = (Math.acos(Math.max(-1, Math.min(1, y))) * 180) / Math.PI;
             const yaw = (Math.atan2(x, z) * 180) / Math.PI;
             sun.setEulerAngles(0, 0, 0);
             sun.rotateLocal(0, yaw, 0);
             sun.rotateLocal(pitch, 0, 0);
-            l.color = engineColour(d.sunColour, colour);
-            l.intensity = d.sunIntensity;
-            writeEnv(d.envIntensity);
-            engineColour(d.haze, scene.fog.color);
-            scene.fog.density = d.hazeDensity;
+            li.color = engineColour(l.sunColour, colour);
+            li.intensity = l.sunIntensity;
+            // the shadows reach over the whole island from afar, and crowd near the camera in the town
+            const fromMiddle = Math.hypot(eye.x - island.x, eye.z - island.z) + Math.max(0, eye.y - 20) * 0.6;
+            li.shadowDistance = Math.max(look.nearReach, Math.min(900, fromMiddle + island.radius * 1.1));
+            air.write(l);
+            env.update(l, dt);
+            if (!atlasSet) {
+                scene.envAtlas = env.shown;
+                atlasSet = true;
+            }
+            writeEnv(l.envIntensity);
         },
         off() {
             sun.enabled = false;
-            scene.fog.density = 0;
+            air.clear();
         },
         remake() {
-            makeAtlas();
+            env.invalidate();
         },
         destroy() {
             sun.destroy();
-            if (scene.envAtlas === atlas) scene.envAtlas = null;
-            source?.destroy();
-            atlas?.destroy();
+            if (scene.envAtlas === env.shown) scene.envAtlas = null;
+            env.destroy();
         }
     };
 }

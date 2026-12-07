@@ -24,7 +24,9 @@ import { fallColumn } from '../../core/sky/layout.ts';
 import { SkyModel, type SkyModelOptions, type SkyState, type SkyTier } from '../../core/sky/model.ts';
 import type { ShellStage } from '../../game/shell.ts';
 import { createSkyLight, type SkyLight } from './light.ts';
-import { CloudSea, Dome, FarIslands, SEA_LOOK, Threads } from './parts.ts';
+import { airAt, DAWN_AIR, DAY_AIR, type AirLight, type AirRecord } from './look.ts';
+import { createSkyTone, type SkyTone } from './tone.ts';
+import { CloudSea, Dome, FarIslands, SEA_LOOK, Threads, type AirFrame } from './parts.ts';
 
 /** The library's built far islands, copied in with `library use aw-world-far-islands`. */
 const FAR_ISLANDS_URL = new URL('../../../library/aw-world-far-islands/far-islands.glb', import.meta.url).href;
@@ -36,6 +38,8 @@ export interface SkyOptions extends SkyModelOptions {
     readonly tier: SkyTier;
     /** Load the library's four built far islands (default true). */
     readonly builtIslands?: boolean;
+    /** Draw through the sky's camera frame (tone curve, grade, multisampling, bloom; default true). */
+    readonly frame?: boolean;
     readonly onError?: (message: string) => void;
 }
 
@@ -46,6 +50,10 @@ export interface Sky {
     readonly root: Entity;
     /** The sun: one directional light, written by the sky every frame it shows. */
     readonly sun: Entity;
+    /** The sky's own light on everything (its bake into the engine's light atlas). */
+    readonly light: SkyLight;
+    /** The picture's finish (null when made without the camera frame). */
+    readonly tone: SkyTone | null;
     /** Every material the sky draws with, for the warm-up behind the loading cover. */
     readonly materials: readonly Material[];
     show(): void;
@@ -70,6 +78,11 @@ export interface Sky {
     useThreadShape(shape: ThreadShape): void;
     setThreadLook(look: Partial<ThreadGlow>): void;
     state(): SkyState & { readonly shown: boolean; readonly builtIslands: boolean };
+    /** The light and air being drawn now (the look at the current time of day). */
+    air(): AirLight;
+    /** The two looks the time of day glides between (src/world/sky/look.ts; for tuning and checks). */
+    setLooks(dawn: AirRecord, day: AirRecord): void;
+    looks(): { readonly dawn: AirRecord; readonly day: AirRecord };
     destroy(): void;
 }
 
@@ -109,7 +122,8 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
     // the one camera draws the sky's layer, and never the engine's own skybox (the light map isn't a sky to see)
     camera.layers = [...camera.layers.filter((id) => id !== LAYERID_SKYBOX && id !== layer.id), layer.id];
 
-    const light: SkyLight = await createSkyLight(app, camera, [layer.id]);
+    const light: SkyLight = createSkyLight(app, camera, [layer.id], options.tier);
+    const tone: SkyTone | null = options.frame === false ? null : createSkyTone(app, camera, options.tier);
     const dome = new Dome(device, layer.id, root);
     const sea = new CloudSea(device, SEA_LOOK[options.tier], layer.id, root);
     const col = model.fall ? fallColumn(model.fall) : null;
@@ -125,11 +139,22 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
 
     let shown = false;
     let farClipBefore = camera.farClip;
+    let dawnLook: AirRecord = DAWN_AIR;
+    let dayLook: AirRecord = DAY_AIR;
+    let lastMs: number | null = null;
+    let current: AirLight = airAt(model.timeOfDayAt(clock.now), dawnLook, dayLook);
+    const island = { x: model.haven.at[0], z: model.haven.at[2], radius: model.haven.across / 2 };
     const draw = (): void => {
         if (!shown) return;
-        const f = model.frame(clock.now);
+        const f0 = model.frame(clock.now);
+        // the light and air: the look (src/world/sky/look.ts) at the model's time of day, in place of its placeholder
+        current = airAt(f0.timeOfDay, dawnLook, dayLook);
+        const f: AirFrame = { ...f0, light: current };
         const eye = stage.camera.getPosition();
-        light.apply(f.light);
+        const dt = lastMs === null ? 0 : Math.max(0, (clock.now - lastMs) / 1000);
+        lastMs = clock.now;
+        light.apply(current, eye, island, dt);
+        tone?.apply(current);
         dome.update(f);
         sea.update(f, eye.x, eye.z);
         islands.update(f);
@@ -146,7 +171,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
     const now = (): number => clock.now;
 
     return {
-        model, layer, root, sun: light.sun, materials,
+        model, layer, root, sun: light.sun, light, tone, materials,
         show() {
             if (shown) return;
             shown = true;
@@ -176,10 +201,19 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
         useThreadShape: (shape) => { threads.shape = shape; },
         setThreadLook: (look) => { threads.look = { ...threads.look, ...look }; },
         state: () => ({ ...model.state(now()), shown, builtIslands: islands.builtLoaded() }),
+        air: () => current,
+        setLooks(dawn, day) {
+            dawnLook = dawn;
+            dayLook = day;
+            light.env.invalidate();
+            draw();
+        },
+        looks: () => ({ dawn: dawnLook, day: dayLook }),
         destroy() {
             app.off('prerender', draw);
             stopRestore();
             root.destroy();
+            tone?.destroy();
             light.destroy();
         }
     };

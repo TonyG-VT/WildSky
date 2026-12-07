@@ -57,10 +57,6 @@ fn awNoised(p: vec2f) -> vec3f {
     let k4 = a - b - c + d;
     return vec3f(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * (vec2f(k1, k2) + k4 * u.yx));
 }
-fn awHaze(world: vec3f, eye: vec3f, density: f32) -> f32 {
-    let d = length(world - eye) * density;
-    return 1.0 - exp(-d * d);
-}
 `;
 
 /** Shader sources for one material, both languages. */
@@ -135,30 +131,57 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     fragmentWGSL: /* wgsl */ `
 #include "tonemappingPS"
 #include "gammaPS"
-uniform aw_toSun: vec3f;
-uniform aw_zenith: vec3f;
-uniform aw_horizon: vec3f;
-uniform aw_below: vec3f;
-uniform aw_horizonGlow: vec3f;
-uniform aw_sunGlow: vec3f;
+#include "awAirPS"
+uniform view_position: vec3f;
 uniform aw_sunDisc: vec3f;
 uniform aw_sunShape: vec4f;
+uniform aw_cloudSky: vec4f;
+uniform aw_cloudSkyShade: vec4f;
+uniform aw_cloudSkyFlow: vec4f;
 varying vDir: vec3f;
 ${HASH_WGSL}
+fn awFbm5(p: vec2f) -> f32 {
+    var a = 0.5;
+    var s = 0.0;
+    var q = p;
+    for (var i = 0; i < 5; i = i + 1) {
+        s = s + a * awNoised(q).x;
+        q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q;
+        a = a * 0.5;
+    }
+    return s / 0.96875;
+}
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var output: FragmentOutput;
     let d = normalize(input.vDir);
-    let h = d.y;
-    var sky = mix(uniform.aw_horizon, uniform.aw_zenith, pow(clamp(h, 0.0, 1.0), 0.55));
-    sky = mix(sky, uniform.aw_below, 1.0 - smoothstep(-0.06, 0.0, h));
-    let dh = normalize(d.xz + vec2f(1e-5, 0.0));
-    let sh = normalize(uniform.aw_toSun.xz + vec2f(1e-5, 0.0));
-    let side = max(dot(dh, sh), 0.0);
-    sky = sky + uniform.aw_horizonGlow * (exp(-abs(h) * 7.0) * side * side * side);
-    let cs = dot(d, uniform.aw_toSun);
-    sky = sky + uniform.aw_sunGlow * pow(max(cs, 0.0), uniform.aw_sunShape.x);
+    var sky = awSky(d);
+    let cs = dot(d, uniform.aw_airSunDir.xyz);
     sky = sky + uniform.aw_sunDisc * smoothstep(uniform.aw_sunShape.z, uniform.aw_sunShape.y, cs);
+    // the clouds in the sky (the frames' cumulus): one layer high over the island, seen from below. Low ones show
+    // their sunlit sides, high ones their shaded bases; the edges toward the sun glow; far ones melt into the air.
+    let above = uniform.aw_cloudSkyShade.w - uniform.view_position.y;
+    // where the line of sight meets the layer (worked out for every pixel, so the slope below is taken in uniform
+    // control flow, as WGSL asks; pixels looking down use a far stand-in and are left out after)
+    let t = max(above, 1.0) / max(d.y, 0.004);
+    let p = (uniform.view_position.xz + d.xz * t + uniform.aw_cloudSkyFlow.xy) / 720.0;
+    let foot = max(length(fwidth(p)), 1e-5);
+    if (d.y > 0.004 && uniform.aw_cloudSky.w > 0.0 && above > 0.0) {
+        let warp = vec2f(awNoised(p * 0.35 + vec2f(3.1, 7.7)).x, awNoised(p * 0.35 + vec2f(9.4, 1.3)).x) - vec2f(0.5);
+        let q = p + warp * 0.9;
+        let n = awFbm5(q);
+        let cover = uniform.aw_cloudSky.w;
+        let soft = 0.05 + min(foot * 2.0, 0.3);
+        let body = smoothstep(1.0 - cover - soft * 0.4, 1.0 - cover + 0.2 + soft, n);
+        let sunFlat = uniform.aw_airSunDir.xz / max(length(uniform.aw_airSunDir.xz), 1e-4);
+        let toward = awFbm5(q + sunFlat * 0.08);
+        let lit = clamp(0.5 + (n - toward) * 5.0, 0.0, 1.0);
+        let side = 1.0 - smoothstep(0.02, 0.4, d.y);
+        var c = mix(uniform.aw_cloudSkyShade.rgb, uniform.aw_cloudSky.rgb, clamp(lit * 0.7 + side * 0.4, 0.0, 1.0));
+        c = c + uniform.aw_airSunGlow.rgb * (pow(max(cs, 0.0), 6.0) * (1.0 - body) * 1.5);
+        let far = exp(-t / 16000.0) * smoothstep(0.004, 0.05, d.y);
+        sky = mix(sky, c, body * far);
+    }
     var col = gammaCorrectOutput(toneMap(sky));
     col = col + vec3f((awHash12(pcPosition.xy) - 0.5) / 255.0);
     output.color = vec4f(col, 1.0);
@@ -284,13 +307,12 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
         fragmentWGSL: /* wgsl */ `
 #include "tonemappingPS"
 #include "gammaPS"
+#include "awAirPS"
 uniform view_position: vec3f;
-uniform aw_toSun: vec3f;
-uniform aw_sunLight: vec3f;
 uniform aw_cloudLit: vec3f;
 uniform aw_cloudShade: vec3f;
-uniform aw_skyLight: vec3f;
-uniform aw_air: vec4f;
+uniform aw_cloudDeep: vec3f;
+uniform aw_cloudRim: vec3f;
 uniform aw_flow: vec4f;
 uniform aw_shell: vec4f;
 uniform aw_seaShape: vec4f;
@@ -302,6 +324,34 @@ fn awChurn(wp: vec2f, f: vec4f) -> f32 {
     let d = length(wp - f.xy) / max(f.z, 0.001);
     return step(0.001, f.z) * f.w * (1.0 - smoothstep(0.0, 1.0, d));
 }
+// one size of round puffs (cellular: each cell holds one puff, a sphere's cap): x its height, yz the height's
+// slope, w how far from the nearest puff's middle (0 middle, 1 its edge, over 1 between puffs)
+fn awPuffs(p: vec2f, size: f32) -> vec4f {
+    let i = floor(p);
+    let f = p - i;
+    var best = 9.0;
+    var bw = vec2f(0.0);
+    var br = 1.0;
+    for (var y = -1; y <= 1; y = y + 1) {
+        for (var x = -1; x <= 1; x = x + 1) {
+            let g = vec2f(f32(x), f32(y));
+            let c = i + g;
+            let o = vec2f(awHash12(c), awHash12(c + vec2f(17.31, 9.17))) * 0.76 + vec2f(0.12);
+            let r = size * (0.74 + 0.4 * awHash12(c + vec2f(3.71, 41.2)));
+            let w = f - (g + o);
+            let dd = length(w) / r;
+            if (dd < best) {
+                best = dd;
+                bw = w;
+                br = r;
+            }
+        }
+    }
+    let z2 = max(1.0 - best * best, 0.0);
+    let z = sqrt(z2) * br;
+    let slope = -bw / max(z, 0.14 * br);
+    return vec4f(z, slope * step(best, 1.0), best);
+}
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var output: FragmentOutput;
@@ -309,51 +359,44 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var p = (wp - uniform.aw_flow.xy) / uniform.aw_seaShape.x;
     let foot = max(length(fwidth(p)), 1e-5);
     let t = uniform.aw_flow.z;
-    let warp = vec2f(awNoised(p * 0.43 + vec2f(t * 0.003, 1.7)).x, awNoised(p * 0.43 + vec2f(4.3, -t * 0.0025)).x) - vec2f(0.5);
-    p = p + warp * 0.75;
-    var amp = 0.5;
-    var freq = 1.0;
-    var sum = 0.0;
-    var norm = 0.0;
-    var grad = vec2f(0.0);
-    var q = p;
-    let m = mat2x2f(1.7, 1.1, -1.1, 1.7);
-    var acc = mat2x2f(1.0, 0.0, 0.0, 1.0);
-    for (var i = 0; i < ${o}; i = i + 1) {
-        let keep = 1.0 - smoothstep(0.18, 0.45, foot * freq);
-        let n = awNoised(q);
-        sum = sum + amp * keep * n.x + amp * (1.0 - keep) * 0.5;
-        grad = grad + amp * keep * (n.yz * acc);
-        norm = norm + amp;
-        q = m * q;
-        acc = m * acc;
-        freq = freq * 2.02;
-        amp = amp * 0.52;
-    }
-    let f = sum / norm;
-    var g = grad / norm;
-    var h = smoothstep(0.28, 0.78, f);
-    let dh = 6.0 * h * (1.0 - h) / 0.5;
-    g = g * dh;
+    // rolling masses: a slow warp, and where the big puffs gather
+    let warp = vec2f(awNoised(p * 0.31 + vec2f(t * 0.002, 1.7)).x, awNoised(p * 0.31 + vec2f(4.3, -t * 0.0017)).x) - vec2f(0.5);
+    p = p + warp * 1.1;
+    let mass = smoothstep(0.2, 0.8, awNoised(p * 0.21 + vec2f(7.0, 3.0)).x);
+    // three sizes of puff, each fading out before it gets finer than a few pixels (no far shimmer)
+    let k1 = 1.0 - smoothstep(0.1, 0.3, foot * 3.1);
+    let k2 = 1.0 - smoothstep(0.1, 0.3, foot * 9.7);
+    let A = awPuffs(p, 0.82 + 0.3 * mass);
+    let B = awPuffs(p * 3.1 + vec2f(5.2, 1.3), 0.95);
+    let C = awPuffs(p * 9.7 + vec2f(2.7, 8.1), 0.95);
+    let ampA = 0.55 + 0.45 * mass;
+    var h = A.x * ampA + B.x / 3.1 * 0.9 * k1 + C.x / 9.7 * 0.8 * k2;
+    let g = A.yz * ampA + B.yz * (0.9 * k1) + C.yz * (0.8 * k2);
     let churn = max(awChurn(wp, uniform.aw_fall0), awChurn(wp, uniform.aw_fall1));
     let roll = awNoised(p * 3.3 + vec2f(t * 0.55, -t * 0.4)).x;
-    h = clamp(h + churn * (0.35 + 0.3 * roll), 0.0, 1.4);
-    let slope = uniform.aw_seaShape.y / uniform.aw_seaShape.x;
-    let n = normalize(vec3f(-g.x * slope, 1.0, -g.y * slope));
-    let ndl = dot(n, uniform.aw_toSun);
-    let lit = clamp((ndl + 0.3) / 1.3, 0.0, 1.0);
-    let hollow = mix(0.42, 1.0, smoothstep(0.02, 0.9, h));
-    var col = mix(uniform.aw_cloudShade, uniform.aw_cloudLit, vec3f(lit * hollow)) + uniform.aw_skyLight * ((1.0 - hollow) * 0.25) + vec3f(uniform.aw_shell.y * 0.05);
+    h = h + churn * (0.35 + 0.3 * roll);
+    let n = normalize(vec3f(-g.x * 0.8, 1.0, -g.y * 0.8));
+    let L = uniform.aw_airSunDir.xyz;
+    let ndl = dot(n, L);
+    let w = clamp((ndl + 0.42) / 1.42, 0.0, 1.0);
+    let litK = w * w * (3.0 - 2.0 * w);
+    let hn = clamp(h / 1.25, 0.0, 1.0);
+    let ao = mix(0.35, 1.0, smoothstep(0.02, 0.7, hn));
+    var col = mix(uniform.aw_cloudShade, uniform.aw_cloudLit, vec3f(litK));
+    col = mix(uniform.aw_cloudDeep, col, vec3f(ao));
+    col = col + uniform.aw_airZenith.rgb * (0.06 * max(n.y, 0.0));
     let v = normalize(input.vWorld - uniform.view_position);
-    let toward = pow(max(dot(v, uniform.aw_toSun), 0.0), 8.0);
-    col = col + uniform.aw_sunLight * (toward * (1.0 - h) * 0.3);
+    let toward = pow(max(dot(v, L), 0.0), 5.0);
+    let rim = smoothstep(0.72, 1.0, A.w) + smoothstep(0.7, 1.0, B.w) * 0.5 * k1;
+    col = col + uniform.aw_cloudRim * (toward * min(rim, 1.0) * 0.55);
     col = mix(col, uniform.aw_cloudLit * 1.05, vec3f(churn * 0.55));
-    let shellCut = smoothstep(uniform.aw_shell.z - 0.09, uniform.aw_shell.z + 0.09, h + churn * 0.25);
+    let shellCut = smoothstep(uniform.aw_shell.z - 0.08, uniform.aw_shell.z + 0.08, hn + churn * 0.25);
     let shellReach = 1.0 - smoothstep(uniform.aw_seaShape.w * 0.4, uniform.aw_seaShape.w, length(input.vWorld - uniform.view_position));
     let alpha = mix(1.0, shellCut * shellReach, step(0.5, uniform.aw_shell.x));
-    let air = awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w);
-    let rim = smoothstep(uniform.aw_seaShape.z * 0.6, uniform.aw_seaShape.z, length(wp - uniform.view_position.xz));
-    col = mix(col, uniform.aw_air.rgb, vec3f(max(air, rim)));
+    // the air: thick near the sea, so the far sea melts into the sky's own colour at the horizon (no seam)
+    col = mix(col, awHazeColour(input.vWorld - uniform.view_position), vec3f(awHazeAmount(uniform.view_position, input.vWorld)));
+    let edge = smoothstep(uniform.aw_seaShape.z * 0.55, uniform.aw_seaShape.z, length(wp - uniform.view_position.xz));
+    col = mix(col, awSky(normalize(vec3f(v.x, -0.01, v.z))), vec3f(edge));
     output.color = vec4f(gammaCorrectOutput(toneMap(col)), alpha);
     return output;
 }`
@@ -464,6 +507,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     fragmentWGSL: /* wgsl */ `
 #include "tonemappingPS"
 #include "gammaPS"
+#include "awAirPS"
 uniform view_position: vec3f;
 uniform aw_core: vec3f;
 uniform aw_halo: vec3f;
@@ -482,7 +526,7 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let hr = d / max(input.vAcross.z, 1.0);
     let halo = exp(-hr * hr * 3.0) * (1.0 - smoothstep(0.85, 1.0, hr));
     let near = length(input.vWorld - uniform.view_position);
-    let clear = (1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w)) * smoothstep(2.0, 8.0, near);
+    let clear = (1.0 - awHazeAmount(uniform.view_position, input.vWorld)) * smoothstep(2.0, 8.0, near);
     let glow = (uniform.aw_core * core + uniform.aw_halo * halo) * (input.vLight * clear);
     let dark = (1.0 - input.vLight) * core * 0.85 * clear;
     let col = gammaCorrectOutput(toneMap(glow)) + uniform.aw_dark * dark;
@@ -591,6 +635,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
         fragmentWGSL: /* wgsl */ `
 #include "tonemappingPS"
 #include "gammaPS"
+#include "awAirPS"
 uniform view_position: vec3f;
 uniform aw_colour: vec3f;
 uniform aw_shade: vec3f;
@@ -604,7 +649,7 @@ ${HASH_WGSL}
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var output: FragmentOutput;
     let r2 = dot(input.vCorner, input.vCorner);
-    let clear = 1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w);
+    let clear = 1.0 - awHazeAmount(uniform.view_position, input.vWorld);
 ${glow ? `
     let a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
     let col = gammaCorrectOutput(toneMap(uniform.aw_colour * (a * input.vShow.x * clear)));
@@ -614,7 +659,7 @@ ${glow ? `
     let body = (1.0 - smoothstep(0.15, 1.0, r2)) * smoothstep(0.32, 0.72, n + 0.28 * (1.0 - r2));
     let a = body * input.vShow.x * uniform.aw_card.z;
     let lit = mix(uniform.aw_shade, uniform.aw_colour, vec3f(clamp(0.35 + 0.65 * (input.vCorner.y * 0.5 + 0.5), 0.0, 1.0)));
-    let col = mix(lit, uniform.aw_air.rgb, vec3f(1.0 - clear));
+    let col = mix(lit, awHazeColour(input.vWorld - uniform.view_position), vec3f(1.0 - clear));
     output.color = vec4f(gammaCorrectOutput(toneMap(col)) * a, a);`}
     return output;
 }`
@@ -678,6 +723,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     fragmentWGSL: /* wgsl */ `
 #include "tonemappingPS"
 #include "gammaPS"
+#include "awAirPS"
 uniform view_position: vec3f;
 uniform aw_colour: vec3f;
 uniform aw_air: vec4f;
@@ -691,7 +737,7 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let across = 1.0 - smoothstep(0.25, 0.5, abs(input.vUv.x - 0.5));
     let streak = awNoised(vec2f(input.vUv.x * 18.0, input.vUv.y * 6.0 - uniform.aw_flow.z * 1.6)).x;
     let a = across * (0.45 + 0.4 * streak) * (1.0 - smoothstep(0.85, 1.0, input.vUv.y) * 0.6);
-    let col = mix(uniform.aw_colour, uniform.aw_air.rgb, vec3f(awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w)));
+    let col = mix(uniform.aw_colour, awHazeColour(input.vWorld - uniform.view_position), vec3f(awHazeAmount(uniform.view_position, input.vWorld)));
     output.color = vec4f(gammaCorrectOutput(toneMap(col)) * a, a);
     return output;
 }`

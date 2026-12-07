@@ -145,12 +145,13 @@ fn awRipple(root: vec2f) -> vec3f {
     if (best.w > info.y) { return vec3f(0.0); }
     let d = best.x - info.x;
     let ahead = select(1.0, 1.0 - min(1.0, d / 0.35), d > 0.0);
-    let wake = select(1.0, exp(d / 1.6), d < 0.0);
+    let wake = select(1.0, exp(d / 1.2) * cos(d * 1.9), d < 0.0);
     let edge = 1.0 - clamp((abs(best.y) - info.y * 0.55) / (info.y * 0.45), 0.0, 1.0);
     let band = max(ahead, 0.0) * wake * edge * edge * (3.0 - 2.0 * edge) * info.z;
     let fwd = vec2f(cos(best.z), sin(best.z));
     let outward = vec2f(-fwd.y, fwd.x) * sign(best.y + 0.0001);
     let push = normalize(fwd + outward * 0.45 * clamp(abs(best.y) / info.y, 0.0, 1.0)) * band;
+    // the crest's glint (blades bowing forward show their light side) and, negative, the trough behind it
     return vec3f(push, band);
 }
 // A point up the blade's centre line, for a bend angle and a blade length: (along the bend, up). The bend grows
@@ -241,28 +242,38 @@ const endVS = /* wgsl */ `
     var awCurveV = awLeanDir * awLeanK + awWindV * (uniform.aw_bend.x * 0.35 * awGive);
     var awTiltV = awWindV * (uniform.aw_bend.x * awGive);
     awTiltV = awTiltV + (awWindDir * awSway * 0.5 + awAcross * awFlut * 0.35) * uniform.aw_bend.w * (0.35 + awWindS) * awGive;
+    // the island's own gusts lean a blade at most about 40 degrees; only a jolt (wind over about 1.5) lays it lower
     let awTiltL0 = length(awTiltV);
-    awTiltV = awTiltV * (min(awTiltL0, 0.75) / max(awTiltL0, 0.0001));
+    let awTiltMax = mix(0.72, 1.25, smoothstep(1.1, 2.0, awWindS));
+    awTiltV = awTiltV * (min(awTiltL0, awTiltMax) / max(awTiltL0, 0.0001));
 
     // the trails (characters, the barrel, a Gearling): pressed blades lie over the way they were pushed
     var awGlint = 0.0;
+    var awPressed = 0.0;
     let awBox = uniform.aw_trailBox;
     if (awRoot2.x > awBox.x && awRoot2.x < awBox.z && awRoot2.y > awBox.y && awRoot2.y < awBox.w) {
         let awTr = textureSampleLevel(aw_trails, aw_trailsSampler, awRoot2 * uniform.aw_trailScale.x, 0.0);
         let awPress = awTr.xy * 2.0 - 1.0;
-        let awSt = clamp(awTr.z, 0.0, 1.0);
+        // a ragged edge: some blades at the edge of a pressed patch stand a little more, some lie a little more
+        let awSt0 = clamp(awTr.z, 0.0, 1.0);
+        let awSt = smoothstep(0.0, 1.0, clamp(awSt0 + (awH3 - 0.5) * 0.45 * awSt0 * (1.0 - awSt0) * 4.0, 0.0, 1.0));
         if (awSt > 0.003) {
             let awPl = length(awPress);
-            let awPd = select(awWindDir, awPress / max(awPl, 0.0001), awPl > 0.0001);
-            awTiltV = mix(awTiltV, awPd * uniform.aw_bend.y, awSt);
+            let awPd0 = select(awWindDir, awPress / max(awPl, 0.0001), awPl > 0.0001);
+            // each blade falls a little its own way and lies a little more or less flat, so a pressed patch is
+            // a tangle, not a perfect star
+            let awTwist = (awH1 - 0.5) * 1.3;
+            let awPd = vec2f(awPd0.x * cos(awTwist) - awPd0.y * sin(awTwist), awPd0.x * sin(awTwist) + awPd0.y * cos(awTwist));
+            awTiltV = mix(awTiltV, awPd * (uniform.aw_bend.y * (0.78 + 0.3 * awH2)), awSt);
             awCurveV = mix(awCurveV, awPd * max(length(awCurveV), 0.9), awSt);
-            awGlint = awGlint + awSt * 0.25;
+            awGlint = awGlint + awSt * 0.5;
+            awPressed = awSt;
         }
     }
     // the ripple toward a goal: a lean along its way
     let awRip = awRipple(awRoot2);
     awTiltV = awTiltV + awRip.xy * (uniform.aw_bend.z * awGive);
-    awGlint = awGlint + awRip.z;
+    awGlint = awGlint + max(awRip.z, 0.0);
 
     // the foot's lean: the ground's up tipped over toward the tilt
     let awTiltL = min(length(awTiltV), 1.35);
@@ -340,10 +351,13 @@ const endVS = /* wgsl */ `
             awCol = mix(uniform.aw_colBase * 1.2, uniform.aw_colSeed * mix(0.85, 1.15, awH3), awHeadC);
         }
         // the heart of a tuft and the bottom of the long grass sit in the shade of the blades round them
-        let awShade = select(mix(0.45, 1.0, smoothstep(0.0, 0.5, awT)), mix(0.26, 1.0, smoothstep(0.0, 0.7, awT)), awTall);
+        // (a blade pressed flat lies in the open, so it loses most of that shade)
+        let awShade0 = select(mix(0.45, 1.0, smoothstep(0.0, 0.5, awT)), mix(0.26, 1.0, smoothstep(0.0, 0.7, awT)), awTall);
+        let awShade = mix(awShade0, max(awShade0, 0.8), awPressed);
         awCol = mix(uniform.aw_colRoot, awCol, awShade);
-        // pressed or rippling blades show their lighter side
-        awCol = awCol * (1.0 + clamp(awGlint, 0.0, 1.0) * 0.6 * smoothstep(0.15, 0.7, awT));
+        // pressed blades show their lighter side, and the ripple's crest catches the light along its blades
+        awCol = awCol * (1.0 + clamp(awGlint - awRip.z, 0.0, 1.0) * 0.6 * smoothstep(0.15, 0.7, awT));
+        awCol = awCol * (1.0 + clamp(awRip.z, 0.0, 1.0) * 2.0 * smoothstep(0.1, 0.6, awT)) * (1.0 - clamp(-awRip.z, 0.0, 1.0) * 0.8);
         output.vVertexColor = vec4f(awCol, awT);
     #endif
 }

@@ -19,11 +19,11 @@ export interface XZ {
 }
 
 export interface RippleOptions {
-    /** Metres a second (default 8). */
+    /** Metres a second (default 6.5: slow enough for a child's eye to follow it; the M1 kit tried about 8). */
     readonly speed?: number;
     /** The longest it runs, metres (default 30). */
     readonly maxLength?: number;
-    /** The band's width, metres (default 2). */
+    /** The band's width, metres (default 3: wide enough to show on both sides of the child seen from behind). */
     readonly width?: number;
     /** How far from the child it starts, metres (default 0.8: just in front of them). */
     readonly startGap?: number;
@@ -79,9 +79,9 @@ export function simplifyPath(path: readonly XZ[], most = RIPPLE_POINTS): XZ[] {
  * longest length, starting a little in front of the child and stopping a little short of the goal.
  */
 export function planRipple(path: readonly XZ[], now: number, options: RippleOptions = {}): Ripple {
-    const speed = options.speed ?? 8;
+    const speed = options.speed ?? 6.5;
     const maxLength = options.maxLength ?? 30;
-    const halfWidth = (options.width ?? 2) / 2;
+    const halfWidth = (options.width ?? 3) / 2;
     const startGap = options.startGap ?? 0.8;
     const endGap = options.endGap ?? 0.4;
     if (path.length < 2) throw new Error('ripple: a path needs at least two points');
@@ -123,7 +123,7 @@ export function planRipple(path: readonly XZ[], now: number, options: RippleOpti
         points[i * 3 + 2] = s;
     }
     const arrive = now + s / speed;
-    return { points, count: pts.length, length: s, speed, halfWidth, start: now, arrive, end: arrive + 0.9 };
+    return { points, count: pts.length, length: s, speed, halfWidth, start: now, arrive, end: arrive + 1.2 };
 }
 
 /** Where the front is and how strongly the ripple shows at game time `now`. */
@@ -138,14 +138,15 @@ export function rippleAt(r: Ripple, now: number): RippleState {
 }
 
 /**
- * How strongly the ripple bends a blade at a point along and across its path (the shader's awRippleBand):
- * a sharp front that the blade meets about 0.35 m ahead of it, a fading wake about 1.6 m behind, and a soft
- * edge at the band's sides. `along` is the blade's distance along the path, `across` its distance from it.
+ * How strongly the ripple bends a blade at a point along and across its path (the shader's awRipple): a wave
+ * whose crest the blade meets about 0.35 m ahead of it, then swings a little back behind the crest and settles
+ * over about 2 m, with a soft edge at the band's sides. `along` is the blade's distance along the path, `across`
+ * its distance from it. Negative values lean the blade back toward the child.
  */
 export function rippleBand(along: number, across: number, front: number, halfWidth: number): number {
     const d = along - front;
     const ahead = d > 0 ? 1 - Math.min(1, d / 0.35) : 1;
-    const wake = d < 0 ? Math.exp(d / 1.6) : 1;
+    const wake = d < 0 ? Math.exp(d / 1.2) * Math.cos(d * 1.9) : 1;
     const edge = 1 - Math.min(1, Math.max(0, (Math.abs(across) - halfWidth * 0.55) / (halfWidth * 0.45)));
     const e = edge * edge * (3 - 2 * edge);
     return Math.max(0, ahead) * wake * e;

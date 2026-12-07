@@ -36,7 +36,7 @@ lit by the shared day sky and its sun (aw-env-sky@1.0.0), with the four long-gra
 | W2 | No long rolling waves | the streaks are longer along the wind than across it (Node: wind.test) |
 | W3 | The windmill's jolt | at the jolt's peak the long grass's silhouette seen from the side is at least 35% lower than the calm grass at the same moment, and it rises back within 5 s after |
 | T1 | Trails (F2) | after the child walks through the long grass, the trail is pressed at least 0.5 two seconds after the child passed and gone within 20 s, rising smoothly (Node and in the page) |
-| R1 | The ripple | its front runs from the child toward the goal at 8 m/s (within 0.5) and reaches within 1 m of a goal under 30 m away; seen from the follow camera, the pixels it changes move toward the goal |
+| R1 | The ripple | its front runs from the child toward the goal at a steady speed (planned 8 m/s from the kit; set to 6.5 after the first film, see RESULTS) and reaches within 1 m of a goal under 30 m away; seen from the follow camera, the pixels it changes move toward the goal |
 | P1 | Cost | the grass's GPU time in the long-grass view (uncapped Chromium, grass on minus grass off): high tier at most 2.5 ms at 1920 x 1080; low tier at most 1.0 ms at 1280 x 720 |
 | P2 | Frame time | a 20 s capped walk through the long grass, high tier: 95% of frames under 17 ms and 99% under 20 ms (rerun once if `vm.loadavg` was over 8) |
 | P3 | Planting time | the whole island planted in at most 800 ms on the high tier |

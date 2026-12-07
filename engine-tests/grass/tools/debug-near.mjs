@@ -1,0 +1,11 @@
+import { openPage } from '../serve.mjs';
+const { browser, page } = await openPage({ query: '?still=1' });
+await page.evaluate(() => { __grass.setTime(40); __grass.stand(0.3, -15.2, 1.5, -17); __grass.part(1, 1.5, 2.5); });
+await page.evaluate(() => __grass.frames(2));
+await page.evaluate(() => { __grass.setTime(41); });
+await page.evaluate(() => __grass.frames(3));
+await page.screenshot({ path: '/Users/tony.guillaro/ai-runs/aetherwild-demo/shots/grass/found-wag-follow-camera.png' });
+await page.evaluate(() => { __grass.lookFrom([1.5, 3.2, -14.8], [1.5, 0, -17]); });
+await page.evaluate(() => __grass.frames(3));
+await page.screenshot({ path: '/Users/tony.guillaro/ai-runs/aetherwild-demo/shots/grass/found-wag-from-above.png' });
+await browser.close();

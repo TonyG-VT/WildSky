@@ -14,6 +14,7 @@ const ONLY = new Set(opt('only', 'hide,near,wind,jolt,trails,ripple,cost,frames,
 const TIERS = opt('tier', 'high,low').split(',');
 const EXTRA = opt('query', '');
 const QUICK = args.includes('--quick');
+const PART = Number(opt('part', '1.0'));
 const OUT = path.join(process.env.HOME, 'ai-runs/aetherwild-demo/grass');
 const SHOTS = path.join(process.env.HOME, 'ai-runs/aetherwild-demo/shots/grass');
 fs.mkdirSync(OUT, { recursive: true });
@@ -120,15 +121,15 @@ if (ONLY.has('near')) {
         const gearlings = await page.evaluate(() => __grass.gearlings);
         const rows = [];
         for (let i = 0; i < gearlings.length; i++) {
-            const view = approaches(gearlings[i], [1.5], [0])[0];
+            const view = approaches(gearlings[i], [2.0], [-30])[0];
             await page.evaluate(() => __grass.clearTrails());
             const before = await measureGearling(page, i, view, 40);
-            // it is found: it starts following, and the grass round it parts (grass.part)
-            await page.evaluate((ii) => { __grass.measureMode.set(null); __grass.setTime(40); __grass.part(ii, 0.55, 3); }, i);
+            // it is found: the grass opens round it (grass.part, as the Gearlings' code calls it when one starts
+            // to follow), seen a second later from the same spot
+            await page.evaluate(([ii, pr]) => { __grass.measureMode.set(null); __grass.setTime(40); __grass.part(ii, pr, 2.5); }, [i, PART]);
             await page.evaluate(() => __grass.frames(2));
-            await page.evaluate(() => { __grass.setTime(40.9); });
-            await page.evaluate(() => __grass.frames(2));
-            const after = await measureGearling(page, i, view, 40.9);
+            const viewAfter = view;
+            const after = await measureGearling(page, i, viewAfter, 41.0);
             await page.evaluate(() => __grass.measureMode.set(null));
             rows.push({
                 gearling: gearlings[i].name,
@@ -136,11 +137,11 @@ if (ONLY.has('near')) {
                 eyesAfter: after.bare.red > 0 ? +(after.grassy.red / after.bare.red).toFixed(3) : null,
                 eyesPixels: after.bare.red
             });
-            await page.evaluate(([vv]) => { __grass.setTime(40.9); __grass.stand(vv.child[0], vv.child[1], vv.target[0], vv.target[1]); }, [view]);
+            await page.evaluate(([vv]) => { __grass.setTime(41.0); __grass.stand(vv.child[0], vv.child[1], vv.target[0], vv.target[1]); }, [viewAfter]);
             await page.evaluate(() => __grass.frames(3));
             await page.screenshot({ path: path.join(SHOTS, `near-${tier}-${gearlings[i].name}.png`) });
         }
-        report.near[tier] = { load: load(), rows };
+        report.near[tier + (PART === 1 ? '' : `&part=${PART}`)] = { load: load(), partRadius: PART, rows };
         console.log('near', tier, JSON.stringify(rows));
         save();
         await browser.close();
@@ -174,3 +175,147 @@ if (ONLY.has('cost')) {
 
 console.log('load', load());
 save();
+
+// ------------------------------------------------------------------------------------------------ helpers for the moving checks
+async function shot(page) { return sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true }); }
+function meanDiff(a, b, y0 = 0, y1 = 1) {
+    const w = a.info.width, h = a.info.height;
+    let sum = 0, n = 0;
+    for (let y = Math.floor(h * y0); y < Math.floor(h * y1); y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 3; sum += Math.abs(a.data[o] - b.data[o]) + Math.abs(a.data[o + 1] - b.data[o + 1]) + Math.abs(a.data[o + 2] - b.data[o + 2]); n += 3; }
+    return sum / n;
+}
+/**
+ * How much grass stands above the camera's height: the camera looks straight across at 0.25 m, so the share of
+ * the picture's upper part (from 80 to 500 pixels above the horizon) that isn't sky is grass taller than that.
+ */
+function skyline(img) {
+    const { data, info } = img;
+    const horizon = Math.round(info.height / 2);
+    let grass = 0, n = 0;
+    for (let y = horizon - 500; y < horizon - 80; y++) {
+        for (let x = 0; x < info.width; x++) {
+            const o = (y * info.width + x) * 3; const r = data[o], b = data[o + 2];
+            if (!(b > r + 25 && b > 120)) grass++;
+            n++;
+        }
+    }
+    return (100 * grass) / n;
+}
+
+// ------------------------------------------------------------------------------------------------ wind (W1)
+if (ONLY.has('wind')) {
+    const { browser, page } = await openPage({ query: '?still=1' });
+    await page.evaluate(() => { __grass.stand(0, -11.5, 0.5, -20); });
+    const at = async (t) => { await page.evaluate((tt) => __grass.setTime(tt), t); await page.evaluate(() => __grass.frames(3)); return shot(page); };
+    const rows = [];
+    for (const t of [10, 15, 20.8, 27.2, 40]) {
+        const a = await at(t), b = await at(t + 0.5);
+        rows.push({ t, change: +meanDiff(a, b, 0.4, 1).toFixed(2), gust: await page.evaluate((tt) => __grass.windAt(0, -20), t) });
+    }
+    report.wind = { load: load(), what: 'mean change of the picture under its top 40% between two moments half a second apart (0-255 a channel)', rows };
+    console.log('wind', JSON.stringify(rows));
+    save();
+    await browser.close();
+}
+
+// ------------------------------------------------------------------------------------------------ jolt (W3)
+if (ONLY.has('jolt')) {
+    const { browser, page } = await openPage({ query: '?still=1' });
+    // from the side, at grass height, across the long grass, the sky behind
+    await page.evaluate(() => { __grass.lookFrom([12, 0.25, -20], [-12, 0.25, -20]); });
+    const at = async (t) => { await page.evaluate((tt) => __grass.setTime(tt), t); await page.evaluate(() => __grass.frames(3)); return shot(page); };
+    const t0 = 60;
+    const calm = skyline(await at(t0 + 2.6));
+    // the jolt sets off at t0 from 20 m away and reaches the field about 2.2 s later; peak about 2.6 s after it set off
+    await page.evaluate((tt) => { __grass.setTime(tt); __grass.jolt(20, -20, 1.5, 3); }, t0);
+    await page.evaluate(() => __grass.frames(2));
+    const peakImg = await at(t0 + 2.6);
+    const peak = skyline(peakImg);
+    await page.screenshot({ path: path.join(SHOTS, 'jolt-peak-side.png') });
+    const after = skyline(await at(t0 + 2.2 + 3 + 1.2 + 5));
+    await page.evaluate((tt) => { __grass.calm(); __grass.setTime(tt); }, t0 + 2.2 + 3 + 1.2 + 5);
+    await page.evaluate(() => __grass.frames(2));
+    const calmAfter = skyline(await shot(page));
+    await page.evaluate((tt) => __grass.setTime(tt), t0 + 2.6);
+    await page.evaluate(() => __grass.frames(3));
+    await page.screenshot({ path: path.join(SHOTS, 'jolt-calm-side.png') });
+    report.jolt = { load: load(), what: 'per cent of the view above the horizon (camera at 0.25 m looking across the long grass) that is grass', calm: +calm.toFixed(1), peak: +peak.toFixed(1), lower: +(1 - peak / calm).toFixed(3), fiveSecondsAfter: +after.toFixed(1), calmThen: +calmAfter.toFixed(1) };
+    console.log('jolt', JSON.stringify(report.jolt));
+    save();
+    await browser.close();
+}
+
+// ------------------------------------------------------------------------------------------------ trails (T1)
+if (ONLY.has('trails')) {
+    const { browser, page } = await openPage({ query: '' });
+    const path0 = [{ x: -3, z: -12.5 }, { x: -1, z: -17 }, { x: 1.5, z: -22 }];
+    const seconds = await page.evaluate((p) => __grass.walk(p, 1.2), path0);
+    // mid-walk, from the follow camera: the lane the child presses runs from the camera to the child
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: path.join(SHOTS, 'trail-walking-follow-camera.png') });
+    await page.waitForFunction(() => !__grass.walking(), null, { timeout: 60000 });
+    const tEnd = await page.evaluate(() => __grass.time());
+    // a spot passed about 2.5 s before the end, and one passed early
+    const spot = { x: 0.5, z: -20 }, early = { x: -2.6, z: -13.4 };
+    const samples = [];
+    for (const wait of [0, 2, 5, 10, 15, 20]) {
+        await page.evaluate((tt) => __grass.setTime(tt), tEnd + wait);
+        await page.evaluate(() => __grass.frames(2));
+        const s = await page.evaluate(([a, b]) => ({ late: __grass.sampleTrail(a.x, a.z), early: __grass.sampleTrail(b.x, b.z) }), [spot, early]);
+        samples.push({ afterEnd: wait, late: +s.late.strength.toFixed(3), early: +s.early.strength.toFixed(3) });
+        if (wait === 2) {
+            await page.evaluate(() => __grass.lookFrom([3.5, 3.2, -11.5], [-0.5, 0, -18]));
+            await page.evaluate(() => __grass.frames(3));
+            await page.screenshot({ path: path.join(SHOTS, 'trail-2s.png') });
+        }
+        if (wait === 20) {
+            await page.evaluate(() => __grass.frames(3));
+            await page.screenshot({ path: path.join(SHOTS, 'trail-20s.png') });
+        }
+    }
+    report.trails = { load: load(), walkSeconds: +seconds.toFixed(2), samples };
+    console.log('trails', JSON.stringify(report.trails));
+    save();
+    await browser.close();
+}
+
+// ------------------------------------------------------------------------------------------------ ripple (R1)
+if (ONLY.has('ripple')) {
+    const { browser, page } = await openPage({ query: '?still=1' });
+    const child = { x: 0, z: -9.5 }, goal = { x: 2, z: -21 };
+    await page.evaluate(([c, g]) => { __grass.setTime(50); __grass.stand(c.x, c.z, g.x, g.z); }, [child, goal]);
+    await page.evaluate(() => __grass.frames(3));
+    const plan = await page.evaluate(([c, g]) => __grass.ripple(c, g), [child, goal]);
+    const rows = [];
+    for (let k = 0; k <= 8; k++) {
+        const t = 50 + k * 0.25;
+        await page.evaluate((tt) => __grass.setTime(tt), t);
+        await page.evaluate(() => __grass.frames(2));
+        const withR = await shot(page);
+        const st = await page.evaluate(() => __grass.rippleNow());
+        // the same moment without the ripple: hide it by moving the clock past its end, then back
+        rows.push({ t: +(t - 50).toFixed(2), front: st ? +st.front.toFixed(2) : null, strength: st ? +st.strength.toFixed(2) : null, img: withR });
+        if (k === 4) await page.screenshot({ path: path.join(SHOTS, 'ripple-mid.png') });
+    }
+    // the picture with no ripple at each moment, for the difference
+    await page.evaluate((tt) => __grass.setTime(tt), 80);
+    await page.evaluate(() => __grass.frames(2));
+    for (const r of rows) {
+        await page.evaluate((tt) => __grass.setTime(tt), 50 + r.t);
+        await page.evaluate(() => __grass.frames(2));
+        const without = await shot(page);
+        // where the picture changed: the changed pixels' middle, in screen rows (a ripple running away from the camera rises)
+        const { data, info } = r.img;
+        let n = 0, sy = 0;
+        for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) { const o = (y * info.width + x) * 3; const d = Math.abs(data[o] - without.data[o]) + Math.abs(data[o + 1] - without.data[o + 1]) + Math.abs(data[o + 2] - without.data[o + 2]); if (d > 30) { n++; sy += y; } }
+        r.changed = n;
+        r.changedRow = n ? Math.round(sy / n) : null;
+        delete r.img;
+    }
+    const fronts = rows.filter((r) => r.front !== null && r.t > 0 && r.t <= 1.25);
+    const speed = fronts.length > 1 ? (fronts[fronts.length - 1].front - fronts[0].front) / (fronts[fronts.length - 1].t - fronts[0].t) : null;
+    report.ripple = { load: load(), from: child, to: goal, length: plan?.length, speed, rows };
+    console.log('ripple', JSON.stringify(report.ripple));
+    save();
+    await browser.close();
+}

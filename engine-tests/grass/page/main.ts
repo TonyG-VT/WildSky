@@ -141,7 +141,7 @@ async function main(): Promise<void> {
         plantReport = { ms: Math.round(performance.now() - t0), results: results.map((r) => ({ blades: r.blades, stalks: r.stalks, tiles: r.tiles.length, area: Math.round(r.grassArea) })) };
         grass.followSun(sun);
     }
-    const childPusher: GrassPusher | null = grass ? grass.pusher({ radius: 0.42 }) : null;
+    const childPusher: GrassPusher | null = grass ? grass.pusher({ radius: 0.55 }) : null;
     // a hidden Gearling sitting still presses nothing; checks can make one rustle or follow (weight 0.35 or 1)
     const gearlingPushers = gearlings.map(() => (grass ? grass.pusher({ radius: 0.24, weight: 0 }) : null));
 
@@ -237,6 +237,8 @@ async function main(): Promise<void> {
         setTime(t: number | null): void { if (t === null) { manual = false; } else { manual = true; now = t; } },
         time: () => now,
         frames,
+        /** For frame-stepped films: moves game time on by dt and steps the walk and the camera by it once. */
+        advance(dt: number): void { manual = true; now += dt; step(dt); },
         /** Puts the child at (x, z) facing (tx, tz), the camera snapped behind it. */
         stand(x: number, z: number, tx: number, tz: number): void {
             walk = null;
@@ -268,7 +270,7 @@ async function main(): Promise<void> {
         /** Puts the child somewhere without moving the camera (for free-camera films). */
         moveChild(x: number, z: number): void { walk = null; placeChild(x, z, childYaw); },
         ripple(from: V2, to: V2): unknown {
-            return grass ? grass.ripple({ from, to }) : null;
+            return grass ? grass.ripple({ from, to }, {}, now) : null;
         },
         rippleNow: () => grass?.rippleNow() ?? null,
         jolt(x: number, z: number, strength = 1.5, seconds = 3): unknown {
@@ -278,6 +280,14 @@ async function main(): Promise<void> {
         part(i: number, radius: number, seconds: number): void {
             const g = gearlings[i]!;
             grass?.part(g.spot.x, g.spot.z, radius, seconds);
+        },
+        /** Moves a Gearling (it follows the child): its model, and its press on the grass at full weight. */
+        moveGearling(i: number, x: number, z: number): void {
+            const g = gearlings[i]!;
+            g.spot.set(x, heightAt(x, z), z);
+            g.holder.setPosition(g.spot);
+            const p = gearlingPushers[i];
+            if (p) { p.weight = 1; p.radius = 0.3; }
         },
         sampleTrail: (x: number, z: number) => grass?.sampleTrail(x, z) ?? null,
         clearTrails(): void { grass?.trails.clearAll(); },

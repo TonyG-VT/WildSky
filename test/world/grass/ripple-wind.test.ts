@@ -7,14 +7,14 @@ import { GRASS_TIERS, keepAt } from '../../../src/world/grass/tiers.ts';
 import { hash2, noise2, Wind, type WindCurveFile } from '../../../src/world/wind.ts';
 
 describe('the ripple toward a goal', () => {
-    it('runs from just in front of the child toward the goal at 8 m/s, for at most 30 m', () => {
+    it('runs from just in front of the child toward the goal at 6.5 m/s, for at most 30 m', () => {
         const r = planRipple([{ x: 0, z: 0 }, { x: 0, z: -50 }], 10);
         expect(r.points[0]).toBeCloseTo(0, 5);
         expect(r.points[1]).toBeCloseTo(-0.8, 5); // starts 0.8 m ahead of the child
         expect(r.length).toBeCloseTo(30, 3); // a 50 m way is cut to 30 m
-        expect(r.arrive - r.start).toBeCloseTo(30 / 8, 3);
+        expect(r.arrive - r.start).toBeCloseTo(30 / 6.5, 3);
         const mid = rippleAt(r, 10 + 1.5);
-        expect(mid.front).toBeCloseTo(12, 3);
+        expect(mid.front).toBeCloseTo(9.75, 3);
         expect(mid.strength).toBe(1);
         expect(rippleAt(r, r.end + 0.01).done).toBe(true);
     });
@@ -37,15 +37,17 @@ describe('the ripple toward a goal', () => {
         for (let i = 1; i < r.count; i++) expect(r.points[i * 3 + 2]!).toBeGreaterThan(r.points[(i - 1) * 3 + 2]!);
     });
 
-    it('bends a band about 2 m wide: full at the front, fading behind, nothing ahead or out to the sides', () => {
-        expect(rippleBand(10, 0, 10, 1)).toBeCloseTo(1, 5);
-        expect(rippleBand(10.5, 0, 10, 1)).toBe(0); // the front hasn't reached it
-        expect(rippleBand(8.4, 0, 10, 1)).toBeCloseTo(Math.exp(-1), 3); // 1.6 m behind
-        expect(rippleBand(10, 0.5, 10, 1)).toBeCloseTo(1, 5);
-        expect(rippleBand(10, 1.01, 10, 1)).toBe(0);
+    it('bends a band as a wave: a crest at the front, a little swing back behind it, nothing ahead or out to the sides', () => {
+        expect(rippleBand(10, 0, 10, 1.2)).toBeCloseTo(1, 5);
+        expect(rippleBand(10.5, 0, 10, 1.2)).toBe(0); // the front hasn't reached it
+        expect(rippleBand(9.4, 0, 10, 1.2)).toBeGreaterThan(0.2); // still bowing 0.6 m behind the crest
+        expect(rippleBand(8.6, 0, 10, 1.2)).toBeLessThan(0); // then swinging a little back
+        expect(Math.abs(rippleBand(5, 0, 10, 1.2))).toBeLessThan(0.02); // settled 5 m behind
+        expect(rippleBand(10, 0.6, 10, 1.2)).toBeCloseTo(1, 5);
+        expect(rippleBand(10, 1.21, 10, 1.2)).toBe(0);
         fc.assert(fc.property(fc.double({ min: -20, max: 20, noNaN: true }), fc.double({ min: -3, max: 3, noNaN: true }), (along, across) => {
-            const v = rippleBand(along, across, 0, 1);
-            return v >= 0 && v <= 1;
+            const v = rippleBand(along, across, 0, 1.2);
+            return v >= -0.3 && v <= 1;
         }));
     });
 

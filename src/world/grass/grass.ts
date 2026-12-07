@@ -34,7 +34,7 @@ export const GRASS_COLOURS = {
 } as const;
 
 /** Radians a blade's foot leans: per unit of wind, the most the trails press it over, the ripple's, the flutter's. */
-export const BEND = { wind: 0.5, trail: 1.15, ripple: 0.75, flutter: 0.16 } as const;
+export const BEND = { wind: 0.5, trail: 1.15, ripple: 1.35, flutter: 0.16 } as const;
 
 export interface GrassOptions {
     readonly tier?: TierId | GrassTier;
@@ -58,7 +58,9 @@ export interface GrassPusher {
 
 interface PusherState {
     x: number; z: number; px: number; pz: number; lift: number;
-    radius: number; weight: number; active: boolean; placed: boolean; until: number;
+    radius: number; weight: number; active: boolean; placed: boolean; until: number; core: number;
+    /** For an opening: how long it lasts, counted from the first frame it presses. */
+    life?: number;
 }
 
 interface TileGroup {
@@ -67,6 +69,8 @@ interface TileGroup {
     readonly full: number;
     readonly tall: boolean;
     readonly vb: VertexBuffer;
+    /** Its per-group uniform (detail, tall, camera turn, blades a tuft), set only when it changes. */
+    readonly lod2: Float32Array;
 }
 
 export interface GrassStats {
@@ -244,7 +248,7 @@ export class Grass {
         this.trailTexture = new Texture(this.device, {
             name: 'aw-grass-trails', width: t.trailCells, height: t.trailCells, format: PIXELFORMAT_RGBA8, mipmaps: false,
             minFilter: FILTER_LINEAR, magFilter: FILTER_LINEAR, addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT,
-            levels: [new Uint8Array(this.trails.bytes)]
+            levels: [this.trails.bytes]
         });
 
         m.setParameter('aw_windCurve', this.windTexture);
@@ -335,7 +339,9 @@ export class Grass {
                         new Vec3(tile.size / 2 + pad, (group.maxY - group.minY) / 2 + pad, tile.size / 2 + pad)
                     );
                     meshInstances.push(mi);
-                    this.groups.push({ mi, box, full: group.count, tall: group.tall, vb });
+                    const lod2 = new Float32Array([1, group.tall ? 1 : 0, group.tall ? 0.25 : 0.4, 3]);
+                    mi.setParameter('aw_lod2', lod2);
+                    this.groups.push({ mi, box, full: group.count, tall: group.tall, vb, lod2 });
                 }
             }
         }
@@ -353,9 +359,13 @@ export class Grass {
         return results;
     }
 
-    /** Something that pushes through the grass (the child, a following Gearling, the barrel). */
-    pusher(options: { radius: number; weight?: number }): GrassPusher {
-        const s: PusherState = { x: 0, z: 0, px: 0, pz: 0, lift: 0, radius: options.radius, weight: options.weight ?? 1, active: false, placed: false, until: Infinity };
+    /**
+     * Something that pushes through the grass (the child, a following Gearling, the barrel): `radius` is how far
+     * round it the grass leans away, `core` the share of that pressed flat (default 0.45: about a body's width
+     * for the child's 0.55 m).
+     */
+    pusher(options: { radius: number; weight?: number; core?: number }): GrassPusher {
+        const s: PusherState = { x: 0, z: 0, px: 0, pz: 0, lift: 0, radius: options.radius, weight: options.weight ?? 1, active: false, placed: false, until: Infinity, core: options.core ?? 0.45 };
         this.pushers.push(s);
         const list = this.pushers;
         return {
@@ -372,16 +382,22 @@ export class Grass {
         };
     }
 
-    /** Opens the grass round a spot for a while (a Gearling found, a place to stand), then lets it rise back. */
-    part(x: number, z: number, radius: number, seconds: number): void {
-        const s: PusherState = { x, z, px: x, pz: z, lift: 0, radius, weight: 1, active: true, placed: true, until: this.now + seconds };
+    /**
+     * Opens the grass round a spot for a while (a Gearling found, so it can be seen; a place to stand), then lets
+     * it rise back. The grass lies flat over most of the radius and eases back up at its edge.
+     */
+    part(x: number, z: number, radius = 1.5, seconds = 2.5): void {
+        const s: PusherState = { x, z, px: x, pz: z, lift: 0, radius, weight: 1, active: true, placed: true, until: Infinity, core: 0.6, life: seconds };
         this.pushers.push(s);
     }
 
-    /** Runs the ripple toward a goal: from the child to the goal, or along a route the path finder gives. */
-    ripple(spec: { readonly from: XZ; readonly to: XZ } | { readonly path: readonly XZ[] }, options: RippleOptions = {}): Ripple {
+    /**
+     * Runs the ripple toward a goal: from the child to the goal, or along a route the path finder gives. It starts
+     * at `now` (the game's time; the last frame's when not given).
+     */
+    ripple(spec: { readonly from: XZ; readonly to: XZ } | { readonly path: readonly XZ[] }, options: RippleOptions = {}, now = this.now): Ripple {
         const path = 'path' in spec ? spec.path : [spec.from, spec.to];
-        this.ripplePlan = planRipple(path, this.now, options);
+        this.ripplePlan = planRipple(path, now, options);
         return this.ripplePlan;
     }
 
@@ -427,18 +443,18 @@ export class Grass {
         this.trails.follow(lead ? lead.x : eye.x, lead ? lead.z : eye.z);
         for (let i = this.pushers.length - 1; i >= 0; i--) {
             const p = this.pushers[i]!;
+            if (p.life !== undefined && p.until === Infinity) p.until = now + p.life;
             if (now > p.until) { this.pushers.splice(i, 1); continue; }
             if (!p.active) continue;
             const vx = dt > 0 ? (p.x - p.px) / dt : 0, vz = dt > 0 ? (p.z - p.pz) / dt : 0;
             const w = p.weight * Math.max(0, 1 - p.lift / 0.45);
-            if (w > 0) this.trails.press(p.x, p.z, p.radius, w, vx, vz, now);
+            if (w > 0) this.trails.press(p.x, p.z, p.radius, w, vx, vz, now, p.core);
             p.px = p.x; p.pz = p.z;
         }
         this.trails.update(now);
         if (this.trails.dirty) {
-            const px = this.trailTexture.lock() as Uint8Array;
-            px.set(this.trails.bytes);
-            this.trailTexture.unlock();
+            // the texture holds the trail map's own bytes (made with them), so an upload is all it needs
+            this.trailTexture.upload();
             this.trails.dirty = false;
         }
         const c = this.trails.centre, half = this.trails.span / 2 - this.tier.trailCell * 1.5;
@@ -461,7 +477,11 @@ export class Grass {
             const mesh = meshes[which]!;
             if (g.mi.mesh !== mesh) g.mi.mesh = mesh;
             const blades = (g.tall ? this.tuftBlades.tall : this.tuftBlades.short)[which]!;
-            g.mi.setParameter('aw_lod2', [detail, g.tall ? 1 : 0, g.tall ? 0.25 : 0.4, blades]);
+            if (g.lod2[0] !== detail || g.lod2[3] !== blades) {
+                g.lod2[0] = detail;
+                g.lod2[3] = blades;
+                g.mi.setParameter('aw_lod2', g.lod2);
+            }
             if (n > 0) { drawn += n; calls++; }
         }
         this.drawn = drawn;

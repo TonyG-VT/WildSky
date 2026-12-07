@@ -128,9 +128,10 @@ export class TrailMap {
 
     /**
      * Presses the grass round a point. `weight` 0..1 is how hard (a hidden Gearling only rustles it), (vx, vz)
-     * how it is moving (metres a second); `now` is the game's time in seconds.
+     * how it is moving (metres a second); `now` is the game's time in seconds; `core` the share of the radius
+     * pressed fully (the rest fades to the edge).
      */
-    press(x: number, z: number, radius: number, weight: number, vx: number, vz: number, now: number): void {
+    press(x: number, z: number, radius: number, weight: number, vx: number, vz: number, now: number, core = 0.35): void {
         if (!(radius > 0) || !(weight > 0) || !this.placed) return;
         const n = this.cells, c = this.cell;
         const speed = Math.hypot(vx, vz);
@@ -143,7 +144,7 @@ export class TrailMap {
                 const px = (i + 0.5) * c - x, pz = (j + 0.5) * c - z;
                 const d = Math.hypot(px, pz);
                 if (d >= radius) continue;
-                const k = weight * (1 - smooth(radius * 0.35, radius, d));
+                const k = weight * (1 - smooth(radius * core, radius, d));
                 if (k <= 0.004) continue;
                 const s = mod(j, n) * n + mod(i, n);
                 const now0 = this.live[s] ? this.w[s]! * this.recovery(now - this.t0[s]!) : 0;

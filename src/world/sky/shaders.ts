@@ -392,9 +392,11 @@ void main(void) {
     dir = length(dir) > 1e-5 ? normalize(dir) : vec2(1.0, 0.0);
     vec2 side = vec2(-dir.y, dir.x);
     float scale = screen_size.y / 1080.0;
-    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(a.w, 1e-4);
-    float corePx = max(aw_line.x * scale, aw_line.z * pxPerMetre) * 0.5;
-    float halfPx = max(aw_line.y * scale * 0.5, corePx * 4.0);
+    // a point beside or behind the camera (its depth near or under 0) would blow up to a huge ribbon: it gets none
+    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(a.w, 2.0);
+    float there = step(1.0, a.w);
+    float corePx = max(aw_line.x * scale, aw_line.z * pxPerMetre) * 0.5 * there;
+    float halfPx = max(aw_line.y * scale * 0.5, corePx * 4.0) * there;
     vAcross = vec3(vertex_texCoord0.x * halfPx, corePx, halfPx);
     vLight = vertex_texCoord0.y;
     vWorld = vertex_position;
@@ -417,7 +419,8 @@ void main(void) {
     float d = abs(vAcross.x);
     float core = exp(-pow(d / max(vAcross.y, 0.5), 2.0) * 1.6);
     float halo = exp(-pow(d / max(vAcross.z, 1.0), 2.0) * 3.0) * (1.0 - smoothstep(0.85, 1.0, d / max(vAcross.z, 1.0)));
-    float clear = 1.0 - awHaze(vWorld, view_position, aw_air.w);
+    float near = length(vWorld - view_position);
+    float clear = (1.0 - awHaze(vWorld, view_position, aw_air.w)) * smoothstep(2.0, 8.0, near);
     vec3 glow = (aw_core * core + aw_halo * halo) * vLight * clear;
     float dark = (1.0 - vLight) * core * 0.85 * clear;
     vec3 col = gammaCorrectOutput(toneMap(glow)) + aw_dark * dark;
@@ -446,9 +449,10 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     if (length(dir) > 1e-5) { dir = normalize(dir); } else { dir = vec2f(1.0, 0.0); }
     let side = vec2f(-dir.y, dir.x);
     let scale = uniform.screen_size.y / 1080.0;
-    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(a.w, 1e-4);
-    let corePx = max(uniform.aw_line.x * scale, uniform.aw_line.z * pxPerMetre) * 0.5;
-    let halfPx = max(uniform.aw_line.y * scale * 0.5, corePx * 4.0);
+    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(a.w, 2.0);
+    let there = step(1.0, a.w);
+    let corePx = max(uniform.aw_line.x * scale, uniform.aw_line.z * pxPerMetre) * 0.5 * there;
+    let halfPx = max(uniform.aw_line.y * scale * 0.5, corePx * 4.0) * there;
     output.vAcross = vec3f(input.vertex_texCoord0.x * halfPx, corePx, halfPx);
     output.vLight = input.vertex_texCoord0.y;
     output.vWorld = input.vertex_position;
@@ -477,7 +481,8 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let core = exp(-cr * cr * 1.6);
     let hr = d / max(input.vAcross.z, 1.0);
     let halo = exp(-hr * hr * 3.0) * (1.0 - smoothstep(0.85, 1.0, hr));
-    let clear = 1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w);
+    let near = length(input.vWorld - uniform.view_position);
+    let clear = (1.0 - awHaze(input.vWorld, uniform.view_position, uniform.aw_air.w)) * smoothstep(2.0, 8.0, near);
     let glow = (uniform.aw_core * core + uniform.aw_halo * halo) * (input.vLight * clear);
     let dark = (1.0 - input.vLight) * core * 0.85 * clear;
     let col = gammaCorrectOutput(toneMap(glow)) + uniform.aw_dark * dark;
@@ -515,8 +520,8 @@ void main(void) {
     vec3 right = vec3(matrix_view[0][0], matrix_view[1][0], matrix_view[2][0]);
     vec3 up = vec3(matrix_view[0][1], matrix_view[1][1], matrix_view[2][1]);
     vec4 c = matrix_viewProjection * vec4(vertex_position, 1.0);
-    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(c.w, 1e-4);
-    float size = max(vertex_texCoord1.x, aw_card.x * (screen_size.y / 1080.0) / max(pxPerMetre, 1e-6));
+    float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(c.w, 2.0);
+    float size = max(vertex_texCoord1.x, aw_card.x * (screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
     // a cloud card stands in front of what it veils, seen from anywhere: pushed toward the eye by half its size
     vec3 toEye = normalize(view_position - vertex_position);
     vec3 wp = vertex_position + toEye * (size * 0.5 * aw_card.w) + (right * vertex_texCoord0.x + up * vertex_texCoord0.y) * size * 0.5;
@@ -573,8 +578,8 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     let right = vec3f(mv[0][0], mv[1][0], mv[2][0]);
     let up = vec3f(mv[0][1], mv[1][1], mv[2][1]);
     let c = uniform.matrix_viewProjection * vec4f(input.vertex_position, 1.0);
-    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(c.w, 1e-4);
-    let size = max(input.vertex_texCoord1.x, uniform.aw_card.x * (uniform.screen_size.y / 1080.0) / max(pxPerMetre, 1e-6));
+    let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(c.w, 2.0);
+    let size = max(input.vertex_texCoord1.x, uniform.aw_card.x * (uniform.screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
     let toEye = normalize(uniform.view_position - input.vertex_position);
     let wp = input.vertex_position + toEye * (size * 0.5 * uniform.aw_card.w) + (right * input.vertex_texCoord0.x + up * input.vertex_texCoord0.y) * (size * 0.5);
     output.vCorner = input.vertex_texCoord0;

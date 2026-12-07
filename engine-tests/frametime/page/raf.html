@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rAF timing</title>
+<link rel="icon" href="data:,">
+<style>html, body { margin: 0; background: #223; } #b { position: absolute; left: 100px; top: 100px; width: 80px; height: 80px; background: #f2c14e; }</style>
+</head>
+<body>
+<div id="b"></div>
+<script type="module">
+// A bare requestAnimationFrame loop: each callback's timestamp, the clock when it ran, and a box that moves,
+// so the browser has something to draw. window.__raf.take(seconds) gives the intervals.
+const ts = [], now = [];
+let x = 0;
+const b = document.getElementById('b');
+function f(t) { ts.push(t); now.push(performance.now()); x = (x + 4) % 1200; b.style.transform = `translateX(${x}px)`; requestAnimationFrame(f); }
+requestAnimationFrame(f);
+// ?auto=1&run=ID: measure for 10 s after a 1.5 s settle and send the intervals to the proof's server (Safari)
+const params = new URLSearchParams(location.search);
+if (params.get('auto') === '1') {
+  setTimeout(async () => {
+    const r = await window.__raf.take(10);
+    const sorted = [...r.iv].sort((a, b) => a - b);
+    const q = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+    const body = { n: r.iv.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), under17: r.iv.filter((v) => v < 17).length / r.iv.length, under20: r.iv.filter((v) => v < 20).length / r.iv.length, iv: r.iv.map((v) => Math.round(v * 100) / 100), screen: [screen.width, screen.height], window: [innerWidth, innerHeight], dpr: devicePixelRatio, ua: navigator.userAgent };
+    await fetch(`/report?run=${encodeURIComponent(params.get('run') || 'raf')}&kind=raf`, { method: 'POST', body: JSON.stringify(body) });
+    document.title = 'rAF timing: sent';
+  }, 1500);
+}
+window.__raf = {
+  take(seconds) {
+    const start = ts.length;
+    return new Promise((r) => setTimeout(() => {
+      const t = ts.slice(start), n = now.slice(start);
+      const iv = t.slice(1).map((v, i) => v - t[i]);
+      const lag = t.map((v, i) => n[i] - v);
+      r({ iv, lag });
+    }, seconds * 1000));
+  }
+};
+</script>
+</body>
+</html>

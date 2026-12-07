@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-Tb/vwfRmJ3MYRFTZpluZCc4Z32VI4XWu6Rkjs7cUj2w='; script-src 'sha256-eopKVwxfQ2GDRObKh8roCirqPvl90YGAjZPwlNRqW10='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 harness tab: a looping animation</title>
+<style>html,body{margin:0;height:100%;background:#0e1a2b;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%}.badge{position:fixed;right:24px;bottom:24px;width:64px;height:64px;border:8px dotted #f2c14e;border-radius:50%;animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>
+</head>
+<body>
+<!-- Made by kit/harness/node/server/gen-tabs.mjs: one of the three other tabs a warm run keeps open. It makes no requests. -->
+<canvas id="a"></canvas>
+<div class="badge"></div>
+<script>(function(){
+var c=document.getElementById('a'),g=c.getContext('2d'),d=1,W=0,H=0;
+function size(){d=window.devicePixelRatio||1;W=window.innerWidth;H=window.innerHeight;c.width=Math.round(W*d);c.height=Math.round(H*d);}
+size();window.addEventListener('resize',size);
+var gears=[];for(var i=0;i<9;i++){gears.push({x:0.1+0.1*i,y:0.35+0.3*((i*7)%3)/2,r:30+((i*37)%5)*14,t:8+((i*11)%5)*2,s:(i%2?1:-1)*(0.4+0.1*(i%4))});}
+function gear(x,y,r,teeth,a){g.beginPath();for(var k=0;k<teeth*2;k++){var rr=k%2?r:r*1.18,aa=a+k*Math.PI/teeth;g.lineTo(x+rr*Math.cos(aa),y+rr*Math.sin(aa));}g.closePath();g.fill();g.beginPath();g.arc(x,y,r*0.3,0,Math.PI*2);g.fillStyle='#0e1a2b';g.fill();}
+function frame(ms){var t=ms/1000;g.setTransform(d,0,0,d,0,0);var sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1b3358');sky.addColorStop(1,'#5f86b5');g.fillStyle=sky;g.fillRect(0,0,W,H);
+for(var k=0;k<7;k++){var x=((k*190+t*(18+k*4))%(W+240))-120,y=60+k*45;g.fillStyle='rgba(255,255,255,0.35)';g.beginPath();g.ellipse(x,y,90,22,0,0,Math.PI*2);g.fill();}
+for(var i=0;i<gears.length;i++){var q=gears[i];g.fillStyle='hsl('+(35+i*6)+',70%,'+(50+i*3)+'%)';gear(q.x*W,q.y*H,q.r,q.t,t*q.s);}
+var px=W/2,py=H*0.12,ang=Math.sin(t*2.2)*0.6;g.strokeStyle='#f2c14e';g.lineWidth=4;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.sin(ang)*160,py+Math.cos(ang)*160);g.stroke();
+g.fillStyle='#f2c14e';g.beginPath();g.arc(px+Math.sin(ang)*160,py+Math.cos(ang)*160,16,0,Math.PI*2);g.fill();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);})();</script>
+</body>
+</html>

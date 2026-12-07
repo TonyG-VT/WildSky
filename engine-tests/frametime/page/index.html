@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine proof 5: frame time</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "playcanvas": "/engine/playcanvas.mjs" } }</script>
+<style>
+  html, body { margin: 0; background: #1b1f27; overflow: hidden; }
+  /* The canvas is held at exactly 1600 x 900 CSS pixels whatever the window's size (PASS-MARKS.md). */
+  #c { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; display: block; }
+  #note { position: absolute; left: 24px; top: 916px; color: #cfd6e0; font: 500 18px/1.45 -apple-system, Helvetica, Arial, sans-serif; }
+  #fail { position: absolute; left: 24px; top: 24px; color: #fff; font: 600 22px/1.4 -apple-system, Helvetica, Arial, sans-serif; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c" width="3200" height="1800"></canvas>
+<div id="fail"></div>
+<div id="note">Aetherwild speed test: this tab measures how smoothly the game draws, by itself, for about 40 minutes, then stops.<br>Please leave it open and in front until it says it has finished.</div>
+<script type="module" src="/page/main.js"></script>
+</body>
+</html>

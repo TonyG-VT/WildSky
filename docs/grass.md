@@ -28,7 +28,7 @@ shell.stage.warm(grass.materials, [grass.root]);             // build its shader
 grass.update(camera.getPosition(), gameSeconds);
 
 // things moving through it press it aside and leave a trail:
-const child = grass.pusher({ radius: 0.55 });                child.move(x, z, feetOffTheGround);
+const child = grass.pusher({ radius: 0.55, lead: true });    child.move(x, z, feetOffTheGround);  // the trail map follows it
 const gearling = grass.pusher({ radius: 0.3, weight: 1 });   // following; weight 0.35 only rustles it (hiding)
 grass.part(x, z, 1.5, 2.5);                                  // a Gearling found: the grass opens round it
 

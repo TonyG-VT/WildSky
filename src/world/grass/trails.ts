@@ -60,6 +60,7 @@ export class TrailMap {
     private readonly dz: Float32Array;
     private readonly live: Uint8Array;
     private active: number[] = [];
+    private lastNow = -Infinity;
 
     constructor(options: TrailOptions) {
         if (!(options.cell > 0) || !Number.isInteger(options.cells) || options.cells < 8) throw new Error('trails: bad cell or cells');
@@ -174,8 +175,13 @@ export class TrailMap {
         }
     }
 
-    /** Writes every live cell's bytes for `now`; cells that have recovered leave the list. */
+    /**
+     * Writes every live cell's bytes for `now`; cells that have recovered leave the list. If the game's time has
+     * gone back (a rewind, a restart), every press is forgotten, so nothing stays pressed waiting for the clock.
+     */
     update(now: number): void {
+        if (now < this.lastNow - 0.25) this.clearAll();
+        this.lastNow = now;
         const keep: number[] = [];
         const b = this.bytes;
         for (const s of this.active) {

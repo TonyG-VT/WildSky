@@ -57,7 +57,7 @@ export interface GrassPusher {
 }
 
 interface PusherState {
-    x: number; z: number; px: number; pz: number; lift: number;
+    x: number; z: number; px: number; pz: number; lift: number; lead: boolean;
     radius: number; weight: number; active: boolean; placed: boolean; until: number; core: number;
     /** For an opening: how long it lasts, counted from the first frame it presses. */
     life?: number;
@@ -364,10 +364,11 @@ export class Grass {
     /**
      * Something that pushes through the grass (the child, a following Gearling, the barrel): `radius` is how far
      * round it the grass leans away, `core` the share of that pressed flat (default 0.45: about a body's width
-     * for the child's 0.55 m).
+     * for the child's 0.55 m). Give the child's `lead: true`: the trail map is kept centred on it (without one,
+     * it follows the first pusher that is moving, then the camera).
      */
-    pusher(options: { radius: number; weight?: number; core?: number }): GrassPusher {
-        const s: PusherState = { x: 0, z: 0, px: 0, pz: 0, lift: 0, radius: options.radius, weight: options.weight ?? 1, active: false, placed: false, until: Infinity, core: options.core ?? 0.45 };
+    pusher(options: { radius: number; weight?: number; core?: number; lead?: boolean }): GrassPusher {
+        const s: PusherState = { x: 0, z: 0, px: 0, pz: 0, lift: 0, lead: options.lead ?? false, radius: options.radius, weight: options.weight ?? 1, active: false, placed: false, until: Infinity, core: options.core ?? 0.45 };
         this.pushers.push(s);
         const list = this.pushers;
         return {
@@ -389,7 +390,7 @@ export class Grass {
      * it rise back. The grass lies flat over most of the radius and eases back up at its edge.
      */
     part(x: number, z: number, radius = 1.5, seconds = 2.5): void {
-        const s: PusherState = { x, z, px: x, pz: z, lift: 0, radius, weight: 1, active: true, placed: true, until: Infinity, core: 0.6, life: seconds };
+        const s: PusherState = { x, z, px: x, pz: z, lift: 0, lead: false, radius, weight: 1, active: true, placed: true, until: Infinity, core: 0.6, life: seconds };
         this.pushers.push(s);
     }
 
@@ -440,8 +441,8 @@ export class Grass {
             }
         }
 
-        // the trails: follow the first pusher (the child), press, recover, upload
-        const lead = this.pushers.find((p) => p.active) ?? null;
+        // the trails: follow the child (the lead pusher, else the first one moving), press, recover, upload
+        const lead = this.pushers.find((p) => p.active && p.lead) ?? this.pushers.find((p) => p.active && p.life === undefined) ?? null;
         this.trails.follow(lead ? lead.x : eye.x, lead ? lead.z : eye.z);
         for (let i = this.pushers.length - 1; i >= 0; i--) {
             const p = this.pushers[i]!;

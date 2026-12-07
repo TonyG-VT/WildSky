@@ -141,7 +141,7 @@ async function main(): Promise<void> {
         plantReport = { ms: Math.round(performance.now() - t0), results: results.map((r) => ({ blades: r.blades, stalks: r.stalks, tiles: r.tiles.length, area: Math.round(r.grassArea) })) };
         grass.followSun(sun);
     }
-    const childPusher: GrassPusher | null = grass ? grass.pusher({ radius: 0.55 }) : null;
+    const childPusher: GrassPusher | null = grass ? grass.pusher({ radius: 0.55, lead: true }) : null;
     // a hidden Gearling sitting still presses nothing; checks can make one rustle or follow (weight 0.35 or 1)
     const gearlingPushers = gearlings.map(() => (grass ? grass.pusher({ radius: 0.24, weight: 0 }) : null));
 

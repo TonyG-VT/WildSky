@@ -126,4 +126,15 @@ describe('the trail map', () => {
         expect(px).toBeGreaterThan(st * 0.85);
         expect(px).toBeLessThanOrEqual(st + 0.01);
     });
+
+    it('forgets every press when the game clock goes back (a rewind or restart)', () => {
+        const map = new TrailMap({ cell: 0.125, cells: 128 });
+        map.follow(0, 0);
+        map.press(0, 0, 0.4, 1, 0, 0, 100);
+        map.update(100);
+        expect(map.sample(0, 0, 100).strength).toBeGreaterThan(0.9);
+        map.update(3); // the clock went back to the start
+        expect(map.sample(0, 0, 3).strength).toBe(0);
+        expect(map.liveCells).toBe(0);
+    });
 });

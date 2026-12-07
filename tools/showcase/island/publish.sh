@@ -33,11 +33,9 @@ m = {"job": "showcase-island", "updated": "$NOW", "latest": {"file": "island-$V.
                 "vertex_groups": ["grass", "long_grass", "beds", "paths", "rim", "flowers", "rock"], "bounds_blender": g['bounds_blender']},
      "guide": "island-guide.json: new rim outline, channel centre line with bank heights, the fall's new rim point, the spring, garden beds, paths and door trails, caves",
      "triangles": $TRIS, "frame": g['frame']}
-import glob, os
-gg = sorted(glob.glob('$ISL/island-game-*.glb'), key=os.path.getmtime)
-if gg:
-    m["game_copy"] = {"file": os.path.basename(gg[-1]), "triangles": 260792,
-                      "note": "a light copy of the same island for the browser game (ground on a 1 m grid, rock from 0.8 m cells, no grass fringe), in the layout's glTF frame, coloured by vertex colours only; made by build_island.py --game; read back and measured by check_glb.py"}
+import os
+if os.path.exists('$ISL/game-copy.json'):
+    m["game_copy"] = json.load(open('$ISL/game-copy.json'))
 json.dump(m, open('$ISL/manifest.json', 'w'), indent=1)
 PY
 echo "island-$V.blend (collection AW_ISLAND; also island-$V.glb, heightfield.npy, island-guide.json, manifest.json) - $NOW - $NOTES" > $ISL/READY

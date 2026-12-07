@@ -80,6 +80,8 @@ export interface Gearlings {
     middle(id: string): V3;
     /** Followers in the order they follow. */
     followers(): string[];
+    /** Where a runaway is found from now on (Nugget, once the barrel tips over and it rolls out). */
+    setFound(id: string, pos: V3, yaw: number): void;
 }
 
 export interface SnapshotLike {
@@ -110,6 +112,8 @@ export function makeGearlings(models: Readonly<Record<string, ContainerResource>
     const habits = new Map<string, { name: string; until: number }>();
     const glints = new Map<string, Entity>();
     const followOrder: string[] = [];
+    const found = new Map<string, { pos: V3; yaw: number }>(Object.entries(FOUND_AT).map(([k, v]) => [k, { pos: v.pos.slice() as V3, yaw: v.yaw }]));
+    const nuggetOut = { on: false };
     const glintMat = new StandardMaterial();
     glintMat.diffuse = new Color(0, 0, 0);
     glintMat.emissive = new Color(1.0, 0.86, 0.45);
@@ -140,8 +144,8 @@ export function makeGearlings(models: Readonly<Record<string, ContainerResource>
     function targetFor(id: string, where: Where, perch: number | null, snap: SnapshotLike, barrelInside: V3): V3 | null {
         if (where === 'perch' && perch) return perchTop(perch);
         if (where === 'lost') {
-            if (id === 'gearling.06') return barrelInside;
-            return FOUND_AT[id]?.pos ?? null;
+            if (id === 'gearling.06' && !nuggetOut.on) return barrelInside;
+            return found.get(id)?.pos ?? null;
         }
         if (where === 'line') { const i = snap.line.indexOf(id); return lineSpot(Math.max(0, i), snap.line.length); }
         if (where === 'beside') { const i = snap.beside.indexOf(id); return BESIDE[Math.max(0, i) % BESIDE.length]!; }
@@ -162,7 +166,7 @@ export function makeGearlings(models: Readonly<Record<string, ContainerResource>
             v.target = targetFor(g.id, g.where, g.perch, snapshot, barrelInside);
             if (now && v.target) {
                 v.pos = v.target.slice() as V3;
-                v.yaw = g.where === 'lost' ? FOUND_AT[g.id]?.yaw ?? 0 : 0;
+                v.yaw = g.where === 'lost' ? found.get(g.id)?.yaw ?? 0 : 0;
             }
             if (now && g.where === 'following') {
                 v.pos = [0, 0, 0];
@@ -202,6 +206,10 @@ export function makeGearlings(models: Readonly<Record<string, ContainerResource>
         },
         glint(id, on) { const g = glints.get(id); if (g) g.enabled = on; },
         followers: () => followOrder.slice(),
+        setFound(id, pos, yaw) {
+            found.set(id, { pos: pos.slice() as V3, yaw });
+            if (id === 'gearling.06') nuggetOut.on = true;
+        },
         middle(id) {
             const v = views.get(id);
             return v ? [v.pos[0], v.pos[1] + 0.2, v.pos[2]] : [0, 0, 0];

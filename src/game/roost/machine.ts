@@ -117,21 +117,21 @@ export function makeRoostMachine(app: AppBase, parent: Entity, board: { entity: 
         plates.push({ e, dark, lit, grey, state: 'dark' });
     }
 
-    // ---------- the empty perches' glow, and the key outlines (a help step)
-    const glowMat = plainMaterial([0, 0, 0], { emissive: [1.0, 0.72, 0.3] });
-    glowMat.blendType = BLEND_ADDITIVE;
-    glowMat.depthWrite = false;
-    glowMat.useLighting = false;
-    glowMat.opacity = 0.5;
-    glowMat.update();
+    // ---------- the empty perches' glow (a soft warm light on the pad), and the key outlines (a help step)
+    const glowTex = canvasTexture(device, 128, 128, (g) => {
+        const r = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+        r.addColorStop(0, 'rgba(255,255,255,0.85)');
+        r.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+        r.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = r;
+        g.fillRect(0, 0, 128, 128);
+    });
+    const glowMat = textMaterial(glowTex, [1.0, 0.74, 0.32], 0.9, true);
     materials.push(glowMat);
     const glows = PERCHES.map((p, i) => {
-        const e = new Entity(`glow.${i + 1}`);
-        e.addComponent('render', { type: 'cylinder', material: glowMat, castShadows: false, receiveShadows: false });
-        e.setLocalScale(0.42, 0.012, 0.42);
-        e.setLocalPosition(p[0], p[1] + 0.008, p[2]);
+        const e = quad(`glow.${i + 1}`, glowMat, 0.56, 0.56, root);
+        e.setLocalPosition(p[0], p[1] + 0.012, p[2]);
         e.enabled = false;
-        root.addChild(e);
         return e;
     });
     const keyTex = canvasTexture(device, 128, 128, (g) => {
@@ -324,7 +324,8 @@ export function makeRoostMachine(app: AppBase, parent: Entity, board: { entity: 
             const tp = now - pulledAt;
             const dip = tp >= 0 && tp < 0.6 ? Math.sin((tp / 0.6) * Math.PI) * 0.12 : 0;
             handle.setLocalPosition(PULL[0], PULL[1] - dip, PULL[2]);
-            for (const g of glows) if (g.enabled) g.setLocalScale(0.42 + Math.sin(now * 3) * 0.02, 0.012, 0.42 + Math.sin(now * 3) * 0.02);
+            const k = 0.56 + Math.sin(now * 2.4) * 0.03;
+            for (const g of glows) if (g.enabled) g.setLocalScale(k, 1, k);
         }
     };
 }

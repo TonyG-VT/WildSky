@@ -28,7 +28,7 @@ export const PERCHES: readonly V3[] = [
 export const BELLS: readonly V3[] = Array.from({ length: 10 }, (_, i) => [-1.62 + i * 0.34 + (i >= 5 ? 0.08 : 0) - 0.04, 1.69, -0.34] as V3);
 
 /** Grey parts the built pieces replace (each drawn once, by its built file), and the long grass's grey outline. */
-const REPLACED = /^(roost-frame\.|chalk-board\.|bakery\.|trellis$|trellis\.|dock\.|grass\.long$|roost\.bell|roost\.cover-roller)/;
+const REPLACED = /^(roost-frame\.|chalk-board\.|bakery\.|trellis$|trellis\.|dock\.|grass\.long$|roost\.bell|roost\.cover-roller|roost\.top-beam)/;
 
 export interface RoostScene {
     readonly root: Entity;
@@ -113,6 +113,9 @@ export function buildRoostScene(app: AppBase, models: Containers, physics: { bar
         const m = mi.material as StandardMaterial | null;
         if (m && m.name === 'greybox.grass') { m.diffuse.set(0.16, 0.2, 0.09); m.update(); }
     }
+    // the roost's deck in a weathered wood tone (the grey box's own is a pale stand-in)
+    const deck = haven.findByName('roost.deck') as Entity | null;
+    if (deck?.render) { const wood = plainMaterial([0.3, 0.22, 0.15]); for (const mi of deck.render.meshInstances as MeshInstance[]) mi.material = wood; }
 
     // the built pieces at their M1 places
     const roostFrame = place(models.roostFrame, 'roost-frame', PLACES.roostFrame.pos, PLACES.roostFrame.yaw, root);

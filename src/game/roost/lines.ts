@@ -28,7 +28,20 @@ export function asCaptionLines(file: { readonly lines: readonly StoryLine[] }): 
     };
 }
 
-export const ROOST_LINES = asCaptionLines(roostLines as unknown as { lines: StoryLine[] });
+/** The voices job recorded two or three takes of the Skywright's numbers (sky.count.01.t2, .t3): each take is the
+ *  same line, so it gets the line's own words. */
+function withTakes(file: { readonly lines: readonly StoryLine[] }): { lines: StoryLine[] } {
+    const byId = new Map(file.lines.map((l) => [l.id, l]));
+    const takes: StoryLine[] = [];
+    for (const id of Object.keys((voiceIndex as unknown as { lines: Record<string, unknown> }).lines)) {
+        const m = /^(.*)\.t\d$/.exec(id);
+        const base = m ? byId.get(m[1]!) : undefined;
+        if (base && !byId.has(id)) takes.push({ ...base, id });
+    }
+    return { lines: [...file.lines, ...takes] };
+}
+
+export const ROOST_LINES = asCaptionLines(withTakes(roostLines as unknown as { lines: StoryLine[] }));
 export const ROOST_STORY_LINES = asCaptionLines(roostStoryLines as unknown as { lines: StoryLine[] });
 export const VOICE_INDEX = voiceIndex as unknown;
 

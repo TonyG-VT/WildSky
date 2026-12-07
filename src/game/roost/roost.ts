@@ -33,7 +33,7 @@ export const START: { pos: V3; yaw: number } = { pos: [5.6, 0, 8.6], yaw: -150 }
 /** The roost's front, where the lesson measures "reaching the roost" and "home" from (the grey box's roost.front). */
 export const ROOST_FRONT: V3 = [0, 0, 1.8];
 /** The view that frames all ten perches, the line in front of them and Rafi's tally, from behind and above the child. */
-const ROOST_VIEW = { pos: [1.15, 3.35, 6.1] as V3, look: [1.05, 0.72, -0.1] as V3, fov: 50 };
+const ROOST_VIEW = { pos: [1.2, 3.55, 6.9] as V3, look: [1.1, 0.45, -0.2] as V3, fov: 50 };
 
 const COUNTING = new Set(['dawn-count', 'dawn-tell', 'dawn-after', 'ask', 'lineup', 'rafi-shows', 'turn', 'gust', 'reveal', 'ten', 'bell', 'jolt', 'check', 'last-two-call', 'last-two', 'thanks']);
 const HABITS: Readonly<Record<string, readonly string[]>> = {
@@ -411,11 +411,88 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         const hit = sim.w.ray([from.x, from.y, from.z], [to.x, to.y, to.z], CAM_MASK | (G['BARREL'] ?? 0) | (G['THIN'] ?? 0));
         if (!hit.hit) return false;
         const tag = sim.w.tagOf(hit.id);
-        const kind = tag === 'barrel' ? 'barrel' : tag === 'trellis' || tag === 'trellis-rail' ? 'trellis' : 'ground';
+        const kind = tag === 'barrel' && !tipped ? 'barrel' : tag === 'trellis' || tag === 'trellis-rail' ? 'trellis' : 'ground';
         pendingClick = { kind, point: hit.point };
         return true;
     }
     let pendingClick: { kind: 'ground' | 'barrel' | 'trellis'; point: V3 } | null = null;
+    /** A walk held by a check (window.__game.roost.hold): a world direction, as keys would give. */
+    let held: { dir: V3; run: boolean } | null = null;
+    let jumpAsked = false;
+
+    /** The movement proof's player walks a clicked route but has no jump for the plank gap's link: within reach of the
+     *  gap it runs, and jumps where the boards end (as the grey box's bot does: run at the edge, jump at the last moment). */
+    const GAP_RUN = 3.5;
+    function gapHelper(): void {
+        const pl = moves.player;
+        const r = pl.route as unknown as { state: string; corners?: Array<{ x: number; z: number; act: string }> } | null;
+        if (!r || r.state !== 'walk' || !r.corners) { if (pl.speedOverride === GAP_RUN) pl.speedOverride = null; return; }
+        const p = sim.ch.pos;
+        for (let k = 1; k < r.corners.length; k++) {
+            const c = r.corners[k]!;
+            if (c.act !== 'jump') continue;
+            const a = r.corners[k - 1]!;
+            const span = Math.hypot(c.x - a.x, c.z - a.z);
+            const toA = Math.hypot(p[0] - a.x, p[2] - a.z), toC = Math.hypot(p[0] - c.x, p[2] - c.z);
+            if (toC < span + 0.35 && toA < 3.2 && toC > 0.35) {
+                pl.speedOverride = GAP_RUN;
+                if (sim.ch.mode === 'ground') {
+                    const dx = (c.x - a.x) / (span || 1), dz = (c.z - a.z) / (span || 1);
+                    const ahead: V3 = [p[0] + dx * 0.42, p[1] + 0.2, p[2] + dz * 0.42];
+                    const g = sim.w.ray(ahead, [ahead[0], ahead[1] - 0.8, ahead[2]], (G['STATIC'] ?? 1) | (G['DOCK'] ?? 0));
+                    if (!g.hit) pl.jump();
+                }
+                return;
+            }
+        }
+        if (pl.speedOverride === GAP_RUN) pl.speedOverride = null;
+    }
+
+    // ---------- the barrel: pushed far enough, it tips over away from the child and Nugget rolls out (pieces.md
+    // prop.barrel: "pushing it over and Nugget rolling out are code")
+    let tip: { start: number; pivot: V3; axis: V3; pos0: V3; dir: V3 } | null = null;
+    let tipped = false;
+    const TIP_S = 0.75;
+    const yawQ = new Quat().setFromEulerAngles(0, -90, 0);
+    function tipPose(theta: number, t: NonNullable<typeof tip>): { pos: V3; rot: Quat } {
+        const q = new Quat().setFromAxisAngle(new Vec3(t.axis[0], t.axis[1], t.axis[2]), theta);
+        const off = new Vec3(t.pos0[0] - t.pivot[0], t.pos0[1] - t.pivot[1], t.pos0[2] - t.pivot[2]);
+        q.transformVector(off, off);
+        return { pos: [t.pivot[0] + off.x, t.pivot[1] + off.y, t.pivot[2] + off.z], rot: q };
+    }
+    function startTip(now: number): void {
+        const b = sim.barrel!;
+        const p = childPos();
+        let dx = b.pos[0] - p[0], dz = b.pos[2] - p[2];
+        const l = Math.hypot(dx, dz) || 1;
+        dx /= l; dz /= l;
+        tip = { start: now, pivot: [b.pos[0] + dx * 0.4, b.pos[1], b.pos[2] + dz * 0.4], axis: [dz, 0, -dx], pos0: b.pos.slice() as V3, dir: [dx, 0, dz] };
+    }
+    function updateTip(now: number): void {
+        if (!tip) return;
+        const u = Math.min(1, (now - tip.start) / TIP_S);
+        // falling over: slow to start, fast at the end, a small settle
+        const theta = (Math.PI / 2) * (u * u) + (u >= 1 ? 0 : 0);
+        const pose = tipPose(theta, tip);
+        scene.barrel.setPosition(pose.pos[0], pose.pos[1], pose.pos[2]);
+        scene.barrel.setRotation(new Quat().mul2(pose.rot, yawQ));
+        if (u >= 1) {
+            const b = sim.barrel! as unknown as { pos: V3; rot: [number, number, number, number]; id: number; w: { setPose(id: number, pos: V3, rot: [number, number, number, number]): void } };
+            b.pos = pose.pos;
+            b.rot = [pose.rot.x, pose.rot.y, pose.rot.z, pose.rot.w];
+            b.w.setPose(b.id, b.pos, b.rot);
+            // Nugget rolls out of the mouth, along the way the barrel fell
+            const out: V3 = [tip.pivot[0] + tip.dir[0] * 1.45, tip.pivot[1], tip.pivot[2] + tip.dir[2] * 1.45];
+            gearlings.setFound('gearling.06', out, (Math.atan2(-tip.dir[0], -tip.dir[2]) * 180) / Math.PI);
+            gearlings.hopDown('gearling.06', now, out);
+            clip(SOUND_URLS.nuggetBoom, 0.7);
+            const model = GEARLING_MODELS['gearling.06'];
+            if (model) clip(SOUND_URLS.chirp[model], 0.6);
+            nuggetOut = true;
+            tipped = true;
+            tip = null;
+        }
+    }
 
     function afterEvents(): void {
         const h = hook;
@@ -434,8 +511,10 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         while (acc >= STEP && steps < 6) {
             const c = input.controls(camera);
             if (pendingClick) { moves.player.click({ ...pendingClick, frame: 'world' }); pendingClick = null; }
-            if (c.keys !== undefined) moves.player.setKeys(c.keys, c.run);
-            if (c.jump) moves.player.jump();
+            if (held) moves.player.setKeys(held.dir, held.run);
+            else if (c.keys !== undefined) moves.player.setKeys(c.keys, c.run);
+            if (c.jump || jumpAsked) { moves.player.jump(); jumpAsked = false; }
+            gapHelper();
             moves.step();
             acc -= STEP;
             steps++;
@@ -482,12 +561,8 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
             if (snap0.phase === 'before' || snap0.phase.startsWith('dawn')) continue;
             if (v.id === 'gearling.06') {
                 const moved = d2(sim.barrel!.pos, barrelStart);
-                if (!nuggetOut && moved > 0.3 && !ch.task) {
-                    nuggetOut = true;
-                    clip(SOUND_URLS.nuggetBoom, 0.7);
-                    gearlings.hopDown('gearling.06', now, [sim.barrel!.pos[0] - 0.75, sim.barrel!.pos[1], sim.barrel!.pos[2] + 0.5]);
-                }
-                if (nuggetOut && d2(p, v.pos) < 2.5) { followNotified.add(v.id); h.lesson.follow(v.id); h.lesson.progress(); grass.part(v.pos[0], v.pos[2], 1.2, 2); }
+                if (!nuggetOut && !tip && moved > 0.3 && !ch.task) startTip(now);
+                if (nuggetOut && !tip && d2(p, v.pos) < 2.2) { followNotified.add(v.id); h.lesson.follow(v.id); h.lesson.progress(); }
                 continue;
             }
             const near = Math.hypot(p[0] - v.pos[0], (p[1] - v.pos[1]) * 2, p[2] - v.pos[2]) < 1.7;
@@ -511,6 +586,8 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         showSoundPrompt(shell.sound.off() && (snap.phase === 'before' || snap.phase === 'dawn-count' || snap.phase === 'finding'));
 
         // the characters
+        updateTip(now);
+        if (!tip && !tipped) { const b = sim.barrel!.pos; scene.barrel.setPosition(b[0], b[1], b[2]); }
         boy.update(now, ch, drawn);
         childPusher.move(p[0], p[2], ch.mode === 'air' ? 0.5 : 0);
         gearlings.update(now, Math.min(dt, 0.1), { pos: drawn.pos, yaw: drawn.yaw, speed }, (x, z, fromY) => {
@@ -611,12 +688,14 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     shell.hook('roost', {
         state: () => {
             const h = hook;
-            return h ? { snapshot: h.lesson.snapshot(), child: { pos: childPos(), mode: sim.ch.mode, task: sim.ch.task?.kind ?? null }, boy: boy.clip(), marks: rafi.marksDrawn(), followers: gearlings.followers() } : null;
+            return h ? { snapshot: h.lesson.snapshot(), child: { pos: childPos(), mode: sim.ch.mode, task: sim.ch.task?.kind ?? null }, boy: boy.clip(), marks: rafi.marksDrawn(), followers: gearlings.followers(), nuggetOut, tipped } : null;
         },
         touchables: () => touchablesOnScreen().map((t) => ({ ...t, screen: (() => { const s = camera.camera!.worldToScreen(new Vec3(t.at[0], t.at[1], t.at[2])); return { x: s.x, y: s.y, z: s.z }; })() })),
         press: (id: string) => press(id),
         tap: (x: number, y: number) => tapAt(x, y),
         walkTo: (x: number, y: number, z: number) => { pendingClick = { kind: 'ground', point: [x, y, z] }; return true; },
+        hold: (dx: number, dz: number, run = false) => { held = dx || dz ? { dir: [dx, 0, dz], run } : null; if (!held) moves.player.setKeys(null, false); return true; },
+        jump: () => { jumpAsked = true; return true; },
         clickTrellis: () => { pendingClick = { kind: 'trellis', point: [-20.79, 1.5, -2.6] }; return true; },
         clickBarrel: () => { const b = sim.barrel!.pos; pendingClick = { kind: 'barrel', point: [b[0], b[1] + 0.5, b[2]] }; return true; },
         place: (x: number, y: number, z: number, yaw = 0) => { moves.place([x, y + 0.02, z], yaw); return true; },

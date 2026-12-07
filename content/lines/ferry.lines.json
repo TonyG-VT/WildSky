@@ -139,7 +139,7 @@
    "scene": "ferry",
    "text": "Ha! Mine too. Bumpy wind all night.",
    "example": {},
-   "note": "She laughs: her own bunk rocked as well. The bumps are the wind, and she will say where they come from when the town shows.",
+   "note": "She laughs: her own bunk rocked as well. The wind has been gusty all night.",
    "facts": [
     "p.gale.steady",
     "child.replies"
@@ -694,7 +694,7 @@
    "speaker": "gale",
    "intent": "react",
    "scene": "ferry",
-   "text": "Look at that! See those threads up there? That's the Skyloom. It holds up every island, tangles and all.",
+   "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that.",
    "example": {},
    "note": "She has worked out what hit the child. She points up with her chin: the gust has torn the cloud open and the glowing threads show overhead, ahead of the balloon.",
    "facts": [
@@ -704,7 +704,7 @@
    ],
    "source": "writer",
    "group": "gale.word",
-   "rev": 3,
+   "rev": 4,
    "direction": {
     "to": "the child",
     "distance": "close",
@@ -908,9 +908,9 @@
    "speaker": "gale",
    "intent": "tell",
    "scene": "ferry",
-   "text": "And that's Mara's windmill, up top. See it wobble? That's where our bumps come from.",
+   "text": "And that's Mara's windmill, up top. Look at it wobble! That gust got it too.",
    "example": {},
-   "note": "Said as the windmill jerks: its water wheel skips, a gap runs down the long fall, a ripple crosses the cloud and the deck rocks.",
+   "note": "Said as the windmill jerks: its water wheel skips, a gap runs down the long fall, a ripple crosses the cloud and the deck rocks. She has never seen it wobble before: the dawn gust did this.",
    "facts": [
     "dock.town-troubles",
     "windmill.water",
@@ -919,7 +919,7 @@
    ],
    "source": "writer",
    "group": "gale.town",
-   "rev": 1,
+   "rev": 2,
    "direction": {
     "to": "the child",
     "distance": "across the deck",
@@ -962,7 +962,7 @@
    "speaker": "gale",
    "intent": "remember",
    "scene": "ferry",
-   "text": "So that's what kept rocking your bed!",
+   "text": "No more wobbly bed. We're here!",
    "example": {},
    "note": "Only if the child said \"My bed kept moving.\" at the start.",
    "facts": [
@@ -971,7 +971,7 @@
    ],
    "source": "writer",
    "group": "gale.town.remember",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "across the deck",

@@ -28,6 +28,8 @@ const people = Object.fromEntries(fs.readdirSync(peopleDir).filter(f => f.endsWi
 }));
 const proposed = new Set(facts.filter(f => f.status === 'proposed').map(f => f.id));
 const name = id => id === 'child' ? 'the child' : (people[id]?.name ?? id);
+// in a beat's "There:" list the Gearlings are whichever of them are in that beat, so the list says "Gearlings", not "the ten"
+const there = id => id === 'gearlings' ? 'Gearlings' : name(id);
 const list = (xs, and = 'and') => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${and} ${xs.at(-1)}`;
 const mark = ids => (ids ?? []).some(id => proposed.has(id)) ? ' *(includes my suggestions)*' : '';
 
@@ -72,7 +74,7 @@ for (const it of items) {
   if (it.real) {
     const b = it.b;
     if (b.scene !== scene) { scene = b.scene; out.push(`### ${sceneTitles[scene] ?? scene}`, ''); }
-    out.push(`**${tag}. ${b.title}.** *${b.where[0].toUpperCase()}${b.where.slice(1)}, ${b.when}. There: ${list(b.who.map(name))}.*`);
+    out.push(`**${tag}. ${b.title}${/[.?!]$/.test(b.title) ? '' : '.'}** *${b.where[0].toUpperCase()}${b.where.slice(1)}, ${b.when}. There: ${list(b.who.map(there))}.*`);
     out.push(`- What happens: ${b.what}${mark(b.sources)}`);
     const follows = beats.find(x => x.id === b.cause.of)?.title;
     out.push(`- Why now: ${b.whyNow} What sets it off: ${b.cause.type === 'child' ? b.cause.of : b.cause.type === 'beat' ? `it follows "${follows ?? b.cause.of}"` : `a wait (${b.cause.reason})`}.`);

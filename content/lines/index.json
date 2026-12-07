@@ -417,8 +417,8 @@
       "scene": "ferry",
       "group": "gale.town",
       "source": "writer",
-      "text": "And that's Mara's windmill, up top. See it wobble? That's where our bumps come from.",
-      "hash": "fec237d96f5a",
+      "text": "And that's Mara's windmill, up top. Look at it wobble! That gust got it too.",
+      "hash": "3f6c4f8a22ec",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -447,8 +447,8 @@
       "scene": "ferry",
       "group": "gale.town.remember",
       "source": "writer",
-      "text": "So that's what kept rocking your bed!",
-      "hash": "f089bb470814",
+      "text": "No more wobbly bed. We're here!",
+      "hash": "3444ecc7c89a",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -477,8 +477,8 @@
       "scene": "ferry",
       "group": "gale.word",
       "source": "writer",
-      "text": "Look at that! See those threads up there? That's the Skyloom. It holds up every island, tangles and all.",
-      "hash": "09e6a7662641",
+      "text": "Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that.",
+      "hash": "6e133effece3",
       "file": "content/lines/ferry.lines.json"
     },
     {
@@ -1407,8 +1407,8 @@
       "scene": "roost",
       "group": "rafi.jolt.ask",
       "source": "writer",
-      "text": "These ones are too wiggly to count one at a time. But they'll come to the bells! How many will be home when they're all up?",
-      "hash": "9d3435d7f451",
+      "text": "These ones are too wiggly to go up one at a time. But they'll all come to the bells! How many will be home when they're up?",
+      "hash": "976874271b84",
       "file": "content/lines/roost.lines.json"
     },
     {

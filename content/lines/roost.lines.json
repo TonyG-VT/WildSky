@@ -695,9 +695,9 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "roost",
-   "text": "These ones are too wiggly to count one at a time. But they'll come to the bells! How many will be home when they're all up?",
+   "text": "These ones are too wiggly to go up one at a time. But they'll all come to the bells! How many will be home when they're up?",
    "example": {},
-   "note": "Both his hands are on the cover. He nods at the three in the line, then at the bells, which pulse once together. Nothing rings until the child sets a bell and pulls the rope.",
+   "note": "He holds the cover down. He nods at the three in the line, then at the bells. Nothing rings and nothing glows until the child sets a bell and pulls the rope.",
    "facts": [
     "roost.check",
     "roost.jolt-talk",
@@ -706,7 +706,7 @@
    ],
    "source": "writer",
    "group": "rafi.jolt.ask",
-   "rev": 4,
+   "rev": 5,
    "direction": {
     "to": "the child",
     "distance": "close",

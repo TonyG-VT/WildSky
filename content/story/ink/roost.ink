@@ -309,7 +309,7 @@ Ten! That's the big bell! They're all home! # speaker: rafi # id: rafi.cheer.01
 ~ home = 5
 Oh no, it's doing it again. Hold on, top row! # speaker: rafi # id: rafi.jolt.groan.01
 Those two just want to watch. Leave them, they're all right there. # speaker: rafi # id: rafi.jolt.fence.01
-These ones are too wiggly to count one at a time. But they'll come to the bells! How many will be home when they're all up? # speaker: rafi # id: rafi.jolt.ask.01
+These ones are too wiggly to go up one at a time. But they'll all come to the bells! How many will be home when they're up? # speaker: rafi # id: rafi.jolt.ask.01
 -> roost_check
 
 === roost_check ===

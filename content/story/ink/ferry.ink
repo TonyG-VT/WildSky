@@ -67,7 +67,7 @@ Oh, hello! Did I bonk you? # speaker: tassel # id: tassel.first.02
 -> ferry_names
 
 === ferry_names ===
-Look at that! See those threads up there? That's the Skyloom. It holds up every island, tangles and all. # speaker: gale # id: gale.word.01
+Look at that! See those threads up there? That's the Skyloom. It holds up the islands. No wonder the wind's all bumps, with tangles like that. # speaker: gale # id: gale.word.01
 And that's a loose end of it. Wide awake. # speaker: gale # id: gale.word.02
 What's your name? # speaker: tassel # id: tassel.name.ask.01
 * [pick a name from the nine cards] # did: picked a name
@@ -90,12 +90,12 @@ I can count! Did you know I could count? # speaker: tassel # id: tassel.islands.
 
 === ferry_town ===
 There it is! Highwind Haven. See that waterfall, going right off the edge? # speaker: gale # id: gale.town.01
-And that's Mara's windmill, up top. See it wobble? That's where our bumps come from. # speaker: gale # id: gale.town.02
+And that's Mara's windmill, up top. Look at it wobble! That gust got it too. # speaker: gale # id: gale.town.02
 { gale_reply == "there-yet":
     Told you! Right behind that cloud. # speaker: gale # id: gale.town.remember-there-yet # needs: gale_reply == 'there-yet'
 }
 { gale_reply == "bed":
-    So that's what kept rocking your bed! # speaker: gale # id: gale.town.remember-bed # needs: gale_reply == 'bed'
+    No more wobbly bed. We're here! # speaker: gale # id: gale.town.remember-bed # needs: gale_reply == 'bed'
 }
 { gale_reply == "hungry":
     That's the bakery, with the tall chimney. Huh. No smoke today. # speaker: gale # id: gale.town.remember-hungry # needs: gale_reply == 'hungry'

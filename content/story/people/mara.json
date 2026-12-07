@@ -12,7 +12,6 @@
   "mara.line-waits",
   "child.new",
   "p.mara.person",
-  "p.mara.sent",
   "p.mara.call",
   "p.end.mara-waves",
   "windmill.water",
@@ -36,7 +35,7 @@
    ]
   },
   "wantAndWhy": {
-   "text": "The windmill running right again: its great sails turning evenly, and its water wheel turning without a skip. It went crooked when the Skyloom lost count. At dawn today its biggest gust yet tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
+   "text": "The windmill running right again: its great sails turning evenly, and its water wheel turning without a skip. At dawn today the gust tore three braces off the wheel that carries its sails, so now it wobbles and jerks. Right now she wants it to hold together: she is up on its scaffold with both hands full.",
    "facts": [
     "mara.want",
     "mara.day",

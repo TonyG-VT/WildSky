@@ -2247,11 +2247,11 @@
     "gale",
     "windmill"
    ],
-   "text": "What Gale wants, now that her ferry has a balloon and no sails: steady air to fly in. The wind has come in bumps ever since the windmill went crooked, and each bump knocks her balloon about. So after this crossing she ties up at the dock and will not fly again until the wind behaves.",
+   "text": "What Gale wants, now that her ferry has a balloon and no sails: steady air to fly in. With the Skyloom tangled the wind comes in gusts, and each one knocks her balloon about. After this crossing she ties up at the dock and will not fly again until the wind behaves.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract gives Gale the want of full sails, and the ferry the user picked has none; this keeps her trouble tied to the windmill, like everyone else's"
+    "why": "the contract gives Gale the want of full sails, and the ferry the user picked has none; this is the same want for a balloon"
    },
    "status": "proposed"
   },
@@ -2321,11 +2321,11 @@
     "gale",
     "tassel"
    ],
-   "text": "After the gust Gale checks the child is all right and asks what hit them. Then she sees what it is: she points up at the glowing threads the gust has uncovered, says they are the Skyloom, which holds up every island, \"tangles and all\", and that the thing blinking at the child is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
+   "text": "After the gust Gale checks the child is all right and asks what hit them. Then she sees what it is: she points up at the glowing threads the gust has uncovered, says they are the Skyloom, which holds up the islands, and that with tangles like that it is no wonder the wind is all bumps; and the thing blinking at the child is a loose end of it, wide awake. She is the first to say the word \"tassel\", for its tail.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "so a person tells the child what the Skyloom and Tassel are while both are in view, in a place every child passes; \"tangles and all\" is there so no child worries that the islands might fall"
+    "why": "so a person tells the child what the Skyloom and Tassel are while both are in view, and why the wind is wild, in a place every child passes"
    },
    "status": "proposed"
   },
@@ -2348,21 +2348,6 @@
     "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md"
    },
    "note": "On the cast picture the user passed at about 5:15 PM on 2026-12-06 (picture 3, \"the cast with five looks\"), which prints each person's age and job."
-  },
-  {
-   "id": "p.mara.sent",
-   "kind": "event",
-   "about": [
-    "mara",
-    "child"
-   ],
-   "text": "Mara asked for a Skywright because her windmill has gone crooked and she cannot put it right alone. That is why the child comes today.",
-   "source": {
-    "type": "proposal",
-    "by": "story-builder",
-    "why": "the direction says the child comes to learn from Mara but not why now"
-   },
-   "status": "proposed"
   },
   {
    "id": "p.mara.call",
@@ -2474,7 +2459,7 @@
     "rafi",
     "town"
    ],
-   "text": "Rafi asks the child because no grown-up has looked up from their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself stays at the roost in case a Gearling comes back by itself, because he is the one who counts each one up and chalks it.",
+   "text": "Rafi asks the child because no grown-up has looked up from their own trouble this morning: Mara is holding the windmill, and Plum, Orin and Bea are each stuck at a machine that will not work. Rafi himself stays at the roost in case a Gearling comes back by itself, because he is the one who counts each one as it comes home, and chalks it.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -2984,11 +2969,11 @@
     "mara",
     "town"
    ],
-   "text": "The windmill is one of the machines that went crooked when the Skyloom lost count, and the wind has come in bumps since. At dawn today it threw its biggest gust yet. That one gust tore three braces off the wheel that carries its sails, blew seven Gearlings off the roost, tore two planks out of the dock and shook a loose end of the Skyloom down onto the ferry. Since then the windmill wobbles and jerks, and each jerk is what stops the clock, tips the scale and leaves the oven's thread dark this morning.",
+   "text": "The order of the morning's trouble: the Skyloom is tangled, and its threads carry the wind, so the wind has been coming in gusts. At dawn today the biggest gust yet shook a loose end of the Skyloom down onto the ferry, blew seven Gearlings off the roost, tore two planks out of the dock, and tore three braces off the wheel that carries the windmill's sails. Without those braces the windmill wobbles and jerks, and each jerk sends another small gust through town, stops the clock, tips the scale and leaves the oven's thread dark.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the contract says a gust tore the braces off and that the wobble is behind every problem in town; the direction has the crooked windmill throwing gusts; the plan says machines went crooked when the loom lost count. This puts them in one order"
+    "why": "the plan says the Skyloom is tangled and that its threads carry the wind; the contract says a gust tore the braces off and that the wobble is behind every problem in town. This puts them in one order, with one cause"
    },
    "status": "proposed"
   },
@@ -2999,7 +2984,7 @@
     "rafi",
     "child"
    ],
-   "text": "Rafi knows a Skywright is coming on today's ferry, because Mara told the town. Seeing a new child come off the ferry, he asks if they are the Skywright, and asks them for help.",
+   "text": "Mara is expecting the child, and has told the town a Skywright is coming on today's ferry. So when Rafi sees a new child come off the ferry, he asks if they are the Skywright, and asks them for help.",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3460,7 +3445,7 @@
     "rafi",
     "child"
    ],
-   "text": "From the roost Rafi can see Plum's trellis, the dock and the long grass, so he watches where the child goes. That is how he knows where each Gearling was found.",
+   "text": "From the roost Rafi can see Plum's trellis, the dock and the long grass, so he watches where the child goes. That is how he knows where each Gearling was found. (If the child tipped the barrel before they met, he works it out from the barrel lying on its side on the dock.)",
    "source": {
     "type": "proposal",
     "by": "story-builder",
@@ -3551,7 +3536,21 @@
    "source": {
     "type": "proposal",
     "by": "story-builder",
-    "why": "the user has not said, and every AI reader who answered as a child asked; leaving it unsaid is the smallest choice, and the demo works without it"
+    "why": "the user has not said; leaving it unsaid is the smallest choice, and the demo works without it"
+   },
+   "status": "proposed"
+  },
+  {
+   "id": "p.tassel.woke",
+   "kind": "event",
+   "about": [
+    "tassel"
+   ],
+   "text": "The loose end of the Skyloom wakes up when the gust shakes it free and it lands on the child: the bump is what wakes it.",
+   "source": {
+    "type": "proposal",
+    "by": "story-builder",
+    "why": "the plan says a loose end woke up and not what woke it; this is the smallest answer, and it is the same bump the child feels"
    },
    "status": "proposed"
   }

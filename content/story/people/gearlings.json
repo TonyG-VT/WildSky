@@ -20,16 +20,14 @@
   "gearling.wag",
   "gearling.hike",
   "gearling.tock",
-  "gearlings.wheel",
   "bakery.wing"
  ],
  "five": {
   "who": {
-   "text": "Ten knee-high clockwork creatures, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. Later in the game they help the town by turning a wheel at the bridge; in this demo they are Rafi's to look after and the child's to bring home. The ten, by the names Rafi gave them: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender ticker with a swinging arm, on one wheel.",
+   "text": "Ten knee-high clockwork creatures, each its own shape and character, each with a wind-up key that turns as it moves. Rafi looks after them. The ten, by the names Rafi gave them: Cubby, a green block on two stone wheels; Yawn, a sleepy copper kettle; Champ, a brown rocking pony; Boing, a red bean on a spring; Dandy, a yellow umbrella-cap; Nugget, a pink knitted egg; Zoom, a little sailboat on wheels; Wag, a sky-blue tin puppy; Hike, a tall can on three long legs; Tock, a lavender ticker with a swinging arm, on one wheel.",
    "facts": [
     "gearlings.what",
-    "gearlings.variety",
-    "gearlings.wheel"
+    "gearlings.variety"
    ]
   },
   "wantAndWhy": {

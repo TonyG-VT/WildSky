@@ -68,7 +68,7 @@ That's just Yawn, snoring! Slept right through the whole thing. # speaker: rafi 
 -> roost_three
 
 === roost_three ===
-These ones held on! But the wind came before I could write them on my board. Mara says Skywrights can count anything. Count them with me? # speaker: rafi # id: rafi.dawn.ask.01
+These ones held on! But the wind came before I could write them on my board. Mara says Skywrights are really good at counting. Count them with me? # speaker: rafi # id: rafi.dawn.ask.01
 * [count the three and set three on the bells] # did: counted the three at home
     Four. # speaker: child # id: sky.count.01
     So how many do I write? Show me on my bells! # speaker: rafi # id: rafi.dawn.how-many.01
@@ -449,7 +449,7 @@ Look! That's you, climbing. I'm keeping it forever. # speaker: rafi # id: rafi.d
 === roost_thanks_reply ===
 * { focus == "replies" } [say "That's me!"]
     That's me! # speaker: child # id: child.reply.thanks.me
-    It is you! Now they won't forget who found them. # speaker: rafi # id: rafi.answer.me
+    It is you! Now my Gearlings won't forget who found them. # speaker: rafi # id: rafi.answer.me
 * { focus == "replies" } [say "That doesn't look like me!"]
     That doesn't look like me! # speaker: child # id: child.reply.thanks.not-me
     It does! Look, that's your hair. # speaker: rafi # id: rafi.answer.not-me

@@ -9,7 +9,7 @@
  ],
  "five": {
   "who": {
-   "text": "Two ferry passengers, and a trader who is already in town: background people. None of them speaks, and the story does not turn on any of them.",
+   "text": "Two ferry passengers, and a trader who is already in town: background people. None of them speaks, and the story does not depend on any of them.",
    "facts": [
     "town.background"
    ]

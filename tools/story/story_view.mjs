@@ -66,7 +66,7 @@ if (controlsFile) {
     items.splice(at + 1, 0, { real: false, c });
   }
 }
-out.push('## What happens, beat by beat', '');
+out.push('## What happens, in order', '');
 const sceneTitles = cfg.sceneTitles ?? {};
 let scene = null, n = 0;
 for (const it of items) {

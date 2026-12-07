@@ -7,7 +7,7 @@
    "speaker": "rafi",
    "intent": "ask",
    "scene": "roost",
-   "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights can count anything. Count them with me?",
+   "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights are really good at counting. Count them with me?",
    "example": {},
    "note": "The morning job the gust interrupted, done together: Rafi holds the chalk and the blank board, the child does the counting. He means the ones on the perches, whoever else is standing by. Here he also says what Mara says about Skywrights: it is the moment he needs a count.",
    "facts": [
@@ -19,7 +19,7 @@
    ],
    "source": "writer",
    "group": "rafi.dawn.ask",
-   "rev": 5,
+   "rev": 6,
    "direction": {
     "to": "the child",
     "distance": "close",

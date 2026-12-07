@@ -455,7 +455,7 @@
    "speaker": "rafi",
    "intent": "answer",
    "scene": "roost",
-   "text": "It is you! Now they won't forget who found them.",
+   "text": "It is you! Now my Gearlings won't forget who found them.",
    "example": {},
    "note": "Rafi's answer to \"That's me!\".",
    "facts": [
@@ -464,7 +464,7 @@
    ],
    "source": "writer",
    "group": "rafi.answer.thanks",
-   "rev": 2,
+   "rev": 3,
    "direction": {
     "to": "the child",
     "distance": "close",

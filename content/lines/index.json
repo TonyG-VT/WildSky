@@ -677,8 +677,8 @@
       "scene": "roost",
       "group": "rafi.answer.thanks",
       "source": "writer",
-      "text": "It is you! Now they won't forget who found them.",
-      "hash": "22e3e133e4e9",
+      "text": "It is you! Now my Gearlings won't forget who found them.",
+      "hash": "c7d4128386b4",
       "file": "content/lines/roost-story.lines.json"
     },
     {
@@ -987,8 +987,8 @@
       "scene": "roost",
       "group": "rafi.dawn.ask",
       "source": "writer",
-      "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights can count anything. Count them with me?",
-      "hash": "c3344dcaa29b",
+      "text": "These ones held on! But the wind came before I could write them on my board. Mara says Skywrights are really good at counting. Count them with me?",
+      "hash": "f807cb3ffff5",
       "file": "content/lines/roost.lines.json"
     },
     {

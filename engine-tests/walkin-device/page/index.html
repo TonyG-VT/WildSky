@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine proofs 3 and 4: walk-ins and lost devices</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1f24; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+         background: #1b1f24; color: #fff; font: 600 28px/1.4 -apple-system, Helvetica, Arial, sans-serif; z-index: 2000; }
+  #msg[hidden] { display: none; }
+  #msg button { font: inherit; padding: 12px 28px; border-radius: 12px; border: 0; }
+</style>
+</head>
+<body>
+<canvas id="app"></canvas>
+<div id="msg" hidden><p></p><button type="button">Try again</button></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -54,6 +54,10 @@ async function main(): Promise<void> {
         app.setCanvasResolution(RESOLUTION_FIXED, Number(size[1]), Number(size[2]));
     }
     hooks['info'] = { deviceType: device.deviceType, isWebGPU: device.isWebGPU, tier: tierId, grass: withGrass };
+    const deviceEvents: string[] = [];
+    hooks['deviceEvents'] = deviceEvents;
+    device.on('devicelost', () => deviceEvents.push('devicelost'));
+    device.on('devicerestored', () => deviceEvents.push('devicerestored'));
 
     // ---------------------------------------------------------------- light: the shared day sky and its sun
     const [skyHdr, skySmall, groundAsset, ...gearlingAssets] = await Promise.all([
@@ -65,13 +69,18 @@ async function main(): Promise<void> {
         loadAsset(app, 'hike', 'container', `${LIB}/aw-gearling-hike/hike.glb`),
         loadAsset(app, 'tock', 'container', `${LIB}/aw-gearling-tock/tock.glb`)
     ]);
-    const skybox = EnvLighting.generateSkyboxCubemap(skyHdr.resource as Texture);
-    const lighting = EnvLighting.generateLightingSource(skySmall.resource as Texture);
-    app.scene.envAtlas = EnvLighting.generateAtlas(lighting);
-    app.scene.skybox = skybox;
+    // the sky's light is drawn on the graphics chip, so it is made again after a lost device (playcanvas-web, step 9)
+    const makeSky = (): void => {
+        const skybox = EnvLighting.generateSkyboxCubemap(skyHdr.resource as Texture);
+        const lighting = EnvLighting.generateLightingSource(skySmall.resource as Texture);
+        app.scene.envAtlas = EnvLighting.generateAtlas(lighting);
+        app.scene.skybox = skybox;
+        lighting.destroy();
+    };
+    makeSky();
     app.scene.skyboxMip = 0;
     app.scene.exposure = 1;
-    lighting.destroy();
+    device.on('devicerestored', makeSky);
 
     const sun = new Entity('sun');
     // the map's sun: to the sun (-0.4545, 0.766, 0.4545), linear colour (1, 0.929, 0.806), 1.7036 by engine

@@ -352,3 +352,24 @@ if (ONLY.has('frames')) {
     save();
     await browser.close();
 }
+
+// ------------------------------------------------------------------------------------------------ device loss
+if (ONLY.has('device')) {
+    const { browser, context, page } = await openPage({ query: '?still=1' });
+    await page.evaluate(() => { __grass.setTime(30); __grass.stand(0.6, -15.2, -1, -20); });
+    await page.evaluate(() => __grass.frames(6));
+    const before = await shot(page);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Browser.crashGpuProcess').catch((e) => console.log('crash call:', e.message));
+    let restored = false;
+    try { await page.waitForFunction(() => window.__grass.deviceEvents.includes('devicerestored'), null, { timeout: 20000 }); restored = true; } catch { /* not restored */ }
+    await page.evaluate(() => __grass.frames(10)).catch(() => {});
+    const after = await shot(page);
+    await page.screenshot({ path: path.join(SHOTS, 'device-restored.png') });
+    // the grass part of the picture (the lower 60%) against before: the sky's own picture (made by the page) may come back black, the grass must not
+    const diff = meanDiff(before, after, 0.4, 1);
+    report.device = { restored, events: await page.evaluate(() => window.__grass.deviceEvents), grassChange: +diff.toFixed(2), stats: await page.evaluate(() => __grass.stats()) };
+    console.log('device', JSON.stringify(report.device));
+    save();
+    await browser.close();
+}

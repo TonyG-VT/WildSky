@@ -28,6 +28,7 @@ over the feet, 57 degrees).
 | P1 Cost | Grass on minus off, uncapped, the child at the field's edge facing the long grass: high 3.41 ms GPU at 1920 x 1080 (load 19, Blender renders sharing the GPU; 2.79 ms at load 24 with heavier settings), CPU 0.20 ms; low 0.94 ms GPU at 1280 x 720, CPU 0.12 ms. Part by part (busy): the long grass is about 75% of it | low passes; high misses 2.5 under contention: rerun on a quiet Mac |
 | P2 Frame time | 20 s walk through the long grass, high tier, capped: 1,201 frames, p50 16.7, p95 16.8, p99 16.8, max 16.8 ms (load 17) | pass |
 | P3 Planting | High: 1,280,535 tufts (7,725 seed stalks) in 210 ms; low: 576,793 in 122 ms (load about 40). Instance data 30.7 MB and 13.8 MB | pass |
+| Device loss (extra) | Chromium's GPU process crashed through CDP: `devicelost` then `devicerestored`; the grass's picture after it matches the one before exactly (mean change 0 over the lower 60%), 1,280,535 tufts still drawn. Its instance buffers and its wind and trail textures keep their data, so the engine restores them; the page's own sky light, made on the graphics chip, has to be made again on `devicerestored` (it came back black until the page did) | pass |
 | F1 Films | grass-walk-in, -ripple, -jolt, -found, -wind (30 fps, frame-stepped): all PASS the shake check (jitter 0.001 to 0.02, 0 reversals, 0 repeated frames) | pass |
 
 ## The height (H1 against H2)
@@ -63,5 +64,4 @@ The other way is one setting (`new Grass(app, { shapes })`); the lead decides.
 
 - Speed on a quiet Mac (every run shared the GPU with Blender renders) and in the real Safari app.
 - The grass inside the game itself: there is no roost place yet (Copy A puts it in).
-- Device loss with the grass (its textures and buffers keep their data, so the engine restores them; not run).
 - Listening: the grass makes no sound (sfx.ambience and sfx.grass-slide are the sound lanes').

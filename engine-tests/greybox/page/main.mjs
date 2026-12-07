@@ -156,7 +156,7 @@ const SHOTS = {
     'the-view-from-the-bow': { caption: 'From the bow rail (the child\'s eyes, 1.15 m up): the way ahead is open', small: 'the ferry waits 95 m out until the names are traded, its bow to the island', ferry: 'hold', cam: () => { const c = onFerry([5.9, 1.15, 0]); const t = onFerry([60, -2, 0]); look(c, t, 60); } },
     'the-follow-camera-at-the-bow': { caption: 'The game\'s camera behind the child at the bow (3 m back, 2 m up): nothing overhead in the way', ferry: 'hold', child: 'bow', cam: () => { const c = onFerry([2.7, 2.0 + 0.0, 0]); const t = onFerry([5.7, 0.9, 0]); look(c, [t[0] + (t[0] - c[0]) * 0.0, t[1], t[2]], 57); } },
     'behind-gale': { caption: 'Where the opening shot starts: over Gale\'s shoulder at the wheel, the deck and the child at the bow ahead', small: 'the ferry at the start of its route, flying bow first toward the island far ahead', ferry: 'start', child: 'bow', gale: true, cam: () => { const c = onFerry([-5.9, FERRY.helm.top + 2.1, 1.25]); const t = onFerry([5.5, 0.4, -0.3]); look(c, t, 55); } },
-    'the-cabin': { caption: 'The cabin under the back deck: 4 x 3 m, 2.3 m to its ceiling', ferry: 'docked', child: 'cabin', cam: () => { const c = onFerry([-2.2, 1.7, -0.7]); const t = onFerry([-5.6, 0.6, 0.1]); look(c, t, 70); } },
+    'the-cabin': { caption: 'The cabin under the back deck: 4 m long and the ferry\'s whole width (4.8 m inside), 2.3 m to its ceiling', ferry: 'docked', child: 'cabin', cam: () => { const c = onFerry([-2.2, 1.7, -0.7]); const t = onFerry([-5.6, 0.6, 0.1]); look(c, t, 70); } },
 };
 hook.shots = Object.keys(SHOTS);
 hook.shot = (name) => {

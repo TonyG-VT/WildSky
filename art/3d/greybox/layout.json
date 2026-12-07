@@ -10,8 +10,8 @@
    "collision_nodes": 430
   },
   "ferry-greybox.glb": {
-   "bytes": 251980,
-   "sha256": "53816cdfad5909fb5cd8abfe9b77efc2814beab45c3a8f57c9a78f9ef0b7d08b",
+   "bytes": 252744,
+   "sha256": "40d66a54a8c3f6464fba1bb233fef0630bbc6118bfed35b4fdb174123996b2e4",
    "parts": 106,
    "collision_nodes": 71
   }
@@ -248,6 +248,20 @@
    "kerbUp": 0.35,
    "sink": 0.5
   },
+  "fall": {
+   "rim": [
+    -32.9576,
+    -0.25,
+    -69.3089
+   ],
+   "dir": [
+    0.671519,
+    -0.740987
+   ],
+   "drop": 130,
+   "out0": 1.2,
+   "out1": 6
+  },
   "way_in": {
    "z0": 12,
    "z1": 14,
@@ -334,6 +348,12 @@
     "z1": 13.95,
     "rises": 4
    }
+  },
+  "berth": {
+   "ferry_side_z": 11.35,
+   "dock_edge_z": 11.6,
+   "gap_m": 0.25,
+   "dock_collision": "pier (this grey box): to the drawn edge; aw-dock@1.0.0's own .collision nodes are not used at the berth"
   },
   "walls": {
    "h": 1.2,
@@ -966,8 +986,8 @@
    "cabin": {
     "x0": -6.52,
     "x1": -2.52,
-    "z0": -1.5,
-    "z1": 1.5,
+    "z0": -2.38,
+    "z1": 2.38,
     "wall": 0.12,
     "ceiling": 2.3,
     "door": [

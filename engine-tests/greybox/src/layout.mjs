@@ -587,6 +587,17 @@ export function channelPoints(step = 1.0) {
     out.push(a);
     return out;
 }
+/** The fall's drawn shape: `drop` metres down, out from the rim by out0 + out1 * sqrt(t) at t = depth / drop. */
+export const FALL_SHAPE = { drop: 130, out0: 1.2, out1: 6 };
+/**
+ * Where the water goes over the rim and which way it falls: the channel's crossing of the rim at the water's top
+ * (0.25 m under the ground), and the channel's last direction there (x, z; unit). The sky keeps its fall's room here.
+ */
+export function fallLine(pts = channelPoints(1.5)) {
+    const [lx, lz] = pts[pts.length - 1], [px, pz] = pts[pts.length - 2];
+    const dx = lx - px, dz = lz - pz, L = Math.hypot(dx, dz);
+    return { rim: [lx, groundHeight(lx, lz) - 0.25, lz], dir: [dx / L, dz / L] };
+}
 export function channelParts() {
     const P = [];
     const opt = (o) => ({ place: 'water', ...o });
@@ -614,14 +625,13 @@ export function channelParts() {
         P.push(hull(`water.keep-out.${k}`, [...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) - 0.25, z]), ...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) + 6.0, z])], opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn })));
     }
     // the long fall: from the rim down past the island's point, into the clouds (drawn only)
-    const [lx, lz] = pts[pts.length - 1], [px, pz] = pts[pts.length - 2];
-    const dx = lx - px, dz = lz - pz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-    const y = groundHeight(lx, lz) - 0.25;
+    const { rim: [lx, y, lz], dir: [ux, uz] } = fallLine(pts);
+    const nx = -uz, nz = ux;
     const fall = [];
     const steps = 24;
     for (let i = 0; i < steps; i++) {
         const t0 = i / steps, t1 = (i + 1) / steps;
-        const at = (t) => { const d = 130 * t; const out = 1.2 + 6 * Math.sqrt(t); const w = 0.75 + 2.2 * t; return [lx + ux * out, y - d, lz + uz * out, w]; };
+        const at = (t) => { const d = FALL_SHAPE.drop * t; const out = FALL_SHAPE.out0 + FALL_SHAPE.out1 * Math.sqrt(t); const w = 0.75 + 2.2 * t; return [lx + ux * out, y - d, lz + uz * out, w]; };
         const [x0, y0, z0, w0] = at(t0), [x1, y1, z1, w1] = at(t1);
         fall.push([[x0 - nx * w0, y0, z0 - nz * w0], [x0 + nx * w0, y0, z0 + nz * w0], [x1 + nx * w1, y1, z1 + nz * w1], [x1 - nx * w1, y1, z1 - nz * w1]]);
         fall.push(fall[fall.length - 1].slice().reverse());

@@ -53,8 +53,10 @@ describe('the far islands', () => {
 
 describe('the room for the windmill\'s long fall', () => {
     it('the water leaves the north rim and has open sky all the way down to the clouds', () => {
-        // north rim: on the -Z side of the island, at its edge
-        expect(FALL.rim[2]).toBeLessThan(HAVEN.at[2] - HAVEN.across / 2 + 10);
+        // north rim: on the -Z side of the island, at its edge. The island isn't round, so its edge there is nearer
+        // the middle than half its size; greybox-layout.test.ts holds the rim to the outline the grey box built.
+        expect(FALL.rim[2]).toBeLessThan(HAVEN.at[2] - HAVEN.across / 4);
+        expect(Math.hypot(FALL.rim[0] - HAVEN.at[0], FALL.rim[2] - HAVEN.at[2])).toBeGreaterThan(HAVEN.across / 2 - 15);
         // a long fall: the island's underside ends well above the sea, so the water falls past it into the openness
         expect(FALL.rim[1] - FALL.sea[1]).toBeGreaterThan(130);
         expect(HAVEN.at[1] - HAVEN.depth).toBeGreaterThan(CLOUD_SEA.level + 20);

@@ -3,9 +3,11 @@
 // docking at Highwind Haven. No engine in it.
 //
 // The ferry's own frame: the origin is the middle of the main deck at deck height; +X is the bow (the way it
-// flies), +Y up, +Z starboard (its right hand). Its deck, cabin, wheel and rails stay at the sizes the movement proof
-// walked and lurched (engine-tests/movement/src/course.mjs FERRY): a 14 x 5 m deck, a cabin 4 m long, 3 m wide and
-// 2.3 m to its ceiling with a 1.2 m wide, 2.1 m tall door, rails 1 m tall. Where things stand on it follows C1's
+// flies), +Y up, +Z starboard (its right hand). Its deck, wheel and rails stay at the sizes the movement proof
+// walked and lurched (engine-tests/movement/src/course.mjs FERRY): a 14 x 5 m deck, rails 1 m tall. Its cabin is the
+// one the user passed in the cabin drawings (~/ai-runs/aetherwild-demo/look/island-refs/06a and 06b: "About 5 m wide
+// and 4 m deep, with a low oak ceiling and plank walls that curve with the hull"): 4 m long and the hull's whole
+// width (4.76 m inside its side walls), 2.3 m to its ceiling, with a 1.2 m wide, 2.1 m tall door. Where things stand on it follows C1's
 // passed boards (~/ai-runs/aetherwild-demo/look/look5-windmill/ferry-views.png, sheets/ferry/): the cabin aft under
 // a raised back deck with Gale's wheel on it, seven-ish steps up its forward edge on the starboard side, the door
 // in the cabin's front on the port side, an open foredeck, the gate on the port side, the bird outside the bow. The
@@ -20,7 +22,7 @@ export const FERRY = {
     outline: [[-7.0, -2.1], [-6.7, -2.42], [-6.2, -2.5], [3.4, -2.5], [4.8, -2.15], [5.9, -1.5], [6.7, -0.7], [7.0, 0], [6.7, 0.7], [5.9, 1.5], [4.8, 2.15], [3.4, 2.5], [-6.2, 2.5], [-6.7, 2.42], [-7.0, 2.1]],
     rail: { h: 1.0, t: 0.12 },
     keepIn: 5.0,                          // how high above what stands next to a rail its unseen keep-in reaches (its top out of any jump's reach)
-    cabin: { x0: -6.52, x1: -2.52, z0: -1.5, z1: 1.5, wall: 0.12, ceiling: 2.3, door: [-1.3, -0.1], doorTop: 2.1 },
+    cabin: { x0: -6.52, x1: -2.52, z0: -2.38, z1: 2.38, wall: 0.12, ceiling: 2.3, door: [-1.3, -0.1], doorTop: 2.1 },
     helm: { top: 2.42, x0: -7.0, x1: -2.4 },
     stair: { z0: 1.3, z1: 2.38, treads: 8, run: 0.28 },
     gate: { x0: 2.0, x1: 3.2, side: -1 },   // port (its left hand: -Z)
@@ -69,22 +71,39 @@ export function ferryParts() {
     // the gate: a rail-high leaf with its own keep-in, both taken away when the ferry has docked
     P.push(box('ferry.gate', [F.gate.x0, 0, -2.5], [F.gate.x1, F.rail.h, -2.5 + F.rail.t], opt({ tag: 'gate', group: 'thin', colour: C.awning, info: { gate: true } })));
     P.push(box('ferry.gate.keep-in', [F.gate.x0, F.rail.h, -2.5], [F.gate.x1, F.keepIn, -2.5 + F.rail.t], opt({ tag: 'gate', group: 'thin', draw: false, colour: C.keepIn, info: { gate: true } })));
-    // the cabin, under the raised back deck: a room 4 x 3 m, 2.3 m to its ceiling; its door in the front wall on
-    // the port side; lockers fill the hull's sides beside it, so the back deck is the hull's full width
+    // the cabin, under the raised back deck: a room 4 m long and the hull's whole width (the passed drawings: about
+    // 5 m wide, 4 m deep), 2.3 m to its ceiling; its door in the front wall on the port side; its side walls are the
+    // hull's own sides (the planks curve with the hull in the drawings; straight here), so the back deck above it is
+    // the hull's full width
     const c = F.cabin, t = c.wall, H = F.helm.top;
     const w = (name, x0, x1, z0, z1, y0, y1, o = {}) => P.push(box(`ferry.cabin.${name}`, [x0, y0, z0], [x1, y1, z1], opt({ tag: 'wall', colour: C.cabin, ...o })));
-    w('front.port', c.x1, c.x1 + t, -2.38, c.door[0], 0, c.ceiling);
+    w('front.port', c.x1, c.x1 + t, c.z0, c.door[0], 0, c.ceiling);
     w('front.lintel', c.x1, c.x1 + t, c.door[0], c.door[1], c.doorTop, c.ceiling);
-    w('front.starboard', c.x1, c.x1 + t, c.door[1], 2.38, 0, c.ceiling);
-    w('back', c.x0 - t, c.x0, -2.38, 2.38, 0, c.ceiling);
-    w('locker.port', -7.0, c.x1, -2.38, c.z0, 0, c.ceiling, { colour: C.ferryDark });
-    w('locker.starboard', -7.0, c.x1, c.z1, 2.38, 0, c.ceiling, { colour: C.ferryDark });
-    w('locker.stern', -7.0, c.x0 - t, c.z0, c.z1, 0, c.ceiling, { colour: C.ferryDark });
-    // inside: benches along both sides (0.45 m: not a step, not a ledge), the chart table at the back, the stove
-    w('bench.port', c.x0 + 0.3, c.x1 - 0.6, c.z0, c.z0 + 0.5, 0, 0.45, { colour: C.ferryDark });
-    w('bench.starboard', c.x0 + 0.9, c.x1 - 0.6, c.z1 - 0.5, c.z1, 0, 0.45, { colour: C.ferryDark });
+    w('front.starboard', c.x1, c.x1 + t, c.door[1], c.z1, 0, c.ceiling);
+    w('back', c.x0 - t, c.x0, c.z0, c.z1, 0, c.ceiling);
+    // the side walls: the hull's sides, from its edge in to 3 mm in front of the inside face of the hull's rail (the
+    // same plane, so the two never flicker), following the hull where it narrows toward the stern (the drawings' walls
+    // curve with the hull): two straight pieces each side, so each stays convex
+    const edgeAt = (x) => outlineHalfWidth(x);
+    const inside = (x) => Math.min(c.z1 - 0.003, edgeAt(x) - F.rail.t - 0.003);
+    for (const [s, name] of [[-1, 'port'], [1, 'starboard']]) {
+        for (const [xa, xb, part] of [[c.x0 - t, -6.2, 'aft'], [-6.2, c.x1 + t, 'main']]) {
+            const pts = [];
+            for (const x of [xa, xb]) for (const y of [0, c.ceiling]) pts.push([x, y, s * inside(x)], [x, y, s * edgeAt(x)]);
+            // the hull's own planks, in its dark wood inside and out (the cabin's cream on the hull's outside read as a
+            // pale panel on the ferry's side; the drawings' cabin walls are wood planks)
+            P.push(hull(`ferry.cabin.side.${name}${part === 'aft' ? '.aft' : ''}`, pts, opt({ tag: 'wall', colour: C.ferryDark })));
+        }
+    }
+    // behind the back wall, the stern's last 0.36 m (too shallow to stand in): filled
+    w('locker.stern', -7.0, c.x0 - t, -1.95, 1.95, 0, c.ceiling, { colour: C.ferryDark });
+    // inside, as the drawings place them (island-refs 06b, from above): a bench along each side wall (0.45 m: not a
+    // step, not a ledge), the chart table in the middle of the back wall, the stove in the back corner on the port
+    // side (06a: on the right, seen from the door) with the port bench starting past it
+    w('bench.port', c.x0 + 0.9, c.x1 - 0.6, c.z0, c.z0 + 0.5, 0, 0.45, { colour: C.ferryDark });
+    w('bench.starboard', c.x0 + 0.3, c.x1 - 0.6, c.z1 - 0.5, c.z1, 0, 0.45, { colour: C.ferryDark });
     w('chart-table', c.x0, c.x0 + 0.6, -0.7, 0.7, 0, 0.8, { colour: C.wood });
-    P.push(cyl('ferry.cabin.stove', c.x0 + 0.4, c.z1 - 0.4, 0.28, 0, 0.8, opt({ tag: 'wall', colour: C.stoneDark }), { sides: 12 }));
+    P.push(cyl('ferry.cabin.stove', c.x0 + 0.4, c.z0 + 0.4, 0.28, 0, 0.8, opt({ tag: 'wall', colour: C.stoneDark }), { sides: 12 }));
     // the raised back deck (the cabin's roof): Gale's wheel stands at its front
     P.push(box('ferry.helm-deck', [F.helm.x0, c.ceiling, -2.38], [F.helm.x1, H, 2.38], opt({ tag: 'deck', colour: C.ferry })));
     // its rails: along the front (but where the steps come up), both sides and the stern; keep-ins over them
@@ -140,16 +159,28 @@ export function ferryParts() {
     // fins near the stern
     for (const s of [-1, 1]) P.push(hull(`ferry.fin.${s < 0 ? 'port' : 'starboard'}`, [[-6.6, -0.4, s * 2.45], [-5.6, -0.2, s * 2.45], [-6.9, 0.7, s * 2.55], [-6.8, -0.1, s * 3.4], [-6.3, 0.2, s * 3.3]], opt({ col: null, tag: 'decor', colour: C.fin })));
     // the balloon, up and back: from the cabin's front to well past the stern, its underside 2.6 m over the back
-    // deck, so the sky ahead of the bow and over the foredeck is open; four tethers each side to the rails aft
+    // deck, so the sky ahead of the bow and over the foredeck is open; four tethers each side, tied to the top of the
+    // back deck's side rails (tied lower, at the main rails' height under the back deck, they ran down through the
+    // back deck and, once the cabin took the hull's whole width, through the cabin)
     const B = F.balloon;
     P.push(ellipsoid('ferry.balloon', B.c, B.r, opt({ tag: 'decor', colour: C.balloon }), 28, 14));
     P.push(movePart(cyl('ferry.balloon.band', 0, 0, B.r[1] + 0.04, -0.15, 0.15, opt({ col: null, tag: 'decor', colour: C.brass }), { sides: 28 }), (p) => [B.c[0] + p[1], B.c[1] + p[0], B.c[2] + p[2]]));
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
         const top = [B.c[0] + 2.6 - k * 1.8, B.c[1] - B.r[1] * 0.75, s * B.r[2] * 0.62];
-        const foot = [-2.7 - k * 1.25, F.rail.h, s * 2.46];
+        const foot = [-2.7 - k * 1.25, F.helm.top + F.rail.h, s * 2.32];
         P.push(tether(`ferry.tether.${s < 0 ? 'port' : 'starboard'}.${k + 1}`, top, foot, opt({ col: null, tag: 'decor', colour: C.canvas })));
     }
     return P;
+}
+/** The deck outline's half width at x (its edge, port or starboard: the outline is mirrored), metres. */
+export function outlineHalfWidth(x) {
+    const pts = FERRY.outline.filter(([, z]) => z > 0).sort((a, b) => a[0] - b[0]);
+    if (x <= pts[0][0]) return pts[0][1];
+    for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+        if (x <= x1) return z0 + (z1 - z0) * (x - x0) / (x1 - x0);
+    }
+    return pts[pts.length - 1][1];
 }
 function insetSeg(a, b, d) {
     // move a segment toward the deck's middle (the origin) by d

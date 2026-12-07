@@ -10,7 +10,7 @@
 import { BLEND_PREMULTIPLIED, CULLFACE_NONE, Entity, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, SEMANTIC_POSITION, SEMANTIC_TEXCOORD0, StandardMaterial, Vec3, type Material } from 'playcanvas';
 import type { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { islandMesh } from '../../core/sky/islands.ts';
-import { FALL, HAVEN } from '../../core/sky/layout.ts';
+import { FALL, FERRY_ROUTE, HAVEN } from '../../core/sky/layout.ts';
 import { clamp01, lerp, smoother, type V3 } from '../../core/sky/vec.ts';
 import type { ShellStage } from '../../game/shell.ts';
 import { FALL_STANDIN } from './shaders.ts';
@@ -18,11 +18,12 @@ import { shaderMaterial } from './parts.ts';
 import type { Sky } from './sky.ts';
 
 /**
- * The stand-in docking run: the world-greybox lane's draft route for the sky-ferry (its engine-tests/greybox/src/
- * ferry.mjs ROUTE_CTRL, 2026-12-06 11:35 PM): from out over the clouds to the north-east, in to the berth beside the
- * dock on the east rim, heading west. A smooth curve through those points, walked by length.
+ * The stand-in docking run: the sky-ferry's route from the world grey box's final layout (art/3d/greybox/layout.json
+ * route.control, kept as FERRY_ROUTE in the sky's layout, where test/sky/greybox-layout.test.ts holds it to that
+ * file): from out over the clouds to the north-east, in to the berth beside the dock on the east rim, heading west.
+ * A smooth curve through those points, walked by length.
  */
-const ROUTE_CTRL: readonly V3[] = [[640, 30, -360], [500, 24, -270], [360, 16, -150], [240, 9, -45], [150, 4.5, 6.5], [90, 2.2, 8.85], [55, 1.2, 8.85], [32.5, 1.027, 8.85]];
+const ROUTE_CTRL: readonly V3[] = FERRY_ROUTE;
 export const DOCK_SECONDS = 40;
 
 /** A Catmull-Rom curve through the control points, sampled densely with its length so far. */
@@ -66,9 +67,9 @@ function along(share: number): V3 {
 /** The named still shots: where the camera stands and what it looks at. */
 export const SHOTS: Readonly<Record<string, { readonly at: V3; readonly look: V3; readonly fov: number }>> = {
     // the whole fall's room: from out in the air off the north rim, the island, the fall and the clouds below
-    'falls-room': { at: [60, -45, -330], look: [-31.4, -80, -76], fov: 50 },
+    'falls-room': { at: [60, -45, -330], look: [(FALL.rim[0] + FALL.sea[0]) / 2, -80, (FALL.rim[2] + FALL.sea[2]) / 2], fov: 50 },
     // just out past the north rim beside where the water goes over, looking down the fall to where it meets the clouds
-    'north-rim': { at: [-6, 3, -98], look: [-31.4, -150, -80], fov: 55 },
+    'north-rim': { at: [-6, 3, -98], look: FALL.sea, fov: 55 },
     // from the west rim: threads to the far islands, taut and slack
     threads: { at: [-118, 3, -10], look: [-260, 40, -520], fov: 50 },
     // from the dock, the far islands to the north-east through cloud
@@ -148,8 +149,8 @@ export function createSkyView(stage: ShellStage, clock: GameClock, sky: Sky): Sk
     havenMesh.setIndices(haven.indices);
     havenMesh.update(PRIMITIVE_TRIANGLES);
     place(stage, 'stand-in.haven', havenMesh, rock, root).setLocalPosition(HAVEN.at[0], HAVEN.at[1], HAVEN.at[2]);
-    // the windmill's stand-in on its hill at the north-west, and its water's way to the north rim (where the
-    // world-greybox lane's draft puts them: the hill at (-86, -48), the channel ending at the rim at (-31.4, -71.6))
+    // the windmill's stand-in on its hill at the north-west, and its water's way to the north rim (where the world
+    // grey box puts them: the hill at (-86, -48), the channel from the wheel at (-80.4, -45) to the rim at FALL.rim)
     const mill = place(stage, 'stand-in.windmill', boxMesh(stage, 8, 16, 8), wood, root);
     mill.setLocalPosition(-86, 0, -48);
     const from: V3 = [-80.4, 0, -45], to: V3 = [FALL.rim[0], 0, FALL.rim[2]];
@@ -158,7 +159,7 @@ export function createSkyView(stage: ShellStage, clock: GameClock, sky: Sky): Sk
     channel.setLocalPosition((from[0] + to[0]) / 2, 0, (from[2] + to[2]) / 2);
     channel.setLocalEulerAngles(0, (Math.atan2(to[0] - from[0], to[2] - from[2]) * 180) / Math.PI, 0);
 
-    // the stand-in fall: a soft sheet from the rim to the clouds, facing out from the island
+    // the stand-in fall: a soft sheet from the rim to the clouds, facing out from the island the way the water falls
     const fallMat = shaderMaterial('aw-sky-fall-standin', FALL_STANDIN, { vertex_position: SEMANTIC_POSITION, vertex_texCoord0: SEMANTIC_TEXCOORD0 });
     fallMat.blendType = BLEND_PREMULTIPLIED;
     fallMat.depthWrite = false;
@@ -166,14 +167,17 @@ export function createSkyView(stage: ShellStage, clock: GameClock, sky: Sky): Sk
     fallMat.setParameter('aw_colour', [0.95, 0.96, 0.97]);
     fallMat.update();
     const rows = 24, width = 8;
+    // across the sheet: level and square to the way the water falls out (rim to sea, seen from above)
+    const outX = FALL.sea[0] - FALL.rim[0], outZ = FALL.sea[2] - FALL.rim[2], outLen = Math.hypot(outX, outZ) || 1;
+    const sideX = -outZ / outLen, sideZ = outX / outLen;
     const fp: number[] = [], fuv: number[] = [], fi: number[] = [];
     for (let r = 0; r <= rows; r++) {
         const t = r / rows;
         const y = lerp(FALL.rim[1], FALL.sea[1], t);
         // the water arcs out from the rim, then falls nearly straight
         const out = Math.sqrt(t);
-        const z = lerp(FALL.rim[2], FALL.sea[2], out);
-        fp.push(FALL.rim[0] - width / 2, y, z, FALL.rim[0] + width / 2, y, z);
+        const x = lerp(FALL.rim[0], FALL.sea[0], out), z = lerp(FALL.rim[2], FALL.sea[2], out);
+        fp.push(x - (sideX * width) / 2, y, z - (sideZ * width) / 2, x + (sideX * width) / 2, y, z + (sideZ * width) / 2);
         fuv.push(0, t, 1, t);
         if (r < rows) fi.push(r * 2, r * 2 + 1, r * 2 + 2, r * 2 + 2, r * 2 + 1, r * 2 + 3);
     }

@@ -4,8 +4,10 @@
 //   (the foredeck, into the cabin, up the steps to Gale's wheel and down, onto the crates), all staying on board.
 // - The rails keep the child on board: running and jumping at every rail, from the deck, the crates, the steps and
 //   the back deck, never carries the child over (the keep-ins over the rails stop it).
-// - Docking: it runs in from its hold point and comes to rest at the berth, the child at the bow all the way; the
-//   gate opens; the child walks off through it onto the pier and on, by the way in, to the roost.
+// - Docking: it runs in from its hold point and comes to rest at the berth, the child at the bow all the way; at
+//   rest, the gap from its side at the gate to the dock's walkable edge (the dock's collision runs to its drawn edge)
+//   is measured by rays and stays a step's width, never touching; the gate opens; the child walks off through it
+//   onto the pier without ever leaving the ground, and on, by the way in, to the roost.
 // - The view: how much of the way ahead the balloon and the rotors hide, from the bow, from the follow camera behind
 //   the child at the bow, and from behind Gale at the wheel (where the opening shot starts).
 //
@@ -16,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
 import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { toWorld, toLocal, dirToWorld, headingOfQ } from '../../movement/src/math.mjs';
+import { G } from '../../movement/src/ammo-world.mjs';
+import { PIER } from '../src/layout.mjs';
 import { GreySim } from '../src/world.mjs';
 import { Bot, ferryNav, WALK, RUN, standingAt } from '../src/route.mjs';
 import { FERRY, ROUTE_LENGTH, BERTH, ferryMotion, routeAt } from '../src/ferry.mjs';
@@ -145,6 +149,28 @@ const onBoard = (sim) => {
     const F = sim.ferryFrame.pose;
     const restErr = Math.hypot(F.pos[0] - BERTH.pos[0], F.pos[1] - BERTH.pos[1], F.pos[2] - BERTH.pos[2]);
     check('docking: it comes to rest at the berth, bow toward the island, the child at the bow all the way', restErr < 0.005 && off === 0, { arrivesAfterS: r1(arrive), restErrorMm: r3(restErr * 1000), bowPointsDeg: r1(headingOfQ(F.rot) - 90), offBoardFrames: off });
+    // the berth, at rest: from the ferry's side along its gate, straight out (just under its deck's top) to the first
+    // thing that isn't the ferry: the dock's walkable edge, a step away and never touching; its top level with the deck
+    const out = dirToWorld(F, [0, 0, -1]);
+    const gaps = [], tops = [];
+    for (let x = FERRY.gate.x0 + 0.05; x <= FERRY.gate.x1 - 0.05 + 1e-9; x += 0.1) {
+        const o = toWorld(F, [x, -0.03, -2.5 - 0.002]);
+        const hit = sim.w.ray(o, [o[0] + out[0] * 1.5, o[1] + out[1] * 1.5, o[2] + out[2] * 1.5], G.STATIC | G.DOCK | G.THIN);
+        const gap = hit.hit ? 0.002 + hit.fraction * 1.5 : Infinity;
+        gaps.push(r3(gap));
+        if (hit.hit) {
+            const p = [hit.point[0] + out[0] * 0.03, hit.point[1] + 0.5, hit.point[2] + out[2] * 0.03];
+            const down = sim.w.ray(p, [p[0], p[1] - 1.0, p[2]], G.STATIC | G.DOCK);
+            tops.push(down.hit ? r3(down.point[1] - F.pos[1]) : null);
+        }
+    }
+    const gapMax = Math.max(...gaps), gapMin = Math.min(...gaps);
+    // the way across: the longest run of the gate where the dock's top is level with the deck (a mooring post stands
+    // at one end of it), at least the child's width with room to spare
+    let run = 0, best = 0;
+    for (const h of tops) { run = h !== null && Math.abs(h) <= 0.02 ? run + 0.1 : 0; best = Math.max(best, run); }
+    check('the berth: the dock\'s walkable edge a short step from the ferry\'s side all along its gate, never touching', gapMax <= 0.26 && gapMin >= 0.05 && tops.length === gaps.length && best >= 0.7,
+        { gapsM: gaps, dockTopOverDeckM: tops, levelWayAcrossM: r3(best), berthZ: BERTH.pos[2], ferrySideZ: r3(toWorld(F, [2.6, 0, -2.5])[2]), pierEdgeZ: PIER.z0 });
     // the gate opens; off through it onto the pier, and the way in to the roost
     sim.openGate(true);
     const legs = [];
@@ -153,10 +179,20 @@ const onBoard = (sim) => {
     const r1g = bot.goFerry(sim.spots['ferry.gangway'].pos, { nav });
     legs.push({ to: 'ferry.gangway', ok: r1g.ok, why: r1g.why ?? null });
     ok = ok && r1g.ok;
+    let crossing = null;
     if (ok) {
+        // over the gap onto the pier: never off the ground (no fall into the gap, no jump needed), dipping at most 5 cm
+        crossing = { airFrames: 0, lowestUnderDeckM: 0, events: [] };
+        const deckY = sim.ferryFrame.pose.pos[1];
+        const step0 = bot.step.bind(bot), e1 = sim.ch.events.length;
+        bot.step = (input) => { const ch = step0(input); if (ch.mode !== 'ground') crossing.airFrames++; crossing.lowestUnderDeckM = Math.max(crossing.lowestUnderDeckM, deckY - ch.pos[1]); return ch; };
         const r2 = bot.walkTo(sim.spots['dock.gate'].pos, { tol: 0.25 });
-        legs.push({ to: 'dock.gate (over the gap onto the pier)', ok: r2.ok && sim.ch.frame.id === 'world', why: r2.why ?? null, at: sim.ch.pos.map(r3) });
-        ok = ok && r2.ok && sim.ch.frame.id === 'world';
+        bot.step = step0;
+        crossing.events = [...new Set(sim.ch.events.slice(e1).map((e) => e.type))];
+        crossing.lowestUnderDeckM = r3(crossing.lowestUnderDeckM);
+        const grounded = crossing.airFrames === 0 && crossing.lowestUnderDeckM <= 0.05 && !crossing.events.includes('leave') && !crossing.events.includes('jump');
+        legs.push({ to: 'dock.gate (over the gap onto the pier, on the ground all the way)', ok: r2.ok && sim.ch.frame.id === 'world' && grounded, why: r2.why ?? (grounded ? null : 'left the ground crossing the gap'), at: sim.ch.pos.map(r3), crossing });
+        ok = ok && r2.ok && sim.ch.frame.id === 'world' && grounded;
     }
     const e0 = sim.ch.events.length;
     if (ok) for (const n of ['dock.land-end', 'way.boardwalk-east', 'way.boardwalk-west', 'way.landing', 'way.crate-1', 'way.crate-2', 'way.crate-3', 'way.rise-top', 'way.bank-foot', 'roost.front']) {

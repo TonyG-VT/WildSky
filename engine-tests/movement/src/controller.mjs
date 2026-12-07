@@ -48,6 +48,8 @@ export const DEFAULTS = {
         loopsToTop: 5,       // the clips' 5 loops on a 17-rung trellis
         roofBack: 0.42,      // the capsule's middle on the roof, behind the rung plane
         footBack: 0.42,      // in front of it at the bottom
+        lineUp: 0.005,       // the climb down starts only this close to the trellis's middle at its top (lined up)
+        lineUpSpeed: 0.8,    // lining up there is walked, no faster than a walk (the proof's walk)
     },
 };
 
@@ -318,8 +320,15 @@ export class Controller {
     stepGround(dt, input, wish) {
         const o = this.o;
         if (input.jump) { this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
-        const downTr = this.roofTrellis(wish);
-        if (downTr) { this.startClimbDown(downTr); return; }
+        const atTop = this.roofTrellis(wish);
+        if (atTop) {
+            // lined up on the trellis's middle at its top: over the edge and down. Not yet: walk there first, the way
+            // a child lines up at the top of a ladder, so going over the edge the body never swings through a rail
+            if (atTop.lined) { this.startClimbDown(atTop.tr, atTop.spot); return; }
+            const lu = this.lineUpWish(atTop, wish, dt);
+            wish = lu.wish;
+            input = { ...input, yaw: lu.yaw };
+        }
         this.vel[0] = wish[0];
         this.vel[2] = wish[1];
         this.vel[1] = 0;
@@ -565,11 +574,12 @@ export class Controller {
         return true;
     }
 
-    startClimbDown(tr) {
+    /** Down from the roof: from the lined-up spot (spot, where the climb up ends) when given, else from here. */
+    startClimbDown(tr, spot = null) {
         const c = this.o.climb;
         this.task = {
             kind: 'climb', tr, phase: 'on_top', t: 0, u: c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
-            from: this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
+            from: spot ? [spot[0], this.pos[1], spot[2]] : this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
         };
         this.mode = 'climb';
         this.vel = [0, 0, 0];
@@ -577,7 +587,11 @@ export class Controller {
         return true;
     }
 
-    /** On the roof near the trellis's top, walking toward the edge above it? */
+    /**
+     * On the roof near the trellis's top, walking toward the edge above it? Returns { tr, spot, d, lined }: spot is
+     * the trellis's middle at its top, where the climb up ends and the climb down starts; lined when the feet are
+     * there (within climb.lineUp).
+     */
     roofTrellis(wish) {
         const ws = Math.hypot(wish[0], wish[1]);
         if (ws < 0.05 || this.mode !== 'ground') return null;
@@ -589,7 +603,22 @@ export class Controller {
         const d = Math.hypot(spot[0] - this.pos[0], spot[2] - this.pos[2]);
         if (d > 0.8) return null;
         if (dot(wdir, tr.face) < Math.cos(50 * DEG)) return null;
-        return tr;
+        return { tr, spot, d, lined: d <= this.o.climb.lineUp };
+    }
+
+    /**
+     * The step that lines the child up at the trellis's top: straight toward the spot, no faster than a walk or
+     * than the child asked, arriving on it exactly. Facing the spot while it is ahead (toward the edge); when it is
+     * behind, still facing the edge, as a child steps back into place rather than turning round.
+     */
+    lineUpWish(down, wish, dt) {
+        const to = [down.spot[0] - this.pos[0], down.spot[2] - this.pos[2]];
+        const d = Math.hypot(to[0], to[1]);
+        const dir = d > 1e-9 ? [to[0] / d, to[1] / d] : [down.tr.face[0], down.tr.face[2]];
+        const v = Math.min(Math.hypot(wish[0], wish[1]), this.o.climb.lineUpSpeed, d / dt);
+        const ahead = dir[0] * down.tr.face[0] + dir[1] * down.tr.face[2] >= 0;
+        const yaw = ahead ? headingOf(dir[0], dir[1]) : headingOf(down.tr.face[0], down.tr.face[2]);
+        return { wish: [dir[0] * v, dir[1] * v], yaw };
     }
 
     // ---------------------------------------------------------------- the barrel
@@ -645,6 +674,9 @@ export class Controller {
         const F = tr.pose;
         const hang = (u) => toWorld(F, [0, u, c.standoff]);
         const roof = toWorld(F, [0, tr.top + this.o.skin, -c.roofBack]);
+        // the height the feet clear the top by going over it: tr.top is measured from the trellis's foot, so it is
+        // taken in the trellis's frame (a trellis standing on paving or a step has its roof that much higher)
+        const topY = toWorld(F, [0, tr.top + 0.02, 0])[1];
         k.t += dt;
         this.yaw = k.yaw;
         const done = (phase, dur) => k.t >= dur - 1e-9;
@@ -669,12 +701,11 @@ export class Controller {
             // up at the loop's own speed, easing to the top, and over onto the roof; the move over begins before
             // the rise ends, so the body never stops between them (a stop reads as a hitch)
             const s = k.t / c.offTop;
-            const top = tr.top + 0.02;
             const start = hang(c.rise * c.loopsToTop);
             const T1 = 0.62 * c.offTop, v0 = c.rise / c.loop;
             let y;
-            if (s < 0.62) y = hermite(start[1], top, T1 * v0, 0, s / 0.62);
-            else y = top + (roof[1] - top) * smooth((s - 0.62) / 0.38);
+            if (s < 0.62) y = hermite(start[1], topY, T1 * v0, 0, s / 0.62);
+            else y = topY + (roof[1] - topY) * smooth((s - 0.62) / 0.38);
             const h = smooth((s - 0.5) / 0.5);
             const above = toWorld(F, [0, 0, c.standoff]);
             this.pos = [above[0] + (roof[0] - above[0]) * h, y, above[2] + (roof[2] - above[2]) * h];
@@ -682,14 +713,13 @@ export class Controller {
         } else if (k.phase === 'on_top') {
             // a little lift, back over the edge, then down to the top loop's spot, arriving at the loop's own speed
             const s = k.t / c.onTop;
-            const top = tr.top + 0.02;
             const end = hang(c.rise * c.loopsToTop);
             const v0 = c.rise / c.loop, T3 = 0.65 * c.onTop;
             const h = smooth(s / 0.45);
             const from = k.from;
             let y;
-            if (s < 0.35) y = from[1] + (top - from[1]) * smooth(s / 0.12);
-            else y = hermite(top, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
+            if (s < 0.35) y = from[1] + (topY - from[1]) * smooth(s / 0.12);
+            else y = hermite(topY, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
             this.pos = [from[0] + (end[0] - from[0]) * h, y, from[2] + (end[2] - from[2]) * h];
             if (done('on_top', c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
         } else if (k.phase === 'off_bottom') {

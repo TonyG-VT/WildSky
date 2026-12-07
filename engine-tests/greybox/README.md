@@ -18,7 +18,9 @@ controller, ride frames and nav grid it uses unchanged (`../movement/src/`).
 | `tools/extract-built.mjs` | Reads the built pieces (`library use` copies, git-ignored) into `data/built-pieces.json` |
 | `tools/town-map.mjs` | The town map, drawn from the layout, with walking distances from the route finder |
 | `test/reach.mjs`, `test/bots.mjs`, `test/ferry.mjs` | The checks (below) |
-| `page/`, `run.mjs` | A PlayCanvas page on WebGPU that draws the two GLB files, and its pictures |
+| `page/`, `vite.config.ts`, `serve.mjs` | The page: the two GLB files drawn the way the game draws, on the game's own stage (`src/stage`) in the game's own light and air (`src/world/sky`: the dawn and day suns with their shadows, the sky and its clouds, the haze in layers on every surface, the cloud sea, the sky's own light, the camera frame's tone), with the game's water (`src/world/water`), the island's wind in its grass (`src/world/grass`) and trees (`src/world/sway.ts`), and a walk with the real controller. TypeScript, built by Vite on its own; `serve.mjs` builds it and opens it in Playwright with no server and no port |
+| `run.mjs`, `film.mjs` | Its pictures (its own shots, or the art director's cameras with `--ad`) and films (the opening shot, a walk from the player's eye, the dawn-to-day glide) |
+| `tools/light-cards.mjs`, `tools/cost.mjs`, `tools/fps.mjs`, `tools/darks.mjs` | The light's checks: grey cards measured against the passed frames, each part's cost per frame uncapped, the speed gate capped at 60, nothing near black |
 
 ## The frame
 
@@ -34,11 +36,20 @@ node engine-tests/greybox/tools/build.mjs             # the GLB files and layout
 node engine-tests/greybox/test/reach.mjs              # every spot reached, no traps (about 3 s)
 node engine-tests/greybox/test/bots.mjs               # every spot and every move with the real controller (about 40 s)
 node engine-tests/greybox/test/ferry.mjs              # the ferry (about 10 s)
-node engine-tests/greybox/run.mjs                     # the pictures, Chromium on WebGPU
+node engine-tests/greybox/run.mjs [--time dawn|day] [--ad all]   # the pictures, Chromium on WebGPU (builds the page first)
+node engine-tests/greybox/film.mjs --film walk|opening|glide      # the films, frame by frame on the game clock
+node engine-tests/greybox/tools/light-cards.mjs --time day        # the light on grey cards
+node engine-tests/greybox/tools/cost.mjs --tier high|low          # each part's cost per frame, uncapped
+node engine-tests/greybox/tools/fps.mjs --tier high               # the speed gate, capped at 60, walking
+node engine-tests/greybox/tools/darks.mjs PICTURE...              # nothing near black, per sixteenth of the frame
 node engine-tests/greybox/tools/town-map.mjs          # the town map
 ```
 
-Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, town-map/).
+Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, town-map/). The page's address switches:
+`?time=dawn|day|0..1`, `?tier=high|low`, `?still=1` (the clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry`
+(for costing), `?frame=0` (no camera frame). Where the grey box's geometry covers its own water (the ground over the
+channel and the well's mouth, a brass disc over the spring), the page lifts each water just over what covers it so the
+water can be judged; the island's own pieces cut them properly.
 
 ## What the checks prove
 

@@ -45,6 +45,9 @@ export async function openPage({ browser: kind = 'chromium', query = '', width =
     page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(m.text()); });
     await page.goto(`http://localhost/engine-tests/greybox/dist/page/index.html${query}`);
     await page.waitForFunction(() => window.__grey?.ready === true || !!window.__grey?.failed, null, { timeout: 300000 });
+    // the game's loading cover fades out over 0.3 s once the shaders are warm (src/stage/cover.ts): wait until it has
+    // gone, or the first pictures catch it half faded (the opening film's first frames did)
+    await page.waitForFunction(() => !document.querySelector('.aw-cover'), null, { timeout: 30000 }).catch(() => undefined);
     const info = await page.evaluate(() => ({ ...window.__grey.info, failed: window.__grey.failed ?? null, shots: window.__grey.shots, errors: window.__grey.errors }));
     return { browser, context, page, log, info };
 }

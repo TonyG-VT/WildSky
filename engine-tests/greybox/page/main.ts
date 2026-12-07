@@ -460,6 +460,8 @@ async function main(): Promise<void> {
     hook['step'] = (ms: number): void => clock.step(ms);
     hook['now'] = (): number => clock.now;
     hook['sample'] = (seconds: number) => stage.frames.sample(seconds);
+    /** The engine's own shader counts (a stall with none built is not a shader's). */
+    hook['shaderStats'] = () => ({ ...(app.stats as unknown as { shaders: Record<string, number> }).shaders });
     hook['bloom'] = (on: boolean): void => sky.tone?.setBloom(on);
     hook['shadows'] = (on: boolean): void => { sky.sun.light!.castShadows = on; };
     hook['hideNow'] = (what: string, on: boolean): void => {
@@ -523,7 +525,7 @@ async function main(): Promise<void> {
     };
     hook['walkFrame'] = (i: number, fps = 30): unknown => {
         if (!walk) throw new Error('walkSetup first');
-        const k = Math.min(walk.rec.length - 1, Math.round((i * 60) / fps));
+        const k = Math.max(0, Math.min(walk.rec.length - 1, Math.round((i * 60) / fps)));
         const r = walk.rec[k]!;
         walk.child.setPosition(r.pos[0], r.pos[1], r.pos[2]);
         walk.child.setEulerAngles(0, r.yaw, 0);

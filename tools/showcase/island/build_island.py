@@ -35,6 +35,7 @@ VOX = arg('--vox', 0.8 if GAME else 0.5, float)
 GS = arg('--gs', 1.0 if GAME else 0.4, float)
 NO_ROCK = arg('--no-rock', False, bool)
 BUDGET = arg('--budget', 250000 if GAME else 1450000, int)      # triangles for the whole island
+NO_OPEN = arg('--no-open', False, bool)
 RESERVE = arg('--reserve', 70000 if GAME else 265000, int)     # of those, kept for stones, steps, edging and the grass fringe
 T0 = time.time()
 
@@ -608,6 +609,19 @@ def build_rock():
         cave_geo.append((cx, y, cz, ca, sa, cw, chh, cd))
         F[i0:i1, j0:j1, k0:k1] = np.maximum(F[i0:i1, j0:j1, k0:k1], -cs)
         cave_list.append({'mouth_blender_xyz': [round(cx + ca * 0.4 * cd, 2), round(-(cz + sa * 0.4 * cd), 2), round(y - chh * 0.6, 2)], 'out_blender_xy': [round(ca, 3), round(-sa, 3)], 'size_wide_tall_deep': [cw, chh, cd]})
+    if VOX <= 0.4 and not NO_OPEN:
+        # take off fins, flakes and spikes thinner than two cells (0.6 m): wear the rock back by one cell, then grow it
+        # again by one cell (a morphological opening of the solid, as two separable 3-wide filters)
+        def box3(A, op):
+            for ax in range(3):
+                a_ = np.swapaxes(A, 0, ax)
+                m_ = a_.copy()
+                op(m_[1:], a_[:-1], out=m_[1:])
+                op(m_[:-1], a_[1:], out=m_[:-1])
+                A = np.swapaxes(m_, 0, ax)
+            return A
+        F = np.ascontiguousarray(box3(box3(F, np.maximum), np.minimum))
+        log('thin fins and spikes worn off')
     log('surface nets...')
     P, Q = surface_nets(F, xa, ya, za, h)
     log(f'rock raw: {len(P)} verts, {len(Q)} quads')

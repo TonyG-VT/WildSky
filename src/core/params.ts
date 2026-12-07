@@ -10,6 +10,8 @@
 //   ?still=1          the game clock moves only when a check steps it (pictures of one moment)
 //   ?place=<id>       start at this place, past the title (the id must be one the game has)
 //   ?tier=high|low    the quality tier to use (the tier lane reads it)
+//   ?first=<id>       where a new player starts, in place of the game's own first place (the shell's own checks
+//                     keep its stand-in view, shell-view, now that the game has a place of its own)
 //
 // There is no switch for the graphics path: the game draws only with WebGPU (the direction, section 8).
 
@@ -24,6 +26,7 @@ export interface Params {
     readonly still: boolean;
     readonly place: string | null;
     readonly tier: TierId;
+    readonly first: string | null;
 }
 
 /** Place ids are short names: letters, digits, dots and dashes. Anything else in ?place= is ignored. */
@@ -50,6 +53,7 @@ export function readParams(search: string): Params {
     const seed = Number(q.get('seed') ?? '1');
     const place = q.get('place');
     const tier = q.get('tier');
+    const first = q.get('first');
     const fresh = q.get('fresh') === '1';
     return {
         fresh,
@@ -59,6 +63,7 @@ export function readParams(search: string): Params {
         speed: Number.isFinite(speed) && speed > 0 && speed <= 64 ? speed : 1,
         still: q.get('still') === '1',
         place: place !== null && PLACE_ID.test(place) ? place : null,
-        tier: tier === 'low' ? 'low' : 'high'
+        tier: tier === 'low' ? 'low' : 'high',
+        first: first !== null && PLACE_ID.test(first) ? first : null
     };
 }

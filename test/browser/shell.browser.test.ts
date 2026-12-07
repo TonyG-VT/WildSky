@@ -229,7 +229,7 @@ describe('the shell in Chromium', () => {
         await page.click(`.aw-grownup-option[data-value="${fromWords(state.question.words)}"]`);
         expect(await g('(g) => g.grownUp.state().view')).toBe('actions');
         expect(await page.isVisible('.aw-grownup-new-player')).toBe(true);
-        expect(await page.isVisible('.aw-grownup-roost')).toBe(false);   // no roost in the shell alone
+        expect(await page.isVisible('.aw-grownup-roost')).toBe(true);    // the game has Rafi's roost (Copy A)
         expect(await page.textContent('.aw-grownup-key-list')).toContain('Ctrl + Alt + G');
         await page.click('.aw-grownup-page-button');
         expect(await g('(g) => g.grownUp.state().view')).toBe('page');
@@ -253,7 +253,7 @@ describe('the shell in Chromium', () => {
         await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'shell-view', undefined, { timeout: 5000 });
     });
 
-    it('answers the presenter\'s keys: the grown-up page, a new player, and the roost (none here)', async () => {
+    it('answers the presenter\'s keys: the grown-up page, the roost, and a new player', async () => {
         await page.keyboard.press('Control+Alt+KeyG');
         await page.waitForFunction(() => (window as unknown as { __game: { grownUp: { state(): { view: string } } } }).__game.grownUp.state().view === 'page', undefined, { timeout: 5000 });
         expect(await g('(g) => g.paused()')).toBe(true);
@@ -261,9 +261,9 @@ describe('the shell in Chromium', () => {
         expect(await g('(g) => g.menu.state().open')).toBe(false);
         expect(await g('(g) => g.paused()')).toBe(false);
         const player = await g<string>('(g) => g.save.read().player');
+        // skip ahead to the roost (Copy A's place)
         await page.keyboard.press('Control+Alt+KeyR');
-        await frames(3);
-        expect(await g('(g) => g.place()')).toBe('shell-view');
+        await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'roost', undefined, { timeout: 20_000 });
         await page.keyboard.press('Control+Alt+KeyN');
         await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'start', undefined, { timeout: 5000 });
         expect(await g('(g) => g.save.read().player')).not.toBe(player);

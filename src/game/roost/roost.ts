@@ -690,7 +690,6 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         hook = null;
     }
     shell.places.add({ id: ROOST_PLACE, enter, leave });
-    shell.firstPlace(ROOST_PLACE);
     shell.startNote(words('copy-a.note'));
     shell.safeSpots.onReturn((spot) => {
         moves.place([spot.x, spot.y + 0.02, spot.z], spot.yaw);

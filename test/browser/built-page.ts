@@ -81,7 +81,9 @@ export async function builtPage(options: BuiltPageOptions = {}): Promise<BuiltPa
             const page = await context.newPage();
             page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message}`));
             if (o.init) await page.addInitScript(o.init);
-            await page.goto(`${ORIGIN}/index.html${query}`, { waitUntil: 'load' });
+            // the shell's own checks start a new player on its stand-in view; Copy A's checks ask for the roost
+            const q = /[?&]first=/.test(query) ? query : `${query}${query.includes('?') ? '&' : '?'}first=shell-view`;
+            await page.goto(`${ORIGIN}/index.html${q}`, { waitUntil: 'load' });
             if (o.waitReady !== false) {
                 await page.waitForFunction(() => {
                     const g = (window as unknown as { __game?: { ready?: boolean; errors?: string[]; problem?: () => string | null } }).__game;

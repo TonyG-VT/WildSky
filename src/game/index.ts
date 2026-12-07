@@ -5,7 +5,7 @@
 // (shell.hook). Until then the shell plays its own stand-in place, a plain 3D view.
 import { makeShellView } from '../stage/shell-view.ts';
 import { mountSky } from '../world/sky/index.ts';
-import { mountRoost } from './roost/roost.ts';
+import { mountRoost, ROOST_PLACE } from './roost/roost.ts';
 import type { Shell } from './shell.ts';
 
 /** The shell's stand-in place, for its own checks: a plain view with no game in it. */
@@ -28,6 +28,8 @@ export async function mountGame(shell: Shell): Promise<void> {
     });
     // the sky (sky-threads lane): made once, its shaders warmed behind the cover; its test place is ?place=sky-view
     const sky = await mountSky(shell);
-    // Copy A: Rafi's roost (copy-A lane), the first place a new player starts in
+    // Copy A: Rafi's roost (copy-A lane), the first place a new player starts in (?first= picks another, for checks)
     await mountRoost(shell, sky);
+    const first = shell.params.first;
+    shell.firstPlace(first && shell.places.has(first) ? first : ROOST_PLACE);
 }

@@ -138,7 +138,13 @@ class Island:
 
 def build(layout_path=LAYOUT_PATH, log=print):
     L = json.load(open(layout_path)); S = L['sizes']; P = L['places']; SP = L['spots']
+    I_moved = {}
+    _sv = SP['mill.spring-view']['pos']; _sc = S['mill']['spring']['c']
+    _dx = _sv[0] - _sc[0]; _dz = _sv[2] - _sc[1]; _dl = math.hypot(_dx, _dz)
+    I_moved['mill.spring-view'] = {'was': list(_sv), 'why': "1.5 m further from the spring, so the spring's rise can be a soft mound here"}
+    SP['mill.spring-view']['pos'] = [round(_sv[0] + _dx / _dl * 1.5, 3), _sv[1], round(_sv[2] + _dz / _dl * 1.5, 3)]
     I = Island(); I.layout = L
+    I.moved_spots = I_moved
     gxc = np.arange(X0, X1 + 1e-6, HC, dtype=np.float32); gzc = np.arange(Z0, Z1 + 1e-6, HC, dtype=np.float32)
     GXc, GZc = np.meshgrid(gxc, gzc)
     gxf = np.arange(X0, X1 + 1e-6, HF, dtype=np.float32); gzf = np.arange(Z0, Z1 + 1e-6, HF, dtype=np.float32)
@@ -380,18 +386,14 @@ def build(layout_path=LAYOUT_PATH, log=print):
     r_w = np.hypot(GX + wx_ - hx, GZ + wz_ - hz)
     H_hill = hl['h'] * soft_ramp((hl['foot'] - r_w) / (hl['foot'] - hl['top']), hl['k0'], hl['k1'])
     H_hill_exact = hl['h'] * soft_ramp((hl['foot'] - r_h) / (hl['foot'] - hl['top']), hl['k0'], hl['k1'])
-    # the ridge: its crest from the spring round the back of the mill's terrace; [x, z, top, top half-width, inner steepness]
+    # the spring's rise (the art director's fix 58): one soft green mound of the hill behind the mill, turf all
+    # over, the basin on its rounded top. It is steep only where the mill's tower, the wheel and the stream leave no
+    # room; bare rock shows only in the narrow notch behind the wheel, under the flume.
     sx, sz = sp['c']
-    rim_y = mill['wheel']['c'][1] + mill['wheel']['r']          # the basin's brass rim, level with the wheel's top
     rim_y = 18.9                       # as the water job's layout.json has it (hill 12 + 6.9)
-    basin_ground = rim_y - 0.55
-    crest = [[sx + 3.4, sz - 2.0, basin_ground - 1.0, 1.5, 2.6],
-             [sx, sz, basin_ground, 2.6, 2.5],
-             [-82.0, -62.5, 17.1, 1.3, 2.6],
-             [-87.0, -64.4, 15.9, 1.2, 1.5],
-             [-92.6, -63.2, 14.7, 1.1, 1.15],
-             [-97.4, -59.6, 13.5, 1.0, 1.0],
-             [-100.6, -54.0, 12.3, 0.8, 1.0]]
+    basin_ground = rim_y - 0.55        # the models' ring stands 0.6 m tall on it
+    crest = [[sx, sz, basin_ground, 2.05, 2.0],
+             [sx + 2.4, sz - 4.0, basin_ground - 1.0, 1.7, 1.8]]
     I.crest = crest
     H_ridge = np.full(GX.shape, -99.0, np.float32)
     for i in range(len(crest) - 1):
@@ -405,31 +407,23 @@ def build(layout_path=LAYOUT_PATH, log=print):
         cosp = ((GX - cx) * inx + (GZ - cz) * inz) / (d * inl)
         sidew = smoothstep(-0.35, 0.45, cosp)
         dd = np.maximum(d - wtop, 0.0)
-        drop_in = kin * dd
-        drop_out = 0.60 * dd + 0.012 * dd * dd
-        drop = drop_out * (1 - sidew) + drop_in * sidew
+        dd = np.sqrt(dd * dd + 0.6 * 0.6) - 0.6                # a rounded shoulder, no edge
+        drop = (0.50 * dd + 0.010 * dd * dd) * (1 - sidew) + kin * dd * sidew
         H_ridge = np.maximum(H_ridge, top - drop)
-    flank = smoothstep(0.4, 2.5, basin_ground - H_ridge) * smoothstep(-3.0, 1.5, H_ridge - H_hill_exact)
-    H_ridge = H_ridge + flank * (0.55 * fbm2(GX / 6.0 + 1.3, GZ / 6.0 + 4.1, 3, seed=45) + 0.35 * vnoise2(GX / 2.2, GZ / 2.2, 46))
-    bench = 1.7
-    qn = H_ridge / bench + 1.15 * vnoise2(GX / 9.0 + 2.0, GZ / 9.0 + 9.0, 47) + 0.45 * vnoise2(GX / 3.1, GZ / 3.1, 48)
-    qf = qn - np.floor(qn)
-    H_bench = bench * (np.floor(qn) + 0.16 * np.clip(qf / 0.62, 0, 1) + 0.84 * smoothstep(0.62, 1.0, qf)) - bench * 0.5
-    fl2 = smoothstep(0.5, 2.2, basin_ground - H_ridge)
-    fl2 = fl2 * (0.55 + 0.45 * smoothstep(-0.3, 0.4, vnoise2(GX / 11.0 + 6.0, GZ / 11.0 + 3.0, 49)))
-    H_ridge = H_ridge * (1 - fl2) + np.minimum(H_bench, basin_ground - 0.05) * fl2
-    # room for the wheel, its pit and the flume: the crag stops in a sheer face just behind them
-    wheel_box = box_sd(GX, GZ, -82.7, -79.1, -51.95, -43.0)
-    H_ridge = np.minimum(H_ridge, hl['h'] - 0.6 + 9.0 * np.maximum(wheel_box, 0.0))
-    # every named spot on the hilltop keeps its ground: the ridge rises only beyond it
+    # room for the mill's tower, the wheel in its pit, the viewing spots and the stream
+    r_mill = np.hypot(GX - hx, GZ - hz)
+    H_ridge = np.minimum(H_ridge, hl['h'] - 1.5 + 2.9 * np.maximum(r_mill - 4.0, 0.0))
+    wheel_box = box_sd(GX, GZ, -82.0, -79.7, -51.35, -43.0)
+    H_ridge = np.minimum(H_ridge, hl['h'] - 1.5 + 9.0 * np.maximum(wheel_box + 0.1, 0.0))
     for k_, s_ in SP.items():
         if k_.startswith('mill.') and k_ != 'mill.mara':
             dsp = np.hypot(GX - s_['pos'][0], GZ - s_['pos'][2])
-            H_ridge = np.minimum(H_ridge, s_['pos'][1] - 0.3 + 3.2 * np.maximum(dsp - 1.3, 0.0))
-    clear_ch = smoothstep(2.2, 5.0, ch_d)
-    H_ridge = (H_hill_exact - 1.0) * (1 - clear_ch) + H_ridge * clear_ch
-    H_hill = smax(H_hill, H_ridge, 0.45)
-    H_hill_exact_ridge = smax(H_hill_exact, H_ridge, 0.45)
+            H_ridge = np.minimum(H_ridge, s_['pos'][1] - 1.5 + 2.0 * np.maximum(dsp - 0.4, 0.0))
+    tch = np.clip((ch_d - 1.2) / 3.7, 0.0, 1.0)
+    clear_ch = 0.5 * (tch + tch * tch * (3 - 2 * tch))
+    H_ridge = (H_hill_exact - 1.5) * (1 - clear_ch) + H_ridge * clear_ch
+    H_hill = smax(H_hill, H_ridge, 0.9)
+    H_hill_exact_ridge = smax(H_hill_exact, H_ridge, 0.9)
     I.H_hill_plain = H_hill_exact.astype(np.float32)
 
     # ------------------------------------------------------------------ the east bank (the built corner's own), the way in
@@ -437,19 +431,25 @@ def build(layout_path=LAYOUT_PATH, log=print):
     wbank = smooth01((GZ - (bk['z0'] - 4)) / 4) * smooth01(((bk['z1'] + 4) - GZ) / 4)
     H_bank = -bk['drop'] * smooth01((GX - bk['x0']) / (bk['x1'] - bk['x0'])) * wbank * (GX > bk['x0'])
     W = S['way_in']; R = W['rise']
-    u_sd = np.minimum.reduce([box_sd(GX, GZ, R['x0'], R['x1'], R['z0'], R['z1'], 0.6),
-                              box_sd(GX, GZ, R['x1'] - 0.6, W['arms']['x1'] + 0.6, W['arms']['n'][0], W['arms']['n'][1], 0.6),
-                              box_sd(GX, GZ, R['x1'] - 0.6, W['arms']['x1'] + 0.6, W['arms']['s'][0], W['arms']['s'][1], 0.6)])
-    inner = (GX > R['x1'] - 0.3) & (GZ > W['arms']['n'][1] - 0.3) & (GZ < W['arms']['s'][0] + 0.3)
     top = R['top']
-    h_in = top * (1 - smoothstep(0.0, 0.95, u_sd))
-    fall_w = np.where(GZ > 13.0, 3.2, 4.6)
-    h_out = top * (1 - smooth01(u_sd / fall_w))
     slope = math.tan(math.radians(W['bank']['deg']))
-    zside = np.maximum(np.maximum(R['z0'] - GZ, GZ - R['z1']), 0.0)
-    h_west = np.clip(top - slope * (R['x0'] - GX), 0, top) * (GX <= R['x0'] + 0.01) * (1 - smoothstep(0.0, 2.6, zside))
-    H_way = np.where(inner, h_in, np.maximum(h_out, h_west)).astype(np.float32)
-    H_way = H_way + 0.10 * vnoise2(GX / 2.6, GZ / 2.6, 44) * smoothstep(0.3, 1.2, H_way) * (1 - (np.abs(GZ - 13.0) < 4.2) * (GX < R['x0'] + 2.2))
+    # a horseshoe of turf (the layout's rise and its two arms) with a rounded crest and grass on every face (fix 54):
+    # outside it falls away gently; inside, its banks run down to the crates (too steep to walk up), and the crates
+    # stand on a grass slope that climbs with them (0.6 m up every 1.2 m)
+    ax1 = W['arms']['x1']
+    crest_sd = np.minimum.reduce([box_sd(GX, GZ, R['x0'], R['x1'], R['z0'], R['z1'], 0.5),
+                                  box_sd(GX, GZ, R['x1'] - 0.5, ax1 + 0.6, W['arms']['n'][0], W['arms']['n'][1], 0.5),
+                                  box_sd(GX, GZ, R['x1'] - 0.5, ax1 + 0.6, W['arms']['s'][0], W['arms']['s'][1], 0.5)])
+    dd_w = np.maximum(crest_sd, 0.0)
+    dd_r = np.sqrt(dd_w * dd_w + 0.2 * 0.2) - 0.2
+    pocket = (GX > R['x1']) & (GZ > W['arms']['n'][1]) & (GZ < W['arms']['s'][0])
+    w_west = smoothstep(R['x0'] + 0.5, R['x0'] - 1.0, GX)
+    k_out = (0.40 + 0.16 * smoothstep(11.0, 15.0, GZ)) * (1 - w_west) + slope * w_west
+    dd_mix = dd_r * (1 - w_west) + dd_w * w_west
+    h_out = top - k_out * dd_mix                                             # west: the layout's 27 degree slide bank
+    floor = np.clip(top - 0.5 * (GX - R['x1']), 0.0, top)                    # under the crates
+    h_in = np.maximum(floor, top - 2.2 * dd_r)                               # the arms' inner banks
+    H_way = np.clip(np.where(pocket, h_in, h_out), 0.0, top).astype(np.float32)
     way_zone = box_sd(GX, GZ, 4.5, 27.0, 4.0, 22.0, 2.0)
     I.way_zone = way_zone
 
@@ -560,14 +560,14 @@ def build(layout_path=LAYOUT_PATH, log=print):
     # ------------------------------------------------------------------ rock shows where the ground is steep
     gz_, gx_ = np.gradient(I.H, HF)
     slope_t = np.hypot(gx_, gz_)
-    rz = smoothstep(0.80, 1.35, slope_t)
+    rz = smoothstep(3.3, 4.2, slope_t)
     # widen by ~0.75 m (max filter) and soften
     rzd = rz.copy()
     for dxs in range(-2, 3):
         for dzs in range(-2, 3):
             if dxs * dxs + dzs * dzs <= 4 and (dxs or dzs):
                 rzd = np.maximum(rzd, np.roll(np.roll(rz, dxs, 1), dzs, 0))
-    rzd = rzd * smoothstep(1.5, 2.6, ch_d)
+    rzd = rzd * smoothstep(1.5, 2.6, ch_d) * smoothstep(0.0, 2.5, way_zone)
     I.ridge_lift = (H_hill_exact_ridge - H_hill_exact).astype(np.float32)
     I.spring_d = np.hypot(GX - sx, GZ - sz).astype(np.float32)
     I.rockzone = rzd.astype(np.float32)

@@ -84,7 +84,7 @@ def write_guide():
         'fall': {'rim_blender_xyz': [float(I.fall_rim[0]), float(-I.fall_rim[1]), float(ch_ground[-1] - 0.25)], 'dir_blender_xy': [float(I.fall_dir[0]), float(-I.fall_dir[1])],
                  'note': 'where the channel meets the new rim, and the way the water leaves (the rim moved out from the greybox here)'},
         'spring': {'centre_blender_xy': [I.spring['c'][0], -I.spring['c'][1]], 'brass_rim_z': I.spring['rim_y'], 'ground_z': I.spring['ground_y'], 'inner_radius': I.spring['r'],
-                   'note': 'the basin sits on the top of a rocky ridge of the hill behind the mill (no more tower); water surface about rim - 0.1'},
+                   'note': 'the basin sits on the rounded top of one soft grassy mound of the hill behind the mill (no tower, no crag); rock shows only in the narrow notch behind the wheel, under the flume; water surface about rim - 0.1'},
         'garden_beds': [{'house': b['house'], 'centre_blender_xy': [b['c'][0], -b['c'][1]], 'half_size': b['half'], 'yaw_deg_layout': b['yaw_deg']} for b in I.beds],
         'paths': [{'name': p['name'], 'w': p['w'], 'pts_blender_xy': [[round(a, 2), round(-b, 2)] for a, b in p['pts']]} for p in I.main_paths],
         'trails': [{'name': p['name'], 'w': round(p['w'], 2), 'pts_blender_xy': [[round(a, 2), round(-b, 2)] for a, b in p['pts']]} for p in I.trails],
@@ -130,42 +130,43 @@ def add_color_attr(me, name, rgb):
 
 # ====================================================================================================== rim grass
 def build_rim_grass(bx, bz, by, ox, oz, over):
-    """A fringe of grass blades along the whole rim: some hang over the lip, some stand at its top, so the edge is
-    grass against the sky and not a smooth roll. Real geometry (3 triangles a blade), no cut-out pictures."""
+    """A fringe of thin grass along the whole rim, in tufts: short curved blades (20 to 40 cm, a finger or two wide)
+    that hang over the lip or stand at its top, in the lawn's own colour and lit like the lawn. Real geometry."""
     rng = np.random.default_rng(91)
-    PER = 15
+    PER = 36
     n = len(bx) * PER
     vi = np.repeat(np.arange(len(bx)), PER)
     tx = -oz[vi]; tz = ox[vi]                                  # along the rim
-    u = rng.uniform(-0.24, 0.24, n).astype(np.float32)
-    hang = rng.uniform(0, 1, n) < 0.62
-    clump = 0.55 + 0.45 * vnoise2(bx[vi] / 1.3 + 4.0, bz[vi] / 1.3 + 8.0, 92) + rng.uniform(-0.15, 0.15, n)
-    clump = np.clip(clump, 0.25, 1.25).astype(np.float32)
+    # tufts: blades gather round a few centres per rim vertex
+    tuft = rng.integers(0, 4, n)
+    tcen = (tuft - 1.5) * 0.11 + vnoise2(bx[vi] * 3.1 + tuft, bz[vi] * 3.1, 93) * 0.05
+    u = (tcen + rng.normal(0, 0.028, n)).astype(np.float32)
+    hang = rng.uniform(0, 1, n) < 0.55
+    clump = np.clip(0.6 + 0.4 * vnoise2(bx[vi] / 1.3 + 4.0, bz[vi] / 1.3 + 8.0, 92) + rng.uniform(-0.12, 0.12, n), 0.3, 1.15).astype(np.float32)
     px = bx[vi] + tx * u; pz = bz[vi] + tz * u; py = by[vi]
     o_x = ox[vi]; o_z = oz[vi]
     r1 = rng.uniform(0, 1, n).astype(np.float32); r2 = rng.uniform(0, 1, n).astype(np.float32); r3 = rng.uniform(0, 1, n).astype(np.float32)
-    side = rng.normal(0, 0.10, n).astype(np.float32)
-    # roots
-    back = np.where(hang, -over[vi] * r1 * 0.9 + 0.02, 0.08 + 0.55 * r1)          # how far in from the rim line
+    side = rng.normal(0, 0.05, n).astype(np.float32)
+    back = 0.04 + 0.42 * r1
     rootx = px - o_x * back; rootz = pz - o_z * back
     sdv = I.land_sd(rootx, rootz)
     lipw = 1.1
     tt = np.clip((sdv + lipw) / lipw, 0, 1)
-    rooty = hf.bilinear(I.H, rootx, rootz, HF) - 0.26 * (1 - np.sqrt(np.maximum(0.0, 1 - tt * tt)))
-    rooty = np.where(hang, py - 0.02 - 0.16 * r2, rooty - 0.03)
-    rootx = np.where(hang, px + o_x * over[vi] * (0.55 + 0.45 * r1), rootx); rootz = np.where(hang, pz + o_z * over[vi] * (0.55 + 0.45 * r1), rootz)
-    L = np.where(hang, 0.26 + 0.60 * r3 * r3 + 0.16 * r2, 0.13 + 0.24 * r3) * clump
-    # mid and tip: hanging blades arch out then down; standing blades rise and lean out
-    m_out = np.where(hang, 0.10 + 0.16 * r2, 0.03 + 0.10 * r2) * (0.6 + 0.4 * clump)
-    m_up = np.where(hang, -0.10 * L - 0.02, 0.55 * L)
-    t_out = np.where(hang, m_out + 0.05 + 0.10 * r1, m_out + 0.06 + 0.22 * r3 * L)
-    t_up = np.where(hang, -L, 0.95 * L)
+    rooty = hf.bilinear(I.H, rootx, rootz, HF) - 0.26 * (1 - np.sqrt(np.maximum(0.0, 1 - tt * tt))) - 0.02
+    hx_ = px + o_x * over[vi] * (0.45 + 0.55 * r1); hz_ = pz + o_z * over[vi] * (0.45 + 0.55 * r1)
+    rootx = np.where(hang, hx_, rootx); rootz = np.where(hang, hz_, rootz)
+    rooty = np.where(hang, py - 0.03 - 0.13 * r2, rooty)
+    L = np.where(hang, 0.20 + 0.22 * r3, 0.14 + 0.20 * r3) * clump
+    m_out = np.where(hang, 0.07 + 0.08 * r2, 0.02 + 0.05 * r2)
+    m_up = np.where(hang, 0.06 * L, 0.60 * L)                   # hanging blades rise a touch, then droop
+    t_out = np.where(hang, m_out + 0.06 + 0.07 * r1, m_out + 0.04 + 0.10 * r3)
+    t_up = np.where(hang, -0.85 * L, 0.98 * L)
     midx = rootx + o_x * m_out + tx * side * 0.5; midz = rootz + o_z * m_out + tz * side * 0.5; midy = rooty + m_up
     tipx = rootx + o_x * t_out + tx * side; tipz = rootz + o_z * t_out + tz * side; tipy = rooty + t_up
-    w = np.where(hang, 0.030 + 0.040 * r2, 0.022 + 0.026 * r2) * (0.7 + 0.5 * clump)
+    w = (0.007 + 0.009 * r2)                                    # half width: blades 1.4 to 3.2 cm across
     V = np.empty((n, 5, 3), np.float32)
     V[:, 0] = np.stack([rootx - tx * w, rooty, rootz - tz * w], 1); V[:, 1] = np.stack([rootx + tx * w, rooty, rootz + tz * w], 1)
-    V[:, 2] = np.stack([midx - tx * w * 0.6, midy, midz - tz * w * 0.6], 1); V[:, 3] = np.stack([midx + tx * w * 0.6, midy, midz + tz * w * 0.6], 1)
+    V[:, 2] = np.stack([midx - tx * w * 0.65, midy, midz - tz * w * 0.65], 1); V[:, 3] = np.stack([midx + tx * w * 0.65, midy, midz + tz * w * 0.65], 1)
     V[:, 4] = np.stack([tipx, tipy, tipz], 1)
     base = (np.arange(n) * 5)[:, None]
     quads = (base + np.array([0, 1, 3, 2])[None, :]).tolist()
@@ -176,13 +177,18 @@ def build_rim_grass(bx, bz, by, ox, oz, over):
     tipv = np.tile(np.array([0.0, 0.0, 0.55, 0.55, 1.0], np.float32), n)
     tint = np.repeat(rng.uniform(0, 1, n).astype(np.float32), 5)
     add_float_attr(me, 'tipv', tipv); add_float_attr(me, 'tint', tint)
-    add_color_attr(me, 'Col', np.array([0.10, 0.22, 0.04], np.float32)[None, :] * (0.7 + 0.8 * tipv[:, None]) * (0.85 + 0.3 * tint[:, None]))
+    add_color_attr(me, 'Col', np.array([0.16, 0.19, 0.06], np.float32)[None, :] * (0.8 + 0.6 * tipv[:, None]) * (0.85 + 0.3 * tint[:, None]))
     nb = NB('AW_RimGrass')
     tv = nb.attr('tipv'); tn = nb.attr('tint')
-    root = nb.mix(tn, (0.045, 0.120, 0.022), (0.075, 0.170, 0.030))
-    tip = nb.mix(tn, (0.150, 0.300, 0.045), (0.290, 0.360, 0.075))
+    root = nb.mix(tn, (0.105, 0.130, 0.050), (0.160, 0.185, 0.062))
+    tip = nb.mix(tn, (0.250, 0.265, 0.078), (0.390, 0.350, 0.115))
     colr = nb.mix(tv, root, tip)
-    me.materials.append(nb.finish(colr, 0.85, None, 0.2))
+    up = nb.node('ShaderNodeCombineXYZ'); up.inputs[0].default_value = 0.0; up.inputs[1].default_value = 0.0; up.inputs[2].default_value = 1.0
+    me.materials.append(nb.finish(colr, 0.9, up.outputs[0], 0.05))       # lit like the lawn it grows from: never a dark fleck
+    try:
+        ob.visible_shadow = False
+    except Exception:
+        pass
     log(f'rim grass: {n} blades')
     return ob
 
@@ -451,7 +457,7 @@ def build_rock():
     relief_f = dilate(Hf, 10) + dilate(-Hf, 10)                 # how tall the local face is (max - min within 2.5 m)
     Hcap_f = Hf - 0.75
     Hcap = hf.bilinear(Hf, X2, Z2, HF)
-    rz2 = hf.bilinear(rz, X2, Z2, HF)
+    rz2 = smoothstep(0.42, 0.62, hf.bilinear(rz, X2, Z2, HF))
     relief2 = np.clip(hf.bilinear(relief_f, X2, Z2, HF) / 6.5, 0.16, 1.0)
     spring_quiet = smoothstep(2.6, 4.5, hf.bilinear(I.spring_d, X2, Z2, HF))
     wheel_quiet = smoothstep(0.3, 3.0, hf.bilinear(I.wheel_box, X2, Z2, HF))       # the wheel, its pit and the flume keep their room
@@ -578,7 +584,7 @@ def build_rock():
     log(f'rock raw: {len(P)} verts, {len(Q)} quads')
     # drop what the lawn hides: the flat cap under the turf, away from the rim and from any rock face
     hc = hf.bilinear(Hcap_f, P[:, 0], P[:, 2], HF)
-    hid = (np.abs(P[:, 1] - hc) < 0.42) & (hf.bilinear(rz, P[:, 0], P[:, 2], HF) < 0.02) & (I.land_sd(P[:, 0], P[:, 2]) < -1.6)
+    hid = (np.abs(P[:, 1] - hc) < 0.42) & (hf.bilinear(rz, P[:, 0], P[:, 2], HF) < 0.02) & (I.land_sd(P[:, 0], P[:, 2]) < -3.2)
     keepq = ~hid[Q].all(axis=1)
     Q = Q[keepq]
     used = np.zeros(len(P), bool); used[Q.ravel()] = True
@@ -611,7 +617,7 @@ def build_rock():
     me = ob.data
     # ---- thin it where nobody comes close: keep the top band, the dock, the mill's crag and the fall's side fuller
     ground_tris = sum(len(p.vertices) - 2 for p in bpy.data.objects['AW_GROUND'].data.polygons)
-    target = BUDGET - ground_tris - 205000
+    target = BUDGET - ground_tris - 265000
     ratio = min(1.0, target / (len(Q) * 2.0))
     if ratio < 0.98:
         y = P[:, 1]
@@ -831,7 +837,7 @@ def build_boulders():
     """Loose stones in groups: along the rim, on the hill's flanks, beside the stream, here and there in the meadows."""
     rng = np.random.default_rng(41)
     sub = bpy.data.collections.new('AW_ISLAND_boulders'); col.children.link(sub)
-    mat = rock_material('AW_Boulder', use_ao=False)
+    mat = rock_material('AW_Boulder', use_ao=False, bedding=False)
     meshes = [make_boulder_mesh(f'AW_BoulderMesh.{i + 1}', 300 + i, 3 if i < 2 else 2) for i in range(8)]
     for m in meshes:
         m.materials.append(mat)
@@ -840,27 +846,27 @@ def build_boulders():
 
     def val(f, x, z):
         return float(hf.bilinear(f, np.array([x], np.float32), np.array([z], np.float32), HF)[0])
-    kinds = [('rim', 30), ('hill', 13), ('stream', 9), ('meadow', 8)]
+    kinds = [('rim', 15), ('hillfoot', 6), ('stream', 6), ('longgrass', 3)]
     for kind, count in kinds:
         n = 0; tries = 0
         while n < count and tries < 20000:
             tries += 1
             x = float(rng.uniform(X0 + 8, X1 - 8)); z = float(rng.uniform(Z0 + 8, Z1 - 8))
             d = val(I.D, x, z)
-            if d > -1.3 or val(I.fr, x, z) > 0.03 or val(I.lgk, x, z) < 3.0 or val(I.path_sd, x, z) < 1.2 or val(I.bed_sd, x, z) < 1.0:
+            if d > -1.3 or val(I.fr, x, z) > 0.03 or (kind != 'longgrass' and val(I.lgk, x, z) < 3.0) or val(I.path_sd, x, z) < 1.2 or val(I.bed_sd, x, z) < 1.0:
                 continue
             if x > 5.0 and -8.0 < z < 30.0:
                 continue                                  # the dock's side stays as built
             if val(I.ridge_lift, x, z) > 0.3 or val(I.spring_d, x, z) < 9.0:
                 continue
             hh = val(I.H_hill_plain, x, z)
-            if kind == 'rim' and not (-9.0 < d < -1.3):
+            if kind == 'rim' and not (-4.6 < d < -1.3):
                 continue
-            if kind == 'hill' and not (1.5 < hh < 11.0):
+            if kind == 'hillfoot' and not (0.25 < hh < 2.4 and val(I.bsd, x, z) > 9.0):
+                continue
+            if kind == 'longgrass' and not (val(I.LG, x, z) > 0.35 and val(I.lgk, x, z) > 3.5):
                 continue
             if kind == 'stream' and not (2.3 < val(I.ch_d, x, z) < 5.5):
-                continue
-            if kind == 'meadow' and (d > -14 or hh > 0.5):
                 continue
             if any(math.hypot(x - a, z - b) < 6.5 for a, b in placed):
                 continue
@@ -880,7 +886,7 @@ def build_boulders():
                 sc = rad * float(rng.uniform(0.9, 1.15))
                 ob.scale = (sc, sc * float(rng.uniform(0.85, 1.1)), sc * float(rng.uniform(0.8, 1.2)))
                 ob.rotation_euler = (float(rng.normal(0, 0.12)), float(rng.normal(0, 0.12)), float(rng.uniform(0, 2 * math.pi)))
-                ob.location = (bx, -bz, gy - sc * float(rng.uniform(0.16, 0.30)))
+                ob.location = (bx, -bz, gy - sc * float(rng.uniform(0.28, 0.40)))
                 out.append({'centre_blender_xy': [round(bx, 2), round(-bz, 2)], 'radius': round(sc, 2)})
     log(f'boulders: {len(out)} stones in {len(placed)} groups')
     return out
@@ -942,6 +948,74 @@ def build_bed_edging():
     nrm = nb.bump(grain, 0.5, 0.02)
     ob.data.materials.append(nb.finish(base, 0.78, nrm, 0.25))
     log(f'bed edging: {len(I.beds)} beds')
+    return ob
+
+
+# ====================================================================================================== steps on the hill's path
+def build_hill_steps():
+    """Worn stone steps set across the path where it climbs the windmill's hill (a riser every stride on the steep
+    part), each of two or three stones a little out of line. They lie on the layout's own ground (no height changes)."""
+    rng = np.random.default_rng(77)
+    path = [p for p in I.main_paths if p['name'] == 'path.square-hill'][0]
+    pts = np.array(hf.resample_polyline(path['pts'], 0.1), np.float32)
+    seg = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])); arc = np.concatenate([[0], np.cumsum(seg)])
+    hgt = hf.bilinear(I.H, pts[:, 0], pts[:, 1], HF)
+    V = []; Fc = []; tint = []
+
+    def stone(c, t3, s3, n3, Ls, Ws, Hs, cham, tn):
+        base = len(V)
+        j = rng.normal(0, 0.01, (4, 3))
+        for ri, (inset, up) in enumerate([(0.0, -Hs), (0.0, -cham), (cham, 0.0)]):
+            for qi, (a_, b_) in enumerate([(-1, -1), (1, -1), (1, 1), (-1, 1)]):
+                V.append(c + t3 * a_ * (Ls / 2 - inset) + s3 * b_ * (Ws / 2 - inset) + n3 * up + (j[qi] if ri else 0.0))
+                tint.append(tn)
+        for r in range(2):
+            for q in range(4):
+                a_ = base + r * 4 + q; b_ = base + r * 4 + (q + 1) % 4
+                Fc.append((a_, b_, b_ + 4, a_ + 4))
+        Fc.append((base + 8, base + 9, base + 10, base + 11))
+    s_ = 2.0; n_steps = 0
+    half_w = path['w'] / 2
+    while s_ < arc[-1] - 1.0:
+        i = int(np.searchsorted(arc, s_)); i = min(max(i, 3), len(pts) - 4)
+        slope = float((hgt[i + 3] - hgt[i - 3]) / max(arc[i + 3] - arc[i - 3], 1e-6))
+        if abs(slope) < 0.16:
+            s_ += 0.6
+            continue
+        t2 = pts[i + 2] - pts[i - 2]; t2 = t2 / (np.linalg.norm(t2) + 1e-9)
+        s2 = np.array([-t2[1], t2[0]])
+        t3 = np.array([t2[0], 0.0, t2[1]]); s3 = np.array([s2[0], 0.0, s2[1]]); n3 = np.array([0.0, 1.0, 0.0])
+        k = int(rng.integers(2, 4))
+        edges = np.sort(rng.uniform(-half_w * 0.5, half_w * 0.5, k - 1))
+        cuts = np.concatenate([[-half_w * 0.95], edges, [half_w * 0.95]])
+        for a_, b_ in zip(cuts[:-1], cuts[1:]):
+            wst = float(b_ - a_) - 0.03
+            if wst < 0.25:
+                continue
+            mid = (a_ + b_) / 2
+            dep = float(rng.uniform(0.34, 0.5))
+            cx = float(pts[i][0] + s2[0] * mid + t2[0] * rng.normal(0, 0.03)); cz = float(pts[i][1] + s2[1] * mid + t2[1] * rng.normal(0, 0.03))
+            gy = float(hf.bilinear(I.H, np.array([cx], np.float32), np.array([cz], np.float32), HF)[0])
+            stone(np.array([cx, gy + 0.075 + float(rng.uniform(-0.015, 0.02)), cz]), t3, s3, n3, dep, wst, 0.4, 0.035, float(rng.uniform(0, 1)))
+        n_steps += 1
+        s_ += 0.17 / max(abs(slope), 0.16) + float(rng.uniform(-0.05, 0.08))      # a riser of about 17 cm
+    if not V:
+        return None
+    Va = np.array(V, np.float32)
+    ob = new_mesh_object('AW_HILL_STEPS', to_b(Va[:, 0], Va[:, 1], Va[:, 2]), Fc, smooth=True)
+    try:
+        ob.data.set_sharp_from_angle(angle=math.radians(50.0))
+    except Exception:
+        pass
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is ob)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    add_float_attr(ob.data, 'tint', np.array(tint, np.float32))
+    tn = np.array(tint, np.float32)[:, None]
+    add_color_attr(ob.data, 'Col', np.array([0.30, 0.25, 0.18], np.float32) * (0.8 + 0.4 * tn))
+    ob.data.materials.append(bpy.data.materials['AW_ChannelStone'])
+    log(f'hill steps: {n_steps}')
     return ob
 
 
@@ -1064,7 +1138,7 @@ def ground_material():
     bedv = np.clip(0.5 - I.bed_sd / 2.0, 0, 1)
     wet = np.clip(1 - I.ch_d / 8.0, 0, 1); rim = np.clip(1 + I.D / 12.0, 0, 1); wear = np.clip(1 - (I.door_d - 0.8) / 3.2, 0, 1)
     m1 = make_image('AW_ground_masks_1', np.stack([pathv, I.LG, bedv, pav], -1))
-    m2 = make_image('AW_ground_masks_2', np.stack([wet, rim, wear, I.rockzone], -1))
+    m2 = make_image('AW_ground_masks_2', np.stack([wet, rim, wear, np.clip(0.5 - I.main_path_sd / 4.0, 0, 1)], -1))
     tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']; uv = tc.outputs['UV']
 
     def tex(img):
@@ -1073,52 +1147,57 @@ def ground_material():
         s = nb.node('ShaderNodeSeparateColor'); nb.set(s.inputs[0], n.outputs[0])
         return s.outputs[0], s.outputs[1], s.outputs[2], n.outputs[1]
     t_path, t_lg, t_bed, t_pav = tex(m1)
-    t_wet, t_rim, t_wear, t_rock = tex(m2)
+    t_wet, t_rim, t_wear, t_main = tex(m2)
     geo = nb.node('ShaderNodeNewGeometry'); nz = nb.sep(geo.outputs['Normal'])[2]
     lip = nb.attr('lip')
     n_big = nb.noise(pos, 0.045, 3.0, 0.55); n_mid = nb.noise(pos, 0.42, 4.0, 0.6); n_fine = nb.noise(pos, 5.5, 2.0, 0.6)
     n_edge = nb.noise(pos, 1.6, 3.0, 0.6)
     gfac = nb.math('ADD', nb.math('ADD', nb.math('MULTIPLY', n_big, 0.55), nb.math('MULTIPLY', n_mid, 0.30)), nb.math('MULTIPLY', n_fine, 0.15))
-    grass = nb.ramp(gfac, [(0.30, (0.050, 0.125, 0.022)), (0.45, (0.085, 0.200, 0.030)), (0.57, (0.140, 0.275, 0.042)), (0.68, (0.215, 0.330, 0.055)), (0.80, (0.300, 0.360, 0.075))])
+    grass = nb.ramp(gfac, [(0.30, (0.105, 0.130, 0.050)), (0.45, (0.160, 0.185, 0.062)), (0.57, (0.215, 0.235, 0.070)), (0.68, (0.280, 0.280, 0.082)), (0.80, (0.380, 0.340, 0.110))])
     # meadow patches: darker clover, sun-bleached straw
     patch = nb.noise(nb.mapping(pos, (1.0, 1.0, 1.0), (37.0, 11.0, 0.0)), 0.11, 4.0, 0.62)
-    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.55, 0.68), 0.60), grass, (0.036, 0.098, 0.030))
-    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.46, 0.30), 0.72), grass, (0.330, 0.320, 0.095))
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.55, 0.68), 0.55), grass, (0.095, 0.125, 0.058))
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.46, 0.30), 0.75), grass, (0.420, 0.370, 0.130))
     patch2 = nb.noise(nb.mapping(pos, (1.0, 1.0, 1.0), (-13.0, 71.0, 0.0)), 0.30, 3.0, 0.6)
-    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch2, 0.60, 0.72), 0.45), grass, (0.250, 0.290, 0.070))
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch2, 0.60, 0.72), 0.45), grass, (0.330, 0.320, 0.095))
     # the long grass's ground: golden-olive
-    lg_col = nb.mix(n_mid, (0.20, 0.25, 0.05), (0.36, 0.33, 0.085))
-    col = nb.mix(nb.math('MULTIPLY', t_lg, 0.75), grass, lg_col)
+    lg_col = nb.mix(n_mid, (0.44, 0.34, 0.10), (0.62, 0.45, 0.14))
+    col = nb.mix(nb.math('MULTIPLY', t_lg, 0.9), grass, lg_col)
     # damp, richer green beside the stream
-    col = nb.mix(nb.math('MULTIPLY', nb.maprange(t_wet, 0.25, 0.85), 0.60), col, nb.mix(n_mid, (0.028, 0.085, 0.024), (0.050, 0.130, 0.030)))
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(t_wet, 0.25, 0.85), 0.60), col, nb.mix(n_mid, (0.070, 0.115, 0.050), (0.110, 0.160, 0.058)))
     # worn, drier grass along the paths and by the doors
     pathw = nb.math('ADD', t_path, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.16))
     fringe = nb.math('MULTIPLY', nb.maprange(pathw, 0.36, 0.5), 0.55)
-    col = nb.mix(fringe, col, (0.26, 0.25, 0.075))
-    col = nb.mix(nb.math('MULTIPLY', nb.maprange(nb.math('ADD', t_wear, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.25)), 0.45, 0.95), 0.55), col, (0.27, 0.215, 0.10))
+    col = nb.mix(fringe, col, (0.36, 0.32, 0.11))
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(nb.math('ADD', t_wear, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.25)), 0.45, 0.95), 0.55), col, (0.40, 0.31, 0.15))
     # dirt paths with pebbles
     peb = nb.voronoi(pos, 9.0, 'F1')
-    dirt = nb.mix(n_mid, (0.150, 0.098, 0.052), (0.270, 0.190, 0.100))
-    dirt = nb.mix(nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 0.9, 3.0, 0.6), 0.45, 0.62), 0.5), dirt, (0.300, 0.235, 0.140))
-    dirt = nb.mix(nb.math('MULTIPLY', nb.maprange(peb, 0.0, 0.16, 1.0, 0.0), 0.8), dirt, (0.270, 0.245, 0.205))
+    dirt = nb.mix(n_mid, (0.400, 0.265, 0.105), (0.520, 0.355, 0.140))
+    dirt = nb.mix(nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 0.9, 3.0, 0.6), 0.45, 0.62), 0.5), dirt, (0.580, 0.420, 0.190))
+    dirt = nb.mix(nb.math('MULTIPLY', nb.maprange(peb, 0.0, 0.16, 1.0, 0.0), 0.7), dirt, (0.440, 0.360, 0.270))
     set_e = nb.voronoi(pos, 2.1, 'DISTANCE_TO_EDGE'); set_c = nb.sep(nb.voronoi(pos, 2.1, 'F1', out=1))
     set_on = nb.math('MULTIPLY', nb.maprange(set_c[0], 0.70, 0.74), nb.maprange(set_e, 0.03, 0.09))
-    dirt = nb.mix(set_on, dirt, nb.mix(set_c[1], (0.150, 0.135, 0.115), (0.245, 0.195, 0.130)))
+    dirt = nb.mix(set_on, dirt, nb.mix(set_c[1], (0.330, 0.270, 0.215), (0.450, 0.350, 0.250)))
+    kerb_band = nb.math('MULTIPLY', nb.maprange(t_main, 0.492, 0.512), nb.maprange(t_main, 0.560, 0.535))
+    kerb_e = nb.voronoi(pos, 3.2, 'DISTANCE_TO_EDGE'); kerb_c = nb.sep(nb.voronoi(pos, 3.2, 'F1', out=1))
+    kerb_on = nb.math('MULTIPLY', kerb_band, nb.maprange(kerb_e, 0.02, 0.07))
+    kerb_col = nb.mix(kerb_c[0], (0.300, 0.255, 0.210), (0.460, 0.365, 0.265))
     p_fac = nb.maprange(pathw, 0.475, 0.535)
     col = nb.mix(p_fac, col, dirt)
+    col = nb.mix(kerb_on, col, kerb_col)
     # the square's setts and the roost's yard
     # the square: rounded river cobbles set in earth (the passed picture), each its own warm grey or tan
-    cobn = nb.node('ShaderNodeTexVoronoi', feature='F1'); nb.set(cobn.inputs['Vector'], pos); cobn.inputs['Scale'].default_value = 3.3; cobn.inputs['Randomness'].default_value = 0.72
-    cobd = nb.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); nb.set(cobd.inputs['Vector'], pos); cobd.inputs['Scale'].default_value = 3.3; cobd.inputs['Randomness'].default_value = 0.72
+    cobn = nb.node('ShaderNodeTexVoronoi', feature='F1'); nb.set(cobn.inputs['Vector'], pos); cobn.inputs['Scale'].default_value = 4.6; cobn.inputs['Randomness'].default_value = 0.72
+    cobd = nb.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); nb.set(cobd.inputs['Vector'], pos); cobd.inputs['Scale'].default_value = 4.6; cobd.inputs['Randomness'].default_value = 0.72
     cob_f = cobn.outputs[0]; cob_c = nb.sep(cobn.outputs[1])
     cob_e = nb.math('MULTIPLY', nb.maprange(cob_f, 0.56, 0.70, 1.0, 0.0), nb.maprange(cobd.outputs[0], 0.025, 0.085))             # 1 on the stone, 0 in the earth between
-    cob = nb.ramp(cob_c[0], [(0.0, (0.200, 0.215, 0.240)), (0.16, (0.210, 0.200, 0.190)), (0.36, (0.270, 0.235, 0.190)), (0.56, (0.310, 0.250, 0.165)), (0.76, (0.240, 0.215, 0.185)), (0.9, (0.350, 0.290, 0.200))], 'CONSTANT')
+    cob = nb.ramp(cob_c[0], [(0.0, (0.300, 0.265, 0.245)), (0.12, (0.340, 0.255, 0.205)), (0.36, (0.400, 0.285, 0.225)), (0.56, (0.450, 0.320, 0.230)), (0.76, (0.360, 0.270, 0.225)), (0.9, (0.480, 0.360, 0.265))], 'CONSTANT')
     cob = nb.mix(1.0, cob, nb.ramp(cob_c[1], [(0.0, (0.80, 0.80, 0.80)), (1.0, (1.16, 1.16, 1.16))]), 'MULTIPLY')
     cob = nb.mix(1.0, cob, nb.ramp(n_fine, [(0.3, (0.9, 0.9, 0.9)), (0.7, (1.08, 1.08, 1.08))]), 'MULTIPLY')
-    earth_between = nb.mix(n_mid, (0.070, 0.048, 0.028), (0.135, 0.095, 0.052))
+    earth_between = nb.mix(n_mid, (0.230, 0.160, 0.085), (0.330, 0.235, 0.125))
     cob = nb.mix(cob_e, earth_between, cob)
     earthy = nb.maprange(nb.noise(pos, 0.16, 4.0, 0.62), 0.52, 0.66)
-    cob = nb.mix(nb.math('MULTIPLY', earthy, 0.85), cob, nb.mix(n_mid, (0.150, 0.100, 0.052), (0.250, 0.175, 0.095)))
+    cob = nb.mix(nb.math('MULTIPLY', earthy, 0.8), cob, nb.mix(n_mid, (0.380, 0.270, 0.130), (0.500, 0.365, 0.180)))
     pavw = nb.math('ADD', t_pav, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.10))
     v_fac = nb.maprange(pavw, 0.47, 0.53)
     col = nb.mix(v_fac, col, cob)
@@ -1129,92 +1208,101 @@ def ground_material():
     b_fac = nb.maprange(bedw, 0.46, 0.54)
     col = nb.mix(b_fac, col, soil)
     # steep ground shows earth and stone
-    steep = nb.math('MULTIPLY', nb.maprange(nz, 0.80, 0.60), nb.maprange(lip, 0.25, 0.05))
+    steep = nb.math('MULTIPLY', nb.maprange(nz, 0.30, 0.18), nb.maprange(lip, 0.25, 0.05))
     col = nb.mix(steep, col, nb.mix(n_mid, (0.085, 0.060, 0.038), (0.20, 0.15, 0.095)))
     # the turf's hanging edge: soil and roots
     soil_edge = nb.mix(nb.noise(pos, 3.0, 4.0, 0.7), (0.065, 0.040, 0.024), (0.17, 0.115, 0.07))
-    col = nb.mix(nb.math('MULTIPLY', nb.maprange(lip, 0.30, 0.70), 0.55), col, nb.mix(n_fine, (0.030, 0.080, 0.016), (0.085, 0.150, 0.028)))
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(lip, 0.30, 0.70), 0.55), col, nb.mix(n_fine, (0.080, 0.105, 0.040), (0.150, 0.180, 0.058)))
     col = nb.mix(nb.maprange(nb.math('ADD', lip, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.12)), 0.93, 0.99), col, soil_edge)
     col = nb.mix(geo.outputs['Backfacing'], col, (0.050, 0.032, 0.020))
     # bumps
     hgt = nb.math('ADD', nb.math('MULTIPLY', n_fine, 0.05), nb.math('MULTIPLY', nb.noise(pos, 22.0, 2.0, 0.6), 0.025))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.math('MULTIPLY', nb.maprange(peb, 0.0, 0.16, 1.0, 0.0), p_fac), 0.03))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.math('MULTIPLY', set_on, p_fac), 0.035))
+    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', kerb_on, 0.07))
     dome = nb.math('MULTIPLY', nb.math('SQRT', nb.math('MAXIMUM', nb.math('SUBTRACT', 1.0, nb.math('POWER', nb.math('DIVIDE', cob_f, 0.72), 2.0)), 0.0)), nb.math('SUBTRACT', 1.0, nb.math('MULTIPLY', earthy, 0.8)))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.math('MULTIPLY', dome, v_fac), 0.16))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.math('MULTIPLY', rows.outputs[1], b_fac), 0.10))
     nrm = nb.bump(hgt, 0.6, 1.0)
     rough = nb.math('SUBTRACT', 0.92, nb.math('MULTIPLY', p_fac, 0.06))
-    return nb.finish(col, rough, nrm, 0.25)
+    return nb.finish(col, rough, nrm, 0.10)
 
 
-def rock_material(name='AW_Rock', use_ao=True):
-    """Layered stone: honey beds and cooler grey beds, bedding planes and a few upright fractures cut in as relief,
-    pale lichen, olive moss on the ledges, dark wet streaks under the rim and under the fall. Works in EEVEE and
-    Cycles (no Cycles-only nodes)."""
+def rock_material(name='AW_Rock', use_ao=True, bedding=True):
+    """Layered stone: honey beds and cooler grey beds of very different thickness, partings that waver and stop, pale
+    lichen, olive moss on the ledges, dark wet streaks under the rim and under the fall. With bedding=False: one worn
+    mossy lump (loose boulders). Works in EEVEE and Cycles (no Cycles-only nodes)."""
     nb = NB(name)
     tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']
     geo = nb.node('ShaderNodeNewGeometry'); nrm_w = geo.outputs['Normal']; nz = nb.sep(nrm_w)[2]
     p = nb.sep(pos)
-    # beds of tone: mostly by height, tilted and warped a little
-    warp = nb.noise(pos, 0.021, 2.0, 0.5)
-    zb = nb.math('ADD', nb.math('ADD', p[2], nb.math('MULTIPLY', p[0], 0.07)), nb.math('ADD', nb.math('MULTIPLY', p[1], 0.045), nb.math('MULTIPLY', warp, 5.0)))
-    comb = nb.node('ShaderNodeCombineXYZ'); nb.set(comb.inputs[0], nb.math('MULTIPLY', p[0], 0.012)); nb.set(comb.inputs[1], nb.math('MULTIPLY', p[1], 0.012)); nb.set(comb.inputs[2], nb.math('MULTIPLY', zb, 0.26))
-    tone = nb.noise(comb.outputs[0], 1.0, 3.0, 0.55)
-    base = nb.ramp(tone, [(0.20, (0.150, 0.100, 0.066)),      # dark umber parting
-                          (0.33, (0.430, 0.290, 0.130)),      # honey
-                          (0.43, (0.265, 0.250, 0.235)),      # cool grey
-                          (0.52, (0.520, 0.380, 0.185)),      # bright honey
-                          (0.60, (0.300, 0.200, 0.115)),      # brown
-                          (0.69, (0.340, 0.325, 0.300)),      # pale grey
-                          (0.80, (0.560, 0.455, 0.290))])     # cream
-    # blocks within a bed differ a little in brightness (long flat cells)
-    slabv = nb.mapping(pos, (0.55, 0.55, 3.2))
-    cellA = nb.sep(nb.voronoi(slabv, 0.55, 'F1', out=1))[0]
-    base = nb.mix(1.0, base, nb.ramp(cellA, [(0.0, (0.80, 0.81, 0.84)), (1.0, (1.17, 1.13, 1.05))]), 'MULTIPLY')
     grain = nb.noise(pos, 3.2, 5.0, 0.65)
-    base = nb.mix(1.0, base, nb.ramp(grain, [(0.25, (0.85, 0.85, 0.85)), (0.75, (1.11, 1.11, 1.11))]), 'MULTIPLY')
-    # bedding planes: thin dark partings that run with the beds; a few upright fractures; fine laminations
-    bedn = nb.noise(nb.mapping(comb.outputs[0], (1.0, 1.0, 7.5)), 1.0, 2.0, 0.55)
-    parting = nb.math('MULTIPLY', nb.maprange(nb.math('ABSOLUTE', nb.math('SUBTRACT', bedn, 0.5)), 0.0, 0.020, 1.0, 0.0), nb.maprange(nb.noise(pos, 0.33, 3.0, 0.6), 0.38, 0.58))
-    fracv = nb.mapping(pos, (1.0, 1.0, 0.11))
-    frac = nb.math('MULTIPLY', nb.maprange(nb.voronoi(fracv, 0.36, 'DISTANCE_TO_EDGE'), 0.0, 0.030, 1.0, 0.0), nb.maprange(nb.noise(pos, 0.25, 2.0, 0.5), 0.50, 0.62))
-    lam = nb.noise(nb.mapping(pos, (0.3, 0.3, 18.0)), 1.0, 2.0, 0.55)
-    cuts = nb.math('MAXIMUM', parting, frac)
-    base = nb.mix(nb.math('MULTIPLY', cuts, 0.36), base, (0.075, 0.055, 0.042))
+    if bedding:
+        # beds of tone: by height, tilted, warped at two sizes so beds swell, pinch and waver
+        warp = nb.noise(pos, 0.021, 2.0, 0.5)
+        warp2 = nb.noise(pos, 0.19, 3.0, 0.6)
+        zb = nb.math('ADD', nb.math('ADD', p[2], nb.math('MULTIPLY', p[0], 0.07)), nb.math('ADD', nb.math('MULTIPLY', p[1], 0.045), nb.math('ADD', nb.math('MULTIPLY', warp, 5.0), nb.math('MULTIPLY', warp2, 0.55))))
+        comb = nb.node('ShaderNodeCombineXYZ'); nb.set(comb.inputs[0], nb.math('MULTIPLY', p[0], 0.012)); nb.set(comb.inputs[1], nb.math('MULTIPLY', p[1], 0.012)); nb.set(comb.inputs[2], nb.math('MULTIPLY', zb, 0.26))
+        tone = nb.noise(comb.outputs[0], 1.0, 3.0, 0.55)
+        base = nb.ramp(tone, [(0.20, (0.190, 0.125, 0.080)), (0.33, (0.450, 0.305, 0.140)), (0.43, (0.330, 0.290, 0.240)), (0.52, (0.530, 0.390, 0.195)),
+                              (0.60, (0.330, 0.220, 0.125)), (0.69, (0.400, 0.360, 0.300)), (0.80, (0.570, 0.465, 0.300))])
+        slabv = nb.mapping(pos, (0.55, 0.55, 3.2))
+        cellA = nb.sep(nb.voronoi(slabv, 0.55, 'F1', out=1))[0]
+        base = nb.mix(1.0, base, nb.ramp(cellA, [(0.0, (0.84, 0.84, 0.86)), (1.0, (1.14, 1.11, 1.05))]), 'MULTIPLY')
+        # partings: where a slow, uneven noise along the beds crosses its middle (so spacing runs from a hand to a metre), faded in and out
+        bedn = nb.noise(nb.mapping(comb.outputs[0], (1.0, 1.0, 5.0)), 1.0, 4.0, 0.62)
+        parting = nb.math('MULTIPLY', nb.maprange(nb.math('ABSOLUTE', nb.math('SUBTRACT', bedn, 0.5)), 0.0, 0.012, 1.0, 0.0), nb.maprange(nb.noise(pos, 0.27, 3.0, 0.6), 0.47, 0.62))
+        lam = nb.noise(nb.mapping(comb.outputs[0], (2.0, 2.0, 46.0)), 1.0, 2.0, 0.55)
+        cuts = parting
+        base = nb.mix(nb.math('MULTIPLY', cuts, 0.30), base, (0.090, 0.065, 0.050))
+    else:
+        tone = nb.noise(pos, 0.35, 3.0, 0.55)
+        base = nb.ramp(tone, [(0.3, (0.300, 0.240, 0.165)), (0.5, (0.400, 0.330, 0.230)), (0.7, (0.340, 0.310, 0.265))])
+        cellA = grain; lam = grain; cuts = None
+    base = nb.mix(1.0, base, nb.ramp(grain, [(0.25, (0.86, 0.86, 0.86)), (0.75, (1.10, 1.10, 1.10))]), 'MULTIPLY')
     # pale lichen on the faces that look up and out
     lich_n = nb.noise(pos, 0.55, 5.0, 0.72)
     lich = nb.math('MULTIPLY', nb.maprange(lich_n, 0.56, 0.70), nb.maprange(nz, -0.25, 0.45))
     base = nb.mix(nb.math('MULTIPLY', lich, 0.55), base, nb.mix(grain, (0.50, 0.50, 0.36), (0.66, 0.64, 0.48)))
-    # dark wet streaks: under the rim, and all down the face under the fall
-    streakv = nb.mapping(pos, (0.55, 0.55, 0.045))
-    streak = nb.maprange(nb.noise(streakv, 1.0, 3.0, 0.6), 0.50, 0.68)
-    under_rim = nb.maprange(p[2], -16.0, -1.0)
-    fx = nb.math('SUBTRACT', p[0], -30.9); fy = nb.math('SUBTRACT', p[1], 72.4)
-    fall_d = nb.math('SQRT', nb.math('ADD', nb.math('MULTIPLY', fx, fx), nb.math('MULTIPLY', fy, fy)))
-    under_fall = nb.math('MULTIPLY', nb.maprange(fall_d, 13.0, 3.0), nb.maprange(p[2], -85.0, -3.0, 0.25, 1.0))
-    wet = nb.math('MULTIPLY', nb.math('MAXIMUM', nb.math('MULTIPLY', streak, under_rim), nb.math('MULTIPLY', nb.math('ADD', nb.math('MULTIPLY', streak, 0.5), 0.5), under_fall)), nb.maprange(nz, 0.75, 0.2))
-    base = nb.mix(nb.math('MULTIPLY', wet, 0.62), base, (0.050, 0.040, 0.036))
-    # moss and short grass on the ledges, mid olive (never a dark hole)
     n_moss = nb.noise(pos, 0.5, 4.0, 0.65)
-    ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.40, 0.80), nb.maprange(n_moss, 0.26, 0.58))
+    if bedding:
+        # dark wet streaks: under the rim, and all down the face under the fall
+        streakv = nb.mapping(pos, (0.55, 0.55, 0.045))
+        streak = nb.maprange(nb.noise(streakv, 1.0, 3.0, 0.6), 0.50, 0.68)
+        under_rim = nb.maprange(p[2], -16.0, -1.0)
+        fx = nb.math('SUBTRACT', p[0], -30.9); fy = nb.math('SUBTRACT', p[1], 72.4)
+        fall_d = nb.math('SQRT', nb.math('ADD', nb.math('MULTIPLY', fx, fx), nb.math('MULTIPLY', fy, fy)))
+        under_fall = nb.math('MULTIPLY', nb.maprange(fall_d, 13.0, 3.0), nb.maprange(p[2], -85.0, -3.0, 0.25, 1.0))
+        wet = nb.math('MULTIPLY', nb.math('MAXIMUM', nb.math('MULTIPLY', streak, under_rim), nb.math('MULTIPLY', nb.math('ADD', nb.math('MULTIPLY', streak, 0.5), 0.5), under_fall)), nb.maprange(nz, 0.75, 0.2))
+        base = nb.mix(nb.math('MULTIPLY', wet, 0.62), base, (0.050, 0.040, 0.036))
+        ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.40, 0.80), nb.maprange(n_moss, 0.26, 0.58))
+    else:
+        wet = None
+        ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.05, 0.70), nb.maprange(n_moss, 0.22, 0.52))       # mossy over the top and shoulders
     moss = nb.mix(nb.noise(pos, 2.2, 3.0, 0.6), (0.150, 0.190, 0.050), (0.270, 0.310, 0.080))
     base = nb.mix(ledge, base, moss)
-    # the creases and caves darker (baked), the deep underside a touch cooler
+    if bedding:
+        sdx = nb.math('SUBTRACT', p[0], -80.0); sdy = nb.math('SUBTRACT', p[1], 54.6)
+        spr_d = nb.math('SQRT', nb.math('ADD', nb.math('MULTIPLY', sdx, sdx), nb.math('MULTIPLY', sdy, sdy)))
+        by_spring = nb.math('MULTIPLY', nb.math('MULTIPLY', nb.maprange(spr_d, 11.0, 5.0), nb.maprange(p[2], 9.0, 11.5)), nb.maprange(n_moss, 0.15, 0.50, 0.45, 0.92))
+        base = nb.mix(by_spring, base, moss)
     if use_ao:
         ao = nb.attr('ao')
         base = nb.mix(1.0, base, nb.mix(ao, (0.17, 0.145, 0.165), (1.0, 1.0, 1.0)), 'MULTIPLY')
-    deep = nb.math('MULTIPLY', nb.maprange(p[2], -35.0, -105.0), 0.26)
-    base = nb.mix(deep, base, (0.17, 0.15, 0.17))
-    # relief: the cuts, weathered pits and chips, grain, laminations
+    if bedding:
+        deep = nb.math('MULTIPLY', nb.maprange(p[2], -35.0, -105.0), 0.26)
+        base = nb.mix(deep, base, (0.17, 0.15, 0.17))
+    # relief
     hgt = nb.math('MULTIPLY', cellA, 0.10)
-    hgt = nb.math('SUBTRACT', hgt, nb.math('MULTIPLY', cuts, 0.22))
+    if cuts is not None:
+        hgt = nb.math('SUBTRACT', hgt, nb.math('MULTIPLY', cuts, 0.16))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.noise(pos, 0.8, 6.0, 0.62), 0.42))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.noise(pos, 7.0, 4.0, 0.7), 0.05))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', grain, 0.07))
-    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', lam, 0.06))
     nrm = nb.bump(hgt, 1.0, 0.55)
-    rough = nb.math('SUBTRACT', nb.math('ADD', 0.82, nb.math('MULTIPLY', ledge, 0.10)), nb.math('MULTIPLY', wet, 0.38))
+    rough = nb.math('ADD', 0.82, nb.math('MULTIPLY', ledge, 0.10))
+    if wet is not None:
+        rough = nb.math('SUBTRACT', rough, nb.math('MULTIPLY', wet, 0.38))
     return nb.finish(base, rough, nrm, 0.3)
 
 
@@ -1245,6 +1333,7 @@ chan = build_channel()
 chan.data.materials.append(channel_material())
 boulders = build_boulders()
 build_bed_edging()
+build_hill_steps()
 GUIDE['caves'] = caves
 GUIDE['channel']['stones'] = "AW_CHANNEL: kerb stones and bed slabs to the water job's line (bed 0.30 under the water, kerb tops 0.50 above it)"
 GUIDE['channel']['water_line_blender_xyz'] = I.channel_water
@@ -1263,7 +1352,7 @@ def write_layout_changes():
         'made_by': 'tools/showcase/island/build_island.py (lane showcase-island), ' + TAG,
         'frame': "the layout's frame: metres, glTF axes (+Y up), x east, z south, origin anchor.roost",
         'why': 'The user on the island, 2026-12-06/07: "The island is too small in places with houses and other objects falling over the edge or right on it"; "Where the water comes up near the mill looks like some type of tall tower instead of being part of the island itself"; "the shapes are so rudimentary and jagged"; the long grass should be "a tall grass area that blends and extends into the island like it over grown on that part of the island".',
-        'nothing_moved': 'No building, tree, path, wall, gate or named spot moved. The rim grew round them. Ground under every named world spot is within 1 cm of the layout.',
+        'nothing_moved': 'No building, tree, path, wall or gate moved. One named spot moved (windmill_hill.moved_spots). The rim grew round everything. Ground under every other named world spot is within 1 cm of the layout.',
         'island': {
             'outline': [[round(float(x), 2), round(float(z), 2)] for x, z in I.outline[::4]],
             'outline_note': 'the new rim, one loop (about every 0.9 m); the cove at the dock and the bites below cut into it',
@@ -1280,12 +1369,13 @@ def write_layout_changes():
         'dock': {
             'spur': {'x0': 21.0, 'x1': 25.0, 'z0': 9.4, 'z1': 16.6, 'y': 0.0, 'was': S['spur'], 'note': 'a rock stack with its own turf; clefts about 2 m wide round it instead of the wide rectangular notch'},
             'cove': {'west_wall_x': 19.0, 'north_wall_z_at_x19': 7.5, 'south_wall_z_at_x19': 18.5, 'splay_per_m': 0.27, 'floor_y_about': -3.4, 'note': 'the walls open outward a little; the boardwalk, landing, crates and pier keep their places'},
-            'way_in_rise': 'one horseshoe mound (top 1.8 m as in the layout): steep earth faces round the landing, the 27 degree slide bank to the west unchanged, gentle grass outside',
+            'way_in_rise': 'the layout\'s rise and its two arms as one horseshoe of turf (crest 1.8 m, rounded): grass banks of about 65 degrees round the landing (too steep to walk up, so the crates stay the way up), the crates on a grass slope that climbs 0.6 m every 1.2 m, the 27 degree slide bank to the west unchanged, gentle grass falls outside (walkable from the island side)',
         },
         'windmill_hill': {
             'terrace': 'unchanged (y 12, radius 9.5), with the path, the wheel pit and every spot',
-            'spring': {'c': S['mill']['spring']['c'], 'brass_rim_y': I.spring['rim_y'], 'ground_y': I.spring['ground_y'], 'mound': 'gone: the basin sits on the top of a benched rock ridge of the hill',
-                       'ridge_crest': [{'x': c[0], 'z': c[1], 'top_y': c[2]} for c in I.crest], 'sheer_face': 'only behind the wheel (the box x -82.7..-79.1, z -51.95..-43.0 stays at terrace level)'},
+            'spring': {'c': S['mill']['spring']['c'], 'brass_rim_y': I.spring['rim_y'], 'ground_y': I.spring['ground_y'], 'mound': 'the greybox cone is gone: the basin sits on the rounded top of one soft grassy mound of the hill (turf all over; gentle to the north and east, steep toward the mill, the wheel and the stream)',
+                       'ridge_crest': [{'x': c[0], 'z': c[1], 'top_y': c[2]} for c in I.crest], 'sheer_face': 'only the notch behind the wheel, under the flume (the box x -82.0..-79.7, z -51.35..-43.0 stays at terrace level): about 2.3 m wide, mossy rock'},
+            'moved_spots': {k: {'was': v['was'], 'now': I.layout['spots'][k]['pos'], 'why': v['why']} for k, v in I.moved_spots.items()},
         },
         'water': {
             'channel': {'points': [[round(a, 2), round(b, 2)] for a, b in ch], 'note': 'the layout\'s line, carried on to the new rim on a rock spout; trench 0.62 m deep (deeper at the lip); stones: kerb 0.4 m, water 1.5 m'},

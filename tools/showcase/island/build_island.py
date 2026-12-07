@@ -30,10 +30,12 @@ def arg(name, default=None, cast=str):
 
 OUT = arg('--out', '/Users/tony.guillaro/ai-runs/aetherwild-demo/showcase/island')
 TAG = arg('--tag', 'v1')
-VOX = arg('--vox', 0.5, float)
-GS = arg('--gs', 0.4, float)
+GAME = arg('--game', False, bool)          # a light copy for the browser game: coarser ground and rock, no grass fringe
+VOX = arg('--vox', 0.8 if GAME else 0.5, float)
+GS = arg('--gs', 1.0 if GAME else 0.4, float)
 NO_ROCK = arg('--no-rock', False, bool)
-BUDGET = arg('--budget', 1450000, int)      # triangles for the whole island
+BUDGET = arg('--budget', 250000 if GAME else 1450000, int)      # triangles for the whole island
+RESERVE = arg('--reserve', 70000 if GAME else 265000, int)     # of those, kept for stones, steps, edging and the grass fringe
 T0 = time.time()
 
 
@@ -257,7 +259,8 @@ def build_ground():
     for ri, (off, down) in enumerate(rows):
         o_ = -tuck if ri == len(rows) - 1 else off
         sk_x.append(bx + ox * o_); sk_z.append(bz + oz * o_); sk_y.append(by - down)
-    build_rim_grass(bx, bz, by, ox, oz, over)
+    if not GAME:
+        build_rim_grass(bx, bz, by, ox, oz, over)
     remap = np.full(nk, -1, np.int64); remap[bverts] = np.arange(nb)
     e0 = remap[BE[:, 0]]; e1 = remap[BE[:, 1]]
     sk_faces = []
@@ -302,13 +305,14 @@ def build_ground():
             if len(ids):
                 vg.add(ids.tolist(), lvl / 20.0, 'REPLACE')
     # a baked colour for the game file / plain viewers
-    gcol = np.array([0.13, 0.27, 0.04], np.float32) * (0.85 + 0.3 * fbm2(vx / 14.0, vz / 14.0, 3, seed=82))[:, None]
-    gcol = gcol * (1 - lgv[:, None] * 0.6) + np.array([0.30, 0.31, 0.08], np.float32) * lgv[:, None] * 0.6
+    gn = (0.5 + 0.5 * fbm2(vx / 14.0, vz / 14.0, 3, seed=82))[:, None]
+    gcol = np.array([0.150, 0.180, 0.060], np.float32) * (1 - gn) + np.array([0.300, 0.290, 0.090], np.float32) * gn
+    gcol = gcol * (1 - lgv[:, None] * 0.85) + np.array([0.520, 0.390, 0.120], np.float32) * lgv[:, None] * 0.85
     def over(cur, m, colr):
         return cur * (1 - m[:, None]) + np.array(colr, np.float32) * m[:, None]
-    gcol = over(gcol, path, (0.36, 0.26, 0.15)); gcol = over(gcol, np.maximum(pav, plz * 0.7), (0.40, 0.35, 0.28)); gcol = over(gcol, beds, (0.10, 0.065, 0.04))
-    gcol = over(gcol, rock, (0.30, 0.24, 0.17))
-    skc = [np.tile(np.array(c_, np.float32), (nb, 1)) for c_ in [(0.16, 0.22, 0.05), (0.17, 0.12, 0.07), (0.13, 0.09, 0.055), (0.10, 0.07, 0.045)]]
+    gcol = over(gcol, path, (0.46, 0.31, 0.12)); gcol = over(gcol, np.maximum(pav, plz), (0.40, 0.29, 0.22)); gcol = over(gcol, beds, (0.10, 0.065, 0.04))
+    gcol = over(gcol, rock, (0.38, 0.30, 0.20))
+    skc = [np.tile(np.array(c_, np.float32), (nb, 1)) for c_ in [(0.15, 0.18, 0.06), (0.12, 0.15, 0.05), (0.10, 0.11, 0.045), (0.08, 0.06, 0.04)]]
     add_color_attr(me, 'Col', np.concatenate([gcol] + skc))
     log(f'ground: {nall} verts, {len(me.polygons)} faces, rim verts {nb}')
     return ob
@@ -605,7 +609,7 @@ def build_rock():
         if np.array_equal(parent, before):
             break
     sizes = np.bincount(parent, minlength=len(P))
-    big = sizes[parent] >= 2500
+    big = sizes[parent] >= int(2500 * (0.3 / VOX) ** 2)
     keepq = big[Q].all(axis=1)
     Q = Q[keepq]
     used = np.zeros(len(P), bool); used[Q.ravel()] = True
@@ -617,7 +621,7 @@ def build_rock():
     me = ob.data
     # ---- thin it where nobody comes close: keep the top band, the dock, the mill's crag and the fall's side fuller
     ground_tris = sum(len(p.vertices) - 2 for p in bpy.data.objects['AW_GROUND'].data.polygons)
-    target = BUDGET - ground_tris - 265000
+    target = BUDGET - ground_tris - RESERVE
     ratio = min(1.0, target / (len(Q) * 2.0))
     if ratio < 0.98:
         y = P[:, 1]
@@ -1398,7 +1402,8 @@ for ob in col.all_objects:
     if ob.type == 'MESH' and ob.data.color_attributes.get('Col'):
         ob.data.color_attributes.active_color = ob.data.color_attributes['Col']
 
-blend_path = os.path.join(OUT, f'island-{TAG}.blend')
+NAME = f'island-game-{TAG}' if GAME else f'island-{TAG}'
+blend_path = os.path.join(OUT, NAME + '.blend')
 try:
     bpy.ops.file.pack_all()
 except Exception as e:
@@ -1413,10 +1418,10 @@ log('triangles in AW_ISLAND:', tri)
 try:
     for ob in scene.objects:
         ob.select_set(ob.name in [o.name for o in col.all_objects])
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'island-{TAG}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_image_format='NONE')
     log('glb written')
 except Exception as e:
     log('GLB export failed:', repr(e))
-json.dump({'tag': TAG, 'triangles': tri, 'blend': blend_path, 'seconds': round(time.time() - T0, 1)}, open(os.path.join(OUT, 'work', f'build-{TAG}.json'), 'w'))
+json.dump({'tag': TAG, 'triangles': tri, 'blend': blend_path, 'seconds': round(time.time() - T0, 1), 'game': bool(GAME)}, open(os.path.join(OUT, 'work', f'build-{NAME}.json' if GAME else f'build-{TAG}.json'), 'w'))
 log('done')

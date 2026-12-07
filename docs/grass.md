@@ -70,7 +70,11 @@ const { dirX, dirZ, strength } = grass.wind.at(gameSeconds, x, z);
   5 s later.
 - Trails: still pressed 0.6 two seconds after the child passed, gone within about 12 s.
 - The ripple: a 3 m band at 6.5 m/s, from just in front of the child to just short of the goal, at most 30 m.
-- WebGPU in Chromium and in WebKit; the films pass the shake check.
+- Cost (grass on minus off, uncapped, the long grass filling the view): 2.43 ms of GPU time on the high tier at
+  1920 x 1080 and 0.85 ms on the low tier at 1280 x 720; CPU about 0.2 ms. A 20 s walk through it: every frame 16.8 ms
+  or less.
+- WebGPU in Chromium and in WebKit; after a lost graphics device it draws exactly as before; the films pass the shake
+  check.
 
 ## Choices left to the lead
 

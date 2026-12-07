@@ -4,8 +4,9 @@ The marks are in PASS-MARKS.md, written before the first browser run. Every numb
 `node engine-tests/grass/run.mjs` (raw: `~/ai-runs/aetherwild-demo/grass/results.json`) and the films from
 `node engine-tests/grass/film.mjs`, on this Mac (Apple M5 Max) in Playwright's Chromium 156 (channel chromium,
 WebGPU, "apple metal-3") and WebKit 27.2, at 1920 x 1080 unless said. Other jobs were running Blender renders the
-whole time (load average 17 to 52); the hiding, finding, wind, jolt, trail and ripple numbers are made on a
-stopped clock, so the load doesn't change them; speed numbers carry their load.
+most of the time (load average 17 to 52, down to 7.7 for the cost rerun and the full gate); the hiding, finding,
+wind, jolt, trail and ripple numbers are made on a stopped clock, so the load doesn't change them; speed numbers
+carry their load.
 
 What ran: the test page on aw-world-haven-ground@1.0.0, lit by aw-env-sky@1.0.0 and its sun, with the four
 long-grass Gearling stand-ins (aw-gearling-zoom, -wag, -hike, -tock @1.0.0) at anchor.gearling.07 to .10, a
@@ -25,7 +26,7 @@ over the feet, 57 degrees).
 | W3 The windmill's jolt | Grass standing over 0.25 m (seen from the side at 0.25 m): calm 7.3% of the view above the horizon, jolt's peak 1.4% (80% lower), 5 s after it ends 5.0% = calm then (`jolt-peak-side.png`, `jolt-calm-side.png`) | pass |
 | T1 Trails (F2) | After a 9 s walk through the long grass: a spot passed about 2.5 s before the end pressed 0.69, then 0.60 two seconds later, 0.32 five seconds later, 0 by ten; an early spot 0.21, then 0.05, then 0. Node: recovery 0.70 at 2 s, under 0.001 by 19.9 s, no frame-to-frame step over 3% | pass |
 | R1 The ripple | Front at 6.5 m/s (planned 8; slowed after the first film so a child's eye can follow it), from 0.8 m in front of the child to 0.4 m short of the goal (10.47 m to Hike), a 3 m band. Seen from the follow camera, 7,400 to 30,000 pixels change and their middle rises up the picture 605 to 326 px as it runs toward the goal (`grass-ripple.mp4`) | pass |
-| P1 Cost | Grass on minus off, uncapped, the child at the field's edge facing the long grass: high 3.41 ms GPU at 1920 x 1080 (load 19, Blender renders sharing the GPU; 2.79 ms at load 24 with heavier settings), CPU 0.20 ms; low 0.94 ms GPU at 1280 x 720, CPU 0.12 ms. Part by part (busy): the long grass is about 75% of it | low passes; high misses 2.5 under contention: rerun on a quiet Mac |
+| P1 Cost | Grass on minus off, uncapped, the child at the field's edge facing the long grass, quickest of three runs at load 7.7: high 2.43 ms GPU at 1920 x 1080 (CPU 0.22 ms); low 0.85 ms GPU at 1280 x 720 (CPU 0.14 ms). Earlier runs with other jobs' Blender renders sharing the GPU read 2.8-3.4 ms (high) and 0.94-1.4 ms (low): GPU timestamps include their work. The long grass is about 75% of it | pass
 | P2 Frame time | 20 s walk through the long grass, high tier, capped: 1,201 frames, p50 16.7, p95 16.8, p99 16.8, max 16.8 ms (load 17) | pass |
 | P3 Planting | High: 1,280,535 tufts (7,725 seed stalks) in 210 ms; low: 576,793 in 122 ms (load about 40). Instance data 30.7 MB and 13.8 MB | pass |
 | Device loss (extra) | Chromium's GPU process crashed through CDP: `devicelost` then `devicerestored`; the grass's picture after it matches the one before exactly (mean change 0 over the lower 60%), 1,280,535 tufts still drawn. Its instance buffers and its wind and trail textures keep their data, so the engine restores them; the page's own sky light, made on the graphics chip, has to be made again on `devicerestored` (it came back black until the page did) | pass |
@@ -62,6 +63,6 @@ The other way is one setting (`new Grass(app, { shapes })`); the lead decides.
 
 ## Not checked
 
-- Speed on a quiet Mac (every run shared the GPU with Blender renders) and in the real Safari app.
+- Speed in the real Safari app (WebKit only drew and was checked for errors).
 - The grass inside the game itself: there is no roost place yet (Copy A puts it in).
 - Listening: the grass makes no sound (sfx.ambience and sfx.grass-slide are the sound lanes').

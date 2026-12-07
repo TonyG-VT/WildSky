@@ -100,6 +100,7 @@ window.__copyABot = async function copyABot(opts = {}) {
                     if (t && can(t) && snap().help.level >= 5) { r.press(t); say(`tap ${t} (shown)`); await sleep(900); }
                 }
                 log.push({ what: 'stuck-done' });
+                window.__botStuckDone = true;
                 continue;
             }
             const start = s.cover.down && can('cover.5') && !can('board') ? 'cover.5' : 'board';

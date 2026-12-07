@@ -481,7 +481,7 @@ def build_rock():
     relief2 = np.clip(hf.bilinear(relief_f, X2, Z2, HF) / 6.5, 0.16, 1.0)
     spring_quiet = smoothstep(2.6, 4.5, hf.bilinear(I.spring_d, X2, Z2, HF))
     wheel_quiet = smoothstep(0.3, 3.0, hf.bilinear(I.wheel_box, X2, Z2, HF))       # the wheel, its pit and the flume keep their room
-    capamp = rz2 * relief2 * wheel_quiet * (0.5 + 0.5 * spring_quiet)
+    capamp = rz2 * relief2 * wheel_quiet * (0.5 + 0.5 * spring_quiet) * (1 - 0.85 * hf.bilinear(I.mound_mask, X2, Z2, HF))     # no big blocks on the mound: a low bedded face, not a crag
     behind = (0.75 - 1.75 * rimrock2) * (1 - rz2) - 0.16 * rz2
     capsmall = np.maximum(rz2 * (0.35 + 0.65 * wheel_quiet) * np.clip(hf.bilinear(relief_f, X2, Z2, HF) / 4.0, 0.22, 1.0), rimrock2)
     capamp = np.maximum(capamp, rimrock2 * 0.55)
@@ -1459,11 +1459,6 @@ def rock_material(name='AW_Rock', use_ao=True, bedding=True):
         ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.05, 0.70), nb.maprange(n_moss, 0.22, 0.52))       # mossy over the top and shoulders
     moss = nb.mix(nb.noise(pos, 2.2, 3.0, 0.6), (0.150, 0.190, 0.050), (0.270, 0.310, 0.080))
     base = nb.mix(ledge, base, moss)
-    if bedding:
-        sdx = nb.math('SUBTRACT', p[0], -80.0); sdy = nb.math('SUBTRACT', p[1], 54.6)
-        spr_d = nb.math('SQRT', nb.math('ADD', nb.math('MULTIPLY', sdx, sdx), nb.math('MULTIPLY', sdy, sdy)))
-        by_spring = nb.math('MULTIPLY', nb.math('MULTIPLY', nb.maprange(spr_d, 11.0, 5.0), nb.maprange(p[2], 9.0, 11.5)), nb.maprange(n_moss, 0.15, 0.50, 0.45, 0.92))
-        base = nb.mix(by_spring, base, moss)
     if use_ao:
         ao = nb.attr('ao')
         base = nb.mix(1.0, base, nb.mix(ao, (0.17, 0.145, 0.165), (1.0, 1.0, 1.0)), 'MULTIPLY')

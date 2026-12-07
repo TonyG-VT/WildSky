@@ -571,6 +571,10 @@ def build(layout_path=LAYOUT_PATH, log=print):
     gz_, gx_ = np.gradient(I.H, HF)
     slope_t = np.hypot(gx_, gz_)
     rz = smoothstep(3.3, 4.2, slope_t)
+    mound_m = smoothstep(0.4, 1.2, H_hill_exact_ridge - H_hill_exact)
+    flume_corr = 1 - smoothstep(2.6, 3.8, polyline_dist(GX, GZ, [[-80.2, -53.6], [-80.9, -49.8]]))
+    rz = np.maximum(rz, smoothstep(1.55, 2.1, slope_t) * mound_m * flume_corr)        # the steep face under the flume, between the wheel and the basin: bedded rock (fix 113); the rest of the mound stays turf (fix 58)
+    I.mound_mask = mound_m.astype(np.float32)
     # widen by ~0.75 m (max filter) and soften
     rzd = rz.copy()
     for dxs in range(-2, 3):

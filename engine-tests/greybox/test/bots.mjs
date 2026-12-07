@@ -14,6 +14,7 @@ import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
 import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { GreySim } from '../src/world.mjs';
 import { Bot, WALK, RUN, standingAt } from '../src/route.mjs';
+import { toWorld, headingOf } from '../../movement/src/math.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -95,13 +96,23 @@ if (ONLY.has('moves')) {
         sim.place('roost.front'); bot.wait(0.2);
         const r = chain(sim, bot, ['bakery.yard-gate', 'bakery.trellis-foot', 'bakery.roof', 'bakery.gearling-04', 'bakery.gearling-05', 'bakery.trellis-top']);
         if (!r.ok) return r;
-        // down the way it came: line up on the trellis's middle at its top (as a child does at a ladder), then walk
-        // to the edge above it and climb down
-        const line = bot.walkTo(sim.spots['bakery.trellis-top'].pos, { tol: 0.03, speed: 0.4 });
-        const down = line.ok ? bot.climb(-1) : { ok: false, why: 'could not line up at the top' };
+        // down the way it came: walk to the edge above the trellis from wherever the walk to its top stopped; the
+        // controller lines the child up on the trellis's middle first (as a child does at a ladder), then climbs down
+        const down = bot.climb(-1);
         const ends = sim.ch.events.filter((e) => e.type === 'climb-end').map((e) => e.where);
         r.legs.push({ to: 'down the trellis', ok: down.ok, why: down.why ?? null });
         return { ...r, climbEnds: ends, ok: r.ok && down.ok && ends.includes('top') && ends.includes('bottom') };
+    });
+    run('the trellis, down from 9 cm off its middle', ['climb'], (sim, bot) => {
+        // the grey box's finding of 2026-12-07: going over the edge 9 cm off the middle swung the body 73 mm through
+        // a rail; the shared controller now lines the child up on the middle before it goes over
+        const tr = sim.trellis, c = sim.ch.o.climb;
+        const p = toWorld(tr.pose, [0.09, tr.top, -c.roofBack - 0.2]);
+        sim.place({ pos: p, yaw: headingOf(tr.face[0], tr.face[2]) }); bot.wait(0.2);
+        const down = bot.climb(-1);
+        const start = sim.ch.events.find((e) => e.type === 'climb');
+        const ends = sim.ch.events.filter((e) => e.type === 'climb-end').map((e) => e.where);
+        return { ...down, climbStartedAt: start?.t ?? null, climbEnds: ends, ok: down.ok && ends.includes('bottom') };
     });
     run('the bakery, walked into', [], (sim, bot) => {
         sim.place('roost.front'); bot.wait(0.2);

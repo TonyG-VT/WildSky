@@ -43,9 +43,10 @@ export class Player {
             const c = sim.ch.o.climb;
             const foot = toWorld(tr.pose, [0, 0, c.footBack]);
             const roof = toWorld(tr.pose, [0, tr.top, -c.roofBack]);
+            // heights from the trellis's own frame (tr.top is measured from its foot, which may stand on paving)
             n = new NavGrid(sim.w, {
                 bounds: { minX: -50, maxX: 102, minZ: -6, maxZ: 32 }, mask: CHAR_MASK & ~G.FERRY,
-                links: [{ a: { x: foot[0], y: 0, z: foot[2] }, b: { x: roof[0], y: tr.top, z: roof[2] }, act: 'climb-up', back: 'climb-down', cost: 8 }],
+                links: [{ a: { x: foot[0], y: foot[1], z: foot[2] }, b: { x: roof[0], y: roof[1], z: roof[2] }, act: 'climb-up', back: 'climb-down', cost: 8 }],
             });
         } else {
             const F = sim.frame(frameId);
@@ -83,10 +84,10 @@ export class Player {
             const onRoof = this.sim.w.infoOf(ch.groundId)?.roofOf === tr;
             if (onRoof) {
                 const foot = toWorld(tr.pose, [0, 0, ch.o.climb.footBack + 0.4]);
-                return this.goTo('world', { x: foot[0], y: 0, z: foot[2] });
+                return this.goTo('world', { x: foot[0], y: foot[1], z: foot[2] });
             }
             const roof = toWorld(tr.pose, [0, tr.top, -ch.o.climb.roofBack - 0.3]);
-            return this.goTo('world', { x: roof[0], y: tr.top, z: roof[2] });
+            return this.goTo('world', { x: roof[0], y: roof[1], z: roof[2] });
         }
         const F = this.sim.frame(hit.frame);
         const p = F === WORLD_FRAME ? hit.point : toLocal(F.pose, hit.point);

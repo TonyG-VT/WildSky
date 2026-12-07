@@ -261,7 +261,11 @@ def build(layout_path=LAYOUT_PATH, log=print):
 
     def land_sd(x, z, Dm=None):
         Dm = bilinear(Dc, x, z, HC) if Dm is None else Dm
-        mouth = polyline_dist(x, z, [[I.fall_rim[0] - I.fall_dir[0] * 1.3, I.fall_rim[1] - I.fall_dir[1] * 1.3], [I.fall_rim[0] + I.fall_dir[0] * 3.0, I.fall_rim[1] + I.fall_dir[1] * 3.0]]) - 0.74 if hasattr(I, 'fall_rim') else 1e9
+        if hasattr(I, 'fall_rim'):
+            pfm = (x - I.fall_rim[0]) * I.fall_dir[0] + (z - I.fall_rim[1]) * I.fall_dir[1]
+            mouth = polyline_dist(x, z, [[I.fall_rim[0] - I.fall_dir[0] * 1.3, I.fall_rim[1] - I.fall_dir[1] * 1.3], [I.fall_rim[0] + I.fall_dir[0] * 3.0, I.fall_rim[1] + I.fall_dir[1] * 3.0]]) - (0.74 + 1.5 * smoothstep(-0.45, 0.2, pfm))
+        else:
+            mouth = 1e9
         return np.minimum(np.maximum(np.maximum(np.maximum(Dm, -cove_sd(x, z)), -bite_sd(x, z)), -mouth), spur_sd(x, z))
     I.land_sd = land_sd
     LAND = land_sd(GX, GZ, D)

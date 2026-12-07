@@ -171,7 +171,7 @@ def build_rim_grass(bx, bz, by, ox, oz, over):
     V[:, 0] = np.stack([rootx - tx * w, rooty, rootz - tz * w], 1); V[:, 1] = np.stack([rootx + tx * w, rooty, rootz + tz * w], 1)
     V[:, 2] = np.stack([midx - tx * w * 0.65, midy, midz - tz * w * 0.65], 1); V[:, 3] = np.stack([midx + tx * w * 0.65, midy, midz + tz * w * 0.65], 1)
     V[:, 4] = np.stack([tipx, tipy, tipz], 1)
-    keepb = hf.bilinear(I.ch_d, px, pz, HF) > 1.3            # none in the stream's mouth or through its kerb stones
+    keepb = (hf.bilinear(I.ch_d, px, pz, HF) > 1.3) & (np.hypot(px - float(I.fall_rim[0]), pz - float(I.fall_rim[1])) > 2.8)   # none in the stream's mouth, its kerbs, or round the fall's lip
     V = V[keepb]; n = int(keepb.sum())
     base = (np.arange(n) * 5)[:, None]
     quads = (base + np.array([0, 1, 3, 2])[None, :]).tolist()
@@ -581,6 +581,18 @@ def build_rock():
                 dep = np.clip(lip_top2 - yf, 0.0, 3.0)
                 seat = np.maximum.reduce([lip_lat - (1.50 - 0.10 * dep) + lip_noise, yf - lip_top2, lip_back, (lip_top2 - 2.4) - yf, lip_front + 0.12 * dep])
                 F0[:, jj, :] = np.minimum(F0[:, jj, :], seat)
+        if ys[-1] > -12.5 and ys[0] < 0.6:
+            # the plunge recess: under the lip the face goes back under the seat, so the water falls clear of the rock
+            # (nothing stands out in front of the lip or below it in the water's way)
+            for jj, y in enumerate(ys):
+                yf = float(y)
+                if yf < -12.5 or yf > 0.6:
+                    continue
+                dc = max(0.0, -0.95 - yf)
+                fr = 0.30 - 0.12 * dc - 0.22 * max(dc - 0.6, 0.0)
+                w = (1.25 + 0.32 * dc) * float(smoothstep(-12.5, -9.0, yf))
+                r = np.maximum(lip_lat - w, fr - pf) + 0.22 * vnoise2(X2 / 1.4 + yf * 0.31, Z2 / 1.4, 151)
+                F0[:, jj, :] = np.maximum(F0[:, jj, :], -r)
         F[:, j0:j1, :] = F0
         log(f'  rock field y {ys[0]:.0f}..{ys[-1]:.0f}: {len(bi) / 1e6:.2f} M band points')
     # caves in the cliff

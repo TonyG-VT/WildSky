@@ -1,0 +1,162 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-env-sky": {
+      "version": "1.0.0",
+      "kind": "material",
+      "title": "Clear-day sky HDR environment map with its matching sun (Aetherwild)",
+      "record_sha256": "e71b3063b58e1822aae320399e53f22d1cb72a165856f756f37c346d82a54dcd",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:21.181Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-env-sky/day-sky-256.hdr",
+          "role": "game-ready",
+          "bytes": 35794,
+          "sha256": "45a5c323dbf69f5a747a4b8d429ac462ecd2cfbc23f990405f8568d4c4e71d41",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky-256.hdr"
+        },
+        {
+          "path": "library/aw-env-sky/day-sky.hdr",
+          "role": "game-ready",
+          "bytes": 1524372,
+          "sha256": "8cd4dc61d763806d8b84826366dda58c214d10d98a1efbc4afd76ed8f37d7c80",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky.hdr"
+        }
+      ]
+    },
+    "aw-gearling-hike": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Hike Gearling: pewter canister on three long legs (Aetherwild game file)",
+      "record_sha256": "938ac671691c054da281a355e46c5934d7836b63c830c749499ade4b4f2e8046",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:21.700Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-hike/hike.glb",
+          "role": "game-ready",
+          "bytes": 4210016,
+          "sha256": "c4db84e92b5ce217294fe9a848cab46f81c45349bfd8f2fd3f4110542b7d935c",
+          "from": "studio:aetherwild/art/3d/m1/characters/hike.glb"
+        }
+      ]
+    },
+    "aw-gearling-tock": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Tock Gearling: lavender wooden metronome on one wheel (Aetherwild game file)",
+      "record_sha256": "591e408c8b4a9d44ac32200f2af07fe9e03760897508ad04b6cf0ac8cd19706f",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:21.879Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-tock/tock.glb",
+          "role": "game-ready",
+          "bytes": 4246344,
+          "sha256": "72cc4833c8712e86d7ad9bace27d8e6decc7426747e93ba828d4aab2dfe0e23b",
+          "from": "studio:aetherwild/art/3d/m1/characters/tock.glb"
+        }
+      ]
+    },
+    "aw-gearling-wag": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wag Gearling: sky-blue tin puppy with floppy ears (Aetherwild game file)",
+      "record_sha256": "04042b028392d197b2a2b365f2792afbe591c13964d84b8f1d92abf5e86d1ecb",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:21.512Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-wag/wag.glb",
+          "role": "game-ready",
+          "bytes": 4600296,
+          "sha256": "da3a01f962e89c59fa3f62fde3b5e7c6169f81d0fa844aac05ede33e87541147",
+          "from": "studio:aetherwild/art/3d/m1/characters/wag.glb"
+        }
+      ]
+    },
+    "aw-gearling-zoom": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Zoom Gearling: little wooden sailboat on wheels (Aetherwild game file)",
+      "record_sha256": "d884ea3340d88133d3b46d2b2fe6e3f2d0a66f6f5b6dbb3cd48c5b02e4c468bf",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:21.345Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-zoom/zoom.glb",
+          "role": "game-ready",
+          "bytes": 5030660,
+          "sha256": "a75594d6dc3dc448b2ec371270b6e630894d91c210a7546d542c35bad0961e51",
+          "from": "studio:aetherwild/art/3d/m1/characters/zoom.glb"
+        }
+      ]
+    },
+    "aw-world-haven-ground": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Floating island ground with paths, deck and stone wall (Aetherwild game file)",
+      "record_sha256": "0954d14c26568a670344dd4b5d9e64126bc762c8f6cf8a8fa3d9a0df0323f238",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T04:27:20.539Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-world-haven-ground/haven-ground.glb",
+          "role": "game-ready",
+          "bytes": 16052828,
+          "sha256": "028284ae10199842310a744b503849aeadf523d6ace3ca2f9b58aefa6844c853",
+          "from": "studio:aetherwild/art/3d/m1/world/haven-ground.glb"
+        }
+      ]
+    }
+  }
+}

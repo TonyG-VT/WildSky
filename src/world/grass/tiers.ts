@@ -5,7 +5,8 @@
 // spec (rule 26): "grass covers the same ground, still moving in the wind and parting round characters
 // (thinner, with less reach, is allowed)". So the low tier plants fewer, wider blades on the same ground,
 // reaches less far, keeps the wind, the trails and the ripple, and keeps the long grass able to hide the
-// Gearlings (its blades are planted wider still, so the same share of the view is covered).
+// Gearlings: the long grass is only about 300 square metres, so the low tier keeps most of its tufts there (and
+// plants them wider), and saves on the lawn, which covers about 5,000.
 //
 // Numbers are this lane's working choices (2026-12-06), measured in engine-tests/grass/RESULTS.md; the long
 // grass's heights follow the Highwind Haven pictures the user approved ("about 60 cm" with "golden seed
@@ -16,11 +17,11 @@ export interface GrassTier {
     readonly id: TierId;
     /** Square tiles the field is cut into, metres a side. */
     readonly tileSize: number;
-    /** Blades a square metre where the lawn is full (grass amount 0.5). */
+    /** Tufts a square metre where the lawn is full (grass amount 0.5); each tuft is three blades up close. */
     readonly lawnDensity: number;
-    /** Blades a square metre in the long grass (amount 1). */
+    /** Tufts a square metre in the long grass (amount 1). */
     readonly longDensity: number;
-    /** Seed stalks a square metre in the long grass (amount 1). */
+    /** Seed stalks a square metre in the long grass (amount 1), each with two short leaves at its foot. */
     readonly stalkDensity: number;
     /** How much wider every blade is planted than the top tier's, so fewer blades still cover the ground. */
     readonly widthScale: number;
@@ -32,6 +33,9 @@ export interface GrassTier {
     /** Blade meshes: segments for tall blades near, mid and far, and for short (lawn) blades near and far. */
     readonly tallSegments: readonly [number, number, number];
     readonly shortSegments: readonly [number, number];
+    /** Blades a tuft draws at each of those meshes (fewer far away, each wider to cover the same ground). */
+    readonly tallBlades: readonly [number, number, number];
+    readonly shortBlades: readonly [number, number];
     /** Distances where the blade meshes change: [near to mid, mid to far]. */
     readonly meshAt: readonly [number, number];
     /** The trail map round the player: cells this many metres across, this many cells a side. */
@@ -43,16 +47,18 @@ export const GRASS_TIERS: Readonly<Record<TierId, GrassTier>> = {
     high: {
         id: 'high',
         tileSize: 8,
-        lawnDensity: 300,
-        longDensity: 560,
-        stalkDensity: 30,
+        lawnDensity: 260,
+        longDensity: 340,
+        stalkDensity: 28,
         widthScale: 1,
         near: 9,
         far: 34,
         share: 0.16,
         reach: 62,
-        tallSegments: [6, 3, 2],
+        tallSegments: [8, 4, 2],
         shortSegments: [3, 1],
+        tallBlades: [3, 2, 1],
+        shortBlades: [3, 2],
         meshAt: [12, 30],
         trailCell: 0.125,
         trailCells: 384
@@ -60,16 +66,18 @@ export const GRASS_TIERS: Readonly<Record<TierId, GrassTier>> = {
     low: {
         id: 'low',
         tileSize: 8,
-        lawnDensity: 120,
-        longDensity: 300,
+        lawnDensity: 110,
+        longDensity: 260,
         stalkDensity: 16,
-        widthScale: 1.45,
+        widthScale: 1.35,
         near: 6,
         far: 20,
         share: 0.3,
         reach: 28,
-        tallSegments: [4, 2, 1],
+        tallSegments: [5, 3, 1],
         shortSegments: [2, 1],
+        tallBlades: [3, 2, 1],
+        shortBlades: [2, 1],
         meshAt: [9, 18],
         trailCell: 0.25,
         trailCells: 160

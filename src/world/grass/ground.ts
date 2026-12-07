@@ -7,12 +7,23 @@
 // shade, so the soil between the blades reads as turf and the paths keep their own colour.
 import { SHADERLANGUAGE_WGSL, type StandardMaterial } from 'playcanvas';
 
-/** The turf's colour (linear), close to the grass's roots (grass.ts GRASS_COLOURS). */
-export const TURF = [0.055, 0.07, 0.022] as const;
+/** The turf's colour (linear), close to the grass blades' own bases (grass.ts GRASS_COLOURS). */
+export const TURF = [0.05, 0.078, 0.02] as const;
 
 const diffusePS = /* wgsl */ `
 uniform material_diffuse: vec3f;
 uniform aw_turf: vec4f;
+fn awTurfHash(p: vec2f) -> f32 {
+    var q = fract(vec3f(p.x, p.y, p.x) * 0.1031);
+    q = q + dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+fn awTurfNoise(p: vec2f) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(awTurfHash(i), awTurfHash(i + vec2f(1.0, 0.0)), u.x), mix(awTurfHash(i + vec2f(0.0, 1.0)), awTurfHash(i + vec2f(1.0, 1.0)), u.x), u.y);
+}
 fn getAlbedo() {
     dAlbedo = uniform.material_diffuse.rgb;
     #ifdef STD_DIFFUSE_TEXTURE
@@ -23,8 +34,11 @@ fn getAlbedo() {
         // the grass amount, as data: 0 bare, 0.5 lawn, 1 long grass
         let awAmount = clamp(vVertexColor.r, 0.0, 1.0);
         let awCover = smoothstep(0.0, 0.45, awAmount) * uniform.aw_turf.w;
+        // turf: the grass's own green in patches and fine speckle, keeping a little of the soil's light and shade
         let awLuma = dot(dAlbedo, vec3f(0.2126, 0.7152, 0.0722));
-        let awTurf = uniform.aw_turf.rgb * (0.55 + 1.6 * awLuma);
+        let awBig = awTurfNoise(vPositionW.xz * 0.55);
+        let awSmall = awTurfNoise(vPositionW.xz * 9.0);
+        let awTurf = uniform.aw_turf.rgb * (0.7 + 0.45 * awBig) * (0.82 + 0.36 * awSmall) * (0.75 + 0.9 * awLuma);
         dAlbedo = mix(dAlbedo, awTurf, awCover);
     #endif
 }

@@ -17,7 +17,7 @@ import {
 import type { TierId } from '../../core/params.ts';
 import { GUST_SPEED, STREAK_ACROSS, STREAK_ALONG, STREAK_HIGH, STREAK_LOW, Wind, type WindCurveFile } from '../wind.ts';
 import havenWind from '../haven-wind.json';
-import { BLADE_BYTES, plantGround, type GroundData, type KeepOut, type PlantResult } from './plant.ts';
+import { BLADE_BYTES, plantGround, type GroundData, type KeepOut, type PlantResult, type Shapes } from './plant.ts';
 import { planRipple, rippleAt, RIPPLE_POINTS, type Ripple, type RippleOptions, type XZ } from './ripple.ts';
 import { applyGrassChunks } from './shader.ts';
 import { GRASS_TIERS, keepAt, type GrassTier } from './tiers.ts';
@@ -25,22 +25,24 @@ import { TrailMap } from './trails.ts';
 
 /** The grass's colours, linear, from the long-grass pictures the user passed (engine-tests/grass/tools/ref-colours.mjs). */
 export const GRASS_COLOURS = {
-    root: [0.03, 0.04, 0.012],
-    base: [0.085, 0.115, 0.03],
-    tip: [0.29, 0.29, 0.095],
-    dry: [0.33, 0.28, 0.1],
-    lawnTip: [0.15, 0.2, 0.055],
-    seed: [0.42, 0.33, 0.12]
+    root: [0.018, 0.028, 0.008],
+    base: [0.05, 0.08, 0.02],
+    tip: [0.16, 0.185, 0.055],
+    dry: [0.21, 0.18, 0.065],
+    lawnTip: [0.085, 0.13, 0.032],
+    seed: [0.32, 0.23, 0.085]
 } as const;
 
-/** Radians of bend: per unit of wind, the most the trails lay a blade over, the ripple's, the flutter's. */
-export const BEND = { wind: 0.55, trail: 1.32, ripple: 1.0, flutter: 0.16 } as const;
+/** Radians a blade's foot leans: per unit of wind, the most the trails press it over, the ripple's, the flutter's. */
+export const BEND = { wind: 0.5, trail: 1.15, ripple: 0.75, flutter: 0.16 } as const;
 
 export interface GrassOptions {
     readonly tier?: TierId | GrassTier;
     readonly seed?: number;
     /** The wind to follow; the island's own (haven-wind.json) when absent. */
     readonly wind?: Wind;
+    /** The blades' sizes, when a look asks for others (plant.ts SHAPES by default). */
+    readonly shapes?: Shapes;
 }
 
 export interface GrassPusher {
@@ -81,26 +83,32 @@ export interface GrassStats {
     readonly trailCells: number;
 }
 
-/** A blade mesh: `segments` pieces from root to tip, the tip a point; x is -1..1 across, y 0..1 up. */
-function bladeMesh(device: GraphicsDevice, segments: number, tall: boolean): Mesh {
+/**
+ * A tuft mesh: `blades` blades of `segments` pieces from root to tip, each tip a point. x is -1..1 across a blade,
+ * y 0..1 up it, z which blade of the tuft it is (the shader gives each its own facing, length and lean).
+ */
+function bladeMesh(device: GraphicsDevice, segments: number, tall: boolean, blades: number): Mesh {
     const pos: number[] = [], nrm: number[] = [], col: number[] = [], idx: number[] = [];
-    // rings closer together toward the tip, where the blade curves most
-    const ring = (i: number): number => (tall ? 1 - Math.pow(1 - i / segments, 1.35) : i / segments);
-    for (let i = 0; i < segments; i++) {
-        const t = ring(i);
-        pos.push(-1, t, 0, 1, t, 0);
-        nrm.push(0, 0, 1, 0, 0, 1);
-        col.push(255, 255, 255, 255, 255, 255, 255, 255);
+    // rings closer together toward the tip, where the blade curves most and a seed head has its grains
+    const ring = (i: number): number => (tall ? 1 - Math.pow(1 - i / segments, 1.6) : i / segments);
+    for (let k = 0; k < blades; k++) {
+        const base = pos.length / 3;
+        for (let i = 0; i < segments; i++) {
+            const t = ring(i);
+            pos.push(-1, t, k, 1, t, k);
+            nrm.push(0, 0, 1, 0, 0, 1);
+            col.push(255, 255, 255, 255, 255, 255, 255, 255);
+        }
+        pos.push(0, 1, k);
+        nrm.push(0, 0, 1);
+        col.push(255, 255, 255, 255);
+        for (let i = 0; i < segments - 1; i++) {
+            const a = base + i * 2;
+            idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+        const last = base + (segments - 1) * 2;
+        idx.push(last, last + 1, last + 2);
     }
-    pos.push(0, 1, 0);
-    nrm.push(0, 0, 1);
-    col.push(255, 255, 255, 255);
-    for (let i = 0; i < segments - 1; i++) {
-        const a = i * 2;
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    const last = (segments - 1) * 2;
-    idx.push(last, last + 1, last + 2);
     const mesh = new Mesh(device);
     mesh.setPositions(pos);
     mesh.setNormals(nrm);
@@ -160,7 +168,9 @@ export class Grass {
     private readonly app: AppBase;
     private readonly device: GraphicsDevice;
     private readonly seed: number;
+    private readonly shapes: Shapes | undefined;
     private readonly meshes: { tall: Mesh[]; short: Mesh[] };
+    private readonly tuftBlades: { tall: readonly number[]; short: readonly number[] };
     private readonly groups: TileGroup[] = [];
     private readonly format: VertexFormat;
     private readonly windTexture: Texture;
@@ -187,6 +197,7 @@ export class Grass {
         const tier = options.tier ?? 'high';
         this.tier = typeof tier === 'string' ? GRASS_TIERS[tier] : tier;
         this.seed = options.seed ?? 1;
+        this.shapes = options.shapes;
         this.wind = options.wind ?? new Wind(havenWind as WindCurveFile);
 
         const m = this.material;
@@ -211,9 +222,10 @@ export class Grass {
 
         const t = this.tier;
         this.meshes = {
-            tall: t.tallSegments.map((s) => bladeMesh(this.device, s, true)),
-            short: t.shortSegments.map((s) => bladeMesh(this.device, s, false))
+            tall: t.tallSegments.map((s, i) => bladeMesh(this.device, s, true, t.tallBlades[i]!)),
+            short: t.shortSegments.map((s, i) => bladeMesh(this.device, s, false, t.shortBlades[i]!))
         };
+        this.tuftBlades = { tall: t.tallBlades, short: t.shortBlades };
 
         // the gust curve as a one-row picture, read with the wrap-round the curve's loop needs
         const curve = this.wind.samples;
@@ -241,7 +253,7 @@ export class Grass {
         m.setParameter('aw_streak', [STREAK_ALONG, STREAK_ACROSS, STREAK_LOW, STREAK_HIGH]);
         m.setParameter('aw_bend', [BEND.wind, BEND.trail, BEND.ripple, BEND.flutter]);
         m.setParameter('aw_lod', [t.near, t.far, t.share, t.reach]);
-        m.setParameter('aw_lod2', [1, 0, 0.3, 0]);
+        m.setParameter('aw_lod2', [1, 0, 0.3, 3]);
         m.setParameter('aw_trailScale', [1 / this.trails.span, 0, 0, 0]);
         m.setParameter('aw_trailBox', [0, 0, 0, 0]);
         m.setParameter('aw_jolt', [0, 0, 0, 0]);
@@ -302,7 +314,7 @@ export class Grass {
         const meshInstances: MeshInstance[] = [];
         const start = performance.now();
         for (const g of list) {
-            const r = plantGround(g, { tier: this.tier, seed: this.seed + results.length * 7919, keepOut: options.keepOut ?? [] });
+            const r = plantGround(g, { tier: this.tier, seed: this.seed + results.length * 7919, keepOut: options.keepOut ?? [], ...(this.shapes ? { shapes: this.shapes } : {}) });
             results.push(r);
             this.planted += r.blades;
             this.stalks += r.stalks;
@@ -445,10 +457,11 @@ export class Grass {
             g.mi.instancingCount = n;
             g.mi.visible = n > 0;
             const meshes = g.tall ? this.meshes.tall : this.meshes.short;
-            const which = d < t.meshAt[0] ? 0 : d < t.meshAt[1] ? 1 : 2;
-            const mesh = meshes[Math.min(which, meshes.length - 1)]!;
+            const which = Math.min(d < t.meshAt[0] ? 0 : d < t.meshAt[1] ? 1 : 2, meshes.length - 1);
+            const mesh = meshes[which]!;
             if (g.mi.mesh !== mesh) g.mi.mesh = mesh;
-            g.mi.setParameter('aw_lod2', [detail, g.tall ? 1 : 0, g.tall ? 0.3 : 0.5, 0]);
+            const blades = (g.tall ? this.tuftBlades.tall : this.tuftBlades.short)[which]!;
+            g.mi.setParameter('aw_lod2', [detail, g.tall ? 1 : 0, g.tall ? 0.25 : 0.4, blades]);
             if (n > 0) { drawn += n; calls++; }
         }
         this.drawn = drawn;

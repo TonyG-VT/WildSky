@@ -152,16 +152,19 @@ describe('planting on the ground mesh', () => {
         expect(Buffer.from(a.tiles[0]!.groups[0]!.data).equals(Buffer.from(c.tiles[0]!.groups[0]!.data))).toBe(false);
     });
 
-    it('the low tier plants fewer, wider blades on the same ground', () => {
-        const g = square(8, 1, 1);
-        const hi = allBlades(plantGround(g, { tier: GRASS_TIERS.high }));
-        const lo = allBlades(plantGround(g, { tier: GRASS_TIERS.low }));
-        expect(lo.length).toBeLessThan(hi.length * 0.65);
-        const meanW = (v: typeof hi): number => v.filter((b) => !b.stalk).reduce((s, b) => s + b.width, 0) / v.filter((b) => !b.stalk).length;
-        expect(meanW(lo)).toBeGreaterThan(meanW(hi) * 1.3);
-        // the share of the ground the blades cover (blade count x width) stays within reach of the top tier's
-        const cover = (v: typeof hi): number => v.reduce((s, b) => s + b.width * b.length, 0);
-        expect(cover(lo) / cover(hi)).toBeGreaterThan(0.7);
+    it('the low tier plants a thinner, wider lawn, and keeps the long grass covered (it hides the Gearlings)', () => {
+        const meanW = (v: ReturnType<typeof allBlades>): number => v.filter((b) => !b.stalk).reduce((s, b) => s + b.width, 0) / v.filter((b) => !b.stalk).length;
+        const cover = (v: ReturnType<typeof allBlades>): number => v.filter((b) => !b.stalk).reduce((s, b) => s + b.width * b.length, 0);
+        const lawn = square(8, 1, 0.5), long = square(8, 1, 1);
+        const hiLawn = allBlades(plantGround(lawn, { tier: GRASS_TIERS.high }));
+        const loLawn = allBlades(plantGround(lawn, { tier: GRASS_TIERS.low }));
+        expect(loLawn.length).toBeLessThan(hiLawn.length * 0.5);
+        expect(meanW(loLawn)).toBeGreaterThan(meanW(hiLawn) * 1.3);
+        const hiLong = allBlades(plantGround(long, { tier: GRASS_TIERS.high }));
+        const loLong = allBlades(plantGround(long, { tier: GRASS_TIERS.low }));
+        expect(loLong.length).toBeLessThan(hiLong.length);
+        // the leaves' share of the long grass (count x width x length) stays at least as covering as the top tier's
+        expect(cover(loLong) / cover(hiLong)).toBeGreaterThan(0.95);
     });
 
     it('density rises with the amount and never falls (property)', () => {

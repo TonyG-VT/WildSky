@@ -23,19 +23,26 @@ export const BLADE_BYTES = 24;
 /** The widest a blade's stored width can say, in metres. */
 export const WIDTH_MAX = 0.05;
 /** The most a blade leans over at rest, in radians (its stored lean is a share of this). */
-export const LEAN_MAX = 1.2;
+export const LEAN_MAX = 2.0;
 /** Blades at least this long go in a tile's tall group, drawn with more segments. */
 export const TALL_FROM = 0.16;
 
 /** The blades' sizes, in metres, from the approved pictures and the kit's lawn heights. */
-export const SHAPES = {
+export interface BladeShape { readonly length: readonly [number, number]; readonly width: readonly [number, number]; readonly lean: readonly [number, number] }
+export interface Shapes { readonly lawn: BladeShape; readonly long: BladeShape; readonly stalk: BladeShape }
+
+export const SHAPES: Shapes = {
     /** The lawn (kit/m1-roost.yaml grass.amounts, lawn_height_m 0.06 to 0.12). */
-    lawn: { length: [0.06, 0.12], width: [0.008, 0.013], lean: [0.12, 0.45] },
-    /** The long grass's leaves: a canopy round 0.3 m that hides a knee-high Gearling's face (see tiers.ts). */
-    long: { length: [0.3, 0.46], width: [0.016, 0.026], lean: [0.3, 0.95] },
+    lawn: { length: [0.065, 0.125], width: [0.009, 0.015], lean: [0.35, 0.95] },
+    /**
+     * The long grass's leaves: long, arching leaves whose tops make a layer round 0.35 to 0.4 m, so a knee-high
+     * Gearling's face (its eyes 0.1 to 0.32 m up on the stand-ins) stays hidden from the follow camera (measured:
+     * engine-tests/grass/RESULTS.md, H1); seed stalks rise above it to about the Skywright's waist.
+     */
+    long: { length: [0.58, 0.74], width: [0.011, 0.018], lean: [0.95, 1.4] },
     /** Seed stalks standing out of the long grass, about waist-high on the 1.25 m Skywright, gold at the head. */
-    stalk: { length: [0.46, 0.62], width: [0.0045, 0.0055], lean: [0.04, 0.22] }
-} as const;
+    stalk: { length: [0.5, 0.64], width: [0.0035, 0.0045], lean: [0.08, 0.4] }
+};
 
 export interface GroundData {
     /** World-space x, y, z of every vertex. */
@@ -57,6 +64,8 @@ export interface PlantOptions {
     readonly tier: GrassTier;
     readonly seed?: number;
     readonly keepOut?: readonly KeepOut[];
+    /** The blades' sizes, when a look asks for others (default SHAPES). */
+    readonly shapes?: Shapes;
 }
 
 export interface BladeGroup {
@@ -152,6 +161,7 @@ function keptOut(x: number, z: number, keep: readonly KeepOut[]): boolean {
 /** Scatters blades over a ground mesh and sorts them into tiles, each tile's groups in rank order. */
 export function plantGround(ground: GroundData, options: PlantOptions): PlantResult {
     const { tier } = options;
+    const SH = options.shapes ?? SHAPES;
     const seed = options.seed ?? 1;
     const keep = options.keepOut ?? [];
     const P = ground.positions, I = ground.indices, A = ground.amounts, N = ground.normals;
@@ -237,16 +247,16 @@ export function plantGround(ground: GroundData, options: PlantOptions): PlantRes
             const pickL = rnd(), pickW = rnd(), pickLean = rnd();
             let length: number, width: number, lean: number;
             if (kind === 1) {
-                length = lerp(SHAPES.stalk.length[0], SHAPES.stalk.length[1], pickL) * (0.94 + 0.12 * tuft);
-                width = lerp(SHAPES.stalk.width[0], SHAPES.stalk.width[1], pickW);
-                lean = lerp(SHAPES.stalk.lean[0], SHAPES.stalk.lean[1], pickLean);
+                length = lerp(SH.stalk.length[0], SH.stalk.length[1], pickL) * (0.94 + 0.12 * tuft);
+                width = lerp(SH.stalk.width[0], SH.stalk.width[1], pickW);
+                lean = lerp(SH.stalk.lean[0], SH.stalk.lean[1], pickLean);
                 stalks++;
             } else {
-                const lawnL = lerp(SHAPES.lawn.length[0], SHAPES.lawn.length[1], pickL);
-                const longL = lerp(SHAPES.long.length[0], SHAPES.long.length[1], pickL) * tuft;
+                const lawnL = lerp(SH.lawn.length[0], SH.lawn.length[1], pickL);
+                const longL = lerp(SH.long.length[0], SH.long.length[1], pickL) * tuft;
                 length = lerp(lawnL, longL, g);
-                width = lerp(lerp(SHAPES.lawn.width[0], SHAPES.lawn.width[1], pickW), lerp(SHAPES.long.width[0], SHAPES.long.width[1], pickW), g);
-                lean = lerp(lerp(SHAPES.lawn.lean[0], SHAPES.lawn.lean[1], pickLean), lerp(SHAPES.long.lean[0], SHAPES.long.lean[1], pickLean), g);
+                width = lerp(lerp(SH.lawn.width[0], SH.lawn.width[1], pickW), lerp(SH.long.width[0], SH.long.width[1], pickW), g);
+                lean = lerp(lerp(SH.lawn.lean[0], SH.lawn.lean[1], pickLean), lerp(SH.long.lean[0], SH.long.lean[1], pickLean), g);
                 // a thin lawn (amount under 0.5) is shorter too, so it fades out instead of ending in a wall
                 if (am < 0.5) length *= 0.55 + 0.45 * (am / 0.5);
             }

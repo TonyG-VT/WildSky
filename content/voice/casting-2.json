@@ -1,0 +1,1138 @@
+{
+ "made": "2026-12-06 by the voices-2 job (lane voices-2), for the user's second voice pick",
+ "listening_file": "/Users/tony.guillaro/ai-runs/aetherwild-demo/voices-2/casting/aetherwild-voices-round-2.m4a",
+ "notes_for_the_user": "/Users/tony.guillaro/ai-runs/aetherwild-demo/voices-2/casting/aetherwild-voices-round-2.txt",
+ "record_settings": {
+  "model": "eleven_v4",
+  "stability": 0.5,
+  "similarity": 0.75,
+  "format": "wav_48000"
+ },
+ "already_picked": {
+  "rafi": {
+   "voice": "Chutki",
+   "voice_id": "Jr72SE8p9OcJmr8hyX0D",
+   "source": "ElevenLabs library, by id (added to the account 2026-12-06)"
+  }
+ },
+ "tassel": [
+  {
+   "slug": "flinky-t2",
+   "title": "Tassel, new voice 1 (my pick)",
+   "role": "option",
+   "pick_for": null,
+   "voice_id": "NZKbNY3j8029kaPP9OJt",
+   "account_name": "aw2-tassel-flinky-t2",
+   "made": {
+    "how": "voice design from a reference recording (eleven_ttv_v3, prompt_strength 0.4, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "DlZoZeShlFuPNfJqtScE",
+     "library_name": "Flinky - Squeaky & Bouncy",
+     "owner_public_id": "2ff6b31efca61fb0383bc236dacbb90e815447906d5fd1b6e1addd7f221761d4"
+    }
+   },
+   "description_used": "A bright, tiny, bell-clear voice with crisp consonants and a soft lilt; it bubbles over with questions, then goes quiet and curious; neither male nor female; earnest, never silly. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 9,
+    "fit": [
+     4,
+     4,
+     5,
+     4,
+     4,
+     4,
+     5,
+     5,
+     4
+    ],
+    "appeal": [
+     4,
+     4,
+     4,
+     4,
+     3,
+     4,
+     5,
+     5,
+     4
+    ],
+    "stands_out": [
+     "Soft, airy, wide-eyed high voice with bubbly innocent excitement",
+     "Bright, piping, genuinely young childlike voice with playful wonder",
+     "Spunky bouncy energy, delighted squeaky exclamations",
+     "bright, sweet, bubbly childlike energy",
+     "very high bright cartoon-kid pitch and eager energy",
+     "genuinely childlike, high, bright voice bursting with excited curiosity",
+     "Natural, innocent young child voice with unforced playful curiosity",
+     "Soft, airy, genuinely young child voice full of gentle wide-eyed wonder",
+     "soft, breathy, delicate whispery sweetness"
+    ]
+   }
+  },
+  {
+   "slug": "none-t2-seed23-tr3",
+   "title": "Tassel, new voice 2",
+   "role": "option (the listener hears it as nearly the same voice as new voice 1: same 5 of 6)",
+   "pick_for": null,
+   "voice_id": "Ur7VmyrW4gZKVxs1US2t",
+   "account_name": "aw2-tassel-none-t2-seed23-tr3",
+   "made": {
+    "how": "voice design from words only (eleven_ttv_v3, seed 23, preview 2), then remixed (seed 7) with the description below, preview 1",
+    "remix_of": "S9dftgMyQwxCc8qdThTZ"
+   },
+   "description_used": "A faint crackle in the voice, like a little rasp; bright and quick, earnest and wide-eyed; natural, no sighs or gasps. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 4,
+    "fit": [
+     5,
+     4,
+     4,
+     4
+    ],
+    "appeal": [
+     5,
+     4,
+     4,
+     4
+    ],
+    "stands_out": [
+     "Soft, innocent, gender-neutral little-kid voice with natural wonder",
+     "soft airy delicate tiny child",
+     "Tiny, delicate, sweet little-kid voice with gentle wonder",
+     "Tiny, delicate, very young soft voice with shy innocent delight"
+    ]
+   }
+  },
+  {
+   "slug": "emily-t2",
+   "title": "Tassel, new voice 3",
+   "role": "option (a different direction; weaker fit to the listener)",
+   "pick_for": null,
+   "voice_id": "VsZvt0nfL78GFNL8q3fn",
+   "account_name": "aw2-tassel-emily-t2",
+   "made": {
+    "how": "voice design from a reference recording (eleven_ttv_v3, prompt_strength 0.4, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "d8WcCpplp8meHt10UhL8",
+     "library_name": "Emily - Bright & Energetic",
+     "owner_public_id": "e33eb547f8af39719b57253a6230915455d19c17d3f7781cabe273337a2e5df2"
+    }
+   },
+   "description_used": "A bright, tiny, bell-clear voice with crisp consonants and a soft lilt; it bubbles over with questions, then goes quiet and curious; neither male nor female; earnest, never silly. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 1,
+    "fit": [
+     2
+    ],
+    "appeal": [
+     3
+    ],
+    "stands_out": [
+     "raspy, punchy cartoon-boy delivery"
+    ]
+   }
+  }
+ ],
+ "boys": [
+  {
+   "slug": "teddy-b3-r7",
+   "title": "Boy voice 1",
+   "role": "pick",
+   "pick_for": "look 1",
+   "voice_id": "b8XrVMgX2FCBf20GZxnq",
+   "account_name": "aw2-kids-teddy-b3-r7",
+   "made": {
+    "how": "voice design from Teddy's recordings (prompt_strength 0.4, seed 11; the \"b3\" description), then remixed (seed 7) with the description below, preview 1",
+    "reference": {
+     "library_voice_id": "XjGYkUkzth8BPs29fmcV",
+     "library_name": "Teddy Twinkle - Cute Cartoon",
+     "owner_public_id": "119adcff6f9d8ee3d5194065d19fb9b473760336ad4a7227a6890226bc62167b"
+    },
+    "remix_of": "rfUvSW13eYDbXn11UO3x"
+   },
+   "description_used": "Slightly lower and breathier; mumbles, quiet and a little unsure, trailing off at the ends. Keep the same age. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 10,
+    "heard_as": {
+     "child": 10
+    },
+    "sounds_like": {
+     "boy": 8,
+     "girl": 1,
+     "either": 1
+    },
+    "ages": [
+     7,
+     8,
+     7,
+     7,
+     7,
+     9,
+     7,
+     7,
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "slug": "teddy-b3-x1-s85p1",
+   "title": "Boy voice 2",
+   "role": "pick",
+   "pick_for": "look 4",
+   "voice_id": "ngbwmRvQLUHffcRYLfu1",
+   "account_name": "aw2-kids-teddy-b3-x1-s85p1",
+   "made": {
+    "how": "remix of the same Teddy-based design (prompt_strength 0.85, seed 7), preview 1",
+    "remix_of": "rfUvSW13eYDbXn11UO3x"
+   },
+   "description_used": "A different speaker: lower and rounder, a warm, slightly husky tone; steady and plain, with a matter-of-fact way of talking. Keep the same age. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 4,
+    "heard_as": {
+     "child": 4
+    },
+    "sounds_like": {
+     "boy": 4
+    },
+    "ages": [
+     9,
+     8,
+     8,
+     8
+    ]
+   }
+  },
+  {
+   "slug": "lib-teddy",
+   "title": "Boy voice 3",
+   "role": "spare",
+   "pick_for": null,
+   "voice_id": "XjGYkUkzth8BPs29fmcV",
+   "account_name": null,
+   "made": {
+    "how": "ElevenLabs library voice \"Teddy Twinkle - Cute Cartoon\", used by id (the first round's Rafi voice A)"
+   },
+   "evidence": {
+    "blind_judgments": 6,
+    "heard_as": {
+     "child": 4,
+     "teen": 2
+    },
+    "sounds_like": {
+     "boy": 6
+    },
+    "ages": [
+     8,
+     8,
+     14,
+     14,
+     7,
+     7
+    ]
+   }
+  }
+ ],
+ "girls": [
+  {
+   "slug": "cherry-g2-s35",
+   "title": "Girl voice 1",
+   "role": "pick",
+   "pick_for": "look 2",
+   "voice_id": "TcxHZozAiWKisidFu7Lf",
+   "account_name": "aw2-kids-cherry-g2-s35",
+   "made": {
+    "how": "voice design from Cherry's recordings (prompt_strength 0.35, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "XJ2fW4ybq7HouelYYGcL",
+     "library_name": "Cherry Twinkle - Bubbly and Sweet",
+     "owner_public_id": "9678631cb37e3563db1009a63ef157907498ecd3622f3449de0cac253c6faaaf"
+    }
+   },
+   "description_used": "Gentle and careful, a soft, light, slightly breathy tone; small pauses, a shy smile in the voice. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 5,
+    "heard_as": {
+     "child": 5
+    },
+    "sounds_like": {
+     "girl": 5
+    },
+    "ages": [
+     6,
+     5,
+     6,
+     6,
+     6
+    ]
+   }
+  },
+  {
+   "slug": "lolacalm-g5",
+   "title": "Girl voice 2",
+   "role": "pick",
+   "pick_for": "look 3",
+   "voice_id": "cbzvTOsb5GE2tNlFbtjp",
+   "account_name": "aw2-kids-lolacalm-g5",
+   "made": {
+    "how": "voice design from Lola's recordings (prompt_strength 0.4, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "f9imtLc2jfOLXtqe3Ihb",
+     "library_name": "Lola - Soft, Innocent & Calming",
+     "owner_public_id": "5a0cde8e7dc5a0331e09dbcb24af11e60255d0b60965e8f95c5f3c95883eaa2b"
+    }
+   },
+   "description_used": "Neat and precise, a clear, light, slightly sing-song tone; she pronounces every word carefully, calm and bright. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 6,
+    "heard_as": {
+     "child": 4,
+     "adult imitating a child": 2
+    },
+    "sounds_like": {
+     "girl": 6
+    },
+    "ages": [
+     8,
+     6,
+     7,
+     24,
+     24,
+     8
+    ]
+   }
+  },
+  {
+   "slug": "tilly-g2",
+   "title": "Girl voice 3",
+   "role": "pick",
+   "pick_for": "look 5",
+   "voice_id": "Ztj0ztmqvl27cXpcEXZ2",
+   "account_name": "aw2-kids-tilly-g2",
+   "made": {
+    "how": "voice design from Tilly's library preview (prompt_strength 0.4, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "MkTSSXNgnBULS6ek4pon",
+     "library_name": "Tilly - Bright, Spirited, Naive, Scrappy",
+     "owner_public_id": "7d401f6f2547f1e5046041d783323bbf1ef0f2f9954b36572f4d5b83bbee870c"
+    }
+   },
+   "description_used": "Gentle and careful, a soft, light tone; she takes small pauses and sounds quietly pleased. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 4,
+    "heard_as": {
+     "child": 4
+    },
+    "sounds_like": {
+     "girl": 2,
+     "either": 2
+    },
+    "ages": [
+     7,
+     7,
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "slug": "freddie-g2",
+   "title": "Girl voice 4",
+   "role": "spare (heard as the same child as girl voice 3 in 2 of 3 judgments: use it instead of girl voice 3, not beside it)",
+   "pick_for": null,
+   "voice_id": "wkyqpEPAeVrLlyVcGVHM",
+   "account_name": "aw2-kids-freddie-g2",
+   "made": {
+    "how": "voice design from Freddie Flip's library preview (prompt_strength 0.4, seed 11), preview 1",
+    "reference": {
+     "library_voice_id": "U0W3edavfdI8ibPeeteQ",
+     "library_name": "Freddie Flip - Sweet and Friendly",
+     "owner_public_id": "4d49e1f6a4608f4702abcb9914a565b56353fa58abba4b23a34b647e549c3cd6"
+    }
+   },
+   "description_used": "Gentle and careful, a soft, light tone; she takes small pauses and sounds quietly pleased. General American accent. A clean, close studio recording with no background noise.",
+   "evidence": {
+    "blind_judgments": 2,
+    "heard_as": {
+     "child": 2
+    },
+    "sounds_like": {
+     "girl": 2
+    },
+    "ages": [
+     6,
+     6
+    ]
+   }
+  }
+ ],
+ "same_person_pairs": {
+  "kids-bhola-b1-s35-r9|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-bhola-b1-s35-r9|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-bhola-b1-s35-r9|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|kids-emily-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|kids-emmaadorable-g5": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|kids-freddie-g2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|kids-koume-g5": {
+   "same": 0,
+   "judgments": 6
+  },
+  "kids-cherry-g2-s35|kids-lolacalm-g5": {
+   "same": 0,
+   "judgments": 6
+  },
+  "kids-cherry-g2-s35|kids-minnie-g2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|kids-peanut-g2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|kids-sunny-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|kids-tilly-g2": {
+   "same": 0,
+   "judgments": 6
+  },
+  "kids-cherry-g2-s35|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-minnie-g2-tm": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-cherry-g2-s35|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-peanut-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-cherry-g2-s35|tassel-valfyoung-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-emily-g2|kids-lolacalm-g5": {
+   "same": 1,
+   "judgments": 2
+  },
+  "kids-emily-g2|kids-tilly-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-emily-g2|tassel-flinky-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-emily-g2|tassel-none-t2-seed23-tr3": {
+   "same": 1,
+   "judgments": 2
+  },
+  "kids-emmaadorable-g1-s35-r1|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-emmaadorable-g1-s35-r1|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-emmaadorable-g1-s35-r1|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-emmaadorable-g5|kids-lolacalm-g5": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-emmaadorable-g5|kids-tilly-g2": {
+   "same": 1,
+   "judgments": 2
+  },
+  "kids-emmaadorable-g5|tassel-flinky-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-emmaadorable-g5|tassel-none-t2-seed23-tr3": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-freddie-g2|kids-lolacalm-g5": {
+   "same": 1,
+   "judgments": 4
+  },
+  "kids-freddie-g2|kids-peanut-g2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|kids-tilly-g2": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-freddie-g2|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-freddie-g2|tassel-freddie-tw": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-freddie-g2|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-koume-g5|kids-lolacalm-g5": {
+   "same": 2,
+   "judgments": 6
+  },
+  "kids-koume-g5|kids-teddy-b3-r7": {
+   "same": 3,
+   "judgments": 6
+  },
+  "kids-koume-g5|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 6
+  },
+  "kids-koume-g5|kids-tilly-g2": {
+   "same": 4,
+   "judgments": 6
+  },
+  "kids-koume-g5|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-koume-g5|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-koume-g5|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|kids-minnie-g2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-lolacalm-g5|kids-peanut-g2": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-lolacalm-g5|kids-sunny-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|kids-tilly-g2": {
+   "same": 0,
+   "judgments": 6
+  },
+  "kids-lolacalm-g5|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-freddie-tw": {
+   "same": 1,
+   "judgments": 4
+  },
+  "kids-lolacalm-g5|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-minnie-g2-tm": {
+   "same": 3,
+   "judgments": 4
+  },
+  "kids-lolacalm-g5|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-peanut-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-lolacalm-g5|tassel-valfyoung-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-minnie-g2|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-minnie-g2|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-minnie-g2|kids-tilly-g2": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-minnie-g2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-minnie-g2|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-peanut-g2|kids-teddy-b3-r7": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-peanut-g2|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-peanut-g2|kids-tilly-g2": {
+   "same": 3,
+   "judgments": 4
+  },
+  "kids-peanut-g2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-peanut-g2|tassel-flinky-t2": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-sunny-g2|kids-teddy-b3-r7": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-sunny-g2|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-sunny-g2|kids-tilly-g2": {
+   "same": 1,
+   "judgments": 2
+  },
+  "kids-sunny-g2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-sunny-g2|tassel-flinky-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-sunny-g2|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|kids-teddy-b3-x1-s60p2": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-r7|kids-teddy-b3-x1-s85p1": {
+   "same": 0,
+   "judgments": 8
+  },
+  "kids-teddy-b3-r7|kids-teddy-b3-x2-s85p1": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-teddy-b3-r7|kids-tilly-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|lib1-kids-teddy": {
+   "same": 1,
+   "judgments": 8
+  },
+  "kids-teddy-b3-r7|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-r7|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-minnie-g2-tm": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-r7|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-peanut-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-teddy-b3-r7|tassel-valfyoung-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s60p2|kids-teddy-b3-x1-s85p1": {
+   "same": 2,
+   "judgments": 4
+  },
+  "kids-teddy-b3-x1-s60p2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-x1-s85p1|kids-teddy-b3-x2-s85p1": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-x1-s85p1|kids-tilly-g2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|lib1-kids-teddy": {
+   "same": 1,
+   "judgments": 8
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-minnie-g2-tm": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-peanut-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x1-s85p1|tassel-valfyoung-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-teddy-b3-x2-s85p1|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-tilly-g2|lib1-kids-chutki": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "kids-tilly-g2|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-minnie-g2-tm": {
+   "same": 4,
+   "judgments": 4
+  },
+  "kids-tilly-g2|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-peanut-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "kids-tilly-g2|tassel-valfyoung-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "lib1-kids-chutki|lib1-kids-teddy": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-chutki|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-chutki|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-chutki|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-aerisita-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "lib1-kids-teddy|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-minnie-g2-tm": {
+   "same": 0,
+   "judgments": 4
+  },
+  "lib1-kids-teddy|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-peanut-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-kids-teddy|tassel-valfyoung-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-des-t6|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-des-t6|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-des-t6|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-lib-lumi|tassel-emily-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-lib-lumi|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "lib1-tassel-lib-lumi|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 2
+  },
+  "tassel-aerisita-t2|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "tassel-emily-t2|tassel-flinky-t2": {
+   "same": 0,
+   "judgments": 6
+  },
+  "tassel-emily-t2|tassel-none-t2-seed23-tr3": {
+   "same": 0,
+   "judgments": 4
+  },
+  "tassel-flinky-t2|tassel-freddie-tw": {
+   "same": 0,
+   "judgments": 4
+  },
+  "tassel-flinky-t2|tassel-gudiya-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "tassel-flinky-t2|tassel-kittie-t2": {
+   "same": 0,
+   "judgments": 2
+  },
+  "tassel-flinky-t2|tassel-minnie-g2-tm": {
+   "same": 0,
+   "judgments": 4
+  },
+  "tassel-flinky-t2|tassel-none-t2-seed23-tr3": {
+   "same": 5,
+   "judgments": 6
+  },
+  "tassel-flinky-t2|tassel-peanut-t2": {
+   "same": 2,
+   "judgments": 2
+  },
+  "tassel-flinky-t2|tassel-valfyoung-t2": {
+   "same": 1,
+   "judgments": 2
+  }
+ },
+ "measured_distance_final": {
+  "kids-tilly-g2|tassel-none-t2-seed23-tr3": 1.624,
+  "kids-tilly-g2|lib1-tassel-des-t6": 2.02,
+  "kids-cherry-g2-s35|tassel-none-t2-seed23-tr3": 2.654,
+  "lib1-kids-chutki|tassel-none-t2-seed23-tr3": 2.713,
+  "tassel-none-t2-seed23-tr3|lib1-tassel-des-t6": 2.8,
+  "kids-teddy-b3-r7|tassel-emily-t2": 3.272,
+  "kids-lolacalm-g5|tassel-flinky-t2": 3.379,
+  "kids-teddy-b3-r7|kids-lolacalm-g5": 3.392,
+  "kids-teddy-b3-x1-s85p1|tassel-emily-t2": 3.545,
+  "kids-teddy-b3-r7|kids-teddy-b3-x1-s85p1": 3.571,
+  "kids-teddy-b3-r7|lib1-tassel-des-t6": 3.572,
+  "lib1-kids-chutki|kids-tilly-g2": 3.654,
+  "kids-teddy-b3-r7|lib1-kids-teddy": 3.792,
+  "lib1-kids-chutki|kids-teddy-b3-r7": 3.813,
+  "kids-teddy-b3-r7|tassel-none-t2-seed23-tr3": 3.881,
+  "lib1-kids-teddy|tassel-emily-t2": 3.9,
+  "kids-lolacalm-g5|lib1-tassel-des-t6": 4.044,
+  "kids-teddy-b3-x1-s85p1|lib1-kids-teddy": 4.124,
+  "lib1-kids-chutki|kids-cherry-g2-s35": 4.167,
+  "lib1-kids-chutki|kids-lolacalm-g5": 4.19,
+  "tassel-emily-t2|lib1-tassel-des-t6": 4.257,
+  "kids-teddy-b3-r7|kids-tilly-g2": 4.329,
+  "lib1-kids-teddy|lib1-tassel-des-t6": 4.342,
+  "tassel-flinky-t2|tassel-emily-t2": 4.4,
+  "kids-lolacalm-g5|tassel-none-t2-seed23-tr3": 4.406,
+  "kids-teddy-b3-r7|tassel-flinky-t2": 4.411,
+  "kids-freddie-g2|lib1-tassel-des-t6": 4.472,
+  "kids-cherry-g2-s35|kids-tilly-g2": 4.503,
+  "lib1-kids-chutki|lib1-tassel-des-t6": 4.522,
+  "kids-tilly-g2|tassel-emily-t2": 4.573,
+  "tassel-flinky-t2|lib1-tassel-des-t6": 4.587,
+  "tassel-flinky-t2|tassel-none-t2-seed23-tr3": 4.596,
+  "lib1-kids-teddy|kids-tilly-g2": 4.605,
+  "tassel-none-t2-seed23-tr3|tassel-emily-t2": 4.668,
+  "kids-tilly-g2|tassel-flinky-t2": 4.678,
+  "lib1-kids-chutki|tassel-flinky-t2": 4.799,
+  "kids-teddy-b3-r7|lib1-tassel-lib-lumi": 4.81,
+  "lib1-kids-teddy|kids-lolacalm-g5": 4.858,
+  "lib1-kids-chutki|tassel-emily-t2": 4.944,
+  "kids-teddy-b3-x1-s85p1|lib1-tassel-des-t6": 4.951,
+  "kids-lolacalm-g5|tassel-emily-t2": 4.951,
+  "lib1-kids-chutki|lib1-kids-teddy": 5.09,
+  "tassel-emily-t2|lib1-tassel-lib-lumi": 5.122,
+  "lib1-kids-teddy|tassel-none-t2-seed23-tr3": 5.574,
+  "kids-lolacalm-g5|kids-tilly-g2": 5.77,
+  "tassel-flinky-t2|lib1-tassel-lib-lumi": 6.091,
+  "lib1-kids-teddy|lib1-tassel-lib-lumi": 6.098,
+  "kids-cherry-g2-s35|lib1-tassel-des-t6": 6.168,
+  "kids-teddy-b3-x1-s85p1|kids-lolacalm-g5": 6.346,
+  "kids-teddy-b3-r7|kids-cherry-g2-s35": 6.364,
+  "kids-teddy-b3-x1-s85p1|lib1-tassel-lib-lumi": 6.452,
+  "kids-teddy-b3-x1-s85p1|kids-tilly-g2": 6.638,
+  "kids-tilly-g2|lib1-tassel-lib-lumi": 6.724,
+  "kids-tilly-g2|kids-freddie-g2": 6.798,
+  "kids-teddy-b3-x1-s85p1|tassel-flinky-t2": 6.882,
+  "lib1-kids-chutki|kids-teddy-b3-x1-s85p1": 7.115,
+  "kids-lolacalm-g5|lib1-tassel-lib-lumi": 7.118,
+  "kids-teddy-b3-x1-s85p1|tassel-none-t2-seed23-tr3": 7.17,
+  "kids-cherry-g2-s35|tassel-flinky-t2": 7.232,
+  "kids-cherry-g2-s35|tassel-emily-t2": 7.552,
+  "kids-teddy-b3-x1-s85p1|kids-freddie-g2": 7.797,
+  "tassel-none-t2-seed23-tr3|lib1-tassel-lib-lumi": 7.95,
+  "lib1-kids-teddy|tassel-flinky-t2": 8.093,
+  "lib1-tassel-des-t6|lib1-tassel-lib-lumi": 8.101,
+  "lib1-kids-chutki|lib1-tassel-lib-lumi": 8.229,
+  "kids-cherry-g2-s35|lib1-tassel-lib-lumi": 8.23,
+  "lib1-kids-teddy|kids-cherry-g2-s35": 8.321,
+  "kids-freddie-g2|tassel-none-t2-seed23-tr3": 8.338,
+  "kids-cherry-g2-s35|kids-lolacalm-g5": 8.444,
+  "kids-teddy-b3-r7|kids-freddie-g2": 8.667,
+  "lib1-kids-teddy|kids-freddie-g2": 8.935,
+  "kids-freddie-g2|tassel-emily-t2": 9.714,
+  "kids-cherry-g2-s35|kids-freddie-g2": 10.258,
+  "kids-freddie-g2|tassel-flinky-t2": 10.334,
+  "kids-teddy-b3-x1-s85p1|kids-cherry-g2-s35": 10.898,
+  "lib1-kids-chutki|kids-freddie-g2": 11.059,
+  "kids-lolacalm-g5|kids-freddie-g2": 11.657,
+  "kids-freddie-g2|lib1-tassel-lib-lumi": 17.145
+ },
+ "keep_apart": [
+  [
+   "girl voice 3 (tilly-g2)",
+   "girl voice 4 (freddie-g2)",
+   "same 2 of 3"
+  ],
+  [
+   "Tassel new voice 1 (flinky-t2)",
+   "Tassel new voice 2 (none-t2-seed23-tr3)",
+   "same 5 of 6: one or the other"
+  ],
+  [
+   "boy voice 3 (Teddy)",
+   "boy voice 2 (teddy-b3-x1-s85p1)",
+   "same 1 of 8"
+  ],
+  [
+   "boy voice 3 (Teddy)",
+   "boy voice 1 (teddy-b3-r7)",
+   "same 1 of 8"
+  ]
+ ],
+ "controls_in_pair_rounds": {
+  "one voice against itself heard as the same": "67 of 67",
+  "two children known to differ heard as different": "67 of 67"
+ },
+ "listening_file_seconds": 343.4,
+ "listening_file_loudness": {
+  "integrated_lufs": -17.6,
+  "true_peak_dbtp": -1.6
+ }
+}

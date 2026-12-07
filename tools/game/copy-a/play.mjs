@@ -22,6 +22,7 @@ const logs = [];
 page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
 await page.goto(url);
 await page.waitForFunction(() => window.__game?.ready === true, undefined, { timeout: 180000 });
+if (flag('soundoff')) await page.evaluate(() => window.__game.settings.set({ sound: false }));
 await page.evaluate(() => window.__game.start.press());
 await page.evaluate(() => window.__game.start.press()).catch(() => undefined);
 await page.waitForFunction(() => window.__game.place?.() === 'roost', undefined, { timeout: 60000 });
@@ -48,7 +49,7 @@ try {
     failed = e.message;
 }
 clearInterval(watch);
-const state = await page.evaluate(() => ({ errors: window.__game.errors, roost: window.__game.roost.state() }));
+const state = await page.evaluate(() => ({ errors: window.__game.errors, roost: window.__game.roost.state(), sounds: window.__game.roost.soundLog().length, prompt: !!document.querySelector('.aw-roost-sound-prompt') && getComputedStyle(document.querySelector('.aw-roost-sound-prompt')).display !== 'none' }));
 if (out) { mkdirSync(out, { recursive: true }); await page.screenshot({ path: `${out}/end.png` }); writeFileSync(`${out}/play.json`, JSON.stringify({ failed, phases, result, state }, null, 1)); }
 console.log(JSON.stringify({ failed, seconds: (Date.now() - t0) / 1000, phases, errors: state.errors, end: state.roost?.snapshot?.phase, log: result?.log?.slice(-12), pageErrors: logs.slice(0, 10) }, null, 1));
 if (failed) console.log('last log:', JSON.stringify(state.roost?.snapshot && { phase: state.roost.snapshot.phase, line: state.roost.snapshot.line, following: state.roost.snapshot.following, help: state.roost.snapshot.help, child: state.roost.child }));

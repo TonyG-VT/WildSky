@@ -140,10 +140,27 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
     const nowS = (): number => shell.clock.now / 1000;
     const childPos = (): V3 => sim.ch.pos.slice() as V3;
 
+    /** Every sound the roost starts and every voice line, with its game time: a frame-stepped film lays the film's
+     *  sound in from this (tools/game/copy-a/film.mjs), and checks read what played. */
+    const soundLog: Array<{ t: number; url: string; gain: number; loop?: boolean; kind: 'sound' | 'voice'; end?: number; at?: number }> = [];
     const clip = (url: string | undefined, gain = 1, loop = false): void => {
         if (!url || shell.sound.off()) return;
+        soundLog.push({ t: shell.clock.now, url, gain, kind: 'sound', ...(loop ? { loop: true } : {}) });
         void shell.sound.clip(url, 'sound', { gain, loop }).catch(() => undefined);
     };
+    const openVoice = new Map<string, number>();
+    shell.sound.onVoice((v) => {
+        if (!active) return;
+        if (v.at === null) {
+            const i = openVoice.get(v.line);
+            if (i !== undefined) { const e = soundLog[i]; if (e && e.end === undefined) e.end = shell.clock.now; openVoice.delete(v.line); }
+            return;
+        }
+        const url = voiceFileUrl(v.file);
+        if (!url) return;
+        openVoice.set(v.line, soundLog.length);
+        soundLog.push({ t: shell.clock.now, url, gain: 1, kind: 'voice', at: v.at });
+    });
     const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
     // what the lesson needs to know about places, in whole mm (its types.ts: Places, WhereNow)
@@ -639,7 +656,15 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         placeCamera(followPose, smooth(roostView));
     }
 
+    /** A check's own camera (window.__game.roost.look): pictures of one thing up close; null gives the game its camera back. */
+    let lookOverride: { pos: V3; look: V3; fov: number } | null = null;
     function placeCamera(f: CameraPose, k: number): void {
+        if (lookOverride) {
+            camera.setPosition(lookOverride.pos[0], lookOverride.pos[1], lookOverride.pos[2]);
+            camera.lookAt(lookOverride.look[0], lookOverride.look[1], lookOverride.look[2]);
+            camera.camera!.fov = lookOverride.fov;
+            return;
+        }
         const pos: V3 = [f.pos[0] + (ROOST_VIEW.pos[0] - f.pos[0]) * k, f.pos[1] + (ROOST_VIEW.pos[1] - f.pos[1]) * k, f.pos[2] + (ROOST_VIEW.pos[2] - f.pos[2]) * k];
         const look: V3 = [f.look[0] + (ROOST_VIEW.look[0] - f.look[0]) * k, f.look[1] + (ROOST_VIEW.look[1] - f.look[1]) * k, f.look[2] + (ROOST_VIEW.look[2] - f.look[2]) * k];
         camera.setPosition(pos[0], pos[1], pos[2]);
@@ -675,7 +700,10 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         tassel.place([childPos()[0] + 0.4, childPos()[1] + 1.3, childPos()[2]]);
         lastSnapshot = s;
         ambience.length = 0;
-        if (!shell.sound.off()) void shell.sound.clip(SOUND_URLS.windMeadow, 'sound', { gain: 0.35, loop: true }).then((hnd) => { ambience.push(hnd as never); }).catch(() => undefined);
+        if (!shell.sound.off()) {
+            soundLog.push({ t: shell.clock.now, url: SOUND_URLS.windMeadow, gain: 0.35, loop: true, kind: 'sound' });
+            void shell.sound.clip(SOUND_URLS.windMeadow, 'sound', { gain: 0.35, loop: true }).then((hnd) => { ambience.push(hnd as never); }).catch(() => undefined);
+        }
         active = true;
     }
     function leave(): void {
@@ -722,6 +750,10 @@ export async function mountRoost(shell: Shell, sky: Sky | null): Promise<RoostHa
         barrel: () => sim.barrel!.pos.slice(),
         record: () => hook?.lesson.record() ?? null,
         route: () => moves.player.route ? { state: moves.player.route.state } : null,
+        soundLog: () => soundLog.slice(),
+        look: (pos: V3 | null, look?: V3, fov = 40) => { lookOverride = pos && look ? { pos, look, fov } : null; return true; },
+        /** Clicked routes at a run (a player holding Shift as they click), until a key is pressed. */
+        runRoutes: (on: boolean) => { moves.player.running = on; return true; },
         grass: () => ({ stats: grass.stats(), ground: gd ? { box: (() => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < gd.positions.length; i += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k]!, gd.positions[i + k]!); b[k] = Math.max(b[k]!, gd.positions[i + k]!); } return [a, b]; })(), sample: [grassAmount(0, -20), grassAmount(-10, 5), grassAmount(10, -5)], vertices: gd.amounts.length, long: Array.from(gd.amounts).filter((a) => a > 0.9).length, lawn: Array.from(gd.amounts).filter((a) => a > 0.3 && a <= 0.9).length } : null, root: grass.root.enabled, parent: grass.root.parent?.name ?? null })
     });
 

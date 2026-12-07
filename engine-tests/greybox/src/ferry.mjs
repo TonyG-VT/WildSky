@@ -81,13 +81,19 @@ export function ferryParts() {
     w('front.lintel', c.x1, c.x1 + t, c.door[0], c.door[1], c.doorTop, c.ceiling);
     w('front.starboard', c.x1, c.x1 + t, c.door[1], c.z1, 0, c.ceiling);
     w('back', c.x0 - t, c.x0, c.z0, c.z1, 0, c.ceiling);
-    // the side walls: from the cabin's inside face out to the hull's edge, which narrows a little toward the stern
+    // the side walls: the hull's sides, from its edge in to 3 mm in front of the inside face of the hull's rail (the
+    // same plane, so the two never flicker), following the hull where it narrows toward the stern (the drawings' walls
+    // curve with the hull): two straight pieces each side, so each stays convex
     const edgeAt = (x) => outlineHalfWidth(x);
+    const inside = (x) => Math.min(c.z1 - 0.003, edgeAt(x) - F.rail.t - 0.003);
     for (const [s, name] of [[-1, 'port'], [1, 'starboard']]) {
-        const xs = [c.x0 - t, -6.2, c.x1 + t].filter((x, i, a) => i === 0 || x > a[i - 1]);
-        const pts = [];
-        for (const x of xs) for (const y of [0, c.ceiling]) pts.push([x, y, s * (2.38)], [x, y, s * edgeAt(x)]);
-        P.push(hull(`ferry.cabin.side.${name}`, pts, opt({ tag: 'wall', colour: C.cabin })));
+        for (const [xa, xb, part] of [[c.x0 - t, -6.2, 'aft'], [-6.2, c.x1 + t, 'main']]) {
+            const pts = [];
+            for (const x of [xa, xb]) for (const y of [0, c.ceiling]) pts.push([x, y, s * inside(x)], [x, y, s * edgeAt(x)]);
+            // the hull's own planks, in its dark wood inside and out (the cabin's cream on the hull's outside read as a
+            // pale panel on the ferry's side; the drawings' cabin walls are wood planks)
+            P.push(hull(`ferry.cabin.side.${name}${part === 'aft' ? '.aft' : ''}`, pts, opt({ tag: 'wall', colour: C.ferryDark })));
+        }
     }
     // behind the back wall, the stern's last 0.36 m (too shallow to stand in): filled
     w('locker.stern', -7.0, c.x0 - t, -1.95, 1.95, 0, c.ceiling, { colour: C.ferryDark });
@@ -153,13 +159,15 @@ export function ferryParts() {
     // fins near the stern
     for (const s of [-1, 1]) P.push(hull(`ferry.fin.${s < 0 ? 'port' : 'starboard'}`, [[-6.6, -0.4, s * 2.45], [-5.6, -0.2, s * 2.45], [-6.9, 0.7, s * 2.55], [-6.8, -0.1, s * 3.4], [-6.3, 0.2, s * 3.3]], opt({ col: null, tag: 'decor', colour: C.fin })));
     // the balloon, up and back: from the cabin's front to well past the stern, its underside 2.6 m over the back
-    // deck, so the sky ahead of the bow and over the foredeck is open; four tethers each side to the rails aft
+    // deck, so the sky ahead of the bow and over the foredeck is open; four tethers each side, tied to the top of the
+    // back deck's side rails (tied lower, at the main rails' height under the back deck, they ran down through the
+    // back deck and, once the cabin took the hull's whole width, through the cabin)
     const B = F.balloon;
     P.push(ellipsoid('ferry.balloon', B.c, B.r, opt({ tag: 'decor', colour: C.balloon }), 28, 14));
     P.push(movePart(cyl('ferry.balloon.band', 0, 0, B.r[1] + 0.04, -0.15, 0.15, opt({ col: null, tag: 'decor', colour: C.brass }), { sides: 28 }), (p) => [B.c[0] + p[1], B.c[1] + p[0], B.c[2] + p[2]]));
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
         const top = [B.c[0] + 2.6 - k * 1.8, B.c[1] - B.r[1] * 0.75, s * B.r[2] * 0.62];
-        const foot = [-2.7 - k * 1.25, F.rail.h, s * 2.46];
+        const foot = [-2.7 - k * 1.25, F.helm.top + F.rail.h, s * 2.32];
         P.push(tether(`ferry.tether.${s < 0 ? 'port' : 'starboard'}.${k + 1}`, top, foot, opt({ col: null, tag: 'decor', colour: C.canvas })));
     }
     return P;

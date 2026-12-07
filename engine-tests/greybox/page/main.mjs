@@ -45,6 +45,10 @@ hideCollision(ferry);
 app.root.addChild(ferry);
 // the gate's leaf, so it can be shown open once docked
 const gateLeaf = ferry.findByName('ferry.gate');
+// what stands over the cabin (the back deck, its rails and wheel, the balloon and its tethers): taken off for the
+// cabin's view from above, as the passed cabin drawing (island-refs 06b) shows the room with the deck off
+const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision'));
+const showOverCabin = (on) => { for (const e of overCabin) e.enabled = on; };
 
 // ---------------------------------------------------------------------------------------------- light and sky
 const camera = new pc.Entity('camera');
@@ -157,6 +161,7 @@ const SHOTS = {
     'the-follow-camera-at-the-bow': { caption: 'The game\'s camera behind the child at the bow (3 m back, 2 m up): nothing overhead in the way', ferry: 'hold', child: 'bow', cam: () => { const c = onFerry([2.7, 2.0 + 0.0, 0]); const t = onFerry([5.7, 0.9, 0]); look(c, [t[0] + (t[0] - c[0]) * 0.0, t[1], t[2]], 57); } },
     'behind-gale': { caption: 'Where the opening shot starts: over Gale\'s shoulder at the wheel, the deck and the child at the bow ahead', small: 'the ferry at the start of its route, flying bow first toward the island far ahead', ferry: 'start', child: 'bow', gale: true, cam: () => { const c = onFerry([-5.9, FERRY.helm.top + 2.1, 1.25]); const t = onFerry([5.5, 0.4, -0.3]); look(c, t, 55); } },
     'the-cabin': { caption: 'The cabin under the back deck: 4 m long and the ferry\'s whole width (4.8 m inside), 2.3 m to its ceiling', ferry: 'docked', child: 'cabin', cam: () => { const c = onFerry([-2.2, 1.7, -0.7]); const t = onFerry([-5.6, 0.6, 0.1]); look(c, t, 70); } },
+    'the-cabin-from-above': { caption: 'The cabin from above, the back deck taken off: 4 m long, the ferry\'s whole width', small: 'benches along both sides, the chart table at the back, the stove in the back corner, the door to the foredeck; the child is 1.25 m tall', ferry: 'docked', child: 'cabin', deckOff: true, cam: () => { const c = onFerry([-3.9, 9.0, 0]); const t = onFerry([-4.55, 0, 0]); look(c, t, 50); } },
 };
 hook.shots = Object.keys(SHOTS);
 hook.shot = (name) => {
@@ -168,8 +173,9 @@ hook.shot = (name) => {
     else if (S.ferry === 'hold') placeFerry(sailing, sailing.holdAt + 5);
     else if (S.ferry === 'start') placeFerry(sailing, 0);
     if (gateLeaf) gateLeaf.enabled = S.ferry !== 'docked';
-    // Gale at the wheel always; the child where the shot says
-    figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
+    showOverCabin(!S.deckOff);
+    // Gale at the wheel (but with the back deck taken off); the child where the shot says
+    if (!S.deckOff) figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
     if (S.child === 'bow') figure(onFerry([5.7, 0, 0]), CHILD);
     else if (S.child === 'gangway') figure(onFerry([2.6, 0, -1.8]), CHILD);
     else if (S.child === 'cabin') figure(onFerry([-4.3, 0, 0.2]), CHILD);
@@ -194,6 +200,7 @@ hook.openingSetup = () => {
     clearFigures();
     people();
     if (gateLeaf) gateLeaf.enabled = true;
+    showOverCabin(true);
     hook.caption(false);
     hook.openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD) };
     return true;

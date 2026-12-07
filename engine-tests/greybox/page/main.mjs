@@ -87,13 +87,13 @@ app.root.addChild(sea);
 for (const [x, y, z, s] of [[-200, 25, -440, 46], [420, -30, -850, 48], [-380, 120, -1950, 120], [760, -105, -280, 56], [300, -10, 380, 40], [-520, 10, 160, 50]]) {
     const top = new pc.Entity('far-island');
     top.addComponent('render', { type: 'cylinder', material: flat([0.55, 0.62, 0.50]), castShadows: false });
-    top.setLocalScale(s, 3, s);
+    top.setLocalScale(s, s * 0.16, s);
     top.setPosition(x, y, z);
     const rock = new pc.Entity('far-island-rock');
     rock.addComponent('render', { type: 'cone', material: flat([0.60, 0.57, 0.52]), castShadows: false });
-    rock.setLocalScale(s, s * 1.1, s);
+    rock.setLocalScale(s * 0.98, s * 0.9, s * 0.98);
     rock.setEulerAngles(180, 0, 0);
-    rock.setPosition(x, y - s * 0.55 - 1.5, z);
+    rock.setPosition(x, y - s * 0.08 - s * 0.45, z);
     app.root.addChild(top); app.root.addChild(rock);
 }
 
@@ -180,6 +180,45 @@ hook.shot = (name) => {
     return true;
 };
 hook.caption = (on) => { capEl.style.display = on ? 'block' : 'none'; };
+
+// ---------------------------------------------------------------------------------------------- the opening shot, in grey
+// The camera starts over Gale's shoulder at the wheel and glides forward and down along the deck to behind the child
+// at the bow, as the island comes into view ahead. It rides the ferry's level, calm copy (its place on the route and
+// its heading, never its bob or roll), so the horizon stays level while the deck sways under it. Eased in and out
+// (smootherstep), held still for a second at each end.
+const opening = ferryMotion({ start: 0, goAt: null });
+const openingCalm = ferryMotion({ start: 0, goAt: null, calm: true });
+const smoother = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
+const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+hook.openingSetup = () => {
+    clearFigures();
+    people();
+    if (gateLeaf) gateLeaf.enabled = true;
+    hook.caption(false);
+    hook.openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD) };
+    return true;
+};
+hook.openingFrame = (i, fps = 30, seconds = 10) => {
+    const t = 2 + i / fps;                       // a little way along the route
+    placeFerry(opening, t);
+    const { gale, child } = hook.openingFigures;
+    const g = onFerry([-3.5, FERRY.helm.top, -0.3]), c = onFerry([5.7, 0, 0]);
+    gale.setPosition(g[0], g[1], g[2]); child.setPosition(c[0], c[1], c[2]);
+    // the camera's frame: the calm route pose (position and heading only)
+    const q = openingCalm(t);
+    const lv = new pc.Mat4().setTRS(new pc.Vec3(q.pos[0], q.pos[1], q.pos[2]), new pc.Quat(q.rot[0], q.rot[1], q.rot[2], q.rot[3]), pc.Vec3.ONE);
+    const W = (l) => { const v = new pc.Vec3(); lv.transformPoint(new pc.Vec3(l[0], l[1], l[2]), v); return [v.x, v.y, v.z]; };
+    const u = smoother((i / fps - 1) / (seconds - 2));
+    // a curve up and over Gale's wheel and the back deck's front rail, then down behind the child (cubic Bezier)
+    const H = FERRY.helm.top;
+    const B = [[-5.9, H + 2.1, 1.25], [-3.2, H + 2.9, 1.0], [0.6, H + 1.2, 0.3], [2.6, 2.05, 0.0]];
+    const bz = (k) => (1 - u) ** 3 * B[0][k] + 3 * (1 - u) ** 2 * u * B[1][k] + 3 * (1 - u) * u * u * B[2][k] + u ** 3 * B[3][k];
+    const from = [bz(0), bz(1), bz(2)];
+    const to = lerp3([5.5, 0.4, -0.3], [40, 0.0, 0.0], u);
+    const fov = 55 + (57 - 55) * u;
+    look(W(from), W(to), fov);
+    return { t, u };
+};
 hook.frames = 0;
 app.on('update', () => { hook.frames++; });
 hook.ready = true;

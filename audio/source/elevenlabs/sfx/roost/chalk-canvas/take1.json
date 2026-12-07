@@ -1,0 +1,15 @@
+{
+ "id": "chalk-canvas",
+ "take": 1,
+ "round": "r1",
+ "prompt": "A stick of chalk writes a large number on taut canvas cloth hanging over a wooden frame: three short soft strokes, a dull dry scratch on the fabric, the canvas flexing a little. Close, quiet, outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 2.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 384078,
+ "character_cost": "24",
+ "made": "2026-12-06 23:09:08 EST",
+ "note": ""
+}

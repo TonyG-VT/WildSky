@@ -44,8 +44,11 @@ CUES = [
      'pitch': [0.97, 1.03], 'level_db': [-1.5, 0], 'gain': GAINS['chalk.mark'], 'bus': 'effects'},
     {'cue': 'chalk.cross', 'when': "Rafi's chalk_mark_05 and _10 (the crosses): at chalk_touch_s; the files are 0.34 s "
                                    "(the cross strokes last 0.33 s)",
-     'files': 'audio/game/roost/chalk/cross-01..02.wav', 'pick': 'cross-01 for 5, cross-02 for 10',
-     'pitch': [1.0, 1.0], 'level_db': [0, 0], 'gain': GAINS['chalk.cross'], 'bus': 'effects'},
+     'files': 'audio/game/roost/chalk/cross-01.wav', 'pick': 'the same file for 5 and 10, 2% lower for 10',
+     'pitch': [0.98, 1.0], 'level_db': [0, 0], 'gain': GAINS['chalk.cross'], 'bus': 'effects',
+     'note': 'as long as the cross clips\' stroke (0.33 s), so it is barely longer than a mark; the last blind round '
+             'expected a longer fifth stroke. If the cross motion gets longer, cut a longer cross. The second cross was '
+             'heard as a squeal there and dropped'},
     {'cue': 'chalk.number', 'when': 'only where Rafi writes a number with a motion (the dawn 3, once he has a writing clip): '
                                     'at the first stroke. The board\'s number that code redraws after each mark plays nothing',
      'files': 'audio/game/roost/chalk/number-01..03.wav', 'pick': 'random', 'pitch': [0.98, 1.02], 'level_db': [-1, 0],
@@ -54,10 +57,11 @@ CUES = [
                                     'with no reach: then nothing plays)',
      'files': 'audio/game/roost/chalk/circle-01.wav', 'gain': GAINS['chalk.circle'], 'bus': 'effects'},
     {'cue': 'chalk.rub', 'when': "Rafi rubs out the circle (his sleeve wipe): at the wipe's start",
-     'files': 'audio/game/roost/chalk/rub-01.wav', 'gain': GAINS['chalk.rub'], 'bus': 'effects'},
+     'files': 'audio/game/roost/chalk/rub-01.wav', 'gain': GAINS['chalk.rub'], 'bus': 'effects',
+     'note': 'passed 7 of the 9 trusted batches it was in; twice it was heard as too sharp and hissy'},
     {'cue': 'chalk.canvas', 'when': 'Rafi chalks 5 on the cover (the gust, beat 5): at his first stroke on the canvas',
-     'files': 'audio/game/roost/chalk/canvas-01..02.wav', 'pick': 'canvas-01 the first time; canvas-02 if the 5 is chalked again',
-     'gain': GAINS['chalk.canvas'], 'bus': 'effects'},
+     'files': 'audio/game/roost/chalk/canvas-01.wav', 'gain': GAINS['chalk.canvas'], 'bus': 'effects',
+     'note': 'the second canvas take was heard as too coarse in the last round and dropped'},
     {'cue': 'gearling.step', 'family': 'legs (Yawn, Wag, Hike)',
      'when': 'each foot that lands (code moves the rigid legs, so it knows): one step per foot',
      'files': 'audio/game/roost/gearling/step-01..09.wav', 'pick': 'random, never the same twice in a row; two calls '
@@ -69,8 +73,11 @@ CUES = [
              'over 0.2 s', 'files': 'audio/game/roost/gearling/shuffle-loop.wav', 'loop': True,
      'gain': GAINS['gearling.shuffle'], 'bus': 'effects'},
     {'cue': 'gearling.float', 'family': 'shuffle-and-float (Dandy), floating down',
-     'when': 'loop while it floats; fade in over 0.2 s as the canopy opens, out over 0.3 s as it lands',
-     'files': 'audio/game/roost/gearling/float-loop.wav', 'loop': True, 'gain': GAINS['gearling.float'], 'bus': 'effects'},
+     'when': 'NOT MADE YET: no float sound passed the blind rounds (ten rounds, 2026-12-06/07: every cloth flutter was '
+             'heard as a flag or tarp in wind, every whirl as a rough rattle). Until one passes, the float plays nothing. '
+             "A suggestion for the lead, not built: Dandy's existing chirp (aw-sound-gearlings-dandy-chirp, an umbrella "
+             "whoomp) as its canopy opens, since its design says its sound is 'like an umbrella popping open'",
+     'files': None, 'loop': True, 'gain': GAINS['gearling.float'], 'bus': 'effects'},
     {'cue': 'gearling.rock', 'family': 'rocking (Champ, Nugget)',
      'when': 'each forward rock as it comes down (Nugget: the same at 0.6 of the gain, a soft wool egg)',
      'files': 'audio/game/roost/gearling/rock-01..05.wav', 'pick': 'random, never the same twice in a row',
@@ -80,9 +87,11 @@ CUES = [
      'files': 'audio/game/roost/gearling/spring-01..06.wav', 'pick': 'random, never the same twice in a row',
      'pitch': [0.97, 1.03], 'level_db': [-1.5, 0], 'gain': GAINS['gearling.spring'], 'bus': 'effects'},
     {'cue': 'gearling.wheels', 'family': 'wheels (Cubby, Zoom, Tock)',
-     'when': 'loop while it rolls; playback rate follows its speed (0.85 at a slow roll to 1.15 at a run), level fades '
-             'in over 0.15 s as it starts and out over 0.25 s as it stops',
-     'files': 'audio/game/roost/gearling/wheels-loop.wav', 'loop': True, 'gain': GAINS['gearling.wheels'], 'bus': 'effects'},
+     'when': 'NOT MADE YET: no wheels loop passed the last blind rounds (2026-12-06/07). The best one (move-wheels take 14 '
+             'with an 80 Hz high-pass and a 2.5 kHz low-pass) passed both passes of round 8 beside harsher loops, then every '
+             'time it was judged on its own it was heard as big, heavy wheels on gravel, played higher and faster too. Until '
+             'one passes, a rolling Gearling plays nothing',
+     'files': None, 'loop': True, 'gain': GAINS['gearling.wheels'], 'bus': 'effects'},
     {'cue': 'help.offer', 'when': "the lesson's tassel event with do: 'offer' (stuck: 20 s with no progress or two misses "
                                   "in a row): with the tail flick. One sound, the same every time, so a child learns it",
      'files': 'audio/game/roost/help/offer.wav', 'gain': GAINS['help.offer'], 'bus': 'effects',

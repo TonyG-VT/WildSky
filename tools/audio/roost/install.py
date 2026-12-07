@@ -22,9 +22,15 @@ S, R = sys.argv[1], sys.argv[2]
 final = os.path.join(S, 'final')
 dst = os.path.join(R, 'audio/game/roost')
 src_root = os.path.join(R, 'audio/source/elevenlabs/sfx/roost')
+readme = os.path.join(dst, 'README.md')
+keep = open(readme).read() if os.path.exists(readme) else None   # the README is written by hand: keep it
 if os.path.isdir(dst):
     shutil.rmtree(dst)
 os.makedirs(dst)
+if keep is not None:
+    open(readme, 'w').write(keep)
+if os.path.isdir(src_root):
+    shutil.rmtree(src_root)   # only the takes the finished files come from
 rec = json.load(open(os.path.join(final, 'finish-record.json')))
 moved = {}
 for r in rec['sounds']:

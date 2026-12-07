@@ -5,13 +5,14 @@ separate", so the lead can send one part at a time). Plain names; every sound sa
   /opt/homebrew/bin/python3 -I listen_plan.py SOUNDS_DIR HELP_PICK
 then for each plan: ~/.local/opt/coacd-1.0.14/bin/python -I ~/.claude/skills/voices-and-sounds/scripts/listen_file.py
 PLAN.json OUT.m4a   (even mode: every clip at one level, announced by the Mac's voice)
-HELP_PICK: the help offer's scene name, e.g. el9 (scenes/moment-help-el9.wav).
+HELP_PICK: the help offer's scene name, e.g. offer (scenes/moment-help-offer.wav).
+Dandy's float and the wheels aren't in it: no sound for either passed the blind rounds.
 """
 import json
 import os
 import sys
 
-S, HELP = sys.argv[1], sys.argv[2]
+S, HELP = sys.argv[1], sys.argv[2]   # HELP: the help scene's name in scenes/ (moment-help-HELP.wav)
 F = lambda *p: os.path.join(S, 'final', *p)
 SC = lambda n: os.path.join(S, 'scenes', n)
 
@@ -41,17 +42,14 @@ parts = {
   {"wav": SC('moment-three-land.wav'), "after": 1.5, "label": "three Gearlings come home"},
  ],
  'moving': [
-  {"say": "How the Gearlings sound when they move. Cubby, Zoom and Tock roll on wheels."},
-  {"wav": SC('seq-wheels.wav'), "seconds": 6, "after": 1.0, "label": "rolling on wheels (Cubby, Zoom, Tock)"},
-  {"say": "Yawn, Wag and Hike walk on little legs."},
+  {"say": "How the Gearlings sound when they move. Yawn, Wag and Hike walk on little legs."},
   {"wav": SC('seq-legs.wav'), "after": 1.0, "label": "walking on legs (Yawn, Wag, Hike)"},
   {"say": "Champ and Nugget rock along."},
   {"wav": SC('seq-rock.wav'), "after": 1.0, "label": "rocking (Champ, Nugget)"},
   {"say": "Boing hops on its spring."},
   {"wav": SC('seq-spring.wav'), "after": 1.0, "label": "hopping on a spring (Boing)"},
-  {"say": "Dandy shuffles on tiny feet, then floats down under its canopy."},
-  {"wav": SC('seq-shuffle.wav'), "after": 0.6, "label": "shuffling (Dandy)"},
-  {"wav": SC('seq-float.wav'), "seconds": 5, "after": 1.5, "label": "floating down (Dandy)"},
+  {"say": "Dandy shuffles along on tiny feet."},
+  {"wav": SC('seq-shuffle.wav'), "after": 1.5, "label": "shuffling (Dandy)"},
  ],
  'help': [
   {"say": "Tassel offers help when a child is stuck, with a flick of its tail and a soft chime. First you hear a counting chime, then Tassel's offer, so you can hear that they are different."},

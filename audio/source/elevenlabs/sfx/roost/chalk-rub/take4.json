@@ -1,0 +1,15 @@
+{
+ "id": "chalk-rub",
+ "take": 4,
+ "round": "r1",
+ "prompt": "A cotton shirt sleeve rubs chalk off a slate chalkboard: three quick soft wipes of cloth across slate. Close, quiet, outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 1.5,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 284238,
+ "character_cost": "18",
+ "made": "2026-12-06 23:09:07 EST",
+ "note": ""
+}

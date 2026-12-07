@@ -86,10 +86,16 @@ def main():
 
     # each family in a row
     write(os.path.join(out, 'seq-legs.wav'), sequence(fam('step-'), 12, 0.24, rng, GAINS['gearling.step'], jitter=0.015))
-    write(os.path.join(out, 'seq-shuffle.wav'), sequence(fam('shuffle-'), 14, 0.13, rng, GAINS['gearling.shuffle'], jitter=0.01))
+    if os.path.exists(F('gearling', 'shuffle-loop.wav')):   # round 5: the shuffle is a loop (cut single steps were heard as clacks)
+        x = read(F('gearling', 'shuffle-loop.wav'))
+        write(os.path.join(out, 'seq-shuffle.wav'), GAINS['gearling.shuffle'] * np.concatenate([x, x]))
+    else:
+        write(os.path.join(out, 'seq-shuffle.wav'), sequence(fam('shuffle-'), 14, 0.13, rng, GAINS['gearling.shuffle'], jitter=0.01))
     write(os.path.join(out, 'seq-rock.wav'), sequence(fam('rock-'), 5, 0.6, rng, GAINS['gearling.rock'], pitch=0.03))
     write(os.path.join(out, 'seq-spring.wav'), sequence(fam('spring-'), 4, 0.75, rng, GAINS['gearling.spring'], pitch=0.03))
     for name, key in (('wheels', 'gearling.wheels'), ('float', 'gearling.float')):
+        if not os.path.exists(F('gearling', f'{name}-loop.wav')):
+            continue
         x = read(F('gearling', f'{name}-loop.wav'))
         write(os.path.join(out, f'seq-{name}.wav'), GAINS[key] * np.concatenate([x, x]))
     marks = sorted(os.path.join(final, 'chalk', f) for f in os.listdir(F('chalk')) if f.startswith('mark-'))
@@ -120,7 +126,8 @@ def main():
     write(os.path.join(out, 'control-moment-clang.wav'), bad + bedpart)
 
     # the help offer as the child hears it: a counting chime, then quiet, then the offer over the wind
-    helps = sorted(os.path.join(final, 'help', 'candidates', f) for f in os.listdir(F('help', 'candidates')))
+    hdir = F('help', 'candidates') if os.path.isdir(F('help', 'candidates')) else F('help')
+    helps = sorted(os.path.join(hdir, f) for f in os.listdir(hdir) if f.endswith('.wav'))
     for h in helps:
         name = os.path.basename(h)[:-4].replace('offer-', '')
         x = lay(5.0, [(0.5, chime(4), GAINS['chime']), (2.8, read(h), GAINS['help.offer'])])

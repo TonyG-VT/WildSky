@@ -13,7 +13,7 @@ kinds:
   loop     a loop: the whole take (or "start"/"end"); if its wrap jumps (level step over 1.5 dB between the last and first
            50 ms, or a sample jump over 6 times the median step), the last "seam" s (default 0.25) is crossfaded into the
            start (equal power); "speed" (default 1.0) resamples it first.
-A loop may take "stereo": true (keeps both channels). Every kind takes "highpass" and "lowpass" (Hz, 24 dB an octave, before the edit), "family" (sounds the game picks from at random for one cue: evened to their median), "gain_db" (an extra trim after levelling, default 0) and "pitch" (a resampling ratio, default 1.0: 1.03
+A loop may take "stereo": true (keeps both channels) and "smooth" (s: a slow level follower that evens its bumps). Every kind takes "highpass" and "lowpass" (Hz, 24 dB an octave, before the edit), "family" (sounds the game picks from at random for one cue: evened to their median), "gain_db" (an extra trim after levelling, default 0) and "pitch" (a resampling ratio, default 1.0: 1.03
 plays 3% higher and shorter).
 Levels: one-shots, strokes and events: the loudest 400 ms at -18 LUFS momentary (measured with half a second of
 silence each side, so sounds shorter than 400 ms get a value); loops: -23 LUFS integrated; true
@@ -82,6 +82,17 @@ def lowpass(x, hz):
     from scipy.signal import butter, sosfilt
     sos = butter(2, hz, 'lowpass', fs=SR, output='sos')
     return sosfilt(sos, sosfilt(sos, x, axis=0), axis=0)
+
+
+def smooth(x, win=0.05, floor=0.4, ceil=2.0):
+    """Evens a loop's bumps: divides by a slow level follower (win seconds), the gain kept between floor and ceil, so
+    clattery peaks settle and the roll stays steady (the last round heard the wheels loop alone as uneven clatter)."""
+    m = x if x.ndim == 1 else x.mean(axis=1)
+    n = max(1, int(win * SR))
+    env = np.sqrt(np.convolve(m ** 2, np.ones(n) / n, 'same')) + 1e-9
+    g = np.clip(np.median(env) / env, floor, ceil)
+    g = np.convolve(g, np.ones(n) / n, 'same')
+    return x * (g if x.ndim == 1 else g[:, None])
 
 
 def env5(x):
@@ -175,11 +186,15 @@ def main():
             x = highpass(x, s['highpass'])
         if s.get('lowpass'):
             x = lowpass(x, s['lowpass'])
+        if s.get('smooth'):
+            x = smooth(x, s['smooth'])
         y, edits = {'oneshot': oneshot, 'stroke': stroke, 'event': event, 'loop': loop}[s['kind']](x, s)
         if s.get('highpass'):
             edits['highpass_hz'] = s['highpass']
         if s.get('lowpass'):
             edits['lowpass_hz'] = s['lowpass']
+        if s.get('smooth'):
+            edits['smooth_s'] = s['smooth']
         if s.get('pitch', 1.0) != 1.0:
             y = resample(y, s['pitch'])
             edits['pitch'] = s['pitch']

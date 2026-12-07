@@ -1,0 +1,15 @@
+{
+ "id": "move-rock",
+ "take": 8,
+ "round": "r2",
+ "prompt": "Small wooden rocking toy rocking steadily along a dirt path: soft hollow wooden knocks and gentle creaks. Close, quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 4.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 768078,
+ "character_cost": "48",
+ "made": "2026-12-06 23:26:04 EST",
+ "note": ""
+}

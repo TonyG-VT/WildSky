@@ -1,0 +1,15 @@
+{
+ "id": "chalk-number",
+ "take": 5,
+ "round": "r1",
+ "prompt": "Chalk quickly writing a single digit on a slate chalkboard, two or three short strokes, dry and gritty, close, quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 1.5,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 284238,
+ "character_cost": "18",
+ "made": "2026-12-06 23:09:05 EST",
+ "note": ""
+}

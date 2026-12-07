@@ -33,6 +33,7 @@ TAG = arg('--tag', 'v1')
 VOX = arg('--vox', 0.5, float)
 GS = arg('--gs', 0.4, float)
 NO_ROCK = arg('--no-rock', False, bool)
+BUDGET = arg('--budget', 1450000, int)      # triangles for the whole island
 T0 = time.time()
 
 
@@ -147,9 +148,9 @@ def build_ground():
     vx = XX[keep]; vz = ZZ[keep]; vsd = sd[keep]
     vy = hf.bilinear(I.H, vx, vz, HF)
     # the turf's rolled lip at the rim
-    lipw = 1.3
+    lipw = 1.1
     tt = np.clip((vsd + lipw) / lipw, 0, 1)
-    vy = vy - 0.5 * (1 - np.sqrt(np.maximum(0.0, 1 - tt * tt)))
+    vy = vy - 0.26 * (1 - np.sqrt(np.maximum(0.0, 1 - tt * tt)))
     a = idx[:-1, :-1]; b = idx[:-1, 1:]; c = idx[1:, 1:]; d = idx[1:, :-1]
     cnt = (a >= 0).astype(np.int8) + (b >= 0) + (c >= 0) + (d >= 0)
     q = cnt == 4
@@ -177,11 +178,18 @@ def build_ground():
     n1 = 0.5 + 0.5 * vnoise2(bx / 1.4, bz / 1.4, 71); n2 = 0.5 + 0.5 * vnoise2(bx / 0.9 + 3.3, bz / 0.9 + 1.1, 72)
     n3 = 0.5 + 0.5 * vnoise2(bx / 6.0, bz / 6.0, 73)
     by = vy[bverts]
-    rows = [(0.10, 0.42 + 0.0 * n1), (-0.10, 0.90 + 0.30 * n1), (-0.48, 1.35 + 0.9 * n2 + 0.9 * n3 * n3)]
+    hem = 0.22 + 0.55 * n2 * (0.35 + 0.65 * n3) + 0.45 * n3 * n3
+    rows = [(0.05, 0.16 + 0.06 * n1), (-0.05, 0.22 + 0.45 * hem), (-0.34, 0.20 + hem), (-4.6, 0.05 + hem)]
     nb = len(bverts)
     sk_x = []; sk_y = []; sk_z = []
-    for (off, down) in rows:
-        sk_x.append(bx + ox * off); sk_z.append(bz + oz * off); sk_y.append(by - down)
+    tuck = np.full(nb, 0.3, np.float32)
+    for tcand in (0.6, 1.0, 1.6, 2.4, 3.4, 4.6):
+        ok = (I.land_sd(bx - ox * tcand, bz - oz * tcand) < -0.72 * tcand) & (tuck >= 0.55 * tcand - 0.05) \
+            & (hf.bilinear(I.H, bx - ox * tcand, bz - oz * tcand, HF) > by - 0.05) & (hf.bilinear(I.H, bx - ox * tcand * 0.5, bz - oz * tcand * 0.5, HF) > by - 0.05)
+        tuck = np.where(ok, tcand, tuck)
+    for ri, (off, down) in enumerate(rows):
+        o_ = -tuck if ri == len(rows) - 1 else off
+        sk_x.append(bx + ox * o_); sk_z.append(bz + oz * o_); sk_y.append(by - down)
     remap = np.full(nk, -1, np.int64); remap[bverts] = np.arange(nb)
     e0 = remap[BE[:, 0]]; e1 = remap[BE[:, 1]]
     sk_faces = []
@@ -197,7 +205,7 @@ def build_ground():
     me = ob.data
     ntop = nk; nall = len(allx)
     # ---- attributes
-    lip = np.concatenate([0.30 * smoothstep(-0.9, 0.0, vsd), np.full(nb, 0.62), np.full(nb, 0.88), np.full(nb, 1.0)]).astype(np.float32)
+    lip = np.concatenate([0.30 * smoothstep(-0.9, 0.0, vsd), np.full(nb, 0.42), np.full(nb, 0.62), np.full(nb, 0.92), np.full(nb, 1.0)]).astype(np.float32)
     add_float_attr(me, 'lip', lip)
     # UV (planar, shared with the mask pictures)
     nzf, nxf = I.H.shape
@@ -232,7 +240,7 @@ def build_ground():
         return cur * (1 - m[:, None]) + np.array(colr, np.float32) * m[:, None]
     gcol = over(gcol, path, (0.36, 0.26, 0.15)); gcol = over(gcol, np.maximum(pav, plz * 0.7), (0.40, 0.35, 0.28)); gcol = over(gcol, beds, (0.10, 0.065, 0.04))
     gcol = over(gcol, rock, (0.30, 0.24, 0.17))
-    skc = [np.tile(np.array(c_, np.float32), (nb, 1)) for c_ in [(0.16, 0.22, 0.05), (0.17, 0.12, 0.07), (0.13, 0.09, 0.055)]]
+    skc = [np.tile(np.array(c_, np.float32), (nb, 1)) for c_ in [(0.16, 0.22, 0.05), (0.17, 0.12, 0.07), (0.13, 0.09, 0.055), (0.10, 0.07, 0.045)]]
     add_color_attr(me, 'Col', np.concatenate([gcol] + skc))
     log(f'ground: {nall} verts, {len(me.polygons)} faces, rim verts {nb}')
     return ob
@@ -324,7 +332,7 @@ def build_rock():
     ox = I.outline
     xa = math.floor(ox[:, 0].min() - 6); xb = math.ceil(max(ox[:, 0].max(), 26.5) + 6)
     za = math.floor(ox[:, 1].min() - 6); zb = math.ceil(ox[:, 1].max() + 6)
-    ya = -121.0; yb = 21.5
+    ya = -122.0; yb = 21.5
     gx = np.arange(xa, xb + 1e-6, h, dtype=np.float32); gy = np.arange(ya, yb + 1e-6, h, dtype=np.float32); gz = np.arange(za, zb + 1e-6, h, dtype=np.float32)
     nx, ny, nz = len(gx), len(gy), len(gz)
     log(f'rock grid {nx} x {ny} x {nz} = {nx * ny * nz / 1e6:.1f} M at {h} m')
@@ -333,38 +341,57 @@ def build_rock():
     spur = I.spur_sd(X2, Z2); cove = I.cove_sd(X2, Z2)
     Db = np.minimum(Dm, spur)
     Dcone = np.hypot(X2 - TIP[0], Z2 - TIP[1]) - RC
-    # the cap: under the turf on the lawns, standing proud where the ground is steep (crags, faces)
+    # the cap: under the turf on the lawns, standing proud where the ground is steep (crags, faces, outcrops)
     Hf = I.H; rz = I.rockzone
-    Hd = Hf.copy()
-    for dxs in range(-4, 5):
-        for dzs in range(-4, 5):
-            if dxs * dxs + dzs * dzs <= 16 and (dxs or dzs):
-                Hd = np.maximum(Hd, np.roll(np.roll(Hf, dxs, 1), dzs, 0))
-    Hcap_f = (Hf - 0.75) * (1 - rz) + (Hd + 0.22) * rz
-    Hcap = hf.bilinear(Hcap_f, X2, Z2, HF)
+
+    def dilate(A, rad):
+        out = A.copy()
+        for dxs in range(-rad, rad + 1):
+            for dzs in range(-rad, rad + 1):
+                if dxs * dxs + dzs * dzs <= rad * rad and (dxs or dzs):
+                    out = np.maximum(out, np.roll(np.roll(A, dxs, 1), dzs, 0))
+        return out
+    relief_f = dilate(Hf, 10) + dilate(-Hf, 10)                 # how tall the local face is (max - min within 2.5 m)
+    Hcap_f = Hf - 0.75
+    Hcap = hf.bilinear(Hf, X2, Z2, HF)
     rz2 = hf.bilinear(rz, X2, Z2, HF)
+    relief2 = np.clip(hf.bilinear(relief_f, X2, Z2, HF) / 6.5, 0.16, 1.0)
+    spring_quiet = smoothstep(2.6, 4.5, hf.bilinear(I.spring_d, X2, Z2, HF))
+    wheel_quiet = smoothstep(0.3, 3.0, hf.bilinear(I.wheel_box, X2, Z2, HF))       # the wheel, its pit and the flume keep their room
+    capamp = rz2 * relief2 * wheel_quiet * (0.5 + 0.5 * spring_quiet)
+    behind = 0.75 * (1 - rz2) - 0.16 * rz2
+    capsmall = rz2 * (0.35 + 0.65 * wheel_quiet)
     gxc, gzc = np.gradient(Hcap, h)
     capn = 1.0 / np.sqrt(1.0 + np.minimum(gxc * gxc + gzc * gzc, 36.0))
-    floor2 = -3.2 - 0.85 * np.clip(X2 - 19.0, 0, 30) + 0.8 * vnoise2(X2 / 3.0, Z2 / 3.0, 91)
-    dock_quiet = 1 - 0.6 * smoothstep(16.0, 6.0, np.hypot(X2 - 23.0, Z2 - 13.0))
+    floor2 = -3.4 - 0.85 * np.clip(X2 - 19.0, 0, 30) + 0.8 * vnoise2(X2 / 3.0, Z2 / 3.0, 91)
+    dock_quiet = 1 - 0.30 * smoothstep(17.0, 6.0, np.hypot(X2 - 23.0, Z2 - 13.0))
     F = np.empty((nx, ny, nz), np.float32)
-    BAND = 5.5
-    SL = 24
+    SL = max(8, int(round(10.0 / h)))
     for j0 in range(0, ny, SL):
         j1 = min(ny, j0 + SL)
         ys = gy[j0:j1]
         slab = np.empty((nx, j1 - j0, nz), np.float32)
         capf = np.empty_like(slab)
+        bandw = np.empty(j1 - j0, np.float32)
         for jj, y in enumerate(ys):
             wy = float(smoothstep(-10.0, -78.0, y))
-            slab[:, jj, :] = Db * (1 - wy) + Dcone * wy + inset_of(float(y))
-            capf[:, jj, :] = (y - Hcap) * capn
+            sl = Db * (1 - wy) + Dcone * wy + inset_of(float(y))
+            if y > -30:
+                colm = spur - 0.12 + 0.07 * min(max(-float(y), 0.0), 30.0)
+                sl = np.minimum(sl, np.maximum(colm, float(y) + 0.5))
+            if y > -15:
+                c3 = np.maximum(np.maximum(cove, -(spur - 0.12)), floor2 - y)
+                sl = np.maximum(sl, -c3)
+            slab[:, jj, :] = sl
+            capf[:, jj, :] = (y - Hcap) * capn + behind
+            bandw[jj] = 7.5 + 15.0 * wy
         F0 = np.maximum(slab, capf)
-        band = np.abs(F0) < BAND
+        band = np.abs(F0) < bandw[None, :, None]
         bi, bj, bk = np.nonzero(band)
         if len(bi):
             x = gx[bi]; y = ys[bj]; z = gz[bk]
             wy = smoothstep(-10.0, -78.0, y)
+            topq = 0.45 + 0.55 * smoothstep(0.0, -9.0, y)            # calmer just under the turf, so the lawn's edge is carried
             quiet = dock_quiet[bi, bk]
             nbig = fbm3(x / 41.0, y / 41.0, z / 41.0, 3, seed=101) * (3.2 + 11.0 * wy) + fbm3(x / 19.0, y / 55.0, z / 19.0, 2, seed=113) * (2.2 + 4.5 * wy)
             yb_ = y + 0.07 * x - 0.045 * z + 2.4 * vnoise2(x / 47.0, z / 47.0, 102)
@@ -373,24 +400,33 @@ def build_rock():
             kbi = kb.astype(np.int32)
             a0 = hn.hash01(kbi, seed=104) * 2 - 1; a1 = hn.hash01(kbi + 1, seed=104) * 2 - 1
             lat0 = 0.5 + 0.5 * vnoise3(x / 22.0, kb * 3.7, z / 22.0, 105); lat1 = 0.5 + 0.5 * vnoise3(x / 22.0, (kb + 1) * 3.7, z / 22.0, 105)
-            tb = smoothstep(0.84, 1.0, fb)
+            tb = smoothstep(0.86, 1.0, fb)
             bed = ((a0 * lat0) * (1 - tb) + (a1 * lat1) * tb) * 2.6
             d1, d2, id1 = worley3(x / 8.4 + 0.3 * vnoise3(x / 9.0, y / 9.0, z / 9.0, 106), ybw / 4.4, z / 8.4, seed=107)
             blk = ((id1 >> np.uint32(8)) & np.uint32(0xFFFF)).astype(np.float32) / 65535.0 * 2 - 1
-            crack = 1 - smoothstep(0.0, 0.17, d2 - d1)
+            crack = 1 - smoothstep(0.0, 0.15, d2 - d1)
+            del d1, d2, id1
             d1b, d2b, id2 = worley3(x / 3.4, y / 2.1, z / 3.4, seed=108)
             blk2 = ((id2 >> np.uint32(8)) & np.uint32(0xFFFF)).astype(np.float32) / 65535.0 * 2 - 1
-            crack2 = 1 - smoothstep(0.0, 0.15, d2b - d1b)
+            crack2 = 1 - smoothstep(0.0, 0.14, d2b - d1b)
+            del d1b, d2b, id2
+            d1c, d2c, id3 = worley3(x / 1.25, y / 0.8, z / 1.25, seed=114)
+            blk3 = ((id3 >> np.uint32(8)) & np.uint32(0xFFFF)).astype(np.float32) / 65535.0 * 2 - 1
+            crack3 = 1 - smoothstep(0.0, 0.16, d2c - d1c)
+            del d1c, d2c, id3
             fine = fbm3(x / 2.3, y / 2.3, z / 2.3, 3, seed=109)
-            rough = (blk * 1.9 + crack * 1.3 + blk2 * 0.50 + crack2 * 0.40 + fine * 0.28)
-            body = slab[bi, bj, bk] + (nbig + bed + rough) * quiet
-            cap = capf[bi, bj, bk] + rz2[bi, bk] * (rough * 0.55 + 0.15) - 0.0
+            small = (blk2 * 0.55 + crack2 * 0.42 + blk3 * 0.16 + crack3 * 0.16 + fine * 0.22)
+            rough = blk * 1.9 + crack * 1.3 + small
+            body = slab[bi, bj, bk] + (nbig + bed + rough) * quiet * topq
+            b1 = blk * 0.5 + 0.5; b2 = blk2 * 0.5 + 0.5; b3 = blk3 * 0.5 + 0.5
+            groove = np.maximum(crack, np.maximum(crack2 * 0.85, crack3 * 0.5))
+            kb2 = np.floor(ybw / 1.35); fb2 = ybw / 1.35 - kb2
+            led = (hn.hash01(kb2.astype(np.int32), seed=115) * (1 - smoothstep(0.8, 1.0, fb2)) + hn.hash01(kb2.astype(np.int32) + 1, seed=115) * smoothstep(0.8, 1.0, fb2))
+            stand_big = (b1 * 1.0 + np.maximum(bed, 0) * 0.3) * (1 - 0.9 * crack)
+            stand_small = (b2 * 0.55 + b3 * 0.20 + led * 0.30) * (1 - 0.9 * np.maximum(crack2 * 0.9, crack3 * 0.5))
+            cap = capf[bi, bj, bk] - capamp[bi, bk] * stand_big - capsmall[bi, bk] * stand_small
             F0[bi, bj, bk] = np.maximum(body, cap)
         # the cove: open sky between the landing and the spur, down to its floor
-        for jj, y in enumerate(ys):
-            if y > -14:
-                c3 = np.maximum(np.maximum(cove, -(spur - 0.15)), floor2 - y)
-                F0[:, jj, :] = np.maximum(F0[:, jj, :], -c3)
         F[:, j0:j1, :] = F0
         log(f'  rock field y {ys[0]:.0f}..{ys[-1]:.0f}: {len(bi) / 1e6:.2f} M band points')
     # caves in the cliff
@@ -401,7 +437,6 @@ def build_rock():
         wy = float(smoothstep(-10.0, -78.0, y))
         rad = rr[k] - inset_of(y) * (1 - 0.35 * wy) - 1.0
         cx = hf.CENTRE[0] + math.cos(a) * rad; cz = hf.CENTRE[1] + math.sin(a) * rad
-        # local box round the cave
         i0 = max(0, int((cx - 12 - xa) / h)); i1 = min(nx, int((cx + 12 - xa) / h))
         j0 = max(0, int((y - 8 - ya) / h)); j1 = min(ny, int((y + 8 - ya) / h))
         k0 = max(0, int((cz - 12 - za) / h)); k1 = min(nz, int((cz + 12 - za) / h))
@@ -409,27 +444,93 @@ def build_rock():
             continue
         Xl, Yl, Zl = np.meshgrid(gx[i0:i1], gy[j0:j1], gz[k0:k1], indexing='ij')
         ca = math.cos(a); sa = math.sin(a)
-        lr = (Xl - cx) * ca + (Zl - cz) * sa            # along the radius (out of the cliff)
-        lt = -(Xl - cx) * sa + (Zl - cz) * ca           # along the cliff
+        lr = (Xl - cx) * ca + (Zl - cz) * sa
+        lt = -(Xl - cx) * sa + (Zl - cz) * ca
         e = np.sqrt((lr / cd) ** 2 + (lt / cw) ** 2 + ((Yl - y) / chh * np.where(Yl < y, 1.5, 1.0)) ** 2)
         cs = (e - 1.0) * min(cw, chh) + 0.5 * vnoise3(Xl / 2.0, Yl / 2.0, Zl / 2.0, 111)
         F[i0:i1, j0:j1, k0:k1] = np.maximum(F[i0:i1, j0:j1, k0:k1], -cs)
         cave_list.append({'mouth_blender_xyz': [round(cx + ca * 2.0, 2), round(-(cz + sa * 2.0), 2), round(y - chh * 0.6, 2)], 'out_blender_xy': [round(ca, 3), round(-sa, 3)]})
     log('surface nets...')
     P, Q = surface_nets(F, xa, ya, za, h)
-    log(f'rock: {len(P)} verts, {len(Q)} quads')
+    log(f'rock raw: {len(P)} verts, {len(Q)} quads')
+    # drop what the lawn hides: the flat cap under the turf, away from the rim and from any rock face
+    hc = hf.bilinear(Hcap_f, P[:, 0], P[:, 2], HF)
+    hid = (np.abs(P[:, 1] - hc) < 0.42) & (hf.bilinear(rz, P[:, 0], P[:, 2], HF) < 0.02) & (I.land_sd(P[:, 0], P[:, 2]) < -1.6)
+    keepq = ~hid[Q].all(axis=1)
+    Q = Q[keepq]
+    used = np.zeros(len(P), bool); used[Q.ravel()] = True
+    remap = np.cumsum(used) - 1
+    P = P[used]; Q = remap[Q]
+    parent = np.arange(len(P), dtype=np.int64)
+    E = np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]])
+    for _ in range(200):
+        pu = parent[E[:, 0]]; pv = parent[E[:, 1]]
+        m = np.minimum(pu, pv)
+        before = parent.copy()
+        np.minimum.at(parent, pu, m); np.minimum.at(parent, pv, m)
+        for _ in range(40):
+            nxt = parent[parent]
+            if np.array_equal(nxt, parent):
+                break
+            parent = nxt
+        if np.array_equal(parent, before):
+            break
+    sizes = np.bincount(parent, minlength=len(P))
+    big = sizes[parent] >= 500
+    keepq = big[Q].all(axis=1)
+    Q = Q[keepq]
+    used = np.zeros(len(P), bool); used[Q.ravel()] = True
+    remap = np.cumsum(used) - 1
+    P = P[used]; Q = remap[Q]
+    log(f'rock seen: {len(P)} verts, {len(Q)} quads (loose bits dropped: {int((~big).sum())} verts)')
     verts = to_b(P[:, 0], P[:, 1], P[:, 2])
     ob = new_mesh_object('AW_ROCK', verts, Q.tolist())
     me = ob.data
-    nrm = np.empty(len(P) * 3, np.float32); me.vertices.foreach_get('normal', nrm); nrm = nrm.reshape(-1, 3)
-    # back to layout axes for the field look-ups: n_layout = (nx, nz_b, -ny_b)
+    # ---- thin it where nobody comes close: keep the top band, the dock, the mill's crag and the fall's side fuller
+    ground_tris = sum(len(p.vertices) - 2 for p in bpy.data.objects['AW_GROUND'].data.polygons)
+    target = BUDGET - ground_tris - 150000
+    ratio = min(1.0, target / (len(Q) * 2.0))
+    if ratio < 0.98:
+        y = P[:, 1]
+        keepw = 0.25 + 0.75 * smoothstep(-34.0, -12.0, y)
+        hero = np.maximum.reduce([smoothstep(30.0, 12.0, np.hypot(P[:, 0] - 22.0, P[:, 2] - 13.0)),
+                                  smoothstep(34.0, 16.0, np.hypot(P[:, 0] + 84.0, P[:, 2] + 55.0)),
+                                  smoothstep(30.0, 12.0, np.hypot(P[:, 0] + 31.0, P[:, 2] + 71.0))])
+        keepw = np.clip(np.maximum(keepw, hero * smoothstep(-45.0, -18.0, y)), 0.05, 1.0)
+        vg = ob.vertex_groups.new(name='keep')
+        qz = np.round(keepw * 10).astype(np.int32)
+        for lvl in range(1, 11):
+            ids = np.nonzero(qz == lvl)[0]
+            if len(ids):
+                vg.add(ids.tolist(), lvl / 10.0, 'REPLACE')
+        md = ob.modifiers.new('dec', 'DECIMATE'); md.decimate_type = 'COLLAPSE'; md.ratio = ratio
+        md.vertex_group = 'keep'; md.invert_vertex_group = True; md.vertex_group_factor = 3.0     # inverted: high weight = kept
+        md.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = ob
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o is ob)
+        log(f'thinning the rock to {ratio:.2f}...')
+        bpy.ops.object.modifier_apply(modifier='dec')
+        me = ob.data
+        ob.vertex_groups.remove(ob.vertex_groups['keep'])
+        log(f'rock after thinning: {len(me.vertices)} verts, {len(me.polygons)} faces')
+    me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
+    try:
+        me.set_sharp_from_angle(angle=math.radians(42.0))
+    except Exception as e:
+        log('sharp edges:', e)
+    me.update()
+    nv = len(me.vertices)
+    co = np.empty(nv * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    nrm = np.empty(nv * 3, np.float32); me.vertices.foreach_get('normal', nrm); nrm = nrm.reshape(-1, 3)
+    P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)            # back to layout axes for the field look-ups
     nlx = nrm[:, 0]; nly = nrm[:, 2]; nlz = -nrm[:, 1]
+
     def ao_at(dist):
         v = trilinear(F, xa, ya, za, h, P[:, 0] + nlx * dist, P[:, 1] + nly * dist, P[:, 2] + nlz * dist)
         return np.clip(v / dist, 0, 1)
-    ao = 0.22 + 0.78 * (0.45 * ao_at(1.2) + 0.55 * ao_at(3.5))
+    ao = 0.22 + 0.78 * (0.40 * ao_at(1.0) + 0.60 * ao_at(3.5))
     add_float_attr(me, 'ao', ao)
-    # baked colour for plain viewers / the game file: beds of tone by height, moss on ledges, the creases darker
     y = P[:, 1]; x = P[:, 0]; z = P[:, 2]
     yb_ = y + 0.07 * x - 0.045 * z + 2.4 * vnoise2(x / 47.0, z / 47.0, 102)
     tone = 0.5 + 0.5 * vnoise2(yb_ / 3.1, x * 0 + 0.7, 121)
@@ -441,6 +542,255 @@ def build_rock():
     rc = rc * ao[:, None]
     add_color_attr(me, 'Col', rc)
     return ob, cave_list
+
+
+# ====================================================================================================== the stone channel
+def build_channel():
+    """Kerb stones and bed slabs along the stream, to the water job's line: bed 0.30 under its water, kerb tops 0.50
+    above it, water 1.5 m wide, kerbs 0.4 m."""
+    ch = np.array(hf.resample_polyline(I.channel, 0.25), np.float32)
+    seg = np.hypot(np.diff(ch[:, 0]), np.diff(ch[:, 1])); arc = np.concatenate([[0], np.cumsum(seg)])
+    tx = np.gradient(ch[:, 0]); tz = np.gradient(ch[:, 1]); tl = np.hypot(tx, tz) + 1e-9; tx /= tl; tz /= tl
+    sx_ = -tz; sz_ = tx
+    # the bank's own level (the trench is cut into it): the ground to either side of the trench
+    bank = hf.bilinear(I.H_hill_plain, ch[:, 0], ch[:, 1], HF)
+    ker = np.ones(9) / 9.0
+    bank = np.convolve(np.pad(bank, 4, mode='edge'), ker, mode='valid')
+    L = float(arc[-1])
+    water = bank - 0.18 - 0.37 * smoothstep(L - 5.0, L - 0.5, arc)
+    rng = np.random.default_rng(23)
+    V = []; Fc = []; tint = []
+
+    def at(s_):
+        s_ = min(max(s_, 0.0), L - 1e-3)
+        i = int(np.searchsorted(arc, s_) - 1); i = max(0, min(i, len(arc) - 2))
+        f = (s_ - arc[i]) / max(arc[i + 1] - arc[i], 1e-6)
+        p = ch[i] * (1 - f) + ch[i + 1] * f
+        return p, np.array([tx[i], tz[i]]), np.array([sx_[i], sz_[i]]), water[i] * (1 - f) + water[i + 1] * f
+
+    def stone(c, t3, s3, n3, Ls, Ws, Hs, cham, tn):
+        base = len(V)
+        for (inset, up) in [(0.0, -Hs), (0.0, -cham), (cham, 0.0)]:
+            for (a_, b_) in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                V.append(c + t3 * a_ * (Ls / 2 - inset) + s3 * b_ * (Ws / 2 - inset) + n3 * up)
+                tint.append(tn)
+        for r in range(2):
+            for q in range(4):
+                a_ = base + r * 4 + q; b_ = base + r * 4 + (q + 1) % 4
+                Fc.append((a_, b_, b_ + 4, a_ + 4))
+        Fc.append((base + 8, base + 9, base + 10, base + 11))
+
+    def frame(s_mid):
+        p, t2, s2, wz = at(s_mid)
+        _, _, _, wz2 = at(s_mid + 0.3); _, _, _, wz1 = at(s_mid - 0.3)
+        slope = (wz2 - wz1) / 0.6
+        t3 = np.array([t2[0], slope, t2[1]]); t3 /= np.linalg.norm(t3)
+        return p, t2, s2, wz, t3
+
+    for side in (-1, 1):
+        s_ = float(rng.uniform(0, 0.3))
+        while s_ < L:
+            Ls = float(rng.uniform(0.62, 1.25))
+            p, t2, s2, wz, t3 = frame(s_ + Ls / 2)
+            yaw = float(rng.normal(0, 0.035))
+            s3 = np.array([s2[0] + t2[0] * yaw, 0.0, s2[1] + t2[1] * yaw]); s3 /= np.linalg.norm(s3)
+            n3 = np.cross(s3, t3); n3 = n3 if n3[1] > 0 else -n3
+            Ws = 0.40 + float(rng.uniform(-0.03, 0.07))
+            off = 0.75 + Ws / 2 + float(rng.uniform(-0.02, 0.03))
+            top = wz + 0.50 + float(rng.uniform(-0.05, 0.04))
+            c = np.array([p[0] + s2[0] * off * side, top, p[1] + s2[1] * off * side])
+            stone(c, t3, s3, n3, Ls - float(rng.uniform(0.015, 0.05)), Ws, 1.0, 0.045, float(rng.uniform(0, 1)))
+            s_ += Ls
+    s_ = 0.0
+    while s_ < L:
+        Ls = float(rng.uniform(0.7, 1.4))
+        p, t2, s2, wz, t3 = frame(s_ + Ls / 2)
+        s3 = np.array([s2[0], 0.0, s2[1]])
+        n3 = np.cross(s3, t3); n3 = n3 if n3[1] > 0 else -n3
+        parts = ((-0.39, 0.76), (0.39, 0.76)) if rng.uniform() < 0.6 else ((0.0, 1.54),)
+        for (o_, w_) in parts:
+            c = np.array([p[0] + s2[0] * o_, wz - 0.30 + float(rng.uniform(-0.025, 0.02)), p[1] + s2[1] * o_])
+            stone(c, t3, s3, n3, Ls - 0.03, w_ - 0.02, 0.5, 0.03, float(rng.uniform(0, 1)))
+        s_ += Ls
+    Va = np.array(V, np.float32)
+    ob = new_mesh_object('AW_CHANNEL', to_b(Va[:, 0], Va[:, 1], Va[:, 2]), Fc, smooth=False)
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is ob)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    add_float_attr(ob.data, 'tint', np.array(tint, np.float32))
+    tn = np.array(tint, np.float32)[:, None]
+    add_color_attr(ob.data, 'Col', np.array([0.36, 0.31, 0.24], np.float32) * (0.8 + 0.4 * tn))
+    I.channel_water = [[float(ch[i, 0]), float(-ch[i, 1]), float(water[i])] for i in range(0, len(ch), 4)]
+    log(f'channel stones: {len(Fc) // 9}')
+    return ob
+
+
+# ====================================================================================================== boulders
+def _icosphere(sub):
+    t = (1 + 5 ** 0.5) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    v = [np.array(p, np.float64) / np.linalg.norm(p) for p in v]
+    for _ in range(sub):
+        cache = {}; nf = []
+
+        def mid(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in cache:
+                m = (v[a] + v[b]) / 2; v.append(m / np.linalg.norm(m)); cache[k] = len(v) - 1
+            return cache[k]
+        for (a, b, c) in f:
+            ab = mid(a, b); bc = mid(b, c); ca = mid(c, a)
+            nf += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        f = nf
+    return np.array(v, np.float32), f
+
+
+def make_boulder_mesh(name, seed, sub=3):
+    """A chiselled stone: a ball cut by random planes into flat faces, a little rough, flatter than wide."""
+    rng = np.random.default_rng(seed)
+    V, Fs = _icosphere(sub)
+    V = V.astype(np.float64)
+    for _ in range(int(rng.integers(11, 17))):
+        n = rng.normal(size=3); n /= np.linalg.norm(n)
+        d = float(rng.uniform(0.58, 0.93))
+        over = V @ n - d
+        m = over > 0
+        V[m] -= np.outer(over[m], n)
+    V += 0.035 * np.stack([vnoise3(V[:, 0] * 2.1 + seed, V[:, 1] * 2.1, V[:, 2] * 2.1, 7 + k) for k in range(3)], 1)
+    V *= np.array([1.0, float(rng.uniform(0.72, 1.0)), float(rng.uniform(0.5, 0.78))])
+    V[:, 2] -= V[:, 2].min()                       # sits on its base at z = 0 (Blender axes: Z up)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(V.astype(np.float32).tolist(), [], Fs)
+    me.update()
+    me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
+    try:
+        me.set_sharp_from_angle(angle=math.radians(24.0))
+    except Exception:
+        pass
+    h = V[:, 2] / max(V[:, 2].max(), 1e-6)
+    add_color_attr(me, 'Col', np.array([0.36, 0.27, 0.16], np.float32)[None, :] * (0.75 + 0.35 * h[:, None]))
+    return me
+
+
+def build_boulders():
+    """Loose stones in groups: along the rim, on the hill's flanks, beside the stream, here and there in the meadows."""
+    rng = np.random.default_rng(41)
+    sub = bpy.data.collections.new('AW_ISLAND_boulders'); col.children.link(sub)
+    mat = rock_material('AW_Boulder', use_ao=False)
+    meshes = [make_boulder_mesh(f'AW_BoulderMesh.{i + 1}', 300 + i, 3 if i < 2 else 2) for i in range(8)]
+    for m in meshes:
+        m.materials.append(mat)
+    S = I.layout['sizes']
+    placed = []; out = []
+
+    def val(f, x, z):
+        return float(hf.bilinear(f, np.array([x], np.float32), np.array([z], np.float32), HF)[0])
+    kinds = [('rim', 30), ('hill', 13), ('stream', 9), ('meadow', 8)]
+    for kind, count in kinds:
+        n = 0; tries = 0
+        while n < count and tries < 20000:
+            tries += 1
+            x = float(rng.uniform(X0 + 8, X1 - 8)); z = float(rng.uniform(Z0 + 8, Z1 - 8))
+            d = val(I.D, x, z)
+            if d > -1.3 or val(I.fr, x, z) > 0.03 or val(I.lgk, x, z) < 3.0 or val(I.path_sd, x, z) < 1.2 or val(I.bed_sd, x, z) < 1.0:
+                continue
+            if x > 5.0 and -8.0 < z < 30.0:
+                continue                                  # the dock's side stays as built
+            if val(I.ridge_lift, x, z) > 0.3 or val(I.spring_d, x, z) < 9.0:
+                continue
+            hh = val(I.H_hill_plain, x, z)
+            if kind == 'rim' and not (-9.0 < d < -1.3):
+                continue
+            if kind == 'hill' and not (1.5 < hh < 11.0):
+                continue
+            if kind == 'stream' and not (2.3 < val(I.ch_d, x, z) < 5.5):
+                continue
+            if kind == 'meadow' and (d > -14 or hh > 0.5):
+                continue
+            if any(math.hypot(x - a, z - b) < 6.5 for a, b in placed):
+                continue
+            placed.append((x, z)); n += 1
+            big = float(rng.uniform(0.6, 1.6)) * (1.2 if kind in ('rim', 'hill') else 0.62)
+            group = [(x, z, big)]
+            for _ in range(int(rng.integers(1, 5))):
+                a = float(rng.uniform(0, 2 * math.pi)); r = big * float(rng.uniform(0.9, 1.9))
+                group.append((x + math.cos(a) * r, z + math.sin(a) * r, big * float(rng.uniform(0.22, 0.55))))
+            for (bx, bz, rad) in group:
+                if val(I.LAND, bx, bz) > -0.6 or val(I.fr, bx, bz) > 0.2 or val(I.ridge_lift, bx, bz) > 0.3 or val(I.ch_d, bx, bz) < 1.9:
+                    continue
+                me = meshes[int(rng.integers(0, 4 if rad > 0.7 else 8))]
+                ob = bpy.data.objects.new('AW_Boulder', me)
+                sub.objects.link(ob)
+                gy = val(I.H, bx, bz)
+                sc = rad * float(rng.uniform(0.9, 1.15))
+                ob.scale = (sc, sc * float(rng.uniform(0.85, 1.1)), sc * float(rng.uniform(0.8, 1.2)))
+                ob.rotation_euler = (float(rng.normal(0, 0.12)), float(rng.normal(0, 0.12)), float(rng.uniform(0, 2 * math.pi)))
+                ob.location = (bx, -bz, gy - sc * float(rng.uniform(0.16, 0.30)))
+                out.append({'centre_blender_xy': [round(bx, 2), round(-bz, 2)], 'radius': round(sc, 2)})
+    log(f'boulders: {len(out)} stones in {len(placed)} groups')
+    return out
+
+
+# ====================================================================================================== garden beds' edging
+def build_bed_edging():
+    """Weathered boards round every garden bed (the soil inside is the dressing's to plant)."""
+    rng = np.random.default_rng(57)
+    V = []; Fc = []; tint = []
+
+    def board(c, ax, ay, L_, W_, H_, tn):
+        base = len(V)
+        up = np.array([0.0, 1.0, 0.0])
+        for dy in (0.0, H_):
+            for (a_, b_) in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                V.append(c + ax * a_ * L_ / 2 + ay * b_ * W_ / 2 + up * dy)
+                tint.append(tn)
+        Fc.extend([(base + 4, base + 5, base + 6, base + 7)])
+        for q in range(4):
+            a_ = base + q; b_ = base + (q + 1) % 4
+            Fc.append((a_, b_, b_ + 4, a_ + 4))
+    for b in I.beds:
+        cx, cz = b['c']; hw, hd = b['half']; yaw = math.radians(b['yaw_deg'])
+        ax = np.array([math.cos(yaw), 0.0, math.sin(yaw)]); az = np.array([-math.sin(yaw), 0.0, math.cos(yaw)])
+        gy = float(hf.bilinear(I.H, np.array([cx], np.float32), np.array([cz], np.float32), HF)[0])
+        c0 = np.array([cx, gy - 0.16, cz])
+        Hh = 0.36
+        for (o, along, half_len) in [(az * hd, ax, hw), (-az * hd, ax, hw), (ax * hw, az, hd), (-ax * hw, az, hd)]:
+            # two boards per side, butted, a little out of true
+            n = 2 if half_len > 1.9 else 1
+            for k in range(n):
+                seg = 2 * half_len / n
+                mid = (-half_len + seg * (k + 0.5))
+                jitter = float(rng.normal(0, 0.012))
+                c = c0 + o * (1.0 + jitter) + along * mid + np.array([0.0, float(rng.uniform(-0.02, 0.02)), 0.0])
+                side_axis = o / np.linalg.norm(o)
+                board(c, along, side_axis, seg - 0.02, 0.07, Hh + float(rng.uniform(-0.02, 0.03)), float(rng.uniform(0, 1)))
+        for (sx_, sz_) in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
+            c = c0 + ax * hw * sx_ + az * hd * sz_
+            board(c, ax, az, 0.11, 0.11, Hh + 0.12, float(rng.uniform(0, 1)))
+    if not V:
+        return None
+    Va = np.array(V, np.float32)
+    ob = new_mesh_object('AW_BED_EDGING', to_b(Va[:, 0], Va[:, 1], Va[:, 2]), Fc, smooth=False)
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is ob)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    add_float_attr(ob.data, 'tint', np.array(tint, np.float32))
+    tn = np.array(tint, np.float32)[:, None]
+    add_color_attr(ob.data, 'Col', np.array([0.20, 0.14, 0.09], np.float32) * (0.8 + 0.4 * tn))
+    nb = NB('AW_BedTimber')
+    tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']
+    t = nb.attr('tint')
+    base = nb.ramp(t, [(0.0, (0.105, 0.070, 0.042)), (0.5, (0.170, 0.118, 0.070)), (1.0, (0.215, 0.165, 0.110))])
+    grain = nb.noise(nb.mapping(pos, (1.0, 1.0, 14.0)), 3.0, 4.0, 0.6)
+    base = nb.mix(1.0, base, nb.ramp(grain, [(0.3, (0.82, 0.82, 0.82)), (0.7, (1.12, 1.12, 1.12))]), 'MULTIPLY')
+    nrm = nb.bump(grain, 0.5, 0.02)
+    ob.data.materials.append(nb.finish(base, 0.78, nrm, 0.25))
+    log(f'bed edging: {len(I.beds)} beds')
+    return ob
 
 
 # ====================================================================================================== materials
@@ -577,7 +927,11 @@ def ground_material():
     n_big = nb.noise(pos, 0.045, 3.0, 0.55); n_mid = nb.noise(pos, 0.42, 4.0, 0.6); n_fine = nb.noise(pos, 5.5, 2.0, 0.6)
     n_edge = nb.noise(pos, 1.6, 3.0, 0.6)
     gfac = nb.math('ADD', nb.math('ADD', nb.math('MULTIPLY', n_big, 0.55), nb.math('MULTIPLY', n_mid, 0.30)), nb.math('MULTIPLY', n_fine, 0.15))
-    grass = nb.ramp(gfac, [(0.30, (0.055, 0.135, 0.022)), (0.47, (0.095, 0.215, 0.030)), (0.60, (0.160, 0.300, 0.045)), (0.74, (0.270, 0.360, 0.065))])
+    grass = nb.ramp(gfac, [(0.30, (0.050, 0.125, 0.022)), (0.45, (0.085, 0.200, 0.030)), (0.57, (0.140, 0.275, 0.042)), (0.68, (0.215, 0.330, 0.055)), (0.80, (0.300, 0.360, 0.075))])
+    # meadow patches: darker clover, sun-bleached straw
+    patch = nb.noise(nb.mapping(pos, (1.0, 1.0, 1.0), (37.0, 11.0, 0.0)), 0.11, 4.0, 0.62)
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.56, 0.70), 0.55), grass, (0.040, 0.115, 0.030))
+    grass = nb.mix(nb.math('MULTIPLY', nb.maprange(patch, 0.44, 0.30), 0.50), grass, (0.300, 0.330, 0.090))
     # the long grass's ground: golden-olive
     lg_col = nb.mix(n_mid, (0.20, 0.25, 0.05), (0.36, 0.33, 0.085))
     col = nb.mix(nb.math('MULTIPLY', t_lg, 0.75), grass, lg_col)
@@ -608,11 +962,13 @@ def ground_material():
     b_fac = nb.maprange(bedw, 0.46, 0.54)
     col = nb.mix(b_fac, col, soil)
     # steep ground shows earth and stone
-    steep = nb.maprange(nz, 0.80, 0.62)
-    col = nb.mix(steep, col, nb.mix(n_mid, (0.20, 0.15, 0.10), (0.33, 0.27, 0.19)))
+    steep = nb.math('MULTIPLY', nb.maprange(nz, 0.80, 0.60), nb.maprange(lip, 0.25, 0.05))
+    col = nb.mix(steep, col, nb.mix(n_mid, (0.085, 0.060, 0.038), (0.20, 0.15, 0.095)))
     # the turf's hanging edge: soil and roots
     soil_edge = nb.mix(nb.noise(pos, 3.0, 4.0, 0.7), (0.065, 0.040, 0.024), (0.17, 0.115, 0.07))
-    col = nb.mix(nb.maprange(lip, 0.45, 0.8), col, soil_edge)
+    col = nb.mix(nb.math('MULTIPLY', nb.maprange(lip, 0.30, 0.70), 0.55), col, nb.mix(n_fine, (0.030, 0.080, 0.016), (0.085, 0.150, 0.028)))
+    col = nb.mix(nb.maprange(nb.math('ADD', lip, nb.math('MULTIPLY', nb.math('SUBTRACT', n_edge, 0.5), 0.12)), 0.93, 0.99), col, soil_edge)
+    col = nb.mix(geo.outputs['Backfacing'], col, (0.050, 0.032, 0.020))
     # bumps
     hgt = nb.math('ADD', nb.math('MULTIPLY', n_fine, 0.05), nb.math('MULTIPLY', nb.noise(pos, 22.0, 2.0, 0.6), 0.025))
     hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.math('MULTIPLY', peb, p_fac), -0.05))
@@ -623,8 +979,8 @@ def ground_material():
     return nb.finish(col, rough, nrm, 0.25)
 
 
-def rock_material():
-    nb = NB('AW_Rock')
+def rock_material(name='AW_Rock', use_ao=True):
+    nb = NB(name)
     tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']
     geo = nb.node('ShaderNodeNewGeometry'); nz = nb.sep(geo.outputs['Normal'])[2]
     p = nb.sep(pos)
@@ -633,34 +989,54 @@ def rock_material():
     zb = nb.math('ADD', nb.math('ADD', p[2], nb.math('MULTIPLY', p[0], 0.07)), nb.math('ADD', nb.math('MULTIPLY', p[1], 0.045), nb.math('MULTIPLY', warp, 5.0)))
     comb = nb.node('ShaderNodeCombineXYZ'); nb.set(comb.inputs[0], nb.math('MULTIPLY', p[0], 0.012)); nb.set(comb.inputs[1], nb.math('MULTIPLY', p[1], 0.012)); nb.set(comb.inputs[2], nb.math('MULTIPLY', zb, 0.30))
     tone = nb.noise(comb.outputs[0], 1.0, 3.0, 0.55)
-    base = nb.ramp(tone, [(0.22, (0.170, 0.105, 0.060)), (0.38, (0.340, 0.225, 0.115)), (0.50, (0.450, 0.325, 0.185)), (0.60, (0.300, 0.180, 0.095)), (0.70, (0.400, 0.280, 0.150)), (0.82, (0.540, 0.440, 0.290))])
-    # blocks differ a little in brightness; a few fine cracks are darker
-    blk = nb.sep(nb.voronoi(nb.mapping(pos, (1.0, 1.0, 1.9)), 0.119, 'F1', out=1))[0]
-    base = nb.mix(1.0, base, nb.ramp(blk, [(0.0, (0.80, 0.80, 0.82)), (1.0, (1.16, 1.13, 1.06))]), 'MULTIPLY')
-    cr1 = nb.voronoi(nb.mapping(pos, (1.0, 1.0, 2.2)), 0.34, 'DISTANCE_TO_EDGE')
-    crack = nb.maprange(cr1, 0.0, 0.022, 1.0, 0.0)
-    base = nb.mix(nb.math('MULTIPLY', crack, 0.40), base, (0.075, 0.050, 0.034))
+    base = nb.ramp(tone, [(0.22, (0.170, 0.108, 0.064)), (0.38, (0.330, 0.222, 0.118)), (0.50, (0.440, 0.322, 0.188)), (0.60, (0.290, 0.180, 0.098)), (0.70, (0.390, 0.276, 0.152)), (0.82, (0.520, 0.425, 0.285))])
+    # slabs of stone differ a little in brightness (flat cells, wider than tall)
+    slabv = nb.mapping(pos, (1.0, 1.0, 2.3))
+    cellA = nb.sep(nb.voronoi(slabv, 0.42, 'F1', out=1))[0]
+    cellB = nb.sep(nb.voronoi(slabv, 1.35, 'F1', out=1))[1]
+    base = nb.mix(1.0, base, nb.ramp(cellA, [(0.0, (0.80, 0.80, 0.83)), (1.0, (1.17, 1.13, 1.05))]), 'MULTIPLY')
+    base = nb.mix(1.0, base, nb.ramp(cellB, [(0.0, (0.92, 0.92, 0.93)), (1.0, (1.07, 1.06, 1.03))]), 'MULTIPLY')
+    grain = nb.noise(pos, 3.2, 5.0, 0.65)
+    base = nb.mix(1.0, base, nb.ramp(grain, [(0.25, (0.86, 0.86, 0.86)), (0.75, (1.10, 1.10, 1.10))]), 'MULTIPLY')
     lines = nb.noise(nb.mapping(comb.outputs[0], (1.0, 1.0, 9.0)), 1.0, 2.0, 0.6)
-    base = nb.mix(nb.math('MULTIPLY', nb.maprange(lines, 0.52, 0.62), 0.22), base, (0.10, 0.065, 0.04))
+    base = nb.mix(nb.math('MULTIPLY', nb.maprange(lines, 0.52, 0.62), 0.20), base, (0.10, 0.065, 0.04))
     # moss and grass on the ledges, lichen on the faces
     n_moss = nb.noise(pos, 0.5, 4.0, 0.65)
-    ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.45, 0.85), nb.maprange(n_moss, 0.30, 0.62))
-    moss = nb.mix(nb.noise(pos, 2.2, 3.0, 0.6), (0.060, 0.130, 0.022), (0.150, 0.270, 0.045))
+    ledge = nb.math('MULTIPLY', nb.maprange(nz, 0.42, 0.82), nb.maprange(n_moss, 0.28, 0.60))
+    moss = nb.mix(nb.noise(pos, 2.2, 3.0, 0.6), (0.058, 0.128, 0.022), (0.150, 0.265, 0.045))
     base = nb.mix(ledge, base, moss)
-    lichen = nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 0.9, 5.0, 0.7), 0.60, 0.74), 0.30)
+    lichen = nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 0.9, 5.0, 0.7), 0.60, 0.74), 0.28)
     base = nb.mix(lichen, base, (0.42, 0.43, 0.30))
     # the creases and caves darker (baked), the deep underside a touch cooler
-    ao = nb.attr('ao')
-    base = nb.mix(1.0, base, nb.mix(ao, (0.20, 0.17, 0.19), (1.0, 1.0, 1.0)), 'MULTIPLY')
+    if use_ao:
+        ao = nb.attr('ao')
+        base = nb.mix(1.0, base, nb.mix(ao, (0.19, 0.16, 0.18), (1.0, 1.0, 1.0)), 'MULTIPLY')
     deep = nb.math('MULTIPLY', nb.maprange(p[2], -35.0, -105.0), 0.28)
     base = nb.mix(deep, base, (0.16, 0.14, 0.16))
-    # bump: chunks, grain, bedding lines
-    hgt = nb.math('ADD', nb.math('MULTIPLY', nb.noise(pos, 0.75, 6.0, 0.62), 0.55), nb.math('MULTIPLY', nb.noise(pos, 5.0, 4.0, 0.6), 0.10))
-    hgt = nb.math('SUBTRACT', hgt, nb.math('MULTIPLY', crack, 0.30))
-    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', lines, 0.10))
-    nrm = nb.bump(hgt, 0.75, 0.6)
+    # bump: stacked slabs (their joints), chips, grain, bedding lines
+    hgt = nb.math('ADD', nb.math('MULTIPLY', cellA, 0.16), nb.math('MULTIPLY', cellB, 0.07))
+    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', nb.noise(pos, 0.8, 6.0, 0.62), 0.40))
+    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', grain, 0.06))
+    hgt = nb.math('ADD', hgt, nb.math('MULTIPLY', lines, 0.08))
+    nrm = nb.bump(hgt, 0.8, 0.5)
     rough = nb.math('ADD', 0.80, nb.math('MULTIPLY', ledge, 0.12))
     return nb.finish(base, rough, nrm, 0.3)
+
+
+def channel_material():
+    nb = NB('AW_ChannelStone')
+    tc = nb.node('ShaderNodeTexCoord'); pos = tc.outputs['Object']
+    tint = nb.attr('tint')
+    base = nb.ramp(tint, [(0.0, (0.150, 0.118, 0.078)), (0.45, (0.230, 0.172, 0.100)), (0.75, (0.185, 0.160, 0.125)), (1.0, (0.270, 0.215, 0.135))])
+    grain = nb.noise(pos, 6.0, 5.0, 0.65)
+    base = nb.mix(1.0, base, nb.ramp(grain, [(0.25, (0.84, 0.84, 0.84)), (0.75, (1.12, 1.12, 1.12))]), 'MULTIPLY')
+    lich = nb.math('MULTIPLY', nb.maprange(nb.noise(pos, 2.4, 5.0, 0.7), 0.58, 0.72), 0.45)
+    base = nb.mix(lich, base, (0.26, 0.27, 0.17))
+    mossn = nb.maprange(nb.noise(pos, 1.3, 4.0, 0.7), 0.50, 0.68)
+    base = nb.mix(nb.math('MULTIPLY', mossn, 0.5), base, (0.075, 0.150, 0.030))
+    hgt = nb.math('ADD', nb.math('MULTIPLY', nb.noise(pos, 4.0, 5.0, 0.7), 0.3), nb.math('MULTIPLY', grain, 0.08))
+    nrm = nb.bump(hgt, 0.7, 0.12)
+    return nb.finish(base, 0.72, nrm, 0.35)
 
 
 # ====================================================================================================== run
@@ -670,12 +1046,21 @@ caves = []
 if not NO_ROCK:
     rock, caves = build_rock()
     rock.data.materials.append(rock_material())
+chan = build_channel()
+chan.data.materials.append(channel_material())
+boulders = build_boulders()
+build_bed_edging()
 GUIDE['caves'] = caves
-GUIDE['objects'] = {'AW_GROUND': 'the ground: sit things on it; vertex groups grass, long_grass, beds, paths, rim, flowers, rock; UVMap = planar; attribute lip', 'AW_ROCK': 'the cliffs, crags and the underside down to the point'}
+GUIDE['channel']['stones'] = "AW_CHANNEL: kerb stones and bed slabs to the water job's line (bed 0.30 under the water, kerb tops 0.50 above it)"
+GUIDE['channel']['water_line_blender_xyz'] = I.channel_water
+GUIDE['outcrops'] = [{'centre_blender_xy': [round(o['c'][0], 2), round(-o['c'][1], 2)], 'radius': round(o['r'], 2), 'height': round(o['h'], 2)} for o in I.outcrops]
+GUIDE['objects'] = {'AW_GROUND': 'the ground: sit things on it; vertex groups grass, long_grass, beds, paths, rim, flowers, rock; UVMap = planar; attribute lip', 'AW_ROCK': 'the cliffs, crags, outcrops and the underside down to the point', 'AW_CHANNEL': "the stream's stone kerbs and bed", 'AW_Boulder.*': 'loose stones and boulder groups on the ground (list in boulders)'}
+GUIDE['boulders'] = boulders
 json.dump(GUIDE, open(os.path.join(OUT, 'island-guide.json'), 'w'), indent=1)
 
-for ob in col.objects:
-    ob.data.color_attributes.active_color = ob.data.color_attributes.get('Col') or ob.data.color_attributes[0] if len(ob.data.color_attributes) else None
+for ob in col.all_objects:
+    if ob.type == 'MESH' and ob.data.color_attributes.get('Col'):
+        ob.data.color_attributes.active_color = ob.data.color_attributes['Col']
 
 blend_path = os.path.join(OUT, f'island-{TAG}.blend')
 try:
@@ -685,13 +1070,13 @@ except Exception as e:
 bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
 log('saved', blend_path)
 tri = 0
-for ob in col.objects:
+for ob in col.all_objects:
     me = ob.data
     tri += sum(len(p.vertices) - 2 for p in me.polygons)
 log('triangles in AW_ISLAND:', tri)
 try:
     for ob in scene.objects:
-        ob.select_set(ob.name in [o.name for o in col.objects])
+        ob.select_set(ob.name in [o.name for o in col.all_objects])
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f'island-{TAG}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_image_format='NONE')
     log('glb written')

@@ -37,6 +37,7 @@ export function spotsOf(built) {
     add('bakery.oven-front', [-29.3, 0.15, -1.4], -90, ['walk'], 'in front of the cold oven');
     add('bakery.trellis-foot', [-20.79 + 0.42, 0.03, -2.6], -90, ['walk'], 'the trellis\'s foot in the yard');
     add('bakery.roof', [-21.25, 3.611, -2.6], -90, ['climb'], 'the stone top, up the trellis');
+    add('bakery.trellis-top', [-21.255, 3.611, -2.6], 90, ['walk'], 'on the stone top at the trellis, facing the edge to climb down');
     add('bakery.gearling-04', [-21.535, 3.611, -1.75], 90, ['walk'], 'where Gearling 04 waits on the roof');
     add('bakery.gearling-05', [-21.335, 3.611, -3.4], 90, ['walk'], 'where Gearling 05 waits on the roof');
     add('bakery.plum', [-27.2, 0, 4.0], 0, [], 'where Plum stands, outside the shop window', { who: 'plum' });
@@ -64,7 +65,7 @@ export function spotsOf(built) {
     // the water's way
     const ch = channelPoints(1.0);
     const mid = ch[Math.floor(ch.length * 0.55)], end = ch[ch.length - 1], before = ch[ch.length - 6];
-    const off = (p, q, d) => { const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); return [p[0] + (dz / L) * d, p[1] - (dx / L) * d]; };
+    const off = (p, q, d) => { const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); return [p[0] - (dz / L) * d, p[1] + (dx / L) * d]; };
     const m2 = off(mid, ch[Math.floor(ch.length * 0.55) + 1], 3.0);
     add('water.channel-side', g(m2[0], m2[1]), 0, ['walk'], 'beside the channel');
     const e2 = off(before, end, 3.0);

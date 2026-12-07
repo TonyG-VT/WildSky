@@ -6,7 +6,7 @@ import { AmmoWorld, G } from '../../movement/src/ammo-world.mjs';
 import { Controller } from '../../movement/src/controller.mjs';
 import { RideFrame, WORLD_FRAME } from '../../movement/src/frames.mjs';
 import { Barrel } from '../../movement/src/course.mjs';
-import { toWorld, toLocal, dirToWorld, normH, dot, headingOf, headingOfQ, wrapDeg, lerp, DEG, qYaw } from '../../movement/src/math.mjs';
+import { toWorld, toLocal, dirToWorld, normH, dot, headingOf, headingOfQ, wrapDeg, lerp, DEG, qYaw, smooth, clamp } from '../../movement/src/math.mjs';
 import { havenParts, BAKERY, PIER } from './layout.mjs';
 import { ferryParts, ferryMotion, FERRY } from './ferry.mjs';
 import { spotsOf } from './spots.mjs';
@@ -125,6 +125,75 @@ export class GreyController extends Controller {
         }
         super.stepGround(dt, input, wish);
     }
+
+    /**
+     * The movement proof's climb (controller.mjs stepClimb), with one fix: its two phases over the top took the
+     * roof's height (tr.top, measured from the trellis's foot) as a world height. The proof's trellis stood at
+     * y = 0, so it didn't show; the bakery's trellis stands on its yard's paving 3 cm up, and the feet then passed
+     * 1 cm into the stone top going over it (8.6 mm up, 12 mm down). Here the top is taken in the trellis's frame.
+     * (For the movement code's owner: the same two lines in controller.mjs.)
+     */
+    stepClimb(dt, input) {
+        const k = this.task;
+        const c = this.o.climb;
+        const tr = k.tr;
+        const F = tr.pose;
+        const hang = (u) => toWorld(F, [0, u, c.standoff]);
+        const roof = toWorld(F, [0, tr.top + this.o.skin, -c.roofBack]);
+        const topY = toWorld(F, [0, tr.top + 0.02, 0])[1];
+        k.t += dt;
+        this.yaw = k.yaw;
+        const done = (dur) => k.t >= dur - 1e-9;
+        if (k.phase === 'on_bottom') {
+            const s = smooth(k.t / c.onBottom);
+            this.pos = lerp(k.from, hang(0), s);
+            if (done(c.onBottom)) this.nextPhase('up');
+        } else if (k.phase === 'up' || k.phase === 'down' || k.phase === 'hold') {
+            const want = input.climb ?? 0;
+            const dir = k.auto ?? want;
+            if (dir !== 0) {
+                const rate = c.rise / c.loop;
+                k.u = clamp(k.u + dir * rate * dt, 0, c.rise * c.loopsToTop);
+                k.moving = dir;
+            } else k.moving = 0;
+            this.pos = hang(k.u);
+            if (dir > 0 && k.u >= c.rise * c.loopsToTop - 1e-9) this.nextPhase('off_top');
+            else if (dir < 0 && k.u <= 1e-9) this.nextPhase('off_bottom');
+        } else if (k.phase === 'off_top') {
+            const s = k.t / c.offTop;
+            const start = hang(c.rise * c.loopsToTop);
+            const T1 = 0.62 * c.offTop, v0 = c.rise / c.loop;
+            let y;
+            if (s < 0.62) y = hermite(start[1], topY, T1 * v0, 0, s / 0.62);
+            else y = topY + (roof[1] - topY) * smooth((s - 0.62) / 0.38);
+            const h = smooth((s - 0.5) / 0.5);
+            const above = toWorld(F, [0, 0, c.standoff]);
+            this.pos = [above[0] + (roof[0] - above[0]) * h, y, above[2] + (roof[2] - above[2]) * h];
+            if (done(c.offTop)) this.endClimb(roof, 'top');
+        } else if (k.phase === 'on_top') {
+            const s = k.t / c.onTop;
+            const end = hang(c.rise * c.loopsToTop);
+            const v0 = c.rise / c.loop, T3 = 0.65 * c.onTop;
+            const h = smooth(s / 0.45);
+            const from = k.from;
+            let y;
+            if (s < 0.35) y = from[1] + (topY - from[1]) * smooth(s / 0.12);
+            else y = hermite(topY, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
+            this.pos = [from[0] + (end[0] - from[0]) * h, y, from[2] + (end[2] - from[2]) * h];
+            if (done(c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
+        } else if (k.phase === 'off_bottom') {
+            const s = smooth(k.t / c.offBottom);
+            const foot = toWorld(F, [0, this.o.skin, c.footBack]);
+            this.pos = lerp(hang(0), foot, s);
+            if (done(c.offBottom)) this.endClimb(foot, 'bottom');
+        }
+    }
+}
+/** Cubic Hermite from a to b with end slopes ma and mb (per unit of t), t from 0 to 1 (as controller.mjs's). */
+function hermite(a, b, ma, mb, t) {
+    t = clamp(t, 0, 1);
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * ma + (-2 * t3 + 3 * t2) * b + (t3 - t2) * mb;
 }
 
 // ------------------------------------------------------------------------------------------------ the sim

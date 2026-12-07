@@ -203,10 +203,16 @@ export const WALLS = {
 export function wallParts() {
     const P = [], W = WALLS;
     const opt = (o) => ({ place: 'walls', tag: 'wall', colour: C.stone, ...o });
-    P.push(wall('wall.west.north', [W.west.x, W.west.z0], [W.west.x, W.west.gate[0]], W.t, -0.3, W.h, opt()));
-    P.push(wall('wall.west.south', [W.west.x, W.west.gate[1]], [W.west.x, W.west.z1 + W.t / 2], W.t, -0.3, W.h, opt()));
-    P.push(wall('wall.south.west', [W.south.x0, W.south.z], [W.south.gate[0], W.south.z], W.t, -0.3, W.h, opt()));
-    P.push(wall('wall.south.east', [W.south.gate[1], W.south.z], [W.south.x1, W.south.z], W.t, -0.3, W.h, opt()));
+    // each run: a wall 1.0 m tall with a pitched stone coping to 1.25 m (too steep to stand on, too high to jump)
+    const run = (name, a, b) => {
+        P.push(wall(name, a, b, W.t, -0.3, 1.0, opt()));
+        const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L * (W.t / 2 + 0.05), nz = dx / L * (W.t / 2 + 0.05);
+        P.push(hull(`${name}.coping`, [[a[0] + nx, 1.0, a[1] + nz], [b[0] + nx, 1.0, b[1] + nz], [a[0] - nx, 1.0, a[1] - nz], [b[0] - nx, 1.0, b[1] - nz], [a[0], 1.0 + W.t / 2 + 0.05, a[1]], [b[0], 1.0 + W.t / 2 + 0.05, b[1]]], opt({ colour: C.stoneDark })));
+    };
+    run('wall.west.north', [W.west.x, W.west.z0], [W.west.x, W.west.gate[0]]);
+    run('wall.west.south', [W.west.x, W.west.gate[1]], [W.west.x, W.west.z1 + W.t / 2]);
+    run('wall.south.west', [W.south.x0, W.south.z], [W.south.gate[0], W.south.z]);
+    run('wall.south.east', [W.south.gate[1], W.south.z], [W.south.x1, W.south.z]);
     for (const [x, z, n] of [[W.west.x, W.west.gate[0], 'west-gate.north'], [W.west.x, W.west.gate[1], 'west-gate.south'], [W.south.gate[0], W.south.z, 'south-gate.west'], [W.south.gate[1], W.south.z, 'south-gate.east']]) {
         P.push(block(`wall.pillar.${n}`, [x, -0.3, z], [0.7, 1.9, 0.7], 0, opt()));
     }
@@ -357,7 +363,7 @@ function well(x, z, opt) {
         const q = [[x + Math.cos(a0) * ro, z + Math.sin(a0) * ro], [x + Math.cos(a1) * ro, z + Math.sin(a1) * ro], [x + Math.cos(a1) * ri, z + Math.sin(a1) * ri], [x + Math.cos(a0) * ri, z + Math.sin(a0) * ri]];
         P.push(prism(`square.well.wall.${String(i + 1).padStart(2, '0')}`, q, 0, 0.8, opt({ tag: 'wall', colour: C.stone })));
     }
-    P.push(cyl('square.well.keep-out', x, z, 0.5, 0.8, 2.4, opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn }), { sides: 12 }));
+    P.push(cyl('square.well.keep-out', x, z, 0.5, 0.8, 6.0, opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn }), { sides: 12 }));
     P.push(cyl('square.well.water', x, z, 0.48, -0.6, -0.55, opt({ col: null, tag: 'decor', colour: C.water }), { sides: 16 }));
     for (const dx of [-0.62, 0.62]) P.push(box(`square.well.post.${dx > 0 ? 'east' : 'west'}`, [x + dx - 0.06, 0.8, z - 0.06], [x + dx + 0.06, 2.3, z + 0.06], opt({ tag: 'thin', group: 'thin', colour: C.woodDark })));
     P.push(hull('square.well.roof', [[x - 0.9, 2.2, z - 0.7], [x + 0.9, 2.2, z - 0.7], [x - 0.9, 2.2, z + 0.7], [x + 0.9, 2.2, z + 0.7], [x - 0.9, 2.75, z], [x + 0.9, 2.75, z]], opt({ col: null, tag: 'decor', colour: C.roof })));
@@ -420,7 +426,7 @@ export function mapRoomParts() {
 // storeys). Doors shut, windows lit. Where each stands: the town map's eight, Bea's house behind her stall, and more
 // over the west and south (at least twenty, the passed island words); each faces its nearest way (choice).
 export const HOUSES = [
-    { id: 'house.01', kind: 'D', x: -64, z: -4.0, door: 0, note: "Bea's house: her stall is built against its front" },
+    { id: 'house.01', kind: 'D', x: -64, z: -4.0, door: 0, doorOff: 2.9, note: "Bea's house: her stall is built against its front, its door beside the stall" },
     { id: 'house.02', kind: 'B', x: -54, z: -9.5, door: 0 },
     { id: 'house.03', kind: 'A', x: -45.5, z: -8.5, door: 0 },
     { id: 'house.04', kind: 'A', x: -45, z: -20, door: 90 },
@@ -468,8 +474,9 @@ export function houseParts() {
         P.push(movePart(part(`${H.id}.body`, boxFaces([-hw, -0.3, -hd], [hw, K.eaves, hd]), opt({ tag: 'wall', colour: H.kind === 'A' ? C.stone : C.plaster })), f));
         const roofPts = [[-hw - 0.4, K.eaves, -hd - 0.4], [hw + 0.4, K.eaves, -hd - 0.4], [-hw - 0.4, K.eaves, hd + 0.4], [hw + 0.4, K.eaves, hd + 0.4], [-hw - 0.4, K.ridge, 0], [hw + 0.4, K.ridge, 0]];
         P.push(movePart(hull(`${H.id}.roof`, roofPts, opt({ col: null, tag: 'decor', colour: C.roof })), f));
-        P.push(movePart(part(`${H.id}.door`, boxFaces([-0.5, 0, hd - 0.02], [0.5, 2.1, hd + 0.06]), opt({ col: null, tag: 'decor', colour: C.woodDark })), f));
-        for (const wx of [-hw + 1.2, hw - 1.6]) P.push(movePart(part(`${H.id}.window.${wx < 0 ? 'left' : 'right'}`, boxFaces([wx, 1.1, hd - 0.02], [wx + 0.6, 1.8, hd + 0.05]), opt({ col: null, tag: 'decor', colour: C.window })), f));
+        const dOff = H.doorOff ?? 0;
+        P.push(movePart(part(`${H.id}.door`, boxFaces([dOff - 0.5, 0, hd - 0.02], [dOff + 0.5, 2.1, hd + 0.06]), opt({ col: null, tag: 'decor', colour: C.woodDark })), f));
+        for (const wx of [-hw + 1.2, hw - 1.6].filter((wx2) => Math.abs(wx2 + 0.3 - dOff) > 0.9)) P.push(movePart(part(`${H.id}.window.${wx < 0 ? 'left' : 'right'}`, boxFaces([wx, 1.1, hd - 0.02], [wx + 0.6, 1.8, hd + 0.05]), opt({ col: null, tag: 'decor', colour: C.window })), f));
         if (H.kind !== 'A') for (const wx of [-hw + 1.0, hw - 1.8]) P.push(movePart(part(`${H.id}.window.up-${wx < 0 ? 'left' : 'right'}`, boxFaces([wx, 3.4, hd - 0.02], [wx + 0.8, 4.4, hd + 0.05]), opt({ col: null, tag: 'decor', colour: C.window })), f));
         P.push(movePart(part(`${H.id}.chimney`, boxFaces([hw - 1.4, K.eaves, -0.4], [hw - 0.7, K.ridge + 0.8, 0.3]), opt({ col: null, tag: 'decor', colour: C.stoneDark })), f));
     }
@@ -480,7 +487,8 @@ export function houseDoor(H) {
     const K = HOUSE_KINDS[H.kind];
     const d = H.kind === 'C' ? K.r : K.d / 2;
     const f = tf({ pos: [H.x, 0, H.z], yaw: H.door });
-    return { door: f([0, 0, d]), front: f([0, 0, d + 1.2]), yaw: H.door + 180 };
+    const o = H.doorOff ?? 0;
+    return { door: f([o, 0, d]), front: f([o, 0, d + 1.2]), yaw: H.door + 180 };
 }
 
 // ------------------------------------------------------------------------------------------------ the windmill
@@ -533,7 +541,7 @@ export function millParts() {
     P.push(cyl('mill.spring.basin', sx, sz, S.r + 0.25, rim - 0.8, rim, opt({ tag: 'wall', colour: C.stone }), { sides: 20 }));
     P.push(cyl('mill.spring.rim', sx, sz, S.r + 0.3, rim, rim + 0.05, opt({ col: null, tag: 'decor', colour: C.brass }), { sides: 20 }));
     P.push(cyl('mill.spring.water', sx, sz, S.r - 0.05, rim - 0.12, rim - 0.08, opt({ col: null, tag: 'decor', colour: C.spring, opacity: 0.9 }), { sides: 20 }));
-    P.push(cyl('mill.spring.keep-out', sx, sz, S.r + 0.3, rim, rim + 2.2, opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn }), { sides: 12 }));
+    P.push(cyl('mill.spring.keep-out', sx, sz, S.r + 0.3, rim, rim + 6.0, opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn }), { sides: 12 }));
     // the flume from the basin's notch to the wheel's top, on a trestle
     const fz0 = sz + S.r + 0.2, fz1 = wz - 0.4;
     P.push(box('mill.flume', [wx - 0.35, rim - 0.1, fz0], [wx + 0.35, rim + 0.35, fz1 + 0.6], opt({ col: null, tag: 'decor', colour: C.wood })));
@@ -600,7 +608,7 @@ export function channelParts() {
             P.push(hull(`water.kerb.${name}.${k}`, pts3, opt({ tag: 'wall', colour: C.stone })));
         }
         const ko = quad(-hw, hw);
-        P.push(hull(`water.keep-out.${k}`, [...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) - 0.25, z]), ...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) + 2.2, z])], opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn })));
+        P.push(hull(`water.keep-out.${k}`, [...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) - 0.25, z]), ...ko.map(([x, z], j) => [x, (j === 0 || j === 3 ? ya : yb) + 6.0, z])], opt({ draw: false, tag: 'keep-out', group: 'thin', colour: C.keepIn })));
     }
     // the long fall: from the rim down past the island's point, into the clouds (drawn only)
     const [lx, lz] = pts[pts.length - 1], [px, pz] = pts[pts.length - 2];

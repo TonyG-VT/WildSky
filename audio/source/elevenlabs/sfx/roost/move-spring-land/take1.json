@@ -1,0 +1,15 @@
+{
+ "id": "move-spring-land",
+ "take": 1,
+ "round": "r2",
+ "prompt": "One soft dull thud of a padded brass foot on packed earth, with a brief muted wobble of a stiff steel coil spring that dies at once. Close, quiet, outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 0.8,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 153678,
+ "character_cost": "10",
+ "made": "2026-12-06 23:26:01 EST",
+ "note": ""
+}

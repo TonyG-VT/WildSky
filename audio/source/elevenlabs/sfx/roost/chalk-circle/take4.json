@@ -1,0 +1,15 @@
+{
+ "id": "chalk-circle",
+ "take": 4,
+ "round": "r1",
+ "prompt": "A stick of chalk draws one quick round circle on a slate chalkboard in a single smooth curving stroke: a soft dry scrape that follows the curve. Close, quiet, outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 1.2,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 230478,
+ "character_cost": "14",
+ "made": "2026-12-06 23:09:06 EST",
+ "note": ""
+}

@@ -1,0 +1,15 @@
+{
+ "id": "help-chime",
+ "take": 9,
+ "round": "r1",
+ "prompt": "Tiny glass beads trickle softly over the rim of a thin glass bowl: a delicate airy sparkle that swells and fades. Close, very quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 1.5,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 284238,
+ "character_cost": "18",
+ "made": "2026-12-06 23:09:24 EST",
+ "note": ""
+}

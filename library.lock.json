@@ -1,6 +1,106 @@
 {
   "format": "nerdy-library-lock/1",
   "entries": {
+    "aw-bakery": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Walkable stone bakery with yard and trellis wing (Aetherwild game file)",
+      "record_sha256": "bd35d4a86a6b85bba270ef271f5ea0f36b09822d0ecbceda0c2cfb048a1e6c96",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.726Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-bakery/bakery.glb",
+          "role": "game-ready",
+          "bytes": 14208036,
+          "sha256": "772cfbafb6195c1ee2e907ca6513d76f1c448074449faf997f9ee45975777f5f",
+          "from": "studio:aetherwild/art/3d/m1/props/bakery/bakery.glb"
+        }
+      ]
+    },
+    "aw-barrel": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Open oak barrel with iron hoops and a rope loop (Aetherwild game file)",
+      "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:03.040Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-barrel/barrel.glb",
+          "role": "game-ready",
+          "bytes": 7499744,
+          "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+          "from": "studio:aetherwild/art/3d/m1/props/barrel/barrel.glb"
+        }
+      ]
+    },
+    "aw-chalk-board": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Chalk board on a post with a chalk tray and tin bucket (Aetherwild game file)",
+      "record_sha256": "05725a9f9f8125cc09182f28fb3541365a3923ea3713e535294d33eab9665c59",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.566Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-chalk-board/chalk-board.glb",
+          "role": "game-ready",
+          "bytes": 8594656,
+          "sha256": "ee71e393e4688bcda3957f052be4b67f2a400ebfd6b8e62788b35b628533bbec",
+          "from": "studio:aetherwild/art/3d/m1/props/chalk-board/chalk-board.glb"
+        }
+      ]
+    },
+    "aw-dock": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wooden dock with a crane, lamp post and mooring posts (Aetherwild game file)",
+      "record_sha256": "64c386e893bfb6987aacfea272fda79d9509256d9f50e76154c3e49f39dd99a4",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:03.188Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-dock/dock.glb",
+          "role": "game-ready",
+          "bytes": 10832832,
+          "sha256": "30fab4ae0548f01e638ef19ac8cded7b28219c6cb2e0f2ad0cb4f3b4f950fd75",
+          "from": "studio:aetherwild/art/3d/m1/props/dock/dock.glb"
+        }
+      ]
+    },
     "aw-env-sky": {
       "version": "1.0.0",
       "kind": "material",
@@ -30,6 +130,681 @@
           "bytes": 1524372,
           "sha256": "8cd4dc61d763806d8b84826366dda58c214d10d98a1efbc4afd76ed8f37d7c80",
           "from": "studio:aetherwild/art/3d/m1/env/day-sky.hdr"
+        }
+      ]
+    },
+    "aw-gearling-boing": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Boing Gearling: red wind-up bean on a brass spring (Aetherwild game file)",
+      "record_sha256": "8623c553fe2465d28797ca23526b8e17329367d56ceb4b67299222e9a5536fd7",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.226Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-boing/boing.glb",
+          "role": "game-ready",
+          "bytes": 5463532,
+          "sha256": "01981860d34a0de8cde59f9aea9a3221d6b0ec5c5822cc850426845d6049faa3",
+          "from": "studio:aetherwild/art/3d/m1/characters/boing.glb"
+        }
+      ]
+    },
+    "aw-gearling-champ": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Champ Gearling: brown wind-up rocking pony (Aetherwild game file)",
+      "record_sha256": "177e498f74ec7b07ace058a4e82a157782791a8b034bdd16841e25c807b466b5",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.074Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-champ/champ.glb",
+          "role": "game-ready",
+          "bytes": 10469976,
+          "sha256": "b61c16a007f8d7cb7ce4198fc90df28f40061134e9ab729dce268a739f2c98d4",
+          "from": "studio:aetherwild/art/3d/m1/characters/champ.glb"
+        }
+      ]
+    },
+    "aw-gearling-cubby": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Cubby Gearling: green block on two stone wheels (Aetherwild game file)",
+      "record_sha256": "9a053ac09d0ac187afc1a9154521056528efa2941d7087a856de11046491ab91",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:00.787Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-cubby/cubby.glb",
+          "role": "game-ready",
+          "bytes": 3831052,
+          "sha256": "85a7a3b946db235318df0b9cc4f0d4740ad4dff0972499c97f07c6c9e0718173",
+          "from": "studio:aetherwild/art/3d/m1/characters/cubby.glb"
+        }
+      ]
+    },
+    "aw-gearling-dandy": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Dandy Gearling: yellow umbrella cap on a pale wooden stem (Aetherwild game file)",
+      "record_sha256": "315623e0ab4ca73014c0011109c25ed1f135cb4d16bca67648d1b7673d1e4ed2",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.367Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-dandy/dandy.glb",
+          "role": "game-ready",
+          "bytes": 5721816,
+          "sha256": "1ea6425627b4454e8253f6ac34ec5f5d745e746b92d599d7c2a3083b7be88e40",
+          "from": "studio:aetherwild/art/3d/m1/characters/dandy.glb"
+        }
+      ]
+    },
+    "aw-gearling-hike": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Hike Gearling: pewter canister on three long legs (Aetherwild game file)",
+      "record_sha256": "938ac671691c054da281a355e46c5934d7836b63c830c749499ade4b4f2e8046",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.962Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-hike/hike.glb",
+          "role": "game-ready",
+          "bytes": 4210016,
+          "sha256": "c4db84e92b5ce217294fe9a848cab46f81c45349bfd8f2fd3f4110542b7d935c",
+          "from": "studio:aetherwild/art/3d/m1/characters/hike.glb"
+        }
+      ]
+    },
+    "aw-gearling-nugget": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Nugget Gearling: rose-pink knitted egg with a brass face (Aetherwild game file)",
+      "record_sha256": "e0d0b1cb3ef60ee598d244b37957e0bb2ca41378b3920b43e6b5a352df0645d5",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.509Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-nugget/nugget.glb",
+          "role": "game-ready",
+          "bytes": 5417316,
+          "sha256": "d3a5683a781f72544f5cccae7e264c49aaeecb501f7c4e81b4105e481f608edc",
+          "from": "studio:aetherwild/art/3d/m1/characters/nugget.glb"
+        }
+      ]
+    },
+    "aw-gearling-tock": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Tock Gearling: lavender wooden metronome on one wheel (Aetherwild game file)",
+      "record_sha256": "591e408c8b4a9d44ac32200f2af07fe9e03760897508ad04b6cf0ac8cd19706f",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.111Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-tock/tock.glb",
+          "role": "game-ready",
+          "bytes": 4246344,
+          "sha256": "72cc4833c8712e86d7ad9bace27d8e6decc7426747e93ba828d4aab2dfe0e23b",
+          "from": "studio:aetherwild/art/3d/m1/characters/tock.glb"
+        }
+      ]
+    },
+    "aw-gearling-wag": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wag Gearling: sky-blue tin puppy with floppy ears (Aetherwild game file)",
+      "record_sha256": "04042b028392d197b2a2b365f2792afbe591c13964d84b8f1d92abf5e86d1ecb",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.805Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-wag/wag.glb",
+          "role": "game-ready",
+          "bytes": 4600296,
+          "sha256": "da3a01f962e89c59fa3f62fde3b5e7c6169f81d0fa844aac05ede33e87541147",
+          "from": "studio:aetherwild/art/3d/m1/characters/wag.glb"
+        }
+      ]
+    },
+    "aw-gearling-yawn": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Yawn Gearling: copper kettle in a knitted nightcap (Aetherwild game file)",
+      "record_sha256": "9e87417b1ccc3d8028f01c7cc3e67c36ad17810f608adabbee3e65db0f97e411",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:00.930Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-yawn/yawn.glb",
+          "role": "game-ready",
+          "bytes": 3874964,
+          "sha256": "091b441628c37b074c9151e883376eb86d377cea415f697eb0cc6a9facdcb27b",
+          "from": "studio:aetherwild/art/3d/m1/characters/yawn.glb"
+        }
+      ]
+    },
+    "aw-gearling-zoom": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Zoom Gearling: little wooden sailboat on wheels (Aetherwild game file)",
+      "record_sha256": "d884ea3340d88133d3b46d2b2fe6e3f2d0a66f6f5b6dbb3cd48c5b02e4c468bf",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:01.658Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-gearling-zoom/zoom.glb",
+          "role": "game-ready",
+          "bytes": 5030660,
+          "sha256": "a75594d6dc3dc448b2ec371270b6e630894d91c210a7546d542c35bad0961e51",
+          "from": "studio:aetherwild/art/3d/m1/characters/zoom.glb"
+        }
+      ]
+    },
+    "aw-perch": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Square wooden perch pad on a brass plate (Aetherwild game file)",
+      "record_sha256": "e4518859483d6ecda2c9671ad0fb1c31e4a87d849a0512159c0aa26864495dd5",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.410Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-perch/perch.glb",
+          "role": "game-ready",
+          "bytes": 8396060,
+          "sha256": "9f5b1a138b50ffd85754a26797f4ef89a75fb28242dc3cd725bfb75e04310de8",
+          "from": "studio:aetherwild/art/3d/m1/props/perch/perch.glb"
+        }
+      ]
+    },
+    "aw-roost-frame": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Wooden roost frame with ten perch spots (Aetherwild game file)",
+      "record_sha256": "c68c7d6267b8b30fe501f42f6490fd3fc26ed42409c05efcba13c5eb275b3536",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.255Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-roost-frame/roost-frame.glb",
+          "role": "game-ready",
+          "bytes": 8259152,
+          "sha256": "37d1bb181bd37b060f8b41be8cb1c4b593d17dec9dacc118553bb7cc78645d90",
+          "from": "studio:aetherwild/art/3d/m1/props/roost-frame/roost-frame.glb"
+        }
+      ]
+    },
+    "aw-skywright": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "The Skywright: rigged child-sized cartoon figure in a blue hooded jacket and scarf (Aetherwild game file)",
+      "record_sha256": "b06214ea5fce4c852578592ebbf58ea9eceec4f0508226d03b875ce68db8d42c",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:00.433Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-skywright/skywright.glb",
+          "role": "game-ready",
+          "bytes": 42680044,
+          "sha256": "6ddb0045c3197c02e7d21bf02f3164eb4f2111c58260265ab247d1bee18cc591",
+          "from": "studio:aetherwild/art/3d/m1/characters/skywright.glb"
+        }
+      ]
+    },
+    "aw-sound-gearlings-boing-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Jaw-harp spring boing, the Boing Gearling's chirp (Aetherwild)",
+      "record_sha256": "79774bb366dfed02f78efb8a7b0d8c9464a79c63017430b5479412b4a1be99c2",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.231Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/boing-chirp.wav",
+          "role": "game-ready",
+          "bytes": 96044,
+          "sha256": "d64f2580979154c0c0a16a37a22074bcc5fd36a511f4536c7afd24d85e5b0464",
+          "from": "studio:aetherwild/audio/game/gearlings/boing-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-champ-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Creaky wooden whinny with rocker clops, the Champ Gearling's chirp (Aetherwild)",
+      "record_sha256": "2ecd4f284654cff8b178e11fdaa1d701a080f39925f1c27235b9e85fb5f941c1",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.377Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/champ-chirp.wav",
+          "role": "game-ready",
+          "bytes": 144044,
+          "sha256": "eeb20110539ae83eab759ba1a4cb525b7227a16c80c83d13d76854c58d47b74a",
+          "from": "studio:aetherwild/audio/game/gearlings/champ-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-cubby-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Ratchet clicks and a wooden clack, the Cubby Gearling's chirp (Aetherwild)",
+      "record_sha256": "d4bfc24bb2dd763693d787adcb903265c367f5226882f22c61edc1ab43c98c3e",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.520Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/cubby-chirp.wav",
+          "role": "game-ready",
+          "bytes": 67244,
+          "sha256": "e307884bf2ddc48dcea9b0a0c80a2b2d19bc2768f5523a0c6dc55a231154db01",
+          "from": "studio:aetherwild/audio/game/gearlings/cubby-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-dandy-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Umbrella whoomp and a dreamy sigh, the Dandy Gearling's chirp (Aetherwild)",
+      "record_sha256": "47bf2100f5383a51a9a8454de8ce74426f46bed21d104cbd033b09fb00808cbf",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.666Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/dandy-chirp.wav",
+          "role": "game-ready",
+          "bytes": 86444,
+          "sha256": "c714744259bf68ee475b93fb564e2de433248827a14145399caa7f7e08cd9eaf",
+          "from": "studio:aetherwild/audio/game/gearlings/dandy-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-hike-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Creaky hinge 'huh?' and two soft footsteps, the Hike Gearling's chirp (Aetherwild)",
+      "record_sha256": "3853db44a1c1c8ac96e7eec15928d999281b0719f3de8f607887e4ec1a5b3058",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.809Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/hike-chirp.wav",
+          "role": "game-ready",
+          "bytes": 134444,
+          "sha256": "53b05549f017543b97b61fc9426cd6bcffc1254d1ac39ef7e16e79302746ff5b",
+          "from": "studio:aetherwild/audio/game/gearlings/hike-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-nugget-boom": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Hollow boom inside a wooden barrel, the Nugget Gearling's boom (Aetherwild)",
+      "record_sha256": "88274b4d1be77a1d509382b158c8d48bc8e55d273baea32c885f4f7472360814",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:10.960Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/nugget-boom.wav",
+          "role": "game-ready",
+          "bytes": 115244,
+          "sha256": "92d39cc02cf4c7e7c05225fcccae52dd92818bfc82fd1f970a58427724431854",
+          "from": "studio:aetherwild/audio/game/gearlings/nugget-boom.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-nugget-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Hollow jug pop and a tiny giggle, the Nugget Gearling's chirp (Aetherwild)",
+      "record_sha256": "95c1f200360868f50816366cb97c63639d42ac8c14e4314d1389224370d9f31f",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.104Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/nugget-chirp.wav",
+          "role": "game-ready",
+          "bytes": 96044,
+          "sha256": "6c14c4f78803e8e134f0f48690f7de80da0011c67de606d9ae44ae05bcd4b52f",
+          "from": "studio:aetherwild/audio/game/gearlings/nugget-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-tock-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Wooden tik-tok and a hollow tonk, the Tock Gearling's chirp (Aetherwild)",
+      "record_sha256": "533f581453eff7c8265df1e39b3a4b4ec744625bcf6559c7c66c2108f40cd365",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.250Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/tock-chirp.wav",
+          "role": "game-ready",
+          "bytes": 67244,
+          "sha256": "d4101a78825b9ff75703fe3f6b9d51676000733ba587a81bea8df7ec1b13376a",
+          "from": "studio:aetherwild/audio/game/gearlings/tock-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-wag-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Two soft puffy woofs, the Wag Gearling's chirp (Aetherwild)",
+      "record_sha256": "24df3160ef6ab4a0ad6a47c41a97167397e1a70b10fbbdf7093326a53f4f5fef",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.392Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/wag-chirp.wav",
+          "role": "game-ready",
+          "bytes": 67244,
+          "sha256": "d70900424663e403c9e7e7a542e07be0c17df932facb0bc7abd0c99b0b8a4b87",
+          "from": "studio:aetherwild/audio/game/gearlings/wag-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-yawn-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Small sleepy yawn, the Yawn Gearling's chirp (Aetherwild)",
+      "record_sha256": "26bb01d6d45a2f701885f7e723f7aada6b259598b3c9ef6ebd535cf77f2b87b3",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.530Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/yawn-chirp.wav",
+          "role": "game-ready",
+          "bytes": 86444,
+          "sha256": "ac507b9e204c26b482266ddb4921c929583f5b371ff4dda426cf74e08a8fc9a8",
+          "from": "studio:aetherwild/audio/game/gearlings/yawn-chirp.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-yawn-snore": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Soft purr-and-puff snore, the Yawn Gearling's snore (Aetherwild)",
+      "record_sha256": "1878d5a830508076fa15a069ca5bbcad6de75b95bba1e0cbd27f9963938e3c47",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.670Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/yawn-snore.wav",
+          "role": "game-ready",
+          "bytes": 163244,
+          "sha256": "b0f3b9044add0dbc088b1d3a754b5d815d8666816fa60fc1fa161b4665814e2e",
+          "from": "studio:aetherwild/audio/game/gearlings/yawn-snore.wav"
+        }
+      ]
+    },
+    "aw-sound-gearlings-zoom-chirp": {
+      "version": "1.0.1",
+      "kind": "sound",
+      "title": "Sail snap and a creaky pulley squeak, the Zoom Gearling's chirp (Aetherwild)",
+      "record_sha256": "3de0971f6d55e6a1734eec35f9dc11a32dfaa92a4d7b465df80772afe61031b3",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:11.809Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "yes",
+        "public": "no",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "audio/game/gearlings/zoom-chirp.wav",
+          "role": "game-ready",
+          "bytes": 67244,
+          "sha256": "6f4fb22c859ee8f760d4895474af7b5de68c1acf0f8cf5032c324394d5769df4",
+          "from": "studio:aetherwild/audio/game/gearlings/zoom-chirp.wav"
+        }
+      ]
+    },
+    "aw-tassel": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Tassel: rope-wrapped bead creature with big eyes and a long yarn tail (Aetherwild game file)",
+      "record_sha256": "dc3d15cad1213d3b30fec090b1c3654275aec37a40daac52374ce90ed46f756e",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:00.640Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-tassel/tassel.glb",
+          "role": "game-ready",
+          "bytes": 9444280,
+          "sha256": "1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72",
+          "from": "studio:aetherwild/art/3d/m1/characters/tassel.glb"
+        }
+      ]
+    },
+    "aw-trellis": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Brass-rung trellis ladder, 4.3 m tall (Aetherwild game file)",
+      "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
+      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_dirty": true,
+      "used_at": "2026-12-07T06:56:02.887Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "art/3d/lib/aw-trellis/trellis.glb",
+          "role": "game-ready",
+          "bytes": 3317584,
+          "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09",
+          "from": "studio:aetherwild/art/3d/m1/props/trellis/trellis.glb"
         }
       ]
     },

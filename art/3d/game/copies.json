@@ -1,0 +1,216 @@
+{
+  "about": "Made by tools/game/copy-a-models.mjs: textures over 2048 px scaled to 2048, nothing else changed.",
+  "cap_px": 2048,
+  "files": [
+    {
+      "id": "aw-bakery",
+      "file": "art/3d/game/bakery.glb",
+      "from": "art/3d/lib/aw-bakery/bakery.glb",
+      "images": 32,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 14208036
+    },
+    {
+      "id": "aw-barrel",
+      "file": "art/3d/game/barrel.glb",
+      "from": "art/3d/lib/aw-barrel/barrel.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 2048,
+      "largest_after": 2048,
+      "bytes": 7499744
+    },
+    {
+      "id": "aw-chalk-board",
+      "file": "art/3d/game/chalk-board.glb",
+      "from": "art/3d/lib/aw-chalk-board/chalk-board.glb",
+      "images": 6,
+      "scaled": 0,
+      "largest_before": 2048,
+      "largest_after": 2048,
+      "bytes": 8594656
+    },
+    {
+      "id": "aw-dock",
+      "file": "art/3d/game/dock.glb",
+      "from": "art/3d/lib/aw-dock/dock.glb",
+      "images": 7,
+      "scaled": 0,
+      "largest_before": 2048,
+      "largest_after": 2048,
+      "bytes": 10832832
+    },
+    {
+      "id": "aw-gearling-boing",
+      "file": "art/3d/game/boing.glb",
+      "from": "art/3d/lib/aw-gearling-boing/boing.glb",
+      "images": 7,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 5463532
+    },
+    {
+      "id": "aw-gearling-champ",
+      "file": "art/3d/game/champ.glb",
+      "from": "art/3d/lib/aw-gearling-champ/champ.glb",
+      "images": 9,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 10469976
+    },
+    {
+      "id": "aw-gearling-cubby",
+      "file": "art/3d/game/cubby.glb",
+      "from": "art/3d/lib/aw-gearling-cubby/cubby.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 3831052
+    },
+    {
+      "id": "aw-gearling-dandy",
+      "file": "art/3d/game/dandy.glb",
+      "from": "art/3d/lib/aw-gearling-dandy/dandy.glb",
+      "images": 5,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 5721816
+    },
+    {
+      "id": "aw-gearling-hike",
+      "file": "art/3d/game/hike.glb",
+      "from": "art/3d/lib/aw-gearling-hike/hike.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 4210016
+    },
+    {
+      "id": "aw-gearling-nugget",
+      "file": "art/3d/game/nugget.glb",
+      "from": "art/3d/lib/aw-gearling-nugget/nugget.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 5417316
+    },
+    {
+      "id": "aw-gearling-tock",
+      "file": "art/3d/game/tock.glb",
+      "from": "art/3d/lib/aw-gearling-tock/tock.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 4246344
+    },
+    {
+      "id": "aw-gearling-wag",
+      "file": "art/3d/game/wag.glb",
+      "from": "art/3d/lib/aw-gearling-wag/wag.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 4600296
+    },
+    {
+      "id": "aw-gearling-yawn",
+      "file": "art/3d/game/yawn.glb",
+      "from": "art/3d/lib/aw-gearling-yawn/yawn.glb",
+      "images": 4,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 3874964
+    },
+    {
+      "id": "aw-gearling-zoom",
+      "file": "art/3d/game/zoom.glb",
+      "from": "art/3d/lib/aw-gearling-zoom/zoom.glb",
+      "images": 5,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 5030660
+    },
+    {
+      "id": "aw-perch",
+      "file": "art/3d/game/perch.glb",
+      "from": "art/3d/lib/aw-perch/perch.glb",
+      "images": 6,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 8396060
+    },
+    {
+      "id": "aw-roost-frame",
+      "file": "art/3d/game/roost-frame.glb",
+      "from": "art/3d/lib/aw-roost-frame/roost-frame.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 2048,
+      "largest_after": 2048,
+      "bytes": 8259152
+    },
+    {
+      "id": "aw-skywright",
+      "file": "art/3d/game/skywright.glb",
+      "from": "art/3d/lib/aw-skywright/skywright.glb",
+      "images": 3,
+      "scaled": 3,
+      "largest_before": 8192,
+      "largest_after": 2048,
+      "bytes": 13514756
+    },
+    {
+      "id": "aw-tassel",
+      "file": "art/3d/game/tassel.glb",
+      "from": "art/3d/lib/aw-tassel/tassel.glb",
+      "images": 4,
+      "scaled": 0,
+      "largest_before": 2048,
+      "largest_after": 2048,
+      "bytes": 9444280
+    },
+    {
+      "id": "aw-trellis",
+      "file": "art/3d/game/trellis.glb",
+      "from": "art/3d/lib/aw-trellis/trellis.glb",
+      "images": 3,
+      "scaled": 0,
+      "largest_before": 1024,
+      "largest_after": 1024,
+      "bytes": 3317584
+    },
+    {
+      "id": "standin-rafi",
+      "file": "art/3d/game/rafi.glb",
+      "from": "art/3d/standins/rafi/rafi.glb",
+      "images": 3,
+      "scaled": 3,
+      "largest_before": 8192,
+      "largest_after": 2048,
+      "bytes": 15349452
+    },
+    {
+      "id": "standin-chalk-stick",
+      "file": "art/3d/game/chalk-stick.glb",
+      "from": "art/3d/standins/chalk-stick/chalk-stick.glb",
+      "images": 0,
+      "scaled": 0,
+      "largest_before": 0,
+      "largest_after": 0,
+      "bytes": 7736
+    }
+  ]
+}

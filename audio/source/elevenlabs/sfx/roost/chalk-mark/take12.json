@@ -1,0 +1,15 @@
+{
+ "id": "chalk-mark",
+ "take": 12,
+ "round": "r2",
+ "prompt": "Single short stroke of chalk on a slate chalkboard, soft and quick, dry gritty scrape, close, quiet outdoors.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 0.6,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 115278,
+ "character_cost": "7",
+ "made": "2026-12-06 23:25:58 EST",
+ "note": "round 1 take 5's prompt (heard as the best mark), shorter and softer"
+}

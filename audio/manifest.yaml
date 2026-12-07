@@ -83,3 +83,50 @@ sounds:
       takes 1 and 2 came from an earlier prompt and sound like a hum or a hollow howl (Gemini; take 2's
       spectrum has a hollow notch and no high air); take 4 is a smooth, broad airy hiss and ranked best
   # Every take and its prompt stay in audio/source/elevenlabs/sfx/wind/ (takes 3 to 5: the .prompt.txt files).
+
+  # roost-sounds: begin (made by tools/audio/roost/install.py; edit there, not here)
+  # Rafi's roost (lane roost-sounds, 2026-12-06): chalk on Rafi's board, a Gearling landing on its perch, each
+  # Gearling family's moving sound and Tassel's help offer. ElevenLabs sound effects (eleven_text_to_sound_v3,
+  # wav_48000); every take, its prompt and its blind rounds are in audio/source/elevenlabs/sfx/roost/<take>/
+  # (take<N>.json) and audio/game/roost/finish-record.json (which take, every edit, the gain and why). Finished by
+  # tools/audio/roost/finish_roost.py: mono, cut to the moment, the voices-and-sounds skill's levels (one-shots
+  # -18 LUFS momentary or the -1.5 dBTP cap, loops -23 LUFS integrated), each family evened to its median.
+  # When and how loud each plays: audio/game/roost/cues.json (tools/audio/roost/cue_table.py).
+  - {id: chalk.canvas.01, file: audio/game/roost/chalk/canvas-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-canvas/take1.wav}
+  - {id: chalk.circle.01, file: audio/game/roost/chalk/circle-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-circle/take4.wav}
+  - {id: chalk.cross.01, file: audio/game/roost/chalk/cross-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-mark/take8.wav}
+  - {id: chalk.mark.01, file: audio/game/roost/chalk/mark-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-mark/take10.wav}
+  - {id: chalk.mark.02, file: audio/game/roost/chalk/mark-02.wav, from: audio/source/elevenlabs/sfx/roost/chalk-mark/take8.wav}
+  - {id: chalk.mark.03, file: audio/game/roost/chalk/mark-03.wav, from: audio/source/elevenlabs/sfx/roost/chalk-mark/take7.wav}
+  - {id: chalk.mark.04, file: audio/game/roost/chalk/mark-04.wav, from: audio/source/elevenlabs/sfx/roost/chalk-mark/take12.wav}
+  - {id: chalk.number.01, file: audio/game/roost/chalk/number-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-number/take5.wav}
+  - {id: chalk.number.02, file: audio/game/roost/chalk/number-02.wav, from: audio/source/elevenlabs/sfx/roost/chalk-number/take1.wav}
+  - {id: chalk.number.03, file: audio/game/roost/chalk/number-03.wav, from: audio/source/elevenlabs/sfx/roost/chalk-number/take2.wav}
+  - {id: chalk.rub.01, file: audio/game/roost/chalk/rub-01.wav, from: audio/source/elevenlabs/sfx/roost/chalk-rub/take4.wav}
+  - {id: gearling.rock.01, file: audio/game/roost/gearling/rock-01.wav, from: audio/source/elevenlabs/sfx/roost/move-rock/take6.wav}
+  - {id: gearling.rock.02, file: audio/game/roost/gearling/rock-02.wav, from: audio/source/elevenlabs/sfx/roost/move-rock/take8.wav}
+  - {id: gearling.rock.03, file: audio/game/roost/gearling/rock-03.wav, from: audio/source/elevenlabs/sfx/roost/move-rock/take8.wav}
+  - {id: gearling.rock.04, file: audio/game/roost/gearling/rock-04.wav, from: audio/source/elevenlabs/sfx/roost/move-rock/take2.wav}
+  - {id: gearling.rock.05, file: audio/game/roost/gearling/rock-05.wav, from: audio/source/elevenlabs/sfx/roost/move-rock/take8.wav}
+  - {id: gearling.shuffle.loop, file: audio/game/roost/gearling/shuffle-loop.wav, from: audio/source/elevenlabs/sfx/roost/move-shuffle/take7.wav}
+  - {id: gearling.spring.01, file: audio/game/roost/gearling/spring-01.wav, from: audio/source/elevenlabs/sfx/roost/move-spring-land/take1.wav}
+  - {id: gearling.spring.02, file: audio/game/roost/gearling/spring-02.wav, from: audio/source/elevenlabs/sfx/roost/move-spring-land/take2.wav}
+  - {id: gearling.spring.03, file: audio/game/roost/gearling/spring-03.wav, from: audio/source/elevenlabs/sfx/roost/move-spring-land/take3.wav}
+  - {id: gearling.spring.04, file: audio/game/roost/gearling/spring-04.wav, from: audio/source/elevenlabs/sfx/roost/move-spring/take10.wav}
+  - {id: gearling.spring.05, file: audio/game/roost/gearling/spring-05.wav, from: audio/source/elevenlabs/sfx/roost/move-spring/take10.wav}
+  - {id: gearling.spring.06, file: audio/game/roost/gearling/spring-06.wav, from: audio/source/elevenlabs/sfx/roost/move-spring/take11.wav}
+  - {id: gearling.step.01, file: audio/game/roost/gearling/step-01.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.02, file: audio/game/roost/gearling/step-02.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.03, file: audio/game/roost/gearling/step-03.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.04, file: audio/game/roost/gearling/step-04.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.05, file: audio/game/roost/gearling/step-05.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.06, file: audio/game/roost/gearling/step-06.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take12.wav}
+  - {id: gearling.step.07, file: audio/game/roost/gearling/step-07.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take13.wav}
+  - {id: gearling.step.08, file: audio/game/roost/gearling/step-08.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take13.wav}
+  - {id: gearling.step.09, file: audio/game/roost/gearling/step-09.wav, from: audio/source/elevenlabs/sfx/roost/move-legs/take13.wav}
+  - {id: help.offer.alt, file: audio/game/roost/help/offer-alt.wav, from: audio/source/elevenlabs/sfx/roost/help-chime/take9.wav}
+  - {id: help.offer, file: audio/game/roost/help/offer.wav, from: audio/source/elevenlabs/sfx/roost/help-chime/take10.wav}
+  - {id: perch.land.01, file: audio/game/roost/perch/land-01.wav, from: audio/source/elevenlabs/sfx/roost/perch-land/take8.wav}
+  - {id: perch.land.02, file: audio/game/roost/perch/land-02.wav, from: audio/source/elevenlabs/sfx/roost/perch-land/take18.wav}
+  - {id: perch.land.03, file: audio/game/roost/perch/land-03.wav, from: audio/source/elevenlabs/sfx/roost/perch-land/take20.wav}
+  # roost-sounds: end

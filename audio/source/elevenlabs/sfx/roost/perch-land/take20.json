@@ -1,0 +1,15 @@
+{
+ "id": "perch-land",
+ "take": 20,
+ "round": "r4",
+ "prompt": "Small wind-up toy landing on a thick wooden perch: a soft solid wooden thud, then a tiny mechanical rattle settling inside it. Close, quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 1.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 192078,
+ "character_cost": "12",
+ "made": "2026-12-06 23:51:31 EST",
+ "note": "the prompt and length behind round 1 take 8, the landing that passed every round"
+}

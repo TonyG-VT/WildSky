@@ -1,0 +1,15 @@
+{
+ "id": "move-shuffle",
+ "take": 7,
+ "round": "r2",
+ "prompt": "Small wind-up toy shuffling quickly on tiny feet over a dirt path: soft quick scuffs. Close, quiet.",
+ "model": "eleven_text_to_sound_v3",
+ "seconds": 3.0,
+ "loop": false,
+ "influence": 0.5,
+ "output_format": "wav_48000",
+ "bytes": 576078,
+ "character_cost": "36",
+ "made": "2026-12-06 23:26:04 EST",
+ "note": ""
+}

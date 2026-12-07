@@ -16,7 +16,7 @@ export const boards = [
   { group: 10, name: '10a-clock-tower-30m', short: 'The tower from the square', kind: 'concept',
     pic: path.join(T, 'picked', '10-clock-tower-30m.png'),
     title: 'Orin\'s clock tower, now 30 m tall', sub: 'The clock tower on the square, redrawn tall and slim: its clocks high up and stuck, Orin\'s workshop at its foot.',
-    picTitle: 'From the square', picSub: 'about four times as tall as the houses round it; the child at its foot is 1.25 m tall',
+    picTitle: 'From the square', picSub: 'about four times as tall as the houses round it; the tiny child by the cart at its foot is 1.25 m tall',
     forLine: 'The clock tower from outside, for the people who build it: now tall enough to rise over the whole town. Its door stays shut in this demo.',
     yourWords: ['But the clock "Tower" looks tiny / I mean it has the word tower in its name', 'Yes, make it 30 m'],
     planWords: ['Orin\'s clock tower stutters and can\'t strike', 'the clock tower (brass rungs, hands and bells)'],
@@ -28,7 +28,7 @@ export const boards = [
     title: 'Orin\'s clock tower, 30 m: from every side', sub: 'Flat views of the same tower with the 1.25 m child for size, its height beside two of the town\'s houses, and its parts close up, for the people who model it.',
     rows: [5, 5], rowsH: [0.64, 0.36],
     tiles: [
-      { file: CX('front.png'), t: 'From the front', sm: 'the child by the door', wt: 0.85 },
+      { file: CX('front.png'), t: 'From the front', sm: 'the child at the left, for size', wt: 0.85 },
       { file: CX('right_side.png'), t: 'The workshop side', sm: '', wt: 0.85 },
       { file: CX('back.png'), t: 'From behind', sm: '', wt: 0.85 },
       { file: CX('left_side.png'), t: 'The left side', sm: '', wt: 0.85 },

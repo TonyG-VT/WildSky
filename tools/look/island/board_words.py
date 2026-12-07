@@ -13,7 +13,7 @@ for f in sorted(glob.glob(os.path.join(out_dir, "work", "pages", "*.html"))):
     s = open(f).read()
     s = re.sub(r"<style.*?</style>", "", s, flags=re.S)
     s = re.sub(r"<img[^>]*>", "", s)
-    s = re.sub(r"<(br|small|/small|/div|/li|li|/p)[^>]*>", "\n", s)
+    s = re.sub(r"<(br|small|/small|/div|/li|li|/p|/b)[^>]*>", "\n", s)  # /b: the pass sheet's ask heading is a block
     s = re.sub(r"<[^>]+>", "", s)
     lines = [l.strip() for l in html.unescape(s).splitlines() if l.strip()]
     parts.append("## " + os.path.basename(f) + "\n\n" + "\n\n".join(lines) + "\n")

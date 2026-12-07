@@ -45,7 +45,7 @@ async function conceptBoard(b) {
   if (b.kept?.length) { // optional: what stays from pictures the user already passed
     h += head(rx, y, rw, 'Kept from the pictures you passed');
     h += para(rx, y + 90, rw, list(b.kept));
-    y += 90 + b.kept.reduce((s, k) => s + 46 * Math.ceil(k.length / 46) + 8, 0) + 60;
+    y += 90 + b.kept.reduce((s, k) => s + 46 * Math.ceil(k.length / 58) + 8, 0) + 60; // about 58 characters a line
   }
   if (b.calls?.length) {
     h += head(rx, y, rw, 'My suggestions');

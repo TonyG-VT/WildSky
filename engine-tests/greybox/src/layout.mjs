@@ -81,7 +81,10 @@ export function groundParts() {
         else poly = clipToRect(OUTLINE, x, z, x + cell, z + cell);
         if (poly.length < 3) continue;
         for (const [a, b, c] of earcut2(poly)) {
-            const P = [poly[a], poly[b], poly[c]].map(([px, pz]) => [px, groundHeight(px, pz), pz]);
+            const [pa, pb, pc] = [poly[a], poly[b], poly[c]];
+            // skip slivers the rim's clipping leaves (no area: no normal)
+            if (Math.abs((pb[0] - pa[0]) * (pc[1] - pa[1]) - (pb[1] - pa[1]) * (pc[0] - pa[0])) < 1e-7) continue;
+            const P = [pa, pb, pc].map(([px, pz]) => [px, groundHeight(px, pz), pz]);
             faces.push(upward(P));
         }
     }

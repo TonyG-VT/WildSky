@@ -120,8 +120,9 @@ export function ferryParts() {
     P.push(box('ferry.crate.2', [1.5, 0, 1.55], [2.1, 0.6, 2.15], opt({ tag: 'wall', colour: C.wood })));
     P.push(cyl('ferry.rope', 3.0, 1.85, 0.33, 0, 0.22, opt({ tag: 'thin', group: 'thin', colour: C.canvas }), { sides: 12 }));
     // the bird at the bow, outside the rail (its head just over the rail's line, so the child looks out past it)
-    P.push(hull('ferry.figurehead', [[6.9, -0.6, -0.3], [6.9, -0.6, 0.3], [6.9, 0.9, -0.25], [6.9, 0.9, 0.25], [8.2, 0.2, -0.15], [8.2, 0.2, 0.15], [8.0, 1.15, 0], [7.4, 1.25, 0], [7.6, -0.4, 0]], opt({ col: null, tag: 'decor', colour: C.brass })));
-    for (const s of [-1, 1]) P.push(hull(`ferry.figurehead.wing.${s < 0 ? 'port' : 'starboard'}`, [[6.6, 0.2, s * 0.25], [6.6, 0.9, s * 0.25], [7.4, 0.6, s * 0.3], [5.6, 0.7, s * 1.1], [5.8, 1.1, s * 1.0]], opt({ col: null, tag: 'decor', colour: C.brass })));
+    // (its head kept under the rail's top, so from the bow the child's eyes, 1.15 m up, look out over it)
+    P.push(hull('ferry.figurehead', [[6.9, -0.6, -0.3], [6.9, -0.6, 0.3], [6.9, 0.7, -0.25], [6.9, 0.7, 0.25], [8.2, 0.1, -0.15], [8.2, 0.1, 0.15], [8.0, 0.88, 0], [7.4, 0.95, 0], [7.6, -0.4, 0]], opt({ col: null, tag: 'decor', colour: C.brass })));
+    for (const s of [-1, 1]) P.push(hull(`ferry.figurehead.wing.${s < 0 ? 'port' : 'starboard'}`, [[6.7, 0.1, s * 0.28], [6.7, 0.7, s * 0.28], [7.4, 0.45, s * 0.3], [6.2, 0.35, s * 1.15], [6.3, 0.75, s * 1.05]], opt({ col: null, tag: 'decor', colour: C.brass })));
     // the outriggers: lattice beams out each side just forward of the cabin, a six-bladed rotor on each end, its
     // axle along the ship (drawn only: out of reach beyond the rails)
     const O = F.outrigger;

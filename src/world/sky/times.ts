@@ -10,9 +10,9 @@
 //   - the day is a line of five times in order: dawn, midday, afternoon, golden hour, dusk (positions 0 to 4);
 //   - dawn and midday are exactly the two passed looks (look.ts: DAWN_AIR from the ferry's dawn frame, DAY_AIR from
 //     the roost's day frame), and position 0 to 1 is exactly the dawn-to-day glide the ferry's docking already uses;
-//   - the afternoon is passed too: the user passed its pictures on 7 December 2026 ("Pass");
-//   - golden hour and dusk are PROPOSED looks (below): the story can't pick them until the user passes them; only a
-//     page made for pictures may show them (`proposed: true`);
+//   - the afternoon and golden hour are passed too: the user passed their pictures on 7 December 2026 ("Pass" to each);
+//   - dusk is a PROPOSED look (below): the story can't pick it until the user passes it; only a page made for
+//     pictures may show it (`proposed: true`);
 //   - the story picks a time by name, at once (a cut nobody sees: a place opening behind the loading cover) or as a
 //     glide over some seconds of game time. A glide runs along the day line (midday to dusk passes through the
 //     afternoon and golden hour, the sun going down its arc), eased in and out, and a glide started during another
@@ -29,9 +29,9 @@ import { DAWN_AIR, DAY_AIR, mixAir, type AirLight, type AirRecord } from './look
 export const TIME_NAMES = ['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk'] as const;
 export type TimeName = (typeof TIME_NAMES)[number];
 
-/** The times whose look the user passed: dawn and midday (the style frames) and the afternoon (its pictures, 7 December
- *  2026: "Pass"). The only ones the story may pick for now. */
-export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday', 'afternoon'];
+/** The times whose look the user passed: dawn and midday (the style frames), the afternoon and golden hour (their
+ *  pictures, 7 December 2026: "Pass" to each). The only ones the story may pick for now. */
+export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday', 'afternoon', 'golden-hour'];
 
 /** The times whose look is only proposed, waiting for the user's pass or fail on their pictures. */
 export const PROPOSED_TIMES: readonly TimeName[] = TIME_NAMES.filter((n) => !PASSED_TIMES.includes(n));
@@ -54,8 +54,8 @@ export function isTimeName(v: unknown): v is TimeName {
 // ---------------------------------------------------------------------------------- the proposed looks
 //
 // Each was a proposal for the user, built from the two passed frames' palette and the light of that hour (how each
-// part was reasoned is beside it). None is used by the story until the user passes it: the afternoon is passed (7
-// December 2026); golden hour and dusk are still proposals.
+// part was reasoned is beside it). None is used by the story until the user passes it: the afternoon and golden hour
+// are passed (7 December 2026); dusk is still a proposal.
 
 /**
  * PASSED (the user, 7 December 2026, on its pictures: "Pass"). The afternoon: the sun 30 degrees up, half way down the mirror of the morning's arc. Midday's light and
@@ -113,7 +113,7 @@ export const AFTERNOON_AIR: AirRecord = {
 };
 
 /**
- * PROPOSED. Golden hour: the sun 7 degrees up, low over the cloud sea on the far side of the sky from dawn's. The
+ * PASSED (the user, 7 December 2026, on its pictures: "Pass"). Golden hour: the sun 7 degrees up, low over the cloud sea on the far side of the sky from dawn's. The
  * passed dawn frame's warm low light, turned to evening: a deeper gold-orange sun (evening air holds more haze than
  * morning air), the horizon toward the sun gold, the sky away from it soft lavender with a fainter pink belt than
  * dawn's, cloud tops lit gold-peach with mauve shade, the air golden toward the sun.

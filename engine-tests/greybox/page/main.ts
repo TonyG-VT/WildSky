@@ -7,7 +7,7 @@
 //   node node_modules/vite/bin/vite.js build --config engine-tests/greybox/vite.config.ts
 // window.__grey drives it (run.mjs takes the pictures, film.mjs the films). Address switches:
 //   ?time=dawn|day|0..1   the time of day (default day)      ?tier=high|low   the game's tier (default high)
-//         or a time by name: dawn, midday, afternoon, golden-hour, dusk (the last two are proposed looks, shown
+//         or a time by name: dawn, midday, afternoon, golden-hour, dusk (dusk is a proposed look, shown
 //         here only for their pictures: src/world/sky/times.ts)
 //   ?still=1              the clock moves only when a check steps it
 //   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry), for costing

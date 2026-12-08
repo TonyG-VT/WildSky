@@ -9,8 +9,8 @@
 //   place.enter: sky.show(); sky.setTime('midday')   (or, on the ferry: sky.setTime('dawn'); sky.followDocking(() => p))
 //   later, when the story moves the day on: sky.glideTime('midday', 20)   (the light glides there over 20 game seconds)
 //   place.leave: sky.hide()
-// The time of day is the story's to pick, per part of the game (src/world/sky/times.ts): dawn, midday and the
-// afternoon, the looks the user passed, until the user passes the proposed golden hour and dusk. By day the island also
+// The time of day is the story's to pick, per part of the game (src/world/sky/times.ts): dawn, midday, the
+// afternoon and golden hour, the looks the user passed, until the user passes the proposed dusk. By day the island also
 // takes the sky's drifting cloud shadows (cloud-shade.ts).
 // The sky draws on its own layer, after the world's solid things and before its see-through ones; it adds that layer
 // to the one camera and takes the engine's own skybox layer off it (the drop-in spec, rule 41: "the skybox layer off
@@ -46,7 +46,7 @@ export interface SkyOptions extends SkyModelOptions {
     readonly builtIslands?: boolean;
     /** Draw through the sky's camera frame (tone curve, grade, multisampling, bloom; default true). */
     readonly frame?: boolean;
-    /** Let the time of day go to the proposed times (golden hour, dusk): only for a page that takes their
+    /** Let the time of day go to the proposed times (dusk): only for a page that takes their
      *  pictures for the user. The story can't pick them until the user passes them (default false). */
     readonly proposedTimes?: boolean;
     /** The drifting cloud shadows by day (default true; false leaves them out of the shaders entirely). */

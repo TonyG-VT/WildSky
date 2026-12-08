@@ -13,10 +13,10 @@ const biggest = (a: readonly number[], b: readonly number[]): number => Math.max
 const gray = (c: Rgb): number => grayPercent(sceneToDisplay(c));
 
 describe('the day\'s times', () => {
-    it('are in order along the day, dawn, midday and the afternoon passed and the rest proposed', () => {
+    it('are in order along the day, all passed but dusk', () => {
         expect(TIME_NAMES).toEqual(['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk']);
-        expect(PASSED_TIMES).toEqual(['dawn', 'midday', 'afternoon']);
-        expect(PROPOSED_TIMES).toEqual(['golden-hour', 'dusk']);
+        expect(PASSED_TIMES).toEqual(['dawn', 'midday', 'afternoon', 'golden-hour']);
+        expect(PROPOSED_TIMES).toEqual(['dusk']);
         expect(TIME_NAMES.map(timePosition)).toEqual([0, 1, 2, 3, 4]);
         expect(LAST_POSITION).toBe(4);
         expect(() => timePosition('night' as never)).toThrow(/no time called "night"/);
@@ -166,7 +166,7 @@ describe('the story can pick only what the user passed', () => {
         const s = new StoryTime('midday');
         for (const name of PROPOSED_TIMES) {
             expect(() => s.set(name)).toThrow(/only proposed/);
-            expect(() => s.glideTo(name, 5, 0)).toThrow(/until then the story can pick dawn, midday or afternoon/);
+            expect(() => s.glideTo(name, 5, 0)).toThrow(/until then the story can pick dawn, midday, afternoon or golden-hour/);
         }
         expect(() => new StoryTime('dusk')).toThrow(/only proposed/);
         // the passed ones work, and a refused pick leaves the light where it was
@@ -174,13 +174,16 @@ describe('the story can pick only what the user passed', () => {
         expect(s.positionAt(5000)).toBe(0);
     });
 
-    it('lets the story pick the afternoon the user passed, and still refuses a glide on to golden hour', () => {
+    it('lets the story pick the afternoon and golden hour the user passed, and still refuses a glide on to dusk', () => {
         const s = new StoryTime('midday');
         s.glideTo('afternoon', 4, 0);
         expect(s.positionAt(2000)).toBeGreaterThan(1);
         expect(s.positionAt(4000)).toBe(2);
-        expect(() => s.glideTo('golden-hour', 4, 4000)).toThrow(/only proposed/);
-        expect(s.positionAt(9000)).toBe(2);
+        s.glideTo('golden-hour', 4, 4000);
+        expect(s.positionAt(8000)).toBe(3);
+        expect(() => s.glideTo('dusk', 4, 8000)).toThrow(/only proposed/);
+        expect(s.positionAt(13000)).toBe(3);
+        expect(new StoryTime('golden-hour').positionAt(0)).toBe(3);
         s.set('dawn');
         expect(s.positionAt(9000)).toBe(0);
         expect(new StoryTime('afternoon').positionAt(0)).toBe(2);
@@ -188,8 +191,8 @@ describe('the story can pick only what the user passed', () => {
 
     it('lets a page made for the proposals\' pictures show them', () => {
         const s = new StoryTime('midday', { proposed: true });
-        s.set('golden-hour');
-        expect(s.positionAt(0)).toBe(3);
+        s.set('dusk');
+        expect(s.positionAt(0)).toBe(4);
     });
 
     it('refuses a glide of negative length', () => {

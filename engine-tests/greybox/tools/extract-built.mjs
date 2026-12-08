@@ -2,7 +2,12 @@
 // aw-chalk-board, aw-barrel, aw-dock, copied here by `library use`) and writes what the grey box needs from them
 // into data/built-pieces.json: every collision node's triangles and every marker, in each piece's own root frame,
 // with the file's sha256 so a changed piece is noticed. The big .glb copies stay out of git (the lock records
-// them); this small file is what the grey box is built from.
+// them); this small file is what the grey box is built from. A piece's web copy from the studio's export tool
+// (tools/art/export_web.mjs: meshopt geometry, KTX2 textures) is read through gltf-transform with the meshopt
+// decoder and its quantized attributes turned back into floats (the tool keeps positions as floats, so no node
+// transform changes), so its collision reads the same as from a plain copy. Each piece's game-ready .glb files are
+// listed too (`files`), so the grey box's page can draw a finished piece's own copy (high, and `-low.glb` for the
+// 2020 iPad tier) where it replaces its grey part.
 //
 //   node engine-tests/greybox/tools/extract-built.mjs
 import fs from 'node:fs';
@@ -10,6 +15,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readGlb, glbNodes } from '../../movement/src/ammo-world.mjs';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dequantize } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -33,17 +42,30 @@ function accessor(glb, index) {
     }
     return out;
 }
+/** A GLB whose geometry anyone can read: a meshopt-compressed web copy is decoded (gltf-transform), others pass. */
+async function plainGlb(bytes) {
+    const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
+    if (!(json.extensionsUsed ?? []).includes('EXT_meshopt_compression')) return bytes;
+    await MeshoptDecoder.ready;
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+    const doc = await io.readBinary(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
+    await doc.transform(dequantize());
+    return Buffer.from(await io.writeBinary(doc));
+}
 const apply = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 const out = { format: 'aetherwild.greybox.built-pieces/1', made_by: 'engine-tests/greybox/tools/extract-built.mjs', pieces: {} };
 for (const [id, entry] of Object.entries(lock.entries)) {
-    const file = entry.files.find((f) => f.path.endsWith('.glb'));
+    // the collision and markers come from the piece's main copy (a 2020 iPad tier `-low.glb` carries the same ones)
+    const glbs = entry.files.filter((f) => f.path.endsWith('.glb'));
+    const file = glbs.find((f) => !f.path.endsWith('-low.glb')) ?? glbs[0];
     const abs = path.join(ROOT, file.path);
     const bytes = fs.readFileSync(abs);
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     if (sha !== file.sha256) throw new Error(`${id}: ${file.path} differs from the lock's sha256`);
-    const glb = readGlb(bytes);
+    const glb = readGlb(await plainGlb(bytes));
     const nodes = glbNodes(glb);
     const colliders = [];
     const markers = {};
@@ -65,7 +87,8 @@ for (const [id, entry] of Object.entries(lock.entries)) {
         }
         colliders.push({ name: n.name, extras: n.node.extras ?? null, tris });
     }
-    out.pieces[id] = { version: entry.version, file: file.path, sha256: sha, from: file.from, colliders, markers };
+    const files = entry.files.filter((f) => f.path.endsWith('.glb')).map((f) => f.path);
+    out.pieces[id] = { version: entry.version, file: file.path, sha256: sha, from: file.from, files, colliders, markers };
     console.log(`${id}@${entry.version}: ${colliders.length} colliders, ${Object.keys(markers).length} markers`);
 }
 const dest = path.join(ROOT, 'data', 'built-pieces.json');

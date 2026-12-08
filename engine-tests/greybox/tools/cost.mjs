@@ -28,7 +28,8 @@ const PARTS = [
     { name: 'water', off: (p) => p.evaluate(() => window.__grey.hideNow('water', true)), on: (p) => p.evaluate(() => window.__grey.hideNow('water', false)) },
     { name: 'grass', off: (p) => p.evaluate(() => window.__grey.hideNow('grass', true)), on: (p) => p.evaluate(() => window.__grey.hideNow('grass', false)) },
     { name: 'sun shadows', off: (p) => p.evaluate(() => window.__grey.shadows(false)), on: (p) => p.evaluate(() => window.__grey.shadows(true)) },
-    { name: 'bloom', off: (p) => p.evaluate(() => window.__grey.bloom(false)), on: (p) => p.evaluate(() => window.__grey.bloom(true)) }
+    { name: 'bloom', off: (p) => p.evaluate(() => window.__grey.bloom(false)), on: (p) => p.evaluate(() => window.__grey.bloom(true)) },
+    { name: 'drawn pieces (against their grey stand-ins)', off: (p) => p.evaluate(() => window.__grey.hideNow('drawn', true)), on: (p) => p.evaluate(() => window.__grey.hideNow('drawn', false)) }
 ];
 
 const query = `?time=${time}&tier=${tier}${extra ? `&${extra.replace(/^\?/, '')}` : ''}`;

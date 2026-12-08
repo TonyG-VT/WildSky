@@ -13,7 +13,8 @@ const TYPES = {
     '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm',
     '.glb': 'model/gltf-binary', '.json': 'application/json', '.hdr': 'application/octet-stream', '.png': 'image/png'
 };
-const ALLOWED = ['/engine-tests/greybox/dist/', '/art/3d/greybox/', '/engine-tests/movement/vendor/ammo/'];
+// library/: the finished built pieces' game copies (`library use`), which the page draws (src/layout.mjs DRAWN)
+const ALLOWED = ['/engine-tests/greybox/dist/', '/art/3d/greybox/', '/engine-tests/movement/vendor/ammo/', '/engine-tests/greybox/library/'];
 
 /** Builds the page with Vite (about half a second). */
 export function buildPage() {
@@ -34,6 +35,9 @@ export async function openPage({ browser: kind = 'chromium', query = '', width =
     const log = { outside: [], missing: [], pageErrors: [], consoleErrors: [] };
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
+        // WebKit routes the page's own blob: URLs here too (the KTX2 transcoder's worker, made in the page): they never
+        // leave the browser, so they go through as they are (answering them 404 left WebKit waiting forever)
+        if (url.protocol === 'blob:' || url.protocol === 'data:') return route.continue();
         if (url.origin !== 'http://localhost') { log.outside.push(url.href); return route.abort(); }
         const p = decodeURIComponent(url.pathname);
         const file = path.join(ROOT, path.normalize(p));

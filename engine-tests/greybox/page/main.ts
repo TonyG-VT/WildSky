@@ -10,9 +10,11 @@
 //         or a time by name: dawn, midday, afternoon, golden-hour, dusk (dusk is a proposed look, shown
 //         here only for their pictures: src/world/sky/times.ts)
 //   ?still=1              the clock moves only when a check steps it
-//   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry), for costing
+//   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry; drawn: the finished built pieces
+//                         back to their grey stand-ins), for costing
 //   ?clouds=0|none|xN     the drifting cloud shadows off (0), left out of the shaders entirely (none), or their map read
 //                         N times a pixel (xN): the last two only for pricing them (tools/cost-ab.mjs)
+//   ?drawn-url=PATH       (checks) draw that file in place of a finished piece's game copy, to compare the two
 import {
     BoundingBox, Color, Entity, Mat4, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
 } from 'playcanvas';
@@ -144,6 +146,46 @@ async function main(): Promise<void> {
         return e;
     };
     const place = (name: string): V3 => { const p = node(name).getPosition(); return [p.x, p.y, p.z]; };
+
+    // ------------------------------------------------------------- the finished built pieces, drawn as themselves
+    // layout.json's built_pieces lists each piece the grey box is built from; a finished one (src/layout.mjs DRAWN)
+    // carries its game copies (`library use` copies, served from this folder's library/): the page draws that copy at
+    // its place node, moves its moving part the way the grey box moves its collision, and hides the grey parts made
+    // from its collision (the collision stays the grey box's, so what is walked is what is drawn: the same file).
+    type Drawn = { place: string; high: string; low: string | null; open?: { node: string; deg: number } };
+    const drawnInfo: { id: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
+    const drawnParts: { piece: Entity; grey: RenderComponent[] }[] = [];
+    for (const [id, bp] of Object.entries((layout as { built_pieces: Record<string, { drawn?: Drawn }> }).built_pieces)) {
+        const d = bp.drawn;
+        if (!d) continue;
+        const t0 = performance.now();
+        // ?drawn-url=PATH (checks only): draw that file instead, e.g. a piece's uncompressed source beside its web copy
+        const url = q.get('drawn-url') ?? `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
+        const res = await loadContainer(stage, url);
+        const piece = res.instantiateRenderEntity();
+        piece.name = `drawn.${id}`;
+        hideCollision(piece);
+        const at = node(d.place);
+        piece.setPosition(at.getPosition());
+        piece.setRotation(at.getRotation());
+        app.root.addChild(piece);
+        if (d.open) {
+            const leaf = piece.findByName(d.open.node) as Entity | null;
+            if (!leaf) throw new Error(`${id} has no ${d.open.node}`);
+            leaf.rotateLocal(0, d.open.deg, 0);
+        }
+        const greyParts: RenderComponent[] = [];
+        const colliders = (builtPieces as { pieces: Record<string, { colliders: { name: string }[] }> }).pieces[id]?.colliders ?? [];
+        for (const c of colliders) {
+            const grey = haven.findByName(c.name.replace(/\.collision$/, '')) as Entity | null;
+            if (!grey) continue;
+            for (const r of grey.findComponents('render') as RenderComponent[]) if (!r.entity.name.endsWith('.collision')) { r.enabled = false; greyParts.push(r); }
+        }
+        drawnParts.push({ piece, grey: greyParts });
+        if (hidden.has('drawn')) { piece.enabled = false; for (const r of greyParts) r.enabled = true; }
+        drawnInfo.push({ id, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: greyParts.length });
+    }
+    hook['drawn'] = drawnInfo;
 
     // a warm lamp in the ferry's cabin (as the passed cabin drawing has it)
     const cabinLamp = new Entity('cabin-lamp');
@@ -322,6 +364,8 @@ async function main(): Promise<void> {
         'eye-channel': { caption: 'From the player\'s eye beside the channel', ferry: 'docked', child: [-57, 0, -50.5], cam: () => behind([-57, 0, -50.5], [-45, 0, -63]) },
         'eye-hill': { caption: 'From the player\'s eye on the windmill\'s hill, out over the rim', ferry: 'docked', child: [-76, 0, -56], cam: () => behind([-76, 0, -56], [-60, 0, -95]) },
         'eye-fall-rim': { caption: 'From the player\'s eye at the rim where the water goes over', ferry: 'docked', child: [-36.5, 0, -66.5], cam: () => behind([-36.5, 0, -66.5], [-24, 0, -80]) },
+        'eye-bakery-yard': { caption: 'From the player\'s eye in the bakery\'s gate: the yard, the bread window and the door', ferry: 'docked', child: [-17.6, 0.03, 0.4], cam: () => behind([-17.6, 0.03, 0.4], [-22, 0.03, 0.6]) },
+        'eye-bakery-inside': { caption: 'From the player\'s eye just inside the bakery (the indoor follow rig): the oven, the table, the shelves', ferry: 'docked', child: [-22.8, 0.15, 0.3], cam: () => behind([-22.8, 0.15, 0.3], [-25, 0.15, 0.3], 1.5, 1.65) },
         'eye-pier': { caption: 'From the player\'s eye on the pier, the way in ahead', ferry: 'docked', child: [27.5, 1.03, 13], cam: () => behind([27.5, 1.03, 13], [10, 1, 11]) },
         calib: { caption: 'Grey cards (albedo 0.35) in the sun, in shade, toward and away from the sun, and an overhang', ferry: 'docked', cam: () => look(calibCam.from, calibCam.to, 57) },
         'water-channel': { caption: 'The channel close: the water flowing toward the rim', ferry: 'docked', cam: () => look([-50.2, 7.2, -57.5], [-46.0, 3.6, -63.0], 55) },
@@ -353,13 +397,28 @@ async function main(): Promise<void> {
         return true;
     };
     hook['caption'] = (on: boolean): void => { capEl.style.display = on ? 'block' : 'none'; };
+    /** Where world points fall on the screen (canvas pixels), or null for a point behind the camera's near plane:
+     * for measuring a named surface (a building's front, a yard) in the pictures, inside its own outline. */
+    hook['project'] = (pts: number[][]): ([number, number] | null)[] => {
+        const v = new Vec3(), sc = new Vec3();
+        const at = cam.getPosition(), fwd = cam.forward;
+        return pts.map((p) => {
+            v.set(p[0]!, p[1]!, p[2]!);
+            const ahead = (v.x - at.x) * fwd.x + (v.y - at.y) * fwd.y + (v.z - at.z) * fwd.z;
+            if (ahead < cam.camera!.nearClip) return null;
+            cam.camera!.worldToScreen(v, sc);
+            return [sc.x, sc.y];
+        });
+    };
     /**
      * One of the art director's cameras (~/ai-runs/art-director/world/cameras.json), so its views are judged in the
      * game's own light: given in Blender's frame (X east, Y north = -z here, Z up). "free": a position, a point looked
      * at and a lens; "follow": a child standing there facing a way, with the follow camera's back, up and look-up.
      */
-    hook['view'] = (v: { name: string; kind: string; pos?: number[]; look?: number[]; vfov?: number; child?: number[]; face?: number[]; ground?: boolean; what?: string },
-        follow: { back: number; up: number; look_up: number; vfov: number }): boolean => {
+    hook['view'] = (v: { name: string; kind: string; pos?: number[]; look?: number[]; vfov?: number; child?: number[]; face?: number[]; ground?: boolean; indoor?: boolean; what?: string },
+        outdoor: { back: number; up: number; look_up: number; vfov: number }, indoorRig?: { back: number; up: number; look_up: number; vfov: number }): boolean => {
+        // an indoor view takes the game's indoor follow rig (closer and higher), when the cameras file gives one
+        const follow = v.indoor && indoorRig ? indoorRig : outdoor;
         const g = (b: number[]): V3 => [b[0]!, b[2]!, -b[1]!];
         clearFigures();
         people();
@@ -513,6 +572,8 @@ async function main(): Promise<void> {
         if (what === 'grass' && grass) grass.root.enabled = !on;
         if (what === 'water') for (const p of water.pieces) for (const mi of p.meshInstances) mi.visible = !on;
         if (what === 'haven') haven.enabled = !on;
+        // the finished built pieces back to their grey stand-ins (what a drawn piece costs over the grey box)
+        if (what === 'drawn') for (const d of drawnParts) { d.piece.enabled = !on; for (const r of d.grey) r.enabled = on; }
     };
     hook['wind'] = () => grass ? grass.wind.at(clock.now / 1000, 0, 0) : null;
     hook['waterDebug'] = (mode: string): void => {
@@ -532,6 +593,7 @@ async function main(): Promise<void> {
     // 57 degrees), the grass pressed aside where the child walks, and the game clock stepped with the film.
     type Rec = { pos: V3; yaw: number; speed: number; frame: unknown; framePose: unknown };
     let walk: { rec: Rec[]; cam: InstanceType<typeof FollowCamera>; child: Entity; pusher: ReturnType<Grass['pusher']> | null } | null = null;
+    let ammoFactory: ((o: object) => Promise<unknown>) | null = null;
     const loadScript = (src: string): Promise<void> => new Promise((resolve, reject) => {
         const el = document.createElement('script');
         el.src = src;
@@ -539,10 +601,17 @@ async function main(): Promise<void> {
         el.onerror = () => reject(new Error(`${src} didn't load`));
         document.head.appendChild(el);
     });
-    hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number): Promise<unknown> => {
+    // camOpts: the follow camera's options (e.g. { rooms: [{ min, max }] }, boxes where it takes its indoor rig)
+    hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number, camOpts: object = {}): Promise<unknown> => {
         const w = window as unknown as { Ammo?: (o: object) => Promise<unknown> };
-        if (!w.Ammo) await loadScript('/engine-tests/movement/vendor/ammo/ammo.wasm.js');
-        const Ammo = await w.Ammo!({ locateFile: (f: string) => `/engine-tests/movement/vendor/ammo/${f}` });
+        if (!ammoFactory) {
+            if (typeof w.Ammo !== 'function') await loadScript('/engine-tests/movement/vendor/ammo/ammo.wasm.js');
+            ammoFactory = w.Ammo!;
+        }
+        // ammo.js's factory ends with `this.Ammo = module`: called as window.Ammo(...) it put the module in the
+        // factory's place, so a second walk on the same page found no factory. Keep the factory, call it on a
+        // throwaway `this`; each walk still gets its own physics module
+        const Ammo = await ammoFactory.call({}, { locateFile: (f: string) => `/engine-tests/movement/vendor/ammo/${f}` });
         const t0 = performance.now();
         const sim = new GreySim(Ammo, { built: builtPieces, ferry: { docked: true } });
         const bot = new Bot(sim);
@@ -561,7 +630,11 @@ async function main(): Promise<void> {
         clearFigures();
         people();
         const child = figure(start, CHILD);
-        const cam = new FollowCamera(sim.w);
+        const cam = new FollowCamera(sim.w, camOpts);
+        // a walk set up again on the same page (the long speed run plays the walks over and over) drops the last
+        // walk's grass pusher first: left in, each would keep pressing where its walk ended, and the trail map would
+        // follow the first one
+        walk?.pusher?.remove();
         walk = { rec, cam, child, pusher: grass ? grass.pusher({ radius: 0.55, lead: true }) : null };
         (hook['caption'] as (on: boolean) => void)(false);
         return { steps: rec.length, seconds: rec.length / 60, ms: Math.round(performance.now() - t0), legs: results.map((r: { ok: boolean; why?: string }) => ({ ok: r.ok, why: r.why ?? null })) };

@@ -7,7 +7,9 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     root: resolve(import.meta.dirname, 'page'),
     base: './',
-    publicDir: false,
+    // the game's public/ (the Basis transcoder in vendor/basis), so the page's stage can decode KTX2 textures from the
+    // built pieces' web copies, as the game does (src/stage/decoders.ts)
+    publicDir: resolve(import.meta.dirname, '../../public'),
     cacheDir: resolve(import.meta.dirname, '../../node_modules/.vite-greybox'),
     define: { __AW_BUILD__: JSON.stringify({ copy: 'grey box', commit: 'grey box', version: '0.0.0' }) },
     build: {

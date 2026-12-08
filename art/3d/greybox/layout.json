@@ -4,10 +4,10 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4450768,
-   "sha256": "285ee2a931084f5a17d29b25c15fd2496e4428bdb58ddfb7dcedd69205dedf42",
-   "parts": 709,
-   "collision_nodes": 418
+   "bytes": 4263748,
+   "sha256": "20daf1e0250c40bef687ba9dda73e2828eb989ed4e1f7a9e8832a7dace02595b",
+   "parts": 671,
+   "collision_nodes": 380
   },
   "ferry-greybox.glb": {
    "bytes": 257060,
@@ -18,8 +18,17 @@
  },
  "built_pieces": {
   "aw-bakery": {
-   "version": "1.0.0",
-   "sha256": "772cfbafb6195c1ee2e907ca6513d76f1c448074449faf997f9ee45975777f5f"
+   "version": "2.1.0",
+   "sha256": "f6087dec1a66453d381ac4713ddb5ecb05a71572f07f4ca87827f67f5cd1da99",
+   "drawn": {
+    "place": "place.bakery",
+    "open": {
+     "node": "bakery.door",
+     "deg": 88
+    },
+    "high": "library/aw-bakery/aw-bakery.glb",
+    "low": "library/aw-bakery/aw-bakery-low.glb"
+   }
   },
   "aw-barrel": {
    "version": "1.0.0",
@@ -1494,42 +1503,42 @@
   },
   "bakery.door-out": {
    "pos": [
-    -22,
+    -20.35,
     0.15,
-    0
+    0.35
    ],
    "yaw": -90,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "outside the bakery's door"
+   "what": "outside the bakery's door, on its step, facing it (the door faces the roost)"
   },
   "bakery.inside": {
    "pos": [
-    -25.2,
+    -22.8,
     0.15,
-    -0.8
+    0.3
    ],
    "yaw": -90,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "inside the bakery (walked into)"
+   "what": "inside the bakery (walked into), past the door's swing"
   },
   "bakery.oven-front": {
    "pos": [
-    -29.3,
+    -24,
     0.15,
-    -1.4
+    2.6
    ],
    "yaw": -90,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "in front of the cold oven"
+   "what": "in front of the cold oven, on the back wall"
   },
   "bakery.trellis-foot": {
    "pos": [
@@ -1598,28 +1607,28 @@
   },
   "bakery.plum": {
    "pos": [
-    -27.2,
-    0,
-    4
+    -19.6,
+    0.03,
+    3
    ],
-   "yaw": 0,
+   "yaw": 90,
    "frame": "world",
    "moves": [],
-   "what": "where Plum stands, outside the shop window",
+   "what": "where Plum stands, by her bread window in the yard, facing the yard and the roost",
    "who": "plum"
   },
   "bakery.shop-front": {
    "pos": [
-    -27.2,
-    0,
-    5.4
+    -18.2,
+    0.03,
+    3
    ],
-   "yaw": 180,
+   "yaw": -90,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "in front of the bakery's shop window"
+   "what": "in front of the bakery's bread window, before Plum"
   },
   "gate.south": {
    "pos": [
@@ -2230,14 +2239,14 @@
   },
   "bakery": {
    "lo": [
-    -32.95,
-    -0.05,
-    -4.7285
+    -27.4258,
+    -0.3008,
+    -3.8301
    ],
    "hi": [
-    -17,
-    7,
-    3.3285
+    -16.9609,
+    7.1797,
+    5.1992
    ]
   },
   "long-grass": {

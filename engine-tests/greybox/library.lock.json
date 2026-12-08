@@ -2,13 +2,13 @@
   "format": "nerdy-library-lock/1",
   "entries": {
     "aw-bakery": {
-      "version": "1.0.0",
+      "version": "2.1.0",
       "kind": "model",
-      "title": "Walkable stone bakery with yard and trellis wing (Aetherwild game file)",
-      "record_sha256": "bd35d4a86a6b85bba270ef271f5ea0f36b09822d0ecbceda0c2cfb048a1e6c96",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
-      "library_dirty": true,
-      "used_at": "2026-12-07T04:20:29.621Z",
+      "title": "Plum's stone bakery facing the roost, with its yard, room and trellis wing (Aetherwild game copy)",
+      "record_sha256": "461c7030e431e87b062c4e884333c80a1fa6f657dd2ba4748f72bc1a3170bfdc",
+      "library_commit": "f48337d01957efa22673b249be11634738f0027c",
+      "library_dirty": false,
+      "used_at": "2026-12-08T09:59:49.875Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -18,11 +18,18 @@
       },
       "files": [
         {
-          "path": "library/aw-bakery/bakery.glb",
+          "path": "library/aw-bakery/aw-bakery-low.glb",
           "role": "game-ready",
-          "bytes": 14208036,
-          "sha256": "772cfbafb6195c1ee2e907ca6513d76f1c448074449faf997f9ee45975777f5f",
-          "from": "studio:aetherwild/art/3d/m1/props/bakery/bakery.glb"
+          "bytes": 10969168,
+          "sha256": "e0cd53a2e355f179d885e9cb2402449141ae1ae579b3661ea850873f19f35828",
+          "from": "library:entries/aw-bakery/files/aw-bakery-low.glb"
+        },
+        {
+          "path": "library/aw-bakery/aw-bakery.glb",
+          "role": "game-ready",
+          "bytes": 21257632,
+          "sha256": "f6087dec1a66453d381ac4713ddb5ecb05a71572f07f4ca87827f67f5cd1da99",
+          "from": "library:entries/aw-bakery/files/aw-bakery.glb"
         }
       ]
     },
@@ -33,7 +40,7 @@
       "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
       "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
       "library_dirty": true,
-      "used_at": "2026-12-07T04:20:30.240Z",
+      "used_at": "2026-12-07T22:26:03.449Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -58,7 +65,7 @@
       "record_sha256": "05725a9f9f8125cc09182f28fb3541365a3923ea3713e535294d33eab9665c59",
       "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
       "library_dirty": true,
-      "used_at": "2026-12-07T04:20:29.937Z",
+      "used_at": "2026-12-07T22:26:03.648Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -83,7 +90,7 @@
       "record_sha256": "64c386e893bfb6987aacfea272fda79d9509256d9f50e76154c3e49f39dd99a4",
       "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
       "library_dirty": true,
-      "used_at": "2026-12-07T04:20:30.393Z",
+      "used_at": "2026-12-07T22:26:03.857Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -108,7 +115,7 @@
       "record_sha256": "c68c7d6267b8b30fe501f42f6490fd3fc26ed42409c05efcba13c5eb275b3536",
       "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
       "library_dirty": true,
-      "used_at": "2026-12-07T04:20:29.786Z",
+      "used_at": "2026-12-07T22:26:04.083Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -133,7 +140,7 @@
       "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
       "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
       "library_dirty": true,
-      "used_at": "2026-12-07T04:20:30.091Z",
+      "used_at": "2026-12-07T22:26:04.338Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",

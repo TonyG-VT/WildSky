@@ -128,6 +128,13 @@ function berthGap() {
     const sideZ = BERTH.pos[2] + side[2];
     return { ferry_side_z: r4(sideZ), dock_edge_z: L.PIER.z0, gap_m: r4(L.PIER.z0 - sideZ), dock_collision: 'pier (this grey box): to the drawn edge; aw-dock@1.0.0\'s own .collision nodes are not used at the berth' };
 }
+/** A drawn piece's game copies (paths from the grey box's folder): the high tier's, and the 2020 iPad tier's. */
+function drawnOf(id, p) {
+    const files = p.files ?? [p.file];
+    const high = files.find((f) => !/-low\.glb$/.test(f)) ?? p.file;
+    const low = files.find((f) => /-low\.glb$/.test(f)) ?? null;
+    return { ...L.DRAWN[id], high, low };
+}
 const placeBounds = {};
 for (const p of [...haven]) {
     if (!p.place) continue;
@@ -145,7 +152,7 @@ const layout = {
         'haven-greybox.glb': { bytes: havenBytes.byteLength, sha256: sha(havenBytes), parts: haven.length, collision_nodes: haven.filter((p) => p.col).length },
         'ferry-greybox.glb': { bytes: ferryBytes.byteLength, sha256: sha(ferryBytes), parts: ferry.length, collision_nodes: ferry.filter((p) => p.col).length },
     },
-    built_pieces: Object.fromEntries(Object.entries(built.pieces).map(([id, p]) => [id, { version: p.version, sha256: p.sha256 }])),
+    built_pieces: Object.fromEntries(Object.entries(built.pieces).map(([id, p]) => [id, { version: p.version, sha256: p.sha256, ...(L.DRAWN[id] ? { drawn: drawnOf(id, p) } : {}) }])),
     sizes: {
         island: { across_m: 150, outline: L.OUTLINE_CTRL, town_y: 0, underside_tip_y: -110 },
         hill: L.HILL, mill: { ...L.MILL, wheel: L.MILL.wheel }, channel: { points: L.CHANNEL, ...L.CHANNEL_W },

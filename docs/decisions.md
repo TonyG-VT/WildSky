@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "I think Look C is the coolest-looking for kids. Thoughts?"
+  - Claude's note: about 3:30 PM, after the three Gearling looks (~/ai-runs/aetherwild-demo/look/gearlings-v2/look-A.png, look-B.png, look-C.png; C is little machines: a rock crawler, a mini digger, a tow tractor, a lamp carrier, a spring-legged hopper, a grabber cart, a six-wheeled rover, a paddle boat, a two-rotor flyer and a crane, each packing down into its 20 cm block). The user leans to Look C and asked for Claude's thoughts; not yet a pick.
 - "send it"
   - Claude's note: about 1 PM, answering "Send it as written?" for the Gearling looks job (three looks for the whole set, one picture each, as Rafi's clockwork crew with one shared fold into a block). It started at 1:06 PM on helper account 7, on Fable; its words are in ~/ai-runs/aetherwild-demo/run/make_scripts.py (gearling-looks).
 - "Yea that sounds like it could work"

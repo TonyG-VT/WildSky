@@ -161,6 +161,10 @@ export interface AirRecord {
     readonly saturation: number;
     readonly contrast: number;
     readonly bloom: number;
+    /** How much of the sky's own light the water's body takes (light scattered inside it), on top of the sun: for a
+     *  sun too low to light deep water (dusk), so it reads by the sky as a painter shows it, not as a dark hole.
+     *  Absent is 0: the passed dawn and midday don't set it, so their water is as the look job left it. */
+    readonly waterSky?: number;
 }
 
 /**
@@ -309,6 +313,8 @@ export interface AirLight extends Daylight {
     readonly saturation: number;
     readonly contrast: number;
     readonly bloom: number;
+    /** The sky's light the water's body takes (look-record waterSky), 0 for none. */
+    readonly waterSky: number;
 }
 
 /** A record with its display colours turned into scene light (worked out once per record). */
@@ -340,6 +346,19 @@ function resolve(r: AirRecord): Resolved {
  */
 export function airAt(t: number, dawn: AirRecord = DAWN_AIR, day: AirRecord = DAY_AIR): AirLight {
     const u = clamp01(t);
+    return mixAir(dawn, day, u, u);
+}
+
+/**
+ * The light and air a share `u` (0 to 1) of the way from record `first` to record `second`, labelled with the time
+ * `t` it stands for (the sky's light bake reads it to know when the light has moved: src/world/sky/env.ts). Colours
+ * mix in scene light; the sun turns the short way (a spherical turn); densities and glow powers mix in log space,
+ * so they change evenly. At u = 0 it is exactly `first`, at u = 1 exactly `second` (every value taken as it is).
+ * airAt (dawn to day) and the story's times of day (src/world/sky/times.ts) are both made with it.
+ */
+export function mixAir(first: AirRecord, second: AirRecord, share: number, t: number = share): AirLight {
+    const u = clamp01(share);
+    const dawn = first, day = second;
     const a = resolve(dawn), b = resolve(day);
     const from = directionFrom(dawn.sunElevationDeg, dawn.sunAzimuthDeg);
     const to = directionFrom(day.sunElevationDeg, day.sunAzimuthDeg);
@@ -348,7 +367,7 @@ export function airAt(t: number, dawn: AirRecord = DAWN_AIR, day: AirRecord = DA
     const n = (x: number, y: number): number => (u <= 0 ? x : u >= 1 ? y : lerp(x, y, u));
     const g = (x: number, y: number): number => (u <= 0 ? x : u >= 1 ? y : Math.exp(lerp(Math.log(x), Math.log(y), u)));
     return {
-        t: u,
+        t,
         toSun,
         sunColour: m(dawn.sunColour, day.sunColour),
         sunIntensity: n(dawn.sunIntensity, day.sunIntensity),
@@ -395,7 +414,8 @@ export function airAt(t: number, dawn: AirRecord = DAWN_AIR, day: AirRecord = DA
         exposure: n(dawn.exposure, day.exposure),
         saturation: n(dawn.saturation, day.saturation),
         contrast: n(dawn.contrast, day.contrast),
-        bloom: n(dawn.bloom, day.bloom)
+        bloom: n(dawn.bloom, day.bloom),
+        waterSky: n(dawn.waterSky ?? 0, day.waterSky ?? 0)
     };
 }
 

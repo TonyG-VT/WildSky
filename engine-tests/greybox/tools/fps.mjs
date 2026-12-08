@@ -3,8 +3,12 @@
 // roost into the long grass is played back in real time with the real controller's recorded path and the follow
 // camera, and every frame's time is read from the browser's own animation frames; then two still views.
 //
-//   node engine-tests/greybox/tools/fps.mjs [--tier high|low] [--size 1920x1080] [--time day|dawn] [--browser chromium|webkit] [--seconds 20]
+//   node engine-tests/greybox/tools/fps.mjs [--tier high|low] [--size 1920x1080] [--time day|dawn|NAME] [--browser chromium|webkit] [--seconds 20]
+//        [--soak MINUTES]
+// --soak: first play the walk over and over for that many minutes (the gate's "after 30 minutes"), the page drawing
+//         all the while, then measure; the frame times of each soak minute are kept too.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { openPage, frames } from '../serve.mjs';
 
@@ -30,6 +34,32 @@ const stats = (ms) => {
 const results = {};
 // the walk, in real time: the page plays the recorded path by the clock, frame by frame as the browser draws
 const setup = await page.evaluate(() => window.__grey.walkSetup([[-1.0, 0, -8.5], [-2.5, 0, -17.5]], [-2.5, 0, 3.4], 180));
+const soak = Number(opt('soak', '0'));
+if (soak > 0) {
+    // the walk on a loop, minute by minute, each minute's frame times kept (a stall or a slow creep would show)
+    results.soak = [];
+    const shadersBefore = await page.evaluate(() => window.__grey.shaderStats());
+    for (let m = 0; m < soak; m++) {
+        const ms = await page.evaluate((walkSec) => new Promise((resolve) => {
+            const times = [];
+            let last = performance.now();
+            const t0 = last;
+            const tick = (now) => {
+                times.push(now - last);
+                last = now;
+                const k = Math.max(0, Math.floor((((now - t0) / 1000) % walkSec) * 30));
+                try { window.__grey.walkFrame(k, 30); } catch (e) { resolve(times); return; }
+                if (now - t0 < 60000) requestAnimationFrame(tick); else resolve(times.slice(1));
+            };
+            requestAnimationFrame(tick);
+        }), setup.seconds);
+        // the Mac's load over the last minute (other jobs' renders stall every page), and the engine's shader count
+        // (a stall with no shader built is not a shader's)
+        const shaders = await page.evaluate(() => window.__grey.shaderStats());
+        results.soak.push({ minute: m + 1, ...stats(ms), load1: +os.loadavg()[0].toFixed(1), shadersBuilt: (shaders.fsCompiled ?? 0) - (shadersBefore.fsCompiled ?? 0), materialShaders: (shaders.materialShaders ?? 0) - (shadersBefore.materialShaders ?? 0) });
+        console.log('soak', JSON.stringify(results.soak[results.soak.length - 1]));
+    }
+}
 const walkMs = await page.evaluate((sec) => new Promise((resolve) => {
     const times = [];
     let last = performance.now();

@@ -4,6 +4,7 @@
 import { Entity, StandardMaterial } from 'playcanvas';
 import type { Shell } from '../../game/shell.ts';
 import { createSky, type Sky } from './sky.ts';
+import type { TimeName } from './times.ts';
 import { createSkyView, DOCK_SECONDS } from './view.ts';
 
 /** The sky's test place: open it with ?place=sky-view. */
@@ -24,6 +25,14 @@ export async function mountSky(shell: Shell): Promise<Sky> {
         islands: () => sky.model.islands.map((i) => ({ id: i.id, kind: i.kind, at: i.at, across: i.across, source: i.source.kind })),
         setTimeOfDay: (v: number) => sky.setTimeOfDay(v),
         glideTimeOfDay: (v: number, s: number) => sky.glideTimeOfDay(v, s),
+        /** The story's time of day (src/world/sky/times.ts): dawn or midday until the user passes the others. */
+        setTime: (name: TimeName) => sky.setTime(name),
+        glideTime: (name: TimeName, s: number) => sky.glideTime(name, s),
+        time: () => sky.time(),
+        /** The drifting cloud shadows by day: on or off, held still for a check, and what they are doing. */
+        setCloudShadows: (on: boolean) => sky.setCloudShadows(on),
+        holdCloudShadows: (x: number | null, z?: number) => sky.holdCloudShadows(x === null ? null : [x, z ?? 0]),
+        cloudShadows: () => sky.cloudShadows(),
         setDrift: (v: number) => sky.setDrift(v),
         setVeil: (v: number, s?: number) => sky.setVeil(v, s),
         setSlack: (id: string, v: number, s?: number) => sky.setSlack(id, v, s),

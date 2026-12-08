@@ -49,6 +49,7 @@ uniform aw_airSunHalo: vec4f;
 uniform aw_airHazeA: vec4f;
 uniform aw_airHazeB: vec4f;
 uniform aw_airHazeSun: vec4f;
+uniform aw_airWater: vec4f;
 fn awSky(dIn: vec3f) -> vec3f {
     let d = normalize(dIn);
     let h = d.y;
@@ -142,7 +143,7 @@ export class AirUniforms {
 
     constructor(device: GraphicsDevice) {
         const names = ['aw_airSunDir', 'aw_airZenith', 'aw_airUpper', 'aw_airHorizon', 'aw_airHorizonSun', 'aw_airBelt', 'aw_airBelow',
-            'aw_airSunGlow', 'aw_airSunHalo', 'aw_airHazeA', 'aw_airHazeB', 'aw_airHazeSun'];
+            'aw_airSunGlow', 'aw_airSunHalo', 'aw_airHazeA', 'aw_airHazeB', 'aw_airHazeSun', 'aw_airWater'];
         this.ids = Object.fromEntries(names.map((n) => [n, device.scope.resolve(n)]));
         for (const n of names) this.buf.set(n, new Float32Array(4));
     }
@@ -168,7 +169,9 @@ export class AirUniforms {
             aw_airSunHalo: [...l.sunHalo, l.sunHaloPower],
             aw_airHazeA: [h.density, 1 / h.falloff, h.base, h.floor],
             aw_airHazeB: [h.start, 1 / Math.max(1e-3, h.fade), h.most, l.hazeSunPower],
-            aw_airHazeSun: [...l.hazeSun, l.hazeSunStrength]
+            aw_airHazeSun: [...l.hazeSun, l.hazeSunStrength],
+            // the sky's light on the water's body (the upper sky's colour, times how much the look gives it)
+            aw_airWater: [l.upper[0] * l.waterSky, l.upper[1] * l.waterSky, l.upper[2] * l.waterSky, l.waterSky]
         };
     }
 

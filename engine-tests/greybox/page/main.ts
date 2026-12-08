@@ -7,8 +7,12 @@
 //   node node_modules/vite/bin/vite.js build --config engine-tests/greybox/vite.config.ts
 // window.__grey drives it (run.mjs takes the pictures, film.mjs the films). Address switches:
 //   ?time=dawn|day|0..1   the time of day (default day)      ?tier=high|low   the game's tier (default high)
+//         or a time by name: dawn, midday, afternoon, golden-hour, dusk (the last three are proposed looks, shown
+//         here only for their pictures: src/world/sky/times.ts)
 //   ?still=1              the clock moves only when a check steps it
 //   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry), for costing
+//   ?clouds=0|none|xN     the drifting cloud shadows off (0), left out of the shaders entirely (none), or their map read
+//                         N times a pixel (xN): the last two only for pricing them (tools/cost-ab.mjs)
 import {
     BoundingBox, Color, Entity, Mat4, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
 } from 'playcanvas';
@@ -16,6 +20,7 @@ import { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { startStage, type StartedStage } from '../../../src/stage/stage.ts';
 import { createSky, type Sky } from '../../../src/world/sky/sky.ts';
 import type { AirRecord } from '../../../src/world/sky/look.ts';
+import { isTimeName, type TimeName } from '../../../src/world/sky/times.ts';
 import { Water } from '../../../src/world/water/index.ts';
 import { Sway } from '../../../src/world/sway.ts';
 import { applyGroundUnderGrass, Grass, type GroundData, type KeepOut } from '../../../src/world/grass/index.ts';
@@ -34,7 +39,9 @@ const tier: 'high' | 'low' = q.get('tier') === 'low' ? 'low' : 'high';
 const still = q.get('still') === '1';
 const hidden = new Set((q.get('hide') ?? '').split(',').filter(Boolean));
 const timeArg = q.get('time');
-const startTime = timeArg === 'dawn' ? 0 : timeArg === 'day' || timeArg === null ? 1 : Math.max(0, Math.min(1, Number(timeArg) || 0));
+const timeName: TimeName | null = timeArg === 'day' ? 'midday' : isTimeName(timeArg) ? timeArg : null;
+const startTime = timeArg === 'dawn' ? 0 : timeArg === 'day' || timeArg === null || timeName !== null ? 1 : Math.max(0, Math.min(1, Number(timeArg) || 0));
+const cloudsArg = q.get('clouds');
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -109,7 +116,12 @@ async function main(): Promise<void> {
     hook['info'] = { deviceType: device.deviceType, isWebGPU: !!device.isWebGPU, tier, still, hidden: [...hidden] };
 
     // ------------------------------------------------------------------------------ the light and the air
-    const sky: Sky = await createSky(stage, clock, { tier, timeOfDay: startTime, frame: q.get('frame') !== '0', onError: (m) => errors.push(m) });
+    const sky: Sky = await createSky(stage, clock, {
+        tier, timeOfDay: startTime, frame: q.get('frame') !== '0', proposedTimes: true, cloudShadows: cloudsArg !== 'none',
+        cloudShadeRepeat: /^x\d+$/.test(cloudsArg ?? '') ? Number(cloudsArg!.slice(1)) : 1, onError: (m) => errors.push(m)
+    });
+    if (timeName) sky.setTime(timeName);
+    if (cloudsArg === '0') sky.setCloudShadows(false);
     sky.show();
     if (hidden.has('sky')) sky.root.enabled = false;
     if (hidden.has('sea')) for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = false;
@@ -456,7 +468,38 @@ async function main(): Promise<void> {
     };
     hook['looks'] = () => sky.looks();
     hook['glide'] = (v: number, s: number): void => sky.glideTimeOfDay(v, s);
-    hook['air'] = () => { const a = sky.air(); return { t: a.t, sun: a.toSun, sunIntensity: a.sunIntensity, envBakes: sky.light.env.bakes }; };
+    /** The story's times by name (times.ts), at once or gliding along the day; and where the time is. */
+    hook['setTime'] = (name: TimeName): void => sky.setTime(name);
+    hook['glideTime'] = (name: TimeName, s: number): void => sky.glideTime(name, s);
+    hook['timeState'] = () => sky.time();
+    /** Tries other numbers for one time's look: { dusk: {...} } (partly). */
+    hook['tuneTime'] = (patch: Partial<Record<TimeName, Partial<AirRecord>>>): void => {
+        const L = sky.timeLooks();
+        for (const [name, p] of Object.entries(patch) as Array<[TimeName, Partial<AirRecord>]>) sky.setTimeLook(name, { ...L[name], ...p });
+    };
+    hook['timeLooks'] = () => sky.timeLooks();
+    /** The drifting cloud shadows: on or off, held still at a drift (metres) for a picture, and their state. */
+    hook['clouds'] = (on: boolean): void => sky.setCloudShadows(on);
+    hook['cloudsHold'] = (x: number | null, z = 0): void => sky.holdCloudShadows(x === null ? null : [x, z]);
+    hook['cloudsState'] = () => sky.cloudShadows();
+    /** How many drawn meshes' built shaders hold a piece of text, of how many (a check that every lit surface took a
+     *  change made in the device's chunk registry, such as the cloud shadows' awCloudShade). */
+    hook['shadersWith'] = (needle: string): { meshes: number; withIt: number; without: string[] } => {
+        let meshes = 0, withIt = 0;
+        const without: string[] = [];
+        for (const e of app.root.find((n) => !!(n as Entity).render) as Entity[]) {
+            for (const mi of e.render!.meshInstances) {
+                const cache = (mi as unknown as { _shaderCache?: Map<number, { shader?: { definition?: { fshader?: string } } }> })._shaderCache;
+                if (!cache || cache.size === 0) continue;
+                meshes++;
+                let has = false;
+                for (const si of cache.values()) if (si.shader?.definition?.fshader?.includes(needle)) has = true;
+                if (has) withIt++; else if (without.length < 12) without.push(`${e.name}:${mi.material?.name ?? ''}`);
+            }
+        }
+        return { meshes, withIt, without };
+    };
+    hook['air'] = () => { const a = sky.air(); return { t: a.t, sun: a.toSun, sunIntensity: a.sunIntensity, envBakes: sky.light.env.bakes, time: sky.time(), clouds: sky.cloudShadows() }; };
     hook['step'] = (ms: number): void => clock.step(ms);
     hook['now'] = (): number => clock.now;
     hook['sample'] = (seconds: number) => stage.frames.sample(seconds);

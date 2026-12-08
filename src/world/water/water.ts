@@ -209,7 +209,10 @@ fn getEmission() {
     let h = awWaterHeight(p, 1.0);
     let foam = awWaterFoamAt(p, h);
     let sky = awSky(normalize(vec3f(r.x, max(r.y, 0.03), r.z)));
-    dEmission = sky * (fres * uniform.aw_waterSheen.x * (1.0 - foam)) + uniform.aw_waterFoam * (foam * uniform.aw_waterSheen.y);
+    // the sky's own light inside the water's body (the look's waterSky, 0 unless the time asks: a sun too low to
+    // light deep water); the body colour is the albedo the front end made just before
+    let inside = dAlbedo * uniform.aw_airWater.rgb * (1.0 - foam);
+    dEmission = sky * (fres * uniform.aw_waterSheen.x * (1.0 - foam)) + uniform.aw_waterFoam * (foam * uniform.aw_waterSheen.y) + inside;
 }
 `;
 

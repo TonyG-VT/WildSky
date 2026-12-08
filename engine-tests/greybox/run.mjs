@@ -1,8 +1,10 @@
 // run.mjs: the grey box's pictures, in Playwright's Chromium on WebGPU (served with no server and no port: every
 // request to http://localhost is answered from this repo's own files; anything else is refused and counted).
 //
-//   node engine-tests/greybox/run.mjs [--out DIR] [--only a,b] [--time dawn|day|0..1] [--query '?tier=low'] [--webkit]
-//                                     [--no-caption] [--settle N]
+//   node engine-tests/greybox/run.mjs [--out DIR] [--only a,b] [--time dawn|day|0..1|NAME] [--query '?tier=low'] [--webkit]
+//                                     [--no-caption] [--settle N] [--clouds on]
+// The drifting cloud shadows are off in these pictures unless --clouds on: pieces are judged in the passed light,
+// the same from one round to the next (the cloud shadows would fall wherever the clock had got to).
 import fs from 'node:fs';
 import path from 'node:path';
 import { openPage, frames } from './serve.mjs';
@@ -17,7 +19,8 @@ const settle = Number(opt('settle', '40'));
 const kind = args.includes('--webkit') ? 'webkit' : 'chromium';
 fs.mkdirSync(OUT, { recursive: true });
 
-const query = `?time=${time}${extra ? `&${extra.replace(/^\?/, '')}` : ''}`;
+const cloudsOn = opt('clouds', 'off') === 'on';
+const query = `?time=${time}${cloudsOn ? '' : '&clouds=0'}${extra ? `&${extra.replace(/^\?/, '')}` : ''}`;
 const { browser, page, log, info } = await openPage({ browser: kind, query });
 console.log(browser.browserType().name(), browser.version(), JSON.stringify({ ...info, shots: undefined }));
 if (info.failed || !info.isWebGPU) { console.log('not WebGPU or failed: stopping', info.failed); await browser.close(); process.exit(2); }

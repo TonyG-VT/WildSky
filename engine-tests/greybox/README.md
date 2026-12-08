@@ -20,7 +20,8 @@ controller, ride frames and nav grid it uses unchanged (`../movement/src/`).
 | `test/reach.mjs`, `test/bots.mjs`, `test/ferry.mjs` | The checks (below) |
 | `page/`, `vite.config.ts`, `serve.mjs` | The page: the two GLB files drawn the way the game draws, on the game's own stage (`src/stage`) in the game's own light and air (`src/world/sky`: the dawn and day suns with their shadows, the sky and its clouds, the haze in layers on every surface, the cloud sea, the sky's own light, the camera frame's tone), with the game's water (`src/world/water`), the island's wind in its grass (`src/world/grass`) and trees (`src/world/sway.ts`), and a walk with the real controller. TypeScript, built by Vite on its own; `serve.mjs` builds it and opens it in Playwright with no server and no port |
 | `run.mjs`, `film.mjs` | Its pictures (its own shots, or the art director's cameras with `--ad`) and films (the opening shot, a walk from the player's eye, the dawn-to-day glide) |
-| `tools/light-cards.mjs`, `tools/cost.mjs`, `tools/fps.mjs`, `tools/darks.mjs` | The light's checks: grey cards measured against the passed frames, each part's cost per frame uncapped, the speed gate capped at 60, nothing near black |
+| `tools/light-cards.mjs`, `tools/cost.mjs`, `tools/fps.mjs`, `tools/darks.mjs` | The light's checks: grey cards measured against the passed frames, each part's cost per frame uncapped, the speed gate capped at 60 (with a soak), nothing near black |
+| `tools/times.mjs`, `tools/time-sheet.mjs`, `tools/cost-ab.mjs` | The time of day's: pictures at each time from the art director's cameras or the page's shots (JPEG), one labelled sheet per proposed time for the user, and a feature's cost as an A/B pair of pages (the cloud shadows: built without them against with them) |
 
 ## The frame
 
@@ -38,6 +39,11 @@ node engine-tests/greybox/test/bots.mjs               # every spot and every mov
 node engine-tests/greybox/test/ferry.mjs              # the ferry (about 10 s)
 node engine-tests/greybox/run.mjs [--time dawn|day] [--ad all]   # the pictures, Chromium on WebGPU (builds the page first)
 node engine-tests/greybox/film.mjs --film walk|opening|glide      # the films, frame by frame on the game clock
+node engine-tests/greybox/film.mjs --film glide --from midday --to dusk --ad eye-w4-rise-top   # the story's glide between two times
+node engine-tests/greybox/film.mjs --film clouds --ad afar-1-east-above --speed 6               # the cloud shadows drifting (6x)
+node engine-tests/greybox/tools/times.mjs --out DIR --ad eye-w4-rise-top,afar-3-from-the-ferry  # every time of day, JPEG
+node engine-tests/greybox/tools/time-sheet.mjs --pictures DIR --time golden-hour --out SHEET.jpg  # a proposal's sheet
+node engine-tests/greybox/tools/cost-ab.mjs --tier low              # what the cloud shadows cost, A/B, uncapped
 node engine-tests/greybox/tools/light-cards.mjs --time day        # the light on grey cards
 node engine-tests/greybox/tools/cost.mjs --tier high|low          # each part's cost per frame, uncapped
 node engine-tests/greybox/tools/fps.mjs --tier high               # the speed gate, capped at 60, walking
@@ -46,8 +52,12 @@ node engine-tests/greybox/tools/town-map.mjs          # the town map
 ```
 
 Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, town-map/). The page's address switches:
-`?time=dawn|day|0..1`, `?tier=high|low`, `?still=1` (the clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry`
-(for costing), `?frame=0` (no camera frame). Where the grey box's geometry covers its own water (the ground over the
+`?time=dawn|day|0..1` or a time by name (`dawn`, `midday`, `afternoon`, `golden-hour`, `dusk`: the last three are
+proposed looks the page shows only for their pictures, `src/world/sky/times.ts`), `?tier=high|low`, `?still=1` (the
+clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry` (for costing), `?frame=0` (no
+camera frame), `?clouds=0` (the drifting cloud shadows off) or `?clouds=none` (left out of the shaders, for costing).
+Judging pictures (`run.mjs`, `times.mjs`) leave the cloud shadows off unless asked (`--clouds on`), so a piece is
+judged in the passed light and the same from one round to the next; the game itself has them by day. Where the grey box's geometry covers its own water (the ground over the
 channel and the well's mouth, a brass disc over the spring), the page lifts each water just over what covers it so the
 water can be judged; the island's own pieces cut them properly.
 

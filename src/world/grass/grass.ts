@@ -216,7 +216,7 @@ export class Grass {
         m.vertexColorGamma = false;
         m.cull = CULLFACE_NONE;
         m.twoSidedLighting = false;
-        applyGrassChunks(m);
+        applyGrassChunks(m, this.device);
         m.update();
 
         this.format = new VertexFormat(this.device, [

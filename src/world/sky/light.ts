@@ -16,6 +16,7 @@ import {
 } from 'playcanvas';
 import type { Rgb } from '../../core/sky/vec.ts';
 import { AirUniforms, installAir } from './air.ts';
+import { CloudShade } from './cloud-shade.ts';
 import { SkyEnv } from './env.ts';
 import { engineIntensity, type AirLight } from './look.ts';
 
@@ -47,9 +48,12 @@ export const SHADOW_LOOK: Record<'high' | 'low', ShadowLook> = {
 export interface SkyLight {
     readonly sun: Entity;
     readonly env: SkyEnv;
+    /** The drifting cloud shadows on the sun's light (null when the sky was made without them). */
+    readonly clouds: CloudShade | null;
     /** Writes the light (each frame the sky is shown). `eye`: the camera; `island`: the island's middle and radius;
-     *  `dt`: game seconds since the last frame. */
-    apply(l: AirLight, eye: { x: number; y: number; z: number }, island: { x: number; z: number; radius: number }, dt: number): void;
+     *  `dt`: game seconds since the last frame; `timeSec`: the game time; `wind`: the sky clouds' drift (metres a
+     *  second), which the cloud shadows follow. */
+    apply(l: AirLight, eye: { x: number; y: number; z: number }, island: { x: number; z: number; radius: number }, dt: number, timeSec?: number, wind?: readonly [number, number]): void;
     /** The light when the sky is put away: the sun off and no air (the light atlas stays, so no shader changes). */
     off(): void;
     /** Makes the light atlas again after a lost graphics device. */
@@ -57,11 +61,14 @@ export interface SkyLight {
     destroy(): void;
 }
 
-export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: readonly number[], tier: 'high' | 'low'): SkyLight {
+export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: readonly number[], tier: 'high' | 'low', options: { readonly cloudShadows?: boolean; readonly cloudShadeRepeat?: number } = {}): SkyLight {
     const scene = app.scene;
     const device = app.graphicsDevice;
     // set once, never changed after (see the top of this file)
     installAir(device, scene);
+    // the drifting cloud shadows: one line in the engine's sun, installed before any lit shader is built
+    // (cloud-shade.ts); left out entirely only when asked (to price them against a sun without them)
+    const clouds = options.cloudShadows === false ? null : new CloudShade(device, tier, undefined, options.cloudShadeRepeat ?? 1);
     camera.toneMapping = TONEMAP_NEUTRAL;
     const air = new AirUniforms(device);
     // the sky's light: a smaller cube and atlas on the low tier (the 2020 iPad), baked again less often
@@ -102,7 +109,8 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
     return {
         sun,
         env,
-        apply(l, eye, island, dt) {
+        clouds,
+        apply(l, eye, island, dt, timeSec = 0, wind = [0, 0]) {
             sun.enabled = true;
             const li = sun.light!;
             // the light shines along -toSun: turn the entity's -Y (a directional light's direction) onto it
@@ -118,6 +126,7 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
             const fromMiddle = Math.hypot(eye.x - island.x, eye.z - island.z) + Math.max(0, eye.y - 20) * 0.6;
             li.shadowDistance = Math.max(look.nearReach, Math.min(900, fromMiddle + island.radius * 1.1));
             air.write(l);
+            clouds?.write(l.toSun, wind, timeSec);
             env.update(l, dt);
             if (!atlasSet) {
                 scene.envAtlas = env.shown;
@@ -128,11 +137,14 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
         off() {
             sun.enabled = false;
             air.clear();
+            clouds?.clear();
         },
         remake() {
             env.invalidate();
+            clouds?.bind();
         },
         destroy() {
+            clouds?.destroy();
             sun.destroy();
             if (scene.envAtlas === env.shown) scene.envAtlas = null;
             env.destroy();

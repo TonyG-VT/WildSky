@@ -71,6 +71,45 @@ describe('the sky in Chromium', () => {
         expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
     });
 
+    it('the story\'s time of day: dawn and midday by name, the light gliding on the game clock, the proposed times refused', async () => {
+        await g(`(g) => { g.sky.view.shot('roost'); g.sky.setTime('dawn'); }`);
+        const dawn = await picture();
+        expect(await g('(g) => g.sky.time().name')).toBe('dawn');
+        await g(`(g) => g.sky.glideTime('midday', 4)`);
+        await g('(g) => { g.advance(2000); return g.waitFrames(2); }');
+        const half = await g<{ position: number; gliding: boolean }>('(g) => g.sky.time()');
+        expect(half.gliding).toBe(true);
+        expect(half.position).toBeGreaterThan(0.2);
+        expect(half.position).toBeLessThan(0.8);
+        await g('(g) => { g.advance(3000); return g.waitFrames(2); }');
+        expect(await g('(g) => g.sky.time()')).toMatchObject({ position: 1, name: 'midday', gliding: false });
+        expect(await g('(g) => g.sky.state().timeOfDay')).toBe(1);
+        const midday = await picture();
+        expect(changedShare(dawn, midday)).toBeGreaterThan(0.3);
+        // afternoon, golden hour and dusk wait for the user's pass: refused, and the light stays where it was
+        const refused = await g<string>(`(g) => { try { g.sky.setTime('dusk'); return 'set'; } catch (e) { return String(e.message); } }`);
+        expect(refused).toMatch(/only proposed/);
+        expect(await g('(g) => g.sky.time().name')).toBe('midday');
+        expect(await g('(g) => g.errors')).toEqual([]);
+    });
+
+    it('the drifting cloud shadows: in every lit shader, by day only, off when asked, held still for a check', async () => {
+        await g(`(g) => { g.sky.view.shot('roost'); g.sky.setTime('midday'); g.advance(100); return g.waitFrames(2); }`);
+        const day = await g<{ installed: boolean; strength: number; map: { size: number; cover: number } }>('(g) => g.sky.cloudShadows()');
+        expect(day.installed).toBe(true);
+        expect(day.strength).toBeGreaterThan(0.3);
+        expect(day.map.cover).toBeGreaterThan(0.2);
+        await g(`(g) => { g.sky.setTime('dawn'); g.advance(100); return g.waitFrames(2); }`);
+        expect(await g('(g) => g.sky.cloudShadows().strength')).toBe(0);
+        await g(`(g) => { g.sky.setTime('midday'); g.sky.setCloudShadows(false); g.advance(100); return g.waitFrames(2); }`);
+        expect(await g('(g) => g.sky.cloudShadows().strength')).toBe(0);
+        await g(`(g) => { g.sky.setCloudShadows(true); g.sky.holdCloudShadows(100, 200); g.advance(100); return g.waitFrames(2); }`);
+        expect(await g('(g) => g.sky.cloudShadows()')).toMatchObject({ on: true, held: true, drift: [100, 200] });
+        await g(`(g) => { g.sky.holdCloudShadows(null); g.advance(100); return g.waitFrames(2); }`);
+        expect(await g('(g) => g.sky.cloudShadows().held')).toBe(false);
+        expect(await g('(g) => g.errors')).toEqual([]);
+    });
+
     it('dawn turns to day as the ferry docks: setting off at dawn, tied up at day, between on the way', async () => {
         await g('(g) => g.sky.view.at(0)');
         expect(await g('(g) => g.sky.state().timeOfDay')).toBe(0);
@@ -145,6 +184,8 @@ describe('the sky in WebKit', () => {
             await game(p, `(g) => { g.sky.view.shot('roost'); g.sky.setTimeOfDay(1); }`);
             const pic = await picture(p);
             expect(meanGray(pic, { x: 0, y: 0, w: W, h: Math.round(H / 2) })).toBeGreaterThan(60);
+            // the cloud shadows are in WebKit's shaders too (its WGSL compiler is the stricter one)
+            expect(await game(p, '(g) => g.sky.cloudShadows().installed')).toBe(true);
             expect(await game(p, '(g) => g.errors')).toEqual([]);
             expect(wk.outside).toEqual([]);
         } finally {

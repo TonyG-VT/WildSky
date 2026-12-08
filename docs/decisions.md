@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "send it"
+  - Claude's note: about 1 PM, answering "Send it as written?" for the Gearling looks job (three looks for the whole set, one picture each, as Rafi's clockwork crew with one shared fold into a block). It started at 1:06 PM on helper account 7, on Fable; its words are in ~/ai-runs/aetherwild-demo/run/make_scripts.py (gearling-looks).
 - "Yea that sounds like it could work"
   - Claude's note: about 11:20 AM, answering "Should the Gearlings become that crew, with the folded block as the world's unit for every kind of math?". So the Gearlings are Rafi's clockwork crew: the child works out the math and the Gearlings carry it out in the world, in every kind of math from kindergarten to fifth grade, not only counting. Each keeps its own working body, color, face and one special skill; all share the same clasps; each folds into the same small block, with its face and color showing, which can stand for one of anything (a unit of length, a weight, a part of a whole, a square for area, a cube for volume); ten link into a wheel. One fold, no other shape changes. They don't have to be in every job. Their look and names come next, through pictures the user picks from.
 - "But do they make sense still not that you know this is not a counting game and only a small piece of the math skills is counting"

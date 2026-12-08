@@ -13,10 +13,10 @@ const biggest = (a: readonly number[], b: readonly number[]): number => Math.max
 const gray = (c: Rgb): number => grayPercent(sceneToDisplay(c));
 
 describe('the day\'s times', () => {
-    it('are in order along the day, dawn and midday passed and the rest proposed', () => {
+    it('are in order along the day, dawn, midday and the afternoon passed and the rest proposed', () => {
         expect(TIME_NAMES).toEqual(['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk']);
-        expect(PASSED_TIMES).toEqual(['dawn', 'midday']);
-        expect(PROPOSED_TIMES).toEqual(['afternoon', 'golden-hour', 'dusk']);
+        expect(PASSED_TIMES).toEqual(['dawn', 'midday', 'afternoon']);
+        expect(PROPOSED_TIMES).toEqual(['golden-hour', 'dusk']);
         expect(TIME_NAMES.map(timePosition)).toEqual([0, 1, 2, 3, 4]);
         expect(LAST_POSITION).toBe(4);
         expect(() => timePosition('night' as never)).toThrow(/no time called "night"/);
@@ -166,12 +166,24 @@ describe('the story can pick only what the user passed', () => {
         const s = new StoryTime('midday');
         for (const name of PROPOSED_TIMES) {
             expect(() => s.set(name)).toThrow(/only proposed/);
-            expect(() => s.glideTo(name, 5, 0)).toThrow(/until then the story can pick dawn or midday/);
+            expect(() => s.glideTo(name, 5, 0)).toThrow(/until then the story can pick dawn, midday or afternoon/);
         }
         expect(() => new StoryTime('dusk')).toThrow(/only proposed/);
         // the passed ones work, and a refused pick leaves the light where it was
         s.glideTo('dawn', 2, 0);
         expect(s.positionAt(5000)).toBe(0);
+    });
+
+    it('lets the story pick the afternoon the user passed, and still refuses a glide on to golden hour', () => {
+        const s = new StoryTime('midday');
+        s.glideTo('afternoon', 4, 0);
+        expect(s.positionAt(2000)).toBeGreaterThan(1);
+        expect(s.positionAt(4000)).toBe(2);
+        expect(() => s.glideTo('golden-hour', 4, 4000)).toThrow(/only proposed/);
+        expect(s.positionAt(9000)).toBe(2);
+        s.set('dawn');
+        expect(s.positionAt(9000)).toBe(0);
+        expect(new StoryTime('afternoon').positionAt(0)).toBe(2);
     });
 
     it('lets a page made for the proposals\' pictures show them', () => {

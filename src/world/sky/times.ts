@@ -10,8 +10,9 @@
 //   - the day is a line of five times in order: dawn, midday, afternoon, golden hour, dusk (positions 0 to 4);
 //   - dawn and midday are exactly the two passed looks (look.ts: DAWN_AIR from the ferry's dawn frame, DAY_AIR from
 //     the roost's day frame), and position 0 to 1 is exactly the dawn-to-day glide the ferry's docking already uses;
-//   - afternoon, golden hour and dusk are PROPOSED looks (below): the story can't pick them until the user passes
-//     them; only a page made for pictures may show them (`proposed: true`);
+//   - the afternoon is passed too: the user passed its pictures on 7 December 2026 ("Pass");
+//   - golden hour and dusk are PROPOSED looks (below): the story can't pick them until the user passes them; only a
+//     page made for pictures may show them (`proposed: true`);
 //   - the story picks a time by name, at once (a cut nobody sees: a place opening behind the loading cover) or as a
 //     glide over some seconds of game time. A glide runs along the day line (midday to dusk passes through the
 //     afternoon and golden hour, the sun going down its arc), eased in and out, and a glide started during another
@@ -28,8 +29,9 @@ import { DAWN_AIR, DAY_AIR, mixAir, type AirLight, type AirRecord } from './look
 export const TIME_NAMES = ['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk'] as const;
 export type TimeName = (typeof TIME_NAMES)[number];
 
-/** The times whose look the user passed (from the style frames): the only ones the story may pick for now. */
-export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday'];
+/** The times whose look the user passed: dawn and midday (the style frames) and the afternoon (its pictures, 7 December
+ *  2026: "Pass"). The only ones the story may pick for now. */
+export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday', 'afternoon'];
 
 /** The times whose look is only proposed, waiting for the user's pass or fail on their pictures. */
 export const PROPOSED_TIMES: readonly TimeName[] = TIME_NAMES.filter((n) => !PASSED_TIMES.includes(n));
@@ -51,11 +53,12 @@ export function isTimeName(v: unknown): v is TimeName {
 
 // ---------------------------------------------------------------------------------- the proposed looks
 //
-// Each is a proposal for the user, built from the two passed frames' palette and the light of that hour (how each
-// part was reasoned is beside it). None is used by the story until the user passes it.
+// Each was a proposal for the user, built from the two passed frames' palette and the light of that hour (how each
+// part was reasoned is beside it). None is used by the story until the user passes it: the afternoon is passed (7
+// December 2026); golden hour and dusk are still proposals.
 
 /**
- * PROPOSED. The afternoon: the sun 30 degrees up, half way down the mirror of the morning's arc. Midday's light and
+ * PASSED (the user, 7 December 2026, on its pictures: "Pass"). The afternoon: the sun 30 degrees up, half way down the mirror of the morning's arc. Midday's light and
  * air, warmer and a little lower: the sun's colour from the same air-mass rule that turns midday's sun into dawn's
  * (fitted to the two passed suns: green and blue fall off by e every 24.6 and 12.7 air masses; 2.0 air masses at 30
  * degrees), a touch warmer for the hour; the sky's blues a shade paler toward the horizon and cream toward the sun;
@@ -291,7 +294,7 @@ export class StoryTime {
     private positionOf(name: TimeName): number {
         const p = timePosition(name);
         if (!this.allowed.includes(name)) {
-            throw new Error(`time of day: "${name}" is only proposed (its pictures are waiting for the user's pass); until then the story can pick ${PASSED_TIMES.join(' or ')}`);
+            throw new Error(`time of day: "${name}" is only proposed (its pictures are waiting for the user's pass); until then the story can pick ${PASSED_TIMES.slice(0, -1).join(', ')} or ${PASSED_TIMES[PASSED_TIMES.length - 1]}`);
         }
         return p;
     }

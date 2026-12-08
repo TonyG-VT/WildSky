@@ -52,7 +52,7 @@ node engine-tests/greybox/tools/town-map.mjs          # the town map
 ```
 
 Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, town-map/). The page's address switches:
-`?time=dawn|day|0..1` or a time by name (`dawn`, `midday`, `afternoon`, `golden-hour`, `dusk`: the last three are
+`?time=dawn|day|0..1` or a time by name (`dawn`, `midday`, `afternoon`, `golden-hour`, `dusk`: the last two are
 proposed looks the page shows only for their pictures, `src/world/sky/times.ts`), `?tier=high|low`, `?still=1` (the
 clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry` (for costing), `?frame=0` (no
 camera frame), `?clouds=0` (the drifting cloud shadows off) or `?clouds=none` (left out of the shaders, for costing).

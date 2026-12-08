@@ -86,10 +86,13 @@ describe('the sky in Chromium', () => {
         expect(await g('(g) => g.sky.state().timeOfDay')).toBe(1);
         const midday = await picture();
         expect(changedShare(dawn, midday)).toBeGreaterThan(0.3);
-        // afternoon, golden hour and dusk wait for the user's pass: refused, and the light stays where it was
+        // golden hour and dusk wait for the user's pass: refused, and the light stays where it was
         const refused = await g<string>(`(g) => { try { g.sky.setTime('dusk'); return 'set'; } catch (e) { return String(e.message); } }`);
         expect(refused).toMatch(/only proposed/);
         expect(await g('(g) => g.sky.time().name')).toBe('midday');
+        // the afternoon the user passed (7 December 2026): the story may pick it
+        await g(`(g) => g.sky.setTime('afternoon')`);
+        expect(await g('(g) => g.sky.time().name')).toBe('afternoon');
         expect(await g('(g) => g.errors')).toEqual([]);
     });
 

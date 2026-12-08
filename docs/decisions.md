@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "But do they make sense still not that you know this is not a counting game and only a small piece of the math skills is counting"
+  - Claude's note: about 11:15 AM, after Claude described the Gearlings as the game's living counting pieces. The user asked whether the Gearlings still make sense in a game where counting is only a small part of the math. Claude answered with its pick and a question; nothing is started.
 - "Yea they need a redesign / Also with the current design how are they linking together to do anything, it doesn't make sense? / Their names can change / How do they work together to do things, while staying individual? / Should they be able to change shapes to fit the tasks / We need to think about what they are to do in the game, so we can come up with and create what they need to looks like and act like / Thoughts?"
   - Claude's note: about 11:05 AM, answering Claude's "Should I redesign the ten and bring you a picture to pass?". The Gearlings get a redesign, and their names can change. The user asked for thoughts first: what the Gearlings do in the game, how they link and work together while staying individual, and whether they change shape. Nothing is started until the user says so.
 - "The ten gearing's / What grade are they for? / Right now they are pretty childish.. Rocking horses ect."

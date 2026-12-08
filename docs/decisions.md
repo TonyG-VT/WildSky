@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "Yea they need a redesign / Also with the current design how are they linking together to do anything, it doesn't make sense? / Their names can change / How do they work together to do things, while staying individual? / Should they be able to change shapes to fit the tasks / We need to think about what they are to do in the game, so we can come up with and create what they need to looks like and act like / Thoughts?"
+  - Claude's note: about 11:05 AM, answering Claude's "Should I redesign the ten and bring you a picture to pass?". The Gearlings get a redesign, and their names can change. The user asked for thoughts first: what the Gearlings do in the game, how they link and work together while staying individual, and whether they change shape. Nothing is started until the user says so.
 - "The ten gearing's / What grade are they for? / Right now they are pretty childish.. Rocking horses ect."
   - Claude's note: about 10:55 AM, after story part 2. The Gearlings are first grade's: Rafi's ten on Highwind Haven, counted home in the demo's first job, and back in second grade (ten link into a wheel, ten wheels make one of the giant's legs) and fourth grade (26 shared among four wagons). Their look is still the October 2026 first drawing (cast-gearlings.png: a rocking pony, a knitted egg, a puppy, a kettle in a wool hat and others). Claude asked whether to redesign them, with its pick.
 - "Part 1 sounds good."

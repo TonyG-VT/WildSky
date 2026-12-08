@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "Go with Look C"
+  - Claude's note: about 3:55 PM, answering "Go with Look C?". The Gearlings' look is Look C, little machines (~/ai-runs/aetherwild-demo/look/gearlings-v2/look-C.png): a rock crawler with a winch (climbs), a mini digger (digs), a tow tractor (hauls), a lamp carrier (carries light), a spring-legged hopper (jumps), a grabber cart (grips), a six-wheeled rover (carries loads), a paddle boat (swims), a two-rotor flyer (flies) and a crane (lifts), each packing down into the same 20 cm block with its face and colour showing. Claude's picks that came with it: each gets its own character through its eyes, lids and the way it moves; places get ramps, or the crawler's winch and the hopper's jump, where wheels can't go. The roost and the names are still open.
 - "I think Look C is the coolest-looking for kids. Thoughts?"
   - Claude's note: about 3:30 PM, after the three Gearling looks (~/ai-runs/aetherwild-demo/look/gearlings-v2/look-A.png, look-B.png, look-C.png; C is little machines: a rock crawler, a mini digger, a tow tractor, a lamp carrier, a spring-legged hopper, a grabber cart, a six-wheeled rover, a paddle boat, a two-rotor flyer and a crane, each packing down into its 20 cm block). The user leans to Look C and asked for Claude's thoughts; not yet a pick.
 - "send it"

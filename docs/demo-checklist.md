@@ -31,7 +31,18 @@ Every job reads this first. It's made from the user's direction (`docs/direction
 - [ ] The base-body trial's verdict, with pictures and a short film [user 2026-12-06; job 19a].
 - [ ] The free-model scout's list [job 19b].
 
+## Gearlings (the user, 8 December)
+
+- [x] Redesigned as Rafi's clockwork crew: the child works out the math and the Gearlings carry it out, in every kind of math; each has its own body, colour, face and skill, the same clasps and sockets, and one fold into the same 20 cm block, the world's unit; ten link into a wheel (docs/decisions.md, 2026-12-08).
+- [x] The look: Look C, little machines (the user: "Go with Look C"; ~/ai-runs/aetherwild-demo/look/gearlings-v2/look-C.png).
+- [ ] The ten built in 3D, the digger first, each with real 3D eyes and lids, working parts, the fold, its clasps and every move; passed by the user (jobs gearling-digger, then gearling-models-a, -b and -c).
+- [ ] At the roost each Gearling parks on its pad and folds into its block: a full roost is ten blocks in two rows of five (the user approved, 2026-12-08).
+- [ ] Ramps, the crawler's winch or the hopper's jump wherever a wheel can't go.
+- [ ] Names for the ten, after the look (the user: "Their names can change").
+
 ## Look check 1 (one message to the user)
+
+- [x] Sent 11:20 AM and again about 3:50 PM; the user's answers are in docs/decisions.md (2026-12-06): a grander windmill and watermill (E's mill, D's fall, magic water from within the island), a fifth look (A, blonde braids), the ferry redesigned (C1, flying bow first), voices picked for Gale, Mara, Plum, Orin, Bea and Rafi (Chutki), Tassel recast, Ivy added to the names. The user, about 4:30 PM: "Sure, that works as an opening shot, but again, I don't know why you're so set in stone with me needing to approve this picture (when the opening shot probably isn't going to be static and needs to move, like we learned in this AI game studio for proper shots)." Then: "I never said, \"Don't show me pictures of what to approve in looks and things like that.\" I just said, \"You're approving the opening scene in motion.\" A picture doesn't capture that." Looks keep going to the user as pictures for pass or fail, and the opening scene is approved in motion. How other moving scenes come to the user is not decided: the studio thread asked the user at about 4:45 PM, after the user wrote: "Have no idea what it means or why scenes are approved in Motion, so I need an explanation of that because it just started taking my words and automatically making decisions without checking." The opening shot moves: it starts behind Gale at the wheel and glides forward down the deck to the child at the bow as the islands come into view (guide: ~/ai-runs/aetherwild-demo/look/frames3/sheet-in/A1-from-behind-Gale.jpg), with smooth, eased moves (movement-and-camera skill).
 
 - [ ] Two style frames: the ferry at dawn, the roost by day [D§7; job 9].
 - [ ] The cast picture: four Skywright looks (two girls, two boys), Tassel, Rafi, the ten Gearlings with their names, Captain Gale, Mara, Plum, Orin, Bea, and the few background people [D§4, D§7; job 9].

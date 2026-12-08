@@ -195,32 +195,10 @@ export function dockParts() {
 }
 
 // ------------------------------------------------------------------------------------------------ walls and gates
-// Low stone walls between the parts ("low stone walls and gates between the parts", the passed island words), on
-// the built roost corner's wall lines, with its two gates. 1.2 m tall and 0.5 m thick: too high to step or jump over
-// (the jump lifts the feet 0.8 m) and too thin on top to climb onto.
-export const WALLS = {
-    h: 1.2, t: 0.5,
-    west: { x: -38.3, z0: -44, z1: 20.3, gate: [7.6, 11.4] },
-    south: { z: 20.3, x0: -38.3, x1: 18.4, gate: [-1.6, 1.6] },
-};
-export function wallParts() {
-    const P = [], W = WALLS;
-    const opt = (o) => ({ place: 'walls', tag: 'wall', colour: C.stone, ...o });
-    // each run: a wall 1.0 m tall with a pitched stone coping to 1.25 m (too steep to stand on, too high to jump)
-    const run = (name, a, b) => {
-        P.push(wall(name, a, b, W.t, -0.3, 1.0, opt()));
-        const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L * (W.t / 2 + 0.05), nz = dx / L * (W.t / 2 + 0.05);
-        P.push(hull(`${name}.coping`, [[a[0] + nx, 1.0, a[1] + nz], [b[0] + nx, 1.0, b[1] + nz], [a[0] - nx, 1.0, a[1] - nz], [b[0] - nx, 1.0, b[1] - nz], [a[0], 1.0 + W.t / 2 + 0.05, a[1]], [b[0], 1.0 + W.t / 2 + 0.05, b[1]]], opt({ colour: C.stoneDark })));
-    };
-    run('wall.west.north', [W.west.x, W.west.z0], [W.west.x, W.west.gate[0]]);
-    run('wall.west.south', [W.west.x, W.west.gate[1]], [W.west.x, W.west.z1 + W.t / 2]);
-    run('wall.south.west', [W.south.x0, W.south.z], [W.south.gate[0], W.south.z]);
-    run('wall.south.east', [W.south.gate[1], W.south.z], [W.south.x1, W.south.z]);
-    for (const [x, z, n] of [[W.west.x, W.west.gate[0], 'west-gate.north'], [W.west.x, W.west.gate[1], 'west-gate.south'], [W.south.gate[0], W.south.z, 'south-gate.west'], [W.south.gate[1], W.south.z, 'south-gate.east']]) {
-        P.push(block(`wall.pillar.${n}`, [x, -0.3, z], [0.7, 1.9, 0.7], 0, opt()));
-    }
-    return P;
-}
+// None. The L-shaped run of low stone walls with two gates (this morning's "low stone walls and gates between the
+// parts") is gone: the user, 2026-12-08 about 1:00 AM, "not sure what that one long wall or L-shaped wall is for, and
+// its random placement", and approved "The L-shaped wall: take it out. Keep low walls only where a real village would
+// have them ... each with a clear purpose." Walls with a purpose come with the lanes that own them (yards, gardens).
 
 // ------------------------------------------------------------------------------------------------ the roost corner
 export const ROOST = {
@@ -669,7 +647,7 @@ export function treeParts() {
 // ------------------------------------------------------------------------------------------------ everything on the island
 export function havenParts(built) {
     return [
-        ...groundParts(), ...wayInParts(), ...dockParts(), ...wallParts(), ...roostParts(built), ...bakeryParts(built),
+        ...groundParts(), ...wayInParts(), ...dockParts(), ...roostParts(built), ...bakeryParts(built),
         ...longGrassParts(), ...squareParts(), ...towerParts(), ...mapRoomParts(), ...houseParts(), ...millParts(),
         ...channelParts(), ...treeParts(),
     ];

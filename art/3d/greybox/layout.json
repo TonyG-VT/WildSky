@@ -4,10 +4,10 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4478620,
-   "sha256": "baddfac73a241c9b5a689ce70146500bb604c19f4764f9e71139ca3a34602e42",
-   "parts": 721,
-   "collision_nodes": 430
+   "bytes": 4450768,
+   "sha256": "285ee2a931084f5a17d29b25c15fd2496e4428bdb58ddfb7dcedd69205dedf42",
+   "parts": 709,
+   "collision_nodes": 418
   },
   "ferry-greybox.glb": {
    "bytes": 257060,
@@ -354,28 +354,6 @@
    "dock_edge_z": 11.6,
    "gap_m": 0.25,
    "dock_collision": "pier (this grey box): to the drawn edge; aw-dock@1.0.0's own .collision nodes are not used at the berth"
-  },
-  "walls": {
-   "h": 1.2,
-   "t": 0.5,
-   "west": {
-    "x": -38.3,
-    "z0": -44,
-    "z1": 20.3,
-    "gate": [
-     7.6,
-     11.4
-    ]
-   },
-   "south": {
-    "z": 20.3,
-    "x0": -38.3,
-    "x1": 18.4,
-    "gate": [
-     -1.6,
-     1.6
-    ]
-   }
   },
   "square": {
    "x0": -79,
@@ -2236,18 +2214,6 @@
     31.563,
     4.9982,
     16.5592
-   ]
-  },
-  "walls": {
-   "lo": [
-    -38.65,
-    -0.3,
-    -44
-   ],
-   "hi": [
-    18.4,
-    1.6,
-    20.65
    ]
   },
   "roost": {

@@ -231,6 +231,14 @@ export class Bot {
         const sim = this.sim;
         const t0 = sim.t;
         let best = Infinity, bestT = sim.t;
+        // A long straight leg gets the time it needs: twice its length at this speed, plus 10 s, and never less than maxT.
+        // (2026-12-08: with the town's L-shaped walls gone, the roost-to-mill route became one leg of about 100 m, and a
+        // fixed 90 s failed it as "too long" though nothing was in the way.)
+        {
+            const tw0 = frame === 'ferry' ? toWorld(sim.ferryFrame.pose, target) : target;
+            const d0 = Math.hypot(tw0[0] - this.ch.pos[0], tw0[2] - this.ch.pos[2]);
+            maxT = Math.max(maxT, (d0 / Math.max(0.3, speed)) * 2 + 10);
+        }
         for (;;) {
             const ch = this.ch;
             const tw = frame === 'ferry' ? toWorld(sim.ferryFrame.pose, target) : target;

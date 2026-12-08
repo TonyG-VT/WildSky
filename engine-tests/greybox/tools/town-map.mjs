@@ -135,10 +135,7 @@ svg += `<path d="${line([[M.wheel.c[0], M.spring.c[1] + M.spring.r + 0.2], [M.wh
 svg += rect(M.wheel.c[0] - M.wheel.w / 2, M.wheel.c[2] - M.wheel.r, M.wheel.c[0] + M.wheel.w / 2, M.wheel.c[2] + M.wheel.r, `fill="#9a7550" ${inkSoft} rx="4"`);
 
 // ------------------------------------------------------------------------------------------- walls, trees, houses
-const W = L.WALLS;
-const wallStroke = 'stroke="#8f8779" stroke-width="9" stroke-linecap="round" fill="none"';
-svg += `<path d="${line([[W.west.x, W.west.z0], [W.west.x, W.west.gate[0]]])}" ${wallStroke}/><path d="${line([[W.west.x, W.west.gate[1]], [W.west.x, W.west.z1]])}" ${wallStroke}/>`;
-svg += `<path d="${line([[W.south.x0, W.south.z], [W.south.gate[0], W.south.z]])}" ${wallStroke}/><path d="${line([[W.south.gate[1], W.south.z], [W.south.x1, W.south.z]])}" ${wallStroke}/>`;
+// (the L-shaped walls are gone: the user, 2026-12-08, "The L-shaped wall: take it out.")
 const roofs = { A: '#c98964', B: '#bd7d5c', C: '#c48a63', D: '#b8775a' };
 for (const Hh of L.HOUSES) {
     const K = L.HOUSE_KINDS[Hh.kind];

@@ -152,7 +152,7 @@ const layout = {
         // where the channel's water goes over the rim (the channel's crossing of the rim, at the water's top), the way
         // it falls (x, z), and the drawn fall's shape: out from the rim by out0 + out1 * sqrt(depth / drop)
         fall: { rim: P3(L.fallLine().rim), dir: L.fallLine().dir.map((v) => Math.round(v * 1e6) / 1e6), ...L.FALL_SHAPE },
-        way_in: L.WAY, spur: L.SPUR, pier: L.PIER, berth: berthGap(), walls: L.WALLS, square: L.SQUARE, bea: L.BEA, clock_tower: L.TOWER, map_room: L.MAPROOM,
+        way_in: L.WAY, spur: L.SPUR, pier: L.PIER, berth: berthGap(), square: L.SQUARE, bea: L.BEA, clock_tower: L.TOWER, map_room: L.MAPROOM,
         house_kinds: L.HOUSE_KINDS, houses: L.HOUSES, roost: L.ROOST, paths: L.PATHS, trees: L.TREES, orchard: L.ORCHARD,
         ferry: FERRY,
     },

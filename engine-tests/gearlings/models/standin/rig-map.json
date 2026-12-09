@@ -1,0 +1,152 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.standin",
+  "slug": "standin",
+  "skill": null,
+  "colour": null,
+  "note": "The stand-in made by tools/make-standin.mjs to the Gearling model contract: a test body, not a Gearling.",
+  "root": "gearling.standin",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.332,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.27,
+    "height": 0.332,
+    "depth": 0.375
+  },
+  "meshes": {
+    "body": "standin-body",
+    "shell": "standin-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "standin-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "forward": [
+        0.4,
+        0,
+        0.92
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "max_yaw_deg": 30,
+      "max_pitch_deg": 22,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1,
+        0,
+        0
+      ],
+      "upper_shut_deg": 64,
+      "lower_shut_deg": -24,
+      "lid_follow": 0.2
+    },
+    "R": {
+      "joint": "eye.R",
+      "forward": [
+        -0.4,
+        0,
+        0.92
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "max_yaw_deg": 30,
+      "max_pitch_deg": 22,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1,
+        0,
+        0
+      ],
+      "upper_shut_deg": 64,
+      "lower_shut_deg": -24,
+      "lid_follow": 0.2
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 4,
+      "loop": true
+    },
+    "drive": {
+      "length": 0.4,
+      "loop": true,
+      "ground_speed_mps": 0.3
+    },
+    "fold": {
+      "length": 2.6,
+      "loop": false,
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 2.6,
+      "loop": false,
+      "starts_in": "block"
+    },
+    "blink": {
+      "length": 0.3,
+      "loop": false
+    },
+    "clasp": {
+      "length": 1,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 1,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "socket.top",
+    "socket.bottom"
+  ],
+  "collision": "standin.collision",
+  "expect_nodes": [
+    "gearling.standin",
+    "body",
+    "cowl",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "boom",
+    "pad.L.01",
+    "pad.L.02",
+    "pad.L.03",
+    "pad.R.01",
+    "pad.R.02",
+    "pad.R.03",
+    "standin-body",
+    "standin-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  }
+}

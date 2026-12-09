@@ -1,0 +1,44 @@
+# The stand-in Gearling pushed once through tools/art/export_web.mjs, to see what the export does with a skinned
+# Gearling that has a morph target and a weights channel (engine-tests/gearlings, job gearling-digger).
+# Run (Node from fnm on PATH):
+#   node /Users/tony.guillaro/Code/nerdy-games/aetherwild/tools/art/export_web.mjs export.yaml --cache cache
+schema: aetherwild-web-export/1
+note: Stand-in Gearling export try, engine-tests/gearlings (not game assets).
+
+out_dir: ./out
+plain_dir: plain
+manifest: manifest.json
+evidence_dir: ./evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 14, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  gearling:
+    note: The example config's gearling preset (tools/art/export-example.yaml), copied without its note.
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+
+models:
+  - id: standin
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-digger/engine-tests/gearlings/models/standin/standin.plain.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, socket.top, socket.bottom]
+    expect_nodes: [gearling.standin, body, cowl, "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", boom, "pad.{L,R}.{01..03}", standin-body, standin-shell, standin.collision]
+  - id: standin.lite
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-digger/engine-tests/gearlings/models/standin/standin.lite.plain.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, socket.top, socket.bottom]
+    expect_nodes: [gearling.standin, body, cowl, "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", boom, "pad.{L,R}.{01..03}", standin-body, standin-shell, standin.collision]

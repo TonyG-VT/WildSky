@@ -69,6 +69,13 @@ const cues = {
     'Start with the braces in place, then count on.',
     'Point to the braces while the child counts.',
   ],
+  sack: [
+    'Look at the sack’s pan.',
+    'What shares the pan with the sack?',
+    'Outline the sack and the weights beside it.',
+    'Compare the pans, then choose weights for the sack.',
+    'Point to each pan while the child fills the sack.',
+  ],
   pans: [
     'Look at both pans.',
     'What does each side hold?',
@@ -82,7 +89,7 @@ export function helpAt(p: Problem, level: Help): string | null {
   if (level === 'world') return null;
   const kind =
     p.kind === 'balance'
-      ? 'pans'
+      ? (p.mode === 'sack' ? 'sack' : 'pans')
       : p.mode === 'numeral-order'
         ? 'numbers'
         : p.mode === 'order'

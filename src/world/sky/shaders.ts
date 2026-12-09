@@ -514,10 +514,12 @@ void main(void) {
     float halo = exp(-pow(d / max(vAcross.z, 1.0), 2.0) * 3.0) * (1.0 - smoothstep(0.85, 1.0, d / max(vAcross.z, 1.0)));
     float near = length(vWorld - view_position);
     float clear = (1.0 - awHaze(vWorld, view_position, aw_air.w)) * smoothstep(2.0, 8.0, near);
-    vec3 glow = (aw_core * core + aw_halo * halo) * vLight * clear;
+    // A translucent gold core covers a little blue daylight. Its halo adds light.
+    float cover = 0.40 * core * vLight * clear;
+    vec3 glow = (aw_core * (0.39 * core) + aw_halo * (0.26 * halo)) * vLight * clear;
     float dark = (1.0 - vLight) * core * 0.85 * clear;
     vec3 col = gammaCorrectOutput(toneMap(glow)) + aw_dark * dark;
-    gl_FragColor = vec4(col, dark);
+    gl_FragColor = vec4(col, dark + cover);
 }`,
     vertexWGSL: /* wgsl */ `
 attribute vertex_position: vec3f;
@@ -577,10 +579,11 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let halo = exp(-hr * hr * 3.0) * (1.0 - smoothstep(0.85, 1.0, hr));
     let near = length(input.vWorld - uniform.view_position);
     let clear = (1.0 - awHazeAmount(uniform.view_position, input.vWorld)) * smoothstep(2.0, 8.0, near);
-    let glow = (uniform.aw_core * core + uniform.aw_halo * halo) * (input.vLight * clear);
+    let cover = 0.40 * core * input.vLight * clear;
+    let glow = (uniform.aw_core * (0.39 * core) + uniform.aw_halo * (0.26 * halo)) * (input.vLight * clear);
     let dark = (1.0 - input.vLight) * core * 0.85 * clear;
     let col = gammaCorrectOutput(toneMap(glow)) + uniform.aw_dark * dark;
-    output.color = vec4f(col, dark);
+    output.color = vec4f(col, dark + cover);
     return output;
 }`
 };
@@ -642,7 +645,7 @@ void main(void) {
 ${glow ? `
     float a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
     vec3 col = gammaCorrectOutput(toneMap(aw_colour * a * vShow.x * clear));
-    gl_FragColor = vec4(col, 0.0);` : `
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * 0.5 * vShow.x * clear);` : `
     vec2 p = vCorner * 2.1 + vec2(vShow.y, vShow.y * 0.37) + vec2(aw_card.y * 0.02, 0.0);
     float n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
     float body = (1.0 - smoothstep(0.15, 1.0, r2)) * smoothstep(0.32, 0.72, n + 0.28 * (1.0 - r2));
@@ -703,7 +706,7 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 ${glow ? `
     let a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
     let col = gammaCorrectOutput(toneMap(uniform.aw_colour * (a * input.vShow.x * clear)));
-    output.color = vec4f(col, 0.0);` : `
+    output.color = vec4f(col, clamp(a, 0.0, 1.0) * 0.5 * input.vShow.x * clear);` : `
     let p = input.vCorner * 2.1 + vec2f(input.vShow.y, input.vShow.y * 0.37) + vec2f(uniform.aw_card.y * 0.02, 0.0);
     let n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
     let body = (1.0 - smoothstep(0.15, 1.0, r2)) * smoothstep(0.32, 0.72, n + 0.28 * (1.0 - r2));

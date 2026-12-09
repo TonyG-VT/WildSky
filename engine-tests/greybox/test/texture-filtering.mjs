@@ -52,13 +52,25 @@ for (const tier of ['low', 'high']) {
                 const rooms = houses.find(node => /^(house|outbuilding)\.[^.]+_room$/.test(node.name));
                 const roomLight = rooms.flatMap(room => room.findComponents('render')
                     .flatMap(render => render.meshInstances.map(mesh => mesh.material.emissiveIntensity)));
-                return { counts, roomLight, errors: [...globalThis.worldGpuErrors] };
+                const bakery = app.root.findByName('drawn.aw-haven-bakery-v6');
+                const displayLight = bakery.findByName('evening-light.bakery-display');
+                const displayPane = bakery.findComponents('render').flatMap(render => render.meshInstances)
+                    .find(instance => instance.material.name === 'AWB_shopglass');
+                const paneCenter = displayPane.aabb.center;
+                const displayOffset = displayLight?.getPosition().clone().sub(paneCenter);
+                return { counts, roomLight, displayOffset: displayOffset?.toArray(), paneGlows: displayPane.material.emissive.r > 0,
+                    errors: [...globalThis.worldGpuErrors] };
             });
             assert.deepEqual(active.errors, [], tier + ' GPU validation at ' + time);
             assert.equal(active.roomLight.length, 33);
             assert.ok(active.roomLight.every(strength => time === 'dusk' ? strength > 1 : strength === 1),
                 tier + ' window-room light at ' + time);
-            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 36, bakery: 3, square: 4, 'way-in': 4 } : {});
+            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 36, bakery: 4, square: 4, 'way-in': 4 } : {});
+            assert.equal(active.paneGlows, false, 'The bakery display glass must transmit the room light.');
+            if (time === 'dusk') {
+                const [x, y, z] = active.displayOffset;
+                assert.ok(Math.hypot(x + 0.52, y - 0.55, z) < 0.001, 'The display light must sit inside the shop.');
+            } else assert.equal(active.displayOffset, undefined);
         }
         const planting = await page.evaluate(() => window.__grey.grassPlant);
         assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');

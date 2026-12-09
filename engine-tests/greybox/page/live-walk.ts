@@ -2,13 +2,14 @@
 import type { Entity } from 'playcanvas';
 import type { StartedStage } from '../../../src/stage/stage.ts';
 import type { Grass } from '../../../src/world/grass/index.ts';
+import type { FerryDisplay } from './ferry-display.ts';
 import { GreySim, STEP } from '../src/world.mjs';
 import { FollowCamera } from '../../movement/src/camera.mjs';
 
 const movementKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
 
 export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof GreySim>, child: Entity, barrel: Entity,
-    grass: Grass | null, canvas: HTMLCanvasElement, spawn: { pos: number[]; yaw: number }) {
+    ferry: FerryDisplay, grass: Grass | null, canvas: HTMLCanvasElement, spawn: { pos: number[]; yaw: number }) {
     const body = sim.barrel;
     if (!body) throw new Error('The dock barrel has no body');
     const panel = document.getElementById('walk-controls')!;
@@ -34,7 +35,11 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
         knob.style.transform = '';
     }
     function render(dt: number): void {
-        const d = sim.drawnPose(sim.t - STEP + remainder);
+        const drawTime = sim.t - STEP + remainder;
+        const d = sim.drawnPose(drawTime);
+        // Draw the same ride-frame time as the child, including interpolation between physics steps.
+        ferry.setPose(drawTime >= sim.motion.arriveAt ? sim.ferryFrame.pose : sim.ferryFrame.poseAt(drawTime));
+        ferry.setState(sim.gateOpen);
         child.setPosition(d.pos[0], d.pos[1], d.pos[2]);
         barrel.setPosition(body!.pos[0], body!.pos[1], body!.pos[2]);
         child.setEulerAngles(0, d.yaw, 0);

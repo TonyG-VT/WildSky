@@ -11,11 +11,12 @@ const fixtures = new Set([
     'AW_WindowGlow_lantern', 'AW_WindowGlow_room', 'lamp_glass', 'win_lit', 'AWH_game_lamp'
 ]);
 
-// Warm light behind glazing. The bakery bread window keeps its transparency, including the bread display.
+// The bakery display has a furnished room and a light behind the glass (practicals.ts).
+// Keep its authored glass free of emission so the bread still reads against the shelving.
 const warmWindow = new Color(1, 0.78, 0.51);
 const roomLight = new Color(1, 0.84, 0.67);
 const houseRoom = (name: string): boolean => name === 'AWH_game_room' || name === 'AWH_game_room-flatShaded';
-const glassGlow = new Map([['wm_glass', 0.9], ['AWB_shopglass', 0.52], ['AWB_glass', 12]]);
+const glassGlow = new Map([['wm_glass', 0.9], ['AWB_glass', 12]]);
 
 /** Adjust only the sun seen by the leaves; the engine still applies incidence and casts its own shadows. */
 export function leafSunShader(light: string): string {

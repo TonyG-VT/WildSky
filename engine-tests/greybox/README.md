@@ -15,6 +15,8 @@ Open [Highwind Haven](http://127.0.0.1:5400/engine-tests/greybox/page/index.html
 
 For an asset update, use the studio library to install its new record in `engine-tests/greybox`. Run `node engine-tests/greybox/tools/extract-built.mjs` followed by `node engine-tests/greybox/tools/build.mjs`. The extractor verifies the source hashes and builds the shared physics pack. The page and movement checks share the town collision data. Each tier also loads its matching v25 ground, rock, steps and pier-root crowns. The island’s porch polygons remove grass tufts from the stonework before GPU upload. The large visual files stay in the studio library workflow.
 
+The fitted sky-ferry ships in `art/3d/greybox/ferry-high.glb` and `ferry-low.glb`. The live walk, opening shot and camera tools place the selected model on the ferry’s moving frame. At the pier the boarding gate opens with the collision gate. To rebuild those two files from the studio’s December 7 piece, run `node engine-tests/greybox/tools/prepare-ferry.mjs ~/Code/nerdy-games/pieces/aetherwild/place.ferry`. The west-rim bridge footing is part of `haven-runtime.glb`. The normal world build fits its masonry to the walking hull, and the page applies the dock’s dressed-stone material.
+
 ## What is here
 
 | Path | What |

@@ -31,8 +31,8 @@ export function writeGlb(parts, markers, root, { smooth = new Set() } = {}) {
         return json.bufferViews.length - 1;
     };
     const accessor = (typed, type, componentType, extra = {}) => {
-        const view = pushView(typed, componentType === 5126 ? 34962 : 34963);
-        const comps = { SCALAR: 1, VEC3: 3 }[type];
+        const view = pushView(typed, type === 'SCALAR' ? 34963 : 34962);
+        const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type];
         const acc = { bufferView: view, componentType, count: typed.length / comps, type, ...extra };
         if (type === 'VEC3' && componentType === 5126) {
             const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -58,7 +58,7 @@ export function writeGlb(parts, markers, root, { smooth = new Set() } = {}) {
         if (hiddenMat < 0) { json.materials.push({ name: 'greybox.collision', pbrMetallicRoughness: { baseColorFactor: [1, 0.2, 0.2, 0], metallicFactor: 0, roughnessFactor: 1 }, alphaMode: 'BLEND' }); hiddenMat = json.materials.length - 1; }
         return hiddenMat;
     };
-    const meshOf = (name, faces, mat, smoothNormals, withNormals = true) => {
+    const meshOf = (name, faces, mat, smoothNormals, withNormals = true, surface) => {
         const pos = [], nor = [], idx = [];
         if (smoothNormals) {
             const key = (p) => `${p[0].toFixed(4)},${p[1].toFixed(4)},${p[2].toFixed(4)}`;
@@ -85,6 +85,8 @@ export function writeGlb(parts, markers, root, { smooth = new Set() } = {}) {
         }
         const attributes = { POSITION: accessor(new Float32Array(pos), 'VEC3', 5126) };
         if (withNormals) attributes.NORMAL = accessor(new Float32Array(nor), 'VEC3', 5126);
+        if (surface?.uv) attributes.TEXCOORD_0 = accessor(new Float32Array(surface.uv), 'VEC2', 5126);
+        if (surface?.colors) attributes.COLOR_0 = accessor(new Uint8Array(surface.colors), 'VEC4', 5121, { normalized: true });
         const big = pos.length / 3 > 65535;
         const indices = accessor(big ? new Uint32Array(idx) : new Uint16Array(idx), 'SCALAR', big ? 5125 : 5123);
         json.meshes.push({ name, primitives: [{ attributes, indices, material: mat }] });
@@ -96,7 +98,7 @@ export function writeGlb(parts, markers, root, { smooth = new Set() } = {}) {
     const used = new Set();
     const unique = (n) => { if (used.has(n)) throw new Error(`two nodes named ${n}`); used.add(n); return n; };
     for (const p of parts) {
-        if (p.draw !== false) add({ name: unique(p.name), mesh: meshOf(p.name, p.faces, material(p.colour, p.opacity ?? 1), smooth.has(p.name)), extras: { tag: p.tag, place: p.place ?? null, ...(p.from ? { from: p.from } : {}) } });
+        if (p.draw !== false) add({ name: unique(p.name), mesh: meshOf(p.name, p.faces, material(p.colour, p.opacity ?? 1), smooth.has(p.name), true, p), extras: { tag: p.tag, place: p.place ?? null, ...(p.from ? { from: p.from } : {}) } });
         if (p.col) add({ name: unique(`${p.name}.collision`), mesh: meshOf(`${p.name}.collision`, p.faces, hidden(), false, false), extras: { form: p.col === 'trimesh' ? 'triangle mesh (static, concave: the ground\'s walkable top or its cliff, open)' : 'convex hull of its points', tag: p.tag, group: p.group, place: p.place ?? null, ...(p.info?.gate ? { gate: true } : {}), ...(p.from ? { from: p.from } : {}) } });
     }
     for (const m of markers) {

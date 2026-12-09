@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { writeGlb } from '../src/glb.mjs';
+import { bridgeFooting } from '../src/bridge-footing.mjs';
 import { bounds } from '../src/geom.mjs';
 import * as L from '../src/layout.mjs';
 import { displayFiles } from '../src/world-pieces.mjs';
@@ -98,7 +99,8 @@ fs.writeFileSync(path.join(OUT, 'haven-greybox.glb'), havenBytes);
 const installedPieces = Object.keys(built.pieces).filter(id => L.DRAWN[id]);
 const prefixes = installedPieces.flatMap(id => L.DRAWN[id].replaces);
 const retained = haven.filter(p => p.draw !== false && !prefixes.some(prefix => p.name.startsWith(prefix)));
-const runtimeBytes = writeGlb(retained.map(part => ({ ...part, col: null })), markers, havenRoot);
+const runtimeParts = retained.map(part => part.name === 'bridge.footing' ? bridgeFooting(part) : { ...part, col: null });
+const runtimeBytes = writeGlb(runtimeParts, markers, havenRoot);
 fs.writeFileSync(path.join(OUT, 'haven-runtime.glb'), runtimeBytes);
 
 // ------------------------------------------------------------------------------------------- the ferry

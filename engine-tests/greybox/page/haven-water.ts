@@ -43,9 +43,17 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
         if (!node.enabled) continue;
         const meshes = meshesOf(node);
         const look = { ...WATER_LOOK[w.kind], ...w.look };
+        const springPool = w.node === 'water.pool' || w.node === 'water.lite.pool';
+        if (springPool) {
+            look.ripple = 0.18; look.gloss = 0.76; look.foamAmount = 0.10;
+        }
         const { material } = water.add(w.kind, meshes, () => ({
             x: w.flow[0], z: w.flow[1], centre: w.centre, rim: w.rim, drop: w.drop
         }),look);
+        if (springPool) {
+            material.setDefine('AW_SPRING_EYE', true);
+            material.setParameter('aw_waterSheen', [0.7, 0.3, 0, 0]);
+        }
         const isWhite = Boolean(w.white) || /^water\.(foam|lite\.foam)/.test(w.node);
         const curtain = w.node === 'water.fall.8.tongues' || w.node === 'water.lite.falls';
         for (const mesh of meshes) mesh.drawBucket = 127 - (w.layer ?? 0);
@@ -80,7 +88,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     if (glow) {
         glowMat = new StandardMaterial();
         glowMat.useLighting = false; glowMat.diffuse.set(0, 0, 0);
-        glowMat.emissive.set(0.5, 0.95, 0.88); glowMat.emissiveIntensity = 0.5;
+        glowMat.emissive.set(1.0, 0.80, 0.41); glowMat.emissiveIntensity = 0.22;
         glowMat.opacityVertexColor = true; glowMat.opacityVertexColorChannel = 'a';
         glowMat.blendType = BLEND_ADDITIVEALPHA; glowMat.depthWrite = false; glowMat.cull = CULLFACE_NONE; glowMat.opacity = 1;
         glowMat.update();
@@ -217,9 +225,9 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     // ---------------------------------------------------------------- the spring's beads: additive cards of light
 
     const beadMat = new StandardMaterial();
-    beadMat.useLighting = false; beadMat.diffuse.set(0, 0, 0); beadMat.emissive.set(0.72, 1.0, 0.93);
+    beadMat.useLighting = false; beadMat.diffuse.set(0, 0, 0); beadMat.emissive.set(1.0, 0.89, 0.60);
     {
-        beadMat.emissiveIntensity = 1.7; beadMat.opacityMap = beadTex; beadMat.opacityMapChannel = 'a'; beadMat.opacityVertexColor = true; beadMat.opacityVertexColorChannel = 'a';
+        beadMat.emissiveIntensity = 0.85; beadMat.opacityMap = beadTex; beadMat.opacityMapChannel = 'a'; beadMat.opacityVertexColor = true; beadMat.opacityVertexColorChannel = 'a';
         beadMat.blendType = BLEND_ADDITIVEALPHA; beadMat.depthWrite = false; beadMat.cull = CULLFACE_NONE;
     }
     beadMat.update();
@@ -325,12 +333,12 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
             const k = jump ? 0 : t;
             const x = a[0]! + (c[0]! - a[0]!) * k, y = a[1]! + (c[1]! - a[1]!) * k, z = a[2]! + (c[2]! - a[2]!) * k;
             const sc = jump ? 0.0001 : Math.max(0.0001, a[3]! + (c[3]! - a[3]!) * k);
-            // the card: 3.5 x the bead's radius (its halo); strength follows its size, so a fading bead dims as it shrinks
-            beadBuf.set([x, y, z, sc * 3.5, sc * 3.5, Math.min(1, sc / 0.03)], nb * 6); nb++;
+            // the card: 1.7 x the bead's radius (its halo); strength follows its size, so a fading bead dims as it shrinks
+            beadBuf.set([x, y, z, sc * 1.7, sc * 1.7, Math.min(1, sc / 0.03)], nb * 6); nb++;
         }
         beadCards.write(beadBuf, nb);
         if (glowMat) {
-            const intensity = 0.5 * (0.85 + 0.15 * Math.sin(s * 1.3));
+            const intensity = 0.22 * (0.85 + 0.15 * Math.sin(s * 1.3));
             if (Math.abs(intensity - glowMat.emissiveIntensity) >= 1 / 1024) {
                 glowMat.emissiveIntensity = intensity;
                 glowMat.update();

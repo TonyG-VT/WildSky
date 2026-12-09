@@ -3,7 +3,7 @@ import { glassBounds } from './fixture-geometry.ts';
 import { engineIntensity } from './look.ts';
 
 type Point = readonly [number, number, number];
-type Kind = 'post' | 'porch' | 'window';
+type Kind = 'post' | 'porch' | 'window' | 'display';
 interface Mount {
     id: string;
     kind: Kind;
@@ -32,7 +32,8 @@ const mounts = new Map<string, Mount[]>([
 ]);
 
 const bulbs = {
-    post: { watts: 200, range: 5.5 }, porch: { watts: 100, range: 3.8 }, window: { watts: 60, range: 3.2 }
+    post: { watts: 200, range: 5.5 }, porch: { watts: 100, range: 3.8 }, window: { watts: 60, range: 3.2 },
+    display: { watts: 450, range: 2.8 }
 };
 // A point source of P watts illuminating a Lambertian surface in Blender produces P / (4π²d²).
 // Match at 2 m: the engine's windowed falloff is 16 / (1 + d²).
@@ -113,6 +114,13 @@ export class PracticalLights {
 
 function builtMounts(instance: MeshInstance): Mount[] {
     const material = instance.material?.name;
+    if (material === 'AWB_shopglass' && instance.mesh) {
+        // The shopfront faces local +X on both releases. Hang the display light half a metre
+        // behind the glass, above the loaves. Convert metres to the packed mesh's local units.
+        const scale = instance.node.getWorldTransform().getScale();
+        const c = instance.mesh.aabb.center;
+        return [mount('bakery-display', 'display', [c.x - 0.52 / scale.x, c.y + 0.55 / scale.y, c.z])];
+    }
     if (!instance.mesh || !material || !['AWH_game_lamp', 'AW_WindowGlow_Lamp_bakery',
         'AWB_glass', 'AW_WindowGlow_Lantern_square', 'AW_Flame_Lantern_wayin'].includes(material)) return [];
     const scale = instance.node.getWorldTransform().getScale();

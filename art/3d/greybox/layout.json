@@ -10,8 +10,8 @@
    "collision_nodes": 380
   },
   "haven-runtime.glb": {
-   "bytes": 50692,
-   "sha256": "513ad646da2894f774e658366a780ab400007b05a231ce82cdf3f404aa879d46",
+   "bytes": 441872,
+   "sha256": "629a51d17c6292fdf4fe5795524a10207f7a74b401f27437b45148a1ed2d954d",
    "parts": 3,
    "collision_nodes": 0
   },

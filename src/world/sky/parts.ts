@@ -397,8 +397,10 @@ export const THREAD_POINTS = 220;
 export class Threads {
     readonly materials: ShaderMaterial[] = [];
     /** How threads hang and sway (the drop-in for a lesson's thread shape: learn-urban-part10's sag). */
-    shape: ThreadShape = THREAD_SHAPE;
-    /** How threads glow (the drop-in for the approved look; placeholder until then). */
+    // Even the lit spans have a shallow belly, visible against the bright sky.
+    // The lesson's slack controls still deepen the sag and introduce tangles.
+    shape: ThreadShape = { ...THREAD_SHAPE, sagTaut: 0.065 };
+    /** The thread material can be tuned independently of its knots and motion. */
     look: ThreadGlow = THREAD_GLOW;
     private readonly line: ShaderMaterial;
     private readonly beadMaterial: ShaderMaterial;

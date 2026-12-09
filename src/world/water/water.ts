@@ -100,7 +100,14 @@ fn awWaterHeight(p: vec3f, fade: f32) -> f32 {
         // the spring: rings running out from where it wells up, boils over the middle, a breeze on top
         let c = uniform.aw_waterCentre.xy;
         let r = length(p.xz - c);
-        h = sin(r * 5.5 - t * 3.4) * 0.35 * exp(-r * 0.45);
+        #ifdef AW_SPRING_EYE
+            // Uneven, short crests radiate from the upwelling. A single
+            // concentric slope mirrors the dawn sky as a bright solid hoop.
+            let current = awWNoise(p.xz * 0.9 + vec2f(t * 0.13, -t * 0.11));
+            h = sin(r * 6.4 - t * 3.4 + current * 3.2) * (0.035 + 0.085 * current) * exp(-r * 0.53);
+        #else
+            h = sin(r * 5.5 - t * 3.4) * 0.35 * exp(-r * 0.45);
+        #endif
         h = h + (awWNoise(p.xz * 1.7 + vec2f(t * 0.9, -t * 0.7)) - 0.5) * 0.6 * exp(-r * 0.6);
         h = h + awWNoise(q * 2.0 + vec2f(t * 0.3, t * 0.2)) * 0.3;
         h = h + awWNoise(q * 6.0 - vec2f(t * 0.5, 0.0)) * 0.12 * fade;
@@ -213,6 +220,11 @@ fn getEmission() {
     // light deep water); the body colour is the albedo the front end made just before
     let inside = dAlbedo * uniform.aw_airWater.rgb * (1.0 - foam);
     dEmission = sky * (fres * uniform.aw_waterSheen.x * (1.0 - foam)) + uniform.aw_waterFoam * (foam * uniform.aw_waterSheen.y) + inside;
+    #ifdef AW_SPRING_EYE
+        // The open, shallow pool receives diffuse skylight at the banks too;
+        // reserve the warm light for the small eye and the rising bubbles.
+        dEmission += mix(uniform.aw_waterDeep, uniform.aw_waterShallow, 0.50) * (0.22 + 0.17 * h);
+    #endif
 }
 `;
 

@@ -17,11 +17,17 @@ export async function checkWorldDrawResources(page, tier) {
         const oldUrl = '/art/3d/greybox/haven-greybox.glb';
         const greyAtBoot = performance.getEntriesByType('resource').some(r => r.name.endsWith(oldUrl));
         const survivorNames = runtime.resource.data.gltf.nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort();
+        const masonry = app.root.findByName('bridge.footing.masonry');
+        const stone = masonry.render.meshInstances[0].material;
+        const stoneFinish = {
+            color: stone.diffuseMap?.name, relief: stone.normalMap?.name, variation: stone.diffuseVertexColor
+        };
         const planted = asset.resource.data.gltf.nodes.map(n => n.name);
 
         // Exercise the costing toggle as well as the normal boot. Hold mesh references across the swap so
         // merely detaching an entity without releasing its render-asset/GPU references fails the test.
         await game.hideNow('drawn', true);
+        const greyFootingShown = !masonry.enabled && app.root.findByName('bridge.footing').render.enabled;
         const comparison = app.assets.getByUrl(oldUrl);
         const oldMeshes = comparison.resource.renders.flatMap(a => a.resource.meshes);
         const oldChildren = [...comparison.resource.renders, ...comparison.resource.materials];
@@ -53,7 +59,7 @@ export async function checkWorldDrawResources(page, tier) {
             game.setTime('dawn');
             const dawn = await sample(5), settledDawn = await sample(5);
             game.setTime('midday'); await sample(3);
-            return { loads: loads.map(r => ({ path: new URL(r.name).pathname, bytes: r.decodedBodySize })),
+            return { stoneFinish, greyFootingShown, masonryRestored: masonry.enabled, loads: loads.map(r => ({ path: new URL(r.name).pathname, bytes: r.decodedBodySize })),
                 fullTree: planted.includes('AWP_Tree_L01_Wood'), mediumTree: planted.includes('AWP_Tree_L01_Wood_L1'),
                 far: planted.includes('AWP_Far_11'), greyAtBoot, survivorNames, oldMeshes: oldMeshes.length,
                 released, survivorsAlive, retainedBufferBytes, still, moving, pan, dawn, settledDawn };
@@ -64,7 +70,9 @@ export async function checkWorldDrawResources(page, tier) {
     assert.equal(report.fullTree, tier === 'high');
     assert.ok(report.mediumTree && report.far);
     assert.equal(report.greyAtBoot, false);
-    assert.deepEqual(report.survivorNames, ['bridge.footing', 'islet.rock', 'islet.top']);
+    assert.deepEqual(report.survivorNames, ['bridge.footing.masonry', 'islet.rock', 'islet.top']);
+    assert.ok(report.stoneFinish.color && report.stoneFinish.relief && report.stoneFinish.variation);
+    assert.ok(report.greyFootingShown && report.masonryRestored);
     assert.ok(report.oldMeshes > 0 && report.released && report.survivorsAlive);
     assert.equal(report.still.uploads, 0);
     assert.equal(report.still.rebuilds, 0);

@@ -5,7 +5,7 @@
 // back through in look.ts), a grade from the look, and on the high tier a faint bloom so the sun and the glints on
 // the water spread a little, as in the passed frames; nothing needs it to read (look-and-light step 3.7: "Draw halos
 // as sprites or shapes so the picture reads with bloom off").
-import { CameraFrame, TONEMAP_NEUTRAL, type AppBase, type CameraComponent } from 'playcanvas';
+import { CameraFrame, CameraFrameEffect, COMPOSESLOT_LDR, TONEMAP_NEUTRAL, type AppBase, type CameraComponent } from 'playcanvas';
 import type { AirLight } from './look.ts';
 
 export interface ToneLook {
@@ -32,6 +32,20 @@ export interface SkyTone {
 export function createSkyTone(app: AppBase, camera: CameraComponent, tier: 'high' | 'low'): SkyTone {
     const look = TONE_LOOK[tier];
     const frame = new CameraFrame(app, camera);
+    // The high-detail masonry has tiny dark joints and high-contrast edges. Give the deepest
+    // shades room on the display curve while leaving the middle values, sky and sunlit faces alone.
+    const shadows = tier === 'high' ? new CameraFrameEffect(app.graphicsDevice, 'eveningShadows', {
+        slot: COMPOSESLOT_LDR,
+        wgsl: `uniform aw_shadowToe: f32;
+        fn applyEveningShadows(color: vec3f, uv: vec2f) -> vec3f {
+            let y = dot(color, vec3f(0.2126, 0.7152, 0.0722));
+            return color + vec3f(uniform.aw_shadowToe * (1.0 - smoothstep(0.0, 0.075, y)));
+        }`
+    }) : null;
+    if (shadows) {
+        shadows.setUniform('aw_shadowToe', 0);
+        frame.addEffect(shadows);
+    }
     frame.rendering.samples = look.samples;
     frame.rendering.toneMapping = TONEMAP_NEUTRAL;
     frame.rendering.renderTargetScale = 1;
@@ -44,12 +58,15 @@ export function createSkyTone(app: AppBase, camera: CameraComponent, tier: 'high
     return {
         frame,
         apply(l) {
-            const key = `${l.exposure.toFixed(4)}|${l.saturation.toFixed(4)}|${l.contrast.toFixed(4)}|${l.bloom.toFixed(4)}|${bloomOn}`;
+            // Fade continuously from midday to afternoon and from golden hour back to dusk.
+            const shadowToe = 0.009 * Math.max(0, Math.min(1, l.t - 1, 4 - l.t));
+            const key = `${l.exposure.toFixed(4)}|${l.saturation.toFixed(4)}|${l.contrast.toFixed(4)}|${l.bloom.toFixed(4)}|${bloomOn}|${shadowToe.toFixed(5)}`;
             if (key === last) return;
             last = key;
             frame.grading.brightness = l.exposure;
             frame.grading.saturation = l.saturation;
             frame.grading.contrast = l.contrast;
+            shadows?.setUniform('aw_shadowToe', shadowToe);
             frame.bloom.intensity = bloomOn ? l.bloom : 0;
             frame.update();
         },
@@ -59,6 +76,7 @@ export function createSkyTone(app: AppBase, camera: CameraComponent, tier: 'high
         },
         destroy() {
             frame.destroy();
+            shadows?.destroy();
         }
     };
 }

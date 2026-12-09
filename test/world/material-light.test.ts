@@ -89,6 +89,7 @@ it('warms the released window surfaces and leaves the opaque house material and 
     expect(wall.emissiveIntensity).toBe(1);
     expect(mill.emissive.r).toBeGreaterThan(mill.emissive.b);
     expect(shop.opacity).toBe(0.38);
+    expect(shop.emissive.r).toBe(0);
     light.apply({});
     expect(mill.emissive.r).toBe(0);
     expect(room.emissiveIntensity).toBe(1);

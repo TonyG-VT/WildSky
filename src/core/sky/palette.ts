@@ -127,17 +127,17 @@ export interface ThreadGlow {
     readonly coreMetres: number;
 }
 
-/** Placeholder: a pale near-white for taut threads and beads, a dim grey for slack ones. */
+/** The fine gold filament and warmer beads in the great-tree reference. */
 export const THREAD_GLOW: ThreadGlow = {
-    tautCore: [2.6, 2.45, 2.2],
-    tautHalo: [0.12, 0.115, 0.1],
+    tautCore: [2.6, 1.25, 0.29],
+    tautHalo: [0.10, 0.046, 0.009],
     slackCore: [0.16, 0.16, 0.17],
     slackHalo: [0.0, 0.0, 0.0],
-    bead: [5.5, 5.2, 4.7],
-    corePx: 1.3,
-    haloPx: 6,
-    beadPx: 7,
-    coreMetres: 0.12
+    bead: [6.0, 3.9, 1.4],
+    corePx: 1.25,
+    haloPx: 4.5,
+    beadPx: 15,
+    coreMetres: 0.032
 };
 
 /**

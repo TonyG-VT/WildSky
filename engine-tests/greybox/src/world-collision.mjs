@@ -1,6 +1,7 @@
 // Game copies supply authored terrain, crossing, door, roof and prop collisions.
 // The ferry and bridge retain grey geometry. All mill structure comes from the drawn v2 mill.
 import { box, cyl, prism } from './geom.mjs';
+import { seatRootCollision } from './pier-roots.mjs';
 
 export function worldCollision(built, bytes, grey) {
     const { collision } = built;
@@ -34,7 +35,7 @@ export function worldCollision(built, bytes, grey) {
             continue;
         }
         const col = extras.collision_shape === 'mesh' || lane === 'island' ? 'trimesh' : 'hull';
-        parts.push({ name, place: lane, col, tag, group: (tag === 'thin' || tag === 'keep-out') ? 'thin' : original?.group ?? 'static', positions: pos, indices: ix, wheelPivot: extras.wheelPivot });
+        parts.push({ name, place: lane, col, tag, group: (tag === 'thin' || tag === 'keep-out') ? 'thin' : original?.group ?? 'static', positions: name === 'island.pier-crowns' ? seatRootCollision(pos) : pos, indices: ix, wheelPivot: extras.wheelPivot });
     }
     for (const h of collision.houses) {
         const opts = { place: 'houses', tag: 'wall' };

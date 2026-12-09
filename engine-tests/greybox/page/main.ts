@@ -27,6 +27,7 @@ import { markersForTier } from './terrain-markers.ts';
 import { createPorchMask, filterPorchTurf } from './porch-mask.mjs';
 import { applyIslandLook } from './island-look.mjs';
 import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
+import { FerryDisplay } from './ferry-display.ts';
 import { ferryMotion, FERRY } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
 import { sunsetGroundMap } from './sunset-ground.ts';
@@ -126,19 +127,17 @@ async function main(): Promise<void> {
     if (hidden.has('sea')) for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = false;
 
     // ---------------------------------------------------------------------------------- the grey box itself
-    const [havenRes, ferryRes] = await Promise.all([loadContainer(stage, '/art/3d/greybox/haven-runtime.glb'), loadContainer(stage, '/art/3d/greybox/ferry-greybox.glb')]);
+    const [havenRes, ferryRes] = await Promise.all([loadContainer(stage, '/art/3d/greybox/haven-runtime.glb'), loadContainer(stage, `/art/3d/greybox/ferry-${tier}.glb`)]);
     const haven = havenRes.instantiateRenderEntity();
     hideCollision(haven);
     app.root.addChild(haven);
     sky.addWorldMaterials(haven);
     const spots = markersForTier(haven, builtPieces, tier);
-    const ferry = ferryRes.instantiateRenderEntity();
-    hideCollision(ferry);
+    const ferryDisplay = new FerryDisplay(ferryRes.instantiateRenderEntity());
+    const ferry = ferryDisplay.root;
     app.root.addChild(ferry);
+    sky.addWorldMaterials(ferry);
     if (hidden.has('ferry')) ferry.enabled = false;
-    const gateLeaf = ferry.findByName('ferry.gate') as Entity | null;
-    const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision')) as Entity[];
-    const showOverCabin = (on: boolean): void => { for (const e of overCabin) e.enabled = on; };
     type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; replacedGrey: number; open?: { node: string; deg: number } };
     const drawnInfo: { id: string; lane: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
     const installed = new Map<string, Entity>();
@@ -199,13 +198,34 @@ async function main(): Promise<void> {
         drawnInfo.push({ id, lane: d.lane, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: d.replacedGrey });
     }
 
-    let comparison: { entity: Entity; asset: Asset } | null = null;
+    const masonry = haven.findByName('bridge.footing.masonry') as Entity;
+    const stone = meshesOf(installed.get('way-in')!).find(mi => mi.material.name === 'AWW_stone_dressed')?.material;
+    if (!masonry?.render || !(stone instanceof StandardMaterial)) throw new Error('Missing bridge masonry or dressed stone finish');
+    // Use the dock mason's existing colour, normal and roughness maps; tint individual cut stones.
+    const footingStone = stone.clone();
+    footingStone.name = 'West rim dressed stone';
+    footingStone.diffuseVertexColor = true;
+    footingStone.update();
+    masonry.render.meshInstances[0]!.material = footingStone;
+    masonry.once('destroy', () => footingStone.destroy());
+    sky.addWorldMaterials(masonry);
+    replacedPrefixes.add('bridge.footing');
+
+    let comparison: { entity: Entity; asset: Asset; ferryAsset: Asset } | null = null;
+    function releaseAsset(asset: Asset): void {
+        asset.unload();
+        app.assets.remove(asset);
+    }
     let switching = Promise.resolve();
     function showGreyComparison(on: boolean): Promise<void> {
         // Serialize requests from the cost tool so a slow comparison load cannot undo a later switch.
         const next = switching.then(async () => {
             if (on && !comparison) {
                 const asset = await loadContainerAsset(stage, '/art/3d/greybox/haven-greybox.glb');
+                const ferryAsset = await loadContainerAsset(stage, '/art/3d/greybox/ferry-greybox.glb').catch(error => {
+                    releaseAsset(asset);
+                    throw error;
+                });
                 const entity = (asset.resource as ContainerResource).instantiateRenderEntity();
                 for (const r of entity.findComponents('render') as RenderComponent[]) {
                     const name = r.entity.name;
@@ -213,13 +233,18 @@ async function main(): Promise<void> {
                 }
                 haven.addChild(entity);
                 sky.addWorldMaterials(entity);
-                comparison = { entity, asset };
+                const greyFerry = (ferryAsset.resource as ContainerResource).instantiateRenderEntity();
+                hideCollision(greyFerry);
+                ferryDisplay.showComparison(greyFerry);
+                comparison = { entity, asset, ferryAsset };
             } else if (!on && comparison) {
+                ferryDisplay.showComparison(null);
+                releaseAsset(comparison.ferryAsset);
                 comparison.entity.destroy();
-                comparison.asset.unload();
-                app.assets.remove(comparison.asset);
+                releaseAsset(comparison.asset);
                 comparison = null;
             }
+            masonry.enabled = !on;
             for (const [lane, piece] of installed) piece.enabled = !on && !hidden.has(lane);
         });
         switching = next.catch(() => {});
@@ -275,7 +300,7 @@ async function main(): Promise<void> {
         mat.update();
     }
     const grass = hidden.has('grass') ? null : new Grass(app, { tier });
-    const islandLook = applyIslandLook(island, grass, colours);
+    const islandLook = await applyIslandLook(app, island, grass, colours);
     if (grass) {
         const t0 = performance.now();
         const porchMask = createPorchMask(porches);
@@ -330,9 +355,7 @@ async function main(): Promise<void> {
 
     // ---------------------------------------------------------------------------------- the ferry's pose
     function placeFerry(motion: Motion, t: number): void {
-        const p = motion(t);
-        ferry.setPosition(p.pos[0], p.pos[1], p.pos[2]);
-        ferry.setRotation(p.rot[0], p.rot[1], p.rot[2], p.rot[3]);
+        ferryDisplay.setPose(motion(t));
     }
     const onFerry = (l: V3): V3 => { const m = ferry.getWorldTransform(); const v = new Vec3(); m.transformPoint(new Vec3(l[0], l[1], l[2]), v); return [v.x, v.y, v.z]; };
     const docked = ferryMotion({ docked: true });
@@ -398,8 +421,7 @@ async function main(): Promise<void> {
         if (S.ferry === 'docked') placeFerry(docked, 0);
         else if (S.ferry === 'hold') placeFerry(sailing, sailing.holdAt + 5);
         else if (S.ferry === 'start') placeFerry(sailing, 0);
-        if (gateLeaf) gateLeaf.enabled = S.ferry !== 'docked';
-        showOverCabin(!S.deckOff);
+        ferryDisplay.setState(S.ferry === 'docked', !!S.deckOff);
         if (!S.deckOff) figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
         if (S.child === 'bow') figure(onFerry([5.7, 0, 0]), CHILD);
         else if (S.child === 'gangway') figure(onFerry([2.6, 0, -1.8]), CHILD);
@@ -438,8 +460,7 @@ async function main(): Promise<void> {
         clearFigures();
         people();
         placeFerry(docked, 0);
-        if (gateLeaf) gateLeaf.enabled = false;
-        showOverCabin(true);
+        ferryDisplay.setState(true);
         figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
         if (v.kind === 'free') {
             look(g(v.pos!), g(v.look!), v.vfov ?? 50);
@@ -696,6 +717,8 @@ async function main(): Promise<void> {
         people();
         const child = figure(start, CHILD);
         const cam = new FollowCamera(sim.w, camOpts);
+        ferryDisplay.setPose(sim.ferryFrame.pose);
+        ferryDisplay.setState(sim.gateOpen);
         // a walk set up again on the same page (the long speed run plays the walks over and over) drops the last
         // walk's grass pusher first: left in, each would keep pressing where its walk ended, and the trail map would
         // follow the first one
@@ -730,8 +753,7 @@ async function main(): Promise<void> {
         recordedWheelTime = undefined;
         clearFigures();
         people();
-        if (gateLeaf) gateLeaf.enabled = true;
-        showOverCabin(true);
+        ferryDisplay.setState(false);
         (hook['caption'] as (on: boolean) => void)(false);
         openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD) };
         return true;
@@ -801,10 +823,8 @@ async function main(): Promise<void> {
         liveSim = sim;
         clearFigures();
         people();
-        placeFerry(docked, 0);
-        if (gateLeaf) gateLeaf.enabled = false;
         const start = spots['roost.plaza']!.pos;
-        hook['walkState'] = startLiveWalk(stage, sim, figure(start, CHILD), installed.get('barrel')!, grass, canvas, { pos: start, yaw: -90 });
+        hook['walkState'] = startLiveWalk(stage, sim, figure(start, CHILD), installed.get('barrel')!, ferryDisplay, grass, canvas, { pos: start, yaw: -90 });
         (hook['caption'] as (on: boolean) => void)(false);
     }
     stage.cover.lift();

@@ -1,0 +1,703 @@
+{
+ "slug": "boat",
+ "id": "gearling.08",
+ "lite": false,
+ "tex": 2048,
+ "crew": {
+  "slug": "boat",
+  "id": "gearling.08",
+  "lite": false,
+  "joints": 26,
+  "templates": 18,
+  "instances": 26,
+  "triangles": 50564,
+  "markers": [
+   "carry-spot",
+   "chirp"
+  ]
+ },
+ "options": {
+  "normal": false,
+  "bake": true,
+  "mask_samples": 16,
+  "map_samples": 4,
+  "margin_px": 2,
+  "trace": {},
+  "pictures": false,
+  "look": true
+ },
+ "uv": {
+  "px_per_cm_lowest": 11.54,
+  "px_per_cm_lowest_in": "caps",
+  "px_per_cm_median": 12.9,
+  "px_per_cm_p05": 12.63,
+  "px_per_cm_yardstick": 12.3,
+  "stretch_worst_p99": 1.19,
+  "stretch_worst_in": "hull",
+  "templates": {
+   "hull": {
+    "px_per_cm_median": 14.13,
+    "islands": 163,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.19
+   },
+   "paddle-wheel": {
+    "px_per_cm_median": 12.9,
+    "islands": 560,
+    "importance": 1.25,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.05
+   },
+   "paddle-support": {
+    "px_per_cm_median": 12.64,
+    "islands": 68,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "stern-frame": {
+    "px_per_cm_median": 12.64,
+    "islands": 100,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.06
+   },
+   "stern-propeller": {
+    "px_per_cm_median": 13.65,
+    "islands": 85,
+    "importance": 1.4,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.1
+   },
+   "rudder": {
+    "px_per_cm_median": 13.16,
+    "islands": 30,
+    "importance": 1.3,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.06
+   },
+   "socket-rings": {
+    "px_per_cm_median": 14.13,
+    "islands": 21,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "shell",
+    "copies": 1,
+    "stretch_p99": 1.03
+   },
+   "caps": {
+    "px_per_cm_median": 11.59,
+    "islands": 384,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "cap",
+    "copies": 1,
+    "stretch_p99": 1.09
+   },
+   "eye": {
+    "px_per_cm_median": 23.05,
+    "islands": 7,
+    "importance": 4.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "eye-rim": {
+    "px_per_cm_median": 14.13,
+    "islands": 21,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "lid-upper": {
+    "px_per_cm_median": 14.13,
+    "islands": 12,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "lid-lower": {
+    "px_per_cm_median": 11.54,
+    "islands": 15,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "clasp": {
+    "px_per_cm_median": 16.32,
+    "islands": 81,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.01
+   },
+   "hook": {
+    "px_per_cm_median": 16.32,
+    "islands": 27,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.05
+   }
+  },
+  "tex": 2048,
+  "margin_px": 2,
+  "gap_px": 2,
+  "gap_ok": true,
+  "edge_px": 1,
+  "coverage": 0.356,
+  "islands": 1574,
+  "overlap_texels": 0,
+  "fold_texels": {
+   "hull": 5
+  },
+  "packs": 1,
+  "pack_shape": "CONCAVE",
+  "islands_turned": true,
+  "islands_grown": [
+   [
+    "hull",
+    20
+   ],
+   [
+    "paddle-wheel",
+    288
+   ],
+   [
+    "paddle-support",
+    9
+   ],
+   [
+    "stern-frame",
+    18
+   ],
+   [
+    "stern-propeller",
+    50
+   ],
+   [
+    "rudder",
+    6
+   ],
+   [
+    "socket-rings",
+    3
+   ],
+   [
+    "caps",
+    192
+   ],
+   [
+    "eye-rim",
+    1
+   ],
+   [
+    "clasp",
+    28
+   ],
+   [
+    "hook",
+    8
+   ]
+  ],
+  "islands_without_a_texel": 2,
+  "mips_the_gap_survives": 1,
+  "swatch": {
+   "materials": [
+    "paint",
+    "brass",
+    "dark"
+   ],
+   "patch_px": 16,
+   "strip_px": 20,
+   "templates": [
+    "skin",
+    "fitting-flanges",
+    "rivets",
+    "socket-holes"
+   ]
+  },
+  "keep": [],
+  "projection_only": [],
+  "seconds": {
+   "unwrap": 0.23,
+   "islands": 0.04,
+   "pack": 2.61,
+   "measure": 0.25
+  }
+ },
+ "trace": {
+  "rule": "the first copy of each template (crew.place order), unless trace= names another: one bake per template, the same answer every run, and a body script can point it at the copy whose surroundings matter most",
+  "copies": {
+   "hull": "hull",
+   "paddle-wheel": "paddle-wheel-l",
+   "paddle-support": "paddle-support-l",
+   "stern-frame": "stern-frame",
+   "stern-propeller": "stern-propeller",
+   "rudder": "rudder",
+   "socket-rings": "socket-rings",
+   "caps": "caps",
+   "eye": "eye-l",
+   "eye-rim": "eye-rim-l",
+   "lid-upper": "lid-upper-l",
+   "lid-lower": "lid-lower-l",
+   "clasp": "clasp-l",
+   "hook": "hook-l"
+  }
+ },
+ "counts": {
+  "triangles": {
+   "body": 21970,
+   "shell": 28572,
+   "total": 50542
+  },
+  "vertices": {
+   "body": 22660,
+   "shell": 23893
+  },
+  "joints": 26,
+  "markers": 2,
+  "templates": 18,
+  "instances": 26,
+  "dropped_triangles": {
+   "hull": 22
+  },
+  "tiny_triangles_under_0.0001mm2": {
+   "hull": 2
+  },
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  }
+ },
+ "paint": {
+  "owned_texels": 1493251,
+  "unbaked": {
+   "base": 0,
+   "rm": 0
+  },
+  "pink": 0,
+  "black": 0,
+  "nan": {
+   "base": 0,
+   "orm": 0
+  },
+  "png_bytes": {
+   "colour": 1480416,
+   "orm": 2337291
+  },
+  "ok": true
+ },
+ "bake": {
+  "masks": {
+   "passes": [
+    {
+     "group": "body",
+     "block": 0.0,
+     "present": "all",
+     "traced": [
+      "hull",
+      "paddle-wheel-l",
+      "paddle-support-l",
+      "stern-frame",
+      "stern-propeller",
+      "rudder",
+      "eye-l",
+      "eye-rim-l",
+      "lid-upper-l",
+      "lid-lower-l",
+      "clasp-l",
+      "hook-l"
+     ]
+    },
+    {
+     "group": "shell",
+     "block": 0.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "shell",
+     "block": 1.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "cap",
+     "block": 1.0,
+     "present": [
+      "shell",
+      "cap"
+     ],
+     "traced": [
+      "caps"
+     ]
+    }
+   ],
+   "groups": {
+    "body": {
+     "templates": [
+      "hull",
+      "paddle-wheel",
+      "paddle-support",
+      "stern-frame",
+      "stern-propeller",
+      "rudder",
+      "eye",
+      "eye-rim",
+      "lid-upper",
+      "lid-lower",
+      "clasp",
+      "hook"
+     ]
+    },
+    "shell": {
+     "templates": [
+      "socket-rings"
+     ]
+    },
+    "cap": {
+     "templates": [
+      "caps"
+     ]
+    }
+   },
+   "unbaked_texels": 0,
+   "unbaked_by_template": {}
+  },
+  "unbaked_texels": {
+   "base": 0,
+   "rm": 0
+  },
+  "unbaked_by_template": {}
+ },
+ "glb": {
+  "path": "engine-tests/gearlings/models/boat/boat.plain.glb",
+  "bytes": 7124868,
+  "sha256": "bfdd4e3efacfcd7043f68fbcf1f359c9befffb9cc890bb1ac209fd7791270bdd",
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  },
+  "joint_type": "uint8",
+  "images": [
+   "colour",
+   "orm"
+  ],
+  "collision": {
+   "lo": [
+    -0.207,
+    0.0,
+    -0.342
+   ],
+   "hi": [
+    0.207,
+    0.402,
+    0.291
+   ]
+  }
+ },
+ "rig_map_data": {
+  "read": [
+   "note",
+   "eyes",
+   "clips",
+   "look"
+  ],
+  "passed_through": [
+   "clasp",
+   "fold",
+   "hinges"
+  ],
+  "missing": []
+ },
+ "bounds": {
+  "rest_lo": [
+   -0.206,
+   -0.0,
+   -0.34076
+  ],
+  "rest_hi": [
+   0.206,
+   0.4016,
+   0.28977
+  ],
+  "block_lo": [
+   -0.1,
+   0.0,
+   -0.1
+  ],
+  "block_hi": [
+   0.1,
+   0.2,
+   0.1
+  ]
+ },
+ "rig_map": {
+  "path": "engine-tests/gearlings/models/boat/rig-map.json",
+  "sha256": "3a8d5c4b458be5f697242ec12b7e1da7172da088eee2846024ed0ff012a93215"
+ },
+ "readback": [
+  {
+   "case": "rest",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 2.7e-05,
+   "body_mean_mm": 8e-06,
+   "body_worst_part": "stern-propeller",
+   "body_deg": 0.0,
+   "shell_mm": 1.4e-05,
+   "shell_mean_mm": 1.4e-05,
+   "shell_worst_part": "skin",
+   "shell_deg": 0.0
+  },
+  {
+   "case": "pose1",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 0.000186,
+   "body_mean_mm": 1.7e-05,
+   "body_worst_part": "lid-upper-l",
+   "body_deg": 0.0,
+   "shell_mm": 1.4e-05,
+   "shell_mean_mm": 1.4e-05,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose2",
+   "block": 0.35,
+   "stage_lost_mm": 12.25,
+   "body_mm": 2.7e-05,
+   "body_mean_mm": 9e-06,
+   "body_worst_part": "clasp-l",
+   "body_deg": 0.0,
+   "shell_mm": 3e-05,
+   "shell_mean_mm": 1.5e-05,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose3",
+   "block": 0.75,
+   "stage_lost_mm": 0.0,
+   "body_mm": 2.7e-05,
+   "body_mean_mm": 8e-06,
+   "body_worst_part": "stern-propeller",
+   "body_deg": 0.0,
+   "shell_mm": 2.6e-05,
+   "shell_mean_mm": 1.1e-05,
+   "shell_worst_part": "caps"
+  },
+  {
+   "case": "pose4",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 0.000654,
+   "body_mean_mm": 0.000142,
+   "body_worst_part": "eye-rim-l",
+   "body_deg": 0.0,
+   "shell_mm": 2.9e-05,
+   "shell_mean_mm": 1.4e-05,
+   "shell_worst_part": "caps"
+  },
+  {
+   "case": "block",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 2.7e-05,
+   "body_mean_mm": 8e-06,
+   "body_worst_part": "stern-propeller",
+   "body_deg": 0.0,
+   "shell_mm": 2.9e-05,
+   "shell_mean_mm": 1.4e-05,
+   "shell_worst_part": "caps",
+   "shell_deg": 0.0
+  }
+ ],
+ "atlas_sheet": "engine-tests/gearlings/models/boat/pictures/boat.atlas.png",
+ "look_check": {
+  "ao": {
+   "exit": 0,
+   "seconds": 2.7,
+   "sheet": "engine-tests/gearlings/models/boat/pictures/boat.look-ao.png",
+   "result": {
+    "pixels": 113563,
+    "mean": 32.164,
+    "p95": 118.34,
+    "share_over_16": 0.49615,
+    "outline_mismatch": 0.0014
+   }
+  },
+  "ao_crew_reach": {
+   "exit": 0,
+   "seconds": 2.5,
+   "sheet": "engine-tests/gearlings/models/boat/pictures/boat.look-ao_crew_reach.png",
+   "result": {
+    "pixels": 113563,
+    "mean": 11.953,
+    "p95": 63.75,
+    "share_over_16": 0.16435,
+    "outline_mismatch": 0.0014
+   }
+  },
+  "note": "ao: look_check's own reach (a quarter of the body); ao_crew_reach: the reach the crew traces with (0.029999999329447746 m); normal: against a copy with every hard edge rounded 1.5 mm; normal_without_map: the control"
+ },
+ "raw": {
+  "maps": {
+   "colour": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat/boat.colour.png",
+    "bytes": 1480416,
+    "sha256": "8280846f4004adb01d38fa3ff1ea99cefa44a4f6de014f2869dc61441df9b607"
+   },
+   "orm": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat/boat.orm.png",
+    "bytes": 2337291,
+    "sha256": "cb77ac8a5640162318ff6a4deeec75490a73338db686f458f4f79d9cd871f47f"
+   },
+   "masks": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat/boat.masks.exr",
+    "bytes": 6995156,
+    "sha256": "c3af559957940cccd8a452db4044e51157b3ffd33e326dd6aea76759b071646f",
+    "format": "OpenEXR half, ZIP; R edge, G close shade, B wide shade"
+   }
+  },
+  "blend": {
+   "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat/boat.finish.blend",
+   "bytes": 1512971,
+   "sha256": "600893e59dcc53e3eb1aa99d019b616bf23d9fa298aee537e5f03cce3a955fd3",
+   "holds": "templates (crew materials, live masks) + the body staged at rest (raw-*) wearing finish-baked, which reads the maps beside it"
+  }
+ },
+ "seconds": {
+  "layout": 3.19,
+  "meshes": 0.07,
+  "bake masks body": 14.92,
+  "bake masks shell": 0.31,
+  "bake masks shell (block edge)": 0.31,
+  "bake masks cap": 0.51,
+  "bake base (work shape)": 2.07,
+  "bake rm (work shape)": 2.15,
+  "bake base (block shape)": 0.17,
+  "bake rm (block shape)": 0.17,
+  "maps": 1.67,
+  "glb": 0.06,
+  "rig map": 0.0,
+  "read-back": 0.18,
+  "save raw": 0.22,
+  "look_check": 5.19,
+  "total": 32.23
+ },
+ "checks": [
+  {
+   "check": "read-back points",
+   "ok": true,
+   "detail": "worst 0.000654 mm over 6 cases (limit 0.050 mm)"
+  },
+  {
+   "check": "read-back normals",
+   "ok": true,
+   "detail": "worst 0.0000 deg (limit 1.0)"
+  },
+  {
+   "check": "nodes",
+   "ok": true,
+   "detail": "32 nodes, every expected name once"
+  },
+  {
+   "check": "markers",
+   "ok": true,
+   "detail": "2 empty marker nodes with extras.marker"
+  },
+  {
+   "check": "morph",
+   "ok": true,
+   "detail": "morphs {'boat-shell': ['block']}"
+  },
+  {
+   "check": "morph weights",
+   "ok": true,
+   "detail": "shell weights [0]"
+  },
+  {
+   "check": "bind matrices",
+   "ok": true,
+   "detail": "translation-only inverse bind matrices for 26 joints"
+  },
+  {
+   "check": "joints at rest",
+   "ok": true,
+   "detail": "26 joints carry a translation only"
+  },
+  {
+   "check": "collision",
+   "ok": true,
+   "detail": "closed box True"
+  },
+  {
+   "check": "every island painted",
+   "ok": true,
+   "detail": "unbaked {'base': 0, 'rm': 0}, pink 0, black 0, NaN {'base': 0, 'orm': 0}"
+  },
+  {
+   "check": "masks traced",
+   "ok": true,
+   "detail": "unbaked mask texels 0"
+  },
+  {
+   "check": "layout",
+   "ok": true,
+   "detail": "gap 2 px (asked 2), overlap 0 texels"
+  },
+  {
+   "check": "16-bit indices where they fit",
+   "ok": true,
+   "detail": {
+    "body": "uint16",
+    "shell": "uint16"
+   }
+  },
+  {
+   "check": ".blend key check",
+   "ok": true,
+   "detail": "blend_key_check.py on /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat: exit 0, 0 line(s) listed"
+  }
+ ],
+ "warns": [
+  "template 'hull': 5 texel(s) are shared by two of its own faces (under the limit)",
+  "2 island(s) are too small to own a texel, so their faces take a neighbour's colour (in hull)",
+  "template 'hull': 22 triangle(s) with no area were left out of the game file",
+  "crew.stage() could not hold a sheared placement (an uneven scale over a turned joint) in pose2: its pictures are off there by up to 12.25 mm; the file is right",
+  "raw_dir /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/boat is inside the working copy /Users/tony.guillaro/Code/nerdy-games/aetherwild and git does not ignore it: keep its .blend out of every commit"
+ ],
+ "errors": [],
+ "ok": true
+}

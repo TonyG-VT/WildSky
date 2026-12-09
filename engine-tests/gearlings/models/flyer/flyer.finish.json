@@ -1,0 +1,622 @@
+{
+ "slug": "flyer",
+ "id": "gearling.09",
+ "lite": false,
+ "tex": 2048,
+ "crew": {
+  "slug": "flyer",
+  "id": "gearling.09",
+  "lite": false,
+  "joints": 23,
+  "templates": 18,
+  "instances": 33,
+  "triangles": 53022,
+  "markers": [
+   "carry-spot",
+   "chirp"
+  ]
+ },
+ "options": {
+  "normal": false,
+  "bake": true,
+  "mask_samples": 16,
+  "map_samples": 4,
+  "margin_px": 8,
+  "trace": {},
+  "pictures": false,
+  "look": false
+ },
+ "uv": {
+  "px_per_cm_lowest": 18.5,
+  "px_per_cm_lowest_in": "mast-front",
+  "px_per_cm_median": 21.71,
+  "px_per_cm_p05": 18.43,
+  "px_per_cm_yardstick": 12.3,
+  "stretch_worst_p99": 1.08,
+  "stretch_worst_in": "mast-rear",
+  "templates": {
+   "socket-rings": {
+    "px_per_cm_median": 22.66,
+    "islands": 18,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "shell",
+    "copies": 1,
+    "stretch_p99": 1.03
+   },
+   "caps": {
+    "px_per_cm_median": 18.54,
+    "islands": 384,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "cap",
+    "copies": 1,
+    "stretch_p99": 1.03
+   },
+   "eye": {
+    "px_per_cm_median": 36.97,
+    "islands": 7,
+    "importance": 4.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "eye-rim": {
+    "px_per_cm_median": 22.66,
+    "islands": 21,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "lid-upper": {
+    "px_per_cm_median": 22.66,
+    "islands": 12,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "lid-lower": {
+    "px_per_cm_median": 18.51,
+    "islands": 15,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "clasp": {
+    "px_per_cm_median": 26.17,
+    "islands": 81,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.01
+   },
+   "hook": {
+    "px_per_cm_median": 26.17,
+    "islands": 27,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.05
+   },
+   "clockwork-chassis": {
+    "px_per_cm_median": 18.51,
+    "islands": 404,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.08
+   },
+   "landing-skid": {
+    "px_per_cm_median": 21.9,
+    "islands": 343,
+    "importance": 1.4,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "mast-front": {
+    "px_per_cm_median": 18.51,
+    "islands": 120,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.08
+   },
+   "rotor-hub": {
+    "px_per_cm_median": 21.9,
+    "islands": 35,
+    "importance": 1.4,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "rotor-blade": {
+    "px_per_cm_median": 21.9,
+    "islands": 16,
+    "importance": 1.4,
+    "uv": "smart",
+    "group": "body",
+    "copies": 8,
+    "stretch_p99": 1.05
+   },
+   "mast-rear": {
+    "px_per_cm_median": 18.51,
+    "islands": 120,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.08
+   }
+  },
+  "tex": 2048,
+  "margin_px": 8,
+  "gap_px": 8,
+  "gap_ok": true,
+  "edge_px": 4,
+  "coverage": 0.4334,
+  "islands": 1603,
+  "overlap_texels": 0,
+  "fold_texels": {
+   "landing-skid": 301
+  },
+  "packs": 1,
+  "pack_shape": "CONCAVE",
+  "islands_turned": true,
+  "islands_grown": [
+   [
+    "clasp",
+    28
+   ],
+   [
+    "hook",
+    6
+   ]
+  ],
+  "islands_without_a_texel": 0,
+  "mips_the_gap_survives": 3,
+  "swatch": {
+   "materials": [
+    "paint",
+    "brass",
+    "dark"
+   ],
+   "patch_px": 16,
+   "strip_px": 32,
+   "templates": [
+    "skin",
+    "fitting-flanges",
+    "rivets",
+    "socket-holes"
+   ]
+  },
+  "keep": [],
+  "projection_only": [],
+  "seconds": {
+   "unwrap": 0.25,
+   "islands": 0.04,
+   "pack": 1.31,
+   "measure": 0.31
+  }
+ },
+ "trace": {
+  "rule": "the first copy of each template (crew.place order), unless trace= names another: one bake per template, the same answer every run, and a body script can point it at the copy whose surroundings matter most",
+  "copies": {
+   "socket-rings": "socket-rings",
+   "caps": "caps",
+   "eye": "eye-l",
+   "eye-rim": "eye-rim-l",
+   "lid-upper": "lid-upper-l",
+   "lid-lower": "lid-lower-l",
+   "clasp": "clasp-l",
+   "hook": "hook-l",
+   "clockwork-chassis": "clockwork-chassis",
+   "landing-skid": "landing-skid-l",
+   "mast-front": "mast-front",
+   "rotor-hub": "rotor-hub-front",
+   "rotor-blade": "blade-front-1",
+   "mast-rear": "mast-rear"
+  }
+ },
+ "counts": {
+  "triangles": {
+   "body": 24448,
+   "shell": 28574,
+   "total": 53022
+  },
+  "vertices": {
+   "body": 24752,
+   "shell": 23630
+  },
+  "joints": 23,
+  "markers": 2,
+  "templates": 18,
+  "instances": 33,
+  "dropped_triangles": {},
+  "tiny_triangles_under_0.0001mm2": {},
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  }
+ },
+ "paint": {
+  "owned_texels": 1817932,
+  "unbaked": {
+   "base": 0,
+   "rm": 0
+  },
+  "pink": 0,
+  "black": 0,
+  "nan": {
+   "base": 0,
+   "orm": 0
+  },
+  "png_bytes": {
+   "colour": 2004671,
+   "orm": 2960235
+  },
+  "ok": true
+ },
+ "bake": {
+  "masks": {
+   "passes": [
+    {
+     "group": "shell",
+     "block": 0.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "shell",
+     "block": 1.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "cap",
+     "block": 1.0,
+     "present": [
+      "shell",
+      "cap"
+     ],
+     "traced": [
+      "caps"
+     ]
+    },
+    {
+     "group": "body",
+     "block": 0.0,
+     "present": "all",
+     "traced": [
+      "eye-l",
+      "eye-rim-l",
+      "lid-upper-l",
+      "lid-lower-l",
+      "clasp-l",
+      "hook-l",
+      "clockwork-chassis",
+      "landing-skid-l",
+      "mast-front",
+      "rotor-hub-front",
+      "blade-front-1",
+      "mast-rear"
+     ]
+    }
+   ],
+   "groups": {
+    "shell": {
+     "templates": [
+      "socket-rings"
+     ]
+    },
+    "cap": {
+     "templates": [
+      "caps"
+     ]
+    },
+    "body": {
+     "templates": [
+      "eye",
+      "eye-rim",
+      "lid-upper",
+      "lid-lower",
+      "clasp",
+      "hook",
+      "clockwork-chassis",
+      "landing-skid",
+      "mast-front",
+      "rotor-hub",
+      "rotor-blade",
+      "mast-rear"
+     ]
+    }
+   },
+   "unbaked_texels": 0,
+   "unbaked_by_template": {}
+  },
+  "unbaked_texels": {
+   "base": 0,
+   "rm": 0
+  },
+  "unbaked_by_template": {}
+ },
+ "glb": {
+  "path": "engine-tests/gearlings/models/flyer/flyer.plain.glb",
+  "bytes": 8375088,
+  "sha256": "dd7f0208fcf587a7a51c345961ff48c91d3318153fa3069f2c71367ea53b586d",
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  },
+  "joint_type": "uint8",
+  "images": [
+   "colour",
+   "orm"
+  ],
+  "collision": {
+   "lo": [
+    -0.16,
+    0.0,
+    -0.382
+   ],
+   "hi": [
+    0.16,
+    0.557,
+    0.382
+   ]
+  }
+ },
+ "rig_map_data": {
+  "read": [
+   "note",
+   "eyes",
+   "clips",
+   "look"
+  ],
+  "passed_through": [
+   "clasp",
+   "cowl",
+   "rotors",
+   "landing_skids",
+   "fold"
+  ],
+  "missing": []
+ },
+ "bounds": {
+  "rest_lo": [
+   -0.15115,
+   0.0,
+   -0.37615
+  ],
+  "rest_hi": [
+   0.15115,
+   0.554,
+   0.37615
+  ],
+  "block_lo": [
+   -0.1,
+   0.0,
+   -0.1
+  ],
+  "block_hi": [
+   0.1,
+   0.2,
+   0.1
+  ]
+ },
+ "rig_map": {
+  "path": "engine-tests/gearlings/models/flyer/rig-map.json",
+  "sha256": "ff0f63c4cf94c1880b713084cb6759122f8e6df119668641ec8f0b30e98219dc"
+ },
+ "readback": [
+  {
+   "case": "rest",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 5.8e-05,
+   "body_mean_mm": 1e-05,
+   "body_worst_part": "blade-front-2",
+   "body_deg": 0.0,
+   "shell_mm": 4e-06,
+   "shell_mean_mm": 4e-06,
+   "shell_worst_part": "skin",
+   "shell_deg": 0.0
+  },
+  {
+   "case": "pose1",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 9.8e-05,
+   "body_mean_mm": 1.8e-05,
+   "body_worst_part": "lid-upper-l",
+   "body_deg": 0.0,
+   "shell_mm": 2.6e-05,
+   "shell_mean_mm": 1e-05,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose2",
+   "block": 0.55,
+   "stage_lost_mm": 0.0,
+   "body_mm": 0.000235,
+   "body_mean_mm": 4.9e-05,
+   "body_worst_part": "eye-rim-l",
+   "body_deg": 0.0,
+   "shell_mm": 2e-05,
+   "shell_mean_mm": 7e-06,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose3",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 0.000235,
+   "body_mean_mm": 4.8e-05,
+   "body_worst_part": "eye-rim-l",
+   "body_deg": 0.0,
+   "shell_mm": 1.9e-05,
+   "shell_mean_mm": 5e-06,
+   "shell_worst_part": "caps"
+  },
+  {
+   "case": "block",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 5.8e-05,
+   "body_mean_mm": 1e-05,
+   "body_worst_part": "blade-front-2",
+   "body_deg": 0.0,
+   "shell_mm": 1.9e-05,
+   "shell_mean_mm": 5e-06,
+   "shell_worst_part": "caps",
+   "shell_deg": 0.0
+  }
+ ],
+ "atlas_sheet": "engine-tests/gearlings/models/flyer/pictures/flyer.atlas.png",
+ "raw": {
+  "maps": {
+   "colour": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer/flyer.colour.png",
+    "bytes": 2004671,
+    "sha256": "894cfbee03ea140e7868193d99ce21ca0c6c526d70499ce0338cf4855ef4c91e"
+   },
+   "orm": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer/flyer.orm.png",
+    "bytes": 2960235,
+    "sha256": "8abc2c6124d3efe1749e467ebb948c423a2ae4634b076e426cc8d9a33c2c5e0b"
+   },
+   "masks": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer/flyer.masks.exr",
+    "bytes": 10556052,
+    "sha256": "128137f8ed4f06443e066930a0e16165d59d422eaeb806064235b46076fd20a7",
+    "format": "OpenEXR half, ZIP; R edge, G close shade, B wide shade"
+   }
+  },
+  "blend": {
+   "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer/flyer.finish.blend",
+   "bytes": 1570240,
+   "sha256": "2bb41f84b60a9f864598542af75417ea000fcbe55d01cbc4a053d75f34305137",
+   "holds": "templates (crew materials, live masks) + the body staged at rest (raw-*) wearing finish-baked, which reads the maps beside it"
+  }
+ },
+ "seconds": {
+  "layout": 2.03,
+  "meshes": 0.08,
+  "bake masks shell": 0.56,
+  "bake masks shell (block edge)": 0.47,
+  "bake masks cap": 0.9,
+  "bake masks body": 24.05,
+  "bake base (work shape)": 2.21,
+  "bake rm (work shape)": 2.12,
+  "bake base (block shape)": 0.17,
+  "bake rm (block shape)": 0.17,
+  "maps": 2.75,
+  "glb": 0.06,
+  "rig map": 0.0,
+  "read-back": 0.13,
+  "save raw": 0.19,
+  "total": 37.52
+ },
+ "checks": [
+  {
+   "check": "read-back points",
+   "ok": true,
+   "detail": "worst 0.000235 mm over 5 cases (limit 0.050 mm)"
+  },
+  {
+   "check": "read-back normals",
+   "ok": true,
+   "detail": "worst 0.0000 deg (limit 1.0)"
+  },
+  {
+   "check": "nodes",
+   "ok": true,
+   "detail": "29 nodes, every expected name once"
+  },
+  {
+   "check": "markers",
+   "ok": true,
+   "detail": "2 empty marker nodes with extras.marker"
+  },
+  {
+   "check": "morph",
+   "ok": true,
+   "detail": "morphs {'flyer-shell': ['block']}"
+  },
+  {
+   "check": "morph weights",
+   "ok": true,
+   "detail": "shell weights [0]"
+  },
+  {
+   "check": "bind matrices",
+   "ok": true,
+   "detail": "translation-only inverse bind matrices for 23 joints"
+  },
+  {
+   "check": "joints at rest",
+   "ok": true,
+   "detail": "23 joints carry a translation only"
+  },
+  {
+   "check": "collision",
+   "ok": true,
+   "detail": "closed box True"
+  },
+  {
+   "check": "every island painted",
+   "ok": true,
+   "detail": "unbaked {'base': 0, 'rm': 0}, pink 0, black 0, NaN {'base': 0, 'orm': 0}"
+  },
+  {
+   "check": "masks traced",
+   "ok": true,
+   "detail": "unbaked mask texels 0"
+  },
+  {
+   "check": "layout",
+   "ok": true,
+   "detail": "gap 8 px (asked 8), overlap 0 texels"
+  },
+  {
+   "check": "16-bit indices where they fit",
+   "ok": true,
+   "detail": {
+    "body": "uint16",
+    "shell": "uint16"
+   }
+  },
+  {
+   "check": ".blend key check",
+   "ok": true,
+   "detail": "blend_key_check.py on /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer: exit 0, 0 line(s) listed"
+  }
+ ],
+ "warns": [
+  "template 'landing-skid': 301 texel(s) are shared by two of its own faces (under the limit)",
+  "raw_dir /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/flyer is inside the working copy /Users/tony.guillaro/Code/nerdy-games/aetherwild and git does not ignore it: keep its .blend out of every commit"
+ ],
+ "errors": [],
+ "ok": true
+}

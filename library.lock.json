@@ -33,6 +33,31 @@
         }
       ]
     },
+    "aw-web-export": {
+      "version": "1.0.1",
+      "kind": "code",
+      "title": "Web exporter for models, textures and sounds (KTX2, meshopt, AAC)",
+      "record_sha256": "e17902672d30418b477895986f8137f03f081ab591845f8daae513cf417ed670",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:18:12.301Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-web-export/export_web.mjs",
+          "role": "game-ready",
+          "bytes": 563044,
+          "sha256": "b6c8f377b6c7433446ec0b1cbcd6750047e9a595966ae92ca551318b2b70d627",
+          "from": "library:entries/aw-web-export/files/export_web.mjs"
+        }
+      ]
+    },
     "aw-world-far-islands": {
       "version": "1.0.0",
       "kind": "model",

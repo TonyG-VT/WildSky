@@ -1,0 +1,50 @@
+{
+  "id": "hopper",
+  "what": "Gearling 05 hopper at its stable working rest: a small rounded midnight-blue cowl high on four long splayed jointed legs, exposed coil springs and round rubber-soled footpads",
+  "size_m": {
+    "width": 0.544,
+    "height": 0.4016,
+    "depth": 0.454
+  },
+  "units_per_metre": 1,
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "Floor-centre pivot: gearling.05 is at (0, 0, 0), centred under the cowl and the standard 20 cm folded block; all four pads rest on Y=0 and the root never moves in clips",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "height"
+      ],
+      "what": "The painted cowl top is 0.400 m from the floor; the shared top socket reaches the measured overall height",
+      "source": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-3b-1.jpg, hopper on the left; measured painted_cowl_top_m=0.3998"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "The wide four-foot stance and its width/depth are modelling choices made to match the Look C silhouette; they are not dimensions printed on the reference",
+      "why": "Four stable splayed feet need to reach beyond the small pod; measured full-mesh bounds are used rather than a guessed cowl footprint"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Working rest dimensions measured from hopper-body plus hopper-shell at block weight 0, including fittings and pads",
+      "source": "engine-tests/gearlings/models/hopper/rig-map.json size_working_m"
+    }
+  ],
+  "derivation": "cowl top = 0.325 m centre + 0.059 m half-height + 0.016 m dome = 0.400 m (Look C); width/depth = measured foot-and-fitting rest bounds (chosen stance); overall height = measured shared top socket, within 2 mm of the 0.400 m cowl target",
+  "reference": {
+    "height_m": 1.25,
+    "what": "Aetherwild's Skywright, 1.25 m tall"
+  }
+}

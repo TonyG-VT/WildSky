@@ -1,0 +1,275 @@
+{
+  "mode": "write",
+  "files": {
+    "in": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/hopper/hopper.lite.plain.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/hopper.mjs",
+    "out": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/hopper/hopper.lite.plain.glb"
+  },
+  "fps": 30,
+  "tolerance": "plain",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 2.4,
+      "loop": true,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 45,
+      "bytes": 39688,
+      "written": true
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 18440,
+      "written": true
+    },
+    {
+      "name": "turn.left",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 18440,
+      "written": true
+    },
+    {
+      "name": "turn.right",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 18440,
+      "written": true
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 80,
+      "step": 49,
+      "bytes": 24008,
+      "written": true
+    },
+    {
+      "name": "hold",
+      "length": 0.5,
+      "loop": true,
+      "frames": 15,
+      "keys": 16,
+      "channels": 80,
+      "step": 80,
+      "bytes": 2192,
+      "written": true
+    },
+    {
+      "name": "fold",
+      "length": 2.4,
+      "loop": false,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 30,
+      "bytes": 51332,
+      "written": true
+    },
+    {
+      "name": "unfold",
+      "length": 2.4,
+      "loop": false,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 30,
+      "bytes": 51332,
+      "written": true
+    },
+    {
+      "name": "clasp",
+      "length": 0.8,
+      "loop": false,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 78,
+      "bytes": 3028,
+      "written": true
+    },
+    {
+      "name": "unclasp",
+      "length": 0.8,
+      "loop": false,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 78,
+      "bytes": 3028,
+      "written": true
+    },
+    {
+      "name": "lap",
+      "length": 0.8,
+      "loop": true,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 49,
+      "bytes": 12872,
+      "written": true
+    },
+    {
+      "name": "happy",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 18440,
+      "written": true
+    },
+    {
+      "name": "jump",
+      "length": 1.6,
+      "loop": false,
+      "frames": 48,
+      "keys": 49,
+      "channels": 80,
+      "step": 49,
+      "bytes": 24008,
+      "written": true
+    },
+    {
+      "name": "blink",
+      "length": 0.3,
+      "loop": false,
+      "frames": 9,
+      "keys": 10,
+      "channels": 80,
+      "step": 76,
+      "bytes": 2744,
+      "written": true
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 1120,
+    "step": 760,
+    "bytes": 287992
+  },
+  "fileBytes": 4170244,
+  "scaleJoints": [
+    "chassis",
+    "hip.fl",
+    "spring.fl",
+    "hip.fr",
+    "spring.fr",
+    "hip.bl",
+    "spring.bl",
+    "hip.br",
+    "spring.br"
+  ],
+  "morphNodes": [
+    "hopper-shell"
+  ],
+  "animations": {
+    "removed": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "jump",
+      "blink"
+    ],
+    "kept": [],
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "jump",
+      "blink"
+    ]
+  },
+  "readBack": {
+    "accessors": {
+      "in": 1164,
+      "out": 1164
+    },
+    "sparseAccessors": {
+      "in": 0,
+      "out": 0
+    },
+    "bufferViews": {
+      "in": 9,
+      "out": 9
+    },
+    "textures": {
+      "in": 2,
+      "out": 2
+    },
+    "samplers": {
+      "in": 1,
+      "out": 1
+    },
+    "nodes": 43
+  },
+  "worst": {
+    "translation": {
+      "value": 1.4790068336711926e-8,
+      "clip": "jump",
+      "node": "body",
+      "frame": 29
+    },
+    "rotation": {
+      "value": 0.00000411711064724234,
+      "clip": "unclasp",
+      "node": "hook.L",
+      "frame": 7
+    },
+    "scale": {
+      "value": 5.9588355139084115e-8,
+      "clip": "follow",
+      "node": "spring.bl",
+      "frame": 18
+    },
+    "weights": {
+      "value": 2.762876960549221e-8,
+      "clip": "unfold",
+      "node": "hopper-shell",
+      "frame": 17
+    }
+  },
+  "notes": [],
+  "misses": [],
+  "errors": []
+}

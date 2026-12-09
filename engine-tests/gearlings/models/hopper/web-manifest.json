@@ -1,0 +1,1455 @@
+{
+  "schema": "aetherwild-asset-manifest/1",
+  "generated": "2026-12-09T14:35:45.820Z",
+  "generated_by": {
+    "tool": "tools/art/export_web.mjs",
+    "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+    "versions": {
+      "node": "v22.18.0",
+      "gltfTransform": "4.5.1",
+      "meshoptimizer": "1.3.0",
+      "sharp": "0.35.5",
+      "ktx": "v4.4.2",
+      "ffmpeg": "9.0.2",
+      "macos": "27.2.1",
+      "blender": "Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:31:22)"
+    },
+    "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
+  },
+  "config": {
+    "path": "engine-tests/gearlings/out/web-export-models-c/hopper/export.yaml",
+    "sha256": "a665e7b4e753c6f1a5f6cb92b6cd34eed04b962683b9d266682866764cd6118e"
+  },
+  "complete": true,
+  "totals": {
+    "what": "Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.",
+    "brotli_quality": 11,
+    "before_first_play": {
+      "files": 3,
+      "bytes": 7087131,
+      "brotli_bytes": 5523958,
+      "served_bytes": 5523958,
+      "gpu_bytes": {
+        "compressed": 8738240,
+        "bc1_bc3": 4369120,
+        "rgba8": 34952528
+      }
+    },
+    "web": {
+      "files": 3,
+      "bytes": 7087131,
+      "brotli_bytes": 5523958,
+      "served_bytes": 5523958,
+      "gpu_bytes": {
+        "compressed": 8738240,
+        "bc1_bc3": 4369120,
+        "rgba8": 34952528
+      }
+    },
+    "plain": {
+      "files": 2,
+      "bytes": 12514024,
+      "brotli_bytes": 6831221,
+      "served_bytes": 6831221,
+      "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
+    },
+    "manifest": {
+      "bytes": 38735,
+      "brotli_bytes": 3945
+    }
+  },
+  "files": [
+    {
+      "id": "hopper",
+      "kind": "model",
+      "path": "hopper.glb",
+      "bytes": 4876064,
+      "brotli_bytes": 3985030,
+      "served_bytes": 3985030,
+      "sha256": "87ef4d1c1ad3bc1ffbe1d90bd61cd2a2c0d80bb977a92d41f5cf0d74231c4cea",
+      "plain": {
+        "path": "plain/hopper.glb",
+        "bytes": 8423616,
+        "brotli_bytes": 4837774,
+        "served_bytes": 4837774,
+        "sha256": "9c4122361c80629d7768e12c1e80ea0e5734389e4686cbb47671b41ead3a2f0d"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 6990560,
+        "bc1_bc3": 3495280,
+        "rgba8": 27962024
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "jump",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 80
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 0.5,
+          "duration_s": 0.5,
+          "channels": 80
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "jump",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 80
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 80
+        }
+      ],
+      "nodes": 43,
+      "empty_nodes": [
+        "gearling.05",
+        "carry-spot",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "hopper.collision"
+      ],
+      "skins": [
+        {
+          "name": "hopper-skin",
+          "joints": 37
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 63590,
+      "vertices": 62033,
+      "extras": {
+        "gearling.05": {
+          "look": "C",
+          "body": 5,
+          "mechanism": "four splayed hinged legs with coil springs"
+        },
+        "body": {
+          "what": "main bounce and body attitude control"
+        },
+        "chassis": {
+          "what": "rigid under-cowl gearbox and hip supports"
+        },
+        "cowl": {
+          "what": "painted cowl and shared fold morph"
+        },
+        "swivel.fl": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.fl": {
+          "what": "upper-leg hinge",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "knee.fl": {
+          "what": "lower-leg hinge",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "foot.fl": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "spring.fl": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.fl",
+          "lower_anchor_joint": "knee.fl"
+        },
+        "swivel.fr": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.fr": {
+          "what": "upper-leg hinge",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "knee.fr": {
+          "what": "lower-leg hinge",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "foot.fr": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "spring.fr": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.fr",
+          "lower_anchor_joint": "knee.fr"
+        },
+        "swivel.bl": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.bl": {
+          "what": "upper-leg hinge",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "knee.bl": {
+          "what": "lower-leg hinge",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "foot.bl": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "spring.bl": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.bl",
+          "lower_anchor_joint": "knee.bl"
+        },
+        "swivel.br": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.br": {
+          "what": "upper-leg hinge",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "knee.br": {
+          "what": "lower-leg hinge",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "foot.br": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "spring.br": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.br",
+          "lower_anchor_joint": "knee.br"
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.L": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.R": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "load sits over the shared top socket",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "voice source behind the face; no mouth geometry",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "(clip idle)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.16
+        },
+        "(clip turn.left)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip turn.right)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.1
+        },
+        "(clip hold)": {
+          "length": 0.5,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip fold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "working"
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.8,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.24
+        },
+        "(clip happy)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip jump)": {
+          "length": 1.6,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working"
+        },
+        "(mesh hopper-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 3236878,
+        "geometry_animation_and_json": 1524086
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            2048,
+            2048
+          ],
+          "source_size": [
+            2048,
+            2048
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 2233914,
+          "gpu_bytes": 5592432,
+          "texels_per_m": 1968.3,
+          "texels_per_screen_px": 1.359
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            2048,
+            2048
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 1002964,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 984.1,
+          "texels_per_screen_px": 0.679
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.544,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "left-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9986,
+            "psnr": 49.05,
+            "px_per_m": 1159.8
+          },
+          "front-close": {
+            "ssim_y": 0.9984,
+            "psnr": 48.8,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9988,
+            "psnr": 51.43,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9982,
+            "psnr": 47.68,
+            "px_per_m": 1159.8
+          },
+          "left-close": {
+            "ssim_y": 0.9981,
+            "psnr": 47.2,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9974,
+            "psnr": 49.32,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9987,
+            "psnr": 49.97,
+            "px_per_m": 1159.8
+          },
+          "back-close": {
+            "ssim_y": 0.9984,
+            "psnr": 49.6,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9991,
+            "psnr": 50.79,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9986,
+            "psnr": 48.66,
+            "px_per_m": 1159.8
+          },
+          "right-close": {
+            "ssim_y": 0.9985,
+            "psnr": 48.49,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.999,
+            "psnr": 50.83,
+            "px_per_m": 1448.5
+          },
+          "left-near": {
+            "ssim_y": 0.9958,
+            "psnr": 44.79,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/hopper/hopper.plain.glb",
+        "sha256": "26a51156aef8210e735d03a1356712515ab9366fb2f8bec4a7a0e610f4b8a79a",
+        "bytes": 9833704
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 4,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 16,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T14:35:45.820Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "engine-tests/gearlings/out/web-export-models-c/hopper/export.yaml",
+          "sha256": "a665e7b4e753c6f1a5f6cb92b6cd34eed04b962683b9d266682866764cd6118e"
+        },
+        "settings_sha256": "3377a01e6e78ce0d81b57c17c19b27be0032aeeda1f32f03e83823be31219b05"
+      },
+      "file": "hopper.glb",
+      "restored_translation_channels": 490
+    },
+    {
+      "id": "hopper.lite",
+      "kind": "model",
+      "path": "hopper.lite.glb",
+      "bytes": 2172332,
+      "brotli_bytes": 1534983,
+      "served_bytes": 1534983,
+      "sha256": "670d29159808fb7ee9cd3741c0d3a2db0bbc5734a2d7a1e6c9311262c24671be",
+      "plain": {
+        "path": "plain/hopper.lite.glb",
+        "bytes": 4090408,
+        "brotli_bytes": 1993447,
+        "served_bytes": 1993447,
+        "sha256": "ab356716f9012df98465bbb8eaabd9e2f9a2f4fa247fa0d54497ebefdb5c8f70"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 1747680,
+        "bc1_bc3": 873840,
+        "rgba8": 6990504
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "jump",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 80
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 0.5,
+          "duration_s": 0.5,
+          "channels": 80
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 80
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 80
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 80
+        },
+        {
+          "name": "jump",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 80
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 80
+        }
+      ],
+      "nodes": 43,
+      "empty_nodes": [
+        "gearling.05",
+        "carry-spot",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "hopper.collision"
+      ],
+      "skins": [
+        {
+          "name": "hopper-skin",
+          "joints": 37
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 27772,
+      "vertices": 33761,
+      "extras": {
+        "gearling.05": {
+          "look": "C",
+          "body": 5,
+          "mechanism": "four splayed hinged legs with coil springs"
+        },
+        "body": {
+          "what": "main bounce and body attitude control"
+        },
+        "chassis": {
+          "what": "rigid under-cowl gearbox and hip supports"
+        },
+        "cowl": {
+          "what": "painted cowl and shared fold morph"
+        },
+        "swivel.fl": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.fl": {
+          "what": "upper-leg hinge",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "knee.fl": {
+          "what": "lower-leg hinge",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "foot.fl": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            0.664114,
+            0.016277,
+            -0.747454
+          ]
+        },
+        "spring.fl": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.fl",
+          "lower_anchor_joint": "knee.fl"
+        },
+        "swivel.fr": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.fr": {
+          "what": "upper-leg hinge",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "knee.fr": {
+          "what": "lower-leg hinge",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "foot.fr": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            0.664114,
+            -0.016277,
+            0.747454
+          ]
+        },
+        "spring.fr": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.fr",
+          "lower_anchor_joint": "knee.fr"
+        },
+        "swivel.bl": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.bl": {
+          "what": "upper-leg hinge",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "knee.bl": {
+          "what": "lower-leg hinge",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "foot.bl": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            -0.664114,
+            -0.016277,
+            -0.747454
+          ]
+        },
+        "spring.bl": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.bl",
+          "lower_anchor_joint": "knee.bl"
+        },
+        "swivel.br": {
+          "what": "leg plane swivel: aligns the hinge plane with the foot target"
+        },
+        "hip.br": {
+          "what": "upper-leg hinge",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "knee.br": {
+          "what": "lower-leg hinge",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "foot.br": {
+          "what": "self-levelling round footpad",
+          "axis": [
+            -0.664114,
+            0.016277,
+            0.747454
+          ]
+        },
+        "spring.br": {
+          "what": "coil and damper between upper and lower brackets",
+          "rest_length_m": 0.10944,
+          "upper_anchor_joint": "hip.br",
+          "lower_anchor_joint": "knee.br"
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.L": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.R": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "load sits over the shared top socket",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "voice source behind the face; no mouth geometry",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "(clip idle)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.16
+        },
+        "(clip turn.left)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip turn.right)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.1
+        },
+        "(clip hold)": {
+          "length": 0.5,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip fold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "working"
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.8,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0.24
+        },
+        "(clip happy)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip jump)": {
+          "length": 1.6,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working",
+          "ground_speed_mps": 0
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "working",
+          "ends_in": "working"
+        },
+        "(mesh hopper-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 1133864,
+        "geometry_animation_and_json": 923372
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            512,
+            512
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 255191,
+          "gpu_bytes": 349552,
+          "texels_per_m": 356.9,
+          "texels_per_screen_px": 0.246
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 878673,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 713.8,
+          "texels_per_screen_px": 0.493
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.544,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "front-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9911,
+            "psnr": 41.32,
+            "px_per_m": 1159.8
+          },
+          "front-close": {
+            "ssim_y": 0.9899,
+            "psnr": 40.99,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9889,
+            "psnr": 39.42,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9941,
+            "psnr": 42.05,
+            "px_per_m": 1159.8
+          },
+          "left-close": {
+            "ssim_y": 0.9937,
+            "psnr": 41.71,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9911,
+            "psnr": 44.23,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9959,
+            "psnr": 42.6,
+            "px_per_m": 1159.8
+          },
+          "back-close": {
+            "ssim_y": 0.9952,
+            "psnr": 42.19,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9979,
+            "psnr": 44.62,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.994,
+            "psnr": 40.9,
+            "px_per_m": 1159.8
+          },
+          "right-close": {
+            "ssim_y": 0.9931,
+            "psnr": 40.72,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9954,
+            "psnr": 42.43,
+            "px_per_m": 1448.5
+          },
+          "front-near": {
+            "ssim_y": 0.9837,
+            "psnr": 38.01,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/hopper/hopper.lite.plain.glb",
+        "sha256": "65ad984a91ad3972862e81a16ad240bb355b62609f30f9ef4f6f480b58f04f30",
+        "bytes": 4170244
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 4,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 16,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T14:35:45.820Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "engine-tests/gearlings/out/web-export-models-c/hopper/export.yaml",
+          "sha256": "a665e7b4e753c6f1a5f6cb92b6cd34eed04b962683b9d266682866764cd6118e"
+        },
+        "settings_sha256": "24b332108915b173a5e598907807fbae1e2a76345b318faa30190dcfab75e311"
+      },
+      "file": "hopper.lite.glb",
+      "restored_translation_channels": 490
+    }
+  ],
+  "postprocess": {
+    "tool": "engine-tests/gearlings/tools/exact-animation-translations.mjs",
+    "what": "Animation translation sampler outputs restored to their exact float32 source values; mesh geometry, textures, rotations, scales and morph weights left compressed as exported.",
+    "records": [
+      {
+        "file": "hopper.glb",
+        "restored_translation_channels": 490,
+        "bytes": 4876064,
+        "brotli_bytes": 3985030,
+        "served_bytes": 3985030,
+        "sha256": "87ef4d1c1ad3bc1ffbe1d90bd61cd2a2c0d80bb977a92d41f5cf0d74231c4cea"
+      },
+      {
+        "file": "hopper.lite.glb",
+        "restored_translation_channels": 490,
+        "bytes": 2172332,
+        "brotli_bytes": 1534983,
+        "served_bytes": 1534983,
+        "sha256": "670d29159808fb7ee9cd3741c0d3a2db0bbc5734a2d7a1e6c9311262c24671be"
+      }
+    ]
+  }
+}

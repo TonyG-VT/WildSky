@@ -1,0 +1,228 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-env-sky": {
+      "version": "1.0.0",
+      "kind": "material",
+      "title": "Clear-day sky HDR environment map with its matching sun (Aetherwild)",
+      "record_sha256": "e71b3063b58e1822aae320399e53f22d1cb72a165856f756f37c346d82a54dcd",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:17:37.547Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-env-sky/day-sky-256.hdr",
+          "role": "game-ready",
+          "bytes": 35794,
+          "sha256": "45a5c323dbf69f5a747a4b8d429ac462ecd2cfbc23f990405f8568d4c4e71d41",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky-256.hdr"
+        },
+        {
+          "path": "library/aw-env-sky/day-sky.hdr",
+          "role": "game-ready",
+          "bytes": 1524372,
+          "sha256": "8cd4dc61d763806d8b84826366dda58c214d10d98a1efbc4afd76ed8f37d7c80",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky.hdr"
+        }
+      ]
+    },
+    "aw-rafi": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Rafi: rigged child-sized cartoon figure in denim overalls and a mustard beanie (Aetherwild game file)",
+      "record_sha256": "0e3bc256587f9809d7eb40030bb03e220399f436843928f1a6f90aaad406d779",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:17:37.771Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-rafi/rafi.glb",
+          "role": "game-ready",
+          "bytes": 40279732,
+          "sha256": "1a51c8bec2148c122e7043fb36dc0ce887108051c30489e96335f488c449fd93",
+          "from": "studio:aetherwild/art/3d/m1/characters/rafi.glb"
+        }
+      ]
+    },
+    "rh-camera-curve": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera curve: smooth camera moves through keyed poses",
+      "record_sha256": "399b8513bd0afdbdc56e7cae469c265778231d030b5128e4c2fa612f7c05d63e",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:17:38.269Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-curve/camera-curve.mjs",
+          "role": "game-ready",
+          "bytes": 6892,
+          "sha256": "4a2253adc8f3b260e4fc19e5cb6625173674c4f586fe40b3a869f1b3c1b55b78",
+          "from": "library:entries/rh-camera-curve/files/camera-curve.mjs"
+        }
+      ]
+    },
+    "rh-camera-motion": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera motion check: turn, jolt and lens numbers from a camera log",
+      "record_sha256": "ac550d8d1830abd1feb5508cc1f550e6a386ccd52a2e8811e4bb4e72627387e2",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:17:38.450Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-motion/camera-motion.mjs",
+          "role": "game-ready",
+          "bytes": 11278,
+          "sha256": "7499d35efc7df987ffe7ff5728d62ecb36fe68e6fce0aafa8af19ebfab805f9b",
+          "from": "library:entries/rh-camera-motion/files/camera-motion.mjs"
+        }
+      ]
+    },
+    "rh-game-clock": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Game clock: pause, speed, timers, tweens and rewind",
+      "record_sha256": "91e52120ba94e88eeef8816ab0d38a58d5ef5ee0c4860a35d26ebbb1ea764352",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:17:38.054Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-game-clock/checks.ts",
+          "role": "game-ready",
+          "bytes": 929,
+          "sha256": "b7f2cbfc1209aa24667b71f5bc42cb00daa087a82bf72e5e3552497c1fc725fa",
+          "from": "library:entries/rh-game-clock/files/checks.ts"
+        },
+        {
+          "path": "library/rh-game-clock/clock.ts",
+          "role": "game-ready",
+          "bytes": 39744,
+          "sha256": "0a4b346fd92581dcc0ad13bb1aee282fca4b6a41ec03142fff01b0b32ed06b8a",
+          "from": "library:entries/rh-game-clock/files/clock.ts"
+        },
+        {
+          "path": "library/rh-game-clock/driver.ts",
+          "role": "game-ready",
+          "bytes": 7709,
+          "sha256": "24930de3d35846f720d3cfed57893635df7b776389118f121ca07059ac3a3439",
+          "from": "library:entries/rh-game-clock/files/driver.ts"
+        },
+        {
+          "path": "library/rh-game-clock/easing.ts",
+          "role": "game-ready",
+          "bytes": 1204,
+          "sha256": "e9f481341037d219444a90bb6350bb09526b537ad80f56c75447cb8c9e271071",
+          "from": "library:entries/rh-game-clock/files/easing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/errors.ts",
+          "role": "game-ready",
+          "bytes": 1101,
+          "sha256": "e2cfc3ffbfe4557b1dd88051ea7b1d842d6155173a2695ab7aea522e095c7394",
+          "from": "library:entries/rh-game-clock/files/errors.ts"
+        },
+        {
+          "path": "library/rh-game-clock/heap.ts",
+          "role": "game-ready",
+          "bytes": 1941,
+          "sha256": "23680db796f944cf8411913a07446c6bd1f8f629d63ac93f3c62cf35cdfac92f",
+          "from": "library:entries/rh-game-clock/files/heap.ts"
+        },
+        {
+          "path": "library/rh-game-clock/index.ts",
+          "role": "game-ready",
+          "bytes": 683,
+          "sha256": "b1c50db93caadc130d83184f2d021b85f74cd32f71246b91d7723e90f3da78cc",
+          "from": "library:entries/rh-game-clock/files/index.ts"
+        },
+        {
+          "path": "library/rh-game-clock/items.ts",
+          "role": "game-ready",
+          "bytes": 8088,
+          "sha256": "08ad05032506fc5c21a250042d6bc568f20b73c1e7837c10a61129689dfb47bf",
+          "from": "library:entries/rh-game-clock/files/items.ts"
+        },
+        {
+          "path": "library/rh-game-clock/outcome.ts",
+          "role": "game-ready",
+          "bytes": 1541,
+          "sha256": "12af87fac1a1988f267854fc235b1e8fafb235b1b4e0c0891cf2a26ca7d2eaf3",
+          "from": "library:entries/rh-game-clock/files/outcome.ts"
+        },
+        {
+          "path": "library/rh-game-clock/sequence.ts",
+          "role": "game-ready",
+          "bytes": 7583,
+          "sha256": "04b9370962b16d51c5f1040ec9f7ee7dbfce73323c88e3123d1fc1bc52b26a64",
+          "from": "library:entries/rh-game-clock/files/sequence.ts"
+        },
+        {
+          "path": "library/rh-game-clock/spans.ts",
+          "role": "game-ready",
+          "bytes": 7068,
+          "sha256": "2340ea6bfb64bbdee53e98867c81fa5a19e61cc6205622a71748f5c58725a438",
+          "from": "library:entries/rh-game-clock/files/spans.ts"
+        },
+        {
+          "path": "library/rh-game-clock/testing.ts",
+          "role": "game-ready",
+          "bytes": 3499,
+          "sha256": "0cd111d8b26c65c3b16568b3ad31df899c485005792997eeee4e8f833fddcee3",
+          "from": "library:entries/rh-game-clock/files/testing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/trace.ts",
+          "role": "game-ready",
+          "bytes": 12191,
+          "sha256": "70a3412493b1e2a61d0b14ca4c6d4f6ddbf083ba7bb44bda4ab7ffb00ba6acbb",
+          "from": "library:entries/rh-game-clock/files/trace.ts"
+        },
+        {
+          "path": "library/rh-game-clock/types.ts",
+          "role": "game-ready",
+          "bytes": 10756,
+          "sha256": "871e04ba6528ec02b6ad898da7daa98ddd385e217257ce097e0c468a7edd2847",
+          "from": "library:entries/rh-game-clock/files/types.ts"
+        }
+      ]
+    }
+  }
+}

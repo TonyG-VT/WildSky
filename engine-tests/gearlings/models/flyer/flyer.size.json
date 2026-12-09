@@ -1,0 +1,73 @@
+{
+  "id": "gearling.09",
+  "what": "Flyer: a rose-pink teardrop cowl on two sprung landing skids with tandem four-blade clockwork rotors",
+  "size_m": {
+    "width": 0.3023,
+    "height": 0.554,
+    "depth": 0.7523
+  },
+  "units_per_metre": 1,
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is at the skid-floor centre, between the left/right skids and at the cowl midpoint. The rotor footprint extends farther fore and aft than the cowl; carry-spot is the clear top socket.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Overall rest bounds read back from the finished full mesh, including both rotor sweeps and skids",
+      "source": "engine-tests/gearlings/models/flyer/rig-map.json and flyer.finish.json"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "height"
+      ],
+      "what": "The painted cowl top is 0.400 m (within the required 2 mm); rotors deliberately stand above it",
+      "source": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-5-1.jpg"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "0.308 m rotor diameter; hubs on the centreline 0.450 m apart in depth; 0.550 m skid runners; overall rotor-inclusive footprint measured above",
+      "why": "Look C fixes the tandem silhouette and 40 cm cowl but gives no rotor or skid dimensions. These choices leave a clear centre socket, visible tandem disks and a stable two-skid stance."
+    }
+  ],
+  "derivation": "Overall size_m is max-min of the finished rest mesh. Cowl painted-skin Blender bounds are {\"lo\": [-0.125543, -0.203693, 0.185], \"hi\": [0.125543, 0.2, 0.3998]}; its designed top is 0.400 m. Rotor diameter is a 0.154 m radius choice; overall height and width/depth footprint include both rotors and are measured, not Look C dimensions.",
+  "reference": {
+    "height_m": 1.25,
+    "what": "Skywright, 1.25 m"
+  },
+  "parts_m": {
+    "cowl_top": 0.4,
+    "rotor_diameter_each": 0.308,
+    "rotor_hub_depth_separation": 0.45,
+    "skid_runner_length": 0.55,
+    "rotor_inclusive_bounds_gltf": {
+      "lo": [
+        -0.15115,
+        0.0,
+        -0.37615
+      ],
+      "hi": [
+        0.15115,
+        0.554,
+        0.37615
+      ]
+    }
+  },
+  "triangles": {
+    "body": 24448,
+    "shell": 28574,
+    "total": 53022
+  }
+}

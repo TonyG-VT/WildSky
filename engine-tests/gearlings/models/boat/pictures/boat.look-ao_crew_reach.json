@@ -1,0 +1,43 @@
+{
+ "what": "ao",
+ "objects": [
+  "raw-000-hull",
+  "raw-001-paddle-wheel-l",
+  "raw-002-paddle-wheel-r",
+  "raw-003-paddle-support-l",
+  "raw-004-paddle-support-r",
+  "raw-005-stern-frame",
+  "raw-006-stern-propeller",
+  "raw-007-rudder",
+  "raw-skin",
+  "raw-fitting-flanges",
+  "raw-rivets",
+  "raw-socket-rings",
+  "raw-socket-holes",
+  "raw-caps",
+  "raw-014-eye-l",
+  "raw-015-eye-rim-l",
+  "raw-016-lid-upper-l",
+  "raw-017-lid-lower-l",
+  "raw-018-eye-r",
+  "raw-019-eye-rim-r",
+  "raw-020-lid-upper-r",
+  "raw-021-lid-lower-r",
+  "raw-022-clasp-l",
+  "raw-023-hook-l",
+  "raw-024-clasp-r",
+  "raw-025-hook-r"
+ ],
+ "views": 7,
+ "size": 320,
+ "kit": "50babc5cfe6c",
+ "ao": {
+  "pixels": 113563,
+  "mean": 11.953,
+  "p95": 63.75,
+  "share_over_16": 0.16435,
+  "outline_mismatch": 0.0014
+ },
+ "reach": 0.03,
+ "sheet": "engine-tests/gearlings/models/boat/pictures/boat.look-ao_crew_reach.png"
+}

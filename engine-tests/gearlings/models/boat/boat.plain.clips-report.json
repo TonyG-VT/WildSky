@@ -1,0 +1,272 @@
+{
+  "mode": "write",
+  "files": {
+    "in": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/boat/boat.plain.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/boat.mjs",
+    "out": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/boat/boat.plain.glb"
+  },
+  "fps": 30,
+  "tolerance": "plain",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 4,
+      "loop": true,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 47,
+      "bytes": 16268,
+      "written": true
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 50,
+      "bytes": 4312,
+      "written": true
+    },
+    {
+      "name": "turn.left",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 53,
+      "bytes": 2772,
+      "written": true
+    },
+    {
+      "name": "turn.right",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 53,
+      "bytes": 2772,
+      "written": true
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 55,
+      "step": 50,
+      "bytes": 5272,
+      "written": true
+    },
+    {
+      "name": "hold",
+      "length": 1,
+      "loop": true,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 55,
+      "bytes": 1504,
+      "written": true
+    },
+    {
+      "name": "fold",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 25,
+      "bytes": 49112,
+      "written": true
+    },
+    {
+      "name": "unfold",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 25,
+      "bytes": 49112,
+      "written": true
+    },
+    {
+      "name": "clasp",
+      "length": 1,
+      "loop": false,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 53,
+      "bytes": 2556,
+      "written": true
+    },
+    {
+      "name": "unclasp",
+      "length": 1,
+      "loop": false,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 53,
+      "bytes": 2556,
+      "written": true
+    },
+    {
+      "name": "lap",
+      "length": 0.8,
+      "loop": true,
+      "frames": 24,
+      "keys": 25,
+      "channels": 55,
+      "step": 50,
+      "bytes": 3352,
+      "written": true
+    },
+    {
+      "name": "happy",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 55,
+      "step": 45,
+      "bytes": 9032,
+      "written": true
+    },
+    {
+      "name": "swim",
+      "length": 1.4,
+      "loop": true,
+      "frames": 42,
+      "keys": 43,
+      "channels": 55,
+      "step": 48,
+      "bytes": 6104,
+      "written": true
+    },
+    {
+      "name": "blink",
+      "length": 0.4,
+      "loop": false,
+      "frames": 12,
+      "keys": 13,
+      "channels": 55,
+      "step": 51,
+      "bytes": 2260,
+      "written": true
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 770,
+    "step": 658,
+    "bytes": 156984
+  },
+  "fileBytes": 6971756,
+  "scaleJoints": [
+    "hull",
+    "paddle-fold.L",
+    "support.L",
+    "paddle-fold.R",
+    "support.R",
+    "stern-fold"
+  ],
+  "morphNodes": [
+    "boat-shell"
+  ],
+  "animations": {
+    "removed": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "swim",
+      "blink"
+    ],
+    "kept": [],
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "swim",
+      "blink"
+    ]
+  },
+  "readBack": {
+    "accessors": {
+      "in": 814,
+      "out": 814
+    },
+    "sparseAccessors": {
+      "in": 0,
+      "out": 0
+    },
+    "bufferViews": {
+      "in": 9,
+      "out": 9
+    },
+    "textures": {
+      "in": 2,
+      "out": 2
+    },
+    "samplers": {
+      "in": 1,
+      "out": 1
+    },
+    "nodes": 32
+  },
+  "worst": {
+    "translation": {
+      "value": 1.4872230588178469e-8,
+      "clip": "idle",
+      "node": "cowl",
+      "frame": 76
+    },
+    "rotation": {
+      "value": 0.000004357657829800923,
+      "clip": "clasp",
+      "node": "hook.L",
+      "frame": 23
+    },
+    "scale": {
+      "value": 2.9652914124156382e-8,
+      "clip": "unfold",
+      "node": "stern-fold",
+      "frame": 96
+    },
+    "weights": {
+      "value": 2.9434392589955394e-8,
+      "clip": "fold",
+      "node": "boat-shell",
+      "frame": 79
+    }
+  },
+  "notes": [],
+  "misses": [],
+  "errors": []
+}

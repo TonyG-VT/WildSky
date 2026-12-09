@@ -1,0 +1,24 @@
+{
+  "id": "standin",
+  "what": "The stand-in test body made by tools/make-standin.mjs to the Gearling model contract, at rest (working body, morph weight 0): grey boxes on joints, two ball eyes with lids, a cowl shell. A test body for the harness, not a Gearling",
+  "size_m": { "width": 0.27, "height": 0.332, "depth": 0.375 },
+  "tolerance": { "relative": 0.01, "absolute_m": 0.002 },
+  "pivot": "floor",
+  "pivot_note": "The root sits on the floor at the middle of the body and of the 20 cm block (the contract's floor centre). The boom's tip reaches 22 cm forward and the shell's back 15.5 cm back, so the drawn box's middle is 3.25 cm in front of the root: the box is not centred on the pivot front to back, by design",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": ["width", "height", "depth"],
+      "what": "The stand-in's own geometry: the shell is a rounded box at (0, 0.21, 0) with inner half-sizes 0.115 x 0.02 x 0.135 m and a 0.02 m radius; the eyes' upper lids are 0.032 m spheres round (+-0.06, 0.30, 0.08); the boom's tip box is centred at z 0.20 and is 0.04 m deep",
+      "source": "engine-tests/gearlings/tools/make-standin.mjs, buildGeometry(), lines 253-271 (line 263 the lids, 267 the boom's tip, 269 the shell)"
+    },
+    {
+      "kind": "choice",
+      "covers": ["width", "height", "depth"],
+      "what": "Every number in the stand-in's geometry",
+      "why": "The stand-in only has to meet the model contract (a 20 cm block at the end of fold, the node names and clips) so the harness can be proven before a real Gearling exists; its working size is a harness choice, not a Gearling's size"
+    }
+  ],
+  "derivation": "width = 2 x (0.115 + 0.02) = 0.27 m (the shell); height = 0.30 + 0.032 = 0.332 m (the eye centre's height plus the upper lid's radius; the root is on the floor); depth = (0.20 + 0.04 / 2) - (-(0.135 + 0.02)) = 0.22 + 0.155 = 0.375 m (the boom tip's front face to the shell's back)",
+  "reference": { "height_m": 1.10, "what": "Rafi (library aw-rafi 1.0.0), 1.10 m" }
+}

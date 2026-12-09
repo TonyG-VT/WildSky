@@ -1,0 +1,524 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.05",
+  "slug": "hopper",
+  "skill": "jump",
+  "colour": "midnight-blue cowl / amber-brown eyes",
+  "note": "Look C body 5: a midnight-blue pod high on four long jointed legs, with attached coil springs and round pads.",
+  "root": "gearling.05",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.4016,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.544,
+    "height": 0.4016,
+    "depth": 0.454
+  },
+  "meshes": {
+    "body": "hopper-body",
+    "shell": "hopper-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "hopper-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 2.4,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "drive": {
+      "length": 1.2,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.16
+    },
+    "turn.left": {
+      "length": 1.2,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "turn.right": {
+      "length": 1.2,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "follow": {
+      "length": 1.6,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.1
+    },
+    "hold": {
+      "length": 0.5,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "fold": {
+      "length": 2.4,
+      "loop": false,
+      "starts_in": "working",
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 2.4,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "working"
+    },
+    "clasp": {
+      "length": 0.8,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 0.8,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "lap": {
+      "length": 0.8,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.24
+    },
+    "happy": {
+      "length": 1.2,
+      "loop": true,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "jump": {
+      "length": 1.6,
+      "loop": false,
+      "starts_in": "working",
+      "ends_in": "working",
+      "ground_speed_mps": 0.0
+    },
+    "blink": {
+      "length": 0.3,
+      "loop": false,
+      "starts_in": "working",
+      "ends_in": "working"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp"
+  ],
+  "collision": "hopper.collision",
+  "expect_nodes": [
+    "gearling.05",
+    "body",
+    "chassis",
+    "cowl",
+    "swivel.fl",
+    "hip.fl",
+    "knee.fl",
+    "foot.fl",
+    "spring.fl",
+    "swivel.fr",
+    "hip.fr",
+    "knee.fr",
+    "foot.fr",
+    "spring.fr",
+    "swivel.bl",
+    "hip.bl",
+    "knee.bl",
+    "foot.bl",
+    "spring.bl",
+    "swivel.br",
+    "hip.br",
+    "knee.br",
+    "foot.br",
+    "spring.br",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-rim.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "eye-rim.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "hopper-body",
+    "hopper-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null,
+    "source_pair": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-3b-1.jpg",
+    "source": "Look C C-pair-3b-1.jpg, hopper on left",
+    "cowl_top_m": 0.4,
+    "paint": "midnight blue",
+    "iris": "amber brown"
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "R": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.225,
+          0.082
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.225,
+          0.082
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "eye-rim.L": {
+        "translation": [
+          0.05,
+          -0.225,
+          0.087
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "eye-rim.R": {
+        "translation": [
+          -0.05,
+          -0.225,
+          0.087
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.093,
+          -0.225,
+          -0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.093,
+          -0.225,
+          -0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "recess_m": {
+      "eyes": 0.011,
+      "eye_rims": 0.006,
+      "clasps": 0.005
+    },
+    "recess_note": "Only in the folded block: fittings move inward so every eye, lid and clasp stays inside the 20 cm envelope. Working bodies are unchanged."
+  },
+  "legs": [
+    {
+      "name": "fl",
+      "swivel": "swivel.fl",
+      "hip": "hip.fl",
+      "knee": "knee.fl",
+      "foot": "foot.fl",
+      "hinge_axis": [
+        0.664114,
+        0.016277,
+        -0.747454
+      ],
+      "upper_length_m": 0.145822,
+      "lower_length_m": 0.170892,
+      "rest_foot": [
+        0.24,
+        0.018,
+        0.195
+      ],
+      "spring": "spring.fl",
+      "spring_top_local": [
+        0.110865,
+        -0.08,
+        0.096404
+      ],
+      "spring_bottom_local": [
+        0.018865,
+        -0.10944,
+        0.016404
+      ],
+      "spring_rest_length_m": 0.10944
+    },
+    {
+      "name": "fr",
+      "swivel": "swivel.fr",
+      "hip": "hip.fr",
+      "knee": "knee.fr",
+      "foot": "foot.fr",
+      "hinge_axis": [
+        0.664114,
+        -0.016277,
+        0.747454
+      ],
+      "upper_length_m": 0.145822,
+      "lower_length_m": 0.170892,
+      "rest_foot": [
+        -0.24,
+        0.018,
+        0.195
+      ],
+      "spring": "spring.fr",
+      "spring_top_local": [
+        -0.110865,
+        -0.08,
+        0.096404
+      ],
+      "spring_bottom_local": [
+        -0.018865,
+        -0.10944,
+        0.016404
+      ],
+      "spring_rest_length_m": 0.10944
+    },
+    {
+      "name": "bl",
+      "swivel": "swivel.bl",
+      "hip": "hip.bl",
+      "knee": "knee.bl",
+      "foot": "foot.bl",
+      "hinge_axis": [
+        -0.664114,
+        -0.016277,
+        -0.747454
+      ],
+      "upper_length_m": 0.145822,
+      "lower_length_m": 0.170892,
+      "rest_foot": [
+        0.24,
+        0.018,
+        -0.195
+      ],
+      "spring": "spring.bl",
+      "spring_top_local": [
+        0.110865,
+        -0.08,
+        -0.096404
+      ],
+      "spring_bottom_local": [
+        0.018865,
+        -0.10944,
+        -0.016404
+      ],
+      "spring_rest_length_m": 0.10944
+    },
+    {
+      "name": "br",
+      "swivel": "swivel.br",
+      "hip": "hip.br",
+      "knee": "knee.br",
+      "foot": "foot.br",
+      "hinge_axis": [
+        -0.664114,
+        0.016277,
+        0.747454
+      ],
+      "upper_length_m": 0.145822,
+      "lower_length_m": 0.170892,
+      "rest_foot": [
+        -0.24,
+        0.018,
+        -0.195
+      ],
+      "spring": "spring.br",
+      "spring_top_local": [
+        -0.110865,
+        -0.08,
+        -0.096404
+      ],
+      "spring_bottom_local": [
+        -0.018865,
+        -0.10944,
+        -0.016404
+      ],
+      "spring_rest_length_m": 0.10944
+    }
+  ],
+  "springs": [
+    {
+      "joint": "spring.fl",
+      "leg": "fl",
+      "upper_anchor_joint": "hip.fl",
+      "lower_anchor_joint": "knee.fl",
+      "rest_length_m": 0.10944,
+      "compression_axis": "+Y local after aiming at upper bracket"
+    },
+    {
+      "joint": "spring.fr",
+      "leg": "fr",
+      "upper_anchor_joint": "hip.fr",
+      "lower_anchor_joint": "knee.fr",
+      "rest_length_m": 0.10944,
+      "compression_axis": "+Y local after aiming at upper bracket"
+    },
+    {
+      "joint": "spring.bl",
+      "leg": "bl",
+      "upper_anchor_joint": "hip.bl",
+      "lower_anchor_joint": "knee.bl",
+      "rest_length_m": 0.10944,
+      "compression_axis": "+Y local after aiming at upper bracket"
+    },
+    {
+      "joint": "spring.br",
+      "leg": "br",
+      "upper_anchor_joint": "hip.br",
+      "lower_anchor_joint": "knee.br",
+      "rest_length_m": 0.10944,
+      "compression_axis": "+Y local after aiming at upper bracket"
+    }
+  ],
+  "block_cap_correction": {
+    "shared_cap_rivet_tip_radius_m": 0.10100000500679016,
+    "target_radius_m": 0.1,
+    "block_cap_scale_about_centre": 0.9900989608196265,
+    "reason": "crew_parts cap face is already at 0.100 m; its rivet adds another 0.001 m"
+  },
+  "mechanism": {
+    "leg_chain": "body > swivel > hip > knee > foot",
+    "spring_chain": "upper bracket on hip, lower bracket on knee; spring joint aims bottom to top",
+    "root_motion": false,
+    "eye_clip_keys": false,
+    "fps": 30
+  }
+}

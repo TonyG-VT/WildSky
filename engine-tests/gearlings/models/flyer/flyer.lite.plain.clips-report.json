@@ -1,0 +1,258 @@
+{
+  "mode": "write",
+  "files": {
+    "in": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/flyer/flyer.lite.plain.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/flyer.mjs",
+    "out": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/flyer/flyer.lite.plain.glb"
+  },
+  "fps": 30,
+  "tolerance": "plain",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 3.2,
+      "loop": true,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 41,
+      "bytes": 12340,
+      "written": true
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 48,
+      "step": 44,
+      "bytes": 3560,
+      "written": true
+    },
+    {
+      "name": "turn.left",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 4328,
+      "written": true
+    },
+    {
+      "name": "turn.right",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 4328,
+      "written": true
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 4328,
+      "written": true
+    },
+    {
+      "name": "hold",
+      "length": 1,
+      "loop": true,
+      "frames": 30,
+      "keys": 31,
+      "channels": 48,
+      "step": 48,
+      "bytes": 1312,
+      "written": true
+    },
+    {
+      "name": "fold",
+      "length": 3.2,
+      "loop": false,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 15,
+      "bytes": 44640,
+      "written": true
+    },
+    {
+      "name": "unfold",
+      "length": 3.2,
+      "loop": false,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 15,
+      "bytes": 44640,
+      "written": true
+    },
+    {
+      "name": "clasp",
+      "length": 0.9,
+      "loop": false,
+      "frames": 27,
+      "keys": 28,
+      "channels": 48,
+      "step": 46,
+      "bytes": 2256,
+      "written": true
+    },
+    {
+      "name": "unclasp",
+      "length": 0.9,
+      "loop": false,
+      "frames": 27,
+      "keys": 28,
+      "channels": 48,
+      "step": 46,
+      "bytes": 2256,
+      "written": true
+    },
+    {
+      "name": "lap",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 4328,
+      "written": true
+    },
+    {
+      "name": "happy",
+      "length": 2.4,
+      "loop": true,
+      "frames": 72,
+      "keys": 73,
+      "channels": 48,
+      "step": 39,
+      "bytes": 11544,
+      "written": true
+    },
+    {
+      "name": "fly",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 48,
+      "step": 44,
+      "bytes": 8936,
+      "written": true
+    },
+    {
+      "name": "blink",
+      "length": 0.4,
+      "loop": false,
+      "frames": 12,
+      "keys": 13,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2068,
+      "written": true
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 672,
+    "step": 558,
+    "bytes": 150864
+  },
+  "fileBytes": 2306104,
+  "scaleJoints": [
+    "chassis",
+    "skid.L",
+    "skid.R",
+    "mast.front",
+    "mast.rear"
+  ],
+  "morphNodes": [
+    "flyer-shell"
+  ],
+  "animations": {
+    "removed": [],
+    "kept": [],
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "fly",
+      "blink"
+    ]
+  },
+  "readBack": {
+    "accessors": {
+      "in": 17,
+      "out": 716
+    },
+    "sparseAccessors": {
+      "in": 0,
+      "out": 0
+    },
+    "bufferViews": {
+      "in": 8,
+      "out": 9
+    },
+    "textures": {
+      "in": 2,
+      "out": 2
+    },
+    "samplers": {
+      "in": 1,
+      "out": 1
+    },
+    "nodes": 29
+  },
+  "worst": {
+    "translation": {
+      "value": 1.48662584464887e-8,
+      "clip": "fly",
+      "node": "body",
+      "frame": 96
+    },
+    "rotation": {
+      "value": 0.0000042068886858469786,
+      "clip": "fold",
+      "node": "mast.front",
+      "frame": 71
+    },
+    "scale": {
+      "value": 2.9581564531255822e-8,
+      "clip": "unfold",
+      "node": "mast.front",
+      "frame": 65
+    },
+    "weights": {
+      "value": 2.7793091716965534e-8,
+      "clip": "fold",
+      "node": "flyer-shell",
+      "frame": 65
+    }
+  },
+  "notes": [
+    "asset.generator: \"tools/art/gearling-crew/crew_finish.py\" -> \"glTF-Transform v4.5.1\""
+  ],
+  "misses": [],
+  "errors": []
+}

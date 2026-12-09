@@ -1,0 +1,1259 @@
+{
+  "schema": "aetherwild-asset-manifest/1",
+  "generated": "2026-12-09T14:32:13.353Z",
+  "generated_by": {
+    "tool": "tools/art/export_web.mjs",
+    "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+    "versions": {
+      "node": "v22.18.0",
+      "gltfTransform": "4.5.1",
+      "meshoptimizer": "1.3.0",
+      "sharp": "0.35.5",
+      "ktx": "v4.4.2",
+      "ffmpeg": "9.0.2",
+      "macos": "27.2.1",
+      "blender": "Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:31:22)"
+    },
+    "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
+  },
+  "config": {
+    "path": "engine-tests/gearlings/out/web-export-models-c/boat/export.yaml",
+    "sha256": "1e6e14f2d48607c3381eb586fd579c008062018ce45f42c3333facc21be8a3bd"
+  },
+  "complete": true,
+  "totals": {
+    "what": "Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.",
+    "brotli_quality": 11,
+    "before_first_play": {
+      "files": 3,
+      "bytes": 5869334,
+      "brotli_bytes": 4758679,
+      "served_bytes": 4758679,
+      "gpu_bytes": {
+        "compressed": 8738240,
+        "bc1_bc3": 4369120,
+        "rgba8": 34952528
+      }
+    },
+    "web": {
+      "files": 3,
+      "bytes": 5869334,
+      "brotli_bytes": 4758679,
+      "served_bytes": 4758679,
+      "gpu_bytes": {
+        "compressed": 8738240,
+        "bc1_bc3": 4369120,
+        "rgba8": 34952528
+      }
+    },
+    "plain": {
+      "files": 2,
+      "bytes": 9742248,
+      "brotli_bytes": 5395541,
+      "served_bytes": 5395541,
+      "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
+    },
+    "manifest": {
+      "bytes": 33058,
+      "brotli_bytes": 3854,
+      "padding": "  ",
+      "what": "padding: spaces that let this file state its own Brotli size exactly"
+    }
+  },
+  "files": [
+    {
+      "id": "boat",
+      "kind": "model",
+      "path": "boat.glb",
+      "bytes": 3996068,
+      "brotli_bytes": 3360367,
+      "served_bytes": 3360367,
+      "sha256": "2a0f8097c574ccfdd9acbacf5cdf1af5fd4ed741539caaa153564a8c9f31cd0d",
+      "plain": {
+        "path": "plain/boat.glb",
+        "bytes": 6430084,
+        "brotli_bytes": 3691289,
+        "served_bytes": 3691289,
+        "sha256": "b259bcd72617c1233211426a6b550fed1d28f6a2582270a4b15344c500ed17ac"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 6990560,
+        "bc1_bc3": 3495280,
+        "rgba8": 27962024
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "swim",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "swim",
+          "start_s": 0,
+          "end_s": 1.4,
+          "duration_s": 1.4,
+          "channels": 55
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.4,
+          "duration_s": 0.4,
+          "channels": 55
+        }
+      ],
+      "nodes": 32,
+      "empty_nodes": [
+        "gearling.08",
+        "carry-spot",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "boat.collision"
+      ],
+      "skins": [
+        {
+          "name": "boat-skin",
+          "joints": 26
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 50554,
+      "vertices": 46577,
+      "extras": {
+        "gearling.08": {
+          "gearling": 8,
+          "body": "paddle boat",
+          "look": "C"
+        },
+        "body": {
+          "what": "local bob and rock; never root travel"
+        },
+        "cowl": {
+          "what": "painted cowl and standard block shell"
+        },
+        "hull": {
+          "what": "pointed-bow rigid hull",
+          "folds": true
+        },
+        "paddle-fold.L": {
+          "what": "wheel tuck carriage",
+          "folds": true
+        },
+        "paddle.L": {
+          "what": "powered paddle wheel",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "radius_m": 0.113,
+          "contact": "twelve flat paddles; one horizontal contact paddle at rest"
+        },
+        "support.L": {
+          "what": "hull-mounted bearing, bracket and axle",
+          "folds": true
+        },
+        "paddle-fold.R": {
+          "what": "wheel tuck carriage",
+          "folds": true
+        },
+        "paddle.R": {
+          "what": "powered paddle wheel",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "radius_m": 0.113,
+          "contact": "twelve flat paddles; one horizontal contact paddle at rest"
+        },
+        "support.R": {
+          "what": "hull-mounted bearing, bracket and axle",
+          "folds": true
+        },
+        "stern-fold": {
+          "what": "stern assembly tuck carriage"
+        },
+        "propeller": {
+          "what": "three-blade stern propeller on a supported shaft",
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rudder": {
+          "what": "painted rudder on a vertical brass hinge",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "min_deg": -28,
+          "max_deg": 28
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.L": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.R": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "where a carried thing sits",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "where its voice comes from",
+          "out": [
+            0,
+            0.0995,
+            0.995
+          ]
+        },
+        "(clip idle)": {
+          "length": 4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.592
+        },
+        "(clip turn.left)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "turn_degrees": 360
+        },
+        "(clip turn.right)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "turn_degrees": -360
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.444
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 4,
+          "loop": false,
+          "fps": 30,
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block"
+        },
+        "(clip clasp)": {
+          "length": 1,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 1,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.8,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.887
+        },
+        "(clip happy)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip swim)": {
+          "length": 1.4,
+          "loop": true,
+          "fps": 30,
+          "water_speed_mps": 0.507
+        },
+        "(clip blink)": {
+          "length": 0.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh boat-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 2718155,
+        "geometry_animation_and_json": 1191877
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            2048,
+            2048
+          ],
+          "source_size": [
+            2048,
+            2048
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 1834910,
+          "gpu_bytes": 5592432,
+          "texels_per_m": 1214.2,
+          "texels_per_screen_px": 0.838
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            2048,
+            2048
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 883245,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 607.1,
+          "texels_per_screen_px": 0.419
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.631,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "left-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9989,
+            "psnr": 51.97,
+            "px_per_m": 1106.6
+          },
+          "front-close": {
+            "ssim_y": 0.9988,
+            "psnr": 51.79,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9987,
+            "psnr": 50.67,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9985,
+            "psnr": 50.65,
+            "px_per_m": 1106.6
+          },
+          "left-close": {
+            "ssim_y": 0.9984,
+            "psnr": 50.32,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9988,
+            "psnr": 51.3,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9989,
+            "psnr": 51.48,
+            "px_per_m": 1106.6
+          },
+          "back-close": {
+            "ssim_y": 0.9987,
+            "psnr": 51.36,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9988,
+            "psnr": 49.87,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9989,
+            "psnr": 51.43,
+            "px_per_m": 1106.6
+          },
+          "right-close": {
+            "ssim_y": 0.9988,
+            "psnr": 51.59,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9989,
+            "psnr": 50.41,
+            "px_per_m": 1448.5
+          },
+          "left-near": {
+            "ssim_y": 0.9985,
+            "psnr": 51.17,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/boat/boat.plain.glb",
+        "sha256": "4ccfbc4111dd7045e15966f851c106abe91eb11cfebccaefbd7e28becd2d9812",
+        "bytes": 7429452
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 4,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 16,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T14:32:13.353Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "engine-tests/gearlings/out/web-export-models-c/boat/export.yaml",
+          "sha256": "1e6e14f2d48607c3381eb586fd579c008062018ce45f42c3333facc21be8a3bd"
+        },
+        "settings_sha256": "76eb135bf8f6c64b0929388bcc2f2277cbdb60fb0eb454af78fb2c996cbd4fa9"
+      },
+      "file": "boat.glb",
+      "restored_translation_channels": 336
+    },
+    {
+      "id": "boat.lite",
+      "kind": "model",
+      "path": "boat.lite.glb",
+      "bytes": 1840208,
+      "brotli_bytes": 1394458,
+      "served_bytes": 1394458,
+      "sha256": "a54ab2363b99e6dfccc7436611c245adfc7d4d3fd3b834d185cc2e447e0c6072",
+      "plain": {
+        "path": "plain/boat.lite.glb",
+        "bytes": 3312164,
+        "brotli_bytes": 1704252,
+        "served_bytes": 1704252,
+        "sha256": "7469ba79040929374350d539852d3cf0682d73b497eef5ee473e3469ef3b50dc"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 1747680,
+        "bc1_bc3": 873840,
+        "rgba8": 6990504
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "swim",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 4,
+          "duration_s": 4,
+          "channels": 55
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "swim",
+          "start_s": 0,
+          "end_s": 1.4,
+          "duration_s": 1.4,
+          "channels": 55
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.4,
+          "duration_s": 0.4,
+          "channels": 55
+        }
+      ],
+      "nodes": 32,
+      "empty_nodes": [
+        "gearling.08",
+        "carry-spot",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "boat.collision"
+      ],
+      "skins": [
+        {
+          "name": "boat-skin",
+          "joints": 26
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 19808,
+      "vertices": 25588,
+      "extras": {
+        "gearling.08": {
+          "gearling": 8,
+          "body": "paddle boat",
+          "look": "C"
+        },
+        "body": {
+          "what": "local bob and rock; never root travel"
+        },
+        "cowl": {
+          "what": "painted cowl and standard block shell"
+        },
+        "hull": {
+          "what": "pointed-bow rigid hull",
+          "folds": true
+        },
+        "paddle-fold.L": {
+          "what": "wheel tuck carriage",
+          "folds": true
+        },
+        "paddle.L": {
+          "what": "powered paddle wheel",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "radius_m": 0.113,
+          "contact": "twelve flat paddles; one horizontal contact paddle at rest"
+        },
+        "support.L": {
+          "what": "hull-mounted bearing, bracket and axle",
+          "folds": true
+        },
+        "paddle-fold.R": {
+          "what": "wheel tuck carriage",
+          "folds": true
+        },
+        "paddle.R": {
+          "what": "powered paddle wheel",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "radius_m": 0.113,
+          "contact": "twelve flat paddles; one horizontal contact paddle at rest"
+        },
+        "support.R": {
+          "what": "hull-mounted bearing, bracket and axle",
+          "folds": true
+        },
+        "stern-fold": {
+          "what": "stern assembly tuck carriage"
+        },
+        "propeller": {
+          "what": "three-blade stern propeller on a supported shaft",
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rudder": {
+          "what": "painted rudder on a vertical brass hinge",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "min_deg": -28,
+          "max_deg": 28
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.L": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-rim.R": {
+          "what": "the eye rim and cup: only a small fold recess so the opening stays sealed"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "where a carried thing sits",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "where its voice comes from",
+          "out": [
+            0,
+            0.0995,
+            0.995
+          ]
+        },
+        "(clip idle)": {
+          "length": 4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.592
+        },
+        "(clip turn.left)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "turn_degrees": 360
+        },
+        "(clip turn.right)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30,
+          "turn_degrees": -360
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.444
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 4,
+          "loop": false,
+          "fps": 30,
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block"
+        },
+        "(clip clasp)": {
+          "length": 1,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 1,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.8,
+          "loop": true,
+          "fps": 30,
+          "ground_speed_mps": 0.887
+        },
+        "(clip happy)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip swim)": {
+          "length": 1.4,
+          "loop": true,
+          "fps": 30,
+          "water_speed_mps": 0.507
+        },
+        "(clip blink)": {
+          "length": 0.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh boat-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 1075348,
+        "geometry_animation_and_json": 678824
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            512,
+            512
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 248733,
+          "gpu_bytes": 349552,
+          "texels_per_m": 306.2,
+          "texels_per_screen_px": 0.211
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 826615,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 612.4,
+          "texels_per_screen_px": 0.423
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.63,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "right-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.998,
+            "psnr": 46.62,
+            "px_per_m": 1106.7
+          },
+          "front-close": {
+            "ssim_y": 0.9979,
+            "psnr": 46.46,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9975,
+            "psnr": 44.74,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9983,
+            "psnr": 47.88,
+            "px_per_m": 1106.7
+          },
+          "left-close": {
+            "ssim_y": 0.9983,
+            "psnr": 47.82,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9985,
+            "psnr": 48.09,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9985,
+            "psnr": 48.31,
+            "px_per_m": 1106.7
+          },
+          "back-close": {
+            "ssim_y": 0.9985,
+            "psnr": 48.22,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9987,
+            "psnr": 46.29,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9982,
+            "psnr": 47.55,
+            "px_per_m": 1106.7
+          },
+          "right-close": {
+            "ssim_y": 0.9982,
+            "psnr": 47.37,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9972,
+            "psnr": 45.29,
+            "px_per_m": 1448.5
+          },
+          "right-near": {
+            "ssim_y": 0.9974,
+            "psnr": 46.35,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/boat/boat.lite.plain.glb",
+        "sha256": "98200860fec7d8e17315c6abcf2d2cf1c1bde3279b3386b7c8eceac330c54bfc",
+        "bytes": 3374436
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 4,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 16,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T14:32:13.353Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "engine-tests/gearlings/out/web-export-models-c/boat/export.yaml",
+          "sha256": "1e6e14f2d48607c3381eb586fd579c008062018ce45f42c3333facc21be8a3bd"
+        },
+        "settings_sha256": "524df05d7e1b8ea4189713c31f8861492a52daf45b0cfd0694c7b43db92ce102"
+      },
+      "file": "boat.lite.glb",
+      "restored_translation_channels": 336
+    }
+  ],
+  "postprocess": {
+    "tool": "engine-tests/gearlings/tools/exact-animation-translations.mjs",
+    "what": "Animation translation sampler outputs restored to their exact float32 source values; mesh geometry, textures, rotations, scales and morph weights left compressed as exported.",
+    "records": [
+      {
+        "file": "boat.glb",
+        "restored_translation_channels": 336,
+        "bytes": 3996068,
+        "brotli_bytes": 3360367,
+        "served_bytes": 3360367,
+        "sha256": "2a0f8097c574ccfdd9acbacf5cdf1af5fd4ed741539caaa153564a8c9f31cd0d"
+      },
+      {
+        "file": "boat.lite.glb",
+        "restored_translation_channels": 336,
+        "bytes": 1840208,
+        "brotli_bytes": 1394458,
+        "served_bytes": 1394458,
+        "sha256": "a54ab2363b99e6dfccc7436611c245adfc7d4d3fd3b834d185cc2e447e0c6072"
+      }
+    ]
+  }
+}

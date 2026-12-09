@@ -1,0 +1,416 @@
+"""Gearling crew kit: materials.
+
+Every Gearling is painted from the same small set of procedural materials (painted steel in its own colour, aged
+brass, bare steel, dark track metal, rubber, a dark liner and the eyeball). They are built once as Blender node
+materials and used twice: for preview renders while a body is being modelled, and as the source of the bake that
+makes the one atlas the game file carries (node materials themselves export white).
+
+Two things keep the surface steady:
+
+* Noise is read from a point attribute, `tpos` (each template's own coordinates, written when the template is
+  registered), never from object coordinates. So every copy of a part gets the same wear, the pattern survives
+  joining parts for the bake, and it does not swim when the cowl changes shape.
+* The masks that need rays (edges and hollows) come from one node group, `masks`, with three outputs: Edge, AOs
+  (occlusion within 1.2 cm) and AOb (within 3 cm). For previews the group traces them live. For the bake they are
+  traced once into a picture and the group is swapped for one that reads the picture, so the colour, roughness and
+  metal passes agree with each other texel for texel.
+
+Colours in NOMINAL are sRGB (what a picker shows); nodes get them in linear.
+"""
+import math
+
+import bpy
+import numpy as np
+
+# key: (sRGB base colour, roughness, metal). 'paint' takes the body's own colour.
+NOMINAL = {
+    'paint': (None, 0.50, 0.0),
+    'brass': ((0.73, 0.54, 0.26), 0.42, 1.0),
+    'steel': ((0.60, 0.59, 0.57), 0.40, 1.0),
+    'gunmetal': ((0.17, 0.17, 0.18), 0.52, 1.0),
+    'rubber': ((0.035, 0.035, 0.035), 0.70, 0.0),
+    'dark': ((0.022, 0.019, 0.017), 0.80, 0.0),
+    'eye': ((0.93, 0.91, 0.86), 0.10, 0.0),
+}
+BARE_METAL = (0.62, 0.60, 0.57)     # what shows where paint has chipped (sRGB)
+GRIME = (0.16, 0.12, 0.10)          # what gathers in hollows (sRGB)
+
+
+def lin(c):
+    """sRGB (0..1) to linear."""
+    c = np.asarray(c, dtype=np.float64)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def srgb(c):
+    """Linear to sRGB (0..1)."""
+    c = np.clip(np.asarray(c, dtype=np.float64), 0.0, None)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def _rgba(c):
+    c = [float(x) for x in c]
+    return (c[0], c[1], c[2], 1.0)
+
+
+class NK:
+    """A short way to build a node tree: every method returns an output socket."""
+
+    def __init__(self, nt):
+        self.nt = nt
+
+    def new(self, kind):
+        return self.nt.nodes.new(kind)
+
+    def link(self, a, b):
+        self.nt.links.new(a, b)
+
+    def put(self, sock, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            self.nt.links.new(v, sock)
+        elif isinstance(v, (int, float)):
+            sock.default_value = float(v)
+        else:
+            v = [float(x) for x in v]
+            sock.default_value = (v[0], v[1], v[2], 1.0) if len(sock.default_value) == 4 else v[:3]
+
+    def val(self, x):
+        n = self.new('ShaderNodeValue')
+        n.outputs[0].default_value = float(x)
+        return n.outputs[0]
+
+    def math(self, op, a, b=None, c=None, clamp=False):
+        n = self.new('ShaderNodeMath')
+        n.operation = op
+        n.use_clamp = clamp
+        self.put(n.inputs[0], a)
+        if b is not None:
+            self.put(n.inputs[1], b)
+        if c is not None:
+            self.put(n.inputs[2], c)
+        return n.outputs[0]
+
+    def mul(self, a, b, clamp=False):
+        return self.math('MULTIPLY', a, b, clamp=clamp)
+
+    def add(self, a, b, clamp=False):
+        return self.math('ADD', a, b, clamp=clamp)
+
+    def sub(self, a, b, clamp=False):
+        return self.math('SUBTRACT', a, b, clamp=clamp)
+
+    def mx(self, a, b):
+        return self.math('MAXIMUM', a, b)
+
+    def inv(self, a):
+        return self.math('SUBTRACT', 1.0, a, clamp=True)
+
+    def mixf(self, f, a, b):
+        n = self.new('ShaderNodeMix')
+        n.data_type = 'FLOAT'
+        n.clamp_factor = True
+        self.put(n.inputs[0], f)
+        self.put(n.inputs[2], a)
+        self.put(n.inputs[3], b)
+        return n.outputs[0]
+
+    def mixc(self, f, a, b):
+        n = self.new('ShaderNodeMix')
+        n.data_type = 'RGBA'
+        n.blend_type = 'MIX'
+        n.clamp_factor = True
+        self.put(n.inputs[0], f)
+        self.put(n.inputs[6], a)
+        self.put(n.inputs[7], b)
+        return n.outputs[2]
+
+    def smooth(self, x, a, b):
+        """smoothstep(a, b, x), a < b."""
+        n = self.new('ShaderNodeMapRange')
+        n.interpolation_type = 'SMOOTHSTEP'
+        self.put(n.inputs[0], x)
+        n.inputs[1].default_value = a
+        n.inputs[2].default_value = b
+        n.inputs[3].default_value = 0.0
+        n.inputs[4].default_value = 1.0
+        return n.outputs[0]
+
+    def noise(self, vec, scale, detail=2.0, rough=0.5):
+        n = self.new('ShaderNodeTexNoise')
+        n.noise_dimensions = '3D'
+        self.link(vec, n.inputs['Vector'])
+        n.inputs['Scale'].default_value = scale
+        n.inputs['Detail'].default_value = detail
+        n.inputs['Roughness'].default_value = rough
+        return n.outputs[0]
+
+    def attr_vec(self, name):
+        n = self.new('ShaderNodeAttribute')
+        n.attribute_type = 'GEOMETRY'
+        n.attribute_name = name
+        return n.outputs[1]
+
+    def attr_fac(self, name):
+        n = self.new('ShaderNodeAttribute')
+        n.attribute_type = 'GEOMETRY'
+        n.attribute_name = name
+        return n.outputs[2]
+
+    def vmath(self, op, a, b=None, scale=None):
+        n = self.new('ShaderNodeVectorMath')
+        n.operation = op
+        self.put(n.inputs[0], a)
+        if b is not None:
+            self.put(n.inputs[1], b)
+        if scale is not None:
+            n.inputs[3].default_value = scale
+        return n
+
+    def vadd(self, a, b):
+        return self.vmath('ADD', a, b).outputs[0]
+
+    def vmul(self, a, b):
+        return self.vmath('MULTIPLY', a, b).outputs[0]
+
+    def vnorm(self, a):
+        return self.vmath('NORMALIZE', a).outputs[0]
+
+    def xyz(self, v):
+        n = self.new('ShaderNodeSeparateXYZ')
+        self.link(v, n.inputs[0])
+        return n.outputs[0], n.outputs[1], n.outputs[2]
+
+    def combine(self, x, y, z):
+        n = self.new('ShaderNodeCombineXYZ')
+        self.put(n.inputs[0], x)
+        self.put(n.inputs[1], y)
+        self.put(n.inputs[2], z)
+        return n.outputs[0]
+
+    def bevel(self, radius, samples=4):
+        n = self.new('ShaderNodeBevel')
+        n.samples = samples
+        n.inputs['Radius'].default_value = radius
+        return n.outputs['Normal']
+
+    def bump(self, height, distance, strength, normal=None):
+        n = self.new('ShaderNodeBump')
+        n.inputs['Strength'].default_value = strength
+        n.inputs['Distance'].default_value = distance
+        self.link(height, n.inputs['Height'])
+        if normal is not None:
+            self.link(normal, n.inputs['Normal'])
+        return n.outputs['Normal']
+
+
+def _group(name):
+    old = bpy.data.node_groups.get(name)
+    if old is not None:
+        bpy.data.node_groups.remove(old)
+    g = bpy.data.node_groups.new(name, 'ShaderNodeTree')
+    for s in ('Edge', 'AOs', 'AOb'):
+        g.interface.new_socket(s, in_out='OUTPUT', socket_type='NodeSocketFloat')
+    return g, g.nodes.new('NodeGroupOutput')
+
+
+def masks_live(edge_radius=0.0035, ao_small=0.012, ao_big=0.03, samples=8):
+    """The masks traced as the picture renders: Edge (how far the rounded normal leaves the real one, times 3),
+    AOs and AOb (how open the point is within ao_small and ao_big)."""
+    g, out = _group('crew-masks-live')
+    nk = NK(g)
+    geo = g.nodes.new('ShaderNodeNewGeometry')
+    bev = g.nodes.new('ShaderNodeBevel')
+    bev.samples = samples
+    bev.inputs['Radius'].default_value = edge_radius
+    dot = nk.vmath('DOT_PRODUCT', bev.outputs['Normal'], geo.outputs['Normal']).outputs[1]
+    edge = nk.mul(nk.sub(1.0, dot, clamp=True), 3.0, clamp=True)
+    g.links.new(edge, out.inputs['Edge'])
+    for key, dist in (('AOs', ao_small), ('AOb', ao_big)):
+        ao = g.nodes.new('ShaderNodeAmbientOcclusion')
+        ao.samples = samples
+        ao.inside = False
+        ao.only_local = False
+        ao.inputs['Distance'].default_value = dist
+        g.links.new(ao.outputs['AO'], out.inputs[key])
+    return g
+
+
+def masks_baked(image):
+    """The same three masks read from the picture they were baked into (R, G, B), through the atlas UVs."""
+    g, out = _group('crew-masks-baked')
+    tex = g.nodes.new('ShaderNodeTexImage')
+    tex.image = image
+    tex.interpolation = 'Linear'
+    tex.extension = 'EXTEND'
+    sep = g.nodes.new('ShaderNodeSeparateColor')
+    g.links.new(tex.outputs['Color'], sep.inputs[0])
+    g.links.new(sep.outputs[0], out.inputs['Edge'])
+    g.links.new(sep.outputs[1], out.inputs['AOs'])
+    g.links.new(sep.outputs[2], out.inputs['AOb'])
+    return g
+
+
+class Materials:
+    """One Gearling's materials, by key. `lid='brass'` makes the eyelids brass instead of the body's paint."""
+
+    def __init__(self, paint_rgb, eye_rgb, seed=1, lid='paint'):
+        self.paint_rgb = tuple(paint_rgb)
+        self.eye_rgb = tuple(eye_rgb)
+        self.seed = seed
+        self.alias = {'lid': lid}
+        self.mats = {}
+        self.socks = {}          # material name -> dict(base, rough, metal, bsdf, out) sockets and nodes
+        self.live = masks_live()
+        self.baked = None
+
+    # ------------------------------------------------------------------ lookup
+    def get(self, key):
+        key = self.alias.get(key, key)
+        if key not in self.mats:
+            if key == 'paint':
+                m = self._paint(key, self.paint_rgb)
+            elif key == 'brass':
+                m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.4)
+            elif key in ('steel', 'gunmetal'):
+                m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.15)
+            elif key in ('rubber', 'dark'):
+                m = self._plain(key, NOMINAL[key][0], NOMINAL[key][1], NOMINAL[key][2])
+            elif key == 'eye':
+                m = self._eye(key, self.eye_rgb)
+            else:
+                raise KeyError('no crew material called %r' % key)
+            self.mats[key] = m
+        return self.mats[key]
+
+    def key_of(self, material):
+        return material.get('crew_key')
+
+    def nominal(self, key):
+        """(linear rgb, roughness, metal) for a key: what a swatch texel holds."""
+        key = self.alias.get(key, key)
+        rgb, rough, metal = NOMINAL[key]
+        if key == 'paint':
+            rgb = self.paint_rgb
+        if key == 'dark':
+            return lin(rgb), rough, metal
+        return lin(rgb), rough, metal
+
+    def use_baked(self, image):
+        """Swap every material's masks for the baked picture (None goes back to live tracing)."""
+        self.baked = masks_baked(image) if image is not None else None
+        for m in self.mats.values():
+            m.node_tree.nodes['masks'].node_tree = self.baked or self.live
+
+    # ------------------------------------------------------------------ building blocks
+    def _new(self, key):
+        m = bpy.data.materials.new('crew-' + key)
+        if m.node_tree is None:
+            m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new('ShaderNodeOutputMaterial')
+        bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+        nt.links.new(bsdf.outputs[0], out.inputs['Surface'])
+        m['crew_key'] = key
+        g = nt.nodes.new('ShaderNodeGroup')
+        g.name = 'masks'
+        g.node_tree = self.live
+        return m, NK(nt), bsdf, out, g
+
+    def _finish(self, m, nk, bsdf, out, base, rough, metal, normal=None):
+        nk.link(base, bsdf.inputs['Base Color'])
+        nk.link(rough, bsdf.inputs['Roughness'])
+        nk.link(metal, bsdf.inputs['Metallic'])
+        if normal is not None:
+            nk.link(normal, bsdf.inputs['Normal'])
+        self.socks[m.name] = dict(base=base, rough=rough, metal=metal, bsdf=bsdf, out=out)
+        return m
+
+    def _pos(self, nk):
+        s = float(self.seed)
+        return nk.vadd(nk.attr_vec('tpos'), (s * 0.731, s * 0.317, s * 0.553))
+
+    def _convex(self, nk, g):
+        """Edge wear only on corners that stick out: a hollow corner is also 'rounded' but is shut in."""
+        return nk.mul(nk.math('DIVIDE', g.outputs['Edge'], 0.75, clamp=True), nk.smooth(g.outputs['AOs'], 0.75, 0.95))
+
+    # ------------------------------------------------------------------ recipes
+    def _paint(self, key, rgb_srgb):
+        m, nk, bsdf, out, g = self._new(key)
+        rgb = lin(rgb_srgb)
+        P = self._pos(nk)
+        big = nk.noise(P, 14.0, 2.0, 0.5)
+        mid = nk.noise(P, 60.0, 2.0, 0.5)
+        fine = nk.noise(P, 300.0, 2.0, 0.6)
+        e = nk.mx(self._convex(nk, g), nk.mul(nk.attr_fac('wear'), 0.8))
+        wearv = nk.mul(e, nk.math('MULTIPLY_ADD', fine, 1.2, 0.4))
+        chip = nk.smooth(wearv, 0.45, 0.55)
+        # long thin scratches, only in patches
+        stretched = nk.new('ShaderNodeMapping')
+        stretched.inputs['Rotation'].default_value = (0.3, 0.9, 0.5)
+        stretched.inputs['Scale'].default_value = (30.0, 520.0, 520.0)
+        nk.link(P, stretched.inputs['Vector'])
+        scratch = nk.mul(nk.mul(nk.smooth(nk.noise(stretched.outputs[0], 1.0, 1.0, 0.5), 0.74, 0.78),
+                                nk.smooth(mid, 0.52, 0.66)), 0.7)
+        chipmask = nk.mx(chip, scratch)
+        specks = nk.mul(nk.smooth(nk.noise(P, 120.0, 1.0, 0.5), 0.80, 0.84), 0.75)
+        grime = nk.mul(nk.inv(g.outputs['AOb']), nk.add(mid, 0.5), clamp=True)
+
+        col = nk.mixc(big, _rgba(rgb * 0.86), _rgba(np.minimum(rgb * 1.06, 1.0)))
+        col = nk.mixc(specks, col, _rgba(rgb * 0.30))
+        col = nk.mixc(nk.mul(grime, 0.7), col, _rgba(lin(GRIME)))
+        rim = nk.sub(nk.smooth(wearv, 0.36, 0.45), chip, clamp=True)
+        col = nk.mixc(nk.mul(rim, 0.6), col, _rgba(rgb * 0.45))
+        col = nk.mixc(chipmask, col, _rgba(lin(BARE_METAL)))
+
+        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.12, 0.44), nk.mul(grime, 0.2), clamp=True)
+        rough = nk.mixf(chipmask, rough, 0.38)
+        normal = nk.bump(nk.inv(chipmask), 0.0003, 0.5, nk.bevel(0.0015))
+        return self._finish(m, nk, bsdf, out, col, rough, chipmask, normal)
+
+    def _metal(self, key, rgb_srgb, rough0, tarnish=0.0):
+        m, nk, bsdf, out, g = self._new(key)
+        rgb = lin(rgb_srgb)
+        P = self._pos(nk)
+        big = nk.noise(P, 18.0, 2.0, 0.5)
+        mid = nk.noise(P, 70.0, 2.0, 0.55)
+        e = self._convex(nk, g)
+        dirt = nk.mul(nk.mul(nk.inv(g.outputs['AOb']), 1.6), nk.add(mid, 0.5), clamp=True)
+        col = nk.mixc(big, _rgba(rgb * 0.88), _rgba(np.minimum(rgb * 1.05, 1.0)))
+        if tarnish:
+            patch = nk.mul(nk.smooth(nk.noise(P, 38.0, 3.0, 0.6), 0.48, 0.72), tarnish)
+            col = nk.mixc(patch, col, _rgba(rgb * np.array((0.60, 0.52, 0.42))))
+        col = nk.mixc(nk.mul(e, 0.7), col, _rgba(np.minimum(rgb * 1.25, 1.0)))
+        col = nk.mixc(dirt, col, _rgba(lin((0.10, 0.075, 0.05))))
+        metal = nk.math('MULTIPLY_ADD', dirt, -0.6, 1.0, clamp=True)
+        rough = nk.math('MULTIPLY_ADD', big, 0.10, rough0 - 0.05)
+        rough = nk.add(nk.math('MULTIPLY_ADD', e, -0.12, rough), nk.mul(dirt, 0.25), clamp=True)
+        return self._finish(m, nk, bsdf, out, col, rough, metal, nk.bevel(0.001))
+
+    def _plain(self, key, rgb_srgb, rough0, metal0):
+        m, nk, bsdf, out, g = self._new(key)
+        rgb = lin(rgb_srgb)
+        col = nk.mixc(nk.noise(self._pos(nk), 40.0, 2.0, 0.5), _rgba(rgb * 0.85), _rgba(rgb * 1.15))
+        return self._finish(m, nk, bsdf, out, col, nk.val(rough0), nk.val(metal0))
+
+    def _eye(self, key, iris_srgb):
+        """An eyeball whose template looks along -Y from its own origin: white, a dark ring, a streaked iris that is
+        lighter toward the pupil, and the pupil. Edges are given as cosines of the angle from straight ahead."""
+        m, nk, bsdf, out, g = self._new(key)
+        rgb = lin(iris_srgb)
+        Pn = nk.vnorm(nk.attr_vec('tpos'))
+        x, y, z = nk.xyz(Pn)
+        c = nk.mul(y, -1.0)
+        iris = nk.smooth(c, 0.860, 0.872)        # 30 degrees
+        pupil = nk.smooth(c, 0.964, 0.972)       # 14.5 degrees
+        ring = nk.mul(nk.smooth(c, 0.845, 0.868), nk.inv(nk.smooth(c, 0.874, 0.905)))
+        spokes = nk.noise(nk.vmul(nk.vnorm(nk.combine(x, 0.0, z)), (9.0, 9.0, 9.0)), 1.0, 2.0, 0.6)
+        icol = nk.mixc(spokes, _rgba(rgb * 0.55), _rgba(np.minimum(rgb * 1.5, 1.0)))
+        icol = nk.mixc(nk.mul(nk.smooth(c, 0.90, 0.966), 0.45), icol, _rgba(np.minimum(rgb * 1.9 + 0.02, 1.0)))
+        white = lin(NOMINAL['eye'][0])
+        wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, 0.0, 0.75)), 0.5), _rgba(white), _rgba(lin((0.80, 0.60, 0.52))))
+        col = nk.mixc(iris, wcol, icol)
+        col = nk.mixc(nk.mul(ring, 0.8), col, _rgba(rgb * 0.12))
+        col = nk.mixc(pupil, col, (0.004, 0.004, 0.005, 1.0))
+        rough = nk.mixf(iris, NOMINAL['eye'][1], 0.05)
+        return self._finish(m, nk, bsdf, out, col, rough, nk.val(0.0))

@@ -1,0 +1,228 @@
+{
+  "mode": "check",
+  "files": {
+    "file": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/boat/boat.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/boat.mjs"
+  },
+  "fps": 30,
+  "tolerance": "web",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 4,
+      "loop": true,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 47,
+      "bytes": 10172
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 50,
+      "bytes": 2808
+    },
+    {
+      "name": "turn.left",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 53,
+      "bytes": 1828
+    },
+    {
+      "name": "turn.right",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 55,
+      "step": 53,
+      "bytes": 1828
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 55,
+      "step": 50,
+      "bytes": 3384
+    },
+    {
+      "name": "hold",
+      "length": 1,
+      "loop": true,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 55,
+      "bytes": 1120
+    },
+    {
+      "name": "fold",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 25,
+      "bytes": 38256
+    },
+    {
+      "name": "unfold",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 55,
+      "step": 25,
+      "bytes": 38256
+    },
+    {
+      "name": "clasp",
+      "length": 1,
+      "loop": false,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 53,
+      "bytes": 1708
+    },
+    {
+      "name": "unclasp",
+      "length": 1,
+      "loop": false,
+      "frames": 30,
+      "keys": 31,
+      "channels": 55,
+      "step": 53,
+      "bytes": 1708
+    },
+    {
+      "name": "lap",
+      "length": 0.8,
+      "loop": true,
+      "frames": 24,
+      "keys": 25,
+      "channels": 55,
+      "step": 50,
+      "bytes": 2232
+    },
+    {
+      "name": "happy",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 55,
+      "step": 45,
+      "bytes": 5264
+    },
+    {
+      "name": "swim",
+      "length": 1.4,
+      "loop": true,
+      "frames": 42,
+      "keys": 43,
+      "channels": 55,
+      "step": 48,
+      "bytes": 3752
+    },
+    {
+      "name": "blink",
+      "length": 0.4,
+      "loop": false,
+      "frames": 12,
+      "keys": 13,
+      "channels": 55,
+      "step": 51,
+      "bytes": 1524
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 770,
+    "step": 658,
+    "bytes": 113840
+  },
+  "fileBytes": 3996068,
+  "scaleJoints": [
+    "hull",
+    "paddle-fold.L",
+    "support.L",
+    "paddle-fold.R",
+    "support.R",
+    "stern-fold"
+  ],
+  "morphNodes": [
+    "boat-shell"
+  ],
+  "animations": {
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "swim",
+      "blink"
+    ]
+  },
+  "readBack": null,
+  "worst": {
+    "translation": {
+      "value": 1.4872230588178469e-8,
+      "clip": "idle",
+      "node": "cowl",
+      "frame": 76
+    },
+    "rotation": {
+      "value": 0.004095681743674003,
+      "clip": "happy",
+      "node": "eyelid.low.L",
+      "frame": 9
+    },
+    "scale": {
+      "value": 0.00024374440062890912,
+      "clip": "fold",
+      "node": "support.L",
+      "frame": 25
+    },
+    "weights": {
+      "value": 2.9434392589955394e-8,
+      "clip": "fold",
+      "node": "boat-shell",
+      "frame": 79
+    }
+  },
+  "notes": [
+    "clip \"drive\": 3 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"turn.left\": 2 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"turn.right\": 2 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"follow\": 2 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"clasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"unclasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"lap\": 4 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"happy\": 2 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"swim\": 6 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)"
+  ],
+  "misses": [],
+  "errors": []
+}

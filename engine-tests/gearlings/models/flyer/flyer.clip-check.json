@@ -1,0 +1,227 @@
+{
+  "mode": "check",
+  "files": {
+    "file": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/flyer/flyer.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/flyer.mjs"
+  },
+  "fps": 30,
+  "tolerance": "web",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 3.2,
+      "loop": true,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 41,
+      "bytes": 6684
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2384
+    },
+    {
+      "name": "turn.left",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2864
+    },
+    {
+      "name": "turn.right",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2864
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2864
+    },
+    {
+      "name": "hold",
+      "length": 1,
+      "loop": true,
+      "frames": 30,
+      "keys": 31,
+      "channels": 48,
+      "step": 48,
+      "bytes": 976
+    },
+    {
+      "name": "fold",
+      "length": 3.2,
+      "loop": false,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 15,
+      "bytes": 32144
+    },
+    {
+      "name": "unfold",
+      "length": 3.2,
+      "loop": false,
+      "frames": 96,
+      "keys": 97,
+      "channels": 48,
+      "step": 15,
+      "bytes": 32144
+    },
+    {
+      "name": "clasp",
+      "length": 0.9,
+      "loop": false,
+      "frames": 27,
+      "keys": 28,
+      "channels": 48,
+      "step": 46,
+      "bytes": 1504
+    },
+    {
+      "name": "unclasp",
+      "length": 0.9,
+      "loop": false,
+      "frames": 27,
+      "keys": 28,
+      "channels": 48,
+      "step": 46,
+      "bytes": 1504
+    },
+    {
+      "name": "lap",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 48,
+      "step": 44,
+      "bytes": 2864
+    },
+    {
+      "name": "happy",
+      "length": 2.4,
+      "loop": true,
+      "frames": 72,
+      "keys": 73,
+      "channels": 48,
+      "step": 39,
+      "bytes": 6664
+    },
+    {
+      "name": "fly",
+      "length": 4,
+      "loop": false,
+      "frames": 120,
+      "keys": 121,
+      "channels": 48,
+      "step": 44,
+      "bytes": 5744
+    },
+    {
+      "name": "blink",
+      "length": 0.4,
+      "loop": false,
+      "frames": 12,
+      "keys": 13,
+      "channels": 48,
+      "step": 44,
+      "bytes": 1380
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 672,
+    "step": 558,
+    "bytes": 102584
+  },
+  "fileBytes": 4520828,
+  "scaleJoints": [
+    "chassis",
+    "skid.L",
+    "skid.R",
+    "mast.front",
+    "mast.rear"
+  ],
+  "morphNodes": [
+    "flyer-shell"
+  ],
+  "animations": {
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "fly",
+      "blink"
+    ]
+  },
+  "readBack": null,
+  "worst": {
+    "translation": {
+      "value": 1.48662584464887e-8,
+      "clip": "fly",
+      "node": "body",
+      "frame": 96
+    },
+    "rotation": {
+      "value": 0.003674587673730613,
+      "clip": "follow",
+      "node": "body",
+      "frame": 28
+    },
+    "scale": {
+      "value": 0.00024377316495283186,
+      "clip": "fold",
+      "node": "chassis",
+      "frame": 11
+    },
+    "weights": {
+      "value": 2.7793091716965534e-8,
+      "clip": "fold",
+      "node": "flyer-shell",
+      "frame": 65
+    }
+  },
+  "notes": [
+    "clip \"drive\": 18 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"turn.left\": 20 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"turn.right\": 20 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"follow\": 24 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"clasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"unclasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"lap\": 30 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"happy\": 24 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"fly\": 60 rotation keys sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)"
+  ],
+  "misses": [],
+  "errors": []
+}

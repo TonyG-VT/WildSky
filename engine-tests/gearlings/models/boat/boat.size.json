@@ -1,0 +1,50 @@
+{
+  "id": "gearling.08",
+  "what": "gearling.08 paddle boat at working rest: sea-blue pointed hull and cowl, two brass paddle wheels, stern propeller and rudder",
+  "size_m": {
+    "width": 0.412,
+    "height": 0.4016,
+    "depth": 0.6305
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "Root gearling.08 is on the floor at Blender (0,0,0), between the paddle contact patches. Measured working bounds put the bow 29.0 cm forward of the root and the rudder trailing edge 34.1 cm aft; in glTF those are z +0.290 m and z -0.341 m. The root is therefore 2.6 cm toward the bow from the front-to-back bounding-box centre, by design.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "height"
+      ],
+      "what": "The painted upper cowl is 0.400 m high; the pointed hull, two side paddle wheels and small stern assembly follow the boat on the right of the pair",
+      "source": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-4-1.jpg"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "0.226 m paddle diameter, 0.348 m wheel-centre track, 0.285 m bow offset, 0.339 m stern offset, 0.072 m propeller diameter",
+      "why": "Look C supplies the 0.40 m cowl height and silhouette but no dimensioned width, hull length or mechanism sizes; these are modelling choices"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Overall working bounds from the finished full plain GLB; the top socket may extend 1.6 mm above the 0.400 m painted cowl",
+      "source": "engine-tests/gearlings/models/boat/boat.finish.json and rig-map.json"
+    }
+  ],
+  "derivation": "Painted cowl target = 0.302 m centre + 0.086 m half-height + 0.012 m dome = 0.400 m. Each 0.113 m radius paddle has its axle at z 0.113 m, putting a flat lower paddle at z 0. Overall size_m is measured, not derived from the cowl.",
+  "reference": {
+    "height_m": 1.25,
+    "what": "Skywright, 1.25 m"
+  },
+  "cowl_height_m": 0.39980000257492065
+}

@@ -1,0 +1,438 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.08",
+  "slug": "boat",
+  "skill": "swim",
+  "colour": "sea blue",
+  "note": "Look C body 8: a sea-blue pointed-bow paddle boat, with land drive and a swim stroke.",
+  "root": "gearling.08",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.4016,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.412,
+    "height": 0.4016,
+    "depth": 0.6305
+  },
+  "meshes": {
+    "body": "boat-body",
+    "shell": "boat-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "boat-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        0.284202,
+        0.0,
+        0.958764
+      ],
+      "up": [
+        0.027237,
+        0.999596,
+        -0.008074
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        0.958377,
+        -0.028409,
+        -0.284088
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.284202,
+        0.0,
+        0.958764
+      ],
+      "up": [
+        -0.027237,
+        0.999596,
+        -0.008074
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        0.958377,
+        0.028409,
+        0.284088
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 4.0,
+      "loop": true
+    },
+    "drive": {
+      "length": 1.2,
+      "loop": true,
+      "ground_speed_mps": 0.592
+    },
+    "turn.left": {
+      "length": 1.2,
+      "loop": true,
+      "turn_degrees": 360
+    },
+    "turn.right": {
+      "length": 1.2,
+      "loop": true,
+      "turn_degrees": -360
+    },
+    "follow": {
+      "length": 1.6,
+      "loop": true,
+      "ground_speed_mps": 0.444
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true
+    },
+    "fold": {
+      "length": 4.0,
+      "loop": false,
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 4.0,
+      "loop": false,
+      "starts_in": "block"
+    },
+    "clasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "lap": {
+      "length": 0.8,
+      "loop": true,
+      "ground_speed_mps": 0.887
+    },
+    "happy": {
+      "length": 1.6,
+      "loop": true
+    },
+    "swim": {
+      "length": 1.4,
+      "loop": true,
+      "water_speed_mps": 0.507
+    },
+    "blink": {
+      "length": 0.4,
+      "loop": false
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp"
+  ],
+  "collision": "boat.collision",
+  "expect_nodes": [
+    "gearling.08",
+    "body",
+    "cowl",
+    "hull",
+    "paddle-fold.L",
+    "paddle.L",
+    "support.L",
+    "paddle-fold.R",
+    "paddle.R",
+    "support.R",
+    "stern-fold",
+    "propeller",
+    "rudder",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-rim.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "eye-rim.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "boat-body",
+    "boat-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null,
+    "source_pair": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-4-1.jpg",
+    "subject": "the paddle boat on the right"
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "R": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.202,
+          0.077
+        ],
+        "rotation": [
+          0.0020398,
+          -0.1435746,
+          0.0140586,
+          0.9895375
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.202,
+          0.077
+        ],
+        "rotation": [
+          0.0020398,
+          0.1435746,
+          -0.0140586,
+          0.9895375
+        ]
+      },
+      "eye-rim.L": {
+        "translation": [
+          0.05,
+          -0.202,
+          0.082
+        ],
+        "rotation": [
+          0.0020398,
+          -0.1435746,
+          0.0140586,
+          0.9895375
+        ]
+      },
+      "eye-rim.R": {
+        "translation": [
+          -0.05,
+          -0.202,
+          0.082
+        ],
+        "rotation": [
+          0.0020398,
+          0.1435746,
+          -0.0140586,
+          0.9895375
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.093,
+          -0.202,
+          -0.005
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.093,
+          -0.202,
+          -0.005
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "parts": {
+      "hull": {
+        "translation": [
+          0.0,
+          0.1,
+          -0.0
+        ],
+        "scale": [
+          0.32,
+          0.32,
+          0.32
+        ]
+      },
+      "paddle-fold.L": {
+        "translation": [
+          0.041,
+          0.1,
+          -0.0
+        ],
+        "scale": [
+          0.55,
+          0.55,
+          0.55
+        ]
+      },
+      "paddle-fold.R": {
+        "translation": [
+          -0.041,
+          0.1,
+          -0.0
+        ],
+        "scale": [
+          0.55,
+          0.55,
+          0.55
+        ]
+      },
+      "support.L": {
+        "translation": [
+          0.065,
+          0.105,
+          -0.015
+        ],
+        "scale": [
+          0.35,
+          0.35,
+          0.35
+        ]
+      },
+      "support.R": {
+        "translation": [
+          -0.065,
+          0.105,
+          -0.015
+        ],
+        "scale": [
+          0.35,
+          0.35,
+          0.35
+        ]
+      },
+      "stern-fold": {
+        "translation": [
+          0.0,
+          0.105,
+          -0.04
+        ],
+        "scale": [
+          0.45,
+          0.45,
+          0.45
+        ]
+      }
+    },
+    "note": "Shrink each working mechanism, tuck it, then morph the shell; fitting mounts follow block weight.",
+    "recess_m": {
+      "eyes": 0.011,
+      "eye_rims": 0.006,
+      "clasps": 0.005
+    },
+    "recess_note": "Only in the folded block: fittings move inward so every eye, lid and clasp stays inside the 20 cm envelope. Working bodies are unchanged."
+  },
+  "hinges": {
+    "paddle.L": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "fold_joint": "paddle-fold.L",
+      "support_joint": "support.L",
+      "radius_m": 0.113,
+      "paddle_count": 12,
+      "spoke_count": 8
+    },
+    "paddle.R": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "fold_joint": "paddle-fold.R",
+      "support_joint": "support.R",
+      "radius_m": 0.113,
+      "paddle_count": 12,
+      "spoke_count": 8
+    },
+    "propeller": {
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "fold_joint": "stern-fold",
+      "diameter_m": 0.072,
+      "shaft_attached_to": "stern-frame"
+    },
+    "rudder": {
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "fold_joint": "stern-fold",
+      "min_deg": -28,
+      "max_deg": 28,
+      "hinge_point_gltf": [
+        0.0,
+        0.105,
+        -0.303
+      ]
+    }
+  }
+}

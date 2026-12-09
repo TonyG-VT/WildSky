@@ -1,0 +1,224 @@
+{
+  "mode": "check",
+  "files": {
+    "file": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/engine-tests/gearlings/models/hopper/hopper.lite.glb",
+    "clips": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-c/tools/art/gearling-crew/clips/hopper.mjs"
+  },
+  "fps": 30,
+  "tolerance": "web",
+  "pass": true,
+  "clips": [
+    {
+      "name": "idle",
+      "length": 2.4,
+      "loop": true,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 45,
+      "bytes": 24360
+    },
+    {
+      "name": "drive",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 11720
+    },
+    {
+      "name": "turn.left",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 11720
+    },
+    {
+      "name": "turn.right",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 11720
+    },
+    {
+      "name": "follow",
+      "length": 1.6,
+      "loop": true,
+      "frames": 48,
+      "keys": 49,
+      "channels": 80,
+      "step": 49,
+      "bytes": 15176
+    },
+    {
+      "name": "hold",
+      "length": 0.5,
+      "loop": true,
+      "frames": 15,
+      "keys": 16,
+      "channels": 80,
+      "step": 80,
+      "bytes": 1632
+    },
+    {
+      "name": "fold",
+      "length": 2.4,
+      "loop": false,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 30,
+      "bytes": 37140
+    },
+    {
+      "name": "unfold",
+      "length": 2.4,
+      "loop": false,
+      "frames": 72,
+      "keys": 73,
+      "channels": 80,
+      "step": 30,
+      "bytes": 37140
+    },
+    {
+      "name": "clasp",
+      "length": 0.8,
+      "loop": false,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 78,
+      "bytes": 2100
+    },
+    {
+      "name": "unclasp",
+      "length": 0.8,
+      "loop": false,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 78,
+      "bytes": 2100
+    },
+    {
+      "name": "lap",
+      "length": 0.8,
+      "loop": true,
+      "frames": 24,
+      "keys": 25,
+      "channels": 80,
+      "step": 49,
+      "bytes": 8264
+    },
+    {
+      "name": "happy",
+      "length": 1.2,
+      "loop": true,
+      "frames": 36,
+      "keys": 37,
+      "channels": 80,
+      "step": 49,
+      "bytes": 11720
+    },
+    {
+      "name": "jump",
+      "length": 1.6,
+      "loop": false,
+      "frames": 48,
+      "keys": 49,
+      "channels": 80,
+      "step": 49,
+      "bytes": 15176
+    },
+    {
+      "name": "blink",
+      "length": 0.3,
+      "loop": false,
+      "frames": 9,
+      "keys": 10,
+      "channels": 80,
+      "step": 76,
+      "bytes": 1928
+    }
+  ],
+  "totals": {
+    "clips": 14,
+    "channels": 1120,
+    "step": 760,
+    "bytes": 191896
+  },
+  "fileBytes": 2172332,
+  "scaleJoints": [
+    "chassis",
+    "hip.fl",
+    "spring.fl",
+    "hip.fr",
+    "spring.fr",
+    "hip.bl",
+    "spring.bl",
+    "hip.br",
+    "spring.br"
+  ],
+  "morphNodes": [
+    "hopper-shell"
+  ],
+  "animations": {
+    "final": [
+      "idle",
+      "drive",
+      "turn.left",
+      "turn.right",
+      "follow",
+      "hold",
+      "fold",
+      "unfold",
+      "clasp",
+      "unclasp",
+      "lap",
+      "happy",
+      "jump",
+      "blink"
+    ]
+  },
+  "readBack": null,
+  "worst": {
+    "translation": {
+      "value": 1.4790068336711926e-8,
+      "clip": "jump",
+      "node": "body",
+      "frame": 29
+    },
+    "rotation": {
+      "value": 0.004268936610510693,
+      "clip": "drive",
+      "node": "foot.fl",
+      "frame": 35
+    },
+    "scale": {
+      "value": 0.00048742440732074677,
+      "clip": "turn.left",
+      "node": "spring.fl",
+      "frame": 8
+    },
+    "weights": {
+      "value": 2.762876960549221e-8,
+      "clip": "unfold",
+      "node": "hopper-shell",
+      "frame": 17
+    }
+  },
+  "notes": [
+    "clip \"clasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)",
+    "clip \"unclasp\": 1 rotation key sit on the other side of the sphere from the key before (meshopt's quaternion filter drops the sign; PlayCanvas chains the signs again when it loads a clip)"
+  ],
+  "misses": [],
+  "errors": []
+}

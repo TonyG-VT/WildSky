@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "I told you to USE FABLE USEAGE FIRST FOR for what is needed by FABLE so we DON'T WASTE IT"
+  - Claude's note: about 3:41 PM, to the world thread, answering a plan to stretch the two open accounts by having Opus build and Fable only look. Each account's Fable allowance goes first, in full, to the work that needs Fable: building and finishing the characters, the Gearlings, the faces and looks. Opus runs alongside on its own allowance for reading and scripting, never instead of Fable on Fable work.
 - "Why are you worred about the API / We have two open accouts today"
   - Claude's note: about 3:40 PM, to the world thread, after the question about running the nine Gearlings and the cast on the API key to make Friday. The two open accounts (slots 6 and 8) are filled first: Opus reads and scripts, Fable looks, judges and finishes, the AI team does the rest; the key comes up again only if both run out, and only with the user's yes.
 - "No, that's happening today / I need the demo out by Friday afternoon / We need you or another Ai/Agent to grade the work, no one should grade their own work! / Yes it was a step sideways on the digger, there is also an issue with the eyes looking bug eyed, they are too small for the space and lacking the eye lids, But an independent reviews should be able to catch things like that as well as the others."

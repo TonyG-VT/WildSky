@@ -14,6 +14,8 @@ const mill = createJob('mill-morning', {
 const view = mill.snapshot();
 ```
 
+On Bea’s covered-sack round, the child loads weights into the sack. Its contents use the same pan physics as visible weights. Tassel points out what shares the pan with the sack, and the balance shows the difference when released.
+
 Use bolt coordinates in block widths. The collar position is an absolute coordinate on the same axis as the two bolts. Set the stick on a bolt, slide its collar to the far bolt, then choose a rack spare. The draft survives carrying and saving. A block has a stock ID, a longitudinal position and a lateral offset. Stock sizes are authored. Blocks can be placed in any order, moved and lifted. The bench shows the laid row in `snapshot().blocks`. Before the child sets the dial, the layout stays in the save as a draft and pulling the lever leaves the first plan open. An explicitly set zero cuts a zero-length slat. The bench cuts the number set on the dial even when a layout has a gap or overlap. The result describes both the layout and the cut.
 
 `setPlan` accepts a complete rack order, a slate call or any other machine plan. Incremental inputs include `placeStick`, `slideCollar`, `pickSpare`, `placeBlock`, `liftBlock`, `placeWeight`, `liftWeight` and `setMarker`. Editing the plan produces no world answer. `release()` operates the machine. A false sentence correctly called false still tips the balance. After a mismatch, the child fixes the same task. After completion, `next()` advances.

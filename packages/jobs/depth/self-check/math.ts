@@ -66,7 +66,7 @@ export function auditItem(
   assert.equal(new Set(lines).size, lines.length, 'Help rungs must advance');
   const subject =
     p.kind === 'balance'
-      ? /pan|side|balance|amount/
+      ? (p.mode === 'sack' ? /\bsack\b/ : /pan|side|balance|amount/)
       : p.mode === 'order'
         ? /end|bottom|spare|start|top/
         : p.mode === 'gauge'
@@ -82,7 +82,7 @@ export function auditItem(
     checkHint(line);
     if (p.mode === 'fit')
       assert.doesNotMatch(line, /\b(?:stick|collar|rack|measure)\b/i, 'Unavailable tool at the pier');
-    assert.match(line.toLowerCase(), subject, 'Help points at the wrong machine');
+    assert.match(line.toLowerCase(), subject, 'Help points at the wrong machine for ' + p.mode);
     hintCount++;
   }
   assert.ok(lines[0]!.split(/\s+/).length <= 6, 'Attention exceeds the contract word limit');

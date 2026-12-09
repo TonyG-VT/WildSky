@@ -2,24 +2,24 @@
   "character": "plum",
   "glb": "plum.glb",
   "height_m": 1.56,
-  "width_m": 0.8454,
-  "depth_m": 0.5598,
+  "width_m": 0.7664,
+  "depth_m": 0.5394,
   "min_gltf": [
-    -0.42377,
+    -0.38391,
     0.0,
-    -0.19777
+    -0.18806
   ],
   "max_gltf": [
-    0.42163,
+    0.3825,
     1.56,
-    0.36205
+    0.35138
   ],
   "origin": "floor_between_feet",
   "forward": "+Z",
   "up": "+Y",
   "left": "+X",
-  "triangles": 86584,
-  "size_mb": 7.096,
+  "triangles": 98778,
+  "size_mb": 7.859,
   "clips": [
     "idle",
     "talk",

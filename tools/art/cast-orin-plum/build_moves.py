@@ -321,15 +321,16 @@ class RigSolver:
         """Natural Pixar hand poses on all 15 finger bones! (Verified: -X curls fingers cleanly into palm!)"""
         sg = 1.0 if S == "L" else -1.0
         if mode == "relaxed":
-            # Gentle graduated natural rest curl (index slightly looser -> pinky more curled!)
-            curls = {"Index": (16, 22, 14), "Mid": (22, 28, 18), "Ring": (28, 34, 22), "Pinky": (34, 40, 26)}
+            # Soft natural resting hand: fingers softly curled & gently together (ZERO splayed claws!)
+            curls = {"Index": (22, 28, 18), "Mid": (28, 35, 22), "Ring": (35, 42, 26), "Pinky": (42, 48, 30)}
+            adduct = {"Index": 4.0, "Mid": 1.0, "Ring": -2.5, "Pinky": -5.5}
             for tn, (c1, c2, c3) in curls.items():
-                self.set_rot(f"{S}_{tn}1", -c1 * amount, 0.0, 0.0)
+                self.set_rot(f"{S}_{tn}1", -c1 * amount, 0.0, adduct[tn] * sg * amount)
                 self.set_rot(f"{S}_{tn}2", -c2 * amount, 0.0, 0.0)
                 self.set_rot(f"{S}_{tn}3", -c3 * amount, 0.0, 0.0)
-            self.set_rot(f"{S}_Thumb1", -14 * amount, 0.0, 14 * sg * amount)
-            self.set_rot(f"{S}_Thumb2", -18 * amount, 0.0, 0.0)
-            self.set_rot(f"{S}_Thumb3", -12 * amount, 0.0, 0.0)
+            self.set_rot(f"{S}_Thumb1", -18 * amount, 0.0, 18 * sg * amount)
+            self.set_rot(f"{S}_Thumb2", -22 * amount, 0.0, 0.0)
+            self.set_rot(f"{S}_Thumb3", -14 * amount, 0.0, 0.0)
 
         elif mode == "open":
             # Warm expressive storytelling open palm (softly curved, never stiff flat plank!)
@@ -431,10 +432,15 @@ def build_clip(solver, char_id, clip_name, n_frames, pose_fn, loop=True):
 # =====================================================================
 
 def pose_idle(sv, cid, u, t):
+    """Natural human contrapposto idle (NO stiff A-pose!):
+    - Orin: gentle elder forward stoop, weight settled on left leg, relaxed right foot slightly forward,
+      arms hanging naturally close to his waistcoat sides, soft curled watchmaker hands!
+    - Plum: warm grounded baker contrapposto (weight on right leg, left foot gently forward),
+      relaxed arms comfortably close beside his round apron, soft curled baker hands!
+    """
     is_orin = (cid == "orin")
     w1 = 2.0 * math.pi * u
     w2 = 4.0 * math.pi * u
-    # Slow alive breathing + gentle asymmetric weight sway
     breath = math.sin(w2)
     sway = math.sin(w1)
     glance = math.sin(w1 - 0.8)
@@ -443,32 +449,45 @@ def pose_idle(sv, cid, u, t):
     foot_xR = sv.legs["R"]["ankle"].x
     foot_y = sv.legs["L"]["ankle"].y
 
-    # Subtle Pelvis shift (planted feet follow via exact 2-bone IK!)
-    px = (0.014 if is_orin else 0.018) * sway
-    pz = -0.008 - 0.004 * breath
-    sv.set_pelvis_world_offset(dx=px, dy=0.0, dz=pz, rx_deg=1.5 if is_orin else -1.0, ry_deg=-2.5 * sway, rz_deg=1.2 * sway)
-    sv.place_foot_grounded("L", foot_xL, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=-5.0)
-    sv.place_foot_grounded("R", foot_xR, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=5.0)
-
-    # Spine & Head
-    base_pitch = 3.5 if is_orin else -1.5
-    sv.set_spine_and_head(
-        pitch=base_pitch - 1.6 * breath,
-        yaw=3.0 * sway,
-        roll=-1.5 * sway,
-        head_pitch=-2.0 + 1.8 * math.sin(w1 + 0.5),
-        head_yaw=6.5 * glance,
-        head_roll=2.5 * math.sin(w1 - 0.4),
-    )
-
     if is_orin:
-        # Orin: dignified elder clockmaker rest — arms softly relaxed with slight elbow bend, subtle breathing float
-        sv.set_arm("L", sh_x=-5.0 - 2.0 * breath, sh_y=8.0, sh_z=-6.0 - 1.2 * breath, el_bend=18.0 + 2.5 * breath, fa_roll=12.0, wr_x=4.0, clav_z=1.5 * breath)
-        sv.set_arm("R", sh_x=-9.0 - 1.5 * breath, sh_y=12.0, sh_z=-5.0 - 1.0 * breath, el_bend=24.0 + 2.0 * breath, fa_roll=18.0, wr_x=6.0, clav_z=1.5 * breath)
+        # Orin contrapposto: weight on left (+X) leg, right foot slightly forward & turned gently out!
+        px = 0.026 + 0.010 * sway
+        pz = -0.014 - 0.004 * breath
+        sv.set_pelvis_world_offset(dx=px, dy=-0.006, dz=pz, rx_deg=3.0, ry_deg=-4.5 - 2.0 * sway, rz_deg=-3.2 + 1.0 * sway)
+        sv.place_foot_grounded("L", foot_xL, foot_y + 0.010, lift_z=0.0, pitch_deg=0.0, yaw_deg=-5.0)
+        sv.place_foot_grounded("R", foot_xR - 0.012, foot_y - 0.052, lift_z=0.0, pitch_deg=0.0, yaw_deg=14.0)
+
+        # Gentle 70-year-old forward stoop (+10.5 deg thoracic curve) with head warmly lifted to look forward!
+        sv.set_spine_and_head(
+            pitch=10.5 - 1.6 * breath,
+            yaw=4.5 + 2.5 * sway,
+            roll=2.6 - 1.0 * sway,
+            head_pitch=-7.0 + 1.8 * math.sin(w1 + 0.5),
+            head_yaw=4.5 * glance,
+            head_roll=-2.0 + 2.0 * math.sin(w1 - 0.4),
+        )
+        # Relaxed arms CLOSE to his waistcoat sides with clean daylight beside his brass key & pocket (ZERO stiff A-pose!)
+        sv.set_arm("L", sh_x=-4.5 - 1.6 * breath, sh_y=7.0, sh_z=5.5 - 0.8 * breath, el_bend=17.0 + 2.2 * breath, fa_roll=14.0, wr_x=4.0, clav_z=1.4 * breath)
+        sv.set_arm("R", sh_x=-7.5 - 1.4 * breath, sh_y=8.0, sh_z=4.5 - 0.8 * breath, el_bend=21.0 + 2.0 * breath, fa_roll=16.0, wr_x=5.0, clav_z=1.4 * breath)
     else:
-        # Plum: warm jovial baker stance — arms comfortably framed beside his round apron
-        sv.set_arm("L", sh_x=-4.0 - 2.0 * breath, sh_y=6.0, sh_z=-12.0 - 1.8 * breath, el_bend=22.0 + 3.0 * breath, fa_roll=10.0, wr_x=5.0, clav_z=2.0 * breath)
-        sv.set_arm("R", sh_x=-6.0 - 2.0 * breath, sh_y=8.0, sh_z=-12.0 - 1.8 * breath, el_bend=24.0 + 3.0 * breath, fa_roll=12.0, wr_x=5.0, clav_z=2.0 * breath)
+        # Plum contrapposto: weight comfortably settled on right (-X) leg, left foot gently forward!
+        px = -0.024 + 0.012 * sway
+        pz = -0.014 - 0.004 * breath
+        sv.set_pelvis_world_offset(dx=px, dy=-0.005, dz=pz, rx_deg=0.5, ry_deg=4.0 - 2.0 * sway, rz_deg=2.8 + 1.0 * sway)
+        sv.place_foot_grounded("L", foot_xL + 0.010, foot_y - 0.048, lift_z=0.0, pitch_deg=0.0, yaw_deg=-13.0)
+        sv.place_foot_grounded("R", foot_xR, foot_y + 0.008, lift_z=0.0, pitch_deg=0.0, yaw_deg=6.0)
+
+        sv.set_spine_and_head(
+            pitch=1.8 - 1.6 * breath,
+            yaw=-3.5 + 2.5 * sway,
+            roll=-2.2 - 1.0 * sway,
+            head_pitch=-1.5 + 1.8 * math.sin(w1 + 0.5),
+            head_yaw=5.0 * glance,
+            head_roll=1.8 + 2.0 * math.sin(w1 - 0.4),
+        )
+        # Relaxed arms hanging comfortably right beside his round apron without touching pockets (ZERO stiff A-pose!)
+        sv.set_arm("L", sh_x=-4.5 - 1.6 * breath, sh_y=5.0, sh_z=2.2 - 0.8 * breath, el_bend=19.0 + 2.2 * breath, fa_roll=11.0, wr_x=4.0, clav_z=1.6 * breath)
+        sv.set_arm("R", sh_x=-6.5 - 1.6 * breath, sh_y=6.0, sh_z=1.6 - 0.8 * breath, el_bend=22.0 + 2.2 * breath, fa_roll=13.0, wr_x=4.0, clav_z=1.6 * breath)
 
     sv.set_hand_curl("L", "relaxed", 1.0)
     sv.set_hand_curl("R", "relaxed", 1.0)
@@ -485,55 +504,60 @@ def pose_talk(sv, cid, u, t):
     foot_xR = sv.legs["R"]["ankle"].x
     foot_y = sv.legs["L"]["ankle"].y
 
-    # Two expressive storytelling gesture beats across the 4 s loop (R-hand beat at u=0.28, L-hand beat at u=0.72)
     beat_r = bell(u, 0.06, 0.56)
     beat_l = bell(u, 0.44, 0.94)
     nod = math.sin(w3) * 0.5 + math.sin(w2 + 0.6) * 0.5
     sway = math.sin(w1)
 
-    px = (0.018 if is_orin else 0.022) * sway
-    pz = -0.010 - 0.005 * (beat_r + beat_l)
-    sv.set_pelvis_world_offset(dx=px, dy=0.0, dz=pz, rx_deg=2.0 if is_orin else 0.5, ry_deg=-4.0 * sway, rz_deg=1.5 * sway)
-    sv.place_foot_grounded("L", foot_xL, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=-6.0)
-    sv.place_foot_grounded("R", foot_xR, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=6.0)
+    if is_orin:
+        px = 0.022 + 0.014 * sway
+        pz = -0.014 - 0.005 * (beat_r + beat_l)
+        sv.set_pelvis_world_offset(dx=px, dy=-0.005, dz=pz, rx_deg=3.0, ry_deg=-4.0 - 3.5 * sway, rz_deg=-2.5 + 1.2 * sway)
+        sv.place_foot_grounded("L", foot_xL, foot_y + 0.008, lift_z=0.0, pitch_deg=0.0, yaw_deg=-5.0)
+        sv.place_foot_grounded("R", foot_xR - 0.010, foot_y - 0.044, lift_z=0.0, pitch_deg=0.0, yaw_deg=12.0)
+    else:
+        px = -0.020 + 0.016 * sway
+        pz = -0.014 - 0.005 * (beat_r + beat_l)
+        sv.set_pelvis_world_offset(dx=px, dy=-0.004, dz=pz, rx_deg=1.0, ry_deg=3.5 - 3.5 * sway, rz_deg=2.2 + 1.2 * sway)
+        sv.place_foot_grounded("L", foot_xL + 0.008, foot_y - 0.040, lift_z=0.0, pitch_deg=0.0, yaw_deg=-11.0)
+        sv.place_foot_grounded("R", foot_xR, foot_y + 0.006, lift_z=0.0, pitch_deg=0.0, yaw_deg=6.0)
 
     sv.set_spine_and_head(
-        pitch=(4.5 if is_orin else 1.5) + 3.0 * (beat_r + beat_l),
+        pitch=(9.5 if is_orin else 2.0) + 2.8 * (beat_r + beat_l),
         yaw=5.5 * (beat_r - beat_l),
-        roll=2.0 * (beat_l - beat_r),
-        head_pitch=-1.5 + 4.5 * nod,
-        head_yaw=6.0 * math.sin(w1 + 0.4),
-        head_roll=3.5 * math.sin(w2 - 0.3),
+        roll=(2.0 if is_orin else -1.5) + 1.8 * (beat_l - beat_r),
+        head_pitch=(-5.5 if is_orin else -1.5) + 4.5 * nod,
+        head_yaw=5.5 * math.sin(w1 + 0.4),
+        head_roll=3.0 * math.sin(w2 - 0.3),
     )
 
     if is_orin:
-        # Orin: expressive clockmaker gestures — right hand lifts rhythmically to emphasize a point, left gestures warmly!
+        # Relaxed arms resting close to sides, lifting smoothly during conversational beats!
         sv.set_arm(
             "R",
-            sh_x=-14.0 - 28.0 * beat_r, sh_y=16.0 + 18.0 * beat_r, sh_z=-8.0 - 10.0 * beat_r,
-            el_bend=34.0 + 54.0 * beat_r, fa_roll=25.0 + 35.0 * beat_r,
+            sh_x=-14.0 - 28.0 * beat_r, sh_y=16.0 + 18.0 * beat_r, sh_z=9.0 - 12.0 * beat_r,
+            el_bend=34.0 + 52.0 * beat_r, fa_roll=22.0 + 35.0 * beat_r,
             wr_x=6.0 - 12.0 * beat_r, wr_z=-8.0 * beat_r, clav_z=4.0 * beat_r,
         )
         sv.set_arm(
             "L",
-            sh_x=-10.0 - 22.0 * beat_l, sh_y=12.0 + 14.0 * beat_l, sh_z=-7.0 - 12.0 * beat_l,
-            el_bend=28.0 + 48.0 * beat_l, fa_roll=18.0 + 38.0 * beat_l,
+            sh_x=-10.0 - 22.0 * beat_l, sh_y=14.0 + 14.0 * beat_l, sh_z=10.0 - 12.0 * beat_l,
+            el_bend=28.0 + 46.0 * beat_l, fa_roll=18.0 + 36.0 * beat_l,
             wr_x=4.0 - 10.0 * beat_l, wr_z=-6.0 * beat_l, clav_z=3.0 * beat_l,
         )
         sv.set_hand_curl("R", "open" if beat_r > 0.35 else "relaxed", 0.9)
         sv.set_hand_curl("L", "open" if beat_l > 0.35 else "relaxed", 0.9)
     else:
-        # Plum: big warm open-handed baker storytelling with generous cheerful sweeps!
         sv.set_arm(
             "R",
-            sh_x=-12.0 - 26.0 * beat_r, sh_y=10.0 + 16.0 * beat_r, sh_z=-14.0 - 16.0 * beat_r,
-            el_bend=30.0 + 52.0 * beat_r, fa_roll=18.0 + 42.0 * beat_r,
+            sh_x=-12.0 - 26.0 * beat_r, sh_y=12.0 + 16.0 * beat_r, sh_z=4.5 - 16.0 * beat_r,
+            el_bend=30.0 + 50.0 * beat_r, fa_roll=18.0 + 40.0 * beat_r,
             wr_x=4.0 - 14.0 * beat_r, wr_z=-10.0 * beat_r, clav_z=5.0 * beat_r,
         )
         sv.set_arm(
             "L",
-            sh_x=-10.0 - 24.0 * beat_l, sh_y=10.0 + 16.0 * beat_l, sh_z=-14.0 - 16.0 * beat_l,
-            el_bend=28.0 + 50.0 * beat_l, fa_roll=18.0 + 42.0 * beat_l,
+            sh_x=-10.0 - 24.0 * beat_l, sh_y=12.0 + 16.0 * beat_l, sh_z=4.5 - 16.0 * beat_l,
+            el_bend=28.0 + 48.0 * beat_l, fa_roll=18.0 + 40.0 * beat_l,
             wr_x=4.0 - 14.0 * beat_l, wr_z=-10.0 * beat_l, clav_z=5.0 * beat_l,
         )
         sv.set_hand_curl("R", "open" if beat_r > 0.30 else "relaxed", 0.95)
@@ -551,51 +575,48 @@ def pose_gesture(sv, cid, u, t):
     accent = bell(u, 0.28, 0.72)
 
     if is_orin:
-        # Orin: leans subtly forward, lifts right hand in a clockmaker's "Aha! Listen!" precision gesture,
-        # left hand opens warmly in balance, nods appreciatively!
-        sv.set_pelvis_world_offset(dx=-0.018 * p, dy=-0.012 * p, dz=-0.012 - 0.008 * p, rx_deg=3.0 * p, ry_deg=6.0 * p)
-        sv.place_foot_grounded("L", foot_xL, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=-6.0)
-        sv.place_foot_grounded("R", foot_xR, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=6.0)
+        sv.set_pelvis_world_offset(dx=0.020 - 0.032 * p, dy=-0.012 * p, dz=-0.014 - 0.008 * p, rx_deg=3.0 + 2.5 * p, ry_deg=-3.5 + 8.5 * p)
+        sv.place_foot_grounded("L", foot_xL, foot_y + 0.008, lift_z=0.0, pitch_deg=0.0, yaw_deg=-5.0)
+        sv.place_foot_grounded("R", foot_xR - 0.010, foot_y - 0.044, lift_z=0.0, pitch_deg=0.0, yaw_deg=12.0)
         sv.set_spine_and_head(
-            pitch=4.0 + 5.5 * p,
+            pitch=10.0 + 4.5 * p,
             yaw=-8.0 * p,
-            roll=3.0 * p,
-            head_pitch=-3.0 + 6.0 * accent,
+            roll=2.5 * p,
+            head_pitch=-6.5 + 5.5 * accent,
             head_yaw=6.0 * p,
             head_roll=-5.0 * p,
         )
         sv.set_arm(
             "R",
-            sh_x=-10.0 - 46.0 * p - 6.0 * accent, sh_y=12.0 + 20.0 * p, sh_z=-6.0 - 14.0 * p,
-            el_bend=24.0 + 72.0 * p + 8.0 * accent, fa_roll=20.0 + 45.0 * p,
+            sh_x=-10.0 - 46.0 * p - 6.0 * accent, sh_y=14.0 + 18.0 * p, sh_z=9.0 - 16.0 * p,
+            el_bend=28.0 + 68.0 * p + 8.0 * accent, fa_roll=20.0 + 42.0 * p,
             wr_x=4.0 - 16.0 * p, clav_z=6.0 * p,
         )
         sv.set_arm(
             "L",
-            sh_x=-6.0 - 18.0 * p, sh_y=8.0 + 12.0 * p, sh_z=-6.0 - 14.0 * p,
-            el_bend=20.0 + 40.0 * p, fa_roll=15.0 + 35.0 * p,
+            sh_x=-6.0 - 18.0 * p, sh_y=12.0 + 12.0 * p, sh_z=10.0 - 14.0 * p,
+            el_bend=24.0 + 38.0 * p, fa_roll=16.0 + 34.0 * p,
             wr_x=4.0 - 10.0 * p, clav_z=3.0 * p,
         )
         sv.set_hand_curl("R", "pinch" if p > 0.35 else "relaxed", 1.0)
         sv.set_hand_curl("L", "open" if p > 0.35 else "relaxed", 1.0)
     else:
-        # Plum: hearty welcoming double-arm open-palmed baker's flourish!
-        sv.set_pelvis_world_offset(dx=0.0, dy=-0.015 * p, dz=-0.012 - 0.014 * p + 0.008 * accent, rx_deg=-2.0 * p)
-        sv.place_foot_grounded("L", foot_xL, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=-7.0)
-        sv.place_foot_grounded("R", foot_xR, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=7.0)
+        sv.set_pelvis_world_offset(dx=-0.018 * (1.0 - p), dy=-0.015 * p, dz=-0.014 - 0.012 * p + 0.008 * accent, rx_deg=-1.5 * p)
+        sv.place_foot_grounded("L", foot_xL + 0.008, foot_y - 0.036, lift_z=0.0, pitch_deg=0.0, yaw_deg=-10.0)
+        sv.place_foot_grounded("R", foot_xR, foot_y + 0.006, lift_z=0.0, pitch_deg=0.0, yaw_deg=7.0)
         sv.set_spine_and_head(
-            pitch=-2.0 - 5.0 * p + 3.0 * accent,
+            pitch=1.0 - 5.0 * p + 3.0 * accent,
             yaw=4.0 * math.sin(2.0 * math.pi * u),
             roll=0.0,
-            head_pitch=-4.0 * p + 6.0 * accent,
+            head_pitch=-3.5 * p + 5.5 * accent,
             head_yaw=-5.0 * math.sin(2.0 * math.pi * u),
             head_roll=4.0 * accent,
         )
         for S in ("L", "R"):
             sv.set_arm(
                 S,
-                sh_x=-6.0 - 38.0 * p, sh_y=8.0 + 22.0 * p, sh_z=-12.0 - 32.0 * p - 6.0 * accent,
-                el_bend=24.0 + 46.0 * p - 12.0 * accent, fa_roll=12.0 + 55.0 * p,
+                sh_x=-6.0 - 38.0 * p, sh_y=10.0 + 22.0 * p, sh_z=5.0 - 36.0 * p - 6.0 * accent,
+                el_bend=26.0 + 44.0 * p - 12.0 * accent, fa_roll=14.0 + 52.0 * p,
                 wr_x=4.0 - 18.0 * p, clav_z=7.0 * p,
             )
             sv.set_hand_curl(S, "open" if p > 0.25 else "relaxed", 1.0)
@@ -611,35 +632,33 @@ def pose_point(sv, cid, u, t):
     p = plateau(u, 0.08, 0.28, 0.70, 0.92)
     micro = math.sin(4.0 * math.pi * u) * p
 
-    sv.set_pelvis_world_offset(dx=-0.020 * p, dy=-0.015 * p, dz=-0.010 - 0.008 * p, rx_deg=2.5 * p, ry_deg=10.0 * p)
+    sv.set_pelvis_world_offset(dx=-0.018 * p, dy=-0.015 * p, dz=-0.012 - 0.008 * p, rx_deg=2.5 * p, ry_deg=10.0 * p)
     sv.place_foot_grounded("L", foot_xL, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=-6.0)
     sv.place_foot_grounded("R", foot_xR, foot_y, lift_z=0.0, pitch_deg=0.0, yaw_deg=8.0)
 
     sv.set_spine_and_head(
-        pitch=(3.0 if is_orin else 1.0) + 4.5 * p,
+        pitch=(8.5 if is_orin else 1.5) + 4.0 * p,
         yaw=10.0 * p,
         roll=-2.0 * p,
-        head_pitch=-4.0 * p + 1.5 * micro,
+        head_pitch=(-5.0 if is_orin else -2.0) - 3.0 * p + 1.5 * micro,
         head_yaw=14.0 * p,
         head_roll=2.5 * p,
     )
 
-    # Right arm raises cleanly forward & slightly right (~82 deg elevation), elbow almost extended, wrist aligned!
     sv.set_arm(
         "R",
         sh_x=-8.0 - 74.0 * p - 2.0 * micro,
-        sh_y=8.0 - 12.0 * p,
-        sh_z=-8.0 - (14.0 if is_orin else 18.0) * p,
-        el_bend=22.0 - 14.0 * p,
-        fa_roll=12.0 - 22.0 * p,
+        sh_y=10.0 - 14.0 * p,
+        sh_z=(8.0 if is_orin else 4.0) - (20.0 if is_orin else 22.0) * p,
+        el_bend=26.0 - 18.0 * p,
+        fa_roll=14.0 - 24.0 * p,
         wr_x=4.0 - 4.0 * p,
         clav_z=8.0 * p,
     )
-    # Left arm balances naturally slightly back
     sv.set_arm(
         "L",
-        sh_x=-5.0 + 10.0 * p, sh_y=8.0, sh_z=(-6.0 if is_orin else -12.0) - 4.0 * p,
-        el_bend=22.0 + 12.0 * p, fa_roll=10.0, wr_x=4.0,
+        sh_x=-5.0 + 10.0 * p, sh_y=12.0, sh_z=(10.5 if is_orin else 5.5) - 2.0 * p,
+        el_bend=24.0 + 12.0 * p, fa_roll=14.0, wr_x=4.0,
     )
     sv.set_hand_curl("R", "point" if p > 0.20 else "relaxed", clamp(p * 1.4, 0.3, 1.0) if p > 0.20 else 1.0)
     sv.set_hand_curl("L", "relaxed", 1.0)
@@ -703,29 +722,29 @@ def make_walk_pose_fn(stride_len, lift_h, pelvis_bob, arm_swing, sway_x, stance_
         sv.place_foot_grounded("L", foot_xL, foot_y0 + yL, lift_z=zL, pitch_deg=pL, yaw_deg=-4.0)
         sv.place_foot_grounded("R", foot_xR, foot_y0 + yR, lift_z=zR, pitch_deg=pR, yaw_deg=4.0)
 
-        # Counter-rotating upper torso & steady head looking ahead!
+        # Counter-rotating upper torso & steady head looking ahead (preserving Orin's gentle elder stoop!)
         sv.set_spine_and_head(
-            pitch=(4.0 if is_orin else 1.5) + 1.5 * bob,
+            pitch=(8.5 if is_orin else 1.8) + 1.5 * bob,
             yaw=-1.35 * hip_yaw,
             roll=-0.7 * hip_drop,
-            head_pitch=-2.5 - 1.0 * bob,
-            head_yaw=0.35 * hip_yaw,  # head stabilizes gaze forward!
+            head_pitch=(-5.5 if is_orin else -2.0) - 1.0 * bob,
+            head_yaw=0.35 * hip_yaw,
             head_roll=0.4 * hip_drop,
         )
 
-        # Natural opposite arm swing (when left leg is forward at u=0, right arm swings forward!)
+        # Natural opposite arm swing hanging comfortably close to hips (sh_z > 0 adducts inward!)
         sw_R = math.cos(2.0 * math.pi * u)
         sw_L = -sw_R
-        base_out = -7.0 if is_orin else -13.0
+        base_in = 10.0 if is_orin else 5.0
         sv.set_arm(
             "R",
-            sh_x=-arm_swing * sw_R - 4.0, sh_y=8.0, sh_z=base_out,
-            el_bend=22.0 + 18.0 * max(0.0, sw_R), fa_roll=12.0, wr_x=4.0,
+            sh_x=-arm_swing * sw_R - 4.0, sh_y=12.0, sh_z=base_in,
+            el_bend=24.0 + 18.0 * max(0.0, sw_R), fa_roll=14.0, wr_x=4.0,
         )
         sv.set_arm(
             "L",
-            sh_x=-arm_swing * sw_L - 4.0, sh_y=8.0, sh_z=base_out,
-            el_bend=22.0 + 18.0 * max(0.0, sw_L), fa_roll=12.0, wr_x=4.0,
+            sh_x=-arm_swing * sw_L - 4.0, sh_y=12.0, sh_z=base_in,
+            el_bend=24.0 + 18.0 * max(0.0, sw_L), fa_roll=14.0, wr_x=4.0,
         )
         sv.set_hand_curl("L", "relaxed", 1.0)
         sv.set_hand_curl("R", "relaxed", 1.0)
@@ -803,7 +822,7 @@ def build_rig_map_json(char_id, arm_obj, lm, rig_meta, face_meta, clips_info):
             "materials": {f"{char_id}_mouth_mat": "teeth, gums, tongue"},
         },
     }
-    for opt_nm in (f"{char_id}_brows", "orin_beard", "plum_moustache"):
+    for opt_nm in (f"{char_id}_brows", "orin_moustache", "orin_beard", "plum_moustache"):
         o = bpy.data.objects.get(opt_nm)
         if o is not None and o.data.shape_keys:
             kns = [kb.name for kb in o.data.shape_keys.key_blocks if kb.name != "Basis"]

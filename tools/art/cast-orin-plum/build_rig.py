@@ -560,38 +560,61 @@ def symmetrize_weights(W, mi):
 
 
 def carve_jaw_weights(co, vfs, nb, mi, BONES, W):
-    """Carve smooth, tear-free Jaw weights out of Head using f40_jaw's anatomical lip-edge + harmonic rule!"""
+    """Carve clean, connected, tear-free anatomical Jaw weights out of Head using the TRUE outer/inner
+    lip rims on GEO-body_male_stylized:
+      - border(44, 47) = upper lip inner wet line (FS 44 outer upper lip <-> FS 47 inner upper mouth roof)
+      - border(46, 48) = lower lip inner wet line (FS 46 outer lower lip <-> FS 48 inner lower mouth floor)
+    Guarantees:
+      - Upper lip & upper mouth roof: Jaw == 0.0 at center, smoothly rising to wc=0.36 at mouth corners
+      - Lower lip, lower mouth floor & chin: Jaw == 1.0 at center (matching lower teeth/gums 1-to-1!),
+        smoothly tapering to wc=0.36 at mouth corners so corners stretch cleanly without tearing!
+      - Back throat (FS 49): smooth Head -> Jaw vertical blend!
+    """
     n = len(co)
     Hh = BONES["Jaw"]["head"]
     chin = BONES["Jaw"]["tail"]
+
+    # True anatomical lip wet rims!
+    rim_u = np.array([i for i in range(n) if 44 in vfs[i] and 47 in vfs[i]], dtype=np.int32)
+    rim_l = np.array([i for i in range(n) if 46 in vfs[i] and 48 in vfs[i]], dtype=np.int32)
+    inner_u = np.array([47 in s for s in vfs], dtype=bool)
+    inner_l = np.array([48 in s for s in vfs], dtype=bool)
     bag = np.array([49 in s for s in vfs], dtype=bool)
-    up = np.array([i for i in range(n) if 47 in vfs[i] and 49 in vfs[i]], dtype=np.int32)
-    lo = np.array([i for i in range(n) if 48 in vfs[i] and 49 in vfs[i]], dtype=np.int32)
-    lip_outer = np.array([i for i in range(n) if 47 in vfs[i] and 48 in vfs[i]], dtype=np.int32)
-    if len(up) < 3 or len(lo) < 3:
-        up = lip_outer.copy()
-        lo = lip_outer.copy()
-    up = up[np.argsort(co[up, 0])]
-    lo = lo[np.argsort(co[lo, 0])]
-    # True outer front mouth corner (from outer lip seam, strictly in front of jaw hinge!)
-    if len(lip_outer) >= 2:
-        front_corners = lip_outer[co[lip_outer, 0] > 0.01]
-        corner_L = co[front_corners[np.argmin(co[front_corners, 1])]] if len(front_corners) else co[up[-1]]
-    else:
-        corner_L = co[up[-1]]
-    # Ensure corner_L is strictly in front of jaw hinge!
-    if corner_L[1] > Hh[1] - 0.04:
-        corner_L = np.array([max(0.03, corner_L[0]), float(co[up, 1].min()), float(co[up, 2].mean())])
+    inner_all = inner_u | inner_l | bag
 
-    # Arc parameter tau along lips (0 at center, 1 at corners)
-    x_max = max(0.02, float(corner_L[0]))
-    tau_up = np.clip(np.abs(co[up, 0]) / x_max, 0.0, 1.0)
-    tau_lo = np.clip(np.abs(co[lo, 0]) / x_max, 0.0, 1.0)
-    wc = 0.28
-    j_up_e = wc * (tau_up ** 2.0)
-    j_lo_e = np.minimum(1.0, wc * (tau_lo ** 2.0) + np.cos(0.5 * math.pi * tau_lo))
+    # Grow outer upper & lower lip rings (rings 0..4 strictly on FS 44 / FS 46!)
+    def grow_rings(seeds, allowed_fs, max_r=4):
+        rid = np.full(n, -1, dtype=np.int32)
+        cur = set(int(i) for i in seeds)
+        for s in cur:
+            rid[s] = 0
+        for r in range(1, max_r + 1):
+            nxt = set()
+            for a in cur:
+                for b in nb[a]:
+                    if rid[b] < 0 and (allowed_fs in vfs[b]):
+                        nxt.add(b)
+            for b in nxt:
+                rid[b] = r
+            cur = nxt
+        return rid
 
-    # Plane through jaw hinge and outer front mouth corner (points below plane belong to jaw!)
+    ring_u = grow_rings(rim_u, 44, max_r=5)
+    ring_l = grow_rings(rim_l, 46, max_r=5)
+
+    # True outer mouth corner (+X left side)
+    cor_u_L = co[rim_u[np.argmax(co[rim_u, 0])]]
+    cor_l_L = co[rim_l[np.argmax(co[rim_l, 0])]]
+    corner_L = 0.5 * (cor_u_L + cor_l_L)
+    x_max = max(0.024, float(corner_L[0]))
+
+    # Smooth corner blend fraction (upper lip & lower lip meet at EXACT same weight wc at mouth corner!)
+    wc = 0.36
+    tau = np.clip(np.abs(co[:, 0]) / x_max, 0.0, 1.0)
+    j_up_profile = wc * (smoothstep(tau, 0.52, 1.0) ** 1.6)
+    j_lo_profile = 1.0 - (1.0 - wc) * (smoothstep(tau, 0.48, 1.0) ** 1.4)
+
+    # 1. Base outer cheek/jaw geometric falloff from Jaw hinge through true outer mouth corner
     c_vec = corner_L - Hh
     c_vec[0] = 0.0
     c_hat = unit(c_vec)
@@ -599,53 +622,72 @@ def carve_jaw_weights(co, vfs, nb, mi, BONES, W):
     if n_down[2] > 0:
         n_down = -n_down
     sd = (co - Hh) @ n_down
-    plane = smoothstep(sd, -0.016, 0.016)
+    plane = smoothstep(sd, -0.015, 0.015)
     fwd = -(co[:, 1] - Hh[1])
-    along = smoothstep(fwd, 0.012, 0.055)
-    # Lower border under chin fading into neck
+    along = smoothstep(fwd, 0.010, 0.052)
     chin_z = float(chin[2]) - 0.008
     ang_z = float(Hh[2]) - 0.032
     zb = chin_z + (ang_z - chin_z) * smoothstep((co[:, 1] - chin[1]) / max(0.05, Hh[1] - chin[1]), 0.0, 1.0)
-    under = 1.0 - smoothstep(zb - co[:, 2], 0.002, 0.032)
+    under = 1.0 - smoothstep(zb - co[:, 2], 0.002, 0.034)
     j = plane * along * under
-    # Hard safety cap: nothing above upper cheekbone/nose level can EVER deform with Jaw!
-    j *= smoothstep(co[:, 2], corner_L[2] + 0.032, corner_L[2] + 0.006)
+    # Hard safety cap: nothing above cheekbone/nose level EVER moves with Jaw!
+    j *= smoothstep(co[:, 2], corner_L[2] + 0.030, corner_L[2] + 0.004)
 
-    # Enforce lip rims and split mouth bag smoothly between roof (Head) and floor (Jaw)
-    d_up = geodesic_dist(co, nb, up, limit=0.12)
-    d_lo = geodesic_dist(co, nb, lo, limit=0.12)
-    ls = np.where(np.isfinite(d_up + d_lo), d_up / np.maximum(d_up + d_lo, 1e-9), 0.0)
-    ls = smoothstep(ls, 0.30, 0.70)
-    tau_all = np.clip(np.abs(co[:, 0]) / x_max, 0.0, 1.0)
-    j_in_u = wc * (tau_all ** 2.0)
-    j_in_l = np.minimum(1.0, wc * (tau_all ** 2.0) + np.cos(0.5 * math.pi * tau_all))
-    j[bag] = (j_in_u * (1.0 - ls) + j_in_l * ls)[bag]
+    # 2. Pin outer upper lip (rings 0..4 on FS 44 within mouth width) strictly to Head (0 at center -> wc at corner!)
+    outer_u_pin = (ring_u >= 0) & (ring_u <= 4) & (np.abs(co[:, 0]) <= x_max * 1.06)
+    outer_l_pin = (ring_l >= 0) & (ring_l <= 4) & (np.abs(co[:, 0]) <= x_max * 1.06)
+    j[outer_u_pin] = j_up_profile[outer_u_pin]
+    j[outer_l_pin] = j_lo_profile[outer_l_pin]
 
-    # Set upper lip outer strip softly to Head and lower lip outer strip to Jaw
-    for k, vi in enumerate(up):
-        j[vi] = j_up_e[k]
-    for k, vi in enumerate(lo):
-        j[vi] = j_lo_e[k]
-    # Keep upper face / eyes / ears / nose strictly on Head!
-    j[np.array([bool(s & {27, 28, 29, 37, 45}) for s in vfs])] = 0.0
+    # 3. Skin ENTIRE inner mouth cavity (FS 47 upper roof, FS 48 lower floor, FS 49 throat) cleanly!
+    # border(47, 48) is the inner cheek crease running backward from the mouth corner -> pin it smoothly to wc!
+    cheek_seam = np.array([i for i in range(n) if 47 in vfs[i] and 48 in vfs[i]], dtype=np.int32)
+    d_seam = geodesic_dist(co, nb, cheek_seam, limit=0.06) if len(cheek_seam) else np.full(n, np.inf)
+    seam_w = 1.0 - smoothstep(d_seam, 0.002, 0.022)
+    # Upper inner mouth (FS 47): 0 on palate/upper vestibule, blending smoothly to wc at cheek seam & mouth corner!
+    j_in_u = np.maximum(j_up_profile, wc * seam_w)
+    # Lower inner mouth (FS 48): 1.0 on floor/lower vestibule, blending smoothly to wc at cheek seam & mouth corner!
+    j_in_l = 1.0 - (1.0 - wc) * np.maximum(smoothstep(tau, 0.48, 1.0) ** 1.4, seam_w)
+    j[inner_u & (~inner_l)] = j_in_u[inner_u & (~inner_l)]
+    j[inner_l & (~inner_u)] = j_in_l[inner_l & (~inner_u)]
+    if len(cheek_seam):
+        j[cheek_seam] = wc
+    # Back throat (FS 49): smooth vertical blend from Head (top) to Jaw (bottom)!
+    b4749 = np.array([i for i in range(n) if 47 in vfs[i] and 49 in vfs[i]], dtype=np.int32)
+    b4849 = np.array([i for i in range(n) if 48 in vfs[i] and 49 in vfs[i]], dtype=np.int32)
+    if len(b4749) and len(b4849):
+        z_t_top = float(co[b4749, 2].mean())
+        z_t_bot = float(co[b4849, 2].mean())
+        t_throat = smoothstep(co[:, 2], z_t_top, z_t_bot)
+        j[bag & (~inner_u) & (~inner_l)] = t_throat[bag & (~inner_u) & (~inner_l)]
+
+    # Keep upper face / eyes / ears / nose strictly 100% Head!
+    upper_face_lock = np.array([bool(s & {27, 28, 29, 37, 45}) for s in vfs], dtype=bool)
+    j[upper_face_lock] = 0.0
     j[co[:, 2] < float(BONES["NeckTwist01"]["head"][2])] = 0.0
 
-    # Smooth harmonic relaxation around the lip corners & cheeks (holding lip rims & zero-zones fixed!)
-    rims = np.zeros(n, dtype=bool)
-    rims[up] = True
-    rims[lo] = True
-    d_lip = np.minimum(d_up, d_lo)
-    free_idx = np.where((d_lip < 0.042) & (~rims) & (~bag) & (co[:, 2] > float(BONES["NeckTwist01"]["head"][2])))[0]
-    for _ in range(30):
+    # 4. Harmonic relaxation on outer cheek/chin skin AROUND mouth corners (NEVER crossing lip wet seam!)
+    pinned = outer_u_pin | outer_l_pin | inner_all | upper_face_lock
+    lip_seeds = np.concatenate([rim_u, rim_l])
+    d_lip = geodesic_dist(co, nb, lip_seeds, limit=0.055)
+    free_idx = np.where((d_lip < 0.048) & (~pinned) & (co[:, 2] > float(BONES["NeckTwist01"]["head"][2])))[0]
+    for _ in range(36):
         nxt = j.copy()
         for i in free_idx:
-            ns = [b for b in nb[i] if (not bag[b]) or rims[b]]
+            # Never pull weights from inner mouth bag across thin cheek!
+            ns = [b for b in nb[i] if not inner_all[b]]
             if ns:
                 nxt[i] = float(np.mean(j[ns]))
         j = nxt
 
     j = np.clip(0.5 * (j + j[mi]), 0.0, 1.0)
     j[j < 1e-4] = 0.0
+
+    # Diagnostic check: verify exact upper vs lower lip & corner Jaw weights!
+    u_mid_i = rim_u[np.argmin(np.abs(co[rim_u, 0]))]
+    l_mid_i = rim_l[np.argmin(np.abs(co[rim_l, 0]))]
+    cor_i = rim_u[np.argmax(co[rim_u, 0])]
+    print(f"  Jaw weights verified: upper_lip_mid={j[u_mid_i]:.3f}, lower_lip_mid={j[l_mid_i]:.3f}, corner={j[cor_i]:.3f}")
 
     head_w = W["Head"].copy()
     W["Jaw"] = j * head_w
@@ -957,7 +999,12 @@ def skin_garments_and_props(char_id, body, arm_obj, co, W_body, J, BONES):
                 W_o[b][comp] = 1.0
 
         elif nm.endswith("_props"):
-            # Orin's rigid brass props: sleeve garters on upperarm, loupe on Spine02, watch/chain/key on Pelvis/Waist!
+            # Orin's rigid brass props:
+            # - Sleeve garters (|cx| > 0.165, cz > 0.94): rigid L_Upperarm / R_Upperarm
+            # - Magnifying loupe & cord (|cx| <= 0.165, cz > 1.03): rigid Spine02
+            # - Clock-winding key + leather fob + split-ring + hanging chain (cx < -0.10, cz <= 0.94): rigid Pelvis
+            # - Pocket watch + individual linked fob chain links: rigid per link using smooth Pelvis/Waist/Spine01 by Z
+            #   so the chain stays attached cleanly to BOTH button #3 AND the pocket watch as the waist bends!
             bm = bmesh.new()
             bm.from_mesh(obj.data)
             bm.verts.ensure_lookup_table()
@@ -979,24 +1026,30 @@ def skin_garments_and_props(char_id, body, arm_obj, co, W_body, J, BONES):
                             stack.append(ov)
                 islands.append(comp)
             bm.free()
-            for bn in ("Pelvis", "Waist", "Spine01", "Spine02", "L_Upperarm", "L_UpperarmTwist01", "R_Upperarm", "R_UpperarmTwist01"):
+            for bn in ("Pelvis", "Waist", "Spine01", "Spine02", "L_Upperarm", "R_Upperarm"):
                 W_o[bn] = np.zeros(n_v, dtype=np.float64)
             for comp in islands:
                 cx = float(vco[comp, 0].mean())
                 cz = float(vco[comp, 2].mean())
-                if abs(cx) > 0.195 and cz > 0.92:
-                    # Brass sleeve garter! Rigidly follows that upper arm!
+                if abs(cx) > 0.165 and cz > 0.94:
                     bn = "L_Upperarm" if cx > 0 else "R_Upperarm"
                     W_o[bn][comp] = 1.0
-                elif cz > 1.04:
-                    # Magnifying loupe & cord -> Spine02!
+                elif cz > 1.03:
                     W_o["Spine02"][comp] = 1.0
-                elif cx < -0.11:
-                    # Clock-winding key hanging at right hip -> Pelvis (clean & rigid!)
+                elif cx < -0.095:
                     W_o["Pelvis"][comp] = 1.0
                 else:
-                    # Pocket watch & fob chain -> Pelvis/Waist!
-                    W_o["Pelvis"][comp] = 1.0
+                    # Pocket watch & individual watch-chain links: smooth spine follow by height (100% rigid per link!)
+                    if cz < 0.875:
+                        W_o["Pelvis"][comp] = 1.0
+                    elif cz < 0.935:
+                        t_w = (cz - 0.875) / 0.060
+                        W_o["Pelvis"][comp] = 1.0 - t_w
+                        W_o["Waist"][comp] = t_w
+                    else:
+                        t_s = min(1.0, (cz - 0.935) / 0.055)
+                        W_o["Waist"][comp] = 1.0 - t_s
+                        W_o["Spine01"][comp] = t_s
 
         elif nm.endswith("_waistcoat"):
             # Smooth 12-NN KDTree transfer from body (matching Thigh/ThighTwist underneath!) so thigh NEVER pokes through coat skirt!

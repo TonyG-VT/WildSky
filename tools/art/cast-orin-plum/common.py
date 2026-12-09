@@ -135,6 +135,15 @@ def linear_to_srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * (c ** (1.0 / 2.4)) - 0.055)
 
 
+def _get_gltf_output_group():
+    """Return shared glTF Material Output node group exposing Occlusion for packed ORM textures."""
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
 def make_pbr_material(
     name,
     base_color=(0.5, 0.5, 0.5),
@@ -147,8 +156,9 @@ def make_pbr_material(
     two_sided=False,
     alpha_blend=False,
     alpha_value=1.0,
+    specular_ior=None,
 ):
-    """Create a glTF-clean Principled BSDF PBR material."""
+    """Create a glTF-clean Principled BSDF PBR material with true packed ORM occlusion support."""
     if name in bpy.data.materials:
         bpy.data.materials.remove(bpy.data.materials[name])
     mat = bpy.data.materials.new(name=name)
@@ -168,7 +178,10 @@ def make_pbr_material(
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Alpha"].default_value = alpha_value
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.38 if metallic < 0.5 else 0.5
+        if specular_ior is not None:
+            bsdf.inputs["Specular IOR Level"].default_value = specular_ior
+        else:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.28 if metallic < 0.5 else 0.5
 
     if color_img is not None:
         tex = nt.nodes.new("ShaderNodeTexImage")
@@ -187,6 +200,10 @@ def make_pbr_material(
         nt.links.new(tex.outputs["Color"], sep.inputs["Color"])
         nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
         nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        gnode = nt.nodes.new("ShaderNodeGroup")
+        gnode.node_tree = _get_gltf_output_group()
+        gnode.location = (140, -260)
+        nt.links.new(sep.outputs["Red"], gnode.inputs["Occlusion"])
 
     if normal_img is not None:
         tex = nt.nodes.new("ShaderNodeTexImage")
@@ -206,21 +223,40 @@ def make_pbr_material(
     return mat
 
 
-def make_fabric_textures(tex_dir, prefix, base_srgb, rough=0.82, weave_freq=180, weave_amp=0.035,
-                         var_amp=0.045, size=512, seed=1, stripe_fn=None, normal_amp=0.55):
-    """Generate fine procedural woven fabric basecolor, ORM, and normal PNGs (no visible blocky checks)."""
+def make_fabric_textures(tex_dir, prefix, base_srgb, rough=0.88, weave_freq=180, weave_amp=0.055,
+                         var_amp=0.065, size=512, seed=1, stripe_fn=None, normal_amp=0.85,
+                         fabric_type="cotton"):
+    """Generate rich tactile procedural fabric (wool/cotton/silk/canvas) basecolor, ORM, and normal PNGs."""
     os.makedirs(tex_dir, exist_ok=True)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
     fbm = fbm_2d(size, size, base_scale=6, octaves=4, seed=seed)
+    med = fbm_2d(size, size, base_scale=18, octaves=3, seed=seed + 17)
     fine = value_noise_2d(size, size, 128, seed=seed + 31)
+    micro = value_noise_2d(size, size, 256, seed=seed + 59)
+
     wx = np.sin(xx * weave_freq * 2 * math.pi)
     wy = np.sin(yy * weave_freq * 2 * math.pi)
-    # Fine subtle linen/wool twill weave
-    weave = 0.5 + 0.25 * wx + 0.25 * wy + 0.12 * np.sin((xx + yy) * weave_freq * 2 * math.pi)
+    if fabric_type == "wool":
+        # Rich diagonal herringbone/twill wool felt with soft heathered fiber mottling
+        twill = np.sin((xx * 1.0 + yy * 1.0) * weave_freq * 1.6 * math.pi)
+        weave = 0.5 + 0.16 * wx + 0.16 * wy + 0.22 * twill + 0.20 * (micro - 0.5)
+        heather = (med - 0.5) * 0.11 + (micro - 0.5) * 0.06
+        ao_base = 0.88 + 0.12 * weave - 0.06 * (1.0 - fbm)
+    elif fabric_type == "silk":
+        # Fine crisp woven silk with subtle directional sheen
+        weave = 0.5 + 0.22 * wx + 0.12 * wy
+        heather = (fbm - 0.5) * 0.04
+        ao_base = 0.94 + 0.06 * weave
+    else:
+        # Authentic cotton/linen slub weave
+        slub_x = value_noise_2d(size, size, 24, seed=seed + 71)
+        weave = 0.5 + 0.26 * wx + 0.26 * wy + 0.10 * (slub_x - 0.5)
+        heather = (fbm - 0.5) * var_amp + (fine - 0.5) * 0.03
+        ao_base = 0.90 + 0.10 * weave
 
     col = np.zeros((size, size, 4), dtype=np.float32)
     base = np.asarray(base_srgb, dtype=np.float32)
-    mod = 1.0 + (weave - 0.5) * weave_amp + (fbm - 0.5) * var_amp + (fine - 0.5) * 0.02
+    mod = 1.0 + (weave - 0.5) * weave_amp + heather + (fbm - 0.5) * var_amp
     for c in range(3):
         col[:, :, c] = np.clip(base[c] * mod, 0.0, 1.0)
     col[:, :, 3] = 1.0
@@ -229,12 +265,12 @@ def make_fabric_textures(tex_dir, prefix, base_srgb, rough=0.82, weave_freq=180,
         col = stripe_fn(col, xx, yy, weave, fbm)
 
     orm = np.zeros((size, size, 4), dtype=np.float32)
-    orm[:, :, 0] = np.clip(0.92 + 0.08 * weave, 0.0, 1.0)
-    orm[:, :, 1] = np.clip(rough + (fbm - 0.5) * 0.08 - (weave - 0.5) * 0.025, 0.25, 0.98)
+    orm[:, :, 0] = np.clip(ao_base, 0.55, 1.0)
+    orm[:, :, 1] = np.clip(rough + (fbm - 0.5) * 0.07 - (weave - 0.5) * 0.03 + (0.03 if fabric_type == "wool" else 0.0), 0.35, 0.98)
     orm[:, :, 2] = 0.0
     orm[:, :, 3] = 1.0
 
-    hfield = 0.45 * weave + 0.35 * fbm + 0.20 * fine
+    hfield = 0.50 * weave + 0.28 * fbm + 0.22 * fine
     nrm = height_to_normal(hfield, strength=normal_amp)
 
     c_img = save_rgba_image(f"{prefix}_color", col, os.path.join(tex_dir, f"{prefix}_color.png"), "sRGB")
@@ -243,88 +279,93 @@ def make_fabric_textures(tex_dir, prefix, base_srgb, rough=0.82, weave_freq=180,
     return c_img, o_img, n_img
 
 
-def make_leather_textures(tex_dir, prefix, base_srgb, rough=0.48, size=512, seed=7):
+def make_leather_textures(tex_dir, prefix, base_srgb, rough=0.46, size=512, seed=7):
     os.makedirs(tex_dir, exist_ok=True)
     fbm = fbm_2d(size, size, base_scale=6, octaves=5, seed=seed)
-    pebble = value_noise_2d(size, size, 64, seed=seed + 13)
+    pebble = value_noise_2d(size, size, 72, seed=seed + 13)
     scuff = fbm_2d(size, size, base_scale=12, octaves=3, seed=seed + 77)
+    crease = fbm_2d(size, size, base_scale=22, octaves=3, seed=seed + 91)
     base = np.asarray(base_srgb, dtype=np.float32)
 
     col = np.zeros((size, size, 4), dtype=np.float32)
-    wear = smoothstep(scuff, 0.55, 0.80) * 0.18
+    wear = smoothstep(scuff, 0.54, 0.80) * 0.22
     for c in range(3):
-        col[:, :, c] = np.clip(base[c] * (0.88 + 0.24 * fbm) + wear * (0.35 - base[c] * 0.2), 0.0, 1.0)
+        col[:, :, c] = np.clip(base[c] * (0.86 + 0.24 * fbm - 0.08 * (1.0 - crease)) + wear * (0.38 - base[c] * 0.15), 0.0, 1.0)
     col[:, :, 3] = 1.0
 
     orm = np.zeros((size, size, 4), dtype=np.float32)
-    orm[:, :, 0] = np.clip(0.85 + 0.15 * pebble, 0.0, 1.0)
-    orm[:, :, 1] = np.clip(rough + wear * 0.35 + (pebble - 0.5) * 0.12, 0.22, 0.92)
+    orm[:, :, 0] = np.clip(0.82 + 0.18 * pebble * (0.85 + 0.15 * crease), 0.4, 1.0)
+    orm[:, :, 1] = np.clip(rough + wear * 0.34 + (pebble - 0.5) * 0.12, 0.24, 0.90)
     orm[:, :, 2] = 0.0
     orm[:, :, 3] = 1.0
 
-    nrm = height_to_normal(0.6 * pebble + 0.4 * fbm, strength=1.4)
+    nrm = height_to_normal(0.55 * pebble + 0.30 * fbm + 0.15 * crease, strength=1.55)
     c_img = save_rgba_image(f"{prefix}_color", col, os.path.join(tex_dir, f"{prefix}_color.png"), "sRGB")
     o_img = save_rgba_image(f"{prefix}_orm", orm, os.path.join(tex_dir, f"{prefix}_orm.png"), "Non-Color")
     n_img = save_rgba_image(f"{prefix}_normal", nrm, os.path.join(tex_dir, f"{prefix}_normal.png"), "Non-Color")
     return c_img, o_img, n_img
 
 
-def make_brass_textures(tex_dir, prefix, base_srgb=(0.82, 0.65, 0.30), rough=0.26, size=256, seed=19):
+def make_brass_textures(tex_dir, prefix, base_srgb=(0.95, 0.78, 0.40), rough=0.19, size=256, seed=19):
+    """Real gleaming antique-gold brass (high metallic, crisp low roughness with delicate brushed patina)."""
     os.makedirs(tex_dir, exist_ok=True)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
     fbm = fbm_2d(size, size, base_scale=8, octaves=4, seed=seed)
-    brush = value_noise_2d(size, size, 32, seed=seed + 5)
+    # Fine directional brushed-metal streaks
+    brush = 0.5 + 0.5 * np.sin(yy * 96.0 * math.pi + fbm * 2.5) * 0.6 + 0.4 * (value_noise_2d(size, size, 48, seed=seed + 5) - 0.5)
     base = np.asarray(base_srgb, dtype=np.float32)
     col = np.zeros((size, size, 4), dtype=np.float32)
-    patina = (fbm - 0.5) * 0.16
+    patina = (fbm - 0.5) * 0.10 + (brush - 0.5) * 0.04
     for c in range(3):
         col[:, :, c] = np.clip(base[c] * (1.0 + patina), 0.0, 1.0)
     col[:, :, 3] = 1.0
 
     orm = np.zeros((size, size, 4), dtype=np.float32)
-    orm[:, :, 0] = 1.0
-    orm[:, :, 1] = np.clip(rough + (fbm - 0.5) * 0.14 + (brush - 0.5) * 0.06, 0.14, 0.55)
-    orm[:, :, 2] = 0.92
+    orm[:, :, 0] = np.clip(0.92 + 0.08 * fbm, 0.7, 1.0)
+    orm[:, :, 1] = np.clip(rough + (fbm - 0.5) * 0.10 + (brush - 0.5) * 0.05, 0.12, 0.34)
+    orm[:, :, 2] = 0.98
     orm[:, :, 3] = 1.0
 
-    nrm = height_to_normal(0.5 * fbm + 0.5 * brush, strength=0.45)
+    nrm = height_to_normal(0.35 * fbm + 0.65 * brush, strength=0.35)
     c_img = save_rgba_image(f"{prefix}_color", col, os.path.join(tex_dir, f"{prefix}_color.png"), "sRGB")
     o_img = save_rgba_image(f"{prefix}_orm", orm, os.path.join(tex_dir, f"{prefix}_orm.png"), "Non-Color")
     n_img = save_rgba_image(f"{prefix}_normal", nrm, os.path.join(tex_dir, f"{prefix}_normal.png"), "Non-Color")
     return c_img, o_img, n_img
 
 
-def make_hair_textures(tex_dir, prefix, base_srgb, tip_srgb, rough=0.58, size=512, seed=29):
-    """Smooth high-res directional combed hair strand color + roughness + normal map (zero pixel blocks)."""
+def make_hair_textures(tex_dir, prefix, base_srgb, tip_srgb, rough=0.64, size=512, seed=29):
+    """High-definition layered individual hair strands with root-to-tip depth, AO grooves, and silky normal relief."""
     os.makedirs(tex_dir, exist_ok=True)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
     rng = np.random.default_rng(seed)
-    # Smooth 1D multi-harmonic strand variation across U, gently flowing along V
-    wave = 0.012 * np.sin(yy * 2.0 * math.pi * 1.5) + 0.005 * np.sin(yy * 2.0 * math.pi * 3.0 + xx * 6.0)
+    wave = 0.015 * np.sin(yy * 2.0 * math.pi * 1.5) + 0.006 * np.sin(yy * 2.0 * math.pi * 3.0 + xx * 8.0)
     sx = (xx + wave) % 1.0
-    # Combine smooth cosine harmonics for silky Pixar combed hair strands
+    # Crisp multi-scale hair fibers with darker inter-strand shadow grooves!
     strands = np.zeros((size, size), dtype=np.float32)
-    for freq, amp in [(18, 0.30), (37, 0.28), (73, 0.24), (139, 0.18)]:
+    for freq, amp in [(14, 0.24), (29, 0.26), (59, 0.26), (113, 0.16), (197, 0.08)]:
         ph = float(rng.uniform(0, 2.0 * math.pi))
         strands += amp * (0.5 + 0.5 * np.sin(sx * freq * 2.0 * math.pi + ph))
-    fbm = fbm_2d(size, size, base_scale=6, octaves=3, seed=seed + 41)
+    fbm = fbm_2d(size, size, base_scale=8, octaves=3, seed=seed + 41)
 
     b0 = np.asarray(base_srgb, dtype=np.float32)
     b1 = np.asarray(tip_srgb, dtype=np.float32)
-    t_grad = smoothstep(yy, 0.05, 0.92)
+    t_grad = smoothstep(yy, 0.05, 0.90)
     col = np.zeros((size, size, 4), dtype=np.float32)
-    shade = 0.90 + 0.16 * strands + (fbm - 0.5) * 0.05
+    # Deep root darkening + crisp strand highlight-to-trough contrast!
+    root_ao = 0.80 + 0.20 * smoothstep(yy, 0.0, 0.28)
+    shade = root_ao * (0.76 + 0.34 * strands + (fbm - 0.5) * 0.08)
     for c in range(3):
         c_mix = b0[c] * (1.0 - t_grad) + b1[c] * t_grad
         col[:, :, c] = np.clip(c_mix * shade, 0.0, 1.0)
     col[:, :, 3] = 1.0
 
     orm = np.zeros((size, size, 4), dtype=np.float32)
-    orm[:, :, 0] = np.clip(0.84 + 0.16 * strands, 0.0, 1.0)
-    orm[:, :, 1] = np.clip(rough + (0.5 - strands) * 0.12, 0.38, 0.84)
+    orm[:, :, 0] = np.clip(0.68 + 0.32 * strands * root_ao, 0.45, 1.0)
+    orm[:, :, 1] = np.clip(rough + (0.5 - strands) * 0.14, 0.46, 0.86)
     orm[:, :, 2] = 0.0
     orm[:, :, 3] = 1.0
 
-    nrm = height_to_normal(0.80 * strands + 0.20 * fbm, strength=0.75)
+    nrm = height_to_normal(0.84 * strands + 0.16 * fbm, strength=1.25)
     c_img = save_rgba_image(f"{prefix}_color", col, os.path.join(tex_dir, f"{prefix}_color.png"), "sRGB")
     o_img = save_rgba_image(f"{prefix}_orm", orm, os.path.join(tex_dir, f"{prefix}_orm.png"), "Non-Color")
     n_img = save_rgba_image(f"{prefix}_normal", nrm, os.path.join(tex_dir, f"{prefix}_normal.png"), "Non-Color")

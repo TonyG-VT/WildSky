@@ -40,15 +40,15 @@ FACE_KEY_ORDER = [
 ]
 
 MOUTH_SHAPES = {
-    "shape_X": {"note": "rest: mouth closed, relaxed"},
-    "shape_A": {"key": {"compressUp": 1.0, "compressLow": 1.0, "lipsNarrow": 0.15}, "note": "M, B, P: lips pressed shut"},
-    "shape_B": {"turn": {"Jaw": ["X", 3.0]}, "key": {"upperLipUp": 0.75, "lowerLipDown": 0.90, "lipsWide": 0.30, "lipsNarrow": 0.20}, "note": "most consonants: teeth nearly together, lips parted"},
-    "shape_C": {"turn": {"Jaw": ["X", 10.0]}, "key": {"upperLipUp": 0.85, "lowerLipDown": 0.40, "lipsNarrow": 0.30}, "note": "E as in bed"},
-    "shape_D": {"turn": {"Jaw": ["X", 24.0]}, "key": {"upperLipUp": 0.95, "lowerLipDown": 0.85, "lipsNarrow": 0.65}, "note": "A as in father: wide open"},
-    "shape_E": {"turn": {"Jaw": ["X", 14.0]}, "key": {"puckerUp": 0.80, "puckerLow": 0.80, "upperLipUp": 0.45, "lowerLipDown": 0.35}, "note": "O as in go: rounded"},
-    "shape_F": {"turn": {"Jaw": ["X", 5.5]}, "key": {"puckerUp": 1.15, "puckerLow": 1.15, "upperLipUp": 0.20, "lowerLipDown": 0.15}, "note": "OO as in food: puckered"},
-    "shape_G": {"turn": {"Jaw": ["X", 3.5]}, "key": {"lowerLipIn": 1.0, "upperLipUp": 0.85, "lipsNarrow": 0.25}, "note": "F, V: upper teeth on lower lip"},
-    "shape_H": {"turn": {"Jaw": ["X", 13.0]}, "key": {"upperLipUp": 0.85, "lowerLipDown": 0.30, "lipsNarrow": 0.45, "tongueUp": 1.15}, "note": "L: tongue up behind upper teeth"},
+    "shape_X": {"note": "rest: mouth closed, warm relaxed smile"},
+    "shape_A": {"key": {"compressUp": 1.0, "compressLow": 1.0, "lipsNarrow": 0.15}, "note": "M, B, P: lips pressed cleanly shut"},
+    "shape_B": {"turn": {"Jaw": ["X", 4.5]}, "key": {"upperLipUp": 0.55, "lowerLipDown": 0.48, "lipsWide": 0.30}, "note": "most consonants: teeth nearly together, lips cleanly parted"},
+    "shape_C": {"turn": {"Jaw": ["X", 11.5]}, "key": {"upperLipUp": 0.65, "lowerLipDown": 0.38, "lipsWide": 0.42}, "note": "E as in bed"},
+    "shape_D": {"turn": {"Jaw": ["X", 21.5]}, "key": {"upperLipUp": 0.72, "lowerLipDown": 0.42, "lipsNarrow": 0.22}, "note": "A as in father: wide open connected oval"},
+    "shape_E": {"turn": {"Jaw": ["X", 14.0]}, "key": {"puckerUp": 0.95, "puckerLow": 0.95, "lipsNarrow": 0.35}, "note": "O as in go: clean rounded O"},
+    "shape_F": {"turn": {"Jaw": ["X", 4.5]}, "key": {"puckerUp": 1.20, "puckerLow": 1.20, "lipsNarrow": 0.58}, "note": "OO as in food: tight rounded pucker"},
+    "shape_G": {"turn": {"Jaw": ["X", 4.5]}, "key": {"lowerLipIn": 0.95, "upperLipUp": 0.92, "lipsNarrow": 0.15}, "note": "F, V: upper teeth resting on lower lip"},
+    "shape_H": {"turn": {"Jaw": ["X", 13.5]}, "key": {"upperLipUp": 0.68, "lowerLipDown": 0.32, "lipsNarrow": 0.18, "tongueUp": 1.15}, "note": "L: tongue tip curled up behind upper teeth"},
 }
 
 EXPRESSIONS = {
@@ -282,107 +282,119 @@ def build_all_face_keys(body, co, vfs, nb, mi, lm, rig_meta):
     K["cheekUp.L"] = d_ck
     K["cheekUp.R"] = mirrored(d_ck)
 
-    # 4. Mouth & Lip keys (14 keys) — clean upper/lower separation via face sets {47, 48, 49}!
-    lip_u_idx = np.array([i for i in range(n) if 47 in vfs[i] and 48 not in vfs[i]], dtype=np.int32)
-    lip_l_idx = np.array([i for i in range(n) if 48 in vfs[i] and 47 not in vfs[i]], dtype=np.int32)
-    lip_all_idx = np.array([i for i in range(n) if (47 in vfs[i] or 48 in vfs[i])], dtype=np.int32)
-    d_up = geodesic_dist(co, nb, lip_u_idx, limit=0.065)
-    d_lo = geodesic_dist(co, nb, lip_l_idx, limit=0.065)
+    # 4. Mouth & Lip keys (14 keys) — anchored on TRUE outer/inner lip wet rims border(44,47) & border(46,48)!
+    # Outer lips (FS 44 / FS 46) AND inner lip vestibule walls (FS 47 / FS 48 near rim) move TOGETHER as one connected flesh cushion!
+    rim_u_idx = np.array([i for i in range(n) if 44 in vfs[i] and 47 in vfs[i]], dtype=np.int32)
+    rim_l_idx = np.array([i for i in range(n) if 46 in vfs[i] and 48 in vfs[i]], dtype=np.int32)
+    cor_u_L = co[rim_u_idx[np.argmax(co[rim_u_idx, 0])]]
+    cor_l_L = co[rim_l_idx[np.argmax(co[rim_l_idx, 0])]]
+    corner_L = 0.5 * (cor_u_L + cor_l_L)
+    mouth_hw = max(0.026, float(corner_L[0]))
+    y_wet = float(min(co[rim_u_idx, 1].min(), co[rim_l_idx, 1].min()))
+
+    # Geodesic distance strictly along upper lip (FS 44 | FS 47) vs lower lip (FS 46 | FS 48) — zero bleed across mouth slit!
+    allow_u = np.array([(44 in s or 47 in s) and (49 not in s) for s in vfs], dtype=bool)
+    allow_l = np.array([(46 in s or 48 in s) and (49 not in s) for s in vfs], dtype=bool)
+    d_up = geodesic_dist(co, nb, rim_u_idx, limit=0.068, allowed=allow_u)
+    d_lo = geodesic_dist(co, nb, rim_l_idx, limit=0.068, allowed=allow_l)
     d_lip = np.minimum(d_up, d_lo)
 
-    # Smooth lip field weights (0 away from mouth, 1 right on lips; separate upper vs lower lip zones!)
-    w_mouth = (1.0 - smoothstep(d_lip, 0.008, 0.052)) * head_mask
-    # Upper vs lower lip smooth split (strictly separates upper lip from lower lip at mouth seam!)
-    is_upper = np.where(np.isfinite(d_up + d_lo), smoothstep(d_lo - d_up, -0.008, 0.008), (co[:, 2] > mouth[2]).astype(np.float64))
-    is_lower = 1.0 - is_upper
-    # Never move nose tip or eyes with mouth keys!
-    nose_keep = 1.0 - np.array([1.0 if 45 in s else 0.0 for s in vfs], dtype=np.float64) * 0.85
-    w_mouth *= smoothstep(co[:, 2], eyeL[2] - 0.015, eyeL[2] - 0.045) * nose_keep
-    w_upper = (1.0 - smoothstep(d_up, 0.006, 0.036)) * is_upper * w_mouth
-    w_lower = (1.0 - smoothstep(d_lo, 0.006, 0.040)) * is_lower * w_mouth
+    # Smoothly fade deep inside palate/throat (y > y_wet + 0.026) so gums/palate stay glued to inner mouth wall!
+    depth_fade = smoothstep(co[:, 1], y_wet + 0.036, y_wet + 0.010)
+    nose_keep = 1.0 - np.array([1.0 if 45 in s else 0.0 for s in vfs], dtype=np.float64) * 0.90
+    eye_keep = smoothstep(co[:, 2], eyeL[2] - 0.015, eyeL[2] - 0.048)
 
-    # Corner mask (peaks right at left mouth corner +mouth_hw, fades to 0 at center & away)
-    corner_L_c = np.array([mouth_hw * 0.96, mouth[1] + 0.015, mouth[2]])
-    w_cor_L = gaussian_3d(co, corner_L_c, (0.036, 0.045, 0.032)) * head_mask * smoothstep(co[:, 0], -0.004, 0.016) * nose_keep
+    w_mouth = (1.0 - smoothstep(d_lip, 0.010, 0.052)) * head_mask * depth_fade * nose_keep * eye_keep
+    # Upper-lip vs lower-lip weights (strong on outer vermilion rings 0..4 AND inner lip back-wall moving AS ONE!)
+    both_fin = np.isfinite(d_up) & np.isfinite(d_lo)
+    diff_ul = np.where(both_fin, np.nan_to_num(d_lo, posinf=1.0) - np.nan_to_num(d_up, posinf=1.0), 0.0)
+    is_upper = np.where(both_fin, smoothstep(diff_ul, -0.005, 0.006), np.isfinite(d_up).astype(np.float64))
+    is_lower = np.where(both_fin, smoothstep(-diff_ul, -0.005, 0.006), np.isfinite(d_lo).astype(np.float64))
+    w_upper = (1.0 - smoothstep(d_up, 0.008, 0.034)) * is_upper * head_mask * depth_fade * nose_keep * eye_keep
+    w_lower = (1.0 - smoothstep(d_lo, 0.008, 0.038)) * is_lower * head_mask * depth_fade * nose_keep * eye_keep
 
-    # smile.L / .R: lifts corner UP, pulls OUT (+X) and BACK (+Y) around teeth arch!
+    # True mouth corner mask peaking RIGHT on corner_L (x = +mouth_hw, y = corner_L[1])!
+    w_cor_L = gaussian_3d(co, corner_L, (0.028, 0.036, 0.026)) * head_mask * depth_fade * smoothstep(co[:, 0], 0.002, 0.016) * nose_keep
+
+    # smile.L / .R: lifts corner UP, pulls OUT (+X) and BACK (+Y) smoothly wrapping around dental arch!
     d_sm = np.zeros((n, 3))
-    d_sm[:, 0] = 9.5 * MM * w_cor_L
-    d_sm[:, 1] = 10.5 * MM * w_cor_L
-    d_sm[:, 2] = 10.5 * MM * w_cor_L
+    d_sm[:, 0] = 8.5 * MM * w_cor_L
+    d_sm[:, 1] = 8.5 * MM * w_cor_L
+    d_sm[:, 2] = 9.5 * MM * w_cor_L
     K["smile.L"] = d_sm
     K["smile.R"] = mirrored(d_sm)
 
-    # frown.L / .R: pulls corner DOWN and slightly inward/forward
+    # frown.L / .R: pulls corner DOWN and subtly inward
     d_fr = np.zeros((n, 3))
-    d_fr[:, 0] = -3.0 * MM * w_cor_L
-    d_fr[:, 1] = -2.0 * MM * w_cor_L
-    d_fr[:, 2] = -9.5 * MM * w_cor_L
+    d_fr[:, 0] = -2.5 * MM * w_cor_L
+    d_fr[:, 1] = -1.5 * MM * w_cor_L
+    d_fr[:, 2] = -8.5 * MM * w_cor_L
     K["frown.L"] = d_fr
     K["frown.R"] = mirrored(d_fr)
 
-    # lipsWide / lipsNarrow (horizontal mouth stretch & squeeze!)
-    x_sign = np.tanh(co[:, 0] / max(0.012, mouth_hw * 0.35))
-    x_scale = np.abs(co[:, 0]) / max(0.025, mouth_hw)
-    w_lat = w_mouth * np.clip(x_scale, 0.0, 1.3)
+    # lipsWide / lipsNarrow: clean horizontal stretch & squeeze of BOTH mouth corners!
+    x_sign = np.tanh(co[:, 0] / max(0.010, mouth_hw * 0.38))
+    x_scale = np.abs(co[:, 0]) / max(0.022, mouth_hw)
+    w_lat = w_mouth * np.clip(x_scale, 0.0, 1.25)
     d_wide = np.zeros((n, 3))
-    d_wide[:, 0] = 9.5 * MM * x_sign * w_lat
-    d_wide[:, 1] = 5.0 * MM * w_lat
+    d_wide[:, 0] = 9.0 * MM * x_sign * w_lat
+    d_wide[:, 1] = 5.5 * MM * w_lat  # wraps BACK around teeth curvature as mouth widens!
     K["lipsWide"] = d_wide
 
     d_nar = np.zeros((n, 3))
-    d_nar[:, 0] = -9.0 * MM * x_sign * w_lat
-    d_nar[:, 1] = -3.5 * MM * w_lat
+    d_nar[:, 0] = -8.5 * MM * x_sign * w_lat
+    d_nar[:, 1] = -4.5 * MM * w_lat  # moves gently forward over teeth as corners draw in!
     K["lipsNarrow"] = d_nar
 
-    # puckerUp / puckerLow: narrow horizontally & push forward into crisp O / OO round funnel!
-    center_w = np.exp(-0.5 * (co[:, 0] / max(0.024, mouth_hw * 0.72)) ** 2)
+    # puckerUp / puckerLow: narrow corners inward AND project fleshy lip funnel forward over teeth into a true round O / OO!
+    center_w = np.exp(-0.5 * (co[:, 0] / max(0.020, mouth_hw * 0.68)) ** 2)
+    corner_in = np.clip(x_scale, 0.0, 1.2)
     d_pu = np.zeros((n, 3))
-    d_pu[:, 0] = -10.5 * MM * x_sign * w_upper * np.clip(x_scale, 0.0, 1.2)
-    d_pu[:, 1] = -10.0 * MM * w_upper * (0.45 + 0.55 * center_w)
-    d_pu[:, 2] = 2.0 * MM * w_upper * center_w
+    d_pu[:, 0] = -11.0 * MM * x_sign * w_upper * corner_in
+    d_pu[:, 1] = -10.5 * MM * w_upper * (0.45 + 0.55 * center_w)
+    d_pu[:, 2] = 2.6 * MM * w_upper * center_w
     K["puckerUp"] = d_pu
 
     d_pl = np.zeros((n, 3))
-    d_pl[:, 0] = -10.5 * MM * x_sign * w_lower * np.clip(x_scale, 0.0, 1.2)
-    d_pl[:, 1] = -10.0 * MM * w_lower * (0.45 + 0.55 * center_w)
-    d_pl[:, 2] = -2.0 * MM * w_lower * center_w
+    d_pl[:, 0] = -11.0 * MM * x_sign * w_lower * corner_in
+    d_pl[:, 1] = -10.5 * MM * w_lower * (0.45 + 0.55 * center_w)
+    d_pl[:, 2] = -2.6 * MM * w_lower * center_w
     K["puckerLow"] = d_pl
 
-    # compressUp / compressLow: press lips cleanly SHUT & slightly rolled inward for M/B/P (shape_A)!
+    # compressUp / compressLow: press lips cleanly SHUT & slightly rolled together for M/B/P (shape_A)!
     d_cu = np.zeros((n, 3))
-    d_cu[:, 2] = -4.2 * MM * w_upper * (0.35 + 0.65 * center_w)
-    d_cu[:, 1] = 3.2 * MM * w_upper * center_w
+    d_cu[:, 2] = -3.8 * MM * w_upper * (0.35 + 0.65 * center_w)
+    d_cu[:, 1] = 2.4 * MM * w_upper * center_w
     K["compressUp"] = d_cu
 
     d_cl = np.zeros((n, 3))
-    d_cl[:, 2] = 4.2 * MM * w_lower * (0.35 + 0.65 * center_w)
-    d_cl[:, 1] = 3.2 * MM * w_lower * center_w
+    d_cl[:, 2] = 3.8 * MM * w_lower * (0.35 + 0.65 * center_w)
+    d_cl[:, 1] = 2.4 * MM * w_lower * center_w
     K["compressLow"] = d_cl
 
-    # upperLipUp: lifts upper lip clearly to show upper teeth!
+    # upperLipUp: lifts shaped upper lip cleanly & smoothly UP over upper teeth (never flipping inside out!)
     d_uu = np.zeros((n, 3))
-    d_uu[:, 2] = 7.8 * MM * w_upper * (0.30 + 0.70 * center_w)
-    d_uu[:, 1] = -2.2 * MM * w_upper * center_w
+    d_uu[:, 2] = 8.8 * MM * w_upper * (0.30 + 0.70 * center_w)
+    d_uu[:, 1] = -2.6 * MM * w_upper * center_w
     K["upperLipUp"] = d_uu
 
-    # lowerLipDown: drops lower lip cleanly to show lower teeth!
+    # lowerLipDown: lowers lower lip cleanly DOWN & gently forward over lower teeth!
     d_ld = np.zeros((n, 3))
-    d_ld[:, 2] = -8.2 * MM * w_lower * (0.30 + 0.70 * center_w)
-    d_ld[:, 1] = -2.5 * MM * w_lower * center_w
+    d_ld[:, 2] = -7.2 * MM * w_lower * (0.28 + 0.72 * center_w)
+    d_ld[:, 1] = -2.6 * MM * w_lower * center_w
     K["lowerLipDown"] = d_ld
 
-    # lowerLipIn: rolls lower lip back/up under upper teeth for F/V (shape_G)!
+    # lowerLipIn: rolls lower lip smoothly back & slightly up right under the upper incisors for F/V (shape_G)!
     d_li = np.zeros((n, 3))
-    d_li[:, 1] = 8.5 * MM * w_lower * (0.35 + 0.65 * center_w)
-    d_li[:, 2] = 3.5 * MM * w_lower * center_w
+    d_li[:, 1] = 6.8 * MM * w_lower * (0.30 + 0.70 * center_w)
+    d_li[:, 2] = 2.8 * MM * w_lower * center_w
     K["lowerLipIn"] = d_li
 
     # chinUp: raises chin & lower lip softly (thoughtful / sad / determined)
     chin_w = gaussian_3d(co, (0.0, chin[1] - 0.005, chin[2] + 0.018), (0.042, 0.045, 0.032)) * head_mask * (~inside_mask)
     d_ch = np.zeros((n, 3))
-    d_ch[:, 2] = 7.5 * MM * chin_w
-    d_ch[:, 1] = -1.8 * MM * chin_w
+    d_ch[:, 2] = 7.0 * MM * chin_w
+    d_ch[:, 1] = -1.6 * MM * chin_w
     K["chinUp"] = d_ch
 
     # Enforce exact symmetry on every symmetric pair and single center key!
@@ -521,19 +533,20 @@ def render_face_contact_sheet(char_id, arm_obj, body, mouth, extra_objs, lm, out
     mouth_z = float(lm["mouth_center"][2])
     mid_z = 0.5 * (eye_z + mouth_z) + 0.015
 
+    # Render ALL 9 Rhubarb mouth shapes (X, A, B, C, D, E, F, G, H) + blink/gaze/smile in a 4x3 close-up mouth+face sheet!
     panels = [
-        ("rest", {}, 0.0, 0.0, 0.0),
+        ("rest_X", {}, 0.0, 0.0, 0.0),
         ("blink_0.5", {}, 0.5, 0.0, 0.0),
         ("blink_1.0", {}, 1.0, 0.0, 0.0),
-        ("look_L_up", {}, 0.0, -18.0, 12.0),
-        ("shape_A", MOUTH_SHAPES["shape_A"], 0.0, 0.0, 0.0),
-        ("shape_D", MOUTH_SHAPES["shape_D"], 0.0, 0.0, 0.0),
-        ("shape_E", MOUTH_SHAPES["shape_E"], 0.0, 0.0, 0.0),
-        ("shape_F", MOUTH_SHAPES["shape_F"], 0.0, 0.0, 0.0),
-        ("shape_G", MOUTH_SHAPES["shape_G"], 0.0, 0.0, 0.0),
-        ("expr_smile", EXPRESSIONS["expr_smile"], 0.0, 0.0, 0.0),
-        ("expr_surprised", EXPRESSIONS["expr_surprised"], 0.0, 0.0, 0.0),
-        ("expr_worried", EXPRESSIONS["expr_worried"], 0.0, 0.0, 0.0),
+        ("shape_A_MBP", MOUTH_SHAPES["shape_A"], 0.0, 0.0, 0.0),
+        ("shape_B_cons", MOUTH_SHAPES["shape_B"], 0.0, 0.0, 0.0),
+        ("shape_C_E", MOUTH_SHAPES["shape_C"], 0.0, 0.0, 0.0),
+        ("shape_D_A", MOUTH_SHAPES["shape_D"], 0.0, 0.0, 0.0),
+        ("shape_E_O", MOUTH_SHAPES["shape_E"], 0.0, 0.0, 0.0),
+        ("shape_F_OO", MOUTH_SHAPES["shape_F"], 0.0, 0.0, 0.0),
+        ("shape_G_FV", MOUTH_SHAPES["shape_G"], 0.0, 0.0, 0.0),
+        ("shape_H_L", MOUTH_SHAPES["shape_H"], 0.0, 0.0, 0.0),
+        ("expr_smile", EXPRESSIONS["expr_smile"], 0.0, -10.0, 5.0),
     ]
 
     W, H = 400, 400
@@ -597,14 +610,15 @@ def build_character_face(char_id):
     beard = bpy.data.objects.get("orin_beard")
     if beard is not None:
         beard_keys = ["smile.L", "smile.R", "frown.L", "frown.R", "lipsWide", "lipsNarrow", "puckerLow", "compressLow", "lowerLipDown", "lowerLipIn", "chinUp"]
-        transfer_face_keys_to_hair(co, K, beard, beard_keys, k=8, scale=0.85)
+        transfer_face_keys_to_hair(co, K, beard, beard_keys, k=8, scale=0.90)
         extra_objs.append(beard)
 
-    moustache = bpy.data.objects.get("plum_moustache")
-    if moustache is not None:
-        ms_keys = ["smile.L", "smile.R", "frown.L", "frown.R", "lipsWide", "lipsNarrow", "puckerUp", "compressUp", "upperLipUp"]
-        transfer_face_keys_to_hair(co, K, moustache, ms_keys, k=8, scale=0.95)
-        extra_objs.append(moustache)
+    for ms_name in ("orin_moustache", "plum_moustache"):
+        moustache = bpy.data.objects.get(ms_name)
+        if moustache is not None:
+            ms_keys = ["smile.L", "smile.R", "frown.L", "frown.R", "lipsWide", "lipsNarrow", "puckerUp", "compressUp", "upperLipUp"]
+            transfer_face_keys_to_hair(co, K, moustache, ms_keys, k=8, scale=0.95)
+            extra_objs.append(moustache)
 
     # Verify eyelid-over-eyeball clearance at 0.0, 0.5, 1.0!
     clear_rep = verify_eyelid_clearance(body, eyes, lm)

@@ -123,13 +123,13 @@
         "rest": [
           0.10584,
           0.0,
-          0.11278
+          0.11279
         ],
         "joint": "L_ToeBase",
         "joint_rest": [
           0.10584,
           0.024,
-          0.11278
+          0.11279
         ]
       },
       "toe": {
@@ -163,13 +163,13 @@
         "rest": [
           -0.10584,
           0.0,
-          0.11278
+          0.11279
         ],
         "joint": "R_ToeBase",
         "joint_rest": [
           -0.10584,
           0.024,
-          0.11278
+          0.11279
         ]
       },
       "toe": {
@@ -237,8 +237,8 @@
     "bone": "Jaw",
     "hinge_rest": [
       0.0,
-      1.46746,
-      0.06416
+      1.46751,
+      0.0662
     ],
     "opens": "a positive turn about its local +X opens the mouth"
   },
@@ -316,6 +316,22 @@
           "orin_hair_mat": "hair"
         }
       },
+      "orin_moustache": {
+        "morph_targets": [
+          "smile.L",
+          "smile.R",
+          "frown.L",
+          "frown.R",
+          "lipsWide",
+          "lipsNarrow",
+          "puckerUp",
+          "compressUp",
+          "upperLipUp"
+        ],
+        "materials": {
+          "orin_hair_mat": "hair"
+        }
+      },
       "orin_beard": {
         "morph_targets": [
           "smile.L",
@@ -343,18 +359,18 @@
       "centre_rest": {
         "L": [
           0.04492,
-          1.49425,
-          0.10531
+          1.4943,
+          0.10728
         ],
         "R": [
           -0.04492,
-          1.49425,
-          0.10531
+          1.4943,
+          0.10728
         ]
       },
       "rest_out_deg": 0.0,
       "ball_radius_m": 0.04081,
-      "cornea_apex_m": 0.04334,
+      "cornea_apex_m": 0.04335,
       "iris_radius_m": 0.01959,
       "pupil_radius_m": 0.0094,
       "range_deg": {
@@ -501,7 +517,7 @@
     },
     "mouth_shapes": {
       "shape_X": {
-        "note": "rest: mouth closed, relaxed"
+        "note": "rest: mouth closed, warm relaxed smile"
       },
       "shape_A": {
         "key": {
@@ -509,34 +525,33 @@
           "compressLow": 1.0,
           "lipsNarrow": 0.15
         },
-        "note": "M, B, P: lips pressed shut"
+        "note": "M, B, P: lips pressed cleanly shut"
       },
       "shape_B": {
         "turn": {
           "Jaw": [
             "X",
-            3.0
+            4.5
           ]
         },
         "key": {
-          "upperLipUp": 0.75,
-          "lowerLipDown": 0.9,
-          "lipsWide": 0.3,
-          "lipsNarrow": 0.2
+          "upperLipUp": 0.55,
+          "lowerLipDown": 0.48,
+          "lipsWide": 0.3
         },
-        "note": "most consonants: teeth nearly together, lips parted"
+        "note": "most consonants: teeth nearly together, lips cleanly parted"
       },
       "shape_C": {
         "turn": {
           "Jaw": [
             "X",
-            10.0
+            11.5
           ]
         },
         "key": {
-          "upperLipUp": 0.85,
-          "lowerLipDown": 0.4,
-          "lipsNarrow": 0.3
+          "upperLipUp": 0.65,
+          "lowerLipDown": 0.38,
+          "lipsWide": 0.42
         },
         "note": "E as in bed"
       },
@@ -544,15 +559,15 @@
         "turn": {
           "Jaw": [
             "X",
-            24.0
+            21.5
           ]
         },
         "key": {
-          "upperLipUp": 0.95,
-          "lowerLipDown": 0.85,
-          "lipsNarrow": 0.65
+          "upperLipUp": 0.72,
+          "lowerLipDown": 0.42,
+          "lipsNarrow": 0.22
         },
-        "note": "A as in father: wide open"
+        "note": "A as in father: wide open connected oval"
       },
       "shape_E": {
         "turn": {
@@ -562,56 +577,54 @@
           ]
         },
         "key": {
-          "puckerUp": 0.8,
-          "puckerLow": 0.8,
-          "upperLipUp": 0.45,
-          "lowerLipDown": 0.35
+          "puckerUp": 0.95,
+          "puckerLow": 0.95,
+          "lipsNarrow": 0.35
         },
-        "note": "O as in go: rounded"
+        "note": "O as in go: clean rounded O"
       },
       "shape_F": {
         "turn": {
           "Jaw": [
             "X",
-            5.5
+            4.5
           ]
         },
         "key": {
-          "puckerUp": 1.15,
-          "puckerLow": 1.15,
-          "upperLipUp": 0.2,
-          "lowerLipDown": 0.15
+          "puckerUp": 1.2,
+          "puckerLow": 1.2,
+          "lipsNarrow": 0.58
         },
-        "note": "OO as in food: puckered"
+        "note": "OO as in food: tight rounded pucker"
       },
       "shape_G": {
         "turn": {
           "Jaw": [
             "X",
-            3.5
+            4.5
           ]
         },
         "key": {
-          "lowerLipIn": 1.0,
-          "upperLipUp": 0.85,
-          "lipsNarrow": 0.25
+          "lowerLipIn": 0.95,
+          "upperLipUp": 0.92,
+          "lipsNarrow": 0.15
         },
-        "note": "F, V: upper teeth on lower lip"
+        "note": "F, V: upper teeth resting on lower lip"
       },
       "shape_H": {
         "turn": {
           "Jaw": [
             "X",
-            13.0
+            13.5
           ]
         },
         "key": {
-          "upperLipUp": 0.85,
-          "lowerLipDown": 0.3,
-          "lipsNarrow": 0.45,
+          "upperLipUp": 0.68,
+          "lowerLipDown": 0.32,
+          "lipsNarrow": 0.18,
           "tongueUp": 1.15
         },
-        "note": "L: tongue up behind upper teeth"
+        "note": "L: tongue tip curled up behind upper teeth"
       }
     },
     "expressions": {
@@ -777,27 +790,27 @@
         "orin_body": {
           "rest_box": {
             "min": [
-              -0.31939,
+              -0.28389,
               0.02466,
-              -0.10378
+              -0.10181
             ],
             "max": [
-              0.31939,
-              1.68549,
-              0.21847
+              0.28389,
+              1.68554,
+              0.22139
             ]
           },
           "targets": 34,
           "box_covering_every_dial": {
             "min": [
-              -0.33939,
+              -0.30389,
               0.00466,
-              -0.12378
+              -0.12181
             ],
             "max": [
-              0.33939,
-              1.70549,
-              0.23847
+              0.30389,
+              1.70554,
+              0.24139
             ]
           }
         },
@@ -805,13 +818,13 @@
           "rest_box": {
             "min": [
               -0.08567,
-              1.45351,
-              0.06832
+              1.45355,
+              0.0703
             ],
             "max": [
               0.08567,
-              1.535,
-              0.14865
+              1.53505,
+              0.15063
             ]
           },
           "targets": 0
@@ -819,14 +832,14 @@
         "orin_mouth": {
           "rest_box": {
             "min": [
-              -0.03377,
-              1.3803,
-              0.09119
+              -0.04115,
+              1.36046,
+              0.11455
             ],
             "max": [
-              0.03377,
-              1.42178,
-              0.14608
+              0.04115,
+              1.42719,
+              0.17825
             ]
           },
           "targets": 2
@@ -834,14 +847,14 @@
         "pad_m": 0.02,
         "rest_pose_custom_box": {
           "min": [
-            -0.33939,
+            -0.30389,
             0.00466,
-            -0.12378
+            -0.12181
           ],
           "max": [
-            0.33939,
-            1.70549,
-            0.23847
+            0.30389,
+            1.70554,
+            0.24139
           ]
         }
       }

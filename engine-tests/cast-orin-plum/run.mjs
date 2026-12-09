@@ -30,9 +30,15 @@ const ENV_HDR = path.join(ROOT, 'library/aw-env-sky/day-sky-256.hdr');
 
 function parseArgs() {
     const a = process.argv.slice(2);
-    const out = { outDir: '/Users/tony.guillaro/ai-runs/aetherwild-demo/run/cast-orin-plum/engine-out', only: null };
+    const out = {
+        outDir: '/Users/tony.guillaro/ai-runs/aetherwild-demo/run/cast-orin-plum/engine-out',
+        fix1Dir: '/Users/tony.guillaro/ai-runs/aetherwild-demo/look/cast-3d/for-user/cast-orin-plum/fix1',
+        beforeDir: '/Users/tony.guillaro/ai-runs/aetherwild-demo/run/cast-orin-plum/before_v1',
+        only: null,
+    };
     for (let i = 0; i < a.length; i++) {
         if (a[i] === '--out') out.outDir = path.resolve(a[++i]);
+        else if (a[i] === '--fix1-dir') out.fix1Dir = path.resolve(a[++i]);
         else if (a[i] === '--only') out.only = a[++i];
     }
     return out;
@@ -94,37 +100,54 @@ canvas{display:block;width:100%;height:100%}
     const outside = [];
 
     try {
-        const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-        await context.route('**/*', async (route) => {
-            const url = new URL(route.request().url());
-            if (url.origin !== ORIGIN) {
-                outside.push(url.href);
-                return route.abort();
-            }
-            if (url.pathname === '/' || url.pathname === '/index.html') {
-                return route.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
-            }
-            if (memFiles[url.pathname]) {
-                return route.fulfill({ contentType: memFiles[url.pathname][1], body: memFiles[url.pathname][0] });
-            }
-            if (staticFiles[url.pathname]) {
-                const [fp, ct] = staticFiles[url.pathname];
-                if (fs.existsSync(fp)) return route.fulfill({ contentType: ct, body: fs.readFileSync(fp) });
-            }
-            if (url.pathname.startsWith('/engine/')) {
-                const fp = path.join(engineBuild, url.pathname.slice('/engine/'.length));
-                if (fp.startsWith(engineBuild + path.sep) && fs.existsSync(fp)) {
-                    return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(fp) });
+        const openPage = async (vw, vh) => {
+            const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
+            await ctx.route('**/*', async (route) => {
+                const url = new URL(route.request().url());
+                if (url.origin !== ORIGIN) {
+                    outside.push(url.href);
+                    return route.abort();
                 }
-            }
-            return route.fulfill({ status: 404, body: 'not found' });
-        });
+                if (url.pathname === '/' || url.pathname === '/index.html') {
+                    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+                }
+                if (memFiles[url.pathname]) {
+                    return route.fulfill({ contentType: memFiles[url.pathname][1], body: memFiles[url.pathname][0] });
+                }
+                if (staticFiles[url.pathname]) {
+                    const [fp, ct] = staticFiles[url.pathname];
+                    if (fs.existsSync(fp)) return route.fulfill({ contentType: ct, body: fs.readFileSync(fp) });
+                }
+                if (url.pathname.startsWith('/engine/')) {
+                    const fp = path.join(engineBuild, url.pathname.slice('/engine/'.length));
+                    if (fp.startsWith(engineBuild + path.sep) && fs.existsSync(fp)) {
+                        return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: fs.readFileSync(fp) });
+                    }
+                }
+                return route.fulfill({ status: 404, body: 'not found' });
+            });
+            const pg = await ctx.newPage();
+            pg.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+            pg.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+            await pg.goto(`${ORIGIN}/`);
+            await pg.waitForFunction(() => window.__cast && (window.__cast.ready || window.__cast.failed), null, { timeout: 120000 });
+            const pgShoot = async (fp) => {
+                await pg.evaluate(() => window.__cast.frame());
+                await pg.evaluate(() => window.__cast.frame());
+                await pg.screenshot({ path: fp, type: 'png' });
+            };
+            const pgEyeMid = async (id) => pg.evaluate((cid) => {
+                const l = window.__cast.whereJoint(cid, 'L_Eye');
+                const r = window.__cast.whereJoint(cid, 'R_Eye');
+                return [(l[0] + r[0]) * 0.5, (l[1] + r[1]) * 0.5, (l[2] + r[2]) * 0.5];
+            }, id);
+            return { ctx, pg, shoot: pgShoot, getEyeMid: pgEyeMid };
+        };
 
-        const page = await context.newPage();
-        page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
-        page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-        await page.goto(`${ORIGIN}/`);
-        await page.waitForFunction(() => window.__cast && (window.__cast.ready || window.__cast.failed), null, { timeout: 120000 });
+        const main = await openPage(W, H);
+        const page = main.pg;
+        const shoot = main.shoot;
+        const getEyeMid = main.getEyeMid;
 
         const info = await page.evaluate(() => ({
             failed: window.__cast.failed,
@@ -139,12 +162,6 @@ canvas{display:block;width:100%;height:100%}
         if (info.failed) throw new Error(`Page failed: ${info.failed}`);
         if (!info.webgpu) throw new Error(`Expected WebGPU, got ${info.deviceType}`);
         console.log('WebGPU Ready:', JSON.stringify({ engine: info.engine, device: info.deviceType, orin: info.orinBounds, plum: info.plumBounds }));
-
-        const shoot = async (fp) => {
-            await page.evaluate(() => window.__cast.frame());
-            await page.evaluate(() => window.__cast.frame());
-            await page.screenshot({ path: fp, type: 'png' });
-        };
 
         // -----------------------------------------------------------------
         // 1. STILLS & CRITIC COMPARISON BOARDS (1920x1080)
@@ -168,8 +185,11 @@ canvas{display:block;width:100%;height:100%}
 
             await page.evaluate(() => {
                 window.__cast.poseActor('orin', 'idle', 0.5, { expression: 'expr_smile', expressionWeight: 0.65, eyeYawDeg: -6, eyePitchDeg: 3 });
-                window.__cast.setCamera({ eye: [0.09, 1.50, 1.12], target: [0.0, 1.48, 0.02], fovDeg: 28 });
             });
+            const emOrinFace = await getEyeMid('orin');
+            await page.evaluate((em) => {
+                window.__cast.setCamera({ eye: [em[0] + 0.08, em[1] - 0.01, em[2] + 1.05], target: [em[0], em[1] - 0.03, em[2] + 0.02], fovDeg: 28 });
+            }, emOrinFace);
             const orinFaceP = path.join(work, 'orin_face.png');
             await shoot(orinFaceP);
 
@@ -194,8 +214,11 @@ canvas{display:block;width:100%;height:100%}
 
             await page.evaluate(() => {
                 window.__cast.poseActor('plum', 'idle', 0.5, { expression: 'expr_smile', expressionWeight: 0.70, eyeYawDeg: 6, eyePitchDeg: 2 });
-                window.__cast.setCamera({ eye: [-0.09, 1.36, 1.14], target: [0.0, 1.34, 0.02], fovDeg: 28 });
             });
+            const emPlumFace = await getEyeMid('plum');
+            await page.evaluate((em) => {
+                window.__cast.setCamera({ eye: [em[0] - 0.08, em[1] - 0.01, em[2] + 1.08], target: [em[0], em[1] - 0.02, em[2] + 0.02], fovDeg: 28 });
+            }, emPlumFace);
             const plumFaceP = path.join(work, 'plum_face.png');
             await shoot(plumFaceP);
 
@@ -221,8 +244,11 @@ canvas{display:block;width:100%;height:100%}
                 window.__cast.showOnly(['orin'], false);
                 window.__cast.placeActor('orin', 0, 0, 0, 0);
                 window.__cast.poseActor('orin', 'idle', 0.2, { expression: 'expr_smile', expressionWeight: 0.4, eyeYawDeg: -14, eyePitchDeg: 6 });
-                window.__cast.setCamera({ eye: [0.06, 1.52, 0.65], target: [0.0, 1.50, 0.05], fovDeg: 26 });
             });
+            const emOrinEye = await getEyeMid('orin');
+            await page.evaluate((em) => {
+                window.__cast.setCamera({ eye: [em[0] + 0.05, em[1] + 0.01, em[2] + 0.62], target: [em[0], em[1] - 0.01, em[2] + 0.04], fovDeg: 26 });
+            }, emOrinEye);
             panels.push(path.join(work, 'det_orin_eyes.png'));
             await shoot(panels[panels.length - 1]);
 
@@ -234,13 +260,16 @@ canvas{display:block;width:100%;height:100%}
             panels.push(path.join(work, 'det_orin_hand.png'));
             await shoot(panels[panels.length - 1]);
 
-            // Plum real 3D hazel eyes + mid-blink
+            // Plum real 3D hazel eyes + gaze
             await page.evaluate(() => {
                 window.__cast.showOnly(['plum'], false);
                 window.__cast.placeActor('plum', 0, 0, 0, 0);
                 window.__cast.poseActor('plum', 'idle', 0.2, { expression: 'expr_surprised', expressionWeight: 0.55, eyeYawDeg: 10, eyePitchDeg: 5 });
-                window.__cast.setCamera({ eye: [-0.06, 1.37, 0.68], target: [0.0, 1.34, 0.05], fovDeg: 26 });
             });
+            const emPlumEye = await getEyeMid('plum');
+            await page.evaluate((em) => {
+                window.__cast.setCamera({ eye: [em[0] - 0.05, em[1] + 0.01, em[2] + 0.65], target: [em[0], em[1] - 0.01, em[2] + 0.04], fovDeg: 26 });
+            }, emPlumEye);
             panels.push(path.join(work, 'det_plum_eyes.png'));
             await shoot(panels[panels.length - 1]);
 
@@ -254,6 +283,145 @@ canvas{display:block;width:100%;height:100%}
 
             await compose2x2(panels, path.join(outDir, 'hands-and-eyes-closeup.png'));
             console.log('Saved:', path.join(outDir, 'hands-and-eyes-closeup.png'));
+        }
+
+        // -----------------------------------------------------------------
+        // 1B. FIX1 BEFORE-BESIDE-AFTER & TALKING MOUTH CLOSE-UP BOARDS (<= 1280 px wide!)
+        // -----------------------------------------------------------------
+        if ((!opts.only || opts.only === 'fix1') && fs.existsSync(opts.beforeDir)) {
+            fs.mkdirSync(opts.fix1Dir, { recursive: true });
+            // Open a dedicated native 1280x1280 WebGPU context so framing matches before_v1 1:1 with ZERO resize artifact!
+            const sq = await openPage(1280, 1280);
+            try {
+                for (const cfg of [
+                    {
+                        id: 'orin', label: 'Orin', ref: REF_ORIN,
+                        bodyCam: { eye: [0.0, 0.90, 3.35], target: [0.0, 0.86, 0.0], fovDeg: 32 },
+                        refFaceCrop: { topFrac: 0.02, hFrac: 0.30 },
+                        mouthDropY: 0.088, faceDropY: 0.028, faceDist: 0.68, mouthDist: 0.44, sideSign: 1,
+                        smileW: 0.40,
+                    },
+                    {
+                        id: 'plum', label: 'Plum', ref: REF_PLUM,
+                        bodyCam: { eye: [0.0, 0.84, 3.25], target: [0.0, 0.79, 0.0], fovDeg: 32 },
+                        refFaceCrop: { topFrac: 0.01, hFrac: 0.31 },
+                        mouthDropY: 0.082, faceDropY: 0.020, faceDist: 0.72, mouthDist: 0.45, sideSign: -1,
+                        smileW: 0.45,
+                    },
+                ]) {
+                    // Full body (natural idle stance!)
+                    await sq.pg.evaluate(([id, cam, sw]) => {
+                        window.__cast.showOnly([id], false);
+                        window.__cast.placeActor(id, 0, 0, 0, 0);
+                        window.__cast.poseActor(id, 'idle', 0.5, { expression: 'expr_smile', expressionWeight: sw });
+                        window.__cast.setCamera(cam);
+                    }, [cfg.id, cfg.bodyCam, cfg.smileW]);
+                    const bodyAfter = path.join(work, `${cfg.id}_body_after.png`);
+                    await sq.shoot(bodyAfter);
+
+                    // Face close-up dynamically centered on true eye midpoint!
+                    await sq.pg.evaluate(([id, sw]) => {
+                        window.__cast.poseActor(id, 'idle', 0.5, { expression: 'expr_smile', expressionWeight: sw });
+                    }, [cfg.id, cfg.smileW]);
+                    const em = await sq.getEyeMid(cfg.id);
+                    await sq.pg.evaluate(([em2, cfg2]) => {
+                        window.__cast.setCamera({
+                            eye: [em2[0] + cfg2.sideSign * 0.05, em2[1] - cfg2.faceDropY + 0.01, em2[2] + cfg2.faceDist],
+                            target: [em2[0], em2[1] - cfg2.faceDropY, em2[2] + 0.02],
+                            fovDeg: 30,
+                        });
+                    }, [em, cfg]);
+                    const faceAfter = path.join(work, `${cfg.id}_face_after.png`);
+                    await sq.shoot(faceAfter);
+
+                    // Extreme close-up of talking mouth shapes (driven through live FaceDriver!)
+                    const mouthShots = {};
+                    const shapeSpecs = [
+                        { key: 'X', inp: { expression: 'expr_smile', expressionWeight: 0.45 } },
+                        { key: 'A', inp: { cues: [{ start: 0, end: 1, value: 'A' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.25 } },
+                        { key: 'D', inp: { cues: [{ start: 0, end: 1, value: 'D' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.25 } },
+                        { key: 'E', inp: { cues: [{ start: 0, end: 1, value: 'E' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.20 } },
+                        { key: 'G', inp: { cues: [{ start: 0, end: 1, value: 'G' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.20 } },
+                        { key: 'C', inp: { cues: [{ start: 0, end: 1, value: 'C' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.25 } },
+                        { key: 'F', inp: { cues: [{ start: 0, end: 1, value: 'F' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.20 } },
+                        { key: 'H', inp: { cues: [{ start: 0, end: 1, value: 'H' }], audioTime: 0.5, expression: 'expr_smile', expressionWeight: 0.20 } },
+                    ];
+                    await sq.pg.evaluate(([em2, cfg2]) => {
+                        window.__cast.setCamera({
+                            eye: [em2[0] + cfg2.sideSign * 0.04, em2[1] - cfg2.mouthDropY + 0.005, em2[2] + cfg2.mouthDist],
+                            target: [em2[0], em2[1] - cfg2.mouthDropY, em2[2] + 0.05],
+                            fovDeg: 26,
+                        });
+                    }, [em, cfg]);
+                    for (const sp of shapeSpecs) {
+                        await sq.pg.evaluate(([id, inp]) => {
+                            window.__cast.poseActor(id, 'idle', 0.5, inp);
+                        }, [cfg.id, sp.inp]);
+                        const fp = path.join(work, `${cfg.id}_mouth_${sp.key}_after.png`);
+                        await sq.shoot(fp);
+                        mouthShots[sp.key] = fp;
+                    }
+
+                    // Compose labeled <=1280px boards in fix1Dir!
+                    // 1) Full body: Drawing | First build | Fixed build (1260 x 680)
+                    await composeLabeledGrid(
+                        [
+                            { src: cfg.ref, label: `${cfg.label}: Drawing`, fit: 'contain', bg: { r: 222, g: 220, b: 217, alpha: 1 } },
+                            { src: path.join(opts.beforeDir, `${cfg.id}_body_before.png`), label: 'First build', cropFracW: 0.68 },
+                            { src: bodyAfter, label: 'Fixed build', cropFracW: 0.68 },
+                        ],
+                        3, 1, 420, 640,
+                        path.join(opts.fix1Dir, `${cfg.id}-body-before-after.png`)
+                    );
+
+                    // 2) Face close-up: Drawing (head crop) | First build | Fixed build (1260 x 460)
+                    const refMeta = await sharp(cfg.ref).metadata();
+                    const refHeadTop = Math.round(refMeta.height * cfg.refFaceCrop.topFrac);
+                    const refHeadH = Math.round(refMeta.height * cfg.refFaceCrop.hFrac);
+                    const refHeadW = Math.min(refMeta.width, refHeadH);
+                    const refHeadLeft = Math.floor((refMeta.width - refHeadW) / 2);
+                    const refFaceTmp = path.join(work, `${cfg.id}_ref_face.png`);
+                    await sharp(cfg.ref).extract({ left: refHeadLeft, top: refHeadTop, width: refHeadW, height: refHeadH }).png().toFile(refFaceTmp);
+
+                    await composeLabeledGrid(
+                        [
+                            { src: refFaceTmp, label: `${cfg.label}: Drawing` },
+                            { src: path.join(opts.beforeDir, `${cfg.id}_face_before.png`), label: 'First build' },
+                            { src: faceAfter, label: 'Fixed build' },
+                        ],
+                        3, 1, 420, 420,
+                        path.join(opts.fix1Dir, `${cfg.id}-face-before-after.png`)
+                    );
+
+                    // 3) Mouth talking close-up board 1 (Before vs Fixed rest/M-B-P/A/O/F-V — 1260 x 920)
+                    await composeLabeledGrid(
+                        [
+                            { src: path.join(opts.beforeDir, `${cfg.id}_mouth_D_before.png`), label: 'First build (open A)' },
+                            { src: mouthShots['X'], label: 'Fixed: closed smile' },
+                            { src: mouthShots['A'], label: 'Fixed: M / B / P (shut)' },
+                            { src: mouthShots['D'], label: 'Fixed: A as in father' },
+                            { src: mouthShots['E'], label: 'Fixed: O as in go' },
+                            { src: mouthShots['G'], label: 'Fixed: F / V (teeth on lip)' },
+                        ],
+                        3, 2, 420, 420,
+                        path.join(opts.fix1Dir, `${cfg.id}-mouth-talking.png`)
+                    );
+
+                    // 4) Mouth talking close-up board 2 (E / OO / L tongue up — 1260 x 460)
+                    await composeLabeledGrid(
+                        [
+                            { src: mouthShots['C'], label: `${cfg.label} fixed: E as in bed` },
+                            { src: mouthShots['F'], label: 'Fixed: OO as in food' },
+                            { src: mouthShots['H'], label: 'Fixed: L (tongue up)' },
+                        ],
+                        3, 1, 420, 420,
+                        path.join(opts.fix1Dir, `${cfg.id}-mouth-more-shapes.png`)
+                    );
+                    console.log(`Saved fix1 comparison boards for ${cfg.id} in ${opts.fix1Dir}`);
+                }
+            } finally {
+                await sq.ctx.close();
+            }
         }
 
         // -----------------------------------------------------------------
@@ -471,6 +639,49 @@ async function compose2x2(paths, outPath) {
         { input: bufs[2], left: 0, top: cH },
         { input: bufs[3], left: cW, top: cH },
     ]).png().toFile(outPath);
+}
+
+function escXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function composeLabeledGrid(items, cols, rows, cellW, cellH, outPath) {
+    const labelH = 40;
+    const totalW = cols * cellW;
+    const totalH = rows * (cellH + labelH);
+    const composites = [];
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const x = c * cellW;
+        const y = r * (cellH + labelH);
+
+        let imgPipe = sharp(it.src);
+        if (it.cropFracW && it.cropFracW < 1.0) {
+            const m = await imgPipe.metadata();
+            const cw = Math.round(m.width * it.cropFracW);
+            const left = Math.floor((m.width - cw) / 2);
+            imgPipe = sharp(it.src).extract({ left, top: 0, width: cw, height: m.height });
+        }
+        const buf = await imgPipe.resize(cellW, cellH, {
+            fit: it.fit || 'cover',
+            background: it.bg || { r: 214, g: 209, b: 201, alpha: 1 },
+        }).png().toBuffer();
+
+        const svg = Buffer.from(
+            `<svg width="${cellW}" height="${labelH}" xmlns="http://www.w3.org/2000/svg">`
+            + `<rect x="0" y="0" width="${cellW}" height="${labelH}" fill="#222428"/>`
+            + `<text x="${Math.round(cellW / 2)}" y="26" text-anchor="middle" fill="#f5f3ee" `
+            + `font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600">${escXml(it.label)}</text>`
+            + `</svg>`
+        );
+        composites.push({ input: svg, left: x, top: y });
+        composites.push({ input: buf, left: x, top: y + labelH });
+    }
+    await sharp({
+        create: { width: totalW, height: totalH, channels: 4, background: { r: 34, g: 36, b: 40, alpha: 1 } }
+    }).composite(composites).png().toFile(outPath);
 }
 
 run().catch((err) => {

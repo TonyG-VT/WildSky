@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import scenarios from './bots.json' with { type: 'json' };
-import { createJob, visits, ladder } from '../index.ts';
+import { createJob, visits, ladder, newLedger } from '../index.ts';
 import type { Plan, Result, Slip } from '../types.ts';
+import { isApplied } from '../progress.ts';
 import { solve, witnesses } from './solver.ts';
 
 function worldAnswer(result: Result): string {
@@ -59,11 +60,17 @@ export function playBots(seed: string) {
       trials = 0;
     const optionalRackRoundsPassedBy: string[] = [];
     let witnessed: { slip: string; world: string; repair: string } | null = null;
-    for (const id of itinerary) {
-      const job = createJob(id, { seed, sitting: { session: 1, realMs: 0 } });
+    let ledger = newLedger();
+    let repeatedGradedTasks = 0;
+    const cuesOffFromPriorVisit: string[] = [];
+    for (const [i, id] of itinerary.entries()) {
+      const job = createJob(id, { seed, ledger, sitting: { session: i + 1, realMs: 0 } });
       while (!job.snapshot().finished) {
         const r = job.snapshot().round!;
         const p = r.problem;
+        if (r.graded && ledger.finishedTasks.includes(r.task)) repeatedGradedTasks++;
+        if (r.graded && !r.check && isApplied(ledger.skills[r.skill]?.stage) && job.snapshot().cuesOff)
+          cuesOffFromPriorVisit.push(r.template);
         assert.equal(job.snapshot().help, 'world');
         if (isTrying && r.optional) {
           optionalRackRoundsPassedBy.push(r.template);
@@ -117,14 +124,18 @@ export function playBots(seed: string) {
       }
       if (id === 'mill-morning') assert.equal(job.snapshot().millRunning, true);
       braces += job.snapshot().bracesFitted;
-      for (const [skill, log] of Object.entries(job.evidence().skills)) {
-        if (skill === 'ME1' || skill === 'ME2') lengthEvidence += log.rows.length;
-        for (const row of log.rows) {
-          if (row.credit === 10) alone++;
-          if (row.credit === 1) together++;
-          if (needsHelp) assert.equal(row.credit, 1);
-          if (scenario.id === 'right-alone') assert.equal(row.credit, 10);
-        }
+      ledger = job.evidence();
+    }
+    const finalStages = Object.fromEntries(
+      Object.entries(ledger.skills).map(([skill, log]) => [skill, log.stage]),
+    );
+    for (const [skill, log] of Object.entries(ledger.skills)) {
+      if (skill === 'ME1' || skill === 'ME2') lengthEvidence += log.rows.length;
+      for (const row of log.rows) {
+        if (row.credit === 10) alone++;
+        if (row.credit === 1) together++;
+        if (needsHelp) assert.equal(row.credit, 1);
+        if (scenario.id === 'right-alone') assert.equal(row.credit, 10);
       }
     }
     if (isTrying) {
@@ -141,6 +152,7 @@ export function playBots(seed: string) {
       roundsFinished: rounds,
       bracesFitted: braces,
       ...(isTrying ? { physicalTrials: trials, millRunning: true, optionalRackRoundsPassedBy } : {}),
+      ...(scenario.visit === 'all' ? { finalStages, repeatedGradedTasks, cuesOffFromPriorVisit } : {}),
       lengthEvidence,
       fullCredit: alone,
       togetherCredit: together,

@@ -42,7 +42,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const installed: Entity[] = [];
     try {
-        for (const model of ['island', mill ? 'mill' : 'square', ...(mill ? ['water'] : [])]) {
+        for (const model of ['island', 'tower', ...(mill ? ['mill', 'water', 'tree'] : ['square', 'houses'])]) {
             const e = await loadModel(app, base + model + '.glb');
             root.addChild(e);
             installed.push(e);
@@ -55,7 +55,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     const town = await loadModel(app, townUrl);
     root.addChild(town);
     for (const r of town.findComponents('render') as RenderComponent[])
-        r.enabled = /^(tower|house|tree|orchard)\./.test(r.entity.name) && !r.entity.name.endsWith('.collision');
+        r.enabled =
+            (/^(tree|orchard)\./.test(r.entity.name) || (mill && r.entity.name.startsWith('house.'))) &&
+            !r.entity.name.endsWith('.collision');
     const floor = floorOf(installed[0]);
     sky.setTime('midday');
     sky.show();
@@ -133,9 +135,16 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     guide.root.setPosition(gx, floor(gx, gz), gz);
     const orin = actor(root, make, 'Orin', '#725680', 1.18);
     orin.root.setPosition(-80.45, floor(-80.45, 10.95), 10.95);
-    const bellStand = group(root, 'Orin’s clock bell', -84.75, 22.2, 9.6);
-    make(bellStand, 'bell', 'cone', brass, 0, 0, 0.24, 0.98, 0.97, 0.98).setLocalEulerAngles(180, 0, 0);
-    make(bellStand, 'clapper', 'sphere', iron, 0, -0.42, 0.24, 0.21, 0.3, 0.21);
+    const clockBells = Array.from(
+        { length: 5 },
+        (_, i) => root.findByName('clock_tower_bell_' + (i + 1)) as Entity,
+    );
+    const clockHands = ['north', 'east', 'south', 'west'].flatMap((face) =>
+        ['hour', 'minute'].map((kind) => {
+            const hand = root.findByName('clock_tower_hand_' + face + '_' + kind) as Entity;
+            return { hand, rest: hand.getLocalRotation().clone(), turn: kind === 'hour' ? 90 : 160 };
+        }),
+    );
     // The two landing boards meet the mill's elevated trough. The gap is left open.
     if (mill)
         for (const x of [-82.6, -78.75]) {
@@ -236,26 +245,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     const sold = make(root, 'Sold apple', 'sphere', '#c55834', 0, 0, 0, 0.16, 0.16, 0.16);
     const paid = make(root, 'Coin', 'cylinder', brass, 0, 0, 0, 0.11, 0.026, 0.11);
     customer.enabled = sold.enabled = paid.enabled = !mill;
-    const tree = group(root, 'Spring root');
-    const [tx, tz] = stops.mound;
-    tree.setPosition(tx + 1.1, floor(tx + 1.1, tz - 0.8), tz - 0.8);
-    if (mill) {
-        make(tree, 'trunk', 'cylinder', '#745035', 0, 0.55, 0, 0.16, 1.1, 0.14);
-        for (const sign of [-1, 1]) {
-            const limb = make(tree, 'branch', 'capsule', '#78533c', 0.2 * sign, 1.01, 0, 0.09, 0.64, 0.09);
-            limb.setLocalEulerAngles(0, 0, -sign * 44);
-            make(tree, 'leaves', 'sphere', '#6d974c', sign * 0.36, 1.24, 0.02, 0.42, 0.31, 0.34);
-        }
-    }
-    const roots = group(tree, 'Root grip'),
-        growth = group(tree, 'New growth', 0.24, 1.09, 0.08);
-    for (let i = 0; i < 4; i++) {
-        const r = make(roots, 'root', 'capsule', wood, (i - 1.5) * 0.19, 0.085, 0.1, 0.09, 0.6, 0.085);
-        r.setLocalEulerAngles(63, 0, (i - 1.5) * 24);
-    }
-    const twig = make(growth, 'twig', 'capsule', wood, 0.18, 0.14, 0, 0.065, 0.58, 0.07);
-    twig.setLocalEulerAngles(0, 0, -53);
-    make(growth, 'new leaves', 'sphere', '#98b952', 0.44, 0.32, 0, 0.32, 0.21, 0.24);
+    // The spring art owns the reveal pivots. Reserve one fork and one root depth for this repair.
+    const tree = root.findByName('AWST_YoungSpring') as Entity | null;
+    const roots = tree?.findByName('AWST_RootDepth_002') as Entity | undefined;
+    const growth = tree?.findByName('AWST_Branch_001') as Entity | undefined;
     let dynamic = group(root, 'Work in hand'),
         carried = group(player.root, 'Carried piece');
     let panLoads: Entity[] = [],
@@ -269,7 +262,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         collar: Entity | null = null,
         shown: Entity[] = [],
         raised: Entity | null = null;
-    let guideTarget: Entity | null = null;
+    let guideTarget: Entity | null = null,
+        secondTarget: Entity | null = null;
     let demoBase = 0,
         demoLift = 0,
         lampRow: Entity[] = [];
@@ -277,6 +271,24 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         cameraAt = new Vec3(),
         aim = new Vec3(),
         lastAt: Stop = mill ? 'rack' : 'scale';
+    // A critically damped follow keeps velocity continuous when a child puts something down.
+    const eyeVelocity = new Vec3(),
+        lookVelocity = new Vec3();
+    function follow(current: Vec3, velocity: Vec3, destination: Vec3, dt: number, snap: boolean) {
+        if (snap) {
+            current.copy(destination);
+            velocity.set(0, 0, 0);
+            return;
+        }
+        const frequency = 5.0,
+            decay = Math.exp(-frequency * dt);
+        for (const axis of ['x', 'y', 'z'] as const) {
+            const offset = current[axis] - destination[axis],
+                slope = velocity[axis] + frequency * offset;
+            current[axis] = destination[axis] + (offset + slope * dt) * decay;
+            velocity[axis] = (velocity[axis] - frequency * slope * dt) * decay;
+        }
+    }
     const node = (key: string, e: Entity) => {
         anchors.set(key, e);
         return e;
@@ -306,15 +318,23 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         lampRow = [];
         lastAt = s.at;
         helplevel = snap.help;
-        guideTarget = null;
+        guideTarget = secondTarget = null;
         finishing =
             s.phase === 'done' ||
             (s.phase === 'answer' &&
                 !!s.last?.correct &&
                 (p?.mode === 'gauge' || snap.round?.template === 'both-sides'));
         fruit.enabled = !mill && finishing;
-        growth.enabled = mill && finishing;
-        roots.setLocalScale(finishing ? 1 : 0.46, 1, finishing ? 1 : 0.45);
+        if (growth && roots) {
+            growth.enabled = roots.enabled = finishing;
+            const amount = finishing ? 1 : 0;
+            roots.setLocalScale(amount, amount, amount);
+        }
+        if (finishing && mill)
+            for (const { hand, rest, turn } of clockHands) {
+                hand.setLocalRotation(rest);
+                hand.rotateLocal(0, turn, 0);
+            }
         wantedTilt = 0;
         slate.enabled = !mill || p?.mode === 'gauge' || s.phase === 'done';
         if (p?.kind === 'balance') chalk(p.left.join(' + ') + ' = ' + p.right.join(' + '), 'scale');
@@ -548,7 +568,22 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             lever.setLocalEulerAngles(0, 0, finishing ? -50 : -12);
         }
         if (helplevel !== 'world' && p) {
-            guideTarget = anchors.get(p.kind === 'balance' ? 'left-pan' : 'bolts') ?? null;
+            if (s.at === 'weights' || s.at === 'rack' || s.at === 'rail') {
+                const face = board(s.at, dynamic);
+                guideTarget = dot(face, 'near end', -0.6, 0.5, -0.47);
+                secondTarget = dot(face, 'other end', 0.6, 0.5, -0.47);
+            } else if (s.at === 'brake') {
+                const face = board(s.at, dynamic);
+                guideTarget = dot(face, 'old group', -0.7, 1.25, -0.53);
+                secondTarget = dot(face, 'new group', 0.26, 1.25, -0.53);
+            } else if (p.kind === 'balance') {
+                const loadLeft = p.left.includes('?');
+                guideTarget = anchors.get(loadLeft ? 'left-pan' : 'right-pan') ?? null;
+                secondTarget = anchors.get(loadLeft ? 'right-pan' : 'left-pan') ?? null;
+            } else {
+                guideTarget = anchors.get('bolts') ?? null;
+                secondTarget = anchors.get('far-bolt') ?? null;
+            }
             if (['scaffold', 'steps', 'together'].includes(helplevel)) {
                 const line = board(s.at, dynamic);
                 if (p.mode === 'order')
@@ -614,7 +649,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);
             paid.setPosition(-63.3 + 0.55 * t, 1.07 + 0.17 * Math.sin(t * Math.PI), 4.14 - 0.16 * t);
         }
-        if (finishing) {
+        if (finishing && growth) {
             const g = 0.1 + 0.9 * Math.min(1, showTime / 2);
             growth.setLocalScale(g, g, g);
         }
@@ -625,40 +660,48 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const fx = travel ? pos.x : x,
             fz = travel ? pos.z : z - (h.at === 'scale' ? 1.45 : 0.64),
             fy = travel ? pos.y + 0.88 : y + baseY;
-        const d = travel ? 4.9 : lastAt === 'scale' ? 2.95 : lastAt === 'weights' ? 4.65 : 3.8;
+        const d = travel
+            ? mill
+                ? 4.9
+                : 4.0
+            : lastAt === 'scale'
+              ? 2.95
+              : lastAt === 'weights'
+                ? 4.65
+                : lastAt === 'brake'
+                  ? 2.35
+                  : 3.8;
         // Stay outside the scaffold on the west path and outside the wheel on the east path.
         // Looking through the trestle on the walk back would hide the carried length.
         const side = Math.max(-1, Math.min(1, (pos.x + 85.7) / 4));
-        const cameraX = travel ? (mill ? side * 5.4 : -2.4) : lastAt === 'scale' ? -0.19 : 0.34;
+        const cameraX = travel ? (mill ? side * 5.4 : 0.2) : lastAt === 'scale' ? -0.19 : 0.34;
         focus.set(fx, fy, fz);
-        const target = new Vec3(fx + cameraX, fy + (travel ? 3.2 : 1.08), fz + d);
-        const alpha = snap ? 1 : 1 - Math.exp(-dt * 3.8);
-        cameraAt.lerp(cameraAt, target, alpha);
-        aim.lerp(aim, focus, alpha);
+        const target = new Vec3(fx + cameraX, fy + (travel ? (mill ? 3.2 : 1.55) : 1.08), fz + d);
+        follow(cameraAt, eyeVelocity, target, dt, snap);
+        follow(aim, lookVelocity, focus, dt, snap);
         cam.setPosition(cameraAt);
         cam.lookAt(aim);
         cam.camera!.fov = 47;
-        if (mill && finishing && showTime > 1.15) {
+        if (mill && finishing && tree && roots && growth && showTime > 1.15) {
             if (showTime < 3.1) {
                 cam.setPosition(-72, 23, -28);
                 cam.lookAt(-86, 20, -48);
             } else if (showTime < 5.2) {
-                cam.setPosition(-69, 12, 25);
-                cam.lookAt(-84.75, 12.4, 8.75);
-                bellStand.setLocalEulerAngles(0, 0, Math.sin(showTime * 9.67) * 19);
+                cam.setPosition(-82.6, 22.7, 20.5);
+                cam.lookAt(-84.75, 22.1, 8.75);
+                for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, Math.sin(showTime * 9.67) * 19);
             } else {
-                cam.setPosition(tx + 2.6, tree.getPosition().y + 1.6, tz + 2.15);
-                cam.lookAt(tx + 1.1, tree.getPosition().y + 0.8, tz - 0.8);
+                const t = tree.getPosition();
+                cam.setPosition(t.x + 4.8, t.y + 2.8, t.z + 5.4);
+                cam.lookAt(t.x, t.y + 2.3, t.z);
                 const grow = Math.min(1, (showTime - 5.2) / 1.1);
                 growth.setLocalScale(0.05 + 0.95 * grow, 0.05 + 0.95 * grow, 0.05 + 0.95 * grow);
-                roots.setLocalScale(0.45 + 0.55 * grow, 1, 0.45 + 0.55 * grow);
+                roots.setLocalScale(grow, grow, grow);
             }
         }
         const guideX = indication ? fx - 0.56 + 0.37 * Math.sin(time * 1.5) : pos.x - 0.53;
         const indicated =
-            helplevel === 'together' && Math.floor(time * 1.4) % 2
-                ? (anchors.get(mill ? 'far-bolt' : 'right-pan') ?? guideTarget)
-                : guideTarget;
+            helplevel === 'together' && Math.floor(time * 1.4) % 2 ? (secondTarget ?? guideTarget) : guideTarget;
         if (indication && indicated && !travel) {
             const v = indicated.getPosition();
             tassel.place([v.x - 0.25, v.y + 0.22, v.z + 0.15]);

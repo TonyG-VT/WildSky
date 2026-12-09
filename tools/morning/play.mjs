@@ -11,7 +11,7 @@ const out = resolve(outArg ?? 'local/morning-self-check');
 mkdirSync(out, { recursive: true });
 const film = filmFlag === 'film',
     real = filmFlag === 'real',
-    fps = 24;
+    fps = 48;
 const world = await builtPage({ viewport: { width: film ? 864 : 960, height: film ? 540 : 600 } });
 let movie = null,
     page;
@@ -62,9 +62,17 @@ try {
     const click = async (id) => {
         const b = page.locator('[data-act="' + id + '"]');
         assert.equal(await b.count(), 1, 'Missing physical action ' + id);
+        // At the end of a trip the camera eases onto the work. Wait for the actual
+        // target to enter the frame before tapping it, as a child would.
+        for (let wait = 0; !(await b.isVisible()) && wait < 24; wait++) await step(100);
         const box = await b.boundingBox();
+        const viewport = page.viewportSize();
         assert.ok(
-            box && box.x >= -1 && box.x + box.width <= (await page.evaluate(() => innerWidth + 1)),
+            box &&
+                box.x >= -1 &&
+                box.y >= -1 &&
+                box.x + box.width <= viewport.width + 1 &&
+                box.y + box.height <= viewport.height + 1,
             'Off-screen ' + id,
         );
         // Position input is the same as tapping an object in game, including travel and blocking UI.
@@ -82,16 +90,6 @@ try {
             h = s.hands,
             r = s.state.round,
             p = r?.problem;
-        if (s.jump) {
-            await click('jump');
-            log.push({ action: 'jump', at: h.at });
-            await step(150);
-            continue;
-        }
-        if (s.trip || h.phase === 'show') {
-            await step(film || real ? 240 : 200);
-            continue;
-        }
         const clock = await page.evaluate(() => window.__game.now());
         if (lastRound !== (r?.template ?? 'done')) {
             if (lastRound)
@@ -107,6 +105,16 @@ try {
             assert.equal(s.state.help, 'world');
             if (real || film) await step(1000);
         }
+        if (s.jump) {
+            await click('jump');
+            log.push({ action: 'jump', at: h.at });
+            await step(150);
+            continue;
+        }
+        if (s.trip || h.phase === 'show') {
+            await step(film || real ? 240 : 200);
+            continue;
+        }
         if (h.phase === 'done') {
             if (film) await step(1100);
             if (visit === 'mill-morning') {
@@ -117,8 +125,14 @@ try {
                 assert.equal(s.evidence.skills.ME1?.rows.length ?? 0, 0);
             if (style === 'help')
                 assert.deepEqual([...helps], ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together']);
-            if (!['help', 'alone', 'every'].includes(style))
+            if (!['help', 'alone', 'every', 'pan-light', 'pan-heavy'].includes(style))
                 assert.ok(seenSlips.has(style), 'Expected slip missing ' + style);
+            if (['pan-light', 'pan-heavy'].includes(style)) {
+                const bad = observations.find((v) => !v.correct);
+                assert.equal(bad?.world.down, style === 'pan-light' ? 'left' : 'right');
+            }
+            if (style === 'alone' && visit === 'mill-morning') assert.ok(log.some((a) => a.action === 'jump'));
+            if (style === 'help' && visit === 'mill-morning') assert.ok(!log.some((a) => a.action === 'jump'));
             if (style === 'alone')
                 for (const rec of Object.values(s.evidence.skills))
                     for (const row of rec.rows) {
@@ -166,7 +180,14 @@ try {
                 world: result.world,
                 help: s.state.help,
             });
-            if (!result.correct) assert.equal(s.state.help, 'world');
+            if (!result.correct) {
+                assert.equal(s.state.help, 'world');
+                if (result.world.kind === 'pans') {
+                    await step(400);
+                    const tilted = await read();
+                    assert.equal(Math.sign(tilted.tilt), result.world.down === 'left' ? 1 : -1);
+                }
+            }
             if (!milestones.has(r.template + result.correct)) {
                 milestones.add(r.template + result.correct);
                 if (style === 'alone' || !result.correct) {
@@ -248,13 +269,17 @@ try {
             const values = [1, 2, 3, 4, 5, 1, 2, 3],
                 total = h.loads.reduce((a, i) => a + values[i], 0);
             const want = style === 'every' && !h.failed ? values.reduce((a, b) => a + b) : bad ? sum(other) : goal;
+            const desired =
+                !h.failed && r.template === 'match-five' && ['pan-light', 'pan-heavy'].includes(style)
+                    ? goal + (style === 'pan-light' ? -1 : 1)
+                    : want;
             if (h.hand?.kind === 'weight')
                 act = h.at === 'scale' ? (p.mode === 'sack' ? 'sack' : 'pan') : 'toScale';
-            else if (h.at === 'scale') act = total === want ? 'releaseScale' : 'weightTrip';
+            else if (h.at === 'scale') act = total === desired ? 'releaseScale' : 'weightTrip';
             else {
                 const candidates = values
                     .map((n, i) => ({ n, i }))
-                    .filter((v) => !h.loads.includes(v.i) && v.n <= want - total)
+                    .filter((v) => !h.loads.includes(v.i) && v.n <= desired - total)
                     .sort((a, b) => b.n - a.n);
                 act = 'weight-' + candidates[0].i;
             }

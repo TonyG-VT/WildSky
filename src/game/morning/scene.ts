@@ -2,7 +2,7 @@ import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
 import { route, stops, type Leg, type Stop } from './route.ts';
 import { playMorning, type Checkpoint, type Morning, type Action } from './play.ts';
-import type { VisitId } from './adapter.ts';
+import type { Ledger, VisitId } from './adapter.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import lift from '../../../audio/game/roost/gearling/rock-02.wav?url';
@@ -211,12 +211,20 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
                 continue;
             }
             const p = view.screen(node);
+            b.hidden = p.x < 17 || p.x > window.innerWidth - 17 || p.y < 17 || p.y > window.innerHeight - 17;
             b.style.left = p.x + 'px';
             b.style.top = p.y + 'px';
         }
     }
     function checkpoint() {
-        void shell.save.setSection(visit, JSON.parse(JSON.stringify(game.checkpoint()))).catch(() => {});
+        const snapshot = JSON.parse(JSON.stringify(game.checkpoint()));
+        // One write keeps both visits' evidence and the matching physical checkpoint together.
+        void shell.save
+            .write((previous) => ({
+                ...previous,
+                sections: { ...previous.sections, [visit]: snapshot, 'morning-evidence': snapshot.rules.ledger },
+            }))
+            .catch(() => {});
     }
     function change() {
         if (!active) return;
@@ -242,6 +250,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             },
         },
         saved,
+        shell.save.section('morning-evidence') as unknown as Ledger | undefined,
     );
     // An interrupted return still has to carry the failed load back. The first release stays in the ledger.
     if (game.hands().phase === 'return') game.hands().phase = 'answer';

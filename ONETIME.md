@@ -1,0 +1,13 @@
+# One-time work for Mara and Bea
+
+The external evidence archive is `~/ai-runs/aetherwild-demo/scenes-windmill-bea/self-check/`. Exploratory takes and logs are retained there. The lead’s handoff identifies the current evidence.
+
+| Superseded try | What changed |
+| --- | --- |
+| First page probes, root-level screenshots, early build and typecheck logs | Tested the shell, scene loading and the initial camera. The asset conversion now supplies ordinary embedded browser images, and the stage uses the game sky. |
+| `routes/`, `actors/`, `realtime/` and `final-timing/` | Early physical playthroughs, actor and timing checks. Later runs use the current framing and record the outgoing and returning journeys against the part that owns them. |
+| `take1/`, `take2/`, `take3/` | First camera and film studies, including the last grey-box tower and spring ending. The eased camera, market houses, clock tower and planted spring tree supersede them. |
+| `final-routes/` and `release-routes/` | The fast bot exposed a weight outside the frame as the view settled. Later input checks wait for the actual item. The subsequent world-art run covers the same routes. |
+| `gate.log` | The first detached checkout lacked the locked walking-world files. `gate-restore.log` records their installation. |
+| `local/morning-superseded/rules-interface-link` | Read-only temporary interface link used before the local rules commit. The application now imports the committed package. |
+| `local/morning-superseded/shake-spans.py` | Local diagnostic for finding camera-motion peaks in earlier takes. The studio’s build-checks shake script supplies the reported result. |

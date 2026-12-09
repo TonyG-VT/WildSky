@@ -1,6 +1,14 @@
 // Physical state between releases: everything here can be picked up, adjusted or returned.
 import words from './lines.json';
-import { morningRules, type JobSave, type Plan, type Problem, type Result, type VisitId } from './adapter.ts';
+import {
+    morningRules,
+    type JobSave,
+    type Ledger,
+    type Plan,
+    type Problem,
+    type Result,
+    type VisitId,
+} from './adapter.ts';
 import type { Stop } from './route.ts';
 
 export const stock = [1, 2, 3, 4, 5, 1, 2, 3];
@@ -44,8 +52,8 @@ export interface Effects {
     close(other: boolean): void;
 }
 
-export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: Checkpoint) {
-    const job = morningRules(visit, seed, saved?.rules);
+export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: Checkpoint, ledger?: Ledger) {
+    const job = morningRules(visit, seed, saved?.rules, ledger);
     const fresh = (at: Stop): Hands => ({
         at,
         hand: null,

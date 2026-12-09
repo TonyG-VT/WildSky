@@ -26,9 +26,14 @@ const models = {
     square: 'aw-haven-square-v16',
     island: 'aw-haven-island-v25',
     water: 'aw-haven-water-v10',
+    tower: 'aw-haven-clock-tower',
+    houses: 'aw-haven-houses-v19',
+    tree: 'aw-haven-spring-tree',
 };
 async function source(id) {
-    const entry = cast[id] ?? lock.entries[id].files.find((f) => f.path.endsWith('-low.glb'));
+    const files = lock.entries[id]?.files;
+    const entry =
+        cast[id] ?? files.find((f) => f.path.endsWith('-low.glb')) ?? files.find((f) => f.path.endsWith('.glb'));
     const installed = resolve(grey, entry.path);
     const file = existsSync(installed)
         ? installed

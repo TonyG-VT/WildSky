@@ -1,13 +1,12 @@
 // Game copies supply authored terrain, crossing, door, roof and prop collisions.
-// Keep the mill shell and scaffold proxies where the mill ships visual geometry only.
+// The ferry and bridge retain grey geometry. All mill structure comes from the drawn v2 mill.
 import { box, cyl, prism } from './geom.mjs';
 
 export function worldCollision(built, bytes, grey) {
     const { collision } = built;
     if (bytes.byteLength !== collision.bytes) throw new Error('Incomplete Haven collision pack');
     const lookup = new Map(grey.map(p => [p.name, p]));
-    const parts = grey.filter(p => p.frame === 'ferry' || p.place === 'bridge' ||
-        (p.place === 'windmill' && !p.name.startsWith('mill.spring.') && !p.name.startsWith('mill.flume.')));
+    const parts = grey.filter(p => p.frame === 'ferry' || p.place === 'bridge');
     const terrain = collision.islandTiers[built.tier ?? 'high'];
     const island = built.islandCollisionBytes;
     if (!island || island.byteLength !== terrain.bytes) throw new Error('Incomplete tier-specific island collision pack');
@@ -35,7 +34,7 @@ export function worldCollision(built, bytes, grey) {
             continue;
         }
         const col = extras.collision_shape === 'mesh' || lane === 'island' ? 'trimesh' : 'hull';
-        parts.push({ name, place: lane, col, tag, group: tag === 'thin' ? 'thin' : original?.group ?? 'static', positions: pos, indices: ix });
+        parts.push({ name, place: lane, col, tag, group: (tag === 'thin' || tag === 'keep-out') ? 'thin' : original?.group ?? 'static', positions: pos, indices: ix, wheelPivot: extras.wheelPivot });
     }
     for (const h of collision.houses) {
         const opts = { place: 'houses', tag: 'wall' };

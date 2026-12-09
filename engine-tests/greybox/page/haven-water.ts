@@ -31,6 +31,11 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     const cam = stage.camera;
     const device = stage.device;
     const find = (name: string): Entity | null => root.findByName(name) as Entity | null;
+    for (const {node} of T.collisions) {
+        const proxy = find(node);
+        if (!proxy) throw new Error('Missing water collision node ' + node);
+        proxy.enabled = false;
+    }
     for (const w of T.water) {
         const node = find(w.node);
         if (!node) throw new Error('Missing water node ' + w.node);

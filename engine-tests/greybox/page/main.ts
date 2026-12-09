@@ -32,7 +32,7 @@ import { ferryMotion, FERRY } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
 import layout from '../../../art/3d/greybox/layout.json';
 import builtPieces from '../data/built-pieces.json';
-import { GreySim } from '../src/world.mjs';
+import { GreySim, STEP, WHEEL_DEGREES_PER_SECOND } from '../src/world.mjs';
 import { Bot } from '../src/route.mjs';
 import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { FollowCamera } from '../../movement/src/camera.mjs';
@@ -233,6 +233,7 @@ async function main(): Promise<void> {
     };
     const sails = requiredNode('windmill', 'windmill_sails');
     const wheel = requiredNode('windmill', 'windmill_wheel');
+    let liveSim: InstanceType<typeof GreySim> | undefined, recordedWheelTime: number | undefined;
     const sailsRest = sails.getLocalRotation().clone(), wheelRest = wheel.getLocalRotation().clone();
     const spin = new Quat();
 
@@ -384,6 +385,7 @@ async function main(): Promise<void> {
     };
     hook['shots'] = Object.keys(SHOTS);
     hook['shot'] = (name: string): boolean => {
+        recordedWheelTime = undefined;
         const S = SHOTS[name];
         if (!S) throw new Error(`no shot ${name}`);
         clearFigures();
@@ -669,6 +671,7 @@ async function main(): Promise<void> {
         if (!walk) throw new Error('walkSetup first');
         const k = Math.max(0, Math.min(walk.rec.length - 1, Math.round((i * 60) / fps)));
         const r = walk.rec[k]!;
+        recordedWheelTime = (k + 1) * STEP;
         installed.get('barrel')!.setPosition(...r.barrel);
         walk.child.setPosition(r.pos[0], r.pos[1], r.pos[2]);
         walk.child.setEulerAngles(0, r.yaw, 0);
@@ -687,6 +690,7 @@ async function main(): Promise<void> {
     const lerp3 = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
     let openingFigures: { gale: Entity; child: Entity } | null = null;
     hook['openingSetup'] = (): boolean => {
+        recordedWheelTime = undefined;
         clearFigures();
         people();
         if (gateLeaf) gateLeaf.enabled = true;
@@ -740,7 +744,7 @@ async function main(): Promise<void> {
         water.update(s);
         animateWater(s);
         sails.setLocalRotation(spin.setFromAxisAngle(Vec3.FORWARD, 20 * s).mul2(sailsRest, spin));
-        wheel.setLocalRotation(spin.setFromAxisAngle(Vec3.RIGHT, 14 * s).mul2(wheelRest, spin));
+        wheel.setLocalRotation(spin.setFromAxisAngle(Vec3.RIGHT, WHEEL_DEGREES_PER_SECOND * (liveSim?.t ?? recordedWheelTime ?? s)).mul2(wheelRest, spin));
         plants?.update(cam.getPosition(), s);
         if (grass) {
             grass.update(cam.getPosition(), s);
@@ -757,6 +761,7 @@ async function main(): Promise<void> {
     plants?.showAllForWarmup(false);
     if (q.get('walk') === '1') {
         const [{startLiveWalk}, sim] = await Promise.all([import('./live-walk.ts'), createWalkSim()]);
+        liveSim = sim;
         clearFigures();
         people();
         placeFerry(docked, 0);

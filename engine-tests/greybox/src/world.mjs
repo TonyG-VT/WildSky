@@ -13,10 +13,11 @@ import { worldCollision } from './world-collision.mjs';
 import { spotsOf } from './spots.mjs';
 
 export const STEP = 1 / 60;
+export const WHEEL_DEGREES_PER_SECOND = 14;
 export const GROUPS = { static: G.STATIC, thin: G.THIN, ferry: G.FERRY, trellis: G.TRELLIS, dock: G.DOCK };
 
 export class GreyWorld extends AmmoWorld {
-    /** A static triangle mesh (the ground): concave, never moved. */
+    /** An indexed concave shape. The wheel moves its rigid transform around the axle. */
     trimesh(part) {
         const A = this.A;
         const m = new A.btTriangleMesh(true, false);
@@ -80,8 +81,8 @@ export function buildColliders(world, parts, { trellis, ferryPose }) {
         if (p.col === 'trimesh') shape = world.trimesh(p);
         else shape = world.hull(partPoints(p));
         const onFerry = p.frame === 'ferry';
-        const pose = onFerry ? ferryPose : { pos: [0, 0, 0], rot: [0, 0, 0, 1] };
-        const id = world.add(shape, { pos: pose.pos, rot: pose.rot, group, tag: p.tag, kinematic: onFerry, info: { ...info, part: p.name, place: p.place } });
+        const pose = onFerry ? ferryPose : { pos: p.wheelPivot ?? [0, 0, 0], rot: [0, 0, 0, 1] };
+        const id = world.add(shape, { pos: pose.pos, rot: pose.rot, group, tag: p.tag, kinematic: onFerry || Boolean(p.wheelPivot), info: { ...info, part: p.name, place: p.place } });
         ids.set(p.name, id);
         if (onFerry) colliderFrame.set(id, 'ferry');
         if (p.tag === 'gate') gateIds.push(id);
@@ -160,6 +161,7 @@ export class GreySim {
         const r = buildColliders(this.w, this.parts, { trellis: this.trellis, ferryPose: this.ferryFrame.pose });
         Object.assign(this, r);
         this.ferryIds = [...this.colliderFrame.keys()];
+        this.wheelId = this.ids.get('windmill_wheel');
         // the barrel on the pier, at its spot (the built dock's spot.barrel)
         this.barrel = null;
         if (barrelGlb) {
@@ -189,6 +191,10 @@ export class GreySim {
     updateFrames(t) {
         const F = this.ferryFrame;
         F.update(t);
+        if (this.wheelId !== undefined) {
+            const half = t * WHEEL_DEGREES_PER_SECOND * DEG / 2;
+            this.w.setPose(this.wheelId, this.w.bodies[this.wheelId].pos, [Math.sin(half), 0, 0, Math.cos(half)]);
+        }
         for (const id of this.ferryIds) this.w.setPose(id, F.pose.pos, F.pose.rot);
     }
 

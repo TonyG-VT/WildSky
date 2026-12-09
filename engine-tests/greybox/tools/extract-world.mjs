@@ -6,6 +6,8 @@ import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+import { millCollisions } from './mill-collision.mjs';
+import { riverCollisions } from './river-collision.mjs';
 import { WORLD_PIECES, displayFiles } from '../src/world-pieces.mjs';
 
 import { spotsOf } from '../src/spots.mjs';
@@ -324,6 +326,28 @@ export async function extractWorld(root, lock) {
         if (!mill && !header.nodes.some(n => n.mesh !== undefined && n.name?.endsWith('.collision'))) continue;
         const doc = await io.readBinary(collisionBytes);
         const nodes = doc.getRoot().listNodes();
+        function appendSolid({name, extras, positions, indices}) {
+            meshes.push({ lane:spec.lane, name, extras, positions:append(positions), indices:append(indices) });
+        }
+        if (mill) {
+            millCollisions(nodes, worldGeometry, compact).forEach(appendSolid);
+            continue;
+        }
+        if (spec.lane === 'water') {
+            const metadata = files.find(f => /water-pieces-v\d+\.json$/.test(f));
+            const tiers = JSON.parse(fs.readFileSync(path.join(root,metadata))).tiers;
+            const declared = tiers.high.collisions.map(n => n.node);
+            const colliders = nodes.filter(n => n.getName().endsWith('.collision')).map(n => n.getName());
+            if (JSON.stringify([...declared].sort()) !== JSON.stringify(colliders.sort()) ||
+                JSON.stringify(tiers.lite.collisions) !== JSON.stringify(tiers.high.collisions)) {
+                throw new Error('Water crossings do not match the registered collision nodes on both tiers');
+            }
+            const banks = JSON.parse(fs.readFileSync(path.join(root,'data/river-banks.json')));
+            const ends = ['south','north'].map(side => nodes.find(n => n.getName() === 'crossing.clapper.pier.'+side).getWorldMatrix().slice(12,15));
+            const slab = nodes.find(n => n.getName() === 'crossing.clapper.slab.collision');
+            const clapper = {ends, width:slab.getExtras().collision_size[1]};
+            riverCollisions(banks,tiers.high.collisions,clapper).forEach(appendSolid);
+        }
         if (spec.lane === 'way-in') {
             for (const n of nodes.filter(n => n.getName() === 'spot.barrel' || /^perch-spot\.\d+$/.test(n.getName()))) {
                 const m=n.getWorldMatrix(); markers[n.getName()]={pos:[m[12],m[13],m[14]],yaw:Math.atan2(m[8],m[10])*180/Math.PI};
@@ -356,12 +380,11 @@ export async function extractWorld(root, lock) {
         }
         for (const node of nodes) {
             const name = node.getName();
-            const millWorks = mill && ['windmill_works_sack', 'windmill_works_pine', 'windmill_works_oak_frame'].includes(name);
             const yard = spec.lane === 'way-in' && name === 'roost_yard_earth';
             const turf = spec.lane === 'way-in' && name === 'way_ground_turf';
             // The terrain deliberately has a hole under this pavement. Its earth bed is a continuous,
             // authored walking surface between the stones. The lane has no named collider for it.
-            if (!node.getMesh() || (!name.endsWith('.collision') && !yard && !turf && !millWorks)) continue;
+            if (!node.getMesh() || (!name.endsWith('.collision') && !yard && !turf)) continue;
             for (const prim of node.getMesh().listPrimitives()) {
                 const { positions, indices } = worldGeometry(node, prim);
                 if (name === 'square.well.wall.collision') {
@@ -380,7 +403,7 @@ export async function extractWorld(root, lock) {
                     if (spots[door]) recordDoorstep(door, spots[door], spotFloors, packed);
                 }
                 if (yard || turf) recordFloors(spots, spotFloors, packed);
-                meshes.push({ lane: spec.lane, name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''), extras: millWorks ? { collision_shape: 'mesh', tag: 'wall' } : (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(), positions: append(packed.positions), indices: append(packed.indices) });
+                meshes.push({ lane: spec.lane, name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''), extras: (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(), positions: append(packed.positions), indices: append(packed.indices) });
             }
         }
     }

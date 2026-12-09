@@ -46,6 +46,7 @@ export interface Ledger {
     explored: boolean;
     cuesOff: boolean;
     cuesOffBySkill?: CueSettings;
+    balanceDraft?: BalanceDraw & { template: string };
   }>;
   finishedTasks: string[];
   skills: Partial<Record<Skill, SkillLog>>;

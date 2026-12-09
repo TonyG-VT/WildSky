@@ -34,3 +34,21 @@ it('self-check F10: accepting help before trying a spare preserves physical expo
   expect(job.tryPiece(plan.piece).correct).toBe(true);
   expect(job.evidence().skills.ME1?.rows ?? []).toHaveLength(0);
 });
+
+it('self-check F10: another Bea visit cannot replace an assisted draft or its credit on return', () => {
+  const template = 'five-is-two-plus';
+  const helped = single(template, { seed: 'helped' });
+  const original = helped.snapshot().round!;
+  for (let i = 0; i < 5; i++) helped.tassel();
+  let ledger = helped.evidence();
+  expect(ledger.balanceDraws).toBeUndefined();
+  ledger = finish(single(template, { seed: 'other', ledger }));
+  expect(ledger.balanceDraws?.[template]).toEqual([{ seed: 'other', index: 0 }]);
+
+  const reopened = single(template, { seed: 'helped', ledger });
+  expect(reopened.snapshot().round).toEqual(original);
+  expect(reopened.evidence().balanceDraws).toEqual(ledger.balanceDraws);
+  ledger = finish(reopened);
+  expect(ledger.skills.EQ2!.rows.at(-1)).toMatchObject({ task: original.task, highest: 'together', credit: 1 });
+  expect(ledger.balanceDraws?.[template]).toEqual([{ seed: 'other', index: 0 }, { seed: 'helped', index: 0 }]);
+});

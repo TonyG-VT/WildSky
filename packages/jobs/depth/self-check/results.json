@@ -116,8 +116,22 @@
       "visitsFinished": 10,
       "roundsFinished": 37,
       "bracesFitted": 3,
-      "lengthEvidence": 19,
-      "fullCredit": 31,
+      "finalStages": {
+        "ME1": "applied",
+        "ME2": "independent",
+        "EQ1": "applied",
+        "EQ2": "applied"
+      },
+      "repeatedGradedTasks": 4,
+      "cuesOffFromPriorVisit": [
+        "two-unit-sizes",
+        "rack-order",
+        "rack-stone",
+        "slot-a",
+        "match-five"
+      ],
+      "lengthEvidence": 16,
+      "fullCredit": 27,
       "togetherCredit": 0
     },
     {
@@ -125,9 +139,17 @@
       "visitsFinished": 10,
       "roundsFinished": 37,
       "bracesFitted": 3,
-      "lengthEvidence": 19,
+      "finalStages": {
+        "ME1": "supported",
+        "ME2": "supported",
+        "EQ1": "supported",
+        "EQ2": "supported"
+      },
+      "repeatedGradedTasks": 4,
+      "cuesOffFromPriorVisit": [],
+      "lengthEvidence": 16,
       "fullCredit": 0,
-      "togetherCredit": 31
+      "togetherCredit": 27
     }
   ]
 }

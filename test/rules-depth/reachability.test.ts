@@ -59,7 +59,7 @@ it('self-check: every named slip can be corrected on the same seeded machine wit
   const { single, finish } = await import('./helpers.ts');
   const { witnesses } = await import('../../packages/jobs/depth/self-check/solver.ts');
   for (const template of Object.keys(templates)) {
-    const p = single(template, {seed:'reach'}).snapshot().round!.problem;
+    const p = single(template, { seed: 'reach' }).snapshot().round!.problem;
     for (const [slip, plan] of Object.entries(witnesses(p))) {
       const job = single(template, { seed: 'reach' });
       const task = job.snapshot().round!.task;
@@ -135,3 +135,24 @@ it.each([
     expect(ledger.skills[skill]?.rows.at(-1)?.plain).toBe(true);
   },
 );
+
+it('self-check F2: one ledger per all-visits bot counts replayed tasks once and carries mastery into the next visit', () => {
+  const bots = playBots(report.seed);
+  const alone = bots.find((b) => b.id === 'right-alone')!;
+  const helped = bots.find((b) => b.id === 'needs-every-help-step')!;
+  expect(alone).toMatchObject({
+    fullCredit: 27,
+    lengthEvidence: 16,
+    repeatedGradedTasks: 4,
+    finalStages: { ME2: 'independent', EQ2: 'applied' },
+  });
+  expect(helped).toMatchObject({
+    togetherCredit: 27,
+    fullCredit: 0,
+    lengthEvidence: 16,
+    repeatedGradedTasks: 4,
+    finalStages: { ME2: 'supported', EQ2: 'supported' },
+  });
+  expect(alone.cuesOffFromPriorVisit).toContain('two-unit-sizes');
+  expect(helped.cuesOffFromPriorVisit).toEqual([]);
+});

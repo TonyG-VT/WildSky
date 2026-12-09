@@ -13,6 +13,12 @@ const piece=path.join(os.homedir(),'ai-runs/aetherwild-world/windmill');
 const manifest=JSON.parse(await fs.readFile(path.join(game,'manifest.json'),'utf8'));
 assert.equal(Object.keys(manifest.parts).length,8);
 assert.equal(manifest.placements.length,9);
+assert.equal(manifest.schema,'aetherwild-props-manifest/1');
+assert.equal(manifest.props.length,8);
+assert.equal(new Set(manifest.props.map(p=>p.id)).size,8);
+const canonical = manifest.props.find(p=>p.id==='flume-slat-slots');
+assert(canonical && canonical.files.web_glb === manifest.parts['flume-slots'].file);
+
 const placements=Object.fromEntries(manifest.placements.map(x=>[x.id,x]));
 const report={status:'self-check',sourceMaster:'windmill-v2.blend',assets:{},bytes:0,triangles:0};
 for (const [id,entry] of Object.entries(manifest.parts)) {
@@ -21,6 +27,9 @@ for (const [id,entry] of Object.entries(manifest.parts)) {
     assert(bytes.equals(origin),id);
     const sha=createHash('sha256').update(bytes).digest('hex');
     assert.equal(sha,entry.sha256);
+    const catalog=manifest.props.find(p=>p.files.web_glb===entry.file);
+    assert(catalog && catalog.files.web_sha256===sha && catalog.files.web_bytes===bytes.length,id);
+    assert.deepEqual(catalog.size_m,entry.size_m);
     const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     assert.equal(j.asset.version,'2.0');
     assert(j.scenes.length===1 && j.scenes[0].nodes.length===1);

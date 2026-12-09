@@ -1,5 +1,873 @@
 {
+  "schema": "aetherwild-props-manifest/1",
+  "job": "windmill-parts",
   "version": 1,
+  "conventions": {
+    "units": "metres",
+    "up": "+Y (glTF)",
+    "front": "+Z (glTF)",
+    "pivot": "Mounting origin of each fixture, or measuring end of a removable slat.",
+    "reference_character": {
+      "id": "aw-rafi",
+      "height_m": 1.1
+    }
+  },
+  "overrides": [
+    {
+      "id": "flume-slat-slots",
+      "job": "props-windmill-bea"
+    }
+  ],
+  "props": [
+    {
+      "id": "mara-rack",
+      "name": "Mara’s rack",
+      "what": "A level rail for comparing three braces, with a loose stone on its lower shelf.",
+      "scene": "windmill-visit-1",
+      "files": {
+        "web_glb": "mara-rack.glb",
+        "web_bytes": 1099668,
+        "web_sha256": "0e91be58c760976685a526cc5ad554947a64c5b2dfb3a0be5dbff915922622c4"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "as-built",
+        "at_base": false,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Mounting elevation in the world. The footing extends below this origin into the ground."
+      },
+      "size_m": {
+        "width": 2.03,
+        "height": 0.951,
+        "depth": 0.699
+      },
+      "bbox_m": {
+        "min": [
+          -1.015,
+          -0.104,
+          -0.3495
+        ],
+        "max": [
+          1.015,
+          0.847,
+          0.3495
+        ]
+      },
+      "hand_holds": [],
+      "markers": [
+        {
+          "name": "rack_compare_1",
+          "position_m": [
+            -0.64,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            -0.64,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a brace placed on the sorting rail."
+        },
+        {
+          "name": "rack_compare_2",
+          "position_m": [
+            0,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            0,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a brace placed on the sorting rail."
+        },
+        {
+          "name": "rack_compare_3",
+          "position_m": [
+            0.64,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            0.64,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a brace placed on the sorting rail."
+        },
+        {
+          "name": "rack_spare_1",
+          "position_m": [
+            -0.74,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            -0.74,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a spare at the stock rack."
+        },
+        {
+          "name": "rack_spare_2",
+          "position_m": [
+            0,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            0,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a spare at the stock rack."
+        },
+        {
+          "name": "rack_spare_3",
+          "position_m": [
+            0.74,
+            0.5,
+            0
+          ],
+          "local_translation_m": [
+            0.74,
+            0.5,
+            0
+          ],
+          "parent": "mara-rack",
+          "what": "Foot of a spare at the stock rack."
+        },
+        {
+          "name": "rack_trick_stone",
+          "position_m": [
+            -0.32,
+            0.237,
+            0.103
+          ],
+          "local_translation_m": [
+            -0.32,
+            0.237,
+            0.103
+          ],
+          "parent": "mara-rack",
+          "what": "Teaching stone, stored on its side before being stood under a brace."
+        }
+      ],
+      "movable_nodes": [
+        "rack_trick_stone"
+      ],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 2588,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "mara-rack"
+      }
+    },
+    {
+      "id": "stone-pier",
+      "name": "Stone pier",
+      "what": "A stepped masonry repair pier with two adjustable brace bolts.",
+      "scene": "windmill-visit-1",
+      "files": {
+        "web_glb": "stone-pier.glb",
+        "web_bytes": 1293804,
+        "web_sha256": "3581aa02aea41c2faacfdacf8236bc203714ca1bccae383db2af5530aa8ea695"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "as-built",
+        "at_base": false,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Mounting elevation in the world. The footing extends below this origin into the ground."
+      },
+      "size_m": {
+        "width": 2.689,
+        "height": 1.311,
+        "depth": 1.4195
+      },
+      "bbox_m": {
+        "min": [
+          -0.947,
+          -0.105,
+          -0.9235
+        ],
+        "max": [
+          1.742,
+          1.206,
+          0.496
+        ]
+      },
+      "hand_holds": [],
+      "markers": [
+        {
+          "name": "stone-pier-bolt-left",
+          "position_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "stone-pier",
+          "what": "Brace measuring bolt and adjustable receiver."
+        },
+        {
+          "name": "stone-pier-bolt-right",
+          "position_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "stone-pier",
+          "what": "Brace measuring bolt and adjustable receiver."
+        }
+      ],
+      "movable_nodes": [
+        "stone-pier-bolt-left",
+        "stone-pier-bolt-right"
+      ],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 5062,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "stone-pier"
+      }
+    },
+    {
+      "id": "spring-mound",
+      "name": "Spring mound spots",
+      "what": "Two brace bolts on the spring bank, with footholds beside each end.",
+      "scene": "windmill-visit-1",
+      "files": {
+        "web_glb": "spring-mound.glb",
+        "web_bytes": 1345388,
+        "web_sha256": "d46b82201fe55c5fce05531fb79821ad8786baa9105a843225575dfb902cca2f"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "as-built",
+        "at_base": false,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Mounting elevation in the world. The footing extends below this origin into the ground."
+      },
+      "size_m": {
+        "width": 2.312517,
+        "height": 2.128,
+        "depth": 1.652581
+      },
+      "bbox_m": {
+        "min": [
+          -1.176883,
+          -0.97,
+          -1.132581
+        ],
+        "max": [
+          1.135634,
+          1.158,
+          0.52
+        ]
+      },
+      "hand_holds": [],
+      "markers": [
+        {
+          "name": "spring-mound-bolt-left",
+          "position_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "spring-mound",
+          "what": "Brace measuring bolt and adjustable receiver."
+        },
+        {
+          "name": "spring-mound-bolt-right",
+          "position_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "spring-mound",
+          "what": "Brace measuring bolt and adjustable receiver."
+        }
+      ],
+      "movable_nodes": [
+        "spring-mound-bolt-left",
+        "spring-mound-bolt-right"
+      ],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 7848,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "spring-mound"
+      }
+    },
+    {
+      "id": "flume-brace-seat",
+      "name": "Under-flume brace seat",
+      "what": "The lower trestle with two bolts for the first visit’s brace.",
+      "scene": "windmill-visit-1",
+      "files": {
+        "web_glb": "flume-brace-seat.glb",
+        "web_bytes": 797380,
+        "web_sha256": "3af74e621d92aa7a21e15b3bc299355d84aee13695dd18b2fc1dcc51c6176c3d"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "floor",
+        "at_base": true,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Ground center of the mounting base."
+      },
+      "size_m": {
+        "width": 1.518,
+        "height": 1.116,
+        "depth": 0.38
+      },
+      "bbox_m": {
+        "min": [
+          -0.759,
+          0,
+          -0.228
+        ],
+        "max": [
+          0.759,
+          1.116,
+          0.152
+        ]
+      },
+      "hand_holds": [],
+      "markers": [
+        {
+          "name": "flume-brace-seat-bolt-left",
+          "position_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            -0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "flume-brace-seat",
+          "what": "Brace measuring bolt and adjustable receiver."
+        },
+        {
+          "name": "flume-brace-seat-bolt-right",
+          "position_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "local_translation_m": [
+            0.5,
+            1.03,
+            0.15
+          ],
+          "parent": "flume-brace-seat",
+          "what": "Brace measuring bolt and adjustable receiver."
+        }
+      ],
+      "movable_nodes": [
+        "flume-brace-seat-bolt-left",
+        "flume-brace-seat-bolt-right"
+      ],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 1312,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "flume-brace-seat"
+      }
+    },
+    {
+      "id": "flume-slat-slots",
+      "name": "The flume’s slat slots",
+      "what": "Three channel openings with separate heel seats, adjustable gates, a projecting bolt and a rolled lip.",
+      "scene": "windmill-visit-2",
+      "files": {
+        "web_glb": "flume-slots.glb",
+        "web_bytes": 1723292,
+        "web_sha256": "5ee2d8f07c1d2caabf8bf7afe81f092387b138fdd4078b490dcf8da1f74eb611"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "as-built",
+        "at_base": false,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Mounting elevation in the world. The footing extends below this origin into the ground."
+      },
+      "size_m": {
+        "width": 2.622,
+        "height": 2.818201,
+        "depth": 1.664
+      },
+      "bbox_m": {
+        "min": [
+          -1.375,
+          -0.718202,
+          -0.832
+        ],
+        "max": [
+          1.247,
+          2.1,
+          0.832
+        ]
+      },
+      "hand_holds": [],
+      "markers": [
+        {
+          "name": "flume_bolt_obstruction",
+          "position_m": [
+            -0.69,
+            1.285,
+            -0.112
+          ],
+          "local_translation_m": [
+            -0.69,
+            1.285,
+            -0.112
+          ],
+          "parent": "flume-slots",
+          "what": "Optional bolt over the second slot."
+        },
+        {
+          "name": "flume_rolled_lip",
+          "position_m": [
+            -0.69,
+            1.285,
+            -0.228
+          ],
+          "local_translation_m": [
+            -0.69,
+            1.285,
+            -0.228
+          ],
+          "parent": "flume-slots",
+          "what": "Optional overhanging lip at the third slot."
+        },
+        {
+          "name": "slat_a_seat",
+          "position_m": [
+            -0.69,
+            1.285,
+            0.228
+          ],
+          "local_translation_m": [
+            -0.69,
+            1.285,
+            0.228
+          ],
+          "parent": "flume-slots",
+          "what": "Fixed heel where the matching slat seats and block measurement begins."
+        },
+        {
+          "name": "slat_b_seat",
+          "position_m": [
+            -0.69,
+            1.285,
+            0
+          ],
+          "local_translation_m": [
+            -0.69,
+            1.285,
+            0
+          ],
+          "parent": "flume-slots",
+          "what": "Fixed heel where the matching slat seats and block measurement begins."
+        },
+        {
+          "name": "slat_c_seat",
+          "position_m": [
+            -0.69,
+            1.285,
+            -0.228
+          ],
+          "local_translation_m": [
+            -0.69,
+            1.285,
+            -0.228
+          ],
+          "parent": "flume-slots",
+          "what": "Fixed heel where the matching slat seats and block measurement begins."
+        },
+        {
+          "name": "slot-a-gate",
+          "position_m": [
+            0.3105,
+            1.285,
+            0.228
+          ],
+          "local_translation_m": [
+            0.3105,
+            1.285,
+            0.228
+          ],
+          "parent": "flume-slots",
+          "what": "Movable toe stop setting the end of the measured opening."
+        },
+        {
+          "name": "slot-b-gate",
+          "position_m": [
+            0.5105,
+            1.285,
+            0
+          ],
+          "local_translation_m": [
+            0.5105,
+            1.285,
+            0
+          ],
+          "parent": "flume-slots",
+          "what": "Movable toe stop setting the end of the measured opening."
+        },
+        {
+          "name": "slot-c-gate",
+          "position_m": [
+            0.1105,
+            1.285,
+            -0.228
+          ],
+          "local_translation_m": [
+            0.1105,
+            1.285,
+            -0.228
+          ],
+          "parent": "flume-slots",
+          "what": "Movable toe stop setting the end of the measured opening."
+        }
+      ],
+      "movable_nodes": [
+        "slot-a-gate",
+        "slot-b-gate",
+        "slot-c-gate"
+      ],
+      "optional_nodes": [
+        "flume_bolt_obstruction",
+        "flume_rolled_lip"
+      ],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 8506,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "flume-slots"
+      }
+    },
+    {
+      "id": "flume-slat-a",
+      "name": "Flume slat A",
+      "what": "A removable timber slat with a fixed measuring end and a grip at its midpoint.",
+      "scene": "windmill-visit-2",
+      "files": {
+        "web_glb": "flume-slat-a.glb",
+        "web_bytes": 343488,
+        "web_sha256": "6337576110a23517409c6d15cfbf552d9e3c235e02d5f9a7ed39bb040bd62430"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "floor",
+        "at_base": true,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Left measuring end, on the underside. Length runs along +X."
+      },
+      "size_m": {
+        "width": 1,
+        "height": 0.0551,
+        "depth": 0.205854
+      },
+      "bbox_m": {
+        "min": [
+          0,
+          0,
+          -0.102891
+        ],
+        "max": [
+          1,
+          0.0551,
+          0.102962
+        ]
+      },
+      "hand_holds": [
+        {
+          "name": "grip_slat_a",
+          "position_m": [
+            0.5,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.5,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-a",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "markers": [
+        {
+          "name": "grip_slat_a",
+          "position_m": [
+            0.5,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.5,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-a",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "movable_nodes": [],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 101,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "flume-slat-a",
+        "unit_block_m": 0.2,
+        "length_axis": "+X"
+      }
+    },
+    {
+      "id": "flume-slat-b",
+      "name": "Flume slat B",
+      "what": "A removable timber slat with a fixed measuring end and a grip at its midpoint.",
+      "scene": "windmill-visit-2",
+      "files": {
+        "web_glb": "flume-slat-b.glb",
+        "web_bytes": 343388,
+        "web_sha256": "edeeb77b4fefdae0b133b9523b7213ba93289f0f0b13a8f9d72ccca6e631f7bb"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "floor",
+        "at_base": true,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Left measuring end, on the underside. Length runs along +X."
+      },
+      "size_m": {
+        "width": 1.2,
+        "height": 0.0551,
+        "depth": 0.205935
+      },
+      "bbox_m": {
+        "min": [
+          0,
+          0,
+          -0.102977
+        ],
+        "max": [
+          1.2,
+          0.0551,
+          0.102958
+        ]
+      },
+      "hand_holds": [
+        {
+          "name": "grip_slat_b",
+          "position_m": [
+            0.6,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.6,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-b",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "markers": [
+        {
+          "name": "grip_slat_b",
+          "position_m": [
+            0.6,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.6,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-b",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "movable_nodes": [],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 101,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "flume-slat-b",
+        "unit_block_m": 0.2,
+        "length_axis": "+X"
+      }
+    },
+    {
+      "id": "flume-slat-c",
+      "name": "Flume slat C",
+      "what": "A removable timber slat with a fixed measuring end and a grip at its midpoint.",
+      "scene": "windmill-visit-2",
+      "files": {
+        "web_glb": "flume-slat-c.glb",
+        "web_bytes": 343520,
+        "web_sha256": "4785509e4cdce8c741ba47e01b63d1c5b2c1ca8d038d860bcd809f84b03cecb1"
+      },
+      "axes": "glTF 2.0 metres: +Y up, fixture front +Z",
+      "pivot": {
+        "kind": "floor",
+        "at_base": true,
+        "origin_m": [
+          0,
+          0,
+          0
+        ],
+        "note": "Left measuring end, on the underside. Length runs along +X."
+      },
+      "size_m": {
+        "width": 0.8,
+        "height": 0.0551,
+        "depth": 0.2055
+      },
+      "bbox_m": {
+        "min": [
+          0,
+          0,
+          -0.102976
+        ],
+        "max": [
+          0.8,
+          0.0551,
+          0.102524
+        ]
+      },
+      "hand_holds": [
+        {
+          "name": "grip_slat_c",
+          "position_m": [
+            0.4,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.4,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-c",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "markers": [
+        {
+          "name": "grip_slat_c",
+          "position_m": [
+            0.4,
+            0.027,
+            0.075
+          ],
+          "local_translation_m": [
+            0.4,
+            0.027,
+            0.075
+          ],
+          "parent": "flume-slat-c",
+          "what": "Rafi’s handhold at the middle of this carrying slat."
+        }
+      ],
+      "movable_nodes": [],
+      "optional_nodes": [],
+      "collision_nodes": [],
+      "triangles": {
+        "visible": 101,
+        "collision": 0
+      },
+      "extras": {
+        "geometry_id": "flume-slat-c",
+        "unit_block_m": 0.2,
+        "length_axis": "+X"
+      }
+    }
+  ],
   "units": "metres",
   "axes": "glTF / PlayCanvas: +Y up, fixture front +Z",
   "parts": {

@@ -5,13 +5,40 @@ type Placement = { id: string; part: string; position: Coordinates; rotation_y?:
 type Span = { nominal_m: number; start_nodes: string[]; end_nodes: string[] };
 type Slat = { nominal_m: number; gate_nodes: string[]; slat: string };
 
-interface WindmillManifest {
+interface ScenePropManifest {
+    schema: string;
+    job: string;
+    props: { id: string; files: { web_glb: string }; extras?: { geometry_id?: string } }[];
+    overrides?: { id: string; job: string }[];
+}
+
+interface WindmillManifest extends ScenePropManifest {
     version: number;
-    parts: Record<string, { file: string }>;
     placements: Placement[];
     bolt_spans: Record<string, Span>;
     flume_slots: Record<string, Slat>;
     rack: { teaching_stone: string };
+}
+
+/** Each file is relative to its own manifest. A declared override wins in either reading order. */
+export function indexSceneProps(sources: { url: URL; manifest: ScenePropManifest }[]) {
+    const index = new Map<string, { url: URL; geometryId: string; manifest: ScenePropManifest }>();
+    for (const { manifest, url } of sources) {
+        if (manifest.schema !== 'aetherwild-props-manifest/1') throw new Error('Unknown prop schema ' + manifest.schema);
+        for (const prop of manifest.props) {
+            const present = index.get(prop.id);
+            if (present) {
+                const replaces = (owner: ScenePropManifest, job: string) =>
+                    owner.overrides?.some(override => override.id === prop.id && override.job === job) ?? false;
+                const incomingWins = replaces(manifest, present.manifest.job);
+                const presentWins = replaces(present.manifest, manifest.job);
+                if (incomingWins === presentWins) throw new Error('Conflicting prop owners for ' + prop.id);
+                if (presentWins) continue;
+            }
+            index.set(prop.id, { url: new URL(prop.files.web_glb, url), geometryId: prop.extras?.geometry_id ?? prop.id, manifest });
+        }
+    }
+    return index;
 }
 
 /** Fetch the fixture manifest relative to the morning workshop's existing asset base. */
@@ -25,8 +52,8 @@ export async function installWindmillParts(parent: Entity, base: string, contain
     const sources = new Map<string, ContainerResource>();
     const installed = new Map<string, Entity>();
     try {
-        for (const [id, part] of Object.entries(m.parts)) {
-            sources.set(id, await containerFor(new URL(part.file, url).href));
+        for (const part of indexSceneProps([{ manifest: m, url }]).values()) {
+            sources.set(part.geometryId, await containerFor(part.url.href));
         }
         for (const placement of m.placements) {
             const model = sources.get(placement.part);

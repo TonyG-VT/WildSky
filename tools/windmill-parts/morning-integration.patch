@@ -1,44 +1,104 @@
+diff --git a/src/game/morning/workshop.ts b/src/game/morning/workshop.ts
+index bc36b27c2b2d9a5bccd7ea501bcc014748cabb80..94d02fcaae6babf2cffd0b3f0982bf8ec4e95a66 100644
 --- a/src/game/morning/workshop.ts
 +++ b/src/game/morning/workshop.ts
-@@ -6,2 +6,3 @@
+@@ -29,6 +29,7 @@ import {
+     wood,
+ } from './props.ts';
  import { stock, type Morning } from './play.ts';
 +import { installWindmillParts } from './windmill-parts.ts';
  import { stops, type Stop } from './route.ts';
-@@ -15,2 +16,3 @@
-     const installed:Entity[]=[];
-+    let parts:Awaited<ReturnType<typeof installWindmillParts>>|undefined;
+ import townUrl from '../../../art/3d/greybox/haven-greybox.glb?url';
+ import type { VisitId } from './adapter.ts';
+@@ -41,12 +42,15 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+         make = shapes();
+     const base = import.meta.env.BASE_URL + 'morning-assets/';
+     const installed: Entity[] = [];
++    let parts: Awaited<ReturnType<typeof installWindmillParts>> | undefined;
++    const fixtures = { pier: 'stone-pier', mound: 'spring-mound', flume: 'flume-brace-seat' } as const;
      try {
-@@ -19,2 +21,3 @@
+         for (const model of ['island', mill ? 'mill' : 'square', ...(mill ? ['water'] : [])]) {
+             const e = await loadModel(app, base + model + '.glb');
+             root.addChild(e);
+             installed.push(e);
          }
-+        if(mill) parts=await installWindmillParts(root,base,url=>containerFor(app,url));
-     } catch(error) { root.destroy(); throw error; }
-@@ -29,3 +32,3 @@
++        if (mill) parts = await installWindmillParts(root, base, (url) => containerFor(app, url));
+     } catch (error) {
+         root.destroy();
+         throw error;
+@@ -64,9 +68,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+         const [x, z] = stops[at];
+         return group(parent, at, x, at === 'brake' ? 15 : floor(x, z), z);
      };
--    const racks=board('rack'), rail=board('rail'), baskets=board('weights'), gauge=board('brake');
-+    const baskets=board('weights'), gauge=board('brake');
-     function bench(parent:Entity,w:number,top:number,z:number) {
-@@ -35,4 +38,4 @@
+-    const racks = board('rack'),
+-        rail = board('rail'),
+-        baskets = board('weights'),
++    const baskets = board('weights'),
+         gauge = board('brake');
+     function bench(parent: Entity, w: number, top: number, z: number) {
+         make(parent, 'plank', 'box', wood, 0, top, z, w, 0.13, 0.57);
+@@ -74,11 +76,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+             make(parent, 'trestle', 'box', '#71492f', side * w * 0.38, top * 0.5, z, 0.13, top, 0.4);
+         make(parent, 'edge', 'box', brass, 0, top + 0.065, z + 0.275, w, 0.045, 0.035);
      }
--    racks.enabled=rail.enabled=gauge.enabled=mill;baskets.enabled=!mill;
--    if(mill) {bench(racks,2.5,.42,-.68);bench(rail,2.3,.42,-.68);bench(gauge,2.1,.7,-.6);}
-+    gauge.enabled=mill;baskets.enabled=!mill;
-+    if(mill) bench(gauge,2.1,.7,-.6);
-     else bench(baskets,3.7,.44,-.70);
-@@ -139,2 +142,3 @@
-         if(p?.kind==='length' && (p.mode==='order'||p.mode==='stick'||p.mode==='fit')){
+-    racks.enabled = rail.enabled = gauge.enabled = mill;
++    gauge.enabled = mill;
+     baskets.enabled = !mill;
+     if (mill) {
+-        bench(racks, 2.5, 0.42, -0.68);
+-        bench(rail, 2.3, 0.42, -0.68);
+         bench(gauge, 2.1, 0.7, -0.6);
+     } else bench(baskets, 3.7, 0.44, -0.7);
+     // The number is painted on the instrument itself; it stays legible with captions off.
+@@ -322,6 +322,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+             chalk(s.last.world.left + ' = ' + s.last.world.right, 'scale');
+         if (mill && slate.enabled) chalk(finishing ? '4 + 3 = 7' : String(s.dial), 'brake');
+         if (p?.kind === 'length' && (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit')) {
 +            parts?.stowStone();
-             const rack=board('rack',dynamic), laid=board('rail',dynamic);
-@@ -149,3 +153,3 @@
-                 const x=(i-(example.length-1)/2)*.74,y=.50;
--                if(trap)make(slot<0?rack:laid,'stone','box','#8b9088',slot<0?x:(slot-1)*.64,y+trap*BLOCK/2,-.68,.32,trap*BLOCK,.29);
-+                if(trap)parts?.standStone(slot<0?rack:laid,slot<0?x:(slot-1)*.64,y,-.68,trap*BLOCK);
-                 if(carriedPiece && !s.heldUp) {
-@@ -169,6 +173,4 @@
-                 const rig=group(frame,'Bolt spacing',-width/2,1.03,-.72);
--                for(const x of [0,width]){
--                    make(rig,'pier stone','box','#787f79',x,-.52,0,.23,1.03,.27);
--                    make(rig,'bolt','sphere',brass,x,0,.15,.105,.105,.085);
+             const rack = board('rack', dynamic),
+                 laid = board('rail', dynamic);
+             const bottoms = p.pieces.map((v) => v.start),
+@@ -335,19 +336,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+                 const trap = isDemo && i === 0 && s.phase !== 'answer' ? 3 : !s.aligned ? piece.start - low : 0;
+                 const x = (i - (example.length - 1) / 2) * 0.74,
+                     y = 0.5;
+-                if (trap)
+-                    make(
+-                        slot < 0 ? rack : laid,
+-                        'stone',
+-                        'box',
+-                        '#8b9088',
+-                        slot < 0 ? x : (slot - 1) * 0.64,
+-                        y + (trap * BLOCK) / 2,
+-                        -0.68,
+-                        0.32,
+-                        trap * BLOCK,
+-                        0.29,
+-                    );
++                if (trap) parts?.standStone(slot < 0 ? rack : laid, slot < 0 ? x : (slot - 1) * 0.64, y, -0.68, trap * BLOCK);
+                 if (s.hand?.kind === 'spares') {
+                     const item = brace(carried, make, piece.length, piece.id);
+                     item.setLocalPosition(i * 0.095, 0, 0);
+@@ -394,10 +383,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+                 const frame = board(at, dynamic),
+                     width = (p.end - p.bolt) * BLOCK;
+                 const rig = group(frame, 'Bolt spacing', -width / 2, 1.03, -0.72);
+-                for (const x of [0, width]) {
+-                    make(rig, 'pier stone', 'box', '#787f79', x, -0.52, 0, 0.23, 1.03, 0.27);
+-                    make(rig, 'bolt', 'sphere', brass, x, 0, 0.15, 0.105, 0.105, 0.085);
 -                }
-+                const fixture={pier:'stone-pier',mound:'spring-mound',flume:'flume-brace-seat'}[at];
-+                parts?.setBoltSpan(fixture,width);
-                 dot(rig,'bolts',0,0,.18);dot(rig,'far-bolt',width,0,.18);
++                parts?.setBoltSpan(fixtures[at], width);
+                 dot(rig, 'bolts', 0, 0, 0.18);
+                 dot(rig, 'far-bolt', width, 0, 0.18);
+                 if (s.hand?.kind === 'stick' && (s.at === at || !s.measured)) {
+@@ -493,8 +479,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+             const fixed = ['pier', 'mound', 'flume'] as const;
+             fixed.slice(0, snap.bracesFitted).forEach((spot, i) => {
+                 const mount = board(spot, dynamic);
++                const entry = s.repairs?.[spot] ?? i + 4;
++                parts?.setBoltSpan(fixtures[spot], entry * BLOCK);
+                 if (spot !== s.at || !s.heldUp) {
+-                    const entry = s.repairs?.[spot] ?? i + 4;
+                     const timber = brace(mount, make, entry, 'Bolted repair');
+                     timber.setLocalPosition((-entry * BLOCK) / 2, 1.03, -0.54);
+                     timber.setLocalEulerAngles(0, 0, -90);

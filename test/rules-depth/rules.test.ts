@@ -48,6 +48,7 @@ it('self-check: a slate call binds before the catch and the physical tilt ignore
   expect(job.snapshot().world).toBeNull();
   expect(job.release()).toMatchObject({
     correct: false,
+    slips: ['answer-comes-next'],
     world: { down: 'right', left: 5, right: 7, notches: 2 },
   });
   const row = finish(job).skills.EQ1!.rows[0];
@@ -231,25 +232,40 @@ it('self-check: only the contract’s three-picture prediction has the zero-cred
   }
 });
 
-it.each(['mound','flume'])('self-check F3: a physical fit after a missed %s measurement cannot release the stick check', template => {
-  const job = single(template);
-  const p = job.snapshot().round!.problem;
-  if (p.mode !== 'stick') throw new Error();
-  const wrong = witnesses(p)['stick-off-bolt']!;
-  const right = solve(p).plan;
-  if (right.move !== 'stick') throw new Error();
-  job.setPlan(wrong);
-  expect(job.release().correct).toBe(false);
-  const retry = resumeJob(job.save());
-  const fit = retry.tryPiece(right.piece);
-  expect(fit.world).toMatchObject({kind:'brace',fit:'fits'});
-  expect(retry.snapshot().finishedRound).toBe(false);
-  expect(retry.evidence().skills.ME1?.rows).toHaveLength(0);
-  expect(() => retry.release()).toThrow();
-  const reopened = single(template, {ledger:retry.evidence()});
-  expect(finish(reopened).skills.ME1?.rows).toHaveLength(0);
-  expect(finish(retry).skills.ME1?.rows).toHaveLength(0);
-  const measured = single(template);
-  measured.setPlan(wrong); measured.release();
-  expect(finish(measured).skills.ME1!.rows[0]!.credit).toBe(8);
+it.each(['mound', 'flume'])(
+  'self-check F3: a physical fit after a missed %s measurement cannot release the stick check',
+  (template) => {
+    const job = single(template);
+    const p = job.snapshot().round!.problem;
+    if (p.mode !== 'stick') throw new Error();
+    const wrong = witnesses(p)['stick-off-bolt']!;
+    const right = solve(p).plan;
+    if (right.move !== 'stick') throw new Error();
+    job.setPlan(wrong);
+    expect(job.release().correct).toBe(false);
+    const retry = resumeJob(job.save());
+    const fit = retry.tryPiece(right.piece);
+    expect(fit.world).toMatchObject({ kind: 'brace', fit: 'fits' });
+    expect(retry.snapshot().finishedRound).toBe(false);
+    expect(retry.evidence().skills.ME1?.rows).toHaveLength(0);
+    expect(() => retry.release()).toThrow();
+    const reopened = single(template, { ledger: retry.evidence() });
+    expect(finish(reopened).skills.ME1?.rows).toHaveLength(0);
+    expect(finish(retry).skills.ME1?.rows).toHaveLength(0);
+    const measured = single(template);
+    measured.setPlan(wrong);
+    measured.release();
+    expect(finish(measured).skills.ME1!.rows[0]!.credit).toBe(8);
+  },
+);
+
+it('self-check F6: calling a slate true diagnoses using the first term after equals only when it matches the left total', () => {
+  const job = single('slate-unequal');
+  job.setPlan({ move: 'call', claim: true });
+  expect(job.release().slips).toEqual(['answer-comes-next']);
+  job.tassel();
+  expect(job.tassel().hint).toBe(slipHint['answer-comes-next']);
+  const other = { kind: 'balance' as const, mode: 'slate' as const, left: [2, 2], right: [3, 2] };
+  expect(evaluate(other, { move: 'call', claim: true }).slips).toEqual(['unknown']);
+  expect(evaluate(other, { move: 'call', claim: false }).slips).toEqual([]);
 });

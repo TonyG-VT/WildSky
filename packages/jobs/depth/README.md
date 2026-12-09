@@ -26,7 +26,7 @@ The four defaults live in `data/switches.json` and all start off. A visit’s `m
 | --- | --- |
 | `moveEvidence` | Records the skill shown by the move. An exact layout with a dial miscount separates the length observation from the counting observation. |
 | `recordStrategy` | Reads block touches, a starting group and marker changes. Ambiguous traces have no strategy label. There is no elapsed-time input to this decision. |
-| `repeatedSlipSideMission` | The second distinct task showing the same slip opens a playable visit in `sideMissions()`. |
+| `repeatedSlipSideMission` | A slip on the first plan of two distinct graded tasks opens a playable visit in `sideMissions()`. Completing that visit clears its pending triggers. Two fresh tasks can open it again. |
 | `mixedSecureCheck` | Schedules a due second secure check in the mixed dock order. The ordinary secure threshold applies in both locations. |
 
 Supply a genuine session number and real calendar time for a live learner. A presenter can also pass the current sitting to `release(sitting)` when a visit spans a boundary. Independent requires applied, then three consecutive full-credit cues-off checks across at least two missions. Secure requires a later session at least 20 hours after independence and a second successful check at least six days after the first. The transferred-stage self-check authors two held-out slots in a visit fixture. Production visits carry no held-out labels.
@@ -36,3 +36,5 @@ Supply a genuine session number and real calendar time for a live learner. A pre
 From the worktree root, run `fnm exec --using=22.18.0 npm run typecheck`, `fnm exec --using=22.18.0 npm test` and `fnm exec --using=22.18.0 node packages/jobs/depth/self-check/report.ts`.
 
 The last command compares the recorded report with a fresh replay. Add `--write` only to update the report following an intentional data or rules change. The blind solver receives the player’s problem alone. A separate audit opens the key, probes the named slips, verifies hints and measures coverage of the bounded catalogue. The negative controls are in `test/rules-depth/reachability.test.ts`. These are lane self-checks. Gemini owns the independent grade.
+
+The two all-visits test players carry one learner ledger through ten visits. Both use the same task seed on deliberate replays. The report counts the final ledger once and lists final stages, repeated graded tasks and cues turned off by progress from a prior visit. On the recorded seed each bot completes 37 rounds and earns 27 distinct graded observations. The alone bot reaches independent on ME2. The all-help bot reaches supported on all four skills.

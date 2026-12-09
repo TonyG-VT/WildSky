@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-08
 
+- "yes"
+  - Claude's note: about 10 PM, answering "Send these six as written?" (after Claude's correction that its "account 2" is the user's Account 1). Six Fable jobs: Rafi's face (the recipe for the rest); Captain Gale, Mara, Bea, Orin and Plum in 3D with talking faces (two jobs, faces after Rafi's recipe); Tassel in 3D; the child's moves (pick up, carry, place, push, pull, climb a ladder, hands that grip); the great tree and its roots as three pictures to pick from; and the first-grade gameplay plan redrawn from the story, which comes to the user for a yes before anything is built from it. Their words are in ~/ai-runs/aetherwild-demo/run/make_scripts.py.
 - "Then lets start working on those too / so we don't waste the fable credits on the account then have to spend API prices for it since we wasted them on the weekly allowance"
   - Claude's note: about 9:45 PM, after Claude listed the Fable jobs for Friday not yet started (talking faces for Rafi, Mara, Bea, Orin and Plum; the child's new moves; the new lines; the prop detail pass; the look checks; the great tree, its pieces and its roots). The world session relayed the user's words to it the same evening: "We always need to use up the fable credits first for the jobs that need it so when we need to use they key we don't have to spend as much". Claude wrote the jobs' words for the user's yes before starting them.
 - "Approved. Send it."

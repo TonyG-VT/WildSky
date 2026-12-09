@@ -10,12 +10,12 @@
   "up": "+Y",
   "left": "+X",
   "units": "m",
-  "height_m": 0.5944,
+  "height_m": 0.5355,
   "block_edge_m": 0.2,
   "size_working_m": {
-    "width": 0.316,
-    "height": 0.5944,
-    "depth": 0.4598
+    "width": 0.3445,
+    "height": 0.5355,
+    "depth": 0.5416
   },
   "meshes": {
     "body": "grabber-body",
@@ -32,55 +32,55 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.225262,
-        0.0,
-        0.974298
+        0.053701,
+        0.000208,
+        0.998557
       ],
       "up": [
-        -0.001655,
-        0.999999,
-        0.000383
+        -1.1e-05,
+        1.0,
+        -0.000208
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.974297,
-        0.001699,
-        -0.225262
+        0.998557,
+        0.0,
+        -0.053701
       ],
-      "upper_shut_deg": 50.0,
-      "lower_shut_deg": -40.0,
+      "upper_shut_deg": 46.0,
+      "lower_shut_deg": -39.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0222
+      "radius_m": 0.0235
     },
     "R": {
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.225262,
-        0.0,
-        0.974298
+        -0.053701,
+        0.000208,
+        0.998557
       ],
       "up": [
-        0.001655,
-        0.999999,
-        0.000383
+        1.1e-05,
+        1.0,
+        -0.000208
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.974297,
-        -0.001699,
-        0.225262
+        0.998557,
+        -0.0,
+        0.053701
       ],
-      "upper_shut_deg": 50.0,
-      "lower_shut_deg": -40.0,
+      "upper_shut_deg": 46.0,
+      "lower_shut_deg": -39.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0222
+      "radius_m": 0.0235
     }
   },
   "clips": {
@@ -91,7 +91,7 @@
     "drive": {
       "length": 1.0,
       "loop": true,
-      "ground_speed_mps": 0.4775
+      "ground_speed_mps": 0.4901
     },
     "turn.left": {
       "length": 1.2,
@@ -104,7 +104,7 @@
     "follow": {
       "length": 0.6,
       "loop": true,
-      "ground_speed_mps": 0.7959
+      "ground_speed_mps": 0.8168
     },
     "hold": {
       "length": 1.0,
@@ -135,7 +135,7 @@
     "lap": {
       "length": 0.4,
       "loop": true,
-      "ground_speed_mps": 1.1938
+      "ground_speed_mps": 1.2252
     },
     "happy": {
       "length": 1.8,
@@ -245,52 +245,52 @@
       "eye-mount.L": {
         "translation": [
           0.05,
-          -0.13,
-          0.046
+          -0.108,
+          0.029
         ],
         "rotation": [
-          -9.63e-05,
-          -0.1133619,
-          -0.0008438,
-          0.9935534
+          0.0001042,
+          -0.02686,
+          -2.8e-06,
+          0.9996392
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
-          -0.13,
-          0.046
+          -0.108,
+          0.029
         ],
         "rotation": [
-          -9.63e-05,
-          0.1133619,
-          0.0008438,
-          0.9935534
+          0.0001042,
+          0.02686,
+          2.8e-06,
+          0.9996392
         ]
       },
       "clasp.L": {
         "translation": [
           0.098,
-          -0.13,
-          -0.05
+          -0.108,
+          -0.068
         ],
         "rotation": [
           0.0,
           0.0,
-          -0.0,
+          -0.0001232,
           1.0
         ]
       },
       "clasp.R": {
         "translation": [
           -0.098,
-          -0.13,
-          -0.05
+          -0.108,
+          -0.068
         ],
         "rotation": [
           0.0,
           0.0,
-          0.0,
+          0.0001232,
           1.0
         ]
       }
@@ -305,7 +305,7 @@
       "max": [
         0.1,
         0.2,
-        0.119
+        0.12
       ]
     },
     "sockets": {
@@ -325,21 +325,21 @@
     "front": [
       {
         "joint": "wheel.fl",
-        "radius_m": 0.076
+        "radius_m": 0.078
       },
       {
         "joint": "wheel.fr",
-        "radius_m": 0.076
+        "radius_m": 0.078
       }
     ],
     "rear": [
       {
         "joint": "wheel.bl",
-        "radius_m": 0.076
+        "radius_m": 0.078
       },
       {
         "joint": "wheel.br",
-        "radius_m": 0.076
+        "radius_m": 0.078
       }
     ]
   }

@@ -102,7 +102,7 @@ export function makeClips(rig, extra) {
     pose[lampPitch] = { rotation: turned(lampPitch, [1, 0, 0], -22 * uMast) };
     pose[mastPole] = {
       rotation: turned(mastPole, [1, 0, 0], 112 * uMast),
-      scale: scaled(mastPole, ease.lerp(1.0, 0.44, uMastShrink)),
+      scale: scaled(mastPole, ease.lerp(1.0, 0.36, uMastShrink)),
     };
     pose[mastBase] = {
       translation: v3.lerp(rig.rest(mastBase).translation, [0, -0.02, 0.01], uMastShrink),
@@ -113,7 +113,7 @@ export function makeClips(rig, extra) {
     const chRest = rig.rest(chassis).translation;
     pose[chassis] = {
       translation: v3.lerp(chRest, [0, 0.0, 0.0], uCh),
-      scale: scaled(chassis, ease.lerp(1.0, 0.24, uCh)),
+      scale: scaled(chassis, ease.lerp(1.0, 0.20, uCh)),
     };
 
     // 4. Wheels & front fork swing inward under skirt and retract neatly into cube center (0.65..1.80s)

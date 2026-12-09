@@ -33,29 +33,29 @@ import propkit as K  # noqa: E402
 
 # ---------------------------------------------------------------------------------------------- Look C eyes & materials
 
-# Big, round, bright, curious Look C eyes: +20% eyeball radius, proud forward seating (no dark socket cavern),
-# wide-open alert lids (46 deg upper / -44 deg lower — completely clear of the 42 deg iris, zero sleepy droop
-# and zero startled bug-eye!). Tight pad0 + wide pad1 pairs with DomeLoaf for silky crease-free metal around rims.
+# Big, round, bright, curious Look C eyes sitting in proud brass cups at the front corners of the low dome:
+# r=23.5 mm eyeball, shallow 1.0 mm depth, chunky 13.5 mm protruding brass cup. Upper lid rests gently at 41 deg
+# (visible subtle rim without ever drooping or touching the pupil; 41 deg + 46 deg shut = clean blink, wide-open alert look!).
 LOOK_C_EYE = dict(
-    r=0.0222,
-    depth=0.0020,
-    rim_in=0.0244,
-    rim_out=0.0310,
-    rim_h=0.0108,
-    hole=0.0260,
-    pad0=0.0285,
-    pad1=0.0485,
-    upper_open=46.0,
-    upper_shut=50.0,
+    r=0.0235,
+    depth=0.0010,
+    rim_in=0.0258,
+    rim_out=0.0332,
+    rim_h=0.0138,
+    hole=0.0272,
+    pad0=0.0300,
+    pad1=0.0440,
+    upper_open=41.0,
+    upper_shut=46.0,
     lower_open=-44.0,
-    lower_shut=-40.0,
+    lower_shut=-39.0,
 )
 
 # Exact folded block bounds when using LOOK_C_EYE on the 20 cm cube (X/Y exact +-0.100 / 0..0.200, eyes proud +Z)
 LOOK_C_BLOCK_BOX_M = {
     'note': 'the folded 20 cm block to its brass corner caps and flush clasps, with big curious 3D eyes proud in front',
     'min': [-0.1, 0.0, -0.1],
-    'max': [0.1, 0.2, 0.1190],
+    'max': [0.1, 0.2, 0.1200],
 }
 
 
@@ -68,14 +68,15 @@ def configure_look_c_eye_spec():
 
 
 class DomeLoaf(CP.Loaf):
-    """CP.Loaf upgraded with monotonic mid-band vertical expansion `z_expand` so low rounded Look C domes
-    (hz ~ 0.066..0.070 m) preserve 1:1 vertical scale across the eye & clasp band (|b| <= 36 mm) while curving
-    smoothly into a low arched dome above — eliminating rigid-pad creases and 'cat-ear' steps completely!
+    """CP.Loaf upgraded with monotonic mid-band vertical expansion `z_expand` so low, wide, soft rounded Look C
+    domes (hz ~ 0.060..0.068 m, ~1.5-1.8x wider than tall) preserve 1:1 vertical scale across the eye & clasp band
+    while curving smoothly into a low arched dome above — eliminating rigid-pad creases and 'cat-ear' steps!
     """
 
-    def __init__(self, c, h, r_side, r_top, r_bottom, dome=0.0, spread=0.0, z_shift=0.0, z_expand=0.38):
-        super().__init__(c, h, r_side, r_top, r_bottom, dome=dome, spread=spread, z_shift=z_shift)
-        self.z_expand = float(max(0.0, min(0.45, z_expand)))
+    def __init__(self, c, h, r_side, r_top, r_bottom, dome=0.0, spread=0.0, z_shift=0.0, z_expand=0.42,
+                 taper=(0.08, 0.06)):
+        super().__init__(c, h, r_side, r_top, r_bottom, dome=dome, spread=spread, z_shift=z_shift, taper=taper)
+        self.z_expand = float(max(0.0, min(0.48, z_expand)))
 
     def __call__(self, q):
         d = (np.asarray(q, dtype=np.float64) - CP.CB) / CP.F
@@ -154,8 +155,8 @@ def add_look_c_eyes(crew, skin, parent, iris_deg=42.0):
     CK.xform(up, R('X', -CP.EYE['upper_open']))
     CK.xform(lo, R('X', -CP.EYE['lower_open']))
     lid_uv = 'swatch' if crew.lite else 'smart'
-    crew.template('lid-upper', up, importance=1.5, smooth_angle=70.0, uv=lid_uv)
-    crew.template('lid-lower', lo, importance=1.0, smooth_angle=70.0, uv=lid_uv)
+    crew.template('lid-upper', up, importance=1.8, smooth_angle=70.0, uv=lid_uv)
+    crew.template('lid-lower', lo, importance=1.6, smooth_angle=70.0, uv=lid_uv)
 
     table = {}
     for side in ('L', 'R'):
@@ -194,13 +195,13 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
     """
     mats = crew.mats
 
-    # Update nominal swatches to match Look C aged workshop palette
-    CM.NOMINAL['brass'] = ((0.64, 0.51, 0.29), 0.42, 1.0)
-    CM.NOMINAL['steel'] = ((0.58, 0.57, 0.55), 0.38, 1.0)
-    CM.NOMINAL['gunmetal'] = ((0.18, 0.17, 0.16), 0.50, 1.0)
+    # Update nominal swatches to match Look C aged dull-patina workshop palette
+    CM.NOMINAL['brass'] = ((0.58, 0.45, 0.24), 0.54, 0.90)
+    CM.NOMINAL['steel'] = ((0.56, 0.55, 0.53), 0.46, 0.92)
+    CM.NOMINAL['gunmetal'] = ((0.16, 0.15, 0.14), 0.56, 0.85)
     CM.NOMINAL['eye'] = ((0.99, 0.98, 0.955), 0.05, 0.0)
 
-    # 1. Worn Look C painted metal (rich patina mottling, crisp seam & rivet AOs+AOb grime, chipped bare-metal edges)
+    # 1. Worn matte-satin Look C painted enamel (soft non-glossy patina, rich seam & rivet dirt, chipped edges)
     if 'paint' not in mats.mats:
         m, nk, bsdf, out, g = mats._new('paint')
         rgb = CM.lin(mats.paint_rgb)
@@ -209,11 +210,11 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
         mid = nk.noise(P, 42.0, 3.0, 0.60)
         fine = nk.noise(P, 220.0, 3.0, 0.64)
         # Edge wear from convex bevels + clustered organic paint chips/dings on shoulders & panels
-        conv = nk.mul(mats._convex(nk, g), 1.85, clamp=True)
+        conv = nk.mul(mats._convex(nk, g), 1.80, clamp=True)
         e = nk.mx(conv, nk.mul(nk.attr_fac('wear'), 1.0))
-        wearv = nk.mul(e, nk.math('MULTIPLY_ADD', fine, 1.45, 0.45))
-        chip_edge = nk.smooth(wearv, 0.28, 0.40)
-        # Organic clustered paint chips & workshop scuffs (modulated by broad patch so they cluster naturally)
+        wearv = nk.mul(e, nk.math('MULTIPLY_ADD', fine, 1.45, 0.42))
+        chip_edge = nk.smooth(wearv, 0.30, 0.42)
+        # Organic clustered paint chips & workshop scuffs (grouped in patches, leaving 35-40% of edges clean)
         cluster = nk.smooth(nk.noise(P, 18.0, 2.0, 0.55), 0.48, 0.68)
         ding = nk.mul(nk.smooth(nk.noise(P, 85.0, 3.5, 0.72), 0.66, 0.73), cluster)
         # Fine workshop scratches
@@ -224,95 +225,101 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
         scratch = nk.mul(
             nk.mul(nk.smooth(nk.noise(stretched.outputs[0], 1.0, 1.0, 0.5), 0.70, 0.76),
                    nk.smooth(mid, 0.44, 0.64)),
-            0.90,
+            0.88,
         )
-        chipmask = nk.mx(nk.mx(chip_edge, scratch), nk.mul(ding, 0.92))
-        # Remapped AOs (0.62..0.98) & AOb (0.50..0.96) so shallow 0.7 mm panel seams & rivets get rich Look C grime!
-        ao_tight = nk.inv(nk.smooth(g.outputs['AOs'], 0.62, 0.98))
-        ao_broad = nk.inv(nk.smooth(g.outputs['AOb'], 0.52, 0.96))
-        grime = nk.mul(nk.mx(ao_tight, nk.mul(ao_broad, 0.92)),
-                       nk.math('MULTIPLY_ADD', mid, 0.55, 0.65), clamp=True)
-        # Broad aged enamel mottling & warm sepia workshop dust variation
-        col = nk.mixc(big, CM._rgba(rgb * 0.74), CM._rgba(np.minimum(rgb * 1.11, 1.0)))
-        col = nk.mixc(nk.mul(mid, 0.34), col, CM._rgba(rgb * 0.80))
-        # Subtle warm-umber smudges & speckles (matching Look C weathered painted tin)
-        smudge = nk.mul(nk.smooth(nk.noise(P, 26.0, 3.0, 0.65), 0.58, 0.74), 0.38)
-        col = nk.mixc(smudge, col, CM._rgba(CM.lin((0.22, 0.16, 0.10))))
-        specks = nk.mul(nk.smooth(nk.noise(P, 135.0, 2.0, 0.62), 0.74, 0.80), 0.72)
-        col = nk.mixc(specks, col, CM._rgba(rgb * 0.25))
-        # Deep warm workshop oil/umber grime in panel grooves, rivet rings, and skirt joints
-        col = nk.mixc(nk.mul(grime, 0.86), col, CM._rgba(CM.lin((0.10, 0.072, 0.048))))
+        chipmask = nk.mx(nk.mx(chip_edge, scratch), nk.mul(ding, 0.90))
+        # Remapped AOs (0.62..0.98) & AOb (0.50..0.96) so shallow 0.7 mm panel seams & rivets get deep workshop grime
+        ao_tight = nk.inv(nk.smooth(g.outputs['AOs'], 0.60, 0.98))
+        ao_broad = nk.inv(nk.smooth(g.outputs['AOb'], 0.50, 0.96))
+        grime = nk.mul(nk.mx(ao_tight, nk.mul(ao_broad, 0.94)),
+                       nk.math('MULTIPLY_ADD', mid, 0.55, 0.68), clamp=True)
+        # Broad aged enamel mottling & warm dusty workshop patina
+        col = nk.mixc(big, CM._rgba(rgb * 0.76), CM._rgba(np.minimum(rgb * 1.08, 1.0)))
+        col = nk.mixc(nk.mul(mid, 0.32), col, CM._rgba(rgb * 0.80))
+        # Warm-umber workshop smudges & micro-speckles (matching Look C weathered painted tin)
+        smudge = nk.mul(nk.smooth(nk.noise(P, 26.0, 3.0, 0.65), 0.56, 0.74), 0.40)
+        col = nk.mixc(smudge, col, CM._rgba(CM.lin((0.20, 0.14, 0.09))))
+        specks = nk.mul(nk.smooth(nk.noise(P, 135.0, 2.0, 0.62), 0.74, 0.80), 0.70)
+        col = nk.mixc(specks, col, CM._rgba(rgb * 0.24))
+        # Deep warm workshop dirt/oil in panel grooves, rivet rings, and skirt joints
+        col = nk.mixc(nk.mul(grime, 0.88), col, CM._rgba(CM.lin((0.09, 0.064, 0.042))))
         # Dark primer halo bordering bare-metal chips
-        rim = nk.sub(nk.smooth(wearv, 0.20, 0.30), chip_edge, clamp=True)
+        rim = nk.sub(nk.smooth(wearv, 0.22, 0.32), chip_edge, clamp=True)
         rim2 = nk.sub(nk.mul(nk.smooth(nk.noise(P, 85.0, 3.5, 0.72), 0.60, 0.67), cluster), ding, clamp=True)
-        col = nk.mixc(nk.mul(nk.mx(rim, rim2), 0.78), col, CM._rgba(rgb * 0.34))
-        # Exposed brushed steel where paint chipped or scratched away
-        col = nk.mixc(chipmask, col, CM._rgba(CM.lin((0.58, 0.56, 0.53))))
-        # Worn enamel roughness (satin-matte 0.45..0.72, grimy crevices rougher, bare-metal chips shinier 0.26)
-        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.18, 0.46), nk.mul(grime, 0.26), clamp=True)
-        rough = nk.mixf(chipmask, rough, 0.26)
-        metal = nk.mul(chipmask, 0.88, clamp=True)
+        col = nk.mixc(nk.mul(nk.mx(rim, rim2), 0.80), col, CM._rgba(rgb * 0.32))
+        # Exposed brushed steel where paint chipped away
+        col = nk.mixc(chipmask, col, CM._rgba(CM.lin((0.54, 0.52, 0.49))))
+        # Soft matte-satin worn enamel roughness (0.64..0.84 -> ZERO glossy plastic shine!; chips 0.36)
+        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.16, 0.64), nk.mul(grime, 0.18), clamp=True)
+        rough = nk.mixf(chipmask, rough, 0.36)
+        metal = nk.mul(chipmask, 0.76, clamp=True)
         # Subtle hammered-enamel grain + chip-step bump
         h_bump = nk.add(nk.mul(nk.inv(chipmask), 0.72), nk.mul(fine, 0.28))
-        normal = nk.bump(h_bump, 0.0005, 0.60, nk.bevel(0.0014))
+        normal = nk.bump(h_bump, 0.0005, 0.58, nk.bevel(0.0014))
+        if 'Specular IOR Level' in bsdf.inputs:
+            bsdf.inputs['Specular IOR Level'].default_value = 0.32
         mats.mats['paint'] = mats._finish(m, nk, bsdf, out, col, rough, metal, normal)
 
-    # 1b. Worn painted truss/arm metal (same weathered Look C enamel & seam grime, but moderated edge-chip so thin
-    # lattice bars & narrow struts keep their warm painted colour instead of stripping 100% to bare steel!)
+    # 1b. Worn matte painted truss/arm metal: true dielectric painted enamel (never turns dark metallic grey steel
+    # on thin crane lattice bars in PlayCanvas shadows!), with warm seam dirt & crisp painted-edge scuffs.
     if 'paint_truss' not in mats.mats:
-        CM.NOMINAL['paint_truss'] = (mats.paint_rgb, 0.52, 0.0)
+        CM.NOMINAL['paint_truss'] = (mats.paint_rgb, 0.70, 0.0)
         m, nk, bsdf, out, g = mats._new('paint_truss')
         rgb = CM.lin(mats.paint_rgb)
         P = mats._pos(nk)
         big = nk.noise(P, 12.0, 2.5, 0.55)
         mid = nk.noise(P, 48.0, 2.5, 0.58)
         fine = nk.noise(P, 220.0, 2.5, 0.62)
-        # Only subtle chipped edge highlights on sharp outer corners (never strips the whole strut bare!)
-        conv = nk.mul(mats._convex(nk, g), 0.72, clamp=True)
-        wearv = nk.mul(conv, nk.math('MULTIPLY_ADD', fine, 1.25, 0.25))
-        chipmask = nk.smooth(wearv, 0.52, 0.66)
+        # Very light corner scuffing only (keeps 92%+ of every lattice bar clearly painted warm cream-white!)
+        conv = nk.mul(mats._convex(nk, g), 0.48, clamp=True)
+        wearv = nk.mul(conv, nk.math('MULTIPLY_ADD', fine, 1.10, 0.18))
+        chipmask = nk.smooth(wearv, 0.58, 0.74)
         ao_tight = nk.inv(nk.smooth(g.outputs['AOs'], 0.62, 0.98))
         ao_broad = nk.inv(nk.smooth(g.outputs['AOb'], 0.52, 0.96))
-        grime = nk.mul(nk.mx(ao_tight, nk.mul(ao_broad, 0.9)),
-                       nk.math('MULTIPLY_ADD', mid, 0.50, 0.60), clamp=True)
-        col = nk.mixc(big, CM._rgba(rgb * 0.80), CM._rgba(np.minimum(rgb * 1.08, 1.0)))
-        col = nk.mixc(nk.mul(mid, 0.26), col, CM._rgba(rgb * 0.84))
-        smudge = nk.mul(nk.smooth(nk.noise(P, 28.0, 2.5, 0.62), 0.58, 0.74), 0.30)
-        col = nk.mixc(smudge, col, CM._rgba(CM.lin((0.24, 0.18, 0.12))))
-        col = nk.mixc(nk.mul(grime, 0.80), col, CM._rgba(CM.lin((0.12, 0.09, 0.06))))
-        col = nk.mixc(nk.mul(chipmask, 0.75), col, CM._rgba(CM.lin((0.58, 0.56, 0.53))))
-        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.14, 0.48), nk.mul(grime, 0.22), clamp=True)
-        rough = nk.mixf(chipmask, rough, 0.30)
-        metal = nk.mul(chipmask, 0.72, clamp=True)
-        normal = nk.bump(fine, 0.0003, 0.35, nk.bevel(0.0010))
+        grime = nk.mul(nk.mx(ao_tight, nk.mul(ao_broad, 0.85)),
+                       nk.math('MULTIPLY_ADD', mid, 0.45, 0.55), clamp=True)
+        col = nk.mixc(big, CM._rgba(rgb * 0.86), CM._rgba(np.minimum(rgb * 1.06, 1.0)))
+        col = nk.mixc(nk.mul(mid, 0.20), col, CM._rgba(rgb * 0.88))
+        smudge = nk.mul(nk.smooth(nk.noise(P, 28.0, 2.5, 0.62), 0.60, 0.76), 0.24)
+        col = nk.mixc(smudge, col, CM._rgba(CM.lin((0.28, 0.22, 0.16))))
+        col = nk.mixc(nk.mul(grime, 0.62), col, CM._rgba(CM.lin((0.18, 0.14, 0.10))))
+        # Subtle warm-grey chipped paint flecks (stays dielectric so PlayCanvas never darkens thin bars to steel!)
+        col = nk.mixc(nk.mul(chipmask, 0.45), col, CM._rgba(CM.lin((0.52, 0.48, 0.42))))
+        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.14, 0.68), nk.mul(grime, 0.16), clamp=True)
+        rough = nk.mixf(chipmask, rough, 0.52)
+        metal = nk.mul(chipmask, 0.14, clamp=True)
+        normal = nk.bump(fine, 0.00028, 0.30, nk.bevel(0.0010))
+        if 'Specular IOR Level' in bsdf.inputs:
+            bsdf.inputs['Specular IOR Level'].default_value = 0.28
         mats.mats['paint_truss'] = mats._finish(m, nk, bsdf, out, col, rough, metal, normal)
 
-    # 2. Aged antique Look C bronze-brass (warm muted antique brass, deep remapped crevice oil, burnished edges)
+    # 2. Dull-patina antique Look C bronze-brass (warm tarnished brass, deep crevice dirt, soft non-mirror shine)
     if 'brass' not in mats.mats:
         m, nk, bsdf, out, g = mats._new('brass')
-        rgb = CM.lin((0.63, 0.50, 0.28))
+        rgb = CM.lin((0.58, 0.45, 0.24))
         P = mats._pos(nk)
         big = nk.noise(P, 16.0, 2.5, 0.55)
         mid = nk.noise(P, 68.0, 2.5, 0.58)
         fine = nk.noise(P, 260.0, 2.0, 0.6)
-        e = nk.mul(mats._convex(nk, g), 1.45, clamp=True)
-        ao_tight = nk.inv(nk.smooth(g.outputs['AOs'], 0.58, 0.97))
-        ao_broad = nk.inv(nk.smooth(g.outputs['AOb'], 0.48, 0.95))
-        dirt = nk.mul(nk.mx(ao_tight, ao_broad), nk.math('MULTIPLY_ADD', mid, 0.5, 0.65), clamp=True)
-        col = nk.mixc(big, CM._rgba(rgb * 0.80), CM._rgba(np.minimum(rgb * 1.09, 1.0)))
-        patch = nk.mul(nk.smooth(nk.noise(P, 34.0, 3.0, 0.62), 0.44, 0.70), 0.58)
-        col = nk.mixc(patch, col, CM._rgba(rgb * np.array((0.52, 0.44, 0.34))))
-        col = nk.mixc(nk.mul(e, 0.78), col, CM._rgba(CM.lin((0.84, 0.71, 0.44))))
-        col = nk.mixc(nk.mul(dirt, 0.88), col, CM._rgba(CM.lin((0.085, 0.065, 0.042))))
-        metal = nk.math('MULTIPLY_ADD', dirt, -0.68, 1.0, clamp=True)
-        rough = nk.math('MULTIPLY_ADD', big, 0.14, 0.38)
-        rough = nk.add(nk.math('MULTIPLY_ADD', e, -0.16, rough), nk.mul(dirt, 0.30), clamp=True)
-        normal = nk.bump(fine, 0.00024, 0.28, nk.bevel(0.0010))
+        e = nk.mul(mats._convex(nk, g), 1.35, clamp=True)
+        ao_tight = nk.inv(nk.smooth(g.outputs['AOs'], 0.56, 0.97))
+        ao_broad = nk.inv(nk.smooth(g.outputs['AOb'], 0.46, 0.95))
+        dirt = nk.mul(nk.mx(ao_tight, ao_broad), nk.math('MULTIPLY_ADD', mid, 0.5, 0.68), clamp=True)
+        col = nk.mixc(big, CM._rgba(rgb * 0.78), CM._rgba(np.minimum(rgb * 1.08, 1.0)))
+        patch = nk.mul(nk.smooth(nk.noise(P, 34.0, 3.0, 0.62), 0.42, 0.68), 0.62)
+        col = nk.mixc(patch, col, CM._rgba(rgb * np.array((0.48, 0.40, 0.30))))
+        col = nk.mixc(nk.mul(e, 0.68), col, CM._rgba(CM.lin((0.76, 0.63, 0.38))))
+        col = nk.mixc(nk.mul(dirt, 0.90), col, CM._rgba(CM.lin((0.08, 0.060, 0.038))))
+        # Dull antique patina: slightly muted metalness in tarnished areas + higher roughness (0.50..0.72)
+        metal = nk.math('MULTIPLY_ADD', dirt, -0.68, nk.math('MULTIPLY_ADD', patch, -0.22, 0.94), clamp=True)
+        rough = nk.math('MULTIPLY_ADD', big, 0.14, 0.50)
+        rough = nk.add(nk.math('MULTIPLY_ADD', e, -0.12, rough), nk.mul(dirt, 0.26), clamp=True)
+        normal = nk.bump(fine, 0.00028, 0.32, nk.bevel(0.0010))
         mats.mats['brass'] = mats._finish(m, nk, bsdf, out, col, rough, metal, normal)
 
-    # 3. Oiled forged steel & gunmetal (crisp dark recess oil, satin highlights)
-    for skey, srgb0, rough0, tarn in (('steel', (0.58, 0.57, 0.55), 0.38, 0.28),
-                                      ('gunmetal', (0.18, 0.17, 0.16), 0.50, 0.22)):
+    # 3. Satin forged steel & dark gunmetal (crisp dark recess oil, soft workshop sheen)
+    for skey, srgb0, rough0, tarn in (('steel', (0.56, 0.55, 0.53), 0.46, 0.32),
+                                      ('gunmetal', (0.16, 0.15, 0.14), 0.56, 0.25)):
         if skey not in mats.mats:
             m, nk, bsdf, out, g = mats._new(skey)
             rgb = CM.lin(srgb0)
@@ -358,25 +365,28 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
         rough = nk.mixf(iris, 0.05, 0.025)
         mats.mats['eye'] = mats._finish(m, nk, bsdf, out, col, rough, nk.val(0.0))
 
-    # 5. Aged dark warm brown leather (wheel tyres)
+    # 5. Dark forged iron / weathered oiled-iron wheel rims (Look C dark charcoal-umber iron rims, non-glossy)
     if 'leather' not in mats.mats:
-        CM.NOMINAL['leather'] = ((0.26, 0.19, 0.12), 0.68, 0.0)
+        CM.NOMINAL['leather'] = ((0.20, 0.16, 0.13), 0.66, 0.38)
         m, nk, bsdf, out, g = mats._new('leather')
-        rgb = CM.lin((0.26, 0.19, 0.12))
+        rgb = CM.lin((0.20, 0.16, 0.13))
         P = mats._pos(nk)
         big = nk.noise(P, 20.0, 2.0, 0.5)
         grain = nk.noise(P, 260.0, 3.0, 0.65)
-        e = mats._convex(nk, g)
-        grime = nk.mul(nk.mx(nk.inv(g.outputs['AOs']), nk.inv(g.outputs['AOb'])), nk.add(big, 0.4), clamp=True)
-        col = nk.mixc(big, CM._rgba(rgb * 0.78), CM._rgba(np.minimum(rgb * 1.18, 1.0)))
-        col = nk.mixc(grain, col, CM._rgba(rgb * 0.85))
-        scuff = nk.mul(e, nk.smooth(nk.noise(P, 85.0, 2.0, 0.55), 0.30, 0.68))
-        col = nk.mixc(nk.mul(scuff, 0.72), col, CM._rgba(CM.lin((0.42, 0.30, 0.19))))
-        col = nk.mixc(nk.mul(grime, 0.70), col, CM._rgba(CM.lin((0.10, 0.07, 0.045))))
-        rough = nk.add(nk.math('MULTIPLY_ADD', grain, 0.10, 0.64), nk.mul(grime, 0.16), clamp=True)
-        rough = nk.mixf(scuff, rough, 0.52)
-        normal = nk.bump(grain, 0.0005, 0.38, nk.bevel(0.0012))
-        mats.mats['leather'] = mats._finish(m, nk, bsdf, out, col, rough, nk.val(0.0), normal)
+        e = nk.mul(mats._convex(nk, g), 1.30, clamp=True)
+        grime = nk.mul(nk.mx(nk.inv(nk.smooth(g.outputs['AOs'], 0.58, 0.97)),
+                             nk.inv(nk.smooth(g.outputs['AOb'], 0.48, 0.95))),
+                       nk.add(big, 0.4), clamp=True)
+        col = nk.mixc(big, CM._rgba(rgb * 0.72), CM._rgba(np.minimum(rgb * 1.18, 1.0)))
+        col = nk.mixc(grain, col, CM._rgba(rgb * 0.82))
+        scuff = nk.mul(e, nk.smooth(nk.noise(P, 85.0, 2.0, 0.55), 0.28, 0.64))
+        col = nk.mixc(nk.mul(scuff, 0.70), col, CM._rgba(CM.lin((0.36, 0.29, 0.23))))
+        col = nk.mixc(nk.mul(grime, 0.78), col, CM._rgba(CM.lin((0.08, 0.065, 0.052))))
+        rough = nk.add(nk.math('MULTIPLY_ADD', grain, 0.12, 0.62), nk.mul(grime, 0.18), clamp=True)
+        rough = nk.mixf(scuff, rough, 0.46)
+        metal = nk.math('MULTIPLY_ADD', grime, -0.30, nk.mixf(scuff, 0.32, 0.52), clamp=True)
+        normal = nk.bump(grain, 0.0005, 0.42, nk.bevel(0.0012))
+        mats.mats['leather'] = mats._finish(m, nk, bsdf, out, col, rough, metal, normal)
 
     # 6. Twisted hemp/steel hoist rope (crane winch & cables)
     if 'rope' not in mats.mats:
@@ -529,7 +539,7 @@ def coil_spring(name, p0, p1, radius, wire_r, turns, mat, per_turn=14, wire_segs
 
 
 def make_wheel(crew, name, radius, width, spokes=5, studded=False, tyre_thick=0.009, hub_r=0.015,
-               rim_thick=0.006):
+               rim_thick=0.006, spoke_phase_deg=0.0):
     """A spoked aged-brass wheel with a worn dark brown leather tyre (Look C style).
     Built centred at origin with axle along X (rolling forward when turning about +X).
     """
@@ -609,16 +619,17 @@ def make_wheel(crew, name, radius, width, spokes=5, studded=False, tyre_thick=0.
         parts.append(CK.xform(lip, R('Y', 90.0)))
 
     # Tapered brass spokes
-    sp_t = min(hw * 0.62, 0.0065)
-    sp_w0 = min(hub_r * 0.44, 0.0068)
-    sp_w1 = sp_w0 * 0.72
+    sp_t = min(hw * 0.65, 0.0072)
+    sp_w0 = min(hub_r * 0.48, 0.0082)
+    sp_w1 = sp_w0 * 0.74
     for i in range(spokes):
-        a = 2.0 * math.pi * i / spokes
+        a = 2.0 * math.pi * i / spokes + math.radians(spoke_phase_deg)
         # trapezoid bar along local +Y (radial), length from hub_r*0.7 to r_rim_in+0.002
         r0, r1 = hub_r * 0.65, r_rim_in + 0.002
         outline = [(-sp_w0, r0), (sp_w0, r0), (sp_w1, r1), (-sp_w1, r1)]
         sp = CK.extrude('spoke', outline, -sp_t * 0.5, sp_t * 0.5, mat=brass, axis='X')
-        CK.bevel(sp, 0.0012, segments=1, angle=35.0)
+        if not crew.lite:
+            CK.bevel(sp, 0.0012, segments=1, angle=35.0)
         parts.append(CK.xform(sp, R('X', math.degrees(a))))
 
     # Central stepped brass hub + steel axle nut & rivets

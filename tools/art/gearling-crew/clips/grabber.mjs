@@ -132,14 +132,14 @@ export function makeClips(rig, extra) {
     pose[wrist] = { rotation: turned(wrist, [1, 0, 0], -25 * uCurl) };
     pose[turret] = {
       translation: v3.lerp(rig.rest(turret).translation, [0, -0.02, 0.0], uArmShrink),
-      scale: scaled(turret, ease.lerp(1.0, 0.50, uArmShrink)),
+      scale: scaled(turret, ease.lerp(1.0, 0.40, uArmShrink)),
     };
 
     // 2. Chassis shrinks neatly into cube core (0.75..1.90s)
     const uCh = ease.smoother(t, 0.75, 1.90);
     pose[chassis] = {
       translation: v3.lerp(rig.rest(chassis).translation, [0, 0.0, 0.0], uCh),
-      scale: scaled(chassis, ease.lerp(1.0, 0.22, uCh)),
+      scale: scaled(chassis, ease.lerp(1.0, 0.20, uCh)),
     };
 
     // 3. All 4 spoked wheels fold inward under deck and tuck deeply inside cube (0.65..1.85s)

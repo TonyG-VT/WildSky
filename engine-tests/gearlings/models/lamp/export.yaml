@@ -22,8 +22,8 @@ presets:
     quality_thresholds: { mip: { chainColorPsnr: 26 } }
     textures:
       baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
-      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       emissive: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
   gearling_lite:

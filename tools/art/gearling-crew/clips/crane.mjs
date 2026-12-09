@@ -62,8 +62,8 @@ export function makeClips(rig, extra) {
 
   const dropLen = extra.crane?.drop_len_m ?? 0.160;
 
-  // Rear cable aims cleanly from elbow pulley top (cable.rear) straight onto winch drum top tangent
-  const winchTopWorld0 = v3.add(rig.point({}, winch), [0, 0.030, 0]);
+  // Rear cable aims cleanly from elbow pulley top (cable.rear) straight onto winch drum front-top tangent
+  const winchTopWorld0 = v3.add(rig.point({}, winch), [0, 0.044, 0.012]);
   const winchTopInHouse = rig.toLocal({}, house, winchTopWorld0);
   const rearDir0 = v3.norm(v3.sub(winchTopWorld0, rig.point({}, cableRear)));
 
@@ -129,6 +129,7 @@ export function makeClips(rig, extra) {
   const foldLen = foldClip.length;
 
   const evalFold = (t) => {
+    if (t <= 1e-6) return {};
     const pose = {};
     const b = Math.max(blinkEnv(t, 0.05), blinkEnv(t, 2.26));
     if (b > 0) setLids(pose, b);
@@ -151,14 +152,14 @@ export function makeClips(rig, extra) {
 
     pose[house] = {
       translation: v3.lerp(rig.rest(house).translation, [0, -0.02, 0.0], uHouseShrink),
-      scale: scaled(house, ease.lerp(1.0, 0.36, uHouseShrink)),
+      scale: scaled(house, ease.lerp(1.0, 0.24, uHouseShrink)),
     };
 
     // 2. Chassis shrinks deeply inside the 20 cm cube (0.75..1.90s)
     const uCh = ease.smoother(t, 0.75, 1.90);
     pose[chassis] = {
       translation: v3.lerp(rig.rest(chassis).translation, [0, 0.0, 0.0], uCh),
-      scale: scaled(chassis, ease.lerp(1.0, 0.22, uCh)),
+      scale: scaled(chassis, ease.lerp(1.0, 0.18, uCh)),
     };
 
     // 3. All 4 spoked wheels fold inward under chassis and tuck into cube center (0.65..1.85s)

@@ -159,8 +159,8 @@
    }
   },
   "aw-haven-water-v10": {
-   "version": "10.0.0",
-   "sha256": "775ea0c1d5c76b70834de31296e3458287b66413f1ee12e1bc123d9335fb3f21",
+   "version": "10.0.1",
+   "sha256": "113c2d57a036d067f32dc1fe40b86e2a53188b4076aaebd9f4bdaf59d7666eef",
    "drawn": {
     "place": "anchor.roost",
     "lane": "water",

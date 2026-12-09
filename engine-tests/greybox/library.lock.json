@@ -393,13 +393,13 @@
       ]
     },
     "aw-haven-water-v10": {
-      "version": "10.0.0",
+      "version": "10.0.1",
       "kind": "model",
       "title": "Spring pool, wide river, crossings and falls",
-      "record_sha256": "6c9dc95fbdac71aa090cafa678c8f4622f204361e83569690eaa8bab37380e15",
+      "record_sha256": "bdcfbfe7abc717d7bc3b42cde3f7275bfd9a483400263a940a2096d9b15d84fa",
       "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-09T09:11:19.928Z",
+      "used_at": "2026-12-09T09:47:01.501Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -418,15 +418,15 @@
         {
           "path": "library/aw-haven-water-v10/water-v10-low.glb",
           "role": "game-ready",
-          "bytes": 1414428,
-          "sha256": "02747dc88f9ba8ba910762d544c43c01800356ae8808e8a3e109473a78efc4ba",
+          "bytes": 1414440,
+          "sha256": "b6c994bfc67b2a1410547ddc84e94acbdcce4276cd627d5fa7a2e42185b69455",
           "from": "library:entries/aw-haven-water-v10/files/water-v10-low.glb"
         },
         {
           "path": "library/aw-haven-water-v10/water-v10.glb",
           "role": "game-ready",
-          "bytes": 3960264,
-          "sha256": "775ea0c1d5c76b70834de31296e3458287b66413f1ee12e1bc123d9335fb3f21",
+          "bytes": 3960276,
+          "sha256": "113c2d57a036d067f32dc1fe40b86e2a53188b4076aaebd9f4bdaf59d7666eef",
           "from": "library:entries/aw-haven-water-v10/files/water-v10.glb"
         }
       ]

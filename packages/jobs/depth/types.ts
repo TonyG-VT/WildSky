@@ -1,3 +1,5 @@
+import switchData from './data/switches.json' with { type: 'json' };
+
 // Length coordinates are measured in block widths. The bolt is an absolute coordinate.
 export type Skill = 'ME1' | 'ME2' | 'CN1' | 'AS1' | 'AM1' | 'EQ1' | 'EQ2';
 export type LengthMode =
@@ -54,6 +56,7 @@ export interface Visit {
   mission: string;
   storyTime: string;
   mixed: boolean;
+  sideFor?: readonly Skill[];
   rounds: readonly (string | { template: string; context: string; heldOut: 'context' | 'numerals' })[];
 }
 export interface Round {
@@ -94,12 +97,7 @@ export interface Result {
   slips: readonly Slip[];
   world: World;
 }
-export const defaultSwitches = Object.freeze({
-  moveEvidence: false,
-  recordStrategy: false,
-  repeatedSlipSideMission: false,
-  mixedSecureCheck: false,
-});
+export const defaultSwitches = Object.freeze(switchData);
 export type Switches = { [K in keyof typeof defaultSwitches]: boolean };
 export interface Sitting {
   session: number;

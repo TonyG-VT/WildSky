@@ -228,14 +228,23 @@ export function makeClips(rig, extra) {
   unclasp.fn = (t) => finish(hooks(blockPose(), 1 - ease.smoother(t, 0.1, 0.8)));
 
   // ---------------------------------------------------------------- moving about
+  // idle: alert and happy: two quick curious looks (a turn of the house, a hold, a turn back) with a little perk
+  // up of the cover each time, breathing in between, the arm ready
   const idle = timing('idle');
   idle.fn = (t) => {
-    const ph = TAU * (t / idle.length);
+    const L = idle.length;
+    const ph = TAU * (t / L);
+    const sm = ease.smoother;
+    const look = 14 * (sm(t, 0.6, 1.0) - sm(t, 2.0, 2.4)) - 11 * (sm(t, 3.3, 3.7) - sm(t, 4.6, 5.0));
+    const perk = ease.bump(t, 0.55, 1.25) + ease.bump(t, 3.25, 3.95);
     const pose = {
-      house: { rotation: ry(7 * Math.sin(ph) + 2 * Math.sin(2 * ph + 1.0)) },
-      cowl: { translation: plus('cowl', [0, 0.0015 * Math.sin(2 * ph), 0]), rotation: rx(0.6 * Math.sin(ph + 0.5)) },
+      house: { rotation: ry(look) },
+      cowl: {
+        translation: plus('cowl', [0, 0.0012 * Math.sin(2 * ph) + 0.0025 * perk, 0]),
+        rotation: rx(-1.8 * perk + 0.4 * Math.sin(ph + 0.5)),
+      },
     };
-    arm(pose, -1.5 * (1 - Math.cos(ph)), 3 * Math.sin(ph + 1.2), 5 * Math.sin(ph + 2.0));
+    arm(pose, -3 - 1.5 * (1 - Math.cos(ph)) - 2 * perk, 3 * Math.sin(ph + 1.2), 6 * Math.sin(ph + 2.0) - 4 * perk);
     return finish(pose);
   };
 

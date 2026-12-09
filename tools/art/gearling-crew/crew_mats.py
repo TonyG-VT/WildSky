@@ -30,7 +30,7 @@ NOMINAL = {
     'gunmetal': ((0.17, 0.17, 0.18), 0.52, 1.0),
     'rubber': ((0.035, 0.035, 0.035), 0.70, 0.0),
     'dark': ((0.022, 0.019, 0.017), 0.80, 0.0),
-    'eye': ((0.93, 0.91, 0.86), 0.10, 0.0),
+    'eye': ((0.96, 0.95, 0.92), 0.06, 0.0),
 }
 BARE_METAL = (0.62, 0.60, 0.57)     # what shows where paint has chipped (sRGB)
 GRIME = (0.16, 0.12, 0.10)          # what gathers in hollows (sRGB)
@@ -344,7 +344,7 @@ class Materials:
         fine = nk.noise(P, 300.0, 2.0, 0.6)
         e = nk.mx(self._convex(nk, g), nk.mul(nk.attr_fac('wear'), 0.8))
         wearv = nk.mul(e, nk.math('MULTIPLY_ADD', fine, 1.2, 0.4))
-        chip = nk.smooth(wearv, 0.45, 0.55)
+        chip = nk.smooth(wearv, 0.36, 0.46)            # worn: chips along every edge that sticks out
         # long thin scratches, only in patches
         stretched = nk.new('ShaderNodeMapping')
         stretched.inputs['Rotation'].default_value = (0.3, 0.9, 0.5)
@@ -354,16 +354,21 @@ class Materials:
                                 nk.smooth(mid, 0.52, 0.66)), 0.7)
         chipmask = nk.mx(chip, scratch)
         specks = nk.mul(nk.smooth(nk.noise(P, 120.0, 1.0, 0.5), 0.80, 0.84), 0.75)
-        grime = nk.mul(nk.inv(g.outputs['AOb']), nk.add(mid, 0.5), clamp=True)
+        # grime gathers in hollows and low down (tpos is the part's own place: the cover's is the working shape's)
+        low = nk.smooth(nk.mul(nk.xyz(nk.attr_vec('tpos'))[2], -1.0), -0.30, -0.15)
+        grime = nk.add(nk.mul(nk.mul(nk.inv(g.outputs['AOb']), 1.4), nk.add(mid, 0.5)),
+                       nk.mul(low, nk.math('MULTIPLY_ADD', mid, 0.5, 0.25)), clamp=True)
+        weather = nk.mul(nk.smooth(nk.noise(P, 9.0, 3.0, 0.6), 0.50, 0.72), 0.55)
 
-        col = nk.mixc(big, _rgba(rgb * 0.86), _rgba(np.minimum(rgb * 1.06, 1.0)))
+        col = nk.mixc(big, _rgba(rgb * 0.74), _rgba(np.minimum(rgb * 1.05, 1.0)))
+        col = nk.mixc(weather, col, _rgba(rgb * np.array((0.62, 0.55, 0.50))))    # faded, rusty patches
         col = nk.mixc(specks, col, _rgba(rgb * 0.30))
-        col = nk.mixc(nk.mul(grime, 0.7), col, _rgba(lin(GRIME)))
-        rim = nk.sub(nk.smooth(wearv, 0.36, 0.45), chip, clamp=True)
-        col = nk.mixc(nk.mul(rim, 0.6), col, _rgba(rgb * 0.45))
+        col = nk.mixc(nk.mul(grime, 0.8), col, _rgba(lin(GRIME)))
+        rim = nk.sub(nk.smooth(wearv, 0.28, 0.37), chip, clamp=True)
+        col = nk.mixc(nk.mul(rim, 0.7), col, _rgba(rgb * 0.40))
         col = nk.mixc(chipmask, col, _rgba(lin(BARE_METAL)))
 
-        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.12, 0.44), nk.mul(grime, 0.2), clamp=True)
+        rough = nk.add(nk.math('MULTIPLY_ADD', big, 0.14, 0.56), nk.mul(grime, 0.22), clamp=True)   # satin, not gloss
         rough = nk.mixf(chipmask, rough, 0.38)
         normal = nk.bump(nk.inv(chipmask), 0.0003, 0.5, nk.bevel(0.0015))
         return self._finish(m, nk, bsdf, out, col, rough, chipmask, normal)
@@ -378,7 +383,7 @@ class Materials:
         dirt = nk.mul(nk.mul(nk.inv(g.outputs['AOb']), 1.6), nk.add(mid, 0.5), clamp=True)
         col = nk.mixc(big, _rgba(rgb * 0.88), _rgba(np.minimum(rgb * 1.05, 1.0)))
         if tarnish:
-            patch = nk.mul(nk.smooth(nk.noise(P, 38.0, 3.0, 0.6), 0.48, 0.72), tarnish)
+            patch = nk.mul(nk.smooth(nk.noise(P, 38.0, 3.0, 0.6), 0.42, 0.70), min(1.0, tarnish * 1.5))
             col = nk.mixc(patch, col, _rgba(rgb * np.array((0.60, 0.52, 0.42))))
         col = nk.mixc(nk.mul(e, 0.7), col, _rgba(np.minimum(rgb * 1.25, 1.0)))
         col = nk.mixc(dirt, col, _rgba(lin((0.10, 0.075, 0.05))))
@@ -401,14 +406,14 @@ class Materials:
         Pn = nk.vnorm(nk.attr_vec('tpos'))
         x, y, z = nk.xyz(Pn)
         c = nk.mul(y, -1.0)
-        iris = nk.smooth(c, 0.803, 0.815)        # 36 degrees (Look C's irises fill most of the eye)
-        pupil = nk.smooth(c, 0.952, 0.960)       # 17 degrees
-        ring = nk.mul(nk.smooth(c, 0.79, 0.811), nk.inv(nk.smooth(c, 0.817, 0.85)))
+        iris = nk.smooth(c, 0.760, 0.772)        # 40 degrees: big, bright irises (the user: big, round, curious)
+        pupil = nk.smooth(c, 0.942, 0.950)       # 19 degrees
+        ring = nk.mul(nk.smooth(c, 0.745, 0.768), nk.inv(nk.smooth(c, 0.774, 0.81)))
         spokes = nk.noise(nk.vmul(nk.vnorm(nk.combine(x, 0.0, z)), (9.0, 9.0, 9.0)), 1.0, 2.0, 0.6)
         icol = nk.mixc(spokes, _rgba(rgb * 0.55), _rgba(np.minimum(rgb * 1.5, 1.0)))
-        icol = nk.mixc(nk.mul(nk.smooth(c, 0.86, 0.955), 0.45), icol, _rgba(np.minimum(rgb * 1.9 + 0.02, 1.0)))
+        icol = nk.mixc(nk.mul(nk.smooth(c, 0.84, 0.945), 0.55), icol, _rgba(np.minimum(rgb * 2.1 + 0.03, 1.0)))
         white = lin(NOMINAL['eye'][0])
-        wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, 0.0, 0.75)), 0.5), _rgba(white), _rgba(lin((0.80, 0.60, 0.52))))
+        wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, -0.2, 0.5)), 0.35), _rgba(white), _rgba(lin((0.82, 0.66, 0.58))))
         col = nk.mixc(iris, wcol, icol)
         col = nk.mixc(nk.mul(ring, 0.8), col, _rgba(rgb * 0.12))
         col = nk.mixc(pupil, col, (0.004, 0.004, 0.005, 1.0))

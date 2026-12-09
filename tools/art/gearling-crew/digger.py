@@ -36,9 +36,9 @@ PAINT = (0.72, 0.32, 0.14)      # burnt orange, from Look C's digger and block c
 IRIS = (0.62, 0.31, 0.09)       # amber brown, as Look C draws the digger's eyes
 
 # the cover (work shape)
-COWL_C = (0.0, -0.01, 0.277)
-COWL_H = (0.135, 0.17, 0.115)
-EYE_YAW = 8.0
+COWL_C = (0.0, -0.01, 0.273)
+COWL_H = (0.135, 0.17, 0.111)
+EYE_YAW = 6.0
 
 # the tracks: the loop's length is three turns of the sprocket, so every wheel and shoe comes back to where it
 # started at the end of a drive loop
@@ -215,8 +215,9 @@ def build(lite=False, tex=None):
         crew.joint('cyl.%s.rod' % c, pr, P3(p1), extras={'what': c + ' cylinder rod: aims at its barrel'})
 
     # ------------------------------------------------------------------ the cover: the shared skin, warped
-    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.045, r_top=0.09, r_bottom=0.012, dome=0.008, spread=0.219,
-                   z_shift=-0.012)
+    # a rounded dome, as Look C draws it: the top fully rounded across and along, narrower than the middle
+    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.055, r_top=0.10, r_bottom=0.012, dome=0.016, spread=0.27,
+                   z_shift=-0.018, taper=(0.14, 0.06))
     turn = {'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
             'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z')}
     skin = CP.Skin(crew, warp, turn=turn, slits=[('front', 0.0, -0.078, 0.08, 0.0149)],
@@ -340,29 +341,44 @@ def build(lite=False, tex=None):
         CK.rbox('lug', (0.0168, -0.0065, -0.0088), (0.0205, 0.0065, -0.002), r=0.0, mat=gun),
         CK.rbox('lug', (-0.0205, -0.0065, -0.0088), (-0.0168, 0.0065, -0.002), r=0.0, mat=gun)], 'shoe')
     crew.template('shoe', shoe, smooth_angle=30.0, uv='swatch' if lite else 'smart')
-    spro = [CK.xform(CK.extrude('spro', CK.gear_outline(10, 0.0425, 0.0498, 0.42, 0.28), -0.0145, 0.0145, mat=brass),
-                     R('Y', 90.0)),
+    def spokes(n, r0, r1, w, half, phase=0.0, mat=brass):
+        out = []
+        for k in range(n):
+            a = 2 * math.pi * k / n + phase
+            sp = CK.rbox('spoke', (-half, -w / 2, r0), (half, w / 2, r1), r=min(0.0012, w * 0.2), segs=1, mat=mat)
+            out.append(CK.xform(sp, Matrix.Rotation(a, 4, 'X')))
+        return out
+
+    # the sprocket: a brass gear with five round windows, as Look C draws it
+    gear_disc = CK.extrude('spro', CK.gear_outline(10, 0.0425, 0.0498, 0.42, 0.28), -0.0145, 0.0145, mat=brass)
+    cutter = CK.join([CK.xform(CK.disc('win', 0.0085, -0.03, 0.03, segs=seg(16, 10), mat=brass),
+                                T(0.028 * math.cos(2 * math.pi * k / 5 + 0.3), 0.028 * math.sin(2 * math.pi * k / 5 + 0.3), 0))
+                      for k in range(5)], 'windows')
+    try:
+        K.cut(gear_disc, cutter)
+    except Exception as ex:  # noqa: BLE001
+        print('sprocket windows not cut:', ex)
+    spro = [CK.xform(gear_disc, R('Y', 90.0)),
             CK.xform(CK.disc('hub', 0.013, -0.0175, 0.0175, segs=seg(20, 10), mat=steel, edge=0.0015), R('Y', 90.0))]
-    for k in range(5):
-        a = 2 * math.pi * k / 5 + 0.3
-        for s in (-1, 1):
-            h = CK.disc('hole', 0.0052, -0.0006, 0.0006, segs=seg(12, 6), mat=dark)
-            spro.append(CK.xform(h, T(s * 0.0146, 0.028 * math.cos(a), 0.028 * math.sin(a)) @ R('Y', 90.0)))
-    crew.template('sprocket', CK.join(spro, 'sprocket'), smooth_angle=30.0)
-    idl = [CK.xform(CK.lathe('idl', [(0.0, -0.0145), (0.047, -0.0145), (0.0498, -0.012), (0.0498, -0.003),
-                                     (0.0468, -0.0015), (0.0468, 0.0015), (0.0498, 0.003), (0.0498, 0.012),
-                                     (0.047, 0.0145), (0.0, 0.0145)], segs=seg(32, 16), mat=brass), R('Y', 90.0)),
-           CK.xform(CK.disc('hub', 0.012, -0.0175, 0.0175, segs=seg(20, 10), mat=steel, edge=0.0015), R('Y', 90.0))]
     for k in range(6):
         a = 2 * math.pi * k / 6
-        for s in (-1, 1):
-            h = CK.disc('hole', 0.0045, -0.0006, 0.0006, segs=seg(12, 6), mat=dark)
-            idl.append(CK.xform(h, T(s * 0.0146, 0.029 * math.cos(a), 0.029 * math.sin(a)) @ R('Y', 90.0)))
+        b = CK.disc('bolt', 0.0022, 0.0, 0.0014, segs=6, mat=steel)
+        spro.append(CK.xform(b, R('X', math.degrees(a)) @ T(0.0175, 0.0, 0.0085) @ R('Y', 90.0)))
+    crew.template('sprocket', CK.join(spro, 'sprocket'), smooth_angle=30.0)
+    # the idler: a grooved brass rim on six spokes
+    idl = [CK.xform(CK.lathe('idl', [(0.036, -0.0145), (0.047, -0.0145), (0.0498, -0.012), (0.0498, -0.003),
+                                     (0.0468, -0.0015), (0.0468, 0.0015), (0.0498, 0.003), (0.0498, 0.012),
+                                     (0.047, 0.0145), (0.036, 0.0145)], segs=seg(36, 18), mat=brass, close=True),
+                    R('Y', 90.0)),
+           CK.xform(CK.disc('hub', 0.012, -0.0175, 0.0175, segs=seg(20, 10), mat=steel, edge=0.0015), R('Y', 90.0))]
+    idl += spokes(6, 0.010, 0.0372, 0.0065, 0.0075)
     crew.template('idler', CK.join(idl, 'idler'), smooth_angle=30.0)
-    rol = CK.join([CK.xform(CK.lathe('rol', [(0.0, -0.012), (ROLLER_R - 0.0015, -0.012), (ROLLER_R, -0.0105),
-                                             (ROLLER_R, 0.0105), (ROLLER_R - 0.0015, 0.012), (0.0, 0.012)],
-                                     segs=seg(20, 10), mat=brass), R('Y', 90.0)),
-                   CK.xform(CK.disc('hub', 0.005, -0.0135, 0.0135, segs=seg(12, 6), mat=steel), R('Y', 90.0))], 'roller')
+    # the road wheels: small brass rims on four spokes
+    rol = CK.join([CK.xform(CK.lathe('rol', [(ROLLER_R - 0.004, -0.012), (ROLLER_R - 0.0015, -0.012), (ROLLER_R, -0.0105),
+                                             (ROLLER_R, 0.0105), (ROLLER_R - 0.0015, 0.012), (ROLLER_R - 0.004, 0.012)],
+                                     segs=seg(20, 10), mat=brass, close=True), R('Y', 90.0)),
+                   CK.xform(CK.disc('hub', 0.0045, -0.0135, 0.0135, segs=seg(12, 6), mat=steel), R('Y', 90.0))]
+                  + spokes(4, 0.003, ROLLER_R - 0.0035, 0.0035, 0.005), 'roller')
     crew.template('roller', rol, smooth_angle=30.0)
     side_plate = CK.rbox('side-plate', (-0.002, -0.072, TR_ZC - 0.025), (0.002, 0.072, TR_ZC + 0.025), r=0.0016, segs=seg(2, 1),
                          mat=brass)
@@ -548,7 +564,7 @@ def build(lite=False, tex=None):
         'clasp': clasp,
         'fold': {'mounts': mounts,
                  'block_box_m': {'note': 'the folded block as drawn: the cube to its caps, the eyes proud of the front',
-                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1121]},
+                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.114]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
         'track': {'shoes': TR_N, 'pitch_m': round(TR_PITCH, 6), 'loop_m': round(TR_LOOP, 6), 'radius_m': TR_R,
                   'centres_m': round(TR_D, 6), 'axle_y_m': TR_ZC, 'x_m': TR_X, 'roller_radius_m': round(ROLLER_R, 6),

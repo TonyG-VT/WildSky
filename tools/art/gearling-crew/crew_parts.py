@@ -65,8 +65,10 @@ EYE_AT = {'L': ('front', 0.05, 0.0), 'R': ('front', -0.05, 0.0)}
 CLASP_AT = {'L': ('left', 0.0, 0.0), 'R': ('right', 0.0, 0.0)}
 SOCKET_AT = {'top': ('top', 0.0, 0.0), 'bottom': ('bottom', 0.0, 0.0)}
 
-EYE = dict(r=0.0185, depth=0.0055, rim_in=0.0215, rim_out=0.027, rim_h=0.0075, hole=0.0235, pad0=0.030, pad1=0.048,
-           upper_open=22.0, upper_shut=30.0, lower_open=-28.0, lower_shut=-20.0)
+# Big, round, bright eyes with the lids open at rest (the user, 9 December, after the first build: "they look like
+# their eyes are sad"): the upper lid rests 58 degrees up and shuts by 64, the lower rests 60 down and shuts by -54
+EYE = dict(r=0.0215, depth=0.0055, rim_in=0.0249, rim_out=0.0305, rim_h=0.008, hole=0.027, pad0=0.0335, pad1=0.05,
+           upper_open=58.0, upper_shut=64.0, lower_open=-60.0, lower_shut=-54.0)
 CLASP = dict(r=0.035, hole=0.0352, pad0=0.040, pad1=0.062, hook_a=-0.006, hinge_b=0.018, open_deg=-100.0, sink=0.0045)
 SOCKET = dict(r_in=0.02, r_out=0.03, hole=0.029, depth=0.03, pad0=0.033, pad1=0.052)
 CAP = dict(L=0.03, t=0.001, r=0.012)    # 1 mm brass: with its rivets it reaches the block's 0.1
@@ -145,18 +147,22 @@ class Loaf:
     that (0 = none; the eyes land further out), `z_shift` moves the block's mid-height line on the cowl (metres on
     the cowl, negative = lower)."""
 
-    def __init__(self, c, h, r_side, r_top, r_bottom, dome=0.0, spread=0.0, z_shift=0.0):
+    def __init__(self, c, h, r_side, r_top, r_bottom, dome=0.0, spread=0.0, z_shift=0.0, taper=(0.0, 0.0)):
         self.c = np.array(c, dtype=np.float64)
         self.h = np.array(h, dtype=np.float64)
         self.r_side, self.r_top, self.r_bottom, self.dome = r_side, r_top, r_bottom, dome
         self.spread, self.z_shift = spread, z_shift
+        self.taper = tuple(taper)      # how much narrower the top is than the middle, across and along (0.1 = 10%)
 
     def sdf(self, p):
         p = np.asarray(p, dtype=np.float64) - self.c
         hx, hy, hz = self.h
         rs = self.r_side
-        dx = np.abs(p[..., 0]) - (hx - rs)
-        dy = np.abs(p[..., 1]) - (hy - rs)
+        up01 = np.clip(p[..., 2] / hz, 0.0, 1.0)
+        hxz = hx * (1.0 - self.taper[0] * up01 * up01)
+        hyz = hy * (1.0 - self.taper[1] * up01 * up01)
+        dx = np.abs(p[..., 0]) - (hxz - rs)
+        dy = np.abs(p[..., 1]) - (hyz - rs)
         d2 = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - rs
         up = p[..., 2] > 0
         hz_eff = hz + np.where(up, self.dome * np.clip(1 - (p[..., 0] / hx) ** 2, 0, 1)
@@ -796,7 +802,7 @@ def _shell_half(name, r_in, r_out, nphi, nth, mat, upper=True):
     return ob
 
 
-def add_eyes(crew, skin, parent, iris_deg=36.0):
+def add_eyes(crew, skin, parent, iris_deg=40.0):
     """The two eyes on their pads. Returns the rig map's 'eyes' table. The eyeball, its rim and cup, and its lids
     are built round the eye's centre looking along -Y; each copy is placed by the pad's work frame."""
     r = EYE['r']
@@ -840,9 +846,10 @@ def add_eyes(crew, skin, parent, iris_deg=36.0):
     CK.xform(up, R('X', -EYE['upper_open']))
     CK.xform(lo, R('X', -EYE['lower_open']))
     # the light copy's 512 atlas can leave a texel of these thin shells unbaked: there they take a flat paint patch
+    # (the lower lid, 0.6 mm thin and mostly hidden low in the rim, always does)
     lid_uv = 'swatch' if crew.lite else 'smart'
     crew.template('lid-upper', up, importance=1.5, smooth_angle=70.0, uv=lid_uv)
-    crew.template('lid-lower', lo, importance=1.0, smooth_angle=70.0, uv=lid_uv)
+    crew.template('lid-lower', lo, importance=1.0, smooth_angle=70.0, uv='swatch')
     table = {}
     for side in ('L', 'R'):
         M = skin.frame('eye.' + side)

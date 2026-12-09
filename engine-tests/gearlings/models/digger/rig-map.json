@@ -32,55 +32,55 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.139173,
+        0.15148,
         -0.0,
-        0.990268
+        0.98846
       ],
       "up": [
-        0.0,
-        1.0,
-        0.0
+        -0.004953,
+        0.999987,
+        0.000759
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.990268,
-        0.0,
-        -0.139173
+        0.988448,
+        0.005011,
+        -0.151478
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 64.0,
+      "lower_shut_deg": -54.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0215
     },
     "R": {
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.139173,
+        -0.15148,
         -0.0,
-        0.990268
+        0.98846
       ],
       "up": [
-        -0.0,
-        1.0,
-        0.0
+        0.004953,
+        0.999987,
+        0.000759
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.990268,
-        -0.0,
-        0.139173
+        0.988448,
+        -0.005011,
+        0.151478
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 64.0,
+      "lower_shut_deg": -54.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0215
     }
   },
   "clips": {
@@ -317,33 +317,33 @@
       "eye-mount.L": {
         "translation": [
           0.05,
-          -0.177,
+          -0.173,
           0.0825
         ],
         "rotation": [
-          -0.0,
-          -0.0697564,
-          0.0,
-          0.9975641
+          -0.0001903,
+          -0.0759591,
+          -0.0024983,
+          0.9971078
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
-          -0.177,
+          -0.173,
           0.0825
         ],
         "rotation": [
-          -0.0,
-          0.0697564,
-          -0.0,
-          0.9975641
+          -0.0001903,
+          0.0759591,
+          0.0024983,
+          0.9971078
         ]
       },
       "clasp.L": {
         "translation": [
           0.098,
-          -0.177,
+          -0.173,
           -0.01
         ],
         "rotation": [
@@ -356,7 +356,7 @@
       "clasp.R": {
         "translation": [
           -0.098,
-          -0.177,
+          -0.173,
           -0.01
         ],
         "rotation": [
@@ -377,7 +377,7 @@
       "max": [
         0.1,
         0.2,
-        0.1121
+        0.114
       ]
     },
     "sockets": {

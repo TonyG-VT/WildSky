@@ -1,24 +1,24 @@
 {
   "id": "digger",
-  "what": "The digger, Look C body 2 (digs), at rest: the working body (block weight 0), arm up as Look C draws it",
+  "what": "The Look C mini digger at rest with its arm raised and its tracks on the floor.",
   "size_m": {
-    "width": 0.2792,
-    "height": 0.6552,
-    "depth": 0.7249
+    "width": 0.392,
+    "height": 0.655,
+    "depth": 0.767
   },
   "tolerance": {
     "relative": 0.01,
     "absolute_m": 0.002
   },
   "pivot": "floor",
-  "pivot_note": "The root sits on the floor under the middle of the tracks and of the 20 cm block. The arm reaches 0.54 m forward and the tracks 0.19 m back, so the drawn box's middle is well in front of the root, by design.",
+  "pivot_note": "The root sits on the floor midway between the tracks. The bucket extends about 55 cm in front of it. The same root sits beneath the middle of the folded block.",
   "sources": [
     {
       "kind": "game-scale",
       "covers": [
         "height"
       ],
-      "what": "The cover's top at 40 cm: the user's 40 cm Gearlings (Look C's size chart, which the page script draws to one scale: the digger at 40 cm to the top of its painted cover, the boom standing above it)",
+      "what": "The chart places the painted cover at about 40 cm beside Rafi. The revised low cover reaches 38.4 cm from the floor. The raised arm extends above it",
       "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'How to read the sizes on each picture' and 'The size chart'"
     },
     {
@@ -27,7 +27,7 @@
         "width",
         "depth"
       ],
-      "what": "The block is a 20 cm cube (Look C README, 'The block: a cube, 20 cm on every edge'); the cover warps that same skin to 27 cm wide and 34 cm long",
+      "what": "The folded shell is 20 cm on each edge. That shell opens into a rounded cover roughly 34 cm across and 34 cm long before its outer fittings",
       "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md"
     },
     {
@@ -37,11 +37,11 @@
         "height",
         "depth"
       ],
-      "what": "Every other number of the body (tracks 37 cm long and 6.4 cm wide, the arm's pins, the bucket)",
-      "why": "Read off Look C's digger picture by eye and judged in renders beside it (tools/art/gearling-crew/digger.py holds every number)"
+      "what": "Each track is about 43 cm long and 8.6 cm wide. Their centres are 30.6 cm apart. The top arm pin reaches about 65.5 cm above the floor.",
+      "why": "The end-wheel spacing, shoe dimensions, arm pins and scoop profile in tools/art/gearling-crew/digger.py set the working proportions from the Look C picture."
     }
   ],
-  "derivation": "Measured from the built model at rest as drawn (the collision box left out): width 0.2792 m (the brass skirt band and clasps, 2 x 0.1396; crew_finish's rig map says 0.2828 because it counts more than the drawn parts), height 0.6552 m (the stick's top pin, the arm standing above the 0.40 m cover), depth 0.7249 m (the bucket's front at -0.539 to the tracks' back at 0.186)",
+  "derivation": "The two track centres and the shoe width give a 39.2 cm span. The raised stick reaches about 65.5 cm. The rear tread is about 21.3 cm behind the root and the bucket heel about 55.4 cm ahead, giving a 76.7 cm working depth. The engine check measures the visible meshes in this pose.",
   "reference": {
     "height_m": 1.1,
     "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"

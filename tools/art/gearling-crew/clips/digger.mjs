@@ -48,7 +48,6 @@ export function makeClips(rig, extra) {
   const rx = (deg) => quat.axis(X, deg);
   const ry = (deg) => quat.axis(Y, deg);
   const rz = (deg) => quat.axis(Z, deg);
-  const mul = quat.mul;
 
   const timing = (name) => {
     const c = extra.clips?.[name];
@@ -64,8 +63,6 @@ export function makeClips(rig, extra) {
   const LOOP = tr.loop_m;
   const PITCH = tr.pitch_m;
   const N = tr.shoes;
-  const HALF_LEN = D / 2 + ZC;                 // the track's half length, end to end
-  const HALF_H = ZC;                           // its half height
   function loopAt(s) {
     const k = Math.floor(s / LOOP);
     let u = s - k * LOOP;
@@ -112,6 +109,9 @@ export function makeClips(rig, extra) {
       pose[`idler.${s}`] = { rotation: wheel };
       const roll = rx((360 * tr.roller_turns_a_loop * d) / LOOP);
       for (const r of rollers(s)) pose[r] = { rotation: roll };
+      for (let i = 1; i <= (tr.return_rollers ?? 0); i++) {
+        pose[`return-wheel.${s}.${i}`] = { rotation: rx((360 * tr.return_turns_a_loop * d) / LOOP) };
+      }
     }
     pose.gear = { rotation: rx((360 * 2 * (travel.L + travel.R)) / 2 / LOOP) };
     return pose;
@@ -173,23 +173,27 @@ export function makeClips(rig, extra) {
       translation: [0, (b0[1] + 0.006 * back) * (1 - w) + (0.11 - COWL_Y) * w, b0[2] - 0.14 * back],
       scale: [sc, sc, sc],
     };
-    // 3. the tracks swing up to stand on end beside the body (Look C's strip, step 3), 4. then shrink, tuck in
-    //    under the cover and are swallowed as it sits down over them
-    const up = ease.smoother(t, 1.15, 2.0);
+    // Retract the tracks as they slide out. A parked end unit has only 27 mm between
+    // its outside shoe and the neighbouring roost post. The narrowed units can now
+    // swing upright beside the skirt, then tuck under it as the cover closes.
+    const narrow = ease.smoother(t, 1.08, 1.63);
+    const up = ease.smoother(t, 1.30, 2.0);
     const sh = ease.smoother(t, 2.0, 2.3);
     const tin = ease.smoother(t, 2.25, 2.55);
     const w2 = ease.smoother(t, 2.5, 3.0);
-    const ts = (1 - 0.15 * up - 0.58 * sh) * (1 - 0.2 * w2);
-    const th = (90 * up) / DEG;
-    const lift = (HALF_LEN * Math.sin(th) + HALF_H * Math.cos(th)) * ts + 0.0025 * w2;
+    const ts = (1 - 0.57 * narrow - 0.16 * sh) * (1 - 0.2 * w2);
+    const th = 0.5 * Math.PI * up;
+    // Ground contact follows a round-ended belt. Only the straight wheelbase adds
+    // height as it turns. The tenth of a millimetre clears the discrete cleat corners.
+    const lift = (ZC + D * 0.5 * Math.sin(th)) * ts + 0.0001 * up * (1 - w2) + 0.0025 * w2;
     for (const s of sides) {
       const sg = s === 'L' ? 1 : -1;
       const r0 = rest(`track.${s}`);
-      const xo = Math.abs(r0[0]) + 0.07 * up;
+      const xo = Math.abs(r0[0]) + 0.046 * narrow;
       const x = sg * ((xo * (1 - tin) + 0.058 * tin) * (1 - w2) + 0.052 * w2);
       pose[`track.${s}`] = {
         translation: [x, lift - (ZC - r0[1]), r0[2]],
-        rotation: mul(rz(sg * 4 * up * (1 - tin)), rx(-90 * up)),
+        rotation: rx(-90 * up),
         scale: [ts, ts, ts],
       };
     }
@@ -330,7 +334,7 @@ export function makeClips(rig, extra) {
       house: { rotation: ry(-70 * swing) },
       cowl: { translation: plus('cowl', [0, -0.002 * ease.bump(t, 0.7, 1.6), 0]), rotation: rx(2 * reach + 1.5 * scoop * (1 - lift)) },
     };
-    arm(pose, 32 * reach - 14 * lift, -35 * reach + 45 * scoop, -45 * reach + 80 * scoop - 95 * dump + shake);
+    arm(pose, 36 * reach - 14 * lift, -35 * reach + 45 * scoop, -45 * reach + 80 * scoop - 95 * dump + shake);
     return finish(pose);
   };
 

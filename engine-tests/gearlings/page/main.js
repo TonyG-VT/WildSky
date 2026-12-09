@@ -14,6 +14,7 @@ import { Gearling, loadContainer, evenSkinCounts, BLINK } from './lib/gearling.j
 import { parseGlb, sample, keyValue } from './lib/glb.js';
 import { skinnedParts, skinEngine, skinFile, boxOf, outside, pokes, fileCullBoxes } from './lib/skin.js';
 import * as M from './lib/m.js';
+import { studioAtlas } from './lib/studio-light.js';
 
 const G = window.__gt;
 const FPS = 30;
@@ -22,6 +23,7 @@ const RAD = Math.PI / 180;
 const q = new URLSearchParams(location.search);
 const SLUG = q.get('model') || 'standin';
 const COPY = q.get('copy') || 'web';
+const studio = q.get('studio') === '1';
 const FILES = { plain: (s) => `${s}.plain.glb`, web: (s) => `${s}.glb`, lite: (s) => `${s}.lite.glb` };
 const MODEL_DIR = `/models/${SLUG}/`;
 
@@ -114,7 +116,8 @@ async function boot() {
 
     const gm = new pc.StandardMaterial();
     gm.name = 'ground';
-    gm.diffuse = new pc.Color(LOOK.ground, LOOK.ground, LOOK.ground);
+    const grey = studio ? 0.72 : LOOK.ground;
+    gm.diffuse = new pc.Color(grey, grey, grey);
     gm.useMetalness = true; gm.metalness = 0; gm.gloss = 0;
     gm.update();
     ground = new pc.Entity('ground');
@@ -122,7 +125,24 @@ async function boot() {
     ground.setLocalScale(800, 1, 800);
     app.root.addChild(ground);
 
-    await sky();
+    if (studio) {
+        document.body.classList.add('studio');
+        app.scene.envAtlas = studioAtlas(device);
+        sun.setEulerAngles(20, -32, 18);
+        sun.light.color = new pc.Color(1, 0.985, 0.96);
+        sun.light.intensity = 0.78;
+        sun.light.shadowIntensity = 0.62;
+        cframe.ssao.enabled = true;
+        cframe.ssao.type = pc.SSAOTYPE_COMBINE;
+        cframe.ssao.radius = 0.12;
+        cframe.ssao.intensity = 0.7;
+        cframe.ssao.power = 1.5;
+        cframe.ssao.samples = 20;
+        cframe.update();
+        camera.camera.clearColor = new pc.Color(0.83, 0.83, 0.83);
+    } else {
+        await sky();
+    }
     app.start();
     clock = new GameClock();
 }
@@ -490,6 +510,7 @@ function setPanel(on, { src, caption = '' } = {}) {
     if (on) {
         if (!panelEl) {
             panelEl = document.createElement('div');
+            panelEl.className = 'reference-panel';
             panelEl.style.cssText = 'position:fixed;top:0;right:0;height:100%;background:#16181c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;';
             panelEl.innerHTML = '<img style="max-width:92%;max-height:80%;object-fit:contain;display:block"><div style="color:#e8e8e8;font:500 20px/1.3 -apple-system,Helvetica,Arial,sans-serif;text-align:center;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:94%"></div>';
             document.body.appendChild(panelEl);

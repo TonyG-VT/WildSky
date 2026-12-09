@@ -30,7 +30,7 @@ const MIME = {
     '.png': 'image/png', '.jpg': 'image/jpeg', '.hdr': 'application/octet-stream', '.ktx2': 'image/ktx2'
 };
 export const COPIES = { plain: (s) => `${s}.plain.glb`, web: (s) => `${s}.glb`, lite: (s) => `${s}.lite.glb` };
-const FLAGS = new Set(['uncapped', 'quick']);
+const FLAGS = new Set(['uncapped', 'quick', 'studio']);
 const UNCAPPED = ['--disable-gpu-vsync', '--disable-frame-rate-limit'];
 
 export function parseArgs(argv) {
@@ -50,8 +50,8 @@ export function parseArgs(argv) {
     return o;
 }
 
-export function modelInfo(slug, copy = 'web') {
-    const dir = path.join(HERE, 'models', slug);
+export function modelInfo(slug, copy = 'web', directory) {
+    const dir = directory ? path.resolve(directory) : path.join(HERE, 'models', slug);
     const rigFile = path.join(dir, 'rig-map.json');
     if (!fs.existsSync(rigFile)) throw new Error(`no ${rigFile}: put the Gearling's files in models/${slug}/`);
     const rig = JSON.parse(fs.readFileSync(rigFile, 'utf8'));
@@ -75,8 +75,9 @@ function safe(root, rel) {
     return f.startsWith(root + path.sep) ? f : null;
 }
 
-function fileFor(urlPath, engine) {
+function fileFor(urlPath, engine, slug, modelDir) {
     const routes = [
+        ...(modelDir ? [[`/models/${slug}/`, path.resolve(modelDir)]] : []),
         ['/page/', path.join(HERE, 'page')],
         ['/engine/', engine.dir],
         ['/models/', path.join(HERE, 'models')],
@@ -101,7 +102,7 @@ function body(f) {
     return stripped.get(f);
 }
 
-export async function openPage({ model = 'standin', copy = 'web', width = 1920, height = 1080, extraArgs = [] } = {}) {
+export async function openPage({ model = 'standin', copy = 'web', width = 1920, height = 1080, extraArgs = [], studio = false, modelDir } = {}) {
     const engine = engineDir();
     const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu', ...extraArgs] });
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
@@ -110,7 +111,7 @@ export async function openPage({ model = 'standin', copy = 'web', width = 1920, 
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== ORIGIN) { outside.push(url.href); return route.abort(); }
-        const f = fileFor(url.pathname, engine);
+        const f = fileFor(url.pathname, engine, model, modelDir);
         if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) { missing.push(url.pathname); return route.fulfill({ status: 404, body: 'not found' }); }
         return route.fulfill({
             status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: body(f),
@@ -121,7 +122,7 @@ export async function openPage({ model = 'standin', copy = 'web', width = 1920, 
     const consoleErrors = [];
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 400)); });
     page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + String(e.message).slice(0, 400)));
-    await page.goto(`${ORIGIN}/page/index.html?model=${encodeURIComponent(model)}&copy=${copy}`);
+    await page.goto(`${ORIGIN}/page/index.html?model=${encodeURIComponent(model)}&copy=${copy}&studio=${studio ? 1 : 0}`);
     await page.waitForFunction(() => window.__gt && (window.__gt.ready || window.__gt.failed), null, { timeout: 240000 });
     const state = await page.evaluate(() => ({ ready: window.__gt.ready, failed: !!window.__gt.failed, errors: window.__gt.errors, device: window.__gt.device }));
     return { browser, context, page, engine, outside, missing, consoleErrors, state, model, copy };
@@ -218,11 +219,11 @@ async function light(s, o) {
 /** Cost: a fresh uncapped browser per screen size and copy; three readings of each, the quickest kept. */
 async function cost(o) {
     const sizes = o.quick ? [[1920, 1080]] : [[1920, 1080], [1280, 720]];
-    const copies = o.quick ? ['web'] : ['web', 'lite'];
+    const copies = o.quick ? [o.copy] : ['web', 'lite'];
     const runs = [];
     const seconds = Number(o.seconds || 4);
     const one = async (width, height, copy, counts) => {
-        const s = await openPage({ model: o.model, copy, width, height, extraArgs: UNCAPPED });
+        const s = await openPage({ model: o.model, copy, width, height, modelDir: o['model-dir'], extraArgs: UNCAPPED });
         try {
             if (!s.state.ready) throw new Error('page did not start: ' + JSON.stringify(s.state.errors));
             for (const count of counts) {
@@ -241,12 +242,12 @@ async function cost(o) {
     const health = [];
     for (const [w, h] of sizes) for (const copy of copies) health.push(await one(w, h, copy, [1, 10]));
     // a 2020 iPad (A12): priced on this Mac at its screen's pixels, uncapped, then scaled by the published ratios
-    health.push(await one(2160, 1620, 'web', [1, 10]));
+    health.push(await one(2160, 1620, o.copy, [1, 10]));
     const ipad = runs.filter((r) => r.size === '2160x1620').map((r) => {
         const g = r.kept.gpuMsP50, c = r.kept.cpuMsP50;
         const est = (x, f) => (x > 0 ? Math.round(x * f * 10) / 10 : null);
         return {
-            label: '[estimate]', count: r.count, macGpuMsP50: g, macCpuMsP50: c, loadavg: r.kept.loadavg,
+            label: '[estimate]', copy: r.copy, count: r.count, macGpuMsP50: g, macCpuMsP50: c, loadavg: r.kept.loadavg,
             gpuMs: est(g, 30), gpuMsRange: [est(g, 25), est(g, 40)], gpuMsAfterHeat: est(g, 30 / 0.83),
             cpuMs: est(c, 3.3), cpuMsAfterHeat: est(c, 3.3 / 0.83),
             how: 'Mac GPU ms at 2160x1620 uncapped x 30 (range 25 to 40), CPU ms x 3.3, about 83% of peak after heat [reported]: playcanvas-web references/older-device-estimates.md step 3'
@@ -272,7 +273,7 @@ async function main() {
     const o = parseArgs(process.argv.slice(2));
     const [part, arg] = o.positional;
     if (!part) throw new Error('name a part: load, checks, pose, sheet, size, cost, light or film NAME');
-    const info = modelInfo(o.model, o.copy);
+    const info = modelInfo(o.model, o.copy, o['model-dir']);
     fs.mkdirSync(o.out, { recursive: true });
     const t0 = performance.now();
     let result, device, pageErrors = [], consoleErrors = [], requestsOutside = [], missing = [], warnings = [];
@@ -282,7 +283,7 @@ async function main() {
         device = { isWebGPU: true, note: 'each launch fails on its own if it is not WebGPU' };
     } else {
         const size0 = (o.size || '1920x1080').split('x').map(Number);
-        const s = await openPage({ model: o.model, copy: o.copy, width: size0[0], height: size0[1], extraArgs: o.uncapped ? UNCAPPED : [] });
+        const s = await openPage({ model: o.model, copy: o.copy, width: size0[0], height: size0[1], studio: o.studio, modelDir: o['model-dir'], extraArgs: o.uncapped ? UNCAPPED : [] });
         try {
             if (!s.state.ready) result = { part, ok: false, error: 'page did not start', state: s.state };
             else if (part === 'film') { const { makeFilm } = await import('./film.mjs'); result = await makeFilm(s, arg, o, info); }
@@ -303,7 +304,7 @@ async function main() {
     }
     const out = {
         part, model: o.model, copy: o.copy, file: rel(info.file), fileBytes: info.bytes, engine: engineDir().version, loadavg: loadavg(),
-        seconds: Math.round((performance.now() - t0) / 1000), device, pageErrors, consoleErrors, consoleWarnings: warnings, requestsOutside, missing, result
+        seconds: Math.round((performance.now() - t0) / 1000), studio: !!o.studio && part !== 'cost', device, pageErrors, consoleErrors, consoleWarnings: warnings, requestsOutside, missing, result
     };
     const name = (part === 'film' ? `film-${arg}` : part) + (o.copy !== 'web' ? '-' + o.copy : '') + (o.tag ? '-' + o.tag : '');
     fs.writeFileSync(path.join(o.out, name + '.json'), JSON.stringify(out, null, 1));

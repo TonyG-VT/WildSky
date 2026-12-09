@@ -53,7 +53,7 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
 | sheet | `run.mjs sheet '{"clip":"fold","camera":"close","n":8}' --model SLUG` | `sheet/<clip>-<camera>/`, `sheets/sheet-01.jpg` | n stills across a clip on one contact sheet: a loop at k/n of its length, a one-shot from its first frame to its last. |
 | size | `run.mjs size --model SLUG` | `size.json`, `size/{working,block}-{front,side}.png`, `size/pc_size_check/` | Level orthographic pictures of the working body and the block beside Rafi (aw-rafi 1.0.0, 1.10 m), with marks at 0.20 m and 0.40 m and at his 1.10 m. `working` and `block` are the boxes as drawn (engine pose, collision mesh left out, metres); `pcSizeCheck` runs prop-modeling's `pc_size_check` against `<slug>.size.json`. |
 | light | `run.mjs light --model SLUG` | `light.json`, `light/matte-sphere.png` | The page's sky, sun and tone curve against aw-env-sky's matte-sphere table: 7 points, pass when every 8-bit channel is within 3. It leaves the Gearling out: it proves the page lights like the game. |
-| cost | `run.mjs cost --model SLUG` (`--quick`: 1920x1080 and the iPad size, web copy only) | `cost.json` | Uncapped frame, CPU and GPU times (p50, p95), GPU time per pass (`gpuPassMsP50`), draw calls, triangles and joints for 1 and 10 Gearlings at 1920x1080 and 1280x720 (web, lite) and 2160x1620 (web); three readings each, the quickest frame kept, the load average beside each. `ipad` is an [estimate] for a 2020 iPad: Mac GPU ms at 2160x1620 x 30 (range x 25 to x 40), CPU ms x 3.3, and / 0.83 after heat. |
+| cost | `run.mjs cost --model SLUG` (`--quick`: 1920x1080 and the iPad size for the selected copy, e.g. `--quick --copy lite`) | `cost.json` | Uncapped frame, CPU and GPU times (p50, p95), GPU time per pass (`gpuPassMsP50`), draw calls, triangles and joints for 1 and 10 Gearlings at 1920x1080 and 1280x720 (web, lite) and 2160x1620 (selected copy, web by default); three readings each, the quickest frame kept, the load average beside each. `ipad` is an [estimate] for a 2020 iPad: Mac GPU ms at 2160x1620 x 30 (range x 25 to x 40), CPU ms x 3.3, and / 0.83 after heat. |
 
 ### The 15 checks
 
@@ -91,6 +91,25 @@ Each film is 1920x1080, 30 fps, H.264, with the reference picture in a panel on 
 `films/NAME.mp4`, `films/NAME-strip.jpg` (look at it), `films/NAME-camera.json` and `film-NAME.json`, which
 holds the build-checks shake verdict (`shakePass`, `shake.jitter`, `shake.peak`) and the camera log measured
 by rh-camera-motion (`camera.mostJoltM`, `camera.mostTurnDegPerFrame`).
+
+## Matched model pictures
+
+`--studio` lights the review stage with a neutral reflection panorama, broad highlights and contact shadows.
+The default stage uses the game's sky. `--model-dir DIR` loads an archived model and its matching rig map
+from that directory so a previous version can be photographed with the same setup as the current one.
+
+The digger in Look C faces screen right. Its two track axes give a camera about 47 degrees to the right of
+the front and 17 degrees above the track bed. A narrow field of view keeps the tracks nearly parallel.
+
+```sh
+view='{"yaw":-47,"pitch":17,"distance":2.83,"fov":16,"target":[0,0.30,0.14],"clipDistances":{"dig":3.5}}'
+node engine-tests/gearlings/run.mjs pose "$view" --model digger --studio --out "$review"
+node engine-tests/gearlings/run.mjs film moves --model digger --studio --view "$view" --out "$review"
+```
+
+Use the same `--view` for the opening angle of the turntable. The orbit includes extra room around the moving boom and tracks. In the moves film, `clipDistances` gives a longer stroke its own framing distance; the lens eases back before the stroke. The face film takes its close-up distance and target
+from the two eyeballs in the rig. Stills use the web copy. The 15 engine checks use the normal game lighting.
+Each film report records the shake verdict in `result.shakePass`.
 
 ## What the page reads from the rig map
 

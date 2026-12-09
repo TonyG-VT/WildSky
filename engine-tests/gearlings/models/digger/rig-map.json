@@ -13,9 +13,9 @@
   "height_m": 0.6552,
   "block_edge_m": 0.2,
   "size_working_m": {
-    "width": 0.2792,
+    "width": 0.392,
     "height": 0.6552,
-    "depth": 0.7249
+    "depth": 0.7664
   },
   "meshes": {
     "body": "digger-body",
@@ -32,23 +32,23 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.15148,
-        -0.0,
-        0.98846
+        0.104529,
+        0.0,
+        0.994522
       ],
       "up": [
-        -0.004953,
-        0.999987,
-        0.000759
+        -0.0,
+        1.0,
+        -0.0
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.988448,
-        0.005011,
-        -0.151478
+        0.994522,
+        0.0,
+        -0.104529
       ],
       "upper_shut_deg": 64.0,
       "lower_shut_deg": -54.0,
@@ -59,23 +59,23 @@
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.15148,
-        -0.0,
-        0.98846
+        -0.104529,
+        0.0,
+        0.994522
       ],
       "up": [
-        0.004953,
-        0.999987,
-        0.000759
+        0.0,
+        1.0,
+        -0.0
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.988448,
-        -0.005011,
-        0.151478
+        0.994522,
+        -0.0,
+        0.104529
       ],
       "upper_shut_deg": 64.0,
       "lower_shut_deg": -54.0,
@@ -90,29 +90,29 @@
       "what": "stands working: looks round slowly, the arm breathing"
     },
     "drive": {
-      "length": 3.3666666666666667,
+      "length": 3.9,
       "loop": true,
-      "ground_speed_mps": 0.25116,
+      "ground_speed_mps": 0.24919,
       "what": "drives forward in place: shoes, wheels and the gear turn; play it faster to go faster"
     },
     "turn.left": {
-      "length": 4.7,
+      "length": 5.4,
       "loop": true,
-      "track_speed_mps": 0.17991,
-      "turn_deg_per_s": 98.17,
+      "track_speed_mps": 0.17997,
+      "turn_deg_per_s": 67.4,
       "what": "turns on the spot to its left: the tracks run opposite ways, the house leads"
     },
     "turn.right": {
-      "length": 4.7,
+      "length": 5.4,
       "loop": true,
-      "track_speed_mps": 0.17991,
-      "turn_deg_per_s": 98.17,
+      "track_speed_mps": 0.17997,
+      "turn_deg_per_s": 67.4,
       "what": "turns on the spot to its right"
     },
     "follow": {
-      "length": 2.4,
+      "length": 2.7666666666666666,
       "loop": true,
-      "ground_speed_mps": 0.35232,
+      "ground_speed_mps": 0.35127,
       "what": "follows the child: a keen drive, leaning in, the arm carried high"
     },
     "hold": {
@@ -147,9 +147,9 @@
       "what": "the hooks fold back down"
     },
     "lap": {
-      "length": 2.4,
+      "length": 2.7666666666666666,
       "loop": true,
-      "ground_speed_mps": 0.35232,
+      "ground_speed_mps": 0.35127,
       "what": "runs laps in the bead wheel: a determined fast drive, arm tucked"
     },
     "happy": {
@@ -185,6 +185,8 @@
     "roller.L.2",
     "roller.L.3",
     "roller.L.4",
+    "return-wheel.L.1",
+    "return-wheel.L.2",
     "shoe.L.01",
     "shoe.L.02",
     "shoe.L.03",
@@ -222,6 +224,8 @@
     "roller.R.2",
     "roller.R.3",
     "roller.R.4",
+    "return-wheel.R.1",
+    "return-wheel.R.2",
     "shoe.R.01",
     "shoe.R.02",
     "shoe.R.03",
@@ -317,34 +321,34 @@
       "eye-mount.L": {
         "translation": [
           0.05,
-          -0.173,
-          0.0825
+          -0.179,
+          0.0845
         ],
         "rotation": [
-          -0.0001903,
-          -0.0759591,
-          -0.0024983,
-          0.9971078
+          0.0,
+          -0.052336,
+          -0.0,
+          0.9986295
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
-          -0.173,
-          0.0825
+          -0.179,
+          0.0845
         ],
         "rotation": [
-          -0.0001903,
-          0.0759591,
-          0.0024983,
-          0.9971078
+          0.0,
+          0.052336,
+          0.0,
+          0.9986295
         ]
       },
       "clasp.L": {
         "translation": [
           0.098,
-          -0.173,
-          -0.01
+          -0.179,
+          -0.008
         ],
         "rotation": [
           0.0,
@@ -356,8 +360,8 @@
       "clasp.R": {
         "translation": [
           -0.098,
-          -0.173,
-          -0.01
+          -0.179,
+          -0.008
         ],
         "rotation": [
           0.0,
@@ -395,15 +399,17 @@
   },
   "track": {
     "shoes": 30,
-    "pitch_m": 0.028186,
-    "loop_m": 0.845575,
-    "radius_m": 0.055,
-    "centres_m": 0.25,
-    "axle_y_m": 0.0612,
-    "x_m": 0.105,
-    "roller_radius_m": 0.017,
-    "sprocket_turns_a_loop": 2,
-    "roller_turns_a_loop": 8,
+    "pitch_m": 0.032395,
+    "loop_m": 0.971841,
+    "radius_m": 0.063,
+    "centres_m": 0.288,
+    "axle_y_m": 0.07050000000000001,
+    "x_m": 0.153,
+    "roller_radius_m": 0.022,
+    "sprocket_turns_a_loop": 3,
+    "roller_turns_a_loop": 7,
+    "return_rollers": 2,
+    "return_turns_a_loop": 10,
     "note": "shoe.<side>.NN rests at loop_s = (NN - 0.5) * pitch; s runs forward along the top"
   },
   "cylinders": [

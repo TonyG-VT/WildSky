@@ -31,6 +31,10 @@ NOMINAL = {
     'rubber': ((0.035, 0.035, 0.035), 0.70, 0.0),
     'dark': ((0.022, 0.019, 0.017), 0.80, 0.0),
     'eye': ((0.96, 0.95, 0.92), 0.06, 0.0),
+    'worn-enamel': ((0.70, 0.36, 0.21), 0.53, 0.0),
+    'scoured-steel': ((0.60, 0.59, 0.56), 0.39, 0.78),
+    'cast-iron': ((0.31, 0.30, 0.285), 0.59, 0.68),
+    'antique-brass': ((0.63, 0.53, 0.385), 0.5, 0.76),
 }
 BARE_METAL = (0.62, 0.60, 0.57)     # what shows where paint has chipped (sRGB)
 GRIME = (0.16, 0.12, 0.10)          # what gathers in hollows (sRGB)
@@ -269,6 +273,12 @@ class Materials:
         if key not in self.mats:
             if key == 'paint':
                 m = self._paint(key, self.paint_rgb)
+            elif key == 'worn-enamel':
+                m = self._enamel(key)
+            elif key in ('scoured-steel', 'cast-iron'):
+                m = self._worked_steel(key)
+            elif key == 'antique-brass':
+                m = self._antique_brass(key)
             elif key == 'brass':
                 m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.4)
             elif key in ('steel', 'gunmetal'):
@@ -287,7 +297,10 @@ class Materials:
 
     def nominal(self, key):
         """(linear rgb, roughness, metal) for a key: what a swatch texel holds."""
-        key = self.alias.get(key, key)
+        # Atlas records already carry the resolved material key. A lid can still use the original
+        # 'paint' when the working shell has mapped the 'paint' request to worn enamel.
+        if key not in self.mats:
+            key = self.alias.get(key, key)
         rgb, rough, metal = NOMINAL[key]
         if key == 'paint':
             rgb = self.paint_rgb
@@ -372,6 +385,66 @@ class Materials:
         rough = nk.mixf(chipmask, rough, 0.38)
         normal = nk.bump(nk.inv(chipmask), 0.0003, 0.5, nk.bevel(0.0015))
         return self._finish(m, nk, bsdf, out, col, rough, chipmask, normal)
+
+    def _enamel(self, key):
+        """Faded enamel, chipped through oxide to iron. Larger flakes survive the game atlas."""
+        m, nk, bsdf, out, masks = self._new(key)
+        p = self._pos(nk)
+        field = nk.noise(p, 12, 3, 0.55)
+        islands = nk.noise(p, 51, 2.5, 0.59)
+        grain = nk.noise(p, 230, 2, 0.55)
+        edge = self._convex(nk, masks)
+        low = nk.smooth(nk.mul(nk.xyz(nk.attr_vec('tpos'))[2], -1), -0.29, -0.15)
+        pocket = nk.inv(masks.outputs['AOs'])
+        flake = nk.add(nk.add(islands, nk.mul(nk.sub(grain, 0.50), 0.29)),
+                       nk.add(nk.mul(edge, 0.25), nk.mul(low, 0.032)))
+        oxide = nk.smooth(flake, 0.642, 0.690)
+        iron = nk.smooth(flake, 0.672, 0.718)
+        col = nk.mixc(nk.smooth(field, 0.30, 0.69), _rgba(lin((0.62, 0.295, 0.165))),
+                      _rgba(lin((0.79, 0.425, 0.263))))
+        # The lip of a chip holds a light rim of primer around a russet island with a dull metal centre.
+        col = nk.mixc(nk.smooth(flake, 0.624, 0.649), col, _rgba(lin((0.675, 0.386, 0.235))))
+        col = nk.mixc(oxide, col, _rgba(lin((0.32, 0.175, 0.103))))
+        col = nk.mixc(iron, col, _rgba(lin((0.37, 0.354, 0.315))))
+        scour = nk.mul(edge, nk.smooth(grain, 0.46, 0.60))
+        col = nk.mixc(scour, col, _rgba(lin((0.62, 0.58, 0.50))))
+        streaks = nk.noise(nk.vmul(p, (115, 115, 13)), 1, 2, 0.52)
+        grime = nk.add(nk.mul(pocket, 0.67), nk.mul(nk.mul(low, nk.smooth(streaks, 0.49, 0.70)), 0.39), clamp=True)
+        col = nk.mixc(grime, col, _rgba(lin((0.23, 0.157, 0.113))))
+        rough = nk.add(nk.mixf(field, 0.44, 0.62), nk.mul(oxide, 0.13), clamp=True)
+        return self._finish(m, nk, bsdf, out, col, rough, nk.mx(scour, nk.mul(iron, 0.64)),
+                            nk.bump(nk.inv(oxide), 0.00026, 0.45, nk.bevel(0.0013)))
+
+    def _worked_steel(self, key):
+        """Abrasive contact polishes the ridges; dull oxide remains on the broad steel surfaces."""
+        m, nk, bsdf, out, masks = self._new(key)
+        p = self._pos(nk)
+        scoured = key == 'scoured-steel'
+        grain = nk.noise(p, 100, 3, 0.65)
+        oxide = nk.smooth(nk.noise(p, 29, 2, 0.55), 0.49, 0.704)
+        edge = self._convex(nk, masks)
+        base = (0.64, 0.63, 0.61) if scoured else (0.385, 0.368, 0.34)
+        patina = (0.365, 0.337, 0.296) if scoured else (0.22, 0.19, 0.165)
+        col = nk.mixc(grain, _rgba(lin(base) * 0.70), _rgba(lin(base) * 1.1))
+        col = nk.mixc(oxide, col, _rgba(lin(patina)))
+        col = nk.mixc(edge, col, _rgba(lin((0.74, 0.72, 0.68))))
+        dirt = nk.mul(nk.inv(masks.outputs['AOb']), 0.7)
+        col = nk.mixc(dirt, col, _rgba(lin((0.19, 0.158, 0.122))))
+        rough = nk.mixf(oxide, 0.38 if scoured else 0.49, 0.70)
+        return self._finish(m, nk, bsdf, out, col, nk.mixf(edge, rough, 0.33),
+                            nk.mixf(oxide, 0.78, 0.43), nk.bevel(0.001))
+
+    def _antique_brass(self, key):
+        m, nk, bsdf, out, masks = self._new(key)
+        p = self._pos(nk)
+        patch = nk.smooth(nk.noise(p, 36, 3, 0.6), 0.33, 0.67)
+        hollow = nk.inv(masks.outputs['AOs'])
+        tarnish = nk.add(nk.mul(patch, 0.73), nk.mul(hollow, 0.62), clamp=True)
+        col = nk.mixc(tarnish, _rgba(lin((0.76, 0.664, 0.50))), _rgba(lin((0.37, 0.30, 0.21))))
+        wear = self._convex(nk, masks)
+        col = nk.mixc(wear, col, _rgba(lin((0.84, 0.755, 0.60))))
+        rough = nk.mixf(wear, nk.mixf(tarnish, 0.37, 0.65), 0.30)
+        return self._finish(m, nk, bsdf, out, col, rough, nk.mixf(tarnish, 0.88, 0.53), nk.bevel(0.0011))
 
     def _metal(self, key, rgb_srgb, rough0, tarnish=0.0):
         m, nk, bsdf, out, g = self._new(key)

@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import crew_kit as CK  # noqa: E402
 import crew_parts as CP  # noqa: E402
+from digger_cover import cover_panels  # noqa: E402
 from crew_kit import MIRROR_X, R, T  # noqa: E402
 import propkit as K  # noqa: E402
 
@@ -36,35 +37,43 @@ PAINT = (0.72, 0.32, 0.14)      # burnt orange, from Look C's digger and block c
 IRIS = (0.62, 0.31, 0.09)       # amber brown, as Look C draws the digger's eyes
 
 # the cover (work shape)
-COWL_C = (0.0, -0.01, 0.273)
-COWL_H = (0.135, 0.17, 0.111)
+COWL_C = (0.0, -0.008, 0.279)
+COWL_H = (0.172, 0.168, 0.092)
 EYE_YAW = 6.0
+DRIVE_AXLE = (0.068, -0.141, 0.073)
 
-# the tracks: the loop's length is three turns of the sprocket, so every wheel and shoe comes back to where it
-# started at the end of a drive loop
-TR_X, TR_R, TR_W = 0.105, 0.055, 0.032         # track centre, the shoes' middle radius round the wheels, half width
-TR_ZC = TR_R + 0.0062                          # grouser tips touch the floor
-TR_D = 0.25                                    # sprocket to idler
+# The broad, linked shoes wrap around the end wheels. Their raised ribs rest on the floor.
+TR_X, TR_R, TR_W = 0.153, 0.063, 0.043         # track centre, shoe path radius, shoe half width
+TR_ZC = TR_R + 0.0075
+TR_D = 0.288                                   # sprocket to idler
 TR_LOOP = 2 * TR_D + 2 * math.pi * TR_R
 TR_N = 30
 TR_PITCH = TR_LOOP / TR_N
-TR_K = round(TR_LOOP / (2 * math.pi * TR_R))   # whole turns of the wheels a loop (a slip of a few percent nobody sees)
-ROLLER_R = 0.017
-ROLLER_Z = TR_ZC - TR_R + 0.0029 + ROLLER_R   # just over the shoes' inner face
-ROLLER_Y = (-0.084, -0.028, 0.028, 0.084)
+TR_K = round(TR_LOOP / (2 * math.pi * (TR_R - 0.004)))
+ROLLER_R = 0.022
+ROLLER_Z = TR_ZC - TR_R + 0.0034 + ROLLER_R
+ROLLER_Y = (-0.0735, -0.0245, 0.0245, 0.0735)
+RETURN_R = 0.0155
+RETURN_Z = TR_ZC + TR_R - 0.0034 - RETURN_R
+RETURN_Y = (-0.053, 0.053)
+
+def arm_pin(parent, target):
+    """Keep each long link's local offset exact in the web copy's 12-bit animation translations."""
+    return tuple(base + round((tip - base) * 4096) / 4096 for base, tip in zip(parent, target))
+
 
 # the arm (Blender y, z; x = 0)
-B0 = (-0.145, 0.225)            # the boom's foot pin
+B0 = (-0.165, 0.214)            # the boom's foot pin, just inside the open front of the cowl
 KNEE = (-0.21, 0.45)
-ELBOW = (-0.38, 0.585)
-BUCKET = (-0.48, 0.32)          # the bucket's pin
+ELBOW = arm_pin(B0, (-0.38, 0.585))
+BUCKET = arm_pin(ELBOW, (-0.498, 0.360))
 STICK_TOP = (-0.3588, 0.6412)
 BOOM_HW, BOOM_T = (0.021, 0.025, 0.017), 0.017
 STICK_HW, STICK_T = (0.014, 0.015, 0.0125), 0.0135
 CYL = {
-    'boom': ((-0.173, 0.208), (-0.216, 0.35), 0.0095, 0.0045),
-    'stick': ((-0.190, 0.475), STICK_TOP, 0.0085, 0.0040),
-    'bucket': ((-0.4237, 0.5427), (-0.504, 0.336), 0.0080, 0.0038),
+    'boom': ((-0.200, 0.188), (-0.236, 0.372), 0.011, 0.0052),
+    'stick': ((-0.190, 0.475), STICK_TOP, 0.0095, 0.0046),
+    'bucket': ((-0.425, 0.556), (BUCKET[0] - 0.033, BUCKET[1] + 0.039), 0.0092, 0.0045),
 }
 
 
@@ -172,14 +181,47 @@ def pin(crew, name, at, r, half, mat='steel', segs=14):
     return CK.xform(ob, T(0.0, at[0], at[1]) @ R('Y', 90.0))
 
 
+def pressed_link(name, path, widths, half_thickness, material, cap_segs):
+    """A pressed-steel link. Its deep perimeter lip surrounds a recessed web on both broad faces."""
+    verts, faces = [], []
+    outlines = [outline_along(path, [w - inset for w in widths], cap_segs)
+                for inset in (0.0, 0.0030, 0.0048)]
+    perimeter = outlines[0]
+    if sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(perimeter, perimeter[1:] + perimeter[:1])) < 0:
+        for loop in outlines:
+            loop.reverse()
+    rings = []
+    for side in (-1, 1):
+        rings.append([])
+        for outline, depth in zip(outlines, (half_thickness, half_thickness, half_thickness - 0.0025)):
+            ring = list(range(len(verts), len(verts) + len(outline)))
+            rings[-1].append(ring)
+            verts.extend((side * depth, y, z) for y, z in outline)
+        outer, crown, web = rings[-1]
+        for a, b in ((outer, crown), (crown, web)):
+            for i in range(len(a)):
+                j = (i + 1) % len(a)
+                quad = (a[i], a[j], b[j], b[i])
+                faces.append(quad if side > 0 else quad[::-1])
+        faces.append(tuple(web if side > 0 else web[::-1]))
+    left, right = rings[0][0], rings[1][0]
+    for i in range(len(left)):
+        j = (i + 1) % len(left)
+        faces.append((left[i], left[j], right[j], right[i]))
+    return CK.bevel(K.mesh_obj(name, verts, faces, [material]), 0.0011, 1, 35.0)
+
+
 def build(lite=False, tex=None):
-    crew = CK.Crew(SLUG, GID, skill='digs', colour='burnt orange', paint_rgb=PAINT, eye_rgb=IRIS, lite=lite, tex=tex,
+    atlas_size = 1024 if lite and tex is None else tex
+    crew = CK.Crew(SLUG, GID, skill='digs', colour='burnt orange', paint_rgb=PAINT, eye_rgb=IRIS, lite=lite, tex=atlas_size,
                    seed=2)
+    # The original 'lid' alias still resolves to Devin's eye paint.
+    crew.mats.alias.update(paint='worn-enamel', steel='scoured-steel', gunmetal='cast-iron')
     crew.shell_joints = ['cowl']
     crew.extras = {'gearling': 2, 'look': 'Look C body 2, the mini digger', 'skill': 'digs', 'colour': 'burnt orange',
                    'made_by': 'tools/art/gearling-crew/digger.py'}
     seg = crew.seg
-    paint, brass, steel, gun, rubber, dark = (crew.mat(k) for k in ('paint', 'brass', 'steel', 'gunmetal', 'rubber',
+    paint, brass, steel, gun, rubber, dark = (crew.mat(k) for k in ('paint', 'antique-brass', 'steel', 'gunmetal', 'rubber',
                                                                    'dark'))
 
     # ------------------------------------------------------------------ joints
@@ -194,12 +236,15 @@ def build(lite=False, tex=None):
         for k, y in enumerate(ROLLER_Y):
             crew.joint('roller.%s.%d' % (side, k + 1), 'track.' + side, (x, y, ROLLER_Z),
                        extras={'what': 'road wheel', 'turns_about': '+X', 'radius_m': round(ROLLER_R, 6)})
+        for k, y in enumerate(RETURN_Y):
+            crew.joint('return-wheel.%s.%d' % (side, k + 1), 'track.' + side, (x, y, RETURN_Z),
+                       extras={'what': 'upper return roller', 'turns_about': '+X', 'radius_m': RETURN_R})
         for i in range(TR_N):
             (y, z), _ = loop_point((i + 0.5) * TR_PITCH)
             crew.joint('shoe.%s.%02d' % (side, i + 1), 'track.' + side, (x, y, z),
                        extras={'what': 'track shoe: runs round the loop', 'loop_s': round((i + 0.5) * TR_PITCH, 6)})
     crew.joint('frame', 'chassis', (0.0, 0.0, 0.07), extras={'what': 'centre frame and turntable: draws in in the fold'})
-    crew.joint('gear', 'frame', (0.0, -0.098, 0.056), extras={'what': 'drive gear', 'turns_about': '+X'})
+    crew.joint('gear', 'frame', DRIVE_AXLE, extras={'what': 'drive gear', 'turns_about': '+X'})
     crew.joint('house', 'chassis', (0.0, 0.0, 0.1345), extras={'what': 'the upper body: turns on the turntable',
                                                                'turns_about': '+Y'})
     crew.joint('deck', 'house', (0.0, 0.0, 0.15), extras={'what': 'the house deck: draws in in the fold'})
@@ -216,14 +261,19 @@ def build(lite=False, tex=None):
 
     # ------------------------------------------------------------------ the cover: the shared skin, warped
     # a rounded dome, as Look C draws it: the top fully rounded across and along, narrower than the middle
-    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.055, r_top=0.10, r_bottom=0.012, dome=0.016, spread=0.27,
-                   z_shift=-0.018, taper=(0.14, 0.06))
+    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.065, r_top=0.078, r_bottom=0.012, dome=0.011, spread=0.27,
+                   z_shift=-0.018, taper=(0.08, 0.045))
     turn = {'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
             'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z')}
-    skin = CP.Skin(crew, warp, turn=turn, slits=[('front', 0.0, -0.078, 0.08, 0.0149)],
+    skin = CP.Skin(crew, warp, turn=turn, slits=[('front', 0.0, -0.078, 0.08, 0.0185)],
                    cap_hide=((0.0, 0.08, 0.33), 0.2)).build()
+    if lite:
+        # The block's thin brass corner caps and rivets share one polished patch in the light atlas.
+        crew.templates['caps'].uv = 'swatch'
     eyes = CP.add_eyes(crew, skin, 'cowl')
+    crew.mats.alias['brass'] = 'antique-brass'
     clasp = CP.add_clasps(crew, skin, 'cowl')
+    cover_panels(crew, skin, COWL_C)
 
     # the dark tunnel behind the slot: its lip turns in from the slot's edge, its walls run back into the body
     sl = skin.slit_loops[0]
@@ -259,8 +309,9 @@ def build(lite=False, tex=None):
     crew.shell_part('tunnel', tun, uv='swatch', smooth_angle=1.0)   # flat: on the block its two halves meet
 
     # the brass skirt band round the cover's foot, riveted; on the block it tucks inside
-    z0, z1 = 0.160, 0.186
-    hx, hy, rc = COWL_H[0], COWL_H[1], 0.045
+    z0 = COWL_C[2] - COWL_H[2]
+    z1 = z0 + 0.019
+    hx, hy, rc = COWL_H[0], COWL_H[1], 0.065
     path = []
     nseg = seg(14, 6)
     for cx, cy, a0 in ((hx - rc, hy - rc, 0), (-(hx - rc), hy - rc, 90), (-(hx - rc), -(hy - rc), 180),
@@ -269,8 +320,8 @@ def build(lite=False, tex=None):
             a = math.radians(a0 + 90.0 * k / nseg)
             path.append((COWL_C[0] + cx + rc * math.cos(a), COWL_C[1] + cy + rc * math.sin(a), math.cos(a),
                          math.sin(a)))
-    prof = [(0.0004, z0), (0.0028, z0 + 0.0004), (0.0036, z0 + 0.0022), (0.0036, z1 - 0.0022), (0.0028, z1 - 0.0004),
-            (0.0004, z1)]
+    prof = [(-0.003, z0), (0.0028, z0), (0.0042, z0 + 0.0014), (0.0035, z0 + 0.003),
+            (0.0035, z1 - 0.002), (0.0041, z1 - 0.0013), (0.0030, z1), (-0.001, z1)]
     Vt, Ft = [], []
     m = len(path)
     for (px, py, nx, ny) in path:
@@ -286,21 +337,23 @@ def build(lite=False, tex=None):
     if Vector(band.data.polygons[2].normal).dot(Vector(band.data.polygons[2].center) - Vector((0, COWL_C[1], 0.173))) < 0:
         band.data.flip_normals()
     rivs = []
-    acc, step = 0.0, 0.021 if not lite else 0.032
+    distance, next_rivet = 0.0, 0.009
+    step = 0.027 if lite else 0.021
     for i in range(m):
         j = (i + 1) % m
         d = math.hypot(path[j][0] - path[i][0], path[j][1] - path[i][1])
-        acc += d
-        if acc >= step:
-            acc -= step
-            px, py, nx, ny = path[i]
-            rv = CK.dome('sr', CP.RIVET['r'] * 0.9, CP.RIVET['h'], segs=seg(8, 5), rings=1, mat=brass)
+        while next_rivet < distance + d:
+            t = (next_rivet - distance) / d
+            px, py, nx, ny = np.asarray(path[i]) * (1 - t) + np.asarray(path[j]) * t
+            rv = CK.dome('sr', 0.0027, 0.00185, segs=seg(8, 6), rings=2, mat=brass)
             fr = CP.mat_from_frame((px + nx * 0.0033, py + ny * 0.0033, (z0 + z1) / 2), (-ny, nx, 0.0), (0, 0, 1.0),
                                    (nx, ny, 0.0))
             rivs.append(CK.xform(rv, fr))
+            next_rivet += step
+        distance += d
     band = CK.join([band] + rivs, 'skirt')
     tw = K.coords(band).copy()
-    tb = CP.CB + (tw - np.array([0.0, COWL_C[1], 0.173])) * 0.5
+    tb = CP.CB + (tw - np.array([0.0, COWL_C[1], (z0 + z1) / 2])) * 0.5
     CK.set_attr(band.data, 'block', 'FLOAT_VECTOR', tb)
     CK.set_attr(band.data, 'grp', 'INT', np.zeros(len(tw), dtype=np.int32))
     # the light copy's 512 atlas leaves this thin band a texel the bake can miss: a flat brass patch there
@@ -308,38 +361,51 @@ def build(lite=False, tex=None):
 
     # ------------------------------------------------------------------ the house's base and the turntable
     crew.part('house-base', CK.join([
-        CK.disc('ring-top', 0.084, 0.1345, 0.1445, segs=seg(48, 24), mat=gun, edge=0.0015),
-        CK.rbox('plate', (-0.11, -0.15, 0.1435), (0.11, 0.14, 0.1625), r=0.008, segs=seg(2, 1), mat=gun)],
+        CK.disc('ring-bottom', 0.091, 0.1345, 0.142, segs=seg(48, 24), mat=gun, edge=0.0015),
+        CK.rbox('bearing-plate', (-0.135, -0.133, 0.142), (0.135, 0.119, 0.148),
+                r=0.0025, segs=seg(2, 1), mat=brass),
+        CK.lathe('slew-bearing', [(0, 0.148), (0.103, 0.148), (0.105, 0.151), (0.105, 0.158),
+                                 (0.097, 0.160), (0.097, 0.171), (0.105, 0.173), (0.105, 0.183),
+                                 (0.102, 0.185), (0, 0.185)], segs=seg(52, 30), mat=brass),
+        CK.disc('bearing-seal', 0.0985, 0.164, 0.169, segs=seg(48, 24), mat=gun),
+        CK.rbox('upper-plate', (-0.133, -0.140, 0.1845), (0.133, 0.131, z0 + 0.002),
+                r=0.002, segs=seg(2, 1), mat=gun)],
         'house-base'), 'deck')
     ring = CK.extrude('turntable', CK.gear_outline(seg(60, 30), 0.0805, 0.0855, 0.5, 0.35), 0.1235, 0.1345, mat=brass)
     crew.part('turntable', ring, 'frame', smooth_angle=30.0)
     crew.part('frame', CK.join([
         CK.rbox('frame', (-0.066, -0.09, 0.032), (0.066, 0.09, 0.1245), r=0.006, segs=seg(2, 1), mat=gun),
-        CK.rbox('gear-bracket', (-0.016, -0.106, 0.032), (0.016, -0.088, 0.074), r=0.003, segs=1, mat=gun)],
+        CK.rbox('gear-bracket', (-0.055, -0.149, 0.055), (-0.044, -0.087, 0.10), r=0.005, segs=1, mat=gun)],
         'frame'), 'frame')
     crew.part('shafts', CK.join([
-        CK.xform(CK.disc('shaft', 0.005, -0.076, 0.076, segs=seg(12, 8), mat=steel), T(0, -0.098, 0.056) @ R('Y', 90)),
-        CK.xform(CK.disc('shaft2', 0.0055, -0.076, 0.076, segs=seg(12, 8), mat=steel), T(0, 0.0, TR_ZC) @ R('Y', 90))],
+        CK.xform(CK.disc('shaft', 0.007, -0.111, 0.111, segs=seg(16, 8), mat=steel),
+                 T(0, DRIVE_AXLE[1], DRIVE_AXLE[2]) @ R('Y', 90)),
+        CK.xform(CK.disc('bogie-axle', 0.010, -TR_X, TR_X, segs=seg(16, 8), mat=steel),
+                 T(0, 0.0, TR_ZC) @ R('Y', 90))],
         'shafts'), 'frame', uv='swatch')
     crew.part('spring', CK.join([
-        CK.sweep('spring', [(x, -0.098 + 0.0085 * math.cos(t), 0.056 + 0.0085 * math.sin(t)) for (x, t) in
-                            [(0.016 + 0.046 * k / (seg(84, 42)), 2 * math.pi * 7 * k / seg(84, 42))
-                             for k in range(seg(84, 42) + 1)]], 0.0016, segs=6, mat=brass)],
+        CK.sweep('spring', [(x, DRIVE_AXLE[1] + 0.011 * math.cos(t), DRIVE_AXLE[2] + 0.011 * math.sin(t))
+                            for (x, t) in [(0.001 + 0.057 * k / seg(84, 42), 2 * math.pi * 8 * k / seg(84, 42))
+                                          for k in range(seg(84, 42) + 1)]], 0.0019, segs=6, mat=brass)],
         'spring'), 'frame', uv='swatch')
     gear = CK.join([
-        CK.xform(CK.extrude('gear', CK.gear_outline(seg(20, 14), 0.0215, 0.0255, 0.5, 0.3), -0.005, 0.005, mat=brass),
+        CK.xform(CK.extrude('gear', CK.gear_outline(seg(32, 20), 0.034, 0.038, 0.5, 0.3), -0.005, 0.005, mat=brass),
                  R('Y', 90.0)),
-        CK.xform(CK.disc('hub', 0.008, -0.007, 0.007, segs=seg(16, 8), mat=steel, edge=0.001), R('Y', 90.0))], 'gear')
-    CK.xform(gear, T(0.0, -0.098, 0.056))
+        CK.xform(CK.disc('hub', 0.015, -0.008, 0.008, segs=seg(16, 8), mat=brass, edge=0.0015), R('Y', 90.0))], 'gear')
+    CK.xform(gear, T(*DRIVE_AXLE))
     crew.part('gear', gear, 'gear', smooth_angle=30.0)
 
     # ------------------------------------------------------------------ the tracks
     hp = TR_PITCH / 2 - 0.0011
+    guide_x = TR_W - 0.014
     shoe = CK.join([
-        CK.rbox('plate', (-TR_W, -hp, -0.0026), (TR_W, hp, 0.0024), r=0.0009, segs=1, mat=gun),
-        CK.rbox('grouser', (-TR_W, -0.0036, 0.002), (TR_W, 0.0036, 0.0062), r=0.0013, segs=1, mat=gun),
-        CK.rbox('lug', (0.0168, -0.0065, -0.0088), (0.0205, 0.0065, -0.002), r=0.0, mat=gun),
-        CK.rbox('lug', (-0.0205, -0.0065, -0.0088), (-0.0168, 0.0065, -0.002), r=0.0, mat=gun)], 'shoe')
+        CK.rbox('plate', (-TR_W, -hp, -0.0033), (TR_W, hp, 0.0028), r=0.0013, segs=1, mat=gun),
+        CK.extrude('worn-cleat', [(-0.005, 0.0026), (0.005, 0.0026), (0.003, 0.0075), (-0.001, 0.0075)],
+                   -TR_W + 0.0008, TR_W - 0.0008, mat=steel, axis='X'),
+        CK.xform(CK.disc('link-pin', 0.0037, -TR_W, TR_W, segs=seg(8, 6), mat=steel),
+                 T(0, hp - 0.0008, -0.0015) @ R('Y', 90)),
+        CK.rbox('lug', (guide_x - 0.002, -0.007, -0.011), (guide_x + 0.002, 0.007, -0.0032), mat=gun),
+        CK.rbox('lug', (-guide_x - 0.002, -0.007, -0.011), (-guide_x + 0.002, 0.007, -0.0032), mat=gun)], 'shoe')
     crew.template('shoe', shoe, smooth_angle=30.0, uv='swatch' if lite else 'smart')
     def spokes(n, r0, r1, w, half, phase=0.0, mat=brass):
         out = []
@@ -349,44 +415,52 @@ def build(lite=False, tex=None):
             out.append(CK.xform(sp, Matrix.Rotation(a, 4, 'X')))
         return out
 
-    # the sprocket: a brass gear with five round windows, as Look C draws it
-    gear_disc = CK.extrude('spro', CK.gear_outline(10, 0.0425, 0.0498, 0.42, 0.28), -0.0145, 0.0145, mat=brass)
-    cutter = CK.join([CK.xform(CK.disc('win', 0.0085, -0.03, 0.03, segs=seg(16, 10), mat=brass),
-                                T(0.028 * math.cos(2 * math.pi * k / 5 + 0.3), 0.028 * math.sin(2 * math.pi * k / 5 + 0.3), 0))
-                      for k in range(5)], 'windows')
-    try:
-        K.cut(gear_disc, cutter)
-    except Exception as ex:  # noqa: BLE001
-        print('sprocket windows not cut:', ex)
+    # Brass drive casting: seven windows, full-depth teeth, a turned lip and a serviceable hub.
+    gear_disc = CK.extrude('spro', CK.gear_outline(12, 0.052, 0.0604, 0.42, 0.28), -0.022, 0.022, mat=brass)
+    cutter = CK.join([CK.xform(CK.disc('win', 0.0098, -0.032, 0.032, segs=seg(14, 8), mat=brass),
+                                T(0.035 * math.cos(2 * math.pi * k / 7), 0.035 * math.sin(2 * math.pi * k / 7), 0))
+                      for k in range(7)], 'windows')
+    K.cut(gear_disc, cutter)
     spro = [CK.xform(gear_disc, R('Y', 90.0)),
-            CK.xform(CK.disc('hub', 0.013, -0.0175, 0.0175, segs=seg(20, 10), mat=steel, edge=0.0015), R('Y', 90.0))]
+            CK.xform(CK.ring('cast-lip', 0.0465, 0.049, 0.0218, 0.0234, segs=seg(36, 20), mat=brass), R('Y', 90)),
+            CK.xform(CK.disc('hub', 0.020, -0.023, 0.028, segs=seg(24, 12), mat=brass, edge=0.0015), R('Y', 90.0)),
+            CK.xform(CK.disc('bearing', 0.012, 0.0278, 0.032, segs=seg(20, 10), mat=steel, edge=0.001), R('Y', 90))]
     for k in range(6):
         a = 2 * math.pi * k / 6
         b = CK.disc('bolt', 0.0022, 0.0, 0.0014, segs=6, mat=steel)
-        spro.append(CK.xform(b, R('X', math.degrees(a)) @ T(0.0175, 0.0, 0.0085) @ R('Y', 90.0)))
+        spro.append(CK.xform(b, R('X', math.degrees(a)) @ T(0.028, 0.0, 0.016) @ R('Y', 90.0)))
     crew.template('sprocket', CK.join(spro, 'sprocket'), smooth_angle=30.0)
     # the idler: a grooved brass rim on six spokes
-    idl = [CK.xform(CK.lathe('idl', [(0.036, -0.0145), (0.047, -0.0145), (0.0498, -0.012), (0.0498, -0.003),
-                                     (0.0468, -0.0015), (0.0468, 0.0015), (0.0498, 0.003), (0.0498, 0.012),
-                                     (0.047, 0.0145), (0.036, 0.0145)], segs=seg(36, 18), mat=brass, close=True),
+    idl = [CK.xform(CK.lathe('idl', [(0.043, -0.023), (0.0575, -0.023), (0.0595, -0.0205), (0.0595, -0.005),
+                                     (0.056, -0.002), (0.056, 0.002), (0.0595, 0.005), (0.0595, 0.0205),
+                                     (0.0575, 0.023), (0.043, 0.023)], segs=seg(40, 20), mat=brass, close=True),
                     R('Y', 90.0)),
-           CK.xform(CK.disc('hub', 0.012, -0.0175, 0.0175, segs=seg(20, 10), mat=steel, edge=0.0015), R('Y', 90.0))]
-    idl += spokes(6, 0.010, 0.0372, 0.0065, 0.0075)
+           CK.xform(CK.disc('hub', 0.017, -0.023, 0.0265, segs=seg(24, 12), mat=steel, edge=0.0015), R('Y', 90.0))]
+    idl += spokes(6, 0.013, 0.045, 0.0085, 0.011)
     crew.template('idler', CK.join(idl, 'idler'), smooth_angle=30.0)
     # the road wheels: small brass rims on four spokes
-    rol = CK.join([CK.xform(CK.lathe('rol', [(ROLLER_R - 0.004, -0.012), (ROLLER_R - 0.0015, -0.012), (ROLLER_R, -0.0105),
-                                             (ROLLER_R, 0.0105), (ROLLER_R - 0.0015, 0.012), (ROLLER_R - 0.004, 0.012)],
+    rol = CK.join([CK.xform(CK.lathe('rol', [(ROLLER_R - 0.005, -0.021), (ROLLER_R - 0.0015, -0.021), (ROLLER_R, -0.019),
+                                             (ROLLER_R, 0.019), (ROLLER_R - 0.0015, 0.021), (ROLLER_R - 0.005, 0.021)],
                                      segs=seg(20, 10), mat=brass, close=True), R('Y', 90.0)),
-                   CK.xform(CK.disc('hub', 0.0045, -0.0135, 0.0135, segs=seg(12, 6), mat=steel), R('Y', 90.0))]
-                  + spokes(4, 0.003, ROLLER_R - 0.0035, 0.0035, 0.005), 'roller')
+                   CK.xform(CK.disc('hub', 0.007, -0.022, 0.024, segs=seg(12, 8), mat=steel), R('Y', 90.0))]
+                  + spokes(4, 0.005, ROLLER_R - 0.004, 0.0045, 0.011), 'roller')
     crew.template('roller', rol, smooth_angle=30.0)
-    side_plate = CK.rbox('side-plate', (-0.002, -0.072, TR_ZC - 0.025), (0.002, 0.072, TR_ZC + 0.025), r=0.0016, segs=seg(2, 1),
-                         mat=brass)
-    bolts = []
-    for y in (-0.06, -0.03, 0.0, 0.03, 0.06):
+    upper = [CK.xform(CK.disc('return-drum', RETURN_R, -0.022, 0.022, segs=seg(20, 12), mat=gun, edge=0.001),
+                      R('Y', 90)),
+             CK.xform(CK.disc('return-rim', RETURN_R - 0.002, 0.0219, 0.024, segs=seg(20, 12), mat=brass), R('Y', 90)),
+             CK.xform(CK.disc('bearing', 0.0065, 0.0239, 0.026, segs=8, mat=steel), R('Y', 90))]
+    crew.template('return-wheel', CK.join(upper, 'return-wheel'), uv='swatch')
+    front, back = -TR_D / 2, TR_D / 2 - 0.058
+    side_plate = CK.extrude('bogie', outline_along([(front, TR_ZC), (back, TR_ZC)], [0.018, 0.017], seg(10, 6)),
+                            -0.003, 0.002, mat=brass, axis='X')
+    CK.bevel(side_plate, 0.0014, segments=1)
+    bolts = [CK.xform(CK.disc('end-cap', 0.0125, 0.0019, 0.006, segs=seg(20, 10), mat=brass, edge=0.001),
+                      T(0, front, TR_ZC) @ R('Y', 90))]
+    for y in (-0.143, -0.050, 0.018, back):
         b = CK.disc('bolt', 0.0028, 0.0, 0.0018, segs=6, mat=steel)
         bolts.append(CK.xform(b, T(0.002, y, TR_ZC) @ R('Y', 90.0)))
-    bar = CK.rbox('bar', (0.0015, -0.065, TR_ZC + 0.008), (0.0045, 0.065, TR_ZC + 0.018), r=0.001, segs=1, mat=brass)
+    bar = CK.rbox('tension-slide', (0.002, front + 0.021, TR_ZC + 0.003),
+                  (0.0045, front + 0.077, TR_ZC + 0.010), r=0.001, segs=1, mat=steel)
     crew.template('side-plate', CK.join([side_plate, bar] + bolts, 'side-plate'), smooth_angle=30.0)
     for side, sx in (('L', 1.0), ('R', -1.0)):
         x = sx * TR_X
@@ -396,8 +470,11 @@ def build(lite=False, tex=None):
         for k, y in enumerate(ROLLER_Y):
             crew.place('roller', 'roller.%s.%d' % (side, k + 1), mir(T(TR_X, y, ROLLER_Z)),
                        name='roller-%s-%d' % (side.lower(), k + 1))
-        crew.place('side-plate', 'track.' + side, mir(T(TR_X + 0.0225, 0, 0)), name='plate-out-' + side.lower())
-        crew.place('side-plate', 'track.' + side, mir(T(TR_X - 0.0225, 0, 0) @ MIRROR_X), name='plate-in-' + side.lower())
+        for k, y in enumerate(RETURN_Y):
+            crew.place('return-wheel', 'return-wheel.%s.%d' % (side, k + 1), mir(T(TR_X, y, RETURN_Z)),
+                       name='return-%s-%d' % (side.lower(), k + 1))
+        crew.place('side-plate', 'track.' + side, mir(T(TR_X + 0.028, 0, 0)), name='plate-out-' + side.lower())
+        crew.place('side-plate', 'track.' + side, mir(T(TR_X - 0.028, 0, 0) @ MIRROR_X), name='plate-in-' + side.lower())
         for i in range(TR_N):
             (y, z), al = loop_point((i + 0.5) * TR_PITCH)
             crew.place('shoe', 'shoe.%s.%02d' % (side, i + 1), T(x, y, z) @ Matrix.Rotation(al, 4, 'X'),
@@ -405,19 +482,21 @@ def build(lite=False, tex=None):
 
     # ------------------------------------------------------------------ the arm
     # the carriage: a brass clevis holding the boom's pin and the boom cylinder's pin, inside the slot
-    car = [CK.extrude('cheek', outline_along([B0, CYL['boom'][0]], [0.012, 0.010], 6), 0.0182, 0.0212, mat=brass, axis='X'),
-           CK.extrude('cheek', outline_along([B0, CYL['boom'][0]], [0.012, 0.010], 6), -0.0212, -0.0182, mat=brass,
+    car = [CK.extrude('cheek', outline_along([B0, CYL['boom'][0]], [0.014, 0.011], 6), 0.0182, 0.0220, mat=brass, axis='X'),
+           CK.extrude('cheek', outline_along([B0, CYL['boom'][0]], [0.014, 0.011], 6), -0.0220, -0.0182, mat=brass,
                       axis='X'),
-           CK.rbox('web', (-0.0212, -0.125, 0.195), (0.0212, -0.116, 0.236), r=0.002, segs=1, mat=brass),
-           pin(crew, 'pin', B0, 0.0048, 0.0228), pin(crew, 'pin', CYL['boom'][0], 0.0042, 0.0228)]
+           CK.rbox('footplate', (-0.024, -0.206, 0.176), (0.024, -0.148, 0.184), r=0.002, segs=1, mat=brass),
+           pin(crew, 'pin', B0, 0.0065, 0.024), pin(crew, 'pin', CYL['boom'][0], 0.0054, 0.024)]
     crew.part('carriage', CK.join(car, 'carriage'), 'boom.base', smooth_angle=30.0)
     # the boom: a bent box arm, painted, with brass bosses at its pins and two hoses along its back
-    boom = CK.extrude('boom', outline_along([B0, KNEE, ELBOW], list(BOOM_HW), 8), -BOOM_T, BOOM_T, mat=paint, axis='X')
-    CK.bevel(boom, 0.003, segments=2, angle=30.0)
-    bparts = [boom, pin(crew, 'boss', B0, 0.013, BOOM_T + 0.0008, 'brass'),
-              pin(crew, 'boss', ELBOW, 0.0115, BOOM_T + 0.0008, 'brass'), pin(crew, 'pinE', ELBOW, 0.005, 0.021)]
+    boom = pressed_link('boom', [B0, KNEE, ELBOW], BOOM_HW, BOOM_T, paint, seg(8, 5))
+    bparts = [boom, pin(crew, 'boss', B0, 0.013, BOOM_T + 0.0010, 'brass'),
+              pin(crew, 'knee washer', KNEE, 0.0095, BOOM_T + 0.0011, 'brass'),
+              pin(crew, 'knee cap', KNEE, 0.0054, BOOM_T + 0.0027, 'brass', 8),
+              pin(crew, 'boss', ELBOW, 0.012, BOOM_T + 0.0016, 'brass'),
+              pin(crew, 'pinE', ELBOW, 0.0068, BOOM_T + 0.0035)]
     # brackets for the cylinders' ends on the boom: two ears from each pin into the boom
-    for at, anchor in ((CYL['boom'][1], (-0.1811, 0.35)), (CYL['stick'][0], KNEE)):
+    for at, anchor in ((CYL['boom'][1], (-0.199, 0.376)), (CYL['stick'][0], KNEE)):
         ol = outline_along([at, anchor], [0.0075, 0.011], 6)
         bparts.append(CK.extrude('ear', ol, 0.0062, 0.009, mat=paint, axis='X'))
         bparts.append(CK.extrude('ear', ol, -0.009, -0.0062, mat=paint, axis='X'))
@@ -445,92 +524,116 @@ def build(lite=False, tex=None):
             q = p + nrm * (hose_hw[i] + 0.0022)
             pts.append((xo, q[0], q[1]))
         bparts.append(CK.sweep('hose', pts, 0.0032, segs=seg(8, 6), mat=rubber))
+    if lite:
+        # Keep the big painted web textured while the sub-texel pin bevels and hoses use their own metals.
+        crew.part('boom-hardware', CK.join(bparts[1:], 'boom-hardware'), 'boom', uv='swatch')
+        bparts = [boom]
     crew.part('boom', CK.join(bparts, 'boom'), 'boom', smooth_angle=30.0)
     # the stick
-    stick = CK.extrude('stick', outline_along([STICK_TOP, ELBOW, BUCKET], list(STICK_HW), 8), -STICK_T, STICK_T,
-                       mat=paint, axis='X')
-    CK.bevel(stick, 0.0025, segments=2, angle=30.0)
+    stick = pressed_link('stick', [STICK_TOP, ELBOW, BUCKET], STICK_HW, STICK_T, paint, seg(8, 5))
     sparts = [stick, pin(crew, 'boss', BUCKET, 0.0105, STICK_T + 0.0008, 'brass'),
               pin(crew, 'pinT', STICK_TOP, 0.0038, 0.0102), pin(crew, 'pinK', CYL['bucket'][0], 0.0036, 0.0102)]
-    ear = outline_along([CYL['bucket'][0], (-0.3994, 0.5335)], [0.007, 0.009], 6)
+    ear = outline_along([CYL['bucket'][0], (-0.395, 0.55)], [0.008, 0.009], 6)
     sparts.append(CK.extrude('ear', ear, 0.0062, 0.009, mat=paint, axis='X'))
     sparts.append(CK.extrude('ear', ear, -0.009, -0.0062, mat=paint, axis='X'))
+    # The two hose tails turn round the elbow and follow the outside of the dipper down to the ram.
+    for side in (-1, 1):
+        hose = [(side * 0.016, -0.364, 0.574), (side * 0.019, -0.364, 0.595),
+                (side * 0.020, -0.377, 0.605), (side * 0.020, -0.392, 0.599),
+                (side * 0.019, -0.407, 0.566), (side * 0.017, -0.417, 0.555),
+                (side * 0.009, CYL['bucket'][0][0], CYL['bucket'][0][1])]
+        sparts.append(CK.sweep('ram return line', hose, 0.0024, segs=seg(8, 6), mat=rubber))
     crew.part('stick', CK.join(sparts, 'stick'), 'stick', smooth_angle=30.0)
-    # the bucket: two side plates, a curved back, five teeth, its pin ears and the ear its cylinder pulls
+    # A backhoe's mouth points toward its tracks. The cutting edge reaches well past the
+    # sloped cheeks, so its teeth break the side silhouette even when the camera sees its heel.
     py, pz = BUCKET
-    curve = [(0.012, 0.006), (-0.012, 0.004), (-0.032, -0.012), (-0.042, -0.038), (-0.038, -0.062), (-0.022, -0.080),
-             (0.002, -0.088), (0.026, -0.082)]
-    ctrl = [(py + a * 1.35, pz + b * 1.35) for a, b in curve]
-    # a smooth curve through the control points (Catmull-Rom), so the scoop reads round, not cut from card
+    cross_section = [(0.022, -0.019), (-0.006, -0.017), (-0.033, -0.022), (-0.047, -0.039),
+                     (-0.051, -0.061), (-0.044, -0.081), (-0.025, -0.096), (-0.001, -0.101),
+                     (0.023, -0.100), (0.052, -0.103)]
+    controls = [np.array((py + y, pz + z)) for y, z in cross_section]
     curve = []
-    for i in range(len(ctrl) - 1):
-        p0 = np.array(ctrl[max(i - 1, 0)])
-        p1, p2 = np.array(ctrl[i]), np.array(ctrl[i + 1])
-        p3 = np.array(ctrl[min(i + 2, len(ctrl) - 1)])
-        for k in range(seg(5, 3)):
-            u = k / seg(5, 3)
-            curve.append(tuple(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u
-                                      + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)))
-    curve.append(ctrl[-1])
-    bw = 0.041
-    side_poly = curve + [(py + 0.022, pz - 0.04)]
-    bk = [CK.bevel(CK.extrude('bside', side_poly, bw - 0.003, bw, mat=steel, axis='X'), 0.0009, 1, 30.0),
-          CK.bevel(CK.extrude('bside', side_poly, -bw, -bw + 0.003, mat=steel, axis='X'), 0.0009, 1, 30.0)]
-    cv = list(curve)
-    Vs, Fs = [], []
-    for i, (yy, zz) in enumerate(cv):
-        j0 = max(0, i - 1)
-        j1 = min(len(cv) - 1, i + 1)
-        d = np.array(cv[j1]) - np.array(cv[j0])
-        d = d / np.linalg.norm(d)
-        inn = np.array([d[1], -d[0]])       # toward the mouth (the inside)
-        o = np.array([yy, zz])
-        q = o + inn * 0.0026
-        for x in (-bw + 0.001, bw - 0.001):
-            Vs.append((x, o[0], o[1]))
-        for x in (-bw + 0.001, bw - 0.001):
-            Vs.append((x, q[0], q[1]))
-    nc = len(cv)
-    for i in range(nc - 1):
-        a, b = 4 * i, 4 * (i + 1)
-        Fs.append((a, a + 1, b + 1, b))             # outside
-        Fs.append((a + 2, b + 2, b + 3, a + 3))     # inside
-    Fs.append((0, 2, 3, 1))
-    e = 4 * (nc - 1)
-    Fs.append((e, e + 1, e + 3, e + 2))
-    back = K.mesh_obj('bback', Vs, Fs, [steel])
-    back.data.update()
-    cpt = Vector((0.0, py - 0.013, pz - 0.06))
-    pol = back.data.polygons[2]
-    if Vector(pol.normal).dot(Vector(pol.center) - cpt) < 0:
-        back.data.flip_normals()
-    bk.append(back)
-    lip = np.array(curve[-1])
-    ldir = (np.array(curve[-1]) - np.array(curve[-2]))
-    ldir = ldir / np.linalg.norm(ldir)
-    lnrm = np.array([ldir[1], -ldir[0]])
-    for x in np.linspace(-0.031, 0.031, 5):
-        tip = lip + ldir * 0.017
-        tri = [tuple(lip - lnrm * 0.0035), tuple(lip + lnrm * 0.0045), tuple(tip)]
-        tooth = CK.extrude('tooth', tri, x - 0.0042, x + 0.0042, mat=steel, axis='X')
-        CK.bevel(tooth, 0.0006, segments=1, angle=40.0)
-        bk.append(tooth)
-    for sg in (-1, 1):
-        bk.append(CK.extrude('pear', outline_along([BUCKET, (py - 0.02, pz - 0.018)], [0.011, 0.01], 6),
-                             sg * 0.0158 - 0.0014, sg * 0.0158 + 0.0014, mat=steel, axis='X'))
-        bk.append(CK.extrude('lear', outline_along([CYL['bucket'][1], (py - 0.043, pz - 0.019)], [0.0065, 0.008], 6),
-                             sg * 0.0062 - 0.0012, sg * 0.0062 + 0.0012, mat=steel, axis='X'))
-    bk.append(pin(crew, 'pinB', BUCKET, 0.0045, 0.0185))
-    bk.append(pin(crew, 'pinL', CYL['bucket'][1], 0.0032, 0.0085))
-    crew.part('bucket', CK.join(bk, 'bucket'), 'bucket', smooth_angle=30.0)
+    for i, (p1, p2) in enumerate(zip(controls, controls[1:])):
+        p0, p3 = controls[max(0, i - 1)], controls[min(i + 2, len(controls) - 1)]
+        for k in range(seg(3, 2)):
+            u = k / seg(3, 2)
+            curve.append(0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u**2
+                                + (-p0 + 3 * p1 - 3 * p2 + p3) * u**3))
+    curve.append(controls[-1])
+    outward = []
+    for i in range(len(curve)):
+        tangent = curve[min(i + 1, len(curve) - 1)] - curve[max(0, i - 1)]
+        outward.append(np.array((tangent[1], -tangent[0])) / np.linalg.norm(tangent))
+
+    # Constant wall thickness, including the curved heel. Each cheek flares toward the mouth.
+    bw = 0.055
+    inner = [p - n * 0.0038 for p, n in zip(curve, outward)]
+    back = CK.extrude('rolled scoop', curve + inner[::-1], -bw, bw, mat=steel, axis='X')
+    cheek = curve + [np.array((py + 0.045, pz - 0.090)), np.array((py + 0.018, pz - 0.038))]
+    bucket_shell = [back]
+    for side in (-1, 1):
+        plate = CK.extrude('scoop cheek', cheek, side * (bw - 0.001), side * (bw + 0.0035),
+                           mat=steel, axis='X')
+        bucket_shell.append(CK.bevel(plate, 0.0012, 1, 32.0))
+    for part in bucket_shell:
+        for vertex in part.data.vertices:
+            _, y, z = vertex.co
+            vertex.co.x *= 1.0 + (y - py) * 1.1 - (z - pz) * 0.58
+
+    # Raised replaceable runners protect the outer heel; their ends feather into the plate.
+    for x in (-0.034, 0.0, 0.034):
+        first, last = 3 * seg(3, 2), 8 * seg(3, 2)
+        section = curve[first:last + 1]
+        normals = outward[first:last + 1]
+        outside = [p + n * min(0.0045, 0.001 + i * 0.002, 0.001 + (len(section) - i - 1) * 0.002)
+                   for i, (p, n) in enumerate(zip(section, normals))]
+        inside = [p - n * 0.0007 for p, n in zip(section, normals)]
+        runner = CK.extrude('heel runner', outside + inside[::-1], x - 0.0045, x + 0.0045, mat=steel, axis='X')
+        bucket_shell.append(CK.bevel(runner, 0.0008, 1, 35.0))
+    crew.part('bucket', CK.join(bucket_shell, 'bucket'), 'bucket', smooth_angle=32, importance=1.5)
+
+    # Four broad teeth taper in both width and thickness. The lip and mounting ears are separate
+    # steel castings on the same joint as the bowl and never occlude its open mouth.
+    lip = curve[-1]
+    cutter = [(py + 0.037, pz - 0.097), (py + 0.060, pz - 0.102),
+              (py + 0.063, pz - 0.107), (py + 0.036, pz - 0.106)]
+    bucket_parts = [CK.bevel(CK.extrude('cutting edge', cutter, -0.063, 0.063, mat=steel, axis='X'),
+                             0.0010, 1, 30.0)]
+    tooth_y, tooth_z = lip[0] + 0.038, lip[1] - 0.006
+    for x in (-0.051, -0.017, 0.017, 0.051):
+        outline = [(lip[0] - 0.005, lip[1] + 0.007), (lip[0] + 0.011, lip[1] + 0.007),
+                   (tooth_y, tooth_z + 0.0016), (tooth_y, tooth_z - 0.001),
+                   (lip[0] + 0.009, lip[1] - 0.004), (lip[0] - 0.005, lip[1] - 0.003)]
+        tooth = CK.extrude('tooth', outline, x - 0.0090, x + 0.0090, mat=steel, axis='X')
+        for vertex in tooth.data.vertices:
+            if vertex.co.y > tooth_y - 0.001:
+                vertex.co.x = x + (vertex.co.x - x) * 0.50
+        bucket_parts.append(CK.bevel(tooth, 0.0006, 1, 35.0))
+
+    pin2 = (py - 0.020, pz - 0.005)
+    lug = [(py + 0.014, pz - 0.020), (py + 0.007, pz + 0.006), (py, pz + 0.009),
+           (py - 0.025, pz + 0.003), (py - 0.031, pz - 0.005), (py - 0.032, pz - 0.024)]
+    for side in (-1, 1):
+        plate = CK.extrude('welded top lug', lug, side * 0.0154, side * 0.0197, mat=steel, axis='X')
+        bucket_parts.append(CK.bevel(plate, 0.0010, 1, 35.0))
+        cheek = outline_along([CYL['bucket'][1], pin2], [0.009, 0.0085], seg(7, 5))
+        bucket_parts.append(CK.extrude('orange curl lever', cheek, side * 0.008, side * 0.012, mat=paint, axis='X'))
+    bucket_parts.extend([pin(crew, 'hinge pin', BUCKET, 0.0051, 0.0218), pin(crew, 'lever pin', pin2, 0.0048, 0.0215),
+                         pin(crew, 'ram pin', CYL['bucket'][1], 0.006, 0.014, 'brass')])
+    # The narrow bolt, tooth and lug bevels are smaller than an atlas texel. Give each metal a
+    # solid swatch here; the broad scoop cheeks and runners keep their full scoured-steel bake.
+    crew.part('bucket-fittings', CK.join(bucket_parts, 'bucket fittings'), 'bucket', smooth_angle=32, uv='swatch')
     # the cylinders: a brass barrel from one pin toward the other, a steel rod back from the other
     for c, (p0, p1, rb, rr) in CYL.items():
         a, b = P3(p0), P3(p1)
         d = (b - a).length
-        lb, lr = 0.58 * d, 0.60 * d
+        # The bucket's pins travel from .835 to 1.335 times their rest span through dig and fold.
+        # Its longer internal rod stays inside the sleeve at full reach and clears the back at full curl.
+        lb, lr = 0.58 * d, (0.79 if c == 'bucket' else 0.60) * d
         barrel = CK.join([
-            CK.lathe('tube', [(0.0, 0.006), (rb - 0.0008, 0.006), (rb, 0.0068), (rb, lb - 0.006), (rb + 0.0009, lb - 0.0055),
-                              (rb + 0.0009, lb - 0.001), (rr + 0.0012, lb), (0.0, lb)], segs=seg(16, 8), mat=brass),
+            CK.lathe('tube', [(0.0, 0.006), (rb - 0.0008, 0.006), (rb + 0.0015, 0.0075),
+                              (rb + 0.0015, 0.0115), (rb, 0.013), (rb, lb - 0.008), (rb + 0.0016, lb - 0.0065),
+                              (rb + 0.0016, lb - 0.0014), (rb - 0.0005, lb), (0.0, lb)], segs=seg(18, 10), mat=brass),
+            CK.ring('rod seal', rr * 0.95, rr + 0.0019, lb - 0.0002, lb + 0.0011, segs=seg(14, 8), mat=gun),
             CK.rbox('clevis', (-0.0045, -0.0055, -0.002), (0.0045, 0.0055, 0.0075), r=0.0015, segs=1, mat=brass),
             CK.xform(CK.disc('eye', 0.0045, -0.0045, 0.0045, segs=seg(12, 8), mat=steel), R('Y', 90.0))], 'barrel')
         rod = CK.join([
@@ -551,10 +654,12 @@ def build(lite=False, tex=None):
     crew.marker('carry-spot', 'cowl', (0.0, COWL_C[1], top), 'where a carried thing sits, on the top socket',
                 out=(0.0, 0.0, 1.0))
     crew.marker('chirp', 'cowl', (0.0, -0.181, 0.32), 'where its voice comes from: the slot above the boom')
-    crew.marker('bucket-tip', 'bucket', (0.0, py + 0.045, pz - 0.12), 'the teeth: where the bucket bites the ground')
-    crew.marker('scoop', 'bucket', (0.0, py - 0.016, pz - 0.068), 'inside the bucket: where a scoop of earth sits',
+    crew.marker('bucket-tip', 'bucket', (0.017, tooth_y, tooth_z), 'where a cutting tooth bites the ground')
+    crew.marker('scoop', 'bucket', (0.0, py - 0.010, pz - 0.077), 'inside the bucket: where a scoop of earth sits',
                 out=(0.0, 1.0, 0.0))
-    crew.collision((-0.14, -0.22, 0.0), (0.14, 0.2, 0.42))
+    # The driving footprint follows the wide track shoes. The swinging arm stays outside the body hull.
+    tread_tip = TR_D / 2 + TR_ZC
+    crew.collision((-(TR_X + TR_W), -tread_tip, 0.0), (TR_X + TR_W, tread_tip, top))
     mounts = CP.fold_mounts(crew, skin, 'cowl')
     crew.data.update({
         'note': ('Look C body 2, the mini digger (digs), burnt orange. Built on the shared Gearling parts '
@@ -568,7 +673,8 @@ def build(lite=False, tex=None):
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
         'track': {'shoes': TR_N, 'pitch_m': round(TR_PITCH, 6), 'loop_m': round(TR_LOOP, 6), 'radius_m': TR_R,
                   'centres_m': round(TR_D, 6), 'axle_y_m': TR_ZC, 'x_m': TR_X, 'roller_radius_m': round(ROLLER_R, 6),
-                  'sprocket_turns_a_loop': TR_K, 'roller_turns_a_loop': 8,
+                  'sprocket_turns_a_loop': TR_K, 'roller_turns_a_loop': round(TR_LOOP / (2 * math.pi * ROLLER_R)),
+                  'return_rollers': len(RETURN_Y), 'return_turns_a_loop': round(TR_LOOP / (2 * math.pi * RETURN_R)),
                   'note': 'shoe.<side>.NN rests at loop_s = (NN - 0.5) * pitch; s runs forward along the top'},
         'cylinders': [{'barrel': 'cyl.%s.barrel' % c, 'rod': 'cyl.%s.rod' % c} for c in CYL],
         'clips': clip_table(),

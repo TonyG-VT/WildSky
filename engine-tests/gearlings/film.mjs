@@ -97,13 +97,13 @@ function verdict(film) {
 // ---------------------------------------------------------------------------------------------------------
 // Camera paths: orbit numbers (yaw, pitch, log distance, target) each on a monotone curve through keys.
 
-function orbit(keys) {
+function orbit(keys, fov) {
     const ts = keys.map((k) => k.at);
-    if (keys.length === 1) { const k = keys[0]; return () => ({ target: k.target, yaw: k.yaw, pitch: k.pitch, distance: k.distance, label: 'film' }); }
+    if (keys.length === 1) { const k = keys[0]; return () => ({ target: k.target, yaw: k.yaw, pitch: k.pitch, distance: k.distance, fov, label: 'film' }); }
     const c = (f) => new MonotoneCurve(ts, keys.map(f));
     const yaw = c((k) => k.yaw), pitch = c((k) => k.pitch), dist = c((k) => Math.log(k.distance));
     const tx = c((k) => k.target[0]), ty = c((k) => k.target[1]), tz = c((k) => k.target[2]);
-    return (t) => ({ target: [tx.at(t), ty.at(t), tz.at(t)], yaw: yaw.at(t), pitch: pitch.at(t), distance: Math.exp(dist.at(t)), label: 'film' });
+    return (t) => ({ target: [tx.at(t), ty.at(t), tz.at(t)], yaw: yaw.at(t), pitch: pitch.at(t), distance: Math.exp(dist.at(t)), fov, label: 'film' });
 }
 const smooth = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 
@@ -112,7 +112,7 @@ async function setup(s, info, page, caption) {
     await runPart(s.page, 'stage', { count: 1 });
     await runPart(s.page, 'act', { rest: true, still: false, autoBlinks: true, autoGlances: true, look: null, lids: null, marker: null });
     await runPart(s.page, 'text', { label: '', note: '' });
-    const panel = await runPart(s.page, 'panel', { on: true, src: ref ?? undefined, caption: ref ? `${caption ?? `${info.slug} reference`} (${path.basename(info.reference)})` : `${info.slug}: no reference picture` });
+    const panel = await runPart(s.page, 'panel', { on: true, src: ref ?? undefined, caption: ref ? (caption ?? `${info.slug} reference (${path.basename(info.reference)})`) : `${info.slug}: no reference picture` });
     return { ...page, panel, ref };
 }
 
@@ -123,19 +123,25 @@ const centre = (b) => b.centre;
 
 async function turntable(s, o, info, P) {
     const f = new Film(s, 'turntable', o);
-    const rest = { target: centre(P.boxes.rest), distance: P.fit.rest * 1.2 };
-    const block = P.boxes.block ? { target: centre(P.boxes.block), distance: P.fit.block * 1.1 } : rest;
+    // A still can hug the drawn silhouette. An orbit also needs room for the boom
+    // pointing toward the lens, the opposite track and the moving idle pose.
+    const rest = P.review
+        ? { ...P.review, target: centre(P.boxes.rest), distance: P.review.distance * 1.22 }
+        : { target: centre(P.boxes.rest), distance: P.fit.rest * 1.2 };
+    const startYaw = rest.yaw ?? 30, pitch = rest.pitch ?? 12;
+    const fieldScale = Math.tan(25 * Math.PI / 180) / Math.tan((rest.fov ?? 50) * Math.PI / 360);
+    const block = P.boxes.block ? { target: centre(P.boxes.block), distance: P.fit.block * 1.1 * fieldScale } : rest;
     // 9 s a turn: the eased turn peaks at 1.5x its average, 2.0 degrees a frame (Riverheart's cutscene bar)
     const turn = 9, foldLen = P.clips[P.fold]?.engineLength ?? 0;
     const t1 = turn, t2 = t1 + 0.6, t3 = t2 + foldLen + 0.4, t4 = t3 + turn, t5 = t4 + 0.6;
     const cam = orbit([
-        { at: 0, yaw: 30, pitch: 12, ...rest },
-        { at: t1, yaw: 390, pitch: 12, ...rest },
-        { at: t2, yaw: 390, pitch: 12, ...rest },
-        { at: t3, yaw: 390, pitch: 18, ...block },
-        { at: t4, yaw: 750, pitch: 18, ...block },
-        { at: t5, yaw: 750, pitch: 18, ...block }
-    ]);
+        { at: 0, ...rest, yaw: startYaw, pitch },
+        { at: t1, ...rest, yaw: startYaw + 360, pitch },
+        { at: t2, ...rest, yaw: startYaw + 360, pitch },
+        { at: t3, ...block, yaw: startYaw + 360, pitch: 18 },
+        { at: t4, ...block, yaw: startYaw + 720, pitch: 18 },
+        { at: t5, ...block, yaw: startYaw + 720, pitch: 18 }
+    ], rest.fov);
     const idle = P.loops[0] ?? null;
     f.mark(`working body${idle ? `, ${idle}` : ''}, blinking: one full turn`);
     await f.step({ cam: cam(0), acts: idle ? [{ play: { clip: idle, fade: 0 } }] : [], label: `${info.slug} · working body${idle ? ` · ${idle}` : ''} · blinking`, note: 'turntable: one full turn' });
@@ -155,15 +161,26 @@ async function moves(s, o, info, P) {
     const f = new Film(s, 'moves', o);
     await runPart(s.page, 'act', { autoGlances: true, autoBlinks: true });
     const order = P.order;
-    f.mark('game camera: ' + JSON.stringify(P.game));
+    const base = P.review ?? { name: 'game' };
+    const distances = P.review?.clipDistances ?? {};
+    f.mark(P.review ? 'Reference view' : 'game camera: ' + JSON.stringify(P.game));
     for (const [i, name] of order.entries()) {
         const c = P.clips[name];
         const D = c.engineLength;
         if (!D) { f.mark(`${name}: not in the file, skipped`); continue; }
         const seconds = c.loop ? Math.max(1, Math.ceil(3 / D)) * D : D + 0.7;
+        // Open the frame before a long stroke, during the preceding clip's settle.
+        // Each change starts and ends at zero camera speed.
+        const distance = distances[name] ?? base.distance;
+        const next = distances[order[i + 1]] ?? base.distance;
+        const cam = (t) => {
+            if (distance === next) return { ...base, distance };
+            const ease = Math.min(0.8, seconds / 2);
+            return { ...base, distance: distance + (next - distance) * smooth((t - seconds + ease) / ease) };
+        };
         f.mark(`${name} (${D} s, ${c.loop ? 'loop' : 'once'}, fade 0.2 s)`);
-        await f.step({ cam: { name: 'game' }, acts: [{ play: { clip: name } }], label: `${name}  ·  ${D} s  ·  ${c.loop ? 'loop' : 'once'}`, note: `moves: ${i + 1} of ${order.length}, game camera ${P.game.distance} m, ${P.game.pitch}° down; cross-fade 0.2 s` });
-        await f.shot(seconds - 1 / FPS, () => ({ cam: { name: 'game' } }));
+        await f.step({ cam: cam(0), acts: [{ play: { clip: name } }], label: o.studio ? name.replaceAll('.', ' ') : `${name}  ·  ${D} s  ·  ${c.loop ? 'loop' : 'once'}`, note: o.studio ? `Move ${i + 1} of ${order.length}` : `moves: ${i + 1} of ${order.length}, game camera ${P.game.distance} m, ${P.game.pitch}° down; cross-fade 0.2 s` });
+        await f.shot(seconds - 1 / FPS, (t) => ({ cam: cam(t + 1 / FPS) }));
     }
     return f.finish();
 }
@@ -201,28 +218,30 @@ async function fold(s, o, info, P) {
 async function face(s, o, info, P) {
     const f = new Film(s, 'face', o);
     const e = P.eyesMid;                                   // the eyes' middle, world
-    const reach = Math.max(0.3, P.boxes.rest.size[2] * 1.0);  // the target plane, this far in front of the eyes
+    const reach = o.studio ? P.eyeSpread * 1.1 : Math.max(0.3, P.boxes.rest.size[2]);  // the target plane, this far in front of the eyes
     const at = (x, y) => [e[0] + x, e[1] + y, e[2] + reach];
     // the eyes and the target zone both in view: a three-quarter camera on the middle between them
     const mid = [e[0], e[1], e[2] + reach * 0.45];
-    const view = { target: mid, yaw: 38, pitch: 8, distance: Math.max(0.35, reach * 2.1), label: 'film' };
+    const view = o.studio
+        ? { target: mid, yaw: -42, pitch: 10, distance: P.eyeSpread * 5.8, fov: 22, label: 'film' }
+        : { target: mid, yaw: 38, pitch: 8, distance: Math.max(0.35, reach * 2.1), label: 'film' };
     const sx = Math.tan(Math.min(...P.eyeLimits.map((l) => l.yaw)) * 0.85 * Math.PI / 180) * reach;
     const sy = Math.tan(Math.min(...P.eyeLimits.map((l) => l.pitch)) * 0.8 * Math.PI / 180) * reach;
     await runPart(s.page, 'act', { autoBlinks: false, autoGlances: false, still: false });
     f.mark('looks at the camera');
-    await f.step({ cam: view, acts: [{ look: 'camera' }], label: 'eyes  ·  look at the camera', note: `limits from the rig map: ${P.eyeLimits.map((l) => `${l.side} yaw ±${l.yaw}°, pitch ±${l.pitch}°`).join('; ')}` });
+    await f.step({ cam: view, acts: [{ look: 'camera' }], label: 'eyes  ·  look at the camera', note: o.studio ? '' : `limits from the rig map: ${P.eyeLimits.map((l) => `${l.side} yaw ±${l.yaw}°, pitch ±${l.pitch}°`).join('; ')}` });
     await f.shot(1.0, () => ({ cam: view, acts: [{ look: 'camera' }] }));
     f.mark('follows a moving target (pink ball)');
     const followT = 6, t0 = f.t;
     await f.shot(followT, (t) => {
         const u = smooth(t / 0.8) * (1 - smooth((t - (followT - 0.8)) / 0.8));
         const p = at(sx * Math.sin((2 * Math.PI * t) / followT) * u, sy * Math.sin((4 * Math.PI * t) / followT) * u);
-        return { cam: view, acts: [{ look: p, dart: 0.12, marker: [...p, 0.014] }], label: 'eyes  ·  follow the target' };
+        return { cam: view, acts: [{ look: p, dart: 0.12, marker: [...p, o.studio ? reach * 0.06 : 0.014] }], label: 'eyes  ·  follow the target' };
     });
     f.mark('darts between four points');
     const pts = [at(-sx, sy * 0.6), at(sx, sy * 0.6), at(sx * 0.4, -sy), at(-sx * 0.8, -sy * 0.3)];
     for (const p of pts) {
-        await f.step({ cam: view, acts: [{ look: p, marker: [...p, 0.014] }], label: 'eyes  ·  dart' });
+        await f.step({ cam: view, acts: [{ look: p, marker: [...p, o.studio ? reach * 0.06 : 0.014] }], label: 'eyes  ·  dart' });
         await f.shot(0.8 - 1 / FPS, () => ({ cam: view }));
     }
     f.mark('looks back at the camera and blinks');
@@ -317,7 +336,8 @@ async function plan(s, info) {
 export async function makeFilm(s, name, o, info) {
     const f = FILMS[name];
     if (!f) throw new Error(`no film "${name}" (have ${Object.keys(FILMS).join(', ')})`);
-    const P = await setup(s, info, await plan(s, info));
+    const P = await setup(s, info, await plan(s, info), o.studio ? 'Look C' : undefined);
+    if (o.view) P.review = JSON.parse(o.view);
     const t0 = Date.now();
     const r = await f(s, o, info, P);
     return { film: name, model: info.slug, copy: info.copy, makeSeconds: Math.round((Date.now() - t0) / 1000), order: name === 'moves' ? P.order : undefined, game: P.game, ...r };

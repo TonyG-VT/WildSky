@@ -8,6 +8,7 @@ Every Look C Gearling is built by one body script on these shared parts. The dig
 | `crew_kit.py` | `Crew`: joints, part templates and their copies, shell parts, markers, collision, staging, previews |
 | `crew_mats.py` | the shared materials (paint with chips, brass, steel, gunmetal, rubber, dark, the eye) |
 | `crew_parts.py` | the parts all ten share: the block's skin and its warp into a body's cover, eyes and lids, clasps, sockets, corner caps, the fold places of the mounts |
+| `digger_cover.py` | the digger's fitted hatch, hinges and rolled panel edges, which retract inside the shared block |
 | `crew_finish.py` | from a built crew to the game file: atlas, bakes, the GLB, the rig map, the read-back checks (`FINISH.md`) |
 | `write_clips.mjs`, `clips/lib.mjs` | clips written as code, written into the GLB and checked key by key |
 | `clips/pose_dump.mjs` | samples a clips module on a body's preview rig, for Blender preview pictures of any pose |
@@ -68,7 +69,8 @@ CREW_THREADS=10 $B $F --python tools/art/gearling-crew/BODY.py -- OUT --raw RAW
 CREW_THREADS=10 $B $F --python tools/art/gearling-crew/BODY.py -- OUT --lite --raw RAW
 node tools/art/gearling-crew/write_clips.mjs OUT/SLUG.plain.glb tools/art/gearling-crew/clips/BODY.mjs OUT/SLUG.clips.glb --rig OUT/rig-map.json
 node tools/art/gearling-crew/write_clips.mjs OUT/SLUG.lite.plain.glb tools/art/gearling-crew/clips/BODY.mjs OUT/SLUG.lite.clips.glb --rig OUT/rig-map.json
-node tools/art/export_web.mjs EXPORT.yaml --cache CACHE        # copy ~/ai-runs/aetherwild-demo/look/gearlings-3d/work/digger/web/export.yaml
+AETHERWILD_BLENDER="$B" node tools/art/export_web.mjs EXPORT.yaml --cache CACHE
+# Example export.yaml: ~/ai-runs/aetherwild-demo/look/gearlings-3d/work/digger/fix1-part2/final/web/export.yaml
 # into the test page: engine-tests/gearlings/models/SLUG/ gets SLUG.plain.glb (= the clips copy), SLUG.glb (web),
 # SLUG.lite.glb, rig-map.json, reference.png, SLUG.size.json; then (engine-tests/gearlings/TEST-PAGE.md):
 node engine-tests/gearlings/run.mjs checks --model SLUG          # 15 checks, all must pass
@@ -81,6 +83,7 @@ node engine-tests/gearlings/run.mjs size --model SLUG; node engine-tests/gearlin
 - `crew_finish`: `finish SLUG: ok` (read-back to 0.05 mm and 1 degree, every island painted, layout, the .blend key
   check), full and lite.
 - `write_clips: PASS` on both copies; `--check --tolerance web` on the web copies.
+- The digger uses a 2048-pixel full atlas and a 1024-pixel light atlas by default. Run the page's `checks` with `--copy plain`, `--copy web` and `--copy lite` to verify the compressed arm still unfolds to its rest pose.
 - The test page: `checks` 15 pass (nodes, rest, meshes, clips, eyeChannels, loops, hold, fold, unfold, eyes, lids,
   blink, markers, culling, nan); every film `shakePass: true`; `size` with `pc_size_check` PASS beside Rafi.
 - Look at the stills and film strips beside the Look C picture, like a critic.

@@ -4,6 +4,11 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-09
+
+- "I agree with your pick"
+  - Claude's note: about 1 AM, answering "Which look for the great tree: A, B or C?" after the three pictures (~/ai-runs/aetherwild-demo/look/great-tree/option-A.png, option-B.png, option-C.png) and Gemini's second opinion. Claude's pick: A, with two things from C: the great tree's crown strung with threads like a loom, so it reads as the Skyloom; and the tree at the spring starts young, so it can grow as the child learns. So: one tree at the spring pool by the windmill (young at first), roots as thick as tree trunks hanging under the island's edge beside the pier's rock shelves with ivy on them, and the great tree broad, holding the other islands up on threads from its long branches, its crown strung like a loom.
+
 ## 2026-12-08
 
 - "yes"

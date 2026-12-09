@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "Yes that sounds good, but we still need fables, read thoughts and opinions, and suggestions or revisions."
+  - Claude's note: about 2:08 PM, to the demo thread, after a plain summary of the combined lesson-depth plan (a job is one sitting and a skill is a season; seven steps for one skill across the year; the demo built around Mara's windmill in full, Bea's scale and "a week later", about 40 to 50 minutes). The direction stands; Fable's read at 3 PM gives its thoughts, opinions, suggestions and revisions, and nothing is built from the plan until then.
 - "Yes, hold them too"
   - Claude's note: about 1:25 PM, to the world thread, answering "Should the other six Gearlings also wait for Fable and Opus to learn the lessons?" The crawler, tow tractor, rover, hopper, paddle boat and flyer get no more team rounds; their held fix rounds are cancelled.
 - "The gearlings are closer not not done / Compaire them to the refrance images one to one / Make sure we use the course leasons teaching to build them the right way! / Then it needs to be compaired and shown to me for approval so we can get these skills down and put them into the Ai game studio / Look at them vs the renderings and tell me what you think is wrong."

@@ -20,7 +20,7 @@ Use bolt coordinates in block widths. The collar position is an absolute coordin
 
 Every try starts at `world`. A `tassel()` call represents an accepted request for the next step. The presenter controls when an offer or tap is accepted. The adult ledger carries the first plan and credit. The true/false slate retains the first call and uses the ordinary correction table. The contract reserves zero-credit correction for its three-picture prediction. The rotor gauge is ungraded on this visit. Tasks repeated in another visit cannot supply duplicate stage evidence.
 
-The four switches in `defaultSwitches` all start off.
+The four defaults live in `data/switches.json` and all start off. A visit’s `mixed` flag and `sideFor` skills in `data/visits.json` control return routing.
 
 | Switch | Effect when enabled |
 | --- | --- |

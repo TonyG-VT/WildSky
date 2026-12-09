@@ -1,4 +1,4 @@
-import { draw, visitById } from './content.ts';
+import { draw, visitById, visits } from './content.ts';
 import { evaluate } from './rules.ts';
 import { credit, helpAt, ladder, slipHint } from './help.ts';
 import {
@@ -79,17 +79,21 @@ export function createJob(id: string | Visit, options: JobOptions) {
   let visit = requested;
   let seed = options.seed;
   if (switches.mixedSecureCheck) {
-    const mixed = visitById('dock-mixed');
     const targets = options.secureFor
       ? [options.secureFor]
       : requested.rounds.map(
           (slot) => draw(typeof slot === 'string' ? slot : slot.template, seed).round.skill,
         );
     const due = targets.filter((skill) => secondSecureDue(skill, ledger, options.sitting));
-    const offersDueSkill = mixed.rounds.some((slot) =>
-      due.includes(draw(typeof slot === 'string' ? slot : slot.template, seed).round.skill),
+    const mixed = visits.find(
+      (v) =>
+        v.mixed &&
+        v.rounds.some((slot) => {
+          const r = draw(typeof slot === 'string' ? slot : slot.template, seed).round;
+          return r.graded && due.includes(r.skill);
+        }),
     );
-    if (offersDueSkill) {
+    if (mixed) {
       visit = mixed;
       // A scheduled return may reuse the sitting seed. Prefer a fresh task in the mixed order.
       for (let n = 0; n < 64; n++) {
@@ -145,11 +149,6 @@ function slipSkill(slip: Slip, target: Skill): Skill {
   if (slip === 'counting-slip') return 'CN1';
   return slip === 'counted-the-start' ? 'AS1' : target;
 }
-function sideVisit(skill: Skill): string {
-  if (skill === 'EQ1' || skill === 'EQ2') return 'balance-side';
-  return skill === 'CN1' || skill === 'AS1' || skill === 'AM1' ? 'count-side' : 'rack-side';
-}
-
 function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skill: Skill; right: boolean }[] {
   const { problem: p, skill } = round;
   const right = first.result.correct;
@@ -471,7 +470,12 @@ export function resumeJob(saved: JobSave) {
       return freeze(copy(s.ledger));
     },
     sideMissions() {
-      return freeze(s.ledger.sideMissions.map((t) => ({ ...copy(t), visit: sideVisit(t.skill) })));
+      return freeze(
+        s.ledger.sideMissions.flatMap((t) => {
+          const visit = visits.find((v) => v.sideFor?.includes(t.skill));
+          return visit ? [{ ...copy(t), visit: visit.id }] : [];
+        }),
+      );
     },
     save(): JobSave {
       return freeze(copy(s));

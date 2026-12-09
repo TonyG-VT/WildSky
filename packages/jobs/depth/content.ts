@@ -39,7 +39,7 @@ type Spec = Common &
       } & Equation)
   );
 const specs = roundData as Record<string, Spec>;
-export const visits: readonly Visit[] = freeze(visitData);
+export const visits: readonly Visit[] = freeze(visitData as Visit[]);
 
 export function visitById(id: string): Visit {
   const visit = visits.find((v) => v.id === id);

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "There's a lot of work that needs to be done to it overall, top to bottom. / One big thing I can notice right now is that it looks like the gums, teeth, and lips are detached from each other. He's talking, and it looks like he has a mouth inside his lips, and it's not one attached, I'm not sure how to say it, like a normal mouth. / but then overall stance, textures, look, key is floating there. There's a lot. You can just take a look at it and see."
+  - Claude's note: about 4:25 AM, on Orin's first 3D pass by Gemini (~/ai-runs/aetherwild-demo/look/cast-3d/for-user/cast-orin-plum/orin-vs-ref.png and orin-talking.mp4). A fix round went to Orin and Plum with Claude's critique (one connected mouth; real hair; an older face as drawn; a natural stance; smaller hands; the key on a ring and chain; the drawing's clothes and fabric; real materials), and the same checks went to the other new characters.
 - "Even if it's 16 to 19 minutes, that's perfectly fine. More is better than less."
   - Claude's note: about 4 AM, after Claude said the redrawn first-grade demo is estimated at 16 to 19 minutes against the CTO's 10 to 15 and that a fix round would cut it. So the demo keeps its full length; the fix round turns watching into play but cuts nothing for time.
 - "Yes. The P2 Design Alive animation course is probably the most comprehensive."

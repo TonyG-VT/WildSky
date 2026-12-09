@@ -55,6 +55,62 @@ it('self-check: a slate call binds before the catch and the physical tilt ignore
   expect(row).toMatchObject({ credit: 8, first: { move: 'call', claim: true } });
 });
 
+it('self-check N2: previewing Bea preserves the whole save and the first played seven-balances anchor', () => {
+  const sitting = { session: 1, realMs: 0 };
+  const preview = createJob('bea-weights', { seed: 'peek', sitting });
+  const before = preview.save();
+  const view = preview.snapshot();
+  expect(view.round?.problem).toMatchObject({ left: [7], right: [3, 4] });
+  expect(preview.snapshot()).toEqual(view);
+  expect(preview.save()).toEqual(before);
+  expect(() => preview.release()).toThrow();
+  preview.tassel();
+  preview.setPlan({ move: 'show' });
+  expect(() => preview.release({ session: 0, realMs: 0 })).toThrow();
+  expect(preview.evidence()).toEqual(before.ledger);
+
+  const firstPlay = createJob('bea-weights', { seed: 'real-first-play', sitting, ledger: preview.evidence() });
+  expect(firstPlay.snapshot().round?.problem).toEqual(view.round?.problem);
+  expect(finish(firstPlay).balanceDraws).toEqual({ 'seven-balances': [{ seed: 'real-first-play', index: 0 }] });
+});
+
+it('self-check N2: a mid-visit peek leaves match-five available on a fresh seed', () => {
+  const sitting = { session: 1, realMs: 0 };
+  const job = createJob('bea-weights', { seed: 'first', sitting });
+  const committed = finish(job);
+  job.next();
+  const match = job.snapshot().round!;
+  expect(match.problem).toMatchObject({ mode: 'weights', left: [5], right: ['?'] });
+  expect(job.evidence()).toEqual(committed);
+  const later = createJob('bea-weights', { seed: 'later', sitting, ledger: job.evidence() });
+  expect(later.snapshot().round!.problem).not.toMatchObject({ left: [7], right: [3, 4] });
+  finish(later);
+  later.next();
+  expect(later.snapshot().round!.problem).toEqual(match.problem);
+});
+
+it('self-check N2: a balance draft survives resume and its first wrong release records the shown variant once', () => {
+  const anchor = finish(single('match-five', { seed: 'anchor' }));
+  const job = single('match-five', { seed: 'variant', ledger: anchor });
+  const variant = job.snapshot().round!;
+  expect(variant.problem).not.toMatchObject({ left: [5] });
+  job.setPlan({ move: 'load', weights: [] });
+  expect(job.evidence()).toEqual(anchor);
+  const resumed = resumeJob(job.save());
+  expect(resumed.snapshot().round).toEqual(variant);
+  expect(resumed.release().correct).toBe(false);
+  const afterMiss = resumed.evidence();
+  const draws = afterMiss.balanceDraws!['match-five']!;
+  expect(draws).toHaveLength(2);
+  expect(draws[1]).toMatchObject({ seed: 'variant' });
+  expect(draws[1]!.index).toBeGreaterThan(0);
+  const replay = single('match-five', { seed: 'variant', ledger: afterMiss });
+  expect(replay.snapshot().round).toEqual(variant);
+  expect(finish(replay).balanceDraws).toEqual(afterMiss.balanceDraws);
+  expect(resumed.release().correct).toBe(false);
+  expect(finish(resumed).balanceDraws).toEqual(afterMiss.balanceDraws);
+});
+
 it('self-check: equal spans at different starts compare by length, with both off-bolt directions observable', () => {
   const p = draw('mound', 'stick').round.problem;
   if (p.mode !== 'stick') throw new Error();

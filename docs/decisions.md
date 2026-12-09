@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "Those look kind of funky. You should probably research, like the AI Studio instructed, actual humans doing it, those motions, so you can mimic them." / "The studio might also contain files that may have just that. I don't know."
+  - Claude's note: about 1:20 AM, after the child's ten moves that Codex made overnight (posed by hand, ~/ai-runs/aetherwild-demo/look/cast-3d/for-user/child-moves/). The studio's library already holds real motion capture: ActorCore kid clips (crouching down and up, squat play, picking up a stone, holding something out, walking, jogging, climbing) and grown-up clips (squatting to pick things up, kneeling), and MoCap Online's ladder, crouch, walk and jump packs. Codex's redo of the two floor moves was stopped; Claude put a job rebuilding the moves from real motion to the user.
 - "I agree with your pick"
   - Claude's note: about 1 AM, answering "Which look for the great tree: A, B or C?" after the three pictures (~/ai-runs/aetherwild-demo/look/great-tree/option-A.png, option-B.png, option-C.png) and Gemini's second opinion. Claude's pick: A, with two things from C: the great tree's crown strung with threads like a loom, so it reads as the Skyloom; and the tree at the spring starts young, so it can grow as the child learns. So: one tree at the spring pool by the windmill (young at first), roots as thick as tree trunks hanging under the island's edge beside the pier's rock shelves with ivy on them, and the great tree broad, holding the other islands up on threads from its long branches, its crown strung like a loom.
 

@@ -66,6 +66,13 @@ export function witnesses(p: Problem): Partial<Record<Slip, Plan>> {
   if (p.kind === 'balance') {
     if (p.mode === 'slate' && p.left.length === 1 && readSide(p.left, 0) === readSide(p.right, 0))
       cases['total-first'] = { move: 'call', claim: false };
+    if (
+      p.mode === 'slate' &&
+      p.right.length > 1 &&
+      readSide(p.left, 0) === p.right[0] &&
+      readSide(p.left, 0) !== readSide(p.right, 0)
+    )
+      cases['answer-comes-next'] = { move: 'call', claim: true };
     if (p.left.includes('?') || p.right.includes('?')) {
       const n = readSide(p.left.includes('?') ? p.right : p.left, 0);
       if (n !== solve(p).answer)

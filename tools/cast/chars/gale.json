@@ -1,0 +1,71 @@
+{
+ "about": "Captain Gale, about 60, sails the sky-ferry. Sizes from the passed line-up look/4k/cast-people-4k.png (742.5 px a metre, ground row 1826.5, scripts m01_heights.py and the face crop): cap top 1.718 m, eyes 1.517, chin 1.393 dressed; boots about 3.5 cm of sole and heel. So barefoot: chin 1.358, head 0.266 (chin to the top of the skull under the cap), top 1.624. Build: tall and sturdy, broad in the coat (coat shoulders 0.587 m across).",
+ "height_m": 1.624,
+ "head_height_m": 0.266,
+ "male_blend": 0.35,
+ "leg_length": 0.95,
+ "torso_length": 1.0,
+ "neck_length": 0.95,
+ "neck_thick": 1.1,
+ "arm_length": 1.0,
+ "arm_thick": 1.12,
+ "forearm_thick": 1.1,
+ "leg_thick": 1.08,
+ "thigh_thick": 1.08,
+ "shoulder_width": 1.06,
+ "hip_width": 1.04,
+ "hand_scale": 1.02,
+ "foot_scale": 1.0,
+ "torso": {
+  "pelvis": [
+   1.06,
+   1.06
+  ],
+  "waist": [
+   1.14,
+   1.14
+  ],
+  "chest": [
+   1.06,
+   1.06
+  ]
+ },
+ "pushes": [
+  {
+   "what": "a fuller middle",
+   "at": [
+    0.0,
+    -0.11,
+    0.98
+   ],
+   "radius": 0.09,
+   "move": [
+    0.0,
+    -0.012,
+    0.0
+   ],
+   "only": [
+    "waist",
+    "pelvis",
+    "chest"
+   ]
+  }
+ ],
+ "acting": {
+  "energy": 0.8,
+  "talk_period": 4.4,
+  "point_aim": [
+   -0.22,
+   -0.68,
+   0.7
+  ],
+  "why": "steady and plain-spoken (her voice 1: low, slow and steady); points up at the threads in her line gale.word.01",
+  "stance": {
+   "weight_on": "R",
+   "shift_m": 0.028,
+   "tilt_deg": 3.0,
+   "drop_m": 0.012,
+   "free_foot_forward_m": 0.035
+  }
+ }
+}

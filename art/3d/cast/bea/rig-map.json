@@ -1,0 +1,1488 @@
+{
+ "format": "rig-map 1",
+ "file": "bea.glb",
+ "character": "Bea, the market keeper (about 50): built by cast-gale-mara-bea from the passed cast picture",
+ "forward": "+Z",
+ "up": "+Y",
+ "left": "+X",
+ "units": "m",
+ "origin": "on the floor under her at rest, between her feet (her boot or clog soles at height 0)",
+ "height_m": 1.447,
+ "dressed_height_m": 1.5175,
+ "skeleton": {
+  "joints": 83,
+  "from": "the boy's 83 joints (Tripo rig v3.0 names + 4 sockets + Jaw), fitted to her body by char-proof's r10 rules (cast-gale-mara-bea scripts/r10_skeleton.py)",
+  "rest_pose": "A pose, palms facing forward; bind pose = rest pose (each joint at rest times its inverse bind is the identity)",
+  "every_joint_deforms_or_is_kept": "deformation bones only; BoneRoot, Hip, FacialBone and the 4 sockets carry no skin and are exported so the game finds them; Jaw, L_Eye and R_Eye now carry the jaw's skin, the mouth's inside and the eyes"
+ },
+ "roles": {
+  "root": "BoneRoot",
+  "hips": "Hip",
+  "pelvis": "Pelvis",
+  "spine": [
+   "Waist",
+   "Spine01",
+   "Spine02"
+  ],
+  "chest": "Spine02",
+  "neck": [
+   "NeckTwist01",
+   "NeckTwist02"
+  ],
+  "head": "Head",
+  "face_root": "FacialBone",
+  "eye_l": "L_Eye",
+  "eye_r": "R_Eye",
+  "jaw": "Jaw",
+  "clavicle_l": "L_Clavicle",
+  "upperarm_l": "L_Upperarm",
+  "forearm_l": "L_Forearm",
+  "hand_l": "L_Hand",
+  "thigh_l": "L_Thigh",
+  "calf_l": "L_Calf",
+  "foot_l": "L_Foot",
+  "toe_l": "L_ToeBase",
+  "palm_socket_l": "L_PalmSocket",
+  "pinch_socket_l": "L_PinchSocket",
+  "upperarm_twist_l": [
+   "L_UpperarmTwist01",
+   "L_UpperarmTwist02"
+  ],
+  "forearm_twist_l": [
+   "L_ForearmTwist01",
+   "L_ForearmTwist02"
+  ],
+  "thigh_twist_l": [
+   "L_ThighTwist01",
+   "L_ThighTwist02"
+  ],
+  "calf_twist_l": [
+   "L_CalfTwist01",
+   "L_CalfTwist02"
+  ],
+  "elbow_share_l": "L_ElbowShareBone",
+  "knee_share_l": "L_KneeShareBone",
+  "thumb_1_l": "L_Thumb1",
+  "thumb_2_l": "L_Thumb2",
+  "thumb_3_l": "L_Thumb3",
+  "index_1_l": "L_Index1",
+  "index_2_l": "L_Index2",
+  "index_3_l": "L_Index3",
+  "middle_1_l": "L_Mid1",
+  "middle_2_l": "L_Mid2",
+  "middle_3_l": "L_Mid3",
+  "ring_1_l": "L_Ring1",
+  "ring_2_l": "L_Ring2",
+  "ring_3_l": "L_Ring3",
+  "pinky_1_l": "L_Pinky1",
+  "pinky_2_l": "L_Pinky2",
+  "pinky_3_l": "L_Pinky3",
+  "clavicle_r": "R_Clavicle",
+  "upperarm_r": "R_Upperarm",
+  "forearm_r": "R_Forearm",
+  "hand_r": "R_Hand",
+  "thigh_r": "R_Thigh",
+  "calf_r": "R_Calf",
+  "foot_r": "R_Foot",
+  "toe_r": "R_ToeBase",
+  "palm_socket_r": "R_PalmSocket",
+  "pinch_socket_r": "R_PinchSocket",
+  "upperarm_twist_r": [
+   "R_UpperarmTwist01",
+   "R_UpperarmTwist02"
+  ],
+  "forearm_twist_r": [
+   "R_ForearmTwist01",
+   "R_ForearmTwist02"
+  ],
+  "thigh_twist_r": [
+   "R_ThighTwist01",
+   "R_ThighTwist02"
+  ],
+  "calf_twist_r": [
+   "R_CalfTwist01",
+   "R_CalfTwist02"
+  ],
+  "elbow_share_r": "R_ElbowShareBone",
+  "knee_share_r": "R_KneeShareBone",
+  "thumb_1_r": "R_Thumb1",
+  "thumb_2_r": "R_Thumb2",
+  "thumb_3_r": "R_Thumb3",
+  "index_1_r": "R_Index1",
+  "index_2_r": "R_Index2",
+  "index_3_r": "R_Index3",
+  "middle_1_r": "R_Mid1",
+  "middle_2_r": "R_Mid2",
+  "middle_3_r": "R_Mid3",
+  "ring_1_r": "R_Ring1",
+  "ring_2_r": "R_Ring2",
+  "ring_3_r": "R_Ring3",
+  "pinky_1_r": "R_Pinky1",
+  "pinky_2_r": "R_Pinky2",
+  "pinky_3_r": "R_Pinky3"
+ },
+ "feet": {
+  "l": {
+   "heel": {
+    "bone": "L_Foot",
+    "local": [
+     -0.04484,
+     0.02756,
+     -0.04475
+    ],
+    "rest": [
+     0.11578,
+     0.0,
+     -0.00867
+    ]
+   },
+   "ball": {
+    "bone": "L_ToeBase",
+    "local": [
+     -0.00718,
+     0.01391,
+     -0.01228
+    ],
+    "rest": [
+     0.12756,
+     0.0,
+     0.08799
+    ],
+    "joint": "L_ToeBase",
+    "joint_rest": [
+     0.12756,
+     0.0199,
+     0.08799
+    ]
+   },
+   "toe": {
+    "bone": "L_ToeBase",
+    "local": [
+     0.00669,
+     0.04203,
+     0.01145
+    ],
+    "rest": [
+     0.12811,
+     0.0,
+     0.12731
+    ]
+   },
+   "ankle": {
+    "joint": "L_Foot",
+    "rest": [
+     0.10122,
+     0.0671,
+     -0.00101
+    ]
+   }
+  },
+  "r": {
+   "heel": {
+    "bone": "R_Foot",
+    "local": [
+     -0.03737,
+     0.02756,
+     -0.05116
+    ],
+    "rest": [
+     -0.11578,
+     0.0,
+     -0.00867
+    ]
+   },
+   "ball": {
+    "bone": "R_ToeBase",
+    "local": [
+     -0.01104,
+     0.01391,
+     -0.00897
+    ],
+    "rest": [
+     -0.12756,
+     0.0,
+     0.08799
+    ],
+    "joint": "R_ToeBase",
+    "joint_rest": [
+     -0.12756,
+     0.0199,
+     0.08799
+    ]
+   },
+   "toe": {
+    "bone": "R_ToeBase",
+    "local": [
+     0.01029,
+     0.04203,
+     0.00836
+    ],
+    "rest": [
+     -0.12811,
+     0.0,
+     0.12731
+    ]
+   },
+   "ankle": {
+    "joint": "R_Foot",
+    "rest": [
+     -0.10122,
+     0.0671,
+     -0.00101
+    ]
+   }
+  }
+ },
+ "root_motion": {
+  "root": "BoneRoot (never moves in a clip; it may turn: turn, climbs, fall)",
+  "travel": "Hip carries every clip's travel (mantle and the climbs rise; walk, run and push stay in place)",
+  "in_place_clips": [
+   "walk",
+   "run",
+   "push"
+  ]
+ },
+ "look_at": {
+  "bones": [
+   "NeckTwist01",
+   "NeckTwist02",
+   "Head"
+  ],
+  "how": "the neck's skin is shared along NeckTwist01, NeckTwist02 and Head: spread a look-at turn over the three (a third each) so the neck does not wring",
+  "eyes": "L_Eye and R_Eye sit at their eyeballs' true centres; each eye's local +Y points out of the face at rest and +X to his left: a turn about local X looks up or down, about local Z left or right. No clip turns them."
+ },
+ "jaw": {
+  "bone": "Jaw",
+  "hinge_rest": [
+   0.0,
+   1.00211,
+   0.01671
+  ],
+  "opens": "a positive turn about its local +X opens the mouth",
+  "skin": "the lower lip, chin and jaw (the face step, see \"face\")"
+ },
+ "hinges": {
+  "L_Calf": {
+   "flex_axis_local": [
+    0.0729,
+    0.0,
+    0.9973
+   ],
+   "note": "a positive turn about this axis flexes it"
+  },
+  "L_Forearm": {
+   "flex_axis_local": [
+    0.0024,
+    -0.0,
+    -1.0
+   ],
+   "note": "a positive turn about this axis flexes it"
+  },
+  "L_Index1": {
+   "flex_axis_local": [
+    -0.7973,
+    0.0,
+    -0.6036
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Index2": {
+   "flex_axis_local": [
+    -0.7748,
+    0.0,
+    -0.6322
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Index3": {
+   "flex_axis_local": [
+    -0.7777,
+    -0.0,
+    -0.6286
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Mid1": {
+   "flex_axis_local": [
+    -0.7711,
+    0.0,
+    -0.6368
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Mid2": {
+   "flex_axis_local": [
+    -0.7702,
+    0.0,
+    -0.6378
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Mid3": {
+   "flex_axis_local": [
+    -0.765,
+    -0.0,
+    -0.644
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Ring1": {
+   "flex_axis_local": [
+    -0.7822,
+    0.0,
+    -0.623
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Ring2": {
+   "flex_axis_local": [
+    -0.7673,
+    0.0,
+    -0.6413
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Ring3": {
+   "flex_axis_local": [
+    -0.7635,
+    0.0,
+    -0.6458
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Pinky1": {
+   "flex_axis_local": [
+    -0.8539,
+    -0.0,
+    -0.5204
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Pinky2": {
+   "flex_axis_local": [
+    -0.7925,
+    0.0,
+    -0.6099
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Pinky3": {
+   "flex_axis_local": [
+    -0.793,
+    0.0,
+    -0.6093
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Thumb1": {
+   "flex_axis_local": [
+    -0.9266,
+    -0.0,
+    -0.376
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Thumb2": {
+   "flex_axis_local": [
+    -0.8939,
+    -0.0,
+    -0.4482
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "L_Thumb3": {
+   "flex_axis_local": [
+    -0.8723,
+    -0.0,
+    -0.489
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Calf": {
+   "flex_axis_local": [
+    0.0965,
+    -0.0,
+    0.9953
+   ],
+   "note": "a positive turn about this axis flexes it"
+  },
+  "R_Forearm": {
+   "flex_axis_local": [
+    0.7914,
+    -0.0,
+    -0.6113
+   ],
+   "note": "a positive turn about this axis flexes it"
+  },
+  "R_Index1": {
+   "flex_axis_local": [
+    0.925,
+    -0.0,
+    -0.38
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Index2": {
+   "flex_axis_local": [
+    0.6915,
+    0.0,
+    -0.7224
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Index3": {
+   "flex_axis_local": [
+    0.6948,
+    -0.0,
+    -0.7192
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Mid1": {
+   "flex_axis_local": [
+    0.2709,
+    -0.0,
+    -0.9626
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Mid2": {
+   "flex_axis_local": [
+    0.3817,
+    -0.0,
+    -0.9243
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Mid3": {
+   "flex_axis_local": [
+    0.3742,
+    -0.0,
+    -0.9273
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Ring1": {
+   "flex_axis_local": [
+    0.0169,
+    0.0,
+    -0.9999
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Ring2": {
+   "flex_axis_local": [
+    -0.0509,
+    0.0,
+    -0.9987
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Ring3": {
+   "flex_axis_local": [
+    -0.0567,
+    -0.0,
+    -0.9984
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Pinky1": {
+   "flex_axis_local": [
+    -0.5204,
+    -0.0,
+    -0.8539
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Pinky2": {
+   "flex_axis_local": [
+    -0.4797,
+    -0.0,
+    -0.8774
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Pinky3": {
+   "flex_axis_local": [
+    -0.4789,
+    0.0,
+    -0.8779
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Thumb1": {
+   "flex_axis_local": [
+    0.6221,
+    0.0,
+    0.7829
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Thumb2": {
+   "flex_axis_local": [
+    0.5364,
+    0.0,
+    0.844
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  },
+  "R_Thumb3": {
+   "flex_axis_local": [
+    0.5747,
+    -0.0,
+    0.8183
+   ],
+   "note": "a positive turn about this axis bends it toward his front at rest (his palms face forward: toward the palm)"
+  }
+ },
+ "helpers": {
+  "share_bones": "ElbowShareBone and KneeShareBone hold the skin round the elbow and knee and turn by half the joint's bend; every clip keys them. Game code that bends an elbow or a knee itself turns the share bone back by half of that bend about the same axis.",
+  "upperarm_and_thigh_twist": "UpperarmTwist01/ThighTwist01 turn back by half of the limb's roll (about their local +Y) and Twist02 by the other half, so the shoulder and hip ends of the skin take none of the roll; every clip keys them; game code that rolls an upper arm or thigh does the same.",
+  "forearm_twist": "ForearmTwist01 takes half of the hand's roll about the forearm and ForearmTwist02, its child, the other half (all of it at the wrist), as the built boy's clips do.",
+  "calf_twist": "CalfTwist01/02 follow the calf in every clip (they carry the calf's skin; a game may share a foot roll along them like the forearm's)."
+ },
+ "morph_targets": {
+  "note": "no body correctives on her yet (the boy's knee keys are not made for her); every morph is the face's"
+ },
+ "hand_poses": {
+  "clips": [
+   "hand_cup",
+   "hand_flat_press",
+   "hand_grip",
+   "hand_open",
+   "hand_pinch",
+   "hand_point",
+   "hand_relaxed",
+   "hand_soft_fist"
+  ],
+  "how": "finger-mask layers: play only on the 15 finger bones of a hand (or both hands' 30), never alone; they hold the rest of the body at rest",
+  "held_things": "hand_grip closes on a 30 mm bar, hand_pinch on a 10 mm stick at PinchSocket, hand_flat_press lies on a plane (work/hand_fit.json: their places in each hand's frame)"
+ },
+ "clips": {
+  "gesture": {},
+  "hand_cup": {},
+  "hand_flat_press": {},
+  "hand_grip": {},
+  "hand_open": {},
+  "hand_pinch": {},
+  "hand_point": {},
+  "hand_relaxed": {},
+  "hand_soft_fist": {},
+  "idle": {},
+  "point": {},
+  "stand": {},
+  "talk": {},
+  "turn": {},
+  "walk": {}
+ },
+ "face": {
+  "about": "her face: the boy's face method run on her head (the same template topology): real eyes, lids, jaw, teeth and tongue, 34 face keys",
+  "meshes": {
+   "bea_body": {
+    "morph_targets": [
+     "blink.L",
+     "blink.R",
+     "blink_mid.L",
+     "blink_mid.R",
+     "eyeWide.L",
+     "eyeWide.R",
+     "squint.L",
+     "squint.R",
+     "lidFollowUp",
+     "lidFollowDown",
+     "browUp.L",
+     "browUp.R",
+     "browDown.L",
+     "browDown.R",
+     "browInnerUp.L",
+     "browInnerUp.R",
+     "browIn.L",
+     "browIn.R",
+     "cheekUp.L",
+     "cheekUp.R",
+     "smile.L",
+     "smile.R",
+     "frown.L",
+     "frown.R",
+     "lipsWide",
+     "lipsNarrow",
+     "puckerUp",
+     "puckerLow",
+     "compressUp",
+     "compressLow",
+     "upperLipUp",
+     "lowerLipDown",
+     "lowerLipIn",
+     "chinUp"
+    ],
+    "note": "the 34 face keys"
+   },
+   "bea_brows": {
+    "morph_targets": [
+     "browUp.L",
+     "browUp.R",
+     "browDown.L",
+     "browDown.R",
+     "browInnerUp.L",
+     "browInnerUp.R",
+     "browIn.L",
+     "browIn.R"
+    ],
+    "note": "brow strands: each point carries the skin's move in these face keys (same names), so the brows move with the face"
+   },
+   "bea_eyes": {
+    "materials": {
+     "eye": "the white, iris and pupil: one colour picture, opaque",
+     "eye_cornea": "the clear shell over the iris: alpha blended; in PlayCanvas set opacityFadesSpecular = false on it and castShadow = false on its mesh instance"
+    },
+    "skin": "each eye wholly on its eye joint"
+   },
+   "bea_mouth": {
+    "morph_targets": [
+     "tongueUp",
+     "tongueOut"
+    ],
+    "material": "mouth: teeth, gums, tongue",
+    "skin": "upper teeth and gum on Head; lower teeth, lower gum and tongue on Jaw"
+   }
+  },
+  "eyes": {
+   "joints": {
+    "l": "L_Eye",
+    "r": "R_Eye"
+   },
+   "centre_rest": {
+    "L": [
+     0.040212,
+     1.349594,
+     0.070362
+    ],
+    "R": [
+     -0.040212,
+     1.349594,
+     0.070362
+    ]
+   },
+   "units_note": "glTF axes (x his left, y up, z forward), metres",
+   "ball_radius_m": 0.030561,
+   "cornea_apex_m": 0.031661,
+   "iris_radius_m": 0.01433,
+   "turn": {
+    "up": "a NEGATIVE turn about the eye joint's own X",
+    "down": "a positive turn about its own X",
+    "left": "a NEGATIVE turn about its own Z (his left)",
+    "right": "a positive turn about its own Z",
+    "measured": "on his rig: +10 degrees about X moves the cornea's apex 4.48 mm down, +10 about Z 4.48 mm to his right"
+   },
+   "range_deg": {
+    "left_right": 25,
+    "up_down": 20,
+    "proven": "not measured on her yet (the boy's range; check: the ball inside her lids at the corners)"
+   },
+   "lids_follow": {
+    "up": {
+     "morph": "lidFollowUp",
+     "full_at_deg": 20
+    },
+    "down": {
+     "morph": "lidFollowDown",
+     "full_at_deg": 20
+    },
+    "weight": "(the look's degrees / 20) x max(0, 1 - 2 x blink)",
+    "note": "the follow must fade out as the eye shuts and be gone by half shut: follow keys added to shutting lids push them into the eyeball (measured, crossing triangle pairs: shut and looking up 20 with full follow 122; half shut with half the follow 62; with this rule 0 at every turn, shut and half shut). Open-eyed, the eye stays inside the lids with or without the follow; the follow is what makes the look read"
+   },
+   "aim": "turn each eye to its own target point so a near thing draws the eyes together"
+  },
+  "lids": {
+   "blink": {
+    "morphs": [
+     "blink.L",
+     "blink.R"
+    ],
+    "half_way": {
+     "morphs": [
+      "blink_mid.L",
+      "blink_mid.R"
+     ],
+     "weight": "1 - |2 x blink - 1|"
+    },
+    "note": "a morph moves points in straight lines, so between open and shut the lid would cut the eyeball: the half-way targets hold what the straight line misses (crossing triangle pairs at blink 0.5: 70 without them, 0 with)"
+   },
+   "wide": [
+    "eyeWide.L",
+    "eyeWide.R"
+   ],
+   "squint": [
+    "squint.L",
+    "squint.R"
+   ]
+  },
+  "jaw": {
+   "joint": "Jaw",
+   "opens": "a positive turn about its own X",
+   "range_deg": [
+    0,
+    26
+   ],
+   "skin": "the lower lip, chin and jaw are on it, the upper lip is not, the mouth's corners are half on it",
+   "carries": "the lower teeth, lower gum and tongue (boy_mouth)",
+   "proven": "not measured on her yet"
+  },
+  "tongue": {
+   "mesh": "bea_mouth",
+   "rides": "Jaw",
+   "morphs": {
+    "tongueUp": "L",
+    "tongueOut": "TH"
+   }
+  },
+  "morphs": {
+   "knee_L": "the rig job's left knee corrective (driven by the knee in every body clip)",
+   "knee_R": "the rig job's right knee corrective",
+   "blink.L": "his left eye shut (upper lid down to a line 30% up from the lower lid)",
+   "blink.R": "his right eye shut",
+   "blink_mid.L": "half-way fix for blink.L: weight 1 - |2 x blink - 1| keeps the lid on the eyeball between open and shut",
+   "blink_mid.R": "the same for blink.R",
+   "eyeWide.L": "left eye opened wider (upper lid up, lower lid down)",
+   "eyeWide.R": "right eye opened wider",
+   "squint.L": "left lower lid up, upper a little down",
+   "squint.R": "right lower lid up, upper a little down",
+   "lidFollowUp": "both eyes: lids follow a look up (full at 20 degrees)",
+   "lidFollowDown": "both eyes: lids follow a look down (full at 20 degrees)",
+   "browUp.L": "left brow skin up",
+   "browUp.R": "right brow skin up",
+   "browDown.L": "left brow skin down and a little forward",
+   "browDown.R": "right brow skin down",
+   "browInnerUp.L": "left brow: inner end up (sad, worried)",
+   "browInnerUp.R": "right brow: inner end up",
+   "browIn.L": "left brow: inner end toward the middle and a little down (frown lines)",
+   "browIn.R": "right brow: inner end toward the middle",
+   "cheekUp.L": "left cheek raised (smiles, laughs)",
+   "cheekUp.R": "right cheek raised",
+   "smile.L": "left mouth corner up, out and back",
+   "smile.R": "right mouth corner up, out and back",
+   "frown.L": "left mouth corner down (1 turns his resting smile into a downturned arc)",
+   "frown.R": "right mouth corner down",
+   "lipsWide": "both corners out and back (a stretched mouth)",
+   "lipsNarrow": "both corners in and level (an open mouth comes round instead of wide)",
+   "puckerUp": "upper lip drawn in to the middle and forward",
+   "puckerLow": "lower lip drawn in to the middle and forward (use with puckerUp)",
+   "compressUp": "upper lip pressed thin against the lower (M, B, P)",
+   "compressLow": "lower lip pressed thin against the upper (use with compressUp)",
+   "upperLipUp": "upper lip raised: shows the upper teeth",
+   "lowerLipDown": "lower lip lowered: shows the lower teeth",
+   "lowerLipIn": "lower lip up and in under the upper teeth (F, V)",
+   "chinUp": "chin pad up, pushing the lower lip up (a pout)",
+   "tongueUp": "tongue tip up to the ridge behind the upper teeth (L)",
+   "tongueOut": "tongue tip forward between the teeth (TH)"
+  },
+  "controls": {
+   "blink": {
+    "key": {
+     "blink.L": 1,
+     "blink.R": 1,
+     "blink_mid.L": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "blink_mid.R": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    "note": "0 open, 1 shut; the half-way keys keep the lids on the ball in between"
+   },
+   "blink_L": {
+    "key": {
+     "blink.L": 1,
+     "blink_mid.L": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   },
+   "blink_R": {
+    "key": {
+     "blink.R": 1,
+     "blink_mid.R": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   },
+   "jaw_open": {
+    "turn": {
+     "Jaw": [
+      "X",
+      1
+     ]
+    },
+    "note": "value in degrees, 0 to 26"
+   },
+   "look_up": {
+    "turn": {
+     "L_Eye": [
+      "X",
+      -1
+     ],
+     "R_Eye": [
+      "X",
+      -1
+     ]
+    },
+    "key": {
+     "lidFollowUp": [
+      [
+       0,
+       0
+      ],
+      [
+       20,
+       1
+      ]
+     ]
+    },
+    "note": "value in degrees, 0 to 20; the lids follow"
+   },
+   "look_down": {
+    "turn": {
+     "L_Eye": [
+      "X",
+      1
+     ],
+     "R_Eye": [
+      "X",
+      1
+     ]
+    },
+    "key": {
+     "lidFollowDown": [
+      [
+       0,
+       0
+      ],
+      [
+       20,
+       1
+      ]
+     ]
+    },
+    "note": "value in degrees, 0 to 20; the lids follow"
+   },
+   "look_left": {
+    "turn": {
+     "L_Eye": [
+      "Z",
+      -1
+     ],
+     "R_Eye": [
+      "Z",
+      -1
+     ]
+    },
+    "note": "his left; value in degrees, 0 to 25"
+   },
+   "look_right": {
+    "turn": {
+     "L_Eye": [
+      "Z",
+      1
+     ],
+     "R_Eye": [
+      "Z",
+      1
+     ]
+    },
+    "note": "his right; value in degrees, 0 to 25"
+   },
+   "tongue_up": {
+    "key": {
+     "tongueUp": 1
+    },
+    "note": "the tip to the ridge behind the upper teeth (L)"
+   },
+   "tongue_out": {
+    "key": {
+     "tongueOut": 1
+    },
+    "note": "the tip between the teeth (TH)"
+   }
+  },
+  "mouth_shapes": {
+   "shape_X": {
+    "note": "rest: mouth closed, relaxed"
+   },
+   "shape_A": {
+    "key": {
+     "compressUp": 1,
+     "compressLow": 1,
+     "lipsNarrow": 0.15
+    },
+    "note": "M, B, P: lips pressed shut"
+   },
+   "shape_B": {
+    "turn": {
+     "Jaw": [
+      "X",
+      2.5
+     ]
+    },
+    "key": {
+     "upperLipUp": 0.8,
+     "lowerLipDown": 1.0,
+     "lipsWide": 0.3,
+     "lipsNarrow": 0.3
+    },
+    "note": "most consonants: teeth nearly together, lips parted"
+   },
+   "shape_C": {
+    "turn": {
+     "Jaw": [
+      "X",
+      10
+     ]
+    },
+    "key": {
+     "upperLipUp": 0.85,
+     "lowerLipDown": 0.4,
+     "lipsNarrow": 0.35
+    },
+    "note": "E as in bed"
+   },
+   "shape_D": {
+    "turn": {
+     "Jaw": [
+      "X",
+      24
+     ]
+    },
+    "key": {
+     "upperLipUp": 0.9,
+     "lowerLipDown": 0.3,
+     "lipsNarrow": 0.9
+    },
+    "note": "A as in father: wide open"
+   },
+   "shape_E": {
+    "turn": {
+     "Jaw": [
+      "X",
+      14
+     ]
+    },
+    "key": {
+     "puckerUp": 0.8,
+     "puckerLow": 0.8,
+     "upperLipUp": 0.45,
+     "lowerLipDown": 0.35
+    },
+    "note": "O as in go: rounded"
+   },
+   "shape_F": {
+    "turn": {
+     "Jaw": [
+      "X",
+      5.5
+     ]
+    },
+    "key": {
+     "puckerUp": 1.15,
+     "puckerLow": 1.15,
+     "upperLipUp": 0.2,
+     "lowerLipDown": 0.15
+    },
+    "note": "OO as in food: puckered"
+   },
+   "shape_G": {
+    "turn": {
+     "Jaw": [
+      "X",
+      3.5
+     ]
+    },
+    "key": {
+     "lowerLipIn": 1.0,
+     "upperLipUp": 0.9,
+     "lipsNarrow": 0.3
+    },
+    "note": "F, V: upper teeth on the lower lip"
+   },
+   "shape_H": {
+    "turn": {
+     "Jaw": [
+      "X",
+      13
+     ]
+    },
+    "key": {
+     "upperLipUp": 0.85,
+     "lowerLipDown": 0.3,
+     "lipsNarrow": 0.5,
+     "tongueUp": 1.2
+    },
+    "note": "L: tongue up behind the upper teeth"
+   }
+  },
+  "expressions": {
+   "expr_neutral": {
+    "key": {
+     "frown.L": 0.6,
+     "frown.R": 0.6,
+     "lipsNarrow": 0.5
+    },
+    "note": "mouth closed, relaxed"
+   },
+   "expr_smile": {
+    "key": {
+     "smile.L": 0.45,
+     "smile.R": 0.45,
+     "cheekUp.L": 0.4,
+     "cheekUp.R": 0.4,
+     "squint.L": 0.15,
+     "squint.R": 0.15,
+     "lipsNarrow": 0.2
+    },
+    "note": "gentle smile"
+   },
+   "expr_laugh": {
+    "turn": {
+     "Jaw": [
+      "X",
+      22
+     ]
+    },
+    "key": {
+     "smile.L": 1.0,
+     "smile.R": 1.0,
+     "cheekUp.L": 0.9,
+     "cheekUp.R": 0.9,
+     "upperLipUp": 1.0,
+     "lowerLipDown": 0.5,
+     "lipsNarrow": 0.5,
+     "browUp.L": 0.9,
+     "browUp.R": 0.9,
+     "eyeWide.L": 0.3,
+     "eyeWide.R": 0.3,
+     "squint.L": 0.25,
+     "squint.R": 0.25
+    },
+    "note": "big happy laugh, mouth open"
+   },
+   "expr_surprised": {
+    "turn": {
+     "Jaw": [
+      "X",
+      18
+     ]
+    },
+    "key": {
+     "puckerUp": 0.85,
+     "puckerLow": 0.85,
+     "upperLipUp": 0.5,
+     "lowerLipDown": 0.4,
+     "browUp.L": 1.2,
+     "browUp.R": 1.2,
+     "eyeWide.L": 1.0,
+     "eyeWide.R": 1.0
+    },
+    "note": "eyebrows up, mouth in an open O"
+   },
+   "expr_sad": {
+    "key": {
+     "frown.L": 1.3,
+     "frown.R": 1.3,
+     "lipsNarrow": 0.7,
+     "chinUp": 0.7,
+     "browInnerUp.L": 1.4,
+     "browInnerUp.R": 1.4,
+     "browIn.L": 0.5,
+     "browIn.R": 0.5,
+     "blink.L": 0.15,
+     "blink.R": 0.15,
+     "blink_mid.L": 0.3,
+     "blink_mid.R": 0.3
+    },
+    "note": "sad"
+   },
+   "expr_worried": {
+    "turn": {
+     "Jaw": [
+      "X",
+      6
+     ]
+    },
+    "key": {
+     "frown.L": 0.9,
+     "frown.R": 0.9,
+     "lipsWide": 0.6,
+     "lowerLipDown": 1.1,
+     "upperLipUp": 0.35,
+     "browInnerUp.L": 1.2,
+     "browInnerUp.R": 1.2,
+     "browIn.L": 0.6,
+     "browIn.R": 0.6,
+     "eyeWide.L": 0.5,
+     "eyeWide.R": 0.5
+    },
+    "note": "worried"
+   },
+   "expr_curious": {
+    "turn": {
+     "L_Eye": [
+      "Z",
+      10
+     ],
+     "R_Eye": [
+      "Z",
+      10
+     ]
+    },
+    "key": {
+     "browUp.R": 1.0,
+     "browDown.L": 0.35,
+     "browIn.L": 0.3,
+     "smile.L": 0.5,
+     "smile.R": 0.15,
+     "lipsNarrow": 0.5
+    },
+    "note": "curious: one eyebrow a little up (his right), eyes to his right"
+   },
+   "expr_determined": {
+    "key": {
+     "browDown.L": 1.3,
+     "browDown.R": 1.3,
+     "browIn.L": 1.4,
+     "browIn.R": 1.4,
+     "squint.L": 0.6,
+     "squint.R": 0.6,
+     "blink.L": 0.1,
+     "blink.R": 0.1,
+     "compressUp": 0.7,
+     "compressLow": 0.7,
+     "frown.L": 0.75,
+     "frown.R": 0.75,
+     "lipsNarrow": 0.6,
+     "chinUp": 0.3,
+     "blink_mid.L": 0.2,
+     "blink_mid.R": 0.2
+    },
+    "note": "determined"
+   },
+   "expr_eyes_closed": {
+    "key": {
+     "blink.L": 1,
+     "blink.R": 1,
+     "smile.L": 0.2,
+     "smile.R": 0.2,
+     "frown.L": 0.3,
+     "frown.R": 0.3,
+     "lipsNarrow": 0.4
+    },
+    "note": "eyes closed (a relaxed blink)"
+   }
+  },
+  "rhubarb": {
+   "X": "shape_X",
+   "A": "shape_A",
+   "B": "shape_B",
+   "C": "shape_C",
+   "D": "shape_D",
+   "E": "shape_E",
+   "F": "shape_F",
+   "G": "shape_G",
+   "H": "shape_H"
+  },
+  "lip_sync": {
+   "rule": "drop-in-spec rule 46",
+   "fps": 30,
+   "cue_frame": "the cue's time rounded to the nearest frame; its shape shows from that frame to the next cue's",
+   "closed_lips": "an A cue (M, B, P) also takes the frame BEFORE its own, fully shut",
+   "ease": "an open shape with two or more frames of its own eases in over one frame (half, then full); a one-frame shape and the shut shapes (A, X) are on at once",
+   "ends": "shut on the last cue's frame (Rhubarb ends on X)",
+   "tool": "scripts/talk_track.py CUES.json AUDIO FACES.json OUT.json (the same table drives Blender and the game)"
+  },
+  "dials_in_file": "the Armature node's extras carry the same tables as JSON text under \"dials\"",
+  "clips": {
+   "body_clips": "every clip keys the face weights at 0; the face writes after the clip"
+  },
+  "engine": {
+   "rule_48": "PlayCanvas 2.24: evenSkinCounts(root) for skinned meshes with several primitives; the face keeps the engine's own culling box",
+   "culling_box": {},
+   "primitives": {
+    "bea_apron": 1,
+    "bea_apron_bib": 1,
+    "bea_belt": 1,
+    "bea_belt_end": 1,
+    "bea_body": 3,
+    "bea_brows": 1,
+    "bea_buckle": 1,
+    "bea_bun": 1,
+    "bea_clog_L": 1,
+    "bea_clog_R": 1,
+    "bea_collar": 1,
+    "bea_eyes": 2,
+    "bea_hair": 1,
+    "bea_hair_strands_0": 1,
+    "bea_hair_strands_1": 1,
+    "bea_hair_strands_2": 1,
+    "bea_hat_band": 1,
+    "bea_hat_brim": 1,
+    "bea_hat_crown": 1,
+    "bea_jacket": 1,
+    "bea_mouth": 1,
+    "bea_pocket": 1,
+    "bea_scale": 1,
+    "bea_skirt": 1,
+    "bea_sleeve_roll_L": 1,
+    "bea_sleeve_roll_R": 1,
+    "bea_socks": 1,
+    "bea_sole_L": 1,
+    "bea_sole_R": 1,
+    "bea_strap_L": 1,
+    "bea_strap_R": 1,
+    "bea_toggle": 1
+   }
+  },
+  "not_in_the_file": "FaceCtl (Blender only); skin and cloth texture detail (to come); her age lines and freckles (to come)"
+ },
+ "height_note": "her bald, barefoot body to the top of her head; the soles add 0.03",
+ "meshes": {
+  "bea_apron": {
+   "materials": [
+    "bea_apron"
+   ],
+   "morphs": 0
+  },
+  "bea_apron_bib": {
+   "materials": [
+    "bea_apron"
+   ],
+   "morphs": 0
+  },
+  "bea_belt": {
+   "materials": [
+    "bea_belt"
+   ],
+   "morphs": 0
+  },
+  "bea_belt_end": {
+   "materials": [
+    "bea_belt"
+   ],
+   "morphs": 0
+  },
+  "bea_body": {
+   "materials": [
+    "bea_skin",
+    "eye_socket",
+    "mouth_inside"
+   ],
+   "morphs": 34
+  },
+  "bea_brows": {
+   "materials": [
+    "bea_brows"
+   ],
+   "morphs": 8
+  },
+  "bea_buckle": {
+   "materials": [
+    "bea_brass"
+   ],
+   "morphs": 0
+  },
+  "bea_bun": {
+   "materials": [
+    "bea_hair"
+   ],
+   "morphs": 0
+  },
+  "bea_clog_L": {
+   "materials": [
+    "bea_clogs"
+   ],
+   "morphs": 0
+  },
+  "bea_clog_R": {
+   "materials": [
+    "bea_clogs"
+   ],
+   "morphs": 0
+  },
+  "bea_collar": {
+   "materials": [
+    "bea_jacket"
+   ],
+   "morphs": 0
+  },
+  "bea_eyes": {
+   "materials": [
+    "eye",
+    "eye_cornea"
+   ],
+   "morphs": 0
+  },
+  "bea_hair": {
+   "materials": [
+    "bea_hair_under"
+   ],
+   "morphs": 0
+  },
+  "bea_hair_strands_0": {
+   "materials": [
+    "bea_hair_0"
+   ],
+   "morphs": 0
+  },
+  "bea_hair_strands_1": {
+   "materials": [
+    "bea_hair_1"
+   ],
+   "morphs": 0
+  },
+  "bea_hair_strands_2": {
+   "materials": [
+    "bea_hair_2"
+   ],
+   "morphs": 0
+  },
+  "bea_hat_band": {
+   "materials": [
+    "bea_hat_band"
+   ],
+   "morphs": 0
+  },
+  "bea_hat_brim": {
+   "materials": [
+    "bea_straw"
+   ],
+   "morphs": 0
+  },
+  "bea_hat_crown": {
+   "materials": [
+    "bea_straw"
+   ],
+   "morphs": 0
+  },
+  "bea_jacket": {
+   "materials": [
+    "bea_jacket"
+   ],
+   "morphs": 0
+  },
+  "bea_mouth": {
+   "materials": [
+    "mouth"
+   ],
+   "morphs": 2
+  },
+  "bea_pocket": {
+   "materials": [
+    "bea_apron"
+   ],
+   "morphs": 0
+  },
+  "bea_scale": {
+   "materials": [
+    "bea_brass"
+   ],
+   "morphs": 0
+  },
+  "bea_skirt": {
+   "materials": [
+    "bea_skirt"
+   ],
+   "morphs": 0
+  },
+  "bea_sleeve_roll_L": {
+   "materials": [
+    "bea_jacket"
+   ],
+   "morphs": 0
+  },
+  "bea_sleeve_roll_R": {
+   "materials": [
+    "bea_jacket"
+   ],
+   "morphs": 0
+  },
+  "bea_socks": {
+   "materials": [
+    "bea_socks"
+   ],
+   "morphs": 0
+  },
+  "bea_sole_L": {
+   "materials": [
+    "bea_sole"
+   ],
+   "morphs": 0
+  },
+  "bea_sole_R": {
+   "materials": [
+    "bea_sole"
+   ],
+   "morphs": 0
+  },
+  "bea_strap_L": {
+   "materials": [
+    "bea_apron"
+   ],
+   "morphs": 0
+  },
+  "bea_strap_R": {
+   "materials": [
+    "bea_apron"
+   ],
+   "morphs": 0
+  },
+  "bea_toggle": {
+   "materials": [
+    "bea_wood"
+   ],
+   "morphs": 0
+  }
+ },
+ "made_by": "cast-gale-mara-bea: scripts b00..b20 (body), d10/d20/d30 (clothes, hair, gear), r50 (skin), c10 (clips), face-NAME (the boy's face steps), e10 (export), r60 (this map)",
+ "triangles": 68588
+}

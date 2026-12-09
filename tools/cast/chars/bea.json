@@ -1,0 +1,88 @@
+{
+ "about": "Bea, about 50, keeps the market. From the passed line-up (as gale.json): hat top 1.5175 m, eyes 1.339, chin 1.237 dressed; clogs about 3 cm. Barefoot: chin 1.207; her skull top is under the hat, so her head is taken as tall as her face is wide beside the others (0.24 m), top 1.447. Build: short and round, wide at the hips (the skirt), soft in the middle.",
+ "height_m": 1.447,
+ "head_height_m": 0.24,
+ "male_blend": 0.08,
+ "leg_length": 0.92,
+ "torso_length": 0.98,
+ "neck_length": 0.85,
+ "neck_thick": 1.1,
+ "arm_length": 0.98,
+ "arm_thick": 1.14,
+ "forearm_thick": 1.1,
+ "leg_thick": 1.1,
+ "thigh_thick": 1.14,
+ "shoulder_width": 1.02,
+ "hip_width": 1.1,
+ "hand_scale": 1.0,
+ "foot_scale": 0.98,
+ "torso": {
+  "pelvis": [
+   1.14,
+   1.1
+  ],
+  "waist": [
+   1.22,
+   1.18
+  ],
+  "chest": [
+   1.1,
+   1.08
+  ]
+ },
+ "pushes": [
+  {
+   "what": "a soft round middle",
+   "at": [
+    0.0,
+    -0.11,
+    0.95
+   ],
+   "radius": 0.1,
+   "move": [
+    0.0,
+    -0.02,
+    0.0
+   ],
+   "only": [
+    "waist",
+    "pelvis",
+    "chest"
+   ]
+  },
+  {
+   "what": "fuller cheeks",
+   "at": [
+    0.045,
+    -0.115,
+    1.415
+   ],
+   "radius": 0.025,
+   "move": [
+    0.004,
+    -0.004,
+    0.0
+   ],
+   "only": [
+    "head"
+   ]
+  }
+ ],
+ "acting": {
+  "energy": 1.0,
+  "talk_period": 4.0,
+  "point_aim": [
+   -0.12,
+   -0.92,
+   0.12
+  ],
+  "why": "warm, a laugh close to the surface (voice 1, Lisa); points out at her level (the scale, the goods)",
+  "stance": {
+   "weight_on": "R",
+   "shift_m": 0.022,
+   "tilt_deg": 2.5,
+   "drop_m": 0.01,
+   "free_foot_forward_m": 0.025
+  }
+ }
+}

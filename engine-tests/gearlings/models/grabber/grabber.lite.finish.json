@@ -10,7 +10,7 @@
   "joints": 33,
   "templates": 29,
   "instances": 38,
-  "triangles": 26318,
+  "triangles": 26172,
   "markers": [
    "carry-spot",
    "chirp",
@@ -30,25 +30,25 @@
   "look": true
  },
  "uv": {
-  "px_per_cm_lowest": 2.35,
+  "px_per_cm_lowest": 2.31,
   "px_per_cm_lowest_in": "caps",
-  "px_per_cm_median": 3.63,
-  "px_per_cm_p05": 2.57,
+  "px_per_cm_median": 3.58,
+  "px_per_cm_p05": 2.58,
   "px_per_cm_yardstick": 12.3,
-  "stretch_worst_p99": 3.06,
+  "stretch_worst_p99": 2.96,
   "stretch_worst_in": "skin",
   "templates": {
    "skin": {
-    "px_per_cm_median": 3.35,
+    "px_per_cm_median": 3.28,
     "islands": 6,
     "importance": 2.0,
     "uv": "keep",
     "group": "shell",
     "copies": 1,
-    "stretch_p99": 3.06
+    "stretch_p99": 2.96
    },
    "socket-rings": {
-    "px_per_cm_median": 2.88,
+    "px_per_cm_median": 2.84,
     "islands": 26,
     "importance": 1.5,
     "uv": "smart",
@@ -57,7 +57,7 @@
     "stretch_p99": 1.05
    },
    "caps": {
-    "px_per_cm_median": 2.36,
+    "px_per_cm_median": 2.32,
     "islands": 336,
     "importance": 1.0,
     "uv": "smart",
@@ -66,25 +66,25 @@
     "stretch_p99": 1.05
    },
    "eye": {
-    "px_per_cm_median": 4.71,
-    "islands": 9,
+    "px_per_cm_median": 4.64,
+    "islands": 6,
     "importance": 4.0,
     "uv": "smart",
     "group": "body",
     "copies": 2,
-    "stretch_p99": 1.09
+    "stretch_p99": 1.11
    },
    "eye-rim": {
-    "px_per_cm_median": 3.32,
-    "islands": 27,
-    "importance": 2.0,
+    "px_per_cm_median": 3.43,
+    "islands": 37,
+    "importance": 2.2,
     "uv": "smart",
     "group": "body",
     "copies": 2,
     "stretch_p99": 1.06
    },
    "clasp": {
-    "px_per_cm_median": 3.32,
+    "px_per_cm_median": 3.27,
     "islands": 121,
     "importance": 2.0,
     "uv": "smart",
@@ -93,7 +93,7 @@
     "stretch_p99": 1.02
    },
    "hook": {
-    "px_per_cm_median": 3.33,
+    "px_per_cm_median": 3.28,
     "islands": 28,
     "importance": 2.0,
     "uv": "smart",
@@ -102,7 +102,7 @@
     "stretch_p99": 1.04
    },
    "skirt": {
-    "px_per_cm_median": 2.97,
+    "px_per_cm_median": 2.93,
     "islands": 126,
     "importance": 1.6,
     "uv": "smart",
@@ -111,7 +111,7 @@
     "stretch_p99": 1.07
    },
    "wheel": {
-    "px_per_cm_median": 2.97,
+    "px_per_cm_median": 2.92,
     "islands": 116,
     "importance": 1.6,
     "uv": "smart",
@@ -120,7 +120,7 @@
     "stretch_p99": 1.1
    },
    "chassis": {
-    "px_per_cm_median": 3.64,
+    "px_per_cm_median": 3.58,
     "islands": 1011,
     "importance": 2.4,
     "uv": "smart",
@@ -129,7 +129,7 @@
     "stretch_p99": 1.05
    },
    "diff-gear": {
-    "px_per_cm_median": 2.57,
+    "px_per_cm_median": 2.53,
     "islands": 344,
     "importance": 1.2,
     "uv": "smart",
@@ -138,7 +138,7 @@
     "stretch_p99": 1.0
    },
    "turret": {
-    "px_per_cm_median": 2.78,
+    "px_per_cm_median": 2.73,
     "islands": 184,
     "importance": 1.4,
     "uv": "smart",
@@ -147,7 +147,7 @@
     "stretch_p99": 1.05
    },
    "arm-lower": {
-    "px_per_cm_median": 3.48,
+    "px_per_cm_median": 3.43,
     "islands": 387,
     "importance": 2.2,
     "uv": "smart",
@@ -156,7 +156,7 @@
     "stretch_p99": 1.0
    },
    "arm-mid": {
-    "px_per_cm_median": 3.32,
+    "px_per_cm_median": 3.27,
     "islands": 364,
     "importance": 2.0,
     "uv": "smart",
@@ -165,7 +165,7 @@
     "stretch_p99": 1.07
    },
    "arm-fore": {
-    "px_per_cm_median": 2.88,
+    "px_per_cm_median": 2.83,
     "islands": 240,
     "importance": 1.5,
     "uv": "smart",
@@ -174,7 +174,7 @@
     "stretch_p99": 1.08
    },
    "cyl-lower-barrel": {
-    "px_per_cm_median": 2.88,
+    "px_per_cm_median": 2.83,
     "islands": 63,
     "importance": 1.5,
     "uv": "smart",
@@ -183,7 +183,7 @@
     "stretch_p99": 1.02
    },
    "cyl-lower-rod": {
-    "px_per_cm_median": 4.5,
+    "px_per_cm_median": 4.43,
     "islands": 46,
     "importance": 1.5,
     "uv": "smart",
@@ -192,7 +192,7 @@
     "stretch_p99": 1.0
    },
    "cyl-mid-barrel": {
-    "px_per_cm_median": 2.88,
+    "px_per_cm_median": 2.83,
     "islands": 64,
     "importance": 1.5,
     "uv": "smart",
@@ -201,7 +201,7 @@
     "stretch_p99": 1.02
    },
    "cyl-mid-rod": {
-    "px_per_cm_median": 4.5,
+    "px_per_cm_median": 4.43,
     "islands": 46,
     "importance": 1.5,
     "uv": "smart",
@@ -210,7 +210,7 @@
     "stretch_p99": 1.0
    },
    "cyl-fore-barrel": {
-    "px_per_cm_median": 2.88,
+    "px_per_cm_median": 2.83,
     "islands": 63,
     "importance": 1.5,
     "uv": "smart",
@@ -219,7 +219,7 @@
     "stretch_p99": 1.05
    },
    "cyl-fore-rod": {
-    "px_per_cm_median": 5.09,
+    "px_per_cm_median": 5.01,
     "islands": 46,
     "importance": 1.5,
     "uv": "smart",
@@ -228,7 +228,7 @@
     "stretch_p99": 1.0
    },
    "wrist": {
-    "px_per_cm_median": 2.97,
+    "px_per_cm_median": 2.92,
     "islands": 98,
     "importance": 1.6,
     "uv": "smart",
@@ -237,7 +237,7 @@
     "stretch_p99": 1.0
    },
    "jaw-front": {
-    "px_per_cm_median": 3.48,
+    "px_per_cm_median": 3.43,
     "islands": 250,
     "importance": 2.2,
     "uv": "smart",
@@ -246,7 +246,7 @@
     "stretch_p99": 1.0
    },
    "jaw-back": {
-    "px_per_cm_median": 3.48,
+    "px_per_cm_median": 3.43,
     "islands": 250,
     "importance": 2.2,
     "uv": "smart",
@@ -260,8 +260,8 @@
   "gap_px": 4,
   "gap_ok": true,
   "edge_px": 2,
-  "coverage": 0.2471,
-  "islands": 4251,
+  "coverage": 0.2405,
+  "islands": 4258,
   "overlap_texels": 0,
   "fold_texels": {},
   "packs": 1,
@@ -278,7 +278,7 @@
    ],
    [
     "eye-rim",
-    4
+    6
    ],
    [
     "clasp",
@@ -357,13 +357,12 @@
     234
    ]
   ],
-  "islands_without_a_texel": 68,
+  "islands_without_a_texel": 95,
   "mips_the_gap_survives": 2,
   "swatch": {
    "materials": [
     "brass",
     "dark",
-    "paint",
     "gunmetal",
     "steel"
    ],
@@ -384,7 +383,7 @@
   "seconds": {
    "unwrap": 0.27,
    "islands": 0.04,
-   "pack": 1.15,
+   "pack": 0.68,
    "measure": 0.05
   }
  },
@@ -419,13 +418,13 @@
  },
  "counts": {
   "triangles": {
-   "body": 19512,
-   "shell": 6766,
-   "total": 26278
+   "body": 19368,
+   "shell": 6764,
+   "total": 26132
   },
   "vertices": {
-   "body": 27726,
-   "shell": 7810
+   "body": 27636,
+   "shell": 7818
   },
   "joints": 33,
   "markers": 5,
@@ -441,7 +440,7 @@
   }
  },
  "paint": {
-  "owned_texels": 259051,
+  "owned_texels": 252145,
   "unbaked": {
    "base": 0,
    "rm": 0
@@ -453,8 +452,8 @@
    "orm": 0
   },
   "png_bytes": {
-   "colour": 963532,
-   "orm": 1250732
+   "colour": 956139,
+   "orm": 1235552
   },
   "ok": true
  },
@@ -592,8 +591,8 @@
  },
  "glb": {
   "path": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/grabber/grabber.lite.plain.glb",
-  "bytes": 4418940,
-  "sha256": "94482a33c2866a1d2f355dd5563b911061ec9fac7b67e0fd5a98efae0b6c3b05",
+  "bytes": 4391420,
+  "sha256": "0ace8dbeac424a3ad7df96b26d0493cb9f4564d8849d09db728314a91a99dead",
   "index_type": {
    "body": "uint16",
    "shell": "uint16"
@@ -640,7 +639,7 @@
   "rest_hi": [
    0.17225,
    0.53511,
-   0.23882
+   0.2445
   ],
   "block_lo": [
    -0.1,
@@ -658,12 +657,12 @@
   "problems": [],
   "triangles": {
    "grabber-body": {
-    "full": 42524,
-    "lite": 19512
+    "full": 42236,
+    "lite": 19368
    },
    "grabber-shell": {
-    "full": 21886,
-    "lite": 6766
+    "full": 21842,
+    "lite": 6764
    }
   },
   "atlas_px": {
@@ -688,8 +687,8 @@
     "lite": 0.5351
    },
    "size_working_m.depth": {
-    "full": 0.5416,
-    "lite": 0.5399
+    "full": 0.5461,
+    "lite": 0.5455
    }
   }
  },
@@ -702,23 +701,23 @@
    "body_mean_mm": 7e-06,
    "body_worst_part": "cyl-mid-rod",
    "body_deg": 0.0,
-   "body_deg_worst_part": "chassis",
+   "body_deg_worst_part": "eye-r",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.10158,
-    0.082,
-    -0.17163
+    -0.0674,
+    0.19263,
+    0.19555
    ],
    "shell_mm": 6e-06,
    "shell_mean_mm": 6e-06,
    "shell_worst_part": "skin",
    "shell_deg": 0.0,
-   "shell_deg_worst_part": "skin",
+   "shell_deg_worst_part": "socket-rings",
    "shell_deg_over_1": 0,
    "shell_deg_worst_at": [
-    0.12054,
-    0.1473,
-    0.19482
+    0.01667,
+    0.143,
+    0.05589
    ]
   },
   {
@@ -726,7 +725,7 @@
    "block": 0.0,
    "stage_lost_mm": 0.0,
    "body_mm": 5.9e-05,
-   "body_mean_mm": 9e-06,
+   "body_mean_mm": 1e-05,
    "body_worst_part": "cyl-fore-barrel",
    "body_deg": 0.0,
    "body_deg_worst_part": "jaw-front",
@@ -786,12 +785,12 @@
    "body_mean_mm": 7e-06,
    "body_worst_part": "cyl-mid-rod",
    "body_deg": 0.0,
-   "body_deg_worst_part": "chassis",
+   "body_deg_worst_part": "eye-r",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.10158,
-    0.082,
-    -0.17163
+    -0.0674,
+    0.19263,
+    0.19555
    ],
    "shell_mm": 1.4e-05,
    "shell_mean_mm": 6e-06,
@@ -810,26 +809,26 @@
  "look_check": {
   "ao": {
    "exit": 0,
-   "seconds": 1.9,
+   "seconds": 2.1,
    "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/grabber/pictures/grabber.lite.look-ao.png",
    "result": {
-    "pixels": 121578,
-    "mean": 28.601,
-    "p95": 104.646,
-    "share_over_16": 0.47117,
-    "outline_mismatch": 0.00124
+    "pixels": 120428,
+    "mean": 29.006,
+    "p95": 106.095,
+    "share_over_16": 0.47658,
+    "outline_mismatch": 0.0014
    }
   },
   "ao_crew_reach": {
    "exit": 0,
-   "seconds": 1.9,
+   "seconds": 2.0,
    "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/grabber/pictures/grabber.lite.look-ao_crew_reach.png",
    "result": {
-    "pixels": 121578,
-    "mean": 13.402,
-    "p95": 69.062,
-    "share_over_16": 0.21088,
-    "outline_mismatch": 0.00124
+    "pixels": 120428,
+    "mean": 13.714,
+    "p95": 70.615,
+    "share_over_16": 0.21297,
+    "outline_mismatch": 0.0014
    }
   },
   "note": "ao: look_check's own reach (a quarter of the body); ao_crew_reach: the reach the crew traces with (0.029999999329447746 m); normal: against a copy with every hard edge rounded 1.5 mm; normal_without_map: the control"
@@ -838,47 +837,47 @@
   "maps": {
    "colour": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/grabber/grabber.lite.colour.png",
-    "bytes": 963532,
-    "sha256": "8b427cf2668d9bcfd1a0c795a9cd73315a0a53754081b27c7e7e8aabcd9c0ae3"
+    "bytes": 956139,
+    "sha256": "17123ad48661fe3b48281a3c1defbdec9331789fc8bd9d2214aa7d28c039ac61"
    },
    "orm": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/grabber/grabber.lite.orm.png",
-    "bytes": 1250732,
-    "sha256": "50efcf98fa477971b3edc560c8318997b95b5bc24d373ff31aa419a33c5b5788"
+    "bytes": 1235552,
+    "sha256": "0c3d1f94e65606bd4957019430814afcad8b498a3ef06d6a2edf139d5451640d"
    },
    "masks": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/grabber/grabber.lite.masks.exr",
-    "bytes": 3166595,
-    "sha256": "54c83dcf595cdd1821ed516a5c6b3f6a625c91ab91ff9172986d2a2724472b5e",
+    "bytes": 3131879,
+    "sha256": "e84ed4a28d85114eae840a80ed0d7cb63ba5c2631f0165b13950ccf63bb584ac",
     "format": "OpenEXR half, ZIP; R edge, G close shade, B wide shade"
    }
   },
   "blend": {
    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/grabber/grabber.lite.finish.blend",
-   "bytes": 747307,
-   "sha256": "ffdbd20b03a74c7e0d9f6cbca1eb60907d78b4c535a192e2a329c3b408a81103",
+   "bytes": 746640,
+   "sha256": "034ba0b4bad05c49ebac0cd73d74ea0c8997032f3434a95b35fc4edb50d49786",
    "holds": "templates (crew materials, live masks) + the body staged at rest (raw-*) wearing finish-baked, which reads the maps beside it"
   }
  },
  "seconds": {
-  "layout": 1.55,
+  "layout": 1.07,
   "meshes": 0.04,
-  "bake masks shell": 0.36,
-  "bake masks shell (block edge)": 0.34,
-  "bake masks cap": 0.12,
-  "bake masks body": 3.54,
-  "bake masks trim": 0.11,
-  "bake base (work shape)": 1.2,
-  "bake rm (work shape)": 1.15,
-  "bake base (block shape)": 0.06,
+  "bake masks shell": 0.33,
+  "bake masks shell (block edge)": 0.32,
+  "bake masks cap": 0.11,
+  "bake masks body": 3.37,
+  "bake masks trim": 0.1,
+  "bake base (work shape)": 1.08,
+  "bake rm (work shape)": 1.09,
+  "bake base (block shape)": 0.05,
   "bake rm (block shape)": 0.05,
-  "maps": 0.69,
+  "maps": 0.68,
   "glb": 0.03,
   "rig map": 0.0,
-  "read-back": 0.15,
-  "save raw": 0.19,
-  "look_check": 3.85,
-  "total": 13.92
+  "read-back": 0.17,
+  "save raw": 0.21,
+  "look_check": 4.05,
+  "total": 13.25
  },
  "checks": [
   {
@@ -961,7 +960,7 @@
   }
  ],
  "warns": [
-  "68 island(s) are too small to own a texel, so their faces take a neighbour's colour (in clasp, cyl-fore-rod, diff-gear, hook, jaw-back, jaw-front)",
+  "95 island(s) are too small to own a texel, so their faces take a neighbour's colour (in caps, clasp, cyl-fore-rod, cyl-lower-rod, cyl-mid-rod, diff-gear, hook, jaw-back ...)",
   "template 'chassis': 40 triangle(s) with no area were left out of the game file",
   "raw_dir /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/grabber is inside the working copy /Users/tony.guillaro/Code/nerdy-games/aetherwild and git does not ignore it: keep its .blend out of every commit"
  ],

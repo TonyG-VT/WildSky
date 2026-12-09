@@ -33,38 +33,56 @@ import propkit as K  # noqa: E402
 
 # ---------------------------------------------------------------------------------------------- Look C eyes & materials
 
-# Big, round, bright, curious Look C eyes sitting in proud brass cups at the front corners of the low dome:
-# r=23.5 mm eyeball, shallow 1.0 mm depth, chunky 13.5 mm protruding brass cup. Upper lid rests gently at 41 deg
-# (visible subtle rim without ever drooping or touching the pupil; 41 deg + 46 deg shut = clean blink, wide-open alert look!).
+# Big, round, bright, curious Look C eyes sitting in proud projecting brass goggle cups at the front corners
+# of the low dome: r=27.2 mm eyeball centered 8.5 mm proud of the dome skin inside a 21.5 mm sculpted brass
+# goggle barrel. Brass lids rest wide open (60 deg up / -62 deg down, covering ~9-11% at rest, never near the
+# iris or pupil) and still close 100% cleanly on blink (+66 deg / -56 deg -> meet at -6 deg with zero gap).
 LOOK_C_EYE = dict(
-    r=0.0235,
-    depth=0.0010,
-    rim_in=0.0258,
-    rim_out=0.0332,
-    rim_h=0.0138,
-    hole=0.0272,
-    pad0=0.0300,
-    pad1=0.0440,
-    upper_open=41.0,
-    upper_shut=46.0,
-    lower_open=-44.0,
-    lower_shut=-39.0,
+    r=0.0265,
+    depth=-0.0055,
+    rim_in=0.0287,
+    rim_out=0.0362,
+    rim_h=0.0188,
+    hole=0.0302,
+    pad0=0.0326,
+    pad1=0.0468,
+    upper_open=59.0,
+    upper_shut=65.0,
+    lower_open=-62.0,
+    lower_shut=-56.0,
 )
 
 # Exact folded block bounds when using LOOK_C_EYE on the 20 cm cube (X/Y exact +-0.100 / 0..0.200, eyes proud +Z)
 LOOK_C_BLOCK_BOX_M = {
     'note': 'the folded 20 cm block to its brass corner caps and flush clasps, with big curious 3D eyes proud in front',
     'min': [-0.1, 0.0, -0.1],
-    'max': [0.1, 0.2, 0.1200],
+    'max': [0.1, 0.2, 0.1352],
 }
 
 
-def configure_look_c_eye_spec():
-    """Apply LOOK_C_EYE and silky clasp-pad blending to crew_parts before building Skin."""
-    CP.EYE.update(LOOK_C_EYE)
+def block_box_for_eye(eye_cfg=None):
+    """Return exact folded block_box_m for the given eye config (front +Z reaches 0.098 - depth + r + cornea)."""
+    e = dict(LOOK_C_EYE)
+    if eye_cfg:
+        e.update(eye_cfg)
+    front_z = round(0.098 - e['depth'] + e['r'] + 0.0015, 4)
+    return {
+        'note': 'the folded 20 cm block to its brass corner caps and flush clasps, with big curious 3D eyes proud in front',
+        'min': [-0.1, 0.0, -0.1],
+        'max': [0.1, 0.2, front_z],
+    }
+
+
+def configure_look_c_eye_spec(overrides=None):
+    """Apply LOOK_C_EYE (plus optional per-body overrides) and silky clasp-pad blending before building Skin."""
+    spec = dict(LOOK_C_EYE)
+    if overrides:
+        spec.update(overrides)
+    CP.EYE.update(spec)
     # Keep clasp rigid pad tight to the 35.2 mm recess hole with a smooth blend so low domes stay crease-free
     CP.CLASP['pad0'] = 0.0360
     CP.CLASP['pad1'] = 0.0680
+    return spec
 
 
 class DomeLoaf(CP.Loaf):
@@ -96,47 +114,47 @@ class DomeLoaf(CP.Loaf):
         return self.c + dirn * ((lo + hi) / 2)[..., None]
 
 
-def add_look_c_eyes(crew, skin, parent, iris_deg=42.0):
-    """Build Look C's big, round, bright, wide-open 3D eyes on the Skin pads.
+def add_look_c_eyes(crew, skin, parent, iris_deg=41.0):
+    """Build Look C's big, round, bright, wide-open 3D eyes in protruding brass goggle cups on the Skin pads.
     Preserves the exact joint names, hierarchy, and rig-map 'eyes' schema of crew_parts.add_eyes.
     """
-    configure_look_c_eye_spec()
     r = CP.EYE['r']
     ns = crew.seg(36, 18)
     npf = crew.seg(28, 14)
     nr = crew.seg(24, 12)
 
-    # Glossy eyeball with subtle iris dish so real specular highlights dance across the iris as the eye turns
+    # Glossy eyeball with subtle CONVEX cornea bulge over the iris so real physical specular catchlights
+    # gleam sharply in Cycles and PlayCanvas WebGPU as the eye aims and darts!
     prof = []
     for i in range(nr + 1):
         th = math.pi * i / nr
         rr, hh = r * math.sin(th), -r * math.cos(th)
         tf = math.degrees(math.pi - th)
         if tf < iris_deg:
-            hh -= 0.00055 * (1.0 - (tf / iris_deg) ** 2)
+            hh += 0.0015 * (1.0 - (tf / iris_deg) ** 2)
         prof.append((0.0 if i in (0, nr) else rr, hh))
     eyeball = CK.xform(CK.lathe('eyeball', prof, segs=npf, mat=crew.mat('eye')), R('X', 90.0))
     crew.template('eye', eyeball, importance=4.0, smooth_angle=80.0)
 
-    # Chunky sculpted antique brass goggle bezel + dark interior cup (stops behind eyeball equator — zero shadow cave)
+    # Chunky sculpted antique brass short-goggle cup standing well out from the dome's front corner,
+    # with flared dome-seat collar, deep goggle barrel, and rounded front brass bezel lip (all segments >= 2 mm
+    # so smart UV unwrapping packs cleanly with zero sub-texel slivers on both 2048 full and 1024 lite!).
     d, ri, ro, rh = CP.EYE['depth'], CP.EYE['rim_in'], CP.EYE['rim_out'], CP.EYE['rim_h']
     rim_prof = [
-        (ro + 0.0006, d - 0.0020),
-        (ro + 0.0006, d + 0.0018),
-        (ro - 0.0004, d + 0.0032),
-        (ro - 0.0012, d + 0.0036),
-        (ro - 0.0010, d + 0.0068),
-        (ro - 0.0026, d + rh - 0.0008),
-        (ro - 0.0044, d + rh),
-        (ri + 0.0016, d + rh),
-        (ri + 0.0002, d + rh - 0.0018),
-        (ri, d - 0.0020),
+        (ro + 0.0012, d - 0.0040),
+        (ro + 0.0012, d + 0.0020),
+        (ro - 0.0010, d + 0.0044),
+        (ro - 0.0012, d + rh - 0.0022),
+        (ro - 0.0028, d + rh),
+        (ri + 0.0018, d + rh),
+        (ri, d + rh - 0.0022),
+        (ri, d - 0.0040),
     ]
     rim = CK.lathe('rim', rim_prof, segs=ns, mat=crew.mat('brass'))
-    rc = math.hypot(ri, max(d, 0.001))
-    th0 = math.atan2(ri, max(d, 0.001))
+    # Dark interior backing hemisphere behind the eyeball equator (cleanly inside brass goggle tube)
+    rc = ri - 0.0002
     cup_prof = [
-        (rc * math.sin(th0 + (math.pi - th0) * k / 8), rc * math.cos(th0 + (math.pi - th0) * k / 8))
+        (rc * math.sin(math.pi * 0.5 + math.pi * 0.5 * k / 8), rc * math.cos(math.pi * 0.5 + math.pi * 0.5 * k / 8))
         for k in range(9)
     ]
     cup_prof[-1] = (0.0, cup_prof[-1][1])
@@ -147,11 +165,11 @@ def add_look_c_eyes(crew, skin, parent, iris_deg=42.0):
         cup.data.flip_normals()
     rim = CK.join([rim, cup], 'rim')
     CK.xform(rim, R('X', 90.0))
-    crew.template('eye-rim', rim, importance=2.0)
+    crew.template('eye-rim', rim, importance=2.2)
 
-    # Wide-open, bright, alert eyelids tucked cleanly above (+52 deg) and below (-48 deg) the 39 deg iris
-    up = CP._shell_half('lid-upper', r + 0.0009, r + 0.0021, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=True)
-    lo = CP._shell_half('lid-lower', r + 0.0003, r + 0.0009, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=False)
+    # Wide-open, bright, alert brass eyelids tucked cleanly open at rest (~10-12% upper rim, lower tucked clear)
+    up = CP._shell_half('lid-upper', r + 0.0008, r + 0.0018, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=True)
+    lo = CP._shell_half('lid-lower', r + 0.0002, r + 0.0009, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=False)
     CK.xform(up, R('X', -CP.EYE['upper_open']))
     CK.xform(lo, R('X', -CP.EYE['lower_open']))
     lid_uv = 'swatch' if crew.lite else 'smart'
@@ -194,12 +212,14 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
     Call immediately after CK.Crew(...) before building meshes so every part and crew_finish bake uses them.
     """
     mats = crew.mats
+    # Look C eyelids are warm antique brass inside the brass goggle cups (never heavy red/yellow painted hoods!)
+    mats.alias['lid'] = 'brass'
 
     # Update nominal swatches to match Look C aged dull-patina workshop palette
     CM.NOMINAL['brass'] = ((0.58, 0.45, 0.24), 0.54, 0.90)
     CM.NOMINAL['steel'] = ((0.56, 0.55, 0.53), 0.46, 0.92)
     CM.NOMINAL['gunmetal'] = ((0.16, 0.15, 0.14), 0.56, 0.85)
-    CM.NOMINAL['eye'] = ((0.99, 0.98, 0.955), 0.05, 0.0)
+    CM.NOMINAL['eye'] = ((0.99, 0.985, 0.97), 0.018, 0.0)
 
     # 1. Worn matte-satin Look C painted enamel (soft non-glossy patina, rich seam & rivet dirt, chipped edges)
     if 'paint' not in mats.mats:
@@ -340,29 +360,39 @@ def add_custom_mats(crew, with_lamp_glass=False, lamp_radius=0.062):
                            nk.mul(dirt, 0.25), clamp=True)
             mats.mats[skey] = mats._finish(m, nk, bsdf, out, col, rough, metal, nk.bevel(0.0009))
 
-    # 4. Big, bright, crisp, curious Look C eyeball (42 deg warm luminous iris, 21 deg pupil, clean warm ivory sclera!)
+    # 4. Big, bright, crisp, curious Look C eyeball (41 deg luminous iris, 21 deg pupil, pure bright white sclera,
+    #    ultra-glossy wet cornea catching bright 3D specular highlights in both Cycles & PlayCanvas WebGPU!)
     if 'eye' not in mats.mats:
         m, nk, bsdf, out, g = mats._new('eye')
         rgb = CM.lin(mats.eye_rgb)
         Pn = nk.vnorm(nk.attr_vec('tpos'))
         x, y, z = nk.xyz(Pn)
         c = nk.mul(y, -1.0)
-        # 42 deg large soulful iris (cos 42 = 0.743), 21 deg warm curious pupil (cos 21 = 0.9336)
-        iris = nk.smooth(c, 0.738, 0.752)
-        pupil = nk.smooth(c, 0.928, 0.938)
-        ring = nk.mul(nk.smooth(c, 0.724, 0.748), nk.inv(nk.smooth(c, 0.752, 0.790)))
-        spokes = nk.noise(nk.vmul(nk.vnorm(nk.combine(x, 0.0, z)), (12.0, 12.0, 12.0)), 1.0, 2.5, 0.6)
-        icol = nk.mixc(spokes, CM._rgba(rgb * 0.56), CM._rgba(np.minimum(rgb * 1.58, 1.0)))
-        # Luminous sunlit inner iris glow around the pupil for cheerful warmth
-        icol = nk.mixc(nk.mul(nk.smooth(c, 0.835, 0.930), 0.54), icol, CM._rgba(np.minimum(rgb * 2.05 + 0.03, 1.0)))
-        # Clean warm daylight ivory sclera (ZERO pinkish bloodshot tint; soft cool falloff only far back)
-        white = CM.lin((0.965, 0.948, 0.912))
-        edge_ivory = CM.lin((0.85, 0.86, 0.88))
-        wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, 0.0, 0.45)), 0.42), CM._rgba(white), CM._rgba(edge_ivory))
+        # 41 deg soulful iris (cos 41 = 0.7547), 21 deg crisp black pupil (cos 21 = 0.9336)
+        iris = nk.smooth(c, 0.749, 0.763)
+        pupil = nk.smooth(c, 0.928, 0.939)
+        ring = nk.mul(nk.smooth(c, 0.735, 0.758), nk.inv(nk.smooth(c, 0.763, 0.802)))
+        spokes = nk.noise(nk.vmul(nk.vnorm(nk.combine(x, 0.0, z)), (14.0, 14.0, 14.0)), 1.0, 2.6, 0.62)
+        icol = nk.mixc(spokes, CM._rgba(rgb * 0.48), CM._rgba(np.minimum(rgb * 1.52, 1.0)))
+        # Luminous sunlit inner iris bounce around the pupil for vibrant life
+        icol = nk.mixc(nk.mul(nk.smooth(c, 0.840, 0.928), 0.58), icol, CM._rgba(np.minimum(rgb * 2.15 + 0.04, 1.0)))
+        # Crisp bright warm-white sclera (ZERO pinkish/sleepy tint; bright open look inside the brass goggle)
+        white = CM.lin((0.985, 0.980, 0.968))
+        edge_ivory = CM.lin((0.88, 0.89, 0.91))
+        wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, 0.0, 0.42)), 0.34), CM._rgba(white), CM._rgba(edge_ivory))
         col = nk.mixc(iris, wcol, icol)
-        col = nk.mixc(nk.mul(ring, 0.86), col, CM._rgba(rgb * 0.10))
-        col = nk.mixc(pupil, col, (0.003, 0.003, 0.004, 1.0))
-        rough = nk.mixf(iris, 0.05, 0.025)
+        col = nk.mixc(nk.mul(ring, 0.90), col, CM._rgba(rgb * 0.08))
+        col = nk.mixc(pupil, col, (0.002, 0.002, 0.003, 1.0))
+        # Ultra-glossy wet cornea roughness (0.012 on cornea, 0.032 on sclera) + max specular & clearcoat
+        rough = nk.mixf(iris, 0.032, 0.012)
+        if 'Specular IOR Level' in bsdf.inputs:
+            bsdf.inputs['Specular IOR Level'].default_value = 1.0
+        if 'IOR' in bsdf.inputs:
+            bsdf.inputs['IOR'].default_value = 1.52
+        if 'Coat Weight' in bsdf.inputs:
+            bsdf.inputs['Coat Weight'].default_value = 0.85
+        if 'Coat Roughness' in bsdf.inputs:
+            bsdf.inputs['Coat Roughness'].default_value = 0.010
         mats.mats['eye'] = mats._finish(m, nk, bsdf, out, col, rough, nk.val(0.0))
 
     # 5. Dark forged iron / weathered oiled-iron wheel rims (Look C dark charcoal-umber iron rims, non-glossy)

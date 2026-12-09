@@ -163,8 +163,8 @@ export function makeClips(rig, extra) {
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const bob = 0.0042 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
-    const pitch = -1.6 + 1.4 * Math.sin(TAU * 2 * p);
+    const bob = 0.0044 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -2.4 + 1.2 * Math.sin(TAU * 2 * p);
     const roll = 2.2 * Math.sin(TAU * p);
     const scanYaw = 28 * Math.sin(TAU * p);
     const scanPitch = -6 + 5 * Math.sin(TAU * 2 * p + 0.6);

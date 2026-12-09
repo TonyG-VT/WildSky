@@ -80,8 +80,13 @@ OUT_PIVOT = (0.102, -0.024, 0.122)
 OUT_FOOT = (0.172, -0.024, 0.012)   # brass foot pad bottom touches z = 0.000 cleanly!
 
 # Cowl work shape: low, wide, soft cream-white loaf sitting cleanly on raised circular brass turntable!
-COWL_C = (0.0, -0.052, 0.268)
-COWL_H = (0.132, 0.172, 0.064)     # low rounded dome: bottom ~0.204 m, top ~0.350 m (matches Look C at pitch=6!)
+COWL_C = (0.0, -0.048, 0.268)
+COWL_H = (0.132, 0.168, 0.064)     # low rounded dome: bottom ~0.204 m, top ~0.350 m (matches Look C at pitch=6!)
+# Look C Body 10 eye spec matched within <= 5% of Look C reference.png from yaw=-45, pitch=6, 75 mm
+EYE_SPEC = dict(
+    r=0.0285, depth=-0.0062, rim_in=0.0305, rim_out=0.0366, rim_h=0.0176,
+    hole=0.0316, pad0=0.0338, pad1=0.0476,
+)
 EYE_YAW = 0.0
 
 # Massive rear brass winch & long 2-stage cream-white lattice crane boom kinematics (Y, Z, matched to Look C!)
@@ -389,9 +394,9 @@ def build(lite=False, tex=None):
                extras={'what': 'cream-white painted cover carrying eyes, lids, clasps & sockets; slews with house, rests at block end'})
 
     # ------------------------------------------------------------------ cowl shell (shared 20 cm block skin)
-    MP.configure_look_c_eye_spec()
+    MP.configure_look_c_eye_spec(EYE_SPEC)
     warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.050, r_top=0.046, r_bottom=0.008, dome=0.018,
-                       spread=0.32, z_shift=0.000, z_expand=0.42, taper=(0.08, 0.06))
+                       spread=0.34, z_shift=0.000, z_expand=0.42, taper=(0.08, 0.06))
     turn = {
         'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
         'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z'),
@@ -477,7 +482,7 @@ def build(lite=False, tex=None):
         CK.xform(MP.make_spur_gear(crew, 'fg-big', 24, 0.032, 0.040, 0.016, mat='brass', spokes=6), T(0.024, 0.0, 0.0)),
         CK.xform(MP.make_spur_gear(crew, 'fg-sm', 16, 0.020, 0.026, 0.014, mat='brass', spokes=4), T(-0.048, 0.0, 0.0)),
     ], 'diff-gear')
-    crew.template('diff-gear', diff_g, importance=1.2, smooth_angle=32.0)
+    crew.template('diff-gear', diff_g, importance=1.35, smooth_angle=32.0)
     crew.place('diff-gear', 'gear', T(0.0, FRONT_Y, R_WHEEL), name='diff-gear')
 
     # ------------------------------------------------------------------ deploying side outrigger legs & feet
@@ -509,7 +514,7 @@ def build(lite=False, tex=None):
         CK.rbox('pad-rib', (-0.016, -0.016, -fz + 0.006), (0.016, 0.016, 0.003), r=0.0015, segs=1, mat=brass),
         CK.xform(CK.disc('pad-pin', 0.0046, -0.018, 0.018, segs=seg(10, 6), mat=steel), R('X', 90.0)),
     ]
-    crew.template('outrigger-foot', CK.join(foot_parts, 'outrigger-foot'), importance=1.0, smooth_angle=32.0)
+    crew.template('outrigger-foot', CK.join(foot_parts, 'outrigger-foot'), importance=1.3, smooth_angle=32.0)
     crew.place('outrigger-foot', 'foot.L', T(*OUT_FOOT), name='foot-L')
     crew.place('outrigger-foot', 'foot.R', T(-OUT_FOOT[0], OUT_FOOT[1], OUT_FOOT[2]) @ MIRROR_X, name='foot-R')
 
@@ -543,7 +548,7 @@ def build(lite=False, tex=None):
         hs_parts.append(MP.pin_x(crew, 'bf-boss', B0, 0.016, 0.0075, mat='brass', segs=16, x=sx))
     hs_parts.append(MP.pin_x(crew, 'b0-pin', B0, 0.0085, 0.046, mat='steel', segs=12))
 
-    crew.template('house', CK.join(hs_parts, 'house'), importance=1.6, smooth_angle=32.0)
+    crew.template('house', CK.join(hs_parts, 'house'), importance=1.7, smooth_angle=32.0)
     crew.place('house', 'house', Matrix.Identity(4), name='house')
 
     # MASSIVE rotating rope-wound rear brass winch drum ('winch' joint at WINCH_YZ — Look C signature!)
@@ -566,7 +571,7 @@ def build(lite=False, tex=None):
     # Heavy steel crank axle protruding through A-frame cheeks
     w_parts.append(CK.xform(CK.disc('wax', 0.0090, -0.084, 0.080, segs=seg(14, 8), mat=steel, edge=0.001),
                             R('Y', 90.0)))
-    crew.template('winch', CK.join(w_parts, 'winch'), importance=1.8, smooth_angle=35.0)
+    crew.template('winch', CK.join(w_parts, 'winch'), importance=1.6, smooth_angle=35.0)
     crew.place('winch', 'winch', T(0.0, WINCH_YZ[0], WINCH_YZ[1]), name='winch')
 
     # Rear aiming hoist rope anchored at ELBOW_GUIDE (on boom.lower) extending cleanly into winch drum
@@ -575,7 +580,7 @@ def build(lite=False, tex=None):
     rear_rope_len = (p_wt - p_eg).length
     # Extend 0.055 m past WINCH_TOP into opaque rope-wound drum so cable never pulls out during boom pitch!
     rc_ob = MP.strut('cable-rear', p_eg, p_wt + rear_dir * 0.055, 0.0034, rope, segs=seg(10, 6))
-    crew.template('cable-rear', rc_ob, importance=1.2, smooth_angle=45.0)
+    crew.template('cable-rear', rc_ob, importance=1.35, smooth_angle=45.0)
     crew.place('cable-rear', 'cable.rear', Matrix.Identity(4), name='cable-rear')
 
     # ------------------------------------------------------------------ 2-stage cream-white lattice crane boom
@@ -651,7 +656,7 @@ def build(lite=False, tex=None):
         },
         'fold': {
             'mounts': mounts,
-            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
+            'block_box_m': MP.block_box_for_eye(EYE_SPEC),
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

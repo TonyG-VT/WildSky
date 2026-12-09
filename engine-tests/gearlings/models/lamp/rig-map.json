@@ -50,10 +50,10 @@
         -0.001734,
         -0.130056
       ],
-      "upper_shut_deg": 46.0,
-      "lower_shut_deg": -39.0,
+      "upper_shut_deg": 65.0,
+      "lower_shut_deg": -56.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0235
+      "radius_m": 0.0249
     },
     "R": {
       "joint": "eye.R",
@@ -77,10 +77,10 @@
         0.001734,
         0.130056
       ],
-      "upper_shut_deg": 46.0,
-      "lower_shut_deg": -39.0,
+      "upper_shut_deg": 65.0,
+      "lower_shut_deg": -56.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0235
+      "radius_m": 0.0249
     }
   },
   "clips": {
@@ -223,7 +223,7 @@
         "translation": [
           0.05,
           -0.126,
-          0.049
+          0.0558
         ],
         "rotation": [
           0.0044869,
@@ -236,7 +236,7 @@
         "translation": [
           -0.05,
           -0.126,
-          0.049
+          0.0558
         ],
         "rotation": [
           0.0044869,
@@ -282,7 +282,7 @@
       "max": [
         0.1,
         0.2,
-        0.12
+        0.1302
       ]
     },
     "sockets": {

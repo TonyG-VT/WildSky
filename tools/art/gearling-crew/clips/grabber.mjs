@@ -183,8 +183,8 @@ export function makeClips(rig, extra) {
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const bob = 0.0040 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
-    const pitch = -1.5 + 1.3 * Math.sin(TAU * 2 * p);
+    const bob = 0.0042 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -2.3 + 1.2 * Math.sin(TAU * 2 * p);
     const roll = 2.0 * Math.sin(TAU * p);
     const snap = -14 * ease.bump(t, 1.35, 1.72) + 14 * ease.bump(t, 1.72, 2.06)
       - 10 * ease.bump(t, 2.18, 2.48) + 12 * ease.bump(t, 2.48, 2.78);

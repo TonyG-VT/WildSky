@@ -202,8 +202,8 @@ export function makeClips(rig, extra) {
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const bob = 0.0036 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
-    const pitch = -1.4 + 1.1 * Math.sin(TAU * 2 * p);
+    const bob = 0.0038 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -2.2 + 1.1 * Math.sin(TAU * 2 * p);
     const slew = 14 * Math.sin(TAU * p);
     const aLow = 2.4 * Math.sin(TAU * 2 * p);
     const aUp = -3.2 * Math.sin(TAU * 2 * p + 0.3);

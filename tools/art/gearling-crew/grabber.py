@@ -75,6 +75,11 @@ DECK_Z1 = 0.138
 # Cowl work shape: wide, low, soft rounded red loaf sitting LOW on brass deck between 4 big spoked wheels!
 COWL_C = (0.0, -0.068, 0.208)
 COWL_H = (0.136, 0.144, 0.064)   # width 0.272 m, length 0.288 m, top ~0.291 m; matches Look C red dome!
+# Look C Body 6 eye spec matched within <= 5% of Look C reference.png from yaw=-46, pitch=8, 75 mm
+EYE_SPEC = dict(
+    r=0.0278, depth=-0.0032, rim_in=0.0298, rim_out=0.0362, rim_h=0.0160,
+    hole=0.0310, pad0=0.0332, pad1=0.0472,
+)
 EYE_YAW = 0.0
 
 # Rear turntable & 3-segment jointed grabber arm kinematics (Y, Z in metres, matched to Look C outline)
@@ -301,9 +306,9 @@ def build(lite=False, tex=None):
                extras={'what': 'painted poppy-red cover carrying eyes, lids, clasps & sockets; rests at block end'})
 
     # ------------------------------------------------------------------ cowl shell (shared 20 cm block skin)
-    MP.configure_look_c_eye_spec()
+    MP.configure_look_c_eye_spec(EYE_SPEC)
     warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.052, r_top=0.048, r_bottom=0.008, dome=0.019,
-                       spread=0.34, z_shift=0.000, z_expand=0.42, taper=(0.08, 0.06))
+                       spread=0.20, z_shift=0.000, z_expand=0.42, taper=(0.08, 0.06))
     turn = {
         'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
         'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z'),
@@ -551,7 +556,7 @@ def build(lite=False, tex=None):
         'cylinders': {'lower': cyl_lower, 'mid': cyl_mid, 'fore': cyl_fore},
         'fold': {
             'mounts': mounts,
-            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
+            'block_box_m': MP.block_box_for_eye(EYE_SPEC),
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

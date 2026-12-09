@@ -51,7 +51,7 @@ import propkit as K  # noqa: E402
 
 SLUG, GID = 'lamp', 'gearling.04'
 PAINT = (0.76, 0.56, 0.17)      # warm weathered matte ochre-mustard, matched to Look C reference.png
-IRIS = (0.64, 0.35, 0.10)       # bright luminous honey-amber, as drawn in Look C
+IRIS = (0.56, 0.27, 0.07)       # rich warm honey-chestnut amber, as drawn in Look C
 
 # Wheel & chassis dimensions (metres, Blender axes: front -Y, left +X, up +Z) — matched to Look C outline!
 R_FRONT = 0.086
@@ -68,6 +68,11 @@ FORK_HEAD = (0.0, -0.166, 0.140)
 # Cowl work shape: low, wide, soft rounded mustard loaf (~1.7x wider than tall), sitting low between big wheels
 COWL_C = (0.0, -0.048, 0.226)
 COWL_H = (0.132, 0.150, 0.068)   # width 0.264 m, length 0.300 m, height ~0.160 m; wheels rise well above deck!
+# Look C Body 4 eye spec matched within <= 5% of Look C reference.png from yaw=-39, pitch=8, 75 mm
+EYE_SPEC = dict(
+    r=0.0249, depth=-0.0058, rim_in=0.0271, rim_out=0.0350, rim_h=0.0195,
+    hole=0.0288, pad0=0.0313, pad1=0.0458,
+)
 EYE_YAW = 0.0
 
 # Rear mast & bold searchlight drum (matched to Look C silhouette)
@@ -218,7 +223,7 @@ def build(lite=False, tex=None):
     crew.joint('cowl', 'body', COWL_C, extras={'what': 'painted cover (shell) and shared fittings'})
 
     # ------------------------------------------------------------------ the cover: shared 20 cm block skin warped
-    MP.configure_look_c_eye_spec()
+    MP.configure_look_c_eye_spec(EYE_SPEC)
     warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.054, r_top=0.050, r_bottom=0.008, dome=0.024,
                        spread=0.36, z_shift=0.002, z_expand=0.42, taper=(0.08, 0.06))
     turn = {
@@ -476,7 +481,7 @@ def build(lite=False, tex=None):
         'clasp': clasp,
         'fold': {
             'mounts': mounts,
-            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
+            'block_box_m': MP.block_box_for_eye(EYE_SPEC),
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

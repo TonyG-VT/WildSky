@@ -30,9 +30,14 @@ function blocksResult(
   if (row.length && row[0]!.x < p.bolt - epsilon) slips.push('unknown');
   if (row.some((b) => !equal(b.y, 0))) slips.push('wavy');
   let edge = row[0]?.x ?? p.bolt;
-  for (const b of row) {
+  for (const [i, b] of row.entries()) {
     if (b.x > edge + epsilon && !slips.includes('gap')) slips.push('gap');
-    if (b.x < edge - epsilon && !slips.includes('overlap')) slips.push('overlap');
+    if (b.x < edge - epsilon && !slips.includes('overlap')) {
+      const overlaps = row.slice(0, i).some((prior) =>
+        b.x < prior.x + prior.size - epsilon && Math.abs(prior.y - b.y) < 1 - epsilon,
+      );
+      if (overlaps) slips.push('overlap');
+    }
     edge = Math.max(edge, b.x + b.size);
   }
   let coveredTo = p.bolt;
@@ -72,13 +77,16 @@ function lengthResult(p: Length, plan: Plan): Result {
       if (!Number.isFinite(position.start)) invalid();
       return (p.pieces.find((piece) => piece.id === position.id) ?? invalid()).length;
     });
-    if (lengths.length !== p.pieces.length || new Set(lengths).size !== lengths.length) invalid();
-    const correct = lengths.every((n, i) => i === 0 || lengths[i - 1]! < n);
+    const ids = plan.rack.map((position) => position.id);
+    if (ids.length !== p.pieces.length || new Set(ids).size !== ids.length) invalid();
+    const correct = lengths.every((n, i) => i === 0 || lengths[i - 1]! <= n);
     const tips = lengths.map((n, i) => n + plan.rack[i]!.start);
-    const byTip = tips.every((tip, i) => i === 0 || tips[i - 1]! <= tip);
+    const comparedTips = lengths.some((length, i) =>
+      lengths.some((earlier, j) => j < i && earlier > length && tips[j]! <= tips[i]!),
+    );
     return {
       correct,
-      slips: correct ? [] : [byTip ? 'ends-not-lined-up' : 'unknown'],
+      slips: correct ? [] : [comparedTips ? 'ends-not-lined-up' : 'unknown'],
       world: { kind: 'rack', rack: plan.rack, reaches: lengths[lengths.length - 1] === Math.max(...lengths) },
     };
   }

@@ -42,6 +42,7 @@ export interface BuiltPage {
 
 export interface BuiltPageOptions {
     readonly browser?: BrowserName;
+    readonly touch?: boolean;
     readonly viewport?: { readonly width: number; readonly height: number };
 }
 
@@ -51,7 +52,7 @@ export async function builtPage(options: BuiltPageOptions = {}): Promise<BuiltPa
     const browser: Browser = browserName === 'chromium'
         ? await chromium.launch({ headless: true, channel: 'chromium' })
         : await webkit.launch({ headless: true });
-    const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: options.touch ?? false });
     const pageErrors: string[] = [];
     const outside: string[] = [];
     const missing: string[] = [];
@@ -79,6 +80,10 @@ export async function builtPage(options: BuiltPageOptions = {}): Promise<BuiltPa
         context,
         async open(query, o = {}) {
             const page = await context.newPage();
+            if(options.touch)page.on('console', msg=>{
+                if((msg.type()==='error'||msg.type()==='warning')&&/invalid.*(pipeline|commandbuffer)|validating vertex state|shader.*error/i.test(msg.text())&&pageErrors.length<12)
+                    pageErrors.push('WebGPU: '+msg.text().slice(0,190));
+            });
             page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message}`));
             if (o.init) await page.addInitScript(o.init);
             await page.goto(`${ORIGIN}/index.html${query}`, { waitUntil: 'load' });

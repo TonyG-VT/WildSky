@@ -13,3 +13,7 @@ The external evidence archive is `~/ai-runs/aetherwild-demo/scenes-windmill-bea/
 | `local/morning-superseded/shake-spans.py` | Local diagnostic for finding camera-motion peaks in earlier takes. The studio’s build-checks shake script supplies the reported result. |
 | `final-films/`, `wall-clock/`, `playwright/`, `stairs-probe/` and `local/morning-superseded/inspect-stairs.mjs` | The camera study caught the old spring approach crossing the hillside. The next take follows the authored fieldstone treads and checks clearance against the complete terrain. The intermediate market audio mix was rerun after a concurrent build finished. |
 | `gate-final.log` | Intermediate detached gate on the first joined rules snapshot. The handoff links the full run on the delivered tree. |
+
+## Second review, 9 December
+
+The first scene implementation and its word controls are retained at `d9ab005`. The round-one films and proof remain in the first self-check directory. Round-two development captures, initial browser-run logs, and the preliminary square film in `round-2/self-check/film-a` document superseded tries. The delivery notes identify the final films and gate log.

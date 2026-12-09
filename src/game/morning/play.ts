@@ -1,4 +1,4 @@
-// Physical state between releases: everything here can be picked up, adjusted or returned.
+// The child moves freely. A release is possible only at the physical handle that operates the machine.
 import words from './lines.json';
 import {
     morningRules,
@@ -10,20 +10,16 @@ import {
     type VisitId,
 } from './adapter.ts';
 import type { Stop } from './route.ts';
-
 export const stock = [1, 2, 3, 4, 5, 1, 2, 3];
 type Hand =
     | { kind: 'spare'; id: string }
     | { kind: 'weight'; index: number }
-    | { kind: 'stick' }
-    | { kind: 'basket' }
-    | { kind: 'spares' }
+    | { kind: 'stick' | 'basket' | 'spares' }
     | null;
-type Phase = 'plan' | 'show' | 'answer' | 'return' | 'done';
 export interface Hands {
     at: Stop;
     hand: Hand;
-    phase: Phase;
+    phase: 'plan' | 'show' | 'answer' | 'return' | 'done';
     order: string[];
     aligned: boolean;
     loads: number[];
@@ -38,98 +34,98 @@ export interface Hands {
     last: Result | null;
     repairs: Partial<Record<Stop, number>>;
     finalProblem: Problem | null;
+    committed?: boolean;
+    mounted?: boolean;
+    inspected?: boolean;
+    hint?: string | null;
+    fetched?: boolean;
+    misses?: number;
 }
 export interface Checkpoint {
     rules: JobSave;
     hands: Hands;
+    position?: number[];
 }
-type Verb = keyof typeof words.actions;
-export type Action = { id: string; label: string; target?: string; act: () => void };
-export interface Effects {
+export interface Action {
+    id: string;
+    target: string;
+    label: string;
+    act: () => void;
+}
+interface Effects {
     change(): void;
-    trip(to: Stop, then: () => void): void;
     sound(cue: 'lift' | 'place' | 'catch' | 'chime' | 'help'): void;
     close(other: boolean): void;
 }
-
 export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: Checkpoint, ledger?: Ledger) {
     const job = morningRules(visit, seed, saved?.rules, ledger);
-    const fresh = (at: Stop): Hands => ({
-        at,
-        hand: null,
-        phase: 'plan',
-        order: [],
-        aligned: false,
-        loads: [],
-        start: 0,
-        collar: 0,
-        measured: false,
-        trial: false,
-        heldUp: false,
-        dial: 0,
-        failed: false,
-        helped: false,
-        last: null,
-        repairs: {},
-        finalProblem: null,
-    });
-    let s = saved?.hands ?? fresh(visit === 'mill-morning' ? 'rack' : 'scale');
     let state = job.snapshot();
+    const round = () => state.round!;
+    const site = (): Stop => {
+        const t = state.round?.template;
+        if (t === 'pier' || t === 'mound' || t === 'flume') return t;
+        return t === 'brake' ? 'brake' : visit === 'bea-weights' ? 'scale' : 'rack';
+    };
+    function fresh(): Hands {
+        const p = state.round?.problem;
+        const start = p?.mode === 'stick' ? p.bolt : 0;
+        return {
+            at: site(),
+            hand: null,
+            phase: 'plan',
+            order: [],
+            loads: [],
+            aligned: false,
+            start,
+            collar: start,
+            measured: false,
+            trial: false,
+            heldUp: false,
+            dial: 0,
+            failed: false,
+            helped: false,
+            last: null,
+            repairs: {},
+            finalProblem: null,
+        };
+    }
+    let s = saved?.hands ?? fresh();
+    if (saved?.rules.attempt.first?.plan.move === 'stick') s.committed = true;
     const update = () => {
         state = job.snapshot();
         fx.change();
     };
-    const round = () => state.round!;
-    const place = (): Stop =>
-        (({ pier: 'pier', mound: 'mound', flume: 'flume', brake: 'brake' }) as Record<string, Stop>)[
-            round().template
-        ] ?? 'rack';
-    function resetMeasure() {
-        const p = round().problem;
-        if (p.kind === 'length' && p.mode === 'stick') {
-            s.start = p.bolt + 1;
-            s.collar = s.start;
-        }
-    }
-    if (!saved && state.round) resetMeasure();
-    function go(at: Stop, fn: () => void = () => {}) {
-        fx.trip(at, () => {
-            s.at = at;
-            fn();
-            update();
-        });
-    }
     function after(result: Result) {
-        if (result.correct && result.world.kind === 'brace') s.repairs[s.at] = result.world.length;
+        if (result.correct && result.world.kind === 'brace') s.repairs[site()] = result.world.length;
         s.last = result;
         s.phase = 'answer';
-        s.failed ||= !result.correct;
+        s.hint = null;
+        if (!result.correct) {
+            s.failed = true;
+            s.misses = (s.misses ?? 0) + 1;
+        }
         fx.sound(result.correct ? 'chime' : 'catch');
         update();
     }
-    const release = (plan: Plan) => after(job.release(plan));
-    function advance(skip = false) {
-        const { helped, at, repairs, last, loads } = s,
+    const release = (plan: Plan) => {
+        if (plan.move === 'stick') s.committed = true;
+        after(job.release(plan));
+    };
+    function advance() {
+        const past = s,
             previous = round().problem;
-        if (skip) {
-            while (job.snapshot().round?.optional) job.leaveRack();
-        } else job.next();
+        job.next();
         state = job.snapshot();
-        s = fresh(at);
-        s.helped = helped;
-        s.repairs = repairs;
+        s = fresh();
+        s.repairs = past.repairs;
+        s.helped = past.helped;
         if (!state.round) {
             s.phase = 'done';
             s.finalProblem = previous;
-            s.last = last;
-            s.loads = loads;
-            update();
-            return;
+            s.last = past.last;
+            s.loads = past.loads;
         }
-        resetMeasure();
-        const dest =
-            round().problem.kind === 'balance' ? 'scale' : round().template === 'brake' ? 'brake' : 'rack';
-        go(dest);
+        update();
     }
     function completeShow() {
         if (s.phase !== 'show') return;
@@ -138,234 +134,216 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         else if (p.mode === 'order')
             release({
                 move: 'order',
-                rack: [...p.pieces].sort((a, b) => a.length - b.length).map((p) => ({ id: p.id, start: 0 })),
+                rack: [...p.pieces].sort((a, b) => a.length - b.length).map((v) => ({ id: v.id, start: 0 })),
             });
+    }
+    function assist() {
+        if (!state.round || state.help === 'together' || s.last?.correct || s.phase === 'show') return;
+        const { hint, level } = job.help();
+        s.helped = true;
+        s.hint = hint;
+        if (level === 'together') s.fetched = true;
+        fx.sound('help');
+        update();
+    }
+    function reset() {
+        const old = s;
+        s = fresh();
+        s.repairs = old.repairs;
+        s.helped = old.helped;
+        s.failed = true;
+        s.misses = old.misses;
+        s.committed = old.committed;
+        s.hint = old.hint;
+        s.fetched = old.fetched;
+        update();
     }
     function actions(): Action[] {
         const list: Action[] = [];
-        const add = (id: Verb, fn: () => void, label: string = words.actions[id], target?: string) =>
-            list.push({ id, label, act: fn, target });
-        if (s.phase === 'done') {
-            add(visit === 'mill-morning' ? 'market' : 'finish', () => fx.close(visit === 'mill-morning'));
-            return list;
-        }
-        const p = round().problem,
-            template = round().template,
-            show = template === 'rack-show' || p.mode === 'show';
-        if (s.phase === 'show') return list;
-        if (s.phase === 'answer') {
-            if (s.last?.correct) add('next', () => advance());
-            else
-                add('return', () => {
-                    s.phase = 'return';
-                    s.heldUp = false;
-                    if (p.kind === 'balance') s.hand = { kind: 'basket' };
-                    if (p.mode === 'order') s.hand = { kind: 'spares' };
-                    go(p.kind === 'balance' ? 'weights' : p.mode === 'gauge' ? 'pier' : 'rack', () => {
-                        s.phase = 'plan';
-                        s.hand = null;
-                        s.order = [];
-                        s.loads = [];
-                        s.measured = false;
-                        s.trial = false;
-                        s.last = null;
-                        s.aligned = false;
-                        resetMeasure();
-                    });
-                });
-            return list;
-        }
-        if (show) {
-            add('watch', () => {
-                s.phase = 'show';
+        const add = (id: string, target: string, label: string, fn: () => void) =>
+            list.push({ id, target, label, act: fn });
+        const touch = (id: string, target: string, label: string, fn: () => void) =>
+            add(id, target, label, () => {
+                fn();
                 fx.sound('place');
                 update();
             });
-            if (template === 'rack-show') add('skipRack', () => advance(true));
+        if (s.phase === 'done') {
+            add('exit', 'exit', visit === 'mill-morning' ? words.actions.market : words.actions.finish, () =>
+                fx.close(visit === 'mill-morning'),
+            );
             return list;
         }
-        if (state.help !== 'together')
-            add('help', () => {
-                job.help();
-                s.helped = true;
-                fx.sound('help');
-                update();
+        const p = round().problem;
+        const loadPan = p.kind === 'balance' && p.left.includes('?') ? 'left-pan' : 'right-pan';
+        if (s.phase === 'show') return list;
+        if (s.phase === 'answer') {
+            const handle =
+                p.kind === 'balance'
+                    ? 'catch'
+                    : p.mode === 'gauge'
+                      ? 'brake'
+                      : p.mode === 'order'
+                        ? 'rail-handle'
+                        : 'bolts';
+            if (s.last?.correct) add('next', handle, words.actions.next, advance);
+            else
+                touch('return', p.kind === 'balance' ? loadPan : handle, words.actions.return, () => {
+                    s.phase = 'return';
+                    s.heldUp = false;
+                    s.mounted = false;
+                    if (p.kind === 'balance') s.hand = { kind: 'basket' };
+                    if (p.mode === 'order') s.hand = { kind: 'spares' };
+                });
+            return list;
+        }
+        if (s.phase === 'return') {
+            const target = p.kind === 'balance' ? 'basket' : p.mode === 'gauge' ? 'count-post' : 'rack-shelf';
+            add('retry', target, words.actions.retry, reset);
+            return list;
+        }
+        if (round().template === 'rack-show' || p.mode === 'show') {
+            touch('watch', 'guide', words.actions.watch, () => {
+                s.phase = 'show';
             });
-        if (s.phase === 'return') return list;
+            return list;
+        }
         if (p.kind === 'balance') {
-            if (s.at === 'weights') {
-                if (!s.hand)
-                    stock.forEach((n, i) => {
-                        if (!s.loads.includes(i))
-                            list.push({
-                                id: 'weight-' + i,
-                                label: words.actions.weight + ' ' + n,
-                                target: 'weight-' + i,
-                                act: () => {
-                                    s.hand = { kind: 'weight', index: i };
-                                    fx.sound('lift');
-                                    update();
-                                },
-                            });
-                    });
-                else
-                    add('shelf', () => {
-                        s.hand = null;
-                        update();
-                    });
-                add('toScale', () => go('scale'));
-                return list;
-            }
             if (s.hand?.kind === 'weight') {
-                const index = s.hand.index;
-                add(p.mode === 'sack' ? 'sack' : 'pan', () => {
-                    s.loads.push(index);
+                const i = s.hand.index;
+                touch(
+                    p.mode === 'sack' ? 'sack' : 'pan',
+                    loadPan,
+                    p.mode === 'sack' ? words.actions.sack : words.actions.pan,
+                    () => {
+                        s.loads.push(i);
+                        s.hand = null;
+                    },
+                );
+                touch('shelf', 'home-' + i, words.actions.shelf, () => {
                     s.hand = null;
-                    fx.sound('place');
-                    update();
                 });
             } else {
-                add('weightTrip', () => go('weights'));
+                stock.forEach((n, i) => {
+                    if (!s.loads.includes(i))
+                        touch('weight-' + i, 'weight-' + i, words.actions.weight + ' ' + n, () => {
+                            s.hand = { kind: 'weight', index: i };
+                            fx.sound('lift');
+                        });
+                });
                 if (s.loads.length)
-                    add('unload', () => {
+                    touch('unload', loadPan, words.actions.unload, () => {
                         s.hand = { kind: 'weight', index: s.loads.pop()! };
-                        fx.sound('lift');
-                        go('weights');
                     });
-                add('releaseScale', () => release({ move: 'load', weights: s.loads.map((i) => stock[i]) }));
+                add('releaseScale', 'catch', words.actions.releaseScale, () =>
+                    release({ move: 'load', weights: s.loads.map((i) => stock[i]) }),
+                );
             }
             return list;
         }
         if (p.mode === 'gauge') {
-            if (s.at !== 'brake') add('brake', () => go('brake'), words.stops.brake);
-            else {
-                add('inc', () => {
-                    s.dial = Math.min(10, s.dial + 1);
-                    fx.sound('place');
-                    update();
-                });
-                add('dec', () => {
-                    s.dial = Math.max(0, s.dial - 1);
-                    fx.sound('place');
-                    update();
-                });
-                add('brake', () => release({ move: 'dial', dial: s.dial }));
-            }
+            add('dial', 'dial', words.actions.inc, () => dial((s.dial + 1) % 11));
+            add('brake', 'brake', words.actions.brake, () => release({ move: 'dial', dial: s.dial }));
             return list;
         }
-        if (p.mode !== 'order' && p.mode !== 'fit' && p.mode !== 'stick') return list;
-        if (s.at === 'rack' && !s.hand && (p.mode !== 'stick' || s.measured || s.trial)) {
-            for (const [index, piece] of p.pieces.entries())
-                if (!s.order.includes(piece.id))
-                    list.push({
-                        id: piece.id,
-                        label: words.actions.spare + ' ' + String.fromCharCode(65 + index),
-                        target: piece.id,
-                        act: () => {
-                            s.hand = { kind: 'spare', id: piece.id };
+        if (p.mode !== 'order' && p.mode !== 'stick' && p.mode !== 'fit') return list;
+        const hand = s.hand;
+        if (!hand) {
+            if (p.mode === 'stick')
+                touch('stick', 'stick', words.actions.stick, () => {
+                    s.hand = { kind: 'stick' };
+                    s.measured = false;
+                    s.trial = false;
+                    s.mounted = false;
+                });
+            if (p.mode === 'fit')
+                touch('inspect', 'bolts', words.actions.measure, () => {
+                    s.inspected = true;
+                });
+            if (p.mode !== 'stick' || s.measured || !s.committed)
+                p.pieces.forEach((v, i) => {
+                    if (!s.order.includes(v.id))
+                        touch(v.id, v.id, words.actions.spare + ' ' + String.fromCharCode(65 + i), () => {
+                            s.hand = { kind: 'spare', id: v.id };
+                            s.heldUp = false;
+                            s.trial = p.mode === 'stick' ? !s.measured : p.mode === 'fit' && !s.inspected;
                             fx.sound('lift');
-                            update();
-                        },
-                    });
-        }
-        if (p.mode === 'order') {
-            if (s.at === 'rack') {
-                if (!s.hand) {
-                    if (!s.aligned)
-                        add('align', () => {
-                            s.aligned = true;
-                            fx.sound('place');
-                            update();
                         });
-                    if (!s.order.length) add('skipRack', () => advance(true));
-                } else
-                    add('rail', () =>
-                        go('rail', () => {
-                            if (s.hand?.kind === 'spare') s.order.push(s.hand.id);
-                            s.hand = null;
-                            fx.sound('place');
-                        }),
-                    );
-            } else {
-                if (s.order.length < p.pieces.length) add('back', () => go('rack'));
-                if (s.order.length)
-                    add('undo', () => {
-                        s.hand = { kind: 'spare', id: s.order.pop()! };
-                        go('rack', () => {
-                            s.hand = null;
-                        });
-                    });
+                });
+            if (p.mode === 'order' && s.order.length) {
+                touch('undo', s.order[s.order.length - 1], words.actions.undo, () => {
+                    s.hand = { kind: 'spare', id: s.order.pop()! };
+                });
                 if (s.order.length === p.pieces.length)
-                    add('releaseRack', () =>
+                    add('releaseRack', 'rail-handle', words.actions.releaseRack, () =>
                         release({
                             move: 'order',
                             rack: s.order.map((id) => ({
                                 id,
-                                start: s.aligned ? 0 : p.pieces.find((piece) => piece.id === id)!.start,
+                                start: s.aligned ? 0 : p.pieces.find((v) => v.id === id)!.start,
                             })),
                         }),
                     );
             }
-            return list;
-        }
-        if (s.at === 'rack') {
-            if (!s.hand && !s.measured) {
-                if (p.mode === 'stick' && !s.trial) {
-                    add('stick', () => {
-                        s.hand = { kind: 'stick' };
-                        go(place());
-                    });
-                    add('tryAll', () => {
-                        s.trial = true;
-                        update();
-                    });
-                } else if (p.mode === 'fit' && !s.trial) add('count', () => go(place()), words.stops.pier);
-            }
-            if (s.hand?.kind === 'spare') {
-                add('hold', () =>
-                    go(place(), () => {
-                        s.heldUp = true;
-                    }),
-                );
-                add('shelf', () => {
-                    s.hand = null;
-                    update();
-                });
-            }
-        } else if (s.hand?.kind === 'stick' && p.mode === 'stick') {
-            add('startDown', () => slide('start', s.start - 1));
-            add('startUp', () => slide('start', s.start + 1));
-            add('collarDown', () => slide('collar', s.collar - 1));
-            add('collarUp', () => slide('collar', s.collar + 1));
-            add('takeMeasure', () => {
-                s.measured = true;
-                go('rack', () => {
-                    s.hand = null;
-                });
+        } else if (hand.kind === 'spare') {
+            touch('shelf', 'rack-shelf', words.actions.shelf, () => {
+                s.hand = null;
+                s.heldUp = false;
+                s.trial = false;
             });
-        } else if (s.hand?.kind === 'spare' && s.heldUp) {
-            const id = s.hand.id;
-            if (!s.trial)
-                add('releaseFit', () =>
-                    release(
-                        p.mode === 'fit'
-                            ? { move: 'fit', piece: id }
-                            : { move: 'stick', piece: id, start: s.start, collar: s.collar },
-                    ),
-                );
-            if (p.mode === 'fit' || s.trial) add('trial', () => after(job.trial(id)));
-            add('shelf', () =>
-                go('rack', () => {
+            if (p.mode === 'order') {
+                const raised =
+                    p.pieces.find((v) => v.id === hand.id)!.start > Math.min(...p.pieces.map((v) => v.start));
+                if (raised && !s.aligned)
+                    touch('align', 'datum', words.actions.align, () => {
+                        s.aligned = true;
+                        s.hand = null;
+                    });
+                touch('rail', 'rail-slot', words.actions.rail, () => {
+                    s.order.push(hand.id);
                     s.hand = null;
+                });
+            } else if (s.heldUp) {
+                add('releaseFit', 'far-bolt', words.actions.releaseFit, () =>
+                    s.trial
+                        ? after(job.trial(hand.id))
+                        : release(
+                              p.mode === 'fit'
+                                  ? { move: 'fit', piece: hand.id }
+                                  : { move: 'stick', piece: hand.id, start: s.start, collar: s.collar },
+                          ),
+                );
+                touch('lift', 'bolts', words.actions.takeBrace, () => {
                     s.heldUp = false;
-                }),
-            );
-        } else add('toSpare', () => go('rack'));
+                });
+            } else
+                touch('hold', 'bolts', words.actions.hold, () => {
+                    s.heldUp = true;
+                    s.at = site();
+                });
+        } else if (hand.kind === 'stick' && p.mode === 'stick') {
+            if (s.mounted) {
+                touch('takeMeasure', 'grip', words.actions.takeMeasure, () => {
+                    s.mounted = false;
+                    s.measured = true;
+                });
+            } else {
+                touch('measure', 'bolts', words.actions.measure, () => {
+                    s.at = site();
+                    s.mounted = true;
+                    s.measured = false;
+                });
+                touch('park', 'stick-rest', words.actions.shelf, () => {
+                    s.hand = null;
+                    s.trial = false;
+                });
+            }
+        }
         return list;
     }
     function slide(part: 'start' | 'collar', value: number) {
-        const p = round().problem;
-        if (s.phase !== 'plan' || s.hand?.kind !== 'stick' || p.mode !== 'stick') return;
+        const p = state.round?.problem;
+        if (p?.mode !== 'stick' || !s.mounted || s.phase !== 'plan') return;
         if (part === 'start') {
             s.start = Math.max(0, Math.min(p.end, value));
             s.collar = Math.max(s.start, s.collar);
@@ -373,10 +351,20 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         fx.sound('place');
         update();
     }
+    function dial(n: number) {
+        if (state.round?.problem.mode === 'gauge' && s.phase === 'plan') {
+            s.dial = Math.max(0, Math.min(10, n));
+            fx.sound('place');
+            update();
+        }
+    }
     return {
         actions,
         completeShow,
+        assist,
         slide,
+        dial,
+        site,
         hands: () => s,
         state: () => state,
         evidence: job.evidence,

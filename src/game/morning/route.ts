@@ -3,9 +3,9 @@ export const stops = {
     rack: [-92.3, -43.3],
     rail: [-89.65, -42.8],
     pier: [-86.8, -41.0],
-    mound: [-86.4, -72.6],
+    mound: [-89.75, -71.4],
     flume: [-78.1, -57.4],
-    brake: [-92.2, -46.8],
+    brake: [-92.2, -46.3],
     scale: [-64, 5.45],
     weights: [-60.1, 9.1],
 } as const;
@@ -67,3 +67,15 @@ export function route(from: Stop, to: Stop, calm: boolean): Leg[] {
         .reverse();
     return to === 'rack' ? reversed : [...reversed, ...fromRack(to, calm)];
 }
+
+// Small stacks stay near the stall. The far stack sits on the south lip of the square well.
+export const weightPlaces = [
+    [-65.6, 6.6],
+    [-62.2, 7.2],
+    [-65.4, 9.5],
+    [-61.4, 11],
+    [-56, 17.63],
+    [-63.2, 5.9],
+    [-60.1, 9.1],
+    [-58.9, 13.3],
+] as const;

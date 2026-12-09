@@ -10,7 +10,7 @@
     { "name": "boundary", "run": [["node", "tools/game/engine-boundary.mjs", "--src", "src", "--engine", "playcanvas",
       "--allow", "stage", "--allow", "render", "--allow", "world", "--allow", "actors", "--allow", "game"]] },
     { "name": "timers", "run": [["node", "tools/game/lint-timers.mjs", "src", "--ban", "Date", "--allow", "src/page/gpu-reopen.ts"]] },
-    { "name": "words", "run": [["node", "tools/game/words-check.mjs"]] },
+    { "name": "words", "run": [["node", "tools/game/words-check.mjs"], ["node", "--experimental-strip-types", "tools/morning/check-lines.mjs"]] },
     { "name": "library", "run": [
       "\"$HOME/.local/bin/library\" check .",
       "node \"$HOME/.claude/skills/studio-library/scripts/lock_audit.mjs\" ." ] },

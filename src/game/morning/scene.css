@@ -115,3 +115,121 @@
 .morning-hint:empty {
     display: none;
 }
+.morning-map {
+    position: absolute;
+    left: 18px;
+    top: 74px;
+    width: 88px;
+    height: 102px;
+    border: 1px solid #b8c29e88;
+    border-radius: 12px;
+    background: #26392cc9;
+    pointer-events: none;
+}
+.morning-hint {
+    top: auto;
+    right: auto;
+    bottom: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+}
+.morning-desk {
+    max-width: calc(100vw - 245px);
+    bottom: 18px;
+}
+.morning-caption.big {
+    font-size: clamp(22px, 3vw, 32px);
+}
+.morning-ui .morning-help {
+    position: absolute;
+    right: 15px;
+    bottom: 119px;
+    min-height: 48px;
+    background: #55432dee;
+}
+.morning-help.offered {
+    outline: 3px solid #ffda83;
+}
+.morning-pad,
+.morning-jump {
+    position: absolute;
+    bottom: 17px;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    touch-action: none;
+    user-select: none;
+}
+.morning-pad {
+    left: 17px;
+    pointer-events: auto;
+    background: radial-gradient(circle, #293b3d33, #21383182);
+    border: 2px solid #fff0c66b;
+}
+.morning-thumb {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    background: #f6e8bd82;
+    pointer-events: none;
+}
+.morning-ui .morning-jump {
+    right: 17px;
+    bottom: 17px;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    font-size: 36px;
+    background: #25383296;
+}
+.morning-ui .morning-hit {
+    width: max(2cm, 78px);
+    height: max(2cm, 78px);
+    box-sizing: border-box;
+    background: transparent;
+    border: 0;
+    touch-action: none;
+}
+.morning-ui .morning-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff0cfa8;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px #26362f99;
+    pointer-events: none;
+}
+.morning-ui .morning-hit:hover,
+.morning-ui .morning-hit:focus-visible {
+    box-shadow: none;
+}
+.morning-hit:hover::after,
+.morning-hit:focus-visible::after {
+    border-color: #ffe7a1;
+}
+.morning-ui [hidden] {
+    display: none !important;
+}
+.morning-ui .morning-hint,
+.morning-ui .morning-desk,
+.morning-ui .morning-map,
+.morning-ui .morning-place {
+    pointer-events: none;
+}
+.morning-notch {
+    position: absolute;
+    width: 4px;
+    height: 2px;
+    transform: translate(-50%, -50%);
+    background: #ffe4af;
+    pointer-events: none;
+}

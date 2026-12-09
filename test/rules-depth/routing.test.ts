@@ -40,6 +40,34 @@ it('self-check F5: mixed and side routing follow roles when editors reassign and
   expect(j.sideMissions()[0]?.visit).toBe('earlier-flume-job');
 });
 
+it('self-check N4: an ungraded demonstration cannot qualify a replayed seed for a mixed secure check', async () => {
+  let ledger = newLedger();
+  for (let i = 0; i < 8; i++) {
+    ledger = finish(
+      single('slot-alone', {
+        seed: String(i),
+        ledger,
+        sitting: { session: i + 1, realMs: i === 7 ? hours(20) : 0 },
+      }, i === 6 ? 'dock' : 'mill'),
+    );
+  }
+  expect(ledger.skills.ME2!.firstSecure).not.toBeNull();
+  const changed = visitData.map((v) => v.mixed ? { ...v, rounds: ['slot-show', 'slot-alone'] } : v);
+  vi.resetModules();
+  vi.doMock('../../packages/jobs/depth/data/visits.json', () => ({ default: changed }));
+  const { createJob } = await import('../../packages/jobs/depth/job.ts');
+  const job = createJob('mill-board', {
+    seed: '7',
+    ledger,
+    sitting: { session: 9, realMs: hours(164) },
+    switches: { mixedSecureCheck: true },
+  });
+  expect(job.snapshot().visit).toBe('dock-mixed');
+  finish(job);
+  job.next();
+  expect(finish(job).skills.ME2!.stage).toBe('secure');
+});
+
 it('self-check F5: a JSON default changes the runner while explicit switches still override it', async () => {
   const changed = {
     moveEvidence: false,

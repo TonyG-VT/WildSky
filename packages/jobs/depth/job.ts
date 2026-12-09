@@ -1,4 +1,5 @@
 import { draw, visitById, visits } from './content.ts';
+import type { BalanceDraw } from './content.ts';
 import { evaluate } from './rules.ts';
 import { credit, helpAt, ladder, slipHint } from './help.ts';
 import {
@@ -29,6 +30,7 @@ import type {
 } from './types.ts';
 
 interface Attempt {
+  pendingBalanceDraw?: BalanceDraw;
   stick: { start: number; collar: number } | null;
   plan: Plan | null;
   first: FirstRelease | null;
@@ -193,24 +195,29 @@ export function resumeJob(saved: JobSave) {
     s.visit.sideFor?.includes(t.skill),
   ));
 
-  const items: (Round | undefined)[] = [];
-  function current(): Round | undefined {
+  function openRound(): Round | undefined {
     const slot = s.visit.rounds[s.index];
     if (!slot) return;
-    if (items[s.index]) return items[s.index];
     const template = typeof slot === 'string' ? slot : slot.template;
-    const picks = s.ledger.balanceDraws?.[template] ?? [];
-    const r = draw(template, s.seed, picks, true).round;
-    if (picks.length) (s.ledger.balanceDraws ??= {})[template] = picks;
-    return (items[s.index] =
-      typeof slot === 'string'
-        ? r
-        : freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true }));
+    const pending = s.attempt.pendingBalanceDraw;
+    // Draw against a private copy. A saved draft already identifies the exact equation to reopen.
+    const choices = pending ? [pending] : [...(s.ledger.balanceDraws?.[template] ?? [])];
+    const known = choices.length;
+    const r = draw(template, s.seed, choices, true).round;
+    if (choices.length > known) s.attempt.pendingBalanceDraw = choices[known]!;
+    return typeof slot === 'string'
+      ? r
+      : freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true });
   }
-  const round = (): Round => current() ?? ended();
+  let current = openRound();
+  function advance() {
+    s.index++;
+    s.attempt = newAttempt();
+    current = openRound();
+  }
   function active(): Round {
     if (s.attempt.complete) throw new RangeError('Advance after the world answers');
-    return round();
+    return current ?? ended();
   }
   const cuesOff = (r: Round) => r.check || isApplied(s.ledger.skills[r.skill]?.stage);
   function prepare(plan: Plan) {
@@ -286,6 +293,11 @@ export function resumeJob(saved: JobSave) {
   function respond(r: Round, plan: Plan): Result {
     const a = s.attempt;
     const result = copy(evaluate(r.problem, plan));
+    if (a.pendingBalanceDraw) {
+      const draws = (s.ledger.balanceDraws ??= {});
+      (draws[r.template] ??= []).push(a.pendingBalanceDraw);
+      delete a.pendingBalanceDraw;
+    }
     const previous = s.ledger.open[r.task];
     if (previous) {
       a.explored = previous.explored;
@@ -325,7 +337,7 @@ export function resumeJob(saved: JobSave) {
   }
   return {
     snapshot() {
-      const r = current() ?? null;
+      const r = current ?? null;
       return freeze({
         visit: s.visit.id,
         round: r,
@@ -483,13 +495,11 @@ export function resumeJob(saved: JobSave) {
       // A skipped round disqualifies this visit from resolving its pending missions.
       // The ledger retains their triggers for a return visit.
       sideTargets.length = 0;
-      s.index++;
-      s.attempt = newAttempt();
+      advance();
     },
     next() {
       if (!s.attempt.complete) throw new RangeError('Finish the current round first');
-      s.index++;
-      s.attempt = newAttempt();
+      advance();
     },
     evidence(): Ledger {
       return freeze(copy(s.ledger));

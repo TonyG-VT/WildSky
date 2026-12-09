@@ -429,6 +429,28 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                         dot(slideStick, 'ring', (s.collar - s.start) * BLOCK, 0, 0.05);
                     } else stick(carried, width + 0.6, (s.collar - s.start) * BLOCK);
                 } else if (s.hand?.kind === 'stick') stick(carried, width + 0.6, (s.collar - s.start) * BLOCK);
+                const attempt = s.last?.world;
+                if (
+                    s.phase === 'answer' &&
+                    !s.last?.correct &&
+                    attempt?.kind === 'brace' &&
+                    attempt.start !== null &&
+                    attempt.collar !== null &&
+                    (attempt.start !== p.bolt || attempt.collar !== p.end)
+                ) {
+                    // Show the carried measurement below the held timber, in the exact
+                    // position the child chose. Both bolt centres remain visible above it.
+                    const comparison = group(
+                        rig,
+                        'Returned measure',
+                        (attempt.start - p.bolt) * BLOCK,
+                        -0.19,
+                        0.23,
+                    );
+                    stick(comparison, width + 0.6, (attempt.collar - attempt.start) * BLOCK);
+                    for (const end of [0, width])
+                        make(rig, 'bolt centre line', 'box', cream, end, -0.115, 0.22, 0.018, 0.2, 0.014);
+                }
                 if (s.heldUp && s.hand?.kind === 'spare') {
                     const piece = p.pieces.find((v) => v.id === (s.hand as { id: string }).id)!;
                     const held = brace(rig, make, piece.length, piece.id);
@@ -546,7 +568,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                         g,
                         'lamp',
                         'sphere',
-                        on || (s.last?.world.kind === 'gauge' && i < s.dial)
+                        on || (s.last?.world.kind === 'gauge' && i < s.last.world.lamps)
                             ? i < 4
                                 ? '#ffd25c'
                                 : '#f0a06a'

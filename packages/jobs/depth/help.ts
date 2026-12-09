@@ -27,6 +27,13 @@ const cues = {
     'Line up the bottoms, then compare the tops.',
     'Point along each spare while the child moves it.',
   ],
+  fit: [
+    'Look at both bolts.',
+    'Does the spare reach the far bolt?',
+    'Outline the space between the bolts.',
+    'Hold an end at the near bolt, then look where the other end lands.',
+    'Point to each bolt while the child holds the spare in place.',
+  ],
   brace: [
     'Look at the bolts.',
     'Where should the stick begin and end?',
@@ -82,11 +89,13 @@ export function helpAt(p: Problem, level: Help): string | null {
           ? 'rack'
           : p.mode === 'blocks'
             ? 'cut'
-            : p.mode === 'fit' || p.mode === 'stick'
-              ? 'brace'
-              : p.mode === 'gauge'
-                ? 'gauge'
-                : 'board';
+            : p.mode === 'fit'
+              ? 'fit'
+              : p.mode === 'stick'
+                ? 'brace'
+                : p.mode === 'gauge'
+                  ? 'gauge'
+                  : 'board';
   return cues[kind][ladder.indexOf(level) - 1]!;
 }
 export const slipHint: Readonly<Record<Slip, string>> = Object.freeze({

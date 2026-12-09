@@ -156,3 +156,15 @@ it('self-check F2: one ledger per all-visits bot counts replayed tasks once and 
   expect(alone.cuesOffFromPriorVisit).toContain('two-unit-sizes');
   expect(helped.cuesOffFromPriorVisit).toEqual([]);
 });
+
+it('self-check F4: pier help uses only direct-fit tools and the blind audit rejects a stick at every rung', () => {
+  const item = draw('pier', 'fit-help');
+  const levels = ['attention', 'strategy', 'scaffold', 'steps', 'together'] as const;
+  for (const level of levels) {
+    const planted = (p: typeof item.round.problem, rung: Parameters<typeof helpAt>[1]) =>
+      rung === level ? 'Hold the stick at the bolt.' : helpAt(p, rung);
+    expect(() => auditItem(item, slipHint, planted)).toThrow();
+    expect(helpAt(item.round.problem, level)).not.toMatch(/stick|collar|carry the measure/i);
+  }
+  expect(() => auditItem(item)).not.toThrow();
+});

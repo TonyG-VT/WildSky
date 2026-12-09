@@ -73,11 +73,15 @@ export function auditItem(
           ? /rotor|brace/
           : p.mode === 'blocks'
             ? /slot|block|light|start/
-            : p.mode === 'stick' || p.mode === 'fit'
-              ? /bolt|stick|span|end/
-              : /order|dial/;
+            : p.mode === 'fit'
+              ? /spare|bolt/
+              : p.mode === 'stick'
+                ? /bolt|stick|span|end/
+                : /order|dial/;
   for (const line of lines) {
     checkHint(line);
+    if (p.mode === 'fit')
+      assert.doesNotMatch(line, /\b(?:stick|collar|rack|measure)\b/i, 'Unavailable tool at the pier');
     assert.match(line.toLowerCase(), subject, 'Help points at the wrong machine');
     hintCount++;
   }

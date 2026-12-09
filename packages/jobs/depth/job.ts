@@ -128,21 +128,28 @@ export function createJob(id: string | Visit, options: JobOptions) {
   });
 }
 
+function countableIds(p: Problem, blocks: readonly Block[]): readonly string[] {
+  if (p.mode === 'squares') return p.squares;
+  if (p.mode === 'blocks') return [...blocks].sort((a, b) => a.x - b.x).map((b) => b.id);
+  return [];
+}
+
 function strategyOf(a: Attempt, plan: Plan, p: Problem): Strategy | undefined {
-  if (plan.move === 'dial' && a.trace.settings === 1) return 'set-at-once';
-  if (plan.move !== 'blocks' || p.kind !== 'length' || p.mode !== 'blocks' || !plan.blocks.length) return;
   const { touches, start, settings } = a.trace;
-  const ordered = [...plan.blocks].sort((x, y) => x.x - y.x);
+  if (p.mode !== 'blocks' && p.mode !== 'squares')
+    return plan.move === 'dial' && settings === 1 ? 'set-at-once' : undefined;
+  const ordered = countableIds(p, plan.move === 'blocks' ? plan.blocks : []);
+  if (!ordered.length) return;
   const touched = new Set(touches);
   if (touches.length !== touched.size) return;
-  if (start === null && ordered.length === touched.size && ordered.every((b) => touched.has(b.id)))
+  if (start === null && ordered.length === touched.size && ordered.every((id) => touched.has(id)))
     return 'touched-every-block';
   if (
     start !== null &&
     start > 0 &&
     start < ordered.length &&
     touches.length === ordered.length - start &&
-    ordered.slice(start).every((b, i) => b.id === touches[i])
+    ordered.slice(start).every((id) => touched.has(id))
   )
     return 'counted-on';
   if (!touches.length && start === null && settings === 1) return 'set-at-once';
@@ -229,6 +236,8 @@ export function resumeJob(saved: JobSave) {
     const a = s.attempt;
     if (a.plan?.move === 'blocks') a.plan = { ...a.plan, blocks };
     else a.unmarkedBlocks = blocks;
+    a.trace.touches = [];
+    a.trace.start = null;
   }
   function prepare(plan: Plan) {
     const r = active();
@@ -411,7 +420,6 @@ export function resumeJob(saved: JobSave) {
       const blocks = laidBlocks();
       if (!blocks.some((b) => b.id === id)) throw new RangeError('Block has not been laid');
       updateBlocks(blocks.filter((b) => b.id !== id));
-      s.attempt.trace = newAttempt().trace;
     },
     placeBlock(block: Block) {
       const p = active().problem;
@@ -428,8 +436,6 @@ export function resumeJob(saved: JobSave) {
       if (index < 0) blocks.push(copy(block));
       else blocks[index] = copy(block);
       updateBlocks(blocks);
-      s.attempt.trace.touches = [];
-      s.attempt.trace.start = null;
     },
     setMarker(n: number) {
       if (active().problem.mode === 'blocks') {
@@ -437,13 +443,13 @@ export function resumeJob(saved: JobSave) {
       } else prepare({ move: 'dial', dial: n });
     },
     touchBlock(id: string) {
-      active();
-      if (!laidBlocks().some((b) => b.id === id)) throw new RangeError('Block has not been laid');
+      const ids = countableIds(active().problem, laidBlocks());
+      if (!ids.includes(id)) throw new RangeError('No such block or square to count');
       if (s.switches.recordStrategy) s.attempt.trace.touches.push(id);
     },
     countOnFrom(n: number) {
-      active();
-      if (!Number.isInteger(n) || n < 1 || n >= laidBlocks().length)
+      const ids = countableIds(active().problem, laidBlocks());
+      if (!Number.isInteger(n) || n < 1 || n >= ids.length)
         throw new RangeError('Invalid starting group');
       if (s.switches.recordStrategy) {
         s.attempt.trace.start = n;

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "That's also really bad but what about the gearlings?" / "Yeah, there's no point in wasting time. Everything's got to get done."
+  - Claude's note: about 4:10 AM, first on Plum's first 3D pass, then answering "Start the other nine now, and have Devin show the digger first?". The digger job had built the shared kit's design but no Gearling to see after twelve hours. So the other nine Gearlings start now on the AI team from the digger's written design and the Look C picture, Devin builds and shows the digger's own body first, and Fable brings all ten in line from 3 PM.
 - "There's a lot of work that needs to be done to it overall, top to bottom. / One big thing I can notice right now is that it looks like the gums, teeth, and lips are detached from each other. He's talking, and it looks like he has a mouth inside his lips, and it's not one attached, I'm not sure how to say it, like a normal mouth. / but then overall stance, textures, look, key is floating there. There's a lot. You can just take a look at it and see."
   - Claude's note: about 4 AM, on Orin's first 3D pass by Gemini (~/ai-runs/aetherwild-demo/look/cast-3d/for-user/cast-orin-plum/orin-vs-ref.png and orin-talking.mp4). A fix round went to Orin and Plum with Claude's critique (one connected mouth; real hair; an older face as drawn; a natural stance; smaller hands; the key on a ring and chain; the drawing's clothes and fabric; real materials), and the same checks went to the other new characters.
 - "Even if it's 16 to 19 minutes, that's perfectly fine. More is better than less."

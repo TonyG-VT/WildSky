@@ -63,6 +63,7 @@ export interface JobSave {
   braces: number;
   millRunning: boolean;
   attempt: Attempt;
+  sideTargets?: Ledger['sideMissions'];
 }
 export interface JobOptions {
   seed: string;
@@ -188,6 +189,10 @@ export function resumeJob(saved: JobSave) {
   if (saved.version !== 1) throw new RangeError('Unknown depth job save version');
   checkClock(saved.sitting);
   const s = copy(saved);
+  const sideTargets = (s.sideTargets ??= s.ledger.sideMissions.filter((t) =>
+    s.visit.sideFor?.includes(t.skill),
+  ));
+
   const items: (Round | undefined)[] = [];
   function current(): Round | undefined {
     const slot = s.visit.rounds[s.index];
@@ -266,6 +271,17 @@ export function resumeJob(saved: JobSave) {
     if (!s.ledger.finishedTasks.includes(r.task)) s.ledger.finishedTasks.push(r.task);
     delete s.ledger.open[r.task];
     a.complete = true;
+    closeSideVisitIfLast();
+  }
+  function closeSideVisitIfLast() {
+    if (s.index !== s.visit.rounds.length - 1) return;
+    for (const target of sideTargets) {
+      s.ledger.sideMissions = s.ledger.sideMissions.filter(
+        (t) => t.skill !== target.skill || t.slip !== target.slip,
+      );
+      const slips = s.ledger.slipTasks[target.skill];
+      if (slips) delete slips[target.slip];
+    }
   }
   function respond(r: Round, plan: Plan): Result {
     const a = s.attempt;
@@ -276,7 +292,8 @@ export function resumeJob(saved: JobSave) {
       a.first = previous.first;
       if (credit[previous.highest] < credit[a.highest]) a.highest = previous.highest;
     }
-    if (!a.first && !a.explored) {
+    const firstPlan = !a.first && !a.explored;
+    if (firstPlan) {
       const strategy = s.switches.recordStrategy ? strategyOf(a, plan, r.problem) : undefined;
       a.first = { plan: copy(plan), result, highest: a.highest, ...(strategy ? { strategy } : {}) };
     }
@@ -290,7 +307,12 @@ export function resumeJob(saved: JobSave) {
       highest: a.highest,
       cuesOff: previous?.cuesOff ?? cuesOff(r),
     };
-    if (s.switches.repeatedSlipSideMission && !a.explored) {
+    if (
+      s.switches.repeatedSlipSideMission &&
+      r.graded &&
+      firstPlan &&
+      !s.ledger.finishedTasks.includes(r.task)
+    ) {
       for (const slip of result.slips) noteSlip(s.ledger, slipSkill(slip, r.skill), slip, r.task);
     }
     a.world = result;
@@ -458,6 +480,7 @@ export function resumeJob(saved: JobSave) {
     },
     leaveRack() {
       if (!active().optional) throw new RangeError('This round is required');
+      closeSideVisitIfLast();
       s.index++;
       s.attempt = newAttempt();
     },

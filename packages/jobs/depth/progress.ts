@@ -133,7 +133,7 @@ export function noteContext(ledger: Ledger, skill: Skill, context: string): void
 }
 
 export function noteSlip(ledger: Ledger, skill: Skill, slip: Slip, task: string): void {
-  if (slip === 'unknown') return;
+  if (slip === 'unknown' || ledger.sideMissions.some((t) => t.skill === skill && t.slip === slip)) return;
   const bySlip = (ledger.slipTasks[skill] ??= {});
   const tasks = (bySlip[slip] ??= []);
   if (tasks.includes(task)) return;

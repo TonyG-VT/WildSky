@@ -17,3 +17,5 @@ The external evidence archive is `~/ai-runs/aetherwild-demo/scenes-windmill-bea/
 ## Second review, 9 December
 
 The first scene implementation and its word controls are retained at `d9ab005`. The round-one films and proof remain in the first self-check directory. Round-two development captures, initial browser-run logs, and the preliminary square film in `round-2/self-check/film-a` document superseded tries. The delivery notes identify the final films and gate log.
+
+The first round-two film strips exposed the running clip’s hip offset and camera lag when the Skywright ran toward the viewer. The approved-to-review takes are identified in the handoff notes. Intermediate tests and films remain in the evidence directory.

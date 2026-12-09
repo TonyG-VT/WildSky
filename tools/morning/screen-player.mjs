@@ -1,7 +1,7 @@
 // Playwright steers the same thumb pad and touches the same visible handles as a child.
 // The map dot, seams in the timber, marked bolt spacing and Bea's slate are the bot's observations.
 import assert from 'node:assert/strict';
-export function screenPlayer(page, step, observe = async (_name) => {}) {
+export function screenPlayer(page, step, observe = async (_name) => {}, realTime = false) {
     const target = (id) => page.locator('[data-act="' + id + '"]:visible');
     const visible = async (id) => (await target(id).count()) > 0;
     const center = async (locator) => {
@@ -34,8 +34,12 @@ export function screenPlayer(page, step, observe = async (_name) => {}) {
             for (let attempt = 0; attempt < 40; attempt++) {
                 const dist = Math.hypot(xx - x, zz - z);
                 if (dist < 0.09) break;
-                await finger('touchMove', jx + (36 * (xx - x)) / dist, jz + (36 * (zz - z)) / dist);
-                await step(Math.min(450, Math.max(17, (dist / 5.3) * 1000)));
+                const ease = realTime && dist < 0.8;
+                const radius = ease ? Math.max(4, Math.min(22, dist * 32)) : 36;
+                await finger('touchMove', jx + (radius * (xx - x)) / dist, jz + (radius * (zz - z)) / dist);
+                const speed = ease ? (2.8 * radius) / (92 * 0.34) : 5.3;
+                await step(Math.min(450, Math.max(17, (dist / speed) * 1000)));
+                if (ease) await finger('touchMove', jx, jz);
                 [x, z] = await player();
                 if (attempt === 39) throw Error('Could not walk to ' + [xx, zz] + ' from ' + [x, z]);
             }

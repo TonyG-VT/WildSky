@@ -43,37 +43,47 @@ try {
         }
     }
     const observations = [];
-    const bot = screenPlayer(page, step, async (name) => {
-        const pic = await page.evaluate(() => window.__game.morning.read().picture);
-        const line = await page.locator('.morning-caption').innerText();
-        observations.push({ name, line, ...pic });
-        if (!film) {
-            await page.evaluate(() => window.__game.waitFrames(2));
-            await page.screenshot({
-                path: join(out, visit + '-' + style + '-' + name + '-' + observations.length + '.jpg'),
-            });
-        }
-        assert.ok(pic.clear);
-        assert.ok(
-            pic.weightGaps.every((gap) => gap < 0.012),
-            'A stack left its support',
-        );
-        assert.ok(pic.sackClear, 'The covered sack overlaps the known stack');
-        assert.ok(pic.minHeight > 0.21, 'Child silhouette shrank along the route');
-        const screen = await page.screenshot({ type: 'png' });
-        const channels = (await sharp(screen).extract({ left: 260, top: 140, width: 300, height: 220 }).stats())
-            .channels;
-        assert.ok(
-            channels.some((c) => c.stdev > 12),
-            'Visible world required in the frame',
-        );
-        assert.ok(
-            Math.abs(pic.feet.y - pic.head.y) > page.viewportSize().height * 0.21,
-            'Child and hand readable ' + JSON.stringify(pic),
-        );
-        if (name === 'brake') assert.equal(pic.lamps, line.includes('caught') ? 6 : 7);
-        console.log('self-check', name, line);
-    });
+    const bot = screenPlayer(
+        page,
+        step,
+        async (name) => {
+            const pic = await page.evaluate(() => window.__game.morning.read().picture);
+            const line = await page.locator('.morning-caption').innerText();
+            observations.push({ name, line, ...pic });
+            if (!film) {
+                await page.evaluate(() => window.__game.waitFrames(2));
+                await page.screenshot({
+                    path: join(out, visit + '-' + style + '-' + name + '-' + observations.length + '.jpg'),
+                });
+            }
+            assert.ok(pic.clear);
+            assert.ok(
+                pic.weightGaps.every((gap) => gap < 0.012),
+                'A stack left its support',
+            );
+            assert.ok(pic.sackClear, 'The covered sack overlaps the known stack');
+            assert.ok(pic.minHeight > 0.21, 'Child silhouette shrank along the route');
+            assert.ok(
+                pic.minBoneMargin > 0.025,
+                'Animated head or carrying hand left the frame: ' + pic.minBoneMargin,
+            );
+            const screen = await page.screenshot({ type: 'png' });
+            const channels = (
+                await sharp(screen).extract({ left: 260, top: 140, width: 300, height: 220 }).stats()
+            ).channels;
+            assert.ok(
+                channels.some((c) => c.stdev > 12),
+                'Visible world required in the frame',
+            );
+            assert.ok(
+                Math.abs(pic.feet.y - pic.head.y) > page.viewportSize().height * 0.21,
+                'Child and hand readable ' + JSON.stringify(pic),
+            );
+            if (name === 'brake') assert.equal(pic.lamps, line.includes('caught') ? 6 : 7);
+            console.log('self-check', name, line);
+        },
+        real,
+    );
     if (film) await step(500);
     const { log, times } = visit === 'mill-morning' ? await bot.mill(style) : await bot.bea(style);
     assert.equal(await page.locator('.morning-ui').getAttribute('data-phase'), 'done');

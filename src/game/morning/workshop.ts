@@ -320,6 +320,13 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     let playing = 'idle';
     const crown = group(player.root, 'Head height', 0, 1.46, 0);
     const palm = body.findByName('R_PalmSocket') as Entity;
+    const hip = body.findByName('Hip') as Entity,
+        headBone = body.findByName('Head') as Entity;
+    const inverseBody = new Mat4(),
+        localHip = new Vec3(),
+        lastPlayer = new Vec3(),
+        shift = new Vec3();
+    let minBoneMargin = 1;
     const friend = gearling(root, make);
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
         seed: 'morning',
@@ -860,6 +867,11 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             body.anim!.baseLayer!.transition(clip, 0.14);
             playing = clip;
         }
+        // The library run and climb clips have different lateral hip origins. Put each
+        // animated pose over the controller's feet before attaching the carried object.
+        body.setLocalPosition(0, 0, 0);
+        inverseBody.copy(player.root.getWorldTransform()).invert().transformPoint(hip.getPosition(), localHip);
+        body.setLocalPosition(-localHip.x, 0, -localHip.z);
         carried.setPosition(palm.getPosition());
         friend.setPosition(x + 0.5, floor(x + 0.5, z + 0.15) + 0.012, z + 0.15);
         if (motion.startsWith('climb')) {
@@ -933,6 +945,12 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const desired = new Vec3(fx + 0.08, fy + 0.88, fz + 3.65);
         const distance = sight(focus, desired);
         desired.lerp(focus, desired, Math.min(1, Math.max(2.42, distance - 0.16) / focus.distance(desired)));
+        if (!snap) {
+            shift.sub2(pos, lastPlayer).mulScalar(0.62);
+            cameraAt.add(shift);
+            aim.add(shift);
+        }
+        lastPlayer.copy(pos);
         follow(cameraAt, eyeVelocity, desired, dt, snap);
         follow(aim, lookVelocity, focus, dt, snap);
         cameraAt.y = Math.max(cameraAt.y, floor(cameraAt.x, cameraAt.z) + 0.29);
@@ -956,6 +974,16 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const feetY = project(pos).y,
             headY = project(crown.getPosition()).y;
         minHeight = Math.min(minHeight, (feetY - headY) / rect.height);
+        for (const joint of [headBone, palm]) {
+            const v = project(joint.getPosition());
+            minBoneMargin = Math.min(
+                minBoneMargin,
+                v.x / rect.width,
+                1 - v.x / rect.width,
+                v.y / rect.height,
+                1 - v.y / rect.height,
+            );
+        }
         if (dt > 0 && !snap) maxEyeSpeed = Math.max(maxEyeSpeed, cameraAt.distance(lastEye) / dt);
         lastEye.copy(cameraAt);
         const guideX = indication ? fx - 0.56 + 0.37 * Math.sin(time * 1.5) : pos.x - 0.53;
@@ -1027,6 +1055,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             sackClear,
             minHeight,
             maxEyeSpeed,
+            minBoneMargin,
             head: screen(crown),
             hand: head,
             eye: [cameraAt.x, cameraAt.y, cameraAt.z],

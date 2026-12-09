@@ -9,6 +9,12 @@
    "parts": 671,
    "collision_nodes": 380
   },
+  "haven-runtime.glb": {
+   "bytes": 50692,
+   "sha256": "513ad646da2894f774e658366a780ab400007b05a231ce82cdf3f404aa879d46",
+   "parts": 3,
+   "collision_nodes": 0
+  },
   "ferry-greybox.glb": {
    "bytes": 257060,
    "sha256": "9c11ac81c71f4333d816a0e63719393a8ffb8166be411bccc510a0ef9d83dddb",
@@ -24,6 +30,7 @@
     "place": "place.barrel",
     "lane": "barrel",
     "replaces": [],
+    "replacedGrey": 0,
     "high": "library/aw-barrel/barrel.glb",
     "low": null
    }
@@ -54,6 +61,7 @@
      "haven.",
      "grass.long"
     ],
+    "replacedGrey": 4,
     "high": "library/aw-haven-island-v25/island-v25.glb",
     "low": "library/aw-haven-island-v25/island-v25-low.glb"
    }
@@ -72,6 +80,7 @@
      "chalk-board.",
      "trellis"
     ],
+    "replacedGrey": 66,
     "high": "library/aw-haven-way-in/way-in-high.glb",
     "low": "library/aw-haven-way-in/way-in-low.glb"
    }
@@ -89,6 +98,7 @@
      "node": "bakery.door",
      "deg": 88
     },
+    "replacedGrey": 51,
     "high": "library/aw-haven-bakery-v6/bakery-v6.glb",
     "low": "library/aw-haven-bakery-v6/bakery-v6-low.glb"
    }
@@ -102,6 +112,7 @@
     "replaces": [
      "square."
     ],
+    "replacedGrey": 52,
     "high": "library/aw-haven-square-v16/square-v16.glb",
     "low": "library/aw-haven-square-v16/square-v16-low.glb"
    }
@@ -115,6 +126,7 @@
     "replaces": [
      "house."
     ],
+    "replacedGrey": 149,
     "high": "library/aw-haven-houses-v19/houses-v19.glb",
     "low": "library/aw-haven-houses-v19/houses-v19-low.glb"
    }
@@ -128,6 +140,7 @@
     "replaces": [
      "tower."
     ],
+    "replacedGrey": 38,
     "high": "library/aw-haven-clock-tower/clock-tower-v13-high.glb",
     "low": "library/aw-haven-clock-tower/clock-tower-v13-low.glb"
    }
@@ -141,6 +154,7 @@
     "replaces": [
      "maproom."
     ],
+    "replacedGrey": 7,
     "high": "library/aw-haven-map-room/map-room-game-v4.glb",
     "low": "library/aw-haven-map-room/map-room-v4-low.glb"
    }
@@ -154,6 +168,7 @@
     "replaces": [
      "mill."
     ],
+    "replacedGrey": 32,
     "high": "library/aw-haven-windmill-v2/windmill-v2.glb",
     "low": "library/aw-haven-windmill-v2/windmill-v2-low.glb"
    }
@@ -167,12 +182,13 @@
     "replaces": [
      "water."
     ],
+    "replacedGrey": 169,
     "high": "library/aw-haven-water-v10/water-v10.glb",
     "low": "library/aw-haven-water-v10/water-v10-low.glb"
    }
   },
   "aw-haven-plants": {
-   "version": "28.0.0",
+   "version": "28.0.1",
    "sha256": "f653b8d247c705ad411b7ca30e5203d8f2378df984919fab1466cd111cf1af66",
    "drawn": {
     "place": "anchor.roost",
@@ -181,8 +197,9 @@
      "tree.",
      "orchard."
     ],
+    "replacedGrey": 56,
     "high": "library/aw-haven-plants/plants-game-web-v28.glb",
-    "low": null
+    "low": "library/aw-haven-plants/plants-game-web-low-v28.glb"
    }
   },
   "aw-haven-spring-tree": {
@@ -192,6 +209,7 @@
     "place": "anchor.roost",
     "lane": "spring-tree",
     "replaces": [],
+    "replacedGrey": 0,
     "high": "library/aw-haven-spring-tree/spring-tree-game-v4.glb",
     "low": null
    }

@@ -20,6 +20,8 @@
       "/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py" ] },
     { "name": "build", "full": true, "run": [["node", "node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"]] },
     { "name": "names", "full": true, "run": [["node", "tools/game/names.mjs"]] },
-    { "name": "browser", "full": true, "run": [["node", "node_modules/vitest/vitest.mjs", "run", "--config", "vitest.browser.config.ts"]] }
+    { "name": "browser", "full": true, "run": [
+      ["node", "node_modules/vitest/vitest.mjs", "run", "--config", "vitest.browser.config.ts"],
+      ["node", "engine-tests/greybox/test/texture-filtering.mjs"] ] }
   ]
 }

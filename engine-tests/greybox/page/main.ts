@@ -61,14 +61,18 @@ const fail = (text: string): void => {
 };
 const capEl = document.getElementById('cap')!;
 
-function loadContainer(stage: StartedStage, url: string, contents?: ArrayBuffer): Promise<ContainerResource> {
+function loadContainerAsset(stage: StartedStage, url: string, contents?: ArrayBuffer): Promise<Asset> {
     return new Promise((resolve, reject) => {
         const asset = new Asset(url, 'container', contents ? { url, contents } : { url });
         stage.app.assets.add(asset);
-        asset.once('load', () => resolve(asset.resource as ContainerResource));
-        asset.once('error', (e: unknown) => reject(new Error(`${url}: ${String(e)}`)));
+        asset.once('load', () => resolve(asset));
+        asset.once('error', (e: unknown) => { stage.app.assets.remove(asset); reject(new Error(`${url}: ${String(e)}`)); });
         stage.app.assets.load(asset);
     });
+}
+
+async function loadContainer(stage: StartedStage, url: string, contents?: ArrayBuffer): Promise<ContainerResource> {
+    return (await loadContainerAsset(stage, url, contents)).resource as ContainerResource;
 }
 
 const hideCollision = (n: Entity): void => {
@@ -122,7 +126,7 @@ async function main(): Promise<void> {
     if (hidden.has('sea')) for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = false;
 
     // ---------------------------------------------------------------------------------- the grey box itself
-    const [havenRes, ferryRes] = await Promise.all([loadContainer(stage, '/art/3d/greybox/haven-greybox.glb'), loadContainer(stage, '/art/3d/greybox/ferry-greybox.glb')]);
+    const [havenRes, ferryRes] = await Promise.all([loadContainer(stage, '/art/3d/greybox/haven-runtime.glb'), loadContainer(stage, '/art/3d/greybox/ferry-greybox.glb')]);
     const haven = havenRes.instantiateRenderEntity();
     hideCollision(haven);
     app.root.addChild(haven);
@@ -134,13 +138,12 @@ async function main(): Promise<void> {
     const gateLeaf = ferry.findByName('ferry.gate') as Entity | null;
     const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision')) as Entity[];
     const showOverCabin = (on: boolean): void => { for (const e of overCabin) e.enabled = on; };
-    type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; open?: { node: string; deg: number } };
+    type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; replacedGrey: number; open?: { node: string; deg: number } };
     const drawnInfo: { id: string; lane: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
-    const drawnParts: { piece: Entity; grey: RenderComponent[] }[] = [];
     const installed = new Map<string, Entity>();
     let barrelModel: ReturnType<typeof readGlb>;
     let plants: Plants | undefined;
-    const greyRenders = haven.findComponents('render') as RenderComponent[];
+    const replacedPrefixes = new Set<string>();
     const plantHide = new Set(hidden);
     if (hidden.has('trees')) { plantHide.add('plants-trees'); plantHide.add('plants-far'); }
     for (const [id, bp] of Object.entries((layout as { built_pieces: Record<string, { drawn?: Drawn }> }).built_pieces)) {
@@ -150,7 +153,7 @@ async function main(): Promise<void> {
         const url = (d.lane === 'bakery' && q.get('drawn-url')) || `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
         let piece: Entity;
         if (d.lane === 'plants') {
-            plants = await Plants.load(app, { version: 28, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
+            plants = await Plants.load(app, { version: 28, placedUrl: url, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
             piece = new Entity('plants');
             for (const root of plants.roots) piece.addChild(root);
         } else {
@@ -190,12 +193,37 @@ async function main(): Promise<void> {
             if (!spring) throw new Error('Missing the spring tree root');
             spring.translate(0, builtPieces.collision.islandTiers[tier].treeOffsets.AWST_YoungSpring, 0);
         }
-        const grey = greyRenders.filter(r => !r.entity.name.endsWith('.collision') && d.replaces.some(prefix => r.entity.name.startsWith(prefix)));
-        for (const r of grey) r.enabled = hidden.has('drawn');
+        for (const prefix of d.replaces) replacedPrefixes.add(prefix);
         piece.enabled = !hidden.has('drawn') && !hidden.has(d.lane);
-        drawnParts.push({ piece, grey });
-        drawnInfo.push({ id, lane: d.lane, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: grey.length });
+        drawnInfo.push({ id, lane: d.lane, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: d.replacedGrey });
     }
+
+    let comparison: { entity: Entity; asset: Asset } | null = null;
+    let switching = Promise.resolve();
+    function showGreyComparison(on: boolean): Promise<void> {
+        // Serialize requests from the cost tool so a slow comparison load cannot undo a later switch.
+        const next = switching.then(async () => {
+            if (on && !comparison) {
+                const asset = await loadContainerAsset(stage, '/art/3d/greybox/haven-greybox.glb');
+                const entity = (asset.resource as ContainerResource).instantiateRenderEntity();
+                for (const r of entity.findComponents('render') as RenderComponent[]) {
+                    const name = r.entity.name;
+                    r.enabled = !name.endsWith('.collision') && [...replacedPrefixes].some(prefix => name.startsWith(prefix));
+                }
+                haven.addChild(entity);
+                comparison = { entity, asset };
+            } else if (!on && comparison) {
+                comparison.entity.destroy();
+                comparison.asset.unload();
+                app.assets.remove(comparison.asset);
+                comparison = null;
+            }
+            for (const [lane, piece] of installed) piece.enabled = !on && !hidden.has(lane);
+        });
+        switching = next.catch(() => {});
+        return next;
+    }
+    if (hidden.has('drawn')) await showGreyComparison(true);
     hook['drawn'] = drawnInfo;
     hook['plants'] = () => plants?.stats();
     const requiredNode = (lane: string, name: string): Entity => {
@@ -399,6 +427,7 @@ async function main(): Promise<void> {
         // an indoor view takes the game's indoor follow rig (closer and higher), when the cameras file gives one
         const follow = v.indoor && indoorRig ? indoorRig : outdoor;
         const g = (b: number[]): V3 => [b[0]!, b[2]!, -b[1]!];
+
         clearFigures();
         people();
         placeFerry(docked, 0);
@@ -545,7 +574,7 @@ async function main(): Promise<void> {
     hook['shaderStats'] = () => ({ ...(app.stats as unknown as { shaders: Record<string, number> }).shaders });
     hook['bloom'] = (on: boolean): void => sky.tone?.setBloom(on);
     hook['shadows'] = (on: boolean): void => { sky.sun.light!.castShadows = on; };
-    hook['hideNow'] = (what: string, on: boolean): void => {
+    hook['hideNow'] = (what: string, on: boolean): void | Promise<void> => {
         if (what === 'sky') sky.root.enabled = !on;
         if (what === 'sea') for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = !on;
         if (what === 'grass' && grass) grass.root.enabled = !on;
@@ -555,7 +584,7 @@ async function main(): Promise<void> {
         }
         if (what === 'haven') haven.enabled = !on;
         // the finished built pieces back to their grey stand-ins (what a drawn piece costs over the grey box)
-        if (what === 'drawn') for (const d of drawnParts) { d.piece.enabled = !on; for (const r of d.grey) r.enabled = on; }
+        if (what === 'drawn') return showGreyComparison(on);
     };
     hook['wind'] = () => grass ? grass.wind.at(clock.now / 1000, 0, 0) : null;
     hook['waterDebug'] = (mode: string): void => {

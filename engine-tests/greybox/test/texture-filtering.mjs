@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { FILTER_LINEAR_MIPMAP_LINEAR, FILTER_LINEAR_MIPMAP_NEAREST, SAMPLETYPE_FLOAT } from 'playcanvas';
 import { openPage } from '../serve.mjs';
+import { checkWorldDrawResources } from './world-draw-resources.mjs';
 
 // WebGPU doesn't expose the descriptor of a sampler or the entries in a bind group after creation.
 function inspectWebGPU() {
+    performance.setResourceTimingBufferSize(5000);
     globalThis[Symbol.for('playcanvas.inspector')] = { register(app) { globalThis.greyApp = app; } };
     const descriptors = globalThis.gpuDescriptors = new WeakMap();
     for (const method of ['createSampler', 'createBindGroup']) {
@@ -24,6 +26,8 @@ for (const tier of ['low', 'high']) {
     try {
         assert.equal(info.failed, null);
         assert.equal(info.isWebGPU, true);
+        const drawReport = await checkWorldDrawResources(page, tier);
+        console.log(tier, 'world resources', JSON.stringify(drawReport));
         const planting = await page.evaluate(() => window.__grey.grassPlant);
         assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');
         assert.ok(planting.rockMaterials.length > 0, 'the authored island rock finish was not applied');

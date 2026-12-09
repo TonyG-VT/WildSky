@@ -93,6 +93,14 @@ const havenRoot = {
 const havenBytes = writeGlb(haven, markers, havenRoot, { smooth: new Set(['haven.ground', 'haven.underside']) });
 fs.writeFileSync(path.join(OUT, 'haven-greybox.glb'), havenBytes);
 
+// A normal play session needs the placement markers and the visible pieces that have no replacement.
+// The complete grey town remains a separate, on-demand comparison for the cost tool.
+const installedPieces = Object.keys(built.pieces).filter(id => L.DRAWN[id]);
+const prefixes = installedPieces.flatMap(id => L.DRAWN[id].replaces);
+const retained = haven.filter(p => p.draw !== false && !prefixes.some(prefix => p.name.startsWith(prefix)));
+const runtimeBytes = writeGlb(retained.map(part => ({ ...part, col: null })), markers, havenRoot);
+fs.writeFileSync(path.join(OUT, 'haven-runtime.glb'), runtimeBytes);
+
 // ------------------------------------------------------------------------------------------- the ferry
 const ferry = ferryParts();
 const fm = [];
@@ -132,7 +140,9 @@ function berthGap() {
 }
 /** A drawn piece's game copies (paths from the grey box's folder): the high tier's, and the 2020 iPad tier's. */
 function drawnOf(id, p) {
-    return { place: 'anchor.roost', ...L.DRAWN[id], ...displayFiles(id, p.files) };
+    const piece = L.DRAWN[id];
+    const replacedGrey = haven.filter(part => part.draw !== false && piece.replaces.some(prefix => part.name.startsWith(prefix))).length;
+    return { place: 'anchor.roost', ...piece, replacedGrey, ...displayFiles(id, p.files) };
 }
 const placeBounds = {};
 for (const p of [...haven]) {
@@ -149,6 +159,7 @@ const layout = {
     frame: havenRoot.extras.frame,
     files: {
         'haven-greybox.glb': { bytes: havenBytes.byteLength, sha256: sha(havenBytes), parts: haven.length, collision_nodes: haven.filter((p) => p.col).length },
+        'haven-runtime.glb': { bytes: runtimeBytes.byteLength, sha256: sha(runtimeBytes), parts: retained.length, collision_nodes: 0 },
         'ferry-greybox.glb': { bytes: ferryBytes.byteLength, sha256: sha(ferryBytes), parts: ferry.length, collision_nodes: ferry.filter((p) => p.col).length },
     },
     built_pieces: Object.fromEntries(Object.entries(built.pieces).filter(([id]) => id !== 'aw-bakery').map(([id, p]) => [id, { version: p.version, sha256: p.sha256, ...(L.DRAWN[id] ? { drawn: drawnOf(id, p) } : {}) }])),

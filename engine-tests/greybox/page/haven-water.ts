@@ -1,6 +1,6 @@
 // Water lane v10. The locked GLB supplies its meshes and the companion JSON supplies their flow and animation.
 import { ADDRESS_CLAMP_TO_EDGE, BLEND_ADDITIVEALPHA, BLEND_NORMAL, CULLFACE_NONE, Entity,
-    Mesh, MeshInstance, PIXELFORMAT_RGBA8, PRIMITIVE_TRIANGLES, StandardMaterial, Texture, Vec3,
+    Mesh, MeshInstance, PIXELFORMAT_RGBA8, PRIMITIVE_TRIANGLES, Quat, StandardMaterial, Texture, Vec3,
     type RenderComponent } from 'playcanvas';
 import type { StartedStage } from '../../../src/stage/stage.ts';
 import { DAY_AIR } from '../../../src/world/sky/look.ts';
@@ -113,7 +113,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     }, 256);
     const beadTex = roundTex('aww-bead', (r) => (Math.exp(-((r / 0.16) ** 2)) + 0.42 * Math.exp(-((r / 0.45) ** 2))) * Math.max(0, Math.min(1, (1 - r) / 0.3)));
 
-    /** One mesh of camera-facing cards, rebuilt each frame from a list (one draw for all of them). */
+    /** One mesh of camera-facing cards, updated together from a list (one draw for all of them). */
     const cardBatch = (name: string, count: number, mat: StandardMaterial, bucket: number) => {
         const mesh = new Mesh(device);
         mesh.clear(true, false);
@@ -225,7 +225,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     const beadBuf = new Float32Array(Math.max(1, beads.length) * 6);
 
     // ---------------------------------------------------------------- mist and spray: soft round cards turned to the camera,
-    // one batch, sorted far to near each frame; lit by the sun's colour (midday's look unchanged, dawn's warmer)
+    // one batch, sorted far to near when refreshed; lit by the sun's colour (midday's look unchanged, dawn's warmer)
     const mistMat = new StandardMaterial();
     mistMat.useLighting = false; mistMat.diffuse.set(0, 0, 0); mistMat.emissive.set(0.93, 0.95, 0.97); mistMat.emissiveIntensity = 0.92;
     mistMat.opacityMap = brokenTex;      // ?puff=round: v8's plain round fade, to compare
@@ -248,10 +248,29 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     const dayN = (() => { const c = DAY_AIR.sunColour; const m = Math.max(c[0], c[1], c[2]); return [c[0] / m, c[1] / m, c[2] / m]; })();
     const sunLight = (sky.sun as Entity).light;
 
-    const camPos = new Vec3();
+    const camPos = new Vec3(), lastRotation = new Quat();
+    const minInterval = 1 / (tier === 'low' ? 20 : 30);
+    const minTurnDot = Math.cos(0.5 * Math.PI / 360); // a half-degree camera turn
+    let lastTime = NaN;
     return (s: number): void => {
         if (!root.enabled) return;
-        camPos.copy(cam.getPosition());
+        // The tint can change while time and the camera are frozen (for example, a jump from midday to dawn).
+        if (sunLight) {
+            const c = sunLight.color, mx = Math.max(c.r, c.g, c.b, 1e-6);
+            const r = 0.93 * (1 + c.r / mx) / (1 + dayN[0]!);
+            const g = 0.95 * (1 + c.g / mx) / (1 + dayN[1]!);
+            const b = 0.97 * (1 + c.b / mx) / (1 + dayN[2]!);
+            const old = mistMat.emissive;
+            if (Math.max(Math.abs(r - old.r), Math.abs(g - old.g), Math.abs(b - old.b)) >= 1 / 1024) {
+                old.set(r, g, b);
+                mistMat.update();
+            }
+        }
+        const position = cam.getPosition(), rotation = cam.getRotation();
+        if (Math.abs(s - lastTime) + 1e-8 < minInterval && camPos.distanceSq(position) < 0.12 ** 2 &&
+            Math.abs(lastRotation.dot(rotation)) > minTurnDot) return;
+        lastTime = s;
+        camPos.copy(position); lastRotation.copy(rotation);
         // the mist and the spray: one list of cards (see puffBatch)
         let n = 0;
         for (const m of mist) {
@@ -290,12 +309,6 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
         order.sort((a, b) => dist[b]! - dist[a]!);
         for (let i = 0; i < n; i++) sortBuf.set(cardBuf.subarray(order[i]! * CARD, order[i]! * CARD + CARD), i * CARD);
         mistCards.write(sortBuf, n);
-        // lit by the sun's colour: (0.5 + 0.5 x the sun's hue) against midday's, so midday is as before and dawn warmer
-        if (sunLight) {
-            const c = sunLight.color; const mx = Math.max(c.r, c.g, c.b, 1e-6);
-            const k = [c.r / mx, c.g / mx, c.b / mx].map((v, j) => (0.5 + 0.5 * v) / (0.5 + 0.5 * dayN[j]!));
-            mistMat.emissive.set(0.93 * k[0]!, 0.95 * k[1]!, 0.97 * k[2]!); mistMat.update();
-        }
         const L = T.spring.loop_seconds;
         const u = ((s % L) + L) % L / L;
         let nb = 0;
@@ -311,6 +324,12 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
             beadBuf.set([x, y, z, sc * 3.5, sc * 3.5, Math.min(1, sc / 0.03)], nb * 6); nb++;
         }
         beadCards.write(beadBuf, nb);
-        if (glowMat) { glowMat.emissiveIntensity = 0.5 * (0.85 + 0.15 * Math.sin(s * 1.3)); glowMat.update(); }
+        if (glowMat) {
+            const intensity = 0.5 * (0.85 + 0.15 * Math.sin(s * 1.3));
+            if (Math.abs(intensity - glowMat.emissiveIntensity) >= 1 / 1024) {
+                glowMat.emissiveIntensity = intensity;
+                glowMat.update();
+            }
+        }
     };
 }

@@ -304,13 +304,13 @@
       ]
     },
     "aw-haven-plants": {
-      "version": "28.0.0",
+      "version": "28.0.1",
       "kind": "model",
       "title": "Trees, orchard fruit and small plants",
-      "record_sha256": "6400f8d43cdcd4df6f28156921ce5763f8ad23c86b4616096271b11228b5f2b6",
+      "record_sha256": "cfe2c2fd43dfc3e50418562cd6c9da4606e2d20ef44fe9231df3fe1e0f0009ef",
       "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-09T09:08:57.070Z",
+      "used_at": "2026-12-09T13:24:38.172Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -325,6 +325,13 @@
           "bytes": 647872,
           "sha256": "e7962204c1677d178ed6876dde7a68495a68cf4ea3020e63150916b1a05914ef",
           "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/plants/game/plants-game-v28.json"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-game-web-low-v28.glb",
+          "role": "game-ready",
+          "bytes": 43381504,
+          "sha256": "004c95e80ab7a9fff69d2431ac0a769e79d9defbbe9c2d3fff908c8ab661202b",
+          "from": "studio:.helpers/team-world-integrate/fix3/plants-game-web-low-v28.glb"
         },
         {
           "path": "library/aw-haven-plants/plants-game-web-v28.glb",

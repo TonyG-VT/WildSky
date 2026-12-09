@@ -276,14 +276,14 @@ export class Plants {
     }
 
     /** Loads version `v` from `base` (the locked library entry directory) and puts it in the scene. */
-    static async load(app: AppBase, opts: { version: number; tier: Tier; base: string; hide: Set<string>; seats: TerrainSeats },
+    static async load(app: AppBase, opts: { version: number; placedUrl: string; tier: Tier; base: string; hide: Set<string>; seats: TerrainSeats },
         loadContainer: (url: string) => Promise<ContainerResource>): Promise<Plants> {
         const t0 = performance.now();
         const v = opts.version;
         const [game, scatter, placed, kit, heights] = await Promise.all([
             fetch(`${opts.base}plants-game-v${v}.json`).then((r) => r.json() as Promise<GameJson>),
             fetch(`${opts.base}plants-scatter-game-v${v}.json`).then((r) => r.json() as Promise<ScatterJson>),
-            loadContainer(`${opts.base}plants-game-web-v${v}.glb`),
+            loadContainer(opts.placedUrl),
             loadContainer(`${opts.base}plants-kit-web-v${v}.glb`),
             fetch('/art/3d/greybox/' + opts.seats.scatterHeights.file).then(async response => {
                 if (!response.ok) throw new Error('Missing scatter heights for ' + opts.tier);

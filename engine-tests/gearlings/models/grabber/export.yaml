@@ -19,19 +19,19 @@ presets:
     detail_views: [eye.L]
     textures:
       baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
-      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
   gearling_lite:
-    note: "2020 iPad (A12, 3 GB) lite preset (512 KTX2 atlas cap after clean 1024 bake)."
+    note: "2020 iPad (A12, 3 GB) lite preset (1024 KTX2 cap after 1536 bake to keep weathered paint & bright eyes crisp)."
     seen_from_m: 1.5
     detail_views: [eye.L]
     textures:
-      baseColor: { max_size: 512, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
-      normal: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      metallicRoughness: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
-      occlusion: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      baseColor: { max_size: 1024, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
       emissive: { max_size: 256, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
 
 models:

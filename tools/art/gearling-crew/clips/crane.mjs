@@ -168,7 +168,7 @@ export function makeClips(rig, extra) {
       pose[w] = {
         translation: v3.lerp(rig.rest(w).translation, [tx, 0.0, tz], uWhTuck),
         rotation: turned(w, [0, 0, 1], rollDir * 82 * uWh),
-        scale: scaled(w, ease.lerp(1.0, 0.28, uWhTuck)),
+        scale: scaled(w, ease.lerp(1.0, 0.22, uWhTuck)),
       };
     };
     tuckWheel(wheelFL, 0.024, 0.024, 1);
@@ -197,21 +197,23 @@ export function makeClips(rig, extra) {
     return solveRearCable(pose);
   };
 
-  // --- 1. idle (3.6s loop): braced steady stance (outriggers down), gentle crane slew & hook pendulum sway
+  // --- 1. idle (3.6s loop): cheerful braced stance (outriggers down), curious turntable look, buoyant lift & hook sway
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const slew = 12 * Math.sin(TAU * p);
-    const aLow = 2.0 * Math.sin(TAU * 2 * p);
-    const aUp = -2.8 * Math.sin(TAU * 2 * p + 0.3);
-    const sway = 4.5 * Math.sin(TAU * p - 0.7);
+    const bob = 0.0036 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -1.4 + 1.1 * Math.sin(TAU * 2 * p);
+    const slew = 14 * Math.sin(TAU * p);
+    const aLow = 2.4 * Math.sin(TAU * 2 * p);
+    const aUp = -3.2 * Math.sin(TAU * 2 * p + 0.3);
+    const sway = 5.0 * Math.sin(TAU * p - 0.7);
     const pose = {
-      [house]: { rotation: turned(house, [0, 1, 0], slew) },
-      [cowl]: { rotation: turned(cowl, [0, 1, 0], slew) },
+      [house]: { translation: moved(house, [0, bob, 0]), rotation: quat.euler(pitch, slew, 0) },
+      [cowl]: { translation: moved(cowl, [0, bob, 0]), rotation: quat.euler(pitch, slew, 0) },
       [boomLower]: { rotation: turned(boomLower, [1, 0, 0], aLow) },
       [boomUpper]: { rotation: turned(boomUpper, [1, 0, 0], aUp) },
     };
-    setHook(pose, aLow + aUp, 1.0, sway);
+    setHook(pose, aLow + aUp + pitch, 1.0, sway);
     return solveRearCable(pose);
   };
 

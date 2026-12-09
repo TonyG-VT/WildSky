@@ -10,12 +10,12 @@
   "up": "+Y",
   "left": "+X",
   "units": "m",
-  "height_m": 0.6145,
-  "block_edge_m": 0.202,
+  "height_m": 0.5944,
+  "block_edge_m": 0.2,
   "size_working_m": {
-    "width": 0.2982,
-    "height": 0.6145,
-    "depth": 0.4282
+    "width": 0.316,
+    "height": 0.5944,
+    "depth": 0.4598
   },
   "meshes": {
     "body": "grabber-body",
@@ -32,55 +32,55 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.207912,
+        0.225262,
         0.0,
-        0.978148
+        0.974298
       ],
       "up": [
-        -0.0,
-        1.0,
-        -0.0
+        -0.001655,
+        0.999999,
+        0.000383
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.978148,
-        0.0,
-        -0.207912
+        0.974297,
+        0.001699,
+        -0.225262
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 50.0,
+      "lower_shut_deg": -40.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0222
     },
     "R": {
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.207912,
+        -0.225262,
         0.0,
-        0.978148
+        0.974298
       ],
       "up": [
-        0.0,
-        1.0,
-        -0.0
+        0.001655,
+        0.999999,
+        0.000383
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.978148,
-        0.0,
-        0.207912
+        0.974297,
+        -0.001699,
+        0.225262
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 50.0,
+      "lower_shut_deg": -40.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0222
     }
   },
   "clips": {
@@ -91,7 +91,7 @@
     "drive": {
       "length": 1.0,
       "loop": true,
-      "ground_speed_mps": 0.377
+      "ground_speed_mps": 0.4775
     },
     "turn.left": {
       "length": 1.2,
@@ -104,7 +104,7 @@
     "follow": {
       "length": 0.6,
       "loop": true,
-      "ground_speed_mps": 0.6283
+      "ground_speed_mps": 0.7959
     },
     "hold": {
       "length": 1.0,
@@ -135,7 +135,7 @@
     "lap": {
       "length": 0.4,
       "loop": true,
-      "ground_speed_mps": 0.9425
+      "ground_speed_mps": 1.1938
     },
     "happy": {
       "length": 1.8,
@@ -245,58 +245,58 @@
       "eye-mount.L": {
         "translation": [
           0.05,
-          -0.148,
-          0.0365
+          -0.13,
+          0.046
         ],
         "rotation": [
-          0.0,
-          -0.1045285,
-          -0.0,
-          0.9945219
+          -9.63e-05,
+          -0.1133619,
+          -0.0008438,
+          0.9935534
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
-          -0.148,
-          0.0365
+          -0.13,
+          0.046
         ],
         "rotation": [
-          0.0,
-          0.1045285,
-          0.0,
-          0.9945219
+          -9.63e-05,
+          0.1133619,
+          0.0008438,
+          0.9935534
         ]
       },
       "clasp.L": {
         "translation": [
           0.098,
-          -0.148,
-          -0.056
+          -0.13,
+          -0.05
         ],
         "rotation": [
           0.0,
           0.0,
-          0.0,
+          -0.0,
           1.0
         ]
       },
       "clasp.R": {
         "translation": [
           -0.098,
-          -0.148,
-          -0.056
+          -0.13,
+          -0.05
         ],
         "rotation": [
           0.0,
           0.0,
-          -0.0,
+          0.0,
           1.0
         ]
       }
     },
     "block_box_m": {
-      "note": "the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front",
+      "note": "the folded 20 cm block to its brass corner caps and flush clasps, with big curious 3D eyes proud in front",
       "min": [
         -0.1,
         0.0,
@@ -305,7 +305,7 @@
       "max": [
         0.1,
         0.2,
-        0.114
+        0.119
       ]
     },
     "sockets": {
@@ -325,21 +325,21 @@
     "front": [
       {
         "joint": "wheel.fl",
-        "radius_m": 0.06
+        "radius_m": 0.076
       },
       {
         "joint": "wheel.fr",
-        "radius_m": 0.06
+        "radius_m": 0.076
       }
     ],
     "rear": [
       {
         "joint": "wheel.bl",
-        "radius_m": 0.06
+        "radius_m": 0.076
       },
       {
         "joint": "wheel.br",
-        "radius_m": 0.06
+        "radius_m": 0.076
       }
     ]
   }

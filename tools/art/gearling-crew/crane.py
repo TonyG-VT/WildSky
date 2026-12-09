@@ -60,41 +60,41 @@ from crew_kit import MIRROR_X, R, T  # noqa: E402
 import propkit as K  # noqa: E402
 
 SLUG, GID = 'crane', 'gearling.10'
-PAINT = (0.89, 0.86, 0.78)      # warm cream-white, sampled from Look C C-pair-5-1.jpg
-IRIS = (0.14, 0.50, 0.38)       # emerald-teal, as drawn in C-pair-5-1.jpg
+PAINT = (0.86, 0.82, 0.73)      # warm weathered antique cream-white, matched to Look C C-pair-5-1.jpg
+IRIS = (0.16, 0.60, 0.44)       # bright jewel emerald-teal, as drawn in C-pair-5-1.jpg
 
 # Wheel & lower carriage dimensions (metres, Blender axes: front -Y, left +X, up +Z)
-R_WHEEL = 0.056
-W_WHEEL = 0.024
-WHEEL_X = 0.130
-FRONT_Y = -0.118
-REAR_Y = 0.118
+R_WHEEL = 0.072
+W_WHEEL = 0.026
+WHEEL_X = 0.140
+FRONT_Y = -0.128
+REAR_Y = 0.130
 
-CARRIAGE_Z0 = 0.074
-CARRIAGE_Z1 = 0.116
-DECK_Z0 = 0.146
-DECK_Z1 = 0.160
+CARRIAGE_Z0 = 0.084
+CARRIAGE_Z1 = 0.126
+DECK_Z0 = 0.154
+DECK_Z1 = 0.168
 
 # Deploying side outrigger stabilizer kinematics (left +X; right mirrored at -X)
-OUT_PIVOT = (0.084, 0.010, 0.104)
-OUT_FOOT = (0.152, 0.010, 0.012)   # brass foot pad bottom touches z = 0.000 cleanly!
+OUT_PIVOT = (0.088, 0.010, 0.114)
+OUT_FOOT = (0.158, 0.010, 0.012)   # brass foot pad bottom touches z = 0.000 cleanly!
 
-# Cowl work shape: rounded cream-white loaf sitting over the central circular turntable
-COWL_C = (0.0, -0.028, 0.244)
-COWL_H = (0.114, 0.112, 0.082)     # bottom ~0.162 m, top ~0.326 + 0.008 dome = 0.334 m
-EYE_YAW = 12.0
+# Cowl work shape: sleek low rounded cream-white dome over the central circular turntable (Look C)
+COWL_C = (0.0, -0.024, 0.236)
+COWL_H = (0.114, 0.124, 0.068)     # low rounded dome: bottom ~0.168 m, top ~0.304 + 0.017 dome = 0.321 m
+EYE_YAW = 10.0
 
-# Rear winch & 2-stage lattice crane boom kinematics (Y, Z)
-WINCH_YZ = (0.184, 0.222)
-WINCH_TOP = (0.184, 0.252)         # rope leaves top of drum cleanly
-B0 = (0.114, 0.194)                # lower boom foot hinge behind cowl
-B1 = (0.030, 0.484)                # boom elbow hinge (soaring stately lattice stance)
-ELBOW_GUIDE = (0.036, 0.518)       # top tangent of elbow guide pulley
-B2 = (-0.278, 0.574)               # tip pulley center (top ~0.610 m, clear ahead of face)
-TIP_R = 0.034
+# Rear winch & 2-stage cream-white lattice crane boom kinematics (Y, Z, matched to Look C)
+WINCH_YZ = (0.194, 0.232)
+WINCH_TOP = (0.194, 0.266)         # rope leaves top of drum cleanly
+B0 = (0.118, 0.204)                # lower boom foot hinge behind cowl
+B1 = (0.036, 0.456)                # boom elbow hinge
+ELBOW_GUIDE = (0.044, 0.492)       # top tangent of elbow guide pulley
+B2 = (-0.258, 0.540)               # tip pulley center (top ~0.580 m, clear ahead of face)
+TIP_R = 0.040
 DROP_TOP_Z = B2[1]                 # vertical drop starts cleanly inside tip pulley groove
-DROP_BOT_Z = 0.386                 # brass hook block clevis pin (hook bottom ~0.296 m)
-DROP_LEN = DROP_TOP_Z - DROP_BOT_Z  # 0.188 m default hanging drop cable length
+DROP_BOT_Z = 0.354                 # brass hook block clevis pin (hook bottom ~0.264 m)
+DROP_LEN = DROP_TOP_Z - DROP_BOT_Z  # 0.186 m default hanging drop cable length
 
 DRIVE_SPEED = round(2.0 * math.pi * R_WHEEL / 1.0, 4)
 FOLLOW_SPEED = round(2.0 * math.pi * R_WHEEL / 0.6, 4)
@@ -146,13 +146,13 @@ CHECK_POSES = (
 )
 
 
-def make_lattice_boom(crew, name, p0_yz, p1_yz, hx0, hw0, hx1, hw1, bays, chord_w=0.0064, brace_w=0.0042):
+def make_lattice_boom(crew, name, p0_yz, p1_yz, hx0, hw0, hx1, hw1, bays, chord_w=0.0086, brace_w=0.0058):
     """Open cream-white 3D steel Warren truss lattice boom from p0_yz to p1_yz in Y-Z plane.
-    Builds 4 tapered corner chords, end gusset plates with brass pivot bosses, and zig-zag cross
-    bracing on all 4 faces (matches the delicate painted crane truss in C-pair-5-1.jpg).
+    Uses 'paint_truss' so the cream-white chords & diagonal braces keep their warm painted finish
+    with subtle edge scuffs instead of stripping 100% to bare steel under Cycles' 3.5 mm edge mask!
     """
     seg = crew.seg
-    paint = crew.mat('paint')
+    paint = crew.mat('paint_truss')
     brass = crew.mat('brass')
     steel = crew.mat('steel')
 
@@ -389,21 +389,22 @@ def build(lite=False, tex=None):
                extras={'what': 'cream-white painted cover carrying eyes, lids, clasps & sockets; slews with house, rests at block end'})
 
     # ------------------------------------------------------------------ cowl shell (shared 20 cm block skin)
-    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.044, r_top=0.044, r_bottom=0.012, dome=0.008,
-                   spread=0.14, z_shift=-0.002)
+    MP.configure_look_c_eye_spec()
+    warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.048, r_top=0.048, r_bottom=0.008, dome=0.017,
+                       spread=0.26, z_shift=-0.004, z_expand=0.40)
     turn = {
         'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
         'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z'),
     }
     skin = CP.Skin(crew, warp, turn=turn, cap_hide=(COWL_C, 0.2)).build()
-    eyes = CP.add_eyes(crew, skin, 'cowl')
+    eyes = MP.add_look_c_eyes(crew, skin, 'cowl')
     clasp = CP.add_clasps(crew, skin, 'cowl')
-    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.044, z0=DECK_Z1 - 0.002, z1=DECK_Z1 + 0.018, name='skirt')
+    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.048, z0=DECK_Z1 - 0.002, z1=DECK_Z1 + 0.016, name='skirt')
 
     # ------------------------------------------------------------------ four spoked wheels
     wheel_tpl = MP.make_wheel(crew, 'wheel', R_WHEEL, W_WHEEL, spokes=5, studded=False,
-                              tyre_thick=0.0082, hub_r=0.014, rim_thick=0.0052)
-    crew.template('wheel', wheel_tpl, importance=1.6, smooth_angle=35.0)
+                              tyre_thick=0.0110, hub_r=0.0160, rim_thick=0.0058)
+    crew.template('wheel', wheel_tpl, importance=2.0, smooth_angle=35.0)
     crew.place('wheel', 'wheel.fl', T(WHEEL_X, FRONT_Y, R_WHEEL), name='wheel-fl')
     crew.place('wheel', 'wheel.fr', T(-WHEEL_X, FRONT_Y, R_WHEEL) @ MIRROR_X, name='wheel-fr')
     crew.place('wheel', 'wheel.bl', T(WHEEL_X, REAR_Y, R_WHEEL), name='wheel-bl')
@@ -454,18 +455,22 @@ def build(lite=False, tex=None):
                                      segs=seg(14, 8), mat=steel, edge=0.001),
                              T(0.0, REAR_Y, R_WHEEL) @ R('Y', 90.0)))
 
-    # Front axle worm coil/ribbed drive shaft + rear clockwork drum & chain loop (iconic Look C undercarriage!)
-    ch_parts.append(MP.coil_spring('worm-coil', (-0.052, FRONT_Y, R_WHEEL), (0.002, FRONT_Y, R_WHEEL),
-                                   0.0115, 0.0026, 7.0 if not lite else 4.5, brass,
-                                   per_turn=seg(12, 8), wire_segs=seg(6, 4)))
-    ch_parts.append(MP.make_spring_drum(crew, 'drum-mid', (0.0, 0.012, 0.072), radius=0.028, half_x=0.036))
-    ch_parts.append(MP.make_chain_loop(crew, 'chain-r', 0.056, (0.012, 0.072), 0.022, (REAR_Y, R_WHEEL), 0.018,
-                                       width=0.0065))
-    ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sp-r', 14, 0.015, 0.020, 0.008, mat='brass'),
-                             T(0.056, REAR_Y, R_WHEEL)))
+    # Rear clockwork drum & bilateral chain loops (front worm coil placed on swatch part below for clean atlas)
+    ch_parts.append(MP.make_spring_drum(crew, 'drum-mid', (0.0, 0.012, 0.082), radius=0.030, half_x=0.040))
+    for sx_c, tag in ((0.062, 'l'), (-0.062, 'r')):
+        ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sp-' + tag, 14, 0.016, 0.021, 0.008, mat='brass'),
+                                 T(sx_c, REAR_Y, R_WHEEL)))
 
-    crew.template('chassis', CK.join(ch_parts, 'chassis'), importance=1.9, smooth_angle=34.0)
+    crew.template('chassis', CK.join(ch_parts, 'chassis'), importance=2.2, smooth_angle=34.0)
     crew.place('chassis', 'chassis', Matrix.Identity(4), name='chassis')
+    worm_ob = CK.join([
+        MP.coil_spring('worm-coil', (-0.052, FRONT_Y, R_WHEEL), (0.004, FRONT_Y, R_WHEEL),
+                       0.0125, 0.0028, 7.0 if not lite else 4.5, brass,
+                       per_turn=seg(12, 8), wire_segs=seg(6, 4)),
+        MP.make_chain_loop(crew, 'chain-l', 0.062, (0.012, 0.082), 0.023, (REAR_Y, R_WHEEL), 0.020, width=0.0068),
+        MP.make_chain_loop(crew, 'chain-r', -0.062, (0.012, 0.082), 0.023, (REAR_Y, R_WHEEL), 0.020, width=0.0068),
+    ], 'chassis-worm')
+    crew.part('chassis-worm', worm_ob, 'chassis', uv='swatch', smooth_angle=35.0)
 
     # Large exposed front differential brass spur gear on 'gear' joint (turns smoothly with wheels!)
     diff_g = CK.join([
@@ -566,33 +571,33 @@ def build(lite=False, tex=None):
     crew.place('cable-rear', 'cable.rear', Matrix.Identity(4), name='cable-rear')
 
     # ------------------------------------------------------------------ 2-stage cream-white lattice crane boom
-    # 1. boom.lower: B0 -> B1 + elbow brass pulley bracket & guide pulley at (0.038, 0.468)
+    # 1. boom.lower: B0 -> B1 + elbow brass pulley bracket & guide pulley
     bl_parts = [
-        make_lattice_boom(crew, 'boom-lower', B0, B1, hx0=0.025, hw0=0.022, hx1=0.018, hw1=0.017, bays=6),
+        make_lattice_boom(crew, 'boom-lower', B0, B1, hx0=0.027, hw0=0.025, hx1=0.020, hw1=0.020, bays=5),
     ]
     # Raised cast-brass elbow guide pulley bracket sitting cleanly atop the elbow joint B1
-    ep_center = (0.036, 0.504)
-    ep_brk = MP.outline_along([B1, ep_center], [0.013, 0.010], cap_segs=seg(6, 4))
-    for sx in (-0.014, 0.014):
+    ep_center = (0.044, 0.478)
+    ep_brk = MP.outline_along([B1, ep_center], [0.014, 0.011], cap_segs=seg(6, 4))
+    for sx in (-0.015, 0.015):
         bl_parts.append(CK.extrude('epb', ep_brk, sx - 0.003, sx + 0.003, mat=brass, axis='X'))
-    bl_parts.append(CK.xform(make_pulley_sheave(crew, 'ep-sh', 0.015, 0.008, mat='brass', spokes=4),
+    bl_parts.append(CK.xform(make_pulley_sheave(crew, 'ep-sh', 0.016, 0.008, mat='brass', spokes=4),
                              T(0.0, ep_center[0], ep_center[1])))
     crew.template('boom-lower', CK.join(bl_parts, 'boom-lower'), importance=2.2, smooth_angle=30.0)
     crew.place('boom-lower', 'boom.lower', Matrix.Identity(4), name='boom-lower')
 
     # 2. boom.upper: B1 -> B2 + top hoist rope segment running cleanly from elbow pulley to tip pulley top!
     bu_parts = [
-        make_lattice_boom(crew, 'boom-upper', B1, B2, hx0=0.017, hw0=0.016, hx1=0.013, hw1=0.013, bays=7),
+        make_lattice_boom(crew, 'boom-upper', B1, B2, hx0=0.019, hw0=0.019, hx1=0.014, hw1=0.014, bays=6),
         # Upper taut hoist rope right above the jib from elbow pulley top to tip pulley top tangent
         MP.strut('cable-top', MP.P3(ELBOW_GUIDE), (0.0, B2[0], B2[1] + TIP_R * 0.84), 0.0028, rope, segs=seg(10, 6)),
         # Brass cheek collars flanking the large tip pulley sheave
-        MP.pin_x(crew, 'tip-ax', B2, 0.0075, 0.024, mat='steel', segs=12),
+        MP.pin_x(crew, 'tip-ax', B2, 0.0080, 0.025, mat='steel', segs=12),
     ]
     crew.template('boom-upper', CK.join(bu_parts, 'boom-upper'), importance=2.2, smooth_angle=30.0)
     crew.place('boom-upper', 'boom.upper', Matrix.Identity(4), name='boom-upper')
 
     # Large grooved brass tip pulley sheave ('pulley.tip' joint at B2)
-    tip_sh = make_pulley_sheave(crew, 'pulley-tip', TIP_R, 0.0115, mat='brass', spokes=5)
+    tip_sh = make_pulley_sheave(crew, 'pulley-tip', TIP_R, 0.0125, mat='brass', spokes=5)
     crew.template('pulley-tip', tip_sh, importance=1.6, smooth_angle=35.0)
     crew.place('pulley-tip', 'pulley.tip', T(0.0, B2[0], B2[1]), name='pulley-tip')
 
@@ -621,7 +626,7 @@ def build(lite=False, tex=None):
     crew.marker('hook-spot', 'hook.block', (0.0, B2[0] - 0.004, DROP_BOT_Z - 0.078),
                 'inside saddle of the forged bare-steel crane J-hook', out=(0.0, 0.0, -1.0))
 
-    crew.collision((-0.175, -0.315, 0.0), (0.175, 0.235, 0.620))
+    crew.collision((-0.182, -0.305, 0.0), (0.182, 0.245, 0.595))
     mounts = CP.fold_mounts(crew, skin, 'cowl')
     crew.data.update({
         'note': ('Look C body 10, the four-wheeled crane (lifts), cream white. Built on crew_parts.py with '
@@ -636,11 +641,7 @@ def build(lite=False, tex=None):
         },
         'fold': {
             'mounts': mounts,
-            'block_box_m': {
-                'note': 'the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front',
-                'min': [-0.1, 0.0, -0.1],
-                'max': [0.1, 0.2, 0.114],
-            },
+            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

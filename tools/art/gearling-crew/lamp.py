@@ -50,34 +50,34 @@ from crew_kit import MIRROR_X, R, T  # noqa: E402
 import propkit as K  # noqa: E402
 
 SLUG, GID = 'lamp', 'gearling.04'
-PAINT = (0.81, 0.62, 0.22)      # mustard yellow, sampled from Look C C-pair-2-2.jpg
-IRIS = (0.58, 0.30, 0.10)       # warm amber-brown, as drawn in C-pair-2-2.jpg
+PAINT = (0.79, 0.61, 0.21)      # antique ochre-mustard yellow, matched to Look C C-pair-2-2.jpg
+IRIS = (0.64, 0.35, 0.10)       # bright luminous honey-amber, as drawn in C-pair-2-2.jpg
 
 # Wheel & chassis dimensions (metres, Blender axes: front -Y, left +X, up +Z)
-R_FRONT = 0.070
-W_FRONT = 0.024
-FRONT_Y = -0.186
+R_FRONT = 0.080
+W_FRONT = 0.025
+FRONT_Y = -0.196
 
-R_REAR = 0.076
-W_REAR = 0.030
-REAR_X = 0.130
-REAR_Y = 0.134
+R_REAR = 0.086
+W_REAR = 0.032
+REAR_X = 0.134
+REAR_Y = 0.152
 
-FORK_HEAD = (0.0, -0.130, 0.150)
+FORK_HEAD = (0.0, -0.142, 0.148)
 
-# Cowl work shape: sleek, low rounded mustard loaf over the trike deck (matches C-pair-2-2.jpg)
-COWL_C = (0.0, -0.022, 0.246)
-COWL_H = (0.118, 0.128, 0.082)   # bottom ~0.164 m, top ~0.328 + 0.008 dome = 0.336 m
-EYE_YAW = 12.0
+# Cowl work shape: low, sleek, generously domed mustard tortoise-shell over the trike deck (Look C)
+COWL_C = (0.0, -0.026, 0.224)
+COWL_H = (0.116, 0.138, 0.068)   # low rounded dome: bottom ~0.156 m, top ~0.292 + 0.017 dome = 0.309 m
+EYE_YAW = 10.0
 
-# Rear mast & searchlight drum
-MAST_Y = 0.148
-MAST_BASE_Z = 0.160
-MAST_YAW_Z = 0.178
-MAST_FOLD_Z = 0.192
-LAMP_Z = 0.468
-DRUM_R = 0.064
-LENS_R = 0.053
+# Rear mast & searchlight drum (bold, chunky Look C proportions)
+MAST_Y = 0.166
+MAST_BASE_Z = 0.158
+MAST_YAW_Z = 0.176
+MAST_FOLD_Z = 0.190
+LAMP_Z = 0.456
+DRUM_R = 0.068
+LENS_R = 0.057
 
 # Ground speed calculation: drive loop = 1.0 s -> rear wheel 1 full turn = 2*pi*R_REAR = 0.46496 m/s
 DRIVE_SPEED = round(2.0 * math.pi * R_REAR / 1.0, 4)
@@ -143,9 +143,9 @@ def make_fresnel_lens(crew, name, radius=LENS_R):
             th = 2.0 * math.pi * ia / na
             x = rr * math.cos(th)
             z = rr * math.sin(th)
-            # Convex spherical bulge + vertical Fresnel glass ribs
-            bulge = 0.0115 * math.sqrt(max(0.0, 1.0 - 0.85 * u * u))
-            rib = 0.0011 * math.cos(x * 2.0 * math.pi / 0.0052) * (1.0 - 0.35 * u * u)
+            # Convex spherical bulge + crisp physical vertical Fresnel glass ribs (matching Look C)
+            bulge = 0.0130 * math.sqrt(max(0.0, 1.0 - 0.85 * u * u))
+            rib = 0.0013 * math.cos(x * 2.0 * math.pi / 0.0064) * (1.0 - 0.35 * u * u)
             y = -(bulge + rib)
             ring.append(len(verts))
             verts.append((x, y, z))
@@ -218,82 +218,86 @@ def build(lite=False, tex=None):
     crew.joint('cowl', 'body', COWL_C, extras={'what': 'painted cover (shell) and shared fittings'})
 
     # ------------------------------------------------------------------ the cover: shared 20 cm block skin warped
-    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.044, r_top=0.044, r_bottom=0.012, dome=0.008,
-                   spread=0.14, z_shift=-0.002)
+    MP.configure_look_c_eye_spec()
+    warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.048, r_top=0.048, r_bottom=0.008, dome=0.017,
+                       spread=0.26, z_shift=-0.004, z_expand=0.40)
     turn = {
         'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
         'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z'),
     }
-    skin = CP.Skin(crew, warp, turn=turn, cap_hide=((0.0, -0.02, 0.24), 0.2)).build()
-    eyes = CP.add_eyes(crew, skin, 'cowl')
+    skin = CP.Skin(crew, warp, turn=turn, cap_hide=((0.0, -0.02, 0.22), 0.2)).build()
+    eyes = MP.add_look_c_eyes(crew, skin, 'cowl')
     clasp = CP.add_clasps(crew, skin, 'cowl')
-    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.044, z0=0.158, z1=0.176)
+    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.048, z0=0.152, z1=0.172)
 
     # ------------------------------------------------------------------ chassis deck & open clockwork internals
     ch_parts = [
-        # Slim bevelled brass deck platform under cowl + rear mast platform
-        CK.rbox('deck-main', (-0.112, -0.142, 0.146), (0.112, 0.102, 0.160), r=0.005, segs=seg(2, 1), mat=brass),
-        CK.rbox('deck-rear', (-0.084, 0.072, 0.146), (0.084, 0.186, 0.162), r=0.005, segs=seg(2, 1), mat=brass),
+        # Slim bevelled brass deck platform under cowl + rear mast platform (matching Look C's flat plate)
+        CK.rbox('deck-main', (-0.114, -0.154, 0.144), (0.114, 0.112, 0.156), r=0.004, segs=seg(2, 1), mat=brass),
+        CK.rbox('deck-rear', (-0.090, 0.084, 0.144), (0.090, 0.204, 0.158), r=0.005, segs=seg(2, 1), mat=brass),
         # Stepped front headstock collar receiving the steering fork
         CK.xform(CK.lathe('headstock', [
-            (0.0, -0.014), (0.021, -0.014), (0.023, -0.010), (0.023, 0.010), (0.019, 0.015), (0.0, 0.015)
+            (0.0, -0.014), (0.020, -0.014), (0.022, -0.009), (0.022, 0.009), (0.018, 0.014), (0.0, 0.014)
         ], segs=seg(20, 10), mat=brass), T(FORK_HEAD)),
-        # Open slim brass upper frame rails (leaving the spring drum, gears and chain clearly visible!)
-        CK.rbox('rail-l', (0.048, -0.118, 0.128), (0.060, 0.142, 0.148), r=0.0025, segs=1, mat=brass),
-        CK.rbox('rail-r', (-0.060, -0.118, 0.128), (-0.048, 0.142, 0.148), r=0.0025, segs=1, mat=brass),
-        # Slim open lower brass truss bars linking headstock -> spring drum -> rear axle
-        MP.box_strut('lbar-fl', (0.050, -0.112, 0.132), (0.050, -0.022, 0.100), 0.009, 0.010, brass),
-        MP.box_strut('lbar-fr', (-0.050, -0.112, 0.132), (-0.050, -0.022, 0.100), 0.009, 0.010, brass),
-        MP.box_strut('lbar-bl', (0.054, -0.022, 0.100), (0.064, REAR_Y, R_REAR + 0.006), 0.009, 0.010, brass),
-        MP.box_strut('lbar-br', (-0.054, -0.022, 0.100), (-0.064, REAR_Y, R_REAR + 0.006), 0.009, 0.010, brass),
+        # Open slim brass upper frame rails (leaving the spring drum, swingarm, gears and chain clearly visible!)
+        CK.rbox('rail-l', (0.048, -0.128, 0.128), (0.060, 0.156, 0.146), r=0.0025, segs=1, mat=brass),
+        CK.rbox('rail-r', (-0.060, -0.128, 0.128), (-0.048, 0.156, 0.146), r=0.0025, segs=1, mat=brass),
+        # Sculpted Look C horizontal side swingarm beams with round pivot bosses (both flanks, clearly visible!)
+        MP.box_strut('swing-l', (0.088, 0.004, 0.104), (0.088, REAR_Y, R_REAR), 0.011, 0.022, brass),
+        MP.box_strut('swing-r', (-0.088, 0.004, 0.104), (-0.088, REAR_Y, R_REAR), 0.011, 0.022, brass),
+        MP.pin_x(crew, 'swboss-fl', (0.004, 0.104), 0.016, 0.010, 'brass', segs=18, x=0.088),
+        MP.pin_x(crew, 'swboss-fr', (0.004, 0.104), 0.016, 0.010, 'brass', segs=18, x=-0.088),
+        MP.pin_x(crew, 'swboss-bl', (REAR_Y, R_REAR), 0.018, 0.012, 'brass', segs=18, x=0.088),
+        MP.pin_x(crew, 'swboss-br', (REAR_Y, R_REAR), 0.018, 0.012, 'brass', segs=18, x=-0.088),
+        MP.pin_x(crew, 'swpin-fl', (0.004, 0.104), 0.008, 0.014, 'steel', segs=12, x=0.088),
+        MP.pin_x(crew, 'swpin-fr', (0.004, 0.104), 0.008, 0.014, 'steel', segs=12, x=-0.088),
         # Compact dark central gearbox spine tucked high under the deck (does not hide drum)
-        CK.rbox('core-box', (-0.028, -0.060, 0.114), (0.028, 0.078, 0.147), r=0.003, segs=1, mat=gun),
-        # Rear axle tube + brass pillow blocks connecting cleanly into rear wheels
-        CK.xform(CK.disc('rear-axle', 0.009, -REAR_X + 0.006, REAR_X - 0.006, segs=seg(16, 8), mat=steel),
+        CK.rbox('core-box', (-0.026, -0.068, 0.116), (0.026, 0.078, 0.145), r=0.003, segs=1, mat=gun),
+        # Rear axle tube + brass sleeve connecting cleanly into rear wheels
+        CK.xform(CK.disc('rear-axle', 0.0095, -REAR_X + 0.006, REAR_X - 0.006, segs=seg(16, 8), mat=steel),
                  T(0.0, REAR_Y, R_REAR) @ R('Y', 90.0)),
-        CK.xform(CK.ring('axle-sleeve', 0.009, 0.0145, -0.090, 0.090, segs=seg(16, 8), mat=brass, edge=0.001),
+        CK.xform(CK.ring('axle-sleeve', 0.0095, 0.015, -0.094, 0.094, segs=seg(16, 8), mat=brass, edge=0.001),
                  T(0.0, REAR_Y, R_REAR) @ R('Y', 90.0)),
         # Rear strut brackets linking axle blocks up to the rear deck
-        MP.box_strut('strut-bl', (0.066, REAR_Y, R_REAR + 0.010), (0.066, REAR_Y - 0.014, 0.148), 0.014, 0.011, brass),
-        MP.box_strut('strut-br', (-0.066, REAR_Y, R_REAR + 0.010), (-0.066, REAR_Y - 0.014, 0.148), 0.014, 0.011, brass),
-        # Prominent brass mainspring drum slung openly under belly (signature Look C feature!)
-        MP.make_spring_drum(crew, 'spring-drum', (0.0, -0.022, 0.100), radius=0.042, half_x=0.040),
-        # Exposed brass drive & rear chain sprockets on right flank (-X, seen in hero 3/4 view!)
-        CK.xform(MP.make_spur_gear(crew, 'drum-sprocket', 16, 0.018, 0.022, 0.008, mat='brass', hub_r=0.009),
-                 T(-0.056, -0.022, 0.100)),
-        CK.xform(MP.make_spur_gear(crew, 'rear-sprocket', 16, 0.018, 0.022, 0.008, mat='brass', hub_r=0.010),
-                 T(-0.056, REAR_Y, R_REAR)),
-        # Exposed roller chain drive looping cleanly in open air between spring drum and rear axle!
-        MP.make_chain_loop(crew, 'chain-r', -0.056, (-0.022, 0.100), 0.022, (REAR_Y, R_REAR), 0.022),
-        # Exposed brass meshing gears on both sides of the spring drum
-        CK.xform(MP.make_spur_gear(crew, 'front-gear', 16, 0.017, 0.021, 0.009, mat='brass', hub_r=0.008, spokes=5),
-                 T(-0.042, -0.080, 0.114)),
-        CK.xform(MP.make_spur_gear(crew, 'mid-gear-l', 14, 0.016, 0.020, 0.009, mat='brass', hub_r=0.007, spokes=4),
-                 T(0.052, 0.044, 0.092)),
-        # Twin coil suspension springs under rear deck
-        MP.coil_spring('susp-l', (0.072, 0.095, 0.092), (0.072, 0.095, 0.146), 0.009, 0.0020, 5.5, steel,
-                       per_turn=seg(12, 7)),
-        MP.coil_spring('susp-r', (-0.072, 0.095, 0.092), (-0.072, 0.095, 0.146), 0.009, 0.0020, 5.5, steel,
-                       per_turn=seg(12, 7)),
-        MP.strut('damper-l', (0.072, 0.095, 0.086), (0.072, 0.095, 0.146), 0.0036, brass, segs=seg(10, 6)),
-        MP.strut('damper-r', (-0.072, 0.095, 0.086), (-0.072, 0.095, 0.146), 0.0036, brass, segs=seg(10, 6)),
-        # Rear axle pillow blocks
-        CK.rbox('pillow-l', (0.054, REAR_Y - 0.016, R_REAR - 0.016), (0.084, REAR_Y + 0.016, R_REAR + 0.020),
-                r=0.003, segs=1, mat=brass),
-        CK.rbox('pillow-r', (-0.084, REAR_Y - 0.016, R_REAR - 0.016), (-0.054, REAR_Y + 0.016, R_REAR + 0.020),
-                r=0.003, segs=1, mat=brass),
+        MP.box_strut('strut-bl', (0.070, REAR_Y, R_REAR + 0.012), (0.070, REAR_Y - 0.012, 0.146), 0.013, 0.011, brass),
+        MP.box_strut('strut-br', (-0.070, REAR_Y, R_REAR + 0.012), (-0.070, REAR_Y - 0.012, 0.146), 0.013, 0.011, brass),
+        # Prominent fluted brass mainspring drum & meshing gearbox slung openly under belly (signature Look C!)
+        MP.make_spring_drum(crew, 'spring-drum', (0.0, -0.024, 0.106), radius=0.044, half_x=0.046),
+        CK.xform(MP.make_spur_gear(crew, 'belly-gear-f', 18, 0.026, 0.031, 0.016, mat='brass', hub_r=0.012, spokes=5),
+                 T(0.0, -0.088, 0.116)),
+        # Exposed brass drive & rear chain sprockets on BOTH flanks (chains placed on swatch part below for crisp atlas!)
+        CK.xform(MP.make_spur_gear(crew, 'drum-sprocket-r', 16, 0.020, 0.025, 0.008, mat='brass', hub_r=0.010),
+                 T(-0.076, 0.004, 0.104)),
+        CK.xform(MP.make_spur_gear(crew, 'rear-sprocket-r', 18, 0.025, 0.031, 0.008, mat='brass', hub_r=0.011, spokes=5),
+                 T(-0.076, REAR_Y, R_REAR)),
+        CK.xform(MP.make_spur_gear(crew, 'drum-sprocket-l', 16, 0.020, 0.025, 0.008, mat='brass', hub_r=0.010),
+                 T(0.076, 0.004, 0.104)),
+        CK.xform(MP.make_spur_gear(crew, 'rear-sprocket-l', 18, 0.025, 0.031, 0.008, mat='brass', hub_r=0.011, spokes=5),
+                 T(0.076, REAR_Y, R_REAR)),
+        # Twin coil suspension springs under rear deck (placed as own swatch part below so tiny coils never steal atlas texels)
+        MP.strut('damper-l', (0.072, 0.106, 0.094), (0.072, 0.106, 0.145), 0.0036, brass, segs=seg(10, 6)),
+        MP.strut('damper-r', (-0.072, 0.106, 0.094), (-0.072, 0.106, 0.145), 0.0036, brass, segs=seg(10, 6)),
     ]
     # Deck edge rivets
     if not lite:
-        for y in np.linspace(-0.125, 0.085, 7):
+        for y in np.linspace(-0.138, 0.096, 7):
             for sx in (-1.0, 1.0):
                 rv = CK.dome('drv', 0.0022, 0.0012, segs=6, rings=1, mat=brass)
-                ch_parts.append(CK.xform(rv, T(sx * 0.1145, float(y), 0.151) @ R('Y', sx * 90.0)))
-    crew.part('chassis', CK.join(ch_parts, 'chassis'), 'chassis', smooth_angle=30.0)
+                ch_parts.append(CK.xform(rv, T(sx * 0.1155, float(y), 0.150) @ R('Y', sx * 90.0)))
+    crew.part('chassis', CK.join(ch_parts, 'chassis'), 'chassis', importance=2.2, smooth_angle=30.0)
+    coils = CK.join([
+        MP.coil_spring('susp-l', (0.072, 0.106, 0.098), (0.072, 0.106, 0.145), 0.009, 0.0020, 5.5, steel,
+                       per_turn=seg(12, 7)),
+        MP.coil_spring('susp-r', (-0.072, 0.106, 0.098), (-0.072, 0.106, 0.145), 0.009, 0.0020, 5.5, steel,
+                       per_turn=seg(12, 7)),
+        MP.make_chain_loop(crew, 'chain-r', -0.076, (0.004, 0.104), 0.025, (REAR_Y, R_REAR), 0.031),
+        MP.make_chain_loop(crew, 'chain-l', 0.076, (0.004, 0.104), 0.025, (REAR_Y, R_REAR), 0.031),
+    ], 'rear-coils')
+    crew.part('rear-coils', coils, 'chassis', uv='swatch', smooth_angle=35.0)
 
     # Rotating drive spur gear on its own joint
-    drv_gear = MP.make_spur_gear(crew, 'drive-gear', 18, 0.019, 0.0235, 0.010, mat='brass', hub_r=0.008, spokes=5)
-    CK.xform(drv_gear, T(0.0, 0.044, 0.088))
+    drv_gear = MP.make_spur_gear(crew, 'drive-gear', 18, 0.020, 0.025, 0.010, mat='brass', hub_r=0.009, spokes=5)
+    CK.xform(drv_gear, T(0.0, 0.044, 0.096))
     crew.part('drive-gear', drv_gear, 'gear', smooth_angle=30.0)
 
     # ------------------------------------------------------------------ front steering fork & three spoked wheels
@@ -301,26 +305,26 @@ def build(lite=False, tex=None):
     fork_parts = [
         # Steering crown & vertical neck spindle seated inside headstock
         CK.xform(CK.disc('stem', 0.012, -0.012, 0.018, segs=seg(16, 8), mat=steel, edge=0.001), T(fx, fy, fz)),
-        CK.rbox('crown', (-0.028, fy - 0.016, fz - 0.022), (0.028, fy + 0.012, fz - 0.006),
+        CK.rbox('crown', (-0.030, fy - 0.016, fz - 0.020), (0.030, fy + 0.012, fz - 0.005),
                 r=0.0035, segs=1, mat=brass),
-        # Twin angled brass fork legs gripping the front wheel axle on both sides
-        MP.box_strut('fleg-l', (0.021, fy - 0.004, fz - 0.015), (0.021, FRONT_Y, R_FRONT), 0.009, 0.013, brass),
-        MP.box_strut('fleg-r', (-0.021, fy - 0.004, fz - 0.015), (-0.021, FRONT_Y, R_FRONT), 0.009, 0.013, brass),
+        # Twin raked brass fork blades gripping the front wheel axle cleanly (Look C bicycle fork)
+        MP.box_strut('fleg-l', (0.022, fy - 0.004, fz - 0.014), (0.022, FRONT_Y, R_FRONT), 0.009, 0.014, brass),
+        MP.box_strut('fleg-r', (-0.022, fy - 0.004, fz - 0.014), (-0.022, FRONT_Y, R_FRONT), 0.009, 0.014, brass),
         # Front axle bosses & steel through-pin
-        MP.pin_x(crew, 'faxle-l', (FRONT_Y, R_FRONT), 0.011, 0.006, 'brass', segs=14, x=0.021),
-        MP.pin_x(crew, 'faxle-r', (FRONT_Y, R_FRONT), 0.011, 0.006, 'brass', segs=14, x=-0.021),
-        MP.pin_x(crew, 'faxle-pin', (FRONT_Y, R_FRONT), 0.0055, 0.029, 'steel', segs=12, x=0.0),
+        MP.pin_x(crew, 'faxle-l', (FRONT_Y, R_FRONT), 0.012, 0.006, 'brass', segs=14, x=0.022),
+        MP.pin_x(crew, 'faxle-r', (FRONT_Y, R_FRONT), 0.012, 0.006, 'brass', segs=14, x=-0.022),
+        MP.pin_x(crew, 'faxle-pin', (FRONT_Y, R_FRONT), 0.0058, 0.030, 'steel', segs=12, x=0.0),
     ]
     crew.part('front-fork', CK.join(fork_parts, 'front-fork'), 'fork', smooth_angle=30.0)
 
-    # Front wheel (5 spokes, smooth aged leather tyre)
-    wf = MP.make_wheel(crew, 'wheel-front', R_FRONT, W_FRONT, spokes=5, studded=False, tyre_thick=0.0095, hub_r=0.014)
-    crew.template('wheel-front', wf, importance=1.5, smooth_angle=35.0)
+    # Front wheel (5 spokes, thick aged dark brown leather tyre)
+    wf = MP.make_wheel(crew, 'wheel-front', R_FRONT, W_FRONT, spokes=5, studded=False, tyre_thick=0.011, hub_r=0.016)
+    crew.template('wheel-front', wf, importance=2.0, smooth_angle=35.0)
     crew.place('wheel-front', 'wheel.f', T(0.0, FRONT_Y, R_FRONT), name='wheel-f')
 
-    # Rear wheels (6 spokes, brass-studded dark leather tyres, mirrored left/right)
-    wr = MP.make_wheel(crew, 'wheel-rear', R_REAR, W_REAR, spokes=6, studded=True, tyre_thick=0.0105, hub_r=0.016)
-    crew.template('wheel-rear', wr, importance=1.5, smooth_angle=35.0)
+    # Rear wheels (5 spokes as drawn in Look C, bold brass-studded dark leather tyres, mirrored left/right)
+    wr = MP.make_wheel(crew, 'wheel-rear', R_REAR, W_REAR, spokes=5, studded=True, tyre_thick=0.012, hub_r=0.018)
+    crew.template('wheel-rear', wr, importance=2.0, smooth_angle=35.0)
     crew.place('wheel-rear', 'wheel.bl', T(REAR_X, REAR_Y, R_REAR), name='wheel-bl')
     crew.place('wheel-rear', 'wheel.br', MIRROR_X @ T(REAR_X, REAR_Y, R_REAR), name='wheel-br')
 
@@ -423,7 +427,7 @@ def build(lite=False, tex=None):
     ]
     for vy in (-0.010, -0.002, 0.006, 0.014):
         vent_parts.append(CK.rbox('slot', (-0.0235, vy - 0.0016, DRUM_R + 0.001), (0.0235, vy + 0.0016, DRUM_R + 0.009),
-                                  r=0.0004, segs=1, mat=dark))
+                                  r=0.0, segs=1, mat=dark))
     # Decorative brass rivets round the front bezel collar & rear dome ring
     riv_d = []
     if not lite:
@@ -460,7 +464,7 @@ def build(lite=False, tex=None):
     crew.marker('lamp-beam', 'lamp.pitch', (0.0, MAST_Y - 0.056, LAMP_Z),
                 'center of searchlight Fresnel lens, pointing along the beam', out=(0.0, -1.0, 0.0))
 
-    crew.collision((-0.150, -0.258, 0.0), (0.150, 0.220, 0.560))
+    crew.collision((-0.152, -0.278, 0.0), (0.152, 0.240, 0.548))
     mounts = CP.fold_mounts(crew, skin, 'cowl')
     crew.data.update({
         'note': ('Look C body 4, the three-wheeled lamp carrier (carries light), mustard yellow. Built on '
@@ -470,11 +474,7 @@ def build(lite=False, tex=None):
         'clasp': clasp,
         'fold': {
             'mounts': mounts,
-            'block_box_m': {
-                'note': 'the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front',
-                'min': [-0.1, 0.0, -0.1],
-                'max': [0.1, 0.2, 0.114],
-            },
+            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

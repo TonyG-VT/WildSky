@@ -2,15 +2,15 @@
  "slug": "crane",
  "id": "gearling.10",
  "lite": true,
- "tex": 1536,
+ "tex": 1024,
  "crew": {
   "slug": "crane",
   "id": "gearling.10",
   "lite": true,
   "joints": 33,
-  "templates": 25,
-  "instances": 36,
-  "triangles": 24957,
+  "templates": 26,
+  "instances": 37,
+  "triangles": 25486,
   "markers": [
    "carry-spot",
    "chirp",
@@ -20,36 +20,36 @@
   ]
  },
  "options": {
-  "normal": false,
+  "normal": true,
   "bake": true,
   "mask_samples": 16,
   "map_samples": 4,
-  "margin_px": 6,
+  "margin_px": 4,
   "trace": {},
-  "pictures": true,
+  "pictures": false,
   "look": true
  },
  "uv": {
-  "px_per_cm_lowest": 4.43,
+  "px_per_cm_lowest": 2.64,
   "px_per_cm_lowest_in": "outrigger-foot",
-  "px_per_cm_median": 5.63,
-  "px_per_cm_p05": 4.86,
+  "px_per_cm_median": 3.74,
+  "px_per_cm_p05": 2.89,
   "px_per_cm_yardstick": 12.3,
-  "stretch_worst_p99": 2.03,
+  "stretch_worst_p99": 2.19,
   "stretch_worst_in": "skin",
   "templates": {
    "skin": {
-    "px_per_cm_median": 6.48,
+    "px_per_cm_median": 4.02,
     "islands": 6,
     "importance": 2.0,
     "uv": "keep",
     "group": "shell",
     "copies": 1,
-    "stretch_p99": 2.03
+    "stretch_p99": 2.19
    },
    "socket-rings": {
-    "px_per_cm_median": 5.43,
-    "islands": 24,
+    "px_per_cm_median": 3.24,
+    "islands": 22,
     "importance": 1.5,
     "uv": "smart",
     "group": "shell",
@@ -57,7 +57,7 @@
     "stretch_p99": 1.05
    },
    "caps": {
-    "px_per_cm_median": 4.45,
+    "px_per_cm_median": 2.65,
     "islands": 336,
     "importance": 1.0,
     "uv": "smart",
@@ -66,43 +66,25 @@
     "stretch_p99": 1.05
    },
    "eye": {
-    "px_per_cm_median": 8.95,
+    "px_per_cm_median": 5.3,
     "islands": 6,
     "importance": 4.0,
     "uv": "smart",
     "group": "body",
     "copies": 2,
-    "stretch_p99": 1.11
+    "stretch_p99": 1.1
    },
    "eye-rim": {
-    "px_per_cm_median": 5.43,
-    "islands": 30,
-    "importance": 1.5,
+    "px_per_cm_median": 3.74,
+    "islands": 28,
+    "importance": 2.0,
     "uv": "smart",
     "group": "body",
     "copies": 2,
     "stretch_p99": 1.06
    },
-   "lid-upper": {
-    "px_per_cm_median": 5.43,
-    "islands": 11,
-    "importance": 1.5,
-    "uv": "smart",
-    "group": "body",
-    "copies": 2,
-    "stretch_p99": 1.12
-   },
-   "lid-lower": {
-    "px_per_cm_median": 4.45,
-    "islands": 11,
-    "importance": 1.0,
-    "uv": "smart",
-    "group": "body",
-    "copies": 2,
-    "stretch_p99": 1.11
-   },
    "clasp": {
-    "px_per_cm_median": 6.27,
+    "px_per_cm_median": 3.74,
     "islands": 121,
     "importance": 2.0,
     "uv": "smart",
@@ -111,7 +93,7 @@
     "stretch_p99": 1.02
    },
    "hook": {
-    "px_per_cm_median": 6.27,
+    "px_per_cm_median": 3.74,
     "islands": 28,
     "importance": 2.0,
     "uv": "smart",
@@ -120,34 +102,34 @@
     "stretch_p99": 1.04
    },
    "skirt": {
-    "px_per_cm_median": 4.44,
-    "islands": 111,
-    "importance": 1.0,
+    "px_per_cm_median": 3.34,
+    "islands": 116,
+    "importance": 1.6,
     "uv": "smart",
     "group": "trim",
     "copies": 1,
     "stretch_p99": 1.06
    },
    "wheel": {
-    "px_per_cm_median": 5.61,
-    "islands": 234,
-    "importance": 1.6,
+    "px_per_cm_median": 3.74,
+    "islands": 208,
+    "importance": 2.0,
     "uv": "smart",
     "group": "body",
     "copies": 4,
     "stretch_p99": 1.07
    },
    "chassis": {
-    "px_per_cm_median": 6.11,
-    "islands": 622,
-    "importance": 1.9,
+    "px_per_cm_median": 3.92,
+    "islands": 556,
+    "importance": 2.2,
     "uv": "smart",
     "group": "body",
     "copies": 1,
     "stretch_p99": 1.01
    },
    "diff-gear": {
-    "px_per_cm_median": 4.86,
+    "px_per_cm_median": 2.89,
     "islands": 160,
     "importance": 1.2,
     "uv": "smart",
@@ -156,7 +138,7 @@
     "stretch_p99": 1.0
    },
    "outrigger-leg": {
-    "px_per_cm_median": 4.86,
+    "px_per_cm_median": 2.89,
     "islands": 146,
     "importance": 1.2,
     "uv": "smart",
@@ -165,7 +147,7 @@
     "stretch_p99": 1.0
    },
    "outrigger-foot": {
-    "px_per_cm_median": 4.44,
+    "px_per_cm_median": 2.64,
     "islands": 60,
     "importance": 1.0,
     "uv": "smart",
@@ -174,7 +156,7 @@
     "stretch_p99": 1.0
    },
    "house": {
-    "px_per_cm_median": 5.61,
+    "px_per_cm_median": 3.34,
     "islands": 386,
     "importance": 1.6,
     "uv": "smart",
@@ -183,7 +165,7 @@
     "stretch_p99": 1.05
    },
    "winch": {
-    "px_per_cm_median": 5.43,
+    "px_per_cm_median": 3.24,
     "islands": 76,
     "importance": 1.5,
     "uv": "smart",
@@ -192,7 +174,7 @@
     "stretch_p99": 1.0
    },
    "cable-rear": {
-    "px_per_cm_median": 4.86,
+    "px_per_cm_median": 2.89,
     "islands": 8,
     "importance": 1.2,
     "uv": "smart",
@@ -201,8 +183,8 @@
     "stretch_p99": 1.0
    },
    "boom-lower": {
-    "px_per_cm_median": 6.58,
-    "islands": 504,
+    "px_per_cm_median": 3.92,
+    "islands": 508,
     "importance": 2.2,
     "uv": "smart",
     "group": "body",
@@ -210,8 +192,8 @@
     "stretch_p99": 1.0
    },
    "boom-upper": {
-    "px_per_cm_median": 6.58,
-    "islands": 478,
+    "px_per_cm_median": 3.92,
+    "islands": 454,
     "importance": 2.2,
     "uv": "smart",
     "group": "body",
@@ -219,16 +201,16 @@
     "stretch_p99": 1.0
    },
    "pulley-tip": {
-    "px_per_cm_median": 5.61,
+    "px_per_cm_median": 3.34,
     "islands": 52,
     "importance": 1.6,
     "uv": "smart",
     "group": "body",
     "copies": 1,
-    "stretch_p99": 1.07
+    "stretch_p99": 1.06
    },
    "cable-drop": {
-    "px_per_cm_median": 4.86,
+    "px_per_cm_median": 2.89,
     "islands": 16,
     "importance": 1.2,
     "uv": "smart",
@@ -237,7 +219,7 @@
     "stretch_p99": 1.0
    },
    "hook-block": {
-    "px_per_cm_median": 6.27,
+    "px_per_cm_median": 3.74,
     "islands": 308,
     "importance": 2.0,
     "uv": "smart",
@@ -246,24 +228,22 @@
     "stretch_p99": 1.06
    }
   },
-  "tex": 1536,
-  "margin_px": 6,
-  "gap_px": 6,
+  "tex": 1024,
+  "margin_px": 4,
+  "gap_px": 4,
   "gap_ok": true,
-  "edge_px": 3,
-  "coverage": 0.2414,
-  "islands": 3734,
+  "edge_px": 2,
+  "coverage": 0.2353,
+  "islands": 3601,
   "overlap_texels": 0,
-  "fold_texels": {
-   "chassis": 39
-  },
+  "fold_texels": {},
   "packs": 1,
   "pack_shape": "CONCAVE",
   "islands_turned": true,
   "islands_grown": [
    [
     "socket-rings",
-    8
+    10
    ],
    [
     "caps",
@@ -271,85 +251,90 @@
    ],
    [
     "eye-rim",
-    4
+    7
    ],
    [
     "clasp",
-    104
+    110
    ],
    [
     "hook",
-    20
+    26
    ],
    [
     "skirt",
-    105
+    110
    ],
    [
     "wheel",
-    124
+    150
    ],
    [
     "chassis",
-    239
+    270
    ],
    [
     "diff-gear",
-    32
+    112
    ],
    [
     "outrigger-leg",
-    88
+    116
    ],
    [
     "outrigger-foot",
-    44
+    54
    ],
    [
     "house",
-    246
+    262
    ],
    [
     "winch",
-    32
+    40
    ],
    [
     "cable-rear",
-    4
+    6
    ],
    [
     "boom-lower",
-    220
+    234
    ],
    [
     "boom-upper",
-    198
+    212
    ],
    [
     "pulley-tip",
-    24
+    40
    ],
    [
     "cable-drop",
-    11
+    12
    ],
    [
     "hook-block",
-    205
+    244
    ]
   ],
-  "islands_without_a_texel": 0,
+  "islands_without_a_texel": 16,
   "mips_the_gap_survives": 2,
   "swatch": {
    "materials": [
     "brass",
-    "dark"
+    "dark",
+    "paint",
+    "gunmetal"
    ],
-   "patch_px": 12,
-   "strip_px": 24,
+   "patch_px": 8,
+   "strip_px": 16,
    "templates": [
     "rivets",
-    "socket-holes"
+    "socket-holes",
+    "lid-upper",
+    "lid-lower",
+    "chassis-worm"
    ]
   },
   "keep": [
@@ -357,10 +342,10 @@
   ],
   "projection_only": [],
   "seconds": {
-   "unwrap": 0.46,
-   "islands": 0.07,
-   "pack": 3.33,
-   "measure": 0.2
+   "unwrap": 0.25,
+   "islands": 0.05,
+   "pack": 1.19,
+   "measure": 0.06
   }
  },
  "trace": {
@@ -371,8 +356,6 @@
    "caps": "caps",
    "eye": "eye-l",
    "eye-rim": "eye-rim-l",
-   "lid-upper": "lid-upper-l",
-   "lid-lower": "lid-lower-l",
    "clasp": "clasp-l",
    "hook": "hook-l",
    "skirt": "skirt",
@@ -393,18 +376,18 @@
  },
  "counts": {
   "triangles": {
-   "body": 18152,
-   "shell": 6765,
-   "total": 24917
+   "body": 18680,
+   "shell": 6766,
+   "total": 25446
   },
   "vertices": {
-   "body": 25974,
-   "shell": 7847
+   "body": 26258,
+   "shell": 7798
   },
   "joints": 33,
   "markers": 5,
-  "templates": 25,
-  "instances": 36,
+  "templates": 26,
+  "instances": 37,
   "dropped_triangles": {
    "house": 40
   },
@@ -415,20 +398,23 @@
   }
  },
  "paint": {
-  "owned_texels": 569564,
+  "owned_texels": 246680,
   "unbaked": {
    "base": 0,
-   "rm": 0
+   "rm": 0,
+   "normal": 0
   },
   "pink": 0,
   "black": 0,
   "nan": {
    "base": 0,
-   "orm": 0
+   "orm": 0,
+   "normal": 0
   },
   "png_bytes": {
-   "colour": 1416262,
-   "orm": 1865942
+   "colour": 953265,
+   "orm": 1133438,
+   "normal": 1108466
   },
   "ok": true
  },
@@ -475,8 +461,6 @@
      "traced": [
       "eye-l",
       "eye-rim-l",
-      "lid-upper-l",
-      "lid-lower-l",
       "clasp-l",
       "hook-l",
       "wheel-fl",
@@ -522,8 +506,6 @@
      "templates": [
       "eye",
       "eye-rim",
-      "lid-upper",
-      "lid-lower",
       "clasp",
       "hook",
       "wheel",
@@ -548,18 +530,26 @@
     }
    },
    "unbaked_texels": 0,
-   "unbaked_by_template": {}
+   "filled_from_neighbours": 0,
+   "unbaked_by_template": {},
+   "filled_by_template": {}
   },
   "unbaked_texels": {
    "base": 0,
-   "rm": 0
+   "rm": 0,
+   "normal": 0
   },
-  "unbaked_by_template": {}
+  "unbaked_by_template": {},
+  "filled_from_neighbours": {
+   "base": 0,
+   "rm": 0,
+   "normal": 0
+  }
  },
  "glb": {
   "path": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/crane.lite.plain.glb",
-  "bytes": 5390684,
-  "sha256": "9696a49cefb079a6bf247b81b336afc331e09af96f4397221f6bbf926fb41a27",
+  "bytes": 5318044,
+  "sha256": "ad6c8bb0d4305b82de089a68a93b36092fc71f4ed2565496510d3ab23f732dcf",
   "index_type": {
    "body": "uint16",
    "shell": "uint16"
@@ -567,18 +557,19 @@
   "joint_type": "uint8",
   "images": [
    "colour",
-   "orm"
+   "orm",
+   "normal"
   ],
   "collision": {
    "lo": [
-    -0.175,
+    -0.182,
     0.0,
-    -0.235
+    -0.245
    ],
    "hi": [
-    0.175,
-    0.62,
-    0.315
+    0.182,
+    0.595,
+    0.305
    ]
   }
  },
@@ -599,14 +590,14 @@
  },
  "bounds": {
   "rest_lo": [
-   -0.174,
+   -0.18,
    0.0,
-   -0.231
+   -0.23105
   ],
   "rest_hi": [
-   0.174,
-   0.608,
-   0.312
+   0.18,
+   0.58,
+   0.298
   ],
   "block_lo": [
    -0.1,
@@ -624,38 +615,38 @@
   "problems": [],
   "triangles": {
    "crane-body": {
-    "full": 40088,
-    "lite": 18152
+    "full": 42468,
+    "lite": 18680
    },
    "crane-shell": {
-    "full": 22060,
-    "lite": 6765
+    "full": 21960,
+    "lite": 6766
    }
   },
   "atlas_px": {
    "full": 2048,
-   "lite": 1536
+   "lite": 1024
   },
   "sizes": {
    "height_m": {
-    "full": 0.608,
-    "lite": 0.608
+    "full": 0.58,
+    "lite": 0.58
    },
    "block_edge_m": {
     "full": 0.2,
     "lite": 0.2
    },
    "size_working_m.width": {
-    "full": 0.348,
-    "lite": 0.348
+    "full": 0.36,
+    "lite": 0.36
    },
    "size_working_m.height": {
-    "full": 0.608,
-    "lite": 0.608
+    "full": 0.58,
+    "lite": 0.58
    },
    "size_working_m.depth": {
-    "full": 0.543,
-    "lite": 0.543
+    "full": 0.53,
+    "lite": 0.529
    }
   }
  },
@@ -664,163 +655,164 @@
    "case": "rest",
    "block": 0.0,
    "stage_lost_mm": 0.0,
-   "body_mm": 3.2e-05,
-   "body_mean_mm": 7e-06,
-   "body_worst_part": "eye-l",
+   "body_mm": 7.5e-05,
+   "body_mean_mm": 9e-06,
+   "body_worst_part": "cable-drop",
    "body_deg": 0.0,
    "body_deg_worst_part": "chassis",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.05538,
-    0.06318,
-    -0.13701
+    0.131,
+    0.07681,
+    0.13281
    ],
-   "shell_mm": 2.7e-05,
-   "shell_mean_mm": 1.3e-05,
+   "shell_mm": 1e-06,
+   "shell_mean_mm": 1e-06,
    "shell_worst_part": "skin",
-   "shell_deg": 0.01,
-   "shell_deg_worst_part": "caps",
+   "shell_deg": 0.0,
+   "shell_deg_worst_part": "skin",
    "shell_deg_over_1": 0,
    "shell_deg_worst_at": [
-    -0.01962,
-    0.23026,
-    0.04631
+    0.0,
+    0.29383,
+    -0.08483
    ]
   },
   {
    "case": "pose1",
    "block": 0.0,
    "stage_lost_mm": 0.0,
-   "body_mm": 6.7e-05,
-   "body_mean_mm": 1.3e-05,
-   "body_worst_part": "cable-drop",
+   "body_mm": 6.2e-05,
+   "body_mean_mm": 9e-06,
+   "body_worst_part": "pulley-tip",
    "body_deg": 0.0,
    "body_deg_worst_part": "boom-upper",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.07387,
-    0.55162,
-    0.22393
+    0.09452,
+    0.51933,
+    0.20297
    ],
-   "shell_mm": 2.9e-05,
-   "shell_mean_mm": 1.4e-05,
+   "shell_mm": 1e-05,
+   "shell_mean_mm": 3e-06,
    "shell_worst_part": "skin"
   },
   {
    "case": "pose2",
    "block": 0.5,
    "stage_lost_mm": 0.0,
-   "body_mm": 3.2e-05,
-   "body_mean_mm": 7e-06,
-   "body_worst_part": "eye-l",
+   "body_mm": 5e-05,
+   "body_mean_mm": 1.1e-05,
+   "body_worst_part": "cable-drop",
    "body_deg": 0.0,
    "body_deg_worst_part": "boom-lower",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.0011,
-    0.26131,
-    0.07918
+    -0.00317,
+    0.25525,
+    0.06238
    ],
-   "shell_mm": 2.8e-05,
-   "shell_mean_mm": 1.3e-05,
-   "shell_worst_part": "skin"
+   "shell_mm": 1.7e-05,
+   "shell_mean_mm": 5e-06,
+   "shell_worst_part": "rivets"
   },
   {
    "case": "pose3",
    "block": 1.0,
    "stage_lost_mm": 0.0,
-   "body_mm": 3.2e-05,
-   "body_mean_mm": 5e-06,
-   "body_worst_part": "eye-l",
+   "body_mm": 2.2e-05,
+   "body_mean_mm": 4e-06,
+   "body_worst_part": "clasp-l",
    "body_deg": 0.0,
    "body_deg_worst_part": "boom-lower",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    -0.00018,
-    0.13225,
-    -0.00391
+    -0.00051,
+    0.12951,
+    -0.00487
    ],
-   "shell_mm": 2e-05,
-   "shell_mean_mm": 1.2e-05,
+   "shell_mm": 9e-06,
+   "shell_mean_mm": 3e-06,
    "shell_worst_part": "caps"
   },
   {
    "case": "block",
    "block": 1.0,
    "stage_lost_mm": 0.0,
-   "body_mm": 3.2e-05,
-   "body_mean_mm": 7e-06,
-   "body_worst_part": "eye-l",
+   "body_mm": 7.5e-05,
+   "body_mean_mm": 9e-06,
+   "body_worst_part": "cable-drop",
    "body_deg": 0.0,
    "body_deg_worst_part": "chassis",
    "body_deg_over_1": 0,
    "body_deg_worst_at": [
-    0.05538,
-    0.06318,
-    -0.13701
+    0.131,
+    0.07681,
+    0.13281
    ],
-   "shell_mm": 2e-05,
-   "shell_mean_mm": 1.2e-05,
+   "shell_mm": 9e-06,
+   "shell_mean_mm": 3e-06,
    "shell_worst_part": "caps",
-   "shell_deg": 0.003,
-   "shell_deg_worst_part": "caps",
+   "shell_deg": 0.0,
+   "shell_deg_worst_part": "skin",
    "shell_deg_over_1": 0,
    "shell_deg_worst_at": [
-    -0.0981,
-    0.16869,
-    0.09156
+    0.0008,
+    0.198,
+    -0.084
    ]
   }
  ],
  "atlas_sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.atlas.png",
- "pictures": {
-  "views": [
-   [
-    "hero",
-    0.0
-   ],
-   [
-    "back",
-    0.0
-   ],
-   [
-    "hero",
-    1.0
-   ]
-  ],
-  "sheets": {
-   "live_vs_baked": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.live-vs-baked.png"
-  },
-  "mean_diff_live_vs_baked": {
-   "hero": 0.36,
-   "back": 0.43,
-   "hero-block": 0.72
-  },
-  "mean_diff_normal_off_vs_on": {}
- },
  "look_check": {
   "ao": {
    "exit": 0,
-   "seconds": 5.6,
+   "seconds": 2.0,
    "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.look-ao.png",
    "result": {
-    "pixels": 84932,
-    "mean": 35.864,
-    "p95": 117.644,
-    "share_over_16": 0.52308,
-    "outline_mismatch": 0.00331
+    "pixels": 93720,
+    "mean": 37.221,
+    "p95": 122.187,
+    "share_over_16": 0.54691,
+    "outline_mismatch": 0.00281
    }
   },
   "ao_crew_reach": {
    "exit": 0,
-   "seconds": 5.9,
+   "seconds": 2.0,
    "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.look-ao_crew_reach.png",
    "result": {
-    "pixels": 84932,
-    "mean": 11.247,
-    "p95": 53.125,
-    "share_over_16": 0.19246,
-    "outline_mismatch": 0.00331
+    "pixels": 93720,
+    "mean": 12.917,
+    "p95": 61.511,
+    "share_over_16": 0.21659,
+    "outline_mismatch": 0.00281
+   }
+  },
+  "normal": {
+   "exit": 0,
+   "seconds": 2.0,
+   "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.look-normal.png",
+   "result": {
+    "pixels": 93214,
+    "mean_deg": 2.933,
+    "p95_deg": 14.825,
+    "share_over_10": 0.07899,
+    "share_over_25": 0.02183,
+    "outline_mismatch": 0.00458
+   }
+  },
+  "normal_without_map": {
+   "exit": 0,
+   "seconds": 2.0,
+   "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.lite.look-normal_without_map.png",
+   "result": {
+    "pixels": 93214,
+    "mean_deg": 1.893,
+    "p95_deg": 12.817,
+    "share_over_10": 0.05983,
+    "share_over_25": 0.02313,
+    "outline_mismatch": 0.00458
    }
   },
   "note": "ao: look_check's own reach (a quarter of the body); ao_crew_reach: the reach the crew traces with (0.029999999329447746 m); normal: against a copy with every hard edge rounded 1.5 mm; normal_without_map: the control"
@@ -829,48 +821,54 @@
   "maps": {
    "colour": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.lite.colour.png",
-    "bytes": 1416262,
-    "sha256": "688f22348a49178878229e53561d20a622911b6bb2b2a97e254df0c6e51c8649"
+    "bytes": 953265,
+    "sha256": "a1a9002fa5b544816cf1ea89f5159dbc57b5ef69db8d3d08cc0614b306392327"
    },
    "orm": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.lite.orm.png",
-    "bytes": 1865942,
-    "sha256": "6194811fb53a48d210607a7a3fdf3c9f76803d4cdb8a93e2264538edce44ff33"
+    "bytes": 1133438,
+    "sha256": "2b8355fb7745b0e03a435fd6fe5107b2a0e4d8f866dcd34ea56039a392e61598"
+   },
+   "normal": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.lite.normal.png",
+    "bytes": 1108466,
+    "sha256": "934495642c78bcd5bb418e00471524ebae3419b283cfe75e5996a5a2913ff450"
    },
    "masks": {
     "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.lite.masks.exr",
-    "bytes": 6165139,
-    "sha256": "fd51f7ae44c4213c5d4990458a595c6b055bdae68f0066e6ad71c310d9c39326",
+    "bytes": 3106310,
+    "sha256": "63c1d421e0e98f8d2df6e020b9341652bfa1b298c537a845bb8b5db2ec13b4dd",
     "format": "OpenEXR half, ZIP; R edge, G close shade, B wide shade"
    }
   },
   "blend": {
    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.lite.finish.blend",
-   "bytes": 739406,
-   "sha256": "76b50a3e48a58fbff1be1d7a4b81b69cb8848fe291644e78b892295eb7b18362",
+   "bytes": 737742,
+   "sha256": "ce8eecaf4d1bc83bcd61809ac83d81c7c3e2c395bf876ce090b7fd0a04d67dd6",
    "holds": "templates (crew materials, live masks) + the body staged at rest (raw-*) wearing finish-baked, which reads the maps beside it"
   }
  },
  "seconds": {
-  "layout": 4.15,
-  "meshes": 0.07,
-  "bake masks shell": 1.9,
-  "bake masks shell (block edge)": 1.72,
-  "bake masks cap": 0.45,
-  "bake masks body": 12.43,
-  "bake masks trim": 0.28,
-  "bake base (work shape)": 3.14,
-  "bake rm (work shape)": 3.09,
-  "bake base (block shape)": 0.14,
-  "bake rm (block shape)": 0.14,
-  "maps": 2.49,
-  "glb": 0.06,
-  "rig map": 0.01,
-  "read-back": 0.34,
-  "pictures": 46.61,
-  "save raw": 0.25,
-  "look_check": 11.57,
-  "total": 90.48
+  "layout": 1.57,
+  "meshes": 0.04,
+  "bake masks shell": 0.39,
+  "bake masks shell (block edge)": 0.38,
+  "bake masks cap": 0.14,
+  "bake masks body": 3.39,
+  "bake masks trim": 0.12,
+  "bake base (work shape)": 1.07,
+  "bake rm (work shape)": 1.04,
+  "bake normal (work shape)": 1.09,
+  "bake base (block shape)": 0.05,
+  "bake rm (block shape)": 0.05,
+  "bake normal (block shape)": 0.04,
+  "maps": 1.06,
+  "glb": 0.04,
+  "rig map": 0.0,
+  "read-back": 0.21,
+  "save raw": 0.21,
+  "look_check": 7.93,
+  "total": 19.43
  },
  "checks": [
   {
@@ -881,12 +879,12 @@
   {
    "check": "read-back points",
    "ok": true,
-   "detail": "worst 0.000067 mm over 5 cases (limit 0.050 mm)"
+   "detail": "worst 0.000075 mm over 5 cases (limit 0.050 mm)"
   },
   {
    "check": "read-back normals",
    "ok": true,
-   "detail": "worst 0.0100 deg (limit 1.0)"
+   "detail": "worst 0.0000 deg (limit 1.0)"
   },
   {
    "check": "nodes",
@@ -926,7 +924,7 @@
   {
    "check": "every island painted",
    "ok": true,
-   "detail": "unbaked {'base': 0, 'rm': 0}, pink 0, black 0, NaN {'base': 0, 'orm': 0}"
+   "detail": "unbaked {'base': 0, 'rm': 0, 'normal': 0}, pink 0, black 0, NaN {'base': 0, 'orm': 0, 'normal': 0}"
   },
   {
    "check": "masks traced",
@@ -936,7 +934,7 @@
   {
    "check": "layout",
    "ok": true,
-   "detail": "gap 6 px (asked 6), overlap 0 texels"
+   "detail": "gap 4 px (asked 4), overlap 0 texels"
   },
   {
    "check": "16-bit indices where they fit",
@@ -953,7 +951,7 @@
   }
  ],
  "warns": [
-  "template 'chassis': 39 texel(s) are shared by two of its own faces (under the limit)",
+  "16 island(s) are too small to own a texel, so their faces take a neighbour's colour (in caps, chassis, clasp, hook, hook-block, outrigger-leg)",
   "template 'house': 40 triangle(s) with no area were left out of the game file",
   "raw_dir /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane is inside the working copy /Users/tony.guillaro/Code/nerdy-games/aetherwild and git does not ignore it: keep its .blend out of every commit"
  ],

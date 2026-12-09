@@ -59,40 +59,40 @@ from crew_kit import MIRROR_X, R, T  # noqa: E402
 import propkit as K  # noqa: E402
 
 SLUG, GID = 'grabber', 'gearling.06'
-PAINT = (0.80, 0.24, 0.17)      # poppy red, sampled from Look C C-pair-3b-1.jpg
-IRIS = (0.20, 0.50, 0.48)       # cool seafoam-teal, as drawn in C-pair-3b-1.jpg
+PAINT = (0.76, 0.22, 0.15)      # antique barn-poppy red, matched to Look C C-pair-3b-1.jpg
+IRIS = (0.19, 0.58, 0.54)       # bright luminous seafoam-teal, as drawn in C-pair-3b-1.jpg
 
 # Wheel & chassis dimensions (metres, Blender axes: front -Y, left +X, up +Z)
-R_WHEEL = 0.060
-W_WHEEL = 0.025
-WHEEL_X = 0.132
-FRONT_Y = -0.134
-REAR_Y = 0.136
+R_WHEEL = 0.076
+W_WHEEL = 0.027
+WHEEL_X = 0.140
+FRONT_Y = -0.140
+REAR_Y = 0.152
 
-DECK_Z0 = 0.146
-DECK_Z1 = 0.162
+DECK_Z0 = 0.150
+DECK_Z1 = 0.164
 
-# Cowl work shape: compact rounded poppy-red loaf sitting on the FRONT half of the flatbed deck
-COWL_C = (0.0, -0.056, 0.248)
-COWL_H = (0.116, 0.114, 0.084)   # bottom ~0.164 m, top ~0.332 + 0.008 dome = 0.340 m
-EYE_YAW = 12.0
+# Cowl work shape: sleek, low rounded poppy-red dome on the FRONT half of the flatbed deck (Look C)
+COWL_C = (0.0, -0.050, 0.230)
+COWL_H = (0.116, 0.124, 0.068)   # low rounded dome: bottom ~0.162 m, top ~0.298 + 0.017 dome = 0.315 m
+EYE_YAW = 10.0
 
-# Rear turntable & 3-segment jointed grabber arm kinematics (Y, Z in metres)
-TURRET_Y = 0.132
-P0 = (0.132, 0.214)     # shoulder hinge on rear brass turntable
-P1 = (0.204, 0.464)     # rear elbow hinge
-P2 = (0.052, 0.584)     # high knee hinge
-P3 = (-0.078, 0.480)    # wrist yoke hinge
-JAW_F = (-0.095, 0.462)  # front pincer jaw pivot
-JAW_B = (-0.061, 0.462)  # rear pincer jaw pivot
+# Rear turntable & 3-segment jointed grabber arm kinematics (Y, Z in metres, matched to Look C with airy dome clearance)
+TURRET_Y = 0.142
+P0 = (0.142, 0.214)     # shoulder hinge on rear brass turntable
+P1 = (0.214, 0.448)     # rear elbow hinge
+P2 = (0.056, 0.562)     # high knee hinge
+P3 = (-0.072, 0.460)    # wrist yoke hinge
+JAW_F = (-0.094, 0.442)  # front pincer jaw pivot
+JAW_B = (-0.050, 0.442)  # rear pincer jaw pivot
 
 # Hydraulic cylinder pin points (Y, Z)
-CYL_LOW_B = (0.174, 0.202)
-CYL_LOW_R = (0.206, 0.368)
-CYL_MID_B = (0.214, 0.498)
-CYL_MID_R = (0.072, 0.606)
-CYL_FORE_B = (0.030, 0.598)
-CYL_FORE_R = (-0.064, 0.512)
+CYL_LOW_B = (0.184, 0.204)
+CYL_LOW_R = (0.214, 0.362)
+CYL_MID_B = (0.224, 0.480)
+CYL_MID_R = (0.078, 0.586)
+CYL_FORE_B = (0.034, 0.578)
+CYL_FORE_R = (-0.056, 0.492)
 
 DRIVE_SPEED = round(2.0 * math.pi * R_WHEEL / 1.0, 4)
 FOLLOW_SPEED = round(2.0 * math.pi * R_WHEEL / 0.6, 4)
@@ -207,10 +207,10 @@ def make_pincer_jaw(crew, name, pivot_yz, sign_y):
     s = float(sign_y)
     pts = [
         (0.0, 0.0),
-        (s * 0.020, -0.007),
-        (s * 0.032, -0.025),
-        (s * 0.026, -0.050),
-        (s * 0.006, -0.068),
+        (s * 0.022, -0.006),
+        (s * 0.036, -0.024),
+        (s * 0.030, -0.049),
+        (s * 0.012, -0.066),
     ]
     halfs = [0.0095, 0.0088, 0.0082, 0.0075, 0.0052]
     outline = MP.outline_along(pts, halfs, cap_segs=seg(8, 5))
@@ -302,23 +302,24 @@ def build(lite=False, tex=None):
                extras={'what': 'painted poppy-red cover carrying eyes, lids, clasps & sockets; rests at block end'})
 
     # ------------------------------------------------------------------ cowl shell (shared 20 cm block skin)
-    warp = CP.Loaf(COWL_C, COWL_H, r_side=0.044, r_top=0.044, r_bottom=0.012, dome=0.008,
-                   spread=0.14, z_shift=-0.002)
+    MP.configure_look_c_eye_spec()
+    warp = MP.DomeLoaf(COWL_C, COWL_H, r_side=0.048, r_top=0.048, r_bottom=0.008, dome=0.017,
+                       spread=0.26, z_shift=-0.004, z_expand=0.40)
     turn = {
         'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
         'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z'),
     }
     skin = CP.Skin(crew, warp, turn=turn, cap_hide=(COWL_C, 0.2)).build()
-    eyes = CP.add_eyes(crew, skin, 'cowl')
+    eyes = MP.add_look_c_eyes(crew, skin, 'cowl')
     clasp = CP.add_clasps(crew, skin, 'cowl')
 
     # Riveted brass skirt band hugging the lower rim of the red cowl right onto the flatbed deck
-    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.044, z0=DECK_Z1 - 0.002, z1=DECK_Z1 + 0.018, name='skirt')
+    MP.make_skirt(crew, COWL_C, COWL_H, r_side=0.048, z0=DECK_Z1 - 0.002, z1=DECK_Z1 + 0.016, name='skirt')
 
     # ------------------------------------------------------------------ four wheels (smooth worn leather tyres)
     wheel_tpl = MP.make_wheel(crew, 'wheel', R_WHEEL, W_WHEEL, spokes=5, studded=False,
-                              tyre_thick=0.0085, hub_r=0.0145, rim_thick=0.0055)
-    crew.template('wheel', wheel_tpl, importance=1.6, smooth_angle=35.0)
+                              tyre_thick=0.0112, hub_r=0.0165, rim_thick=0.0060)
+    crew.template('wheel', wheel_tpl, importance=2.0, smooth_angle=35.0)
     crew.place('wheel', 'wheel.fl', T(WHEEL_X, FRONT_Y, R_WHEEL), name='wheel-fl')
     crew.place('wheel', 'wheel.fr', T(-WHEEL_X, FRONT_Y, R_WHEEL) @ MIRROR_X, name='wheel-fr')
     crew.place('wheel', 'wheel.bl', T(WHEEL_X, REAR_Y, R_WHEEL), name='wheel-bl')
@@ -327,12 +328,12 @@ def build(lite=False, tex=None):
     # ------------------------------------------------------------------ flatbed brass deck & open clockwork chassis
     ch_parts = []
     # Main rounded-rectangle flatbed brass deck plate (front under cowl, rear carrying circular turntable)
-    ch_parts.append(CK.rbox('deck-main', (-0.120, -0.178, DECK_Z0), (0.120, 0.196, DECK_Z1),
+    ch_parts.append(CK.rbox('deck-main', (-0.120, -0.180, DECK_Z0), (0.120, 0.214, DECK_Z1),
                             r=0.014, segs=seg(3, 2), mat=brass))
     # Lower perimeter bevel bead & underside chassis subframe skirt
-    ch_parts.append(CK.rbox('deck-bead', (-0.123, -0.181, DECK_Z0 + 0.002), (0.123, 0.199, DECK_Z0 + 0.009),
+    ch_parts.append(CK.rbox('deck-bead', (-0.123, -0.183, DECK_Z0 + 0.002), (0.123, 0.217, DECK_Z0 + 0.009),
                             r=0.006, segs=seg(2, 1), mat=brass))
-    ch_parts.append(CK.rbox('sub-belly', (-0.088, -0.148, 0.118), (0.088, 0.165, DECK_Z0 + 0.002),
+    ch_parts.append(CK.rbox('sub-belly', (-0.088, -0.150, 0.124), (0.088, 0.175, DECK_Z0 + 0.002),
                             r=0.006, segs=1, mat=brass))
 
     # Rivets along flatbed deck side edges
@@ -350,15 +351,10 @@ def build(lite=False, tex=None):
         # Rear horizontal radius/swing arm linking central drum bracket to rear axle boss
         ch_parts.append(MP.box_strut('swing-arm', (sx, 0.028, 0.072), (sx * 1.12, REAR_Y, R_WHEEL),
                                      0.011, 0.016, brass, 0.0014))
-        # Twin angled rear coil shock springs + internal steel damper rods (iconic detail in C-pair-3b-1.jpg!)
+        # Twin angled rear coil shock damper rods (coil springs placed on own swatch part below for crisp atlas bake)
         p_top = (sx * 1.04, 0.092, DECK_Z0 + 0.001)
         p_bot = (sx * 1.12, REAR_Y - 0.008, R_WHEEL + 0.006)
         ch_parts.append(MP.strut('shk-rod', p_top, p_bot, 0.0036, steel, segs=seg(10, 6)))
-        ch_parts.append(MP.coil_spring('shk-coil',
-                                       Vector(p_top).lerp(Vector(p_bot), 0.12),
-                                       Vector(p_top).lerp(Vector(p_bot), 0.86),
-                                       0.0092, 0.0022, 6.5 if not lite else 4.5, steel,
-                                       per_turn=seg(14, 8), wire_segs=seg(6, 4)))
         # Brass spring cups at top & bottom of each shock
         ch_parts.append(CK.xform(CK.disc('sc-t', 0.0115, -0.004, 0.004, segs=seg(12, 8), mat=brass, edge=0.0008),
                                  T(*p_top)))
@@ -379,23 +375,22 @@ def build(lite=False, tex=None):
                                      segs=seg(14, 8), mat=steel, edge=0.001),
                              T(0.0, REAR_Y, R_WHEEL) @ R('Y', 90.0)))
 
-    # Central clockwork brass mainspring drum (prominently visible from the side under the deck)
-    ch_parts.append(MP.make_spring_drum(crew, 'spring-drum', (0.0, 0.025, 0.088), radius=0.036, half_x=0.042))
+    # Central clockwork brass mainspring drum (prominently visible from BOTH sides under the deck!)
+    ch_parts.append(MP.make_spring_drum(crew, 'spring-drum', (0.0, 0.032, 0.096), radius=0.040, half_x=0.048))
     # Rear idler sprocket shaft & meshing intermediate gear shaft
-    ch_parts.append(CK.xform(CK.disc('int-shaft', 0.0055, -0.068, 0.068, segs=seg(12, 8), mat=steel),
-                             T(0.0, -0.082, 0.082) @ R('Y', 90.0)))
-    # Side roller chain drive linking mainspring drum (0.025, 0.088) forward to front differential shaft (-0.082, 0.082)
-    ch_parts.append(MP.make_chain_loop(crew, 'chain-l', 0.056, (0.025, 0.088), 0.026, (-0.082, 0.082), 0.019,
-                                       width=0.007))
-    ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sprock-mid', 16, 0.021, 0.026, 0.009, mat='brass'),
-                             T(0.056, 0.025, 0.088)))
-    ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sprock-f', 14, 0.016, 0.021, 0.009, mat='brass'),
-                             T(0.056, -0.082, 0.082)))
-    # Meshing brass worm/ribbed pinion gear right behind the front axle differential
+    ch_parts.append(CK.xform(CK.disc('int-shaft', 0.0055, -0.076, 0.076, segs=seg(12, 8), mat=steel),
+                             T(0.0, -0.086, 0.092) @ R('Y', 90.0)))
+    # Side roller chain sprockets on BOTH flanks (chains placed on chassis-coils swatch part below for crisp atlas!)
+    for sx_c, tag in ((0.068, 'l'), (-0.068, 'r')):
+        ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sprock-mid-' + tag, 16, 0.023, 0.028, 0.009, mat='brass'),
+                                 T(sx_c, 0.032, 0.096)))
+        ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'sprock-f-' + tag, 14, 0.017, 0.022, 0.009, mat='brass'),
+                                 T(sx_c, -0.086, 0.092)))
+    # Meshing brass gears right behind front differential (worm coil placed on swatch part below)
     ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'pinion-c', 18, 0.020, 0.026, 0.014, mat='brass'),
-                             T(0.024, -0.086, 0.082)))
+                             T(0.026, -0.090, 0.092)))
     ch_parts.append(CK.xform(MP.make_spur_gear(crew, 'pinion-r', 16, 0.018, 0.024, 0.014, mat='brass'),
-                             T(-0.026, -0.086, 0.082)))
+                             T(-0.028, -0.090, 0.092)))
 
     # Fixed lower bolted brass ring of rear turntable on the flatbed deck
     tb_prof = [
@@ -410,8 +405,26 @@ def build(lite=False, tex=None):
             ch_parts.append(CK.xform(rv, T(0.060 * math.cos(a), TURRET_Y + 0.060 * math.sin(a), DECK_Z1 + 0.006)))
 
     chassis = CK.join(ch_parts, 'chassis')
-    crew.template('chassis', chassis, importance=2.0, smooth_angle=35.0)
+    crew.template('chassis', chassis, importance=2.4, smooth_angle=35.0)
     crew.place('chassis', 'chassis', Matrix.Identity(4), name='chassis')
+
+    # Rear shock coil springs, front worm coil & bilateral roller chains as dedicated swatch part (keeps atlas 100% clean)
+    coil_parts = [
+        MP.coil_spring('front-worm', (-0.020, FRONT_Y, R_WHEEL), (0.018, FRONT_Y, R_WHEEL),
+                       0.012, 0.0026, 6.5 if not lite else 4.0, brass,
+                       per_turn=seg(12, 8), wire_segs=seg(6, 4)),
+        MP.make_chain_loop(crew, 'chain-l', 0.068, (0.032, 0.096), 0.028, (-0.086, 0.092), 0.021, width=0.007),
+        MP.make_chain_loop(crew, 'chain-r', -0.068, (0.032, 0.096), 0.028, (-0.086, 0.092), 0.021, width=0.007),
+    ]
+    for sx in (-0.076, 0.076):
+        p_top = (sx * 1.04, 0.092, DECK_Z0 + 0.001)
+        p_bot = (sx * 1.12, REAR_Y - 0.008, R_WHEEL + 0.006)
+        coil_parts.append(MP.coil_spring('shk-coil',
+                                         Vector(p_top).lerp(Vector(p_bot), 0.12),
+                                         Vector(p_top).lerp(Vector(p_bot), 0.86),
+                                         0.0092, 0.0022, 6.5 if not lite else 4.5, steel,
+                                         per_turn=seg(14, 8), wire_segs=seg(6, 4)))
+    crew.part('chassis-coils', CK.join(coil_parts, 'chassis-coils'), 'chassis', uv='swatch', smooth_angle=35.0)
 
     # Front differential rotating brass spur gear & ribbed central barrel (on 'gear' joint, turns with wheels!)
     diff_parts = [
@@ -454,38 +467,38 @@ def build(lite=False, tex=None):
     # ------------------------------------------------------------------ 3-segment poppy-red grabber arm
     # 1. arm.lower: P0 -> P1 + brass cylinder lugs + clamped rear dark hydraulic flex hose
     al_parts = [
-        make_arm_beam(crew, 'arm-lower', P0, P1, half_x=0.019, w0=0.021, w1=0.017,
-                      lugs=[((0.175, 0.364), CYL_LOW_R, 0.0085),
+        make_arm_beam(crew, 'arm-lower', P0, P1, half_x=0.020, w0=0.022, w1=0.018,
+                      lugs=[((0.184, 0.360), CYL_LOW_R, 0.0085),
                             (P1, CYL_MID_B, 0.0095)]),
     ]
     # Curved dark-rubber hydraulic flex hose bolted along rear side of lower arm (physically clamped at 3 points!)
     hose_pts = [
-        (0.018, 0.168, 0.238),
-        (0.022, 0.194, 0.305),
-        (0.024, 0.214, 0.372),
-        (0.022, 0.230, 0.432),
-        (0.018, 0.228, 0.478),
-        (0.010, 0.215, 0.496),
+        (0.019, 0.178, 0.238),
+        (0.023, 0.204, 0.305),
+        (0.025, 0.224, 0.370),
+        (0.023, 0.240, 0.426),
+        (0.019, 0.236, 0.466),
+        (0.010, 0.224, 0.480),
     ]
     al_parts.append(CK.sweep('hyd-hose', MP.catmull(hose_pts, seg(5, 3)), 0.0032, segs=seg(8, 5), mat=dark, caps=True))
     # Brass hose clamps physically connecting hose to lower arm beam
-    for (hy, hz), (ay, az) in (((0.168, 0.238), (0.140, 0.240)),
-                               ((0.214, 0.372), (0.178, 0.372)),
-                               ((0.228, 0.478), (0.204, 0.468))):
-        al_parts.append(MP.box_strut('hclamp', (0.016, ay, az), (0.022, hy, hz), 0.006, 0.007, brass, 0.0008))
-    crew.template('arm-lower', CK.join(al_parts, 'arm-lower'), importance=1.8, smooth_angle=32.0)
+    for (hy, hz), (ay, az) in (((0.178, 0.238), (0.150, 0.240)),
+                               ((0.224, 0.370), (0.188, 0.370)),
+                               ((0.236, 0.466), (0.214, 0.452))):
+        al_parts.append(MP.box_strut('hclamp', (0.016, ay, az), (0.023, hy, hz), 0.006, 0.007, brass, 0.0))
+    crew.template('arm-lower', CK.join(al_parts, 'arm-lower'), importance=2.2 if lite else 1.8, smooth_angle=32.0)
     crew.place('arm-lower', 'arm.lower', Matrix.Identity(4), name='arm-lower')
 
     # 2. arm.mid: P1 -> P2 + upper cylinder mounting lugs
-    am_mesh = make_arm_beam(crew, 'arm-mid', P1, P2, half_x=0.016, w0=0.017, w1=0.015,
-                            lugs=[((0.088, 0.560), CYL_MID_R, 0.0085),
+    am_mesh = make_arm_beam(crew, 'arm-mid', P1, P2, half_x=0.017, w0=0.018, w1=0.016,
+                            lugs=[((0.092, 0.536), CYL_MID_R, 0.0085),
                                   (P2, CYL_FORE_B, 0.0085)])
     crew.template('arm-mid', am_mesh, importance=1.6, smooth_angle=32.0)
     crew.place('arm-mid', 'arm.mid', Matrix.Identity(4), name='arm-mid')
 
     # 3. arm.fore: P2 -> P3 + forearm cylinder lug
-    af_mesh = make_arm_beam(crew, 'arm-fore', P2, P3, half_x=0.0135, w0=0.015, w1=0.013,
-                            lugs=[((-0.048, 0.502), CYL_FORE_R, 0.0080)])
+    af_mesh = make_arm_beam(crew, 'arm-fore', P2, P3, half_x=0.0145, w0=0.016, w1=0.014,
+                            lugs=[((-0.042, 0.484), CYL_FORE_R, 0.0080)])
     crew.template('arm-fore', af_mesh, importance=1.5, smooth_angle=32.0)
     crew.place('arm-fore', 'arm.fore', Matrix.Identity(4), name='arm-fore')
 
@@ -528,7 +541,7 @@ def build(lite=False, tex=None):
     crew.marker('grip-spot', 'wrist', (0.0, P3[0], P3[1] - 0.056),
                 'center between the two serrated steel pincer jaws', out=(0.0, 0.0, -1.0))
 
-    crew.collision((-0.150, -0.200, 0.0), (0.150, 0.240, 0.625))
+    crew.collision((-0.156, -0.220, 0.0), (0.156, 0.245, 0.605))
     mounts = CP.fold_mounts(crew, skin, 'cowl')
     crew.data.update({
         'note': ('Look C body 6, the four-wheeled grabber cart (grips), poppy red. Built on crew_parts.py with '
@@ -540,11 +553,7 @@ def build(lite=False, tex=None):
         'cylinders': {'lower': cyl_lower, 'mid': cyl_mid, 'fore': cyl_fore},
         'fold': {
             'mounts': mounts,
-            'block_box_m': {
-                'note': 'the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front',
-                'min': [-0.1, 0.0, -0.1],
-                'max': [0.1, 0.2, 0.114],
-            },
+            'block_box_m': MP.LOOK_C_BLOCK_BOX_M,
             'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]},
         },
         'wheels': {

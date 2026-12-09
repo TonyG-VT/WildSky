@@ -113,7 +113,7 @@ export function makeClips(rig, extra) {
     const chRest = rig.rest(chassis).translation;
     pose[chassis] = {
       translation: v3.lerp(chRest, [0, 0.0, 0.0], uCh),
-      scale: scaled(chassis, ease.lerp(1.0, 0.30, uCh)),
+      scale: scaled(chassis, ease.lerp(1.0, 0.24, uCh)),
     };
 
     // 4. Wheels & front fork swing inward under skirt and retract neatly into cube center (0.65..1.80s)
@@ -122,17 +122,17 @@ export function makeClips(rig, extra) {
     pose[fork] = {
       translation: v3.lerp(rig.rest(fork).translation, [0, 0.0, 0.0], uWhTuck),
       rotation: turned(fork, [1, 0, 0], -78 * uWh),
-      scale: scaled(fork, ease.lerp(1.0, 0.28, uWhTuck)),
+      scale: scaled(fork, ease.lerp(1.0, 0.22, uWhTuck)),
     };
     pose[wheelBL] = {
-      translation: v3.lerp(rig.rest(wheelBL).translation, [0.028, 0.0, 0.0], uWhTuck),
+      translation: v3.lerp(rig.rest(wheelBL).translation, [0.024, 0.0, 0.0], uWhTuck),
       rotation: turned(wheelBL, [0, 0, 1], 82 * uWh),
-      scale: scaled(wheelBL, ease.lerp(1.0, 0.28, uWhTuck)),
+      scale: scaled(wheelBL, ease.lerp(1.0, 0.22, uWhTuck)),
     };
     pose[wheelBR] = {
-      translation: v3.lerp(rig.rest(wheelBR).translation, [-0.028, 0.0, 0.0], uWhTuck),
+      translation: v3.lerp(rig.rest(wheelBR).translation, [-0.024, 0.0, 0.0], uWhTuck),
       rotation: turned(wheelBR, [0, 0, 1], -82 * uWh),
-      scale: scaled(wheelBR, ease.lerp(1.0, 0.28, uWhTuck)),
+      scale: scaled(wheelBR, ease.lerp(1.0, 0.22, uWhTuck)),
     };
 
     // 5. Cowl lifts slightly while wheels tuck, then squares off (block 0 -> 1) and sits on floor (1.15..2.30s)
@@ -159,21 +159,21 @@ export function makeClips(rig, extra) {
     return pose;
   };
 
-  // --- 1. idle (3.6s loop): alert scout breath, gentle searchlight sweep
+  // --- 1. idle (3.6s loop): bright, happy, alert scout breath, perked chin, curious searchlight sweep
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const breath = Math.sin(TAU * p);
-    const bob = 0.0035 * Math.sin(TAU * 2 * p);
-    const pitch = 1.4 * breath;
-    const scanYaw = 24 * Math.sin(TAU * p);
-    const scanPitch = -4 + 5 * Math.sin(TAU * 2 * p + 0.6);
+    const bob = 0.0042 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -1.6 + 1.4 * Math.sin(TAU * 2 * p);
+    const roll = 2.2 * Math.sin(TAU * p);
+    const scanYaw = 28 * Math.sin(TAU * p);
+    const scanPitch = -6 + 5 * Math.sin(TAU * 2 * p + 0.6);
     return {
-      [chassis]: { translation: moved(chassis, [0, bob, 0]), rotation: turned(chassis, [1, 0, 0], pitch) },
-      [cowl]: { translation: moved(cowl, [0, bob, 0]), rotation: turned(cowl, [1, 0, 0], pitch) },
+      [chassis]: { translation: moved(chassis, [0, bob, 0]), rotation: quat.euler(pitch, 0, roll) },
+      [cowl]: { translation: moved(cowl, [0, bob, 0]), rotation: quat.euler(pitch, 0, roll) },
       [mastYaw]: { rotation: turned(mastYaw, [0, 1, 0], scanYaw) },
       [lampPitch]: { rotation: turned(lampPitch, [1, 0, 0], scanPitch) },
-      [fork]: { rotation: turned(fork, [0, 1, 0], 4 * Math.sin(TAU * p)) },
+      [fork]: { rotation: turned(fork, [0, 1, 0], 5 * Math.sin(TAU * p)) },
     };
   };
 

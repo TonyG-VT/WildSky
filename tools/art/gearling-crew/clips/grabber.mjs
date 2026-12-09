@@ -149,7 +149,7 @@ export function makeClips(rig, extra) {
       pose[w] = {
         translation: v3.lerp(rig.rest(w).translation, [tx, 0.0, tz], uWhTuck),
         rotation: turned(w, [0, 0, 1], rollDir * 82 * uWh),
-        scale: scaled(w, ease.lerp(1.0, 0.28, uWhTuck)),
+        scale: scaled(w, ease.lerp(1.0, 0.22, uWhTuck)),
       };
     };
     tuckWheel(wheelFL, 0.024, 0.024, 1);
@@ -179,21 +179,22 @@ export function makeClips(rig, extra) {
     return solveCyls(pose);
   };
 
-  // --- 1. idle (3.6s loop): alert cart breathing, gentle turret scan & playful pincer click
+  // --- 1. idle (3.6s loop): bright, happy, alert cart bounce, perked chin, turret curiosity scan & playful pincer clap
   const idle = timing('idle');
   idle.fn = (t) => {
     const p = t / idle.length;
-    const bob = 0.003 * Math.sin(TAU * 2 * p);
-    const pitch = 1.2 * Math.sin(TAU * p);
-    const snap = -12 * ease.bump(t, 1.35, 1.75) + 12 * ease.bump(t, 1.75, 2.10)
-      - 8 * ease.bump(t, 2.20, 2.50) + 10 * ease.bump(t, 2.50, 2.80);
+    const bob = 0.0040 * (1 - Math.cos(TAU * 2 * p)) * 0.5;
+    const pitch = -1.5 + 1.3 * Math.sin(TAU * 2 * p);
+    const roll = 2.0 * Math.sin(TAU * p);
+    const snap = -14 * ease.bump(t, 1.35, 1.72) + 14 * ease.bump(t, 1.72, 2.06)
+      - 10 * ease.bump(t, 2.18, 2.48) + 12 * ease.bump(t, 2.48, 2.78);
     const pose = {
-      [chassis]: { translation: moved(chassis, [0, bob, 0]), rotation: turned(chassis, [1, 0, 0], pitch) },
-      [cowl]: { translation: moved(cowl, [0, bob, 0]), rotation: turned(cowl, [1, 0, 0], pitch) },
-      [turret]: { rotation: turned(turret, [0, 1, 0], 14 * Math.sin(TAU * p)) },
-      [armLower]: { rotation: turned(armLower, [1, 0, 0], 3.5 * Math.sin(TAU * p + 0.4)) },
-      [armMid]: { rotation: turned(armMid, [1, 0, 0], -4.5 * Math.sin(TAU * p + 0.4)) },
-      [armFore]: { rotation: turned(armFore, [1, 0, 0], 3.0 * Math.sin(TAU * p + 0.8)) },
+      [chassis]: { translation: moved(chassis, [0, bob, 0]), rotation: quat.euler(pitch, 0, roll) },
+      [cowl]: { translation: moved(cowl, [0, bob, 0]), rotation: quat.euler(pitch, 0, roll) },
+      [turret]: { rotation: turned(turret, [0, 1, 0], 16 * Math.sin(TAU * p)) },
+      [armLower]: { rotation: turned(armLower, [1, 0, 0], 4.0 * Math.sin(TAU * p + 0.4)) },
+      [armMid]: { rotation: turned(armMid, [1, 0, 0], -5.0 * Math.sin(TAU * p + 0.4)) },
+      [armFore]: { rotation: turned(armFore, [1, 0, 0], 3.5 * Math.sin(TAU * p + 0.8)) },
     };
     setJaws(pose, snap);
     return solveCyls(pose);

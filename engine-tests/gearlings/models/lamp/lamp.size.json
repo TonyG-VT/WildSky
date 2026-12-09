@@ -1,10 +1,10 @@
 {
   "id": "lamp",
-  "what": "Look C Gearling lamp (gearling.04, carries light), working body at rest (morph weight 0): Look C body 4 (C-pair-2-2.jpg): three-wheeled lamp carrier, cowl ~0.34 m, searchlight ~0.55 m",
+  "what": "Look C Gearling lamp (gearling.04, carries light), working body at rest (morph weight 0): Look C body 4 (C-pair-2-2.jpg): three-wheeled lamp carrier, cowl ~0.36 m, searchlight ~0.56 m",
   "size_m": {
-    "width": 0.2985,
-    "height": 0.5522,
-    "depth": 0.4682
+    "width": 0.3082,
+    "height": 0.5442,
+    "depth": 0.5162
   },
   "tolerance": {
     "relative": 0.02,
@@ -30,11 +30,11 @@
         "height",
         "depth"
       ],
-      "what": "Look C body 4 (C-pair-2-2.jpg): three-wheeled lamp carrier, cowl ~0.34 m, searchlight ~0.55 m",
+      "what": "Look C body 4 (C-pair-2-2.jpg): three-wheeled lamp carrier, cowl ~0.36 m, searchlight ~0.56 m",
       "why": "Matches Look C proportions in ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-2-2.jpg while folding cleanly into the shared 20 cm block"
     }
   ],
-  "derivation": "Measured directly from built working-body mesh bounds at rest: 0.2985 x 0.5522 x 0.4682 m",
+  "derivation": "Measured directly from built working-body mesh bounds at rest: 0.3082 x 0.5442 x 0.5162 m",
   "reference": {
     "height_m": 1.1,
     "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"

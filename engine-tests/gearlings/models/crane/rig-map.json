@@ -10,12 +10,12 @@
   "up": "+Y",
   "left": "+X",
   "units": "m",
-  "height_m": 0.608,
+  "height_m": 0.58,
   "block_edge_m": 0.2,
   "size_working_m": {
-    "width": 0.348,
-    "height": 0.608,
-    "depth": 0.543
+    "width": 0.36,
+    "height": 0.58,
+    "depth": 0.53
   },
   "meshes": {
     "body": "crane-body",
@@ -32,55 +32,55 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.207912,
-        0.0,
-        0.978148
+        0.240654,
+        -0.0,
+        0.970611
       ],
       "up": [
-        -0.0,
-        1.0,
-        -0.0
+        -0.002143,
+        0.999998,
+        0.000531
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.978148,
-        -0.0,
-        -0.207912
+        0.970609,
+        0.002208,
+        -0.240653
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 50.0,
+      "lower_shut_deg": -40.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0222
     },
     "R": {
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.207912,
-        0.0,
-        0.978148
+        -0.240654,
+        -0.0,
+        0.970611
       ],
       "up": [
-        0.0,
-        1.0,
-        -0.0
+        0.002143,
+        0.999998,
+        0.000531
       ],
       "max_yaw_deg": 28,
       "max_pitch_deg": 20,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.978148,
-        0.0,
-        0.207912
+        0.970609,
+        -0.002208,
+        0.240653
       ],
-      "upper_shut_deg": 30.0,
-      "lower_shut_deg": -20.0,
+      "upper_shut_deg": 50.0,
+      "lower_shut_deg": -40.0,
       "lid_follow": 0.25,
-      "radius_m": 0.0185
+      "radius_m": 0.0222
     }
   },
   "clips": {
@@ -91,7 +91,7 @@
     "drive": {
       "length": 1.0,
       "loop": true,
-      "ground_speed_mps": 0.3519
+      "ground_speed_mps": 0.4524
     },
     "turn.left": {
       "length": 1.2,
@@ -104,7 +104,7 @@
     "follow": {
       "length": 0.6,
       "loop": true,
-      "ground_speed_mps": 0.5864
+      "ground_speed_mps": 0.754
     },
     "hold": {
       "length": 1.0,
@@ -135,7 +135,7 @@
     "lap": {
       "length": 0.4,
       "loop": true,
-      "ground_speed_mps": 0.8796
+      "ground_speed_mps": 1.131
     },
     "happy": {
       "length": 1.8,
@@ -227,66 +227,66 @@
     "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
   },
   "crane": {
-    "drop_len_m": 0.18799999999999994,
-    "rear_cable_len_m": 0.3044
+    "drop_len_m": 0.18600000000000005,
+    "rear_cable_len_m": 0.27125
   },
   "fold": {
     "mounts": {
       "eye-mount.L": {
         "translation": [
           0.05,
-          -0.144,
-          0.0925
+          -0.136,
+          0.096
         ],
         "rotation": [
-          0.0,
-          -0.1045285,
-          -0.0,
-          0.9945219
+          -0.0001338,
+          -0.1212208,
+          -0.0010959,
+          0.992625
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
-          -0.144,
-          0.0925
+          -0.136,
+          0.096
         ],
         "rotation": [
-          0.0,
-          0.1045285,
-          0.0,
-          0.9945219
+          -0.0001338,
+          0.1212208,
+          0.0010959,
+          0.992625
         ]
       },
       "clasp.L": {
         "translation": [
           0.098,
-          -0.144,
+          -0.136,
           -0.0
         ],
         "rotation": [
           0.0,
           0.0,
-          -0.0,
+          0.0,
           1.0
         ]
       },
       "clasp.R": {
         "translation": [
           -0.098,
-          -0.144,
+          -0.136,
           -0.0
         ],
         "rotation": [
           0.0,
           0.0,
-          0.0,
+          -0.0,
           1.0
         ]
       }
     },
     "block_box_m": {
-      "note": "the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front",
+      "note": "the folded 20 cm block to its brass corner caps and flush clasps, with big curious 3D eyes proud in front",
       "min": [
         -0.1,
         0.0,
@@ -295,7 +295,7 @@
       "max": [
         0.1,
         0.2,
-        0.114
+        0.119
       ]
     },
     "sockets": {
@@ -315,21 +315,21 @@
     "front": [
       {
         "joint": "wheel.fl",
-        "radius_m": 0.056
+        "radius_m": 0.072
       },
       {
         "joint": "wheel.fr",
-        "radius_m": 0.056
+        "radius_m": 0.072
       }
     ],
     "rear": [
       {
         "joint": "wheel.bl",
-        "radius_m": 0.056
+        "radius_m": 0.072
       },
       {
         "joint": "wheel.br",
-        "radius_m": 0.056
+        "radius_m": 0.072
       }
     ]
   }

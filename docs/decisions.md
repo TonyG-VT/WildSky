@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "What about codex working on the rest of building like it did for the bakery?"
+  - Claude's note: about 4:10 PM, to the demo thread, after the plan put the nine Gearlings, Orin, Mara and Bea on Fable. The bakery way: Codex builds in rounds, an art director (Fable or Opus) checks each round against the reference pictures and lists fixes, Codex fixes, then the user passes it (the user on the bakery, 12:03 AM: "I like the newer version but I 100% agree with your assessment of the little things that went wrong that need to be adjusted").
 - "I told you to USE FABLE USEAGE FIRST FOR for what is needed by FABLE so we DON'T WASTE IT"
   - Claude's note: about 3:41 PM, to the world thread, answering a plan to stretch the two open accounts by having Opus build and Fable only look. Each account's Fable allowance goes first, in full, to the work that needs Fable: building and finishing the characters, the Gearlings, the faces and looks. Opus runs alongside on its own allowance for reading and scripting, never instead of Fable on Fable work.
 - "Why are you worred about the API / We have two open accouts today"

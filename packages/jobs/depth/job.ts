@@ -480,7 +480,9 @@ export function resumeJob(saved: JobSave) {
     },
     leaveRack() {
       if (!active().optional) throw new RangeError('This round is required');
-      closeSideVisitIfLast();
+      // A skipped round disqualifies this visit from resolving its pending missions.
+      // The ledger retains their triggers for a return visit.
+      sideTargets.length = 0;
       s.index++;
       s.attempt = newAttempt();
     },

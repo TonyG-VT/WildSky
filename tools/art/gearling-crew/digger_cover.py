@@ -8,6 +8,24 @@ import crew_parts as CP
 import propkit as K
 
 
+class DiggerCowl(CP.Loaf):
+    """A pressed cover rising from a low straight skirt into a gently crowned roof."""
+
+    def sdf(self, p):
+        x, y, z = np.moveaxis(np.asarray(p) - self.c, -1, 0)
+        hx, hy, hz = self.h
+        dx = np.abs(x) - (hx - self.r_side)
+        dy = np.abs(y) - (hy - self.r_side)
+        plan = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - self.r_side
+        skirt = -hz + 0.010
+        roof = hz + self.dome * np.clip(1 - (x / hx)**2, 0, 1) * np.clip(1 - (y / hy)**2, 0, 1)
+        # The shoulder starts at the brass band. The clipped superellipse leaves a small
+        # serviceable crown at the centre and has a vertical tangent down at the skirt.
+        height = np.clip((z - skirt) / (roof - skirt), 0, 1)
+        inset = self.r_top * (1 - np.maximum(0, 1 - height**2.65)**(1 / 2.65))
+        return np.maximum.reduce((plan + inset, z - roof, -hz - z))
+
+
 def cover_panels(crew, skin, centre):
     brass, paint, gun = (crew.mat(k) for k in ('brass', 'paint', 'gunmetal'))
     fasteners, seams = [], []

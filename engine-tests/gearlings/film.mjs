@@ -5,6 +5,7 @@
 //   moves      every clip in the rig map from the game camera, its name on screen, cross-faded as the runtime does
 //   fold       fold and unfold, once close and once from the game distance (an eased dolly between)
 //   face       the eyes follow a moving target, dart, blink, and the lids half-close
+//   idle       two working idle loops, with the runtime's eye darts and blinks
 //   clasp      two blocks spaced as the rig map says play clasp, then unclasp
 //   stills     PNGs from the game distance and close up: front three-quarter, side, back, the block
 // Every film: 1920x1080, 30 frames a second, H.264 yuv420p mp4, the reference picture in a still panel on the
@@ -215,6 +216,24 @@ async function fold(s, o, info, P) {
     return f.finish();
 }
 
+async function idle(s, o, info, P) {
+    const clip = P.clips.idle;
+    if (!clip?.loop || !clip.engineLength) throw new Error('The idle film needs a looping idle clip.');
+    const f = new Film(s, 'idle', o);
+    const cam = P.review ?? { name: 'close' };
+    f.mark('Two idle loops, with eye darts and blinks');
+    await f.step({ cam, acts: [{ play: { clip: 'idle', fade: 0 } }], label: 'Idle', note: '' });
+    const eyeSamples = [];
+    while (f.n < Math.round(2 * clip.engineLength * FPS)) {
+        await f.step({ cam });
+        if (f.n % 3 === 0) {
+            const { states: [state] } = await runPart(s.page, 'act', {});
+            eyeSamples.push({ seconds: r3((f.n - 1) / FPS), glance: state.glance, blink: state.blink, eyes: state.eyes });
+        }
+    }
+    return { ...await f.finish(), eyeSamples };
+}
+
 async function face(s, o, info, P) {
     const f = new Film(s, 'face', o);
     const e = P.eyesMid;                                   // the eyes' middle, world
@@ -223,7 +242,7 @@ async function face(s, o, info, P) {
     // the eyes and the target zone both in view: a three-quarter camera on the middle between them
     const mid = [e[0], e[1], e[2] + reach * 0.45];
     const view = o.studio
-        ? { target: mid, yaw: -42, pitch: 10, distance: P.eyeSpread * 5.8, fov: 22, label: 'film' }
+        ? { target: mid, yaw: P.review?.yaw ?? -42, pitch: P.review?.pitch ?? 10, distance: P.eyeSpread * 5.8, fov: 22, label: 'film' }
         : { target: mid, yaw: 38, pitch: 8, distance: Math.max(0.35, reach * 2.1), label: 'film' };
     const sx = Math.tan(Math.min(...P.eyeLimits.map((l) => l.yaw)) * 0.85 * Math.PI / 180) * reach;
     const sy = Math.tan(Math.min(...P.eyeLimits.map((l) => l.pitch)) * 0.8 * Math.PI / 180) * reach;
@@ -318,7 +337,7 @@ async function stills(s, o, info, P) {
     return { pictures: shots };
 }
 
-const FILMS = { turntable, moves, fold, face, clasp, stills };
+const FILMS = { turntable, moves, fold, face, idle, clasp, stills };
 
 /** What the films need from the page, from the rig map: clip order and lengths, fold and unfold, boxes, eyes. */
 async function plan(s, info) {

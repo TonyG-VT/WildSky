@@ -802,9 +802,11 @@ def _shell_half(name, r_in, r_out, nphi, nth, mat, upper=True):
     return ob
 
 
-def add_eyes(crew, skin, parent, iris_deg=40.0):
+def add_eyes(crew, skin, parent, iris_deg=40.0, *, work_scale=1.0, cup_extension=0.0, gaze_up=0.0):
     """The two eyes on their pads. Returns the rig map's 'eyes' table. The eyeball, its rim and cup, and its lids
-    are built round the eye's centre looking along -Y; each copy is placed by the pad's work frame."""
+    are built round the eye's centre looking along -Y; each copy is placed by the pad's work frame.
+    A working cup can telescope out from its block socket and carry a larger globe. Its fold then draws
+    the assembly back into the common socket. gaze_up is the optical axis inside the resting cup, in degrees."""
     r = EYE['r']
     ns = crew.seg(32, 16)
     npf = crew.seg(24, 12)
@@ -825,7 +827,14 @@ def add_eyes(crew, skin, parent, iris_deg=40.0):
     d, ri, ro, rh = EYE['depth'], EYE['rim_in'], EYE['rim_out'], EYE['rim_h']
     rim_prof = [(ro + 0.0005, d - 0.0015), (ro, d + 0.001), (ro - 0.0012, d + 0.0045), (ro - 0.0032, d + rh - 0.0003),
                 (ri + 0.0016, d + rh), (ri + 0.0002, d + rh - 0.0016), (ri, d - 0.0015)]
-    rim = CK.lathe('rim', rim_prof, segs=ns, mat=crew.mat('brass'))
+    if cup_extension:
+        # The curved back of the cast housing sits against the painted cheek. The front lip is the same
+        # turned profile as the block's; the extra barrel retracts inside the cheek on the fold.
+        reach = cup_extension / work_scale
+        rim_prof[:0] = [(ro - 0.003, d - reach - 0.004), (ro + 0.0005, d - reach * 0.73 - 0.001),
+                        (ro + 0.001, d - reach * 0.32 - 0.001)]
+        rim_prof.append((ri, d - reach - 0.004))
+    rim = CK.lathe('rim', rim_prof, segs=ns, mat=crew.mat('brass'), close=bool(cup_extension))
     rc = math.hypot(ri, d - 0.0015)
     th0 = math.atan2(ri, d - 0.0015)
     cup_prof = [(rc * math.sin(th0 + (math.pi - th0) * k / 8), rc * math.cos(th0 + (math.pi - th0) * k / 8)) for k in
@@ -841,8 +850,11 @@ def add_eyes(crew, skin, parent, iris_deg=40.0):
     CK.xform(rim, R('X', 90.0))
     crew.template('eye-rim', rim, importance=1.5)
     # the lids: half shells round the eye, the upper one a little bigger so it closes over the lower
-    up = _shell_half('lid-upper', r + 0.0012, r + 0.0026, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=True)
-    lo = _shell_half('lid-lower', r + 0.0004, r + 0.0010, npf // 2, crew.seg(16, 8), crew.mat('lid'), upper=False)
+    # A proud cup exposes the lower hinge at a grazing angle; keep enough lid facets to enclose the globe.
+    bands = crew.seg(12, 9 if cup_extension else 6)
+    sectors = crew.seg(16, 12 if cup_extension else 8)
+    up = _shell_half('lid-upper', r + 0.0012, r + 0.0026, bands, sectors, crew.mat('lid'), upper=True)
+    lo = _shell_half('lid-lower', r + 0.0004, r + 0.0010, bands, sectors, crew.mat('lid'), upper=False)
     CK.xform(up, R('X', -EYE['upper_open']))
     CK.xform(lo, R('X', -EYE['lower_open']))
     # the light copy's 512 atlas can leave a texel of these thin shells unbaked: there they take a flat paint patch
@@ -854,26 +866,32 @@ def add_eyes(crew, skin, parent, iris_deg=40.0):
     for side in ('L', 'R'):
         M = skin.frame('eye.' + side)
         o, x, y, z = (np.array(M.col[i][:3]) for i in (3, 0, 1, 2))
-        centre = o - z * d
+        centre = o + z * (cup_extension - d * work_scale)
         rot = mat_from_frame(centre, x, -z, y)          # eye frame: x side, -y = out (the look), z up
         mount = crew.joint('eye-mount.' + side, parent, tuple(centre),
                            extras={'what': 'the eye mount: moves only in the fold'})
         crew.joint('eye.' + side, mount, tuple(centre), extras={'what': 'eyeball: the game aims it', 'turns': 'yaw, pitch'})
         crew.joint('eyelid.' + side, mount, tuple(centre), extras={'what': 'upper lid', 'turns_about': 'lid_axis'})
         crew.joint('eyelid.low.' + side, mount, tuple(centre), extras={'what': 'lower lid', 'turns_about': 'lid_axis'})
-        crew.place('eye', 'eye.' + side, rot, name='eye-' + side.lower())
+        optical = rot @ R('X', -gaze_up)
+        if work_scale != 1.0 or cup_extension:
+            fit = skin.fit['eye.' + side]
+            fit.block_offset = Vector((0, 0, -d))
+            fit.block_scale = 1.0 / work_scale
+        crew.place('eye', 'eye.' + side, optical @ CK.S(work_scale), name='eye-' + side.lower())
+        rot = rot @ CK.S(work_scale)
         crew.place('eye-rim', 'eye-mount.' + side, rot, name='eye-rim-' + side.lower())
         crew.place('lid-upper', 'eyelid.' + side, rot, name='lid-upper-' + side.lower())
         crew.place('lid-lower', 'eyelid.low.' + side, rot, name='lid-lower-' + side.lower())
-        look = CK.gltf_vec(z)
+        look = CK.gltf_vec(-optical.col[1].xyz)
         side_axis = CK.gltf_vec(x)
-        upv = CK.gltf_vec(y)
+        upv = CK.gltf_vec(optical.col[2].xyz)
         table[side] = {
             'joint': 'eye.' + side, 'mount': 'eye-mount.' + side,
             'forward': look, 'up': upv, 'max_yaw_deg': 28, 'max_pitch_deg': 20,
             'upper_lid': 'eyelid.' + side, 'lower_lid': 'eyelid.low.' + side,
             'lid_axis': side_axis, 'upper_shut_deg': EYE['upper_shut'], 'lower_shut_deg': EYE['lower_shut'],
-            'lid_follow': 0.25, 'radius_m': r,
+            'lid_follow': 0.25, 'radius_m': r * work_scale,
         }
     return table
 
@@ -965,7 +983,9 @@ def fold_mounts(crew, skin, parent='cowl'):
         J = crew.joints[joint]
         # the joint sits at an offset from the frame's origin (the eye's centre is behind the surface)
         off_local = ft.work.inverted() @ J.pos
-        pb = ft.block @ off_local
+        pb = ft.block @ getattr(ft, 'block_offset', off_local)
         Rr = ft.block.to_3x3() @ ft.work.to_3x3().inverted()
         out[joint] = {'translation': CK.gltf_vec(pb - pp), 'rotation': q_gltf(Rr)}
+        if hasattr(ft, 'block_scale'):
+            out[joint]['scale'] = [ft.block_scale] * 3
     return out

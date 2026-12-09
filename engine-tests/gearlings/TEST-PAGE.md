@@ -84,6 +84,7 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
 | moves | Every clip in the rig map from the game camera, its name on screen, cross-faded as the runtime does (drive played in place). |
 | fold | Fold and unfold, once close and once from the game distance, with an eased dolly between. |
 | face | The eyes follow a moving target, dart, blink, and the lids half-close (three-quarter camera). |
+| idle | Two idle loops with the runtime's eye darts and blinks, filmed with a stationary camera. |
 | clasp | Two blocks spaced as the rig map's `clasp` block says (or the fallback) play clasp, then unclasp. |
 | stills | PNGs from the game distance and close: front three-quarter, side, back, the block (`stills/`). |
 

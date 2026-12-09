@@ -46,6 +46,9 @@ crew.data.update({'note': ..., 'eyes': eyes, 'clasp': clasp,
   measure it on the test page's fold check and write it in.
 - The light copy (`lite=True`): same joints and names, fewer points; thin parts take `uv='swatch'` there (a 512 atlas
   can leave a thin part's texel unbaked, which the finish refuses).
+- For projecting eyes like the digger's, `add_eyes` accepts `work_scale`, `cup_extension` (metres) and
+  `gaze_up` (degrees). Interpolate each eye mount's optional `fold.mounts[joint].scale` along with its position
+  and rotation during the fold. This brings the enlarged working eye back into the common block socket.
 
 ## 2. Clips as code (copy `clips/digger.mjs`)
 

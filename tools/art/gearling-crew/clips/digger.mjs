@@ -189,7 +189,7 @@ export function makeClips(rig, extra) {
     for (const s of sides) {
       const sg = s === 'L' ? 1 : -1;
       const r0 = rest(`track.${s}`);
-      const xo = Math.abs(r0[0]) + 0.046 * narrow;
+      const xo = Math.abs(r0[0]) + 0.050 * narrow;
       const x = sg * ((xo * (1 - tin) + 0.058 * tin) * (1 - w2) + 0.052 * w2);
       pose[`track.${s}`] = {
         translation: [x, lift - (ZC - r0[1]), r0[2]],
@@ -204,6 +204,7 @@ export function makeClips(rig, extra) {
     pose[shell] = { weights: [w] };
     for (const [m, b] of Object.entries(mounts)) {
       pose[m] = { translation: v3.lerp(rest(m), b.translation, w), rotation: quat.slerp(quat.IDENT, b.rotation, w) };
+      if (b.scale) pose[m].scale = v3.lerp([1, 1, 1], b.scale, w);
     }
     // 5. a blink once it has landed
     lids(pose, blinkShape(t - 3.05), blinkShape(t - 3.05));
@@ -308,9 +309,12 @@ export function makeClips(rig, extra) {
     const a = ease.bump(t, 0, 0.45);
     const e = ease.smooth(t, 0.25, 0.6) * (1 - ease.smooth(t, 1.8, 2.3));
     const u = t - 0.3;
+    // Wind the house into the first swing while the cowl compresses. Its turn
+    // continues through the low point, before the tracks begin their little dance.
+    const windup = -5 * ease.bump(t, 0, 0.62);
     const pose = {
       cowl: { translation: plus('cowl', [0, -0.004 * a + 0.005 * e * (1 - Math.cos(TAU * 2 * u)) / 2, 0]) },
-      house: { rotation: ry(10 * e * Math.sin(TAU * 1.6 * u)) },
+      house: { rotation: ry(windup + 10 * e * Math.sin(TAU * 1.6 * u)) },
     };
     arm(pose, -22 * e + 6 * a, -10 * e, 28 * e * Math.sin(TAU * 2.5 * u));
     const dance = 0.02 * e * Math.sin(TAU * 1.6 * u);
@@ -334,7 +338,7 @@ export function makeClips(rig, extra) {
       house: { rotation: ry(-70 * swing) },
       cowl: { translation: plus('cowl', [0, -0.002 * ease.bump(t, 0.7, 1.6), 0]), rotation: rx(2 * reach + 1.5 * scoop * (1 - lift)) },
     };
-    arm(pose, 36 * reach - 14 * lift, -35 * reach + 45 * scoop, -45 * reach + 80 * scoop - 95 * dump + shake);
+    arm(pose, 39 * reach - 14 * lift, -35 * reach + 45 * scoop, -45 * reach + 80 * scoop - 95 * dump + shake);
     return finish(pose);
   };
 

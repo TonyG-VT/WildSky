@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { blindMath } from './math.ts';
+import { playBots } from './bots.ts';
+const seed = 'mill/4';
+const report = { label: 'self-check', seed, blindMath: blindMath(64), bots: playBots(seed) };
+const json = JSON.stringify(report, null, 2) + '\n';
+const output = new URL('./results.json', import.meta.url);
+if (process.argv.includes('--write')) writeFileSync(output, json);
+else if (readFileSync(output, 'utf8') !== json) throw new Error('self-check: report differs from replay');
+console.log('self-check', JSON.stringify(report.blindMath), report.bots.length, 'bots');

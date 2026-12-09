@@ -1,0 +1,5 @@
+# Superseded tries
+
+The first local self-check used seed `mill/1`. The enumerating bot found the three braces in five physical trials. The committed report uses `mill/4`, which exercises all nine rack candidates. Both runs used the same physical trial input.
+
+The early 64-seed math report sampled each template. Its successor continues seeded draws until it has seen every distinct problem in the authored ranges. The current report is `self-check/results.json`. There are no leftover one-time assets.

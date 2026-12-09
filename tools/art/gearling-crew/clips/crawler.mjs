@@ -79,7 +79,8 @@ export function makeClips(rig, map) {
       ...wink(blink(t,.92))};
   }
   const builders={
-    idle:(t,u)=>({...wink(blink(t,1.67)),cowl:{rotation:quat.axis(Z,1.6*wave(u))}}),
+    idle:(t,u)=>({...wink(blink(t,1.67)),cowl:{rotation:quat.mul(
+      quat.axis(Y,2.8*wave(u)),quat.axis(X,-2.1*Math.sin(Math.PI*u)**2))}}),
     drive:(t,u)=>({...roll(u),cowl:{rotation:quat.axis(X,.85*wave(2*u))}}),
     'turn.left':(t,u)=>({...roll(u,-1),cowl:{rotation:quat.axis(Y,4.5*Math.sin(Math.PI*u)**2)}}),
     'turn.right':(t,u)=>({...roll(u,1),cowl:{rotation:quat.axis(Y,-4.5*Math.sin(Math.PI*u)**2)}}),

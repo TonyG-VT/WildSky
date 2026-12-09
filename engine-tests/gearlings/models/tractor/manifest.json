@@ -1,6 +1,6 @@
 {
   "schema": "aetherwild-asset-manifest/1",
-  "generated": "2026-12-09T09:35:22.507Z",
+  "generated": "2026-12-09T11:32:16.076Z",
   "generated_by": {
     "tool": "tools/art/export_web.mjs",
     "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
@@ -17,8 +17,8 @@
     "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
   },
   "config": {
-    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
-    "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/tractor-export-fC2RGc/export.yaml",
+    "sha256": "89e2431d64e44ff8abaf14930880f8ff245360732e73979a2e41437cc6744e78"
   },
   "complete": true,
   "totals": {
@@ -26,38 +26,36 @@
     "brotli_quality": 11,
     "before_first_play": {
       "files": 3,
-      "bytes": 4152822,
-      "brotli_bytes": 3051343,
-      "served_bytes": 3051343,
+      "bytes": 5166513,
+      "brotli_bytes": 3822294,
+      "served_bytes": 3822294,
       "gpu_bytes": {
-        "compressed": 3233216,
-        "bc1_bc3": 1616608,
-        "rgba8": 12932432
+        "compressed": 3495360,
+        "bc1_bc3": 1747680,
+        "rgba8": 13981008
       }
     },
     "web": {
       "files": 3,
-      "bytes": 4152822,
-      "brotli_bytes": 3051343,
-      "served_bytes": 3051343,
+      "bytes": 5166513,
+      "brotli_bytes": 3822294,
+      "served_bytes": 3822294,
       "gpu_bytes": {
-        "compressed": 3233216,
-        "bc1_bc3": 1616608,
-        "rgba8": 12932432
+        "compressed": 3495360,
+        "bc1_bc3": 1747680,
+        "rgba8": 13981008
       }
     },
     "plain": {
       "files": 2,
-      "bytes": 11135628,
-      "brotli_bytes": 4491362,
-      "served_bytes": 4491362,
+      "bytes": 14392832,
+      "brotli_bytes": 5600585,
+      "served_bytes": 5600585,
       "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
     },
     "manifest": {
-      "bytes": 28810,
-      "brotli_bytes": 3389,
-      "padding": " ",
-      "what": "padding: spaces that let this file state its own Brotli size exactly"
+      "bytes": 28721,
+      "brotli_bytes": 3331
     }
   },
   "files": [
@@ -65,16 +63,16 @@
       "id": "tractor",
       "kind": "model",
       "path": "tractor.glb",
-      "bytes": 3032880,
-      "brotli_bytes": 2409335,
-      "served_bytes": 2409335,
-      "sha256": "59cbcd43dbe02734b44f3583ab4c042fc98071f231e06fe296459c9e87367b93",
+      "bytes": 3690912,
+      "brotli_bytes": 2866484,
+      "served_bytes": 2866484,
+      "sha256": "73468fc46e579067d0c0e3c19dcc582cfcc210447aab60f3aa0db31a51fc6051",
       "plain": {
         "path": "plain/tractor.glb",
-        "bytes": 7387236,
-        "brotli_bytes": 3436717,
-        "served_bytes": 3436717,
-        "sha256": "29aaa4a2b97f913672f9985dae91c28a5b843b8ff256f2eccbb7a3cd39612d67"
+        "bytes": 9917260,
+        "brotli_bytes": 4123648,
+        "served_bytes": 4123648,
+        "sha256": "0e656690d6b89a40e41822a233873de0314d6fd12c48f4b82c0b5bfcd0d57fcc"
       },
       "before_first_play": true,
       "gpu_bytes": {
@@ -216,8 +214,8 @@
         }
       ],
       "morph_targets": 1,
-      "triangles": 72082,
-      "vertices": 79838,
+      "triangles": 105300,
+      "vertices": 111044,
       "extras": {
         "wheel.front.L": {
           "axle": "X",
@@ -392,8 +390,8 @@
         }
       },
       "bytes_by_part": {
-        "textures": 1698005,
-        "geometry_animation_and_json": 1334875
+        "textures": 1955499,
+        "geometry_animation_and_json": 1735413
       },
       "textures": [
         {
@@ -411,10 +409,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 701708,
+          "bytes": 920015,
           "gpu_bytes": 1398128,
-          "texels_per_m": 415.1,
-          "texels_per_screen_px": 0.287
+          "texels_per_m": 278,
+          "texels_per_screen_px": 0.192
         },
         {
           "slots": [
@@ -432,10 +430,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 996297,
+          "bytes": 1035484,
           "gpu_bytes": 1398128,
-          "texels_per_m": 415.1,
-          "texels_per_screen_px": 0.287
+          "texels_per_m": 278,
+          "texels_per_screen_px": 0.192
         }
       ],
       "seen_from": {
@@ -443,7 +441,7 @@
         "screen_px_per_m": 1448.5,
         "capture_height_px": 1800,
         "fov_deg": 45,
-        "size_m": 0.64,
+        "size_m": 0.674,
         "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
       },
       "render_check": {
@@ -465,76 +463,76 @@
         ],
         "source_vs_web": {
           "front-full": {
-            "ssim_y": 0.9992,
-            "psnr": 51.39,
-            "px_per_m": 549.9
+            "ssim_y": 0.9988,
+            "psnr": 49.01,
+            "px_per_m": 523.9
           },
           "front-close": {
-            "ssim_y": 0.9987,
-            "psnr": 50.66,
+            "ssim_y": 0.9982,
+            "psnr": 48.6,
             "px_per_m": 1448.5
           },
           "front-detail-eye.L": {
-            "ssim_y": 0.9986,
-            "psnr": 49.71,
+            "ssim_y": 0.9981,
+            "psnr": 47.59,
             "px_per_m": 1448.5
           },
           "left-full": {
-            "ssim_y": 0.9988,
-            "psnr": 50.65,
-            "px_per_m": 549.9
+            "ssim_y": 0.9984,
+            "psnr": 48.61,
+            "px_per_m": 523.9
           },
           "left-close": {
-            "ssim_y": 0.9985,
-            "psnr": 50.21,
+            "ssim_y": 0.9979,
+            "psnr": 48.47,
             "px_per_m": 1448.5
           },
           "left-detail-eye.L": {
-            "ssim_y": 0.9989,
-            "psnr": 53.39,
+            "ssim_y": 0.9982,
+            "psnr": 49.04,
             "px_per_m": 1448.5
           },
           "back-full": {
-            "ssim_y": 0.9992,
-            "psnr": 50.64,
-            "px_per_m": 549.9
+            "ssim_y": 0.9987,
+            "psnr": 48.64,
+            "px_per_m": 523.9
           },
           "back-close": {
-            "ssim_y": 0.9989,
-            "psnr": 49.44,
+            "ssim_y": 0.9983,
+            "psnr": 47.74,
             "px_per_m": 1448.5
           },
           "back-detail-eye.L": {
-            "ssim_y": 0.9991,
-            "psnr": 53.8,
+            "ssim_y": 0.9987,
+            "psnr": 49.21,
             "px_per_m": 1448.5
           },
           "right-full": {
-            "ssim_y": 0.9992,
-            "psnr": 50.5,
-            "px_per_m": 549.9
+            "ssim_y": 0.9987,
+            "psnr": 48.53,
+            "px_per_m": 523.9
           },
           "right-close": {
-            "ssim_y": 0.9987,
-            "psnr": 50.46,
+            "ssim_y": 0.9984,
+            "psnr": 48.86,
             "px_per_m": 1448.5
           },
           "right-detail-eye.L": {
-            "ssim_y": 0.9983,
-            "psnr": 48.18,
+            "ssim_y": 0.9977,
+            "psnr": 45.92,
             "px_per_m": 1448.5
           },
           "right-near": {
-            "ssim_y": 0.9986,
-            "psnr": 50.17,
+            "ssim_y": 0.9984,
+            "psnr": 48.06,
             "px_per_m": 2897.1
           }
         }
       },
       "source": {
         "path": "engine-tests/gearlings/models/tractor/tractor.plain.glb",
-        "sha256": "773e535a811295f1a14480e8b736f3e71ddb21e4023e7d89ca0c9a76cbbe86ee",
-        "bytes": 7150236
+        "sha256": "3f90cb15575a162340d3ead572e6f46c208f670da71efc120e7bd830171b004d",
+        "bytes": 9612644
       },
       "settings": {
         "preset": "gearling",
@@ -582,11 +580,11 @@
         }
       },
       "exported": {
-        "at": "2026-12-09T09:35:22.507Z",
+        "at": "2026-12-09T11:32:16.076Z",
         "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
         "config": {
-          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
-          "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/tractor-export-fC2RGc/export.yaml",
+          "sha256": "89e2431d64e44ff8abaf14930880f8ff245360732e73979a2e41437cc6744e78"
         },
         "settings_sha256": "ccc25ea731d052c32cbf89dcac8d26290beb62bdf7f3d7dea7344153b91b43da"
       }
@@ -595,22 +593,22 @@
       "id": "tractor.lite",
       "kind": "model",
       "path": "tractor.lite.glb",
-      "bytes": 1091132,
-      "brotli_bytes": 638619,
-      "served_bytes": 638619,
-      "sha256": "593beb844c9b83f3cc5f41972e957521c0523e67ddc6d6e7934a60ca83a53eaf",
+      "bytes": 1446880,
+      "brotli_bytes": 952479,
+      "served_bytes": 952479,
+      "sha256": "e25d084810a64b80c8fdcbbc708d902ffa5202ec89004a92addc0bb69f3d04e1",
       "plain": {
         "path": "plain/tractor.lite.glb",
-        "bytes": 3748392,
-        "brotli_bytes": 1054645,
-        "served_bytes": 1054645,
-        "sha256": "74f06d4464310836f1972129e75e7d0ad6ed7aa9e7a3730bfadcbb08e0bd1917"
+        "bytes": 4475572,
+        "brotli_bytes": 1476937,
+        "served_bytes": 1476937,
+        "sha256": "5d014ed6d0f149f12b32dc2e62d1a1b35b24583cdb0a7cf26a4d714b17a38431"
       },
       "before_first_play": true,
       "gpu_bytes": {
-        "compressed": 436960,
-        "bc1_bc3": 218480,
-        "rgba8": 1747624
+        "compressed": 699104,
+        "bc1_bc3": 349552,
+        "rgba8": 2796200
       },
       "clips": [
         "idle",
@@ -746,8 +744,8 @@
         }
       ],
       "morph_targets": 1,
-      "triangles": 38208,
-      "vertices": 53082,
+      "triangles": 47038,
+      "vertices": 59882,
       "extras": {
         "wheel.front.L": {
           "axle": "X",
@@ -922,8 +920,8 @@
         }
       },
       "bytes_by_part": {
-        "textures": 257876,
-        "geometry_animation_and_json": 833256
+        "textures": 505274,
+        "geometry_animation_and_json": 941606
       },
       "textures": [
         {
@@ -931,8 +929,8 @@
             "baseColorTexture"
           ],
           "size": [
-            256,
-            256
+            512,
+            512
           ],
           "source_size": [
             512,
@@ -941,10 +939,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 63327,
-          "gpu_bytes": 87408,
-          "texels_per_m": 141.3,
-          "texels_per_screen_px": 0.098
+          "bytes": 254893,
+          "gpu_bytes": 349552,
+          "texels_per_m": 240.4,
+          "texels_per_screen_px": 0.166
         },
         {
           "slots": [
@@ -962,10 +960,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 194549,
+          "bytes": 250381,
           "gpu_bytes": 349552,
-          "texels_per_m": 282.5,
-          "texels_per_screen_px": 0.195
+          "texels_per_m": 240.4,
+          "texels_per_screen_px": 0.166
         }
       ],
       "seen_from": {
@@ -973,7 +971,7 @@
         "screen_px_per_m": 1448.5,
         "capture_height_px": 1800,
         "fov_deg": 45,
-        "size_m": 0.64,
+        "size_m": 0.674,
         "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
       },
       "render_check": {
@@ -995,76 +993,76 @@
         ],
         "source_vs_web": {
           "front-full": {
-            "ssim_y": 0.9984,
-            "psnr": 48.06,
-            "px_per_m": 549.9
+            "ssim_y": 0.9994,
+            "psnr": 51.36,
+            "px_per_m": 523.9
           },
           "front-close": {
-            "ssim_y": 0.9942,
-            "psnr": 44.53,
+            "ssim_y": 0.9988,
+            "psnr": 49.86,
             "px_per_m": 1448.5
           },
           "front-detail-eye.L": {
-            "ssim_y": 0.9908,
-            "psnr": 41.36,
+            "ssim_y": 0.9988,
+            "psnr": 48.82,
             "px_per_m": 1448.5
           },
           "left-full": {
-            "ssim_y": 0.9988,
-            "psnr": 49.02,
-            "px_per_m": 549.9
+            "ssim_y": 0.9994,
+            "psnr": 50.35,
+            "px_per_m": 523.9
           },
           "left-close": {
-            "ssim_y": 0.997,
-            "psnr": 46.62,
+            "ssim_y": 0.9988,
+            "psnr": 49.55,
             "px_per_m": 1448.5
           },
           "left-detail-eye.L": {
-            "ssim_y": 0.9922,
-            "psnr": 46.71,
+            "ssim_y": 0.9986,
+            "psnr": 50.32,
             "px_per_m": 1448.5
           },
           "back-full": {
-            "ssim_y": 0.9993,
-            "psnr": 48.44,
-            "px_per_m": 549.9
+            "ssim_y": 0.9995,
+            "psnr": 50.95,
+            "px_per_m": 523.9
           },
           "back-close": {
-            "ssim_y": 0.9982,
-            "psnr": 46.29,
+            "ssim_y": 0.9992,
+            "psnr": 48.89,
             "px_per_m": 1448.5
           },
           "back-detail-eye.L": {
-            "ssim_y": 0.9991,
-            "psnr": 52.97,
+            "ssim_y": 0.9986,
+            "psnr": 47.84,
             "px_per_m": 1448.5
           },
           "right-full": {
-            "ssim_y": 0.9988,
-            "psnr": 48.24,
-            "px_per_m": 549.9
+            "ssim_y": 0.9993,
+            "psnr": 49.8,
+            "px_per_m": 523.9
           },
           "right-close": {
-            "ssim_y": 0.9966,
-            "psnr": 46.39,
+            "ssim_y": 0.9989,
+            "psnr": 49.74,
             "px_per_m": 1448.5
           },
           "right-detail-eye.L": {
-            "ssim_y": 0.9856,
-            "psnr": 38.24,
+            "ssim_y": 0.9978,
+            "psnr": 46.05,
             "px_per_m": 1448.5
           },
           "right-near": {
-            "ssim_y": 0.9951,
-            "psnr": 45.85,
+            "ssim_y": 0.9987,
+            "psnr": 48.57,
             "px_per_m": 2897.1
           }
         }
       },
       "source": {
         "path": "engine-tests/gearlings/models/tractor/tractor.lite.plain.glb",
-        "sha256": "33f491856cca1c5553d4e01b08446f13b15536e12c7fdb20a01225dcf8f9a249",
-        "bytes": 3821504
+        "sha256": "d180e4c8dc136d8abf0331452380c5422be7c108b534897d76497bc0e5dab2e6",
+        "bytes": 4419828
       },
       "settings": {
         "preset": "gearling",
@@ -1112,11 +1110,11 @@
         }
       },
       "exported": {
-        "at": "2026-12-09T09:35:22.507Z",
+        "at": "2026-12-09T11:32:16.076Z",
         "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
         "config": {
-          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
-          "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/tractor-export-fC2RGc/export.yaml",
+          "sha256": "89e2431d64e44ff8abaf14930880f8ff245360732e73979a2e41437cc6744e78"
         },
         "settings_sha256": "f5d48f0e2c7b20f2fabfaefeef1359053fbc7113810c153abdf217a8b461a2fe"
       }

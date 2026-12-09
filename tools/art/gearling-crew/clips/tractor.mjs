@@ -81,8 +81,15 @@ export function makeClips(rig, data) {
     return lid(pose, ease.bump(u, .03, .13) + ease.bump(u, .82, .98));
   };
   const actions = {
-    idle: (u) => lid({cowl: pitch(.6 * sinus(u)),
-                        'tow-hook': pitch(.9 * sinus(u))}, ease.bump(u, .73, .83)),
+    idle: (u) => {
+      // A small questioning cock of the bonnet, followed slightly later by its return nod.
+      const cock = ease.bump(u, .08, .52);
+      const nod = ease.bump(u, .40, .78);
+      return lid({
+        cowl: {rotation: quat.mul(quat.axis(Z, 2.8 * cock), quat.axis(X, -1.4 * cock + 1.1 * nod))},
+        'tow-hook': pitch(.85 * sinus(u)),
+      }, ease.bump(u, .79, .86));
+    },
     drive: (u) => rolling(u, 0),
     follow: (u) => rolling(u, 0, 1.1),
     'turn.left': (u) => rolling(u, 1),
@@ -101,7 +108,8 @@ export function makeClips(rig, data) {
       winch(pose,pull);
       return pose;
     },
-    blink: (u) => lid({},ease.bump(u,0,1)),
+    // Hold the seam shut through a complete 30 Hz sample before the lids lift.
+    blink: (u) => lid({}, ease.smooth(u,0,.33) * (1-ease.smooth(u,.47,1))),
   };
   for (const name of ['clasp','unclasp']) {
     actions[name] = (u) => {

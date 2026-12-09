@@ -10,9 +10,15 @@ import crew_parts as parts
 
 
 def seat_fittings(crew, skin, mounts):
-    # The peak of the shared eye is 10.7 mm outside a block face; the folded
-    # clasp hook is 4.4 mm proud. The few tenths left inward avoid tangency.
-    settings = [('eye.'+s, 'eye-mount.'+s, .0113, .025, .042) for s in ('L','R')]
+    # The parked rivets, socket collars and working trim each have their own
+    # contact with the enamel. Their shadows cannot be shared across poses.
+    crew.templates['skin'].ao_group = 'painted-panel'
+    # Leave room for the closed upper lid as well as the rounded eyeball. The
+    # frame starts at the 98 mm panel plane; the outer block stops at 100 mm.
+    eye = parts.EYE
+    inset = eye['r'] + .0026 - eye['depth'] - .0015
+    settings = [('eye.'+s, 'eye-mount.'+s, inset, eye['rim_out']+.001, .048)
+                for s in ('L','R')]
     settings += [('clasp.'+s, 'clasp.'+s, .0050, .036, .048) for s in ('L','R')]
     pads = []
     for fitting, joint, inset, inner, outer in settings:

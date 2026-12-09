@@ -20,7 +20,7 @@ if not (kit / 'crew_parts.py').is_file():
 sys.path[:0] = [str(kit), str(HERE)]
 
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 import crew_kit as K
 import crew_parts as P
 import crew_finish
@@ -36,10 +36,145 @@ def rod(name, a, b, r, mat, n=12):
     return xform(K.disc(name, r, 0, (Vector(b) - Vector(a)).length, n, mat, r * .10), along(a, b))
 
 
+def bonnet(q):
+    # A pressed beetle-shaped housing. Three radii give the nose a continuous
+    # crown and keep its short rolled bottom edge from reading as a flat box.
+    d = (np.asarray(q) - P.CB) / P.F
+    dx, dy, dz = np.moveaxis(d, -1, 0)
+    lateral = (np.abs(dx)**3.1 + np.abs(dy)**3.1)**(1/3.1)
+    denominator = (lateral**2.45 + np.abs(dz)**2.45)**(1/2.45)
+    x, y, z = dx/denominator, dy/denominator, dz/denominator
+    arch = np.exp(-((y+.40)/.23)**2) * P.smoothstep(.57,.94,np.abs(x))
+    skirt = P.smoothstep(.08,.83,-z)
+    pz = .288 + z*np.where(z>0,.084,.056) + .041*arch*skirt
+    pz -= .016*np.maximum(-y,0)**2 * P.smoothstep(-.55,.85,z)
+    result = np.stack([.149*x*(1-.055*np.maximum(-y,0)), -.008+.187*y, pz],axis=-1)
+    # A pressed front apron has room around both circular eye sockets. Carry
+    # that section across the whole nose, then roll its outer edge into the dome.
+    # Pinching two isolated flat pads into a shallow ellipse wrinkles the steel.
+    a, b = dx*P.F, dz*P.F
+    weight = (1.-P.smoothstep(.073,.098,np.abs(a))) * (1.-P.smoothstep(.061,.098,np.abs(b)))
+    weight *= P.smoothstep(.79,.998,-dy)
+    below = np.maximum(-b-.021,0)
+    above = np.maximum(b-.030,0)
+    height = (np.clip(b,-.021,.030) - .020*(1-np.exp(-below/.020))
+              + .044*(1-np.exp(-above/.044)))
+    apron = np.stack([a+.0192*np.tanh(a/.017), -.192+.0024*(a/.070)**2+.13*b+5.*b*b,
+                      .284+height],axis=-1)
+    return result + weight[...,None]*(apron-result)
+
+
+def eye_turn(side):
+    face,a,b = P.EYE_AT[side]
+    q=lambda aa,bb:bonnet(P.cube_pt(face,aa,bb))
+    tangent = q(a+.0002,b)-q(a-.0002,b)
+    normal = P.unit(np.cross(tangent,q(a,b+.0002)-q(a,b-.0002)))
+    side_axis = P.unit(tangent-normal*np.dot(tangent,normal))
+    old = np.column_stack([side_axis,np.cross(normal,side_axis),normal])
+    sign = 1 if side=='L' else -1
+    aim=P.unit(np.array([sign*.045,-1.,.125]))
+    x_axis=P.unit(np.cross([0,0,1],aim))
+    new=np.column_stack([x_axis,np.cross(aim,x_axis),aim])
+    return Matrix((new @ old.T).tolist())
+
+
+class CoachSkin(P.Skin):
+    def work_pos(self,face,a,b,side=0):
+        if face!='front':
+            return super().work_pos(face,a,b,side)
+        a,b=np.broadcast_arrays(np.asarray(a),np.asarray(b))
+        q=P.cube_pt(face,a,b)
+        base=bonnet(q)
+        total=np.zeros_like(a,dtype=float)
+        delta=np.zeros_like(base)
+        # Only the bore needs to be exactly circular. Spread the small residual
+        # correction over the apron and keep it zero at adjacent face seams.
+        edge=1.-P.smoothstep(.083,P.F,np.maximum(np.abs(a),np.abs(b)))
+        for side in ('L','R'):
+            fit=self.fit['eye.'+side]
+            dist=np.hypot(a-fit.a,b-fit.b)
+            w=(1.-P.smoothstep(fit.hole, .070,dist))*edge
+            delta+=w[...,None]*(P.apply(fit.rigid,q)-base)
+            total+=w
+        return base+delta/np.maximum(total,1.)[...,None]
+
+    def _positions(self):
+        super()._positions()
+        # The cube has a cross on every face. The working coachwork instead has
+        # two transverse panel joints, leaving the nose between its eyes intact.
+        grooves=np.array([v['groove'] for v in self.V])[:,None]
+        self.wrk += self.nw * grooves * P.SEAM_D
+
+    def _instances(self,name,local_obj,spots,mat=None,sink=0.):
+        result=super()._instances(name,local_obj,spots,mat,sink)
+        if name=='rivets':
+            centre=np.array([0,-.008,.288])
+            K.K.set_coords(result,centre+.89*(K.K.coords(result)-centre))
+        return result
+
+
+def stowed_trim(crew, obj, name, uv='swatch'):
+    verts=K.K.coords(obj)
+    centre=np.array([0,-.008,.288])
+    K.set_attr(obj.data,'block','FLOAT_VECTOR',(verts-centre)*.36+P.CB)
+    K.set_attr(obj.data,'grp','INT',np.zeros(len(verts),dtype=np.int32))
+    crew.shell_part(name,obj,uv=uv)
+
+
+def panel_joints(crew, skin):
+    from mathutils.bvhtree import BVHTree
+    faces=np.asarray([t[:3] for t in skin.tris])
+    triangles=skin.wrk[faces]
+    surface=BVHTree.FromPolygons(skin.wrk.tolist(),faces.tolist(),all_triangles=True)
+    for name,station in [('front',-.083),('rear',.087)]:
+        intersections=[]
+        for a,b in ((0,1),(1,2),(2,0)):
+            va,vb=triangles[:,a],triangles[:,b]
+            ids=(va[:,1]<station)!=(vb[:,1]<station)
+            a0,b0=va[ids],vb[ids]
+            t=(station-a0[:,1])/(b0[:,1]-a0[:,1])
+            intersections.extend(a0+t[:,None]*(b0-a0))
+        points=np.unique(np.round(intersections,7),axis=0)
+        points=points[np.argsort(np.arctan2(points[:,2]-.288,points[:,0]))]
+        loop=np.concatenate([points,points[:1]])
+        distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(loop,axis=0),axis=1))]
+        def sample(count):
+            per=np.linspace(0,distance[-1],count,endpoint=False)
+            return np.column_stack([np.interp(per,distance,loop[:,axis]) for axis in range(3)])
+        path=sample(crew.seg(104,72))
+        stowed_trim(crew,K.sweep('gasket',path,.0011,crew.seg(7,5),crew.mat('gunmetal'),closed=True),
+                    'bonnet-joint-'+name)
+        heads=[]
+        for pt in sample(crew.seg(38,29)):
+            if pt[2]<.250:
+                continue
+            seat,normal,_,_=surface.find_nearest(Vector(pt+np.array([0,.0055,0])))
+            if normal.dot(seat-Vector((0,-.008,.288)))<0:
+                normal.negate()
+            centre=seat-.00008*normal
+            head=K.dome('rivet',.0028,.00165,crew.seg(10,7),2,crew.mat('brass'))
+            heads.append(xform(head,along(centre,centre+normal)))
+        stowed_trim(crew,K.join(heads,'panel-rivets'),'bonnet-fasteners-'+name)
+
+
+def skirt_bead(crew, skin):
+    # Each vertex has a matching stowed location, so the rolled edge follows
+    # the cowl during idles and retracts with the shell when folded.
+    points=[]
+    for face in ('front','left','back','right'):
+        for a in np.linspace(-P.F,P.F,crew.seg(26,16),endpoint=False):
+            pt,*_,normal = skin.work_frame(face,float(a),-.060)
+            points.append(tuple(pt-.0004*normal))
+    obj=K.sweep('rolled-coach-edge',points,.0021,crew.seg(8,6),crew.mat('paint'),closed=True)
+    stowed_trim(crew,obj,'rolled-skirt')
+
+
 def build(lite):
+    from fix1_face import prepare_look
+    prepare_look()
     c = K.Crew('crawler', 'gearling.01', skill='climb', colour='leaf green',
-               paint_rgb=(.29, .415, .265), eye_rgb=(.31, .47, .21), seed=11,
-               lite=lite, tex=512 if lite else 1024)
+               paint_rgb=(.324, .401, .312), eye_rgb=(.34, .505, .27), seed=11,
+               lite=lite, tex=1024 if lite else 2048)
     c.shell_joints = ['cowl']
     c.joint('body', None, (0, 0, 0))
     c.joint('cowl', 'body', (0, 0, .30))
@@ -51,20 +186,11 @@ def build(lite):
         c.mats.mats[key] = c.mats._plain(key, rgb, rough, 0.0)
     leather, rope = c.mats.mats['leather'], c.mats.mats['flax']
     n = c.seg
-    # A long domed nose over a pinched waist. The warp is shared by the skirt and the rigid fitting pads.
-    base = P.Loaf((0,-.004,.310), (.131,.194,.081), .079,.056,.023, dome=.009, spread=.38)
-    def bonnet(q):
-        p = base(q)
-        p[...,0] *= 1 - .09 * np.clip(-p[...,1] / .194, 0, 1)
-        high=np.clip((p[...,2]-.229)/.171,0,1)
-        front=np.clip(-p[...,1]/.194,0,1)
-        side=np.clip((np.abs(p[...,0])-.052)/.064,0,1)
-        wheel_arch=np.exp(-((p[...,1]+.095)/.055)**2)
-        p[...,2] += .020*(1-high)-.035*front**2*high+.040*side*wheel_arch*(1-high)**2
-        return p
-    places={'eye.'+side:(sign*.052,-.198,.302) for side,sign in [('L',1),('R',-1)]}
-    turns={'eye.'+side:R('Z',-sign*12).to_3x3() for side,sign in [('L',1),('R',-1)]}
-    skin = P.Skin(c, bonnet, place=places, turn=turns).build()
+    places={'eye.'+side:(sign*.069,-.190,.284) for side,sign in [('L',1),('R',-1)]}
+    turns={'eye.'+side:eye_turn(side) for side in ('L','R')}
+    skin = CoachSkin(c, bonnet, place=places, turn=turns).build()
+    panel_joints(c,skin)
+    skirt_bead(c,skin)
     eyes = P.add_eyes(c, skin, 'cowl')
     clasp = P.add_clasps(c, skin, 'cowl')
     from block_fit import seat_fittings
@@ -80,18 +206,23 @@ def build(lite):
             K.ring('binding',.079,.089,-.018,.018,n(48,24),leather,.002),
             K.lathe('hub',[(0,-.024),(.018,-.024),(.022,-.017),(.025,-.012),(.024,.012),
                            (.019,.017),(.015,.024),(0,.024)],n(24,12),brass)]
-    for i in range(6):
+    for sign in (-1,1):
+        face.extend([K.ring('rim-lip',.073,.081,sign*.017-.0014,sign*.017+.0014,n(56,28),brass,.0008),
+                     K.ring('hub-bead',.013,.020,sign*.018-.0012,sign*.018+.0012,n(32,16),brass,.0007)])
+    for i in range(5):
         spoke=K.extrude('cast-spoke',[(-.010,.012),(.008,.012),(.007,.045),(.011,.075),
                                       (.006,.079),(-.008,.079),(-.005,.043)],-.006,.006,brass)
-        face.append(xform(K.bevel(spoke,.0018,1),R('Z',i*60)))
+        face.append(xform(K.bevel(spoke,.0018,1),R('Z',i*72)))
     for i in range(24):
         m=R('Z',i*15)
-        tile=K.rbox('leather-pad',(-.011,.086,-.019),(.011,.092,.019),.002,1,leather)
+        tile=K.rbox('leather-pad',(-.0106,.086,-.019),(.0106,.0912,.019),.002,1,leather)
         face.append(xform(tile,m))
         for dy in (-1,1):
-            nail=K.dome('nail',.0025,.0014,n(8,5),1,brass)
-            face.append(xform(nail,m @ T(.003*dy,.0916,.010*dy) @ R('X',-90)))
-    face.append(K.disc('axle-nut',.011,.023,.028,6,steel,.001))
+            nail=K.dome('nail',.0032,.0019,n(10,7),2,brass)
+            face.append(xform(nail,m @ T(.0004,.0911,.010*dy) @ R('X',-90)))
+    face.extend([K.disc('axle-shoulder',.015,.021,.025,n(24,12),brass,.0015),
+                 K.ring('axle-seat',.008,.013,.024,.027,n(24,12),gun,.0006),
+                 K.disc('axle-nut',.0095,.026,.030,6,brass,.001)])
     c.template('wheel',K.join(face,'wheel'),importance=1.6)
     # Long forged arms and paired damper eyes splay from an open ladder chassis.
     frame=[]
@@ -103,8 +234,8 @@ def build(lite):
     for side,s in [('L',1),('R',-1)]:
         for end,sy in [('f',-1),('b',1)]:
             suffix=end+'.'+side
-            a=Vector((s*.094,sy*.091,.211)); b=Vector((s*.240,sy*.171,.09293))
-            upper=a+Vector((0,sy*.005,.052))
+            a=Vector((s*.096,sy*.091,.200)); b=Vector((s*.240,sy*.171,.09293))
+            upper=a+Vector((s*.014,sy*.012,.045))
             c.joint('swing.'+suffix,'carriage',a)
             c.joint('wheel.'+suffix,'swing.'+suffix,b,{'radius_m':.093,'axis':[1,0,0]})
             c.place('wheel','wheel.'+suffix,T(b) @ R('Y',90*s))
@@ -113,11 +244,15 @@ def build(lite):
             plates=[xform(K.extrude('forging',[(-.015,0),(-.018,.025),(-.009,length*.7),(-.012,length),
                     (.012,length),(.015,length-.015),(.012,length*.3),(.017,.010)],-.006,.006,brass,axis='Y'),m),
                     rod('edge',a,b,.005,gun)]
+            inner=K.extrude('recessed-web',[(-.007,.022),(-.007,length-.015),(.007,length-.015),(.007,.022)],
+                            .006,.0069,gun,axis='Y')
+            c.part('recess-web-'+suffix,xform(K.bevel(inner,.0007,1),m),'swing.'+suffix,uv='swatch')
             collar=b+(a-b)*.13
             # Shock's two seated ends meet the upper lug and the lower arm clevis.
             shock=along(upper,collar); sh=(collar-upper).length
-            spring=K.helix_pts(.012,.020,sh*.72,8,n(12,7))
-            plates.extend([rod('piston',upper,collar,.005,steel), xform(K.sweep('spring',spring,.0026,n(6,4),gun),shock),
+            spring=K.helix_pts(.014,.016,sh*.68,9,n(14,8))
+            c.part('steel-coil-'+suffix,xform(K.sweep('spring',spring,.0031,n(7,5),steel),shock),'swing.'+suffix,uv='swatch')
+            plates.extend([rod('piston',upper,collar,.005,steel),
                 xform(K.disc('shock-shoulder',.015,.012,.020,n(20,10),brass,.001),shock),
                 xform(K.disc('shock-seat',.015,sh*.72,sh*.72+.009,n(20,10),brass,.001),shock),
                 rod('upper-eye',a,upper,.010,brass),rod('nub',b,(b.x-s*.04,b.y,b.z),.014,brass)])
@@ -149,13 +284,22 @@ def build(lite):
             for z in (.182,.242):
                 frame.append(rod('link-pin',(sgn*.106,-.066+j*.013,z),(sgn*.111,-.066+j*.013,z),.0022,steel,6))
     # Rear winch, coiled line and ratchet seated in a fork that is bolted to the side rails.
-    C=Vector((0,.208,.385))
+    C=Vector((0,.190,.342))
     c.joint('drum','carriage',C)
     for s in (-1,1):
         x=s*.080
-        for y in (.115,.208):
+        for y in (.110,.203):
             frame.append(rod('drum-stand',(x,y,.217),(x,C.y,C.z),.010,brass))
+        frame.append(K.bevel(K.extrude('winch-cheek',[(.135,.232),(.190,.352),(.205,.346),(.211,.236)],
+                              x-.0035,x+.0035,brass,axis='X'),.002,2))
         frame.append(xform(K.disc('bearing',.021,-.009,.009,n(20,12),gun,.002),T((x,C.y,C.z)) @ R('Y',90)))
+    for s in (-1,1):
+        for yy in (-.072,.077):
+            off=s*.103
+            frame.extend([xform(K.ring('axle-cup',.019,.029,-.004,.004,n(26,14),gun,.001),
+                                T(off,yy,.208) @ R('Y',90)),
+                          xform(K.ring('axle-fillet',.012,.020,-.004,.004,n(24,12),brass,.001),
+                                T(off+s*.006,yy,.208) @ R('Y',90))])
     barrel=[K.disc('barrel',.035,-.069,.069,n(32,16),rope)]
     for s in (-1,1):
         barrel.append(K.disc('flange',.046,min(s*.068,s*.073),max(s*.068,s*.073),n(36,20),brass,.002))
@@ -166,18 +310,21 @@ def build(lite):
     c.part('winch-spool',xform(K.join(barrel,'spool'),T(C) @ R('Y',90)),'drum',importance=1.3)
     # The sheathed lead runs beneath the bonnet from the rear drum to a bronze bow roller.
     G=Vector((0,-.190,.182)); H=Vector((0,-.224,.111)); D=H-G
-    frame.extend([K.sweep('lead',[(.034,.211,.349),(.044,.144,.242),(.044,-.14,.224),tuple(G)],.005,n(8,5),rope),
+    frame.extend([K.sweep('lead',[(.034,.192,.307),(.044,.144,.242),(.044,-.14,.224),tuple(G)],.005,n(8,5),rope),
                   rod('front-arm',(0,-.096,.216),G,.012,brass),
+                  rod('parallel-link',(.014,-.091,.205),(.014,-.180,.171),.006,brass),
+                  rod('pivot-pin',(-.019,-.096,.216),(.019,-.096,.216),.014,gun),
                   rod('roller',(-.018,G.y,G.z),(.018,G.y,G.z),.014,brass)])
     c.part('ladder-chassis',K.join(frame,'chassis'),'carriage')
     c.joint('line','carriage',G)
     c.joint('grapnel','carriage',H)
-    c.part('line-out',rod('line',G,H,.0043,rope,n(10,6)),'line')
-    hook=[rod('shank',H,(0,H.y,H.z-.042),.0052,steel)]
+    sleeve=rod('sliding-ferrule',G+D*.12,G+D*.37,.0075,steel,n(16,8))
+    c.part('line-out',K.join([rod('line',G,H,.0043,rope,n(10,6)),sleeve],'line-and-ferrule'),'line')
+    hook=[rod('shank',H,(0,H.y,H.z-.042),.0061,steel)]
     for i in range(3):
         m=T(H) @ R('Z',120*i+15)
         pts=[(0,0,-.033),(.009,0,-.045),(.019,0,-.050),(.029,0,-.046),(.035,0,-.037),(.037,0,-.026)]
-        hook.append(xform(K.sweep('tine',pts,.0036,n(9,6),steel),m))
+        hook.append(xform(K.sweep('tine',pts,.0041,n(10,6),steel),m))
         hook.append(xform(K.lathe('tip',[(.0036,0),(0,.012)],n(9,6),steel),m @ T(pts[-1])))
     hook.append(xform(K.disc('ferrule',.007,-.009,.001,n(14,8),brass,.001),T(H)))
     c.part('three-prong-grapnel',K.join(hook,'grapnel'),'grapnel')
@@ -193,7 +340,7 @@ def build(lite):
         target[mount]={'translation':K.gltf_vec(skin.frame('socket.'+face,'block').translation-c.joints['cowl'].pos),
                        'rotation':[0,0,0,1]}
     c.data['parked_sockets']={'top':[0,.198,0],'bottom':[0,.002,0]}
-    c.collision((-.268,-.265,0),(.268,.265,.431))
+    c.collision((-.268,-.265,0),(.271,.265,.390))
     return c
 
 

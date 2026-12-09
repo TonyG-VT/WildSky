@@ -36,7 +36,13 @@ export function makeClips(rig, data) {
   }
   // Rigid wheels turn about +X when the rover travels forward (+Z in glTF).
   function rolling(phase, left = 1, right = 1) {
-    return Object.fromEntries(wheels.map(n => [n,{rotation:turn(n,X,360*phase*(n.endsWith('.L')?left:right))}]));
+    const pose = Object.fromEntries(wheels.map(n => [n,{rotation:turn(n,X,360*phase*(n.endsWith('.L')?left:right))}]));
+    for (const side of sides) {
+      const spin = 360*phase*(side==='L'?left:right);
+      pose['drive-gear.'+side]={rotation:turn('drive-gear.'+side,X,spin)};
+      pose['idler-gear.'+side]={rotation:turn('idler-gear.'+side,X,-2*spin)};
+    }
+    return pose;
   }
   const under = rest('undercarriage').translation;
   const rack = rest('cargo-rack').translation;
@@ -61,7 +67,7 @@ export function makeClips(rig, data) {
       if (axle !== 'front') v = quat.rotate(bogieQ,v).map((e,i)=>e+bogie[i]);
       return rocker[1] + quat.rotate(rockerQ,v)[1];
     });
-    const supportedY = scale * (.083 - Math.min(...hubHeights));
+    const supportedY = scale * (.0842 - Math.min(...hubHeights));
     const pose = {
       [shell]: {weights:[box]},
       undercarriage:{translation:[under[0],ease.lerp(supportedY,.113,pack),under[2]],scale:[scale,scale,scale]},
@@ -95,7 +101,12 @@ export function makeClips(rig, data) {
   function sample(name,p) {
     const wave = Math.sin(tau*p);
     switch (name) {
-      case 'idle': return {cowl:deck(.0015*wave,-.7*wave)};
+      case 'idle': {
+        // A brief lift toward the child followed by a smaller answering nod.
+        // The wheels stay planted and the curious open gaze remains unobstructed.
+        const peek = ease.bump(p,.05,.49), settle = ease.bump(p,.50,.94);
+        return {cowl:deck(.0041*peek+.0018*settle,-3.3*peek+1.35*settle,-.9*peek)};
+      }
       case 'drive': return {...rolling(p),cowl:deck(.0012*wave,.65*Math.sin(2*tau*p))};
       case 'follow': return {...rolling(p),cowl:deck(.0018*wave,-1.4*wave)};
       case 'lap': return {...rolling(p),cowl:deck(.0022*wave,1.6*wave)};

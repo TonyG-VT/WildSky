@@ -29,12 +29,15 @@ if (!Object.hasOwn(names, slug) || !['setup', 'all', 'check', 'pictures', 'previ
 const [id, title] = names[slug];
 const source = slug === 'standin' ? path.join(shared, 'models/standin') : path.join(mergedEngine, 'models', slug);
 const mounted = path.join(here, 'models', slug);
-const proof = path.join(runs, 'look/gearlings-3d/work/gearling-models-a/proof', slug);
-const show = path.join(runs, 'look/gearlings-3d/for-user/gearling-models-a');
+// Set separate proof and gallery destinations when checking a revision.
+const proofRoot = path.join(runs, 'look/gearlings-3d/work/gearling-models-a/proof');
+const proof = path.join(process.env.GEARLING_PROOF_DIR || proofRoot, slug);
+const show = process.env.GEARLING_REVIEW_DIR || path.join(runs, 'look/gearlings-3d/for-user/gearling-models-a');
 const cut = path.join(runs, 'look/gearlings-v2/work/cut');
-const padReport = path.join(path.dirname(proof),'roost-pads-v9.json');
+const padReport = path.join(proofRoot,'roost-pads-v9.json');
 function ensurePadReport() {
     if (fs.existsSync(padReport)) return;
+    fs.mkdirSync(path.dirname(padReport), { recursive: true });
     const world = path.join(os.homedir(),'ai-runs/aetherwild-world/way-in');
     const args=[path.join(world,'scripts/check_game_pads6.mjs'),path.join(world,'way-in-v8.glb'),path.join(world,'way-in-v9.glb'),path.join(world,'game/web-v9/way-in-high.glb'),padReport];
     const r=spawnSync(process.execPath,args,{encoding:'utf8',timeout:120000});

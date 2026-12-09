@@ -1,11 +1,11 @@
 {
   "schema": "aetherwild-asset-manifest/1",
-  "generated": "2026-12-09T09:35:22.477Z",
+  "generated": "2026-12-09T11:32:01.746Z",
   "generated_by": {
     "tool": "tools/art/export_web.mjs",
     "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
     "versions": {
-      "node": "v24.15.0",
+      "node": "v22.18.0",
       "gltfTransform": "4.5.1",
       "meshoptimizer": "1.3.0",
       "sharp": "0.35.5",
@@ -17,8 +17,8 @@
     "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
   },
   "config": {
-    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
-    "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/rover/production/rover-export-2tCCbB/export.yaml",
+    "sha256": "ffede5dd521b1b3bccb909655e53748033432a750a407a767a767c09b0b551f8"
   },
   "complete": true,
   "totals": {
@@ -26,9 +26,9 @@
     "brotli_quality": 11,
     "before_first_play": {
       "files": 3,
-      "bytes": 3415416,
-      "brotli_bytes": 2351539,
-      "served_bytes": 2351539,
+      "bytes": 4437695,
+      "brotli_bytes": 2909574,
+      "served_bytes": 2909574,
       "gpu_bytes": {
         "compressed": 2184640,
         "bc1_bc3": 1092320,
@@ -37,9 +37,9 @@
     },
     "web": {
       "files": 3,
-      "bytes": 3415416,
-      "brotli_bytes": 2351539,
-      "served_bytes": 2351539,
+      "bytes": 4437695,
+      "brotli_bytes": 2909574,
+      "served_bytes": 2909574,
       "gpu_bytes": {
         "compressed": 2184640,
         "bc1_bc3": 1092320,
@@ -48,16 +48,14 @@
     },
     "plain": {
       "files": 2,
-      "bytes": 9113860,
-      "brotli_bytes": 3395640,
-      "served_bytes": 3395640,
+      "bytes": 14033280,
+      "brotli_bytes": 4500296,
+      "served_bytes": 4500296,
       "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
     },
     "manifest": {
-      "bytes": 29960,
-      "brotli_bytes": 3437,
-      "padding": " ",
-      "what": "padding: spaces that let this file state its own Brotli size exactly"
+      "bytes": 31071,
+      "brotli_bytes": 3442
     }
   },
   "files": [
@@ -65,16 +63,16 @@
       "id": "rover",
       "kind": "model",
       "path": "rover.glb",
-      "bytes": 2332132,
-      "brotli_bytes": 1725249,
-      "served_bytes": 1725249,
-      "sha256": "43b9e1d4de9ec38fd6f026c5c61aed3ae2cb57b0146d1dd717b2b4cbc886086b",
+      "bytes": 3088216,
+      "brotli_bytes": 2151759,
+      "served_bytes": 2151759,
+      "sha256": "6078d99a2b73b32865012db102c609cce5fdc753b384d9eed7f5760bc3ac7443",
       "plain": {
         "path": "plain/rover.glb",
-        "bytes": 5999056,
-        "brotli_bytes": 2462492,
-        "served_bytes": 2462492,
-        "sha256": "884963f7a6eddd6e0dec29a8ca3beff148e76671bdcf0f2f1652afd0a48c452e"
+        "bytes": 9765020,
+        "brotli_bytes": 3279160,
+        "served_bytes": 3279160,
+        "sha256": "03246eb079b81720cd38193ff89b30aee00bcc53967ac7d26def7324dd7f2fe3"
       },
       "before_first_play": true,
       "gpu_bytes": {
@@ -104,101 +102,101 @@
           "start_s": 0,
           "end_s": 3.2,
           "duration_s": 3.2,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "drive",
           "start_s": 0,
           "end_s": 1.2,
           "duration_s": 1.2,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "turn.left",
           "start_s": 0,
           "end_s": 1.6,
           "duration_s": 1.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "turn.right",
           "start_s": 0,
           "end_s": 1.6,
           "duration_s": 1.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "follow",
           "start_s": 0,
           "end_s": 1,
           "duration_s": 1,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "hold",
           "start_s": 0,
           "end_s": 1,
           "duration_s": 1,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "fold",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "unfold",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "clasp",
           "start_s": 0,
           "end_s": 0.8,
           "duration_s": 0.8,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "unclasp",
           "start_s": 0,
           "end_s": 0.8,
           "duration_s": 0.8,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "lap",
           "start_s": 0,
           "end_s": 0.6,
           "duration_s": 0.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "happy",
           "start_s": 0,
           "end_s": 1.4,
           "duration_s": 1.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "carry",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "blink",
           "start_s": 0,
           "end_s": 0.3,
           "duration_s": 0.3,
-          "channels": 53
+          "channels": 61
         }
       ],
-      "nodes": 35,
+      "nodes": 39,
       "empty_nodes": [
         "gearling.07",
         "carry-spot",
@@ -212,12 +210,12 @@
       "skins": [
         {
           "name": "rover-skin",
-          "joints": 27
+          "joints": 31
         }
       ],
       "morph_targets": 1,
-      "triangles": 63722,
-      "vertices": 65185,
+      "triangles": 102576,
+      "vertices": 118533,
       "extras": {
         "eye-mount.L": {
           "what": "the eye mount: moves only in the fold"
@@ -262,6 +260,38 @@
         "hook.R": {
           "what": "clasp hook",
           "turns_about": "hook_axis"
+        },
+        "drive-gear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 18
+        },
+        "drive-gear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 18
+        },
+        "idler-gear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 9
+        },
+        "idler-gear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 9
         },
         "wheel.front.L": {
           "turns_about": [
@@ -424,8 +454,8 @@
         }
       },
       "bytes_by_part": {
-        "textures": 1161794,
-        "geometry_animation_and_json": 1170338
+        "textures": 1275340,
+        "geometry_animation_and_json": 1812876
       },
       "textures": [
         {
@@ -443,10 +473,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 253120,
+          "bytes": 289029,
           "gpu_bytes": 349552,
-          "texels_per_m": 256.9,
-          "texels_per_screen_px": 0.177
+          "texels_per_m": 215.1,
+          "texels_per_screen_px": 0.149
         },
         {
           "slots": [
@@ -464,10 +494,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 908674,
+          "bytes": 986311,
           "gpu_bytes": 1398128,
-          "texels_per_m": 513.8,
-          "texels_per_screen_px": 0.355
+          "texels_per_m": 430.3,
+          "texels_per_screen_px": 0.297
         }
       ],
       "seen_from": {
@@ -497,76 +527,76 @@
         ],
         "source_vs_web": {
           "front-full": {
-            "ssim_y": 0.9968,
-            "psnr": 42.95,
-            "px_per_m": 592.5
+            "ssim_y": 0.9951,
+            "psnr": 43.89,
+            "px_per_m": 591.6
           },
           "front-close": {
-            "ssim_y": 0.9948,
-            "psnr": 43.69,
+            "ssim_y": 0.9909,
+            "psnr": 42.33,
             "px_per_m": 1448.5
           },
           "front-detail-eye.L": {
-            "ssim_y": 0.993,
-            "psnr": 41.84,
+            "ssim_y": 0.985,
+            "psnr": 38.79,
             "px_per_m": 1448.5
           },
           "left-full": {
-            "ssim_y": 0.9963,
-            "psnr": 45.67,
-            "px_per_m": 592.5
+            "ssim_y": 0.9969,
+            "psnr": 46.78,
+            "px_per_m": 591.6
           },
           "left-close": {
-            "ssim_y": 0.9947,
-            "psnr": 44.73,
+            "ssim_y": 0.995,
+            "psnr": 46.07,
             "px_per_m": 1448.5
           },
           "left-detail-eye.L": {
-            "ssim_y": 0.9956,
-            "psnr": 47.02,
+            "ssim_y": 0.99,
+            "psnr": 44.32,
             "px_per_m": 1448.5
           },
           "back-full": {
-            "ssim_y": 0.9981,
-            "psnr": 46.27,
-            "px_per_m": 592.5
+            "ssim_y": 0.9971,
+            "psnr": 45.7,
+            "px_per_m": 591.6
           },
           "back-close": {
-            "ssim_y": 0.9967,
-            "psnr": 45.43,
+            "ssim_y": 0.9942,
+            "psnr": 44.44,
             "px_per_m": 1448.5
           },
           "back-detail-eye.L": {
-            "ssim_y": 0.9986,
-            "psnr": 49.57,
+            "ssim_y": 0.9972,
+            "psnr": 46.96,
             "px_per_m": 1448.5
           },
           "right-full": {
-            "ssim_y": 0.9981,
-            "psnr": 46.27,
-            "px_per_m": 592.5
+            "ssim_y": 0.9964,
+            "psnr": 44.49,
+            "px_per_m": 591.6
           },
           "right-close": {
-            "ssim_y": 0.9961,
-            "psnr": 45.51,
+            "ssim_y": 0.9935,
+            "psnr": 43.22,
             "px_per_m": 1448.5
           },
           "right-detail-eye.L": {
-            "ssim_y": 0.9943,
-            "psnr": 42.8,
+            "ssim_y": 0.9869,
+            "psnr": 39.31,
             "px_per_m": 1448.5
           },
           "front-near": {
-            "ssim_y": 0.9961,
-            "psnr": 46.41,
+            "ssim_y": 0.994,
+            "psnr": 46.09,
             "px_per_m": 2897.1
           }
         }
       },
       "source": {
         "path": "engine-tests/gearlings/models/rover/rover.plain.glb",
-        "sha256": "b9b1240bc946c374943223775941aa1d2b8c33498291d0652d8460a17bfe7123",
-        "bytes": 6052164
+        "sha256": "96f44962663abad5207b36e091ae9e684ff04bb15714c50c941b3500439d8ed2",
+        "bytes": 9848412
       },
       "settings": {
         "preset": "gearling",
@@ -614,29 +644,29 @@
         }
       },
       "exported": {
-        "at": "2026-12-09T09:35:22.477Z",
+        "at": "2026-12-09T11:32:01.746Z",
         "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
         "config": {
-          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
-          "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/rover/production/rover-export-2tCCbB/export.yaml",
+          "sha256": "ffede5dd521b1b3bccb909655e53748033432a750a407a767a767c09b0b551f8"
         },
-        "settings_sha256": "8a0275391612d1a868964057154d72b4e9625b993217ad629987113c8fa30b75"
+        "settings_sha256": "38c24552bf98accba0afd6af77d297cc7316ddbb538afe9fe6b1c50b1c0d376b"
       }
     },
     {
       "id": "rover.lite",
       "kind": "model",
       "path": "rover.lite.glb",
-      "bytes": 1053324,
-      "brotli_bytes": 622853,
-      "served_bytes": 622853,
-      "sha256": "df840cccecacdb183f7a11a1f1d13fef5c5ebab28b4f313885a873cd9bb7a192",
+      "bytes": 1318408,
+      "brotli_bytes": 754373,
+      "served_bytes": 754373,
+      "sha256": "374eadb2fb8dd17333c4dd824cd8608106ebbe90552e04c0c132c67d99206349",
       "plain": {
         "path": "plain/rover.lite.glb",
-        "bytes": 3114804,
-        "brotli_bytes": 933148,
-        "served_bytes": 933148,
-        "sha256": "56d94236a6f804ec6ba697eca3f7a74807840899b0d0a66033ad5a9fd64f6203"
+        "bytes": 4268260,
+        "brotli_bytes": 1221136,
+        "served_bytes": 1221136,
+        "sha256": "7ee11023e7e50a772bfacb3234c9a9f35b3e985aa1805c6b9e2503024d5719ec"
       },
       "before_first_play": true,
       "gpu_bytes": {
@@ -666,101 +696,101 @@
           "start_s": 0,
           "end_s": 3.2,
           "duration_s": 3.2,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "drive",
           "start_s": 0,
           "end_s": 1.2,
           "duration_s": 1.2,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "turn.left",
           "start_s": 0,
           "end_s": 1.6,
           "duration_s": 1.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "turn.right",
           "start_s": 0,
           "end_s": 1.6,
           "duration_s": 1.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "follow",
           "start_s": 0,
           "end_s": 1,
           "duration_s": 1,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "hold",
           "start_s": 0,
           "end_s": 1,
           "duration_s": 1,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "fold",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "unfold",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "clasp",
           "start_s": 0,
           "end_s": 0.8,
           "duration_s": 0.8,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "unclasp",
           "start_s": 0,
           "end_s": 0.8,
           "duration_s": 0.8,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "lap",
           "start_s": 0,
           "end_s": 0.6,
           "duration_s": 0.6,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "happy",
           "start_s": 0,
           "end_s": 1.4,
           "duration_s": 1.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "carry",
           "start_s": 0,
           "end_s": 2.4,
           "duration_s": 2.4,
-          "channels": 53
+          "channels": 61
         },
         {
           "name": "blink",
           "start_s": 0,
           "end_s": 0.3,
           "duration_s": 0.3,
-          "channels": 53
+          "channels": 61
         }
       ],
-      "nodes": 35,
+      "nodes": 39,
       "empty_nodes": [
         "gearling.07",
         "carry-spot",
@@ -774,12 +804,12 @@
       "skins": [
         {
           "name": "rover-skin",
-          "joints": 27
+          "joints": 31
         }
       ],
       "morph_targets": 1,
-      "triangles": 28928,
-      "vertices": 39390,
+      "triangles": 43236,
+      "vertices": 57481,
       "extras": {
         "eye-mount.L": {
           "what": "the eye mount: moves only in the fold"
@@ -824,6 +854,38 @@
         "hook.R": {
           "what": "clasp hook",
           "turns_about": "hook_axis"
+        },
+        "drive-gear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 18
+        },
+        "drive-gear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 18
+        },
+        "idler-gear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 9
+        },
+        "idler-gear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ],
+          "teeth": 9
         },
         "wheel.front.L": {
           "turns_about": [
@@ -986,8 +1048,8 @@
         }
       },
       "bytes_by_part": {
-        "textures": 336562,
-        "geometry_animation_and_json": 716762
+        "textures": 357182,
+        "geometry_animation_and_json": 961226
       },
       "textures": [
         {
@@ -1005,10 +1067,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 71939,
+          "bytes": 79380,
           "gpu_bytes": 87408,
-          "texels_per_m": 133.7,
-          "texels_per_screen_px": 0.092
+          "texels_per_m": 114.7,
+          "texels_per_screen_px": 0.079
         },
         {
           "slots": [
@@ -1026,10 +1088,10 @@
           "codec": "uastc",
           "alpha": false,
           "alpha_bleed_texels": 0,
-          "bytes": 264623,
+          "bytes": 277802,
           "gpu_bytes": 349552,
-          "texels_per_m": 267.3,
-          "texels_per_screen_px": 0.185
+          "texels_per_m": 229.5,
+          "texels_per_screen_px": 0.158
         }
       ],
       "seen_from": {
@@ -1059,76 +1121,76 @@
         ],
         "source_vs_web": {
           "front-full": {
-            "ssim_y": 0.9949,
-            "psnr": 41.1,
-            "px_per_m": 593
+            "ssim_y": 0.9948,
+            "psnr": 42.24,
+            "px_per_m": 591.6
           },
           "front-close": {
-            "ssim_y": 0.9939,
-            "psnr": 42.63,
+            "ssim_y": 0.992,
+            "psnr": 41.18,
             "px_per_m": 1448.5
           },
           "front-detail-eye.L": {
-            "ssim_y": 0.9904,
-            "psnr": 40.19,
+            "ssim_y": 0.9846,
+            "psnr": 36.98,
             "px_per_m": 1448.5
           },
           "left-full": {
-            "ssim_y": 0.9945,
-            "psnr": 44.25,
-            "px_per_m": 593
+            "ssim_y": 0.9967,
+            "psnr": 46.36,
+            "px_per_m": 591.6
           },
           "left-close": {
-            "ssim_y": 0.9921,
-            "psnr": 43.1,
+            "ssim_y": 0.9956,
+            "psnr": 46.01,
             "px_per_m": 1448.5
           },
           "left-detail-eye.L": {
-            "ssim_y": 0.996,
-            "psnr": 46.51,
+            "ssim_y": 0.9949,
+            "psnr": 45.42,
             "px_per_m": 1448.5
           },
           "back-full": {
-            "ssim_y": 0.9973,
-            "psnr": 44.84,
-            "px_per_m": 593
+            "ssim_y": 0.9974,
+            "psnr": 44.61,
+            "px_per_m": 591.6
           },
           "back-close": {
-            "ssim_y": 0.9969,
-            "psnr": 45.5,
+            "ssim_y": 0.9973,
+            "psnr": 42.61,
             "px_per_m": 1448.5
           },
           "back-detail-eye.L": {
-            "ssim_y": 0.9988,
-            "psnr": 52.78,
+            "ssim_y": 0.9961,
+            "psnr": 45.34,
             "px_per_m": 1448.5
           },
           "right-full": {
-            "ssim_y": 0.997,
-            "psnr": 44.15,
-            "px_per_m": 593
+            "ssim_y": 0.9959,
+            "psnr": 42.95,
+            "px_per_m": 591.6
           },
           "right-close": {
-            "ssim_y": 0.9951,
-            "psnr": 44.44,
+            "ssim_y": 0.9946,
+            "psnr": 42.67,
             "px_per_m": 1448.5
           },
           "right-detail-eye.L": {
-            "ssim_y": 0.9916,
-            "psnr": 40.28,
+            "ssim_y": 0.9874,
+            "psnr": 38.14,
             "px_per_m": 1448.5
           },
           "front-near": {
             "ssim_y": 0.9961,
-            "psnr": 45.81,
+            "psnr": 46.77,
             "px_per_m": 2897.1
           }
         }
       },
       "source": {
         "path": "engine-tests/gearlings/models/rover/rover.lite.plain.glb",
-        "sha256": "644ec6466110d462ca025f52aed717a6b884f4e8a427d5b2c920463c48971946",
-        "bytes": 3145124
+        "sha256": "dff7b4733b51de969cbfb6d7140463a3567f913e4879330cca628ff053f23dd0",
+        "bytes": 4309988
       },
       "settings": {
         "preset": "gearling",
@@ -1176,13 +1238,13 @@
         }
       },
       "exported": {
-        "at": "2026-12-09T09:35:22.477Z",
+        "at": "2026-12-09T11:32:01.746Z",
         "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
         "config": {
-          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
-          "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/fix1/rover/production/rover-export-2tCCbB/export.yaml",
+          "sha256": "ffede5dd521b1b3bccb909655e53748033432a750a407a767a767c09b0b551f8"
         },
-        "settings_sha256": "567e16eb8196c56edabd0aef9ad88133c6064920c7361893ca0a01483e37ce80"
+        "settings_sha256": "cdffad80f5d31d2a8d189c67b9f1bf80e427bc9b3faa9bde66a4fd04843392af"
       }
     }
   ]

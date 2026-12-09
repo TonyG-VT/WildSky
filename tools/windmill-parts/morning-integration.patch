@@ -1,0 +1,44 @@
+--- a/src/game/morning/workshop.ts
++++ b/src/game/morning/workshop.ts
+@@ -6,2 +6,3 @@
+ import { stock, type Morning } from './play.ts';
++import { installWindmillParts } from './windmill-parts.ts';
+ import { stops, type Stop } from './route.ts';
+@@ -15,2 +16,3 @@
+     const installed:Entity[]=[];
++    let parts:Awaited<ReturnType<typeof installWindmillParts>>|undefined;
+     try {
+@@ -19,2 +21,3 @@
+         }
++        if(mill) parts=await installWindmillParts(root,base,url=>containerFor(app,url));
+     } catch(error) { root.destroy(); throw error; }
+@@ -29,3 +32,3 @@
+     };
+-    const racks=board('rack'), rail=board('rail'), baskets=board('weights'), gauge=board('brake');
++    const baskets=board('weights'), gauge=board('brake');
+     function bench(parent:Entity,w:number,top:number,z:number) {
+@@ -35,4 +38,4 @@
+     }
+-    racks.enabled=rail.enabled=gauge.enabled=mill;baskets.enabled=!mill;
+-    if(mill) {bench(racks,2.5,.42,-.68);bench(rail,2.3,.42,-.68);bench(gauge,2.1,.7,-.6);}
++    gauge.enabled=mill;baskets.enabled=!mill;
++    if(mill) bench(gauge,2.1,.7,-.6);
+     else bench(baskets,3.7,.44,-.70);
+@@ -139,2 +142,3 @@
+         if(p?.kind==='length' && (p.mode==='order'||p.mode==='stick'||p.mode==='fit')){
++            parts?.stowStone();
+             const rack=board('rack',dynamic), laid=board('rail',dynamic);
+@@ -149,3 +153,3 @@
+                 const x=(i-(example.length-1)/2)*.74,y=.50;
+-                if(trap)make(slot<0?rack:laid,'stone','box','#8b9088',slot<0?x:(slot-1)*.64,y+trap*BLOCK/2,-.68,.32,trap*BLOCK,.29);
++                if(trap)parts?.standStone(slot<0?rack:laid,slot<0?x:(slot-1)*.64,y,-.68,trap*BLOCK);
+                 if(carriedPiece && !s.heldUp) {
+@@ -169,6 +173,4 @@
+                 const rig=group(frame,'Bolt spacing',-width/2,1.03,-.72);
+-                for(const x of [0,width]){
+-                    make(rig,'pier stone','box','#787f79',x,-.52,0,.23,1.03,.27);
+-                    make(rig,'bolt','sphere',brass,x,0,.15,.105,.105,.085);
+-                }
++                const fixture={pier:'stone-pier',mound:'spring-mound',flume:'flume-brace-seat'}[at];
++                parts?.setBoltSpan(fixture,width);
+                 dot(rig,'bolts',0,0,.18);dot(rig,'far-bolt',width,0,.18);

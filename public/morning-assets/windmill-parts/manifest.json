@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "units": "metres",
+  "axes": "glTF / PlayCanvas: +Y up, fixture front +Z",
+  "parts": {
+    "mara-rack": {
+      "file": "mara-rack.glb",
+      "size_m": {
+        "width": 2.03,
+        "height": 0.951,
+        "depth": 0.699
+      },
+      "bounds_m": [
+        [
+          -1.015,
+          -0.104,
+          -0.3495
+        ],
+        [
+          1.015,
+          0.847,
+          0.3495
+        ]
+      ],
+      "pivot": "Local mounting base",
+      "bytes": 1099668,
+      "sha256": "0e91be58c760976685a526cc5ad554947a64c5b2dfb3a0be5dbff915922622c4"
+    },
+    "stone-pier": {
+      "file": "stone-pier.glb",
+      "size_m": {
+        "width": 2.689,
+        "height": 1.311,
+        "depth": 1.4195
+      },
+      "bounds_m": [
+        [
+          -0.947,
+          -0.105,
+          -0.9235
+        ],
+        [
+          1.742,
+          1.206,
+          0.496
+        ]
+      ],
+      "pivot": "Local mounting base",
+      "bytes": 1293804,
+      "sha256": "3581aa02aea41c2faacfdacf8236bc203714ca1bccae383db2af5530aa8ea695"
+    },
+    "spring-mound": {
+      "file": "spring-mound.glb",
+      "size_m": {
+        "width": 2.312517,
+        "height": 2.128,
+        "depth": 1.652581
+      },
+      "bounds_m": [
+        [
+          -1.176883,
+          -0.97,
+          -1.132581
+        ],
+        [
+          1.135634,
+          1.158,
+          0.52
+        ]
+      ],
+      "pivot": "Local mounting base",
+      "bytes": 1345388,
+      "sha256": "d46b82201fe55c5fce05531fb79821ad8786baa9105a843225575dfb902cca2f"
+    },
+    "flume-brace-seat": {
+      "file": "flume-brace-seat.glb",
+      "size_m": {
+        "width": 1.518,
+        "height": 1.116,
+        "depth": 0.38
+      },
+      "bounds_m": [
+        [
+          -0.759,
+          0,
+          -0.228
+        ],
+        [
+          0.759,
+          1.116,
+          0.152
+        ]
+      ],
+      "pivot": "Local mounting base",
+      "bytes": 797380,
+      "sha256": "3af74e621d92aa7a21e15b3bc299355d84aee13695dd18b2fc1dcc51c6176c3d"
+    },
+    "flume-slots": {
+      "file": "flume-slots.glb",
+      "size_m": {
+        "width": 2.622,
+        "height": 2.818201,
+        "depth": 1.664
+      },
+      "bounds_m": [
+        [
+          -1.375,
+          -0.718202,
+          -0.832
+        ],
+        [
+          1.247,
+          2.1,
+          0.832
+        ]
+      ],
+      "pivot": "Local mounting base",
+      "bytes": 1723292,
+      "sha256": "5ee2d8f07c1d2caabf8bf7afe81f092387b138fdd4078b490dcf8da1f74eb611"
+    },
+    "flume-slat-a": {
+      "file": "flume-slat-a.glb",
+      "size_m": {
+        "width": 1,
+        "height": 0.0551,
+        "depth": 0.205854
+      },
+      "bounds_m": [
+        [
+          0,
+          0,
+          -0.102891
+        ],
+        [
+          1,
+          0.0551,
+          0.102962
+        ]
+      ],
+      "pivot": "Left end, underside; length along +X",
+      "bytes": 343488,
+      "sha256": "6337576110a23517409c6d15cfbf552d9e3c235e02d5f9a7ed39bb040bd62430"
+    },
+    "flume-slat-b": {
+      "file": "flume-slat-b.glb",
+      "size_m": {
+        "width": 1.2,
+        "height": 0.0551,
+        "depth": 0.205935
+      },
+      "bounds_m": [
+        [
+          0,
+          0,
+          -0.102977
+        ],
+        [
+          1.2,
+          0.0551,
+          0.102958
+        ]
+      ],
+      "pivot": "Left end, underside; length along +X",
+      "bytes": 343388,
+      "sha256": "edeeb77b4fefdae0b133b9523b7213ba93289f0f0b13a8f9d72ccca6e631f7bb"
+    },
+    "flume-slat-c": {
+      "file": "flume-slat-c.glb",
+      "size_m": {
+        "width": 0.8,
+        "height": 0.0551,
+        "depth": 0.2055
+      },
+      "bounds_m": [
+        [
+          0,
+          0,
+          -0.102976
+        ],
+        [
+          0.8,
+          0.0551,
+          0.102524
+        ]
+      ],
+      "pivot": "Left end, underside; length along +X",
+      "bytes": 343520,
+      "sha256": "4785509e4cdce8c741ba47e01b63d1c5b2c1ca8d038d860bcd809f84b03cecb1"
+    }
+  },
+  "placements": [
+    {
+      "id": "mara-rack",
+      "part": "mara-rack",
+      "position": [
+        -92.3,
+        11.905,
+        -43.98
+      ]
+    },
+    {
+      "id": "sorting-rail",
+      "part": "mara-rack",
+      "position": [
+        -89.65,
+        12.008,
+        -43.48
+      ]
+    },
+    {
+      "id": "stone-pier",
+      "part": "stone-pier",
+      "position": [
+        -86.8,
+        12.047,
+        -41.72
+      ]
+    },
+    {
+      "id": "spring-mound",
+      "part": "spring-mound",
+      "position": [
+        -86.4,
+        19.632,
+        -73.32
+      ]
+    },
+    {
+      "id": "flume-brace-seat",
+      "part": "flume-brace-seat",
+      "position": [
+        -78.1,
+        13.132,
+        -58.12
+      ]
+    },
+    {
+      "id": "flume-slots",
+      "part": "flume-slots",
+      "position": [
+        -79.54,
+        17.67,
+        -63.92
+      ]
+    },
+    {
+      "id": "flume-slat-a",
+      "part": "flume-slat-a",
+      "position": [
+        -80.23,
+        18.955,
+        -63.692
+      ]
+    },
+    {
+      "id": "flume-slat-b",
+      "part": "flume-slat-b",
+      "position": [
+        -80.23,
+        18.955,
+        -63.92
+      ]
+    },
+    {
+      "id": "flume-slat-c",
+      "part": "flume-slat-c",
+      "position": [
+        -80.23,
+        18.955,
+        -64.148
+      ]
+    }
+  ],
+  "bolt_spans": {
+    "stone-pier": {
+      "nominal_m": 1,
+      "start_nodes": [
+        "stone-pier-bolt-left"
+      ],
+      "end_nodes": [
+        "stone-pier-bolt-right"
+      ]
+    },
+    "spring-mound": {
+      "nominal_m": 1,
+      "start_nodes": [
+        "spring-mound-bolt-left"
+      ],
+      "end_nodes": [
+        "spring-mound-bolt-right"
+      ]
+    },
+    "flume-brace-seat": {
+      "nominal_m": 1,
+      "start_nodes": [
+        "flume-brace-seat-bolt-left"
+      ],
+      "end_nodes": [
+        "flume-brace-seat-bolt-right"
+      ]
+    }
+  },
+  "flume_slots": {
+    "a": {
+      "nominal_m": 1,
+      "gate_nodes": [
+        "slot-a-gate"
+      ],
+      "slat": "flume-slat-a",
+      "seat_node": "slat_a_seat"
+    },
+    "b": {
+      "nominal_m": 1.2,
+      "gate_nodes": [
+        "slot-b-gate"
+      ],
+      "slat": "flume-slat-b",
+      "seat_node": "slat_b_seat"
+    },
+    "c": {
+      "nominal_m": 0.8,
+      "gate_nodes": [
+        "slot-c-gate"
+      ],
+      "slat": "flume-slat-c",
+      "seat_node": "slat_c_seat"
+    }
+  },
+  "reach": {
+    "frame": "Part-local feet midpoint for reaching one bolt; left and right refer to the target bolt.",
+    "avatar": "aw-rafi 1.10 m",
+    "shoulder_to_pinch_m": 0.3044,
+    "approach": {
+      "stone-pier": [
+        {
+          "width_m": 0.8,
+          "left_foot_position": [
+            -0.515,
+            0.152,
+            0.415
+          ],
+          "right_foot_position": [
+            0.515,
+            0.152,
+            0.415
+          ]
+        },
+        {
+          "width_m": 1,
+          "left_foot_position": [
+            -0.615,
+            0.152,
+            0.415
+          ],
+          "right_foot_position": [
+            0.615,
+            0.152,
+            0.415
+          ]
+        },
+        {
+          "width_m": 1.2,
+          "left_foot_position": [
+            -0.715,
+            0.152,
+            0.415
+          ],
+          "right_foot_position": [
+            0.715,
+            0.152,
+            0.415
+          ]
+        }
+      ],
+      "spring-mound": [
+        {
+          "width_m": 0.8,
+          "left_foot_position": [
+            -0.465,
+            0.153,
+            0.43
+          ],
+          "right_foot_position": [
+            0.465,
+            0.153,
+            0.425
+          ]
+        },
+        {
+          "width_m": 1,
+          "left_foot_position": [
+            -0.615,
+            0.153,
+            0.42
+          ],
+          "right_foot_position": [
+            0.615,
+            0.153,
+            0.42
+          ]
+        },
+        {
+          "width_m": 1.2,
+          "left_foot_position": [
+            -0.635,
+            0.153,
+            0.42
+          ],
+          "right_foot_position": [
+            0.635,
+            0.153,
+            0.42
+          ]
+        }
+      ]
+    }
+  },
+  "rack": {
+    "stock": [
+      "rack_spare_1",
+      "rack_spare_2",
+      "rack_spare_3"
+    ],
+    "compare": [
+      "rack_compare_1",
+      "rack_compare_2",
+      "rack_compare_3"
+    ],
+    "teaching_stone": "rack_trick_stone"
+  },
+  "obstructions": {
+    "bolt": "flume_bolt_obstruction",
+    "lip": "flume_rolled_lip"
+  }
+}

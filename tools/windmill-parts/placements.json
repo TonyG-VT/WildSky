@@ -1,0 +1,11 @@
+[
+  { "asset": "mara-rack", "xyz": [-92.30, 43.98, 11.905] },
+  { "asset": "mara-rack", "instance": "Mara sorting rail", "xyz": [-89.65, 43.48, 12.008] },
+  { "asset": "stone-pier", "xyz": [-86.80, 41.72, 12.047] },
+  { "asset": "spring-mound", "xyz": [-86.40, 73.32, 19.632] },
+  { "asset": "flume-brace-seat", "xyz": [-78.10, 58.12, 13.132] },
+  { "asset": "flume-slots", "xyz": [-79.54, 63.92, 17.67] },
+  { "asset": "flume-slat-a", "xyz": [-80.23, 63.692, 18.955] },
+  { "asset": "flume-slat-b", "xyz": [-80.23, 63.920, 18.955] },
+  { "asset": "flume-slat-c", "xyz": [-80.23, 64.148, 18.955] }
+]

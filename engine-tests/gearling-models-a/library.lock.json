@@ -1,0 +1,345 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "aw-env-sky": {
+      "version": "1.0.0",
+      "kind": "material",
+      "title": "Clear-day sky HDR environment map with its matching sun (Aetherwild)",
+      "record_sha256": "e71b3063b58e1822aae320399e53f22d1cb72a165856f756f37c346d82a54dcd",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:08.822Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-env-sky/day-sky-256.hdr",
+          "role": "game-ready",
+          "bytes": 35794,
+          "sha256": "45a5c323dbf69f5a747a4b8d429ac462ecd2cfbc23f990405f8568d4c4e71d41",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky-256.hdr"
+        },
+        {
+          "path": "library/aw-env-sky/day-sky.hdr",
+          "role": "game-ready",
+          "bytes": 1524372,
+          "sha256": "8cd4dc61d763806d8b84826366dda58c214d10d98a1efbc4afd76ed8f37d7c80",
+          "from": "studio:aetherwild/art/3d/m1/env/day-sky.hdr"
+        }
+      ]
+    },
+    "aw-rafi": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Rafi: rigged child-sized cartoon figure in denim overalls and a mustard beanie (Aetherwild game file)",
+      "record_sha256": "0e3bc256587f9809d7eb40030bb03e220399f436843928f1a6f90aaad406d779",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:09.039Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-rafi/rafi.glb",
+          "role": "game-ready",
+          "bytes": 40279732,
+          "sha256": "1a51c8bec2148c122e7043fb36dc0ce887108051c30489e96335f488c449fd93",
+          "from": "studio:aetherwild/art/3d/m1/characters/rafi.glb"
+        }
+      ]
+    },
+    "aw-web-export": {
+      "version": "1.0.1",
+      "kind": "code",
+      "title": "Web exporter for models, textures and sounds (KTX2, meshopt, AAC)",
+      "record_sha256": "e17902672d30418b477895986f8137f03f081ab591845f8daae513cf417ed670",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:27:06.032Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-web-export/README.md",
+          "role": "other",
+          "bytes": 11775,
+          "sha256": "b62803786dc2d7694401f3d5a15eb36de483acdbd0f97a7ffcdf2bdbd2d1a52e",
+          "from": "library:entries/aw-web-export/files/README.md"
+        },
+        {
+          "path": "library/aw-web-export/export-config-reference.yaml",
+          "role": "other",
+          "bytes": 47432,
+          "sha256": "397d78fdae4de77ac9e0a34d09bef69b5ca0c353346520ee1a80dcd637df4aa5",
+          "from": "library:entries/aw-web-export/files/export-config-reference.yaml"
+        },
+        {
+          "path": "library/aw-web-export/export_web.mjs",
+          "role": "game-ready",
+          "bytes": 563044,
+          "sha256": "b6c8f377b6c7433446ec0b1cbcd6750047e9a595966ae92ca551318b2b70d627",
+          "from": "library:entries/aw-web-export/files/export_web.mjs"
+        }
+      ]
+    },
+    "pm-propkit": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "propkit.py: a Blender kit for making props by script, with wood made by code",
+      "record_sha256": "a8cfeda3ce8ae42c92e6e5d0d25e8cdc05239a90d6d2732b4cabdfc2c57a626c",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:27:05.746Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/pm-propkit/figure.json",
+          "role": "other",
+          "bytes": 686,
+          "sha256": "1c0ad4443cc40bc6b3cb7a75a8b22a0ae3018e9c75d3288b65ca503122d63f87",
+          "from": "library:entries/pm-propkit/files/lib/figure.json"
+        },
+        {
+          "path": "library/pm-propkit/propkit.py",
+          "role": "other",
+          "bytes": 50718,
+          "sha256": "065bb105223c62b5ba1313f07ad7eaf94029e55b1607c0b4cfe227225fde518e",
+          "from": "library:entries/pm-propkit/files/propkit.py"
+        },
+        {
+          "path": "library/pm-propkit/propkit_selftest.py",
+          "role": "other",
+          "bytes": 19056,
+          "sha256": "4fa723863da2d052d1f32aa12a1bdf8db20346e2204c4fa763f50458191555b5",
+          "from": "library:entries/pm-propkit/files/propkit_selftest.py"
+        }
+      ]
+    },
+    "pm-size-checks": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Prop size checks: the size spec, the GLB file, and PlayCanvas beside a figure",
+      "record_sha256": "e9acafd0925a1de51953fb1cb6d3c3a0f6e7bb726948e3085903274ad9bb0186",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:09.943Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/pm-size-checks/glb_size.mjs",
+          "role": "game-ready",
+          "bytes": 18945,
+          "sha256": "8693d733ad76b795d351d903e040dbbb9f978505492950eba8c2ec74fb695bab",
+          "from": "library:entries/pm-size-checks/files/scripts/glb_size.mjs"
+        },
+        {
+          "path": "library/pm-size-checks/plant_glb.mjs",
+          "role": "game-ready",
+          "bytes": 6660,
+          "sha256": "e3e38c935295688cadd6c5b6168637c503a8ea3bc3be17ef2e2e3920cd3b9292",
+          "from": "library:entries/pm-size-checks/files/scripts/plant_glb.mjs"
+        },
+        {
+          "path": "library/pm-size-checks/size_spec.mjs",
+          "role": "game-ready",
+          "bytes": 14424,
+          "sha256": "d3094985cb45a2a15b5da8975a7cd32bef7693c2729cdeab25fb62d4a578ed7e",
+          "from": "library:entries/pm-size-checks/files/scripts/size_spec.mjs"
+        }
+      ]
+    },
+    "rh-camera-curve": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera curve: smooth camera moves through keyed poses",
+      "record_sha256": "399b8513bd0afdbdc56e7cae469c265778231d030b5128e4c2fa612f7c05d63e",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:09.317Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-curve/camera-curve.mjs",
+          "role": "game-ready",
+          "bytes": 6892,
+          "sha256": "4a2253adc8f3b260e4fc19e5cb6625173674c4f586fe40b3a869f1b3c1b55b78",
+          "from": "library:entries/rh-camera-curve/files/camera-curve.mjs"
+        }
+      ]
+    },
+    "rh-camera-motion": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera motion check: turn, jolt and lens numbers from a camera log",
+      "record_sha256": "ac550d8d1830abd1feb5508cc1f550e6a386ccd52a2e8811e4bb4e72627387e2",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:09.530Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-motion/camera-motion.mjs",
+          "role": "game-ready",
+          "bytes": 11278,
+          "sha256": "7499d35efc7df987ffe7ff5728d62ecb36fe68e6fce0aafa8af19ebfab805f9b",
+          "from": "library:entries/rh-camera-motion/files/camera-motion.mjs"
+        }
+      ]
+    },
+    "rh-game-clock": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Game clock: pause, speed, timers, tweens and rewind",
+      "record_sha256": "91e52120ba94e88eeef8816ab0d38a58d5ef5ee0c4860a35d26ebbb1ea764352",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:16:09.732Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-game-clock/checks.ts",
+          "role": "game-ready",
+          "bytes": 929,
+          "sha256": "b7f2cbfc1209aa24667b71f5bc42cb00daa087a82bf72e5e3552497c1fc725fa",
+          "from": "library:entries/rh-game-clock/files/checks.ts"
+        },
+        {
+          "path": "library/rh-game-clock/clock.ts",
+          "role": "game-ready",
+          "bytes": 39744,
+          "sha256": "0a4b346fd92581dcc0ad13bb1aee282fca4b6a41ec03142fff01b0b32ed06b8a",
+          "from": "library:entries/rh-game-clock/files/clock.ts"
+        },
+        {
+          "path": "library/rh-game-clock/driver.ts",
+          "role": "game-ready",
+          "bytes": 7709,
+          "sha256": "24930de3d35846f720d3cfed57893635df7b776389118f121ca07059ac3a3439",
+          "from": "library:entries/rh-game-clock/files/driver.ts"
+        },
+        {
+          "path": "library/rh-game-clock/easing.ts",
+          "role": "game-ready",
+          "bytes": 1204,
+          "sha256": "e9f481341037d219444a90bb6350bb09526b537ad80f56c75447cb8c9e271071",
+          "from": "library:entries/rh-game-clock/files/easing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/errors.ts",
+          "role": "game-ready",
+          "bytes": 1101,
+          "sha256": "e2cfc3ffbfe4557b1dd88051ea7b1d842d6155173a2695ab7aea522e095c7394",
+          "from": "library:entries/rh-game-clock/files/errors.ts"
+        },
+        {
+          "path": "library/rh-game-clock/heap.ts",
+          "role": "game-ready",
+          "bytes": 1941,
+          "sha256": "23680db796f944cf8411913a07446c6bd1f8f629d63ac93f3c62cf35cdfac92f",
+          "from": "library:entries/rh-game-clock/files/heap.ts"
+        },
+        {
+          "path": "library/rh-game-clock/index.ts",
+          "role": "game-ready",
+          "bytes": 683,
+          "sha256": "b1c50db93caadc130d83184f2d021b85f74cd32f71246b91d7723e90f3da78cc",
+          "from": "library:entries/rh-game-clock/files/index.ts"
+        },
+        {
+          "path": "library/rh-game-clock/items.ts",
+          "role": "game-ready",
+          "bytes": 8088,
+          "sha256": "08ad05032506fc5c21a250042d6bc568f20b73c1e7837c10a61129689dfb47bf",
+          "from": "library:entries/rh-game-clock/files/items.ts"
+        },
+        {
+          "path": "library/rh-game-clock/outcome.ts",
+          "role": "game-ready",
+          "bytes": 1541,
+          "sha256": "12af87fac1a1988f267854fc235b1e8fafb235b1b4e0c0891cf2a26ca7d2eaf3",
+          "from": "library:entries/rh-game-clock/files/outcome.ts"
+        },
+        {
+          "path": "library/rh-game-clock/sequence.ts",
+          "role": "game-ready",
+          "bytes": 7583,
+          "sha256": "04b9370962b16d51c5f1040ec9f7ee7dbfce73323c88e3123d1fc1bc52b26a64",
+          "from": "library:entries/rh-game-clock/files/sequence.ts"
+        },
+        {
+          "path": "library/rh-game-clock/spans.ts",
+          "role": "game-ready",
+          "bytes": 7068,
+          "sha256": "2340ea6bfb64bbdee53e98867c81fa5a19e61cc6205622a71748f5c58725a438",
+          "from": "library:entries/rh-game-clock/files/spans.ts"
+        },
+        {
+          "path": "library/rh-game-clock/testing.ts",
+          "role": "game-ready",
+          "bytes": 3499,
+          "sha256": "0cd111d8b26c65c3b16568b3ad31df899c485005792997eeee4e8f833fddcee3",
+          "from": "library:entries/rh-game-clock/files/testing.ts"
+        },
+        {
+          "path": "library/rh-game-clock/trace.ts",
+          "role": "game-ready",
+          "bytes": 12191,
+          "sha256": "70a3412493b1e2a61d0b14ca4c6d4f6ddbf083ba7bb44bda4ab7ffb00ba6acbb",
+          "from": "library:entries/rh-game-clock/files/trace.ts"
+        },
+        {
+          "path": "library/rh-game-clock/types.ts",
+          "role": "game-ready",
+          "bytes": 10756,
+          "sha256": "871e04ba6528ec02b6ad898da7daa98ddd385e217257ce097e0c468a7edd2847",
+          "from": "library:entries/rh-game-clock/files/types.ts"
+        }
+      ]
+    }
+  }
+}

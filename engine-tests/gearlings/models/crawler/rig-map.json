@@ -1,0 +1,406 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.01",
+  "slug": "crawler",
+  "skill": "climb",
+  "colour": "leaf green",
+  "note": null,
+  "root": "gearling.01",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.431,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.536,
+    "height": 0.4311,
+    "depth": 0.528
+  },
+  "meshes": {
+    "body": "crawler-body",
+    "shell": "crawler-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "crawler-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        0.217855,
+        0,
+        0.975981
+      ],
+      "up": [
+        -0.080073,
+        0.996629,
+        0.017874
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        0.972691,
+        0.082044,
+        -0.21712
+      ],
+      "upper_shut_deg": 30,
+      "lower_shut_deg": -20,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.217855,
+        0,
+        0.975981
+      ],
+      "up": [
+        0.080073,
+        0.996629,
+        0.017874
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        0.972691,
+        -0.082044,
+        0.21712
+      ],
+      "upper_shut_deg": 30,
+      "lower_shut_deg": -20,
+      "lid_follow": 0.25,
+      "radius_m": 0.0165
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 2.8,
+      "loop": true
+    },
+    "drive": {
+      "length": 1.2,
+      "loop": true
+    },
+    "turn.left": {
+      "length": 1.2,
+      "loop": true
+    },
+    "turn.right": {
+      "length": 1.2,
+      "loop": true
+    },
+    "follow": {
+      "length": 1,
+      "loop": true
+    },
+    "hold": {
+      "length": 1,
+      "loop": true
+    },
+    "fold": {
+      "length": 2.6,
+      "loop": false,
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 2.6,
+      "loop": false,
+      "starts_in": "block"
+    },
+    "clasp": {
+      "length": 0.8,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 0.8,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "lap": {
+      "length": 0.8,
+      "loop": true
+    },
+    "happy": {
+      "length": 1.6,
+      "loop": false
+    },
+    "climb": {
+      "length": 3.2,
+      "loop": false
+    },
+    "blink": {
+      "length": 0.4,
+      "loop": false
+    }
+  },
+  "markers": [
+    "chirp",
+    "carry-spot",
+    "grapple-tip",
+    "socket.top",
+    "socket.bottom"
+  ],
+  "collision": "crawler.collision",
+  "expect_nodes": [
+    "gearling.01",
+    "body",
+    "cowl",
+    "carriage",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "swing.f.L",
+    "wheel.f.L",
+    "swing.b.L",
+    "wheel.b.L",
+    "swing.f.R",
+    "wheel.f.R",
+    "swing.b.R",
+    "wheel.b.R",
+    "sprocket.f.L",
+    "sprocket.b.L",
+    "sprocket.f.R",
+    "sprocket.b.R",
+    "drum",
+    "line",
+    "grapnel",
+    "port.top",
+    "port.bottom",
+    "crawler-body",
+    "crawler-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": 4
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        0.060614,
+        -0.039527,
+        -0.997378
+      ],
+      "R": [
+        0.060614,
+        0.039527,
+        0.997378
+      ]
+    },
+    "open_deg": -100,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.2,
+          0.0817
+        ],
+        "rotation": [
+          -0.0044993,
+          -0.109495,
+          -0.0408093,
+          0.9931391
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.2,
+          0.0817
+        ],
+        "rotation": [
+          -0.0044993,
+          0.109495,
+          0.0408093,
+          0.9931391
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.093,
+          -0.2,
+          0
+        ],
+        "rotation": [
+          0.0197581,
+          0.0303387,
+          0.0005998,
+          0.9993442
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.093,
+          -0.2,
+          0
+        ],
+        "rotation": [
+          0.0197581,
+          -0.0303387,
+          -0.0005998,
+          0.9993442
+        ]
+      },
+      "port.top": {
+        "translation": [
+          0,
+          -0.102,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "port.bottom": {
+        "translation": [
+          0,
+          -0.298,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "ground_y_m": [
+      0,
+      0.000001,
+      -0.000043,
+      -0.000469,
+      -0.001332,
+      -0.002612,
+      -0.004291,
+      -0.006348,
+      -0.008766,
+      -0.011524,
+      -0.014603,
+      -0.017985,
+      -0.021649,
+      -0.025578,
+      -0.029751,
+      -0.034149,
+      -0.038754,
+      -0.043546,
+      -0.048505,
+      -0.053613,
+      -0.058815,
+      -0.063881,
+      -0.068766,
+      -0.073462,
+      -0.077961,
+      -0.082254,
+      -0.086333,
+      -0.09019,
+      -0.093816,
+      -0.097203,
+      -0.100343,
+      -0.103227,
+      -0.105847,
+      -0.108194,
+      -0.110261,
+      -0.112039,
+      -0.113519,
+      -0.114693,
+      -0.115554,
+      -0.116091,
+      -0.116298,
+      -0.116166,
+      -0.115687,
+      -0.114851,
+      -0.113651,
+      -0.112079,
+      -0.110126,
+      -0.107784,
+      -0.105044,
+      -0.101898,
+      -0.098339,
+      -0.09463,
+      -0.090975,
+      -0.087384,
+      -0.08387,
+      -0.080442,
+      -0.077111,
+      -0.073889,
+      -0.070786,
+      -0.067813,
+      -0.064982,
+      -0.062301,
+      -0.059784,
+      -0.055913,
+      -0.049656,
+      -0.043663,
+      -0.037958,
+      -0.032566,
+      -0.027513,
+      -0.022822,
+      -0.018519,
+      -0.014629,
+      -0.011177,
+      -0.008105,
+      -0.005264,
+      -0.003004,
+      -0.001355,
+      -0.000344,
+      0
+    ]
+  },
+  "wheel_radius_m": 0.093,
+  "lead_vector": [
+    0,
+    -0.071,
+    0.034
+  ],
+  "parked_sockets": {
+    "top": [
+      0,
+      0.198,
+      0
+    ],
+    "bottom": [
+      0,
+      0.002,
+      0
+    ]
+  }
+}

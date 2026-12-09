@@ -1,0 +1,1189 @@
+{
+  "schema": "aetherwild-asset-manifest/1",
+  "generated": "2026-12-09T09:35:22.477Z",
+  "generated_by": {
+    "tool": "tools/art/export_web.mjs",
+    "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+    "versions": {
+      "node": "v24.15.0",
+      "gltfTransform": "4.5.1",
+      "meshoptimizer": "1.3.0",
+      "sharp": "0.35.5",
+      "ktx": "v4.4.2",
+      "ffmpeg": "9.0.2",
+      "macos": "27.2.1",
+      "blender": "Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:31:22)"
+    },
+    "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
+  },
+  "config": {
+    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
+    "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+  },
+  "complete": true,
+  "totals": {
+    "what": "Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.",
+    "brotli_quality": 11,
+    "before_first_play": {
+      "files": 3,
+      "bytes": 3415416,
+      "brotli_bytes": 2351539,
+      "served_bytes": 2351539,
+      "gpu_bytes": {
+        "compressed": 2184640,
+        "bc1_bc3": 1092320,
+        "rgba8": 8738128
+      }
+    },
+    "web": {
+      "files": 3,
+      "bytes": 3415416,
+      "brotli_bytes": 2351539,
+      "served_bytes": 2351539,
+      "gpu_bytes": {
+        "compressed": 2184640,
+        "bc1_bc3": 1092320,
+        "rgba8": 8738128
+      }
+    },
+    "plain": {
+      "files": 2,
+      "bytes": 9113860,
+      "brotli_bytes": 3395640,
+      "served_bytes": 3395640,
+      "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
+    },
+    "manifest": {
+      "bytes": 29960,
+      "brotli_bytes": 3437,
+      "padding": " ",
+      "what": "padding: spaces that let this file state its own Brotli size exactly"
+    }
+  },
+  "files": [
+    {
+      "id": "rover",
+      "kind": "model",
+      "path": "rover.glb",
+      "bytes": 2332132,
+      "brotli_bytes": 1725249,
+      "served_bytes": 1725249,
+      "sha256": "43b9e1d4de9ec38fd6f026c5c61aed3ae2cb57b0146d1dd717b2b4cbc886086b",
+      "plain": {
+        "path": "plain/rover.glb",
+        "bytes": 5999056,
+        "brotli_bytes": 2462492,
+        "served_bytes": 2462492,
+        "sha256": "884963f7a6eddd6e0dec29a8ca3beff148e76671bdcf0f2f1652afd0a48c452e"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 1747680,
+        "bc1_bc3": 873840,
+        "rgba8": 6990504
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "carry",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 3.2,
+          "duration_s": 3.2,
+          "channels": 53
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 53
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 53
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 53
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 53
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 53
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 53
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 53
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.6,
+          "duration_s": 0.6,
+          "channels": 53
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.4,
+          "duration_s": 1.4,
+          "channels": 53
+        },
+        {
+          "name": "carry",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 53
+        }
+      ],
+      "nodes": 35,
+      "empty_nodes": [
+        "gearling.07",
+        "carry-spot",
+        "socket.top",
+        "socket.bottom",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "rover.collision"
+      ],
+      "skins": [
+        {
+          "name": "rover-skin",
+          "joints": 27
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 63722,
+      "vertices": 65185,
+      "extras": {
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "wheel.front.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.middle.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.rear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.front.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.middle.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.rear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "cargo rests on top of the five pressed bed ribs",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.top": {
+          "marker": true,
+          "what": "centre of the top peg socket",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.bottom": {
+          "marker": true,
+          "what": "centre of the bottom peg socket",
+          "out": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "front cowl sound source",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "(clip idle)": {
+          "length": 3.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.left)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.right)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip follow)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block"
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip happy)": {
+          "length": 1.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip carry)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh rover-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 1161794,
+        "geometry_animation_and_json": 1170338
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            512,
+            512
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 253120,
+          "gpu_bytes": 349552,
+          "texels_per_m": 256.9,
+          "texels_per_screen_px": 0.177
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 908674,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 513.8,
+          "texels_per_screen_px": 0.355
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.552,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "front-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9968,
+            "psnr": 42.95,
+            "px_per_m": 592.5
+          },
+          "front-close": {
+            "ssim_y": 0.9948,
+            "psnr": 43.69,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.993,
+            "psnr": 41.84,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9963,
+            "psnr": 45.67,
+            "px_per_m": 592.5
+          },
+          "left-close": {
+            "ssim_y": 0.9947,
+            "psnr": 44.73,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9956,
+            "psnr": 47.02,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9981,
+            "psnr": 46.27,
+            "px_per_m": 592.5
+          },
+          "back-close": {
+            "ssim_y": 0.9967,
+            "psnr": 45.43,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9986,
+            "psnr": 49.57,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9981,
+            "psnr": 46.27,
+            "px_per_m": 592.5
+          },
+          "right-close": {
+            "ssim_y": 0.9961,
+            "psnr": 45.51,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9943,
+            "psnr": 42.8,
+            "px_per_m": 1448.5
+          },
+          "front-near": {
+            "ssim_y": 0.9961,
+            "psnr": 46.41,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/rover/rover.plain.glb",
+        "sha256": "b9b1240bc946c374943223775941aa1d2b8c33498291d0652d8460a17bfe7123",
+        "bytes": 6052164
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 3,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 14,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T09:35:22.477Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
+          "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+        },
+        "settings_sha256": "8a0275391612d1a868964057154d72b4e9625b993217ad629987113c8fa30b75"
+      }
+    },
+    {
+      "id": "rover.lite",
+      "kind": "model",
+      "path": "rover.lite.glb",
+      "bytes": 1053324,
+      "brotli_bytes": 622853,
+      "served_bytes": 622853,
+      "sha256": "df840cccecacdb183f7a11a1f1d13fef5c5ebab28b4f313885a873cd9bb7a192",
+      "plain": {
+        "path": "plain/rover.lite.glb",
+        "bytes": 3114804,
+        "brotli_bytes": 933148,
+        "served_bytes": 933148,
+        "sha256": "56d94236a6f804ec6ba697eca3f7a74807840899b0d0a66033ad5a9fd64f6203"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 436960,
+        "bc1_bc3": 218480,
+        "rgba8": 1747624
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "carry",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 3.2,
+          "duration_s": 3.2,
+          "channels": 53
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 53
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 53
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 53
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 53
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 53
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 53
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 53
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 0.6,
+          "duration_s": 0.6,
+          "channels": 53
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.4,
+          "duration_s": 1.4,
+          "channels": 53
+        },
+        {
+          "name": "carry",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 53
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 53
+        }
+      ],
+      "nodes": 35,
+      "empty_nodes": [
+        "gearling.07",
+        "carry-spot",
+        "socket.top",
+        "socket.bottom",
+        "chirp"
+      ],
+      "collision_nodes": [
+        "rover.collision"
+      ],
+      "skins": [
+        {
+          "name": "rover-skin",
+          "joints": 27
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 28928,
+      "vertices": 39390,
+      "extras": {
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "wheel.front.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.middle.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.rear.L": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.front.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.middle.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "wheel.rear.R": {
+          "turns_about": [
+            1,
+            0,
+            0
+          ]
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "cargo rests on top of the five pressed bed ribs",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.top": {
+          "marker": true,
+          "what": "centre of the top peg socket",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.bottom": {
+          "marker": true,
+          "what": "centre of the bottom peg socket",
+          "out": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "front cowl sound source",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "(clip idle)": {
+          "length": 3.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.left)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.right)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip follow)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "ends_in": "block"
+        },
+        "(clip unfold)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block"
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30,
+          "starts_in": "block",
+          "ends_in": "block"
+        },
+        "(clip lap)": {
+          "length": 0.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip happy)": {
+          "length": 1.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip carry)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh rover-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 336562,
+        "geometry_animation_and_json": 716762
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            256,
+            256
+          ],
+          "source_size": [
+            512,
+            512
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 71939,
+          "gpu_bytes": 87408,
+          "texels_per_m": 133.7,
+          "texels_per_screen_px": 0.092
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            512,
+            512
+          ],
+          "source_size": [
+            512,
+            512
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 264623,
+          "gpu_bytes": 349552,
+          "texels_per_m": 267.3,
+          "texels_per_screen_px": 0.185
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.552,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "front-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9949,
+            "psnr": 41.1,
+            "px_per_m": 593
+          },
+          "front-close": {
+            "ssim_y": 0.9939,
+            "psnr": 42.63,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9904,
+            "psnr": 40.19,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9945,
+            "psnr": 44.25,
+            "px_per_m": 593
+          },
+          "left-close": {
+            "ssim_y": 0.9921,
+            "psnr": 43.1,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.996,
+            "psnr": 46.51,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9973,
+            "psnr": 44.84,
+            "px_per_m": 593
+          },
+          "back-close": {
+            "ssim_y": 0.9969,
+            "psnr": 45.5,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9988,
+            "psnr": 52.78,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.997,
+            "psnr": 44.15,
+            "px_per_m": 593
+          },
+          "right-close": {
+            "ssim_y": 0.9951,
+            "psnr": 44.44,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9916,
+            "psnr": 40.28,
+            "px_per_m": 1448.5
+          },
+          "front-near": {
+            "ssim_y": 0.9961,
+            "psnr": 45.81,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/rover/rover.lite.plain.glb",
+        "sha256": "644ec6466110d462ca025f52aed717a6b884f4e8a427d5b2c920463c48971946",
+        "bytes": 3145124
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 3,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 14,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T09:35:22.477Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/rover-export-WjNtiS/export.yaml",
+          "sha256": "8fb06806ac2857f9d590f15e5b0e375451053f88b6ea12864a63e2d4019f3eca"
+        },
+        "settings_sha256": "567e16eb8196c56edabd0aef9ad88133c6064920c7361893ca0a01483e37ce80"
+      }
+    }
+  ]
+}

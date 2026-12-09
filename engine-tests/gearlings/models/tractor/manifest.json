@@ -1,0 +1,1125 @@
+{
+  "schema": "aetherwild-asset-manifest/1",
+  "generated": "2026-12-09T09:35:22.507Z",
+  "generated_by": {
+    "tool": "tools/art/export_web.mjs",
+    "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+    "versions": {
+      "node": "v24.15.0",
+      "gltfTransform": "4.5.1",
+      "meshoptimizer": "1.3.0",
+      "sharp": "0.35.5",
+      "ktx": "v4.4.2",
+      "ffmpeg": "9.0.2",
+      "macos": "27.2.1",
+      "blender": "Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:31:22)"
+    },
+    "what": "this run; each entry's exported block says which run, tool and config made its files (--only keeps entries from earlier runs)"
+  },
+  "config": {
+    "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
+    "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+  },
+  "complete": true,
+  "totals": {
+    "what": "Sizes of the files in this folder, reported for load time; there is no size limit (the user dropped every download limit on 2026-10-27). bytes: on disk; brotli_bytes: Brotli at the quality below; served_bytes: what the server sends (Brotli where it is smaller); gpu_bytes: GPU memory of the textures once uploaded, by what the browser offers (compressed: UASTC as ASTC 4x4 or BC7, 8 bits per texel, which Chrome and Safari offer and which is the quality the export checks scored, ETC1S 4 bits without alpha; bc1_bc3: where only S3TC is offered, as in Firefox on macOS, BC1 at 4 bits or BC3 at 8 with alpha, lower quality, not scored; rgba8: expanded to plain RGBA). Full texture quality needs ASTC or BC7. manifest.json itself is counted in before_first_play and web. MB = 1,000,000 bytes.",
+    "brotli_quality": 11,
+    "before_first_play": {
+      "files": 3,
+      "bytes": 4152822,
+      "brotli_bytes": 3051343,
+      "served_bytes": 3051343,
+      "gpu_bytes": {
+        "compressed": 3233216,
+        "bc1_bc3": 1616608,
+        "rgba8": 12932432
+      }
+    },
+    "web": {
+      "files": 3,
+      "bytes": 4152822,
+      "brotli_bytes": 3051343,
+      "served_bytes": 3051343,
+      "gpu_bytes": {
+        "compressed": 3233216,
+        "bc1_bc3": 1616608,
+        "rgba8": 12932432
+      }
+    },
+    "plain": {
+      "files": 2,
+      "bytes": 11135628,
+      "brotli_bytes": 4491362,
+      "served_bytes": 4491362,
+      "what": "the plain copies (glTF with PNG textures, PNG, WAV) plus the data files, which have one form"
+    },
+    "manifest": {
+      "bytes": 28810,
+      "brotli_bytes": 3389,
+      "padding": " ",
+      "what": "padding: spaces that let this file state its own Brotli size exactly"
+    }
+  },
+  "files": [
+    {
+      "id": "tractor",
+      "kind": "model",
+      "path": "tractor.glb",
+      "bytes": 3032880,
+      "brotli_bytes": 2409335,
+      "served_bytes": 2409335,
+      "sha256": "59cbcd43dbe02734b44f3583ab4c042fc98071f231e06fe296459c9e87367b93",
+      "plain": {
+        "path": "plain/tractor.glb",
+        "bytes": 7387236,
+        "brotli_bytes": 3436717,
+        "served_bytes": 3436717,
+        "sha256": "29aaa4a2b97f913672f9985dae91c28a5b843b8ff256f2eccbb7a3cd39612d67"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 2796256,
+        "bc1_bc3": 1398128,
+        "rgba8": 11184808
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "haul",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 3.6,
+          "duration_s": 3.6,
+          "channels": 55
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 2,
+          "duration_s": 2,
+          "channels": 55
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.6,
+          "duration_s": 2.6,
+          "channels": 55
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.6,
+          "duration_s": 2.6,
+          "channels": 55
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "haul",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 55
+        }
+      ],
+      "nodes": 34,
+      "empty_nodes": [
+        "gearling.03",
+        "carry-spot",
+        "chirp",
+        "socket.top",
+        "socket.bottom"
+      ],
+      "collision_nodes": [
+        "tractor.collision"
+      ],
+      "skins": [
+        {
+          "name": "tractor-skin",
+          "joints": 26
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 72082,
+      "vertices": 79838,
+      "extras": {
+        "wheel.front.L": {
+          "axle": "X",
+          "radius_m": 0.105
+        },
+        "wheel.front.R": {
+          "axle": "X",
+          "radius_m": 0.105
+        },
+        "wheel.rear.L": {
+          "axle": "X",
+          "radius_m": 0.1575
+        },
+        "wheel.rear.R": {
+          "axle": "X",
+          "radius_m": 0.1575
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "load held by the tow hook",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "front of the bonnet",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "socket.top": {
+          "marker": true,
+          "what": "working socket top",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.bottom": {
+          "marker": true,
+          "what": "working socket bottom",
+          "out": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "(clip idle)": {
+          "length": 3.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.left)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.right)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 2.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip unfold)": {
+          "length": 2.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip lap)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip happy)": {
+          "length": 1.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip haul)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh tractor-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 1698005,
+        "geometry_animation_and_json": 1334875
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 701708,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 415.1,
+          "texels_per_screen_px": 0.287
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            1024,
+            1024
+          ],
+          "source_size": [
+            1024,
+            1024
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 996297,
+          "gpu_bytes": 1398128,
+          "texels_per_m": 415.1,
+          "texels_per_screen_px": 0.287
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.64,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "right-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9992,
+            "psnr": 51.39,
+            "px_per_m": 549.9
+          },
+          "front-close": {
+            "ssim_y": 0.9987,
+            "psnr": 50.66,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9986,
+            "psnr": 49.71,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9988,
+            "psnr": 50.65,
+            "px_per_m": 549.9
+          },
+          "left-close": {
+            "ssim_y": 0.9985,
+            "psnr": 50.21,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9989,
+            "psnr": 53.39,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9992,
+            "psnr": 50.64,
+            "px_per_m": 549.9
+          },
+          "back-close": {
+            "ssim_y": 0.9989,
+            "psnr": 49.44,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9991,
+            "psnr": 53.8,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9992,
+            "psnr": 50.5,
+            "px_per_m": 549.9
+          },
+          "right-close": {
+            "ssim_y": 0.9987,
+            "psnr": 50.46,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9983,
+            "psnr": 48.18,
+            "px_per_m": 1448.5
+          },
+          "right-near": {
+            "ssim_y": 0.9986,
+            "psnr": 50.17,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/tractor/tractor.plain.glb",
+        "sha256": "773e535a811295f1a14480e8b736f3e71ddb21e4023e7d89ca0c9a76cbbe86ee",
+        "bytes": 7150236
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 3,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 14,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T09:35:22.507Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
+          "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+        },
+        "settings_sha256": "ccc25ea731d052c32cbf89dcac8d26290beb62bdf7f3d7dea7344153b91b43da"
+      }
+    },
+    {
+      "id": "tractor.lite",
+      "kind": "model",
+      "path": "tractor.lite.glb",
+      "bytes": 1091132,
+      "brotli_bytes": 638619,
+      "served_bytes": 638619,
+      "sha256": "593beb844c9b83f3cc5f41972e957521c0523e67ddc6d6e7934a60ca83a53eaf",
+      "plain": {
+        "path": "plain/tractor.lite.glb",
+        "bytes": 3748392,
+        "brotli_bytes": 1054645,
+        "served_bytes": 1054645,
+        "sha256": "74f06d4464310836f1972129e75e7d0ad6ed7aa9e7a3730bfadcbb08e0bd1917"
+      },
+      "before_first_play": true,
+      "gpu_bytes": {
+        "compressed": 436960,
+        "bc1_bc3": 218480,
+        "rgba8": 1747624
+      },
+      "clips": [
+        "idle",
+        "drive",
+        "turn.left",
+        "turn.right",
+        "follow",
+        "hold",
+        "fold",
+        "unfold",
+        "clasp",
+        "unclasp",
+        "lap",
+        "happy",
+        "haul",
+        "blink"
+      ],
+      "clip_details": [
+        {
+          "name": "idle",
+          "start_s": 0,
+          "end_s": 3.6,
+          "duration_s": 3.6,
+          "channels": 55
+        },
+        {
+          "name": "drive",
+          "start_s": 0,
+          "end_s": 2,
+          "duration_s": 2,
+          "channels": 55
+        },
+        {
+          "name": "turn.left",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "turn.right",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "follow",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "hold",
+          "start_s": 0,
+          "end_s": 1,
+          "duration_s": 1,
+          "channels": 55
+        },
+        {
+          "name": "fold",
+          "start_s": 0,
+          "end_s": 2.6,
+          "duration_s": 2.6,
+          "channels": 55
+        },
+        {
+          "name": "unfold",
+          "start_s": 0,
+          "end_s": 2.6,
+          "duration_s": 2.6,
+          "channels": 55
+        },
+        {
+          "name": "clasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "unclasp",
+          "start_s": 0,
+          "end_s": 0.8,
+          "duration_s": 0.8,
+          "channels": 55
+        },
+        {
+          "name": "lap",
+          "start_s": 0,
+          "end_s": 1.2,
+          "duration_s": 1.2,
+          "channels": 55
+        },
+        {
+          "name": "happy",
+          "start_s": 0,
+          "end_s": 1.6,
+          "duration_s": 1.6,
+          "channels": 55
+        },
+        {
+          "name": "haul",
+          "start_s": 0,
+          "end_s": 2.4,
+          "duration_s": 2.4,
+          "channels": 55
+        },
+        {
+          "name": "blink",
+          "start_s": 0,
+          "end_s": 0.3,
+          "duration_s": 0.3,
+          "channels": 55
+        }
+      ],
+      "nodes": 34,
+      "empty_nodes": [
+        "gearling.03",
+        "carry-spot",
+        "chirp",
+        "socket.top",
+        "socket.bottom"
+      ],
+      "collision_nodes": [
+        "tractor.collision"
+      ],
+      "skins": [
+        {
+          "name": "tractor-skin",
+          "joints": 26
+        }
+      ],
+      "morph_targets": 1,
+      "triangles": 38208,
+      "vertices": 53082,
+      "extras": {
+        "wheel.front.L": {
+          "axle": "X",
+          "radius_m": 0.105
+        },
+        "wheel.front.R": {
+          "axle": "X",
+          "radius_m": 0.105
+        },
+        "wheel.rear.L": {
+          "axle": "X",
+          "radius_m": 0.1575
+        },
+        "wheel.rear.R": {
+          "axle": "X",
+          "radius_m": 0.1575
+        },
+        "eye-mount.L": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.L": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.L": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.L": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "eye-mount.R": {
+          "what": "the eye mount: moves only in the fold"
+        },
+        "eye.R": {
+          "what": "eyeball: the game aims it",
+          "turns": "yaw, pitch"
+        },
+        "eyelid.R": {
+          "what": "upper lid",
+          "turns_about": "lid_axis"
+        },
+        "eyelid.low.R": {
+          "what": "lower lid",
+          "turns_about": "lid_axis"
+        },
+        "clasp.L": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.L": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "clasp.R": {
+          "what": "the clasp mount: moves only in the fold"
+        },
+        "hook.R": {
+          "what": "clasp hook",
+          "turns_about": "hook_axis"
+        },
+        "carry-spot": {
+          "marker": true,
+          "what": "load held by the tow hook",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "chirp": {
+          "marker": true,
+          "what": "front of the bonnet",
+          "out": [
+            0,
+            0,
+            1
+          ]
+        },
+        "socket.top": {
+          "marker": true,
+          "what": "working socket top",
+          "out": [
+            0,
+            1,
+            0
+          ]
+        },
+        "socket.bottom": {
+          "marker": true,
+          "what": "working socket bottom",
+          "out": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "(clip idle)": {
+          "length": 3.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip drive)": {
+          "length": 2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.left)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip turn.right)": {
+          "length": 2.4,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip follow)": {
+          "length": 1.6,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip hold)": {
+          "length": 1,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip fold)": {
+          "length": 2.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip unfold)": {
+          "length": 2.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip clasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip unclasp)": {
+          "length": 0.8,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip lap)": {
+          "length": 1.2,
+          "loop": true,
+          "fps": 30
+        },
+        "(clip happy)": {
+          "length": 1.6,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip haul)": {
+          "length": 2.4,
+          "loop": false,
+          "fps": 30
+        },
+        "(clip blink)": {
+          "length": 0.3,
+          "loop": false,
+          "fps": 30
+        },
+        "(mesh tractor-shell)": {
+          "targetNames": [
+            "block"
+          ]
+        }
+      },
+      "bytes_by_part": {
+        "textures": 257876,
+        "geometry_animation_and_json": 833256
+      },
+      "textures": [
+        {
+          "slots": [
+            "baseColorTexture"
+          ],
+          "size": [
+            256,
+            256
+          ],
+          "source_size": [
+            512,
+            512
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 63327,
+          "gpu_bytes": 87408,
+          "texels_per_m": 141.3,
+          "texels_per_screen_px": 0.098
+        },
+        {
+          "slots": [
+            "occlusionTexture",
+            "metallicRoughnessTexture"
+          ],
+          "size": [
+            512,
+            512
+          ],
+          "source_size": [
+            512,
+            512
+          ],
+          "codec": "uastc",
+          "alpha": false,
+          "alpha_bleed_texels": 0,
+          "bytes": 194549,
+          "gpu_bytes": 349552,
+          "texels_per_m": 282.5,
+          "texels_per_screen_px": 0.195
+        }
+      ],
+      "seen_from": {
+        "seen_from_m": 1.5,
+        "screen_px_per_m": 1448.5,
+        "capture_height_px": 1800,
+        "fov_deg": 45,
+        "size_m": 0.64,
+        "what": "the closest distance the export settings assume the game's camera comes to this model, and what that is in screen pixels per metre for a capture capture_height_px tall with a vertical field of view of fov_deg; size_m is the model's largest dimension in metres. Each texture lists its average texels per metre of surface at its size, and per screen pixel at that distance."
+      },
+      "render_check": {
+        "setting": "close",
+        "judged": [
+          "front-full",
+          "front-close",
+          "front-detail-eye.L",
+          "left-full",
+          "left-close",
+          "left-detail-eye.L",
+          "back-full",
+          "back-close",
+          "back-detail-eye.L",
+          "right-full",
+          "right-close",
+          "right-detail-eye.L",
+          "right-near"
+        ],
+        "source_vs_web": {
+          "front-full": {
+            "ssim_y": 0.9984,
+            "psnr": 48.06,
+            "px_per_m": 549.9
+          },
+          "front-close": {
+            "ssim_y": 0.9942,
+            "psnr": 44.53,
+            "px_per_m": 1448.5
+          },
+          "front-detail-eye.L": {
+            "ssim_y": 0.9908,
+            "psnr": 41.36,
+            "px_per_m": 1448.5
+          },
+          "left-full": {
+            "ssim_y": 0.9988,
+            "psnr": 49.02,
+            "px_per_m": 549.9
+          },
+          "left-close": {
+            "ssim_y": 0.997,
+            "psnr": 46.62,
+            "px_per_m": 1448.5
+          },
+          "left-detail-eye.L": {
+            "ssim_y": 0.9922,
+            "psnr": 46.71,
+            "px_per_m": 1448.5
+          },
+          "back-full": {
+            "ssim_y": 0.9993,
+            "psnr": 48.44,
+            "px_per_m": 549.9
+          },
+          "back-close": {
+            "ssim_y": 0.9982,
+            "psnr": 46.29,
+            "px_per_m": 1448.5
+          },
+          "back-detail-eye.L": {
+            "ssim_y": 0.9991,
+            "psnr": 52.97,
+            "px_per_m": 1448.5
+          },
+          "right-full": {
+            "ssim_y": 0.9988,
+            "psnr": 48.24,
+            "px_per_m": 549.9
+          },
+          "right-close": {
+            "ssim_y": 0.9966,
+            "psnr": 46.39,
+            "px_per_m": 1448.5
+          },
+          "right-detail-eye.L": {
+            "ssim_y": 0.9856,
+            "psnr": 38.24,
+            "px_per_m": 1448.5
+          },
+          "right-near": {
+            "ssim_y": 0.9951,
+            "psnr": 45.85,
+            "px_per_m": 2897.1
+          }
+        }
+      },
+      "source": {
+        "path": "engine-tests/gearlings/models/tractor/tractor.lite.plain.glb",
+        "sha256": "33f491856cca1c5553d4e01b08446f13b15536e12c7fdb20a01225dcf8f9a249",
+        "bytes": 3821504
+      },
+      "settings": {
+        "preset": "gearling",
+        "textures": {
+          "baseColor": {
+            "level": 3,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.85
+          },
+          "metallicRoughness": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": 1024,
+            "codec": "uastc",
+            "drop": "if_flat"
+          },
+          "occlusion": {
+            "level": 2,
+            "rdo": false,
+            "zstd": 20,
+            "mipmaps": true,
+            "mipmap_filter": "lanczos4",
+            "max_size": "auto",
+            "codec": "uastc",
+            "drop": "if_flat",
+            "texel_ratio": 0.2
+          }
+        },
+        "geometry": {
+          "meshopt": true,
+          "position_bits": 14,
+          "position_grid": "file",
+          "texcoord_bits": 16,
+          "color_bits": 12,
+          "weight_bits": 8
+        }
+      },
+      "exported": {
+        "at": "2026-12-09T09:35:22.507Z",
+        "tool_sha256": "dd1116d167ba877019772a565c235686c795e366edb7914a18225ffe669bf401",
+        "config": {
+          "path": "/Users/tony.guillaro/ai-runs/aetherwild-demo/look/gearlings-3d/work/gearling-models-a/tractor-export-d7LZ7X/export.yaml",
+          "sha256": "765e56cb8f9f8246208fde68012b0ee7681f3eb500a2ae024fa991f08740eb64"
+        },
+        "settings_sha256": "f5d48f0e2c7b20f2fabfaefeef1359053fbc7113810c153abdf217a8b461a2fe"
+      }
+    }
+  ]
+}

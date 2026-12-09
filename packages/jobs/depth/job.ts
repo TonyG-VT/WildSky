@@ -95,7 +95,8 @@ export function createJob(id: string | Visit, options: JobOptions) {
       for (let n = 0; n < 64; n++) {
         const candidate = n === 0 ? seed : options.seed + '/return/' + n;
         const fresh = mixed.rounds.some((slot) => {
-          const r = draw(typeof slot === 'string' ? slot : slot.template, candidate).round;
+          const template = typeof slot === 'string' ? slot : slot.template;
+          const r = draw(template, candidate, ledger.balanceDraws?.[template] ?? []).round;
           return due.includes(r.skill) && !ledger.finishedTasks.includes(r.task) && !ledger.open[r.task];
         });
         if (fresh) {
@@ -163,6 +164,7 @@ function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skil
     if (exactRow) rows.push({ skill: 'CN1', right });
     return rows;
   }
+  if (p.mode === 'numeral-order') return [{ skill: 'ME1', right }];
   if (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit') {
     return p.pieces.length > 1 ? [{ skill: 'ME1', right }] : [];
   }
@@ -187,12 +189,21 @@ export function resumeJob(saved: JobSave) {
   if (saved.version !== 1) throw new RangeError('Unknown depth job save version');
   checkClock(saved.sitting);
   const s = copy(saved);
-  const items = s.visit.rounds.map((slot) => {
-    if (typeof slot === 'string') return draw(slot, s.seed).round;
-    const r = draw(slot.template, s.seed).round;
-    return freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true });
-  });
-  const round = (): Round => items[s.index] ?? ended();
+  const items: (Round | undefined)[] = [];
+  function current(): Round | undefined {
+    const slot = s.visit.rounds[s.index];
+    if (!slot) return;
+    if (items[s.index]) return items[s.index];
+    const template = typeof slot === 'string' ? slot : slot.template;
+    const picks = s.ledger.balanceDraws?.[template] ?? [];
+    const r = draw(template, s.seed, picks, true).round;
+    if (picks.length) (s.ledger.balanceDraws ??= {})[template] = picks;
+    return (items[s.index] =
+      typeof slot === 'string'
+        ? r
+        : freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true }));
+  }
+  const round = (): Round => current() ?? ended();
   function active(): Round {
     if (s.attempt.complete) throw new RangeError('Advance after the world answers');
     return round();
@@ -241,7 +252,11 @@ export function resumeJob(saved: JobSave) {
           highest,
           credit: corrected,
           heldOut: r.heldOut,
-          plain: r.problem.mode === 'numeral' || r.problem.mode === 'missing' || r.problem.mode === 'slate',
+          plain:
+            r.problem.mode === 'numeral-order' ||
+            r.problem.mode === 'numeral' ||
+            r.problem.mode === 'missing' ||
+            r.problem.mode === 'slate',
           ...(first.strategy ? { strategy: first.strategy } : {}),
         };
         record(s.ledger, row, s.sitting);
@@ -289,7 +304,7 @@ export function resumeJob(saved: JobSave) {
   }
   return {
     snapshot() {
-      const r = items[s.index] ?? null;
+      const r = current() ?? null;
       return freeze({
         visit: s.visit.id,
         round: r,
@@ -425,9 +440,20 @@ export function resumeJob(saved: JobSave) {
         p = r.problem;
       if ((p.mode !== 'fit' && p.mode !== 'stick') || !p.pieces.some((b) => b.id === id))
         throw new RangeError('No such spare at these bolts');
-      // Preserve an already committed plan when a child tries the physical route to correct it.
-      if (!s.attempt.first) s.attempt.explored = true;
       const plan: Plan = { move: 'fit', piece: id };
+      const open = s.ledger.open[r.task];
+      const first = open?.first ?? s.attempt.first;
+      if (p.mode === 'stick' && first?.plan.move === 'stick') {
+        // The spare can physically fit while the committed measurement is still unresolved.
+        // The fit is now visible, including to a reopened copy of this task.
+        s.attempt.explored = true;
+        if (open) open.explored = true;
+        s.attempt.plan = null;
+        s.attempt.level = 'world';
+        s.attempt.world = { ...evaluate(p, plan), correct: false };
+        return freeze(copy(s.attempt.world));
+      }
+      if (!first) s.attempt.explored = true;
       s.attempt.plan = plan;
       return respond(r, plan);
     },

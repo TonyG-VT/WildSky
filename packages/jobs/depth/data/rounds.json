@@ -217,7 +217,29 @@
     "key": true,
     "slips": [],
     "graded": false,
-    "level": "Match two amounts"
+    "level": "Match two amounts",
+    "variants": [
+      {
+        "left": [5],
+        "right": [3, 2],
+        "key": true
+      },
+      {
+        "left": [6],
+        "right": [3, 3],
+        "key": true
+      },
+      {
+        "left": [8],
+        "right": [3, 5],
+        "key": true
+      },
+      {
+        "left": [9],
+        "right": [3, 6],
+        "key": true
+      }
+    ]
   },
   "match-five": {
     "kind": "balance",
@@ -228,7 +250,49 @@
     "right": ["?"],
     "key": 5,
     "slips": [],
-    "level": "Match two amounts"
+    "level": "Match two amounts",
+    "variants": [
+      {
+        "left": [2],
+        "right": ["?"],
+        "key": 2
+      },
+      {
+        "left": [3],
+        "right": ["?"],
+        "key": 3
+      },
+      {
+        "left": [4],
+        "right": ["?"],
+        "key": 4
+      },
+      {
+        "left": [6],
+        "right": ["?"],
+        "key": 6
+      },
+      {
+        "left": [7],
+        "right": ["?"],
+        "key": 7
+      },
+      {
+        "left": [8],
+        "right": ["?"],
+        "key": 8
+      },
+      {
+        "left": [9],
+        "right": ["?"],
+        "key": 9
+      },
+      {
+        "left": [10],
+        "right": ["?"],
+        "key": 10
+      }
+    ]
   },
   "five-is-two-plus": {
     "kind": "balance",
@@ -240,7 +304,44 @@
     "key": 3,
     "slips": ["answer-comes-next"],
     "check": true,
-    "level": "Find a missing weight"
+    "level": "Find a missing weight",
+    "variants": [
+      {
+        "left": [3],
+        "right": [2, "?"],
+        "key": 1
+      },
+      {
+        "left": [4],
+        "right": [2, "?"],
+        "key": 2
+      },
+      {
+        "left": [6],
+        "right": [2, "?"],
+        "key": 4
+      },
+      {
+        "left": [7],
+        "right": [2, "?"],
+        "key": 5
+      },
+      {
+        "left": [8],
+        "right": [2, "?"],
+        "key": 6
+      },
+      {
+        "left": [9],
+        "right": [2, "?"],
+        "key": 7
+      },
+      {
+        "left": [10],
+        "right": [2, "?"],
+        "key": 8
+      }
+    ]
   },
   "box-plus-three": {
     "kind": "balance",
@@ -252,7 +353,39 @@
     "key": 5,
     "slips": ["answer-comes-next"],
     "check": true,
-    "level": "Find a missing weight"
+    "level": "Find a missing weight",
+    "variants": [
+      {
+        "left": ["?", 3],
+        "right": [4],
+        "key": 1
+      },
+      {
+        "left": ["?", 3],
+        "right": [5],
+        "key": 2
+      },
+      {
+        "left": ["?", 3],
+        "right": [6],
+        "key": 3
+      },
+      {
+        "left": ["?", 3],
+        "right": [7],
+        "key": 4
+      },
+      {
+        "left": ["?", 3],
+        "right": [9],
+        "key": 6
+      },
+      {
+        "left": ["?", 3],
+        "right": [10],
+        "key": 7
+      }
+    ]
   },
   "covered-sack": {
     "kind": "balance",
@@ -264,7 +397,44 @@
     "key": 7,
     "slips": ["answer-comes-next"],
     "check": true,
-    "level": "Work out a covered amount"
+    "level": "Work out a covered amount",
+    "variants": [
+      {
+        "left": ["?", 2],
+        "right": [3],
+        "key": 1
+      },
+      {
+        "left": ["?", 2],
+        "right": [4],
+        "key": 2
+      },
+      {
+        "left": ["?", 2],
+        "right": [5],
+        "key": 3
+      },
+      {
+        "left": ["?", 2],
+        "right": [6],
+        "key": 4
+      },
+      {
+        "left": ["?", 2],
+        "right": [7],
+        "key": 5
+      },
+      {
+        "left": ["?", 2],
+        "right": [8],
+        "key": 6
+      },
+      {
+        "left": ["?", 2],
+        "right": [10],
+        "key": 8
+      }
+    ]
   },
   "both-sides": {
     "kind": "balance",
@@ -276,7 +446,44 @@
     "key": 2,
     "slips": ["answer-comes-next"],
     "check": true,
-    "level": "Find a missing weight"
+    "level": "Find a missing weight",
+    "variants": [
+      {
+        "left": [3, 3],
+        "right": [5, "?"],
+        "key": 1
+      },
+      {
+        "left": [3, 5],
+        "right": [5, "?"],
+        "key": 3
+      },
+      {
+        "left": [5, 2],
+        "right": [5, "?"],
+        "key": 2
+      },
+      {
+        "left": [4, 5],
+        "right": [5, "?"],
+        "key": 4
+      },
+      {
+        "left": [6, 4],
+        "right": [5, "?"],
+        "key": 5
+      },
+      {
+        "left": [3, 4],
+        "right": [5, "?"],
+        "key": 2
+      },
+      {
+        "left": [5, 5],
+        "right": [5, "?"],
+        "key": 5
+      }
+    ]
   },
   "slate-missing": {
     "kind": "balance",
@@ -288,7 +495,44 @@
     "key": 3,
     "slips": ["answer-comes-next"],
     "check": true,
-    "level": "Set a missing numeral"
+    "level": "Set a missing numeral",
+    "variants": [
+      {
+        "left": [3, 3],
+        "right": ["?", 5],
+        "key": 1
+      },
+      {
+        "left": [3, 5],
+        "right": ["?", 5],
+        "key": 3
+      },
+      {
+        "left": [5, 2],
+        "right": ["?", 5],
+        "key": 2
+      },
+      {
+        "left": [4, 5],
+        "right": ["?", 5],
+        "key": 4
+      },
+      {
+        "left": [6, 4],
+        "right": ["?", 5],
+        "key": 5
+      },
+      {
+        "left": [3, 4],
+        "right": ["?", 5],
+        "key": 2
+      },
+      {
+        "left": [5, 5],
+        "right": ["?", 5],
+        "key": 5
+      }
+    ]
   },
   "dock-balance": {
     "kind": "balance",
@@ -329,7 +573,39 @@
     "key": true,
     "slips": ["total-first"],
     "check": true,
-    "level": "Call a number sentence"
+    "level": "Call a number sentence",
+    "variants": [
+      {
+        "left": [3],
+        "right": [4, -1],
+        "key": true
+      },
+      {
+        "left": [4],
+        "right": [5, -1],
+        "key": true
+      },
+      {
+        "left": [5],
+        "right": [6, -1],
+        "key": true
+      },
+      {
+        "left": [6],
+        "right": [7, -1],
+        "key": true
+      },
+      {
+        "left": [8],
+        "right": [9, -1],
+        "key": true
+      },
+      {
+        "left": [9],
+        "right": [10, -1],
+        "key": true
+      }
+    ]
   },
   "slate-commuted": {
     "kind": "balance",
@@ -341,7 +617,39 @@
     "key": true,
     "slips": [],
     "check": true,
-    "level": "Call a number sentence"
+    "level": "Call a number sentence",
+    "variants": [
+      {
+        "left": [1, 2],
+        "right": [2, 1],
+        "key": true
+      },
+      {
+        "left": [3, 2],
+        "right": [2, 3],
+        "key": true
+      },
+      {
+        "left": [4, 2],
+        "right": [2, 4],
+        "key": true
+      },
+      {
+        "left": [6, 2],
+        "right": [2, 6],
+        "key": true
+      },
+      {
+        "left": [7, 2],
+        "right": [2, 7],
+        "key": true
+      },
+      {
+        "left": [8, 2],
+        "right": [2, 8],
+        "key": true
+      }
+    ]
   },
   "slate-unequal": {
     "kind": "balance",
@@ -353,20 +661,51 @@
     "key": false,
     "slips": [],
     "check": true,
-    "level": "Call a number sentence"
+    "level": "Call a number sentence",
+    "variants": [
+      {
+        "left": [1, 1],
+        "right": [2, 2],
+        "key": false
+      },
+      {
+        "left": [2, 1],
+        "right": [3, 2],
+        "key": false
+      },
+      {
+        "left": [3, 1],
+        "right": [4, 2],
+        "key": false
+      },
+      {
+        "left": [5, 1],
+        "right": [6, 2],
+        "key": false
+      },
+      {
+        "left": [6, 1],
+        "right": [7, 2],
+        "key": false
+      },
+      {
+        "left": [7, 1],
+        "right": [8, 2],
+        "key": false
+      }
+    ]
   },
   "dock-order": {
     "kind": "length",
-    "mode": "order",
+    "mode": "numeral-order",
     "skill": "ME1",
     "context": "dock-order",
-    "sizes": [3, 4, 5],
-    "slips": ["ends-not-lined-up"],
-    "raised": true,
+    "sizes": [5, 6, 7],
+    "slips": [],
     "optional": false,
     "graded": true,
     "check": true,
-    "level": "Compare lengths"
+    "level": "Order lengths in plain numerals"
   },
   "dock-truth": {
     "kind": "balance",

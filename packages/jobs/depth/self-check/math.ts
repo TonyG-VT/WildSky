@@ -73,11 +73,15 @@ export function auditItem(
           ? /rotor|brace/
           : p.mode === 'blocks'
             ? /slot|block|light|start/
-            : p.mode === 'stick' || p.mode === 'fit'
-              ? /bolt|stick|span|end/
-              : /order|dial/;
+            : p.mode === 'fit'
+              ? /spare|bolt/
+              : p.mode === 'stick'
+                ? /bolt|stick|span|end/
+                : /order|dial/;
   for (const line of lines) {
     checkHint(line);
+    if (p.mode === 'fit')
+      assert.doesNotMatch(line, /\b(?:stick|collar|rack|measure)\b/i, 'Unavailable tool at the pier');
     assert.match(line.toLowerCase(), subject, 'Help points at the wrong machine');
     hintCount++;
   }
@@ -100,7 +104,8 @@ export function blindMath(seedCount: number) {
     if ('sizes' in spec && ['order', 'fit', 'stick'].includes(spec.mode)) {
       const permutations = 'count' in spec && spec.count === 2 ? 2 : 6;
       variants = spec.sizes.length * 4 * permutations;
-    } else if ('sizes' in spec) {
+    } else if ('sizes' in spec && spec.mode === 'numeral-order') variants = spec.sizes.length * 6;
+    else if ('sizes' in spec) {
       variants = spec.sizes.length * (spec.mode === 'blocks' ? 4 : 1);
     } else if ('variants' in spec) variants += spec.variants.length;
     const seen = new Set<string>();

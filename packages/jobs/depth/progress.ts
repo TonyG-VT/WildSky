@@ -2,6 +2,8 @@ import { hours } from './types.ts';
 import type { Help, Plan, Result, Round, Sitting, Skill, Slip, Strategy } from './types.ts';
 import { credit } from './help.ts';
 
+import type { BalanceDraw } from './content.ts';
+
 export type Stage = 'encountered' | 'supported' | 'applied' | 'independent' | 'secure' | 'transferred';
 export interface Evidence {
   task: string;
@@ -36,6 +38,7 @@ export interface FirstRelease {
   strategy?: Strategy;
 }
 export interface Ledger {
+  balanceDraws?: Record<string, BalanceDraw[]>;
   open: Record<string, { first: FirstRelease | null; highest: Help; explored: boolean; cuesOff: boolean }>;
   finishedTasks: string[];
   skills: Partial<Record<Skill, SkillLog>>;

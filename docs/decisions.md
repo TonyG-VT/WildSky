@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "Yes all of that and more, We did not follow the teaching is the lessons and that is blatantly obvious. / We might need to wait for fable and Opus to learn and build these parts correctly"
+  - Claude's note: about 1:15 PM, to the world thread, on Orin's pass 3 (hair stuck on, head wrong in profile, rubber-glove hands, trousers like tights, flat shoes, long arms, big hands and feet). The team stopped on Orin; his 7 PM Fable job became learn-then-build (the character, sculpting and face-rigging lessons, lesson by lesson, then his parts one at a time beside the teacher's results and the drawing).
 - "That face is looking better but still no where near done / It face rigging is better than were we first started but still needs improvement / Its hard to tell, I doubt you sent me everything to judge / But his arms look too long / Hand and feet are too big"
   - Claude's note: about 12:45 PM, to the world thread, on Orin's rebuild the decided way (Codex passes 1 to 3). The world thread sent the whole current set in three groups; Codex's pass 4 brings the arms, hands and feet within 3% of the original drawing (not the design sheets, which drew the arms long) and re-renders every view; Fable's 7 PM finish works on the face and its rig, judged in films.
 - "No, those don't pass. I don't think those followed the lesson plans for rigging, motion, the bones, skeleton, the whole nine yards. I'm not sure if that's what it was trying to copy, based off what the instructors showed or what, but it doesn't look right. Again, we have to learn from those instructors and the lessons on how to properly do this, and you have to pay attention to the details."

@@ -230,3 +230,26 @@ it('self-check: only the contract’s three-picture prediction has the zero-cred
     expect(score(true, level, 'three-picture')).toBe(credit[level]);
   }
 });
+
+it.each(['mound','flume'])('self-check F3: a physical fit after a missed %s measurement cannot release the stick check', template => {
+  const job = single(template);
+  const p = job.snapshot().round!.problem;
+  if (p.mode !== 'stick') throw new Error();
+  const wrong = witnesses(p)['stick-off-bolt']!;
+  const right = solve(p).plan;
+  if (right.move !== 'stick') throw new Error();
+  job.setPlan(wrong);
+  expect(job.release().correct).toBe(false);
+  const retry = resumeJob(job.save());
+  const fit = retry.tryPiece(right.piece);
+  expect(fit.world).toMatchObject({kind:'brace',fit:'fits'});
+  expect(retry.snapshot().finishedRound).toBe(false);
+  expect(retry.evidence().skills.ME1?.rows).toHaveLength(0);
+  expect(() => retry.release()).toThrow();
+  const reopened = single(template, {ledger:retry.evidence()});
+  expect(finish(reopened).skills.ME1?.rows).toHaveLength(0);
+  expect(finish(retry).skills.ME1?.rows).toHaveLength(0);
+  const measured = single(template);
+  measured.setPlan(wrong); measured.release();
+  expect(finish(measured).skills.ME1!.rows[0]!.credit).toBe(8);
+});
